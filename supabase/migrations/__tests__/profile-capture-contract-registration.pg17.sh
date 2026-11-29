@@ -9,10 +9,11 @@
 #   20261116215328 profile_acquisition_evidence_ledger
 #   20261117015119 register_profile_capture_contracts
 #   20261120235710 register_blofin_spot_profile_capture_contract
+#   20261128180606 register_btcc_okx_profile_capture_contracts
 #
 # Proves:
 #   order    - the registration refuses to run before the ledger;
-#   exact    - after both registrations the registered rows equal the worker's
+#   exact    - after all registrations the registered rows equal the worker's
 #              code registry
 #              (PROFILE_CAPTURE_CONTRACTS, read through tsx) field by field:
 #              source, contract name, profileCaptureContractSha256, timeframes
@@ -34,6 +35,7 @@ STEP2A=20261116205144_trader_stats_score_input_evidence_pointer.sql
 LEDGER=20261116215328_profile_acquisition_evidence_ledger.sql
 REGISTER=20261117015119_register_profile_capture_contracts.sql
 REGISTER_BLOFIN_SPOT=20261120235710_register_blofin_spot_profile_capture_contract.sql
+REGISTER_BTCC_OKX=20261128180606_register_btcc_okx_profile_capture_contracts.sql
 
 for executable in initdb pg_ctl psql; do
   if [[ ! -x "$PG_BIN/$executable" ]]; then
@@ -112,7 +114,8 @@ CREATE TABLE arena.sources (
   slug text UNIQUE NOT NULL,
   adapter_slug text NOT NULL,
   status text NOT NULL,
-  serving_mode text NOT NULL DEFAULT 'serving'
+  serving_mode text NOT NULL DEFAULT 'serving',
+  product_type text NOT NULL DEFAULT 'futures'
 );
 CREATE TABLE arena.traders (
   id bigint PRIMARY KEY,
@@ -155,7 +158,11 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status) VALUES
   (5, 'toobit_futures', 'toobit', 'active'),
   (6, 'blofin_spot', 'blofin', 'active'),
   (7, 'bitget_spot', 'bitget', 'active'),
-  (8, 'bitget_cfd', 'bitget', 'active');
+  (8, 'bitget_cfd', 'bitget', 'active'),
+  (9, 'btcc_futures', 'btcc', 'active'),
+  (10, 'okx_futures', 'okx', 'active');
+INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
+  (11, 'okx_spot', 'okx', 'active', 'spot');
 INSERT INTO arena.traders (id, source_id, exchange_trader_id)
 SELECT id * 100, id, 'trader-' || id FROM arena.sources;
 SQL
@@ -182,6 +189,13 @@ expect_failure_in postgres 'blofin_spot has no contract before its own registrat
   "SELECT arena.start_profile_acquisition_attempt(gen_random_uuid(), 6, 600, 30,
      'blofin_spot-profile-capture@1', repeat('a', 64), NULL)"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_BLOFIN_SPOT"
+# btcc_futures / okx_futures / okx_spot by 20261128180606 (proved in
+# btcc-okx-profile-capture.pg17.sh).
+expect_failure_in postgres 'okx_spot has no contract before its own registration' \
+  'is not registered for source' \
+  "SELECT arena.start_profile_acquisition_attempt(gen_random_uuid(), 11, 1100, 7,
+     'okx_spot-profile-capture@1', repeat('a', 64), NULL)"
+psql_in postgres -f "$MIGRATIONS/$REGISTER_BTCC_OKX"
 
 # ---------------------------------------------------------------------------
 # exact: the registered rows are the code registry, field by field.
