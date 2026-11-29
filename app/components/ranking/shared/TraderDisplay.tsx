@@ -35,6 +35,8 @@ export function areTraderPropsEqual(
     prev.trader.arena_score === next.trader.arena_score &&
     prev.trader.pnl === next.trader.pnl &&
     prev.trader.win_rate === next.trader.win_rate &&
+    // 胜率口径标注(#630)：不比较会让"按盈利天数"停在旧值。
+    prev.trader.win_rate_basis === next.trader.win_rate_basis &&
     prev.trader.max_drawdown === next.trader.max_drawdown &&
     prev.trader.score_confidence === next.trader.score_confidence &&
     prev.trader.rank_change === next.trader.rank_change &&

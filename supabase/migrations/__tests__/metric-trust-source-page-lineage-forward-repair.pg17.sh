@@ -99,10 +99,13 @@ SQL
   --auth-host=trust \
   --encoding=UTF8 \
   --no-locale >/dev/null
+# Windows are built as statement_timestamp() - interval 'N days' and the rankable
+# view requires their elapsed length to be exactly N days; in a DST zone a window
+# spanning a DST change is an hour off. Production runs in UTC.
 "$PG_BIN/pg_ctl" \
   -D "$DATA_DIR" \
   -l "$LOG_FILE" \
-  -o "-F -p $PORT -k $SOCKET_DIR -c listen_addresses=" \
+  -o "-F -p $PORT -k $SOCKET_DIR -c listen_addresses= -c TimeZone=UTC" \
   -w start >/dev/null
 
 psql_cmd -q -c 'CREATE DATABASE metric_lineage_base;'

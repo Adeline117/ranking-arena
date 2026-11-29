@@ -16,6 +16,8 @@
  */
 import { tokens } from '@/lib/design-tokens'
 import { formatDrawdown, formatPnL, formatROI } from '@/lib/utils/format'
+import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
+import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 
 export interface TraderSummaryMetrics {
   rank?: number | null
@@ -23,6 +25,8 @@ export interface TraderSummaryMetrics {
   roi?: number | null
   pnl?: number | null
   winRate?: number | null
+  /** #630: recorded non-per-trade basis of `winRate` (OKX = profitable days). */
+  winRateBasis?: WinRateBasis | null
   maxDrawdown?: number | null
 }
 
@@ -38,6 +42,8 @@ export interface TraderSummaryRow {
   label: string
   value: string
   tone?: 'positive' | 'negative'
+  /** Win-rate row only: the value is not a per-trade rate. */
+  winRateBasis?: WinRateBasis
 }
 
 const finite = (value: number | null | undefined): value is number =>
@@ -74,7 +80,13 @@ export function buildTraderSummaryRows(
     })
   }
   if (finite(metrics.winRate)) {
-    rows.push({ key: 'win', label: t('winRate'), value: `${metrics.winRate.toFixed(1)}%` })
+    const winRateBasis = parseWinRateBasis(metrics.winRateBasis)
+    rows.push({
+      key: 'win',
+      label: t('winRate'),
+      value: `${metrics.winRate.toFixed(1)}%`,
+      ...(winRateBasis ? { winRateBasis } : {}),
+    })
   }
   if (finite(metrics.maxDrawdown)) {
     rows.push({ key: 'mdd', label: t('maxDrawdown'), value: formatDrawdown(metrics.maxDrawdown) })
@@ -225,6 +237,7 @@ export default function TraderServerSummary({
                     }}
                   >
                     {row.label}
+                    <WinRateBasisQualifier basis={row.winRateBasis} t={t} />
                   </dt>
                   <dd
                     style={{

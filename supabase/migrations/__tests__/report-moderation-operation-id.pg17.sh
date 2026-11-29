@@ -43,6 +43,19 @@ psql_cmd() {
   "$PG_BIN/psql" -X -v ON_ERROR_STOP=1 -h "$SOCKET_DIR" -p "$PORT" -d postgres "$@"
 }
 
+# Extract the reviewed submit_content_report block (CREATE through its service_role
+# GRANT) by statement markers rather than line numbers: the migration was edited
+# after this proof was written and fixed line ranges silently sliced mid-statement.
+submit_content_report_block() {
+  awk '
+    /^CREATE FUNCTION public\.submit_content_report\($/ { starts++; on = 1 }
+    on { print }
+    on && /^GRANT EXECUTE ON FUNCTION public\.submit_content_report\($/ { grant = 1 }
+    on && grant && /\) TO service_role;$/ { on = 0; grant = 0; done++ }
+    END { if (starts != 1 || done != 1) exit 1 }
+  ' "$1"
+}
+
 expect_migration_replay_failure() {
   local label="$1"
   local status
@@ -102,8 +115,17 @@ wait_for_backend_state() {
 
 # Reuse the predecessor's exact compact schema fixture, then exercise both
 # real predecessor migrations rather than copying their function bodies.
-sed -n '90,370p' "$PREDECESSOR_TEST" | psql_cmd >/dev/null
-sed -n '1724,2061p' "$BASELINE" | psql_cmd >/dev/null
+# The predecessor's fixture is the body of its first psql_cmd <<'SQL' heredoc;
+# extract it by its delimiters, not by line numbers that shift when it is edited.
+PREDECESSOR_FIXTURE_SQL="$(awk '
+  /^psql_cmd <<'"'"'SQL'"'"'$/ && !seen { seen = 1; on = 1; next }
+  on && /^SQL$/ { done = 1; exit }
+  on { print }
+  END { if (!done) exit 1 }
+' "$PREDECESSOR_TEST")"
+printf '%s\n' "$PREDECESSOR_FIXTURE_SQL" | psql_cmd >/dev/null
+SUBMIT_CONTENT_REPORT_SQL="$(submit_content_report_block "$BASELINE")"
+printf '%s\n' "$SUBMIT_CONTENT_REPORT_SQL" | psql_cmd >/dev/null
 psql_cmd -f "$PREDECESSOR" >/dev/null
 
 psql_cmd <<'SQL'

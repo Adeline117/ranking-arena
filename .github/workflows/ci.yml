@@ -304,6 +304,26 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:copier-publication-pg17
 
+      - name: Prove metric trust shadow gate and rankable score inputs
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:metric-trust-shadow-gate-pg17
+
+      - name: Prove metric trust source-page lineage forward repair
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:metric-trust-source-page-lineage-pg17
+
+      - name: Prove atomic report moderation queue and operation ids
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:report-moderation-pg17
+
+      - name: Prove token trade fact authority shadow
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:token-trade-fact-authority-pg17
+
       - name: Prove exchange connection service-only ACL prerequisite
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -560,6 +580,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:headline-stats-as-of-pg17
 
+      - name: Prove a profile crawl with an unchanged identity never waits for a board publication's row lock
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:profile-identity-update-pg17
+
       - name: Prove an adopted count level-shift anchors the baseline
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -603,6 +628,11 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:trader-stats-drop-tf-roi-index-pg17
+
+      - name: Prove the metric-trust observation unique key moves to snapshot-first order without a gap in uniqueness
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:metric-trust-observations-snapshot-unique-key-pg17
 
       - name: Prove a Tier-A window receipt can be recorded once for an earlier queue attempt's capture
         env:
@@ -698,6 +728,11 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:bitget-spot-live-board-pg17
+
+      - name: Prove the hyperliquid board capture registration
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:hyperliquid-capture-contract-pg17
 
       - name: Prove bitget_cfd ranks one row per trader (identity_merge) and other contracts are unchanged
         env:

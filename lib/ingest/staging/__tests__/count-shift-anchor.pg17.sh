@@ -13,6 +13,9 @@
 #     an "upward" shift over the overturned 237
 #   + with count_shift_ack.30 = 293 the drop is adopted and becomes the anchor
 #   = BullMQ retries of one cycle still count once
+#   + when every crawl of the confirming quorum proved its board exhausted
+#     (snapshot meta count_population_proof), the drop is adopted without an
+#     acknowledgement; one unproven crawl in the quorum keeps it pending
 # Isolated cluster on a private socket; never touches application data.
 
 set -Eeuo pipefail
@@ -139,5 +142,40 @@ next-1 293 base 334 fail
 next-2 292 base 293 PASS shift adopted
 next-3 293 base 293 PASS" \
   "$(replay "$SEQUENCE")"
+
+# The same sequence where every crawl proved its board exhausted, then where
+# cycle H did not: its presence in the quorum keeps the drop pending.
+PROVEN_SEQUENCE="$(echo "$SEQUENCE" | sed 's/"count":\([0-9]*\)}/"count":\1,"proof":"exhausted"}/')"
+H_UNPROVEN_SEQUENCE="$(echo "$PROVEN_SEQUENCE" | sed 's/"cycle":"H","count":292,"proof":"exhausted"}/"cycle":"H","count":292}/')"
+
+reset_fixture '{}'
+assert_replay "a drop proven exhausted by the whole quorum is adopted without acknowledgement" \
+"11-26T17:11 341 base 237 fail
+11-26T17:16 341 base 237 fail
+11-26T21:58 342 base 341 PASS shift adopted
+11-27T02:58 333 base 341 PASS
+11-27T07:58 334 base 341 PASS
+11-27T12:58 294 base 334 fail
+11-27T13:11 293 base 334 fail
+11-27T13:14 293 base 334 fail
+next-1 293 base 334 fail
+next-2 292 base 293 PASS shift adopted proven exhausted
+next-3 293 base 293 PASS" \
+  "$(replay "$PROVEN_SEQUENCE")"
+
+reset_fixture '{}'
+assert_replay "one unproven crawl in the quorum keeps the drop pending" \
+"11-26T17:11 341 base 237 fail
+11-26T17:16 341 base 237 fail
+11-26T21:58 342 base 341 PASS shift adopted
+11-27T02:58 333 base 341 PASS
+11-27T07:58 334 base 341 PASS
+11-27T12:58 294 base 334 fail
+11-27T13:11 293 base 334 fail
+11-27T13:14 293 base 334 fail
+next-1 293 base 334 fail
+next-2 292 base 334 fail down-shift 293 pending ack
+next-3 293 base 334 fail down-shift 293 pending ack" \
+  "$(replay "$H_UNPROVEN_SEQUENCE")"
 
 echo "count shift anchor PostgreSQL 17 proof passed"

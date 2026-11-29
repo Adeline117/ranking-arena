@@ -136,6 +136,21 @@ describe('toUiTrader — SSR and client rows map identically', () => {
     expect(ui.is_bot).toBe(false)
   })
 
+  // #630: the basis is read from the row only; absent / unknown = per trade.
+  it('carries a recorded profitable-days win-rate basis and fails closed otherwise', () => {
+    const okxRow = { ...apiRow, source: 'okx_futures', win_rate_basis: 'profitable_days' }
+    expect(TradersListRowSchema.safeParse(okxRow).success).toBe(true)
+    expect(toUiTrader(okxRow).win_rate_basis).toBe('profitable_days')
+    expect(toUiTrader(apiRow).win_rate_basis).toBeNull()
+    expect(toUiTrader({ ...apiRow, win_rate_basis: 'trades' }).win_rate_basis).toBeNull()
+    // No win rate → nothing to qualify.
+    expect(
+      toUiTrader({ ...okxRow, win_rate: null, win_rate_basis: 'profitable_days' }).win_rate_basis
+    ).toBeNull()
+    // Never guessed from the source slug.
+    expect(toUiTrader({ ...apiRow, source: 'okx_futures' }).win_rate_basis).toBeNull()
+  })
+
   it('rejects a non-positive / non-integer rank as unpublished', () => {
     expect(toUiTrader({ id: 'x', rank: 0 }).rank).toBeNull()
     expect(toUiTrader({ id: 'x', rank: 1.5 }).rank).toBeNull()

@@ -9,6 +9,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import {
+  OKX_WIN_RATE_BASIS,
   parseOkxHistory,
   parseOkxLeaderboardPage,
   parseOkxPositions,
@@ -83,6 +84,27 @@ describe('parseOkxLeaderboardPage', () => {
     expect(page.rows[0].headlineWinRate).toBeCloseTo(57.78, 2)
   })
 
+  it.each(['board-capture-swap.json', 'board-capture-spot.json', 'board-page.json'])(
+    '%s: board win rate carries win_rate_basis=profitable_days in headline extras',
+    (file) => {
+      const raw = fixture(file) as { pages?: unknown[] }
+      const pages = raw.pages ?? [raw]
+      const rows = pages.flatMap((page) => parseOkxLeaderboardPage(page, ctx).rows)
+      const withWinRate = rows.filter((row) => row.headlineWinRate != null)
+      expect(withWinRate.length).toBeGreaterThan(0)
+      for (const row of rows) {
+        if (row.headlineWinRate == null) expect(row.headlineExtras).toBeUndefined()
+        else expect(row.headlineExtras).toEqual({ win_rate_basis: 'profitable_days' })
+      }
+    }
+  )
+
+  it('board rows without winRatio record no basis', () => {
+    const page = parseOkxLeaderboardPage({ board: { ranks: [{ uniqueCode: 'X1' }] } }, ctx)
+    expect(page.rows[0].headlineWinRate).toBeNull()
+    expect(page.rows[0].headlineExtras).toBeUndefined()
+  })
+
   it('keeps board-card extras (aum, copier counts, sparkline) verbatim in raw', () => {
     const page = parseOkxLeaderboardPage(payload, ctx)
     const raw = page.rows[0].raw as Record<string, unknown>
@@ -127,6 +149,34 @@ describe('parseOkxProfile', () => {
     expect(pnl.points[0].value).toBe(0) // oldest = window start
     expect(Date.parse(pnl.points[0].ts)).toBeLessThan(Date.parse(pnl.points[6].ts))
     expect(pnl.points[6].value).toBeCloseTo(94_276.3037625, 4)
+  })
+
+  // #630: okx winRatio = profitDays / (profitDays + lossDays). Keep the
+  // native value and record its basis on every timeframe, futures and spot.
+  it.each(['okx_futures', 'okx_spot'])(
+    '%s: records win_rate_basis=profitable_days on every timeframe',
+    (sourceSlug) => {
+      expect(OKX_WIN_RATE_BASIS).toBe('profitable_days')
+      for (const timeframe of [7, 30, 90, 0]) {
+        const [s] = parseOkxProfile({ ...payload, timeframe }, { ...ctx, sourceSlug }).stats
+        expect(s.winRate).toBeCloseTo(56.67, 2) // native value kept, not nulled
+        expect(s.extras.win_rate_basis).toBe('profitable_days')
+        // The value IS the profitable-days ratio of the same block.
+        const days = (s.extras.profit_days as number) + (s.extras.loss_days as number)
+        expect(s.winRate).toBeCloseTo(((s.extras.profit_days as number) / days) * 100, 1) // okx rounds to 4 decimals
+      }
+    }
+  )
+
+  it('records no basis when okx sends no winRatio', () => {
+    const stats = payload.stats as { data: Record<string, unknown>[] }
+    const withoutWinRatio = {
+      ...payload,
+      stats: { ...stats, data: [{ ...stats.data[0], winRatio: '' }] },
+    }
+    const [s] = parseOkxProfile(withoutWinRatio, ctx).stats
+    expect(s.winRate).toBeNull()
+    expect(s.extras).not.toHaveProperty('win_rate_basis')
   })
 
   it('yields no stats on an empty bundle', () => {

@@ -1,3 +1,5 @@
+import type { WinRateBasis } from '@/lib/utils/win-rate-basis'
+
 // Column customization types
 export type ColumnKey =
   | 'score'
@@ -108,6 +110,9 @@ export interface Trader {
   roi: number | null
   pnl?: number | null
   win_rate?: number | null
+  /** #630: non-per-trade win-rate basis (OKX = share of profitable days).
+   *  Null/absent = per trade. */
+  win_rate_basis?: WinRateBasis | null
   max_drawdown?: number | null
   trades_count?: number | null
   followers: number

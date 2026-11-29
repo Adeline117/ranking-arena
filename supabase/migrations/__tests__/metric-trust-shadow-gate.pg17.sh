@@ -72,10 +72,14 @@ expect_failure() {
   --auth-host=trust \
   --encoding=UTF8 \
   --no-locale >/dev/null
+# The fixture builds windows as statement_timestamp() - interval 'N days' and the
+# rankable view requires window_end - window_start to equal N days of elapsed
+# time. In a DST zone that subtraction is calendar-local, so a window spanning a
+# DST change is an hour off and every row drops out. Production runs in UTC.
 "$PG_BIN/pg_ctl" \
   -D "$DATA_DIR" \
   -l "$LOG_FILE" \
-  -o "-F -p $PORT -k $SOCKET_DIR -c listen_addresses=" \
+  -o "-F -p $PORT -k $SOCKET_DIR -c listen_addresses= -c TimeZone=UTC" \
   -w start >/dev/null
 
 psql_cmd -q <<'SQL'
