@@ -590,6 +590,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # unless the body is exactly the 20261113012028 one (or its own, replay);
 # function body only, no table, index or grant changes. After 20261113012028
 # (predeploy). Independent of the other entries; the index is not dropped.
+# 20261128172341 drops idx_arena_trader_stats_tf_roi (101 MB). Its one reader
+# was public.arena_exchange_rankings (generic plan: a whole-timeframe bitmap
+# scan of it once per source), rewritten by 20261128165939; the preflight
+# refuses until that body is live. Each roi change of a board upsert inserted
+# into it at random and blocked HOT. trader_stats_pkey stays the only index.
+# Refuses unless the index is exactly the 20260610223901 definition. After
+# 20261128165939 (required) and 20261128001007, which must not be re-applied
+# after it. lock_timeout 3 s.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -675,6 +683,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261128022325_trader_stats_fillfactor_90.sql
   20261128022326_traders_fillfactor_90.sql
   20261128165939_exchange_rankings_stats_pk_lookup.sql
+  20261128172341_trader_stats_drop_tf_roi_index.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

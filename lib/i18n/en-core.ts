@@ -467,6 +467,8 @@ const enCore = {
   scoreConfidenceMinimal:
     'Win rate and drawdown are not provided by the exchange — they earn no points',
   noTradingThisPeriod: 'No trading this period',
+  drawdownContradictionRejected:
+    'The exchange reported a 0% drawdown despite a loss this period, so it is not used',
   arenaScoreUnknownAria: 'Arena Score unknown',
   copyTraderIdAria: 'Copy trader ID',
   rankingEntryAria: 'Rank {rank}: {name}. {score}, {roi}',

@@ -348,7 +348,13 @@ export const TraderMobileRow = memo(
           <span className="mrow-m mrow-m-mdd">
             <span
               className="rank-stat"
-              title={trader.metrics_estimated ? t('estimatedFromRoi') : undefined}
+              title={
+                drawdownDisplay === NULL_DISPLAY && trader.mdd_contradiction
+                  ? t('drawdownContradictionRejected')
+                  : trader.metrics_estimated
+                    ? t('estimatedFromRoi')
+                    : undefined
+              }
             >
               {drawdownDisplay === NULL_DISPLAY
                 ? NULL_DISPLAY
