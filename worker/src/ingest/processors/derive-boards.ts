@@ -61,6 +61,7 @@ import {
   getProfileCaptureContract,
   profileCaptureContractSha256,
 } from '@/lib/ingest/profile-capture/contract'
+import { deriveBoardStatsSql } from './derive-boards-sql'
 import type { TierJobData } from '../queues'
 import { observationCycleId } from '../observation-cycle'
 import {
@@ -304,36 +305,13 @@ export async function processDeriveBoards(
       continue
     }
 
-    // sortColumn is registry-constrained (never user input) — safe to inline.
-    const { rows } = await getIngestPool().query<StatsRow>(
-      `SELECT t.id AS trader_id, t.exchange_trader_id, t.nickname, t.avatar_url_origin,
-              t.wallet_address, t.trader_kind, t.bot_strategy,
-              s.roi::text, s.pnl::text, s.win_rate::text, s.as_of::text AS as_of,
-              s.profile_evidence_attempt_seq AS evidence_attempt_seq,
-              s.profile_evidence_metrics AS evidence_metrics,
-              COALESCE(
-                o.terminal_state = 'complete'
-                  AND a.source_id = t.source_id
-                  AND a.trader_id = s.trader_id
-                  AND a.timeframe = s.timeframe
-                  AND a.recorded_started_at > $4::timestamptz - $5::numeric * interval '1 hour'
-                  AND o.recorded_completed_at <= $4::timestamptz,
-                false
-              ) AS evidence_fresh
-         FROM arena.trader_stats s
-         JOIN arena.traders t ON t.id = s.trader_id
-         LEFT JOIN arena.profile_acquisition_outcomes o
-                ON o.attempt_seq = s.profile_evidence_attempt_seq
-         LEFT JOIN arena.profile_acquisition_attempts a
-                ON a.attempt_seq = o.attempt_seq
-        WHERE t.source_id = $1
-          AND t.id = ANY($2::bigint[])
-          AND s.timeframe = $3
-          AND s.${sortColumn} IS NOT NULL
-          AND s.as_of > $4::timestamptz - $5::numeric * interval '1 hour'
-        ORDER BY s.${sortColumn} DESC, t.id`,
-      [src.id, eligibleTraderIds, timeframe, boardAt, maxAgeHours]
-    )
+    const { rows } = await getIngestPool().query<StatsRow>(deriveBoardStatsSql(sortColumn), [
+      src.id,
+      eligibleTraderIds,
+      timeframe,
+      boardAt,
+      maxAgeHours,
+    ])
 
     const ranked = evidenceMode ? rows.filter((row) => isProvenDerivedRow(row, sortColumn)) : rows
     const freshCoveragePct = coveragePct(ranked.length, eligibleTraderIds.length)
