@@ -487,6 +487,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # It is independent of 015119 (which leaves blofin_spot unregistered), refuses
 # a replay or an earlier blofin_spot registration, and touches no table 192134
 # guards.
+# 20261128180606 registers the btcc_futures, okx_futures and okx_spot profile
+# capture contracts (pnl, roi at 7/30/90: the exchange's own window values the
+# derived btcc 7D/90D and okx 7D/30D boards rank on) in the registry of
+# predeploy 20261116215328. Inert before the worker release that carries the
+# same contract documents (that worker opens no attempt for these sources
+# without them); a worker carrying them before it is applied has every start
+# refused and publishes unattested as today. Independent of 015119 and 235710,
+# refuses a replay, an earlier registration for any of the three sources, an
+# adapter or product-type mismatch, and touches no table 192134 guards.
+# lock_timeout 3 s.
 # 20261123020207 checks a RAW object's integrity metadata once per statement
 # instead of once per metric_trust_artifacts row; the per-row trigger
 # decompressed the capture's whole meta document (434 kB for a 2,042-page
@@ -666,6 +676,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261127103322_score_bundle_columnar_rows.sql
   20261118134316_raw_retention_backlog_census.sql
   20261120235710_register_blofin_spot_profile_capture_contract.sql
+  20261128180606_register_btcc_okx_profile_capture_contracts.sql
   20261123020207_metric_trust_artifact_raw_integrity_per_statement.sql
   20261122201611_row_eligibility_roi_pnl_only.sql
   20261123021904_public_ranked_leaderboard_window_flags.sql

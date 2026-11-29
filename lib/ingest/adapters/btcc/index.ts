@@ -166,12 +166,20 @@ const btccAdapter: SourceAdapter = {
     const symbolRate = await post(`${homeBase}/symbolRate`, body)
 
     const fetchedAt = new Date().toISOString()
+    // The composite page is keyed by the gain request with the POST body's
+    // identity (reportType, traderId) as the URL query, so the profile
+    // capture's request projection binds the window and the trader
+    // (./profile-capture-contract.ts). An overridden profileBase is not the
+    // declared endpoint and attests nothing.
+    const gainUrl = new URL(`${homeBase}/gain`)
+    gainUrl.searchParams.set('reportType', String(tf))
+    gainUrl.searchParams.set('traderId', String(traderId))
     return {
       pages: [
         {
           pageIndex: 1,
           payload: { info, profitInfo, gain, profit, tradeAmount, symbolRate, timeframe: tf },
-          url: `${homeBase}/gain`,
+          url: gainUrl.toString(),
           fetchedAt,
         },
       ],
