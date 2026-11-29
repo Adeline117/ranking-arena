@@ -507,6 +507,18 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # arena.profile_acquisition_outcomes; no trigger, column, constraint or edge on
 # arena.leaderboard_snapshots or any other table the worker startup gate or
 # 192134 guards. lock_timeout 3 s.
+# 20261128214042 makes rank publication accept a derived board that has
+# recorded evidence (#616 step 3): public.rank_publication_trust_evidence keeps
+# every native row (the native rule moves verbatim into
+# arena.rank_publication_native_trust_evidence) and grades a derived board on
+# its 211446 evidence; record_leaderboard_rank_publication_evidence @3 -> @4
+# stores the derived identity (new column derived_evidence_snapshot_ids);
+# publication_score_rows_json @4 -> @5 uses a derived headline only when its
+# entry evidence proves it. It reads 211446's tables, so it follows it. Each
+# replaced body is sha-pinned. The publisher release that accepts @4
+# (publish-season.ts) must serve BEFORE this applies: the deployed one accepts
+# only @2/@3 and would refuse every season. Touches no table the worker
+# startup gate or 192134 guards. lock_timeout 3 s.
 # 20261123020207 checks a RAW object's integrity metadata once per statement
 # instead of once per metric_trust_artifacts row; the per-row trigger
 # decompressed the capture's whole meta document (434 kB for a 2,042-page
@@ -690,6 +702,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261120235710_register_blofin_spot_profile_capture_contract.sql
   20261128180606_register_btcc_okx_profile_capture_contracts.sql
   20261128211446_derived_leaderboard_evidence_ledger.sql
+  20261128214042_derived_board_publication_read_side.sql
   20261123020207_metric_trust_artifact_raw_integrity_per_statement.sql
   20261122201611_row_eligibility_roi_pnl_only.sql
   20261123021904_public_ranked_leaderboard_window_flags.sql
