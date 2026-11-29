@@ -9,6 +9,7 @@ import type {
   GmxRealizedNetDisclosure,
 } from '@/lib/data/serving/pnl-contract'
 import type { NormalizedScoreConfidence } from '@/lib/data/trader/mappers'
+import type { WinRateBasis } from '@/lib/utils/win-rate-basis'
 import type { Period } from '@/lib/stores/periodStore'
 
 export interface PositionHistoryEntry {
@@ -32,6 +33,9 @@ export interface ExtendedPerformance extends TraderPerformance {
   pnlDisclosures?: Partial<Record<Period, GmxRealizedNetDisclosure>>
   /** Source-specific ROI formula, independently proven per rendered period. */
   roiDisclosures?: Partial<Record<Period, GmxMaxCapitalRoiDisclosure>>
+  /** #630: recorded non-per-trade win-rate basis, keyed to the rendered period.
+   *  Absent = per trade. */
+  winRateBases?: Partial<Record<Period, WinRateBasis>>
   arena_score_7d?: number
   arena_score_30d?: number
   arena_score_90d?: number

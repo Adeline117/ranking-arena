@@ -54,6 +54,9 @@ export const TradersListRowSchema = z.object({
   max_drawdown: nullableNumber,
   arena_score: nullableNumber,
   avatar_url: nullableString,
+  /** #630: 'profitable_days' when the source's win rate is a share of days,
+   *  not trades (OKX). Absent/null = per trade. */
+  win_rate_basis: optionalNullableString,
   followers: nullableNumber,
   trades_count: nullableNumber,
   avatar_url_mirror: optionalNullableString,

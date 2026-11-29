@@ -114,6 +114,7 @@ export default function OverviewPerformanceCard({
           pnl: performance.pnl_7d,
           pnlDisclosure: performance.pnlDisclosures?.['7D'],
           winRate: performance.win_rate_7d,
+          winRateBasis: performance.winRateBases?.['7D'],
           maxDrawdown: performance.max_drawdown_7d,
           arenaScore: performance.arena_score_7d,
           sharpeRatio: performance.sharpe_ratio_7d,
@@ -138,6 +139,7 @@ export default function OverviewPerformanceCard({
           pnl: performance.pnl_30d,
           pnlDisclosure: performance.pnlDisclosures?.['30D'],
           winRate: performance.win_rate_30d,
+          winRateBasis: performance.winRateBases?.['30D'],
           maxDrawdown: performance.max_drawdown_30d,
           arenaScore: performance.arena_score_30d,
           sharpeRatio: performance.sharpe_ratio_30d,
@@ -163,6 +165,7 @@ export default function OverviewPerformanceCard({
           pnl: only90(performance.pnl),
           pnlDisclosure: only90(performance.pnlDisclosures?.['90D']),
           winRate: only90(performance.win_rate),
+          winRateBasis: only90(performance.winRateBases?.['90D']),
           maxDrawdown: only90(performance.max_drawdown),
           arenaScore: performance.arena_score_90d,
           sharpeRatio: only90(performance.sharpe_ratio),
@@ -203,6 +206,7 @@ export default function OverviewPerformanceCard({
     pnl,
     pnlDisclosure,
     winRate,
+    winRateBasis,
     maxDrawdown,
     sharpeRatio,
     winningPositions,
@@ -303,6 +307,7 @@ export default function OverviewPerformanceCard({
               sharpeRatio={sharpeRatio}
               maxDrawdown={maxDrawdown}
               winRate={winRate}
+              winRateBasis={winRateBasis}
               winningPositions={winningPositions}
               totalPositions={totalPositions}
               sortinoRatio={sortinoRatio}

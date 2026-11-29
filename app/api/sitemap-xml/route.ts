@@ -98,6 +98,30 @@ export function isSitemapProfileActive(profile: SitemapProfileState, now = Date.
   return Number.isFinite(banExpiresAt) && banExpiresAt <= now
 }
 
+/**
+ * A public profile with no bio, no followers, no claimed trader and no listed
+ * post renders as an empty shell. Listing thousands of those spends crawl
+ * budget on pages Search Console reports as "Crawled - currently not indexed",
+ * so the sitemap lists only profiles with something to show. The page itself
+ * stays reachable and indexable through links.
+ */
+export function hasSitemapProfileSubstance(
+  profile: {
+    id: string
+    bio: string | null
+    follower_count: number | null
+    verified_trader_id: string | null
+  },
+  listedPostAuthorIds: ReadonlySet<string>
+): boolean {
+  return (
+    (typeof profile.bio === 'string' && profile.bio.trim().length > 0) ||
+    (typeof profile.follower_count === 'number' && profile.follower_count > 0) ||
+    isNonEmptyString(profile.verified_trader_id) ||
+    listedPostAuthorIds.has(profile.id)
+  )
+}
+
 function xmlResponse(
   xml: string,
   cacheHeaders: Record<string, string> = CACHEABLE_SITEMAP_HEADERS
@@ -252,8 +276,10 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
     const posts = (postCandidates.data ?? [])
       .filter((post) => activeAuthorIds.has(post.author_id))
       .slice(0, 500)
+    const listedPostAuthorIds = new Set(posts.map((post) => post.author_id))
     const users = (userCandidates.data ?? [])
       .filter((profile) => isSitemapProfileActive(profile, profileNow))
+      .filter((profile) => hasSitemapProfileSubstance(profile, listedPostAuthorIds))
       .slice(0, 5000)
     const entries = [
       ...posts.map((p) => ({
@@ -404,11 +430,16 @@ async function fetchUserProfileCandidates(supabase: ReturnType<typeof getSupabas
     banned_at: string | null
     is_banned: boolean | null
     ban_expires_at: string | null
+    bio: string | null
+    follower_count: number | null
+    verified_trader_id: string | null
   }> = []
   while (data.length < USER_PROFILE_CANDIDATE_LIMIT) {
     const page = await supabase
       .from('user_profiles')
-      .select('id, handle, updated_at, deleted_at, banned_at, is_banned, ban_expires_at')
+      .select(
+        'id, handle, updated_at, deleted_at, banned_at, is_banned, ban_expires_at, bio, follower_count, verified_trader_id'
+      )
       .not('handle', 'is', null)
       .order('id', { ascending: true })
       .range(data.length, USER_PROFILE_CANDIDATE_LIMIT - 1)

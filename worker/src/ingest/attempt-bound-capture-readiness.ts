@@ -915,10 +915,10 @@ export const TIER_A_EXECUTION_ENFORCEMENT_CATALOG_SQL = `WITH marker_identity AS
       trigger_row.tgconstrrelid::text,
       trigger_row.tgparentid::text,
       trigger_row.tgattr::text,
-      COALESCE(
-        pg_catalog.pg_get_expr(trigger_row.tgqual, trigger_row.tgrelid, true),
-        '<NULL>'
-      ),
+      -- pg_get_expr cannot deparse a trigger qual (it references NEW/OLD) and
+      -- raises instead. No pinned trigger has a WHEN clause, so any qual is
+      -- drift; '<NULL>' keeps the pinned hash for the unconditional case.
+      CASE WHEN trigger_row.tgqual IS NULL THEN '<NULL>' ELSE '<WHEN>' END,
       pg_catalog.octet_length(trigger_row.tgargs)::text
     ) AS canonical_row
     FROM target_trigger_tables AS target

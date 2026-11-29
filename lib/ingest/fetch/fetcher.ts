@@ -51,6 +51,17 @@ const CONTEXT_OPTIONS = {
     '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
 } as const
 
+/**
+ * Per-profile HTTP disk-cache cap for local persistent browser profiles.
+ * Chromium otherwise sizes the cache from free disk, so ~30 long-lived
+ * profiles under .arena-ingest/profiles grew to 9.4 GB on the ingest host
+ * (2026-11-29) and kept eating the margin the deploy needs. The cap only
+ * bounds the HTTP cache: cookies / localStorage (the warm session state the
+ * profile exists for) are separate and untouched. On next launch Chromium
+ * evicts an over-cap cache down to the limit.
+ */
+export const LOCAL_PROFILE_DISK_CACHE_BYTES = 64 * 1024 * 1024
+
 const DEFAULT_PAGE_FETCH_TIMEOUT_MS = 60_000
 const MIN_PAGE_FETCH_TIMEOUT_MS = 5_000
 // Give the in-page AbortController a brief grace period to reject fetch() and
@@ -280,6 +291,7 @@ class PlaywrightFetchSession implements FetchSession {
         ...CONTEXT_OPTIONS,
         headless: true,
         channel,
+        args: [`--disk-cache-size=${LOCAL_PROFILE_DISK_CACHE_BYTES}`],
       })
     }
 

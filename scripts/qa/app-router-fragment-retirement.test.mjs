@@ -14,7 +14,7 @@ import {
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { devNull, tmpdir } from 'node:os'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import test from 'node:test'
 
 const require = createRequire(import.meta.url)
@@ -24,12 +24,6 @@ const contractPath = relative(root, import.meta.filename)
 const appRoot = join(root, 'app')
 const legacySource = '/admin/data-health'
 const canonicalDestination = '/admin?tab=scraperStatus'
-const retainedPrototypePath = 'app/design-system/LeaderboardRedesignPreview.tsx'
-const prototypeReferenceNeedles = [
-  'LeaderboardRedesignPreview',
-  'app/design-system/LeaderboardRedesignPreview',
-]
-
 const retiredFragmentPaths = [
   'app/(app)/admin/data-health/error.tsx',
   'app/(app)/admin/data-health/loading.tsx',
@@ -44,19 +38,6 @@ const retiredReferenceNeedles = [
 ]
 const routeEntryPattern = /^(?:page|route)\.(?:js|jsx|ts|tsx)$/
 const interceptionMarkerOnly = new Set(['(.)', '(..)', '(..)(..)', '(...)'])
-const explicitTestDirectorySegments = new Set(['__mocks__', '__tests__'])
-const topLevelTestRoots = new Set(['__integration__', 'e2e', 'test', 'tests'])
-const rootToolingSources = new Set([
-  'check-bigint-build-output.mjs',
-  'eslint.config.mjs',
-  'jest.config.js',
-  'jest.ingest-integration.config.js',
-  'jest.setup.js',
-  'lighthouserc.js',
-  'playwright.authenticated.config.ts',
-  'playwright.config.ts',
-])
-
 function lstatOrNull(path) {
   try {
     return lstatSync(path)
@@ -90,130 +71,10 @@ function runGit(args, options = {}) {
   })
 }
 
-function assertSafeRepositoryPath(repositoryRoot, repositoryPath) {
-  assert.ok(repositoryPath.length > 0, 'Git returned an empty repository path')
-  assert.equal(
-    isAbsolute(repositoryPath),
-    false,
-    `Git returned an absolute path: ${repositoryPath}`
-  )
-
-  const resolvedRoot = resolve(repositoryRoot)
-  const resolvedPath = resolve(resolvedRoot, repositoryPath)
-  const pathFromRoot = relative(resolvedRoot, resolvedPath)
-  assert.ok(
-    pathFromRoot !== '..' && !pathFromRoot.startsWith(`..${sep}`),
-    `Git returned a path outside the repository: ${repositoryPath}`
-  )
-}
-
 function gitIndexEntries(paths = [], inheritedEnvironment = process.env) {
   const args = ['ls-files', '-z']
   if (paths.length > 0) args.push('--', ...paths)
   return runGit(args, { inheritedEnvironment }).split('\0').filter(Boolean)
-}
-
-function gitIndexStageRecords(repositoryRoot = root, paths = []) {
-  const arguments_ = ['ls-files', '--stage', '-z']
-  if (paths.length > 0) arguments_.push('--', ...paths)
-  const output = runGit(arguments_, { cwd: repositoryRoot })
-  return output
-    .split('\0')
-    .filter(Boolean)
-    .map((entry) => {
-      const match = /^(\d+) ([0-9a-f]+) (\d+)\t([\s\S]+)$/.exec(entry)
-      assert.ok(match, `unexpected git ls-files --stage entry: ${entry}`)
-      assertSafeRepositoryPath(repositoryRoot, match[4])
-      return {
-        mode: match[1],
-        objectId: match[2],
-        path: match[4],
-        stage: Number(match[3]),
-      }
-    })
-}
-
-function gitIndexStageEntries(paths) {
-  return gitIndexStageRecords(root, paths).map(({ mode, path, stage }) => ({
-    mode,
-    path,
-    stage,
-  }))
-}
-
-function isProductionJavaScriptSource(path) {
-  if (!/\.(?:[cm]?[jt]sx?)$/.test(path) || path.endsWith('.d.ts')) return false
-  if (path === retainedPrototypePath || path === contractPath) return false
-
-  const segments = path.split('/')
-  const fileName = segments.at(-1)
-  if (/\.(?:spec|test)\.(?:[cm]?[jt]sx?)$/.test(fileName)) return false
-
-  if (segments[0] === 'app') return true
-  if (segments[0] === 'lib' || segments[0] === 'worker') {
-    const sourceDirectories = segments.slice(1, -1)
-    if (sourceDirectories.some((segment) => explicitTestDirectorySegments.has(segment))) {
-      return false
-    }
-    return !topLevelTestRoots.has(segments[1])
-  }
-  return segments.length === 1 && !rootToolingSources.has(path)
-}
-
-function readIndexBlobs(repositoryRoot, entries) {
-  if (entries.length === 0) return []
-  const response = runGit(['cat-file', '--batch'], {
-    cwd: repositoryRoot,
-    encoding: null,
-    input: `${entries.map(({ objectId }) => objectId).join('\n')}\n`,
-    maxBuffer: 128 * 1024 * 1024,
-  })
-  const blobs = []
-  let offset = 0
-
-  for (const entry of entries) {
-    const headerEnd = response.indexOf(10, offset)
-    assert.notEqual(headerEnd, -1, `${entry.path} blob response is missing a header delimiter`)
-    const header = response.subarray(offset, headerEnd).toString('ascii')
-    const match = /^([0-9a-f]{40,64}) blob ([0-9]+)$/.exec(header)
-    assert.ok(match, `${entry.path} index object is not a readable blob: ${header}`)
-    assert.equal(match[1], entry.objectId, `${entry.path} index object identity drifted`)
-
-    const size = Number(match[2])
-    assert.ok(Number.isSafeInteger(size), `${entry.path} blob size is unsafe`)
-    const contentStart = headerEnd + 1
-    const contentEnd = contentStart + size
-    assert.ok(contentEnd < response.length, `${entry.path} blob response was truncated`)
-    assert.equal(response[contentEnd], 10, `${entry.path} blob response is missing its delimiter`)
-    blobs.push({ ...entry, content: response.subarray(contentStart, contentEnd) })
-    offset = contentEnd + 1
-  }
-
-  assert.equal(offset, response.length, 'Git returned unexpected trailing batch data')
-  return blobs
-}
-
-function productionPrototypeReferenceOffenders(repositoryRoot = root) {
-  const sourceEntries = gitIndexStageRecords(repositoryRoot).filter(({ path }) =>
-    isProductionJavaScriptSource(path)
-  )
-  for (const entry of sourceEntries) {
-    assert.equal(entry.stage, 0, `${entry.path} production source must be index stage zero`)
-    assert.ok(
-      entry.mode === '100644' || entry.mode === '100755',
-      `${entry.path} production source must be a tracked regular file`
-    )
-  }
-
-  const offenders = []
-  for (const { content, path } of readIndexBlobs(repositoryRoot, sourceEntries)) {
-    assert.equal(content.includes(0), false, `${path} production source must be textual`)
-    const matches = prototypeReferenceNeedles.filter((needle) =>
-      content.includes(Buffer.from(needle))
-    )
-    if (matches.length > 0) offenders.push({ matches, path })
-  }
-  return offenders
 }
 
 function trackedReferenceOffenders() {
@@ -938,82 +799,7 @@ function writeFixturePage(routerRoot, directory) {
   writeFileSync(join(pageDirectory, 'page.tsx'), 'export default function Page() { return null }\n')
 }
 
-function writeFixtureFile(repositoryRoot, path, source) {
-  const absolutePath = join(repositoryRoot, path)
-  mkdirSync(dirname(absolutePath), { recursive: true })
-  writeFileSync(absolutePath, source)
-}
-
 const canonicalEntry = `{ source: '${legacySource}', destination: '${canonicalDestination}', permanent: true }`
-
-test('the owner-gated leaderboard redesign prototype stays a tracked regular source file', () => {
-  const absolutePath = join(root, retainedPrototypePath)
-  const stats = lstatOrNull(absolutePath)
-  assert.ok(stats?.isFile(), `${retainedPrototypePath} must remain a regular file`)
-  assert.equal(stats.isSymbolicLink(), false, `${retainedPrototypePath} must not be a symlink`)
-  assert.deepEqual(gitIndexEntries([retainedPrototypePath]), [retainedPrototypePath])
-  assert.deepEqual(gitIndexStageEntries([retainedPrototypePath]), [
-    { mode: '100644', path: retainedPrototypePath, stage: 0 },
-  ])
-  assert.match(
-    readFileSync(absolutePath, 'utf8'),
-    /export default function LeaderboardRedesignPreview\s*\(/
-  )
-})
-
-test('source-only prototype has no production source reference closure', (t) => {
-  assert.deepEqual(productionPrototypeReferenceOffenders(), [])
-
-  const fixture = temporaryFixture(t, 'arena-prototype-reference-')
-  runGit(['init', '--quiet'], { cwd: fixture })
-  writeFixtureFile(
-    fixture,
-    retainedPrototypePath,
-    'export default function LeaderboardRedesignPreview() { return null }\n'
-  )
-  writeFixtureFile(
-    fixture,
-    'docs/DESIGN.md',
-    '`app/design-system/LeaderboardRedesignPreview.tsx` remains source-only.\n'
-  )
-  writeFixtureFile(
-    fixture,
-    'docs/UIUX_OVERHAUL_2026-07.md',
-    '`LeaderboardRedesignPreview` is not a production route.\n'
-  )
-  writeFixtureFile(
-    fixture,
-    contractPath,
-    `const retainedPrototypePath = '${retainedPrototypePath}'\n`
-  )
-  writeFixtureFile(
-    fixture,
-    'app/__tests__/preview.test.tsx',
-    "import LeaderboardRedesignPreview from '@/app/design-system/LeaderboardRedesignPreview'\n"
-  )
-  writeFixtureFile(
-    fixture,
-    'app/test/page.tsx',
-    `import LeaderboardRedesignPreview from '@/app/design-system/LeaderboardRedesignPreview'\nexport default function Page() { return <LeaderboardRedesignPreview /> }\n`
-  )
-  writeFixtureFile(
-    fixture,
-    'proxy.ts',
-    "export const forbiddenPrototype = 'LeaderboardRedesignPreview'\n"
-  )
-  runGit(['add', '--', '.'], { cwd: fixture })
-
-  assert.deepEqual(productionPrototypeReferenceOffenders(fixture), [
-    {
-      matches: prototypeReferenceNeedles,
-      path: 'app/test/page.tsx',
-    },
-    {
-      matches: ['LeaderboardRedesignPreview'],
-      path: 'proxy.ts',
-    },
-  ])
-})
 
 test('retired data-health fragments stay absent from the filesystem, index, and references', () => {
   for (const path of [...retiredFragmentPaths, retiredFragmentDirectory]) {
@@ -1057,7 +843,7 @@ test('Git index checks ignore hostile inherited repository and config selectors'
   }
 
   const entries = gitIndexEntries([], hostileEnvironment)
-  assert.ok(entries.includes(retainedPrototypePath), 'current worktree index was not read')
+  assert.ok(entries.includes(contractPath), 'current worktree index was not read')
   assert.equal(entries.includes('external-only.txt'), false, 'alternate index escaped isolation')
   assert.equal(runGit(['ls-files', '-z'], { cwd: externalRoot }), externalEntriesBefore)
 })

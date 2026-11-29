@@ -33,6 +33,16 @@ import { parseOkxCopiersV1 } from './copier-parser-v1'
 
 type Dict = Record<string, unknown>
 
+/**
+ * OKX `winRatio` is profitDays / (profitDays + lossDays) — a share of
+ * profitable DAYS, not of trades (verified against production RAW, #630).
+ * It is OKX's own native value, so it is kept as win_rate (never nulled or
+ * re-derived) and its basis is recorded on every row that carries it, so the
+ * UI can label it instead of letting users compare it with per-trade rates.
+ * Sources without this key implicitly use the per-trade basis.
+ */
+export const OKX_WIN_RATE_BASIS = 'profitable_days' as const
+
 function num(v: unknown): number | null {
   if (v === null || v === undefined) return null
   if (typeof v !== 'number' && typeof v !== 'string') return null
@@ -127,6 +137,7 @@ export function parseOkxLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLea
     if (!code) continue
     const headlineRoi = pct(item.pnlRatio) // last-90d figures (board native TF)
     const headlinePnl = num(item.pnl)
+    const headlineWinRate = pct(item.winRatio)
     rows.push({
       exchangeTraderId: code,
       rank: i + 1, // board order within the chunk; Tier-A re-anchors
@@ -143,7 +154,10 @@ export function parseOkxLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLea
             ...(headlinePnl === null ? {} : { pnl: { fieldPath: 'data[0].ranks[].pnl' } }),
           }
         : {},
-      headlineWinRate: pct(item.winRatio),
+      headlineWinRate,
+      ...(headlineWinRate === null
+        ? {}
+        : { headlineExtras: { win_rate_basis: OKX_WIN_RATE_BASIS } }),
       // Board carries aum (absolute USD) — was raw-only. (OKX CEX is geo-blocked
       // → no MDD on board; forward fix, effective once a VPS region reaches it.)
       headlineAum: num(item.aum),
@@ -224,6 +238,8 @@ export function parseOkxProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
     if (investAmt !== null) extras.invest_amt = investAmt
     const avgNotional = num(s?.avgSubPosNotional)
     if (avgNotional !== null) extras.avg_subpos_notional = avgNotional
+    const winRate = pct(s?.winRatio)
+    if (winRate !== null) extras.win_rate_basis = OKX_WIN_RATE_BASIS
 
     stats.push({
       timeframe: tf,
@@ -232,7 +248,7 @@ export function parseOkxProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
       pnl: newest?.pnl ?? null,
       sharpe: null,
       mdd: null, // not exposed on the public API
-      winRate: pct(s?.winRatio),
+      winRate,
       winPositions: null, // profitDays/lossDays are DAYS — kept in extras
       totalPositions: null,
       copierPnl: num(s?.curCopyTraderPnl),
