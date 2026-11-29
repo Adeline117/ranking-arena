@@ -595,6 +595,10 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:fillfactor-hot-pg17
 
+      - name: Prove exchange rankings read copier PnL by trader_stats primary key with unchanged results
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:exchange-rankings-stats-pk-lookup-pg17
       - name: Prove dropping trader_stats tf_roi leaves the primary key as the only index and derive-boards on it
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
