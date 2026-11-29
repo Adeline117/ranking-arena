@@ -1,4 +1,4 @@
--- Rollback of 20261128025722_trader_stats_drop_tf_roi_index.sql.
+-- Rollback of 20261128172341_trader_stats_drop_tf_roi_index.sql.
 -- Rebuilds idx_arena_trader_stats_tf_roi exactly as 20260610223901 created it,
 -- without blocking writes. Not a migration: applied by hand only inside an
 -- owner-approved window.

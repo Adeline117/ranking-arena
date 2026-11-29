@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Executable PostgreSQL 17 proof for
-# 20261128025722_trader_stats_drop_tf_roi_index.sql. It owns an isolated
+# 20261128172341_trader_stats_drop_tf_roi_index.sql. It owns an isolated
 # temporary cluster and never connects to a developer or remote DB.
 #
 # arena.traders and arena.trader_stats, with every index, are taken verbatim
@@ -29,8 +29,8 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 MIGRATIONS="$ROOT_DIR/supabase/migrations"
 ROLLBACKS="$ROOT_DIR/scripts/maintenance/rollbacks"
-TARGET="$MIGRATIONS/20261128025722_trader_stats_drop_tf_roi_index.sql"
-ROLLBACK="$ROLLBACKS/20261128025722_trader_stats_drop_tf_roi_index.rollback.sql"
+TARGET="$MIGRATIONS/20261128172341_trader_stats_drop_tf_roi_index.sql"
+ROLLBACK="$ROLLBACKS/20261128172341_trader_stats_drop_tf_roi_index.rollback.sql"
 PG_BIN="${PG17_BIN:-/opt/homebrew/opt/postgresql@17/bin}"
 
 for executable in initdb pg_ctl psql; do

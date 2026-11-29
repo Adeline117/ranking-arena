@@ -1,4 +1,4 @@
--- Migration: 20261128025722_trader_stats_drop_tf_roi_index.sql
+-- Migration: 20261128172341_trader_stats_drop_tf_roi_index.sql
 -- Description: drop idx_arena_trader_stats_tf_roi, the last secondary index
 --   of arena.trader_stats, so that every board upsert can be a HOT update
 --   and no publication pays for a random insert into it.
@@ -49,7 +49,7 @@
 --   storage parameter changes, and nothing the worker startup gate
 --   (worker/src/ingest/attempt-bound-capture-readiness.ts) reads.
 --
--- Rollback: scripts/maintenance/rollbacks/20261128025722_trader_stats_drop_tf_roi_index.rollback.sql
+-- Rollback: scripts/maintenance/rollbacks/20261128172341_trader_stats_drop_tf_roi_index.rollback.sql
 --   (CREATE INDEX CONCURRENTLY, outside a transaction).
 --
 -- POSTDEPLOY. No application or worker release depends on it.

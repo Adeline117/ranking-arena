@@ -22,7 +22,7 @@
   },
   {
     "count": 1,
-    "path": "supabase/migrations/20261128025722_trader_stats_drop_tf_roi_index.sql",
+    "path": "supabase/migrations/20261128172341_trader_stats_drop_tf_roi_index.sql",
     "review": "Reviewed 2026-11-28 with the launch lead (d7): drops only idx_arena_trader_stats_tf_roi (101 MB; 118 scans in total, each reading a whole timeframe, last at 2026-11-28 06:06; production EXPLAIN of derive-boards, publication_score_rows_json@4 and onchain-enrich all use trader_stats_pkey). Exact production definition preflight, valid/not-constraint checks, postflight that trader_stats_pkey is the only index, lock_timeout 3 s; PG17 proof (qa:trader-stats-drop-tf-roi-index-pg17). Merge only after the idx_scan recheck in the PR.",
     "rule": "drop",
     "sha256": "5e67e5f1645c28e37f8325ff25fd9a2e5836b6e529fc985c2e5bdefda65d2e34"
