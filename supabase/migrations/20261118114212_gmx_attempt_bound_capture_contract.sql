@@ -41,6 +41,20 @@
 -- must use adapter gmx, currency USDC, that realized-net contract, and must
 -- not already be registered; otherwise the whole migration refuses.
 --
+-- Serving continuity (2026-11-29 P0, #508): registering a capture contract
+-- puts an active+serving source into arena.freshness_expected_sources_internal
+-- at once, while every sealed serving head still carries the expected set of
+-- its own publication; public_ranked_leaderboard_serving_seasons requires the
+-- two to be equal, so the whole public leaderboard went empty until the next
+-- publication. In the same transaction, every season whose serving head does
+-- not yet list a newly expected gmx board (seasons from timeframes_native ||
+-- timeframes_derived, as the expected set computes them) gets a publication
+-- isolation row with reason awaiting_first_capture and the head's cohort, as
+-- publish-season.ts writes them, plus its 'isolated' event. Isolated sources
+-- leave the expected set, so it equals the head again and every season keeps
+-- serving; the next publication clears and rewrites the season's isolation
+-- rows as usual (restoring gmx once it has fresh evidence).
+--
 -- Generated only; not applied to any environment.
 
 BEGIN;
@@ -53,6 +67,11 @@ LOCK TABLE arena.sources IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE arena.metric_source_contracts IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE arena.leaderboard_capture_contracts IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE arena.leaderboard_exhaustion_contracts IN SHARE ROW EXCLUSIVE MODE;
+-- A publication sealing concurrently waits, so it cannot seal a head this
+-- transaction did not see.
+LOCK TABLE arena.public_ranked_leaderboard_serving_heads IN SHARE MODE;
+LOCK TABLE arena.leaderboard_publication_source_isolations IN SHARE ROW EXCLUSIVE MODE;
+LOCK TABLE arena.leaderboard_publication_source_isolation_events IN SHARE ROW EXCLUSIVE MODE;
 
 -- Session-local seeds (pg_temp); they disappear with the applying session.
 CREATE TEMPORARY TABLE capture_source_seed (
@@ -104,6 +123,15 @@ BEGIN
        'arena.leaderboard_exhaustion_declaration_valid(jsonb)'
      ) IS NULL THEN
     RAISE EXCEPTION 'gmx capture registration requires the capture, metric-contract and exhaustion registries (20261115141050)';
+  END IF;
+
+  IF pg_catalog.to_regclass('arena.public_ranked_leaderboard_serving_heads') IS NULL
+     OR pg_catalog.to_regclass('arena.leaderboard_publication_source_isolations') IS NULL
+     OR pg_catalog.to_regclass('arena.leaderboard_publication_source_isolation_events') IS NULL
+     OR pg_catalog.to_regprocedure(
+       'arena.freshness_expected_sources_internal(boolean)'
+     ) IS NULL THEN
+    RAISE EXCEPTION 'gmx capture registration requires the serving heads, publication isolation (20261113011058) and the capture-gated expected set (20261118113759)';
   END IF;
 
   IF NOT EXISTS (
@@ -346,6 +374,59 @@ JOIN arena.sources AS source_row
  AND source_row.adapter_slug = seed.adapter_slug
 ORDER BY source_row.slug;
 
+-- BEGIN serving continuity
+-- Serving continuity: isolate every newly expected gmx board from each season
+-- whose sealed serving head does not list it (see the header).
+WITH newly_expected AS (
+  SELECT DISTINCT
+    head.season_id,
+    expected.filter_source,
+    head.score_cohort_id
+  FROM ONLY arena.public_ranked_leaderboard_serving_heads AS head
+  JOIN arena.freshness_expected_sources_internal(false) AS expected
+    ON expected.season_id = head.season_id
+  JOIN capture_source_seed AS seed
+    ON seed.source_slug = expected.registry_slug
+  WHERE NOT (expected.filter_source = ANY (head.expected_sources))
+),
+isolated AS (
+  INSERT INTO arena.leaderboard_publication_source_isolations (
+    season_id,
+    filter_source,
+    reasons,
+    first_isolated_at,
+    isolated_at,
+    score_cohort_id
+  )
+  SELECT
+    newly.season_id,
+    newly.filter_source,
+    ARRAY['awaiting_first_capture']::text[],
+    pg_catalog.statement_timestamp(),
+    pg_catalog.statement_timestamp(),
+    newly.score_cohort_id
+  FROM newly_expected AS newly
+  ORDER BY newly.season_id, newly.filter_source
+  ON CONFLICT (season_id, filter_source) DO NOTHING
+  RETURNING season_id, filter_source, score_cohort_id
+)
+INSERT INTO arena.leaderboard_publication_source_isolation_events (
+  season_id,
+  filter_source,
+  action,
+  reasons,
+  score_cohort_id
+)
+SELECT
+  isolated.season_id,
+  isolated.filter_source,
+  'isolated',
+  ARRAY['awaiting_first_capture']::text[],
+  isolated.score_cohort_id
+FROM isolated
+ORDER BY isolated.season_id, isolated.filter_source;
+-- END serving continuity
+
 DO $postflight$
 BEGIN
   IF (
@@ -399,6 +480,21 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'gmx capture registration postflight failed';
   END IF;
+
+  -- BEGIN serving continuity postflight
+  -- No serving head may now disagree with the expected set about gmx.
+  IF EXISTS (
+    SELECT 1
+      FROM ONLY arena.public_ranked_leaderboard_serving_heads AS head
+      JOIN arena.freshness_expected_sources_internal(false) AS expected
+        ON expected.season_id = head.season_id
+      JOIN capture_source_seed AS seed
+        ON seed.source_slug = expected.registry_slug
+     WHERE NOT (expected.filter_source = ANY (head.expected_sources))
+  ) THEN
+    RAISE EXCEPTION 'gmx capture registration would leave a serving head without its expected set';
+  END IF;
+  -- END serving continuity postflight
 END
 $postflight$;
 
