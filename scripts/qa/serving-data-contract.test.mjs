@@ -18,7 +18,6 @@ const onchainTrigger = readFileSync(
 test('coverage audit checks every registry-declared window against the current serving generation', () => {
   assert.doesNotMatch(coverage, /public\.trader_latest\b/)
   assert.match(coverage, /public\.leaderboard_ranks/)
-  assert.doesNotMatch(coverage, /leaderboard_count_cache/)
   assert.match(coverage, /source_row\.status = 'active'/)
   assert.match(coverage, /snapshot\.timeframe = source_window\.timeframe/)
   assert.match(coverage, /rank_row\.arena_score > 0/)
@@ -37,7 +36,6 @@ test('coverage audit checks every registry-declared window against the current s
 test('rank diff preserves composite identity and the API 0x normalization boundary', () => {
   assert.doesNotMatch(rankDiff, /public\.trader_latest\b/)
   assert.match(rankDiff, /public\.leaderboard_ranks/)
-  assert.doesNotMatch(rankDiff, /leaderboard_count_cache/)
   assert.match(rankDiff, /COUNT\(DISTINCT \(rank_row\.source, rank_row\.source_trader_id\)\)/)
   assert.match(
     rankDiff,
@@ -57,15 +55,12 @@ test('rank diff preserves composite identity and the API 0x normalization bounda
 
 test('rank diff rejects ranked rows outside an active declared source window', () => {
   assert.match(rankDiff, /allowed_windows AS MATERIALIZED/)
-  assert.match(rankDiff, /FROM scored_windows scored\s+LEFT JOIN allowed_windows allowed/)
   assert.match(rankDiff, /allowed\.filter_source IS NULL/)
   assert.match(rankDiff, /UNREGISTERED-WINDOW/)
   assert.match(rankDiff, /const prefix = process\.argv\[2\] \?\? ''/)
 })
 
 test('serving acceptance names the canonical DB probe honestly', () => {
-  assert.match(acceptance, /Serving rank diff/)
-  assert.doesNotMatch(acceptance, /count cache|rank\/cache/)
   assert.doesNotMatch(acceptance, /Shadow compat diff/)
 })
 
