@@ -595,6 +595,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:fillfactor-hot-pg17
 
+      - name: Prove exchange rankings read copier PnL by trader_stats primary key with unchanged results
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:exchange-rankings-stats-pk-lookup-pg17
+
       - name: Prove a Tier-A window receipt can be recorded once for an earlier queue attempt's capture
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
