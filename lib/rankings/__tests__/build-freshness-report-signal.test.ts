@@ -147,4 +147,34 @@ describe('buildFreshnessReport abort propagation', () => {
       'source watermark freshness row 0 is not an object'
     )
   })
+
+  it('uses the 12 h bybit_mt5 cadence threshold and keeps the default for others', async () => {
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 60 * 60 * 1000).toISOString()
+    const row = (source: string, h: number) => ({
+      source,
+      display_name: source,
+      updated_at: hoursAgo(h),
+      record_count: 1,
+      issues: [],
+    })
+    mockBuildRegistrySourceFreshnessStatuses.mockReturnValue([
+      row('bybit_mt5', 10),
+      row('binance_futures', 10),
+    ])
+    const { buildFreshnessReport } = await import('../build-freshness-report')
+    let report = await buildFreshnessReport(new AbortController().signal)
+    expect(report.platforms).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ platform: 'bybit_mt5', status: 'fresh' }),
+        expect.objectContaining({ platform: 'binance_futures', status: 'stale' }),
+      ])
+    )
+
+    mockBuildRegistrySourceFreshnessStatuses.mockReturnValue([
+      row('bybit_mt5', 13),
+      row('bybit_mt5', 25),
+    ])
+    report = await buildFreshnessReport(new AbortController().signal)
+    expect(report.platforms.map((p) => p.status)).toEqual(['stale', 'critical'])
+  })
 })
