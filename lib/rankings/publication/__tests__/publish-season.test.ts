@@ -356,6 +356,28 @@ describe('publishLeaderboardSeason gate', () => {
     expect(statements.some((text) => /claim_leaderboard_rank_generation/.test(text))).toBe(false)
   })
 
+  it('accepts the @2, @3 and @4 recorders; @3 and @4 store the score-input digest', async () => {
+    const { statements, database } = harness([passedBoard('binance_futures', 1)], {
+      isolationSupported: true,
+      trustEvidenceInstalled: false,
+    })
+    await expect(publish('90D', { database, scoreCohort: jest.fn() })).rejects.toMatchObject({
+      code: 'trust_evidence_not_installed',
+    })
+    const probe = statements.find((text) => text.includes('AS stores_digest'))
+    expect(probe).toBeDefined()
+    const [supported, storesDigest] = String(probe).split('AS supported')
+    // 20261128214042 replaces @3 with @4 (derived boards); a publisher that
+    // did not accept @4 would refuse every season once it is applied.
+    for (const marker of ['@2', '@3', '@4']) {
+      expect(supported).toContain(`'leaderboard-rank-publication-evidence${marker}'`)
+    }
+    expect(storesDigest).not.toContain("'leaderboard-rank-publication-evidence@2'")
+    for (const marker of ['@3', '@4']) {
+      expect(storesDigest).toContain(`'leaderboard-rank-publication-evidence${marker}'`)
+    }
+  })
+
   it('isolates a fresh source whose PASSED board lacks attempt-bound evidence', async () => {
     const { statements, parameters, database } = harness(
       [passedBoard('binance_futures', 1), passedBoard('bybit', 2), passedBoard('hyperliquid', 3)],
