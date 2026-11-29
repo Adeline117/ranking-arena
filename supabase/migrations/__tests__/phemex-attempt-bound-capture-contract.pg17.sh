@@ -77,6 +77,9 @@ expect_failure() {
   echo "ok: $label refused"
 }
 
+# shellcheck source=lib/serving-read-side.sh
+source "$ROOT_DIR/supabase/migrations/__tests__/lib/serving-read-side.sh"
+
 assert_equal() {
   if [[ "$2" != "$3" ]]; then
     echo "FAIL: $1" >&2
@@ -225,7 +228,11 @@ done
 
 psql_db postgres -q -f "$MIGRATIONS/20261115160917_public_source_exhaustion_and_total_capture_contracts.sql" >/dev/null
 
-for db in main absent seed_page adapter_drift window_drift page_drift count_drift currency_drift; do
+# The serving read side (real expected set and serving seasons) for the
+# serving-continuity cases at the end.
+serving_read_side_install postgres
+
+for db in main absent seed_page adapter_drift window_drift page_drift count_drift currency_drift serving serving_unfixed no_heads; do
   "$PG_BIN/createdb" -h "$SOCKET_DIR" -p "$PORT" -T postgres "$db"
 done
 BEFORE="$(registry_rows main)"
@@ -338,5 +345,91 @@ assert_equal "refused currency drift leaves no rows" "$BEFORE" "$(registry_rows 
 psql_db absent -q -c "DELETE FROM arena.sources WHERE slug = 'phemex_futures'"
 psql_db absent -q -f "$TARGET"
 assert_equal "absent phemex_futures skipped without rows" "$BEFORE" "$(registry_rows absent)"
+
+CONTINUITY_AFFECTED="30D,90D"
+# ── Serving continuity (2026-11-29 P0) ──
+# Registering phemex_futures between two publications must not change which seasons
+# serve or how many public rows each serves; the next publication clears or
+# keeps its isolation as usual. phemex_futures in its production shape:
+# active/serving, native {30,90}, public alias phemex (read-only 2026-11-29).
+for db in serving serving_unfixed; do
+  psql_db "$db" -q -c "UPDATE arena.sources SET meta = meta || '{\"legacy_platform\": \"phemex\"}' WHERE slug = 'phemex_futures'"
+  for season in 7D 30D 90D; do
+    serving_seal "$db" "$season" 3
+  done
+done
+SERVING_BEFORE="$(serving_state serving)"
+if [[ "$SERVING_BEFORE" == *none* ]]; then
+  echo "FAIL: a season does not serve before the registration: $SERVING_BEFORE" >&2
+  exit 1
+fi
+echo "ok: sealed heads serve every season before the registration ($SERVING_BEFORE)"
+
+# Without the continuity step (the #508 shape) the seasons the board joins go
+# dark; the others keep serving.
+awk '
+  /^-- BEGIN serving continuity$/ || /^  -- BEGIN serving continuity postflight$/ { skip = 1 }
+  !skip { print }
+  /^-- END serving continuity$/ || /^  -- END serving continuity postflight$/ { skip = 0 }
+' "$TARGET" >"$TMP_ROOT/unfixed.sql"
+psql_db serving_unfixed -q -f "$TMP_ROOT/unfixed.sql"
+EXPECTED_DARK="$(AFFECTED=30D,90D awk -v RS='|' -v ORS='|' '
+  BEGIN { n = split(ENVIRON["AFFECTED"], list, ","); for (i = 1; i <= n; i++) dark[list[i]] = 1 }
+  { sub(/\n$/, ""); split($0, kv, ":"); print (kv[1] in dark) ? kv[1] ":none" : $0 }
+' <<<"$SERVING_BEFORE")"
+assert_equal "without the isolation step the registration empties the seasons phemex joins" \
+  "${EXPECTED_DARK%|}" "$(serving_state serving_unfixed)"
+
+psql_db serving -q -f "$TARGET"
+assert_equal "with it, the same seasons serve the same number of public rows" \
+  "$SERVING_BEFORE" "$(serving_state serving)"
+assert_equal "phemex is isolated awaiting its first capture in exactly those seasons, under the head's cohort" \
+  "30D,90D:true" "$(psql_db serving -Atqc "
+    SELECT string_agg(isolation.season_id, ',' ORDER BY isolation.season_id COLLATE \"C\") || ':' ||
+           bool_and(isolation.score_cohort_id = head.score_cohort_id
+                    AND isolation.reasons = ARRAY['awaiting_first_capture'])::text
+      FROM arena.leaderboard_publication_source_isolations AS isolation
+      JOIN arena.public_ranked_leaderboard_serving_heads AS head USING (season_id)
+     WHERE isolation.filter_source = 'phemex'")"
+assert_equal "one 'isolated' event per isolated season" "30D,90D:isolated" \
+  "$(psql_db serving -Atqc "
+    SELECT string_agg(season_id, ',' ORDER BY season_id COLLATE \"C\") || ':' ||
+           string_agg(DISTINCT action, ',')
+      FROM arena.leaderboard_publication_source_isolation_events
+     WHERE filter_source = 'phemex'")"
+assert_equal "the expected set equals every serving head again" "0" \
+  "$(psql_db serving -Atqc "
+    SELECT count(*)
+      FROM arena.public_ranked_leaderboard_serving_heads AS head
+      JOIN public.arena_freshness_expected_sources() AS expected USING (season_id)
+     WHERE NOT (expected.filter_source = ANY (head.expected_sources))")"
+
+# Next publication, as publish-season.ts does it: without fresh evidence the
+# board is isolated again under the new cohort and the season keeps serving;
+# with fresh evidence the isolation is lifted and its rows are served.
+FIRST_SEASON="${CONTINUITY_AFFECTED%%,*}"
+serving_seal serving "$FIRST_SEASON" 4 '{phemex}'
+assert_equal "a publication that keeps phemex isolated still serves the season" "t:1:0" \
+  "$(psql_db serving -Atqc "
+    SELECT ((SELECT count(*) FROM public.public_ranked_leaderboard WHERE season_id = '$FIRST_SEASON') > 0)::text::char
+           || ':' || (SELECT count(*) FROM arena.leaderboard_publication_source_isolations
+                       WHERE season_id = '$FIRST_SEASON' AND filter_source = 'phemex')
+           || ':' || (SELECT count(*) FROM public.public_ranked_leaderboard
+                       WHERE season_id = '$FIRST_SEASON' AND source = 'phemex')")"
+serving_seal serving "$FIRST_SEASON" 4
+assert_equal "a publication with fresh phemex evidence lifts the isolation and serves it" "0:4" \
+  "$(psql_db serving -Atqc "
+    SELECT (SELECT count(*) FROM arena.leaderboard_publication_source_isolations
+             WHERE season_id = '$FIRST_SEASON') || ':' ||
+           (SELECT count(*) FROM public.public_ranked_leaderboard
+             WHERE season_id = '$FIRST_SEASON' AND source = 'phemex')")"
+
+# With no serving head yet (a fresh install) nothing is isolated.
+psql_db no_heads -q -c "UPDATE arena.sources SET meta = meta || '{\"legacy_platform\": \"phemex\"}' WHERE slug = 'phemex_futures'"
+psql_db no_heads -q -f "$TARGET"
+assert_equal "no serving head, no isolation" "0:0" \
+  "$(psql_db no_heads -Atqc "
+    SELECT (SELECT count(*) FROM arena.leaderboard_publication_source_isolations) || ':' ||
+           (SELECT count(*) FROM arena.leaderboard_publication_source_isolation_events)")"
 
 echo "phemex attempt-bound capture contract PG17 proof passed"
