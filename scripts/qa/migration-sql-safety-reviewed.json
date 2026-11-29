@@ -19,5 +19,12 @@
     "review": "Reviewed 2026-11-28 by the launch lead (d7): drops only idx_arena_traders_last_seen (168 MB, 0 scans in production, statistics never reset; no reader orders traders by last_seen_at through it). Exact production definition preflight, valid/not-constraint checks, postflight on the seven kept indexes, lock_timeout 3 s; PG17 proof (qa:hot-update-index-drops-pg17) run in an isolated worktree.",
     "rule": "drop",
     "sha256": "46c6b6c5c16769b896a51b52fa7d28a186e178e5f5a28db7a00c62f747e1f109"
+  },
+  {
+    "count": 1,
+    "path": "supabase/migrations/20261128173314_metric_trust_observations_snapshot_unique_key.sql",
+    "review": "Reviewed 2026-11-29 under owner authorization: drops only the old unique constraint metric_trust_observations_contract_id_trader_id_snapshot_id_key (449 MB index, idx_scan 0, largest source of publication index reads) after the prebuilt UNIQUE (snapshot_id, trader_id, contract_id) index has become the new constraint in the same transaction, so uniqueness of the same column set holds throughout. Refuses without the exact valid prebuild; postflight pins the constraints and the five indexes; lock_timeout 3 s; PG17 proof (qa:metric-trust-observations-snapshot-unique-key-pg17).",
+    "rule": "drop",
+    "sha256": "a042c2c621343283ab9b2ff001fc1846b0b504cd04c1ae86b46bc934f85b6fd4"
   }
 ]
