@@ -59,6 +59,9 @@ export const BINANCE_FUTURES_PROFILE_CAPTURE: ProfileCaptureContract = {
 - 一个响应里用周期前缀区分各周期字段的来源（例如 Bybit leader-income 的
   `sevenDayProfitE8` / `thirtyDayProfitE8` / `ninetyDayProfitE8`），`path` 里可以用
   `{ byTimeframe: { '7': …, '30': …, '90': … } }` 这一步，每个契约周期都必须有键；清单里记录解析后的具体路径。
+- 窗口值是逐日序列最后一点、序列长度随交易员变化时（例如 BTCC profit 的最后一天 `dayTotalProfitRate`），
+  `path` 里可以用 `{ last: true }` 这一步，表示该数组的最后一个元素（必须恰好是 `{ last: true }`）。
+  清单记录实际读取的数组下标；空数组没有最后一个元素：解析器给 NULL 是如实缺失，给了值就是 `projection_mismatch`。
 - `assertProfileCaptureContract` 会拒绝：名字和来源不符、周期不在 7/30/90、端点重复、非 https、
   不可认证的指标名、指标指向 optional 端点。
 
