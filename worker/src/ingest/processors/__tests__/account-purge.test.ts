@@ -6,6 +6,7 @@ import type { AccountPurgeDeps, AccountPurgeReport } from '@/lib/account/purge-d
 
 const alertMock = jest.fn()
 const purgeMock = jest.fn()
+const countMock = jest.fn()
 const createClientMock = jest.fn()
 const stripeCancelMock = jest.fn()
 const stripeConstructorMock = jest.fn()
@@ -16,6 +17,7 @@ jest.mock('@/lib/ingest/alerting', () => ({
 }))
 jest.mock('@/lib/account/purge-deleted-accounts', () => ({
   purgeExpiredDeletedAccounts: (deps: unknown) => purgeMock(deps),
+  countExpiredDeletedAccounts: (...args: unknown[]) => countMock(...args),
 }))
 jest.mock('@supabase/supabase-js', () => ({
   createClient: (...args: unknown[]) => createClientMock(...args),
@@ -33,7 +35,12 @@ jest.mock('stripe', () => ({
 import { processAccountPurge } from '../account-purge'
 
 const job = {} as Job
-const ENV_KEYS = ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'STRIPE_SECRET_KEY']
+const ENV_KEYS = [
+  'NEXT_PUBLIC_SUPABASE_URL',
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'STRIPE_SECRET_KEY',
+  'ACCOUNT_PURGE_ENABLED',
+]
 const savedEnv: Record<string, string | undefined> = {}
 
 function report(overrides: Partial<AccountPurgeReport> = {}): AccountPurgeReport {
@@ -58,8 +65,10 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://fixture.invalid'
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture-service-key'
   delete process.env.STRIPE_SECRET_KEY
+  process.env.ACCOUNT_PURGE_ENABLED = '1'
   alertMock.mockReset().mockResolvedValue(undefined)
   purgeMock.mockReset().mockResolvedValue(report())
+  countMock.mockReset().mockResolvedValue(0)
   createClientMock.mockReset().mockReturnValue({ fixtureClient: true })
   stripeCancelMock.mockReset().mockResolvedValue({ status: 'canceled' })
   stripeConstructorMock.mockReset()
@@ -77,6 +86,32 @@ afterEach(() => {
 })
 
 describe('account purge processor', () => {
+  it('erases nothing without ACCOUNT_PURGE_ENABLED=1 and reports how many accounts are waiting', async () => {
+    delete process.env.ACCOUNT_PURGE_ENABLED
+    countMock.mockResolvedValue(3)
+
+    await expect(processAccountPurge(job)).resolves.toMatchObject({
+      candidates: 3,
+      purged: 0,
+      notAttempted: 3,
+    })
+
+    expect(purgeMock).not.toHaveBeenCalled()
+    expect(stripeConstructorMock).not.toHaveBeenCalled()
+    expect(alertMock).toHaveBeenCalledTimes(1)
+    expect(alertMock.mock.calls[0][1].message).toContain('3 account(s)')
+  })
+
+  it('stays quiet when not enabled and no account is waiting', async () => {
+    process.env.ACCOUNT_PURGE_ENABLED = 'true'
+    countMock.mockResolvedValue(0)
+
+    await processAccountPurge(job)
+
+    expect(purgeMock).not.toHaveBeenCalled()
+    expect(alertMock).not.toHaveBeenCalled()
+  })
+
   it('runs the shared purge with a service-role client and stays quiet when nothing failed', async () => {
     purgeMock.mockResolvedValue(report({ candidates: 2, purged: 2 }))
 

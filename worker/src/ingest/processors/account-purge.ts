@@ -8,6 +8,10 @@
  * Credentials (worker/.env):
  *   - NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY: required (the same
  *     pair RAW storage already uses). Missing → the job fails.
+ *   - ACCOUNT_PURGE_ENABLED=1: required before anything is erased. Erasing an
+ *     account cannot be undone, so a worker release must not start doing it
+ *     as a side effect. Without the flag the job only counts the accounts
+ *     past their deadline and reports that number to the daily digest.
  *   - STRIPE_SECRET_KEY: optional. Without it, accounts that still hold a
  *     renewable recurring subscription are deferred (left pending, reported);
  *     every other expired account is still purged.
@@ -21,6 +25,7 @@ import { alert } from '@/lib/ingest/alerting'
 import { STRIPE_API_VERSION } from '@/lib/stripe/version'
 import type { Database } from '@/lib/supabase/database.types'
 import {
+  countExpiredDeletedAccounts,
   purgeExpiredDeletedAccounts,
   type AccountPurgeDeps,
   type AccountPurgeReport,
@@ -69,6 +74,30 @@ export async function processAccountPurge(
   const redis = getConnection()
   const digest = (message: string) =>
     alert(redis, { sourceSlug: 'framework', phase: 0, tier: 'maint', message })
+
+  if (process.env.ACCOUNT_PURGE_ENABLED !== '1') {
+    const waiting = await countExpiredDeletedAccounts(
+      deps.supabase ?? buildSupabase(),
+      deps.log ?? consoleLog,
+      deps.now?.()
+    )
+    if (waiting > 0) {
+      await digest(
+        `account purge is not enabled on this host: ${waiting} account(s) are past ` +
+          'their deletion deadline and still hold personal data (set ACCOUNT_PURGE_ENABLED=1)'
+      )
+    }
+    console.log('[account-purge] not enabled;', JSON.stringify({ waiting }))
+    return {
+      candidates: waiting,
+      purged: 0,
+      skipped: 0,
+      deferred: 0,
+      failed: 0,
+      notAttempted: waiting,
+      errors: [],
+    }
+  }
 
   let report: AccountPurgeReport
   try {

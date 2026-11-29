@@ -219,3 +219,25 @@ export async function purgeExpiredDeletedAccounts(
 
   return report
 }
+
+/**
+ * How many accounts are past their deletion deadline, without touching any of
+ * them. Used while the purge is not enabled on a host, so the backlog is
+ * visible before anything is erased.
+ */
+export async function countExpiredDeletedAccounts(
+  supabase: SupabaseClient<Database>,
+  log: AccountPurgeLog,
+  now: Date = new Date()
+): Promise<number> {
+  const { count, error } = await supabase
+    .from('user_profiles')
+    .select('id', { count: 'exact', head: true })
+    .not('deleted_at', 'is', null)
+    .lt('deletion_scheduled_at', now.toISOString())
+  if (error) {
+    log.error('[account-purge] counting expired accounts failed:', error)
+    throw new Error(`Counting expired accounts failed: ${error.message}`)
+  }
+  return count ?? 0
+}

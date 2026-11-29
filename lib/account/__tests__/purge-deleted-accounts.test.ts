@@ -1,6 +1,7 @@
 /** @jest-environment node */
 
 import {
+  countExpiredDeletedAccounts,
   purgeExpiredDeletedAccounts,
   type AccountPurgeDeps,
 } from '@/lib/account/purge-deleted-accounts'
@@ -411,5 +412,42 @@ describe('purgeExpiredDeletedAccounts', () => {
     const report = await purgeExpiredDeletedAccounts(deps({ now, deadlineMs: 100 }))
     expect(report).toMatchObject({ candidates: 3, purged: 2, notAttempted: 1 })
     expect(backend.has('user-c')).toBe(true)
+  })
+})
+
+describe('countExpiredDeletedAccounts', () => {
+  const log = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
+
+  function countClient(result: { count: number | null; error: { message: string } | null }) {
+    const calls: unknown[][] = []
+    const query = {
+      select: (...args: unknown[]) => (calls.push(['select', ...args]), query),
+      not: (...args: unknown[]) => (calls.push(['not', ...args]), query),
+      lt: (...args: unknown[]) => (calls.push(['lt', ...args]), Promise.resolve(result)),
+    }
+    const supabase = { from: (table: string) => (calls.push(['from', table]), query) }
+    return { supabase: supabase as unknown as AccountPurgeDeps['supabase'], calls }
+  }
+
+  it('counts accounts past their deadline without reading or changing any row', async () => {
+    const { supabase, calls } = countClient({ count: 4, error: null })
+
+    await expect(countExpiredDeletedAccounts(supabase, log, new Date(DEADLINE + 1))).resolves.toBe(
+      4
+    )
+
+    expect(calls).toEqual([
+      ['from', 'user_profiles'],
+      ['select', 'id', { count: 'exact', head: true }],
+      ['not', 'deleted_at', 'is', null],
+      ['lt', 'deletion_scheduled_at', new Date(DEADLINE + 1).toISOString()],
+    ])
+  })
+
+  it('logs and throws when the count fails', async () => {
+    const { supabase } = countClient({ count: null, error: { message: 'boom' } })
+
+    await expect(countExpiredDeletedAccounts(supabase, log)).rejects.toThrow('boom')
+    expect(log.error).toHaveBeenCalled()
   })
 })
