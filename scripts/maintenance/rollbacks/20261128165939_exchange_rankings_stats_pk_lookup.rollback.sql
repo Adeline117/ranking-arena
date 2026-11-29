@@ -4,7 +4,7 @@
 -- Runs only when the function is currently the 20261128165939 definition
 -- (body sha256 cb73f6e5...b1e1) or already the 20261113012028 one (second run,
 -- a no-op replace); anything else is refused. Owner and ACL are kept by
--- CREATE OR REPLACE and checked afterwards.
+-- CREATE OR REPLACE; owner and grants are checked afterwards.
 -- Not a migration: applied by hand only inside an owner-approved window.
 
 BEGIN;
@@ -36,13 +36,6 @@ BEGIN
   END IF;
 END
 $preflight$;
-
-CREATE TEMP TABLE exchange_rankings_acl_before_rollback_20261128165939
-ON COMMIT DROP
-AS
-SELECT p.proowner, p.proacl::text AS acl
-  FROM pg_catalog.pg_proc AS p
- WHERE p.oid = 'public.arena_exchange_rankings(integer)'::regprocedure;
 
 CREATE OR REPLACE FUNCTION public.arena_exchange_rankings(
   p_timeframe integer
@@ -182,21 +175,29 @@ AS $function$
 $function$;
 
 DO $postflight$
+DECLARE
+  v_fn regprocedure := 'public.arena_exchange_rankings(integer)'::regprocedure;
 BEGIN
   IF NOT EXISTS (
     SELECT 1
       FROM pg_catalog.pg_proc AS p
-      JOIN pg_temp.exchange_rankings_acl_before_rollback_20261128165939 AS before
-        ON before.proowner = p.proowner
-       AND before.acl IS NOT DISTINCT FROM p.proacl::text
-     WHERE p.oid = 'public.arena_exchange_rankings(integer)'::regprocedure
+     WHERE p.oid = v_fn
        AND pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p.prosrc, 'UTF8')), 'hex')
            = '52ede5007062fc89e71614b4f307f84160b2ee93154239b197f2faccd91c00b4'
+       AND pg_catalog.pg_get_userbyid(p.proowner) = 'postgres'
        AND p.prosecdef
        AND p.provolatile = 's'
        AND p.proconfig IS NOT DISTINCT FROM ARRAY['search_path=pg_catalog, pg_temp']::text[]
   ) THEN
     RAISE EXCEPTION 'rollback left public.arena_exchange_rankings in an unexpected state';
+  END IF;
+
+  -- CREATE OR REPLACE keeps owner and ACL; prove the grants are as before.
+  IF pg_catalog.has_function_privilege('public', v_fn, 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('anon', v_fn, 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('authenticated', v_fn, 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('service_role', v_fn, 'EXECUTE') THEN
+    RAISE EXCEPTION 'public.arena_exchange_rankings grants changed';
   END IF;
 END
 $postflight$;

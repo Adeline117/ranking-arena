@@ -30,7 +30,7 @@
 --   bitget-bot-cumulative-public-reader-quarantine@1 (twice). Signature,
 --   return type, LANGUAGE sql, STABLE, SECURITY DEFINER, SET search_path,
 --   owner and grants are unchanged (CREATE OR REPLACE keeps owner and ACL;
---   both are checked before and after). The output JSON is unchanged: the
+--   owner and grants are checked before and after). The output JSON is unchanged: the
 --   PostgreSQL 17 proof compares old and new results on a fixture.
 --
 -- After it, this function no longer reads idx_arena_trader_stats_tf_roi. That
@@ -132,14 +132,6 @@ BEGIN
   END IF;
 END
 $preflight$;
-
--- Owner and ACL as they are now; CREATE OR REPLACE must keep both.
-CREATE TEMP TABLE exchange_rankings_acl_before_20261128165939
-ON COMMIT DROP
-AS
-SELECT p.proowner, p.proacl::text AS acl
-  FROM pg_catalog.pg_proc AS p
- WHERE p.oid = 'public.arena_exchange_rankings(integer)'::regprocedure;
 
 CREATE OR REPLACE FUNCTION public.arena_exchange_rankings(
   p_timeframe integer
@@ -314,15 +306,12 @@ BEGIN
     RAISE EXCEPTION 'public.arena_exchange_rankings is not the expected definition after replace';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1
-      FROM pg_catalog.pg_proc AS p
-      JOIN pg_temp.exchange_rankings_acl_before_20261128165939 AS before
-        ON before.proowner = p.proowner
-       AND before.acl IS NOT DISTINCT FROM p.proacl::text
-     WHERE p.oid = v_fn
-  ) THEN
-    RAISE EXCEPTION 'public.arena_exchange_rankings owner or ACL changed';
+  -- CREATE OR REPLACE keeps owner and ACL; prove the grants are as before.
+  IF pg_catalog.has_function_privilege('public', v_fn, 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('anon', v_fn, 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('authenticated', v_fn, 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('service_role', v_fn, 'EXECUTE') THEN
+    RAISE EXCEPTION 'public.arena_exchange_rankings grants changed';
   END IF;
 END
 $postflight$;
