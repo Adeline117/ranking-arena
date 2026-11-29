@@ -34,6 +34,16 @@ export const MAINTENANCE_SCHEDULES = [
     everyMs: 24 * 3600_000,
     standby: true,
   },
+  // The only scheduled caller of the account purge: `vercel.json` has no crons
+  // under V1, so /api/cron/cleanup-deleted-accounts never runs by itself (#431).
+  // 6h keeps the overshoot past the promised 30 days small and retries a
+  // failed account the same day; a run with nothing expired is one indexed read.
+  {
+    id: 'maint:account-purge',
+    name: INGEST_JOB.ACCOUNT_PURGE,
+    everyMs: 6 * 3600_000,
+    standby: true,
+  },
   // Top-N web3 wallets recomputed on-chain (durable; replaces WAF-blocked
   // profile detail). 12h cadence — bounded by ONCHAIN_ENRICH_TOPN + retry.
   {
