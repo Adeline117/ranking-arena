@@ -21,7 +21,7 @@ export const PUBLIC_PROFILE_RANKING_PERIODS = [
 ] as const satisfies readonly TradingPeriod[]
 
 export const PUBLIC_PROFILE_RANKING_COLUMNS =
-  'season_id,source,source_trader_id,handle,avatar_url,rank,arena_score,arena_score_v3,roi,pnl,win_rate,max_drawdown,trades_count,followers,copiers,profitability_score,risk_control_score,execution_score,score_completeness,metrics_estimated,is_outlier,computed_at,trading_style,style_confidence,avg_holding_hours,sharpe_ratio,sortino_ratio,profit_factor,calmar_ratio,trader_type,source_type,rank_change,is_new'
+  'season_id,source,source_trader_id,handle,avatar_url,rank,arena_score,arena_score_v3,roi,pnl,win_rate,max_drawdown,trades_count,followers,copiers,profitability_score,risk_control_score,execution_score,score_completeness,metrics_estimated,is_outlier,computed_at,trading_style,style_confidence,avg_holding_hours,sharpe_ratio,sortino_ratio,profit_factor,calmar_ratio,trader_type,source_type,rank_change,is_new,idle_window,mdd_contradiction'
 
 export interface PublicProfileRankingScope {
   source: string
@@ -209,4 +209,75 @@ export async function fetchPublicProfileRankingRows(
       rankingVisibilityReason: 'public_cohort_unavailable',
     }
   }
+}
+
+/**
+ * Whether the source currently has any published ranking row.
+ *
+ * The public view withdraws a whole source when its data is stale or its
+ * publication proof is missing, so "this trader has no rank" has two very
+ * different causes: the trader is not on a live board, or there is no live
+ * board at all. `null` means the read failed and the answer is unknown.
+ */
+export async function isPublicSourceCohortPublished(
+  supabase: TypedSupabaseClient,
+  source: string,
+  signal?: AbortSignal
+): Promise<boolean | null> {
+  if (!isPublicRankingSourceAllowed(source)) return false
+  try {
+    let query = supabase
+      .from('public_ranked_leaderboard')
+      .select('source_trader_id')
+      .eq('source', source)
+      .not('rank', 'is', null)
+      .limit(1)
+    if (signal) query = query.abortSignal(signal)
+    const { data, error } = await query
+    if (error) {
+      logger.warn('[public-profile-ranking] source cohort presence read failed', {
+        source,
+        message: error.message,
+      })
+      return null
+    }
+    return Array.isArray(data) && data.length > 0
+  } catch (err) {
+    logger.warn('[public-profile-ranking] source cohort presence read threw', {
+      source,
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return null
+  }
+}
+
+/**
+ * A profile is kept out of the index only when it is PROVEN to have nothing to
+ * rank on a board that is live: the trader's own read came back cleanly empty
+ * and the same source is publishing other traders right now.
+ *
+ * Every other case stays indexable. In particular a withdrawn or empty board
+ * (stale data, a paused pipeline) must not de-index every profile of that
+ * source at once — those pages return as soon as the board does, and a mass
+ * noindex would take weeks to undo.
+ */
+export function isProvenUnrankedProfile(
+  ranking: Pick<PublicProfileRankingResult, 'rows' | 'rankingVisibilityReason'>,
+  sourceCohortPublished: boolean | null
+): boolean {
+  return (
+    ranking.rows.length === 0 &&
+    ranking.rankingVisibilityReason === 'public_rank_unavailable' &&
+    sourceCohortPublished === true
+  )
+}
+
+/**
+ * A ranked account whose every published period is an idle window (no ROI and
+ * no PnL): its profile has no performance to show. Such a page stays reachable
+ * and followable but is kept out of the index, and returns to it on its own as
+ * soon as any period shows trading. An unranked trader is not this case.
+ */
+export function isIdleOnlyProfile(ranking: Pick<PublicProfileRankingResult, 'rows'>): boolean {
+  return ranking.rows.length > 0 && ranking.rows.every((row) => row.idle_window === true)
 }

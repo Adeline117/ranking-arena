@@ -2042,6 +2042,8 @@ const ja = {
   exchangePageTitle: '{name} トップトレーダーとランキング',
   exchangePageSubtitle:
     '{name}（{type}）のランク付けされたトレーダー {count} 名。ランキングは2時間ごとに再計算されます。',
+  exchangePageSubtitleEmpty:
+    '{name}（{type}）には現在公開中のランキングがありません。最新の検証済みデータが揃い次第、再開します。',
   exchangePageTop10: 'Arenaスコア別トップ10トレーダー',
   exchangePageColRank: 'ランク',
   exchangePageColTrader: 'トレーダー',
@@ -2052,6 +2054,8 @@ const ja = {
   exchangePageAboutTitle: '{name} トレーダーランキングについて',
   exchangePageAboutBody:
     'Arenaは{name}上の{count}名のアクティブなトレーダーを追跡し、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。上流ソースのデータは通常3〜6時間ごとに更新され、ランキングは2時間ごとに再計算されます。',
+  exchangePageAboutBodyEmpty:
+    'Arenaは{name}のトレーダーを、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けします。{name}は{type}取引プラットフォームです。ランキングはソースデータが最新かつ検証済みの場合にのみ公開され、{name}のランキングは現在公開されていません。',
   exchangePageTypeFutures: '先物',
   exchangePageTypeSpot: '現物',
   exchangePageTypeDefi: 'DeFi / オンチェーン',
@@ -2088,6 +2092,12 @@ const ja = {
   comingSoon: '近日公開',
   drawdownNotAvailable: 'この取引所ではドローダウンデータがありません',
   winRateNotAvailable: 'この取引所では勝率データがありません',
+  idleWindowTailHidden: 'この期間に取引のないアカウントがあと {count} 件',
+  idleWindowShow: '表示',
+  idleWindowHide: 'この期間に取引のないアカウントを隠す',
+  publicLeaderboardData: '公開ランキングデータ',
+  rowDataAsOf: '{time} 時点',
+  noTradingThisPeriod: 'この期間は取引なし',
   holderBadge: 'ホルダー',
   holderTooltip: 'この期間に決済取引なし — 利益は保有ポジションによるものです',
   positionStatsNotAvailable: 'この取引所ではポジション統計がありません',
@@ -4920,8 +4930,10 @@ const ja = {
   scorePnlLabel: '損益',
   scoreDrawdown: 'ドローダウン',
   scoreStability: '安定性',
-  scoreConfidencePartial: '一部データ不足（スコア \u00d70.92）',
-  scoreConfidenceMinimal: '勝率とドローダウンが不足（スコア \u00d70.80）',
+  scoreConfidenceUnknown: 'スコアのデータ完全性は不明',
+  scoreConfidencePartial: '取引所がリスク指標の一つを提供していません。その項目は加点されません',
+  scoreConfidenceMinimal:
+    '取引所が勝率とドローダウンを提供していません。この二項目は加点されません',
   scoreConfidenceMissing: '不足: ',
   scoreConfidenceWinRate: '勝率',
   scoreConfidenceDrawdown: 'ドローダウン',
@@ -6540,6 +6552,9 @@ const ja = {
   rankTrendAria: '順位推移：{from} → {to}',
   traderActionsAria: '{name} の操作',
   allTime90dShort: '全期間',
+  // 交易员页服务端摘要（TraderServerSummary）
+  traderSummaryHeading: '概要',
+  traderSummaryLead: '{name} の {exchange} での {window} 実績（Arena の現行公開ランキングより）。',
 } as const
 
 export default ja
