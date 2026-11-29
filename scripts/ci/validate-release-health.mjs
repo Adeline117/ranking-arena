@@ -11,7 +11,9 @@
  * responses remain fail-closed.
  */
 
-const FRESHNESS_MESSAGE = /^(\d+)\/(\d+) sources fresh; (\d+) stale; (\d+) critical; (\d+) unknown$/
+// "; N quarantined" is appended only when N > 0 (app/api/health/route.ts).
+const FRESHNESS_MESSAGE =
+  /^(\d+)\/(\d+) sources fresh; (\d+) stale; (\d+) critical; (\d+) unknown(?:; (\d+) quarantined)?$/
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -67,8 +69,9 @@ export function validateReleaseHealth(payload) {
     }
   }
 
-  const [fresh, total, stale, critical, unknown] = match.slice(1).map(Number)
-  if (total <= 0 || fresh + stale + critical + unknown !== total) {
+  const [fresh, total, stale, critical, unknown] = match.slice(1, 6).map(Number)
+  const quarantined = match[6] === undefined ? 0 : Number(match[6])
+  if (total <= 0 || fresh + stale + critical + unknown + quarantined !== total) {
     return { safe: false, status, reason: 'freshness source counts are inconsistent' }
   }
   if (stale + critical + unknown === 0) {
