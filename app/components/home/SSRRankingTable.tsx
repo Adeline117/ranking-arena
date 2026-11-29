@@ -214,7 +214,16 @@ export default async function SSRRankingTable({ traders }: Props) {
                 </div>
 
                 <div className="ssr-metric-cell ssr-mdd-cell mrow-m mrow-m-mdd">
-                  <span className="ssr-metric-value rank-stat">{drawdownDisplay}</span>
+                  <span
+                    className="ssr-metric-value rank-stat"
+                    title={
+                      trader.mdd_contradiction && trader.max_drawdown == null
+                        ? t('drawdownContradictionRejected')
+                        : undefined
+                    }
+                  >
+                    {drawdownDisplay}
+                  </span>
                 </div>
 
                 <div className="ssr-metric-cell ssr-sharpe-cell">

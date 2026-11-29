@@ -592,7 +592,12 @@ describe('reconcileSchedulers maintenance placement', () => {
     await reconcileSchedulers()
     const calls = mockQueue.upsertJobScheduler.mock.calls
     const byKey = new Map(calls.map((c) => [c[0], c[2]]))
-    for (const id of ['maint:housekeeping', 'maint:freshness', 'maint:daily-digest']) {
+    for (const id of [
+      'maint:housekeeping',
+      'maint:freshness',
+      'maint:daily-digest',
+      'maint:account-purge',
+    ]) {
       expect(byKey.get(id)).toMatchObject({ data: {} })
       expect(byKey.get(`${id}:vps_sg`)).toMatchObject({ data: { standby: true } })
     }

@@ -285,6 +285,17 @@ async function runJob(
         pagePrimaryDown
       )
     }
+    case INGEST_JOB.ACCOUNT_PURGE: {
+      const { processAccountPurge } = await import('./ingest/processors/account-purge')
+      return runMaintenanceWithStandby(
+        getConnection(),
+        job.name,
+        job.data,
+        () => processAccountPurge(job),
+        Date.now,
+        pagePrimaryDown
+      )
+    }
     case INGEST_JOB.ONCHAIN_ENRICH: {
       const { processOnchainEnrich } = await import('./ingest/processors/onchain-enrich')
       return processOnchainEnrich(job)

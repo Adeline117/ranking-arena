@@ -2274,6 +2274,7 @@ const zh = {
   publicLeaderboardData: '公开榜单数据',
   rowDataAsOf: '截至 {time}',
   noTradingThisPeriod: '本周期无交易',
+  drawdownContradictionRejected: '交易所报告的回撤为 0，但本周期有亏损，数值自相矛盾，未采用',
   holderBadge: '持有中',
   holderTooltip: '窗口内零平仓,收益来自持仓',
   positionStatsNotAvailable: '该交易所未提供持仓统计',
