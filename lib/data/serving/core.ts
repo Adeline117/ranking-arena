@@ -1,7 +1,9 @@
 /**
  * Timeframe and freshness helpers shared by the serving routes. The public
- * /core route is quarantined (core-quarantine.ts), so nothing reads the raw
- * arena_core_modules RPC from the app any more.
+ * /core route is quarantined (core-quarantine.ts). The only remaining reader
+ * of the arena_core_modules RPC is ranked-portfolio.ts, which keeps one
+ * integer (how many portfolios were merged into the ranked row) and discards
+ * the rest.
  */
 
 import type { ServingTimeframe } from './types'
