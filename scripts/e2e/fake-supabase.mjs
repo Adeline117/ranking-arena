@@ -49,6 +49,9 @@ function buildRow(period, index, nowIso) {
     calmar_ratio: null,
     trader_type: null,
     computed_at: nowIso,
+    // Public view flags: false on every ordinary row (never null).
+    idle_window: false,
+    mdd_contradiction: false,
   }
 }
 
@@ -124,6 +127,148 @@ function buildNullMetricsRow(period, nowIso) {
   }
 }
 
+// A ranked trader the exchange publishes no win rate for, and whose reported
+// drawdown was refused (a loss with 0% drawdown): both metrics are EMPTY, not
+// zero. Every surface must show "—" for them.
+export const PARTIAL_TRADER = { id: 'e2e-partial', handle: 'E2E Partial Trader' }
+
+function buildPartialRow(period, nowIso) {
+  return {
+    ...buildRow(period, TRADERS_PER_PERIOD + 3, nowIso),
+    source: 'binance_futures',
+    source_type: 'futures',
+    source_trader_id: PARTIAL_TRADER.id,
+    handle: PARTIAL_TRADER.handle,
+    roi: -12.5,
+    pnl: -4_000,
+    win_rate: null,
+    max_drawdown: null,
+    score_completeness: 'minimal',
+    mdd_contradiction: true,
+  }
+}
+
+// One optional risk metric missing each (score_completeness 'partial'): the
+// present one is shown, the missing one renders as "—".
+export const NO_WIN_RATE_TRADER = { id: 'e2e-no-winrate', handle: 'E2E No WinRate Trader' }
+export const NO_DRAWDOWN_TRADER = { id: 'e2e-no-drawdown', handle: 'E2E No Drawdown Trader' }
+
+function buildOneMetricMissingRow(period, nowIso, trader, offset, missing) {
+  return {
+    ...buildRow(period, TRADERS_PER_PERIOD + offset, nowIso),
+    source: 'binance_futures',
+    source_type: 'futures',
+    source_trader_id: trader.id,
+    handle: trader.handle,
+    [missing]: null,
+    score_completeness: 'partial',
+  }
+}
+
+// An account with no ROI and no PnL in the period: published, ranked last, not
+// scored. Lists hide it by default, the sitemap leaves it out and its profile
+// is noindex.
+export const IDLE_TRADER = { id: 'e2e-idle', handle: 'E2E Idle Trader' }
+
+function buildIdleRow(period, nowIso) {
+  return {
+    ...buildRow(period, TRADERS_PER_PERIOD + 6, nowIso),
+    source: 'binance_futures',
+    source_type: 'futures',
+    source_trader_id: IDLE_TRADER.id,
+    handle: IDLE_TRADER.handle,
+    arena_score: 0.01,
+    roi: 0,
+    pnl: 0,
+    win_rate: null,
+    max_drawdown: null,
+    profitability_score: null,
+    risk_control_score: null,
+    execution_score: null,
+    score_completeness: 'minimal',
+    idle_window: true,
+  }
+}
+
+// One trader on a source the public ranking publishes under an ALIAS. The
+// ranking row says `bybit`; the serving resolver (arena_resolve_trader) knows
+// the same account as the arena slug `bybit_copytrade` and accepts either name
+// — exactly the production shape for bybit / bitunix / blofin / xt. Pages must
+// read the public ranking by the alias and link to the alias URL.
+export const ALIAS_TRADER = {
+  publicSource: 'bybit',
+  servingSource: 'bybit_copytrade',
+  id: 'e2e-alias',
+  handle: 'E2E Alias Trader',
+}
+
+function buildAliasRow(period, nowIso) {
+  return {
+    ...buildRow(period, TRADERS_PER_PERIOD + 2, nowIso),
+    source: ALIAS_TRADER.publicSource,
+    source_type: 'futures',
+    source_trader_id: ALIAS_TRADER.id,
+    handle: ALIAS_TRADER.handle,
+  }
+}
+
+// The arena.* RPCs the serving read path calls. Anything else answers `[]`,
+// which every caller treats as "no data".
+export function callRpc(name, args, now = new Date()) {
+  const isAliasSource =
+    args?.p_source == null ||
+    args.p_source === ALIAS_TRADER.publicSource ||
+    args.p_source === ALIAS_TRADER.servingSource
+  if (name === 'arena_serving_sources') {
+    return [ALIAS_TRADER.servingSource, ALIAS_TRADER.publicSource]
+  }
+  if (name === 'arena_resolve_trader') {
+    const matches =
+      isAliasSource &&
+      (args?.p_handle === ALIAS_TRADER.id || args?.p_handle === ALIAS_TRADER.handle)
+    return matches
+      ? {
+          source: ALIAS_TRADER.servingSource,
+          fetchRegion: 'vps_sg',
+          exchangeTraderId: ALIAS_TRADER.id,
+          nickname: ALIAS_TRADER.handle,
+          avatarMirrorUrl: null,
+          avatarOriginUrl: null,
+        }
+      : null
+  }
+  if (name === 'arena_first_screen') {
+    if (args?.p_source !== ALIAS_TRADER.servingSource || args?.p_trader !== ALIAS_TRADER.id) {
+      return null
+    }
+    return {
+      source: ALIAS_TRADER.servingSource,
+      exchangeTraderId: ALIAS_TRADER.id,
+      nickname: ALIAS_TRADER.handle,
+      avatarMirrorUrl: null,
+      avatarOriginUrl: null,
+      walletAddress: null,
+      traderKind: 'human',
+      botStrategy: null,
+      currency: 'USDT',
+      entries: [7, 30, 90].map((timeframe) => ({
+        timeframe,
+        rank: 1,
+        headlineRoi: 1,
+        headlinePnl: null,
+        headlineWinRate: 0.55,
+        currency: 'USDT',
+        // The exchange's raw board row, as FRACTIONS (0.55 / 0.31) — several real
+        // sources do this. The page must show the published percent values from
+        // the ranking row (60 / 12), never these through a percent formatter.
+        extras: { winRate: 0.55, maxDrawdown: 0.31 },
+        asOf: now.toISOString(),
+      })),
+    }
+  }
+  return []
+}
+
 /**
  * Degraded states a test can switch the fake into (see POST /__e2e/scenario).
  * Each only changes the ranking relations; auth, profiles and writes stay as
@@ -141,6 +286,9 @@ export const SCENARIOS = [
   'leaderboard-stale-source',
   // The scoring job stopped days ago (`computed_at` is old); watermarks are fresh.
   'leaderboard-stale-computed',
+  // The cache (Upstash REST) answers every command with a server error; the
+  // database is healthy. Pages must degrade to the database, not fail.
+  'cache-unavailable',
 ]
 
 export const STALE_AGE_MS = 3 * 24 * 60 * 60 * 1000
@@ -164,9 +312,14 @@ export function buildFixtures(now = new Date(), scenario = 'normal') {
           ),
           buildSharedRow(period, computedIso),
           buildNullMetricsRow(period, computedIso),
+          buildPartialRow(period, computedIso),
+          buildOneMetricMissingRow(period, computedIso, NO_WIN_RATE_TRADER, 4, 'win_rate'),
+          buildOneMetricMissingRow(period, computedIso, NO_DRAWDOWN_TRADER, 5, 'max_drawdown'),
+          buildIdleRow(period, computedIso),
+          buildAliasRow(period, computedIso),
         ])
   const freshness = PERIODS.flatMap((season_id) =>
-    ['binance_futures', 'hyperliquid'].map((source) => ({
+    ['binance_futures', 'hyperliquid', ALIAS_TRADER.publicSource].map((source) => ({
       season_id,
       source,
       source_as_of: capturedIso,
@@ -332,6 +485,9 @@ export function startFakeSupabase({ port = 54399, log } = {}) {
       })
     }
 
+    const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([^/]+)$/)
+    if (rpc) return readBody((body) => send(200, callRpc(rpc[1], body)))
+
     const rest = url.pathname.match(/^\/rest\/v1\/([^/]+)$/)
     if (rest && scenario === 'leaderboard-error' && LEADERBOARD_RELATIONS.has(rest[1])) {
       return send(500, {
@@ -385,6 +541,9 @@ export function startFakeSupabase({ port = 54399, log } = {}) {
       Array.isArray(command) && String(command[0]).toUpperCase() === 'SET'
         ? { result: 'OK' }
         : { result: null }
+    if (scenario === 'cache-unavailable' && url.pathname.startsWith('/upstash')) {
+      return readBody(() => send(500, { error: 'e2e scenario: cache unavailable' }))
+    }
     if (url.pathname === '/upstash') {
       return readBody((body) => send(200, upstashResult(body)))
     }

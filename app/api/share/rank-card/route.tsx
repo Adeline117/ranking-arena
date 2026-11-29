@@ -1,6 +1,8 @@
+import { formatScoreWhole } from '@/lib/utils/format'
 import { ImageResponse } from 'next/og'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
+import { resolveServingTraderOutcome, SERVING_RESOLVE_ERRORED } from '@/lib/data/serving/resolve'
 import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
@@ -56,14 +58,20 @@ const PLAT_L: Record<string, string> = {
   etoro: 'eToro',
 }
 
+// Every column the shared row check (isPublicRankingRowEligible) reads must be
+// selected, including ones the card never draws: pnl is required, and
+// max_drawdown is compared against score_completeness. Leaving either out makes
+// the check reject every row and the card renders no numbers at all.
 const PUBLIC_RANK_CARD_COLUMNS =
-  'rank,roi,win_rate,arena_score,source,source_trader_id,score_completeness,metrics_estimated,is_outlier,computed_at,season_id'
+  'rank,roi,pnl,win_rate,max_drawdown,arena_score,source,source_trader_id,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,idle_window'
 
 type VerifiedRankCardRow = {
   rank: number
   roi: number | null
   winRate: number | null
   arenaScore: number | null
+  /** Ranked but no trading in the period: the card says so, with no rank or return. */
+  idle: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -96,10 +104,14 @@ function verifiedRankCardRow(
     roi: typeof row.roi === 'number' && Number.isFinite(row.roi) ? row.roi : null,
     winRate:
       typeof row.win_rate === 'number' && Number.isFinite(row.win_rate) ? row.win_rate : null,
+    // An idle-window row is ranked but not scored: no score on the card.
     arenaScore:
-      typeof row.arena_score === 'number' && Number.isFinite(row.arena_score)
+      row.idle_window !== true &&
+      typeof row.arena_score === 'number' &&
+      Number.isFinite(row.arena_score)
         ? row.arena_score
         : null,
+    idle: row.idle_window === true,
   }
 }
 
@@ -142,7 +154,35 @@ export async function GET(request: NextRequest) {
     .or(`handle.eq.${safeHandle},source_trader_id.eq.${safeHandle}`)
     .limit(1)
   if (platform) q = q.eq('source', platform)
-  const { data: tr } = await q.maybeSingle()
+  const { data: legacy } = await q.maybeSingle()
+  let tr: { handle: string | null; source: string; source_trader_id: string } | null = legacy
+  // trader_sources is the legacy identity table. A trader that exists only in
+  // the serving layer has no row there, and the public ranking may name its
+  // source by an alias (`blofin`) while the serving layer uses the slug
+  // (`blofin_futures`). arena_resolve_trader accepts either name for the same
+  // account, so the name the request used is the public one unless the
+  // resolver reports the public name itself (same rule as /first-screen).
+  const servingOnly = !tr
+  if (!tr) {
+    const resolved = await resolveServingTraderOutcome(sb, {
+      handle,
+      source: platform || undefined,
+    })
+    if (resolved === SERVING_RESOLVE_ERRORED) {
+      // No answer is not "no such trader": do not let a 404 be cached for it.
+      return NextResponse.json(
+        { error: 'Trader lookup unavailable' },
+        { status: 503, headers: publicRankingResponseRejectionHeaders() }
+      )
+    }
+    if (resolved) {
+      tr = {
+        handle: resolved.nickname,
+        source: resolved.publicSource ?? (platform || resolved.source),
+        source_trader_id: resolved.exchangeTraderId,
+      }
+    }
+  }
   if (!tr) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   if (!isPublicRankingSourceAllowed(tr.source)) {
     return NextResponse.json(
@@ -162,9 +202,20 @@ export async function GET(request: NextRequest) {
   // is available on this image path. Deliberately omit “Top X%” rather than
   // infer it from a raw or stale count cache.
   const lr = verifiedRankCardRow(candidate, tr.source, tr.source_trader_id, sId)
+  // A serving-only trader's public identity IS its public ranking row. Without
+  // one there is nothing this card may show for it.
+  if (servingOnly && !lr) {
+    return NextResponse.json(
+      { error: 'Not found' },
+      { status: 404, headers: publicRankingResponseRejectionHeaders() }
+    )
+  }
+  // An idle-window account: the card says "no trading this period" and shows
+  // no rank, return or score.
+  const idle = lr?.idle === true
   const name = tr.handle || handle,
-    rank = lr?.rank ?? 0,
-    roi = lr?.roi ?? null,
+    rank = idle ? 0 : (lr?.rank ?? 0),
+    roi = idle ? null : (lr?.roi ?? null),
     score = lr?.arenaScore ?? null,
     winRate = lr?.winRate ?? null
   const rv = typeof roi === 'number' && Number.isFinite(roi),
@@ -306,81 +357,112 @@ export async function GET(request: NextRequest) {
           )}
         </div>
         <div style={{ display: 'flex', gap: 16, flex: 1, alignItems: 'stretch' }}>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              flex: 1.2,
-              padding: '20px 24px',
-              borderRadius: 16,
-              background: C.goldDim,
-              border: '1px solid ' + C.borderGold,
-              gap: 8,
-            }}
-          >
-            <span
+          {idle && (
+            <div
               style={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: C.goldLight,
-                letterSpacing: '2px',
                 display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                flex: 2.4,
+                padding: '20px 24px',
+                borderRadius: 16,
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.10)',
               }}
             >
-              ARENA SCORE
-            </span>
-            <span
+              <span
+                style={{
+                  fontSize: 36,
+                  fontWeight: 800,
+                  color: C.dimmer,
+                  letterSpacing: '-1px',
+                  lineHeight: 1.1,
+                  display: 'flex',
+                }}
+              >
+                No trading this period
+              </span>
+            </div>
+          )}
+          {!idle && (
+            <div
               style={{
-                fontSize: 52,
-                fontWeight: 900,
-                color: C.goldLight,
-                letterSpacing: '-2px',
-                lineHeight: 1,
                 display: 'flex',
+                flexDirection: 'column',
+                flex: 1.2,
+                padding: '20px 24px',
+                borderRadius: 16,
+                background: C.goldDim,
+                border: '1px solid ' + C.borderGold,
+                gap: 8,
               }}
             >
-              {sv ? Math.round(score).toString() : '--'}
-            </span>
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              flex: 1.2,
-              padding: '20px 24px',
-              borderRadius: 16,
-              background: rv && roi >= 0 ? 'rgba(47,229,125,0.07)' : 'rgba(255,85,85,0.07)',
-              border:
-                rv && roi >= 0
-                  ? '1px solid rgba(47,229,125,0.25)'
-                  : '1px solid rgba(255,85,85,0.25)',
-              gap: 8,
-            }}
-          >
-            <span
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: C.goldLight,
+                  letterSpacing: '2px',
+                  display: 'flex',
+                }}
+              >
+                ARENA SCORE
+              </span>
+              <span
+                style={{
+                  fontSize: 52,
+                  fontWeight: 900,
+                  color: C.goldLight,
+                  letterSpacing: '-2px',
+                  lineHeight: 1,
+                  display: 'flex',
+                }}
+              >
+                {sv ? formatScoreWhole(score) : '--'}
+              </span>
+            </div>
+          )}
+          {!idle && (
+            <div
               style={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: C.dimmer,
-                letterSpacing: '2px',
                 display: 'flex',
+                flexDirection: 'column',
+                flex: 1.2,
+                padding: '20px 24px',
+                borderRadius: 16,
+                background: rv && roi >= 0 ? 'rgba(47,229,125,0.07)' : 'rgba(255,85,85,0.07)',
+                border:
+                  rv && roi >= 0
+                    ? '1px solid rgba(47,229,125,0.25)'
+                    : '1px solid rgba(255,85,85,0.25)',
+                gap: 8,
               }}
             >
-              ROI
-            </span>
-            <span
-              style={{
-                fontSize: 48,
-                fontWeight: 900,
-                color: rc,
-                letterSpacing: '-2px',
-                lineHeight: 1,
-                display: 'flex',
-              }}
-            >
-              {rs}
-            </span>
-          </div>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: C.dimmer,
+                  letterSpacing: '2px',
+                  display: 'flex',
+                }}
+              >
+                ROI
+              </span>
+              <span
+                style={{
+                  fontSize: 48,
+                  fontWeight: 900,
+                  color: rc,
+                  letterSpacing: '-2px',
+                  lineHeight: 1,
+                  display: 'flex',
+                }}
+              >
+                {rs}
+              </span>
+            </div>
+          )}
           <div
             style={{
               display: 'flex',
@@ -414,7 +496,9 @@ export async function GET(request: NextRequest) {
                 display: 'flex',
               }}
             >
-              {wv ? winRate.toFixed(0) + '%' : '--'}
+              {/* Win rate is optional on the public board: null means the
+                  source did not provide it, which is not the same as 0%. */}
+              {wv ? winRate.toFixed(0) + '%' : '—'}
             </span>
           </div>
         </div>

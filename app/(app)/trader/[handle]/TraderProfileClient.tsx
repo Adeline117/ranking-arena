@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react'
 import { useRouter, useParams, usePathname, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -26,6 +26,7 @@ import { useSourceCapabilities } from '@/lib/hooks/useSourceCapabilities'
 import { trackEvent } from '@/lib/analytics/track'
 import {
   claimedTraderCanonicalHref,
+  urlPlatformIsServerAccount,
   type ClaimedTraderIdentity,
 } from '@/lib/identity/claimed-trader'
 import { buildTraderClaimReturnPath } from '@/lib/auth/trader-claim-login'
@@ -40,6 +41,7 @@ import {
   parseExactTraderFirstScreenResponse,
   parseExactRankHistory,
   resolveLinkedAccountViewScope,
+  serverSummaryMatchesView,
   resolveTraderHeaderAccountMetrics,
   traderDetailMatchesLinkedAccount,
   traderDetailMatchesRequestedRoute,
@@ -164,6 +166,19 @@ export interface UnregisteredTraderData {
   profile_url?: string | null
   source: string
   source_trader_id: string
+  /**
+   * Periods ('7D' | '30D' | '90D') in which this account is ranked but idle
+   * (no trading, not scored); null when the ranking could not be read. See
+   * ./idle-window.
+   */
+  idle_windows?: readonly string[] | null
+  /**
+   * Other names the SERVER verified for this same account's source — the public
+   * alias of a serving slug (public `bybit`, slug `bybit_copytrade`). A
+   * `?platform=` equal to one of them is the account already rendered, not a
+   * request for a different one.
+   */
+  source_aliases?: string[]
   rank?: number | null
   arena_score?: number | null
   roi?: number | null
@@ -189,6 +204,7 @@ export interface UnregisteredTraderData {
 // TraderTabKey moved to ./hooks/useTraderTabs
 import { useTraderPeriodSync } from './hooks/useTraderPeriodSync'
 import { applyHeaderPeriod, ninetyDayHeadline, resolveHeadline } from './header-period'
+import { scoreDisplayState, withoutScores } from './idle-window'
 import { useTraderActiveAccount } from './hooks/useTraderActiveAccount'
 import { useTraderTabs } from './hooks/useTraderTabs'
 import { useServingTabData } from './hooks/useServingTabData'
@@ -273,6 +289,11 @@ interface TraderProfileClientProps {
    *  (2026-07-09): the serving /core path carries raw stats only, so
    *  ScoreBreakdownSection and the header style tag were empty in serving mode. */
   servingScores?: ServingScoreRow[]
+  /**
+   * Server-rendered summary (TraderServerSummary). A server node passed through
+   * so the key metrics and similar-trader links are in the HTML before hydration.
+   */
+  serverSummary?: ReactNode
 }
 
 export interface ServingScoreRow {
@@ -286,6 +307,8 @@ export interface ServingScoreRow {
   trading_style: string | null
   style_confidence: number | null
   avg_holding_hours: number | null
+  /** Ranked but unscored in this period (no ROI and no PnL): scores are null. */
+  idle_window?: boolean
 }
 
 export default function TraderProfileClient({
@@ -298,6 +321,7 @@ export default function TraderProfileClient({
   servingCapability: serverCapability,
   serverSimilarTraders,
   servingScores,
+  serverSummary,
 }: TraderProfileClientProps) {
   // ROOT-CAUSE FIX (2026-06-11): key serving mode off dataMode ALONE, not the
   // presence of servingFirstScreen. A serving source must never fall back to the
@@ -345,7 +369,12 @@ export default function TraderProfileClient({
       return rawUrlHandle
     }
   })()
-  const platformMismatch = !!urlPlatform && !!urlHandle && urlPlatform !== serverData.source
+  // The server reads ?platform= itself and resolves aliases, so a URL platform
+  // that is the source or one of its server-verified aliases needs no client
+  // re-validation. Treating the alias as a mismatch replaced the whole
+  // server-rendered header with a placeholder until /first-screen answered.
+  const urlPlatformMatchesServerAccount = urlPlatformIsServerAccount(urlPlatform, serverData)
+  const platformMismatch = !!urlPlatform && !!urlHandle && !urlPlatformMatchesServerAccount
   const {
     data: accountOverride,
     error: accountOverrideError,
@@ -555,7 +584,9 @@ export default function TraderProfileClient({
       traderId: data.source_trader_id,
     },
     requestedPlatform: urlPlatform,
-    requestedPlatformValidated: Boolean(override || legacyPlatformOverride),
+    requestedPlatformValidated: Boolean(
+      override || legacyPlatformOverride || urlPlatformMatchesServerAccount
+    ),
   })
   // Period URL ↔ store sync extracted into hook (see ./hooks/useTraderPeriodSync)
   const selectedPeriod = useTraderPeriodSync()
@@ -1138,6 +1169,14 @@ export default function TraderProfileClient({
       }
     )
   )
+  // Score state for the period on screen, from the server's ranking read (see
+  // ./idle-window). Only the server-resolved account carries it: a selected or
+  // overridden linked account keeps its own first-screen numbers.
+  const headerScoreState =
+    isPrimaryAccount && !override && !validatedActiveAccount
+      ? scoreDisplayState(serverData.idle_windows, selectedPeriod)
+      : 'scored'
+  const headerIdleWindow = headerScoreState === 'idle'
 
   // P4 three-tab unification (spec §4): every serving source renders the SAME
   // Overview/Stats/Portfolio tabs as legacy (fed via legacy-adapter), instead of
@@ -1220,7 +1259,16 @@ export default function TraderProfileClient({
 
   // Effective tab props: serving-derived under the flag, legacy otherwise.
   const effProfile = useThreeTab ? servingTab.traderProfile : traderProfile
-  const effPerformance = useThreeTab ? servingTab.traderPerformance : traderPerformance
+  // Score fields stay empty while the period on screen is idle or unknown — the
+  // client re-reads this payload, so the server-side stripping alone is not
+  // enough to keep a placeholder score out of the breakdown.
+  const effPerformanceRaw = useThreeTab ? servingTab.traderPerformance : traderPerformance
+  const effPerformance: typeof effPerformanceRaw =
+    headerScoreState === 'scored' || !effPerformanceRaw
+      ? effPerformanceRaw
+      : (withoutScores(
+          effPerformanceRaw as unknown as Record<string, unknown>
+        ) as unknown as typeof effPerformanceRaw)
   const effStats = useThreeTab ? servingTab.traderStats : traderStats
   const effPortfolio = useThreeTab ? servingTab.traderPortfolio : traderPortfolio
   const effPositionHistory = useThreeTab
@@ -1235,11 +1283,13 @@ export default function TraderProfileClient({
   // omits them) → OverviewTab's `traderSimilar.length > 0` guard hid the module.
   // Under three-tab (serving default) use the server-computed list; legacy keeps
   // its React-Query-derived traderSimilar untouched.
-  const effSimilar = useThreeTab
-    ? validatedActiveAccount || override
-      ? EMPTY_SIMILAR_TRADERS
-      : (serverSimilarTraders ?? EMPTY_SIMILAR_TRADERS)
-    : traderSimilar
+  const effSimilar = headerIdleWindow
+    ? EMPTY_SIMILAR_TRADERS
+    : useThreeTab
+      ? validatedActiveAccount || override
+        ? EMPTY_SIMILAR_TRADERS
+        : (serverSimilarTraders ?? EMPTY_SIMILAR_TRADERS)
+      : traderSimilar
 
   // Loading state: only when SWR is loading AND no server fallback
   const isInitialLoading = isPrimaryAccount && traderLoading && !serverTraderData
@@ -1463,10 +1513,11 @@ export default function TraderProfileClient({
             source={visibleSource}
             roi90d={headerAccountMetrics.roi90d}
             headlineWindow={headerAccountMetrics.headlineWindow}
-            arenaScore={headerAccountMetrics.arenaScore}
+            arenaScore={headerScoreState === 'scored' ? headerAccountMetrics.arenaScore : null}
+            idleWindow={headerIdleWindow}
             scoreConfidence={headerAccountMetrics.scoreConfidence}
             tradesCount={headerAccountMetrics.tradesCount}
-            rank={headerAccountMetrics.rank}
+            rank={headerIdleWindow ? null : headerAccountMetrics.rank}
             currentUserId={currentUserId}
             isVerifiedTrader={isVerifiedTrader}
             isBot={headerAccountMetrics.isBot}
@@ -1870,6 +1921,15 @@ export default function TraderProfileClient({
             }
           }
         `}</style>
+
+        {/* Only while the view still shows the account the server summarized. */}
+        {serverSummaryMatchesView({
+          mode: linkedAccountScope.mode,
+          server: { source: serverData.source, traderKey: serverData.source_trader_id },
+          visible: { source: visibleSource, traderKey: visibleTraderKey },
+        })
+          ? serverSummary
+          : null}
 
         {/* Data disclaimer */}
         <Text
