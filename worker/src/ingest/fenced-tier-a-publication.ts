@@ -480,7 +480,11 @@ function reportCommittedBaselineShift(
     console.warn(
       `[publish] ${input.src.slug} tf${input.timeframe}: sustained level-shift detected — ` +
         `adopting new baseline ${result.verdict.baselineUsed} ` +
-        `(was frozen, board un-stuck), actual=${input.rows.length}`
+        `(was frozen, board un-stuck), actual=${input.rows.length}` +
+        (result.baselineShiftProvenExhausted
+          ? ' — downward shift adopted by exhaustion proof (every quorum crawl ' +
+            'read its board to the declared end signal), no count_shift_ack needed'
+          : '')
     )
   } catch {
     // The fenced commit is already confirmed; logging cannot change its
