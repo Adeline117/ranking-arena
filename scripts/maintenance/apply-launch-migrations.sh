@@ -368,6 +368,34 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # reached both boards). It changes fetch_region only, needs a running local
 # worker release with both profile capture contracts registered, so it follows
 # 015119; it touches no table 192134 guards.
+# 20261118112703 adds the exhaustion-completeness branch (20261115141050) to
+# the observation lineage trigger, the rankable view and the readiness RPC:
+# without it okx_futures, okx_spot and binance_web3_bsc fail every real
+# publication. It re-creates the 20261117130152 readiness body, so it follows
+# it; no worker code depends on it and it touches no table 192134 guards.
+# 20261118114230 lets the exhausted completeness proof accept a third board
+# version kind, reported_total_drift (bounded relative drift, at most 1%), for
+# live boards that change while they are paged. It only replaces two function
+# bodies and is inert until a source registers such a declaration; it follows
+# 112703 (which makes exhausted outcomes publishable) and touches no table
+# 192134 guards.
+# 20261118135918 (trust evidence retention) adds a count-first purge function
+# with an owner-only delete switch (off), its audit ledger, two lookup indexes
+# (non-concurrent: metric_trust_observations(source_run_id) and the Tier-A
+# receipt snapshot index) and lets reject_direct_metric_trust_mutation accept
+# a run DELETE the same transaction authorized. The worker release that calls
+# it treats a missing function as not_installed, so it follows that release;
+# it touches no table 192134 guards.
+# 20261118144144 makes public.rank_publication_trust_evidence require the
+# board's own metric-trust run and no in_progress / runs_only retention purge.
+# It reads the 20261118135918 audit table, so it follows it. A source whose
+# boards carry outcomes but no metric-trust run becomes untrusted (isolated)
+# at the next publication; it touches no table 192134 guards.
+# 20261118134316 (RAW retention backlog census) adds a switch table (off),
+# an orphan GC queue and count-only census/scan functions; the worker release
+# that calls them treats a missing function as not_installed, so it follows
+# that release. It reads storage.objects, deletes nothing, and touches no
+# table 192134 guards.
 # 040440 forward replacement. V1_EXECUTION_STATUS requires the RAW-only
 # bridge SHA to be deployed and legacy callers drained before the legacy
 # position-history relations are frozen. Current main never reads or writes
@@ -381,6 +409,204 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # the refresh to hourly at :17. It depends on no worker release and touches no
 # table 192134 guards; apply it outside a running refresh (it waits 5s for the
 # view lock, then rolls back).
+# 20261118113319 raises the leaderboard page size of binance_futures (20 -> 30)
+# and binance_spot (20 -> 100), the largest pages those endpoints serve, so a
+# live board has less time to move while it is paged. It requires the
+# page_size 20 pre-state that 204948 also requires, so it follows 204948; it
+# changes page_size only and touches no table 192134 guards.
+# 20261118113759 makes the season expected-source set (the publication
+# denominator in public.arena_freshness_expected_sources) require a valid
+# attempt-bound capture contract registration and lists the rest as
+# unsupported. The orchestrator release that records unsupported sources and
+# refuses below the expected-set floor must serve first: the previous one would
+# publish the reduced set without either. It pins the body 20261113011058
+# leaves (prosrc sha256) and touches no table 192134 guards, so 192134 stays
+# last.
+# 20261118141652 raises the leaderboard page size of toobit_futures (1000 -> 5000)
+# so the whole board is one request: the server orders tied traders differently
+# between requests, which repeated rows across its three pages. It changes
+# page_size only, depends on no worker release and touches no table 192134
+# guards.
+# 20261118150737 raises the leaderboard page size of xt_futures (1000 -> 5000,
+# one request), bitget_cfd and bitget_spot (30 -> 50) and bybit_copytrade
+# (16 -> 50), the largest pages those endpoints serve, so a board has less time
+# to move and fewer page boundaries while it is paged. It changes page_size
+# only, depends on no worker release and touches no table 192134 guards.
+# 20261118161307 lets arena.record_tier_a_execution_window_receipt receipt an
+# exhausted outcome whose exhaustion proof holds (the 20261115141050 branch):
+# without it every exhaustion publication (okx_futures, okx_spot,
+# binance_web3_bsc) fails its job after the snapshot committed. The worker
+# pins the receipt body, so the release that accepts both the previous and
+# the new digest must serve first. It requires predeploy 20261115141050,
+# replaces no function 192134 pins and touches no table 192134 guards, so
+# 192134 stays last.
+# 20261118134500 registers binance_futures as a live board
+# (reported_total_drift, 1% of the board) in the append-only exhaustion
+# registry. It needs the declaration 114230 makes valid, so it follows it; the
+# worker release that captures binance in this mode is deployed after it. It
+# touches no table 192134 guards.
+# 20261120233328 replaces arena.publication_score_rows_json (@3 of 215329)
+# with @4: a trader_stats value the selected board attested is as fresh as that
+# board, instead of being dropped when the row's as_of is frozen by an old
+# column the board never re-sends. It follows 215329, depends on no worker
+# release and touches no table 192134 guards.
+# 20261120190124 registers bybit_mt5 as a live board (reported_total_drift,
+# 0.1% of the board, at most 100 rows) in the append-only exhaustion registry.
+# It needs the declaration 114230 makes valid, so it follows it; it takes
+# effect with the worker release that captures bybit_mt5 in this mode. It
+# touches no table 192134 guards.
+# 20261121185937 replaces public.arena_metric_trust_release_readiness() (the
+# 112703 body): its lineage count is evaluated once per run and only over
+# observations that can still be ranked, instead of re-parsing every run's
+# page ordinals for every observation ever written (15-17s in production
+# against the worker's 10s startup timeout). It follows 112703, depends on no
+# worker release and touches no table 192134 guards.
+# 20261121201553 makes public.arena_visible_sources() count the ranks the
+# public view serves instead of reading leaderboard_count_cache, which the
+# sealed publication path never refreshes (zero visible sources in production
+# while 3,546 ranks were served). Independent of every other entry.
+# 20261122152622 validates an observation batch's source-page lineage once per
+# acquisition run (AFTER INSERT ... FOR EACH STATEMENT) instead of once per
+# row; the per-row trigger re-verified the run's exhaustion proof for every
+# observation (63.5 ms x 12,900 rows for binance_futures against a 300 s
+# query timeout). It replaces the 112703 trigger function, so it follows it.
+# 20261122154211 re-creates the score bundle (204006 body) so its per-snapshot
+# entry counts come from index-only scans instead of fetching every entry row
+# from the 53 GB heap (5.5 s of a 9.9 s warm run; first 7D attempt timing out
+# at 30 s when cold). Output is unchanged. Independent of the other entries.
+# 20261127103322 adds public.arena_score_inputs_publish_bundle_columnar_json, a
+# wrapper that returns the same bundle with the score rows as column arrays
+# (key names once, about half the bytes). Additive; it must be applied before
+# the scoring worker release that reads it, and changes nothing for an older
+# worker. Follows 154211 only for readability; independent of the other entries.
+# 20261120235710 registers the blofin_spot profile capture contract
+# (win_rate, total_positions from the spot detail endpoints) in the registry of
+# predeploy 20261116215328. It is only meaningful to the worker release that
+# carries the same contract document and crawls the spot detail route, so it
+# follows that release; an older worker opens no blofin_spot profile attempt.
+# It is independent of 015119 (which leaves blofin_spot unregistered), refuses
+# a replay or an earlier blofin_spot registration, and touches no table 192134
+# guards.
+# 20261123020207 checks a RAW object's integrity metadata once per statement
+# instead of once per metric_trust_artifacts row; the per-row trigger
+# decompressed the capture's whole meta document (434 kB for a 2,042-page
+# bybit_mt5 window) for each of ~130,600 rows. Independent of other entries.
+# 20261122201611 replaces only the body of
+# arena.leaderboard_rank_row_is_public_eligible: a ranked row needs ROI and
+# PnL; win rate and max drawdown may be NULL (range-checked when present). It
+# is a superset of the previous policy, so it depends on no worker or website
+# version and the cohorts being served stay valid. It refuses unless the
+# installed body is the 20261111140053 one (or its own, on replay), so it runs
+# after predeploy. Order that matters is on the other side: the scoring worker
+# that publishes rows without a win rate or drawdown must be deployed AFTER
+# this migration (seal rejects such rows under the previous body). It touches
+# no table 192134 guards.
+# 20261123021904 appends two boolean columns, idle_window and
+# mdd_contradiction, to public.public_ranked_leaderboard, read from
+# leaderboard_ranks.score_factors (false unless the JSON boolean true is
+# there). It refuses unless the view is the 20260816184500 definition (or its
+# own, on replay) and changes no existing column, option, owner or grant. No
+# release depends on it and both columns are false until the scoring worker
+# publishes with roi_pnl; it follows 201611 only to keep the two together.
+# 20261124114140 makes a serving source whose sealed watermark leaves the
+# 48-hour window hide only its own rows instead of the whole season, and
+# applies the publisher's isolation bound at read time. It replaces the
+# 20261127104836 makes the public leaderboard view evaluate the row policy
+# inline: a new inlinable copy of the 20261122201611 policy expression, which
+# arena.leaderboard_rank_row_is_public_eligible now returns, called directly by
+# the view (the per-row SECURITY DEFINER wrapper cost anon 400 ms per 90D page
+# in a PostgreSQL 17 replica, 20 ms inline). Same rows. Refuses unless the
+# policy body is the 20261122201611 one and the view is the 114140 view, so it
+# follows both.
+# 20261121201553 body of arena_visible_sources, so it follows it.
+# 20261124114433 registers bitget_spot as a live board (reported_total_drift,
+# 0.35% of the board, at most 20 rows) in the append-only exhaustion registry.
+# It needs the declaration 114230 makes valid, so it follows it; it takes
+# effect with the worker release that captures bitget_spot in this mode. It
+# refuses a replay or an earlier bitget_spot registration and touches no table
+# 192134 guards.
+# 20261125035803 re-creates the readiness RPC (20261122152622 body) so a run's
+# page metadata is derived once per run instead of once per parser ordinal
+# (one bybit_mt5 run re-read its 434 kB RAW meta 2,042 times; the RPC took
+# about 20 s against the worker startup gate), and so its last query reads
+# observations only for runs whose lineage fails. It refuses unless the
+# 152622 statement trigger is installed and enabled, so it follows it.
+# Independent of the other entries.
+# 20261125183157 archives every max drawdown stored for gate_cfd traders in
+# arena.trader_stats (arena.trader_stats_cleared_mdd) and sets it to NULL: the
+# copy_tradfi max_drawdown is not an established metric. Apply only after the
+# collection worker carrying #571 is deployed and no older worker runs — an
+# older worker writes the value again. Independent of the other entries.
+# 20261127094031 takes xt_spot out of collection and serving (status
+# inactive, serving_mode shadow): its spot board is almost all placeholder
+# rows, so no attempt-bound capture can prove completeness and every Tier-A
+# run failed before a session. Refuses unless xt_spot is active/serving (or
+# already inactive/shadow, on replay). Independent of the other entries.
+# 20261127200517 makes arena.trader_stats_score_input_value inlinable (SQL-
+# standard body, no SET): the trader_stats evidence triggers stop paying one
+# function call per metric per row, which shortens the Tier-A board upsert
+# that ran into the publication write deadline (bybit_mt5 7D, 2026-11-27).
+# Results are unchanged. Refuses unless the function is the 20261116205144
+# definition (predeploy) or its own. Independent of the other entries.
+# 20261127201511 drops idx_arena_metric_trust_observations_lookup (393 MB, never
+# scanned): one index fewer to maintain for every observation a Tier-A
+# publication writes (bybit_mt5 7D ran into the write deadline, 2026-11-27).
+# Refuses unless the index is exactly the 20260721120000 definition; leaves
+# the five other indexes (incl. run, which bounds readiness). lock_timeout 3 s:
+# apply between publication windows; a timeout changes nothing and can be
+# retried. Independent of the other entries.
+# 20261127202748 adds arena.record_tier_a_execution_window_republish_receipt and
+# its append-only arena.tier_a_execution_window_republishes: the window receipt
+# for a capture that an earlier queue attempt of the same job recorded but
+# failed to publish (bybit_mt5 7D, 2026-11-27: two durable captures lost to the
+# publication write deadline, each retry rescanned for 107 minutes). Purely
+# additive: the existing receipt RPC, its table and everything the worker
+# startup gate pins are untouched, so it may be applied before the worker
+# release that calls it. After 20261118161307. Independent of the others.
+# 20261128001007 drops idx_arena_trader_stats_as_of (218 MB, never scanned):
+# every board upsert moves as_of, so while it is indexed no trader_stats
+# update can be HOT (bybit_mt5 30D took 110.8 s on 2026-11-28). Refuses unless
+# the index is exactly the 20260610223901 definition; keeps the primary key
+# and tf_roi. lock_timeout 3 s: apply between publication windows; a timeout
+# changes nothing and can be retried. Independent of the other entries.
+# 20261128001008 drops idx_arena_traders_last_seen (168 MB, never scanned):
+# every board upsert sets last_seen_at = now(), so no traders update can be
+# HOT (0 % in production). Refuses unless the index is exactly the
+# 20260610223752 definition; keeps the seven other indexes. lock_timeout 3 s,
+# as above. Independent of the other entries, incl. 20261128001007.
+# 20261128022325 sets fillfactor = 90 on arena.trader_stats: after
+# 20261128001007 most of its remaining non-HOT board updates moved rows to a
+# new page for lack of room (26 % of updates). Storage parameter only, no
+# rewrite; SHARE UPDATE EXCLUSIVE does not block publications. Refuses
+# unless reloptions are empty (or already fillfactor=90) and the table is
+# plain, not partitioned. lock_timeout 3 s. Independent of the other entries.
+# 20261128022326 does the same for arena.traders (20 % moved to a new page
+# after 20261128001008). Independent of the other entries, incl. 20261128022325.
+# 20261122204058 makes public.arena_resolve_trader() also return the source's
+# public name (meta.legacy_platform when set, else the slug) and adds the
+# index and trigger that keep that name unambiguous among active serving
+# sources. The website already reads the optional publicSource field, so no
+# release depends on it; it refuses if a duplicate name exists. Independent of
+# the other entries.
+# 20261124225312 replaces the body of public.get_hero_stats() and raises its
+# statement_timeout from 2s to 5s: it counts the served 90D rows with
+# idle_window = false (and the sources that have such rows) instead of every
+# served row; the timeout is a stopgap for the per-row policy cost on a board
+# twice the size. It reads the column 021904 adds (114140 restates the view
+# with it), so it follows both, and
+# refuses unless the function is the 20261114103025 one with the 2s timeout
+# (or its own with 5s, on replay). The return shape is unchanged, so no website
+# release depends on it; it must be applied before the scoring worker
+# publishes with roi_pnl, or the hero count and the profile percentile badge
+# include idle rows. It touches no table 192134 guards.
+# 20261127101312 lets an exhaustion declaration rank one row per identity
+# (identity_merge: rows proven complete by portfolio, each read once and equal
+# to the reported total, then the best-ranked row kept per trader) and
+# registers bitget_cfd with it. It replaces the 114230 bodies of the two
+# exhaustion functions (refusing any other body), so it follows 114230 and
+# 114433 (it is listed right after 114433); it takes effect with the worker
+# release that captures bitget_cfd in this mode. It refuses a replay or an
+# earlier bitget_cfd registration and touches no table 192134 guards.
 # 20261118114301 registers hyperliquid's V3 capture in exhaustion mode (its
 # metric and exhaustion contracts, page_size 250000 and numeric pagination).
 # Registered before the worker that ships the hyperliquid capture and
@@ -404,6 +630,44 @@ POSTDEPLOY_MIGRATIONS=(
   20261117204948_move_binance_sources_to_local_region.sql
   20261117204557_source_capabilities_refresh_index_probe.sql
   20261118114301_hyperliquid_board_capture_contract.sql
+  20261118112703_metric_trust_exhaustion_observation_authority.sql
+  20261118113319_binance_leaderboard_page_size_served_caps.sql
+  20261118114230_leaderboard_exhaustion_reported_total_drift.sql
+  20261118113759_expected_sources_require_capture_contract.sql
+  20261118141652_toobit_leaderboard_single_page.sql
+  20261118150737_public_boards_larger_served_pages.sql
+  20261118161307_tier_a_window_receipt_exhaustion_branch.sql
+  20261118134500_register_binance_live_board_exhaustion_contracts.sql
+  20261120233328_publication_score_rows_board_attested_freshness.sql
+  20261120190124_register_bybit_mt5_live_board_exhaustion_contract.sql
+  20261121185937_metric_trust_readiness_bounded_lineage_count.sql
+  20261118135918_trust_evidence_retention.sql
+  20261118144144_rank_publication_trust_requires_run.sql
+  20261121201553_visible_sources_from_served_ranks.sql
+  20261122152622_metric_trust_observation_lineage_per_statement.sql
+  20261122154211_score_bundle_index_only_entry_counts.sql
+  20261127103322_score_bundle_columnar_rows.sql
+  20261118134316_raw_retention_backlog_census.sql
+  20261120235710_register_blofin_spot_profile_capture_contract.sql
+  20261123020207_metric_trust_artifact_raw_integrity_per_statement.sql
+  20261122201611_row_eligibility_roi_pnl_only.sql
+  20261123021904_public_ranked_leaderboard_window_flags.sql
+  20261124114140_stale_source_hides_only_its_own_rows.sql
+  20261127104836_public_ranked_leaderboard_inline_row_policy.sql
+  20261124114433_register_bitget_spot_live_board_exhaustion_contract.sql
+  20261127101312_bitget_cfd_one_row_per_trader_exhaustion_contract.sql
+  20261125035803_readiness_reads_run_metadata_once.sql
+  20261125183157_clear_gate_cfd_unverified_mdd.sql
+  20261127094031_xt_spot_out_of_serving.sql
+  20261127200517_trader_stats_score_input_value_inline.sql
+  20261127201511_metric_trust_observations_drop_lookup_index.sql
+  20261127202748_tier_a_window_republish_receipt.sql
+  20261128001007_trader_stats_drop_as_of_index.sql
+  20261128001008_traders_drop_last_seen_index.sql
+  20261128022325_trader_stats_fillfactor_90.sql
+  20261128022326_traders_fillfactor_90.sql
+  20261122204058_resolve_trader_public_source.sql
+  20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
 )
 readonly -a POSTDEPLOY_MIGRATIONS

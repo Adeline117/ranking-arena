@@ -1,4 +1,9 @@
-import { validateLeaderboardRows, validateStats, roiCrossCheckOk } from '../validate'
+import {
+  validateLeaderboardRows,
+  validateStats,
+  roiCrossCheckComparable,
+  roiCrossCheckOk,
+} from '../validate'
 import type { ParsedLeaderboardRow, ParsedStats } from '../../core/types'
 
 function row(overrides: Partial<ParsedLeaderboardRow> = {}): ParsedLeaderboardRow {
@@ -224,6 +229,25 @@ describe('validateStats', () => {
   })
 })
 
+describe('roiCrossCheckComparable', () => {
+  const profile = '2026-11-25T12:00:00.000Z'
+  it('compares reads up to 30 minutes apart, in either order', () => {
+    expect(roiCrossCheckComparable('2026-11-25T11:30:00.000Z', profile)).toBe(true)
+    expect(roiCrossCheckComparable('2026-11-25T12:29:59.000Z', profile)).toBe(true)
+  })
+  it('does not compare reads further apart (a live ROI moves in between)', () => {
+    expect(roiCrossCheckComparable('2026-11-25T11:29:59.000Z', profile)).toBe(false)
+    expect(roiCrossCheckComparable('2026-11-23T12:00:00.000Z', profile)).toBe(false)
+  })
+  it('does not compare without a usable board time', () => {
+    expect(roiCrossCheckComparable(undefined, profile)).toBe(false)
+    expect(roiCrossCheckComparable('not a time', profile)).toBe(false)
+  })
+  it('accepts the database text form of a timestamp', () => {
+    expect(roiCrossCheckComparable('2026-11-25 11:50:00.123456+00', profile)).toBe(true)
+  })
+})
+
 describe('roiCrossCheckOk', () => {
   it('任一为 null → null（无法判定）', () => {
     expect(roiCrossCheckOk(null, 50)).toBeNull()
@@ -246,5 +270,41 @@ describe('roiCrossCheckOk', () => {
     // headline=0.1, profile=0.2 → 绝对差 0.1，scale=max(0.1,0.2,1)=1 → 10% 差
     expect(roiCrossCheckOk(0.1, 0.2, 5)).toBe(false)
     expect(roiCrossCheckOk(0.1, 0.14, 5)).toBe(true) // 4% 差
+  })
+})
+
+describe('validateLeaderboardRows identity merge annotation', () => {
+  const board = [
+    row({ exchangeTraderId: 'a', rank: 3, raw: { portfolio: 'a-2' } }),
+    row({ exchangeTraderId: 'b', rank: 2, raw: { portfolio: 'b-1' } }),
+    row({ exchangeTraderId: 'a', rank: 1, raw: { portfolio: 'a-1' } }),
+    row({ exchangeTraderId: 'a', rank: 7, raw: { portfolio: 'a-3' } }),
+  ]
+
+  it('keeps the best rank per identity and hands the annotation every dropped row', () => {
+    const calls: Array<[string, string[]]> = []
+    const { valid } = validateLeaderboardRows(board, [], {
+      annotateIdentityMerge: (kept, merged) => {
+        calls.push([
+          String(kept.raw.portfolio),
+          merged.map((other) => String(other.raw.portfolio)).sort(),
+        ])
+        return { ...kept, headlineExtras: { merged: merged.length } }
+      },
+    })
+    expect(valid.map((kept) => [kept.raw.portfolio, kept.headlineExtras])).toEqual([
+      ['a-1', { merged: 2 }],
+      ['b-1', { merged: 0 }],
+    ])
+    expect(calls.sort()).toEqual([
+      ['a-1', ['a-2', 'a-3']],
+      ['b-1', []],
+    ])
+  })
+
+  it('is the plain dedupe without the option', () => {
+    const plain = validateLeaderboardRows(board)
+    expect(plain.valid.map((kept) => kept.raw.portfolio)).toEqual(['a-1', 'b-1'])
+    expect(plain.valid.every((kept) => kept.headlineExtras === undefined)).toBe(true)
   })
 })

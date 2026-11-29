@@ -2134,6 +2134,8 @@ const ko = {
   exchangePageTitle: '{name} 상위 트레이더 및 랭킹',
   exchangePageSubtitle:
     '{name}({type})의 랭킹 트레이더 {count}명. 리더보드는 2시간마다 다시 계산됩니다.',
+  exchangePageSubtitleEmpty:
+    '{name}({type})에는 현재 공개된 랭킹이 없습니다. 최신 검증 데이터가 준비되면 다시 제공됩니다.',
   exchangePageTop10: 'Arena 점수 기준 상위 10 트레이더',
   exchangePageColRank: '순위',
   exchangePageColTrader: '트레이더',
@@ -2144,6 +2146,8 @@ const ko = {
   exchangePageAboutTitle: '{name} 트레이더 랭킹 소개',
   exchangePageAboutBody:
     'Arena는 {name}의 활성 트레이더 {count}명을 추적하며, ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 원천 데이터는 일반적으로 3~6시간마다 갱신되며, 리더보드는 2시간마다 다시 계산됩니다.',
+  exchangePageAboutBodyEmpty:
+    'Arena는 {name}의 트레이더를 ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 랭킹은 원천 데이터가 최신이고 검증된 경우에만 공개되며, 현재 {name}의 공개된 랭킹은 없습니다.',
   exchangePageTypeFutures: '선물',
   exchangePageTypeSpot: '현물',
   exchangePageTypeDefi: 'DeFi / 온체인',
@@ -2182,6 +2186,12 @@ const ko = {
   comingSoon: '곧 출시 예정',
   drawdownNotAvailable: '이 거래소에서 낙폭 데이터를 제공하지 않습니다',
   winRateNotAvailable: '이 거래소에서 승률을 제공하지 않습니다',
+  idleWindowTailHidden: '이 기간 거래가 없는 계정 {count}개 더 있음',
+  idleWindowShow: '펼치기',
+  idleWindowHide: '이 기간 거래 없는 계정 숨기기',
+  publicLeaderboardData: '공개 랭킹 데이터',
+  rowDataAsOf: '{time} 기준',
+  noTradingThisPeriod: '이 기간 거래 없음',
   holderBadge: '홀더',
   holderTooltip: '이 기간 내 청산 거래 없음 — 수익은 보유 포지션에서 발생',
   positionStatsNotAvailable: '이 거래소에서 포지션 통계를 제공하지 않습니다',
@@ -5172,8 +5182,11 @@ const ko = {
   scorePnlLabel: '손익',
   scoreDrawdown: '최대 낙폭',
   scoreStability: '안정성',
-  scoreConfidencePartial: '일부 데이터 부족 (점수 \u00d70.92)',
-  scoreConfidenceMinimal: '승률과 낙폭 부족 (점수 \u00d70.80)',
+  scoreConfidenceUnknown: '점수 데이터 완전성 알 수 없음',
+  scoreConfidencePartial:
+    '거래소가 위험 지표 하나를 제공하지 않습니다. 해당 항목은 점수에 반영되지 않습니다',
+  scoreConfidenceMinimal:
+    '거래소가 승률과 낙폭을 제공하지 않습니다. 두 항목은 점수에 반영되지 않습니다',
   scoreConfidenceMissing: '부족: ',
   scoreConfidenceWinRate: '승률',
   scoreConfidenceDrawdown: '최대 낙폭',
@@ -6769,6 +6782,9 @@ const ko = {
   rankTrendAria: '순위 추이: {from} → {to}',
   traderActionsAria: '{name} 작업',
   allTime90dShort: '전체 기간',
+  // 交易员页服务端摘要（TraderServerSummary）
+  traderSummaryHeading: '한눈에 보기',
+  traderSummaryLead: '{name}의 {exchange} {window} 성과 (Arena 현재 공개 랭킹 기준).',
 } as const
 
 export default ko

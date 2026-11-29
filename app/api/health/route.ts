@@ -293,7 +293,13 @@ async function checkFreshness(deadline: RequestDeadline): Promise<{
         ((quarantined ?? 0) > 0 ? `; ${quarantined} quarantined` : ''),
       ...authorityProblems,
     ].join('; ')
-    const authorityComplete = report.report.ok && coverageComplete && publicationProven
+    // A quarantined source is one the publication deliberately left out, with
+    // its reason recorded; the public board is still current for everything it
+    // serves. Counting that as "stale" kept this endpoint at 503 from 2026-11-19
+    // on, so the external probe stayed red and could not report a real stall.
+    // Quarantine stays visible in the message and per-source details.
+    const sourcesCurrent = stale === 0 && critical === 0 && unknown === 0
+    const authorityComplete = sourcesCurrent && coverageComplete && publicationProven
 
     return {
       status: authorityComplete ? 'pass' : 'fail',
@@ -341,6 +347,7 @@ interface HealthResult {
  *   - all pass                          → 200 healthy
  *   - database fail                     → 503 unhealthy
  *   - freshness/publication proof fail  → 503 degraded (`stale: true`)
+ *   - quarantined sources only          → 200 healthy (listed in the details)
  *   - Redis-only fail                   → 202 degraded (serving still works)
  * The body is returned for every status so readers keep the details.
  */

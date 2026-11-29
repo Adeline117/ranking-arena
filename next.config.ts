@@ -1,4 +1,7 @@
 import type { NextConfig } from 'next'
+// Internal Next.js path (not a public API): it can move in a Next upgrade. If it
+// does, lib/seo/__tests__/html-limited-bots.test.ts fails first and says what to do.
+import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots'
 // withSentryConfig REMOVED — it injects ~194KB Sentry SDK into every page's
 // initial bundle, blocking LCP. Sentry is now loaded entirely via
 // instrumentation-client.ts (requestIdleCallback + dynamic import).
@@ -6,6 +9,9 @@ import type { NextConfig } from 'next'
 
 // Bundle Analyzer 条件导入
 /* eslint-disable @typescript-eslint/no-require-imports */
+/** Webpack filesystem-cache entries unused this long are dropped (see webpack()). */
+const WEBPACK_CACHE_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000
+
 const withBundleAnalyzer =
   process.env.ANALYZE === 'true'
     ? require('@next/bundle-analyzer')({ enabled: true })
@@ -19,6 +25,12 @@ const nextConfig = {
   // Eliminates manual useMemo/useCallback in 964 components (all passed healthcheck).
   // https://react.dev/learn/react-compiler/introduction
   reactCompiler: true,
+
+  // Googlebot 默认被 Next 归为「会执行脚本」的爬虫，动态页的 <title>、canonical、
+  // robots 标签因此被流式输出到 <body>。谷歌只认 <head> 里的 canonical/noindex，
+  // 渲染被跳过或排队时这些页面就等于「未指定规范网址」。把 Googlebot 并入阻塞
+  // 渲染名单（该选项会整体覆盖默认值，所以保留 Next 自带名单再追加）。
+  htmlLimitedBots: new RegExp(`Googlebot|${HTML_LIMITED_BOT_UA_RE.source}`, 'i'),
 
   // ESLint config removed — deprecated in Next.js 16 (invalid config warning).
   // CI runs lint separately via pre-push hook.
@@ -59,10 +71,24 @@ const nextConfig = {
   webpack: (
     config: Record<string, any>,
     {
+      dev,
       isServer,
       webpack,
-    }: { isServer: boolean; webpack: { IgnorePlugin: new (options: object) => unknown } }
+    }: {
+      dev: boolean
+      isServer: boolean
+      webpack: { IgnorePlugin: new (options: object) => unknown }
+    }
   ) => {
+    // Vercel restores the previous deployment's build cache. Webpack keeps
+    // filesystem-cache entries for 60 days by default, so each deploy adds the
+    // changed modules' new versions while the old ones stay: the restored
+    // cache grew 626 → 672 MB over five deploys and compiles slowed 90 → 120 s,
+    // until the build was OOM-killed on the 8 GB build machine (2026-11-28).
+    // Drop entries unused for 3 days so the cache stays about one build's size.
+    if (!dev && config.cache && typeof config.cache === 'object') {
+      config.cache.maxAge = WEBPACK_CACHE_MAX_AGE_MS
+    }
     if (!isServer) {
       config.resolve.alias = {
         ...(config.resolve.alias || {}),
@@ -402,6 +428,10 @@ const nextConfig = {
 
   // 实验性功能
   experimental: {
+    // Lower webpack's peak memory during `next build` (string interning in
+    // webpack-sources). The build runs on Vercel's 8 GB standard machine.
+    webpackMemoryOptimizations: true,
+
     // Tree-shaking optimization for large packages
     optimizePackageImports: [
       '@supabase/supabase-js',
@@ -628,7 +658,9 @@ const nextConfig = {
       // pipeline (frozen/garbage performance). Redirect old links/SEO to home.
       { source: '/rankings/bots', destination: '/', permanent: true },
       { source: '/bot/:id', destination: '/', permanent: true },
-      // /library removed (feature deprecated)
+      // /library removed (feature deprecated). 只把入口页导到 /learn；书目详情页
+      // (/library/:id) 没有对应内容，保持 404 —— 批量重定向到无关页面会被判软 404。
+      { source: '/library', destination: '/learn', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },

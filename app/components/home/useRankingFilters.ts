@@ -29,16 +29,31 @@ const LS_KEY_FILTER_CONFIG = 'ranking-filter-config'
 /** Typing in a filter input waits this long before the server cohort request. */
 const FILTER_FETCH_DEBOUNCE_MS = 400
 
+/**
+ * The public source id an exchange slug from a URL or stored filter names, or
+ * null when `/api/traders` would refuse it (the same rule the API applies). An
+ * unknown slug is dropped rather than failing the whole board with a 400.
+ */
+function publicExchangeSource(slug: string): string | null {
+  const source = resolveExchangeSlug(slug)
+  return parsePublicActiveRankingSource(source) || isPublicRankingSourceQuarantined(source)
+    ? source
+    : null
+}
+
 /** Canonical `/api/traders` filter params for this filter state (null = none). */
 function serverFilterQuery(config: FilterConfig, preset: PresetId | null): string | null {
-  // The API takes exact public source ids only; a stale stored exchange is
-  // dropped rather than failing the whole page with a 400.
-  return leaderboardFilterQuery(config, preset, (slug) => {
-    const source = resolveExchangeSlug(slug)
-    return parsePublicActiveRankingSource(source) || isPublicRankingSourceQuarantined(source)
-      ? source
-      : null
-  })
+  return leaderboardFilterQuery(config, preset, publicExchangeSource)
+}
+
+/**
+ * Idle-window rows (no ROI and no PnL in the period) are hidden by the API
+ * unless asked for. Kept apart from FilterConfig on purpose: it is not a saved
+ * or "active" filter, only whether the tail of the board is expanded.
+ */
+function withIdleRows(query: string | null, showIdle: boolean): string | null {
+  if (!showIdle) return query
+  return query ? `${query}&idle=1` : 'idle=1'
 }
 
 const URL_SORT_COLUMNS: readonly SortColumn[] = ['score', 'roi', 'pnl', 'winrate', 'mdd', 'sortino']
@@ -144,8 +159,8 @@ function getStoredPreferences() {
   }
 }
 
-// Client-side advanced filter
-function applyAdvancedFilter(list: Trader[], config: FilterConfig): Trader[] {
+// Client-side advanced filter (exported for the server-parity test)
+export function applyAdvancedFilter(list: Trader[], config: FilterConfig): Trader[] {
   return list.filter((trader) => {
     if (config.exchange?.length) {
       const src = (trader.source || '').toLowerCase()
@@ -167,16 +182,21 @@ function applyAdvancedFilter(list: Trader[], config: FilterConfig): Trader[] {
       (trader.roi == null || !Number.isFinite(trader.roi) || trader.roi > config.roi_max)
     )
       return false
+    // Same rule as the SQL predicate (applyLeaderboardFilters): once a drawdown
+    // bound is set, a row that publishes no max drawdown does not match it.
+    // With no bound set, such rows are not excluded.
     if (
       config.drawdown_min != null &&
-      trader.max_drawdown != null &&
-      Math.abs(trader.max_drawdown) < config.drawdown_min
+      (trader.max_drawdown == null ||
+        !Number.isFinite(trader.max_drawdown) ||
+        Math.abs(trader.max_drawdown) < config.drawdown_min)
     )
       return false
     if (
       config.drawdown_max != null &&
-      trader.max_drawdown != null &&
-      Math.abs(trader.max_drawdown) > config.drawdown_max
+      (trader.max_drawdown == null ||
+        !Number.isFinite(trader.max_drawdown) ||
+        Math.abs(trader.max_drawdown) > config.drawdown_max)
     )
       return false
     if (config.min_pnl != null && (trader.pnl == null || trader.pnl < config.min_pnl)) return false
@@ -256,6 +276,7 @@ export function useRankingFilters({
   const [showAdvancedFilter, setShowAdvancedFilter] = useState(false)
   const [showMobileFilter, setShowMobileFilter] = useState(false)
   const [filterConfig, setFilterConfig] = useState<FilterConfig>({})
+  const [showIdle, setShowIdle] = useState(false)
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([])
   const [activePreset, setActivePreset] = useState<PresetId | null>(null)
   const [sortColumn, setSortColumn] = useState<SortColumn>('score')
@@ -378,6 +399,8 @@ export function useRankingFilters({
     const urlQ = searchParams.get('q')
     const urlPreset = searchParams.get('preset') as PresetId | null
     const urlEx = searchParams.get('ex')
+    const urlShowIdle = searchParams.get('idle') === '1'
+    if (urlShowIdle) setShowIdle(true)
     const urlCategory = categoryFromUrl(searchParams.get('category'))
     const legacyExchange = searchParams.get('exchange')
     const requestedSort = urlSortColumn(urlSortRaw)
@@ -410,8 +433,21 @@ export function useRankingFilters({
     }
     const targetExchange = requestedExchange || undefined
     const resolvedExchange = targetExchange
-      ? resolveExchangeSlug(targetExchange.split(',')[0])
+      ? (publicExchangeSource(targetExchange.split(',')[0]) ?? undefined)
       : undefined
+    if (targetExchange && resolvedExchange === undefined) {
+      // A stale or mistyped `/rankings/<x>` link: show the full board instead of
+      // a "failed to load" error, and drop the scope nothing can satisfy.
+      const cleaned = new URLSearchParams(window.location.search)
+      cleaned.delete('ex')
+      cleaned.delete('exchange')
+      const query = cleaned.toString()
+      window.history.replaceState(
+        null,
+        '',
+        query ? `${window.location.pathname}?${query}` : window.location.pathname
+      )
+    }
 
     let restoredConfig: FilterConfig = {}
     if (Object.keys(config).length > 0) {
@@ -459,7 +495,10 @@ export function useRankingFilters({
     // `?preset=` link and drop the legacy stored preference.
     const restoredPreset = urlPreset && isValidPresetId(urlPreset) ? urlPreset : null
     if (restoredPreset) setActivePreset(restoredPreset)
-    const initialFilters = serverFilterQuery(restoredConfig, restoredPreset)
+    const initialFilters = withIdleRows(
+      serverFilterQuery(restoredConfig, restoredPreset),
+      urlShowIdle
+    )
     try {
       localStorage.removeItem(LS_KEY_PRESET)
     } catch {
@@ -519,6 +558,7 @@ export function useRankingFilters({
     searchQuery,
     activePreset,
     selectedExchange,
+    showIdle,
   })
   useEffect(() => {
     stateRef.current = {
@@ -530,6 +570,7 @@ export function useRankingFilters({
       searchQuery,
       activePreset,
       selectedExchange,
+      showIdle,
     }
   })
 
@@ -545,6 +586,7 @@ export function useRankingFilters({
         q?: string
         preset?: string | null
         ex?: string | null
+        idle?: boolean
       } = {}
     ) => {
       if (syncTimeoutRef.current) {
@@ -573,6 +615,7 @@ export function useRankingFilters({
           'q',
           'preset',
           'ex',
+          'idle',
         ].forEach((k) => params.delete(k))
 
         if (config.roi_min != null) params.set('roi_min', String(config.roi_min))
@@ -607,6 +650,7 @@ export function useRankingFilters({
 
         const ex = overrides.ex !== undefined ? overrides.ex : s.selectedExchange
         if (ex) params.set('ex', ex)
+        if (overrides.idle ?? s.showIdle) params.set('idle', '1')
 
         const qs = params.toString()
         const newUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname
@@ -618,10 +662,21 @@ export function useRankingFilters({
 
   // Current filter params for a server request, read from the latest state so
   // a sort/page/category request never drops a just-changed filter.
-  const currentFilterQuery = useCallback(
-    () => serverFilterQuery(stateRef.current.filterConfig, stateRef.current.activePreset),
-    []
-  )
+  // Idle rows are requested only on the plain board: default order, no filter,
+  // no search (the API enforces the same rule — see listsIdleRows). With a sort
+  // or a filter active the switch simply has no effect, so it can never leave
+  // the reader with idle rows they cannot collapse.
+  // `next` names the order the request is FOR when it differs from the order
+  // currently on screen (a sort change commits its state only after the fetch).
+  const currentFilterQuery = useCallback((next?: { sortColumn: SortColumn; sortDir: SortDir }) => {
+    const state = stateRef.current
+    const filters = serverFilterQuery(state.filterConfig, state.activePreset)
+    const sortColumn = next?.sortColumn ?? state.sortColumn
+    const sortDir = next?.sortDir ?? state.sortDir
+    const plainBoard =
+      filters === null && sortColumn === 'score' && sortDir === 'desc' && !state.searchQuery
+    return withIdleRows(filters, state.showIdle && plainBoard)
+  }, [])
 
   const commitFilterConfig = useCallback(
     (config: FilterConfig) => {
@@ -639,6 +694,42 @@ export function useRankingFilters({
       }
     },
     [syncStateToUrl]
+  )
+
+  // Expand / collapse the idle-window tail IN PLACE.
+  //
+  // Idle rows rank after every trading account, so the expanded board is the
+  // same list with more rows appended: the page the reader is on (the last
+  // page, where the note is) keeps its rows and the idle ones follow. Jumping
+  // back to page 1 would put them some eighty pages away. Collapsing returns to
+  // the page where the tail was expanded, which always exists in the short list.
+  // The anchor remembers which board it belongs to (period, category,
+  // exchange). Collapsing after the reader moved to another board must not
+  // return to a page number of the old one — that page may not exist there.
+  const idleAnchorRef = useRef<{ page: number; board: string } | null>(null)
+  const handleShowIdle = useCallback(
+    (next: boolean) => {
+      const board = `${activeTimeRange}|${stateRef.current.category}|${stateRef.current.selectedExchange ?? ''}`
+      const currentIndex = Math.max(0, (stateRef.current.currentPage || 1) - 1)
+      const anchor = idleAnchorRef.current
+      const targetIndex = next ? currentIndex : anchor && anchor.board === board ? anchor.page : 0
+      idleAnchorRef.current = next ? { page: currentIndex, board } : null
+      setShowIdle(next)
+      stateRef.current = { ...stateRef.current, showIdle: next }
+      syncStateToUrl({ idle: next })
+      if (!fetchPage) return
+      void fetchPage(targetIndex, {
+        category: apiCategoryFor(category),
+        sortBy: SORT_BY[sortColumn],
+        sortDir: sortDir,
+        filters: currentFilterQuery(),
+      }).then((succeeded) => {
+        if (!succeeded) return
+        setCurrentPage(targetIndex + 1)
+        syncStateToUrl({ page: targetIndex + 1, idle: next })
+      })
+    },
+    [activeTimeRange, category, currentFilterQuery, fetchPage, sortColumn, sortDir, syncStateToUrl]
   )
 
   const filterFetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -684,7 +775,7 @@ export function useRankingFilters({
           category: apiCategoryFor(category),
           sortBy: SORT_BY[col],
           sortDir: dir,
-          filters: currentFilterQuery(),
+          filters: currentFilterQuery({ sortColumn: col, sortDir: dir }),
         }).then((succeeded) => {
           if (!succeeded) return
           setSortColumn(col)
@@ -1052,6 +1143,8 @@ export function useRankingFilters({
     showMobileFilter,
     setShowMobileFilter,
     filterConfig,
+    showIdle,
+    handleShowIdle,
     savedFilters,
     hasActiveFilters,
     hasCohortFilters,

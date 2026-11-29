@@ -2,7 +2,10 @@ import type { PoolClient, QueryConfig, QueryResult } from 'pg'
 
 import {
   acquireWorkerDbFenceAuthority,
+  resolveWorkerDbFenceWriteCapMs,
   WORKER_DB_FENCE_CONTRACT,
+  WORKER_DB_FENCE_WRITE_CAP_ENV,
+  WORKER_DB_FENCE_WRITE_CAP_MAX_MS,
   WORKER_DB_FENCE_WRITE_LOCK_TIMEOUT_MS,
   WORKER_DB_FENCE_WRITE_QUERY_CAP_MS,
   WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS,
@@ -581,6 +584,27 @@ describe('worker database fence lifecycle', () => {
     expect(database.clients[0].selectParams).toBe(database.clients[1].selectParams)
     expect(database.clients[0].release).toHaveBeenCalledWith(true)
     expect(database.clients[1].release).toHaveBeenCalledWith(false)
+  })
+
+  it('logs the driver code of a failed control RPC, never its message', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const redis = redisHarness([
+        scriptResult(1, INITIAL_CONTROL_TIME),
+        scriptResult(1, INITIAL_CONTROL_TIME, INITIAL_CONTROL_TIME, 0),
+      ])
+      const database = databaseHarness([{ connectError: connectionError() }])
+
+      await expect(
+        acquireWorkerDbFenceAuthority({ connect: database.connect, heartbeat: heartbeat(), redis })
+      ).rejects.toMatchObject({ code: 'control_plane_unavailable', operation: 'activate' })
+
+      expect(errors.mock.calls.map(([line]) => line)).toEqual([
+        '[ingest-worker] DB fence control RPC activate failed: kind=unavailable code=08006 outcome_unknown=false',
+      ])
+    } finally {
+      errors.mockRestore()
+    }
   })
 
   it('classifies a connection failure before BEGIN as known-no-effect', async () => {
@@ -1198,6 +1222,62 @@ describe('worker database fence lifecycle', () => {
 })
 
 describe('worker database fenced writes', () => {
+  it('gives the business query and the PostgreSQL timeouts the raised cap', async () => {
+    process.env[WORKER_DB_FENCE_WRITE_CAP_ENV] = '135000'
+    const logs = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    try {
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          {
+            businessQueries: [
+              {
+                result: {
+                  command: 'INSERT',
+                  rowCount: 1,
+                  rows: [{ id: 'saved' }],
+                } as QueryResult,
+                sql: 'INSERT INTO arena.test_rows(value) VALUES ($1) RETURNING id',
+              },
+            ],
+            operation: 'write',
+          },
+          { operation: 'release' },
+        ],
+        [],
+        true
+      )
+      const { fence } = await acquireActiveFence(database)
+      await expect(
+        fence.withFencedWrite(async (transaction) => {
+          const result = await transaction.query(
+            'INSERT INTO arena.test_rows(value) VALUES ($1) RETURNING id',
+            ['raised']
+          )
+          return result.rows[0]?.id
+        })
+      ).resolves.toBe('saved')
+
+      const writeClient = database.clients[2]
+      const [statementTimeout, transactionTimeout] = (
+        writeClient.observedQueries[1].valuesAtCall as string[]
+      ).map((value) => Number(value.replace(/ms$/, '')))
+      const businessTimeout = Number(writeClient.observedQueries[3].queryTimeout)
+      for (const timeout of [statementTimeout, transactionTimeout, businessTimeout]) {
+        expect(timeout).toBeGreaterThan(WORKER_DB_FENCE_WRITE_QUERY_CAP_MS)
+        expect(timeout).toBeLessThanOrEqual(135_000)
+      }
+      expect(logs).toHaveBeenCalledWith(
+        '[worker-db-fence] write cap 135000 ms (INGEST_DB_FENCE_WRITE_CAP_MS set)'
+      )
+      await fence.release()
+    } finally {
+      logs.mockRestore()
+      delete process.env[WORKER_DB_FENCE_WRITE_CAP_ENV]
+    }
+  })
+
   it('runs one frozen extended-protocol facade on the asserted transaction', async () => {
     const database = databaseHarness(
       [
@@ -1283,6 +1363,66 @@ describe('worker database fenced writes', () => {
 
     await fence.release()
     expect(database.remainingBehaviors).toHaveLength(0)
+  })
+
+  it('logs the step and the safe cause when a write control failure fences the authority', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          {
+            operation: 'write',
+            timeoutConfigurationError: connectionError(
+              '42501',
+              'timeout configuration was denied with private database detail'
+            ),
+          },
+          { operation: 'release' },
+        ],
+        [],
+        true
+      )
+      const { fence } = await acquireActiveFence(database)
+
+      await expect(fence.withFencedWrite(async () => 'must-not-run')).rejects.toMatchObject({
+        code: 'control_plane_unavailable',
+      })
+
+      expect(errors.mock.calls.map(([line]) => line)).toEqual([
+        '[ingest-worker] DB fence lost on write at timeouts (control_plane_unavailable) cause: Error code=42501',
+      ])
+    } finally {
+      errors.mockRestore()
+    }
+  })
+
+  it('logs which plane failed when a renewal fences the authority', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const database = databaseHarness(
+        [{ operation: 'activate' }, { operation: 'renew' }, { operation: 'release' }],
+        [],
+        true
+      )
+      const { fence } = await acquireActiveFence(database)
+      // The Redis harness has no further scripted reply: the next renewal's
+      // control-plane call rejects.
+      await expect(fence.renewAndPublish(heartbeat(43))).rejects.toMatchObject({
+        operation: 'renew',
+      })
+
+      const lines = errors.mock.calls.map(([line]) => String(line))
+      expect(lines.filter((line) => line.includes('DB fence lost'))).toEqual([
+        expect.stringMatching(
+          /^\[ingest-worker\] DB fence lost on renew at redis \([a-z_]+\) cause: [A-Za-z]+/
+        ),
+      ])
+      expect(fence.state).not.toBe('active')
+    } finally {
+      errors.mockRestore()
+    }
   })
 
   it('rolls back and self-fences before authority assertion when timeout configuration fails', async () => {
@@ -1867,6 +2007,176 @@ describe('worker database fenced writes', () => {
     } finally {
       jest.useRealTimers()
     }
+  })
+
+  it('raises the transaction cap to INGEST_DB_FENCE_WRITE_CAP_MS when it is set', async () => {
+    process.env[WORKER_DB_FENCE_WRITE_CAP_ENV] = '135000'
+    jest.useFakeTimers()
+    try {
+      let monotonicNow = 0
+      const callbackBarrier = deferred()
+      const callbackEntered = deferred()
+      const callbackFinished = deferred()
+      const redis = redisHarness([
+        scriptResult(1, INITIAL_CONTROL_TIME),
+        scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME),
+        scriptResult(1, INITIAL_CONTROL_TIME + 2_000, INITIAL_CONTROL_TIME),
+        scriptResult(1, INITIAL_CONTROL_TIME + 2_000, INITIAL_CONTROL_TIME, 0),
+      ])
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { operation: 'write' },
+          { operation: 'renew' },
+          { operation: 'write' },
+          { operation: 'release' },
+        ],
+        [],
+        true
+      )
+      const acquired = await acquireWorkerDbFenceAuthority({
+        connect: database.connect,
+        heartbeat: heartbeat(),
+        monotonicNow: () => monotonicNow,
+        redis,
+      })
+      if (acquired.status !== 'active') throw new Error('expected active fence')
+      const fence = acquired.fence
+      let writeSettled = false
+
+      const expiredWrite = fence.withFencedWrite(async () => {
+        callbackEntered.resolve()
+        try {
+          await callbackBarrier.promise
+          return 'late-result'
+        } finally {
+          callbackFinished.resolve()
+        }
+      })
+      void expiredWrite.then(
+        () => {
+          writeSettled = true
+        },
+        () => {
+          writeSettled = true
+        }
+      )
+      await callbackEntered.promise
+
+      monotonicNow = 135_000 - 1
+      jest.advanceTimersByTime(135_000 - 1)
+      await Promise.resolve()
+      expect(writeSettled).toBe(false)
+      expect(database.clients[2].release).not.toHaveBeenCalled()
+      expect(fence.state).toBe('active')
+
+      monotonicNow = 135_000
+      jest.advanceTimersByTime(1)
+      await expect(expiredWrite).rejects.toMatchObject({
+        code: 'write_deadline_exceeded',
+        operation: 'write',
+        retryPolicy: 'never',
+      })
+      expect(database.clients[2].release).toHaveBeenCalledWith(true)
+      expect(fence.state).toBe('active')
+      expect(fence.signal.aborted).toBe(false)
+
+      callbackBarrier.resolve()
+      await callbackFinished.promise
+
+      await expect(fence.renewAndPublish(heartbeat(43))).resolves.toBeUndefined()
+      expect(fence.state).toBe('active')
+      await expect(fence.withFencedWrite(async () => 'second-write')).resolves.toBe('second-write')
+      expect(database.clients[4].release).toHaveBeenCalledWith(false)
+      expect(fence.state).toBe('active')
+
+      await fence.release()
+      expect(fence.state).toBe('released')
+      expect(database.remainingBehaviors).toHaveLength(0)
+    } finally {
+      delete process.env[WORKER_DB_FENCE_WRITE_CAP_ENV]
+      jest.useRealTimers()
+    }
+  })
+
+  it('labels an explicit default as set in the write cap log', async () => {
+    process.env[WORKER_DB_FENCE_WRITE_CAP_ENV] = '120000'
+    const logs = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    try {
+      // A raised cap first, so the explicit default is a change and is logged.
+      process.env[WORKER_DB_FENCE_WRITE_CAP_ENV] = '130000'
+      const first = databaseHarness(
+        [{ operation: 'activate' }, { operation: 'renew' }, { operation: 'release' }],
+        [],
+        true
+      )
+      const { fence: raised } = await acquireActiveFence(first)
+      await raised.release()
+      process.env[WORKER_DB_FENCE_WRITE_CAP_ENV] = '120000'
+      const second = databaseHarness(
+        [{ operation: 'activate' }, { operation: 'renew' }, { operation: 'release' }],
+        [],
+        true
+      )
+      const { fence } = await acquireActiveFence(second)
+      expect(logs).toHaveBeenCalledWith(
+        '[worker-db-fence] write cap 120000 ms (INGEST_DB_FENCE_WRITE_CAP_MS set)'
+      )
+      await fence.release()
+    } finally {
+      logs.mockRestore()
+      delete process.env[WORKER_DB_FENCE_WRITE_CAP_ENV]
+    }
+  })
+
+  describe('resolveWorkerDbFenceWriteCapMs', () => {
+    it('keeps 120 s when unset or empty', () => {
+      expect(resolveWorkerDbFenceWriteCapMs({})).toBe(WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS)
+      expect(resolveWorkerDbFenceWriteCapMs({ [WORKER_DB_FENCE_WRITE_CAP_ENV]: '' })).toBe(120_000)
+    })
+
+    it('accepts a raise up to the lease bound (140 s)', () => {
+      expect(WORKER_DB_FENCE_WRITE_CAP_MAX_MS).toBe(140_000)
+      expect(resolveWorkerDbFenceWriteCapMs({ [WORKER_DB_FENCE_WRITE_CAP_ENV]: '135000' })).toBe(
+        135_000
+      )
+      expect(resolveWorkerDbFenceWriteCapMs({ [WORKER_DB_FENCE_WRITE_CAP_ENV]: '140000' })).toBe(
+        140_000
+      )
+    })
+
+    it.each(['119999', '140001', '0', '-1', '135000.5', '1e5', ' 135000', '135000ms', 'abc'])(
+      'refuses %p',
+      (value) => {
+        expect(() =>
+          resolveWorkerDbFenceWriteCapMs({ [WORKER_DB_FENCE_WRITE_CAP_ENV]: value })
+        ).toThrow('INGEST_DB_FENCE_WRITE_CAP_MS must be an integer from 120000 to 140000')
+      }
+    )
+
+    it('refuses a malformed value before taking any ownership, and logs why', async () => {
+      process.env[WORKER_DB_FENCE_WRITE_CAP_ENV] = '200000'
+      const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      try {
+        const redis = redisHarness([])
+        const database = databaseHarness([], [], true)
+        await expect(
+          acquireWorkerDbFenceAuthority({
+            connect: database.connect,
+            heartbeat: heartbeat(),
+            redis,
+          })
+        ).rejects.toThrow('INGEST_DB_FENCE_WRITE_CAP_MS')
+        expect(database.connect).not.toHaveBeenCalled()
+        expect(errors).toHaveBeenCalledWith(
+          '[worker-db-fence] INGEST_DB_FENCE_WRITE_CAP_MS must be an integer from 120000 to 140000'
+        )
+      } finally {
+        errors.mockRestore()
+        delete process.env[WORKER_DB_FENCE_WRITE_CAP_ENV]
+      }
+    })
   })
 
   it('keeps an active write on its starting DB deadline after a concurrent renewal', async () => {

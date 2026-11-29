@@ -73,7 +73,8 @@ type VerifiedQuizTrader = Record<string, unknown> & {
   rank: number
   roi: number
   arena_score: number
-  win_rate: number
+  // Optional on a ranked row: null means the source did not provide it.
+  win_rate: number | null
   pnl: number
 }
 
@@ -97,7 +98,7 @@ function isVerifiedQuizTrader(row: unknown): row is VerifiedQuizTrader {
     row.rank > 0 &&
     finiteNumber(row.roi) &&
     finiteNumber(row.arena_score) &&
-    finiteNumber(row.win_rate) &&
+    (row.win_rate === null || finiteNumber(row.win_rate)) &&
     finiteNumber(row.pnl)
   )
 }
@@ -129,6 +130,9 @@ async function getRecommendedTraders(typeId: PersonalityTypeId): Promise<Recomme
       .from('public_ranked_leaderboard')
       .select(PUBLIC_QUIZ_TRADER_COLUMNS)
       .eq('season_id', QUIZ_RECOMMENDATION_PERIOD)
+      // Rows with no PnL in the window are listed but must not be recommended
+      // (a trade-count ordering could otherwise surface one).
+      .eq('idle_window', false)
       .not('rank', 'is', null)
       .not(query.orderBy, 'is', null)
       .order(query.orderBy, { ascending: query.ascending })
