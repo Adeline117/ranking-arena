@@ -19,6 +19,7 @@ import {
   type SourceJobLeaseAuthority,
   type SourceJobLeaseProof,
 } from './source-job-lease'
+import { describeSafeCauseChain } from './safe-error-cause'
 import type { WorkerDbFenceProof, WorkerDbFencedWrite } from './worker-db-fence'
 import { WORKER_OWNER_LEASE_TTL_MS } from './worker-instance-ownership'
 
@@ -324,6 +325,26 @@ function executionError(
   code: SourceJobExecutionFailureCode
 ): SourceJobExecutionError {
   return new SourceJobExecutionError(operation, code)
+}
+
+/**
+ * A database or transport error that is about to be reported under one of the
+ * fixed failure codes. The code alone hid the reason: on 2026-11-22 two
+ * bybit_mt5 windows ended in "assert failed (region_lost)" with no authority
+ * loss, shutdown or restart anywhere in the logs.
+ *
+ * The thrown error stays sanitized (messages can carry SQL and connection
+ * details), so only fields that cannot are logged: the error class, a
+ * SQLSTATE / errno-style code, and whether it was the client's query timeout.
+ */
+function logUnclassifiedCause(
+  operation: SourceJobExecutionOperation,
+  code: SourceJobExecutionFailureCode,
+  cause: unknown
+): void {
+  console.error(
+    `[ingest-worker] Tier-A execution ${operation} ${code} cause: ${describeSafeCauseChain(cause)}`
+  )
 }
 
 function exactKeys(value: Record<string, unknown>, expected: readonly string[]): boolean {
@@ -918,6 +939,7 @@ export async function claimSourceJobExecutionAuthority(
                   ? 'rpc_contract_violation'
                   : 'unavailable'
               )
+        if (nextFailure !== error) logUnclassifiedCause('heartbeat', nextFailure.code, error)
         abortExecution(nextFailure)
         throw nextFailure
       }
@@ -1017,6 +1039,7 @@ export async function claimSourceJobExecutionAuthority(
                   ? 'rpc_contract_violation'
                   : 'region_lost'
               )
+        if (nextFailure !== error) logUnclassifiedCause('assert', nextFailure.code, error)
         abortExecution(nextFailure)
         throw nextFailure
       }

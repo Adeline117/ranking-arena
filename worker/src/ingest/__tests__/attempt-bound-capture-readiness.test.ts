@@ -18,7 +18,9 @@ import {
   TIER_A_EXECUTION_ENFORCEMENT_MARKER_RPC_SHA256,
   TIER_A_EXECUTION_GET_RECEIPT_RPC_SHA256,
   TIER_A_EXECUTION_HEARTBEAT_RPC_SHA256,
+  TIER_A_EXECUTION_RECORD_RECEIPT_RPC_PRE_EXHAUSTION_SHA256,
   TIER_A_EXECUTION_RECORD_RECEIPT_RPC_SHA256,
+  TIER_A_EXECUTION_RECORD_RECEIPT_RPC_SHA256S,
   TIER_A_EXECUTION_TRIGGER_CATALOG_SHA256,
   TIER_A_ONE_PHASE_COMMIT_HELPER_SHA256,
   assertPartitionedV4WorkerReadiness,
@@ -234,6 +236,26 @@ describe('partitioned V4 worker startup readiness', () => {
       ).toThrow('acquisition RPC contract is not exact')
     }
 
+    // Either receipt body passes (worker deploy and 20261118161307 may come in
+    // either order); nothing else does.
+    for (const digest of [
+      TIER_A_EXECUTION_RECORD_RECEIPT_RPC_PRE_EXHAUSTION_SHA256,
+      TIER_A_EXECUTION_RECORD_RECEIPT_RPC_SHA256,
+    ]) {
+      expect(() =>
+        validatePartitionedV4WorkerReadiness(
+          readyPayload({ rpc: { ...rpcRow(), execution_record_receipt_rpc_sha256: digest } })
+        )
+      ).not.toThrow()
+    }
+    for (const digest of [null, 42, TIER_A_EXECUTION_GET_RECEIPT_RPC_SHA256.toUpperCase()]) {
+      expect(() =>
+        validatePartitionedV4WorkerReadiness(
+          readyPayload({ rpc: { ...rpcRow(), execution_record_receipt_rpc_sha256: digest } })
+        )
+      ).toThrow('acquisition RPC contract is not exact')
+    }
+
     for (const rpc of [
       { ...rpcRow(), claimed_start_rpc_sha256: null },
       { ...rpcRow(), claimed_runtime_contract_exact: false },
@@ -350,6 +372,17 @@ describe('partitioned V4 worker startup readiness', () => {
     expect(queries[4]).toContain(TIER_A_EXECUTION_TRIGGER_CATALOG_SHA256)
     expect(queries[4]).toContain('pg_catalog.count(*) = 65')
     expect(queries[4]).toContain('pg_catalog.count(*) = 24')
+    // The arena.sources name guard (20261122204058) is outside the Tier-A
+    // contract and is excluded only by its exact identity.
+    expect(queries[4]).toContain("trigger_row.tgname = 'sources_reject_ambiguous_serving_name'")
+    expect(queries[4]).toContain("function_row.proname = 'reject_ambiguous_serving_source_name'")
+    expect(queries[4]).toContain('trigger_row.tgtype = 23')
+    expect(queries[4]).toContain("trigger_row.tgattr::text = '2 27 26 25'")
+    expect(queries[4]).toContain('trigger_row.tgqual IS NULL')
+    expect(queries[4]).toContain('NOT function_row.prosecdef')
+    expect(queries[4]).toContain(
+      "= '254a1583a8bd4d67762d8f9ff8a5d068425878f1cf4e57abc010c8989a8d8d8f'"
+    )
     expect(queries[4]).toContain('pg_catalog.count(attribute.attrelid) = 33')
     expect(queries[4]).toContain('pg_catalog.count(function_row.oid) = 17')
     expect(queries[4]).toContain("'verification_round'::name")
@@ -382,7 +415,10 @@ describe('partitioned V4 worker startup readiness', () => {
     expect(queries[5]).toContain("'anon', function_row.oid")
     expect(queries[5]).toContain("'authenticated', function_row.oid")
     expect(queries[5]).toContain(PARTITIONED_V4_CLAIMED_START_RPC_SHA256)
-    expect(queries[5]).toContain(TIER_A_EXECUTION_RECORD_RECEIPT_RPC_SHA256)
+    expect(queries[5]).toContain(
+      `ARRAY['${TIER_A_EXECUTION_RECORD_RECEIPT_RPC_PRE_EXHAUSTION_SHA256}', '${TIER_A_EXECUTION_RECORD_RECEIPT_RPC_SHA256}']::pg_catalog.text[]`
+    )
+    expect(queries[5]).toContain('= ANY (expected.expected_sha256s)')
     expect(queries).not.toContain(
       'SELECT arena.tier_a_execution_claim_enforcement_state() AS enforcement_state'
     )
@@ -547,6 +583,13 @@ describe('partitioned V4 worker startup readiness', () => {
       ),
       'utf8'
     )
+    const receiptExhaustionMigration = readFileSync(
+      join(
+        process.cwd(),
+        'supabase/migrations/20261118161307_tier_a_window_receipt_exhaustion_branch.sql'
+      ),
+      'utf8'
+    )
     const onePhaseMigration = readFileSync(
       join(process.cwd(), 'supabase/migrations/20260729071500_tier_a_one_phase_commit_guard.sql'),
       'utf8'
@@ -603,7 +646,14 @@ describe('partitioned V4 worker startup readiness', () => {
     )
     expect(
       sha256(directBody(executionClaimMigration, 'record_tier_a_execution_window_receipt'))
+    ).toBe(TIER_A_EXECUTION_RECORD_RECEIPT_RPC_PRE_EXHAUSTION_SHA256)
+    expect(
+      sha256(directBody(receiptExhaustionMigration, 'record_tier_a_execution_window_receipt'))
     ).toBe(TIER_A_EXECUTION_RECORD_RECEIPT_RPC_SHA256)
+    expect(TIER_A_EXECUTION_RECORD_RECEIPT_RPC_SHA256S).toEqual([
+      TIER_A_EXECUTION_RECORD_RECEIPT_RPC_PRE_EXHAUSTION_SHA256,
+      TIER_A_EXECUTION_RECORD_RECEIPT_RPC_SHA256,
+    ])
     expect(sha256(directBody(executionClaimMigration, 'get_tier_a_execution_window_receipt'))).toBe(
       TIER_A_EXECUTION_GET_RECEIPT_RPC_SHA256
     )
