@@ -49,6 +49,7 @@ import {
 import TraderTabs from '@/app/components/trader/TraderTabs'
 import { headlineWindowFor, type HeadlineWindow } from '@/lib/data/serving/headline-window'
 import DataProvenanceBadge from '@/app/components/trader/DataProvenanceBadge'
+import RankedPortfolioNote from '@/app/components/trader/RankedPortfolioNote'
 import { type ExtendedPerformance } from '@/app/components/trader/OverviewPerformanceCard'
 // MarketCorrelationCard removed -- beta_btc/beta_eth/alpha never computed by pipeline (P0-5)
 import { RankingSkeleton } from '@/app/components/ui/Skeleton'
@@ -1239,6 +1240,10 @@ export default function TraderProfileClient({
   const verificationEntry = historyUnderVerification
     ? servingViewFirstScreen?.entries.find((e) => e.timeframe === verificationTf)
     : undefined
+  // The first-screen entry of the period on screen (serving accounts only).
+  const rankedPeriodEntry = visibleIsServing
+    ? servingViewFirstScreen?.entries.find((e) => e.timeframe === verificationTf)
+    : undefined
   const sealedRank =
     verificationEntry?.rankingVisibility === 'verified' &&
     typeof verificationEntry.rank === 'number' &&
@@ -1680,6 +1685,9 @@ export default function TraderProfileClient({
                               })
                         }
                       />
+                      {/* #584: a board that ranks one row per trader says so
+                          when this trader has more than one portfolio. */}
+                      <RankedPortfolioNote extras={rankedPeriodEntry?.extras} />
                     </Box>
                   )}
                   {/* §2.3 lead-meta strip — serving only; NULL-collapses to

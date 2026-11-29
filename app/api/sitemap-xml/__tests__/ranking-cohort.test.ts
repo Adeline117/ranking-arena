@@ -88,8 +88,14 @@ describe('XML trader sitemap public ranking cohort', () => {
       data: [{ source: 'binance_futures', source_as_of: '2026-08-01T00:00:00.000Z' }],
       error: null,
     })
+    const endQuery = query({ data: [], error: null })
+    let rankingPages = 0
     mockFrom.mockImplementation((relation: string) =>
-      relation === 'leaderboard_source_freshness' ? watermarkQuery : rankingQuery
+      relation === 'leaderboard_source_freshness'
+        ? watermarkQuery
+        : rankingPages++ === 0
+          ? rankingQuery
+          : endQuery
     )
 
     const response = await GET(request('http://localhost/api/sitemap-xml?shard=2'))
@@ -109,8 +115,83 @@ describe('XML trader sitemap public ranking cohort', () => {
       ['source_trader_id', { ascending: true, nullsFirst: false }],
     ])
     expect(rankingQuery.range).toHaveBeenCalledWith(5000, 9999)
+    // The short page is followed by one continuation that returns nothing.
+    expect(endQuery.range).toHaveBeenCalledWith(5002, 9999)
     // 'Top Trader' 含空格，不是可读的 ASCII 段：与页面 canonical 一样落到交易所内 id。
     expect(xml).toContain('https://www.arenafi.org/trader/trader-1?platform=binance_futures')
+  })
+
+  it('pages past the PostgREST row cap so a shard lists all of its traders', async () => {
+    // Production PostgREST returns at most 1000 rows per request; a single
+    // 5000-row range used to leave ranks 1001-5000 out of every shard.
+    const ROW_CAP = 1000
+    const ranges: Array<[number, number]> = []
+    mockFrom.mockImplementation((relation: string) => {
+      if (relation === 'leaderboard_source_freshness') return query({ data: [], error: null })
+      const methods: Record<string, jest.Mock> = {}
+      let window: [number, number] = [0, -1]
+      const chain: QueryMock = new Proxy(methods, {
+        get(target, property) {
+          if (property === 'then') {
+            const [from, to] = window
+            const rows = Array.from(
+              { length: Math.max(0, Math.min(to, 4999) - from + 1) },
+              (_, k) => publicRankedRow({ source_trader_id: `t${from + k}`, rank: from + k + 1 })
+            ).slice(0, ROW_CAP)
+            return (resolve: (value: QueryResult) => unknown) =>
+              Promise.resolve({ data: rows, error: null }).then(resolve)
+          }
+          const key = String(property)
+          target[key] ??= jest.fn((...args: unknown[]) => {
+            if (key === 'range') {
+              window = [args[0] as number, args[1] as number]
+              ranges.push(window)
+            }
+            return chain
+          })
+          return target[key]
+        },
+      }) as unknown as QueryMock
+      return chain
+    })
+
+    const response = await GET(request('http://localhost/api/sitemap-xml?shard=1'))
+    const xml = await response.text()
+
+    expect(xml.match(/<loc>/g)).toHaveLength(5000)
+    expect(xml).toContain('/trader/t0?platform=binance_futures')
+    expect(xml).toContain('/trader/t4999?platform=binance_futures')
+    expect(ranges).toEqual([
+      [0, 4999],
+      [1000, 4999],
+      [2000, 4999],
+      [3000, 4999],
+      [4000, 4999],
+    ])
+  })
+
+  it('lists no trader when a later page of the shard fails', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    let rankingPages = 0
+    mockFrom.mockImplementation(() =>
+      rankingPages++ === 0
+        ? query({ data: [publicRankedRow()], error: null })
+        : query({ data: null, error: { message: 'statement timeout' } })
+    )
+
+    try {
+      const response = await GET(request('http://localhost/api/sitemap-xml?shard=1'))
+      const xml = await response.text()
+
+      expect(response.status).toBe(200)
+      expect(xml).not.toContain('/trader/')
+      expect(consoleError).toHaveBeenCalledWith(
+        '[sitemap] public ranked cohort query failed:',
+        'statement timeout'
+      )
+    } finally {
+      consoleError.mockRestore()
+    }
   })
 
   it('uses the same public cohort for the shard-count authority', async () => {
@@ -160,6 +241,88 @@ describe('XML trader sitemap public ranking cohort', () => {
 
       expect(response.status).toBe(200)
       expect(xml).not.toContain('/trader/')
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+})
+
+describe('XML stateful sitemap shard (posts, groups, profiles)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockCreateClient.mockReturnValue({ from: mockFrom })
+  })
+
+  it('pages user profiles past the PostgREST row cap in a stable id order', async () => {
+    const TOTAL = 1500
+    const ROW_CAP = 1000
+    const profileQueries: QueryMock[] = []
+    mockFrom.mockImplementation((relation: string) => {
+      if (relation !== 'user_profiles') return query({ data: [], error: null })
+      const methods: Record<string, jest.Mock> = {}
+      let from = 0
+      const chain: QueryMock = new Proxy(methods, {
+        get(target, property) {
+          if (property === 'then') {
+            const rows = Array.from(
+              { length: Math.max(0, Math.min(TOTAL - from, ROW_CAP)) },
+              (_, k) => ({
+                id: `u${String(from + k).padStart(5, '0')}`,
+                handle: `user${from + k}`,
+                updated_at: null,
+                deleted_at: null,
+                banned_at: null,
+                is_banned: false,
+                ban_expires_at: null,
+              })
+            )
+            return (resolve: (value: QueryResult) => unknown) =>
+              Promise.resolve({ data: rows, error: null }).then(resolve)
+          }
+          const key = String(property)
+          target[key] ??= jest.fn((...args: unknown[]) => {
+            if (key === 'range') from = args[0] as number
+            return chain
+          })
+          return target[key]
+        },
+      }) as unknown as QueryMock
+      profileQueries.push(chain)
+      return chain
+    })
+
+    const response = await GET(request('http://localhost/api/sitemap-xml?shard=999'))
+    const xml = await response.text()
+
+    expect(xml.match(/\/u\/user/g)).toHaveLength(TOTAL)
+    expect(xml).toContain('/u/user1499<')
+    expect(profileQueries.map((q) => q.range.mock.calls[0])).toEqual([
+      [0, 5999],
+      [1000, 5999],
+      [1500, 5999],
+    ])
+    for (const q of profileQueries) {
+      expect(q.order).toHaveBeenCalledWith('id', { ascending: true })
+    }
+  })
+
+  it('logs a failed candidate query instead of silently listing nothing', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    mockFrom.mockImplementation((relation: string) =>
+      relation === 'groups'
+        ? query({ data: null, error: { message: 'groups unavailable' } })
+        : query({ data: [], error: null })
+    )
+
+    try {
+      const response = await GET(request('http://localhost/api/sitemap-xml?shard=999'))
+
+      expect(response.status).toBe(200)
+      expect(consoleError).toHaveBeenCalledWith(
+        '[sitemap] groups query failed:',
+        'groups unavailable'
+      )
+      expect(consoleError).toHaveBeenCalledTimes(1)
     } finally {
       consoleError.mockRestore()
     }
