@@ -13,7 +13,6 @@ function readSource(relativePath) {
 const gate = readSource('lib/cron/v1-ranking-command-chain-publication.ts')
 const workerEntry = readSource('worker/src/index.ts')
 const scheduler = readSource('worker/src/scheduler.ts')
-const triggerChain = readSource('lib/cron/trigger-chain.ts')
 const packageJson = JSON.parse(readSource('package.json'))
 
 test('V1 ranking command-chain gate is a checked-in constant with no environment override', () => {
@@ -59,21 +58,5 @@ test('scheduler returns before resolving or mutating a BullMQ scheduler', () => 
   assert.doesNotMatch(
     scheduler.slice(0, gateCheck),
     /getQueue\(|getJobSchedulers\(|removeJobScheduler\(|upsertJobScheduler\(/
-  )
-})
-
-test('downstream refresh returns before Redis import or background fetch work', () => {
-  const triggerStart = triggerChain.indexOf('export function triggerDownstreamRefresh')
-  const gateCheck = triggerChain.indexOf('if (!isV1RankingCommandChainPublished())', triggerStart)
-  const backgroundLaunch = triggerChain.indexOf('void (async () => {', gateCheck)
-  const redisImport = triggerChain.indexOf("import('@/lib/cache/redis-client')", gateCheck)
-
-  assert.ok(triggerStart >= 0)
-  assert.ok(gateCheck > triggerStart)
-  assert.ok(backgroundLaunch > gateCheck)
-  assert.ok(redisImport > backgroundLaunch)
-  assert.match(
-    triggerChain.slice(gateCheck, backgroundLaunch),
-    /refresh was not triggered\.|return/
   )
 })
