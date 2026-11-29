@@ -233,7 +233,7 @@ psql_db postgres -q -f "$MIGRATIONS/20261115160917_public_source_exhaustion_and_
 # also runs against sealed-head bookkeeping; the cases below seal heads.
 serving_read_side_install postgres
 
-for db in main absent adapter_drift v1_contract v1_version page_drift count_drift currency_drift serving serving_unfixed no_heads; do
+for db in main absent adapter_drift v1_contract v1_version page_drift count_drift currency_drift serving serving_unfixed no_heads sealing_lock; do
   "$PG_BIN/createdb" -h "$SOCKET_DIR" -p "$PORT" -T postgres "$db"
 done
 BEFORE="$(registry_rows main)"
@@ -473,6 +473,32 @@ assert_equal "a publication with fresh gmx evidence lifts the isolation and serv
                     WHERE season_id = '30D')")"
 assert_equal "the untouched season still serves as before" "90D:12" \
   "$(serving_state serving | tr '|' '\n' | grep '^90D:')"
+
+# A publication sealing right now holds the serving heads: the registration
+# gives up after its 3s lock timeout instead of queueing the publication
+# behind it, and leaves nothing behind.
+for season in 7D 30D 90D; do
+  serving_seal sealing_lock "$season" 3
+done
+LOCK_BEFORE="$(registry_rows sealing_lock)"
+psql_db sealing_lock -q -c "BEGIN; LOCK TABLE arena.public_ranked_leaderboard_serving_heads IN ROW EXCLUSIVE MODE; SELECT pg_catalog.pg_sleep(10); COMMIT;" &
+HOLDER_PID=$!
+sleep 1
+LOCK_STARTED="$(date +%s)"
+if psql_db sealing_lock -q -f "$TARGET" >"$ERROR_FILE" 2>&1; then
+  echo "FAIL: registration did not time out behind a sealing publication" >&2
+  exit 1
+fi
+LOCK_ELAPSED=$(( $(date +%s) - LOCK_STARTED ))
+wait "$HOLDER_PID"
+if [[ "$(<"$ERROR_FILE")" != *"lock timeout"* ]] || (( LOCK_ELAPSED > 4 )); then
+  echo "FAIL: expected a ~3s lock timeout, got ${LOCK_ELAPSED}s:" >&2
+  cat "$ERROR_FILE" >&2
+  exit 1
+fi
+echo "ok: behind a sealing publication the registration times out in ${LOCK_ELAPSED}s"
+assert_equal "the timed-out registration leaves no rows and no isolation" "$LOCK_BEFORE:0" \
+  "$(registry_rows sealing_lock):$(psql_db sealing_lock -Atqc "SELECT count(*) FROM arena.leaderboard_publication_source_isolations")"
 
 # With no serving head yet (a fresh install) nothing is isolated.
 psql_db no_heads -q -f "$TARGET"
