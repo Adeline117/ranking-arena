@@ -2192,6 +2192,8 @@ const ko = {
   publicLeaderboardData: '공개 랭킹 데이터',
   rowDataAsOf: '{time} 기준',
   noTradingThisPeriod: '이 기간 거래 없음',
+  drawdownContradictionRejected:
+    '이 기간에 손실이 있는데 거래소가 보고한 낙폭이 0%여서 사용하지 않습니다',
   holderBadge: '홀더',
   holderTooltip: '이 기간 내 청산 거래 없음 — 수익은 보유 포지션에서 발생',
   positionStatsNotAvailable: '이 거래소에서 포지션 통계를 제공하지 않습니다',

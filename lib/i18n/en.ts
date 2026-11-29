@@ -2281,6 +2281,8 @@ const en = {
   publicLeaderboardData: 'Public leaderboard data',
   rowDataAsOf: 'as of {time}',
   noTradingThisPeriod: 'No trading this period',
+  drawdownContradictionRejected:
+    'The exchange reported a 0% drawdown despite a loss this period, so it is not used',
   holderBadge: 'Holder',
   holderTooltip: 'No closed trades in this window — gains come from held positions',
   positionStatsNotAvailable: 'Position stats not available from this exchange',
