@@ -599,6 +599,7 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:exchange-rankings-stats-pk-lookup-pg17
+
       - name: Prove retiring leaderboard_count_cache drops only the cache and refuses while anything still uses it
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
