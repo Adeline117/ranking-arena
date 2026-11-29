@@ -151,12 +151,13 @@ function parseAtomicModerationResult(
 export const dynamic = 'force-dynamic'
 
 /**
- * Upper bound on pending reports pulled into memory for grouping. Sized well
- * above any realistic moderation backlog so the visible queue is unaffected,
- * while keeping a report spike from turning one admin page-load into a full
- * table scan.
+ * Upper bound on pending reports pulled into memory for grouping, keeping a
+ * report spike from turning one admin page-load into a full table scan.
+ * It must not exceed PostgREST max-rows (1000 in production): a larger cap is
+ * silently truncated to 1000 rows, so `reports.length >= cap` would never be
+ * true and a truncated queue would be presented as complete.
  */
-const PENDING_REPORT_SCAN_CAP = 2000
+const PENDING_REPORT_SCAN_CAP = 1000
 
 /**
  * GET — List content grouped by reported item, with all reports
