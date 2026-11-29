@@ -27,6 +27,10 @@ import {
   BLOFIN_FUTURES_PROFILE_CAPTURE,
   BLOFIN_SPOT_PROFILE_CAPTURE,
 } from '../adapters/blofin/profile-capture-contract'
+import {
+  OKX_FUTURES_PROFILE_CAPTURE,
+  OKX_SPOT_PROFILE_CAPTURE,
+} from '../adapters/okx/profile-capture-contract'
 
 export const PROFILE_CAPTURE_CONTRACT_DOCUMENT = 'arena.profile-capture-contract@1' as const
 
@@ -293,6 +297,8 @@ export const PROFILE_CAPTURE_CONTRACTS: ReadonlyMap<string, ProfileCaptureContra
     BLOFIN_FUTURES_PROFILE_CAPTURE,
     BLOFIN_SPOT_PROFILE_CAPTURE,
     BTCC_FUTURES_PROFILE_CAPTURE,
+    OKX_FUTURES_PROFILE_CAPTURE,
+    OKX_SPOT_PROFILE_CAPTURE,
     TOOBIT_FUTURES_PROFILE_CAPTURE,
   ].map((contract) => [contract.sourceSlug, contract])
 )
