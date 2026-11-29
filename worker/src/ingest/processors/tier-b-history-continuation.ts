@@ -3,7 +3,7 @@
  * (issue #440). Pure state transitions live in
  * lib/ingest/core/history-continuation.ts; this module owns the I/O:
  *
- *   read traders.meta.history_truncated[kind]
+ *   read arena.trader_history_continuation (trader, kind)
  *   → one bounded adapter run below the truncation point (same page budget)
  *   → RAW (always) → idempotent publish (ON CONFLICT dedupe, forward cursor
  *     untouched) → compare-and-set the marker (advance / clear / block).
@@ -30,6 +30,7 @@ import { HistoryPageCapReachedError } from '@/lib/ingest/core/history-page-cap'
 import type { ParseCtx, ParsedHistoryRow, RawPage, SourceRow } from '@/lib/ingest/core/types'
 import type { FetchSession } from '@/lib/ingest/fetch/types'
 import { getIngestPool } from '@/lib/ingest/db'
+import type { QueryResult, QueryResultRow } from 'pg'
 import { writeRawObject } from '@/lib/ingest/raw'
 import { publishHistoryRows } from '@/lib/ingest/serving/publish'
 import { logger } from '@/lib/utils/logger'
@@ -43,11 +44,136 @@ export function historyContinuationCapability(
 }
 
 /**
+ * Marker storage (#621). One row per (trader, kind) in
+ * arena.trader_history_continuation (migration 20261128181305); `marker` is
+ * the object formerly stored at traders.meta.history_truncated[kind].
+ *
+ * It used to live inside the traders row, which every board publication
+ * upserts early in a transaction it holds for 20-70 s: a marker UPDATE waited
+ * up to 26.5 s on that row lock (binance_futures 7D, 2026-11-29). In its own
+ * table the compare-and-set UPDATE and the clearing DELETE never touch the
+ * traders row; the first INSERT takes only the foreign key's FOR KEY SHARE
+ * lock, which a publication's FOR SHARE / FOR NO KEY UPDATE does not block.
+ *
+ * Statements are plain autocommit queries on the ingest pool, as before.
+ * Every SQL constant below is executed verbatim by
+ * supabase/migrations/__tests__/trader-history-continuation-table.pg17.sh.
+ */
+export const RECORD_HISTORY_TRUNCATION_SQL = `INSERT INTO arena.trader_history_continuation (trader_id, kind, marker)
+     VALUES ($1, $2::text, jsonb_build_object(
+       'detected_at', now(),
+       'page_cap', $3::int,
+       'oldest_captured_at', $4::text,
+       'continuation', $5::jsonb
+     ))
+     ON CONFLICT (trader_id, kind)
+     DO UPDATE SET marker = EXCLUDED.marker, updated_at = now()`
+
+export const READ_HISTORY_TRUNCATION_SQL = `SELECT marker FROM arena.trader_history_continuation
+      WHERE trader_id = $1 AND kind = $2::text`
+
+export const CAS_HISTORY_CONTINUATION_SQL = `UPDATE arena.trader_history_continuation
+        SET marker = jsonb_set(marker, ARRAY['continuation'], $4::jsonb), updated_at = now()
+      WHERE trader_id = $1 AND kind = $2::text AND marker = $3::jsonb`
+
+export const CLEAR_HISTORY_TRUNCATION_SQL = `DELETE FROM arena.trader_history_continuation
+      WHERE trader_id = $1 AND kind = $2::text AND marker = $3::jsonb`
+
+/*
+ * Deploy-order fallback: until migration 20261128181305 is applied the table
+ * does not exist (42P01), and each statement falls back to its previous form
+ * on traders.meta.history_truncated, with the same parameters and results.
+ * The migration copies those markers into the table. The fallback is logged
+ * (error, at most every 10 minutes) so a missing migration is never silent.
+ */
+export const LEGACY_RECORD_HISTORY_TRUNCATION_SQL = `UPDATE arena.traders
+        SET meta = meta || jsonb_build_object(
+          'history_truncated',
+          COALESCE(meta->'history_truncated', '{}'::jsonb) || jsonb_build_object(
+            $2::text,
+            jsonb_build_object(
+              'detected_at', now(),
+              'page_cap', $3::int,
+              'oldest_captured_at', $4::text,
+              'continuation', $5::jsonb
+            )
+          )
+        )
+      WHERE id = $1`
+
+export const LEGACY_READ_HISTORY_TRUNCATION_SQL = `SELECT meta->'history_truncated'->$2::text AS marker FROM arena.traders WHERE id = $1`
+
+export const LEGACY_CAS_HISTORY_CONTINUATION_SQL = `UPDATE arena.traders
+        SET meta = jsonb_set(meta, ARRAY['history_truncated', $2::text, 'continuation'], $4::jsonb)
+      WHERE id = $1 AND meta->'history_truncated'->$2::text = $3::jsonb`
+
+export const LEGACY_CLEAR_HISTORY_TRUNCATION_SQL = `UPDATE arena.traders
+        SET meta = CASE
+          WHEN (meta #- ARRAY['history_truncated', $2::text])->'history_truncated' = '{}'::jsonb
+            THEN meta - 'history_truncated'
+          ELSE meta #- ARRAY['history_truncated', $2::text]
+        END
+      WHERE id = $1 AND meta->'history_truncated'->$2::text = $3::jsonb`
+
+const MARKER_TABLE = 'arena.trader_history_continuation'
+const MISSING_TABLE_LOG_INTERVAL_MS = 10 * 60_000
+let missingTableLoggedAt: number | null = null
+let fallbackCount = 0
+
+/** Test hook: forget the fallback log state. */
+export function resetHistoryContinuationStoreState(): void {
+  missingTableLoggedAt = null
+  fallbackCount = 0
+}
+
+function isMissingMarkerTable(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  const { code, message } = error as { code?: unknown; message?: unknown }
+  return (
+    code === '42P01' &&
+    typeof message === 'string' &&
+    message.includes('trader_history_continuation')
+  )
+}
+
+async function markerQuery<R extends QueryResultRow>(
+  sql: string,
+  legacySql: string,
+  values: unknown[]
+): Promise<QueryResult<R>> {
+  const pool = getIngestPool()
+  try {
+    const result = await pool.query<R>(sql, values)
+    if (missingTableLoggedAt !== null) {
+      logger.info(`[tier-b] ${MARKER_TABLE} is present; history markers use it again`)
+      resetHistoryContinuationStoreState()
+    }
+    return result
+  } catch (error) {
+    if (!isMissingMarkerTable(error)) throw error
+    fallbackCount += 1
+    const now = Date.now()
+    if (
+      missingTableLoggedAt === null ||
+      now - missingTableLoggedAt >= MISSING_TABLE_LOG_INTERVAL_MS
+    ) {
+      missingTableLoggedAt = now
+      logger.error(
+        `[tier-b] ${MARKER_TABLE} is missing (migration 20261128181305 not applied): ` +
+          `history markers fall back to arena.traders.meta.history_truncated, which waits ` +
+          `on board publication row locks (#621); ${fallbackCount} fallback(s) so far`
+      )
+    }
+    return pool.query<R>(legacySql, values)
+  }
+}
+
+/**
  * Durable truncation marker for orders/transfers history cut by a page budget
- * in a FORWARD run. traders.meta merges on every board publish
- * (`meta || EXCLUDED.meta`), so the marker survives. It always re-arms the
- * continuation from this newer cut: walking back from here to the source's
- * end also covers any older, still-pending gap (rows dedupe on insert).
+ * in a FORWARD run. It always re-arms the continuation from this newer cut
+ * (the whole marker of this kind is replaced): walking back from here to the
+ * source's end also covers any older, still-pending gap (rows dedupe on
+ * insert).
  */
 export async function recordHistoryTruncation(
   adapter: SourceAdapter,
@@ -63,23 +189,13 @@ export async function recordHistoryTruncation(
     oldest,
     cut.nextPage
   )
-  await getIngestPool().query(
-    `UPDATE arena.traders
-        SET meta = meta || jsonb_build_object(
-          'history_truncated',
-          COALESCE(meta->'history_truncated', '{}'::jsonb) || jsonb_build_object(
-            $2::text,
-            jsonb_build_object(
-              'detected_at', now(),
-              'page_cap', $3::int,
-              'oldest_captured_at', $4::text,
-              'continuation', $5::jsonb
-            )
-          )
-        )
-      WHERE id = $1`,
-    [traderId, kind, cut.pageCap, oldest, JSON.stringify(continuation)]
-  )
+  await markerQuery(RECORD_HISTORY_TRUNCATION_SQL, LEGACY_RECORD_HISTORY_TRUNCATION_SQL, [
+    traderId,
+    kind,
+    cut.pageCap,
+    oldest,
+    JSON.stringify(continuation),
+  ])
   return continuation
 }
 
@@ -87,8 +203,9 @@ async function readTruncationMarker(
   traderId: number,
   kind: ContinuableHistoryKind
 ): Promise<unknown> {
-  const { rows } = await getIngestPool().query<{ marker: unknown }>(
-    `SELECT meta->'history_truncated'->$2::text AS marker FROM arena.traders WHERE id = $1`,
+  const { rows } = await markerQuery<{ marker: unknown }>(
+    READ_HISTORY_TRUNCATION_SQL,
+    LEGACY_READ_HISTORY_TRUNCATION_SQL,
     [traderId, kind]
   )
   return rows[0]?.marker ?? null
@@ -101,10 +218,9 @@ async function casContinuation(
   expected: unknown,
   next: HistoryContinuationState
 ): Promise<boolean> {
-  const result = await getIngestPool().query(
-    `UPDATE arena.traders
-        SET meta = jsonb_set(meta, ARRAY['history_truncated', $2::text, 'continuation'], $4::jsonb)
-      WHERE id = $1 AND meta->'history_truncated'->$2::text = $3::jsonb`,
+  const result = await markerQuery(
+    CAS_HISTORY_CONTINUATION_SQL,
+    LEGACY_CAS_HISTORY_CONTINUATION_SQL,
     [traderId, kind, JSON.stringify(expected), JSON.stringify(next)]
   )
   return (result.rowCount ?? 0) > 0
@@ -116,14 +232,9 @@ async function casClearMarker(
   kind: ContinuableHistoryKind,
   expected: unknown
 ): Promise<boolean> {
-  const result = await getIngestPool().query(
-    `UPDATE arena.traders
-        SET meta = CASE
-          WHEN (meta #- ARRAY['history_truncated', $2::text])->'history_truncated' = '{}'::jsonb
-            THEN meta - 'history_truncated'
-          ELSE meta #- ARRAY['history_truncated', $2::text]
-        END
-      WHERE id = $1 AND meta->'history_truncated'->$2::text = $3::jsonb`,
+  const result = await markerQuery(
+    CLEAR_HISTORY_TRUNCATION_SQL,
+    LEGACY_CLEAR_HISTORY_TRUNCATION_SQL,
     [traderId, kind, JSON.stringify(expected)]
   )
   return (result.rowCount ?? 0) > 0
