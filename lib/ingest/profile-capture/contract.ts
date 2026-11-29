@@ -14,6 +14,7 @@
  * values are never attested, so publication treats them as unevidenced.
  */
 
+import { BTCC_FUTURES_PROFILE_CAPTURE } from '../adapters/btcc/profile-capture-contract'
 import { BYBIT_COPYTRADE_PROFILE_CAPTURE } from '../adapters/bybit-copytrade/profile-capture-contract'
 import { TOOBIT_FUTURES_PROFILE_CAPTURE } from '../adapters/toobit/profile-capture-contract'
 import type { ParsedStats, RankingTimeframe } from '../core/types'
@@ -291,6 +292,7 @@ export const PROFILE_CAPTURE_CONTRACTS: ReadonlyMap<string, ProfileCaptureContra
     BYBIT_COPYTRADE_PROFILE_CAPTURE,
     BLOFIN_FUTURES_PROFILE_CAPTURE,
     BLOFIN_SPOT_PROFILE_CAPTURE,
+    BTCC_FUTURES_PROFILE_CAPTURE,
     TOOBIT_FUTURES_PROFILE_CAPTURE,
   ].map((contract) => [contract.sourceSlug, contract])
 )
