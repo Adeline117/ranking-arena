@@ -3,10 +3,14 @@
 // check (getCountBaseline + evaluateCount) against a disposable PostgreSQL 17
 // table, writing each snapshot the way publish.ts does, and prints one line
 // per observation: "<t> <count> base <baseline> PASS|fail [shift adopted]
-// [down-shift pending ack]".
+// [down-shift pending ack]". An observation with "proof":"exhausted" is a
+// crawl whose manifest proved the board exhausted (publish.ts writes the same
+// meta key); an adopted drop it proves prints "proven exhausted".
 import pg from 'pg'
 import {
   BOOTSTRAP_DEVIATION_PCT,
+  COUNT_POPULATION_PROOF_EXHAUSTED,
+  COUNT_POPULATION_PROOF_META_KEY,
   COUNT_SHIFT_ADOPTED_META_KEY,
   ROLLING_DEVIATION_PCT,
   evaluateCount,
@@ -14,7 +18,12 @@ import {
 } from '../count-check.ts'
 
 const [connection, sequenceJson] = process.argv.slice(2)
-const sequence = JSON.parse(sequenceJson) as Array<{ t: string; cycle: string; count: number }>
+const sequence = JSON.parse(sequenceJson) as Array<{
+  t: string
+  cycle: string
+  count: number
+  proof?: typeof COUNT_POPULATION_PROOF_EXHAUSTED
+}>
 const client = new pg.Client({ connectionString: connection })
 await client.connect()
 try {
@@ -23,7 +32,11 @@ try {
       1,
       30,
       781,
-      { actualCount: observation.count, cycleId: observation.cycle },
+      {
+        actualCount: observation.count,
+        cycleId: observation.cycle,
+        populationProof: observation.proof ?? null,
+      },
       client
     )
     const verdict = evaluateCount(
@@ -32,6 +45,9 @@ try {
       result.isBootstrap ? BOOTSTRAP_DEVIATION_PCT : ROLLING_DEVIATION_PCT
     )
     const meta: Record<string, unknown> = { observation_cycle_id: observation.cycle }
+    if (observation.proof === COUNT_POPULATION_PROOF_EXHAUSTED) {
+      meta[COUNT_POPULATION_PROOF_META_KEY] = COUNT_POPULATION_PROOF_EXHAUSTED
+    }
     if (result.shifted && verdict.passed && result.baseline !== null) {
       meta[COUNT_SHIFT_ADOPTED_META_KEY] = result.baseline
     }
@@ -50,6 +66,7 @@ try {
     process.stdout.write(
       `${observation.t} ${observation.count} base ${verdict.baselineUsed} ${verdict.passed ? 'PASS' : 'fail'}` +
         (result.shifted && verdict.passed ? ' shift adopted' : '') +
+        (result.shiftProvenExhausted && verdict.passed ? ' proven exhausted' : '') +
         (result.shiftPendingConfirmation
           ? ` down-shift ${result.shiftPendingConfirmation.proposedBaseline} pending ack`
           : '') +
