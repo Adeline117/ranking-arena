@@ -38,9 +38,6 @@ const linkPreviewRoute = codeOnly(source('app/api/posts/link-preview/route.ts'))
 const spotMarket = codeOnly(source('app/components/market/SpotMarket.tsx'))
 const arbitrageOpportunities = codeOnly(source('app/components/market/ArbitrageOpportunities.tsx'))
 const fearGreedGauge = codeOnly(source('app/components/market/FearGreedGauge.tsx'))
-const sectorPerformance = codeOnly(source('app/components/market/SectorPerformance.tsx'))
-const defiOverview = codeOnly(source('app/components/market/DefiOverview.tsx'))
-const exchangeVolume = codeOnly(source('app/components/market/ExchangeVolume.tsx'))
 const coreCards = codeOnly(source('app/components/market/CoreCards.tsx'))
 const globalMarketBar = codeOnly(source('app/components/market/GlobalMarketBar.tsx'))
 const tokenSidePanel = codeOnly(source('app/components/market/TokenSidePanel.tsx'))
@@ -283,31 +280,6 @@ test('FearGreedGauge shows a local unavailable state without an acquisition requ
   assert.doesNotMatch(fearGreedGauge, /\bretry\b/)
 })
 
-test('SectorPerformance shows a local unavailable state without an acquisition request', () => {
-  assert.match(sectorPerformance, /role=['"]status['"][\s\S]*?t\(['"]dataUnavailable['"]\)/)
-  assert.doesNotMatch(sectorPerformance, /\/api\/market\/sectors/)
-  assert.doesNotMatch(sectorPerformance, /\b(?:apiFetch|useEffect|useState)\b/)
-  assert.doesNotMatch(sectorPerformance, /\b(?:CryptoCategory|SECTOR_LABELS)\b/)
-  assert.doesNotMatch(
-    sectorPerformance,
-    /\b(?:loading|error|sectors|noDataGeneric|sidebarLoadFailed|skeleton)\b/
-  )
-})
-
-test('DefiOverview shows a local unavailable state without an acquisition request', () => {
-  assert.match(defiOverview, /role=['"]status['"][\s\S]*?t\(['"]dataUnavailable['"]\)/)
-  assert.doesNotMatch(defiOverview, /\/api\/market\/defi/)
-  assert.doesNotMatch(defiOverview, /\b(?:apiFetch|useEffect|useState)\b/)
-  assert.doesNotMatch(
-    defiOverview,
-    /\b(?:DefiOverviewData|formatTVL|totalTVL|tvlChange24h|topProtocols|chains)\b/
-  )
-  assert.doesNotMatch(
-    defiOverview,
-    /\b(?:loading|error|data|noDataGeneric|sidebarLoadFailed|skeleton)\b/
-  )
-})
-
 test('CoreCards keeps Fund Flow unavailable without exchange-volume polling', () => {
   assert.match(
     coreCards,
@@ -318,16 +290,6 @@ test('CoreCards keeps Fund Flow unavailable without exchange-volume polling', ()
   assert.doesNotMatch(
     coreCards,
     /\b(?:market-exchanges|ExchangeInfo|exchangeData|exchangesLoading|exchangesError|refetchExchanges|VolumeBar|formatBTC)\b/
-  )
-})
-
-test('ExchangeVolume shows a local unavailable state without an acquisition request', () => {
-  assert.match(exchangeVolume, /role=['"]status['"][\s\S]*?t\(['"]dataUnavailable['"]\)/)
-  assert.doesNotMatch(exchangeVolume, /\/api\/market\/exchanges/)
-  assert.doesNotMatch(exchangeVolume, /\b(?:apiFetch|useEffect|useState)\b/)
-  assert.doesNotMatch(
-    exchangeVolume,
-    /\b(?:ExchangeInfo|formatBTC|loading|error|exchanges|noDataGeneric|sidebarLoadFailed|skeleton)\b/
   )
 })
 

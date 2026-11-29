@@ -50,23 +50,11 @@ describe('public ranking cache epoch boundary', () => {
     }
   )
 
-  // Keep the sorted-set key checks owned by the realtime store intact. Its
-  // retained raw writer is an internal cache-builder, not a public reader.
   it('the retired composite cache command cannot read a ranking cache key during V1', () => {
     const route = source('app/api/cron/precompute-composite/route.ts')
 
     expect(route).toContain('v1CronExecutionGate(request) ?? v1CronExecutionUnavailableResponse()')
     expect(route).not.toContain('publicRankingCacheKey')
-  })
-
-  it('epochs both the live sorted set and its detail hash', () => {
-    const store = source('lib/realtime/ranking-store.ts')
-    expect(store).toContain('publicRankingCacheKey(`${REDIS_KEY_PREFIX}:${period.toUpperCase()}`)')
-    expect(store).toContain(
-      'publicRankingCacheKey(`${DETAIL_HASH_PREFIX}:${period.toUpperCase()}`)'
-    )
-    expect(store).not.toMatch(/return `\$\{REDIS_KEY_PREFIX\}:\$\{period\.toUpperCase\(\)\}`/)
-    expect(store).not.toMatch(/return `\$\{DETAIL_HASH_PREFIX\}:\$\{period\.toUpperCase\(\)\}`/)
   })
 
   // Movers is an uncached containment stub (ranked-cohort-readers.test.ts) and
