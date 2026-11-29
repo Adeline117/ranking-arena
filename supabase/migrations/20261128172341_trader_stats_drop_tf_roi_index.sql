@@ -11,8 +11,16 @@
 --   It was created with the table (20260610223901) for the derived-board
 --   synthesis ranked by roi. In production it has 118 scans in total that
 --   read 26,562,288 entries, about 225,000 per scan: one whole timeframe
---   each time, not a top-N by roi. The last scan was 2026-11-28 06:06;
---   none in the 08:0x and 10:0x scoring windows after it.
+--   each time, not a top-N by roi. By 2026-11-29 00:54 it had 163 scans,
+--   the last at 2026-11-28 13:57, outside any scoring window.
+--   The reader is public.arena_exchange_rankings (/rankings/exchanges):
+--   SET search_path keeps it from being inlined, and its generic plan
+--   joined trader_stats on timeframe with a Bitmap Index Scan of this index,
+--   ~233k rows, once per source (loops=16; production EXPLAIN ANALYZE
+--   2026-11-29 00:57). 20261128165939 rewrites that read as a primary-key
+--   lookup; a production dry run (rolled back, 2026-11-29 01:18, one
+--   REPEATABLE READ snapshot) gave identical output for 7D/30D/90D and no
+--   new scan of this index. The preflight refuses until that body is live.
 --   * derive-boards (worker/src/ingest/processors/derive-boards.ts) selects
 --     by trader id list and source; its production plan (EXPLAIN,
 --     2026-11-28) walks traders_pkey and trader_stats_pkey.
@@ -73,6 +81,20 @@ BEGIN
   v_index := pg_catalog.to_regclass('arena.idx_arena_trader_stats_tf_roi');
   IF v_index IS NULL THEN
     RETURN;  -- already dropped (replay)
+  END IF;
+
+  -- The one production reader of this index is public.arena_exchange_rankings
+  -- (generic plan: Bitmap Index Scan on it, ~233k rows, once per source).
+  -- 20261128165939 rewrites that read as a primary-key lookup. Refuse while
+  -- the function still has the old body, so the drop can never land first
+  -- and turn /rankings/exchanges into one sequential scan per source.
+  IF pg_catalog.to_regprocedure('public.arena_exchange_rankings(integer)') IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM pg_catalog.pg_proc AS p
+        WHERE p.oid = pg_catalog.to_regprocedure('public.arena_exchange_rankings(integer)')
+          AND pg_catalog.strpos(p.prosrc, 'exchange-rankings-stats-pk-lookup@1') > 0
+     ) THEN
+    RAISE EXCEPTION 'public.arena_exchange_rankings still reads trader_stats by timeframe; apply 20261128165939 first';
   END IF;
 
   v_def := pg_catalog.pg_get_indexdef(v_index);

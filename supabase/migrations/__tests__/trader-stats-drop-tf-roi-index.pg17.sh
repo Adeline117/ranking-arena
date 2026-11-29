@@ -239,6 +239,20 @@ fi
 grep -q "is not the expected definition" "$ERROR_FILE" || { cat "$ERROR_FILE" >&2; exit 1; }
 assert_equal "a changed tf_roi is refused and left in place" "$CHANGED_BEFORE" "$(index_inventory changed trader_stats)"
 
+# ── 4b: exchange rankings order guard ──
+for db in exr_old exr_new; do clone_db postgres "$db"; done
+psql_db exr_old -q -c "CREATE FUNCTION public.arena_exchange_rankings(p_timeframe integer) RETURNS jsonb LANGUAGE sql STABLE AS \$f\$ SELECT '{}'::jsonb \$f\$;"
+EXR_BEFORE="$(index_inventory exr_old trader_stats)"
+if psql_db exr_old -q -f "$TARGET" >"$ERROR_FILE" 2>&1; then
+  echo "FAIL: tf_roi was dropped while arena_exchange_rankings still had the old body" >&2; exit 1
+fi
+grep -q "apply 20261128165939 first" "$ERROR_FILE" || { cat "$ERROR_FILE" >&2; exit 1; }
+assert_equal "the old arena_exchange_rankings body blocks the drop and nothing changes" "$EXR_BEFORE" "$(index_inventory exr_old trader_stats)"
+psql_db exr_new -q -c "CREATE FUNCTION public.arena_exchange_rankings(p_timeframe integer) RETURNS jsonb LANGUAGE sql STABLE AS \$f\$ SELECT '{}'::jsonb -- exchange-rankings-stats-pk-lookup@1
+\$f\$;"
+psql_db exr_new -q -f "$TARGET"
+assert_equal "with the 20261128165939 body live the drop proceeds" "$KEPT" "$(index_inventory exr_new trader_stats)"
+
 # ── 5 ──
 psql_db locked -q -c "BEGIN; LOCK TABLE arena.trader_stats IN ROW EXCLUSIVE MODE; SELECT pg_catalog.pg_sleep(8); COMMIT;" >/dev/null &
 HOLDER=$!
