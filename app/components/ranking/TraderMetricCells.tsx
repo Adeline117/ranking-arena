@@ -11,6 +11,7 @@ import { getPlatformNote } from '@/lib/constants/platform-metrics'
 import { useCountUp } from '@/lib/hooks/useCountUp'
 import { formatROI } from './utils'
 import Metric from '../ui/Metric'
+import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
 import { formatDrawdown, NULL_DISPLAY } from '@/lib/utils/format'
 import type { Trader } from './RankingTable'
 import {
@@ -174,6 +175,7 @@ export const TraderMetricCells = memo(function TraderMetricCells({
           >
             {trader.metrics_estimated ? '~' : ''}
             {Number(trader.win_rate).toFixed(1)}%
+            <WinRateBasisQualifier basis={trader.win_rate_basis} t={t} short />
           </Text>
         ) : trader.trades_count === 0 ? (
           // Confirmed zero-trade wallet (explicit 0, NOT null/unknown): win% is

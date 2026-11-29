@@ -54,6 +54,28 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     expect(link.querySelector('.glass-card, .trader-card-contained')).toBeNull()
   })
 
+  it('labels a profitable-days win rate (#630) and nothing for the per-trade default', () => {
+    const { rerender } = render(
+      <TraderMobileRow
+        trader={{ ...trader, source: 'okx_futures', win_rate_basis: 'profitable_days' }}
+        rank={2}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    const win = () => screen.getByRole('link').querySelector('.mrow-m-win')!
+    expect(win()).toHaveTextContent('61.2%winRateBasisProfitableDaysShort')
+    expect(win().querySelector('[data-win-rate-basis]')).toHaveAttribute(
+      'title',
+      'winRateBasisProfitableDaysTooltip'
+    )
+
+    rerender(
+      <TraderMobileRow trader={trader} rank={2} language="en" parseSourceInfo={parseSourceInfo} />
+    )
+    expect(win().querySelector('[data-win-rate-basis]')).toBeNull()
+  })
+
   it('re-renders the drawdown note when only the contradiction flag changes', () => {
     // The memoized row must not treat a changed mdd_contradiction as "equal",
     // or the cell would keep the previous explanation after a data refresh.

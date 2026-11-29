@@ -438,7 +438,6 @@ const nextConfig = {
       '@supabase/ssr',
       '@upstash/redis',
       '@upstash/ratelimit',
-      '@upstash/qstash',
       'lucide-react',
       '@sentry/nextjs',
       'zod',

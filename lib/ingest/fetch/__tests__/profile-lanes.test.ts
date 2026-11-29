@@ -258,6 +258,22 @@ describe('persistent Chromium profile lanes', () => {
     recovered.release()
   })
 
+  it('caps the HTTP disk cache of every local persistent profile', async () => {
+    const src = source('cache_cap_probe')
+    const launched = contextMock()
+    mockLaunchPersistentContext.mockResolvedValue(launched.context)
+
+    const session = await openSession(src)
+    await session.page()
+    expect(mockLaunchPersistentContext).toHaveBeenCalledWith(
+      expect.stringMatching(/profiles\/cache_cap_probe$/),
+      expect.objectContaining({
+        args: expect.arrayContaining([`--disk-cache-size=${64 * 1024 * 1024}`]),
+      })
+    )
+    await session.close()
+  })
+
   it('keeps Tier A unsuffixed while serializing same-source sessions', async () => {
     const src = source('bybit_tier_a_mutex')
     const launched = contextMock()

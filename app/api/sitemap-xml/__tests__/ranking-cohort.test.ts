@@ -274,6 +274,9 @@ describe('XML stateful sitemap shard (posts, groups, profiles)', () => {
                 banned_at: null,
                 is_banned: false,
                 ban_expires_at: null,
+                bio: 'trader',
+                follower_count: 0,
+                verified_trader_id: null,
               })
             )
             return (resolve: (value: QueryResult) => unknown) =>
@@ -304,6 +307,65 @@ describe('XML stateful sitemap shard (posts, groups, profiles)', () => {
     for (const q of profileQueries) {
       expect(q.order).toHaveBeenCalledWith('id', { ascending: true })
     }
+  })
+
+  it('lists only profiles with a bio, followers, a claimed trader or a listed post', async () => {
+    const base = {
+      updated_at: null,
+      deleted_at: null,
+      banned_at: null,
+      is_banned: false,
+      ban_expires_at: null,
+      bio: null,
+      follower_count: 0,
+      verified_trader_id: null,
+    }
+    const profiles = [
+      { ...base, id: 'a', handle: 'empty' },
+      { ...base, id: 'b', handle: 'blankbio', bio: '   ' },
+      { ...base, id: 'c', handle: 'hasbio', bio: 'Swing trader' },
+      { ...base, id: 'd', handle: 'followed', follower_count: 3 },
+      { ...base, id: 'e', handle: 'claimed', verified_trader_id: '123' },
+      { ...base, id: 'f', handle: 'poster' },
+    ]
+    mockFrom.mockImplementation((relation: string) => {
+      if (relation === 'posts') {
+        return query({
+          data: [{ id: 'p1', updated_at: '2026-11-01T00:00:00Z', author_id: 'f' }],
+          error: null,
+        })
+      }
+      if (relation === 'user_profiles') {
+        let call = 0
+        const methods: Record<string, jest.Mock> = {}
+        const chain: QueryMock = new Proxy(methods, {
+          get(target, property) {
+            if (property === 'then') {
+              // First page returns every candidate, second ends the paging loop;
+              // the author lookup (`.in`) gets the same list and keeps 'f' active.
+              const rows = methods.in || call++ === 0 ? profiles : []
+              return (resolve: (value: QueryResult) => unknown) =>
+                Promise.resolve({ data: rows, error: null }).then(resolve)
+            }
+            const key = String(property)
+            target[key] ??= jest.fn(() => chain)
+            return target[key]
+          },
+        }) as unknown as QueryMock
+        return chain
+      }
+      return query({ data: [], error: null })
+    })
+
+    const response = await GET(request('http://localhost/api/sitemap-xml?shard=999'))
+    const xml = await response.text()
+
+    expect(xml).toContain('/post/p1<')
+    for (const handle of ['hasbio', 'followed', 'claimed', 'poster']) {
+      expect(xml).toContain(`/u/${handle}<`)
+    }
+    expect(xml).not.toContain('/u/empty<')
+    expect(xml).not.toContain('/u/blankbio<')
   })
 
   it('logs a failed candidate query instead of silently listing nothing', async () => {

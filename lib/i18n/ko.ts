@@ -6119,6 +6119,10 @@ const ko = {
   gmxRealizedNetPnlTooltip:
     'GMX 실현 순손익은 수수료와 가격 영향을 반영하며 현재 미실현 손익은 포함하지 않습니다. 완료된 UTC 일 단위 기간을 사용하므로 현재 시점 기준보다 최대 24시간 늦습니다.',
   gmxCompletedWindowEnded: '완료된 UTC 일 단위 기간 종료',
+  winRateBasisProfitableDays: '(수익일 기준)',
+  winRateBasisProfitableDaysShort: '(일 기준)',
+  winRateBasisProfitableDaysTooltip:
+    '이 거래소의 승률은 기간 내 수익이 난 날의 비율(수익일 수 ÷ 손익이 발생한 일수)이며, 수익 거래 건수의 비율이 아닙니다. 거래 기준 승률과 직접 비교하지 마세요.',
   metricWinRate: '승률',
   metricMdd: '최대 낙폭',
   metricCopierPnl: '카피어 손익',

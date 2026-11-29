@@ -117,6 +117,8 @@ interface HarnessOptions {
   databaseNow?: string
   latestPassedAt?: string
   traderRows?: Array<{ exchange_trader_id: string; id: number }>
+  /** Successive results of the count-baseline reads (passing, then quorum). */
+  observationReads?: unknown[][]
 }
 
 function clientHarness(options: HarnessOptions = {}) {
@@ -148,7 +150,10 @@ function clientHarness(options: HarnessOptions = {}) {
         rowCount: 1,
       }
     }
-    if (sql.includes('WITH observations AS')) return { rows: [], rowCount: 0 }
+    if (sql.includes('WITH observations AS')) {
+      const rows = options.observationReads?.shift() ?? []
+      return { rows, rowCount: rows.length }
+    }
     if (sql.includes('INSERT INTO arena.leaderboard_snapshots')) {
       return {
         rows: [{ id: 77, scraped_at: '2026-07-21 10:00:03.000000+00' }],
@@ -246,5 +251,112 @@ describe('atomic trusted leaderboard publication', () => {
     expect(statements.some((sql) => /^(?:BEGIN|COMMIT|ROLLBACK|SET)\b/i.test(sql.trim()))).toBe(
       false
     )
+  })
+})
+
+describe('count gate exhaustion proof', () => {
+  const exhaustedManifest = {
+    ...(preparedV3 as { manifest: Record<string, unknown> }).manifest,
+    capture_evidence_state: 'verified',
+    caller_limited: false,
+    safety_limited: false,
+    termination_reason: 'reported_page_count_reached',
+    source_pages: [],
+    assessment: { acquisition_state: 'complete', population_state: 'verified' },
+    completeness: { declaration: { completeness_mode: 'exhausted' } },
+  }
+  const reportedTotalManifest = { ...exhaustedManifest, completeness: undefined }
+  const withManifest = (manifest: Record<string, unknown>) =>
+    ({ ...(preparedV3 as object), manifest }) as never
+  // Three passing cycles at 2 rows; the current crawl and two earlier ones
+  // read 1 row: a sustained 50% drop.
+  const passingAtTwo = ['p-c', 'p-b', 'p-a'].map((cycle_id) => ({
+    actual_count: 2,
+    cycle_id,
+    explicit_cycle: true,
+  }))
+  const quorumAtOne = (proof: string | null) =>
+    ['q-b', 'q-a'].map((cycle_id) => ({
+      actual_count: 1,
+      cycle_id,
+      explicit_cycle: true,
+      population_proof: proof,
+    }))
+  const guard = jest.fn(async () => undefined)
+
+  function snapshotMeta(query: jest.Mock): Record<string, unknown> {
+    const call = query.mock.calls.find(([sql]) =>
+      String(sql).includes('INSERT INTO arena.leaderboard_snapshots')
+    )
+    return JSON.parse(String((call?.[1] as unknown[])[9]))
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockReconcileTrust.mockResolvedValue(null)
+    mockFenceCommit.mockImplementation(emulateAttemptBoundCommitFence)
+    mockWriteTrust.mockResolvedValue({
+      sourceRunId: 'a'.repeat(64),
+      observationsWritten: 2,
+      artifactRefsWritten: 4,
+    })
+  })
+
+  it('records the proof on every exhausted capture, and never on a reported-total one', async () => {
+    for (const [manifest, expected] of [
+      [exhaustedManifest, 'exhausted'],
+      [reportedTotalManifest, undefined],
+    ] as const) {
+      mockPrepareTrust.mockReturnValue(withManifest(manifest))
+      const harness = clientHarness()
+      await publishTrustedLeaderboardSnapshotInTransaction(harness.client, trustedInput(), guard)
+      expect(snapshotMeta(harness.query).count_population_proof).toBe(expected)
+    }
+  })
+
+  it('adopts a sustained drop the whole quorum proved exhausted, and says so', async () => {
+    mockPrepareTrust.mockReturnValue(withManifest(exhaustedManifest))
+    const harness = clientHarness({ observationReads: [passingAtTwo, quorumAtOne('exhausted')] })
+
+    const result = await publishTrustedLeaderboardSnapshotInTransaction(
+      harness.client,
+      trustedInput(),
+      guard
+    )
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        published: true,
+        baselineShifted: true,
+        baselineShiftProvenExhausted: true,
+      })
+    )
+    expect(result.verdict.baselineUsed).toBe(1)
+    expect(snapshotMeta(harness.query)).toEqual(
+      expect.objectContaining({
+        count_population_proof: 'exhausted',
+        count_shift_adopted: 1,
+        count_shift_proven_exhausted: true,
+      })
+    )
+  })
+
+  it('holds the same drop for acknowledgement when the current capture is not exhaustion-proven', async () => {
+    mockPrepareTrust.mockReturnValue(withManifest(reportedTotalManifest))
+    const harness = clientHarness({ observationReads: [passingAtTwo, quorumAtOne('exhausted')] })
+
+    const result = await publishTrustedLeaderboardSnapshotInTransaction(
+      harness.client,
+      trustedInput(),
+      guard
+    )
+
+    expect(result.published).toBe(false)
+    expect(result.baselineShifted).toBeUndefined()
+    expect(result.baselineShiftProvenExhausted).toBeUndefined()
+    const meta = snapshotMeta(harness.query)
+    expect(meta.count_shift_pending).toEqual({ proposed_baseline: 1, current_baseline: 2 })
+    expect(meta).not.toHaveProperty('count_population_proof')
+    expect(meta).not.toHaveProperty('count_shift_proven_exhausted')
   })
 })

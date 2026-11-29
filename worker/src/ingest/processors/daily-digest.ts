@@ -8,6 +8,7 @@ import type { Job } from 'bullmq'
 import { getConnection } from '../../connection'
 import { alert, flushDigest } from '@/lib/ingest/alerting'
 import { getIngestPool } from '@/lib/ingest/db'
+import { checkProbeRuns } from '../probe-run-watch'
 
 /** Whole-row rejects per source in 24h at which the digest reports quality drift. */
 export const REJECT_DRIFT_THRESHOLD = 20
@@ -264,12 +265,26 @@ async function queueOrphanPartitions(): Promise<void> {
   }
 }
 
+/** 探针停跑监视（#581）：新鲜度探针自己不再运行时，只有 GitHub 之外的东西能发现。 */
+async function queueProbeRunWatch(): Promise<void> {
+  const message = await checkProbeRuns()
+  if (message === null) return
+  console.warn(`[daily-digest] ${message}`)
+  await alert(getConnection(), {
+    sourceSlug: 'framework:freshness-probe',
+    phase: 0,
+    tier: 'maint', // 只进摘要
+    message,
+  })
+}
+
 export async function processDailyDigest(_job: Job): Promise<{ flushed: number }> {
   await queueRejectSummary()
   await queueCoverageAudit()
   await queueWorkerHealth()
   await queueSuspiciousEvictions()
   await queueOrphanPartitions()
+  await queueProbeRunWatch()
   const flushed = await flushDigest(getConnection())
   console.log(`[daily-digest] flushed ${flushed} events`)
   return { flushed }
