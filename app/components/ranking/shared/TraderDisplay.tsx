@@ -42,6 +42,8 @@ export function areTraderPropsEqual(
     // 认领徽章(2026-07-09 真点):不比较此字段时,客户端补上 is_verified 的
     // 新数据被 memo 判「相等」拦下,行永不重渲染 → 徽章永不出现。
     prev.trader.is_verified === next.trader.is_verified &&
+    // 回撤矛盾标记决定回撤格的说明文字，不比较会让说明停在旧值。
+    prev.trader.mdd_contradiction === next.trader.mdd_contradiction &&
     prev.rank === next.rank &&
     prev.language === next.language &&
     prev.searchQuery === next.searchQuery

@@ -76,6 +76,29 @@ describe('TraderMetricCells drawdown display', () => {
     }
   })
 
+  it('says a refused contradictory drawdown was rejected, not "not provided"', () => {
+    // mdd_contradiction: the exchange reported 0% drawdown on a losing window,
+    // the publisher refused it and the view returns NULL (2026-11-28 live: 21-56 rows).
+    const refused = { ...trader(null), pnl: -402.24, mdd_contradiction: true }
+    const { container } = render(
+      <div>
+        <TraderMetricCells
+          trader={refused}
+          rank={9}
+          language="en"
+          getPnLTooltipFn={() => ''}
+          t={(key) => key}
+        />
+      </div>
+    )
+    const cell = container.querySelector('.col-mdd')
+    const title = cell?.querySelector('[title]')?.getAttribute('title') ?? ''
+
+    expect(cell).toHaveTextContent('—')
+    expect(title).toMatch(/0% drawdown despite a loss/)
+    expect(title).not.toMatch(/not available/)
+  })
+
   it('labels estimated drawdown without losing an exact zero', () => {
     const { container } = renderCells(0, true)
     const cell = container.querySelector('.col-mdd')
