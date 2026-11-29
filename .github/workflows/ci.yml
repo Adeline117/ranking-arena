@@ -649,6 +649,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:btcc-okx-profile-capture-pg17
 
+      - name: Prove the derived leaderboard evidence ledger, its recording RPC and rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:derived-leaderboard-evidence-pg17
+
       - name: Prove retention keeps metric-trust evidence
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
