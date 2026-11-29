@@ -25,6 +25,6 @@
     "path": "supabase/migrations/20261128172341_trader_stats_drop_tf_roi_index.sql",
     "review": "Reviewed 2026-11-29 by the deploy lead: drops only idx_arena_trader_stats_tf_roi (101 MB). Its one production reader was public.arena_exchange_rankings (generic plan Bitmap Index Scan, ~233k rows per source, loops=16; EXPLAIN ANALYZE 2026-11-29 00:57); 20261128165939 rewrites that read as a primary-key lookup and the preflight refuses until that body is live. derive-boards, publication_score_rows_json@4 and onchain-enrich use trader_stats_pkey (production EXPLAIN 2026-11-28). Exact-definition preflight, valid/not-constraint checks, postflight that trader_stats_pkey is the only index, lock_timeout 3 s; PG17 proof (qa:trader-stats-drop-tf-roi-index-pg17).",
     "rule": "drop",
-    "sha256": "9da8dc470102091a79c8958268fc705935e9d60337fa04b26a3f828dc68964f2"
+    "sha256": "653161c12ef0693540e2f668424f6b85f9e3ee7edb88241f99581b14f6dac431"
   }
 ]
