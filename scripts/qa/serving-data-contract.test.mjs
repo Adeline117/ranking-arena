@@ -6,7 +6,7 @@ import { servingPageReadiness } from './serving-page-readiness.mjs'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const coverage = readFileSync(resolve(root, 'scripts/qa/pipeline-coverage-audit.mjs'), 'utf8')
-const rankCacheDiff = readFileSync(resolve(root, 'scripts/ingest-shadow-diff.ts'), 'utf8')
+const rankDiff = readFileSync(resolve(root, 'scripts/ingest-shadow-diff.ts'), 'utf8')
 const acceptance = readFileSync(resolve(root, 'scripts/qa/serving-acceptance.mjs'), 'utf8')
 const profileRender = readFileSync(resolve(root, 'scripts/qa/serving-profiles-e2e.mjs'), 'utf8')
 const onchainRoute = readFileSync(resolve(root, 'app/api/trader/onchain-enrich/route.ts'), 'utf8')
@@ -18,7 +18,7 @@ const onchainTrigger = readFileSync(
 test('coverage audit checks every registry-declared window against the current serving generation', () => {
   assert.doesNotMatch(coverage, /public\.trader_latest\b/)
   assert.match(coverage, /public\.leaderboard_ranks/)
-  assert.match(coverage, /public\.leaderboard_count_cache/)
+  assert.doesNotMatch(coverage, /leaderboard_count_cache/)
   assert.match(coverage, /source_row\.status = 'active'/)
   assert.match(coverage, /snapshot\.timeframe = source_window\.timeframe/)
   assert.match(coverage, /rank_row\.arena_score > 0/)
@@ -29,44 +29,43 @@ test('coverage audit checks every registry-declared window against the current s
   )
   assert.match(coverage, /rank_row\.is_outlier IS NOT TRUE/)
   assert.match(coverage, /rank_row\.roi BETWEEN -50000 AND 50000/)
-  assert.match(coverage, /source = '_all_gt0'/)
-  assert.match(coverage, /cache_row\.source = source_window\.filter_source \|\| '_gt0'/)
   assert.match(coverage, /NO-SERVING-RANKS/)
   assert.match(coverage, /API-FILTER-DIFF/)
   assert.match(coverage, /API-IDENTITY-COLLISION/)
 })
 
-test('rank/cache diff preserves composite identity and the API 0x normalization boundary', () => {
-  assert.doesNotMatch(rankCacheDiff, /public\.trader_latest\b/)
-  assert.match(rankCacheDiff, /public\.leaderboard_ranks/)
-  assert.match(rankCacheDiff, /public\.leaderboard_count_cache/)
-  assert.match(rankCacheDiff, /COUNT\(DISTINCT \(rank_row\.source, rank_row\.source_trader_id\)\)/)
+test('rank diff preserves composite identity and the API 0x normalization boundary', () => {
+  assert.doesNotMatch(rankDiff, /public\.trader_latest\b/)
+  assert.match(rankDiff, /public\.leaderboard_ranks/)
+  assert.doesNotMatch(rankDiff, /leaderboard_count_cache/)
+  assert.match(rankDiff, /COUNT\(DISTINCT \(rank_row\.source, rank_row\.source_trader_id\)\)/)
   assert.match(
-    rankCacheDiff,
+    rankDiff,
     /WHEN rank_row\.source_trader_id LIKE '0x%'[\s\S]*THEN lower\(rank_row\.source_trader_id\)/
   )
-  assert.match(rankCacheDiff, /rank_row\.arena_score > 0/)
+  assert.match(rankDiff, /rank_row\.arena_score > 0/)
   assert.equal(
-    (rankCacheDiff.match(/rank_row\.rank IS NOT NULL/g) ?? []).length,
+    (rankDiff.match(/rank_row\.rank IS NOT NULL/g) ?? []).length,
     2,
     'both serving and registry-drift counts must use the published rank cohort'
   )
-  assert.match(rankCacheDiff, /rank_row\.is_outlier IS NOT TRUE/)
-  assert.match(rankCacheDiff, /rank_row\.roi BETWEEN -50000 AND 50000/)
-  assert.match(rankCacheDiff, /source_row\.status = 'active'/)
-  assert.match(rankCacheDiff, /source_row\.serving_mode = 'serving'/)
+  assert.match(rankDiff, /rank_row\.is_outlier IS NOT TRUE/)
+  assert.match(rankDiff, /rank_row\.roi BETWEEN -50000 AND 50000/)
+  assert.match(rankDiff, /source_row\.status = 'active'/)
+  assert.match(rankDiff, /source_row\.serving_mode = 'serving'/)
 })
 
-test('rank/cache diff rejects ranked rows outside an active declared source window', () => {
-  assert.match(rankCacheDiff, /allowed_windows AS MATERIALIZED/)
-  assert.match(rankCacheDiff, /FULL OUTER JOIN cached_windows/)
-  assert.match(rankCacheDiff, /allowed\.filter_source IS NULL/)
-  assert.match(rankCacheDiff, /UNREGISTERED-WINDOW/)
-  assert.match(rankCacheDiff, /const prefix = process\.argv\[2\] \?\? ''/)
+test('rank diff rejects ranked rows outside an active declared source window', () => {
+  assert.match(rankDiff, /allowed_windows AS MATERIALIZED/)
+  assert.match(rankDiff, /FROM scored_windows scored\s+LEFT JOIN allowed_windows allowed/)
+  assert.match(rankDiff, /allowed\.filter_source IS NULL/)
+  assert.match(rankDiff, /UNREGISTERED-WINDOW/)
+  assert.match(rankDiff, /const prefix = process\.argv\[2\] \?\? ''/)
 })
 
 test('serving acceptance names the canonical DB probe honestly', () => {
-  assert.match(acceptance, /Serving rank\/cache diff/)
+  assert.match(acceptance, /Serving rank diff/)
+  assert.doesNotMatch(acceptance, /count cache|rank\/cache/)
   assert.doesNotMatch(acceptance, /Shadow compat diff/)
 })
 
