@@ -640,6 +640,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # Refuses unless the index is exactly the 20260610223901 definition. After
 # 20261128165939 (required) and 20261128001007, which must not be re-applied
 # after it. lock_timeout 3 s.
+# 20261129122802 adds public.leaderboard_ranks.win_rate_basis (text, NULL, no
+# default; catalog-only on PG17) and appends it to public.public_ranked_leaderboard
+# as column 38 (#630). Refuses unless the view is exactly the 20261127104836
+# view (or its own, on replay), so it follows 104836. It must be applied
+# BEFORE the scoring worker and website release that write and select the
+# column by name. No trigger, constraint or index; touches no table the worker
+# startup gate or 192134 guards. lock_timeout 3 s (brief ACCESS EXCLUSIVE on
+# leaderboard_ranks and its partitions; retry outside a season publication).
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -723,6 +731,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261128022326_traders_fillfactor_90.sql
   20261128165939_exchange_rankings_stats_pk_lookup.sql
   20261128172341_trader_stats_drop_tf_roi_index.sql
+  20261129122802_leaderboard_ranks_win_rate_basis.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
