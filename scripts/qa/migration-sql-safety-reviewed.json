@@ -19,5 +19,12 @@
     "review": "Reviewed 2026-11-28 by the launch lead (d7): drops only idx_arena_traders_last_seen (168 MB, 0 scans in production, statistics never reset; no reader orders traders by last_seen_at through it). Exact production definition preflight, valid/not-constraint checks, postflight on the seven kept indexes, lock_timeout 3 s; PG17 proof (qa:hot-update-index-drops-pg17) run in an isolated worktree.",
     "rule": "drop",
     "sha256": "46c6b6c5c16769b896a51b52fa7d28a186e178e5f5a28db7a00c62f747e1f109"
+  },
+  {
+    "count": 1,
+    "path": "supabase/migrations/20261128172341_trader_stats_drop_tf_roi_index.sql",
+    "review": "Reviewed 2026-11-29 by the deploy lead: drops only idx_arena_trader_stats_tf_roi (101 MB). Its one production reader was public.arena_exchange_rankings (generic plan Bitmap Index Scan, ~233k rows per source, loops=16; EXPLAIN ANALYZE 2026-11-29 00:57); 20261128165939 rewrites that read as a primary-key lookup and the preflight refuses until that body is live. derive-boards, publication_score_rows_json@4 and onchain-enrich use trader_stats_pkey (production EXPLAIN 2026-11-28). Exact-definition preflight, valid/not-constraint checks, postflight that trader_stats_pkey is the only index, lock_timeout 3 s; PG17 proof (qa:trader-stats-drop-tf-roi-index-pg17).",
+    "rule": "drop",
+    "sha256": "653161c12ef0693540e2f668424f6b85f9e3ee7edb88241f99581b14f6dac431"
   }
 ]

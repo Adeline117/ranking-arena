@@ -80,7 +80,7 @@ describe('GET /api/cron/cleanup-deleted-accounts', () => {
     mockDeleteUser.mockResolvedValue({ error: null })
   })
 
-  it('cancels recurring billing, purges group edges, then deletes Auth and profile', async () => {
+  it('checks eligibility in the database, cancels recurring billing, then deletes Auth and profile', async () => {
     queueDatabaseResults(
       {
         data: [{ id: 'user-expired', original_email: 'deleted@example.com' }],
@@ -98,17 +98,23 @@ describe('GET /api/cron/cleanup-deleted-accounts', () => {
     )
     mockRpc.mockResolvedValue({ data: purgedResult(), error: null })
 
-    await expect(GET({} as never)).resolves.toEqual({ count: 1, total: 1 })
+    await expect(GET({} as never)).resolves.toEqual({
+      count: 1,
+      total: 1,
+      skipped: 0,
+      notAttempted: 0,
+    })
 
     expect(mockCancelSubscription).toHaveBeenCalledWith('sub_recurring')
     expect(mockRpc).toHaveBeenCalledWith('purge_deleted_account_group_edges', {
       p_user_id: 'user-expired',
     })
     expect(mockDeleteUser).toHaveBeenCalledWith('user-expired')
-    expect(mockCancelSubscription.mock.invocationCallOrder[0]).toBeLessThan(
-      mockRpc.mock.invocationCallOrder[0]
-    )
+    // The database eligibility check precedes every irreversible step.
     expect(mockRpc.mock.invocationCallOrder[0]).toBeLessThan(
+      mockCancelSubscription.mock.invocationCallOrder[0]
+    )
+    expect(mockCancelSubscription.mock.invocationCallOrder[0]).toBeLessThan(
       mockDeleteUser.mock.invocationCallOrder[0]
     )
   })
@@ -135,7 +141,7 @@ describe('GET /api/cron/cleanup-deleted-accounts', () => {
       error: null,
     })
 
-    await expect(GET({} as never)).resolves.toEqual({ count: 1, total: 1 })
+    await expect(GET({} as never)).resolves.toMatchObject({ count: 1, total: 1 })
 
     expect(mockCancelSubscription).not.toHaveBeenCalled()
     expect(mockRpc).toHaveBeenCalledTimes(1)
@@ -152,12 +158,27 @@ describe('GET /api/cron/cleanup-deleted-accounts', () => {
     await expect(GET({} as never)).rejects.toThrow('Group edge purge failed: lock timeout')
 
     expect(mockDeleteUser).not.toHaveBeenCalled()
-    expect(mockFrom).toHaveBeenCalledTimes(2)
+    expect(mockCancelSubscription).not.toHaveBeenCalled()
+    expect(mockFrom).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips, without failing, an account the database says is still in its grace period', async () => {
+    queueDatabaseResults({ data: [{ id: 'user-early' }], error: null })
+    mockRpc.mockResolvedValue({ data: { status: 'grace_period_active' }, error: null })
+
+    await expect(GET({} as never)).resolves.toEqual({
+      count: 0,
+      total: 1,
+      skipped: 1,
+      notAttempted: 0,
+    })
+    expect(mockCancelSubscription).not.toHaveBeenCalled()
+    expect(mockDeleteUser).not.toHaveBeenCalled()
   })
 
   it.each([
     null,
-    { status: 'grace_period_active' },
+    { status: 'invalid' },
     purgedResult({ memberships_removed: -1 }),
     purgedResult({ bans_removed: 1.5 }),
     purgedResult({ owner_memberships_removed: 3 }),

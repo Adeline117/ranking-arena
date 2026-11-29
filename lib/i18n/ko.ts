@@ -2192,6 +2192,8 @@ const ko = {
   publicLeaderboardData: '공개 랭킹 데이터',
   rowDataAsOf: '{time} 기준',
   noTradingThisPeriod: '이 기간 거래 없음',
+  drawdownContradictionRejected:
+    '이 기간에 손실이 있는데 거래소가 보고한 낙폭이 0%여서 사용하지 않습니다',
   holderBadge: '홀더',
   holderTooltip: '이 기간 내 청산 거래 없음 — 수익은 보유 포지션에서 발생',
   positionStatsNotAvailable: '이 거래소에서 포지션 통계를 제공하지 않습니다',
@@ -6093,6 +6095,8 @@ const ko = {
   provenanceVerified: '인증됨',
   provenanceVerifiedTip:
     '계정 직접 연결 데이터는 신원 매핑 검토 후에만 게시됩니다. 최신성은 표시된 기준 시각을 따릅니다.',
+  rankedPortfolioNote:
+    '이 트레이더는 카피 트레이딩 포트폴리오 {count}개를 운영하며, 여기에는 순위가 가장 높은 포트폴리오가 표시됩니다.',
   provenanceAsOf: '업데이트',
   recordProvenanceSourceAsOf: '원본 데이터 기준',
   recordProvenanceObservedAt: 'Arena 수집 시각',

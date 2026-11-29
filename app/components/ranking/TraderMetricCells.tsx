@@ -34,16 +34,19 @@ function safeNonNegativeCount(value: number | null | undefined): number | null {
 function NaIndicator({
   source,
   metricType,
+  rejectedNote,
 }: {
   source?: string
   metricType: 'winRate' | 'drawdown'
+  /** The exchange did report a value, but Arena refused it; say so instead of "not provided". */
+  rejectedNote?: string
 }) {
   const platformNote = source ? getPlatformNote(source) : undefined
   const defaultNote =
     metricType === 'winRate' ? i18nT('winRateNotAvailable') : i18nT('drawdownNotAvailable')
 
   return (
-    <span title={platformNote || defaultNote} style={NA_STYLE}>
+    <span title={rejectedNote || platformNote || defaultNote} style={NA_STYLE}>
       &mdash;
     </span>
   )
@@ -202,7 +205,13 @@ export const TraderMetricCells = memo(function TraderMetricCells({
             {`${trader.metrics_estimated ? '~' : ''}${drawdownDisplay}`}
           </Text>
         ) : (
-          <NaIndicator source={trader.source || source} metricType="drawdown" />
+          <NaIndicator
+            source={trader.source || source}
+            metricType="drawdown"
+            rejectedNote={
+              trader.mdd_contradiction ? i18nT('drawdownContradictionRejected') : undefined
+            }
+          />
         )}
       </Box>
 

@@ -2281,6 +2281,8 @@ const en = {
   publicLeaderboardData: 'Public leaderboard data',
   rowDataAsOf: 'as of {time}',
   noTradingThisPeriod: 'No trading this period',
+  drawdownContradictionRejected:
+    'The exchange reported a 0% drawdown despite a loss this period, so it is not used',
   holderBadge: 'Holder',
   holderTooltip: 'No closed trades in this window — gains come from held positions',
   positionStatsNotAvailable: 'Position stats not available from this exchange',
@@ -6218,6 +6220,8 @@ const en = {
   provenanceVerified: 'Verified',
   provenanceVerifiedTip:
     'Direct-account data published only after a reviewed identity mapping; the displayed as-of time governs freshness.',
+  rankedPortfolioNote:
+    'This trader runs {count} copy-trading portfolios. The best-ranked one is shown here.',
   derivedBoardBadge: 'Derived',
   derivedBoardTooltip: 'Derived from profile data — coverage limited to recently ranked traders.',
   tfNotProvided: 'Not provided by this exchange',

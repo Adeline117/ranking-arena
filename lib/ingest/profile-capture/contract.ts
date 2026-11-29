@@ -14,6 +14,7 @@
  * values are never attested, so publication treats them as unevidenced.
  */
 
+import { BTCC_FUTURES_PROFILE_CAPTURE } from '../adapters/btcc/profile-capture-contract'
 import { BYBIT_COPYTRADE_PROFILE_CAPTURE } from '../adapters/bybit-copytrade/profile-capture-contract'
 import { TOOBIT_FUTURES_PROFILE_CAPTURE } from '../adapters/toobit/profile-capture-contract'
 import type { ParsedStats, RankingTimeframe } from '../core/types'
@@ -26,6 +27,10 @@ import {
   BLOFIN_FUTURES_PROFILE_CAPTURE,
   BLOFIN_SPOT_PROFILE_CAPTURE,
 } from '../adapters/blofin/profile-capture-contract'
+import {
+  OKX_FUTURES_PROFILE_CAPTURE,
+  OKX_SPOT_PROFILE_CAPTURE,
+} from '../adapters/okx/profile-capture-contract'
 
 export const PROFILE_CAPTURE_CONTRACT_DOCUMENT = 'arena.profile-capture-contract@1' as const
 
@@ -68,12 +73,39 @@ export type ProfileMetricTransform =
  * array index. `byTimeframe` names the key per contracted timeframe, for
  * sources whose one response carries every window under timeframe-prefixed
  * keys (Bybit leader-income: sevenDayProfitE8 / thirtyDayProfitE8 / ...).
- * The manifest records the resolved, concrete path.
+ * `last` is the final element of a non-empty array, for sources whose window
+ * value is the end point of a per-window daily series whose length depends on
+ * the trader (BTCC profit: the window's cumulative ROI is the last day's
+ * dayTotalProfitRate). The manifest records the resolved, concrete path (the
+ * array index the value was read at).
  */
 export type ProfilePathSegment =
   | string
   | number
+  | ProfileLastElementSegment
   | { readonly byTimeframe: Readonly<Partial<Record<'7' | '30' | '90', string>>> }
+
+/** The final element of the array at this step (see ProfilePathSegment). */
+export interface ProfileLastElementSegment {
+  readonly last: true
+}
+
+/**
+ * A metric path for one timeframe: concrete keys and indexes, plus `last`
+ * steps that only the payload can resolve (capture.ts records the index).
+ */
+export type ResolvedProfileMetricPath = Array<string | number | ProfileLastElementSegment>
+
+export function isProfileLastElementSegment(
+  segment: unknown
+): segment is ProfileLastElementSegment {
+  return (
+    segment !== null &&
+    typeof segment === 'object' &&
+    !Array.isArray(segment) &&
+    Object.prototype.hasOwnProperty.call(segment, 'last')
+  )
+}
 
 export interface ProfileEndpointContract {
   /** Stable id used by metric declarations and recorded in the manifest. */
@@ -176,17 +208,24 @@ export function assertProfileCaptureContract(contract: ProfileCaptureContract): 
 }
 
 /**
- * The concrete path of a metric for one timeframe, or null when a
- * `byTimeframe` step names no (or an empty) key for it.
+ * The path of a metric for one timeframe, or null when a `byTimeframe` step
+ * names no (or an empty) key for it or a `last` step is malformed. `last`
+ * steps stay symbolic; the capture resolves them against the payload.
  */
 export function resolveProfileMetricPath(
   path: readonly ProfilePathSegment[],
   timeframe: RankingTimeframe
-): Array<string | number> | null {
-  const resolved: Array<string | number> = []
+): ResolvedProfileMetricPath | null {
+  const resolved: ResolvedProfileMetricPath = []
   for (const segment of path) {
     if (typeof segment === 'string' || typeof segment === 'number') {
       resolved.push(segment)
+      continue
+    }
+    if (isProfileLastElementSegment(segment)) {
+      // Exactly { last: true }: anything else is a malformed step.
+      if (Object.keys(segment).length !== 1 || segment.last !== true) return null
+      resolved.push({ last: true })
       continue
     }
     const keys = Object.keys(segment.byTimeframe)
@@ -257,6 +296,9 @@ export const PROFILE_CAPTURE_CONTRACTS: ReadonlyMap<string, ProfileCaptureContra
     BYBIT_COPYTRADE_PROFILE_CAPTURE,
     BLOFIN_FUTURES_PROFILE_CAPTURE,
     BLOFIN_SPOT_PROFILE_CAPTURE,
+    BTCC_FUTURES_PROFILE_CAPTURE,
+    OKX_FUTURES_PROFILE_CAPTURE,
+    OKX_SPOT_PROFILE_CAPTURE,
     TOOBIT_FUTURES_PROFILE_CAPTURE,
   ].map((contract) => [contract.sourceSlug, contract])
 )

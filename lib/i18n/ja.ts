@@ -2098,6 +2098,8 @@ const ja = {
   publicLeaderboardData: '公開ランキングデータ',
   rowDataAsOf: '{time} 時点',
   noTradingThisPeriod: 'この期間は取引なし',
+  drawdownContradictionRejected:
+    'この期間は損失があるのに取引所の報告ドローダウンが 0% のため、採用していません',
   holderBadge: 'ホルダー',
   holderTooltip: 'この期間に決済取引なし — 利益は保有ポジションによるものです',
   positionStatsNotAvailable: 'この取引所ではポジション統計がありません',
@@ -5856,6 +5858,8 @@ const ja = {
   provenanceVerified: '認証済み',
   provenanceVerifiedTip:
     '口座直結データは本人対応の審査後にのみ公開されます。鮮度は表示時刻に従います。',
+  rankedPortfolioNote:
+    'このトレーダーには {count} 件のコピートレード用ポートフォリオがあり、ここでは順位が最も高いものを表示しています。',
   provenanceAsOf: '更新',
   recordProvenanceSourceAsOf: '提供元データ基準',
   recordProvenanceObservedAt: 'Arena 取得時刻',
