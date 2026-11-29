@@ -563,6 +563,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # additive: the existing receipt RPC, its table and everything the worker
 # startup gate pins are untouched, so it may be applied before the worker
 # release that calls it. After 20261118161307. Independent of the others.
+# 20261128181305 creates arena.trader_history_continuation and copies every
+# traders.meta.history_truncated[kind] into it (one INSERT ... SELECT; the meta
+# key is kept). A Tier-B marker UPDATE of a traders row waited 26.5 s on a
+# binance_futures 7D publication's row lock (#621); in its own table it no
+# longer touches that row. Purely additive and nothing the worker startup gate
+# pins: apply it before the worker release that reads the table (that worker
+# falls back to traders.meta, logged, while it is absent). Refuses a
+# history_truncated that is not an object or has a kind other than
+# orders/transfers. The foreign key is added last; lock_timeout 3 s: apply
+# between publication windows. Independent of the other entries.
 # 20261128001007 drops idx_arena_trader_stats_as_of (218 MB, never scanned):
 # every board upsert moves as_of, so while it is indexed no trader_stats
 # update can be HOT (bybit_mt5 30D took 110.8 s on 2026-11-28). Refuses unless
@@ -671,6 +681,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261127200517_trader_stats_score_input_value_inline.sql
   20261127201511_metric_trust_observations_drop_lookup_index.sql
   20261127202748_tier_a_window_republish_receipt.sql
+  20261128181305_trader_history_continuation_table.sql
   20261128001007_trader_stats_drop_as_of_index.sql
   20261128001008_traders_drop_last_seen_index.sql
   20261128022325_trader_stats_fillfactor_90.sql
