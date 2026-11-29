@@ -54,6 +54,28 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     expect(link.querySelector('.glass-card, .trader-card-contained')).toBeNull()
   })
 
+  it('re-renders the drawdown note when only the contradiction flag changes', () => {
+    // The memoized row must not treat a changed mdd_contradiction as "equal",
+    // or the cell would keep the previous explanation after a data refresh.
+    const base = { ...trader, max_drawdown: null, mdd_contradiction: false }
+    const { rerender } = render(
+      <TraderMobileRow trader={base} rank={9} language="en" parseSourceInfo={parseSourceInfo} />
+    )
+    const cell = () => screen.getByRole('link').querySelector('.mrow-m-mdd .rank-stat')
+    expect(cell()).not.toHaveAttribute('title')
+
+    rerender(
+      <TraderMobileRow
+        trader={{ ...base, mdd_contradiction: true }}
+        rank={9}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    expect(cell()).toHaveTextContent('—')
+    expect(cell()).toHaveAttribute('title', 'drawdownContradictionRejected')
+  })
+
   it('an idle-window row shows the no-trading label instead of a score', () => {
     render(
       <TraderMobileRow
