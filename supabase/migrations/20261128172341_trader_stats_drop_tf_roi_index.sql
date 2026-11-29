@@ -86,7 +86,7 @@ BEGIN
   -- The one production reader of this index is public.arena_exchange_rankings
   -- (generic plan: Bitmap Index Scan on it, ~233k rows, once per source).
   -- 20261128165939 rewrites that read as a primary-key lookup. Refuse while
-  -- the function still has the old body, so the drop can never land first
+  -- the function still has the old body, so the index is never removed first
   -- and turn /rankings/exchanges into one sequential scan per source.
   IF pg_catalog.to_regprocedure('public.arena_exchange_rankings(integer)') IS NOT NULL
      AND NOT EXISTS (
