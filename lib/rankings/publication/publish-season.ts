@@ -4,7 +4,10 @@
  * Database protocol (see docs/RANK_PUBLICATION_PROTOCOL.md for line numbers):
  *
  *   0. clear the season's source-isolation rows (20261113011058)
- *   1. read the score-input publish bundle + the season's expected sources
+ *   1. read the score-input publish bundle + the season's expected sources;
+ *      sources without a valid capture contract registration are not
+ *      expected but listed as unsupported (20261118113759); refuse below
+ *      RANK_PUBLICATION_MIN_EXPECTED_SOURCES expected sources
  *   2. isolate every expected source without fresh (<48h) PASSED evidence, or
  *      whose PASSED boards lack attempt-bound trust evidence
  *      (public.rank_publication_trust_evidence, 20261114193017), from this
@@ -36,6 +39,12 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
+import {
+  publicRankingRowEligibility,
+  publicRankingScoreCompleteness,
+  resolvePublicRankingRowEligibility,
+  type PublicRankingRowEligibility,
+} from '@/lib/rankings/publication-policy'
 import { claimLeaderboardRankGeneration } from './claim-rank-generation'
 import { cleanupLeaderboardRankPublication } from './cleanup-rank-publication'
 import { createPgRpcClient, type RankPublicationSqlExecutor } from './pg-rpc-client'
@@ -77,6 +86,7 @@ const MAX_ROWS_PER_GENERATION = 64_000
 
 export type RankPublicationErrorCode =
   | 'season_authority_empty'
+  | 'expected_set_below_floor'
   | 'expected_source_not_fresh'
   | 'no_publishable_rows'
   | 'too_many_rows'
@@ -110,6 +120,11 @@ export interface RankPublicationScoringContext {
   tx: RankPublicationSqlExecutor
   /** Display handle/avatar carried by the same score-input bundle rows. */
   handleMap: Map<string, { handle: string | null; avatar_url: string | null }>
+  /**
+   * Writer eligibility resolved once for this publication. A custom scorer
+   * may ignore it; the default scorer passes it to scoreTraders.
+   */
+  rowEligibility?: PublicRankingRowEligibility
 }
 
 export type RankPublicationCohortScorer = (
@@ -124,7 +139,7 @@ export type RankPublicationCohortScorer = (
  * cohort (`scoredFiltered`).
  */
 export function createDefaultCohortScorer(): RankPublicationCohortScorer {
-  return async (traderRows, season, { tx, handleMap }) => {
+  return async (traderRows, season, { tx, handleMap, rowEligibility }) => {
     const followers: ArenaFollowerCountSource = {
       async countTraderAccountFollowers(traderIds, sources) {
         const result = await tx.query<{ trader_id: string; source: string; cnt: number | string }>(
@@ -146,7 +161,8 @@ export function createDefaultCohortScorer(): RankPublicationCohortScorer {
       handleMap,
       new Set(),
       season,
-      followers
+      followers,
+      rowEligibility === undefined ? {} : { rowEligibility }
     )
     return scoredFiltered
   }
@@ -193,6 +209,18 @@ export const RANK_PUBLICATION_CORE_SOURCES: readonly string[] = [
  */
 export const RANK_PUBLICATION_MAX_ISOLATED_RATIO = 0.5
 
+/**
+ * Floor on a season's expected set after sources without a valid capture
+ * contract registration are left out (20261118113759). Below it the season is
+ * refused, so an accidentally emptied or truncated contract registry can never
+ * pass the ratio gate as 0/0. The checked-in registrations give every season
+ * well over twice this many registered serving sources.
+ */
+export const RANK_PUBLICATION_MIN_EXPECTED_SOURCES = 8
+
+/** Marker of the capture-contract predicate in the freshness authority. */
+export const CAPTURE_CONTRACT_REGISTRATION_MARKER = 'leaderboard-capture-contract-registration@1'
+
 export interface IsolatedSourceSummary {
   source: string
   reasons: string[]
@@ -210,6 +238,14 @@ export interface PublishLeaderboardSeasonDependencies {
   alert?: RankPublicationAlertSink
   /** Override RANK_PUBLICATION_CORE_SOURCES (tests). */
   coreSources?: readonly string[]
+  /** Override RANK_PUBLICATION_MIN_EXPECTED_SOURCES (tests). */
+  minExpectedSources?: number
+  /**
+   * Writer eligibility. Omitted in production: resolved from the
+   * PUBLIC_RANKING_ROW_ELIGIBILITY environment variable, default
+   * 'four_metrics' (tests and fixtures pass it explicitly).
+   */
+  rowEligibility?: PublicRankingRowEligibility
 }
 
 /** Why a scored trader did not become a published row. */
@@ -222,14 +258,17 @@ export type RankRowExclusionReason =
   | 'arena_score_out_of_range'
   | 'roi_out_of_range'
   | 'pnl_out_of_range'
+  /** Only under the 'four_metrics' rollback rule; 'roi_pnl' ranks the row. */
   | 'win_rate_missing_or_out_of_range'
+  /** Only under the 'four_metrics' rollback rule; 'roi_pnl' ranks the row. */
   | 'max_drawdown_missing'
+  /** Only under the 'four_metrics' rollback rule; 'roi_pnl' empties the metric. */
   | 'max_drawdown_liquidated'
   | 'max_drawdown_negative'
   /**
-   * A required metric (ROI, PnL, win rate, drawdown) exists only in
-   * arena.trader_stats and no bound board evidence attests it, so the row
-   * cannot be ranked (arena.publication_score_rows_json).
+   * A required metric (ROI or PnL; under 'four_metrics' also win rate and
+   * drawdown) exists only in arena.trader_stats and no bound board evidence
+   * attests it, so the row cannot be ranked (arena.publication_score_rows_json).
    */
   | 'score_input_evidence_missing'
 
@@ -240,7 +279,17 @@ export interface RankRowExclusionSummary {
   byReason: Partial<Record<RankRowExclusionReason, number>>
   /** source -> reason -> count (expected sources only). */
   bySource: Record<string, Partial<Record<RankRowExclusionReason, number>>>
+  /**
+   * Published rows whose out-of-range win rate / drawdown was emptied at the
+   * codec boundary instead of excluding the row ('roi_pnl').
+   */
+  emptiedMetrics?: Partial<Record<RankRowEmptiedMetric, number>>
+  /** Published rows by score_completeness. */
+  completeness?: Record<'full' | 'partial' | 'minimal', number>
 }
+
+/** A risk metric emptied (row kept) because its value was not a measurement. */
+export type RankRowEmptiedMetric = 'win_rate_out_of_range' | 'max_drawdown_out_of_range'
 
 /**
  * Alert (not refuse) when more than this share of a season's scored rows, or
@@ -276,6 +325,12 @@ export interface PublishLeaderboardSeasonResult {
   /** Previously isolated sources that rejoined with this cohort. */
   restoredSources: string[]
   /**
+   * Declared season sources left out of the expected set because no valid
+   * attempt-bound capture contract is registered ("not yet supported").
+   * Recorded with the cohort when 20261118113759 is installed.
+   */
+  unsupportedSources: string[]
+  /**
    * Evidence level per published source, bound immutably to the sealed cohort
    * (20261113110430 / 20261114193017). Every published source is
    * 'attempt_bound'; a source without that evidence is isolated instead.
@@ -300,8 +355,8 @@ interface PublishableRow {
   score_factors: unknown
   roi: number
   pnl: number
-  win_rate: number
-  max_drawdown: number
+  win_rate: number | null
+  max_drawdown: number | null
   followers: number | null
   copiers: number | null
   trades_count: number | null
@@ -310,7 +365,7 @@ interface PublishableRow {
   profitability_score: number | null
   risk_control_score: number | null
   execution_score: number | null
-  score_completeness: 'full'
+  score_completeness: 'full' | 'partial' | 'minimal'
   trading_style: string | null
   avg_holding_hours: number | null
   style_confidence: number | null
@@ -352,8 +407,11 @@ function fitInteger(value: number | null | undefined): number | null {
  * could never be sealed; optional ratios that overflow their numeric(10,4)
  * columns become NULL instead of failing the whole season.
  */
-export function toPublishableRow(trader: ScoredTrader): PublishableRow | null {
-  const verdict = classifyPublishableRow(trader)
+export function toPublishableRow(
+  trader: ScoredTrader,
+  rowEligibility: PublicRankingRowEligibility = publicRankingRowEligibility()
+): PublishableRow | null {
+  const verdict = classifyPublishableRow(trader, rowEligibility)
   return 'row' in verdict ? verdict.row : null
 }
 
@@ -362,10 +420,20 @@ export function toPublishableRow(trader: ScoredTrader): PublishableRow | null {
  * publication can count and report exclusions instead of dropping them
  * silently. The first failing rule wins (identity, then completeness, then the
  * numeric policy in column order).
+ *
+ * 'roi_pnl' (default): ROI and PnL decide. A missing win rate or drawdown is
+ * published empty; a win rate outside 0..100 or a drawdown >= 100 is emptied
+ * and reported in `emptied` (the default scorer already empties both, so this
+ * is the codec-boundary backstop). A negative drawdown still excludes the row.
+ * score_completeness is derived from what is actually written, because the
+ * database policy rejects a label that disagrees with the columns.
+ * 'four_metrics': the previous rule, all four required.
  */
 export function classifyPublishableRow(
-  trader: ScoredTrader
-): { row: PublishableRow } | { reason: RankRowExclusionReason } {
+  trader: ScoredTrader,
+  rowEligibility: PublicRankingRowEligibility = publicRankingRowEligibility()
+): { row: PublishableRow; emptied?: RankRowEmptiedMetric[] } | { reason: RankRowExclusionReason } {
+  const fourMetrics = rowEligibility === 'four_metrics'
   const source = trader.source
   const traderId = trader.source_trader_id
   if (
@@ -376,15 +444,22 @@ export function classifyPublishableRow(
   ) {
     return { reason: 'invalid_identity' }
   }
-  if (trader.score_completeness !== 'full' || trader.metrics_estimated !== false) {
+  if (
+    (fourMetrics
+      ? trader.score_completeness !== 'full'
+      : trader.score_completeness !== 'full' &&
+        trader.score_completeness !== 'partial' &&
+        trader.score_completeness !== 'minimal') ||
+    trader.metrics_estimated !== false
+  ) {
     return { reason: 'incomplete_or_estimated' }
   }
   if (trader.is_outlier === true) return { reason: 'outlier' }
   const arenaScore = fitNumeric(trader.arena_score, 10, 2)
   const roi = fitNumeric(trader.roi, 12, 4)
   const pnl = fitNumeric(trader.pnl, 18, 2)
-  const winRate = fitNumeric(trader.win_rate, 5, 2)
-  const maxDrawdown = fitNumeric(trader.max_drawdown, 5, 2)
+  let winRate = fitNumeric(trader.win_rate, 5, 2)
+  let maxDrawdown = fitNumeric(trader.max_drawdown, 5, 2)
   if (arenaScore === null || arenaScore <= 0 || arenaScore > 100) {
     return { reason: 'arena_score_out_of_range' }
   }
@@ -392,24 +467,48 @@ export function classifyPublishableRow(
   if (pnl === null || pnl < -100_000_000 || pnl > 1_000_000_000) {
     return { reason: 'pnl_out_of_range' }
   }
-  if (winRate === null || winRate < 0 || winRate > 100) {
-    return { reason: 'win_rate_missing_or_out_of_range' }
-  }
-  if (maxDrawdown === null) {
-    // A raw value that only overflowed numeric(5,2) is >= 1000 => liquidated.
-    return {
-      reason:
-        trader.max_drawdown !== null &&
-        trader.max_drawdown !== undefined &&
-        Number.isFinite(trader.max_drawdown) &&
-        trader.max_drawdown >= 100
-          ? 'max_drawdown_liquidated'
-          : 'max_drawdown_missing',
+  const emptied: RankRowEmptiedMetric[] = []
+  if (fourMetrics) {
+    if (winRate === null || winRate < 0 || winRate > 100) {
+      return { reason: 'win_rate_missing_or_out_of_range' }
+    }
+    if (maxDrawdown === null) {
+      // A raw value that only overflowed numeric(5,2) is >= 1000 => liquidated.
+      return {
+        reason:
+          trader.max_drawdown !== null &&
+          trader.max_drawdown !== undefined &&
+          Number.isFinite(trader.max_drawdown) &&
+          trader.max_drawdown >= 100
+            ? 'max_drawdown_liquidated'
+            : 'max_drawdown_missing',
+      }
+    }
+    if (maxDrawdown < 0) return { reason: 'max_drawdown_negative' }
+    if (maxDrawdown >= 100) return { reason: 'max_drawdown_liquidated' }
+  } else {
+    // Only null/undefined is "not provided". A value that is present but is
+    // not a measurement (non-finite, outside the column, outside the range) is
+    // emptied and counted; it never excludes the row.
+    const hadWinRate = trader.win_rate !== null && trader.win_rate !== undefined
+    if (hadWinRate && (winRate === null || winRate < 0 || winRate > 100)) {
+      winRate = null
+      emptied.push('win_rate_out_of_range')
+    }
+    const hadMaxDrawdown = trader.max_drawdown !== null && trader.max_drawdown !== undefined
+    if (hadMaxDrawdown && maxDrawdown !== null && maxDrawdown < 0) {
+      return { reason: 'max_drawdown_negative' }
+    }
+    if (hadMaxDrawdown && (maxDrawdown === null || maxDrawdown >= 100)) {
+      if (Number.isFinite(trader.max_drawdown) && (trader.max_drawdown as number) < 0) {
+        return { reason: 'max_drawdown_negative' }
+      }
+      maxDrawdown = null
+      emptied.push('max_drawdown_out_of_range')
     }
   }
-  if (maxDrawdown < 0) return { reason: 'max_drawdown_negative' }
-  if (maxDrawdown >= 100) return { reason: 'max_drawdown_liquidated' }
   return {
+    ...(emptied.length > 0 ? { emptied } : {}),
     row: {
       source,
       source_type: SOURCE_TYPE_MAP[source] || 'futures',
@@ -430,7 +529,7 @@ export function classifyPublishableRow(
       profitability_score: fitNumeric(trader.profitability_score, 6, 2),
       risk_control_score: fitNumeric(trader.risk_control_score, 6, 2),
       execution_score: fitNumeric(trader.execution_score, 6, 2),
-      score_completeness: 'full',
+      score_completeness: publicRankingScoreCompleteness(winRate !== null, maxDrawdown !== null),
       trading_style: trader.trading_style,
       avg_holding_hours: fitNumeric(trader.avg_holding_hours, 10, 2),
       style_confidence: fitNumeric(trader.style_confidence, 6, 4),
@@ -576,6 +675,73 @@ ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   rank_publication_id = EXCLUDED.rank_publication_id
 `
 
+/** The timed stages of one season publication, in execution order. */
+export const RANK_PUBLICATION_STAGES = [
+  'read',
+  'score',
+  'write',
+  'cleanup',
+  'rerank',
+  'seal',
+] as const
+export type RankPublicationStage = (typeof RANK_PUBLICATION_STAGES)[number]
+
+/**
+ * One log line per stage: `[7D] stage=rerank rows=9012 ms=310`.
+ *   read    rows = score rows the bundle returned for the expected sources
+ *   score   rows = rows handed to the scorer
+ *   write   rows = rows written (all chunks; the statement timeout applies per chunk)
+ *   cleanup rows = rows deleted (previous cohort rows that left the board)
+ *   rerank  rows = rows of the cohort being ranked
+ *   seal    rows = rows sealed (the published rank count)
+ * Each of write-chunk / cleanup / rerank / seal is one statement under
+ * RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT, so ms is the margin to watch.
+ */
+export function rankPublicationStageTimingLine(
+  season: PublicationWindow,
+  stage: RankPublicationStage,
+  rows: number,
+  elapsedMs: number
+): string {
+  return `[${season}] stage=${stage} rows=${rows} ms=${Math.max(0, Math.round(elapsedMs))}`
+}
+
+/** The read stage split into the RPC round trip and the parsing after it. */
+export function rankPublicationReadSplitLine(
+  season: PublicationWindow,
+  timings: { queryMs: number; parseMs: number }
+): string {
+  const ms = (value: number) => Math.max(0, Math.round(value))
+  return `[${season}] stage=read query_ms=${ms(timings.queryMs)} parse_ms=${ms(timings.parseMs)}`
+}
+
+/**
+ * Order in which rows are sent to the database.
+ *
+ * The rerank assigns rank by `arena_score DESC NULLS LAST, id`, and the display
+ * score has two decimals, so rows that share a score are ordered by id. A row
+ * inserted for the first time takes the next id, i.e. insertion order. Sending
+ * rows by score, then ROI, then PnL, then identity therefore makes ties among
+ * newly ranked rows fall in that order: a zero-return account never gets an id
+ * (and so a rank) ahead of a profitable trader with the same displayed score.
+ * Rows already in the table keep their id (ON CONFLICT ... DO UPDATE), so ranks
+ * inside a tie are stable from one publication to the next.
+ *
+ * The write set is unchanged: writeSetSha256 canonicalizes by identity.
+ */
+export function orderRowsForWrite<
+  Row extends Pick<PublishableRow, 'arena_score' | 'roi' | 'pnl' | 'source' | 'source_trader_id'>,
+>(rows: readonly Row[]): Row[] {
+  return [...rows].sort(
+    (left, right) =>
+      right.arena_score - left.arena_score ||
+      right.roi - left.roi ||
+      right.pnl - left.pnl ||
+      compareText(left.source, right.source) ||
+      compareText(left.source_trader_id, right.source_trader_id)
+  )
+}
+
 function writeSetSha256(season: PublicationWindow, rows: readonly PublishableRow[]): string {
   const canonical = [...rows]
     .sort(
@@ -632,6 +798,45 @@ async function readExpectedSources(
     [season]
   )
   return authority.rows.map((row) => row.source).sort(compareText)
+}
+
+/**
+ * The capture-contract gate (20261118113759): the freshness authority carries
+ * the registration predicate, the unsupported reader exists, and so does the
+ * per-cohort record. Before it is installed nothing is left out of the
+ * expected set and nothing is recorded.
+ */
+async function probeCaptureContractGate(tx: RankPublicationSqlExecutor): Promise<boolean> {
+  const probe = await tx.query<{ supported: boolean }>(
+    `SELECT pg_catalog.to_regclass('arena.leaderboard_publication_unsupported_sources') IS NOT NULL
+        AND pg_catalog.to_regprocedure('public.arena_publication_unsupported_sources()') IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM pg_catalog.pg_proc AS function_row
+           WHERE function_row.oid =
+                 pg_catalog.to_regprocedure('public.arena_freshness_expected_sources()')
+             AND pg_catalog.strpos(function_row.prosrc, $1) > 0
+        ) AS supported`,
+    [CAPTURE_CONTRACT_REGISTRATION_MARKER]
+  )
+  return probe.rows[0]?.supported === true
+}
+
+/**
+ * Declared season sources the freshness authority leaves out for lack of a
+ * valid capture contract registration. Same function, same predicate: the
+ * reader evaluates arena_freshness_expected_sources() with the predicate off.
+ */
+async function readUnsupportedSources(
+  tx: RankPublicationSqlExecutor,
+  season: PublicationWindow
+): Promise<string[]> {
+  const unsupported = await tx.query<{ source: string }>(
+    `SELECT DISTINCT unsupported.filter_source AS source
+       FROM public.arena_publication_unsupported_sources() AS unsupported
+      WHERE unsupported.season_id = $1`,
+    [season]
+  )
+  return unsupported.rows.map((row) => row.source).sort(compareText)
 }
 
 /** Isolation needs both the table and the rewritten freshness authority. */
@@ -710,6 +915,15 @@ async function publishInTransaction(
   log: (message: string) => void,
   scoreCohortId: string
 ): Promise<PublishLeaderboardSeasonResult> {
+  // Resolved once per publication so every step applies the same rule.
+  const resolvedEligibility = deps.rowEligibility
+    ? {
+        value: deps.rowEligibility,
+        description: `row eligibility: ${deps.rowEligibility} (explicit)`,
+      }
+    : resolvePublicRankingRowEligibility()
+  const rowEligibility = resolvedEligibility.value
+  log(`[${season}] ${resolvedEligibility.description}`)
   return deps.database.transaction(async (tx) => {
     const rpc = createPgRpcClient(tx)
     await tx.query(`SET LOCAL statement_timeout = '${RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT}'`)
@@ -750,15 +964,36 @@ async function publishInTransaction(
       for (const row of cleared.rows) previouslyIsolated.set(row.filter_source, row)
     }
 
-    // 1. Season authority and score-input evidence.
+    // 1. Season authority and score-input evidence. Sources without a valid
+    // capture contract registration are not in the expected set (they can
+    // never carry attempt-bound evidence); they are listed, never dropped.
+    const captureContractGate = await probeCaptureContractGate(tx)
+    const unsupportedSources = captureContractGate ? await readUnsupportedSources(tx, season) : []
     const allExpectedSources = await readExpectedSources(tx, season)
-    if (allExpectedSources.length === 0) {
+    if (unsupportedSources.length > 0) {
+      log(
+        `[${season}] unsupported (no capture contract registered, not in the expected set): ${unsupportedSources.join(', ')}`
+      )
+    }
+    if (allExpectedSources.length === 0 && unsupportedSources.length === 0) {
       throw new RankPublicationError(
         'season_authority_empty',
         `[${season}] no active serving source declares this season`
       )
     }
+    const minExpectedSources = deps.minExpectedSources ?? RANK_PUBLICATION_MIN_EXPECTED_SOURCES
+    if (allExpectedSources.length < minExpectedSources) {
+      throw new RankPublicationError(
+        'expected_set_below_floor',
+        `[${season}] expected set has ${allExpectedSources.length} source(s), below the floor of ${minExpectedSources} (unsupported: ${
+          unsupportedSources.join(', ') || 'none'
+        })`,
+        { expectedSources: allExpectedSources, unsupportedSources, floor: minExpectedSources }
+      )
+    }
+    const readStartedAt = Date.now()
     const bundle = await readSourcePublicationBundle(rpc, season, { now: new Date(computedAt) })
+    const readElapsedMs = Date.now() - readStartedAt
 
     // 2. Freshness + trust gate. A source without fresh PASSED evidence, or
     // whose PASSED boards lack attempt-bound trust evidence ('untrusted'), is
@@ -785,24 +1020,36 @@ async function publishInTransaction(
     const describeNotFresh = () =>
       notFresh.map((entry) => `${entry.source}(${entry.reasons.join('+')})`).join(', ')
     const isolatedSources: IsolatedSourceSummary[] = []
-    if (notFresh.length > 0) {
-      const notFreshSet = new Set(notFresh.map((entry) => entry.source))
-      const coreSources = new Set(deps.coreSources ?? RANK_PUBLICATION_CORE_SOURCES)
-      const coreExpected = allExpectedSources.filter((source) => coreSources.has(source))
-      const allCoreDown =
-        coreExpected.length > 0 && coreExpected.every((source) => notFreshSet.has(source))
+    // Every-core-source-down rule, unchanged by the capture-contract gate: an
+    // unsupported core source still counts as declared and is never fresh
+    // core evidence, even if stale legacy boards of it pass.
+    const unsupportedSet = new Set(unsupportedSources)
+    const notFreshSet = new Set(notFresh.map((entry) => entry.source))
+    const coreSources = new Set(deps.coreSources ?? RANK_PUBLICATION_CORE_SOURCES)
+    const coreDeclared = [...new Set([...allExpectedSources, ...unsupportedSources])]
+      .filter((source) => coreSources.has(source))
+      .sort(compareText)
+    const allCoreDown =
+      coreDeclared.length > 0 &&
+      coreDeclared.every((source) => notFreshSet.has(source) || unsupportedSet.has(source))
+    if (notFresh.length > 0 || allCoreDown) {
       const tooMany =
         notFresh.length > allExpectedSources.length * RANK_PUBLICATION_MAX_ISOLATED_RATIO
-      if (!isolationSupported || tooMany || allCoreDown) {
-        const why = !isolationSupported
-          ? 'source isolation is not installed'
-          : tooMany
-            ? `more than ${RANK_PUBLICATION_MAX_ISOLATED_RATIO * 100}% of expected sources`
-            : `every core source (${coreExpected.join(', ')})`
+      if ((notFresh.length > 0 && (!isolationSupported || tooMany)) || allCoreDown) {
+        const why =
+          notFresh.length > 0 && !isolationSupported
+            ? 'source isolation is not installed'
+            : tooMany
+              ? `more than ${RANK_PUBLICATION_MAX_ISOLATED_RATIO * 100}% of expected sources`
+              : `every core source (${coreDeclared
+                  .map((source) => (unsupportedSet.has(source) ? `${source}(unsupported)` : source))
+                  .join(', ')})`
         throw new RankPublicationError(
           'expected_source_not_fresh',
-          `[${season}] ${notFresh.length}/${allExpectedSources.length} expected source(s) lack fresh evidence (${why}): ${describeNotFresh()}`,
-          { notFresh, tooMany, allCoreDown, isolationSupported }
+          `[${season}] ${notFresh.length}/${allExpectedSources.length} expected source(s) lack fresh evidence (${why}): ${describeNotFresh()}${
+            unsupportedSources.length > 0 ? `; unsupported: ${unsupportedSources.join(', ')}` : ''
+          }`,
+          { notFresh, tooMany, allCoreDown, isolationSupported, unsupportedSources }
         )
       }
       for (const entry of notFresh) {
@@ -860,6 +1107,17 @@ async function publishInTransaction(
       )
     }
 
+    // Every cohort records which declared sources it excluded as unsupported
+    // (an empty list too); a refused publication rolls the row back.
+    if (captureContractGate) {
+      await tx.query(
+        `INSERT INTO arena.leaderboard_publication_unsupported_sources (
+           season_id, score_cohort_id, filter_sources
+         ) VALUES ($1, $2::uuid, $3::text[])`,
+        [season, scoreCohortId, unsupportedSources]
+      )
+    }
+
     // The database authority must now be exactly the fresh subset; every
     // later step (cleanup, rerank, seal, serving trigger) reads it again.
     const expectedSources = await readExpectedSources(tx, season)
@@ -879,13 +1137,16 @@ async function publishInTransaction(
     const evidence = restrictEvidence(bundle.evidence, expected)
 
     // 3. Score the fresh authority rows; keep only DB-sealable rows. A row
-    // whose required metric was refused for lack of board evidence can never
-    // be ranked (ROI/PnL gate the scorer, win rate/drawdown its completeness),
-    // so it is counted here instead of reaching the scorer as a bare null.
+    // whose required metric (ROI or PnL) was refused for lack of board
+    // evidence can never be ranked, so it is counted here instead of reaching
+    // the scorer as a bare null. An unevidenced win rate or drawdown is not
+    // required: it arrives as null and the row is ranked with it empty.
     const traderRows = bundle.traderRows.filter((row) => expected.has(row.source))
+    log(rankPublicationStageTimingLine(season, 'read', traderRows.length, readElapsedMs))
+    log(rankPublicationReadSplitLine(season, bundle.timings))
     const unevidencedKeys = new Set(
       evidence.freshScoreRows
-        .filter(lacksRequiredMetricEvidence)
+        .filter((row) => lacksRequiredMetricEvidence(row, rowEligibility))
         .map((row) => `${row.platform}\u0000${row.trader_key}`)
     )
     const scorerRows = traderRows.filter(
@@ -902,7 +1163,16 @@ async function publishInTransaction(
         avatar_url: row.avatar_url,
       })
     }
-    const scored = await deps.scoreCohort(scorerRows, season, { tx, handleMap })
+    const scoreStartedAt = Date.now()
+    const scored = await deps.scoreCohort(scorerRows, season, { tx, handleMap, rowEligibility })
+    log(
+      rankPublicationStageTimingLine(
+        season,
+        'score',
+        scorerRows.length,
+        Date.now() - scoreStartedAt
+      )
+    )
     const rows: PublishableRow[] = []
     const identities = new Map<string, string[]>(expectedSources.map((source) => [source, []]))
     const seen = new Set<string>()
@@ -937,7 +1207,7 @@ async function publishInTransaction(
         continue
       }
       returnedBySource.set(trader.source, (returnedBySource.get(trader.source) ?? 0) + 1)
-      const verdict = classifyPublishableRow(trader)
+      const verdict = classifyPublishableRow(trader, rowEligibility)
       if ('reason' in verdict) {
         exclusions.excluded += 1
         bump(exclusions.byReason, verdict.reason)
@@ -946,6 +1216,10 @@ async function publishInTransaction(
         continue
       }
       const row = verdict.row
+      for (const metric of verdict.emptied ?? []) {
+        exclusions.emptiedMetrics ??= {}
+        bump(exclusions.emptiedMetrics, metric)
+      }
       const key = JSON.stringify([row.source, row.source_trader_id])
       if (seen.has(key)) {
         throw new RankPublicationError(
@@ -979,8 +1253,11 @@ async function publishInTransaction(
         `[${season}] ${rows.length} rows exceed the ${MAX_ROWS_PER_GENERATION}-row generation bound`
       )
     }
+    const completeness = { full: 0, partial: 0, minimal: 0 }
+    for (const row of rows) completeness[row.score_completeness] += 1
+    exclusions.completeness = completeness
     log(
-      `[${season}] ${rows.length} publishable rows across ${expectedSources.length} sources (${exclusions.excluded} excluded: ${JSON.stringify(exclusions.byReason)})`
+      `[${season}] ${rows.length} publishable rows across ${expectedSources.length} sources (${exclusions.excluded} excluded: ${JSON.stringify(exclusions.byReason)}; completeness: ${JSON.stringify(completeness)}; emptied metrics: ${JSON.stringify(exclusions.emptiedMetrics ?? {})})`
     )
     const exclusionAlert = exclusionAlertDetails(exclusions, scoredBySource)
 
@@ -1011,8 +1288,11 @@ async function publishInTransaction(
 
     // 5. Write every row with the cohort token.
     let written = 0
+    const writeStartedAt = Date.now()
+    // 'four_metrics' sends rows in the order the scorer returned them, as before.
+    const rowsInWriteOrder = rowEligibility === 'roi_pnl' ? orderRowsForWrite(rows) : rows
     for (let offset = 0; offset < rows.length; offset += RANK_PUBLICATION_WRITE_CHUNK) {
-      const chunk = rows.slice(offset, offset + RANK_PUBLICATION_WRITE_CHUNK)
+      const chunk = rowsInWriteOrder.slice(offset, offset + RANK_PUBLICATION_WRITE_CHUNK)
       const result = await tx.query(WRITE_SQL, [
         JSON.stringify(chunk),
         season,
@@ -1021,6 +1301,7 @@ async function publishInTransaction(
       ])
       written += result.rowCount ?? 0
     }
+    log(rankPublicationStageTimingLine(season, 'write', written, Date.now() - writeStartedAt))
     if (written !== rows.length) {
       throw new RankPublicationError(
         'write_incomplete',
@@ -1032,16 +1313,31 @@ async function publishInTransaction(
     const finalEligibleIdentityMap: ReadonlyMap<string, readonly string[]> = identities
 
     // 6-8. Cleanup, global rerank, seal.
+    const cleanupStartedAt = Date.now()
     const cleanup = await cleanupLeaderboardRankPublication(
       rpc,
       { season, scoreCohortId, freshPublications, finalEligibleIdentityMap },
       stepOptions
     )
+    log(
+      rankPublicationStageTimingLine(
+        season,
+        'cleanup',
+        cleanup.deleted_count,
+        Date.now() - cleanupStartedAt
+      )
+    )
+    const rerankStartedAt = Date.now()
     await rerankLeaderboardPublication(rpc, { season, scoreCohortId }, stepOptions)
+    log(rankPublicationStageTimingLine(season, 'rerank', rows.length, Date.now() - rerankStartedAt))
+    const sealStartedAt = Date.now()
     const seal = await sealLeaderboardRankPublication(
       rpc,
       { season, scoreCohortId, freshPublications, finalEligibleIdentityMap },
       stepOptions
+    )
+    log(
+      rankPublicationStageTimingLine(season, 'seal', seal.trader_count, Date.now() - sealStartedAt)
     )
 
     // 9. The public view must now serve this season; otherwise roll back.
@@ -1123,7 +1419,7 @@ async function publishInTransaction(
             (entry) => `${entry.source}(${entry.reasons.join('+')}, since ${entry.firstIsolatedAt})`
           )
           .join(', ')}`,
-        details: { isolatedSources },
+        details: { isolatedSources, unsupportedSources },
         sources: isolatedSources.map((entry) => entry.source),
       })
     }
@@ -1175,6 +1471,7 @@ async function publishInTransaction(
       leaseReleased,
       isolatedSources,
       restoredSources,
+      unsupportedSources,
       evidenceGrades,
       scoreInputSha256,
       scoreInputSha256Recorded: trustEvidence.storesDigest,

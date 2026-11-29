@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import type { PoolClient, QueryConfig, QueryResult, QueryResultRow } from 'pg'
 
 import { ingestClientConnect } from '@/lib/ingest/db'
+import { describeSafeCauseChain } from './safe-error-cause'
 import {
   validateWorkerDbFencedWriteStatement,
   WorkerDbFenceError,
@@ -28,6 +29,42 @@ export const WORKER_DB_FENCE_WRITE_FINALIZE_MARGIN_MS = 10_000
 export const WORKER_DB_FENCE_WRITE_LOCK_TIMEOUT_MS = 5_000
 export const WORKER_DB_FENCE_WRITE_QUERY_CAP_MS = 120_000
 export const WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS = 120_000
+/**
+ * Operator margin for both write caps above (default unchanged). A Tier-A
+ * board publication of ~33k rows takes 78-95 s and ran into the 120 s cap on
+ * 2026-11-27 (bybit_mt5 7D). The cap can only be raised, and never past the
+ * authority lease: a write's deadline is also bounded by the database
+ * authority deadline minus the finalize margin, so more than
+ * lease TTL - safety margin - finalize margin (140 s) could never be used.
+ * Read when authority is acquired (after the environment is loaded), then
+ * reused by every write of that authority.
+ */
+export const WORKER_DB_FENCE_WRITE_CAP_ENV = 'INGEST_DB_FENCE_WRITE_CAP_MS' as const
+export const WORKER_DB_FENCE_WRITE_CAP_MAX_MS =
+  WORKER_OWNER_LEASE_TTL_MS -
+  WORKER_DB_FENCE_SAFETY_MARGIN_MS -
+  WORKER_DB_FENCE_WRITE_FINALIZE_MARGIN_MS
+
+let loggedWriteCapMs: number | null = null
+
+export function resolveWorkerDbFenceWriteCapMs(
+  env: Readonly<Record<string, string | undefined>> = process.env
+): number {
+  const raw = env[WORKER_DB_FENCE_WRITE_CAP_ENV]
+  if (raw === undefined || raw === '') return WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS
+  const value = /^[1-9][0-9]{0,8}$/.test(raw) ? Number(raw) : Number.NaN
+  if (
+    !Number.isSafeInteger(value) ||
+    value < WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS ||
+    value > WORKER_DB_FENCE_WRITE_CAP_MAX_MS
+  ) {
+    throw new TypeError(
+      `[worker-db-fence] ${WORKER_DB_FENCE_WRITE_CAP_ENV} must be an integer from ` +
+        `${WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS} to ${WORKER_DB_FENCE_WRITE_CAP_MAX_MS}`
+    )
+  }
+  return value
+}
 export const WORKER_DB_FENCE_XACT_STATUS_TIMEOUT_MS = 5_000
 
 const MAX_SAFE_DATABASE_INTEGER = 9_007_199_254_740_000
@@ -211,6 +248,24 @@ function dbFenceError(
   retryPolicy: WorkerDbFenceRetryPolicy = 'never'
 ): WorkerDbFenceError {
   return new WorkerDbFenceError(code, operation, retryPolicy)
+}
+
+/**
+ * The one line that says why the whole regional authority is being fenced.
+ * Every in-flight write and heartbeat then aborts with the same code (its
+ * operation rewritten to "write"), and the process restarts to reacquire, so
+ * without this line a pool timeout, a database error and a Redis error all
+ * look alike. Only fields that cannot carry SQL or connection details.
+ */
+function logFenceControlCause(
+  operation: 'write' | 'renew',
+  step: string,
+  fenced: WorkerDbFenceError,
+  cause: unknown
+): void {
+  console.error(
+    `[ingest-worker] DB fence lost on ${operation} at ${step} (${fenced.code}) cause: ${describeSafeCauseChain(cause)}`
+  )
 }
 
 function exactKeys(value: Record<string, unknown>, expected: readonly string[]): boolean {
@@ -796,6 +851,18 @@ async function executeRpc<T>({
     }
   }
 
+  // The fence error thrown below carries only a fixed code; the driver's
+  // SQLSTATE / errno would otherwise be lost here.
+  if (lastFailure !== undefined) {
+    const driverCode =
+      lastFailure.sqlState !== undefined && /^[A-Za-z0-9_]{2,40}$/.test(lastFailure.sqlState)
+        ? lastFailure.sqlState
+        : 'none'
+    console.error(
+      `[ingest-worker] DB fence control RPC ${operation} failed: kind=${lastFailure.kind} code=${driverCode} outcome_unknown=${sawUncertainCommit}`
+    )
+  }
+
   // A failed exact replay can never erase provenance from an earlier
   // outcome-unknown COMMIT. Only a successfully validated replay resolves it.
   if (sawUncertainCommit) {
@@ -975,6 +1042,26 @@ export async function acquireWorkerDbFenceAuthority({
   connect = ingestClientConnect,
   monotonicNow = () => performance.now(),
 }: AcquireWorkerDbFenceOptions): Promise<AcquireWorkerDbFenceResult> {
+  // Validated before any ownership is taken: a malformed margin fails startup,
+  // not the first write. Every write of this authority uses this value.
+  let writeCapMs: number
+  try {
+    writeCapMs = resolveWorkerDbFenceWriteCapMs()
+  } catch (error) {
+    // The authority-acquisition retry wrapper logs only that acquisition
+    // failed; say why here. The message names the variable and its bounds only.
+    console.error(error instanceof Error ? error.message : String(error))
+    throw error
+  }
+  if (loggedWriteCapMs !== writeCapMs) {
+    // Once per process (and on change): lets an operator confirm the margin a
+    // deploy set without reading the environment of the host.
+    console.log(
+      `[worker-db-fence] write cap ${writeCapMs} ms (${WORKER_DB_FENCE_WRITE_CAP_ENV} ` +
+        `${process.env[WORKER_DB_FENCE_WRITE_CAP_ENV] ? 'set' : 'unset, default'})`
+    )
+    loggedWriteCapMs = writeCapMs
+  }
   const initialHeartbeat = snapshotHeartbeat(heartbeat, 'acquire')
   const region = initialHeartbeat.regions[0]
   const identity = createIdentity(region)
@@ -1084,6 +1171,20 @@ export async function acquireWorkerDbFenceAuthority({
     )
     watchdog.unref?.()
   }
+  // One line per lost authority: whatever fails afterwards (a renewal that
+  // finds the fence already gone, the writes it aborts) is that loss's
+  // aftermath, not another cause.
+  let lossLogged = false
+  const logLossOnce = (
+    operation: 'write' | 'renew',
+    step: string,
+    fenced: WorkerDbFenceError,
+    cause: unknown
+  ) => {
+    if (lossLogged) return
+    lossLogged = true
+    logFenceControlCause(operation, step, fenced, cause)
+  }
   const enqueue = <T>(operation: () => Promise<T>): Promise<T> => {
     const result = operationTail.then(operation)
     operationTail = result.then(
@@ -1132,7 +1233,7 @@ export async function acquireWorkerDbFenceAuthority({
     // may serve new writes, but it cannot safely extend this transaction's
     // already-armed PostgreSQL transaction_timeout.
     const writeDeadlineAt = Math.min(
-      writeStartedAt + WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS,
+      writeStartedAt + writeCapMs,
       databaseDeadlineAt - WORKER_DB_FENCE_WRITE_FINALIZE_MARGIN_MS
     )
     const writeAbortController = new AbortController()
@@ -1145,6 +1246,7 @@ export async function acquireWorkerDbFenceAuthority({
     let began = false
     let commitStarted = false
     let controlPhase = true
+    let controlStep: 'connect' | 'begin' | 'timeouts' | 'assert' = 'connect'
     let writeDeadlineTimer: NodeJS.Timeout | undefined
 
     const writeAbortError = (): WorkerDbFenceError => {
@@ -1198,7 +1300,7 @@ export async function acquireWorkerDbFenceAuthority({
         abortWrite(reason)
         throw reason
       }
-      return Math.min(WORKER_DB_FENCE_WRITE_QUERY_CAP_MS, queryTimeoutMs)
+      return Math.min(writeCapMs, queryTimeoutMs)
     }
     const aborted = new Promise<never>((_resolve, reject) => {
       writeAbortController.signal.addEventListener('abort', () => reject(writeAbortError()), {
@@ -1222,11 +1324,13 @@ export async function acquireWorkerDbFenceAuthority({
       })
       const connectedClient = await Promise.race([connecting, aborted])
 
+      controlStep = 'begin'
       const beginResult = await connectedClient.query<QueryResultRow, unknown[]>(
         extendedQuery(BEGIN_READ_COMMITTED, [], availableQueryTimeoutMs())
       )
       began = true
       validateTransactionCommand(beginResult, 'BEGIN')
+      controlStep = 'timeouts'
 
       const configuredTimeoutMs = availableQueryTimeoutMs()
       const configuredTimeout = `${configuredTimeoutMs}ms`
@@ -1255,6 +1359,7 @@ export async function acquireWorkerDbFenceAuthority({
         String(proof.databaseEpoch),
       ]
       Object.freeze(controlParams)
+      controlStep = 'assert'
       const assertedResult = await connectedClient.query<QueryResultRow, unknown[]>(
         extendedQuery(BEGIN_WRITE_SQL, controlParams, availableQueryTimeoutMs())
       )
@@ -1411,6 +1516,9 @@ export async function acquireWorkerDbFenceAuthority({
       if (!controlPhase) throw error
       const sanitized = mapWriteControlError(error)
       if (state === 'active' && sanitized.code !== 'write_deadline_exceeded') {
+        // This write is the one that fences the whole authority; every other
+        // in-flight operation then aborts with the same code.
+        logLossOnce('write', controlStep, sanitized, error)
         fence(sanitized)
       }
       throw sanitized
@@ -1487,6 +1595,7 @@ export async function acquireWorkerDbFenceAuthority({
       }
       return enqueue(async () => {
         if (!isActive()) throw dbFenceError('invalid_state', 'renew', 'reacquire')
+        let renewStep: 'redis' | 'database' = 'redis'
         try {
           const redisRenewed = await lease.renewAndPublish(heartbeatSnapshot)
           if (!redisRenewed || !lease.isOwned()) {
@@ -1496,6 +1605,7 @@ export async function acquireWorkerDbFenceAuthority({
             throw dbFenceError('invalid_state', 'renew', 'reacquire')
           }
           const redisProof = lease.proof
+          renewStep = 'database'
           const databaseRenewed = await renewDatabase(
             connect,
             monotonicNow,
@@ -1518,6 +1628,7 @@ export async function acquireWorkerDbFenceAuthority({
               ? error
               : dbFenceError('control_plane_unavailable', 'renew', 'reacquire')
           if (state === 'releasing') throw sanitized
+          logLossOnce('renew', renewStep, sanitized, error)
           state = 'releasing'
           clearWatchdog()
           const pendingRelease = releaseBothPlanes()

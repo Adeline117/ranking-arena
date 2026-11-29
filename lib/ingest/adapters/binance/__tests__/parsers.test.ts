@@ -48,7 +48,19 @@ describe('parseBinanceLeaderboardPage', () => {
     expect(first.headlineMetricSources?.roi).not.toHaveProperty('provenance')
     expect(first.headlineAum).toBeCloseTo(85079.66905633, 2) // board aum (absolute USD)
     expect(first.raw).toHaveProperty('sharpRatio') // board card extras kept
-    expect(first.raw).toHaveProperty('chartItems')
+  })
+
+  it('keeps every board field except the chart series in the entry raw', () => {
+    for (const name of ['leaderboard-p1.json', 'spot-leaderboard-p1.json']) {
+      const payload = fixture(name) as { data: { list: Array<Record<string, unknown>> } }
+      const page = parseBinanceLeaderboardPage(payload, ctx)
+      expect(page.rows.length).toBe(payload.data.list.length)
+      page.rows.forEach((row, index) => {
+        const { chartItems, ...rest } = payload.data.list[index]
+        expect(Array.isArray(chartItems)).toBe(true)
+        expect(row.raw).toEqual(rest)
+      })
+    }
   })
 
   it('parses the spot home-page-list shape (no winRate on rows)', () => {
@@ -62,6 +74,29 @@ describe('parseBinanceLeaderboardPage', () => {
     })
     expect(page.rows[0].exchangeTraderId).toMatch(/^\d{16,}$/)
     expect(page.rows[5].rank).toBe(6)
+  })
+
+  it('lifts the board max drawdown on both boards, zeros included', () => {
+    const futures = parseBinanceLeaderboardPage(fixture('leaderboard-p1.json'), ctx).rows
+    // Already a percent; a 0 is a real zero drawdown, not a placeholder.
+    expect(futures.slice(0, 5).map((row) => row.headlineMdd)).toEqual([
+      0, 0, 0.0116843, 0, 13.556168,
+    ])
+    expect(futures.every((row) => typeof row.headlineMdd === 'number')).toBe(true)
+
+    const spot = parseBinanceLeaderboardPage(fixture('spot-leaderboard-p1.json'), ctx).rows
+    expect(spot.slice(0, 3).map((row) => row.headlineMdd)).toEqual([9.634565, 8.528591, 9.597714])
+  })
+
+  it('leaves the drawdown empty when the row does not report one', () => {
+    const payload = fixture('leaderboard-p1.json') as {
+      data: { list: Array<Record<string, unknown>> }
+    }
+    payload.data.list[0].mdd = null
+    delete payload.data.list[1].mdd
+    const rows = parseBinanceLeaderboardPage(payload, ctx).rows
+    expect(rows[0].headlineMdd).toBeNull()
+    expect(rows[1].headlineMdd).toBeNull()
   })
 
   it('returns empty rows for malformed payloads', () => {

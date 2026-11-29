@@ -35,6 +35,26 @@ test('accepts healthy releases and a structured freshness-only degradation', () 
   assert.match(result.reason, /13\/32 sources fresh/)
 })
 
+test('accepts a stale-source degradation that also lists quarantined sources', () => {
+  const degraded = (message) =>
+    validateReleaseHealth(health({ status: 'degraded', freshness: 'fail', message }))
+
+  assert.equal(
+    degraded('15/21 sources fresh; 1 stale; 0 critical; 0 unknown; 5 quarantined').safe,
+    true
+  )
+  // counts must still add up with the quarantined ones included
+  assert.equal(
+    degraded('15/21 sources fresh; 1 stale; 0 critical; 0 unknown; 4 quarantined').safe,
+    false
+  )
+  // quarantine alone is not a freshness failure, so this pairing is malformed
+  assert.equal(
+    degraded('16/21 sources fresh; 0 stale; 0 critical; 0 unknown; 5 quarantined').safe,
+    false
+  )
+})
+
 test('fails closed for authority, runtime, count, and payload failures', () => {
   const cases = [
     null,

@@ -89,6 +89,11 @@ function pct(item: Dict, pctKey: string, decimalKeys: string[]): number | null {
   return null
 }
 
+function withoutKlineProfit(item: Dict): Dict {
+  const { klineProfit: _klineProfit, ...rest } = item
+  return rest
+}
+
 function listOf(payload: unknown): Dict[] {
   const data = ((payload as Dict)?.data ?? {}) as Dict
   // UTA traderView puts the board in data.rows; legacy shapes use list/traderList.
@@ -151,7 +156,12 @@ export function parseBitgetLeaderboardPage(
       traderKind: 'human',
       botStrategy: null,
       headlineRoi: cols.profit_rate ?? pct(item, 'roi', ['profitRate', 'returnRate']),
-      headlinePnl: cols.total_income ?? num(item.profit ?? item.totalProfit),
+      // The futures board names the leader's PnL column total_income; the spot
+      // and cfd boards name the same column total_profit (probed 2026-11-21:
+      // their five columns are profit_rate, total_profit, total_follow_profit,
+      // aum, winning_rate under every sortRule). total_follow_profit is the
+      // copiers' profit.
+      headlinePnl: cols.total_income ?? cols.total_profit ?? num(item.profit ?? item.totalProfit),
       headlineMetricSources: {
         ...(uta && cols.profit_rate != null
           ? { roi: { fieldPath: 'data.rows[].itemVoList[profit_rate].comparedValue' } }
@@ -161,7 +171,17 @@ export function parseBitgetLeaderboardPage(
           : {}),
       },
       headlineWinRate: cols.winning_rate ?? pct(item, 'winRate', ['winningRate']),
-      raw: item,
+      // Only the futures board has a max-drawdown column (already a percent);
+      // spot and cfd never return one, whatever the sort.
+      headlineMdd: cols.max_retracement ?? null,
+      // Without klineProfit: that daily PnL series ({ rows: [{ amount,
+      // dataTime }] }) grows with the window (0.4 KB on a 7D row, 4.3 KB of
+      // 5.5 KB on a 90D row; 31 MB for one bitget_spot 90D board) and inflates
+      // the entries insert that must fit the 120 s fenced write budget.
+      // Nothing reads it from the entry (the first-screen projection expected
+      // an array and got null for this object), and the stored RAW page keeps
+      // it.
+      raw: withoutKlineProfit(item),
     })
   }
   return { rows, reportedTotal }
