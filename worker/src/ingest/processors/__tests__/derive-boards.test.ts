@@ -114,7 +114,10 @@ function statsRows(count: number, overrides: (index: number) => StatsOverrides =
 function arrange(
   eligibleCount: number,
   rows: ReturnType<typeof statsRows>,
-  { cohortInBound = 1 }: { cohortInBound?: number } = {}
+  {
+    cohortInBound = 1,
+    registeredTimeframes = [7],
+  }: { cohortInBound?: number; registeredTimeframes?: number[] } = {}
 ): void {
   mockGetLatestPassedNativeCohort.mockResolvedValue({
     traders: cohortTraders(eligibleCount),
@@ -125,6 +128,9 @@ function arrange(
     snapshotIds: { '90': 1001 },
   })
   mockDbQuery.mockImplementation(async (sql: string) => {
+    if (sql.includes('FROM arena.profile_capture_contracts')) {
+      return { rows: registeredTimeframes.map((timeframe) => ({ timeframe })) }
+    }
     if (sql.includes('statement_timestamp()::text AS board_at')) {
       return { rows: [{ board_at: BOARD_AT, cohort_in_bound: cohortInBound }] }
     }
@@ -180,11 +186,21 @@ describe('derived-board deterministic eligibility, evidence and coverage gate', 
 
     expect(mockGetLatestPassedNativeCohort).toHaveBeenCalledWith(src)
 
-    const [clockSql, clockParams] = mockDbQuery.mock.calls[0]
+    const [contractSql, contractParams] = mockDbQuery.mock.calls[0]
+    expect(String(contractSql)).toContain('FROM arena.profile_capture_contracts')
+    expect(contractParams).toEqual([
+      src.id,
+      'okx_futures-profile-capture@1',
+      expect.stringMatching(/^[0-9a-f]{64}$/),
+      'roi',
+      [7],
+    ])
+
+    const [clockSql, clockParams] = mockDbQuery.mock.calls[1]
     expect(String(clockSql)).toContain('statement_timestamp()::text AS board_at')
     expect(clockParams).toEqual([[1001], 72 * 3600])
 
-    const [statsSql, statsParams] = mockDbQuery.mock.calls[1]
+    const [statsSql, statsParams] = mockDbQuery.mock.calls[2]
     expect(String(statsSql)).toContain('t.id = ANY($2::bigint[])')
     expect(String(statsSql)).toContain('s.profile_evidence_attempt_seq AS evidence_attempt_seq')
     expect(String(statsSql)).toContain('s.profile_evidence_metrics AS evidence_metrics')
@@ -381,6 +397,133 @@ describe('derived-board deterministic eligibility, evidence and coverage gate', 
       derived: true,
       derived_sort: 'roi',
       stats_as_of: '2026-11-28T11:00:00.000Z',
+    })
+  })
+
+  describe('per-source profile capture contract gate', () => {
+    const legacyPublished = {
+      snapshotId: 48,
+      published: true,
+      verdict: { passed: true, baselineUsed: 300, deviationPct: 0 },
+    }
+
+    function expectLegacyBoard(slug: string, windows: string) {
+      const input = publishInput()
+      expect(input.evidence).toBeNull()
+      expect(input.rows).toHaveLength(300)
+      expect(input.rows[0]).toEqual(
+        expect.objectContaining({ headlineRoi: 1_000, headlinePnl: 10_000, headlineWinRate: 55 })
+      )
+      expect(consoleLog).toHaveBeenCalledWith(
+        `[derive-boards] ${slug} [${windows}]: unproven-legacy (no profile capture contract for roi)`
+      )
+      expect(
+        consoleLog.mock.calls.filter(([line]) => String(line).includes('unproven-legacy'))
+      ).toHaveLength(1)
+    }
+
+    it('keeps the legacy board for a source with no code contract (mexc_futures)', async () => {
+      const mexc = { ...src, id: 19, slug: 'mexc_futures', adapter_slug: 'mexc' } as SourceRow
+      mockGetSourceBySlug.mockResolvedValue(mexc)
+      mockPublishDerivedLeaderboardSnapshot.mockResolvedValue(legacyPublished)
+      // Nothing is proven; the board still ranks every fresh row as today.
+      arrange(
+        300,
+        statsRows(300, () => ({ evidence_attempt_seq: null, evidence_metrics: null }))
+      )
+
+      await expect(
+        processDeriveBoards({ ...job, data: { sourceSlug: 'mexc_futures' } } as never)
+      ).resolves.toEqual([
+        {
+          timeframe: 7,
+          actualCount: 300,
+          passed: true,
+          snapshotId: 48,
+          evidence: 'unproven_legacy',
+        },
+      ])
+      expectLegacyBoard('mexc_futures', '7d')
+      // No registry lookup, no RPC probe, no missing-RPC report.
+      expect(
+        mockDbQuery.mock.calls.some(([sql]) => String(sql).includes('profile_capture_contracts'))
+      ).toBe(false)
+      expect(mockRpcAvailable).not.toHaveBeenCalled()
+      expect(mockReportRpcMissing).not.toHaveBeenCalled()
+    })
+
+    it('keeps the legacy board while the code contract is not registered in the database', async () => {
+      mockPublishDerivedLeaderboardSnapshot.mockResolvedValue(legacyPublished)
+      arrange(300, statsRows(300), { registeredTimeframes: [] })
+
+      await expect(processDeriveBoards(job)).resolves.toEqual([
+        {
+          timeframe: 7,
+          actualCount: 300,
+          passed: true,
+          snapshotId: 48,
+          evidence: 'unproven_legacy',
+        },
+      ])
+      expectLegacyBoard('okx_futures', '7d')
+      expect(mockRpcAvailable).not.toHaveBeenCalled()
+    })
+
+    it('keeps the legacy board when the contract does not attest the sort metric', async () => {
+      mockGetSourceBySlug.mockResolvedValue({ ...src, meta: { derived_board_sort: 'win_rate' } })
+      mockPublishDerivedLeaderboardSnapshot.mockResolvedValue(legacyPublished)
+      arrange(300, statsRows(300))
+
+      await expect(processDeriveBoards(job)).resolves.toEqual([
+        {
+          timeframe: 7,
+          actualCount: 300,
+          passed: true,
+          snapshotId: 48,
+          evidence: 'unproven_legacy',
+        },
+      ])
+      expect(publishInput().evidence).toBeNull()
+      expect(consoleLog).toHaveBeenCalledWith(
+        '[derive-boards] okx_futures [7d]: unproven-legacy (no profile capture contract for win_rate)'
+      )
+      expect(mockRpcAvailable).not.toHaveBeenCalled()
+    })
+
+    it('gates each derived window separately', async () => {
+      mockGetSourceBySlug.mockResolvedValue({ ...src, timeframes_derived: [7, 30] })
+      mockPublishDerivedLeaderboardSnapshot
+        .mockResolvedValueOnce({
+          snapshotId: 49,
+          published: true,
+          verdict: { passed: true, baselineUsed: 300, deviationPct: 0 },
+          derivedEvidence: {
+            status: 'recorded',
+            replayed: false,
+            entryCount: 300,
+            eligibleCount: 300,
+          },
+        })
+        .mockResolvedValueOnce(legacyPublished)
+      // Only 7D is registered: 7D proven + recorded, 30D legacy.
+      arrange(300, statsRows(300), { registeredTimeframes: [7] })
+
+      await expect(processDeriveBoards(job)).resolves.toEqual([
+        { timeframe: 7, actualCount: 300, passed: true, snapshotId: 49, evidence: 'recorded' },
+        {
+          timeframe: 30,
+          actualCount: 300,
+          passed: true,
+          snapshotId: 48,
+          evidence: 'unproven_legacy',
+        },
+      ])
+      const [week, month] = mockPublishDerivedLeaderboardSnapshot.mock.calls.map(([input]) => input)
+      expect(week.evidence).not.toBeNull()
+      expect(week.rows[0].headlineWinRate).toBeNull()
+      expect(month.evidence).toBeNull()
+      expect(month.rows[0].headlineWinRate).toBe(55)
+      expect(mockRpcAvailable).toHaveBeenCalledTimes(1)
     })
   })
 

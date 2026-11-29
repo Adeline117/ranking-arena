@@ -18,6 +18,13 @@
  * publish.ts records the evidence in the publish transaction; a refusal rolls
  * the whole board back and the last good board stays.
  *
+ * Gate (per derived window): the evidence rule applies only where a registered
+ * profile capture contract covers the window and the sort metric
+ * (profileContractTimeframes). Sources without one (bitmart_futures,
+ * mexc_futures, hyperliquid today) keep the pre-#616 board exactly — fresh
+ * stats, headlines as stored, no RPC call — and stay untrusted at
+ * publication; they switch over automatically once a contract is registered.
+ *
  * Deploy order: if the RPC (20261128211446) is not deployed yet, the board is
  * built and published exactly as before (legacy mode, no evidence), with a
  * rate-limited error log, so a worker that ships first does not stop derived
@@ -50,6 +57,10 @@ import {
   type DerivedEvidenceMetric,
   type DerivedLeaderboardEntryEvidence,
 } from '@/lib/ingest/serving/publish'
+import {
+  getProfileCaptureContract,
+  profileCaptureContractSha256,
+} from '@/lib/ingest/profile-capture/contract'
 import type { TierJobData } from '../queues'
 import { observationCycleId } from '../observation-cycle'
 import {
@@ -115,9 +126,11 @@ export interface DeriveBoardResult {
   /**
    * recorded = evidence chain written in the publish transaction;
    * none = evidence mode, but the count gate failed (no entries, nothing to prove);
-   * rpc_missing = RPC not deployed, published as before (deploy-order fallback).
+   * rpc_missing = RPC not deployed, published as before (deploy-order fallback);
+   * unproven_legacy = no registered profile capture contract covers this
+   * window and sort metric, published as before (untrusted at publication).
    */
-  evidence: 'recorded' | 'none' | 'rpc_missing'
+  evidence: 'recorded' | 'none' | 'rpc_missing' | 'unproven_legacy'
 }
 
 function num(v: string | null): number | null {
@@ -161,6 +174,40 @@ function provenHeadline(
   proven: Set<DerivedEvidenceMetric>
 ): number | null {
   return proven.has(metric) ? num(row[metric]) : null
+}
+
+/**
+ * Derived windows whose sort metric a registered profile capture contract can
+ * prove. Same source of truth as Tier-B (tier-b-profiles.ts
+ * getProfileCaptureContract): the worker's code registry decides whether an
+ * attempt is opened; the ledger start RPC then refuses it unless
+ * arena.profile_capture_contracts holds that exact contract and sha256. Both
+ * must cover the window and the sort metric, otherwise no row can ever be
+ * proven and the window stays on the legacy (unproven) board. Registering a
+ * contract later switches the window over automatically.
+ */
+async function profileContractTimeframes(
+  src: { id: number; slug: string },
+  derivedTfs: Array<7 | 30 | 90>,
+  sortColumn: DerivedEvidenceMetric
+): Promise<Set<7 | 30 | 90>> {
+  const contract = getProfileCaptureContract(src.slug)
+  if (contract === null || contract.metrics[sortColumn] === undefined) return new Set()
+  const codeTfs = derivedTfs.filter((tf) => contract.timeframes.includes(tf))
+  if (codeTfs.length === 0) return new Set()
+  const { rows } = await getIngestPool().query<{ timeframe: number }>(
+    `SELECT DISTINCT tf.value AS timeframe
+       FROM arena.profile_capture_contracts AS c
+       CROSS JOIN LATERAL pg_catalog.unnest(c.timeframes) AS tf(value)
+      WHERE c.source_id = $1
+        AND c.capture_contract = $2
+        AND c.contract_sha256 = $3
+        AND $4::text = ANY (c.attestable_metrics)
+        AND tf.value = ANY ($5::smallint[])`,
+    [src.id, contract.captureContract, profileCaptureContractSha256(contract), sortColumn, codeTfs]
+  )
+  const registered = new Set(rows.map((row) => Number(row.timeframe)))
+  return new Set(codeTfs.filter((tf) => registered.has(tf)))
 }
 
 export async function processDeriveBoards(
@@ -213,12 +260,27 @@ export async function processDeriveBoards(
     throw new Error(`[derive-boards] ${src.slug}: native cohort returned no snapshot id`)
   }
 
+  // Evidence gate, per derived window: only a window covered by a registered
+  // profile capture contract can ever have proven rows. Every other window
+  // keeps the pre-#616 board (unproven, untrusted at publication).
+  const provenTfs = await profileContractTimeframes(src, derivedTfs, sortColumn)
+  const legacyTfs = derivedTfs.filter((tf) => !provenTfs.has(tf))
+  if (legacyTfs.length > 0) {
+    console.log(
+      `[derive-boards] ${src.slug} [${legacyTfs.map((tf) => `${tf}d`).join(',')}]: ` +
+        `unproven-legacy (no profile capture contract for ${sortColumn})`
+    )
+  }
   // Deploy-order fallback: without the evidence RPC, publish as before.
-  const evidenceMode = await derivedLeaderboardEvidenceRpcAvailable()
-  if (!evidenceMode) reportDerivedLeaderboardEvidenceRpcMissing(`${src.slug} derive-boards`)
+  let rpcAvailable = false
+  if (provenTfs.size > 0) {
+    rpcAvailable = await derivedLeaderboardEvidenceRpcAvailable()
+    if (!rpcAvailable) reportDerivedLeaderboardEvidenceRpcMissing(`${src.slug} derive-boards`)
+  }
 
   const results: DeriveBoardResult[] = []
   for (const timeframe of derivedTfs) {
+    const evidenceMode = rpcAvailable && provenTfs.has(timeframe)
     // The board time, from the database clock, fixed once: the stats query's
     // freshness cutoff, the snapshot's scraped_at (the RPC measures the
     // capture age against it) and the cohort's 72 h bound all use it.
@@ -359,7 +421,8 @@ export async function processDeriveBoards(
     }
 
     const evidence: DeriveBoardResult['evidence'] =
-      published.derivedEvidence?.status ?? (evidenceMode ? 'none' : 'rpc_missing')
+      published.derivedEvidence?.status ??
+      (evidenceMode ? 'none' : provenTfs.has(timeframe) ? 'rpc_missing' : 'unproven_legacy')
     console.log(
       `[derive-boards] ${src.slug} ${timeframe}d: ${parsedRows.length} rows, ` +
         `passed=${published.verdict.passed} (baseline=${published.verdict.baselineUsed}) ` +
