@@ -281,20 +281,38 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
   // The public cohort view applies its membership proof before this season
   // predicate and range. Keep all caller clauses in this one SQL builder; do
   // not fetch an arbitrary raw page and attempt to filter it after pagination.
-  const { data, error } = (await supabase
-    .from(PUBLIC_RANKED_LEADERBOARD as never)
-    .select('source_trader_id, source, rank')
-    .eq('season_id', '90D')
-    .not('rank', 'is', null)
-    // Accounts with no trading in the window have a near-empty profile; they
-    // stay reachable but are not offered to crawlers (the page is noindex too).
-    .eq('idle_window', false)
-    .order('rank', { ascending: true, nullsFirst: false })
-    .order('source', { ascending: true, nullsFirst: false })
-    .order('source_trader_id', { ascending: true, nullsFirst: false })
-    .range(offset, offset + TRADERS_PER_SHARD - 1)) as {
-    data: unknown[] | null
-    error: { message: string } | null
+  // PostgREST caps every response at its max-rows (1000 in production), so a
+  // single 5000-row range silently returned only the first 1000 of each shard
+  // and left ranks 1001-5000 out of the sitemap (found live 2026-11-28). Page
+  // inside the shard, advancing by the rows actually returned, so the result
+  // does not depend on what the cap is.
+  const shardEnd = offset + TRADERS_PER_SHARD - 1
+  const data: unknown[] = []
+  let error: { message: string } | null = null
+  for (let start = offset; start <= shardEnd; ) {
+    const page = (await supabase
+      .from(PUBLIC_RANKED_LEADERBOARD as never)
+      .select('source_trader_id, source, rank')
+      .eq('season_id', '90D')
+      .not('rank', 'is', null)
+      // Accounts with no trading in the window have a near-empty profile; they
+      // stay reachable but are not offered to crawlers (the page is noindex too).
+      .eq('idle_window', false)
+      .order('rank', { ascending: true, nullsFirst: false })
+      .order('source', { ascending: true, nullsFirst: false })
+      .order('source_trader_id', { ascending: true, nullsFirst: false })
+      .range(start, shardEnd)) as {
+      data: unknown[] | null
+      error: { message: string } | null
+    }
+    if (page.error) {
+      error = page.error
+      break
+    }
+    const rows = page.data ?? []
+    if (rows.length === 0) break
+    data.push(...rows)
+    start += rows.length
   }
 
   if (error) {
@@ -302,7 +320,7 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
     return xmlResponse(urlsetXml([]))
   }
 
-  const traders = (data || []).map(asPublicSitemapTrader)
+  const traders = data.map(asPublicSitemapTrader)
   // Do not remove an invalid row and pull a later account into this fixed
   // shard: that would make the next shard a false continuation. Search
   // engines receive no trader URLs until the serving cohort is trustworthy.
