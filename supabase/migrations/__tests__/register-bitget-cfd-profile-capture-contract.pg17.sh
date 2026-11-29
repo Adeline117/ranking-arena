@@ -13,12 +13,13 @@
 #   20261116205144 trader_stats_score_input_evidence_pointer  (#489 step 2a)
 #   20261116215328 profile_acquisition_evidence_ledger
 #   20261117015119 register_profile_capture_contracts
+#   20261120235710 register_blofin_spot_profile_capture_contract
 #   20261121000026 register_bitget_cfd_profile_capture_contract
 #
 # Proves:
 #   order    - the registration refuses to run before the ledger, and does not
 #              depend on 20261117015119 (it registers its one row alone);
-#   exact    - after both registrations the registered rows equal the worker's
+#   exact    - after every registration the registered rows equal the worker's
 #              code registry (PROFILE_CAPTURE_CONTRACTS, read through tsx) field
 #              by field, and the bitget_cfd row is the code contract: name,
 #              profileCaptureContractSha256, timeframes, sorted metric keys;
@@ -36,6 +37,7 @@ PG_BIN="${PG17_BIN:-/opt/homebrew/opt/postgresql@17/bin}"
 STEP2A=20261116205144_trader_stats_score_input_evidence_pointer.sql
 LEDGER=20261116215328_profile_acquisition_evidence_ledger.sql
 REGISTER_FIRST=20261117015119_register_profile_capture_contracts.sql
+REGISTER_BLOFIN_SPOT=20261120235710_register_blofin_spot_profile_capture_contract.sql
 REGISTER=20261121000026_register_bitget_cfd_profile_capture_contract.sql
 
 for executable in initdb pg_ctl psql; do
@@ -209,6 +211,7 @@ if [[ "$(psql_in alone -tA -c "
 fi
 
 psql_in postgres -f "$MIGRATIONS/$REGISTER_FIRST"
+psql_in postgres -f "$MIGRATIONS/$REGISTER_BLOFIN_SPOT"
 psql_in postgres -f "$MIGRATIONS/$REGISTER"
 
 # ---------------------------------------------------------------------------
