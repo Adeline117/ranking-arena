@@ -19,6 +19,9 @@
 #              counted on proven rows, and the RPC records the board;
 #   rollback - an RPC refusal (cohort no longer trust-bound) rolls the whole
 #              derived publication back;
+#   legacy   - a source with no profile capture contract (mexc_futures) keeps
+#              its pre-#616 board (fresh stats, win_rate as stored) and the
+#              RPC is never called for it, even though it is deployed;
 #   fallback - with the RPC dropped (worker deployed before the migration) the
 #              board is published exactly as before, with no evidence.
 set -Eeuo pipefail
@@ -242,7 +245,11 @@ VALUES
   (6, 'blofin_spot', 'blofin', 'active', 'spot', '{7,30,90}', '{}', 300),
   (23, 'btcc_futures', 'btcc', 'active', 'futures', '{30}', '{7,90}', 300),
   (34, 'okx_futures', 'okx', 'active', 'futures', '{90}', '{7,30}', 300),
-  (35, 'okx_spot', 'okx', 'active', 'spot', '{90}', '{7,30}', 300);
+  (35, 'okx_spot', 'okx', 'active', 'spot', '{90}', '{7,30}', 300),
+  -- No profile capture contract (code or database): stays on the legacy board.
+  (19, 'mexc_futures', 'mexc', 'active', 'futures', '{7}', '{30}', 300);
+INSERT INTO arena.traders (id, source_id, exchange_trader_id)
+SELECT 1900 + n, 19, 'MEXC-' || n FROM generate_series(1, 5) AS n;
 -- okx_futures: 20 native members 3401..3420.
 INSERT INTO arena.traders (id, source_id, exchange_trader_id)
 SELECT 3400 + n, 34, 'OKX-' || n FROM generate_series(1, 20) AS n;
@@ -281,6 +288,16 @@ INSERT INTO arena.leaderboard_acquisition_attempts VALUES
   (1, 34, 90, 'arena.ingest.leaderboard-acquisition-manifest@4');
 INSERT INTO arena.leaderboard_acquisition_outcomes VALUES (1, 'complete', 'run-1', 6001, 5001);
 INSERT INTO arena.metric_trust_runs VALUES ('run-1', 1001);
+
+-- mexc_futures 7D native board (not even trust-bound; legacy never asks).
+INSERT INTO arena.leaderboard_snapshots
+  (id, source_id, timeframe, scraped_at, actual_count, count_check_passed, is_derived, raw_object_id)
+VALUES (1101, 19, 7, now() - interval '1 hour', 5, true, false, 5101);
+INSERT INTO arena.leaderboard_entries
+  (scraped_at, snapshot_id, trader_id, timeframe, rank, headline_roi, headline_pnl)
+SELECT snapshot.scraped_at, 1101, 1900 + n, 7, n, 500 - n, 5000 - n
+FROM arena.leaderboard_snapshots AS snapshot, generate_series(1, 5) AS n
+WHERE snapshot.id = 1101;
 
 CREATE FUNCTION public.capture(
   p_source integer, p_trader bigint, p_timeframe integer, p_roi numeric, p_pnl numeric

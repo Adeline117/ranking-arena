@@ -21,11 +21,11 @@ function check(label: string, condition: boolean, detail?: unknown): void {
 }
 
 const context = createConsumedRegionContext('local', 'local')
-function job(n: number): Job<TierJobData> {
+function job(n: number, sourceSlug = 'okx_futures'): Job<TierJobData> {
   return {
-    id: `repeat:derive:okx_futures:${n}`,
+    id: `repeat:derive:${sourceSlug}:${n}`,
     timestamp: 1_784_678_400_000 + n,
-    data: { sourceSlug: 'okx_futures' },
+    data: { sourceSlug },
   } as unknown as Job<TierJobData>
 }
 
@@ -41,7 +41,58 @@ async function main(): Promise<void> {
   console.error = (...args: unknown[]) => {
     errors.push(args.map(String).join(' '))
   }
+  const logs: string[] = []
+  const originalLog = console.log
+  console.log = (...args: unknown[]) => {
+    logs.push(args.map(String).join(' '))
+    originalLog(...args)
+  }
   try {
+    // legacy: mexc_futures has no profile capture contract. Its board is the
+    // pre-#616 one and the (deployed) RPC is never called for it.
+    for (let n = 1; n <= 5; n += 1) {
+      await db.query(`SELECT public.tier_b_stats($1, 30, $2, $3, 50, NULL)`, [
+        1900 + n,
+        200 - n,
+        2000 - n,
+      ])
+    }
+    const legacyRun = await processDeriveBoards(job(10, 'mexc_futures'), context)
+    check(
+      'a source with no contract publishes its legacy board',
+      legacyRun.length === 1 &&
+        legacyRun[0].timeframe === 30 &&
+        legacyRun[0].actualCount === 5 &&
+        legacyRun[0].passed &&
+        legacyRun[0].evidence === 'unproven_legacy',
+      { legacyRun, errors }
+    )
+    check(
+      'it is logged once as unproven-legacy',
+      logs.filter((line) =>
+        line.includes(
+          '[derive-boards] mexc_futures [30d]: unproven-legacy (no profile capture contract for roi)'
+        )
+      ).length === 1,
+      logs
+    )
+    const legacyBoard = await db.query(
+      `SELECT trader_id, headline_roi, headline_win_rate FROM arena.leaderboard_entries
+        WHERE snapshot_id = $1 ORDER BY rank`,
+      [legacyRun[0].snapshotId]
+    )
+    check(
+      'the legacy board keeps today’s rows and headlines (win_rate as stored)',
+      legacyBoard.rows.map((row) => Number(row.trader_id)).join(',') ===
+        '1901,1902,1903,1904,1905' &&
+        legacyBoard.rows.every((row) => Number(row.headline_win_rate) === 50),
+      legacyBoard.rows
+    )
+    check(
+      'no evidence was recorded for the legacy board',
+      (await scalar<number>(`SELECT count(*)::int FROM arena.derived_leaderboard_evidence`)) === 0
+    )
+
     // 3419: a capture that will be older than the derived max age at board time.
     const staleSeq = await scalar<number>(`SELECT public.capture(34, 3419, 7, 81, 8100)`)
     await db.query(`SELECT public.tier_b_stats(3419, 7, 81, 8100, NULL, $1)`, [staleSeq])
@@ -172,7 +223,7 @@ async function main(): Promise<void> {
           1 &&
         (await scalar<number>(
           `SELECT count(DISTINCT snapshot_id)::int FROM arena.leaderboard_entries
-            WHERE timeframe = 7`
+            WHERE timeframe = 7 AND snapshot_id IN (SELECT id FROM arena.leaderboard_snapshots WHERE is_derived AND source_id = 34)`
         )) === 1
     )
 
@@ -208,6 +259,7 @@ async function main(): Promise<void> {
     )
   } finally {
     console.error = originalError
+    console.log = originalLog
     await closeIngestPool()
   }
 }
