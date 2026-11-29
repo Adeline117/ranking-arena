@@ -6073,6 +6073,10 @@ const zh = {
   gmxRealizedNetPnlTooltip:
     'GMX 已实现净 PnL 计入费用与价格影响，不包含当前未实现盈亏；采用完整 UTC 日窗口，相比滚动当前时间最多滞后 24 小时。',
   gmxCompletedWindowEnded: '完整 UTC 日窗口截止于',
+  winRateBasisProfitableDays: '（按盈利天数）',
+  winRateBasisProfitableDaysShort: '（按天）',
+  winRateBasisProfitableDaysTooltip:
+    '该交易所的胜率是窗口内盈利天数的占比（盈利天数 ÷ 有盈亏的天数），不是盈利交易笔数的占比，不宜与按笔数计算的胜率直接比较。',
   metricWinRate: '胜率',
   metricMdd: '最大回撤',
   metricCopierPnl: '跟单者收益',

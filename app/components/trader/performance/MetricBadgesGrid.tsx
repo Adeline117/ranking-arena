@@ -7,11 +7,18 @@ import { MetricBadge } from './MetricBadge'
 import AntiGamingBadge from '@/app/components/ranking/AntiGamingBadge'
 import { computeAntiGamingFlags } from '@/lib/scoring/anti-gaming'
 import { formatDrawdown, NULL_DISPLAY } from '@/lib/utils/format'
+import {
+  parseWinRateBasis,
+  WIN_RATE_BASIS_COPY,
+  type WinRateBasis,
+} from '@/lib/utils/win-rate-basis'
 
 export interface MetricBadgesGridProps {
   sharpeRatio: number | undefined
   maxDrawdown: number | undefined
   winRate: number | undefined
+  /** #630: recorded non-per-trade basis of `winRate` (OKX = profitable days). */
+  winRateBasis?: WinRateBasis | null
   winningPositions: number | undefined
   totalPositions: number | undefined
   sortinoRatio: number | undefined
@@ -39,6 +46,7 @@ export function MetricBadgesGrid({
   sharpeRatio,
   maxDrawdown,
   winRate,
+  winRateBasis,
   winningPositions,
   totalPositions,
   sortinoRatio,
@@ -55,6 +63,8 @@ export function MetricBadgesGrid({
   const { t } = useLanguage()
   const maxDrawdownDisplay = formatDrawdown(maxDrawdown)
   const hasNonZeroDrawdown = maxDrawdownDisplay !== NULL_DISPLAY && Math.abs(maxDrawdown ?? 0) > 0
+  const parsedWinRateBasis = winRate != null ? parseWinRateBasis(winRateBasis) : null
+  const winRateBasisCopy = parsedWinRateBasis ? WIN_RATE_BASIS_COPY[parsedWinRateBasis] : null
 
   return (
     <Box
@@ -81,10 +91,20 @@ export function MetricBadgesGrid({
         tooltip={maxDrawdownDisplay === NULL_DISPLAY ? t('drawdownNotAvailable') : t('mddTooltip')}
       />
       <MetricBadge
-        label={t('winRateShort')}
+        label={
+          winRateBasisCopy
+            ? `${t('winRateShort')} ${t(winRateBasisCopy.shortLabel)}`
+            : t('winRateShort')
+        }
         value={winRate != null ? `${winRate.toFixed(1)}%` : '—'}
         highlight={winRate != null && winRate > 60}
-        tooltip={winRate == null ? t('winRateNotAvailable') : t('winRateTooltip')}
+        tooltip={
+          winRate == null
+            ? t('winRateNotAvailable')
+            : winRateBasisCopy
+              ? t(winRateBasisCopy.tooltip)
+              : t('winRateTooltip')
+        }
       />
       {/* Trust-facing anti-gaming ⚠️ — statistically implausible win rate flagged
           right beside the number it's about (default three-tab Overview path). */}

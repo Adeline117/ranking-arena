@@ -70,6 +70,24 @@ describe('TraderServerSummary', () => {
     expect(html({ metrics: { roi: 10 } })).not.toContain('—')
   })
 
+  // #630: OKX win rate is the share of profitable days, not of trades.
+  it('qualifies a profitable-days win rate next to its label, with a tooltip', () => {
+    const rows = buildTraderSummaryRows({ winRate: 48.84, winRateBasis: 'profitable_days' }, t)
+    expect(rows).toEqual([
+      { key: 'win', label: 'Win Rate', value: '48.8%', winRateBasis: 'profitable_days' },
+    ])
+    const out = html({ metrics: { winRate: 48.84, winRateBasis: 'profitable_days' } })
+    expect(out).toContain('(by profitable days)')
+    expect(out).toContain('data-win-rate-basis="profitable_days"')
+    expect(out).toContain('not the share of profitable trades')
+  })
+
+  it('adds no qualifier for the per-trade default', () => {
+    const rows = buildTraderSummaryRows({ winRate: 48.84, winRateBasis: null }, t)
+    expect(rows[0]).not.toHaveProperty('winRateBasis')
+    expect(html({ metrics: { winRate: 48.84 } })).not.toContain('data-win-rate-basis')
+  })
+
   it('links similar traders with real anchors and skips the lead when only they exist', () => {
     const out = html({
       similar: [

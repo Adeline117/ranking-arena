@@ -136,3 +136,37 @@ describe('TraderMetricCells drawdown display', () => {
     }
   )
 })
+
+// #630: OKX win rate is a share of profitable days; label it next to the value.
+describe('TraderMetricCells win-rate basis', () => {
+  function renderWinRate(overrides: Partial<Trader>) {
+    return render(
+      <div>
+        <TraderMetricCells
+          trader={{ ...trader(10), win_rate: 48.84, ...overrides }}
+          rank={4}
+          language="en"
+          getPnLTooltipFn={() => ''}
+          t={(key) => key}
+        />
+      </div>
+    )
+  }
+
+  it('shows the profitable-days qualifier with an explaining tooltip', () => {
+    const { container } = renderWinRate({
+      source: 'okx_futures',
+      win_rate_basis: 'profitable_days',
+    })
+    const cell = container.querySelector('.col-winrate')!
+    expect(cell).toHaveTextContent('48.8%')
+    const qualifier = cell.querySelector('[data-win-rate-basis="profitable_days"]')
+    expect(qualifier).toHaveTextContent('winRateBasisProfitableDaysShort')
+    expect(qualifier).toHaveAttribute('title', 'winRateBasisProfitableDaysTooltip')
+  })
+
+  it.each([undefined, null])('adds nothing for the per-trade default (%p)', (basis) => {
+    const { container } = renderWinRate({ source: 'okx_futures', win_rate_basis: basis })
+    expect(container.querySelector('[data-win-rate-basis]')).toBeNull()
+  })
+})
