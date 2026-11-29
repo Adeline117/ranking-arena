@@ -198,6 +198,7 @@
     "qa:metric-trust-shadow-gate-pg17": "bash supabase/migrations/__tests__/metric-trust-shadow-gate.pg17.sh",
     "qa:metric-trust-source-page-lineage-pg17": "bash supabase/migrations/__tests__/metric-trust-source-page-lineage-forward-repair.pg17.sh",
     "qa:report-moderation-pg17": "bash supabase/migrations/__tests__/atomic-report-moderation-queue.pg17.sh && bash supabase/migrations/__tests__/report-moderation-operation-id.pg17.sh",
+    "qa:token-trade-fact-authority-pg17": "bash supabase/migrations/__tests__/token-trade-fact-authority-shadow.pg17.sh",
     "qa:notification-ranking-change-reader-fence-pg17": "bash supabase/migrations/__tests__/notification-ranking-change-reader-fence.pg17.sh",
     "qa:arena-bot-legacy-publication-isolation-pg17": "bash supabase/migrations/__tests__/arena-bot-legacy-publication-isolation.pg17.sh",
     "qa:trader-series-publication-isolation-pg17": "bash supabase/migrations/__tests__/trader-series-publication-isolation.pg17.sh",

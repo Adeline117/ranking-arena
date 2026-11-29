@@ -319,6 +319,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:report-moderation-pg17
 
+      - name: Prove token trade fact authority shadow
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:token-trade-fact-authority-pg17
+
       - name: Prove exchange connection service-only ACL prerequisite
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
