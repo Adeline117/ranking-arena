@@ -1,7 +1,12 @@
 jest.mock('../../db', () => ({ getIngestPool: jest.fn() }))
 
 import { getIngestPool } from '../../db'
-import { median, evaluateCount, getCountBaseline } from '../count-check'
+import {
+  COUNT_POPULATION_PROOF_META_KEY,
+  median,
+  evaluateCount,
+  getCountBaseline,
+} from '../count-check'
 
 const mockQuery = jest.fn()
 const mockGetIngestPool = jest.mocked(getIngestPool)
@@ -328,6 +333,140 @@ describe('getCountBaseline — 独立观测周期', () => {
         shifted: true,
         shiftAcknowledged: true,
       })
+    })
+  })
+
+  describe('穷尽证明的下行 level-shift', () => {
+    const provenDrop = [
+      { actual_count: 60, cycle_id: 'drop-b', explicit_cycle: true, population_proof: 'exhausted' },
+      { actual_count: 60, cycle_id: 'drop-a', explicit_cycle: true, population_proof: 'exhausted' },
+    ]
+
+    it('当前与 quorum 内其余爬取都有穷尽证明：无需运维确认，自动采纳并标记 shiftProvenExhausted', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: passingBaseline })
+        .mockResolvedValueOnce({ rows: provenDrop })
+        .mockResolvedValueOnce({ rows: [{ ack: null }] })
+
+      const result = await getCountBaseline(19, 7, 100, {
+        actualCount: 60,
+        cycleId: 'drop-c',
+        populationProof: 'exhausted',
+      })
+      expect(result).toEqual({
+        baseline: 60,
+        isBootstrap: false,
+        shifted: true,
+        shiftProvenExhausted: true,
+      })
+      expect(evaluateCount(60, result.baseline).passed).toBe(true)
+      // The quorum read exposes each snapshot's recorded proof.
+      expect(String(mockQuery.mock.calls[1][0])).toContain(
+        `meta->>'${COUNT_POPULATION_PROOF_META_KEY}' AS population_proof`
+      )
+    })
+
+    it('同样的计数但当前爬取没有证明：仍待运维确认', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: passingBaseline })
+        .mockResolvedValueOnce({ rows: provenDrop })
+        .mockResolvedValueOnce({ rows: [{ ack: null }] })
+
+      await expect(
+        getCountBaseline(19, 7, 100, { actualCount: 60, cycleId: 'drop-c' })
+      ).resolves.toEqual({
+        baseline: 100,
+        isBootstrap: false,
+        shiftPendingConfirmation: { proposedBaseline: 60, currentBaseline: 100 },
+      })
+    })
+
+    it('quorum 中有一次爬取未证明（或 proof 值不认识）：仍待运维确认', async () => {
+      for (const unproven of [null, undefined, 'reported_total']) {
+        mockQuery.mockReset()
+        mockQuery
+          .mockResolvedValueOnce({ rows: passingBaseline })
+          .mockResolvedValueOnce({
+            rows: [provenDrop[0], { ...provenDrop[1], population_proof: unproven }],
+          })
+          .mockResolvedValueOnce({ rows: [{ ack: null }] })
+
+        await expect(
+          getCountBaseline(19, 7, 100, {
+            actualCount: 60,
+            cycleId: 'drop-c',
+            populationProof: 'exhausted',
+          })
+        ).resolves.toEqual({
+          baseline: 100,
+          isBootstrap: false,
+          shiftPendingConfirmation: { proposedBaseline: 60, currentBaseline: 100 },
+        })
+      }
+    })
+
+    it('有证明也仍需 3 次 quorum 与离散度上限', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: passingBaseline }).mockResolvedValueOnce({
+        rows: [
+          { ...provenDrop[0], actual_count: 75 },
+          { ...provenDrop[1], actual_count: 60 },
+        ],
+      })
+      await expect(
+        getCountBaseline(19, 7, 100, {
+          actualCount: 60,
+          cycleId: 'drop-c',
+          populationProof: 'exhausted',
+        })
+      ).resolves.toEqual({ baseline: 100, isBootstrap: false })
+
+      mockQuery.mockReset()
+      mockQuery
+        .mockResolvedValueOnce({ rows: passingBaseline })
+        .mockResolvedValueOnce({ rows: [provenDrop[0]] })
+      await expect(
+        getCountBaseline(19, 7, 100, {
+          actualCount: 60,
+          cycleId: 'drop-c',
+          populationProof: 'exhausted',
+        })
+      ).resolves.toEqual({ baseline: 100, isBootstrap: false })
+    })
+
+    it('匹配的运维确认仍走原确认路径（shiftAcknowledged），证明不改变它', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: passingBaseline })
+        .mockResolvedValueOnce({ rows: provenDrop })
+        .mockResolvedValueOnce({ rows: [{ ack: 60 }] })
+
+      await expect(
+        getCountBaseline(19, 7, 100, {
+          actualCount: 60,
+          cycleId: 'drop-c',
+          populationProof: 'exhausted',
+        })
+      ).resolves.toEqual({
+        baseline: 60,
+        isBootstrap: false,
+        shifted: true,
+        shiftAcknowledged: true,
+      })
+    })
+
+    it('上行 shift 不受证明影响：照旧自动采纳，不带 shiftProvenExhausted', async () => {
+      for (const populationProof of ['exhausted', null] as const) {
+        mockQuery.mockReset()
+        mockQuery.mockResolvedValueOnce({ rows: passingBaseline }).mockResolvedValueOnce({
+          rows: [
+            { actual_count: 130, cycle_id: 'up-b', explicit_cycle: true, population_proof: null },
+            { actual_count: 130, cycle_id: 'up-a', explicit_cycle: true, population_proof: null },
+          ],
+        })
+        await expect(
+          getCountBaseline(19, 7, 100, { actualCount: 130, cycleId: 'up-c', populationProof })
+        ).resolves.toEqual({ baseline: 130, isBootstrap: false, shifted: true })
+        expect(mockQuery).toHaveBeenCalledTimes(2)
+      }
     })
   })
 

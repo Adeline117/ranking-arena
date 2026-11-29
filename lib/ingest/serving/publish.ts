@@ -10,6 +10,7 @@
  */
 
 import { getIngestPool, ingestClientConnect, type IngestQueryExecutor } from '../db'
+import { PROFILE_IDENTITY_UPDATE_SQL } from './profile-identity-sql'
 import type {
   BoardSeriesBlock,
   ParsedLeaderboardRow,
@@ -44,9 +45,13 @@ import {
   ROLLING_DEVIATION_PCT,
   evaluateCount,
   getCountBaseline,
+  COUNT_POPULATION_PROOF_EXHAUSTED,
+  COUNT_POPULATION_PROOF_META_KEY,
   COUNT_SHIFT_ADOPTED_META_KEY,
+  type CountPopulationProof,
   type CountVerdict,
 } from '../staging/count-check'
+import { ledgerOutcomeStatesForManifest } from '../acquisition-attempts'
 import {
   fenceAttemptBoundLeaderboardPublicationCommit,
   prepareLeaderboardMetricTrust,
@@ -165,6 +170,8 @@ export interface PublishSnapshotResult {
   traderIds: Map<string, number> // exchange_trader_id → arena.traders.id
   /** Present only for a fresh commit that adopted a sustained count shift. */
   baselineShifted?: true
+  /** With baselineShifted: a downward shift adopted by exhaustion proof, not an ack. */
+  baselineShiftProvenExhausted?: true
   trust?: MetricTrustWriteReceipt & { replayed: boolean }
   /** Derived boards only: what happened to the evidence chain. */
   derivedEvidence?: DerivedEvidenceReceipt
@@ -358,6 +365,31 @@ interface LeaderboardAttemptFencePreparation {
  * richer profile-crawl data; roi/pnl/win_rate from the board are
  * authoritative for ranking (cross-checked against profiles per §5.3).
  */
+/**
+ * Exhaustion proof for the count gate (count-check.ts
+ * COUNT_POPULATION_PROOF_EXHAUSTED): only a trusted capture whose manifest
+ * carries an exhaustion completeness block and whose centrally derived
+ * assessment is complete/verified, with verified capture evidence and no
+ * caller or safety limit. Reported-total, unknown/partial, untrusted and
+ * derived publications (no prepared trust) never carry it.
+ */
+function countPopulationProof(
+  preparedTrust: PreparedLeaderboardMetricTrust | null
+): CountPopulationProof | null {
+  if (preparedTrust === null) return null
+  const manifest = preparedTrust.manifest
+  if (
+    manifest.capture_evidence_state !== 'verified' ||
+    manifest.caller_limited ||
+    manifest.safety_limited
+  ) {
+    return null
+  }
+  return ledgerOutcomeStatesForManifest(manifest).exhaustionVerified
+    ? COUNT_POPULATION_PROOF_EXHAUSTED
+    : null
+}
+
 function expectedLeaderboardCount(input: InternalPublishSnapshotInput): number | null {
   return input.expectedCountOverride !== undefined
     ? input.expectedCountOverride
@@ -428,17 +460,20 @@ async function publishLeaderboardSnapshotTransactionInternal(
   // Count evidence must be read only after the source publication lock and
   // on this same transaction client. Concurrent publishers can no longer
   // evaluate against a baseline that changed before their own commit.
-  const { baseline, isBootstrap, shifted, shiftPendingConfirmation } = await getCountBaseline(
-    src.id,
-    timeframe,
-    expectedCount,
-    {
-      actualCount: rows.length,
-      cycleId: input.observationCycleId?.trim() || null,
-      baselineGeneration: countBaselineGeneration,
-    },
-    client
-  )
+  const populationProof = input.isDerived ? null : countPopulationProof(preparedTrust)
+  const { baseline, isBootstrap, shifted, shiftProvenExhausted, shiftPendingConfirmation } =
+    await getCountBaseline(
+      src.id,
+      timeframe,
+      expectedCount,
+      {
+        actualCount: rows.length,
+        cycleId: input.observationCycleId?.trim() || null,
+        baselineGeneration: countBaselineGeneration,
+        populationProof,
+      },
+      client
+    )
   const verdict = evaluateCount(
     rows.length,
     baseline,
@@ -482,6 +517,11 @@ async function publishLeaderboardSnapshotTransactionInternal(
         ...(shifted && verdict.passed && baseline !== null
           ? { [COUNT_SHIFT_ADOPTED_META_KEY]: baseline }
           : {}),
+        // Every proven snapshot, passing or not: later crawls read it to know
+        // which members of their confirming quorum were proven exhausted.
+        ...(populationProof ? { [COUNT_POPULATION_PROOF_META_KEY]: populationProof } : {}),
+        // Audit trail: this downward shift was adopted by proof, not an ack.
+        ...(shiftProvenExhausted && verdict.passed ? { count_shift_proven_exhausted: true } : {}),
         // Read by the freshness sentinel, which alerts for manual confirmation.
         ...(shiftPendingConfirmation
           ? {
@@ -616,6 +656,7 @@ async function publishLeaderboardSnapshotTransactionInternal(
     published: verdict.passed,
     traderIds,
     ...(shifted ? { baselineShifted: true as const } : {}),
+    ...(shifted && shiftProvenExhausted ? { baselineShiftProvenExhausted: true as const } : {}),
     ...(trustReceipt ? { trust: trustReceipt } : {}),
   }
 }
@@ -1034,14 +1075,13 @@ export async function publishProfile(
     await client.query('BEGIN')
 
     if (profile.nickname || profile.avatarUrlOrigin) {
-      await client.query(
-        `UPDATE arena.traders SET
-           nickname = COALESCE($2, nickname),
-           avatar_url_origin = COALESCE($3, avatar_url_origin),
-           last_seen_at = now()
-         WHERE id = $1`,
-        [traderId, profile.nickname, profile.avatarUrlOrigin]
-      )
+      // Only a changed identity is written, so a profile crawl never waits
+      // for a board publication that holds this trader's row.
+      await client.query(PROFILE_IDENTITY_UPDATE_SQL, [
+        traderId,
+        profile.nickname,
+        profile.avatarUrlOrigin,
+      ])
     }
 
     // A parser may prove a short timeframe while a wider one remains partial.
