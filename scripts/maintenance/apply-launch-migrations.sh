@@ -648,6 +648,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # column by name. No trigger, constraint or index; touches no table the worker
 # startup gate or 192134 guards. lock_timeout 3 s (brief ACCESS EXCLUSIVE on
 # leaderboard_ranks and its partitions; retry outside a season publication).
+# 20261129122803 makes publication_score_rows_json @5 -> @6 carry
+# win_rate_basis (trader_stats.extras) next to a published win rate. The
+# publisher release that accepts the optional key must serve BEFORE it applies
+# (the deployed strict parse refuses an unknown key and would refuse every
+# season), and that release needs 122802: 122802 -> release -> 122803. The
+# replaced body is sha-pinned (9ea37785, 20261128214042). lock_timeout 3 s.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -732,6 +738,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261128165939_exchange_rankings_stats_pk_lookup.sql
   20261128172341_trader_stats_drop_tf_roi_index.sql
   20261129122802_leaderboard_ranks_win_rate_basis.sql
+  20261129122803_publication_score_rows_win_rate_basis.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
