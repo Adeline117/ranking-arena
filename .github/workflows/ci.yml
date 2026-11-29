@@ -644,6 +644,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:blofin-spot-profile-capture-pg17
 
+      - name: Prove the btcc_futures / okx profile contract registration, recorded captures and rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:btcc-okx-profile-capture-pg17
+
       - name: Prove retention keeps metric-trust evidence
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
