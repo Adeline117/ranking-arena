@@ -6093,6 +6093,8 @@ const ko = {
   provenanceVerified: '인증됨',
   provenanceVerifiedTip:
     '계정 직접 연결 데이터는 신원 매핑 검토 후에만 게시됩니다. 최신성은 표시된 기준 시각을 따릅니다.',
+  rankedPortfolioNote:
+    '이 트레이더는 카피 트레이딩 포트폴리오 {count}개를 운영하며, 여기에는 순위가 가장 높은 포트폴리오가 표시됩니다.',
   provenanceAsOf: '업데이트',
   recordProvenanceSourceAsOf: '원본 데이터 기준',
   recordProvenanceObservedAt: 'Arena 수집 시각',
