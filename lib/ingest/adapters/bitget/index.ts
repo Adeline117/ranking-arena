@@ -22,7 +22,7 @@ import type {
   SourceRow,
   Timeframe,
 } from '../../core/types'
-import { registerAdapter, type SourceAdapter } from '../../core/adapter'
+import { registerAdapter, type ProfileFetchOptions, type SourceAdapter } from '../../core/adapter'
 import type { FetchSession } from '../../fetch/types'
 import { pageFetcher, replayJson, UpstreamGoneError } from '../../fetch/capture'
 import type { LeaderboardExhaustionDeclaration } from '../../acquisition-exhaustion'
@@ -291,14 +291,35 @@ function portfolioEnvelopeData(
  * are the since-inception cumulative curve cut to the window (last point =
  * lifetime value, window value = last - first), not a window series.
  */
+/**
+ * The CFD portfolio a profile request reads. The board keeps one row per
+ * trader per window, the best-ranked of the trader's portfolios
+ * (identity_merge), so the window's board row names the portfolio ranked in
+ * that window; traders.meta.portfolio_id is one id per trader (the last row
+ * written, of any window) and is the fallback when no board row is given
+ * (interactive and series paths). The details request below still refuses a
+ * portfolio that belongs to another trader.
+ */
+export function cfdProfilePortfolioId(
+  traderMeta: Record<string, unknown> | null | undefined,
+  boardRow: Record<string, unknown> | null | undefined
+): string | null {
+  const ranked = boardRow?.portfolioId
+  if ((typeof ranked === 'string' && ranked !== '') || typeof ranked === 'number') {
+    return String(ranked)
+  }
+  return traderMeta?.portfolio_id ? String(traderMeta.portfolio_id) : null
+}
+
 async function getCfdProfile(
   session: FetchSession,
   fetcher: ReturnType<typeof pageFetcher>,
   exchangeTraderId: string,
   tf: RankingTimeframe,
-  traderMeta: Record<string, unknown> | null | undefined
+  traderMeta: Record<string, unknown> | null | undefined,
+  boardRow: Record<string, unknown> | null | undefined
 ): Promise<RawBundle> {
-  const portfolioId = traderMeta?.portfolio_id ? String(traderMeta.portfolio_id) : null
+  const portfolioId = cfdProfilePortfolioId(traderMeta, boardRow)
   if (portfolioId === null) {
     throw new Error(`[bitget] CFD trader ${exchangeTraderId} has no portfolio_id in traders.meta`)
   }
@@ -438,14 +459,15 @@ const bitgetAdapter: SourceAdapter = {
     src: SourceRow,
     exchangeTraderId: string,
     timeframe: Timeframe,
-    traderMeta?: Record<string, unknown> | null
+    traderMeta?: Record<string, unknown> | null,
+    options?: ProfileFetchOptions
   ): Promise<RawBundle> {
     await warmSession(session, src)
     const fetcher = pageFetcher(session)
     const tf = (timeframe === 0 ? 90 : timeframe) as RankingTimeframe
 
     if (src.meta.boardKey === 'cfd') {
-      return getCfdProfile(session, fetcher, exchangeTraderId, tf, traderMeta)
+      return getCfdProfile(session, fetcher, exchangeTraderId, tf, traderMeta, options?.boardRow)
     }
 
     // UTA portfolio traders (type=2): different endpoint family keyed by

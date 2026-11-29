@@ -216,6 +216,32 @@ describe('Tier-B attempt-bound profile evidence', () => {
     })
   })
 
+  it("passes the window's board row to the adapter, and null without one", async () => {
+    mockGetLatestPassedNativeCohort.mockResolvedValueOnce({
+      traders: [
+        {
+          id: 42,
+          exchange_trader_id: 'T1',
+          meta: { portfolio_id: 'P-meta' },
+          headline_rois: { '90': 1 },
+          board_rows: { '90': { portfolioId: 'P-90' } },
+        },
+      ],
+      nativeTimeframes: [90],
+      foundTimeframes: [90],
+      missingTimeframes: [],
+    })
+    await processTierB(job)
+    expect(mockGetProfile.mock.calls[0][5]).toEqual({
+      intent: 'scheduled_full',
+      boardRow: { portfolioId: 'P-90' },
+    })
+
+    mockGetProfile.mockClear()
+    await processTierB(job)
+    expect(mockGetProfile.mock.calls[0][5]).toEqual({ intent: 'scheduled_full', boardRow: null })
+  })
+
   it('counts and records a contracted drawdown above 100 % that staging stores NULL', async () => {
     // The source reports a 132.54 % drawdown: the capture is complete, the
     // block is published with mdd NULL, and only the win rate is attested.

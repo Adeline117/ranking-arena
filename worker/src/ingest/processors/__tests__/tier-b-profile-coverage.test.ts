@@ -593,6 +593,7 @@ describe('Tier-B profile coverage accounting', () => {
     expect(mockPublishProfile).toHaveBeenCalledTimes(2)
     expect(mockGetLatestPassedNativeCohort).toHaveBeenCalledWith(src, {
       excludeClaimed: true,
+      includeBoardRows: true,
       profileCursor: {
         kind: 'tierb_profiled',
         stalerThan: expect.any(Date),

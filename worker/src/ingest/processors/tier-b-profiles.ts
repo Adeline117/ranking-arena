@@ -726,6 +726,7 @@ export async function processTierB(
 
   const nativeCohort = await getLatestPassedNativeCohort(src, {
     excludeClaimed: true,
+    includeBoardRows: true,
     profileCursor: { kind: PROFILED_CURSOR_KIND, stalerThan },
   })
   if (nativeCohort.missingTimeframes.length > 0) {
@@ -799,7 +800,10 @@ export async function processTierB(
             trader.exchange_trader_id,
             timeframe,
             trader.meta,
-            { intent: 'scheduled_full' }
+            {
+              intent: 'scheduled_full',
+              boardRow: trader.board_rows?.[String(timeframe)] ?? null,
+            }
           )
 
           stage = 'raw'

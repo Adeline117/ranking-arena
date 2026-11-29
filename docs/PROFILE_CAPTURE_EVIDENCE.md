@@ -217,6 +217,7 @@ bitget_cfd（`bitget_cfd-profile-capture@1`，周期 7/30/90，sha256
 超过 100 % 的回撤被 staging 置空、不认证；Tier-B 会逐条打日志、计入 `nulledMetrics`，并在 `arena.staging_rejects` 写一条
 `metric_out_of_range:mdd`（挂在该次采集的 RAW 上），不会悄悄丢掉。没有交易的周期交易所返回胜率 0，解析器保持 NULL。
 不抓 `cycleChartData`：它是自建仓以来的累计曲线截到窗口，不是窗口序列。
+请求哪个组合：一个交易员可以有两个组合，榜单每个窗口保留名次最好的那个（#586），Tier-B 用该窗口榜单行的 `portfolioId` 抓详情；`traders.meta.portfolio_id` 每人只有一个，只在交互和曲线路径（没有榜单行）上兜底。
 PG17 证明：`npm run qa:bitget-cfd-profile-capture-contract-pg17`（非超级用户执行迁移）。
 
 bitget_spot 没有契约：现货详情页的"表现"区不显示最大回撤，`POST /v1/trace/spot/public/uta/performance`

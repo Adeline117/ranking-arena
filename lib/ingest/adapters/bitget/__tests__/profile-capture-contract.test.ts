@@ -21,7 +21,7 @@ import {
   expectProfileContractAttests,
   runProfileContractFixture,
 } from '../../../profile-capture/test-helper'
-import { bitgetAdapter } from '../index'
+import { bitgetAdapter, cfdProfilePortfolioId } from '../index'
 import { parseBitgetProfile } from '../parsers'
 import { BITGET_CFD_PROFILE_CAPTURE } from '../profile-capture-contract'
 
@@ -72,7 +72,7 @@ const source: SourceRow = {
 async function capture(
   timeframe: RankingTimeframe,
   served: Envelopes = cfd(timeframe),
-  options: { trader?: string; meta?: Json | null } = {}
+  options: { trader?: string; meta?: Json | null; boardRow?: Json | null } = {}
 ): Promise<{ pages: RawPage[]; requests: ReplayRequestTemplate[] }> {
   const requests: ReplayRequestTemplate[] = []
   // A fresh session per capture: details is memoized per session.
@@ -92,7 +92,7 @@ async function capture(
     options.trader ?? TRADER,
     timeframe,
     options.meta === undefined ? { portfolio_id: PORTFOLIO, bitget_trader_type: 1 } : options.meta,
-    { intent: 'scheduled_full' }
+    { intent: 'scheduled_full', boardRow: options.boardRow ?? null }
   )
   return { pages: bundle.pages, requests }
 }
@@ -213,6 +213,31 @@ describe('bitget_cfd profile capture contract', () => {
     await expect(capture(30, cfd(30), { trader: 'b0c00000000000000099' })).rejects.toThrow(
       /belongs to b0c00000000000000015, not b0c00000000000000099/
     )
+  })
+
+  it("requests the window's ranked portfolio from the board row, not traders.meta", async () => {
+    // traders.meta keeps one portfolio per trader (whichever window wrote it
+    // last); the window's board row is the portfolio ranked in that window.
+    const OTHER = '1400000000000000016'
+    const bodies = (requests: ReplayRequestTemplate[]) =>
+      requests.map((request) => (request.body as { portfolioId: string }).portfolioId)
+    const fromBoard = await capture(30, cfd(30), {
+      meta: { portfolio_id: OTHER },
+      boardRow: { portfolioId: PORTFOLIO },
+    })
+    expect(new Set(bodies(fromBoard.requests))).toEqual(new Set([PORTFOLIO]))
+    expect(fromBoard.pages[0].url).toContain(`portfolioId=${PORTFOLIO}`)
+    // No board row (interactive and series paths): traders.meta routes.
+    const fromMeta = await capture(30, cfd(30), { meta: { portfolio_id: PORTFOLIO } })
+    expect(new Set(bodies(fromMeta.requests))).toEqual(new Set([PORTFOLIO]))
+  })
+
+  it('picks the board row portfolio first and falls back to traders.meta', () => {
+    expect(cfdProfilePortfolioId({ portfolio_id: 'meta' }, { portfolioId: 'board' })).toBe('board')
+    expect(cfdProfilePortfolioId({ portfolio_id: 'meta' }, { portfolioId: 1400 })).toBe('1400')
+    expect(cfdProfilePortfolioId({ portfolio_id: 'meta' }, { portfolioId: '' })).toBe('meta')
+    expect(cfdProfilePortfolioId({ portfolio_id: 'meta' }, null)).toBe('meta')
+    expect(cfdProfilePortfolioId(null, {})).toBeNull()
   })
 
   it('refuses a trader without a portfolio id', async () => {
