@@ -39,6 +39,12 @@ export interface NativeCohortResult {
   missingTimeframes: NativeTimeframe[]
   /** Native timeframe -> scrape time of the board the headline ROIs come from. */
   snapshotScrapedAt: Record<string, string>
+  /**
+   * Native timeframe -> id of the latest PASSED snapshot the membership is
+   * bound to. Derived boards cite exactly these ids as their eligibility
+   * cohort (arena.record_derived_leaderboard_evidence, #616).
+   */
+  snapshotIds: Record<string, number>
 }
 
 export interface NativeCohortOptions {
@@ -83,6 +89,7 @@ export async function getLatestPassedNativeCohort(
       foundTimeframes: [],
       missingTimeframes: [],
       snapshotScrapedAt: {},
+      snapshotIds: {},
     }
   }
 
@@ -103,10 +110,21 @@ export async function getLatestPassedNativeCohort(
   const foundTimeframes = nativeTimeframes.filter((timeframe) => foundSet.has(timeframe))
   const missingTimeframes = nativeTimeframes.filter((timeframe) => !foundSet.has(timeframe))
   const snapshotScrapedAt: Record<string, string> = {}
-  for (const row of snapshotRows) snapshotScrapedAt[String(row.timeframe)] = row.scraped_at
+  const snapshotIds: Record<string, number> = {}
+  for (const row of snapshotRows) {
+    snapshotScrapedAt[String(row.timeframe)] = row.scraped_at
+    snapshotIds[String(row.timeframe)] = Number(row.snapshot_id)
+  }
 
   if (snapshotRows.length === 0) {
-    return { traders: [], nativeTimeframes, foundTimeframes, missingTimeframes, snapshotScrapedAt }
+    return {
+      traders: [],
+      nativeTimeframes,
+      foundTimeframes,
+      missingTimeframes,
+      snapshotScrapedAt,
+      snapshotIds,
+    }
   }
 
   const cursorKind = options.profileCursor?.kind ?? null
@@ -149,5 +167,6 @@ export async function getLatestPassedNativeCohort(
     foundTimeframes,
     missingTimeframes,
     snapshotScrapedAt,
+    snapshotIds,
   }
 }

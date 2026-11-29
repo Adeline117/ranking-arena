@@ -4,14 +4,15 @@
  *
  * A Tier-B forward crawl streams newest→older pages and stops at its page
  * budget. When the budget runs out before a short page / cursor overlap, the
- * adapter throws HistoryPageCapReachedError and the processor records
- * `traders.meta.history_truncated[kind]`. This module defines the durable
+ * adapter throws HistoryPageCapReachedError and the processor records a
+ * truncation marker for (trader, kind). This module defines the durable
  * continuation state stored inside that marker and the pure transitions that
  * let later runs walk further back — one bounded page budget per run — until
  * the source reports no older data, at which point the marker is cleared.
  *
- * Storage: the continuation lives inside the existing
- * `traders.meta.history_truncated[kind]` object, so no migration is needed.
+ * Storage: the continuation lives inside the marker object, one row per
+ * (trader, kind) in `arena.trader_history_continuation` (migration
+ * 20261128181305, #621; formerly `traders.meta.history_truncated[kind]`).
  * The forward cursor in `arena.ingest_cursors` is never touched by a
  * continuation run (it only ever moves forward).
  *
@@ -200,7 +201,7 @@ function parseContinuationState(value: unknown): HistoryContinuationState | null
   return null
 }
 
-/** Validate a stored `history_truncated[kind]` value. Malformed → not ok. */
+/** Validate a stored truncation marker value. Malformed → not ok. */
 export function parseTruncationMarker(value: unknown): ParsedTruncationMarker {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return { ok: false, reason: 'marker_not_object' }
