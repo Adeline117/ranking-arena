@@ -640,6 +640,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261118134500_register_binance_live_board_exhaustion_contracts.sql
   20261120233328_publication_score_rows_board_attested_freshness.sql
   20261120190124_register_bybit_mt5_live_board_exhaustion_contract.sql
+  20261121000026_register_bitget_cfd_profile_capture_contract.sql
   20261121185937_metric_trust_readiness_bounded_lineage_count.sql
   20261118135918_trust_evidence_retention.sql
   20261118144144_rank_publication_trust_requires_run.sql
@@ -668,7 +669,6 @@ POSTDEPLOY_MIGRATIONS=(
   20261128022326_traders_fillfactor_90.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
-  20261121000026_register_bitget_cfd_profile_capture_contract.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
 )
 readonly -a POSTDEPLOY_MIGRATIONS
