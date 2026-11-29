@@ -22,6 +22,13 @@
   },
   {
     "count": 1,
+    "path": "supabase/migrations/20261128172341_trader_stats_drop_tf_roi_index.sql",
+    "review": "Reviewed 2026-11-29 by the deploy lead: drops only idx_arena_trader_stats_tf_roi (101 MB). Its one production reader was public.arena_exchange_rankings (generic plan Bitmap Index Scan, ~233k rows per source, loops=16; EXPLAIN ANALYZE 2026-11-29 00:57); 20261128165939 rewrites that read as a primary-key lookup and the preflight refuses until that body is live. derive-boards, publication_score_rows_json@4 and onchain-enrich use trader_stats_pkey (production EXPLAIN 2026-11-28). Exact-definition preflight, valid/not-constraint checks, postflight that trader_stats_pkey is the only index, lock_timeout 3 s; PG17 proof (qa:trader-stats-drop-tf-roi-index-pg17).",
+    "rule": "drop",
+    "sha256": "653161c12ef0693540e2f668424f6b85f9e3ee7edb88241f99581b14f6dac431"
+  },
+  {
+    "count": 1,
     "path": "supabase/migrations/20261128173314_metric_trust_observations_snapshot_unique_key.sql",
     "review": "Reviewed 2026-11-29 under owner authorization: drops only the old unique constraint metric_trust_observations_contract_id_trader_id_snapshot_id_key (449 MB index, idx_scan 0, largest source of publication index reads) after the prebuilt UNIQUE (snapshot_id, trader_id, contract_id) index has become the new constraint in the same transaction, so uniqueness of the same column set holds throughout. Refuses without the exact valid prebuild; postflight pins the constraints and the five indexes; lock_timeout 3 s; PG17 proof (qa:metric-trust-observations-snapshot-unique-key-pg17).",
     "rule": "drop",

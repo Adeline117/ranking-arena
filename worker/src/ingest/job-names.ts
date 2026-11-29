@@ -19,6 +19,8 @@ export const INGEST_JOB = {
   FRESHNESS: 'maint:freshness',
   /** Daily digest of non-paging alerts (spec §15). */
   DAILY_DIGEST: 'maint:daily-digest',
+  /** Hard-delete accounts past their 30-day deletion grace period (#431). */
+  ACCOUNT_PURGE: 'maint:account-purge',
   /** On-chain recompute of top-N web3 wallet profile detail (Phase A). */
   ONCHAIN_ENRICH: 'maint:onchain-enrich',
   /** First-party sync of a claimed trader's own account (认领 P1). */

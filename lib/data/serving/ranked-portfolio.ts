@@ -27,6 +27,13 @@ const MAX_PORTFOLIO_COUNT = 100
 
 export type PortfolioTimeframe = 7 | 30 | 90
 
+/**
+ * The note is optional; the trader page gives the whole first screen four
+ * seconds. Past this the counts are abandoned so a slow read can only cost the
+ * note, never the rank and returns.
+ */
+export const RANKED_PORTFOLIO_COUNT_DEADLINE_MS = 1_500
+
 export function sourceMergesPortfolios(source: string): boolean {
   return PORTFOLIO_MERGE_SOURCES.has(source)
 }
@@ -58,30 +65,54 @@ export function rankedPortfolioCountOf(
 
 /**
  * Per-timeframe portfolio counts for one trader. Sources that do not merge
- * portfolios cost no query. A failed or cold read yields no count for that
- * timeframe (the note is simply not shown); the RPC error is logged.
+ * portfolios cost no query. A failed, cold or slow read yields no count for
+ * that timeframe (the note is simply not shown); the RPC error is logged.
+ * Resolves no later than `deadlineMs`, with whatever counts arrived by then,
+ * and aborts the requests still in flight.
  */
 export async function fetchRankedPortfolioCounts(
   supabase: SupabaseClient,
   source: string,
   exchangeTraderId: string,
-  timeframes: readonly PortfolioTimeframe[] = [7, 30, 90]
+  timeframes: readonly PortfolioTimeframe[] = [7, 30, 90],
+  deadlineMs: number = RANKED_PORTFOLIO_COUNT_DEADLINE_MS
 ): Promise<Map<PortfolioTimeframe, number>> {
   const counts = new Map<PortfolioTimeframe, number>()
   if (!sourceMergesPortfolios(source)) return counts
 
-  await Promise.all(
+  const controller = new AbortController()
+  let expired = false
+  const reads = Promise.all(
     timeframes.map(async (timeframe) => {
-      const { data, error } = await supabase.rpc('arena_core_modules', {
-        p_source: source,
-        p_trader: exchangeTraderId,
-        p_timeframe: timeframe,
-      })
+      const { data, error } = await supabase
+        .rpc('arena_core_modules', {
+          p_source: source,
+          p_trader: exchangeTraderId,
+          p_timeframe: timeframe,
+        })
+        .abortSignal(controller.signal)
+      if (expired) return
       logRpcError('arena_core_modules', error)
       if (error || !data || typeof data !== 'object') return
       const count = portfolioCountFromStatsExtras((data as Record<string, unknown>).extras)
       if (count !== null) counts.set(timeframe, count)
     })
   )
-  return counts
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      expired = true
+      controller.abort()
+      resolve()
+    }, deadlineMs)
+  })
+  try {
+    await Promise.race([reads, deadline])
+  } finally {
+    clearTimeout(timer)
+  }
+  // Reads that lose the race settle later; their outcome is ignored above.
+  reads.catch(() => {})
+  return new Map(counts)
 }

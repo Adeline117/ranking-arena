@@ -27,9 +27,21 @@ const cohortMock = fetchPublicProfileRankingRows as jest.MockedFunction<
 type RpcArgs = { p_source: string; p_trader: string; p_timeframe?: number }
 type RpcResult = { data: unknown; error: { message: string; code?: string } | null }
 
-function fakeSupabase(handler: (fn: string, args: RpcArgs) => RpcResult) {
-  const rpc = jest.fn(async (fn: string, args: RpcArgs) => handler(fn, args))
-  return { client: { rpc } as unknown as SupabaseClient, rpc }
+/** Mirrors the PostgREST builder: awaitable, and `.abortSignal()` returns it. */
+function fakeSupabase(handler: (fn: string, args: RpcArgs) => RpcResult | Promise<RpcResult>) {
+  const signals: AbortSignal[] = []
+  const rpc = jest.fn((fn: string, args: RpcArgs) => {
+    const result = Promise.resolve().then(() => handler(fn, args))
+    const builder = {
+      abortSignal(signal: AbortSignal) {
+        signals.push(signal)
+        return builder
+      },
+      then: result.then.bind(result),
+    }
+    return builder
+  })
+  return { client: { rpc } as unknown as SupabaseClient, rpc, signals }
 }
 
 function firstScreenRpc(source: string, timeframes: number[]): RpcResult {
@@ -122,6 +134,25 @@ describe('fetchRankedPortfolioCounts', () => {
 
     expect(counts.size).toBe(0)
     expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('gives up on reads slower than the deadline, keeps the ones that arrived, and aborts the rest', async () => {
+    const { client, signals } = fakeSupabase((_fn, args) =>
+      args.p_timeframe === 90 ? new Promise<RpcResult>(() => {}) : coreRpc({ 7: 1, 30: 2 }, args)
+    )
+
+    const started = Date.now()
+    const counts = await fetchRankedPortfolioCounts(client, 'bitget_cfd', 'uid-1', [7, 30, 90], 40)
+
+    expect(Date.now() - started).toBeLessThan(1_000)
+    expect(new Map(counts)).toEqual(
+      new Map([
+        [7, 2],
+        [30, 3],
+      ])
+    )
+    expect(signals).toHaveLength(3)
+    expect(signals.every((signal) => signal.aborted)).toBe(true)
   })
 
   it('yields no count when the read fails', async () => {

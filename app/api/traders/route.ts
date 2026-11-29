@@ -785,8 +785,14 @@ async function buildPublicTradersResponse(
 
   const { data: sourceWatermarks, error: freshnessError } = freshnessResult
   if (freshnessError) {
-    // Fail closed below (missing watermarks → stale); log so drift is visible.
+    // A failed watermark read is a database failure, not stale data. Treating
+    // it as "no watermarks" turned a DB outage into the "rankings are being
+    // refreshed" notice whenever the cohort itself came from cache, so the page
+    // promised fresh data soon instead of offering Retry (and the hermetic E2E
+    // flipped between the two depending on which read failed first). Fail the
+    // request the same way a failed cohort read does; no row is served.
     logger.error('leaderboard_source_freshness query error:', freshnessError)
+    throw new Error(`leaderboard_source_freshness query failed: ${freshnessError.message}`)
   }
   const freshnessSummary = summarizeSourceFreshness(
     (sourceWatermarks || []) as SourceFreshnessRow[],

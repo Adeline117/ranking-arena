@@ -643,6 +643,31 @@ describe('GET /api/traders public ranked cohort', () => {
     expect(body.ranking_visibility_reasons).toEqual(['source_freshness_unverified'])
   })
 
+  it('fails the request when the watermark read errors, instead of reporting a refresh', async () => {
+    // The cohort comes from cache, so only the uncached watermark read can fail.
+    // A database error must surface as a failure (Retry), not as stale data.
+    mockGetOrSetWithLock.mockResolvedValue({
+      scope: publicRankedCohortScope(),
+      rows: [publicRankedRow({ source_trader_id: 'cached-row' })],
+    })
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'leaderboard_source_freshness') {
+        return queryResult([], { message: 'e2e scenario: leaderboard database error' })
+      }
+      if (table === 'public_ranked_leaderboard') {
+        return queryResult([{ source: 'binance_futures', source_trader_id: 'cached-row' }])
+      }
+      if (table === 'verified_traders') return queryResult([])
+      throw new Error(`unexpected watermark-error query ${table}`)
+    })
+
+    // The route middleware turns this rejection into a 500 (as for a failed
+    // cohort read); the client then shows "Failed to load rankings" + Retry.
+    await expect(
+      GET({ nextUrl: new URL('http://localhost/api/traders?timeRange=90D') } as never)
+    ).rejects.toThrow('leaderboard_source_freshness query failed')
+  })
+
   it.each(['all', 'not_a_source', 'BINANCE_FUTURES', ' binance_futures'])(
     'rejects non-canonical exchange=%s before cache or DB reads (cache-key amplification)',
     async (exchange) => {
