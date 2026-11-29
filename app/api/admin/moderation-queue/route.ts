@@ -248,10 +248,13 @@ export const GET = withAdminAuth(
     const commentPreviews: Record<string, { content: string | null; user_id: string | null }> = {}
 
     if (postIds.length > 0) {
-      const { data: posts } = await supabase
+      const { data: posts, error: postsError } = await supabase
         .from('posts')
         .select('id, title, content, author_id') // posts 用 author_id（无 user_id 列→旧 select 400）
         .in('id', postIds)
+      // Previews are best-effort, but a failed read must be visible rather
+      // than rendering every reported post as if its content were empty.
+      if (postsError) logger.error('Error fetching reported post previews', { error: postsError })
 
       for (const p of posts || []) {
         postPreviews[p.id] = {
@@ -263,10 +266,13 @@ export const GET = withAdminAuth(
     }
 
     if (commentIds.length > 0) {
-      const { data: comments } = await supabase
+      const { data: comments, error: commentsError } = await supabase
         .from('comments')
         .select('id, content, user_id')
         .in('id', commentIds)
+      if (commentsError) {
+        logger.error('Error fetching reported comment previews', { error: commentsError })
+      }
 
       for (const c of comments || []) {
         commentPreviews[c.id] = {
@@ -292,10 +298,11 @@ export const GET = withAdminAuth(
 
     const userHandles: Record<string, string> = {}
     if (userIds.size > 0) {
-      const { data: users } = await supabase
+      const { data: users, error: usersError } = await supabase
         .from('user_profiles')
         .select('id, handle')
         .in('id', Array.from(userIds))
+      if (usersError) logger.error('Error fetching moderation handles', { error: usersError })
 
       for (const u of users || []) {
         userHandles[u.id] = u.handle || 'unknown'

@@ -47,8 +47,13 @@ jest.mock('@/lib/api/response', () => ({
   },
 }))
 
+const mockLogError = jest.fn()
 jest.mock('@/lib/utils/logger', () => ({
-  createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
+  createLogger: () => ({
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: (...args: unknown[]) => mockLogError(...args),
+  }),
 }))
 
 import { NextRequest } from 'next/server'
@@ -98,5 +103,22 @@ describe('GET /api/admin/moderation-queue scan cap', () => {
 
     expect(body.data.total).toBe(3)
     expect(body.data.truncated).toBe(false)
+  })
+
+  it('logs a failed preview read instead of silently rendering empty content', async () => {
+    mockLimit.mockResolvedValue({ data: reports(1), error: null })
+    mockFrom.mockImplementation((relation: string) =>
+      relation === 'posts'
+        ? chain({ data: null, error: { message: 'posts unavailable' } })
+        : chain({ data: [], error: null })
+    )
+    const response = (await GET(
+      new NextRequest('http://localhost/api/admin/moderation-queue') as never
+    )) as unknown as { json(): Promise<{ data: { total: number } }> }
+
+    expect((await response.json()).data.total).toBe(1)
+    expect(mockLogError).toHaveBeenCalledWith('Error fetching reported post previews', {
+      error: { message: 'posts unavailable' },
+    })
   })
 })
