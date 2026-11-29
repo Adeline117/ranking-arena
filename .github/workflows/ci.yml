@@ -304,6 +304,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:copier-publication-pg17
 
+      - name: Prove metric trust shadow gate and rankable score inputs
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:metric-trust-shadow-gate-pg17
+
       - name: Prove exchange connection service-only ACL prerequisite
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
