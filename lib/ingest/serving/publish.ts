@@ -340,6 +340,8 @@ interface InternalPublishSnapshotInput extends PublishSnapshotInput {
   preparedTrust: PreparedLeaderboardMetricTrust | null
   /** Producer-chosen board time (derived boards only). */
   scrapedAt?: string
+  /** Evidence chain to record in the transaction (derived boards only). */
+  derivedEvidence?: DerivedLeaderboardEvidenceInput | null
 }
 
 export interface LeaderboardSourceAuthorityGuard {
@@ -841,12 +843,12 @@ async function recordDerivedLeaderboardEvidence(
 }
 
 async function publishDerivedLeaderboardSnapshotInternal(
-  input: InternalPublishSnapshotInput,
-  evidence: DerivedLeaderboardEvidenceInput | null
+  input: InternalPublishSnapshotInput
 ): Promise<PublishSnapshotResult> {
   if (input.isDerived !== true || input.rawObjectId !== null || input.preparedTrust !== null) {
     throw new TypeError('[publish] direct leaderboard publication must be derived')
   }
+  const evidence = input.derivedEvidence ?? null
   if (evidence !== null) assertDerivedEvidenceCoversRows(input.rows, evidence)
   const client = await ingestClientConnect()
   let transactionOpen = false
@@ -984,15 +986,13 @@ export async function publishDerivedLeaderboardSnapshot(
     )
   }
   const { evidence, ...snapshotInput } = input
-  return publishDerivedLeaderboardSnapshotInternal(
-    {
-      ...snapshotInput,
-      rawObjectId: null,
-      isDerived: true,
-      preparedTrust: null,
-    },
-    evidence ?? null
-  )
+  return publishDerivedLeaderboardSnapshotInternal({
+    ...snapshotInput,
+    rawObjectId: null,
+    isDerived: true,
+    preparedTrust: null,
+    derivedEvidence: evidence ?? null,
+  })
 }
 
 /** Resolve (or create) a single trader id — Tier-C path for long-tail views. */
