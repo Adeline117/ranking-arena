@@ -17,6 +17,9 @@ jest.mock('@/lib/ingest/alerting', () => ({
   flushDigest: (...args: unknown[]) => mockFlushDigest(...args),
 }))
 jest.mock('../../../connection', () => ({ getConnection: jest.fn(() => ({})) }))
+// processDailyDigest also runs the freshness-probe watch (#581), which calls the
+// GitHub API through global fetch; this test is about reject lines only.
+jest.mock('../../probe-run-watch', () => ({ checkProbeRuns: jest.fn(async () => null) }))
 
 import {
   processDailyDigest,
