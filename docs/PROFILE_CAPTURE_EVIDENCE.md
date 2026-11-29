@@ -194,6 +194,22 @@ sha256 `005b581a9191952c7e28bbdfb121e431954a457e11e1b9cd80dc5e67a94f796a`）：�
 榜单行的 `mdd` 与它逐一相等（431/431），所以榜单行不是这个数的独立证据，只是目前发布读取唯一接受的写入方；
 profile 写入若改动了回撤数值，该值在下一次榜单写入前无证据。PG17 证明：`npm run qa:blofin-spot-profile-capture-pg17`。
 
+btcc_futures、okx_futures、okx_spot（`20261128180606` 注册，周期 7/30/90，认证 `pnl` `roi`）：这三个来源只有一个
+原生榜单周期（btcc 30D、okx 90D），其余周期的榜单由 profile 派生（btcc 7D/90D、okx 7D/30D）；#616 要求派生榜必须有
+证据链。认证的都是交易所针对所请求周期给出的原值（provenance：native），没有任何 Arena 计算值：
+
+| 来源                     | 契约                                                           | ROI                                         | PnL                        | sha256                                                             |
+| ------------------------ | -------------------------------------------------------------- | ------------------------------------------- | -------------------------- | ------------------------------------------------------------------ |
+| `btcc_futures`           | `btcc_futures-profile-capture@1`                               | `profit.data[last].dayTotalProfitRate`（%） | `gain.data.totalNetProfit` | `150fa07a05902a962be1de28085405d0f1f8e21a07586001db29ff4eb32eca19` |
+| `okx_futures`/`okx_spot` | `okx_futures-profile-capture@1` / `okx_spot-profile-capture@1` | `pnl.data[0].pnlRatio` ×100                 | `pnl.data[0].pnl`          | `5ec0a242…cde9` / `d91877f0…a99b`                                  |
+
+btcc 的请求是 POST `{reportType, traderId}`，页 url 用 gain 请求并把这两项写成查询参数，请求投影因此绑定交易员和周期；
+okx 页 url 是 public-stats 请求（instType、uniqueCode、lastDays），public-pnl 用同样三项参数。两家的响应都不回显周期，
+所以周期绑定只靠请求投影。不认证：btcc 的胜率（profitInfo.winRate 是终身值）、回撤和交易次数（只有 7D 录制样本，
+无法证明随周期变化）；okx 的 winRatio（30D 样本里等于 profitDays/(profitDays+lossDays)，是盈利天数比）。
+录制样本只有 btcc 7D 和 okx 30D，其余周期的单测和 PG17 证明用同一份样本，只证明请求绑定和字段路径。
+PG17 证明：`npm run qa:btcc-okx-profile-capture-pg17`（含回滚）。
+
 blofin_futures 的回撤同样不认证，原因按 2026-11-21 全榜实测（576 人 × 7/30/90 天）更正如下（此前契约注释写的
 "三个周期完全相同、是终身值"不成立）：
 
