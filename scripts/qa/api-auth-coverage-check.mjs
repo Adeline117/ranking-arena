@@ -62,11 +62,11 @@ const PUBLIC_API_ROUTES = new Set([
   'market/fear-greed',
   // SpotMarket renders a local unavailable 7D marker and makes no endpoint call.
   'market/sparklines',
-  // SectorPerformance renders a local unavailable state and makes no endpoint call.
+  // No component calls this endpoint.
   'market/sectors',
-  // DefiOverview renders a local unavailable state and makes no endpoint call.
+  // No component calls this endpoint.
   'market/defi',
-  // Fund Flow and ExchangeVolume render local unavailable states and make no endpoint call.
+  // Fund Flow renders a local unavailable state and makes no endpoint call.
   'market/exchanges',
   // GlobalMarketBar renders a local unavailable state and makes no endpoint call.
   'market/overview',
