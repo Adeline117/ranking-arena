@@ -62,6 +62,7 @@ describe('latest PASSED native top-N cohort', () => {
       foundTimeframes: [7, 30],
       missingTimeframes: [],
       snapshotScrapedAt: { '7': '2026-11-25 11:00:00+00', '30': '2026-11-25 10:00:00+00' },
+      snapshotIds: { '7': 700, '30': 3000 },
       traders: [
         {
           id: 1,
@@ -109,6 +110,7 @@ describe('latest PASSED native top-N cohort', () => {
     expect(result.nativeTimeframes).toEqual([7, 30])
     expect(result.foundTimeframes).toEqual([7])
     expect(result.missingTimeframes).toEqual([30])
+    expect(result.snapshotIds).toEqual({ '7': 700 })
   })
 
   it('leaves board rows out unless asked (derived boards do not read them)', async () => {

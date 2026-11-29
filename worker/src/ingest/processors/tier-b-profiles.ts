@@ -441,7 +441,7 @@ async function crawlTraderHistories(
 
     // A page-budget cut is not a failed fetch: the yielded newest pages are
     // valid. Publish them, but record the truncation durably (RAW meta +
-    // traders.meta.history_truncated) so the gap in older history is visible
+    // arena.trader_history_continuation) so the gap in older history is visible
     // instead of silently looking complete once the cursor jumps to newest.
     const pageCapCut =
       fetchError instanceof HistoryPageCapReachedError && rawPages.length > 0 ? fetchError : null

@@ -27,7 +27,18 @@ jest.mock('@/lib/utils/logger', () => ({
   },
 }))
 
-import { continueTruncatedHistory, recordHistoryTruncation } from '../tier-b-history-continuation'
+import {
+  CAS_HISTORY_CONTINUATION_SQL,
+  CLEAR_HISTORY_TRUNCATION_SQL,
+  continueTruncatedHistory,
+  LEGACY_CAS_HISTORY_CONTINUATION_SQL,
+  LEGACY_READ_HISTORY_TRUNCATION_SQL,
+  LEGACY_RECORD_HISTORY_TRUNCATION_SQL,
+  READ_HISTORY_TRUNCATION_SQL,
+  RECORD_HISTORY_TRUNCATION_SQL,
+  recordHistoryTruncation,
+  resetHistoryContinuationStoreState,
+} from '../tier-b-history-continuation'
 
 const src = { id: 9, slug: 'gate_futures', meta: {}, currency: 'USDT' } as unknown as SourceRow
 const trader = { id: 42, exchange_trader_id: 'L1', meta: null }
@@ -91,10 +102,15 @@ function markerRead(marker: unknown) {
   )
 }
 
-const writes = () => mockDbQuery.mock.calls.filter(([sql]) => String(sql).includes('UPDATE'))
+const writes = () => mockDbQuery.mock.calls.filter(([sql]) => !String(sql).startsWith('SELECT'))
+
+/** No statement may touch the hot arena.traders row (#621). */
+const touchedTraders = () =>
+  mockDbQuery.mock.calls.filter(([sql]) => String(sql).includes('arena.traders'))
 
 beforeEach(() => {
   jest.clearAllMocks()
+  resetHistoryContinuationStoreState()
   mockWriteRawObject.mockResolvedValue({ id: 1 })
   mockPublishHistoryRows.mockImplementation(async (_s, _t, _k, rows: unknown[]) => rows.length)
 })
@@ -111,7 +127,86 @@ describe('recordHistoryTruncation (cap hit → continuation saved)', () => {
       [order('2026-07-12T00:00:00.000Z'), order(BOUNDARY)]
     )
     expect(state).toEqual(storedMarker.continuation)
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0][0]).toBe(RECORD_HISTORY_TRUNCATION_SQL)
     expect(writes()[0][1]).toEqual([42, 'orders', 2, BOUNDARY, JSON.stringify(state)])
+    expect(touchedTraders()).toHaveLength(0)
+  })
+
+  it('upserts the whole marker of this kind in its own table (re-arm replaces it)', () => {
+    expect(RECORD_HISTORY_TRUNCATION_SQL).toContain(
+      'INSERT INTO arena.trader_history_continuation (trader_id, kind, marker)'
+    )
+    expect(RECORD_HISTORY_TRUNCATION_SQL).toContain(
+      'ON CONFLICT (trader_id, kind)\n     DO UPDATE SET marker = EXCLUDED.marker, updated_at = now()'
+    )
+    for (const key of ['detected_at', 'page_cap', 'oldest_captured_at', 'continuation']) {
+      expect(RECORD_HISTORY_TRUNCATION_SQL).toContain(`'${key}'`)
+      expect(LEGACY_RECORD_HISTORY_TRUNCATION_SQL).toContain(`'${key}'`)
+    }
+  })
+})
+
+describe('marker table absent (deploy order: worker before migration)', () => {
+  const missing = Object.assign(
+    new Error('relation "arena.trader_history_continuation" does not exist'),
+    { code: '42P01' }
+  )
+
+  it('falls back to traders.meta with the same parameters and logs an error once', async () => {
+    mockDbQuery.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('arena.trader_history_continuation')) throw missing
+      return String(sql).startsWith('SELECT')
+        ? { rows: [{ marker: storedMarker }], rowCount: 1 }
+        : { rows: [], rowCount: 1 }
+    })
+    const a = adapter(async function* () {
+      yield rawPage(2, [order('2026-07-10T00:00:30.000Z'), order(BOUNDARY)])
+      yield rawPage(3, [order('2026-07-08T00:00:00.000Z')])
+      throw new HistoryPageCapReachedError('gate_futures', 'orders', 2, 4)
+    })
+
+    await expect(continueTruncatedHistory(session, a, src, trader, 'orders', ctx)).resolves.toEqual(
+      { outcome: 'advanced', rowsWritten: 3 }
+    )
+
+    const sqls = mockDbQuery.mock.calls.map(([sql]) => sql)
+    expect(sqls).toEqual([
+      READ_HISTORY_TRUNCATION_SQL,
+      LEGACY_READ_HISTORY_TRUNCATION_SQL,
+      CAS_HISTORY_CONTINUATION_SQL,
+      LEGACY_CAS_HISTORY_CONTINUATION_SQL,
+    ])
+    expect(mockDbQuery.mock.calls[3][1]).toEqual(mockDbQuery.mock.calls[2][1])
+    expect(mockLoggerError).toHaveBeenCalledTimes(1)
+    expect(mockLoggerError).toHaveBeenCalledWith(
+      expect.stringContaining('arena.trader_history_continuation is missing')
+    )
+  })
+
+  it('uses the table again once it appears', async () => {
+    let present = false
+    mockDbQuery.mockImplementation(async (sql: string) => {
+      if (!present && String(sql).includes('arena.trader_history_continuation')) throw missing
+      return { rows: [], rowCount: 1 }
+    })
+    const a = adapter(async function* () {})
+    await continueTruncatedHistory(session, a, src, trader, 'orders', ctx)
+    present = true
+    mockDbQuery.mockClear()
+    await continueTruncatedHistory(session, a, src, trader, 'orders', ctx)
+    expect(mockDbQuery.mock.calls.map(([sql]) => sql)).toEqual([READ_HISTORY_TRUNCATION_SQL])
+  })
+
+  it('any other DB error propagates, without a fallback', async () => {
+    mockDbQuery.mockRejectedValue(
+      Object.assign(new Error('relation "arena.other" does not exist'), { code: '42P01' })
+    )
+    const a = adapter(async function* () {})
+    await expect(continueTruncatedHistory(session, a, src, trader, 'orders', ctx)).rejects.toThrow(
+      'arena.other'
+    )
+    expect(mockDbQuery).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -154,7 +249,9 @@ describe('continueTruncatedHistory', () => {
       })
     )
     const cas = writes().at(-1)!
-    expect(String(cas[0])).toContain("meta->'history_truncated'->$2::text = $3::jsonb")
+    expect(cas[0]).toBe(CAS_HISTORY_CONTINUATION_SQL)
+    expect(String(cas[0])).toContain('AND marker = $3::jsonb')
+    expect(touchedTraders()).toHaveLength(0)
     expect(cas[1]).toEqual([
       42,
       'orders',
@@ -180,7 +277,9 @@ describe('continueTruncatedHistory', () => {
       }
     )
     const clear = writes().at(-1)!
-    expect(String(clear[0])).toContain("meta - 'history_truncated'")
+    expect(clear[0]).toBe(CLEAR_HISTORY_TRUNCATION_SQL)
+    expect(String(clear[0])).toContain('DELETE FROM arena.trader_history_continuation')
+    expect(touchedTraders()).toHaveLength(0)
     expect(clear[1]).toEqual([42, 'orders', JSON.stringify(storedMarker)])
   })
 

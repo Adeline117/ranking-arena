@@ -106,7 +106,7 @@ function assertRetirementPg17MutationRejected(mutate, expectedError) {
   }
 }
 
-test('builds a deterministic five-RPC repository and historical-gap crosswalk', () => {
+test('builds a deterministic four-RPC repository and historical-gap crosswalk', () => {
   const first = buildMissingRpcCrosswalk({ repoRoot: ROOT })
   const second = buildMissingRpcCrosswalk({ repoRoot: ROOT })
   assert.deepEqual(first, second)
@@ -119,17 +119,13 @@ test('builds a deterministic five-RPC repository and historical-gap crosswalk', 
       'get_popular_tokens_v2',
       'get_token_ranking_publication_head',
       'get_token_trader_rankings_v2',
-      'refresh_public_rank_count_cache_for_seasons',
       'rerank_public_eligible_leaderboard',
     ]
   )
   assert.match(first.crosswalkSha256, /^[a-f0-9]{64}$/u)
   const aclByName = new Map(first.rpcs.map((rpc) => [rpc.name, rpc.expectedAcl]))
   assert.equal(aclByName.get('rerank_public_eligible_leaderboard'), 'service_role-execute-only')
-  assert.equal(
-    aclByName.get('refresh_public_rank_count_cache_for_seasons'),
-    'service_role-execute-only'
-  )
+  assert.equal(aclByName.has('refresh_public_rank_count_cache_for_seasons'), false)
   assert.equal(aclByName.get('get_token_ranking_publication_head'), 'service_role-execute-only')
   assert.equal(aclByName.get('get_token_trader_rankings_v2'), 'owner-only/no-non-owner-execute')
   assert.equal(aclByName.get('get_popular_tokens_v2'), 'owner-only/no-non-owner-execute')
@@ -145,14 +141,14 @@ test('fails closed on incomplete, duplicate, or ungrounded definitions', () => {
   assert.throws(
     () =>
       buildMissingRpcCrosswalk({
-        definitions: MISSING_RPC_DEFINITIONS.slice(0, 4),
+        definitions: MISSING_RPC_DEFINITIONS.slice(0, 3),
         repoRoot: ROOT,
       }),
-    /exactly five definitions/u
+    /exactly four definitions/u
   )
 
   const duplicated = MISSING_RPC_DEFINITIONS.map((definition) => ({ ...definition }))
-  duplicated[4] = { ...duplicated[4], name: duplicated[0].name }
+  duplicated[3] = { ...duplicated[3], name: duplicated[0].name }
   assert.throws(
     () => buildMissingRpcCrosswalk({ definitions: duplicated, repoRoot: ROOT }),
     /identity is duplicated/u
@@ -562,7 +558,7 @@ test('CLI emits read-only JSON and rejects arguments', () => {
   const result = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
   const report = JSON.parse(result.stdout)
-  assert.equal(report.rpcs.length, 5)
+  assert.equal(report.rpcs.length, 4)
   assert.equal(result.stdout.includes('postgres://'), false)
   assert.equal(result.stdout.includes('password'), false)
 
