@@ -41,6 +41,19 @@ psql_cmd() {
   "$PG_BIN/psql" -X -v ON_ERROR_STOP=1 -h "$SOCKET_DIR" -p "$PORT" -d postgres "$@"
 }
 
+# Extract the reviewed submit_content_report block (CREATE through its service_role
+# GRANT) by statement markers rather than line numbers: the migration was edited
+# after this proof was written and fixed line ranges silently sliced mid-statement.
+submit_content_report_block() {
+  awk '
+    /^CREATE FUNCTION public\.submit_content_report\($/ { starts++; on = 1 }
+    on { print }
+    on && /^GRANT EXECUTE ON FUNCTION public\.submit_content_report\($/ { grant = 1 }
+    on && grant && /\) TO service_role;$/ { on = 0; grant = 0; done++ }
+    END { if (starts != 1 || done != 1) exit 1 }
+  ' "$1"
+}
+
 wait_for_backend_state() {
   local query_fragment="$1"
   local wait_event_type="$2"
@@ -371,7 +384,8 @@ INSERT INTO auth.users(id) VALUES
 SQL
 
 # Exercise the real predecessor definition and its exact source fingerprint.
-sed -n '1724,2061p' "$BASELINE_SUBMISSION_MIGRATION" | psql_cmd >/dev/null
+SUBMIT_CONTENT_REPORT_SQL="$(submit_content_report_block "$BASELINE_SUBMISSION_MIGRATION")"
+printf '%s\n' "$SUBMIT_CONTENT_REPORT_SQL" | psql_cmd >/dev/null
 
 psql_cmd -f "$MIGRATION" >/dev/null
 # Replaying the migration must preserve the exact function/ACL contract.
