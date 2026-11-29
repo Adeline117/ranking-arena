@@ -212,12 +212,17 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
         .in('visibility', [...DISCOVERABLE_GROUP_VISIBILITIES])
         .order('member_count', { ascending: false })
         .limit(500),
-      supabase
-        .from('user_profiles')
-        .select('id, handle, updated_at, deleted_at, banned_at, is_banned, ban_expires_at')
-        .not('handle', 'is', null)
-        .limit(6000),
+      fetchUserProfileCandidates(supabase),
     ])
+    // A failed candidate query only drops that resource type from this shard,
+    // but it must be visible: a silent empty list looks like "no content".
+    for (const [label, result] of [
+      ['posts', postCandidates],
+      ['groups', groups],
+      ['user profiles', userCandidates],
+    ] as const) {
+      if (result.error) console.error(`[sitemap] ${label} query failed:`, result.error.message)
+    }
     const authorIds = [
       ...new Set(
         (postCandidates.data ?? [])
@@ -233,6 +238,9 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
             .in('id', authorIds)
         : { data: [], error: null }
     const profileNow = Date.now()
+    if (authorProfiles.error) {
+      console.error('[sitemap] post author profiles query failed:', authorProfiles.error.message)
+    }
     const activeAuthorIds = authorProfiles.error
       ? new Set<string>()
       : new Set(
@@ -260,14 +268,18 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
         changefreq: 'daily',
         priority: 0.7,
       })),
-      ...users
-        .filter((u) => u.handle)
-        .map((u) => ({
-          loc: `${BASE_URL}/u/${encodeURIComponent(u.handle)}`,
-          lastmod: u.updated_at,
-          changefreq: 'weekly',
-          priority: 0.5,
-        })),
+      ...users.flatMap((u) =>
+        u.handle
+          ? [
+              {
+                loc: `${BASE_URL}/u/${encodeURIComponent(u.handle)}`,
+                lastmod: u.updated_at ?? undefined,
+                changefreq: 'weekly',
+                priority: 0.5,
+              },
+            ]
+          : []
+      ),
     ]
     // This shard contains mutable public resources. Never let a shared cache
     // keep a dissolved/private/deleted URL discoverable after the database has
@@ -281,20 +293,38 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
   // The public cohort view applies its membership proof before this season
   // predicate and range. Keep all caller clauses in this one SQL builder; do
   // not fetch an arbitrary raw page and attempt to filter it after pagination.
-  const { data, error } = (await supabase
-    .from(PUBLIC_RANKED_LEADERBOARD as never)
-    .select('source_trader_id, source, rank')
-    .eq('season_id', '90D')
-    .not('rank', 'is', null)
-    // Accounts with no trading in the window have a near-empty profile; they
-    // stay reachable but are not offered to crawlers (the page is noindex too).
-    .eq('idle_window', false)
-    .order('rank', { ascending: true, nullsFirst: false })
-    .order('source', { ascending: true, nullsFirst: false })
-    .order('source_trader_id', { ascending: true, nullsFirst: false })
-    .range(offset, offset + TRADERS_PER_SHARD - 1)) as {
-    data: unknown[] | null
-    error: { message: string } | null
+  // PostgREST caps every response at its max-rows (1000 in production), so a
+  // single 5000-row range silently returned only the first 1000 of each shard
+  // and left ranks 1001-5000 out of the sitemap (found live 2026-11-28). Page
+  // inside the shard, advancing by the rows actually returned, so the result
+  // does not depend on what the cap is.
+  const shardEnd = offset + TRADERS_PER_SHARD - 1
+  const data: unknown[] = []
+  let error: { message: string } | null = null
+  for (let start = offset; start <= shardEnd; ) {
+    const page = (await supabase
+      .from(PUBLIC_RANKED_LEADERBOARD as never)
+      .select('source_trader_id, source, rank')
+      .eq('season_id', '90D')
+      .not('rank', 'is', null)
+      // Accounts with no trading in the window have a near-empty profile; they
+      // stay reachable but are not offered to crawlers (the page is noindex too).
+      .eq('idle_window', false)
+      .order('rank', { ascending: true, nullsFirst: false })
+      .order('source', { ascending: true, nullsFirst: false })
+      .order('source_trader_id', { ascending: true, nullsFirst: false })
+      .range(start, shardEnd)) as {
+      data: unknown[] | null
+      error: { message: string } | null
+    }
+    if (page.error) {
+      error = page.error
+      break
+    }
+    const rows = page.data ?? []
+    if (rows.length === 0) break
+    data.push(...rows)
+    start += rows.length
   }
 
   if (error) {
@@ -302,7 +332,7 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
     return xmlResponse(urlsetXml([]))
   }
 
-  const traders = (data || []).map(asPublicSitemapTrader)
+  const traders = data.map(asPublicSitemapTrader)
   // Do not remove an invalid row and pull a later account into this fixed
   // shard: that would make the next shard a false continuation. Search
   // engines receive no trader URLs until the serving cohort is trustworthy.
@@ -354,6 +384,40 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
     }))
 
   return xmlResponse(urlsetXml(entries))
+}
+
+const USER_PROFILE_CANDIDATE_LIMIT = 6000
+
+/**
+ * Profile candidates for the stateful shard. PostgREST caps one response at
+ * max-rows (1000 in production), so a single `.limit(6000)` would silently stop
+ * at 1000 profiles; page by a stable `id` order instead, advancing by the rows
+ * actually returned. Any page error is returned as the result's error so the
+ * caller logs it and lists no profile from a partial read.
+ */
+async function fetchUserProfileCandidates(supabase: ReturnType<typeof getSupabase>) {
+  const data: Array<{
+    id: string
+    handle: string | null
+    updated_at: string | null
+    deleted_at: string | null
+    banned_at: string | null
+    is_banned: boolean | null
+    ban_expires_at: string | null
+  }> = []
+  while (data.length < USER_PROFILE_CANDIDATE_LIMIT) {
+    const page = await supabase
+      .from('user_profiles')
+      .select('id, handle, updated_at, deleted_at, banned_at, is_banned, ban_expires_at')
+      .not('handle', 'is', null)
+      .order('id', { ascending: true })
+      .range(data.length, USER_PROFILE_CANDIDATE_LIMIT - 1)
+    if (page.error) return { data: null, error: page.error }
+    const rows = page.data ?? []
+    if (rows.length === 0) break
+    data.push(...rows)
+  }
+  return { data, error: null }
 }
 
 async function getTraderCount(): Promise<number> {

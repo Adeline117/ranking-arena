@@ -582,6 +582,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # plain, not partitioned. lock_timeout 3 s. Independent of the other entries.
 # 20261128022326 does the same for arena.traders (20 % moved to a new page
 # after 20261128001008). Independent of the other entries, incl. 20261128022325.
+# 20261128165939 rewrites public.arena_exchange_rankings(integer) to read
+# copier_pnl by one trader_stats primary-key lookup per board entry instead of
+# a LEFT JOIN that, under the generic plan, scanned the whole timeframe
+# through idx_arena_trader_stats_tf_roi once per source (4.8 s quiet, 26.9 s
+# mean under publication load, 2026-11-29). Results are unchanged. Refuses
+# unless the body is exactly the 20261113012028 one (or its own, replay);
+# function body only, no table, index or grant changes. After 20261113012028
+# (predeploy). Independent of the other entries; the index is not dropped.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -667,6 +675,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261128001008_traders_drop_last_seen_index.sql
   20261128022325_trader_stats_fillfactor_90.sql
   20261128022326_traders_fillfactor_90.sql
+  20261128165939_exchange_rankings_stats_pk_lookup.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
