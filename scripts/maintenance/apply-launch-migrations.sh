@@ -497,6 +497,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # refuses a replay, an earlier registration for any of the three sources, an
 # adapter or product-type mismatch, and touches no table 192134 guards.
 # lock_timeout 3 s.
+# 20261128211446 adds the append-only, RPC-owned derived leaderboard evidence
+# (arena.derived_leaderboard_evidence / _entry_evidence) and its recording RPC
+# arena.record_derived_leaderboard_evidence (#616 step 2). It needs the three
+# contracts of 180606 (its preflight refuses without them) and the
+# 20261118144144 trust body it calls, so it follows 180606. Inert: no deployed
+# worker calls the RPC and no reader consults the tables until #616 steps 3/4.
+# New tables only, with foreign keys to arena.traders and
+# arena.profile_acquisition_outcomes; no trigger, column, constraint or edge on
+# arena.leaderboard_snapshots or any other table the worker startup gate or
+# 192134 guards. lock_timeout 3 s.
 # 20261123020207 checks a RAW object's integrity metadata once per statement
 # instead of once per metric_trust_artifacts row; the per-row trigger
 # decompressed the capture's whole meta document (434 kB for a 2,042-page
@@ -669,6 +679,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261118134316_raw_retention_backlog_census.sql
   20261120235710_register_blofin_spot_profile_capture_contract.sql
   20261128180606_register_btcc_okx_profile_capture_contracts.sql
+  20261128211446_derived_leaderboard_evidence_ledger.sql
   20261123020207_metric_trust_artifact_raw_integrity_per_statement.sql
   20261122201611_row_eligibility_roi_pnl_only.sql
   20261123021904_public_ranked_leaderboard_window_flags.sql
