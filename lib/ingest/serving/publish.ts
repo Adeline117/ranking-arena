@@ -10,6 +10,7 @@
  */
 
 import { getIngestPool, ingestClientConnect, type IngestQueryExecutor } from '../db'
+import { PROFILE_IDENTITY_UPDATE_SQL } from './profile-identity-sql'
 import type {
   BoardSeriesBlock,
   ParsedLeaderboardRow,
@@ -1074,14 +1075,13 @@ export async function publishProfile(
     await client.query('BEGIN')
 
     if (profile.nickname || profile.avatarUrlOrigin) {
-      await client.query(
-        `UPDATE arena.traders SET
-           nickname = COALESCE($2, nickname),
-           avatar_url_origin = COALESCE($3, avatar_url_origin),
-           last_seen_at = now()
-         WHERE id = $1`,
-        [traderId, profile.nickname, profile.avatarUrlOrigin]
-      )
+      // Only a changed identity is written, so a profile crawl never waits
+      // for a board publication that holds this trader's row.
+      await client.query(PROFILE_IDENTITY_UPDATE_SQL, [
+        traderId,
+        profile.nickname,
+        profile.avatarUrlOrigin,
+      ])
     }
 
     // A parser may prove a short timeframe while a wider one remains partial.
