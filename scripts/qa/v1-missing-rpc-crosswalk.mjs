@@ -50,10 +50,10 @@ export const MISSING_RPC_DEFINITIONS = Object.freeze([
   }),
   // The 2026-08-04 snapshot also lacked
   // refresh_public_rank_count_cache_for_seasons(text[]). It is no longer
-  // listed: issue #554 retired public.leaderboard_count_cache together with
-  // its refresh functions, so no consumer and no generated type remain to
-  // ground it. Its migration stays in REQUIRED_RANKING_MIGRATION_ORDER because
-  // the runner still replays it before the retirement.
+  // listed: since issue #554 nothing in the application reads
+  // public.leaderboard_count_cache or calls its refresh functions, so there is
+  // no consumer left to ground. Its migration stays in
+  // REQUIRED_RANKING_MIGRATION_ORDER because the runner still replays it.
   Object.freeze({
     aclEvidence: Object.freeze({
       kind: 'retirement-pg17-matrix',
