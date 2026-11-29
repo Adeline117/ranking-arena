@@ -5,6 +5,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { logger } from '@/lib/logger'
 import { logRpcError } from './log-rpc-error'
 import { getTraderAvatarSrc } from '@/lib/utils/avatar'
 import { projectBoardExtras } from './board-extras'
@@ -13,6 +14,7 @@ import {
   PUBLIC_PROFILE_RANKING_PERIODS,
   type PublicProfileRankingResult,
 } from '@/lib/data/trader/public-profile-ranking'
+import { fetchRankedPortfolioCounts, RANKED_PORTFOLIO_COUNT_KEY } from './ranked-portfolio'
 import type { TraderFirstScreen } from './types'
 
 function numOrNull(v: unknown): number | null {
@@ -129,6 +131,28 @@ export function overlayPublicFirstScreenRanking(
   }
 }
 
+/**
+ * Attach "this trader has N portfolios, the best-ranked one is shown" (#584) to
+ * the timeframes that publish a rank. A timeframe without a verified rank shows
+ * no row to explain, so it carries no count.
+ */
+export function withRankedPortfolioCounts(
+  firstScreen: TraderFirstScreen,
+  counts: ReadonlyMap<7 | 30 | 90, number>
+): TraderFirstScreen {
+  if (counts.size === 0) return firstScreen
+  return {
+    ...firstScreen,
+    entries: firstScreen.entries.map((entry) => {
+      const count = counts.get(entry.timeframe)
+      if (count === undefined || entry.rankingVisibility !== 'verified' || entry.rank === null) {
+        return entry
+      }
+      return { ...entry, extras: { ...entry.extras, [RANKED_PORTFOLIO_COUNT_KEY]: count } }
+    }),
+  }
+}
+
 async function getArenaFirstScreen(
   supabase: SupabaseClient,
   source: string,
@@ -194,12 +218,20 @@ export async function getPublicFirstScreen(
    */
   publicSource: string = source
 ): Promise<TraderFirstScreen | null> {
-  const [firstScreen, cohort] = await Promise.all([
+  const [firstScreen, cohort, portfolioCounts] = await Promise.all([
     getArenaFirstScreen(supabase, source, exchangeTraderId),
     fetchPublicProfileRankingRows(supabase, {
       source: publicSource,
       sourceTraderId: exchangeTraderId,
       periods: PUBLIC_PROFILE_RANKING_PERIODS,
+    }),
+    // Best effort: the disclosure note must never cost the first screen.
+    fetchRankedPortfolioCounts(supabase, source, exchangeTraderId).catch((err: unknown) => {
+      logger.warn(
+        '[first-screen] ranked portfolio count read failed:',
+        err instanceof Error ? err.message : String(err)
+      )
+      return new Map<7 | 30 | 90, number>()
     }),
   ])
 
@@ -216,7 +248,10 @@ export async function getPublicFirstScreen(
     })
   }
 
-  return overlayPublicFirstScreenRanking(firstScreen, cohort)
+  return withRankedPortfolioCounts(
+    overlayPublicFirstScreenRanking(firstScreen, cohort),
+    portfolioCounts
+  )
 }
 
 /**
