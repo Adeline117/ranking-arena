@@ -68,11 +68,14 @@ LOCK TABLE arena.sources IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE arena.metric_source_contracts IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE arena.leaderboard_capture_contracts IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE arena.leaderboard_exhaustion_contracts IN SHARE ROW EXCLUSIVE MODE;
--- A publication sealing concurrently waits, so it cannot seal a head this
--- transaction did not see.
+-- A publication sealing concurrently cannot seal a head this transaction did
+-- not see. If one is sealing right now, this migration fails fast (3s) and is
+-- re-run, rather than holding the publication behind it.
+SET LOCAL lock_timeout = '3s';
 LOCK TABLE arena.public_ranked_leaderboard_serving_heads IN SHARE MODE;
 LOCK TABLE arena.leaderboard_publication_source_isolations IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE arena.leaderboard_publication_source_isolation_events IN SHARE ROW EXCLUSIVE MODE;
+SET LOCAL lock_timeout = '5s';
 
 -- Session-local seeds (pg_temp); they disappear with the applying session.
 CREATE TEMPORARY TABLE capture_source_seed (
