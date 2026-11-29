@@ -6240,6 +6240,10 @@ const en = {
   gmxRealizedNetPnlTooltip:
     'GMX realized net PnL includes fees and price impact and excludes current unrealized PnL. It uses complete UTC-day windows, up to 24 hours behind rolling now.',
   gmxCompletedWindowEnded: 'Complete UTC-day window ended',
+  winRateBasisProfitableDays: '(by profitable days)',
+  winRateBasisProfitableDaysShort: '(days)',
+  winRateBasisProfitableDaysTooltip:
+    'This exchange reports win rate as the share of profitable days in the window (profitable days ÷ days with a profit or loss), not the share of profitable trades. Do not compare it directly with per-trade win rates.',
   metricWinRate: 'Win Rate',
   metricMdd: 'Max Drawdown',
   metricCopierPnl: "Copiers' PnL",

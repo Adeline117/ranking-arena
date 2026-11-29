@@ -34,6 +34,7 @@ import { getScoreColor } from '@/lib/utils/score-colors'
 import { formatDrawdown, NULL_DISPLAY, formatScoreWhole } from '@/lib/utils/format'
 import { useComparisonStore } from '@/lib/stores/comparisonStore'
 import type { CompareAccountRef } from '@/lib/compare/identity'
+import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
 import {
   MOBILE_METRICS,
   type MobileMetric,
@@ -343,6 +344,9 @@ export const TraderMobileRow = memo(
                 : trader.trades_count === 0
                   ? t('holderBadge')
                   : NULL_DISPLAY}
+              {winRate != null && (
+                <WinRateBasisQualifier basis={trader.win_rate_basis} t={t} short />
+              )}
             </span>
           </span>
           <span className="mrow-m mrow-m-mdd">

@@ -8,6 +8,7 @@ import {
   DigestDeliveryError,
   alert,
   flushDigest,
+  formatDigest,
   pageCooldownKey,
   sendTelegram,
 } from '../alerting'
@@ -265,5 +266,16 @@ describe('flushDigest', () => {
     mockFetch({ status: 401 }, { status: 200 }, { status: 201 })
     await expect(flushDigest(asRedis(redis), { sleep: noSleep })).resolves.toBe(1)
     expect(redis.lists.get(DIGEST_KEY)).toBeUndefined()
+  })
+})
+
+describe('formatDigest', () => {
+  it('长摘要被截断时，框架级条目仍在保留的部分里', () => {
+    const item = (sourceSlug: string, message: string) =>
+      JSON.stringify({ sourceSlug, phase: 0, tier: 'maint', message })
+    const longTail = Array.from({ length: 60 }, (_, i) => item(`source_${i}`, 'x'.repeat(160)))
+    const digest = formatDigest([...longTail, item('framework:freshness-probe', '探针停跑')])
+    expect(digest.length).toBe(4000)
+    expect(digest).toContain('探针停跑')
   })
 })

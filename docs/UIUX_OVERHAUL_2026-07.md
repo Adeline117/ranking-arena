@@ -52,9 +52,8 @@
 > 顺序依据 CLAUDE.md Product Priority:核心路径(首页→排行→详情→搜索→
 > 登录→Pro)优先于次级(Market/社交/Library)。owner 可随时调序/插队。
 >
-> `app/design-system/LeaderboardRedesignPreview.tsx` 是 owner-gated 的 source-only 原型，
-> 不属于可访问路由，禁止挂载到生产 `/design-system`。owner 走查时只在本地临时挂载；
-> 若未来需要共享预览，必须另建受控入口。
+> source-only 原型 `LeaderboardRedesignPreview` 已于 2026-11 删除（无任何引用，需要时从 git
+> 历史找回）；生产仍不得出现 `/design-system` 路由。
 
 ## 把关操作方式
 

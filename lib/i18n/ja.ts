@@ -5883,6 +5883,10 @@ const ja = {
   gmxRealizedNetPnlTooltip:
     'GMX の実現損益（純額）は手数料と価格インパクトを反映し、現在の未実現損益を含みません。完了済みの UTC 日次ウィンドウを使用するため、現在時刻基準より最大 24 時間遅れます。',
   gmxCompletedWindowEnded: '完了済み UTC 日次ウィンドウの終了時刻',
+  winRateBasisProfitableDays: '（利益日数ベース）',
+  winRateBasisProfitableDaysShort: '（日次）',
+  winRateBasisProfitableDaysTooltip:
+    'この取引所の勝率は、期間内に利益が出た日の割合（利益日数 ÷ 損益が発生した日数）であり、利益が出た取引の割合ではありません。取引ベースの勝率と直接比較しないでください。',
   metricWinRate: '勝率',
   metricMdd: '最大ドローダウン',
   metricCopierPnl: 'コピーユーザー損益',

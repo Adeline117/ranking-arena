@@ -87,6 +87,12 @@ export interface CountBaseline {
   /** true when the adopted downward shift was operator-acknowledged. */
   shiftAcknowledged?: boolean
   /**
+   * true when the adopted downward shift was accepted WITHOUT an operator
+   * acknowledgement because every crawl of the confirming quorum carries a
+   * verified exhaustion proof (COUNT_POPULATION_PROOF_EXHAUSTED).
+   */
+  shiftProvenExhausted?: boolean
+  /**
    * A sustained DOWNWARD shift was detected but NOT adopted: repeated
    * truncation must never silently become the new normal. The crawl is judged against the old baseline (and fails);
    * an operator confirms the new level by setting
@@ -148,12 +154,42 @@ export interface CountObservation {
    * null/omitted is the legacy generation.
    */
   baselineGeneration?: string | null
+  /**
+   * COUNT_POPULATION_PROOF_EXHAUSTED only when this crawl's acquisition
+   * manifest proves the board exhausted (see the constant). Anything else,
+   * including omission, is "no proof".
+   */
+  populationProof?: CountPopulationProof | null
 }
+
+/**
+ * Snapshot meta key recording that the snapshot's count is the size of a
+ * board proven complete by exhaustion (written by publish.ts on every such
+ * snapshot, passing or not, so later crawls can see which members of their
+ * confirming quorum were proven).
+ */
+export const COUNT_POPULATION_PROOF_META_KEY = 'count_population_proof'
+
+/**
+ * The only proof value. It is set when the crawl's attempt-bound acquisition
+ * manifest carries an exhaustion completeness block
+ * (`completeness_mode: 'exhausted'`, acquisition-exhaustion.ts) AND its
+ * centrally derived assessment is complete/verified with verified capture
+ * evidence and no caller or safety limit. That proof binds every source page,
+ * shows the declared end signal ending exactly at the last page read, and
+ * checks distinct row keys against the accepted rows; a lost page or a capped
+ * cursor cannot satisfy it. Reported-total manifests, unknown or partial
+ * populations, caller-limited and derived boards never get it.
+ */
+export const COUNT_POPULATION_PROOF_EXHAUSTED = 'exhausted' as const
+export type CountPopulationProof = typeof COUNT_POPULATION_PROOF_EXHAUSTED
 
 interface StoredCountObservation {
   actual_count: number
   cycle_id: string
   explicit_cycle: boolean
+  /** Snapshot meta COUNT_POPULATION_PROOF_META_KEY (null when absent). */
+  population_proof?: string | null
   /** Passing-baseline reads only: level of the newest adopted shift, if any. */
   anchor_level?: string | number | null
 }
@@ -217,6 +253,7 @@ async function getRecentDistinctObservations(
   const { rows } = await queryExecutor.query<StoredCountObservation>(
     `WITH observations AS (
        SELECT id, actual_count, scraped_at,
+              meta->>'${COUNT_POPULATION_PROOF_META_KEY}' AS population_proof,
               NULLIF(meta->>'observation_cycle_id', '') AS explicit_cycle_id,
               COALESCE(
                 NULLIF(meta->>'observation_cycle_id', ''),
@@ -238,16 +275,16 @@ async function getRecentDistinctObservations(
      ),
      latest_per_cycle AS (
        SELECT DISTINCT ON (cycle_id)
-              id, actual_count, scraped_at, cycle_id, explicit_cycle_id
+              id, actual_count, scraped_at, cycle_id, explicit_cycle_id, population_proof
          FROM observations
         WHERE ($5::text IS NULL OR cycle_id <> $5)
         ORDER BY cycle_id, scraped_at DESC, id DESC
      )
      SELECT newest.actual_count, newest.cycle_id, newest.explicit_cycle,
-            anchor.level AS anchor_level
+            newest.population_proof, anchor.level AS anchor_level
        FROM (SELECT 1) AS one
        LEFT JOIN (
-         SELECT actual_count, cycle_id, scraped_at, id,
+         SELECT actual_count, cycle_id, scraped_at, id, population_proof,
                 (explicit_cycle_id IS NOT NULL) AS explicit_cycle
            FROM latest_per_cycle
           ORDER BY scraped_at DESC, id DESC
@@ -380,12 +417,13 @@ export async function getCountBaseline(
         if (spreadPct <= SHIFT_MAX_SPREAD_PCT && driftPct > tolerance) {
           const proposed = Math.round(recentMedian)
           if (recentMedian < baseline) {
-            // Every sustained DOWNWARD shift needs a human: a deterministic
+            // A sustained DOWNWARD shift needs a human: a deterministic
             // truncation (a lost page, a capped cursor) repeats exactly and is
-            // indistinguishable from a genuinely smaller board. Losing one of
-            // five pages is a 20% drop, so no automatic drop floor is safe.
-            // Adopt only an operator-acknowledged level matching the observed
-            // one. Upward shifts stay automatic.
+            // indistinguishable from a genuinely smaller board by count alone.
+            // Losing one of five pages is a 20% drop, so no automatic drop
+            // floor is safe. Adopt an operator-acknowledged level matching the
+            // observed one, or a quorum proven exhausted (below). Upward
+            // shifts stay automatic.
             const ack = await readShiftAcknowledgement(sourceId, timeframe, executor)
             if (
               ack !== null &&
@@ -396,6 +434,26 @@ export async function getCountBaseline(
                 isBootstrap: false,
                 shifted: true,
                 shiftAcknowledged: true,
+              }
+            }
+            // ...unless the truncation case is excluded by proof: when the
+            // current crawl AND every other crawl of the quorum proved its
+            // board exhausted (all pages read up to the declared end signal,
+            // distinct keys = accepted rows), the smaller level is the real
+            // board, not a lost page. Rolling active-wallet boards
+            // (binance_web3_bsc 7D swings 123-264) otherwise outrun every
+            // ack. One unproven crawl keeps the human gate.
+            if (
+              currentObservation.populationProof === COUNT_POPULATION_PROOF_EXHAUSTED &&
+              recent.every(
+                (observation) => observation.population_proof === COUNT_POPULATION_PROOF_EXHAUSTED
+              )
+            ) {
+              return {
+                baseline: proposed,
+                isBootstrap: false,
+                shifted: true,
+                shiftProvenExhausted: true,
               }
             }
             return {

@@ -640,6 +640,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # Refuses unless the index is exactly the 20260610223901 definition. After
 # 20261128165939 (required) and 20261128001007, which must not be re-applied
 # after it. lock_timeout 3 s.
+# 20261128173314 makes (snapshot_id, trader_id, contract_id) the unique key of
+# arena.metric_trust_observations instead of (contract_id, trader_id,
+# snapshot_id): same uniqueness, but every publication insert lands at the
+# right edge of the index instead of a random page (the largest source of
+# index reads of a publication). Needs its prebuild first:
+# scripts/maintenance/prebuilds/20261128173314_*.prebuild.sql builds the
+# index CONCURRENTLY by hand in an owner window; this migration refuses
+# without it, then swaps the constraints in one short transaction.
+# 20261127201511 must not be re-applied after it. lock_timeout 3 s.
+# Independent of the other entries.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -665,6 +675,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 114433 (it is listed right after 114433); it takes effect with the worker
 # release that captures bitget_cfd in this mode. It refuses a replay or an
 # earlier bitget_cfd registration and touches no table 192134 guards.
+# 20261118114301 registers hyperliquid's V3 capture in exhaustion mode (its
+# metric and exhaustion contracts, page_size 250000 and numeric pagination).
+# Registered before the worker that ships the hyperliquid capture and
+# ParseCtx.timeframe, every hyperliquid Tier-A run would fail, so it follows
+# that release. It requires predeploy 20261115141050 (exhaustion registry) and
+# touches no table 192134 guards, so 192134 stays last.
 # 20261118115310 registers attempt-bound V3 capture for phemex_futures
 # (reported-total mode) with one roi/pnl metric contract pair per native
 # window, and sets its page_size to the server cap 50. Registered before the
@@ -687,6 +703,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261117015119_register_profile_capture_contracts.sql
   20261117204948_move_binance_sources_to_local_region.sql
   20261117204557_source_capabilities_refresh_index_probe.sql
+  20261118114301_hyperliquid_board_capture_contract.sql
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261118112703_metric_trust_exhaustion_observation_authority.sql
   20261118113319_binance_leaderboard_page_size_served_caps.sql
@@ -730,6 +747,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261128022326_traders_fillfactor_90.sql
   20261128165939_exchange_rankings_stats_pk_lookup.sql
   20261128172341_trader_stats_drop_tf_roi_index.sql
+  20261128173314_metric_trust_observations_snapshot_unique_key.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
