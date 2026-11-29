@@ -19,5 +19,12 @@
     "review": "Reviewed 2026-11-28 by the launch lead (d7): drops only idx_arena_traders_last_seen (168 MB, 0 scans in production, statistics never reset; no reader orders traders by last_seen_at through it). Exact production definition preflight, valid/not-constraint checks, postflight on the seven kept indexes, lock_timeout 3 s; PG17 proof (qa:hot-update-index-drops-pg17) run in an isolated worktree.",
     "rule": "drop",
     "sha256": "46c6b6c5c16769b896a51b52fa7d28a186e178e5f5a28db7a00c62f747e1f109"
+  },
+  {
+    "count": 5,
+    "path": "supabase/migrations/20261128174534_retire_leaderboard_count_cache.sql",
+    "review": "Reviewed 2026-11-28 in the #554 retirement session; not yet reviewed by the launch lead, and not applied. Drops public.leaderboard_count_cache, its three refresh functions and get_expected_platform_counts(text). No application, worker or later migration body reads or calls them (the three ops routes moved in PR #596; checkDegradationGuard and the contract probe were test-only and are removed in the same PR). All drops are RESTRICT; a catalog preflight refuses while any other function, view, materialized view, row policy, trigger, overload or pg_cron job still names them, and a postflight repeats the scan. lock_timeout 3 s. PG17 proof (qa:retire-leaderboard-count-cache-pg17) run in an isolated worktree, rollback included.",
+    "rule": "drop",
+    "sha256": "a80ca4c638a723a3fbebd25937b52b9eb335bac9a19ec00314b75b956c9a7a3a"
   }
 ]
