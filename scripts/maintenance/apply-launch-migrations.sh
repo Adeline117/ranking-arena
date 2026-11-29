@@ -590,6 +590,17 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # unless the body is exactly the 20261113012028 one (or its own, replay);
 # function body only, no table, index or grant changes. After 20261113012028
 # (predeploy). Independent of the other entries; the index is not dropped.
+# 20261128174534 retires public.leaderboard_count_cache, its three refresh
+# functions and get_expected_platform_counts(text) (issue #554): the sealed
+# publication path never refreshes the cache and every reader has moved off it
+# (20261114103025, 20261121201553, application release 3abb3d06b). It follows
+# 20261121201553 and 20261124225312, and every predeploy and single-file
+# migration that locks, reads or refreshes the cache (the GMX PREPARE/CUTOVER
+# pair, 20260729220908/224000, 20261111135302, 20261115013558): none of them
+# can be replayed after it. Refuses if the live catalog still holds a
+# function, view, policy, trigger or pg_cron job that names the cache;
+# lock_timeout 3 s. Apply only once no application instance older than
+# 3abb3d06b is serving. Touches nothing the worker startup gate pins.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -670,6 +681,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261128165939_exchange_rankings_stats_pk_lookup.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
+  20261128174534_retire_leaderboard_count_cache.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
 )
 readonly -a POSTDEPLOY_MIGRATIONS
