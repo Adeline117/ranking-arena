@@ -20,6 +20,7 @@ import type { ParsedStats, RankingTimeframe, RawPage } from '../core/types'
 import { strictCanonicalSha256 } from '../strict-canonical-json'
 import {
   assertProfileCaptureContract,
+  isProfileLastElementSegment,
   parsedStatsMetricValue,
   profileContractMetrics,
   resolveProfileMetricPath,
@@ -27,6 +28,7 @@ import {
   type ProfileCaptureContract,
   type ProfileEndpointContract,
   type ProfileMetricTransform,
+  type ResolvedProfileMetricPath,
 } from './contract'
 
 export const PROFILE_ACQUISITION_MANIFEST_CONTRACT = 'profile-acquisition-manifest@1' as const
@@ -163,20 +165,41 @@ export function profileRequestProjection(
   }
 }
 
-function fieldValue(payload: unknown, path: readonly (string | number)[] | null): unknown {
-  if (path === null) return undefined
+/**
+ * The value at `path` and the concrete path it was read at (a `last` step
+ * becomes the index of the array's final element). Undefined value when the
+ * path does not exist in the payload (an empty array has no last element).
+ */
+function fieldValue(
+  payload: unknown,
+  path: ResolvedProfileMetricPath | null
+): { value: unknown; concrete: Array<string | number> } {
+  const concrete: Array<string | number> = []
+  if (path === null) return { value: undefined, concrete }
   let value = payload
-  for (const segment of path) {
+  for (const step of path) {
+    const segment = isProfileLastElementSegment(step)
+      ? Array.isArray(value) && value.length > 0
+        ? value.length - 1
+        : -1
+      : step
+    concrete.push(segment)
     if (typeof segment === 'number') {
-      if (!Array.isArray(value) || segment < 0 || segment >= value.length) return undefined
+      if (!Array.isArray(value) || segment < 0 || segment >= value.length) {
+        return { value: undefined, concrete }
+      }
       value = value[segment]
     } else {
-      if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
-      if (!Object.prototype.hasOwnProperty.call(value, segment)) return undefined
+      if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+        return { value: undefined, concrete }
+      }
+      if (!Object.prototype.hasOwnProperty.call(value, segment)) {
+        return { value: undefined, concrete }
+      }
       value = (value as Record<string, unknown>)[segment]
     }
   }
-  return value
+  return { value, concrete }
 }
 
 const NUMERIC_TEXT = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$/
@@ -296,8 +319,10 @@ export function buildProfileAcquisition(input: BuildProfileAcquisitionInput): Pr
     if (parsedValue === null || parsedValue === undefined) continue // honest absence
     const parsed = finiteNumber(parsedValue)
     const page = pagesByEndpoint.get(field.endpoint)
-    const path = resolveProfileMetricPath(field.path, input.timeframe)
-    const rawValue = page ? fieldValue(page.payload, path) : undefined
+    const resolved = resolveProfileMetricPath(field.path, input.timeframe)
+    const read = page ? fieldValue(page.payload, resolved) : { value: undefined, concrete: [] }
+    const rawValue = read.value
+    const path = read.concrete
     const raw = rawNumber(rawValue)
     if (
       parsed === null ||
@@ -309,14 +334,14 @@ export function buildProfileAcquisition(input: BuildProfileAcquisitionInput): Pr
       return profileOutcome(
         'processing_failed',
         'projection_mismatch',
-        `${metric}: parser ${String(parsedValue)} vs ${field.endpoint}.${(path ?? []).join('.')}=${JSON.stringify(rawValue)}`
+        `${metric}: parser ${String(parsedValue)} vs ${field.endpoint}.${path.join('.')}=${JSON.stringify(rawValue)}`
       )
     }
     const stored = input.stored === null ? null : parsedStatsMetricValue(input.stored, metric)
     if (stored !== parsed) continue // clamped / nulled by validation
     metrics[metric] = {
       endpoint: field.endpoint,
-      path: path ?? [],
+      path,
       raw_value: rawValue as number | string,
       value: parsed,
     }

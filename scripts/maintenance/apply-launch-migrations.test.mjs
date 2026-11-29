@@ -210,6 +210,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261127103322_score_bundle_columnar_rows.sql',
     '20261118134316_raw_retention_backlog_census.sql',
     '20261120235710_register_blofin_spot_profile_capture_contract.sql',
+    '20261128180606_register_btcc_okx_profile_capture_contracts.sql',
     '20261123020207_metric_trust_artifact_raw_integrity_per_statement.sql',
     '20261122201611_row_eligibility_roi_pnl_only.sql',
     '20261123021904_public_ranked_leaderboard_window_flags.sql',
@@ -293,7 +294,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261113151848_sync_user_profile_email_from_auth.sql',
     '20261113151849_auth_user_has_password_rpc.sql',
   ])
-  assert.equal(new Set(all).size, 252)
+  assert.equal(new Set(all).size, 253)
   assert.equal(predeploy[0], '20260716111600_atomic_group_application_review.sql')
   assert.deepEqual(predeploy.slice(-120), [
     '20260718120000_leaderboard_source_freshness.sql',
