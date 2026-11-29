@@ -614,6 +614,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:tier-a-window-republish-receipt-pg17
 
+      - name: Prove history-continuation markers live in their own table and never wait on board publication row locks
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:trader-history-continuation-table-pg17
+
       - name: Prove profile captures attest score inputs only through the attempt ledger
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -648,6 +653,21 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:btcc-okx-profile-capture-pg17
+
+      - name: Prove the derived leaderboard evidence ledger, its recording RPC and rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:derived-leaderboard-evidence-pg17
+
+      - name: Prove derive-boards records an evidence chain the RPC accepts (worker end to end)
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:derived-board-worker-evidence-pg17
+
+      - name: Prove rank publication accepts recorded derived boards only, and its rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:derived-board-publication-read-side-pg17
 
       - name: Prove retention keeps metric-trust evidence
         env:

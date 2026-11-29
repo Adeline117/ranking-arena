@@ -14,7 +14,8 @@
 #   1. it drops only tf_roi; trader_stats_pkey is the only index left, valid
 #      and unchanged; traders and every row are unchanged;
 #   2. an upsert that changes roi is not HOT before and is HOT after;
-#   3. the derive-boards query (worker/src/ingest/processors/derive-boards.ts)
+#   3. the derive-boards query — the worker's own SQL, read from
+#      worker/src/ingest/processors/derive-boards-sql.ts through tsx —
 #      reads trader_stats through trader_stats_pkey after the drop, never a
 #      sequential scan, and returns the same rows in the same order;
 #   4. a replay is a no-op; a changed tf_roi is refused and left in place;
@@ -32,6 +33,11 @@ ROLLBACKS="$ROOT_DIR/scripts/maintenance/rollbacks"
 TARGET="$MIGRATIONS/20261128172341_trader_stats_drop_tf_roi_index.sql"
 ROLLBACK="$ROLLBACKS/20261128172341_trader_stats_drop_tf_roi_index.rollback.sql"
 PG_BIN="${PG17_BIN:-/opt/homebrew/opt/postgresql@17/bin}"
+TSX_BIN="${TSX_BIN:-$ROOT_DIR/node_modules/.bin/tsx}"
+if [[ ! -x "$TSX_BIN" ]]; then
+  echo "Repository tsx executable not found: $TSX_BIN" >&2
+  exit 1
+fi
 
 for executable in initdb pg_ctl psql; do
   if [[ ! -x "$PG_BIN/$executable" ]]; then
@@ -145,6 +151,21 @@ for m in 20261128001007_trader_stats_drop_as_of_index 20261128001008_traders_dro
          20261128022325_trader_stats_fillfactor_90 20261128022326_traders_fillfactor_90; do
   psql_db postgres -q -f "$MIGRATIONS/$m.sql"
 done
+# The evidence pointer (20261116215328) and the two ledger tables the
+# derive-boards query LEFT JOINs by primary key, in the shape it reads.
+psql_db postgres -q <<'SQL'
+ALTER TABLE arena.trader_stats
+  ADD COLUMN profile_evidence_attempt_seq bigint,
+  ADD COLUMN profile_evidence_metrics text[];
+CREATE TABLE arena.profile_acquisition_attempts (
+  attempt_seq bigint PRIMARY KEY, source_id smallint NOT NULL, trader_id bigint NOT NULL,
+  timeframe smallint NOT NULL, recorded_started_at timestamptz NOT NULL
+);
+CREATE TABLE arena.profile_acquisition_outcomes (
+  attempt_seq bigint PRIMARY KEY REFERENCES arena.profile_acquisition_attempts(attempt_seq),
+  terminal_state text NOT NULL, recorded_completed_at timestamptz NOT NULL
+);
+SQL
 # 40 sources; source 7 is a derived board of 3,000 traders among 60,000.
 psql_db postgres -q <<'SQL'
 INSERT INTO arena.sources SELECT g, 'src' || g FROM pg_catalog.generate_series(1, 40) AS g;
@@ -187,18 +208,20 @@ ROLLBACK;
 SQL
 }
 ELIGIBLE="$(psql_db postgres -Atqc "SELECT pg_catalog.array_agg(id ORDER BY id)::text FROM arena.traders WHERE source_id = 7 AND id % 10 <> 0")"
-# derive-boards.ts, verbatim but for the parameters and the registry sort column (roi).
-DERIVE_SQL="SELECT t.exchange_trader_id, t.nickname, t.avatar_url_origin, t.wallet_address,
-              t.trader_kind, t.bot_strategy,
-              s.roi::text, s.pnl::text, s.win_rate::text, s.as_of::text AS as_of
-         FROM arena.trader_stats s
-         JOIN arena.traders t ON t.id = s.trader_id
-        WHERE t.source_id = 7
-          AND t.id = ANY('$ELIGIBLE'::bigint[])
-          AND s.timeframe = 30
-          AND s.roi IS NOT NULL
-          AND s.as_of > timestamptz '2026-11-28 10:00:00+00' - make_interval(hours => 48)
-        ORDER BY s.roi DESC"
+# The worker's own derive-boards SQL (registry sort column roi), with its
+# parameters bound: $1 source, $2 eligible ids, $3 timeframe, $4 board time,
+# $5 max age hours.
+DERIVE_SQL="$(cd "$ROOT_DIR" && "$TSX_BIN" -e \
+  "import { deriveBoardStatsSql } from './worker/src/ingest/processors/derive-boards-sql.ts'; process.stdout.write(deriveBoardStatsSql('roi'))")"
+[[ "$DERIVE_SQL" == SELECT*"FROM arena.trader_stats s"* ]] || { echo "FAIL: could not read the derive-boards SQL" >&2; exit 1; }
+ELIGIBLE_LITERAL="'$ELIGIBLE'"
+BOARD_AT_LITERAL="timestamptz '2026-11-28 10:00:00+00'"
+DERIVE_SQL="${DERIVE_SQL//\$1/7}"
+DERIVE_SQL="${DERIVE_SQL//\$2/$ELIGIBLE_LITERAL}"
+DERIVE_SQL="${DERIVE_SQL//\$3/30}"
+DERIVE_SQL="${DERIVE_SQL//\$4/$BOARD_AT_LITERAL}"
+DERIVE_SQL="${DERIVE_SQL//\$5/48}"
+[[ "$DERIVE_SQL" != *'$'* ]] || { echo "FAIL: unbound parameter in the derive-boards SQL" >&2; exit 1; }
 derive_rows() { psql_db "$1" -Atqc "SELECT pg_catalog.md5(pg_catalog.string_agg(r::text, ',')) FROM ($DERIVE_SQL) AS r"; }
 derive_plan() { psql_db "$1" -Atqc "EXPLAIN (COSTS OFF) $DERIVE_SQL" | grep -E 'Scan' | grep -oE '(Seq Scan|Index Scan|Index Only Scan|Bitmap Heap Scan|Bitmap Index Scan)( using [a-z_]+)? on [a-z_]+' | sort -u | tr '\n' ';'; }
 

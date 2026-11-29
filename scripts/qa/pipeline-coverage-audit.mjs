@@ -6,8 +6,12 @@
  * WHY (root-cause guard, 2026-06-12): repeatedly during the rebuild, a
  * source was `active` in arena.sources yet produced NO user-visible data —
  * because an expected Tier-A window never yielded a PASSED snapshot, its
- * scored rows never reached the current leaderboard serving generation, or
- * ranked identities had no recent profile series.
+ * scored rows never reached public.leaderboard_ranks, or ranked identities
+ * had no recent profile series.
+ *
+ * It no longer compares against a count cache: that table was retired
+ * (issue #554) because the sealed publication path never refreshed it. Counts
+ * come straight from public.leaderboard_ranks.
  *
  * Unit tests and DB-row smokes do not catch this gap between "rows exist
  * somewhere" and "the ranking/profile read path has them". This script makes
@@ -31,12 +35,6 @@ if (!url) {
 }
 
 const toNumber = (value) => (value === null || value === undefined ? 0 : Number(value))
-
-function cacheState(window) {
-  if (!window.generation_updated_at) return 'no-generation'
-  if (!window.cache_updated_at) return 'missing'
-  return window.cache_current === true ? 'current' : 'stale'
-}
 
 function windowLabel(window, detail) {
   return `${detail}(${window.season_id})`
@@ -126,12 +124,6 @@ async function main() {
            )
          GROUP BY rank_row.source, rank_row.season_id
       ),
-      cache_generation AS MATERIALIZED (
-        SELECT season_id, updated_at
-          FROM public.leaderboard_count_cache
-         WHERE source = '_all_gt0'
-           AND season_id = ANY(ARRAY['7D', '30D', '90D'])
-      ),
       window_contract AS MATERIALIZED (
         SELECT
           source_window.source_id,
@@ -139,11 +131,7 @@ async function main() {
           passed.passed_at,
           COALESCE(rank_count.scored_rows, 0) AS scored_rows,
           COALESCE(rank_count.api_rows, 0) AS api_rows,
-          COALESCE(rank_count.api_identities, 0) AS api_identities,
-          cache_row.total_count AS cache_count,
-          cache_row.updated_at AS cache_updated_at,
-          generation.updated_at AS generation_updated_at,
-          cache_row.updated_at = generation.updated_at AS cache_current
+          COALESCE(rank_count.api_identities, 0) AS api_identities
           FROM source_windows source_window
           LEFT JOIN passed_windows passed
             ON passed.source_id = source_window.source_id
@@ -151,11 +139,6 @@ async function main() {
           LEFT JOIN rank_counts rank_count
             ON rank_count.source = source_window.filter_source
            AND rank_count.season_id = source_window.season_id
-          LEFT JOIN public.leaderboard_count_cache cache_row
-            ON cache_row.season_id = source_window.season_id
-           AND cache_row.source = source_window.filter_source || '_gt0'
-          LEFT JOIN cache_generation generation
-            ON generation.season_id = source_window.season_id
       ),
       source_contract AS (
         SELECT
@@ -166,11 +149,7 @@ async function main() {
               'passed_at', contract.passed_at,
               'scored_rows', contract.scored_rows,
               'api_rows', contract.api_rows,
-              'api_identities', contract.api_identities,
-              'cache_count', contract.cache_count,
-              'cache_updated_at', contract.cache_updated_at,
-              'generation_updated_at', contract.generation_updated_at,
-              'cache_current', contract.cache_current
+              'api_identities', contract.api_identities
             )
             ORDER BY contract.season_id
           ) AS windows
@@ -260,7 +239,7 @@ async function main() {
     const now = Date.now()
     const breaks = []
     console.log(
-      'source                  mode     passedTF  maxAge    seriesCov  api/cache       issues'
+      'source                  mode     passedTF  maxAge    seriesCov  api/scored      issues'
     )
 
     for (const row of rows) {
@@ -269,7 +248,7 @@ async function main() {
       let passedWindows = 0
       let maxAgeHours = null
       let apiRows = 0
-      let cacheRows = 0
+      let scoredRows = 0
 
       if (windows.length === 0) issues.push('NO-EXPECTED-TF')
 
@@ -279,11 +258,9 @@ async function main() {
         const scored = toNumber(window.scored_rows)
         const api = toNumber(window.api_rows)
         const identities = toNumber(window.api_identities)
-        const state = cacheState(window)
-        const currentCache = state === 'current' ? toNumber(window.cache_count) : 0
 
         apiRows += api
-        cacheRows += currentCache
+        scoredRows += scored
 
         if (passedAt === null) {
           issues.push(windowLabel(window, 'NO-PASSED'))
@@ -299,23 +276,13 @@ async function main() {
           if (api === 0 && passedAt !== null) {
             issues.push(windowLabel(window, 'NO-SERVING-RANKS'))
           }
-          if (state === 'no-generation') {
-            issues.push(windowLabel(window, 'NO-CACHE-GENERATION'))
-          } else if (state === 'stale') {
-            issues.push(windowLabel(window, 'STALE-CACHE'))
-          } else if (state === 'missing' && scored > 0) {
-            issues.push(windowLabel(window, 'NO-CACHE'))
-          }
-          if (currentCache !== scored) {
-            issues.push(windowLabel(window, `CACHE-DIFF:${scored}/${currentCache}`))
-          }
           if (api !== scored) {
             issues.push(windowLabel(window, `API-FILTER-DIFF:${api}/${scored}`))
           }
           if (identities !== api) {
             issues.push(windowLabel(window, `API-IDENTITY-COLLISION:${identities}/${api}`))
           }
-        } else if (scored > 0 || currentCache > 0) {
+        } else if (scored > 0) {
           issues.push(windowLabel(window, `HIDDEN-MODE-RANKS:${scored}`))
         }
       }
@@ -332,8 +299,8 @@ async function main() {
       }
 
       // LOW-SERIES grows over crawl cycles (dedicated backfill) — it remains
-      // informational in --soft mode. Missing snapshots, ranks, current cache,
-      // registry isolation, and profile identities are hard serving breaks.
+      // informational in --soft mode. Missing snapshots, ranks, registry
+      // isolation, and profile identities are hard serving breaks.
       const hardIssues = issues.filter((issue) => !issue.startsWith('LOW-SERIES'))
       const failingIssues = process.argv.includes('--soft') ? hardIssues : issues
       if (failingIssues.length) breaks.push(row.slug)
@@ -350,7 +317,7 @@ async function main() {
           ' ' +
           format(`${seriesTraders}/${sampleRows}`, 10) +
           ' ' +
-          format(`${apiRows}/${cacheRows}`, 15) +
+          format(`${apiRows}/${scoredRows}`, 15) +
           ' ' +
           (issues.length ? `❌ ${issues.join(',')}` : '✅')
       )

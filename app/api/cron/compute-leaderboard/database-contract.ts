@@ -27,8 +27,8 @@ async function requireInvalidParameterProbe(
 }
 
 /**
- * Verify migration-first deployment before any live leaderboard DML. Both
- * probes are deliberately invalid and must stop inside argument validation;
+ * Verify migration-first deployment before any live leaderboard DML. The
+ * probe is deliberately invalid and must stop inside argument validation;
  * 42883/PGRST202 also catches an unrefreshed PostgREST schema cache.
  */
 export async function assertRankPublicationDatabaseContract(
@@ -37,11 +37,6 @@ export async function assertRankPublicationDatabaseContract(
   await requireInvalidParameterProbe('eligibility-aware rerank RPC', () =>
     supabase.rpc('rerank_public_eligible_leaderboard', {
       p_season_id: '__contract_probe__',
-    })
-  )
-  await requireInvalidParameterProbe('rank-authoritative count RPC', () =>
-    supabase.rpc('refresh_public_rank_count_cache_for_seasons', {
-      p_season_ids: [],
     })
   )
 }

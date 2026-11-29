@@ -497,6 +497,28 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # refuses a replay, an earlier registration for any of the three sources, an
 # adapter or product-type mismatch, and touches no table 192134 guards.
 # lock_timeout 3 s.
+# 20261128211446 adds the append-only, RPC-owned derived leaderboard evidence
+# (arena.derived_leaderboard_evidence / _entry_evidence) and its recording RPC
+# arena.record_derived_leaderboard_evidence (#616 step 2). It needs the three
+# contracts of 180606 (its preflight refuses without them) and the
+# 20261118144144 trust body it calls, so it follows 180606. Inert: no deployed
+# worker calls the RPC and no reader consults the tables until #616 steps 3/4.
+# New tables only, with foreign keys to arena.traders and
+# arena.profile_acquisition_outcomes; no trigger, column, constraint or edge on
+# arena.leaderboard_snapshots or any other table the worker startup gate or
+# 192134 guards. lock_timeout 3 s.
+# 20261128214042 makes rank publication accept a derived board that has
+# recorded evidence (#616 step 3): public.rank_publication_trust_evidence keeps
+# every native row (the native rule moves verbatim into
+# arena.rank_publication_native_trust_evidence) and grades a derived board on
+# its 211446 evidence; record_leaderboard_rank_publication_evidence @3 -> @4
+# stores the derived identity (new column derived_evidence_snapshot_ids);
+# publication_score_rows_json @4 -> @5 uses a derived headline only when its
+# entry evidence proves it. It reads 211446's tables, so it follows it. Each
+# replaced body is sha-pinned. The publisher release that accepts @4
+# (publish-season.ts) must serve BEFORE this applies: the deployed one accepts
+# only @2/@3 and would refuse every season. Touches no table the worker
+# startup gate or 192134 guards. lock_timeout 3 s.
 # 20261123020207 checks a RAW object's integrity metadata once per statement
 # instead of once per metric_trust_artifacts row; the per-row trigger
 # decompressed the capture's whole meta document (434 kB for a 2,042-page
@@ -573,6 +595,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # additive: the existing receipt RPC, its table and everything the worker
 # startup gate pins are untouched, so it may be applied before the worker
 # release that calls it. After 20261118161307. Independent of the others.
+# 20261128181305 creates arena.trader_history_continuation and copies every
+# traders.meta.history_truncated[kind] into it (one INSERT ... SELECT; the meta
+# key is kept). A Tier-B marker UPDATE of a traders row waited 26.5 s on a
+# binance_futures 7D publication's row lock (#621); in its own table it no
+# longer touches that row. Purely additive and nothing the worker startup gate
+# pins: apply it before the worker release that reads the table (that worker
+# falls back to traders.meta, logged, while it is absent). Refuses a
+# history_truncated that is not an object or has a kind other than
+# orders/transfers. The foreign key is added last; lock_timeout 3 s: apply
+# between publication windows. Independent of the other entries.
 # 20261128001007 drops idx_arena_trader_stats_as_of (218 MB, never scanned):
 # every board upsert moves as_of, so while it is indexed no trader_stats
 # update can be HOT (bybit_mt5 30D took 110.8 s on 2026-11-28). Refuses unless
@@ -679,6 +711,8 @@ POSTDEPLOY_MIGRATIONS=(
   20261118134316_raw_retention_backlog_census.sql
   20261120235710_register_blofin_spot_profile_capture_contract.sql
   20261128180606_register_btcc_okx_profile_capture_contracts.sql
+  20261128211446_derived_leaderboard_evidence_ledger.sql
+  20261128214042_derived_board_publication_read_side.sql
   20261123020207_metric_trust_artifact_raw_integrity_per_statement.sql
   20261122201611_row_eligibility_roi_pnl_only.sql
   20261123021904_public_ranked_leaderboard_window_flags.sql
@@ -692,6 +726,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261127200517_trader_stats_score_input_value_inline.sql
   20261127201511_metric_trust_observations_drop_lookup_index.sql
   20261127202748_tier_a_window_republish_receipt.sql
+  20261128181305_trader_history_continuation_table.sql
   20261128001007_trader_stats_drop_as_of_index.sql
   20261128001008_traders_drop_last_seen_index.sql
   20261128022325_trader_stats_fillfactor_90.sql
