@@ -21,7 +21,8 @@ import {
   expectProfileContractAttests,
   runProfileContractFixture,
 } from '../../../profile-capture/test-helper'
-import { bitgetAdapter, cfdProfilePortfolioId } from '../index'
+import { BOARD_OWNED_EXTRAS_KEYS } from '../../../serving/profile-stats-sql'
+import { bitgetAdapter, bitgetIdentityMergeExtras, cfdProfilePortfolioId } from '../index'
 import { parseBitgetProfile } from '../parsers'
 import { BITGET_CFD_PROFILE_CAPTURE } from '../profile-capture-contract'
 
@@ -238,6 +239,23 @@ describe('bitget_cfd profile capture contract', () => {
     expect(cfdProfilePortfolioId({ portfolio_id: 'meta' }, { portfolioId: '' })).toBe('meta')
     expect(cfdProfilePortfolioId({ portfolio_id: 'meta' }, null)).toBe('meta')
     expect(cfdProfilePortfolioId(null, {})).toBeNull()
+  })
+
+  it('a profile publish keeps exactly the extras the identity merge writes', () => {
+    // The profile upsert keeps BOARD_OWNED_EXTRAS_KEYS from the stored row;
+    // a key the merge adds but that list misses would vanish on every
+    // profile publish until the next board write.
+    const kept = bitgetIdentityMergeExtras(
+      {
+        exchangeTraderId: TRADER,
+        traderMeta: { portfolio_id: PORTFOLIO, bitget_trader_type: 1 },
+        headlineExtras: {},
+      } as unknown as Parameters<typeof bitgetIdentityMergeExtras>[0],
+      []
+    )
+    expect(Object.keys(kept.headlineExtras ?? {}).sort()).toEqual(
+      [...BOARD_OWNED_EXTRAS_KEYS].sort()
+    )
   })
 
   it('refuses a trader without a portfolio id', async () => {

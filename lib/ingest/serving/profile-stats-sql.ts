@@ -23,6 +23,20 @@
  */
 export const PROFILE_PUBLICATION_EPOCH_KEY = '_arena_profile_publication_epoch_ms'
 
+/**
+ * extras keys the board writer owns on a profile-published row: the
+ * identity_merge facts of the ranked account (bitget_cfd, #586). A profile
+ * publish otherwise replaces extras with its own, which would erase them
+ * until the next board write. Keep in step with the key list in the upsert
+ * below (the PG17 proof runs that statement verbatim, so it is not built
+ * from this constant).
+ */
+export const BOARD_OWNED_EXTRAS_KEYS = [
+  'ranked_portfolio_id',
+  'ranked_portfolio_type',
+  'merged_portfolio_count',
+] as const
+
 export const PROFILE_STATS_UPSERT_SQL = `INSERT INTO arena.trader_stats
            (trader_id, timeframe, as_of, currency, roi, pnl, sharpe, mdd, win_rate,
             win_positions, total_positions, copier_pnl, copier_count, aum, volume,
@@ -48,9 +62,16 @@ export const PROFILE_STATS_UPSERT_SQL = `INSERT INTO arena.trader_stats
            profit_share_rate = EXCLUDED.profit_share_rate,
            holding_duration_avg = CASE WHEN $20 THEN arena.trader_stats.holding_duration_avg ELSE EXCLUDED.holding_duration_avg END,
            trading_preferences = EXCLUDED.trading_preferences,
+           -- A full publish replaces extras, except the keys the board owns
+           -- (BOARD_OWNED_EXTRAS_KEYS), which only a board write changes.
            extras = CASE WHEN $20
              THEN COALESCE(arena.trader_stats.extras, '{}'::jsonb) || EXCLUDED.extras
-             ELSE EXCLUDED.extras
+             ELSE EXCLUDED.extras || COALESCE((
+               SELECT jsonb_object_agg(kept.key, kept.value)
+                 FROM jsonb_each(arena.trader_stats.extras) AS kept
+                WHERE kept.key = ANY (ARRAY['ranked_portfolio_id', 'ranked_portfolio_type',
+                                            'merged_portfolio_count'])
+             ), '{}'::jsonb)
            END,
            -- An attested publish replaces the profile attestation; any other
            -- publish keeps the pointer, and the table trigger strips each
