@@ -36,6 +36,13 @@ const identifierSchema = z
 const nullableFiniteNumberSchema = z.number().nullable()
 const nonNegativeSafeIntegerSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)
 const positiveSafeIntegerSchema = nonNegativeSafeIntegerSchema.min(1)
+/**
+ * Basis of a win rate that is not per trade (#630), as
+ * arena.publication_score_rows_json@6 (20261129122803) emits it: a lower-case
+ * identifier, NULL without a published win rate. A label, never a score input.
+ */
+export const WIN_RATE_BASIS_PATTERN = /^[a-z][a-z0-9_]{0,63}$/
+const winRateBasisSchema = z.string().regex(WIN_RATE_BASIS_PATTERN).nullable()
 
 /**
  * Score-input metrics a publication row can carry. The bundle lists, per row,
@@ -82,6 +89,8 @@ const scoreRowSchema = z
     roi_pct: nullableFiniteNumberSchema,
     pnl_usd: nullableFiniteNumberSchema,
     win_rate: nullableFiniteNumberSchema,
+    // Absent from bundles older than 20261129122803 (score rows @6).
+    win_rate_basis: winRateBasisSchema.optional(),
     max_drawdown: nullableFiniteNumberSchema,
     copiers: nonNegativeSafeIntegerSchema.nullable(),
     trades_count: nonNegativeSafeIntegerSchema.nullable(),

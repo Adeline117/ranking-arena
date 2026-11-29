@@ -614,6 +614,22 @@ describe('source publication evidence', () => {
     )
   })
 
+  it('accepts the optional win_rate_basis of score rows @6 and rejects any other value (#630)', () => {
+    const parsed = parse([physicalBoard()], [scoreRow({ win_rate_basis: 'profitable_days' })])
+    expect(parsed.scoreRows[0].win_rate_basis).toBe('profitable_days')
+    expect(
+      parse([physicalBoard()], [scoreRow({ win_rate_basis: null })]).scoreRows[0]
+    ).toHaveProperty('win_rate_basis', null)
+    // A bundle older than 20261129122803 has no key at all.
+    expect(parse([physicalBoard()], [scoreRow()]).scoreRows[0]).not.toHaveProperty('win_rate_basis')
+    for (const malformed of ['Profitable Days', '', 1, 'x'.repeat(65), ' profitable_days']) {
+      captureError(
+        () => parse([physicalBoard()], [scoreRow({ win_rate_basis: malformed })]),
+        'invalid_bundle'
+      )
+    }
+  })
+
   it('accepts the same trader key on different platforms', () => {
     const parsed = parse(
       [
