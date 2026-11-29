@@ -168,6 +168,7 @@
     "qa:derived-leaderboard-evidence-pg17": "bash supabase/migrations/__tests__/derived-leaderboard-evidence.pg17.sh",
     "qa:derived-board-worker-evidence-pg17": "bash supabase/migrations/__tests__/derived-board-worker-evidence.pg17.sh",
     "qa:derived-board-publication-read-side-pg17": "bash supabase/migrations/__tests__/derived-board-publication-read-side.pg17.sh",
+    "qa:win-rate-basis-pg17": "bash supabase/migrations/__tests__/win-rate-basis.pg17.sh",
     "qa:codec-rebuild-slot-guard-pg17": "bash supabase/migrations/__tests__/leaderboard-ranks-codec-layout-rebuild-slot-guard.pg17.sh",
     "qa:retention-trust-evidence-pg17": "bash supabase/migrations/__tests__/retention-preserves-metric-trust-evidence.pg17.sh",
     "qa:trust-evidence-retention-pg17": "bash supabase/migrations/__tests__/trust-evidence-retention.pg17.sh",
