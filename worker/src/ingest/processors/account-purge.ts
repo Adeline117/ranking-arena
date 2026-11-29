@@ -75,41 +75,35 @@ export async function processAccountPurge(
   const digest = (message: string) =>
     alert(redis, { sourceSlug: 'framework', phase: 0, tier: 'maint', message })
 
-  if (process.env.ACCOUNT_PURGE_ENABLED !== '1') {
-    const waiting = await countExpiredDeletedAccounts(
-      deps.supabase ?? buildSupabase(),
-      deps.log ?? consoleLog,
-      deps.now?.()
-    )
-    if (waiting > 0) {
-      await digest(
-        `account purge is not enabled on this host: ${waiting} account(s) are past ` +
-          'their deletion deadline and still hold personal data (set ACCOUNT_PURGE_ENABLED=1)'
-      )
-    }
-    console.log('[account-purge] not enabled;', JSON.stringify({ waiting }))
-    return {
-      candidates: waiting,
-      purged: 0,
-      skipped: 0,
-      deferred: 0,
-      failed: 0,
-      notAttempted: waiting,
-      errors: [],
-    }
-  }
-
+  const enabled = process.env.ACCOUNT_PURGE_ENABLED === '1'
   let report: AccountPurgeReport
   try {
-    report = await purgeExpiredDeletedAccounts({
-      supabase: deps.supabase ?? buildSupabase(),
-      cancelSubscription:
-        deps.cancelSubscription !== undefined ? deps.cancelSubscription : buildCancelSubscription(),
-      log: deps.log ?? consoleLog,
-      now: deps.now,
-      limit: deps.limit,
-      deadlineMs: deps.deadlineMs,
-    })
+    const supabase = deps.supabase ?? buildSupabase()
+    const log = deps.log ?? consoleLog
+    if (enabled) {
+      report = await purgeExpiredDeletedAccounts({
+        supabase,
+        cancelSubscription:
+          deps.cancelSubscription !== undefined
+            ? deps.cancelSubscription
+            : buildCancelSubscription(),
+        log,
+        now: deps.now,
+        limit: deps.limit,
+        deadlineMs: deps.deadlineMs,
+      })
+    } else {
+      const waiting = await countExpiredDeletedAccounts(supabase, log, deps.now?.())
+      report = {
+        candidates: waiting,
+        purged: 0,
+        skipped: 0,
+        deferred: 0,
+        failed: 0,
+        notAttempted: waiting,
+        errors: [],
+      }
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     console.error(`[account-purge] did not run: ${message}`)
@@ -120,6 +114,17 @@ export async function processAccountPurge(
       console.error('[account-purge] digest alert failed:', alertError)
     }
     throw err
+  }
+
+  if (!enabled) {
+    if (report.candidates > 0) {
+      await digest(
+        `account purge is not enabled on this host: ${report.candidates} account(s) are past ` +
+          'their deletion deadline and still hold personal data (set ACCOUNT_PURGE_ENABLED=1)'
+      )
+    }
+    console.log('[account-purge] not enabled;', JSON.stringify({ waiting: report.candidates }))
+    return report
   }
 
   if (report.failed > 0 || report.deferred > 0) {

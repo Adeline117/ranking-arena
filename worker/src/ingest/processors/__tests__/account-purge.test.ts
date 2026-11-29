@@ -102,6 +102,16 @@ describe('account purge processor', () => {
     expect(alertMock.mock.calls[0][1].message).toContain('3 account(s)')
   })
 
+  it('reports to the digest when the count itself fails while not enabled', async () => {
+    delete process.env.ACCOUNT_PURGE_ENABLED
+    countMock.mockRejectedValue(new Error('Counting expired accounts failed: boom'))
+
+    await expect(processAccountPurge(job)).rejects.toThrow('boom')
+
+    expect(alertMock).toHaveBeenCalledTimes(1)
+    expect(alertMock.mock.calls[0][1].message).toContain('did not run')
+  })
+
   it('stays quiet when not enabled and no account is waiting', async () => {
     process.env.ACCOUNT_PURGE_ENABLED = 'true'
     countMock.mockResolvedValue(0)
