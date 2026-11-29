@@ -177,6 +177,30 @@ describe('profile capture contract', () => {
         },
       },
     ],
+    [
+      'a last-element step that is not exactly { last: true }',
+      {
+        metrics: {
+          pnl: {
+            endpoint: 'detail',
+            path: ['data', 'series', { last: false }, 'pnl'],
+            transform: 'identity',
+          },
+        },
+      },
+    ],
+    [
+      'a last-element step with another key',
+      {
+        metrics: {
+          pnl: {
+            endpoint: 'detail',
+            path: ['data', 'series', { last: true, index: 0 }, 'pnl'],
+            transform: 'identity',
+          },
+        },
+      },
+    ],
   ])('rejects %s', (_label, change) => {
     expect(() =>
       assertProfileCaptureContract({ ...CONTRACT, ...change } as ProfileCaptureContract)
@@ -292,6 +316,57 @@ describe('buildProfileAcquisition', () => {
 
   it('refuses a timeframe the contract does not cover', () => {
     expect(() => build({ timeframe: 7 })).toThrow('does not cover 7d')
+  })
+
+  describe('a last-element step', () => {
+    const SERIES: ProfileCaptureContract = {
+      ...CONTRACT,
+      captureContract: 'alpha_futures-profile-capture@2',
+      endpoints: [CONTRACT.endpoints[0]],
+      metrics: {
+        roi: {
+          endpoint: 'detail',
+          path: ['data', 'series', { last: true }, 'rate'],
+          transform: 'identity',
+        },
+      },
+    }
+    const seriesPages = (series: unknown[]): RawPage[] => [
+      { ...pages()[0], payload: { code: 0, data: { series } } },
+    ]
+    const run = (series: unknown[], roi: number | null) =>
+      buildProfileAcquisition({
+        contract: SERIES,
+        contractSha256: profileCaptureContractSha256(SERIES),
+        attemptId: '00000000-0000-4000-8000-0000000000ab',
+        exchangeTraderId: 'T1',
+        timeframe: 90,
+        pages: seriesPages(series),
+        parsed: stats({ roi }),
+        stored: stats({ roi }),
+      })
+
+    it('reads the final element and records its concrete index', () => {
+      const result = run([{ rate: 1 }, { rate: 2 }, { rate: '3.5' }], 3.5)
+      expect(result.terminalState).toBe('complete')
+      expect(result.manifest?.metrics.roi).toEqual({
+        endpoint: 'detail',
+        path: ['data', 'series', 2, 'rate'],
+        raw_value: '3.5',
+        value: 3.5,
+      })
+    })
+
+    it('refuses a parser value that is not the final element', () => {
+      expect(run([{ rate: 1 }, { rate: 2 }], 1).reasonCode).toBe('projection_mismatch')
+    })
+
+    it('an empty series has no final element: NULL is honest, a value is a mismatch', () => {
+      const absent = run([], null)
+      expect(absent.terminalState).toBe('complete')
+      expect(absent.attestedMetrics).toEqual([])
+      expect(run([], 2).reasonCode).toBe('projection_mismatch')
+    })
   })
 })
 
