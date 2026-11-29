@@ -23,6 +23,11 @@ const PLATFORM_THRESHOLD_OVERRIDES: Record<string, { stale: number; critical: nu
   blofin: { stale: 48 * 60 * 60 * 1000, critical: 72 * 60 * 60 * 1000 },
   gmx: { stale: 48 * 60 * 60 * 1000, critical: 72 * 60 * 60 * 1000 },
   gains: { stale: 48 * 60 * 60 * 1000, critical: 72 * 60 * 60 * 1000 },
+  // bybit_mt5 has ~32.7k traders per window; one full 7D→30D→90D sweep takes
+  // about 10 h, so each window is republished roughly every 10 h (11-25..11-28
+  // production log). A 12 h stale threshold matches that cadence; a missed
+  // cycle still turns critical at the default 24 h.
+  bybit_mt5: { stale: 12 * 60 * 60 * 1000, critical: CRITICAL_THRESHOLD_MS },
 }
 
 interface PublicationFreshnessRow {

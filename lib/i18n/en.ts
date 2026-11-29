@@ -6218,6 +6218,8 @@ const en = {
   provenanceVerified: 'Verified',
   provenanceVerifiedTip:
     'Direct-account data published only after a reviewed identity mapping; the displayed as-of time governs freshness.',
+  rankedPortfolioNote:
+    'This trader runs {count} copy-trading portfolios. The best-ranked one is shown here.',
   derivedBoardBadge: 'Derived',
   derivedBoardTooltip: 'Derived from profile data — coverage limited to recently ranked traders.',
   tfNotProvided: 'Not provided by this exchange',
