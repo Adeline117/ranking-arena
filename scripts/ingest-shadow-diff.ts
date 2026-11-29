@@ -4,20 +4,21 @@
  *
  * The filename is retained because operators and `npm run qa:serving` already
  * call it, but there is no shadow/compat table after the Arena endgame cutover.
- * The production contract now has four parts:
+ * The contract it checks has four parts:
  *
  *   1. public.leaderboard_ranks is keyed by
  *      (season_id, source, source_trader_id);
  *   2. public rows have a published rank, arena_score > 0, and are not outliers;
  *   3. /api/rankings additionally rejects ROI outside +/-50,000 and
  *      case-folds 0x identities while de-duplicating a response;
- *   4. totals come from the current leaderboard_count_cache `_gt0`
- *      generation and only registry-approved source/window pairs may serve.
+ *   4. only registry-approved source/window pairs may serve.
  *
  * This read-only probe checks those parts against one another for every active
- * serving source matching a prefix. It detects stale/missing cache rows,
- * API-hidden scored rows, identity collisions, and ranked rows outside the
- * active serving registry.
+ * serving source matching a prefix. It detects API-hidden scored rows,
+ * identity collisions, and ranked rows outside the active serving registry.
+ *
+ * It no longer compares against a count cache: that table was retired
+ * (issue #554) because the sealed publication path never refreshed it.
  *
  * Usage: npx tsx scripts/ingest-shadow-diff.ts [source-prefix]
  *        (no prefix checks every active serving source)
@@ -37,10 +38,6 @@ interface ServingDiffRow {
   api_count: number | string
   raw_identity_count: number | string
   api_identity_count: number | string
-  cache_count: number | string | null
-  cache_updated_at: Date | string | null
-  generation_updated_at: Date | string | null
-  cache_current: boolean | null
   latest_computed_at: Date | string | null
 }
 
@@ -49,7 +46,6 @@ interface RegistryDriftRow {
   season_id: string
   scored_count: number | string
   api_count: number | string
-  cache_count: number | string | null
 }
 
 interface ServingDiff {
@@ -61,10 +57,6 @@ interface ServingDiff {
   api_count: number
   raw_identity_count: number
   api_identity_count: number
-  cache_count: number | null
-  cache_updated_at: string | null
-  generation_updated_at: string | null
-  cache_current: boolean
   latest_computed_at: string | null
 }
 
@@ -87,33 +79,15 @@ function normalizeDiff(row: ServingDiffRow): ServingDiff {
     api_count: toNumber(row.api_count),
     raw_identity_count: toNumber(row.raw_identity_count),
     api_identity_count: toNumber(row.api_identity_count),
-    cache_count: row.cache_count === null ? null : Number(row.cache_count),
-    cache_updated_at: toIso(row.cache_updated_at),
-    generation_updated_at: toIso(row.generation_updated_at),
-    cache_current: row.cache_current === true,
     latest_computed_at: toIso(row.latest_computed_at),
   }
 }
 
-function cacheState(diff: ServingDiff): string {
-  if (!diff.generation_updated_at) return 'no-generation'
-  if (!diff.cache_updated_at) return 'missing'
-  return diff.cache_current ? 'current' : 'stale'
-}
-
 function verdictFor(diff: ServingDiff): { verdict: string; reason: string } {
   const reasons: string[] = []
-  const state = cacheState(diff)
-  const currentCacheCount = state === 'current' ? (diff.cache_count ?? 0) : 0
 
   if (diff.registry_mappings !== 1) {
     reasons.push(`REGISTRY-ALIAS-COLLISION(${diff.registry_mappings})`)
-  }
-  if (state === 'no-generation') reasons.push('NO-GENERATION')
-  if (state === 'stale') reasons.push('STALE-CACHE')
-  if (state === 'missing' && diff.scored_count > 0) reasons.push('NO-CACHE')
-  if (currentCacheCount !== diff.scored_count) {
-    reasons.push(`CACHE-DIFF(${diff.scored_count}/${currentCacheCount})`)
   }
   if (diff.api_count !== diff.scored_count) {
     reasons.push(`API-FILTER-DIFF(${diff.api_count}/${diff.scored_count})`)
@@ -212,12 +186,6 @@ async function main() {
               SELECT DISTINCT filter_source FROM registry_windows
             )
           GROUP BY rank_row.source, rank_row.season_id
-       ),
-       cache_generation AS MATERIALIZED (
-         SELECT season_id, updated_at
-           FROM public.leaderboard_count_cache
-          WHERE source = '_all_gt0'
-            AND season_id = ANY(ARRAY['7D', '30D', '90D'])
        )
        SELECT
          registry.registry_slug,
@@ -228,25 +196,16 @@ async function main() {
          COALESCE(rank_count.api_count, 0) AS api_count,
          COALESCE(rank_count.raw_identity_count, 0) AS raw_identity_count,
          COALESCE(rank_count.api_identity_count, 0) AS api_identity_count,
-         cache_row.total_count AS cache_count,
-         cache_row.updated_at AS cache_updated_at,
-         generation.updated_at AS generation_updated_at,
-         cache_row.updated_at = generation.updated_at AS cache_current,
          rank_count.latest_computed_at
          FROM registry_windows registry
          LEFT JOIN rank_counts rank_count
            ON rank_count.source = registry.filter_source
           AND rank_count.season_id = registry.season_id
-         LEFT JOIN public.leaderboard_count_cache cache_row
-           ON cache_row.season_id = registry.season_id
-          AND cache_row.source = registry.filter_source || '_gt0'
-         LEFT JOIN cache_generation generation
-           ON generation.season_id = registry.season_id
         ORDER BY registry.registry_slug, registry.season_id`,
       [prefixPattern]
     )
 
-    // A valid source alias is not enough: a rank/cache row must also belong
+    // A valid source alias is not enough: a ranked row must also belong
     // to one of that source's declared 7D/30D/90D windows. This catches stale
     // rows left behind after a source is retired, hidden, or narrows its
     // supported timeframe set.
@@ -280,45 +239,14 @@ async function main() {
             AND rank_row.arena_score > 0
             AND rank_row.is_outlier IS NOT TRUE
           GROUP BY rank_row.source, rank_row.season_id
-       ),
-       generation AS (
-         SELECT season_id, updated_at
-           FROM public.leaderboard_count_cache
-          WHERE source = '_all_gt0'
-       ),
-       cached_windows AS (
-         SELECT
-           left(cache_row.source, length(cache_row.source) - length('_gt0')) AS filter_source,
-           cache_row.season_id,
-           cache_row.total_count AS cache_count
-           FROM public.leaderboard_count_cache cache_row
-           JOIN generation
-             ON generation.season_id = cache_row.season_id
-            AND generation.updated_at = cache_row.updated_at
-          WHERE cache_row.source <> '_all_gt0'
-            AND cache_row.source LIKE '%\\_gt0' ESCAPE '\\'
-            AND left(cache_row.source, length(cache_row.source) - length('_gt0')) LIKE $1
-            AND cache_row.total_count > 0
-       ),
-       actual_windows AS (
-         SELECT
-           COALESCE(scored.filter_source, cached.filter_source) AS filter_source,
-           COALESCE(scored.season_id, cached.season_id) AS season_id,
-           COALESCE(scored.scored_count, 0) AS scored_count,
-           COALESCE(scored.api_count, 0) AS api_count,
-           cached.cache_count
-           FROM scored_windows scored
-           FULL OUTER JOIN cached_windows cached
-             ON cached.filter_source = scored.filter_source
-            AND cached.season_id = scored.season_id
        )
-       SELECT actual.*
-         FROM actual_windows actual
+       SELECT scored.*
+         FROM scored_windows scored
          LEFT JOIN allowed_windows allowed
-           ON allowed.filter_source = actual.filter_source
-          AND allowed.season_id = actual.season_id
+           ON allowed.filter_source = scored.filter_source
+          AND allowed.season_id = scored.season_id
         WHERE allowed.filter_source IS NULL
-        ORDER BY actual.filter_source, actual.season_id`,
+        ORDER BY scored.filter_source, scored.season_id`,
       [prefixPattern]
     )
 
@@ -327,7 +255,7 @@ async function main() {
       return
     }
 
-    console.log(`Serving rank/cache diff: ${rows.length} registry window(s)\n`)
+    console.log(`Serving rank diff: ${rows.length} registry window(s)\n`)
 
     const outputRows: string[][] = []
     let anyFail = false
@@ -343,9 +271,7 @@ async function main() {
         diff.season_id,
         String(diff.scored_count),
         String(diff.api_count),
-        String(diff.cache_count ?? 0),
         `${diff.raw_identity_count}/${diff.api_identity_count}`,
-        cacheState(diff),
         diff.latest_computed_at ?? '-',
         verdict,
         reason,
@@ -360,9 +286,7 @@ async function main() {
         row.season_id,
         String(toNumber(row.scored_count)),
         String(toNumber(row.api_count)),
-        String(toNumber(row.cache_count)),
         '-',
-        'current',
         '-',
         'FAIL',
         'UNREGISTERED-WINDOW',
@@ -375,9 +299,7 @@ async function main() {
       'window',
       'scored',
       'api',
-      'cache',
       'ids(raw/api)',
-      'cache-state',
       'computed_at',
       'verdict',
       'reason',
@@ -395,12 +317,12 @@ async function main() {
     console.log(
       `\nVerdict: ${
         anyFail
-          ? 'FAIL — registry, leaderboard rows, API visibility, identity, or current count cache diverge'
-          : 'PASS — leaderboard rows match the active registry and API-visible current cache contract'
+          ? 'FAIL — registry, leaderboard rows, API visibility, or identity diverge'
+          : 'PASS — leaderboard rows match the active registry and the API-visible contract'
       }`
     )
     console.log(
-      '(EMPTY = an expected source/window currently has no score-visible row and no cache row; ' +
+      '(EMPTY = an expected source/window currently has no score-visible row; ' +
         'pipeline-coverage-audit owns missing-snapshot and empty-window detection.)'
     )
 

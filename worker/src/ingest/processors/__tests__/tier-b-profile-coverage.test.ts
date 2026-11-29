@@ -1239,7 +1239,7 @@ describe('Tier-B profile coverage accounting', () => {
       })
     )
     const truncation = mockDbQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("'history_truncated'")
+      String(sql).includes('INSERT INTO arena.trader_history_continuation')
     )
     expect(truncation).toBeDefined()
     expect(truncation?.[1]).toEqual([
@@ -1277,7 +1277,7 @@ describe('Tier-B profile coverage accounting', () => {
       oldest_captured_at: '2026-07-15T11:00:00.000Z',
     }
     mockDbQuery.mockImplementation(async (sql: string) =>
-      String(sql).includes("meta->'history_truncated'->$2::text AS marker")
+      String(sql).includes('SELECT marker FROM arena.trader_history_continuation')
         ? { rows: [{ marker }], rowCount: 1 }
         : { rows: [], rowCount: 1 }
     )
@@ -1313,7 +1313,9 @@ describe('Tier-B profile coverage accounting', () => {
       null
     )
     expect(
-      mockDbQuery.mock.calls.some(([sql]) => String(sql).includes("meta - 'history_truncated'"))
+      mockDbQuery.mock.calls.some(([sql]) =>
+        String(sql).includes('DELETE FROM arena.trader_history_continuation')
+      )
     ).toBe(true)
   })
 
@@ -1344,7 +1346,7 @@ describe('Tier-B profile coverage accounting', () => {
     await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 1, errors: 0 })
     expect(mockGetHistory).toHaveBeenCalledTimes(1)
     const truncation = mockDbQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("'history_truncated'")
+      String(sql).includes('INSERT INTO arena.trader_history_continuation')
     )
     expect(JSON.parse(String(truncation?.[1]?.[4]))).toMatchObject({
       state: 'pending',
