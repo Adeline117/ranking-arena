@@ -6049,6 +6049,7 @@ const zh = {
     '指标来自交易所公开榜单。独立的私有 CEX 连接不会验证、修改或发布该排行榜档案。',
   provenanceVerified: '已验证',
   provenanceVerifiedTip: '账户直连数据仅在身份映射经审核后发布；新鲜度以显示时间为准。',
+  rankedPortfolioNote: '该交易员有 {count} 个带单组合，这里展示的是排名最高的一个。',
   provenanceAsOf: '更新于',
   recordProvenanceSourceAsOf: '来源数据截至',
   recordProvenanceObservedAt: 'Arena 抓取于',

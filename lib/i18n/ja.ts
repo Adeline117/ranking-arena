@@ -5856,6 +5856,8 @@ const ja = {
   provenanceVerified: '認証済み',
   provenanceVerifiedTip:
     '口座直結データは本人対応の審査後にのみ公開されます。鮮度は表示時刻に従います。',
+  rankedPortfolioNote:
+    'このトレーダーには {count} 件のコピートレード用ポートフォリオがあり、ここでは順位が最も高いものを表示しています。',
   provenanceAsOf: '更新',
   recordProvenanceSourceAsOf: '提供元データ基準',
   recordProvenanceObservedAt: 'Arena 取得時刻',
