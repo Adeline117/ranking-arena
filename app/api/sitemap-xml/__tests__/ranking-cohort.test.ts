@@ -253,6 +253,59 @@ describe('XML stateful sitemap shard (posts, groups, profiles)', () => {
     mockCreateClient.mockReturnValue({ from: mockFrom })
   })
 
+  it('pages user profiles past the PostgREST row cap in a stable id order', async () => {
+    const TOTAL = 1500
+    const ROW_CAP = 1000
+    const profileQueries: QueryMock[] = []
+    mockFrom.mockImplementation((relation: string) => {
+      if (relation !== 'user_profiles') return query({ data: [], error: null })
+      const methods: Record<string, jest.Mock> = {}
+      let from = 0
+      const chain: QueryMock = new Proxy(methods, {
+        get(target, property) {
+          if (property === 'then') {
+            const rows = Array.from(
+              { length: Math.max(0, Math.min(TOTAL - from, ROW_CAP)) },
+              (_, k) => ({
+                id: `u${String(from + k).padStart(5, '0')}`,
+                handle: `user${from + k}`,
+                updated_at: null,
+                deleted_at: null,
+                banned_at: null,
+                is_banned: false,
+                ban_expires_at: null,
+              })
+            )
+            return (resolve: (value: QueryResult) => unknown) =>
+              Promise.resolve({ data: rows, error: null }).then(resolve)
+          }
+          const key = String(property)
+          target[key] ??= jest.fn((...args: unknown[]) => {
+            if (key === 'range') from = args[0] as number
+            return chain
+          })
+          return target[key]
+        },
+      }) as unknown as QueryMock
+      profileQueries.push(chain)
+      return chain
+    })
+
+    const response = await GET(request('http://localhost/api/sitemap-xml?shard=999'))
+    const xml = await response.text()
+
+    expect(xml.match(/\/u\/user/g)).toHaveLength(TOTAL)
+    expect(xml).toContain('/u/user1499<')
+    expect(profileQueries.map((q) => q.range.mock.calls[0])).toEqual([
+      [0, 5999],
+      [1000, 5999],
+      [1500, 5999],
+    ])
+    for (const q of profileQueries) {
+      expect(q.order).toHaveBeenCalledWith('id', { ascending: true })
+    }
+  })
+
   it('logs a failed candidate query instead of silently listing nothing', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation()
     mockFrom.mockImplementation((relation: string) =>

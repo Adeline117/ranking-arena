@@ -212,11 +212,7 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
         .in('visibility', [...DISCOVERABLE_GROUP_VISIBILITIES])
         .order('member_count', { ascending: false })
         .limit(500),
-      supabase
-        .from('user_profiles')
-        .select('id, handle, updated_at, deleted_at, banned_at, is_banned, ban_expires_at')
-        .not('handle', 'is', null)
-        .limit(6000),
+      fetchUserProfileCandidates(supabase),
     ])
     // A failed candidate query only drops that resource type from this shard,
     // but it must be visible: a silent empty list looks like "no content".
@@ -272,14 +268,18 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
         changefreq: 'daily',
         priority: 0.7,
       })),
-      ...users
-        .filter((u) => u.handle)
-        .map((u) => ({
-          loc: `${BASE_URL}/u/${encodeURIComponent(u.handle)}`,
-          lastmod: u.updated_at,
-          changefreq: 'weekly',
-          priority: 0.5,
-        })),
+      ...users.flatMap((u) =>
+        u.handle
+          ? [
+              {
+                loc: `${BASE_URL}/u/${encodeURIComponent(u.handle)}`,
+                lastmod: u.updated_at ?? undefined,
+                changefreq: 'weekly',
+                priority: 0.5,
+              },
+            ]
+          : []
+      ),
     ]
     // This shard contains mutable public resources. Never let a shared cache
     // keep a dissolved/private/deleted URL discoverable after the database has
@@ -384,6 +384,40 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
     }))
 
   return xmlResponse(urlsetXml(entries))
+}
+
+const USER_PROFILE_CANDIDATE_LIMIT = 6000
+
+/**
+ * Profile candidates for the stateful shard. PostgREST caps one response at
+ * max-rows (1000 in production), so a single `.limit(6000)` would silently stop
+ * at 1000 profiles; page by a stable `id` order instead, advancing by the rows
+ * actually returned. Any page error is returned as the result's error so the
+ * caller logs it and lists no profile from a partial read.
+ */
+async function fetchUserProfileCandidates(supabase: ReturnType<typeof getSupabase>) {
+  const data: Array<{
+    id: string
+    handle: string | null
+    updated_at: string | null
+    deleted_at: string | null
+    banned_at: string | null
+    is_banned: boolean | null
+    ban_expires_at: string | null
+  }> = []
+  while (data.length < USER_PROFILE_CANDIDATE_LIMIT) {
+    const page = await supabase
+      .from('user_profiles')
+      .select('id, handle, updated_at, deleted_at, banned_at, is_banned, ban_expires_at')
+      .not('handle', 'is', null)
+      .order('id', { ascending: true })
+      .range(data.length, USER_PROFILE_CANDIDATE_LIMIT - 1)
+    if (page.error) return { data: null, error: page.error }
+    const rows = page.data ?? []
+    if (rows.length === 0) break
+    data.push(...rows)
+  }
+  return { data, error: null }
 }
 
 async function getTraderCount(): Promise<number> {
