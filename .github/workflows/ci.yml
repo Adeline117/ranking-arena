@@ -605,6 +605,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:tier-a-window-republish-receipt-pg17
 
+      - name: Prove history-continuation markers live in their own table and never wait on board publication row locks
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:trader-history-continuation-table-pg17
+
       - name: Prove profile captures attest score inputs only through the attempt ledger
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
