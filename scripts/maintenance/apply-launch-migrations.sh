@@ -582,6 +582,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # plain, not partitioned. lock_timeout 3 s. Independent of the other entries.
 # 20261128022326 does the same for arena.traders (20 % moved to a new page
 # after 20261128001008). Independent of the other entries, incl. 20261128022325.
+# 20261128173314 makes (snapshot_id, trader_id, contract_id) the unique key of
+# arena.metric_trust_observations instead of (contract_id, trader_id,
+# snapshot_id): same uniqueness, but every publication insert lands at the
+# right edge of the index instead of a random page (the largest source of
+# index reads of a publication). Needs its prebuild first:
+# scripts/maintenance/prebuilds/20261128173314_*.prebuild.sql builds the
+# index CONCURRENTLY by hand in an owner window; this migration refuses
+# without it, then swaps the constraints in one short transaction.
+# 20261127201511 must not be re-applied after it. lock_timeout 3 s.
+# Independent of the other entries.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -659,6 +669,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261128001008_traders_drop_last_seen_index.sql
   20261128022325_trader_stats_fillfactor_90.sql
   20261128022326_traders_fillfactor_90.sql
+  20261128173314_metric_trust_observations_snapshot_unique_key.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
