@@ -9,22 +9,21 @@
 --   largest source of index block reads of a publication (229,167 reads,
 --   production pg_statio_user_indexes 2026-11-28 10:51).
 --   It was created with the table (20260610223901) for the derived-board
---   synthesis ranked by roi. In production it has 118 scans in total that
---   read 26,562,288 entries, about 225,000 per scan: one whole timeframe
---   each time, not a top-N by roi. The last scan was 2026-11-28 06:06;
---   none in the 08:0x and 10:0x scoring windows after it.
---   * derive-boards (worker/src/ingest/processors/derive-boards.ts) selects
---     by trader id list and source; its production plan (EXPLAIN,
---     2026-11-28) walks traders_pkey and trader_stats_pkey.
---   * arena.publication_score_rows_json@4 (20261120233328) joins
---     trader_stats on (trader_id, timeframe); its production plan for all
---     three windows (EXPLAIN, 2026-11-28 10:56) uses trader_stats_pkey.
---   * onchain-enrich (worker/src/ingest/processors/onchain-enrich.ts) uses
---     the traders source key and trader_stats_pkey (EXPLAIN, 2026-11-28).
---   A plan that read a whole timeframe through this index can read it with a
---   sequential scan of the table instead (about 43,000 pages, sequential)
---   rather than 225,000 random heap fetches, so no reader gets
---   materially slower.
+--   synthesis ranked by roi. In production every scan reads one whole
+--   timeframe (406 scans and 93,757,069 entries by 2026-11-29 01:22, about
+--   230,000 per scan), never a top-N by roi. The reader is
+--   public.arena_exchange_rankings(p_timeframe) (the exchange rankings
+--   page): its LEFT JOIN arena.trader_stats ... AND stats.timeframe =
+--   p_timeframe builds a hash table of the whole timeframe through a bitmap
+--   scan of this index. That bitmap heap scan visits 43,154 heap pages, all
+--   of the table, so the index saves nothing: in production (EXPLAIN
+--   ANALYZE, generic plan, 30D, 2026-11-29 01:3x) the current plan took
+--   7.9 s warm (13.7 s cold), and the same query unable to use the index
+--   took 2.0 s with a parallel sequential scan of trader_stats.
+--   Other readers use trader_stats_pkey (production EXPLAIN, 2026-11-28):
+--   derive-boards (worker/src/ingest/processors/derive-boards.ts),
+--   arena.publication_score_rows_json@4 (20261120233328, all three windows)
+--   and onchain-enrich (worker/src/ingest/processors/onchain-enrich.ts).
 --
 -- Afterwards trader_stats_pkey is the table's only index: an upsert changes
 --   no indexed column, and with fillfactor 90 it is HOT whenever its page
