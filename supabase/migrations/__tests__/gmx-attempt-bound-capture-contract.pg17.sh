@@ -76,6 +76,9 @@ expect_failure() {
   echo "ok: $label refused"
 }
 
+# shellcheck source=lib/serving-read-side.sh
+source "$ROOT_DIR/supabase/migrations/__tests__/lib/serving-read-side.sh"
+
 assert_equal() {
   if [[ "$2" != "$3" ]]; then
     echo "FAIL: $1" >&2
@@ -226,7 +229,11 @@ done
 
 psql_db postgres -q -f "$MIGRATIONS/20261115160917_public_source_exhaustion_and_total_capture_contracts.sql" >/dev/null
 
-for db in main absent adapter_drift v1_contract v1_version page_drift count_drift currency_drift; do
+# The serving read side (real expected set and serving seasons), so every case
+# also runs against sealed-head bookkeeping; the cases below seal heads.
+serving_read_side_install postgres
+
+for db in main absent adapter_drift v1_contract v1_version page_drift count_drift currency_drift serving serving_unfixed no_heads; do
   "$PG_BIN/createdb" -h "$SOCKET_DIR" -p "$PORT" -T postgres "$db"
 done
 BEFORE="$(registry_rows main)"
@@ -394,5 +401,84 @@ assert_equal "refused currency drift leaves no rows" "$BEFORE" "$(registry_rows 
 psql_db absent -q -c "DELETE FROM arena.sources WHERE slug = 'gmx'"
 psql_db absent -q -f "$TARGET"
 assert_equal "absent gmx skipped without rows" "$BEFORE" "$(registry_rows absent)"
+
+# ── Serving continuity (2026-11-29 P0) ──
+# Registering gmx between two publications must not change which seasons serve
+# or how many public rows each serves; the next publication clears or keeps
+# gmx's isolation as usual.
+
+for season in 7D 30D 90D; do
+  serving_seal serving "$season" 3
+  serving_seal serving_unfixed "$season" 3
+done
+SERVING_BEFORE="$(serving_state serving)"
+# Expected before gmx: 7D five, 30D six (kucoin is 30D-only), 90D four boards.
+assert_equal "sealed heads serve every season before the registration" \
+  "30D:18|7D:15|90D:12" "$SERVING_BEFORE"
+
+# Without the continuity step (tonight's #508 shape) every season goes dark.
+UNFIXED="$TMP_ROOT/unfixed.sql"
+awk '
+  /^-- BEGIN serving continuity$/ || /^  -- BEGIN serving continuity postflight$/ { skip = 1 }
+  !skip { print }
+  /^-- END serving continuity$/ || /^  -- END serving continuity postflight$/ { skip = 0 }
+' "$TARGET" >"$UNFIXED"
+psql_db serving_unfixed -q -f "$UNFIXED"
+assert_equal "without the isolation step the registration empties every season" \
+  "30D:none|7D:none|90D:none" "$(serving_state serving_unfixed)"
+
+psql_db serving -q -f "$TARGET"
+assert_equal "with it, the same seasons serve the same number of public rows" \
+  "$SERVING_BEFORE" "$(serving_state serving)"
+assert_equal "gmx is isolated awaiting its first capture in every season, under the head's cohort" \
+  "30D:gmx:{awaiting_first_capture}:true|7D:gmx:{awaiting_first_capture}:true|90D:gmx:{awaiting_first_capture}:true" \
+  "$(psql_db serving -Atqc "
+    SELECT string_agg(isolation.season_id || ':' || isolation.filter_source || ':' ||
+                      isolation.reasons::text || ':' ||
+                      (isolation.score_cohort_id = head.score_cohort_id)::text,
+                      '|' ORDER BY isolation.season_id COLLATE \"C\")
+      FROM arena.leaderboard_publication_source_isolations AS isolation
+      JOIN arena.public_ranked_leaderboard_serving_heads AS head USING (season_id)")"
+assert_equal "one 'isolated' event per season" "3:isolated:awaiting_first_capture" \
+  "$(psql_db serving -Atqc "
+    SELECT count(*) || ':' || string_agg(DISTINCT action, ',') || ':' ||
+           string_agg(DISTINCT pg_catalog.array_to_string(reasons, ','), ',')
+      FROM arena.leaderboard_publication_source_isolation_events WHERE filter_source = 'gmx'")"
+assert_equal "the expected set equals every serving head again" "0" \
+  "$(psql_db serving -Atqc "
+    SELECT count(*)
+      FROM arena.public_ranked_leaderboard_serving_heads AS head
+      JOIN public.arena_freshness_expected_sources() AS expected USING (season_id)
+     WHERE NOT (expected.filter_source = ANY (head.expected_sources))")"
+
+# Next publication: gmx still has no fresh evidence, so the publisher isolates
+# it again under the new cohort; the season keeps serving without it.
+serving_seal serving 7D 4 '{gmx}'
+assert_equal "a publication that keeps gmx isolated still serves the season" \
+  "7D:20:gmx:true" "$(psql_db serving -Atqc "
+    SELECT '7D:' || (SELECT count(*) FROM public.public_ranked_leaderboard WHERE season_id = '7D') ||
+           ':' || isolation.filter_source || ':' ||
+           (isolation.score_cohort_id = head.score_cohort_id)::text
+      FROM arena.leaderboard_publication_source_isolations AS isolation
+      JOIN arena.public_ranked_leaderboard_serving_heads AS head USING (season_id)
+     WHERE isolation.season_id = '7D'")"
+# Next publication with fresh gmx evidence: isolation cleared, gmx served.
+serving_seal serving 30D 4
+assert_equal "a publication with fresh gmx evidence lifts the isolation and serves gmx" \
+  "30D:28:4:0" "$(psql_db serving -Atqc "
+    SELECT '30D:' || (SELECT count(*) FROM public.public_ranked_leaderboard WHERE season_id = '30D') ||
+           ':' || (SELECT count(*) FROM public.public_ranked_leaderboard
+                    WHERE season_id = '30D' AND source = 'gmx') ||
+           ':' || (SELECT count(*) FROM arena.leaderboard_publication_source_isolations
+                    WHERE season_id = '30D')")"
+assert_equal "the untouched season still serves as before" "90D:12" \
+  "$(serving_state serving | tr '|' '\n' | grep '^90D:')"
+
+# With no serving head yet (a fresh install) nothing is isolated.
+psql_db no_heads -q -f "$TARGET"
+assert_equal "no serving head, no isolation" "0:0" \
+  "$(psql_db no_heads -Atqc "
+    SELECT (SELECT count(*) FROM arena.leaderboard_publication_source_isolations) || ':' ||
+           (SELECT count(*) FROM arena.leaderboard_publication_source_isolation_events)")"
 
 echo "gmx attempt-bound capture contract PG17 proof passed"
