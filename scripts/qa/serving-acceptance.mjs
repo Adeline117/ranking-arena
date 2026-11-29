@@ -15,7 +15,7 @@
  *
  * Layers:
  *   1. pipeline-coverage-audit  — data flowed AND reached the read path
- *      (per-window snapshots, scored rows, current count cache, series) — DB-level.
+ *      (per-window snapshots, scored rows, series) — DB-level.
  *   2. ingest-shadow-diff       — active serving registry, score-visible rows,
  *      API identity/filtering, and current leaderboard counts agree.
  *   3. serving-profiles-e2e     — real browser render per serving source
@@ -47,8 +47,8 @@ function run(label, file, args = []) {
 const results = []
 // 1. coverage audit (DB) — informational on LOW-SERIES, fails on real breaks
 results.push(await run('1/3 Pipeline coverage audit', 'pipeline-coverage-audit.mjs', ['--soft']))
-// 2. canonical ranking/count-cache diff (DB; legacy filename kept for operators)
-results.push(await run('2/3 Serving rank/cache diff', '../ingest-shadow-diff.ts'))
+// 2. canonical ranking diff (DB; legacy filename kept for operators)
+results.push(await run('2/3 Serving rank diff', '../ingest-shadow-diff.ts'))
 // 3. real-browser render
 results.push(
   await run('3/3 Serving profile render', 'serving-profiles-e2e.mjs', baseUrl ? [baseUrl] : [])

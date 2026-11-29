@@ -48,24 +48,12 @@ export const MISSING_RPC_DEFINITIONS = Object.freeze([
       'supabase/migrations/__tests__/rerank-public-eligible-rows-only.pg17.sh',
     ]),
   }),
-  Object.freeze({
-    aclEvidence: Object.freeze({
-      kind: 'explicit-service-role',
-      migration: '20260729224000_rank_eligible_leaderboard_count_cache.sql',
-    }),
-    // The compute-leaderboard route is a retired V1 cron tombstone; only the
-    // database contract still names this writer.
-    consumers: Object.freeze(['app/api/cron/compute-leaderboard/database-contract.ts']),
-    definingMigration: '20260729224000_rank_eligible_leaderboard_count_cache.sql',
-    endState: 'service-only/rank-count-cache-writer',
-    expectedAcl: 'service_role-execute-only',
-    name: 'refresh_public_rank_count_cache_for_seasons',
-    signature: 'public.refresh_public_rank_count_cache_for_seasons(text[])',
-    tests: Object.freeze([
-      'supabase/migrations/__tests__/rank-eligible-leaderboard-count-cache.test.ts',
-      'supabase/migrations/__tests__/rank-eligible-leaderboard-count-cache.pg17.sh',
-    ]),
-  }),
+  // The 2026-08-04 snapshot also lacked
+  // refresh_public_rank_count_cache_for_seasons(text[]). It is no longer
+  // listed: since issue #554 nothing in the application reads
+  // public.leaderboard_count_cache or calls its refresh functions, so there is
+  // no consumer left to ground. Its migration stays in
+  // REQUIRED_RANKING_MIGRATION_ORDER because the runner still replays it.
   Object.freeze({
     aclEvidence: Object.freeze({
       kind: 'retirement-pg17-matrix',
@@ -1125,8 +1113,8 @@ function assertInventoryAttestation(inventory) {
 }
 
 function validateDefinitions(definitions) {
-  if (!Array.isArray(definitions) || definitions.length !== 5) {
-    fail('V1 missing RPC crosswalk must contain exactly five definitions')
+  if (!Array.isArray(definitions) || definitions.length !== 4) {
+    fail('V1 missing RPC crosswalk must contain exactly four definitions')
   }
   const names = new Set()
   const signatures = new Set()

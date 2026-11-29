@@ -105,8 +105,57 @@ export interface PublishTrustedSnapshotInput extends Omit<
   trust: LeaderboardMetricTrustBundle
 }
 
+/** Evidence contract of arena.record_derived_leaderboard_evidence (20261128211446). */
+export const DERIVED_LEADERBOARD_EVIDENCE_CONTRACT = 'arena.ingest.derived-leaderboard-evidence@1'
+export const DERIVED_LEADERBOARD_EVIDENCE_RPC =
+  'arena.record_derived_leaderboard_evidence(bigint,text,bigint[],text,jsonb)'
+
+export type DerivedEvidenceMetric = 'roi' | 'pnl' | 'win_rate'
+
+export interface DerivedLeaderboardEntryEvidence {
+  /** arena.traders.id of the entry. */
+  traderId: number
+  /** Complete profile acquisition outcome that proves `metrics`. */
+  profileAttemptSeq: number
+  /** Exactly the entry's non-NULL headline metrics (the RPC refuses anything else). */
+  metrics: DerivedEvidenceMetric[]
+}
+
+/**
+ * Evidence chain of one derived board (#616, spec §0): the native cohort
+ * snapshots its eligibility came from, its sort metric and, per entry, the
+ * profile capture proving every non-NULL headline value. Recorded through
+ * arena.record_derived_leaderboard_evidence in the publish transaction.
+ */
+export interface DerivedLeaderboardEvidenceInput {
+  cohortSnapshotIds: number[]
+  sortMetric: DerivedEvidenceMetric
+  /** exchange_trader_id -> evidence; must cover every row. */
+  entries: ReadonlyMap<string, DerivedLeaderboardEntryEvidence>
+}
+
 /** Direct publication is reserved for boards derived from our own database. */
-export type PublishDerivedSnapshotInput = Omit<PublishSnapshotInput, 'rawObjectId' | 'isDerived'>
+export interface PublishDerivedSnapshotInput extends Omit<
+  PublishSnapshotInput,
+  'rawObjectId' | 'isDerived'
+> {
+  /**
+   * Board time chosen by the producer (database clock, `::text`). The
+   * derived producer computes its freshness cutoff from this same instant,
+   * so the RPC (which measures against snapshot.scraped_at) sees exactly the
+   * cutoff the rows were selected with. Omit for statement_timestamp().
+   */
+  scrapedAt?: string
+  /**
+   * Evidence to record in the same transaction. Omit/null only when the RPC
+   * is not deployed yet (see derivedLeaderboardEvidenceRpcAvailable).
+   */
+  evidence?: DerivedLeaderboardEvidenceInput | null
+}
+
+export type DerivedEvidenceReceipt =
+  | { status: 'recorded'; replayed: boolean; entryCount: number; eligibleCount: number }
+  | { status: 'rpc_missing' }
 
 export interface PublishSnapshotResult {
   snapshotId: number
@@ -117,6 +166,8 @@ export interface PublishSnapshotResult {
   /** Present only for a fresh commit that adopted a sustained count shift. */
   baselineShifted?: true
   trust?: MetricTrustWriteReceipt & { replayed: boolean }
+  /** Derived boards only: what happened to the evidence chain. */
+  derivedEvidence?: DerivedEvidenceReceipt
 }
 
 export class StaleProfilePublicationError extends Error {
@@ -287,6 +338,10 @@ function verdictFromStored(
 
 interface InternalPublishSnapshotInput extends PublishSnapshotInput {
   preparedTrust: PreparedLeaderboardMetricTrust | null
+  /** Producer-chosen board time (derived boards only). */
+  scrapedAt?: string
+  /** Evidence chain to record in the transaction (derived boards only). */
+  derivedEvidence?: DerivedLeaderboardEvidenceInput | null
 }
 
 export interface LeaderboardSourceAuthorityGuard {
@@ -410,7 +465,7 @@ async function publishLeaderboardSnapshotTransactionInternal(
     [
       src.id,
       timeframe,
-      preparedTrust?.manifest.completed_at ?? null,
+      preparedTrust?.manifest.completed_at ?? input.scrapedAt ?? null,
       expectedCount,
       rows.length,
       verdict.baselineUsed,
@@ -582,12 +637,219 @@ function reportCommittedBaselineShift(
   }
 }
 
+/**
+ * Deploy-order fallback (#616 step 4). The worker may roll out before
+ * 20261128211446 is applied; then derive-boards publishes exactly as before
+ * (no evidence, legacy row selection) instead of stopping derived boards.
+ * That state is an operator error, so it is logged at error level, at most
+ * once per interval, with the number of occurrences since the last line.
+ */
+export const DERIVED_EVIDENCE_RPC_MISSING_LOG_INTERVAL_MS = 10 * 60_000
+let derivedEvidenceRpcMissingCount = 0
+let derivedEvidenceRpcMissingLoggedAt = Number.NEGATIVE_INFINITY
+
+export function reportDerivedLeaderboardEvidenceRpcMissing(
+  context: string,
+  now: number = Date.now()
+): void {
+  derivedEvidenceRpcMissingCount += 1
+  if (now - derivedEvidenceRpcMissingLoggedAt < DERIVED_EVIDENCE_RPC_MISSING_LOG_INTERVAL_MS) {
+    return
+  }
+  const occurrences = derivedEvidenceRpcMissingCount
+  derivedEvidenceRpcMissingCount = 0
+  derivedEvidenceRpcMissingLoggedAt = now
+  console.error(
+    `[publish] ${DERIVED_LEADERBOARD_EVIDENCE_RPC} is not deployed (${context}); ` +
+      `derived boards publish WITHOUT an evidence chain (pre-#616 behaviour). ` +
+      `occurrences since last report: ${occurrences}. Apply 20261128211446.`
+  )
+}
+
+/** Test-only: reset the rate-limited missing-RPC reporter. */
+export function resetDerivedLeaderboardEvidenceRpcMissingReporter(): void {
+  derivedEvidenceRpcMissingCount = 0
+  derivedEvidenceRpcMissingLoggedAt = Number.NEGATIVE_INFINITY
+}
+
+/** Read-only catalog check: is the derived evidence RPC deployed? */
+export async function derivedLeaderboardEvidenceRpcAvailable(): Promise<boolean> {
+  const { rows } = await getIngestPool().query<{ available: boolean }>(
+    `SELECT pg_catalog.to_regprocedure($1) IS NOT NULL AS available`,
+    [DERIVED_LEADERBOARD_EVIDENCE_RPC]
+  )
+  return rows[0]?.available === true
+}
+
+function databaseErrorField(value: unknown, field: 'code' | 'message'): string {
+  if (typeof value !== 'object' || value === null || !(field in value)) return ''
+  return String((value as Record<string, unknown>)[field])
+}
+
+/** 42883 that names the evidence RPC itself (not a function it calls). */
+export function isMissingDerivedEvidenceRpcError(error: unknown): boolean {
+  return (
+    databaseErrorField(error, 'code') === '42883' &&
+    databaseErrorField(error, 'message').includes('record_derived_leaderboard_evidence')
+  )
+}
+
+export class DerivedLeaderboardEvidenceError extends Error {
+  readonly code: string
+  constructor(snapshotId: number, cause: unknown) {
+    const message = databaseErrorField(cause, 'message') || String(cause)
+    super(`[publish] derived evidence for snapshot ${snapshotId} refused: ${message}`, { cause })
+    this.name = 'DerivedLeaderboardEvidenceError'
+    this.code = databaseErrorField(cause, 'code')
+  }
+}
+
+function headlineMetrics(row: ParsedLeaderboardRow): DerivedEvidenceMetric[] {
+  const metrics: DerivedEvidenceMetric[] = []
+  if (row.headlinePnl !== null) metrics.push('pnl')
+  if (row.headlineRoi !== null) metrics.push('roi')
+  if (row.headlineWinRate !== null) metrics.push('win_rate')
+  return metrics
+}
+
+/** Mirror the RPC's per-entry shape checks before opening a transaction. */
+function assertDerivedEvidenceCoversRows(
+  rows: readonly ParsedLeaderboardRow[],
+  evidence: DerivedLeaderboardEvidenceInput
+): void {
+  const cohort = evidence.cohortSnapshotIds
+  if (
+    cohort.length < 1 ||
+    cohort.length > 3 ||
+    new Set(cohort).size !== cohort.length ||
+    cohort.some((id) => !Number.isSafeInteger(id) || id <= 0)
+  ) {
+    throw new TypeError('[publish] derived evidence cohort must be 1 to 3 distinct snapshot ids')
+  }
+  if (evidence.entries.size !== rows.length) {
+    throw new TypeError(
+      `[publish] derived evidence covers ${evidence.entries.size} of ${rows.length} rows`
+    )
+  }
+  const traderIds = new Set<number>()
+  for (const row of rows) {
+    const entry = evidence.entries.get(row.exchangeTraderId)
+    if (!entry) {
+      throw new TypeError(`[publish] derived row ${row.exchangeTraderId} has no evidence`)
+    }
+    if (
+      !Number.isSafeInteger(entry.traderId) ||
+      entry.traderId <= 0 ||
+      !Number.isSafeInteger(entry.profileAttemptSeq) ||
+      entry.profileAttemptSeq <= 0 ||
+      traderIds.has(entry.traderId)
+    ) {
+      throw new TypeError(`[publish] derived row ${row.exchangeTraderId} has malformed evidence`)
+    }
+    traderIds.add(entry.traderId)
+    const expected = headlineMetrics(row)
+    const metrics = [...entry.metrics].sort()
+    if (metrics.join(',') !== expected.join(',')) {
+      throw new TypeError(
+        `[publish] derived row ${row.exchangeTraderId} evidence [${metrics}] is not its ` +
+          `non-NULL headlines [${expected}]`
+      )
+    }
+    if (!metrics.includes(evidence.sortMetric)) {
+      throw new TypeError(
+        `[publish] derived row ${row.exchangeTraderId} has no proven ${evidence.sortMetric}`
+      )
+    }
+  }
+}
+
+interface DerivedEvidenceRpcRow {
+  recorded_snapshot_id: number | string
+  recorded_eligible_count: number
+  recorded_entry_count: number
+  replayed: boolean
+}
+
+/**
+ * Record the evidence chain inside the publish transaction. A refusal throws
+ * (the caller rolls the whole derived publication back). Only a 42883 naming
+ * the RPC is absorbed, behind a savepoint, as the deploy-order fallback.
+ */
+async function recordDerivedLeaderboardEvidence(
+  client: IngestQueryExecutor,
+  input: InternalPublishSnapshotInput,
+  evidence: DerivedLeaderboardEvidenceInput,
+  result: PublishSnapshotResult
+): Promise<DerivedEvidenceReceipt> {
+  const entries = input.rows.map((row) => {
+    const entry = evidence.entries.get(row.exchangeTraderId)!
+    const upserted = result.traderIds.get(row.exchangeTraderId)
+    if (upserted !== entry.traderId) {
+      throw new Error(
+        `[publish] derived row ${row.exchangeTraderId} evidence names trader ` +
+          `${entry.traderId}, the board wrote ${upserted ?? 'none'}`
+      )
+    }
+    return {
+      trader_id: entry.traderId,
+      profile_attempt_seq: entry.profileAttemptSeq,
+      metrics: [...entry.metrics].sort(),
+    }
+  })
+
+  await client.query('SAVEPOINT derived_leaderboard_evidence')
+  let recorded: DerivedEvidenceRpcRow
+  try {
+    const { rows } = await client.query<DerivedEvidenceRpcRow>(
+      `SELECT recorded_snapshot_id, recorded_eligible_count, recorded_entry_count, replayed
+         FROM arena.record_derived_leaderboard_evidence(
+                $1::bigint, $2::text, $3::bigint[], $4::text, $5::jsonb)`,
+      [
+        result.snapshotId,
+        DERIVED_LEADERBOARD_EVIDENCE_CONTRACT,
+        evidence.cohortSnapshotIds,
+        evidence.sortMetric,
+        JSON.stringify(entries),
+      ]
+    )
+    if (rows.length !== 1 || Number(rows[0].recorded_snapshot_id) !== Number(result.snapshotId)) {
+      throw new Error('derived evidence RPC returned an unexpected receipt')
+    }
+    recorded = rows[0]
+  } catch (cause) {
+    if (isMissingDerivedEvidenceRpcError(cause)) {
+      await client.query('ROLLBACK TO SAVEPOINT derived_leaderboard_evidence')
+      await client.query('RELEASE SAVEPOINT derived_leaderboard_evidence')
+      reportDerivedLeaderboardEvidenceRpcMissing(
+        `${input.src.slug} ${input.timeframe}d snapshot ${result.snapshotId}`
+      )
+      return { status: 'rpc_missing' }
+    }
+    throw new DerivedLeaderboardEvidenceError(result.snapshotId, cause)
+  }
+  await client.query('RELEASE SAVEPOINT derived_leaderboard_evidence')
+  if (Number(recorded.recorded_entry_count) !== input.rows.length) {
+    throw new DerivedLeaderboardEvidenceError(
+      result.snapshotId,
+      new Error(`recorded ${recorded.recorded_entry_count} of ${input.rows.length} entries`)
+    )
+  }
+  return {
+    status: 'recorded',
+    replayed: recorded.replayed === true,
+    entryCount: Number(recorded.recorded_entry_count),
+    eligibleCount: Number(recorded.recorded_eligible_count),
+  }
+}
+
 async function publishDerivedLeaderboardSnapshotInternal(
   input: InternalPublishSnapshotInput
 ): Promise<PublishSnapshotResult> {
   if (input.isDerived !== true || input.rawObjectId !== null || input.preparedTrust !== null) {
     throw new TypeError('[publish] direct leaderboard publication must be derived')
   }
+  const evidence = input.derivedEvidence ?? null
+  if (evidence !== null) assertDerivedEvidenceCoversRows(input.rows, evidence)
   const client = await ingestClientConnect()
   let transactionOpen = false
   let commitAttempted = false
@@ -595,7 +857,22 @@ async function publishDerivedLeaderboardSnapshotInternal(
   try {
     await client.query('BEGIN')
     transactionOpen = true
-    const result = await publishLeaderboardSnapshotTransactionInternal(client, input)
+    const published = await publishLeaderboardSnapshotTransactionInternal(client, input)
+    // Evidence is recorded only for a board whose entries were written; a
+    // failed count check publishes the header alone, exactly as before. Any
+    // refusal throws here and the catch below rolls the board back.
+    const result: PublishSnapshotResult =
+      evidence !== null && published.published && input.rows.length > 0
+        ? {
+            ...published,
+            derivedEvidence: await recordDerivedLeaderboardEvidence(
+              client,
+              input,
+              evidence,
+              published
+            ),
+          }
+        : published
     commitAttempted = true
     await client.query('COMMIT')
     transactionOpen = false
@@ -708,11 +985,13 @@ export async function publishDerivedLeaderboardSnapshot(
       '[publish] direct leaderboard publication requires a declared derived-only timeframe'
     )
   }
+  const { evidence, ...snapshotInput } = input
   return publishDerivedLeaderboardSnapshotInternal({
-    ...input,
+    ...snapshotInput,
     rawObjectId: null,
     isDerived: true,
     preparedTrust: null,
+    derivedEvidence: evidence ?? null,
   })
 }
 
