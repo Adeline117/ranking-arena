@@ -170,6 +170,30 @@ describe('serving → legacy adapter', () => {
     })
   })
 
+  it('keys the published win-rate basis to its own period only (#630)', () => {
+    const row = {
+      arena_score: 10,
+      arena_score_v3: null,
+      profitability_score: null,
+      risk_control_score: null,
+      execution_score: null,
+      score_completeness: 'partial',
+      trading_style: null,
+      style_confidence: null,
+      avg_holding_hours: null,
+    }
+    const perf = applyServingScoresToPerformance({}, [
+      { ...row, season_id: '7D', win_rate_basis: 'profitable_days' },
+      { ...row, season_id: '30D', win_rate_basis: null },
+      // A basis the UI does not know is the per-trade default.
+      { ...row, season_id: '90D', win_rate_basis: 'income_events' },
+    ])
+    expect(perf.winRateBases).toEqual({ '7D': 'profitable_days' })
+    expect(applyServingScoresToPerformance({}, [{ ...row, season_id: '90D' }])).not.toHaveProperty(
+      'winRateBases'
+    )
+  })
+
   it('does not promote invalid serving confidence to a timeframe', () => {
     const perf = applyServingScoresToPerformance({}, [
       {
