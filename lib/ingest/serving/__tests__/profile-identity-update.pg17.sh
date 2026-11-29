@@ -122,32 +122,51 @@ assert_equal "a changed avatar is written and the nickname kept" \
   "Alicia|https://img/b.png" "$(row | cut -d'|' -f1-2)"
 
 # ── 2, 3: a board publication holds the row ──
+# The holder updates the row and then sleeps inside its transaction. The test
+# waits until the holder is confirmed to be sleeping (so the row lock is
+# taken), runs its checks, and only then ends the holder by cancelling the
+# sleep, which rolls the holder back and releases the row. Nothing depends on
+# how long a step takes.
 hold_row() {
-  psql_cmd -c "BEGIN; UPDATE arena.traders SET last_seen_at = now() WHERE id = 1; SELECT pg_catalog.pg_sleep(6); COMMIT;" >/dev/null &
+  psql_cmd -c "BEGIN; UPDATE arena.traders SET last_seen_at = now() WHERE id = 1; SELECT pg_catalog.pg_sleep(120); COMMIT;" >/dev/null 2>&1 &
   HOLDER=$!
-  sleep 1
+  for _ in $(seq 1 200); do
+    HOLDER_PID="$(psql_cmd -Atc "SELECT pid FROM pg_catalog.pg_stat_activity WHERE state = 'active' AND query LIKE 'BEGIN; UPDATE arena.traders SET last_seen_at = now()%' AND wait_event = 'PgSleep'")"
+    [[ -n "$HOLDER_PID" ]] && return 0
+    sleep 0.1
+  done
+  echo "FAIL: the holder never took the row lock" >&2
+  exit 1
 }
+release_row() {
+  psql_cmd -Atc "SELECT pg_catalog.pg_cancel_backend($HOLDER_PID)" >/dev/null
+  wait "$HOLDER" || true
+}
+
 hold_row
-started=$(date +%s)
-run "$UPDATE_SQL" 1 "'Alicia'" "'https://img/b.png'" "SET lock_timeout = '2s';"
-elapsed=$(( $(date +%s) - started ))
-(( elapsed <= 1 )) || { echo "FAIL: an unchanged identity waited ${elapsed}s for the held row" >&2; exit 1; }
-echo "ok: while a publication holds the row, an unchanged identity returns at once"
-if run "$OLD_SQL" 1 "'Alicia'" "'https://img/b.png'" "SET lock_timeout = '2s';" >"$ERROR_FILE" 2>&1; then
+# lock_timeout 100ms: any wait for the held row at all makes this fail.
+run "$UPDATE_SQL" 1 "'Alicia'" "'https://img/b.png'" "SET lock_timeout = '100ms';"
+echo "ok: while a publication holds the row, an unchanged identity does not wait for it"
+if run "$OLD_SQL" 1 "'Alicia'" "'https://img/b.png'" "SET lock_timeout = '100ms';" >"$ERROR_FILE" 2>&1; then
   echo "FAIL: the previous statement did not wait for the held row" >&2; exit 1
 fi
 grep -q "lock timeout" "$ERROR_FILE" || { cat "$ERROR_FILE" >&2; exit 1; }
 echo "ok: the previous statement waited for the held row (lock timeout)"
-if run "$UPDATE_SQL" 1 "'Alicia 2'" "NULL" "SET lock_timeout = '1s';" >"$ERROR_FILE" 2>&1; then
+if run "$UPDATE_SQL" 1 "'Alicia 2'" "NULL" "SET lock_timeout = '100ms';" >"$ERROR_FILE" 2>&1; then
   echo "FAIL: a changed identity did not wait for the held row" >&2; exit 1
 fi
 grep -q "lock timeout" "$ERROR_FILE" || { cat "$ERROR_FILE" >&2; exit 1; }
 echo "ok: a changed identity still waits for the held row"
-wait "$HOLDER"
 
-hold_row
-run "$UPDATE_SQL" 1 "'Alicia 3'" "NULL"
-wait "$HOLDER"
-assert_equal "a changed identity is applied after the holder commits" "Alicia 3" "$(row | cut -d'|' -f1)"
+# A changed identity started while the row is held is applied once it is free.
+run "$UPDATE_SQL" 1 "'Alicia 3'" "NULL" >/dev/null &
+WAITER=$!
+for _ in $(seq 1 200); do
+  [[ -n "$(psql_cmd -Atc "SELECT pid FROM pg_catalog.pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%EXECUTE p(1, %Alicia 3%'")" ]] && break
+  sleep 0.1
+done
+release_row
+wait "$WAITER"
+assert_equal "a changed identity waits for the held row and is applied once it is free" "Alicia 3" "$(row | cut -d'|' -f1)"
 
 echo "profile identity update PostgreSQL 17 proof passed"
