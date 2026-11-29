@@ -218,6 +218,15 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
         .not('handle', 'is', null)
         .limit(6000),
     ])
+    // A failed candidate query only drops that resource type from this shard,
+    // but it must be visible: a silent empty list looks like "no content".
+    for (const [label, result] of [
+      ['posts', postCandidates],
+      ['groups', groups],
+      ['user profiles', userCandidates],
+    ] as const) {
+      if (result.error) console.error(`[sitemap] ${label} query failed:`, result.error.message)
+    }
     const authorIds = [
       ...new Set(
         (postCandidates.data ?? [])
@@ -233,6 +242,9 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
             .in('id', authorIds)
         : { data: [], error: null }
     const profileNow = Date.now()
+    if (authorProfiles.error) {
+      console.error('[sitemap] post author profiles query failed:', authorProfiles.error.message)
+    }
     const activeAuthorIds = authorProfiles.error
       ? new Set<string>()
       : new Set(

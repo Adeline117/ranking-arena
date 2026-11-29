@@ -246,3 +246,32 @@ describe('XML trader sitemap public ranking cohort', () => {
     }
   })
 })
+
+describe('XML stateful sitemap shard (posts, groups, profiles)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockCreateClient.mockReturnValue({ from: mockFrom })
+  })
+
+  it('logs a failed candidate query instead of silently listing nothing', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    mockFrom.mockImplementation((relation: string) =>
+      relation === 'groups'
+        ? query({ data: null, error: { message: 'groups unavailable' } })
+        : query({ data: [], error: null })
+    )
+
+    try {
+      const response = await GET(request('http://localhost/api/sitemap-xml?shard=999'))
+
+      expect(response.status).toBe(200)
+      expect(consoleError).toHaveBeenCalledWith(
+        '[sitemap] groups query failed:',
+        'groups unavailable'
+      )
+      expect(consoleError).toHaveBeenCalledTimes(1)
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+})
