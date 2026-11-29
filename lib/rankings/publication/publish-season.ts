@@ -857,7 +857,9 @@ async function probeSourceIsolation(tx: RankPublicationSqlExecutor): Promise<boo
 
 /**
  * The attempt-bound evidence chain (20261114193017, @2) must be installed;
- * @3 (20261116210657) also stores the score-input digest.
+ * @3 (20261116210657) also stores the score-input digest; @4 (20261128214042)
+ * stores it too and also binds a derived board by its recorded derived
+ * evidence (#616). The request is the same for all three.
  */
 async function probeTrustEvidence(
   tx: RankPublicationSqlExecutor
@@ -871,14 +873,18 @@ async function probeTrustEvidence(
              AND (pg_catalog.strpos(function_row.prosrc,
                     'leaderboard-rank-publication-evidence@2') > 0
                OR pg_catalog.strpos(function_row.prosrc,
-                    'leaderboard-rank-publication-evidence@3') > 0)
+                    'leaderboard-rank-publication-evidence@3') > 0
+               OR pg_catalog.strpos(function_row.prosrc,
+                    'leaderboard-rank-publication-evidence@4') > 0)
         ) AS supported,
         EXISTS (
           SELECT 1 FROM pg_catalog.pg_proc AS function_row
            WHERE function_row.oid = pg_catalog.to_regprocedure(
                    'public.record_leaderboard_rank_publication_evidence(text,uuid,jsonb)')
-             AND pg_catalog.strpos(function_row.prosrc,
-                   'leaderboard-rank-publication-evidence@3') > 0
+             AND (pg_catalog.strpos(function_row.prosrc,
+                    'leaderboard-rank-publication-evidence@3') > 0
+               OR pg_catalog.strpos(function_row.prosrc,
+                    'leaderboard-rank-publication-evidence@4') > 0)
         ) AS stores_digest`
   )
   return {

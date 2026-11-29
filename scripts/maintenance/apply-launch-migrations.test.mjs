@@ -212,6 +212,8 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261118134316_raw_retention_backlog_census.sql',
     '20261120235710_register_blofin_spot_profile_capture_contract.sql',
     '20261128180606_register_btcc_okx_profile_capture_contracts.sql',
+    '20261128211446_derived_leaderboard_evidence_ledger.sql',
+    '20261128214042_derived_board_publication_read_side.sql',
     '20261123020207_metric_trust_artifact_raw_integrity_per_statement.sql',
     '20261122201611_row_eligibility_roi_pnl_only.sql',
     '20261123021904_public_ranked_leaderboard_window_flags.sql',
@@ -225,6 +227,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261127200517_trader_stats_score_input_value_inline.sql',
     '20261127201511_metric_trust_observations_drop_lookup_index.sql',
     '20261127202748_tier_a_window_republish_receipt.sql',
+    '20261128181305_trader_history_continuation_table.sql',
     '20261128001007_trader_stats_drop_as_of_index.sql',
     '20261128001008_traders_drop_last_seen_index.sql',
     '20261128022325_trader_stats_fillfactor_90.sql',
@@ -295,7 +298,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261113151848_sync_user_profile_email_from_auth.sql',
     '20261113151849_auth_user_has_password_rpc.sql',
   ])
-  assert.equal(new Set(all).size, 254)
+  assert.equal(new Set(all).size, 257)
   assert.equal(predeploy[0], '20260716111600_atomic_group_application_review.sql')
   assert.deepEqual(predeploy.slice(-120), [
     '20260718120000_leaderboard_source_freshness.sql',
