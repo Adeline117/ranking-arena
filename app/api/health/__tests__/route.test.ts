@@ -229,6 +229,51 @@ describe('GET /api/health', () => {
     expect(body._detail).toBe('/api/health/detailed')
   })
 
+  it('stays healthy when the only non-fresh sources are quarantined, and still lists them', async () => {
+    mockBuildFreshnessAuthoritySnapshot.mockResolvedValueOnce(
+      freshnessSnapshot({
+        ok: false,
+        checked_at: '2026-07-21T20:00:00.000Z',
+        summary: { total: 21, fresh: 16, stale: 0, critical: 0, unknown: 0, quarantined: 5 },
+        thresholds: { stale_hours: 8, critical_hours: 24 },
+        platforms: [],
+      })
+    )
+
+    const { GET } = await import('../route')
+    const response = await GET()
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.status).toBe('healthy')
+    expect(body.stale).toBe(false)
+    expect(body.checks.freshness.status).toBe('pass')
+    expect(body.checks.freshness.message).toBe(
+      '16/21 sources fresh; 0 stale; 0 critical; 0 unknown; 5 quarantined'
+    )
+    expect(body.checks.freshness.details.sourceSummary.quarantined).toBe(5)
+  })
+
+  it('is still 503 when a source is stale alongside quarantined ones', async () => {
+    mockBuildFreshnessAuthoritySnapshot.mockResolvedValueOnce(
+      freshnessSnapshot({
+        ok: false,
+        checked_at: '2026-07-21T20:00:00.000Z',
+        summary: { total: 21, fresh: 15, stale: 1, critical: 0, unknown: 0, quarantined: 5 },
+        thresholds: { stale_hours: 8, critical_hours: 24 },
+        platforms: [],
+      })
+    )
+
+    const { GET } = await import('../route')
+    const response = await GET()
+    const body = await response.json()
+
+    expect(response.status).toBe(503)
+    expect(body.status).toBe('degraded')
+    expect(body.stale).toBe(true)
+  })
+
   it('degrades when any expected source authority is stale, critical, or unknown', async () => {
     mockBuildFreshnessAuthoritySnapshot.mockResolvedValueOnce(
       freshnessSnapshot({
