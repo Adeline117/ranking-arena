@@ -93,8 +93,11 @@ describe('decrypt', () => {
     const encrypted = encrypt('test', TEST_KEY)
     const [iv, tag, data] = encrypted.split(':')
 
-    // 篡改数据
-    const tamperedData = data.slice(0, -2) + '00'
+    // 篡改数据：把最后一个十六进制位换成另一个值。原来写死成 '00'，
+    // 若密文恰好以 00 结尾（约 1/256），"篡改"后与原文相同，用例随机失败。
+    const lastDigit = data.slice(-1)
+    const tamperedData = data.slice(0, -1) + (lastDigit === '0' ? '1' : '0')
+    expect(tamperedData).not.toBe(data)
     const tampered = `${iv}:${tag}:${tamperedData}`
 
     expect(() => decrypt(tampered, TEST_KEY)).toThrow()
