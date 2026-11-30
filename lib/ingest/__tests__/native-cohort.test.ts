@@ -34,6 +34,7 @@ describe('latest PASSED native top-N cohort', () => {
             meta: null,
             timeframe: 7,
             headline_roi: 7.1,
+            board_row: { portfolioId: 'p-7' },
           },
           {
             id: 1,
@@ -41,6 +42,7 @@ describe('latest PASSED native top-N cohort', () => {
             meta: null,
             timeframe: 30,
             headline_roi: 30.1,
+            board_row: { portfolioId: 'p-30' },
           },
           {
             id: 2,
@@ -48,11 +50,14 @@ describe('latest PASSED native top-N cohort', () => {
             meta: { label: 'second' },
             timeframe: 30,
             headline_roi: 12,
+            board_row: null,
           },
         ],
       })
 
-    await expect(getLatestPassedNativeCohort(hyperliquid)).resolves.toEqual({
+    await expect(
+      getLatestPassedNativeCohort(hyperliquid, { includeBoardRows: true })
+    ).resolves.toEqual({
       nativeTimeframes: [7, 30],
       foundTimeframes: [7, 30],
       missingTimeframes: [],
@@ -64,12 +69,15 @@ describe('latest PASSED native top-N cohort', () => {
           exchange_trader_id: '0x01',
           meta: null,
           headline_rois: { '7': 7.1, '30': 30.1 },
+          // Each window keeps its own board row: the account ranked there.
+          board_rows: { '7': { portfolioId: 'p-7' }, '30': { portfolioId: 'p-30' } },
         },
         {
           id: 2,
           exchange_trader_id: '0x02',
           meta: { label: 'second' },
           headline_rois: { '30': 12 },
+          board_rows: { '30': null },
         },
       ],
     })
@@ -85,7 +93,7 @@ describe('latest PASSED native top-N cohort', () => {
     const [membershipSql, membershipParams] = mockQuery.mock.calls[1]
     expect(String(membershipSql)).toContain('e.snapshot_id = ANY($1::bigint[])')
     expect(String(membershipSql)).toContain('e.rank <= $2')
-    expect(membershipParams).toEqual([[700, 3000], 500, null, false, null])
+    expect(membershipParams).toEqual([[700, 3000], 500, null, false, null, true])
     expect(membershipParams[0]).not.toContain(9000) // a derived 90d snapshot can never enter
   })
 
@@ -105,6 +113,35 @@ describe('latest PASSED native top-N cohort', () => {
     expect(result.snapshotIds).toEqual({ '7': 700 })
   })
 
+  it('leaves board rows out unless asked (derived boards do not read them)', async () => {
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [{ snapshot_id: 700, timeframe: 7, scraped_at: '2026-11-25 11:00:00+00' }],
+      })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 1,
+            exchange_trader_id: '0x01',
+            meta: null,
+            timeframe: 7,
+            headline_roi: 7.1,
+            board_row: null,
+          },
+        ],
+      })
+
+    const result = await getLatestPassedNativeCohort({
+      id: 19,
+      timeframes_native: [7],
+      deep_profile_topn: 300,
+    })
+    expect(result.traders).toEqual([
+      { id: 1, exchange_trader_id: '0x01', meta: null, headline_rois: { '7': 7.1 } },
+    ])
+    expect(mockQuery.mock.calls[1][1][5]).toBe(false)
+  })
+
   it('applies Tier-B claimed and profile-cursor filters after native snapshot selection', async () => {
     const stalerThan = new Date('2026-07-21T12:00:00.000Z')
     mockQuery
@@ -122,6 +159,13 @@ describe('latest PASSED native top-N cohort', () => {
     const [membershipSql, membershipParams] = mockQuery.mock.calls[1]
     expect(String(membershipSql)).toContain("(t.meta->>'claimed') IS DISTINCT FROM 'true'")
     expect(String(membershipSql)).toContain('pc.updated_at < $5::timestamptz')
-    expect(membershipParams).toEqual([[700], 300, 'tierb_profiled', true, stalerThan.toISOString()])
+    expect(membershipParams).toEqual([
+      [700],
+      300,
+      'tierb_profiled',
+      true,
+      stalerThan.toISOString(),
+      false,
+    ])
   })
 })

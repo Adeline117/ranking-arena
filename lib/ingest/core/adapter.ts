@@ -46,6 +46,14 @@ export type ProfileFetchIntent = 'scheduled_full' | 'series_only' | 'interactive
 
 export interface ProfileFetchOptions {
   intent: ProfileFetchIntent
+  /**
+   * The trader's row (arena.leaderboard_entries.raw) on the latest passed
+   * native board of the requested timeframe, when the caller has one (Tier-B).
+   * An adapter whose board ranks one of several accounts per trader per
+   * window (bitget_cfd, identity_merge) routes by it, so the profile is the
+   * account ranked in that window and not traders.meta's single routing id.
+   */
+  boardRow?: Record<string, unknown> | null
 }
 
 export interface LeaderboardValidationOptions {

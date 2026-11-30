@@ -49,6 +49,7 @@ import {
   roiCrossCheckComparable,
   roiCrossCheckOk,
   validateStats,
+  type NulledStatMetric,
 } from '@/lib/ingest/staging/validate'
 import { getHistoryCursor, publishHistoryRows, publishProfile } from '@/lib/ingest/serving/publish'
 import { publishCopierSnapshotInTransaction } from '@/lib/ingest/serving/copier-snapshot-publish'
@@ -213,6 +214,11 @@ export interface TierBResult {
   rejects: number
   errors: number
   crossCheckFails: number
+  /**
+   * Stats metrics stored NULL because the source value was outside [0, 100]
+   * (e.g. a reported max drawdown above 100 %). The block is still published.
+   */
+  nulledMetrics: number
   /** Board and profile ROI read too far apart to compare (not a failure). */
   crossCheckSkipped: number
   /** Traders still stale when the deadline hit (0 = pass completed). */
@@ -623,6 +629,62 @@ async function settleProfileEvidence(
   }
 }
 
+/**
+ * Leaves a trace of every stats metric staging stored NULL because the source
+ * value was outside [0, 100]: each one is logged and counted, and one the
+ * source's profile capture contract declares (so its evidence is dropped with
+ * it) is also written to arena.staging_rejects against the attempt's RAW
+ * object, as `metric_out_of_range:<metric>`. The block itself is still
+ * published; an audit-write failure is logged and never blocks it.
+ */
+async function recordNulledStatMetrics(
+  src: SourceRow,
+  trader: NativeCohortTrader,
+  rawObjectId: number,
+  nulledMetrics: readonly NulledStatMetric[],
+  contract: ProfileCaptureContract | null
+): Promise<number> {
+  if (nulledMetrics.length === 0) return 0
+  for (const nulled of nulledMetrics) {
+    logger.warn(
+      `[tier-b] ${src.slug} ${trader.exchange_trader_id} ${nulled.timeframe}d ` +
+        `${nulled.metric}=${nulled.value} is outside [0, 100]: stored NULL, not attested`
+    )
+  }
+  const contracted = nulledMetrics.filter(
+    (nulled) =>
+      contract !== null &&
+      contractTimeframe(contract, nulled.timeframe) !== null &&
+      contract.metrics[nulled.metric] !== undefined
+  )
+  if (contracted.length > 0) {
+    try {
+      await recordStagingRejects(
+        src.id,
+        rawObjectId,
+        contracted.map((nulled) => ({
+          reason: `metric_out_of_range:${nulled.metric}`,
+          payload: {
+            source_slug: src.slug,
+            trader_id: trader.id,
+            exchange_trader_id: trader.exchange_trader_id,
+            timeframe: nulled.timeframe,
+            metric: nulled.metric,
+            source_value: nulled.value,
+            action: 'stored_null_not_attested',
+          },
+        }))
+      )
+    } catch (err) {
+      logger.error(
+        `[tier-b] ${src.slug} out-of-range metric audit not recorded:`,
+        err instanceof Error ? err.message : err
+      )
+    }
+  }
+  return nulledMetrics.length
+}
+
 export async function processTierB(
   job: Job<TierJobData>,
   context: ConsumedRegionContext
@@ -634,6 +696,7 @@ export async function processTierB(
     rejects: 0,
     errors: 0,
     crossCheckFails: 0,
+    nulledMetrics: 0,
     crossCheckSkipped: 0,
     remaining: 0,
   }
@@ -663,6 +726,7 @@ export async function processTierB(
 
   const nativeCohort = await getLatestPassedNativeCohort(src, {
     excludeClaimed: true,
+    includeBoardRows: true,
     profileCursor: { kind: PROFILED_CURSOR_KIND, stalerThan },
   })
   if (nativeCohort.missingTimeframes.length > 0) {
@@ -736,7 +800,10 @@ export async function processTierB(
             trader.exchange_trader_id,
             timeframe,
             trader.meta,
-            { intent: 'scheduled_full' }
+            {
+              intent: 'scheduled_full',
+              boardRow: trader.board_rows?.[String(timeframe)] ?? null,
+            }
           )
 
           stage = 'raw'
@@ -859,8 +926,15 @@ export async function processTierB(
               await publishProfile(src, trader.id, profile, { fullSeries: true })
               throw new IncompleteProfileWindowError(incomplete.timeframe, incomplete.reason)
             }
-            const { valid, rejects } = validateStats(profile.stats, requiredFields)
+            const { valid, rejects, nulledMetrics } = validateStats(profile.stats, requiredFields)
             result.rejects += rejects.length
+            result.nulledMetrics += await recordNulledStatMetrics(
+              src,
+              trader,
+              rawObjectId,
+              nulledMetrics,
+              profileContract
+            )
 
             // Cross-check (spec §5.3): board headline ROI must match the
             // profile ROI for the same TF within tolerance — catches stale
@@ -1036,7 +1110,8 @@ export async function processTierB(
     `[tier-b] ${src.slug}: ${result.tradersCrawled}/${attempted} attempted ok ` +
       `(${result.remaining} stale remaining${result.remaining > 0 ? `, continuation depth ${contDepth + 1}` : ''}), ` +
       `${result.surfacesFetched} surfaces, ${result.historyRowsWritten} history rows, ` +
-      `${result.rejects} rejects, ${result.crossCheckFails} xcheck-fails ` +
+      `${result.rejects} rejects, ${result.nulledMetrics} out-of-range metrics nulled, ` +
+      `${result.crossCheckFails} xcheck-fails ` +
       `(${result.crossCheckSkipped} not comparable: board and profile read >30 min apart), ` +
       `${result.errors} errors`
   )

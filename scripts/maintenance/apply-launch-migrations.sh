@@ -727,6 +727,13 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # the worker that ships the mexc capture, every Tier-A run of mexc_futures
 # would fail, so it is postdeploy; it requires 114230 (the drift proof), so it
 # follows it, and touches no table 192134 guards, so 192134 stays last.
+# 20261121000026 registers the bitget_cfd profile capture contract (mdd, pnl,
+# roi, total_positions, win_rate from the CFD performance response) in the
+# registry of predeploy 20261116215328. Like 015119 it is only meaningful to
+# the worker release that carries the same contract document, so it follows
+# that release; it is independent of 015119's rows, refuses a replay, an
+# earlier registration for bitget_cfd and a missing or re-adaptered source,
+# and touches no table 192134 guards, so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -794,6 +801,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261129221307_core_modules_board_backed_freshness.sql
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261118114254_mexc_futures_total_capture_contract.sql
+  20261121000026_register_bitget_cfd_profile_capture_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

@@ -22,6 +22,7 @@ interface NativeMembershipRow {
   meta: Record<string, unknown> | null
   timeframe: NativeTimeframe
   headline_roi: number | null
+  board_row: Record<string, unknown> | null
 }
 
 export interface NativeCohortTrader {
@@ -30,6 +31,11 @@ export interface NativeCohortTrader {
   meta: Record<string, unknown> | null
   /** Native timeframe -> latest board headline ROI. */
   headline_rois: Record<string, number | null>
+  /**
+   * Native timeframe -> the trader's row (leaderboard_entries.raw) on that
+   * board. Present only with `includeBoardRows`.
+   */
+  board_rows?: Record<string, Record<string, unknown> | null>
 }
 
 export interface NativeCohortResult {
@@ -50,6 +56,8 @@ export interface NativeCohortResult {
 export interface NativeCohortOptions {
   /** Exclude owner-claimed traders whose first-party sync supersedes Tier-B. */
   excludeClaimed?: boolean
+  /** Also return each window's board row (Tier-B routes profiles by it). */
+  includeBoardRows?: boolean
   /** Return traders with no marker or a marker older than this cutoff. */
   profileCursor?: {
     kind: string
@@ -130,7 +138,8 @@ export async function getLatestPassedNativeCohort(
   const cursorKind = options.profileCursor?.kind ?? null
   const stalerThan = options.profileCursor?.stalerThan.toISOString() ?? null
   const { rows: membershipRows } = await getIngestPool().query<NativeMembershipRow>(
-    `SELECT t.id, t.exchange_trader_id, t.meta, e.timeframe, e.headline_roi
+    `SELECT t.id, t.exchange_trader_id, t.meta, e.timeframe, e.headline_roi,
+            CASE WHEN $6::boolean THEN e.raw END AS board_row
        FROM arena.leaderboard_entries e
        JOIN arena.traders t ON t.id = e.trader_id
        LEFT JOIN arena.ingest_cursors pc
@@ -146,6 +155,7 @@ export async function getLatestPassedNativeCohort(
       cursorKind,
       options.excludeClaimed ?? false,
       stalerThan,
+      options.includeBoardRows ?? false,
     ]
   )
 
@@ -156,8 +166,10 @@ export async function getLatestPassedNativeCohort(
       exchange_trader_id: row.exchange_trader_id,
       meta: row.meta,
       headline_rois: {},
+      ...(options.includeBoardRows ? { board_rows: {} } : {}),
     }
     trader.headline_rois[String(row.timeframe)] = row.headline_roi
+    if (trader.board_rows) trader.board_rows[String(row.timeframe)] = row.board_row
     tradersById.set(row.id, trader)
   }
 

@@ -416,7 +416,11 @@ describe('Tier-B profile coverage accounting', () => {
     })
     mockRecordStagingRejects.mockResolvedValue(undefined)
     mockValidateProfile.mockReturnValue([])
-    mockValidateStats.mockImplementation((stats: unknown[]) => ({ valid: stats, rejects: [] }))
+    mockValidateStats.mockImplementation((stats: unknown[]) => ({
+      valid: stats,
+      rejects: [],
+      nulledMetrics: [],
+    }))
     mockRoiCrossCheckOk.mockReturnValue(null)
     mockPublishProfile.mockResolvedValue(undefined)
     mockQueueAdd.mockResolvedValue(undefined)
@@ -480,6 +484,7 @@ describe('Tier-B profile coverage accounting', () => {
       rejects: 0,
       errors: 0,
       crossCheckFails: 0,
+      nulledMetrics: 0,
       crossCheckSkipped: 0,
       remaining: 0,
     })
@@ -588,6 +593,7 @@ describe('Tier-B profile coverage accounting', () => {
     expect(mockPublishProfile).toHaveBeenCalledTimes(2)
     expect(mockGetLatestPassedNativeCohort).toHaveBeenCalledWith(src, {
       excludeClaimed: true,
+      includeBoardRows: true,
       profileCursor: {
         kind: 'tierb_profiled',
         stalerThan: expect.any(Date),

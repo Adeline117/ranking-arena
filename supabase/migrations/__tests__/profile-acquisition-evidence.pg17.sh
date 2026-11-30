@@ -870,6 +870,40 @@ DO \$\$ BEGIN
     RAISE EXCEPTION 'a retained value was attested: %', public.writer_state();
   END IF;
 END \$\$;
+
+-- 5. A full (unguarded) publish replaces extras but keeps the keys the board
+--    owns (BOARD_OWNED_EXTRAS_KEYS: the identity_merge facts of the ranked
+--    account); any other stored key is replaced.
+UPDATE arena.trader_stats
+   SET extras = extras || '{"ranked_portfolio_id":"P1","ranked_portfolio_type":2,
+                            "merged_portfolio_count":1,"board_only":"x"}'::jsonb
+ WHERE trader_id = 108 AND timeframe = 90;
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, NULL, 20, 55,
+  NULL, 31, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '{"profile_only":"y"}', false, NULL, NULL);
+DO \$\$
+DECLARE kept jsonb := (SELECT extras FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90);
+BEGIN
+  IF kept->>'ranked_portfolio_id' IS DISTINCT FROM 'P1'
+     OR kept->>'ranked_portfolio_type' IS DISTINCT FROM '2'
+     OR kept->>'merged_portfolio_count' IS DISTINCT FROM '1' THEN
+    RAISE EXCEPTION 'a profile publish erased a board-owned key: %', kept;
+  END IF;
+  IF kept ? 'board_only' OR kept->>'profile_only' IS DISTINCT FROM 'y' THEN
+    RAISE EXCEPTION 'a profile publish did not replace the other extras: %', kept;
+  END IF;
+END \$\$;
+
+-- 6. A row without board-owned keys gets none.
+UPDATE arena.trader_stats SET extras = '{"board_only":"x"}' WHERE trader_id = 108 AND timeframe = 90;
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, NULL, 20, 55,
+  NULL, 31, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '{"profile_only":"y"}', false, NULL, NULL);
+DO \$\$
+DECLARE kept jsonb := (SELECT extras FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90);
+BEGIN
+  IF kept - '_arena_profile_publication_epoch_ms' IS DISTINCT FROM '{"profile_only":"y"}'::jsonb THEN
+    RAISE EXCEPTION 'unexpected extras after a full publish: %', kept;
+  END IF;
+END \$\$;
 SQL
 
 OTHER_SEQ="$(psql_db -At -c "SELECT seq FROM public.seqs WHERE name = 'writer-other'")"

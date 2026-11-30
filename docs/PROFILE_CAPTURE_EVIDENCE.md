@@ -15,6 +15,7 @@ PR #489 规定：`arena.trader_stats` 里的值只有被 attempt-bound 证据认
 | 数据库     | 迁移 `20261116215328`（predeploy）                                         | 契约注册表、只追加账本、`trader_stats` 的 profile 指针和守卫触发器          |
 | 发布读取   | 迁移 `20261116215329`（postdeploy）                                        | `publication_score_rows_json@3`：板认证或 profile 认证都可采用              |
 | 契约注册   | 迁移 `20261117015119`（postdeploy）                                        | 把代码注册表里的全部契约逐字段写进 `arena.profile_capture_contracts`        |
+| 契约注册   | 迁移 `20261121000026`（postdeploy）                                        | 之后新增的来源各自一个迁移：`bitget_cfd`                                    |
 | 测试工具   | `lib/ingest/profile-capture/test-helper.ts`                                | 用录制的页面和真实解析器跑一遍 worker 的同一流程                            |
 
 ## 契约格式
@@ -219,3 +220,25 @@ blofin_futures 的回撤同样不认证，原因按 2026-11-21 全榜实测（57
 - 与交易所日累计 ROI 曲线算出的回撤在 1% 内一致的，只有 7 天 1.7%、30 天 6.5%、90 天 16.1%。
 
 已定的处理：周期内成交数为 0 的行，回撤不作为周期指标。该规则由另一处改动实现，不在采集契约里。
+
+bitget_cfd（`bitget_cfd-profile-capture@1`，周期 7/30/90，sha256
+`7ddc65e64c24019f5f6c29074f1a5495865f2b66fa884c6123fdf824adebff18`，注册迁移 `20261121000026`）：板行只有
+收益率、收益、跟单者收益、资产管理规模、胜率五列，没有回撤。详情页的"表现"区读
+`POST /v1/trace/mt5/public/performance {portfolioId, cycleTime}`，一个请求只返回一个周期。认证
+`mdd`（`maxDrawDown`，小数，`0.2456` = 页面上的 24.56 %）、`roi`、`pnl`（`profit`）、`win_rate`（`winRate`，小数）、
+`total_positions`（`totalTrades`）。ROI / PnL / 胜率也认证，理由同 bybit_copytrade：profile 发布会覆盖板写入的值。
+回撤口径（契约文档没有 methodology 字段，以这里和契约文件头注释为准）：
+
+1. 这是 Bitget CFD 的自报分周期数字，换 `cycleTime` 值会变（组合比短周期老时），但**不是嵌套的峰谷回撤**：长周期的值可能小于短周期
+   （54 天的组合：30 天 0.5582，90 天 0.2930），也可能超过 100 %。Bitget 没有公布公式。
+2. 7 天窗口大量是 `0.0000`（抽样 26 个里 17 个），其中不少账户在窗口内有亏损单，页面显示的也是这个数。值照交易所原样保存，不修正、不推算。
+
+超过 100 % 的回撤被 staging 置空、不认证；Tier-B 会逐条打日志、计入 `nulledMetrics`，并在 `arena.staging_rejects` 写一条
+`metric_out_of_range:mdd`（挂在该次采集的 RAW 上），不会悄悄丢掉。没有交易的周期交易所返回胜率 0，解析器保持 NULL。
+不抓 `cycleChartData`：它是自建仓以来的累计曲线截到窗口，不是窗口序列。
+请求哪个组合：一个交易员可以有两个组合，榜单每个窗口保留名次最好的那个（#586），Tier-B 用该窗口榜单行的 `portfolioId` 抓详情；`traders.meta.portfolio_id` 每人只有一个，只在交互和曲线路径（没有榜单行）上兜底。
+PG17 证明：`npm run qa:bitget-cfd-profile-capture-contract-pg17`（非超级用户执行迁移）。
+
+bitget_spot 没有契约：现货详情页的"表现"区不显示最大回撤，`POST /v1/trace/spot/public/uta/performance`
+在 7/30/90 任一周期都没有回撤字段（2026-11-20 实测，样例 `spot-profile-capture-30.json`），板行也没有。
+交易所不提供的值不自己推算，所以 bitget_spot 的回撤保持无证据。

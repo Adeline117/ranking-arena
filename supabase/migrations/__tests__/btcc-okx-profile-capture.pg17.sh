@@ -44,6 +44,7 @@ STEP2A=20261116205144_trader_stats_score_input_evidence_pointer.sql
 LEDGER=20261116215328_profile_acquisition_evidence_ledger.sql
 REGISTER_FIRST=20261117015119_register_profile_capture_contracts.sql
 REGISTER_BLOFIN_SPOT=20261120235710_register_blofin_spot_profile_capture_contract.sql
+REGISTER_BITGET_CFD=20261121000026_register_bitget_cfd_profile_capture_contract.sql
 REGISTER=20261128180606_register_btcc_okx_profile_capture_contracts.sql
 ROLLBACK=20261128180606_register_btcc_okx_profile_capture_contracts.rollback.sql
 WRITER_MODULE="$ROOT_DIR/lib/ingest/serving/profile-stats-sql.ts"
@@ -207,6 +208,7 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
   (4, 'blofin_futures', 'blofin', 'active', 'futures'),
   (5, 'toobit_futures', 'toobit', 'active', 'futures'),
   (6, 'blofin_spot', 'blofin', 'active', 'spot'),
+  (8, 'bitget_cfd', 'bitget', 'active', 'futures'),
   (23, 'btcc_futures', 'btcc', 'active', 'futures'),
   (34, 'okx_futures', 'okx', 'active', 'futures'),
   (35, 'okx_spot', 'okx', 'active', 'spot');
@@ -224,7 +226,8 @@ expect_failure_in postgres 'the registration refuses to run before the ledger' \
 psql_db -f "$MIGRATIONS/$LEDGER"
 psql_db -f "$MIGRATIONS/$REGISTER_FIRST"
 psql_db -f "$MIGRATIONS/$REGISTER_BLOFIN_SPOT"
-expect_count 'registry before this migration' "$(registered_count postgres)" 6
+psql_db -f "$MIGRATIONS/$REGISTER_BITGET_CFD"
+expect_count 'registry before this migration' "$(registered_count postgres)" 7
 expect_failure_in postgres 'btcc_futures has no contract before its registration' \
   'is not registered for source' \
   "SELECT arena.start_profile_acquisition_attempt(gen_random_uuid(), 23, 2301, 7,
@@ -234,7 +237,7 @@ expect_failure_in postgres 'btcc_futures has no contract before its registration
 psql_in template1 -c 'CREATE DATABASE pre_registration TEMPLATE postgres'
 
 psql_db -f "$MIGRATIONS/$REGISTER"
-expect_count 'registry after this migration' "$(registered_count postgres)" 9
+expect_count 'registry after this migration' "$(registered_count postgres)" 10
 # Snapshot: registered, no attempt yet (rollback case).
 psql_in template1 -c 'CREATE DATABASE registered TEMPLATE postgres'
 
@@ -308,7 +311,7 @@ echo 'btcc-okx-profile-capture.pg17: order and exact registration ok'
 expect_failure_in postgres 'a replay is refused' \
   'source btcc_futures already has a registered profile capture contract' \
   "\\i $MIGRATIONS/$REGISTER"
-expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 9
+expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 10
 
 clone() {
   psql_in template1 -c "CREATE DATABASE $1 TEMPLATE pre_registration"
@@ -534,16 +537,16 @@ echo 'btcc-okx-profile-capture.pg17: complete captures attest pnl, roi for deriv
 expect_failure_in postgres 'the rollback refuses while attempts cite the contracts' \
   'profile attempts cite btcc_futures-profile-capture@1' \
   "\\i $ROLLBACKS/$ROLLBACK"
-expect_count 'a refused rollback changed the registry' "$(registered_count postgres)" 9
+expect_count 'a refused rollback changed the registry' "$(registered_count postgres)" 10
 
 psql_in registered -f "$ROLLBACKS/$ROLLBACK"
-expect_count 'rollback leaves the other contracts' "$(registered_count registered)" 6
+expect_count 'rollback leaves the other contracts' "$(registered_count registered)" 7
 expect_count 'rollback removes the three contracts' "$(btcc_okx_count registered)" 0
 expect_failure_in registered 'the registry is append-only again after the rollback' \
   'profile capture contracts are append-only' \
   "DELETE FROM arena.profile_capture_contracts WHERE source_id = 1"
 psql_in registered -f "$ROLLBACKS/$ROLLBACK"
-expect_count 'a second rollback is a no-op' "$(registered_count registered)" 6
+expect_count 'a second rollback is a no-op' "$(registered_count registered)" 7
 psql_in registered -f "$MIGRATIONS/$REGISTER"
 expect_count 'the migration applies again after the rollback' "$(btcc_okx_count registered)" 3
 
