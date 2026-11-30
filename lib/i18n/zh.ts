@@ -2272,6 +2272,7 @@ const zh = {
   idleWindowShow: '展开',
   idleWindowHide: '收起本周期无交易的账户',
   publicLeaderboardData: '公开榜单数据',
+  verifiedCaptureData: '已核验采集',
   rowDataAsOf: '截至 {time}',
   noTradingThisPeriod: '本周期无交易',
   drawdownContradictionRejected: '交易所报告的回撤为 0，但本周期有亏损，数值自相矛盾，未采用',

@@ -85,6 +85,8 @@ export const TradersListRowSchema = z.object({
   updated_at: optionalNullableString,
   idle_window: z.boolean().optional(),
   mdd_contradiction: z.boolean().optional(),
+  // Publication evidence grade of the row's source ('attempt_bound' = L2).
+  evidence_grade: optionalNullableString,
 })
 
 export type TradersListRow = z.infer<typeof TradersListRowSchema>

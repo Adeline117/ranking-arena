@@ -209,7 +209,11 @@ export const TraderMobileRow = memo(
     // Idle-window rows were not scored: no score, and the label says why.
     const isIdleWindow = trader.idle_window === true
     const provenance = describeRowProvenance(
-      { source: trader.source || source, asOf: trader.source_as_of },
+      {
+        source: trader.source || source,
+        asOf: trader.source_as_of,
+        evidenceGrade: trader.evidence_grade,
+      },
       t,
       language
     )
