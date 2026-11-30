@@ -429,7 +429,7 @@ export default async function ExchangeLandingPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {data.topTraders.map((trader) => (
+                  {data.topTraders.map((trader, index) => (
                     <tr
                       key={trader.sourceTraderId || trader.rank}
                       style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
@@ -441,7 +441,10 @@ export default async function ExchangeLandingPage({
                           fontWeight: 600,
                         }}
                       >
-                        #{trader.rank}
+                        {/* Rank within this exchange: rows are this source's board in
+                            Arena Score order. The stored `rank` is the cross-exchange
+                            rank and read as a confusing "#523" here (#694). */}
+                        #{index + 1}
                       </td>
                       <td style={{ padding: '12px' }}>
                         {trader.linkTarget ? (

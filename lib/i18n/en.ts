@@ -2223,7 +2223,7 @@ const en = {
   exchangePageSubtitleEmpty:
     '{name} ({type}) has no published ranking right now. It returns once fresh, verified data is available.',
   exchangePageTop10: 'Top 10 Traders by Arena Score',
-  exchangePageColRank: 'RANK',
+  exchangePageColRank: 'RANK ON EXCHANGE',
   exchangePageColTrader: 'TRADER',
   exchangePageColScore: 'ARENA SCORE',
   exchangePageColRoi: 'ROI (90D)',

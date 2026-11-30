@@ -2045,7 +2045,7 @@ const ja = {
   exchangePageSubtitleEmpty:
     '{name}（{type}）には現在公開中のランキングがありません。最新の検証済みデータが揃い次第、再開します。',
   exchangePageTop10: 'Arenaスコア別トップ10トレーダー',
-  exchangePageColRank: 'ランク',
+  exchangePageColRank: '取引所内ランク',
   exchangePageColTrader: 'トレーダー',
   exchangePageColScore: 'ARENAスコア',
   exchangePageColRoi: 'ROI（90日）',
