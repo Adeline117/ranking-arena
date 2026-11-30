@@ -32,6 +32,35 @@ export default function FeedbackWidget() {
   const hasFab = isFloatingActionRoute(pathname)
   const suppressed = isFeedbackSuppressedRoute(pathname)
 
+  // Phones: the launcher floats over table number columns and post action
+  // bars. Tuck it away while the reader scrolls down through content and bring
+  // it back on any upward scroll (or near the top), like the bottom nav does.
+  const [tucked, setTucked] = useState(false)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    let lastY = window.scrollY
+    let pending = false
+    let frame = 0
+    const onScroll = () => {
+      if (pending) return
+      pending = true
+      frame = window.requestAnimationFrame(() => {
+        pending = false
+        const y = window.scrollY
+        const delta = y - lastY
+        if (Math.abs(delta) < 8) return
+        const isPhone = window.matchMedia?.('(max-width: 767px)').matches ?? false
+        setTucked(isPhone && delta > 0 && y > 120)
+        lastY = y
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (pending) window.cancelAnimationFrame(frame)
+    }
+  }, [])
+
   useEffect(
     () =>
       subscribeToBottomOverlayOpen((owner) => {
@@ -131,7 +160,7 @@ export default function FeedbackWidget() {
     <>
       <button
         ref={launcherRef}
-        className="feedback-launch-button"
+        className={`feedback-launch-button${tucked && !open ? ' feedback-launch-button--tucked' : ''}`}
         onClick={() => {
           if (open) {
             restoreLauncherOnCloseRef.current = false
@@ -162,7 +191,7 @@ export default function FeedbackWidget() {
           placeItems: 'center',
           cursor: 'pointer',
           zIndex: tokens.zIndex.dropdown,
-          transition: `color ${tokens.transition.base}, background ${tokens.transition.base}, border-color ${tokens.transition.base}, box-shadow ${tokens.transition.base}`,
+          transition: `color ${tokens.transition.base}, background ${tokens.transition.base}, border-color ${tokens.transition.base}, box-shadow ${tokens.transition.base}, opacity ${tokens.transition.base}, transform ${tokens.transition.base}, visibility ${tokens.transition.base}`,
           color: 'var(--color-text-tertiary)',
         }}
       >

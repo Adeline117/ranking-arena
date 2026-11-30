@@ -1275,6 +1275,9 @@ const ja = {
   cookieMarketingDesc:
     '関連する広告やコンテンツの表示に使用されます。無効にすると広告の関連性が低下する場合があります。',
   cookieBannerShort: 'Cookieを使用しています。',
+  cookieNoticeText:
+    'ログインと設定に必要なCookieのみを使用します。利用統計とエラー監視はトラッキングCookieを使用しません。',
+  cookieNoticeAck: '了解',
   cookieBannerPrivacy: 'プライバシー',
   cookieBannerReject: '拒否',
   cookieBannerAccept: 'OK',

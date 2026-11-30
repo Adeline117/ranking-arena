@@ -1372,6 +1372,9 @@ const zh = {
   cookieMarketing: '营销 Cookie',
   cookieMarketingDesc: '用于向您展示相关广告和内容推荐。禁用后仍会显示广告，但可能与您不太相关。',
   cookieBannerShort: '我们使用 Cookie。',
+  cookieNoticeText:
+    '我们仅使用登录与偏好设置所需的必要 Cookie；使用统计与错误监控不使用跟踪 Cookie。',
+  cookieNoticeAck: '知道了',
   cookieBannerPrivacy: '隐私',
   cookieBannerReject: '拒绝',
   cookieBannerAccept: '好的',

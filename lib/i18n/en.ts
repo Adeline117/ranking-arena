@@ -1401,6 +1401,9 @@ const en = {
   cookieMarketingDesc:
     'Used to show relevant ads and content. Disabling means ads may be less relevant.',
   cookieBannerShort: 'We use cookies.',
+  cookieNoticeText:
+    'We only use essential cookies for sign-in and preferences. Usage analytics and error monitoring run without tracking cookies.',
+  cookieNoticeAck: 'Got it',
   cookieBannerPrivacy: 'Privacy',
   cookieBannerReject: 'Reject',
   cookieBannerAccept: 'OK',

@@ -81,10 +81,13 @@ describe('CookieConsent bottom flow', () => {
       bottom: 'calc(var(--mobile-nav-height, 60px) + var(--safe-area-inset-bottom, 0px))',
     })
     expect(screen.getByRole('link', { name: 'privacyPolicy' })).toHaveAttribute('href', '/privacy')
-    expect(screen.getByRole('button', { name: 'necessaryOnly' })).toHaveClass(
+    // Notice, not a fake choice: the site sets no optional cookies, so there is
+    // a single acknowledgement and no "necessary only / accept all" pair.
+    expect(screen.getByRole('button', { name: 'cookieNoticeAck' })).toHaveClass(
       'cookie-consent-action'
     )
-    expect(screen.getByRole('button', { name: 'acceptAll' })).toHaveClass('cookie-consent-action')
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(region).toHaveTextContent('cookieNoticeText')
     expect(document.documentElement).toHaveClass('has-cookie-consent')
     expect(document.documentElement.style.getPropertyValue('--cookie-consent-height')).toBe('156px')
     expect(document.documentElement.style.getPropertyValue('--transient-bottom-offset')).toBe(
@@ -114,15 +117,15 @@ describe('CookieConsent bottom flow', () => {
     )
   })
 
-  it('stores the explicit choice and removes the reserved offset', () => {
+  it('stores the acknowledgement and removes the reserved offset', () => {
     render(<CookieConsent />)
     act(() => {
       jest.advanceTimersByTime(2000)
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'necessaryOnly' }))
+    fireEvent.click(screen.getByRole('button', { name: 'cookieNoticeAck' }))
 
-    expect(localStorage.getItem('cookie_consent')).toBe('rejected')
+    expect(localStorage.getItem('cookie_consent')).toBe('accepted')
     expect(screen.queryByRole('region', { name: 'cookieSettings' })).not.toBeInTheDocument()
     expect(document.documentElement).not.toHaveClass('has-cookie-consent')
     expect(document.documentElement.style.getPropertyValue('--transient-bottom-offset')).toBe('')
