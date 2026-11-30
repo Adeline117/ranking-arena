@@ -29,10 +29,20 @@ const mockedResolveTrader = jest.mocked(resolveTrader)
 const mockedGetSharedRedis = jest.mocked(getSharedRedis)
 const supabase = {} as Parameters<typeof verifyWalletOwnership>[0]
 
+// Like @upstash/redis with its default automaticDeserialization: a JSON value
+// written as a string is read back as the parsed object.
 function memoryRedis() {
   const values = new Map<string, string>()
   return {
-    get: jest.fn(async (key: string) => values.get(key) ?? null),
+    get: jest.fn(async (key: string) => {
+      const raw = values.get(key)
+      if (raw === undefined) return null
+      try {
+        return JSON.parse(raw)
+      } catch {
+        return raw
+      }
+    }),
     set: jest.fn(async (key: string, value: unknown, options?: { nx?: boolean }) => {
       if (options?.nx && values.has(key)) return null
       values.set(key, String(value))

@@ -121,10 +121,16 @@ function buildChallengeMessage(challenge: Omit<StoredWalletClaimChallenge, 'mess
 }
 
 function parseStoredChallenge(value: unknown): StoredWalletClaimChallenge | null {
-  if (typeof value !== 'string') return null
+  // The challenge is written as a JSON string, but @upstash/redis
+  // deserializes JSON on GET by default, so production reads back an object.
+  // Accepting only a string turned every real wallet claim into "challenge
+  // has expired". Accept both shapes; the field checks below still apply.
+  if (typeof value !== 'string' && (typeof value !== 'object' || value === null)) return null
 
   try {
-    const parsed = JSON.parse(value) as Partial<StoredWalletClaimChallenge>
+    const parsed = (
+      typeof value === 'string' ? JSON.parse(value) : value
+    ) as Partial<StoredWalletClaimChallenge>
     if (
       parsed.version !== 1 ||
       typeof parsed.userId !== 'string' ||
