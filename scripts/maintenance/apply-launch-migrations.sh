@@ -771,12 +771,25 @@ readonly -a ADR023_SINGLE_FILE_MIGRATIONS
 # the same slots (GMX CUTOVER right after its PREPARE; the record/publication
 # chain right after 20261111134937). The 2026-11-14 rehearsal applied them in
 # exactly this order at exactly these positions.
+# The last five are the identity/credential files that predate the manifest's
+# classification start (2026-08-04). A read-only production audit on
+# 2026-11-30 (#432) found all five missing from the ledger, their objects
+# absent, and the deployed code calling them. They run after the record chain
+# in the order V1_EXECUTION_STATUS_2026-08-03.md fixes: activation ->
+# authorization -> Portfolio retirement -> Claim Phase A -> (Phase A smoke)
+# -> Claim Phase B. Phase B's preflight refuses without Phase A; never apply
+# A and B back to back without the smoke in between.
 SINGLE_FILE_CHANNEL_MIGRATIONS=(
   20261111194845_fix_gmx_source_contract_current_population.sql
   20260715232500_quarantine_gmx_mixed_pnl.sql
   20261111134937_record_provenance_clocks_prod_reader.sql
   20260803100000_record_surface_publication_substrate.sql
   20260803101000_verified_position_history_publication_writer.sql
+  20260803211000_b2c_activation_v2.sql
+  20260803211500_trader_authorizations_server_only.sql
+  20260803212000_legacy_portfolios_v1_retirement.sql
+  20260803213000_trader_claim_v2_rpcs.sql
+  20260803214000_trader_claim_v2_cutover.sql
 )
 
 # ADR-023 amendment 2026-11-14. The value is deliberately not a secret: it is

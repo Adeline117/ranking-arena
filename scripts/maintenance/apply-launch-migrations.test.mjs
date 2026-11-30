@@ -1495,6 +1495,50 @@ test('ADR-023 single-file migrations are classified, never emitted, and their sl
   assert.doesNotMatch(checklist, /17 个迁移都不在清单里/)
 })
 
+test('the single-file channel runs the record chain, then the five identity files in V1 order', () => {
+  const channel = migrationArray('SINGLE_FILE_CHANNEL_MIGRATIONS')
+  assert.deepEqual(channel, [
+    '20261111194845_fix_gmx_source_contract_current_population.sql',
+    '20260715232500_quarantine_gmx_mixed_pnl.sql',
+    '20261111134937_record_provenance_clocks_prod_reader.sql',
+    '20260803100000_record_surface_publication_substrate.sql',
+    '20260803101000_verified_position_history_publication_writer.sql',
+    // Found missing in production 2026-11-30 (#432). Order fixed by
+    // V1_EXECUTION_STATUS_2026-08-03.md: activation -> authorization ->
+    // Portfolio retirement -> Claim Phase A -> smoke -> Claim Phase B.
+    '20260803211000_b2c_activation_v2.sql',
+    '20260803211500_trader_authorizations_server_only.sql',
+    '20260803212000_legacy_portfolios_v1_retirement.sql',
+    '20260803213000_trader_claim_v2_rpcs.sql',
+    '20260803214000_trader_claim_v2_cutover.sql',
+  ])
+  // None of the five may also sit in an emitted or replay-refused phase.
+  const elsewhere = [
+    'PREDEPLOY_MIGRATIONS',
+    'POSTDEPLOY_MIGRATIONS',
+    'ADR023_SINGLE_FILE_MIGRATIONS',
+    'CONCURRENT_RECOVERY_MIGRATIONS',
+    'RECOVERY_MIGRATIONS',
+    'QUARANTINED_PREDEPLOY_MIGRATIONS',
+    'SUPERSEDED_MIGRATIONS',
+  ].flatMap(migrationArray)
+  for (const migration of channel.slice(5)) {
+    assert.ok(!elsewhere.includes(migration), `${migration} must be single-file only`)
+  }
+  // Phase B refuses to run without Phase A's objects.
+  assert.match(
+    readFileSync(
+      resolve(ROOT, 'supabase/migrations/20260803214000_trader_claim_v2_cutover.sql'),
+      'utf8'
+    ),
+    /phase-A, activation, and legacy RPCs must exist before the V2 cutoff/
+  )
+  const checklist = readFileSync(resolve(ROOT, 'docs/LAUNCH_CHECKLIST.md'), 'utf8')
+  for (const migration of channel.slice(5)) {
+    assert.ok(checklist.includes(`\`${migration}\``), `LAUNCH_CHECKLIST.md must place ${migration}`)
+  }
+})
+
 test('a manifest migration may carry one outer BEGIN/COMMIT or none, never a lone one', () => {
   const source = readFileSync(
     resolve(ROOT, 'scripts/maintenance/apply-launch-migrations.sh'),
