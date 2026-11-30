@@ -2279,6 +2279,7 @@ const en = {
   idleWindowShow: 'Show',
   idleWindowHide: 'Hide accounts with no trading this period',
   publicLeaderboardData: 'Public leaderboard data',
+  verifiedCaptureData: 'Verified capture',
   rowDataAsOf: 'as of {time}',
   noTradingThisPeriod: 'No trading this period',
   drawdownContradictionRejected:

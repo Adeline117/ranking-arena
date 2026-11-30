@@ -2190,6 +2190,7 @@ const ko = {
   idleWindowShow: '펼치기',
   idleWindowHide: '이 기간 거래 없는 계정 숨기기',
   publicLeaderboardData: '공개 랭킹 데이터',
+  verifiedCaptureData: '검증된 수집 데이터',
   rowDataAsOf: '{time} 기준',
   noTradingThisPeriod: '이 기간 거래 없음',
   drawdownContradictionRejected:

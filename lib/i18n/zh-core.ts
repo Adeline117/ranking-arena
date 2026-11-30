@@ -399,6 +399,7 @@ const zhCore = {
   idleWindowShow: '展开',
   idleWindowHide: '收起本周期无交易的账户',
   publicLeaderboardData: '公开榜单数据',
+  verifiedCaptureData: '已核验采集',
   rowDataAsOf: '截至 {time}',
   scoreConfidenceUnknown: '评分数据完整度未知',
   scoreConfidencePartial: '交易所未提供其中一项风险指标，该项不计分',

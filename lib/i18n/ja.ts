@@ -2096,6 +2096,7 @@ const ja = {
   idleWindowShow: '表示',
   idleWindowHide: 'この期間に取引のないアカウントを隠す',
   publicLeaderboardData: '公開ランキングデータ',
+  verifiedCaptureData: '検証済み取得データ',
   rowDataAsOf: '{time} 時点',
   noTradingThisPeriod: 'この期間は取引なし',
   drawdownContradictionRejected:

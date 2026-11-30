@@ -465,6 +465,7 @@ const enCore = {
   idleWindowShow: 'Show',
   idleWindowHide: 'Hide accounts with no trading this period',
   publicLeaderboardData: 'Public leaderboard data',
+  verifiedCaptureData: 'Verified capture',
   rowDataAsOf: 'as of {time}',
   scoreConfidenceUnknown: 'Score data completeness unknown',
   scoreConfidencePartial: 'One risk metric is not provided by the exchange — it earns no points',

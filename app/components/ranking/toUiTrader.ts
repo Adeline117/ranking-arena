@@ -104,6 +104,7 @@ export function toUiTrader(row: UiTraderInput): Trader {
     is_verified: row.is_verified === true,
     is_verified_data: row.is_verified_data === true,
     source_as_of: stringOrNull(row.updated_at),
+    evidence_grade: stringOrNull(row.evidence_grade),
     idle_window: row.idle_window === true,
     mdd_contradiction: row.mdd_contradiction === true,
     // /api/traders derives these at read time; SSR rows carry the same inputs,
