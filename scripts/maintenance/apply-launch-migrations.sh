@@ -687,6 +687,24 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 1b69906b, verified in production 2026-11-30) or its own (replay). No release
 # depends on it; the worker release that maps 3 -> 'neutral' may serve before
 # or after it (until both are live, neutral bots simply have no header).
+# 20261130113729 lets the score-input publish bundle be read in segments (by
+# platform, a large platform by rank window) inside one REPEATABLE READ
+# snapshot (#727): new segment, segment-columnar and plan functions; the three
+# 3-argument bundle functions keep their output (PG17 proof) and now call the
+# segment functions with every filter NULL. A partial read is refused outside
+# REPEATABLE READ. Refuses unless the replaced bodies are exactly @6
+# (20261129122803), 20261122154211 and 20261127103322 (or its own, replay), so
+# those must not be re-applied after it. The worker release that reads
+# segments probes for the plan function, so either may ship first.
+# 20261130122719 records, per sealed cohort and source, the published ranks
+# whose score_factors.idle_window is true (new owner-only table + recorder
+# arena.record_publication_source_idle_counts) and adds the public reader
+# public.arena_published_source_rank_counts (published / idle / active of the
+# sources the season serves, the arena_visible_sources gate). Additive; no
+# trigger, no change to an existing object. The worker records after the seal
+# when the recorder exists (inside a savepoint); the website reads the counts
+# only when the reader exists and the serving cohort has a record, otherwise it
+# counts the view. Either may ship first. Follows 20261130113729 (#727).
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -773,8 +791,8 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # population of a board read value-descending then value-ascending, each to
 # its first row of zero or the other sign). It replaces the 120413 bodies of
 # the two exhaustion functions (keeping the gtrade root-array and bitfinex
-# ranked_snapshot branches; refusing any other body), so it is listed right
-# after 120413. It registers no source, so nothing changes until
+# ranked_snapshot branches; refusing any other body), so it is listed after
+# 120413 (and after 113729 and 122719, which touch neither function). It registers no source, so nothing changes until
 # bitget_futures registers in a later migration. It touches no table 192134
 # guards, so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
@@ -849,6 +867,8 @@ POSTDEPLOY_MIGRATIONS=(
   20261130111007_register_okx_web3_solana_live_board_exhaustion_contract.sql
   20261130113155_gtrade_attempt_bound_capture_contract.sql
   20261130120413_bitfinex_ranked_snapshot_capture_contract.sql
+  20261130113729_score_bundle_platform_segments.sql
+  20261130122719_publication_source_idle_counts.sql
   20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
