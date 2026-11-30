@@ -365,7 +365,11 @@ function RankingTableInner(props: {
       setInternalSortColumn(col)
       setInternalSortDir(newDir)
     }
-    setCurrentPage(1)
+    // A controlled sort with a controlled page (server pagination) resets the
+    // page itself once the sorted cohort lands. Calling onPageChange(1) here
+    // fired a second page-0 request with the still-committed (old) sort, which
+    // superseded the sort request so the new order was never committed (#694).
+    if (!(onSortChange && onPageChange)) setCurrentPage(1)
     setCardVisibleCount(50)
   }
 
