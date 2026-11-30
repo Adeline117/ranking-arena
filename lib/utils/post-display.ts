@@ -47,3 +47,21 @@ export function resolvePostDisplayTitle(
   if (!excerpt) return ''
   return excerpt.length > maxLen ? `${excerpt.slice(0, maxLen)}…` : excerpt
 }
+
+/** Separators left between a title and the rest of a body that repeats it. */
+const LEADING_SEPARATORS = /^[\s:：\-—|·,，.。/]+/u
+
+/**
+ * Body text to show under a title without repeating it. Bot/auto posts store
+ * the title again as the body's first line ("爆仓记录：" + "爆仓记录：$BTC…"),
+ * and title-less posts show a body excerpt as their title — either way the card
+ * printed the same words twice. Returns '' when the body is just the title.
+ */
+export function stripDuplicatedTitle(body?: string | null, title?: string | null): string {
+  const text = (body ?? '').trim()
+  // A body-excerpt title ends with "…": compare on its visible prefix.
+  const head = normalizePostTitle(title).replace(/…$/u, '').trim()
+  if (!text || !head) return text
+  if (!text.startsWith(head)) return text
+  return text.slice(head.length).replace(LEADING_SEPARATORS, '')
+}

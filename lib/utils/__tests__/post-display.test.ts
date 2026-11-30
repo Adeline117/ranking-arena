@@ -1,4 +1,4 @@
-import { normalizePostTitle, resolvePostDisplayTitle } from '../post-display'
+import { normalizePostTitle, resolvePostDisplayTitle, stripDuplicatedTitle } from '../post-display'
 
 describe('normalizePostTitle（锁住 "Untitled" 不一致历史 bug）', () => {
   it('null/空/纯空白 → 空字符串', () => {
@@ -42,5 +42,28 @@ describe('resolvePostDisplayTitle', () => {
 
   it('自定义 maxLen', () => {
     expect(resolvePostDisplayTitle(null, 'abcdefghij', 5)).toBe('abcde…')
+  })
+})
+
+describe('stripDuplicatedTitle', () => {
+  it('drops a body prefix that repeats the title', () => {
+    expect(stripDuplicatedTitle('爆仓记录：$BTC 多单 61234 爆仓', '爆仓记录：')).toBe(
+      '$BTC 多单 61234 爆仓'
+    )
+    expect(stripDuplicatedTitle('爆仓记录：$BTC', '爆仓记录')).toBe('$BTC')
+  })
+
+  it('returns empty when the body is only the title', () => {
+    expect(stripDuplicatedTitle('Weekly recap', 'Weekly recap')).toBe('')
+  })
+
+  it('handles a body-excerpt title ending with an ellipsis', () => {
+    expect(stripDuplicatedTitle('abcdef ghi', 'abcdef…')).toBe('ghi')
+  })
+
+  it('keeps bodies that do not start with the title, and untitled posts', () => {
+    expect(stripDuplicatedTitle('Something else', 'Title')).toBe('Something else')
+    expect(stripDuplicatedTitle('Body', 'Untitled')).toBe('Body')
+    expect(stripDuplicatedTitle('Body', null)).toBe('Body')
   })
 })
