@@ -32,6 +32,28 @@ const PLATFORM_LABELS: Record<string, string> = {
 // so APR is annualized under this assumption (see aprAssumptionNote tooltip).
 const FUNDING_PERIODS_PER_DAY = 3
 
+/**
+ * 陈旧行剔除(#695,与未平仓量页同口径):资金费率表里混有数月前停更的行(如
+ * 2026-06-23 的 TONUSDT 年化 +387% 排第一),与当前行并排会严重误导。以数据集
+ * 最新时间为基准,丢弃比它旧超过 24h 的行;表头显示「数据截至」与剔除条数。
+ */
+const STALE_MS = 24 * 60 * 60 * 1000
+
+export function splitFreshFundingRows<T extends { funding_time: string }>(
+  rows: T[]
+): { freshRows: T[]; freshestTs: number; staleCount: number } {
+  const freshestTs = rows.reduce(
+    (mx, r) => Math.max(mx, new Date(r.funding_time).getTime() || 0),
+    0
+  )
+  if (!freshestTs) return { freshRows: rows, freshestTs: 0, staleCount: 0 }
+  const freshRows = rows.filter((r) => {
+    const ts = new Date(r.funding_time).getTime()
+    return Number.isFinite(ts) && freshestTs - ts <= STALE_MS
+  })
+  return { freshRows, freshestTs, staleCount: rows.length - freshRows.length }
+}
+
 /** Annualized APR (fraction) from a single-period funding rate, assuming 8h cadence. */
 function annualizeApr(rate: number): number {
   return rate * FUNDING_PERIODS_PER_DAY * 365
@@ -69,14 +91,16 @@ export default function FundingRatesClient({
   const [filterPlatform, setFilterPlatform] = useState<string>('all')
   const [search, setSearch] = useState<string>('')
 
+  const { freshRows, freshestTs, staleCount } = useMemo(() => splitFreshFundingRows(rates), [rates])
+
   const platforms = useMemo(() => {
-    const set = new Set(rates.map((r) => r.platform))
+    const set = new Set(freshRows.map((r) => r.platform))
     return Array.from(set).sort()
-  }, [rates])
+  }, [freshRows])
 
   const sorted = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const filtered = rates.filter(
+    const filtered = freshRows.filter(
       (r) =>
         (filterPlatform === 'all' || r.platform === filterPlatform) &&
         (q === '' || normalizeSymbol(r.symbol).toLowerCase().includes(q))
@@ -101,12 +125,12 @@ export default function FundingRatesClient({
       }
       return sortDir === 'desc' ? -cmp : cmp
     })
-  }, [rates, sortField, sortDir, filterPlatform, search])
+  }, [freshRows, sortField, sortDir, filterPlatform, search])
 
   // Heatmap normalization: largest |rate| in the loaded set drives cell intensity.
   const maxAbsRate = useMemo(
-    () => rates.reduce((m, r) => Math.max(m, Math.abs(r.funding_rate)), 0),
-    [rates]
+    () => freshRows.reduce((m, r) => Math.max(m, Math.abs(r.funding_rate)), 0),
+    [freshRows]
   )
 
   const handleSort = (field: SortField) => {
@@ -178,6 +202,22 @@ export default function FundingRatesClient({
           >
             {t('fundingRatesDesc')}
           </p>
+          {freshestTs > 0 && (
+            <p
+              data-testid="funding-rates-as-of"
+              style={{
+                fontSize: tokens.typography.fontSize.xs,
+                color: tokens.colors.text.tertiary,
+                marginTop: 6,
+              }}
+            >
+              {t('dataAsOf').replace(
+                '{time}',
+                formatMarketTimeUtc(new Date(freshestTs).toISOString())
+              )}
+              {staleCount > 0 && ` · ${t('staleRowsHidden').replace('{n}', String(staleCount))}`}
+            </p>
+          )}
         </div>
 
         {/* Filter */}

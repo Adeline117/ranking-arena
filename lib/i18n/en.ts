@@ -411,7 +411,7 @@ const en = {
   proRequired: 'Pro membership required',
   // PremiumGate contextual benefits (audit P1-PROD-1)
   gateAdvancedAlertsTitle: 'Trader Alerts Unavailable',
-  gateBenefitAlertsRealtime: 'Trader alerts are temporarily unavailable during V1 verification',
+  gateBenefitAlertsRealtime: 'Trader alerts are temporarily unavailable',
   gateBenefitAlertsConditions: 'New alert configurations are not published',
   gateBenefitAlertsHistory: 'Saved legacy configurations can be removed',
   gateComparisonTitle: 'Compare Traders Side-by-Side',
@@ -467,7 +467,7 @@ const en = {
   tagHighReturns: 'High ROI',
   // Trader alerts
   traderAlerts: 'Trader Alerts',
-  traderAlertsDesc: 'Trader alerts are temporarily unavailable during V1 verification',
+  traderAlertsDesc: 'Trader alerts are temporarily unavailable',
   alertSettings: 'Alert Settings',
   alertThreshold: 'Change Threshold',
   alertEnabled: 'Alerts enabled',
@@ -524,15 +524,15 @@ const en = {
   // Pricing page
   pricingTitle: 'Upgrade to Pro',
   pricingSubtitle: 'Unlock all premium features',
-  pricingPromoTitle: 'Pro is unlocked during beta',
+  pricingPromoTitle: 'Every feature is free during beta',
   pricingPromoSubtitle:
-    'Use every Pro feature now. Subscribe only if you want to lock in the founding price.',
-  pricingPromoCta: 'Lock in the founding price',
-  pricingPromoSignupCta: 'Create an account to lock the price',
-  pricingPromoFinePrint: 'No purchase is required to use Pro during the beta promotion.',
+    'Rankings, trader analytics, advanced filters and comparison are all open. No payment or card required.',
+  pricingBetaFreeCta: 'Use every feature for free',
+  pricingBetaIncludedTitle: 'Included free during beta',
+  pricingPostLaunchTitle: 'Planned prices after launch',
+  pricingPostLaunchNote:
+    'For reference only. Nothing is charged during beta; paid plans will be announced on the site before they start.',
   pricingTrialBadge: '7-day free trial on Pro monthly & yearly. Cancel anytime.',
-  pricingPromoNote:
-    'All Pro features are currently free for everyone. Subscribing now locks in this price and supports Arena.',
   pricingFoundingBanner: 'Founding Member Offer: Lifetime Pro for ${price} ({spots} spots only)',
   pricingTrustSecureCheckout: 'Secure checkout by Stripe',
   pricingTrustMoneyBack: '7-day money-back guarantee',
@@ -554,7 +554,7 @@ const en = {
   featureCategoryRanking: 'Category Ranking',
   featureCategoryRankingDesc: 'View rankings by Futures/Spot/On-chain',
   featureTraderAlerts: 'Trader Alerts',
-  featureTraderAlertsDesc: 'Temporarily unavailable during V1 verification',
+  featureTraderAlertsDesc: 'Temporarily unavailable',
   featureScoreBreakdown: 'Arena Score Details',
   featureScoreBreakdownDesc: 'View sub-scores and percentile rankings',
   featureProBadge: 'Pro Badge',
@@ -996,8 +996,7 @@ const en = {
   postCommentedNotify: 'Notify me when my posts receive comments',
   mentionedNotify: 'Notify me when I am mentioned',
   newMessageNotify: 'Notify me when I receive messages',
-  traderEventsNotify:
-    'Trader-event notifications are temporarily unavailable during V1 verification',
+  traderEventsNotify: 'Trader-event notifications are temporarily unavailable',
   // Privacy settings
   showFollowerList: 'Show followers list',
   showFollowingList: 'Show following list',
@@ -1057,8 +1056,7 @@ const en = {
   digestNone: 'None',
   digestDaily: 'Daily digest',
   digestWeekly: 'Weekly digest',
-  weeklyDigestUnavailable:
-    'Weekly personalized digests are temporarily unavailable during V1 verification.',
+  weeklyDigestUnavailable: 'Weekly personalized digests are temporarily unavailable.',
   unsubscribeSuccess: 'You have been unsubscribed successfully',
   unsubscribeFromDigest: 'Unsubscribe from email digest',
   unsubscribeFromAll: 'Unsubscribe from all emails',
@@ -1172,14 +1170,14 @@ const en = {
   // Alerts
   traderAlertsTitle: 'Trader Alerts',
   traderAlertsDesc2:
-    'Trader-alert monitoring and delivery are temporarily unavailable during V1 verification. You can view or remove saved configurations.',
+    'Trader-alert monitoring and delivery are temporarily unavailable. You can view or remove saved configurations.',
   traderAlertsConfigureOnProfile:
-    'New trader-alert configurations are disabled during V1 verification. Use this page only to remove saved configurations.',
+    'New trader-alert configurations are currently disabled. Use this page only to remove saved configurations.',
   traderAlertsBrowse: 'Browse traders',
   traderAlertsNone: 'No saved legacy trader-alert configurations.',
   traderAlertsUnavailableTitle: 'Trader alerts are temporarily unavailable',
   traderAlertsUnavailableDesc:
-    'V1 verification has paused trader-alert monitoring and delivery. You can view or remove saved legacy configurations.',
+    'Trader-alert monitoring and delivery are currently paused. You can view or remove saved legacy configurations.',
   traderAlertsStoredNotMonitored: 'Saved configuration — not monitored',
   traderAlertsEnabled: 'Enabled',
   traderAlertsPaused: 'Paused',
@@ -1188,7 +1186,7 @@ const en = {
   traderAlertsRemoveConfirm: 'Remove this trader alert?',
   traderAlertsRemoveFailed: 'Could not remove the trader alert. Please try again.',
   traderAlertsLoadFailed: 'Could not load trader alerts. Please try again.',
-  traderAlertsProRequired: 'Trader alerts are temporarily unavailable during V1 verification.',
+  traderAlertsProRequired: 'Trader alerts are temporarily unavailable.',
   alertScoreChangeLabel: 'Arena Score change',
   alertScoreChangeDesc: "Notify me when this trader's Arena Score moves by this many points.",
   alertScoreUnit: 'pts',
@@ -1750,13 +1748,13 @@ const en = {
 
   // AdvancedAlerts
   alertMonitoring: 'Monitoring: {handle}',
-  alertCheckCadence: 'Trader-alert monitoring is temporarily unavailable during V1 verification.',
+  alertCheckCadence: 'Trader-alert monitoring is temporarily unavailable.',
   alertRoiChangeLabel: 'ROI Change',
   alertRoiChangeDesc: 'Alert when ROI changes by threshold',
   alertDrawdownLabel: 'Drawdown Alert',
   alertDrawdownDesc: 'Alert when drawdown exceeds threshold',
   alertRankChangeLabel: 'Rank Change',
-  alertRankChangeDesc: 'Unavailable during V1 verification',
+  alertRankChangeDesc: 'Currently unavailable',
   alertChangesBy: 'changes by',
   alertChangesByDisplay: 'Changes by',
   alertEmailNotification: 'Email notification',
@@ -1779,7 +1777,7 @@ const en = {
   alertNoAlerts: 'No alerts configured',
   alertLastTriggered: 'Last triggered',
   alertNewPositionLabel: 'New Position Alert',
-  alertNewPositionDesc: 'Unavailable during V1 verification',
+  alertNewPositionDesc: 'Currently unavailable',
 
   // ProFeaturesPanel
   proFeaturesTitle: 'Pro Features',
@@ -2010,7 +2008,7 @@ const en = {
   adminAlertTriggerTitle: 'Alert Trigger Conditions',
   adminStaleAlertDesc: 'Stale alert: Data not updated for over 12 hours',
   adminCriticalAlertDesc: 'Critical alert: Data not updated for over 24 hours',
-  adminAlertCronNote: 'V1 verification hold: automatic freshness alerts are unavailable',
+  adminAlertCronNote: 'Automatic freshness alerts are unavailable',
 
   // Login / Register page
   loginRegisterTitle: 'Login / Register',
@@ -2124,6 +2122,9 @@ const en = {
   helpNoAnswer: "Didn't find an answer?",
   helpMessageUs: 'Message us',
   helpSubscriptionTitle: 'Subscription & Payment',
+  helpBetaFreeQ: 'Do I need to pay during the beta?',
+  helpBetaFreeA:
+    'No. Every feature is free during the beta and no payment or card is required. Paid plans will be announced on the site before they start.',
   helpUpgradeQ: 'How do I upgrade to Pro membership?',
   helpUpgradeA:
     'After logging in, click the "Pro" button in the top navigation or visit the pricing page, select a monthly or yearly plan, and complete the payment to activate immediately.',
@@ -2148,7 +2149,7 @@ const en = {
     'Click the "Compare Traders" button on the homepage, search and add up to 5 traders, and the system will display their metrics side by side.',
   helpAlertsQ: 'Are Trader Alerts available?',
   helpAlertsA:
-    'Trader-alert monitoring and delivery are temporarily unavailable during V1 verification. Signed-in users may only view or remove saved legacy configurations.',
+    'Trader-alert monitoring and delivery are temporarily unavailable. Signed-in users may only view or remove saved legacy configurations.',
   helpScoreBreakdownQ: 'What does Arena Score Breakdown show?',
   helpScoreBreakdownA:
     "Score Breakdown shows a trader's Return Score, Drawdown Score, and Stability Score, along with their percentile ranking among traders of the same type.",
@@ -2193,6 +2194,8 @@ const en = {
   helpFreeVsProQ: 'What is the difference between Free and Pro?',
   helpFreeVsProA:
     'Free users can browse rankings, follow traders, and join groups. Pro unlocks advanced filters, detailed score breakdowns, category rankings, portfolio tracking, and priority support. Visit the Pricing page for details.',
+  helpBetaFreeVsProA:
+    'During the beta every feature — including advanced filters, score breakdowns, category rankings and trader comparison — is free for everyone. After launch, these advanced features will be part of Pro.',
   helpContactTitle: 'Contact Us',
   helpContactSupportQ: 'How do I contact support?',
   helpContactSupportA:
@@ -2678,7 +2681,7 @@ const en = {
   verifiedAccounts: 'verified accounts',
   mddLabel: 'MDD',
   tradesLabel: 'Trades',
-  dataOutdatedBanner: 'Data may be outdated. Manual refresh is unavailable during V1 verification.',
+  dataOutdatedBanner: 'Data may be outdated. Manual refresh is currently unavailable.',
   platformDataUnavailable:
     'Data for this platform is temporarily unavailable. Historical data shown below may be outdated.',
   rankTrend: 'Rank trend (7d)',
@@ -2783,8 +2786,8 @@ const en = {
   compProAnomalyDetection: 'Anomaly detection',
   compFeatureTraderCompare: 'Trader Comparison',
   compProUpTo10Traders: 'Up to 10 traders',
-  compFeatureTraderAlerts: 'Trader Alerts (V1 unavailable)',
-  compProInAppEmailPush: 'Not published during V1 verification',
+  compFeatureTraderAlerts: 'Trader Alerts (currently unavailable)',
+  compProInAppEmailPush: 'Not available yet',
   compFeatureArenaScore: 'Arena Score',
   compFreeTotalScore: 'Total Score',
   compProBreakdownPercentile: 'Breakdown + Percentile',
@@ -2815,7 +2818,7 @@ const en = {
   congratsProMember: 'Congratulations! You are now a Pro member',
   nowYouCan: 'Now you can:',
   proBenefit1: 'View rankings by category',
-  proBenefit2: 'Trader alerts are temporarily unavailable during V1 verification',
+  proBenefit2: 'Trader alerts are temporarily unavailable',
   proBenefit3: 'View detailed score analysis',
   proBenefit4: 'Use advanced filters',
   proBenefit5: 'Compare multiple traders',
@@ -2824,8 +2827,7 @@ const en = {
   activationInProgress: 'Activation In Progress',
   paymentSuccessActivating:
     'Your payment was successful. Membership activation is in progress. This usually takes a few seconds, please retry.',
-  contactSupportIfFails:
-    'If it still fails after retrying, please contact adelinewen1107@outlook.com',
+  contactSupportIfFails: 'If it still fails after retrying, please contact support@arenafi.org',
   paymentStatusUnconfirmed: "We couldn't confirm your payment",
   paymentStatusUnconfirmedDesc:
     "We couldn't confirm your subscription status. If you were charged, your membership usually activates within a few minutes.",
@@ -3103,7 +3105,7 @@ const en = {
   benefitFeature: 'Feature',
   benefitFollowTraders: 'Follow Traders',
   benefitHistoricalData: 'Historical Data',
-  benefitTraderAlerts: 'Trader Alerts (V1 unavailable)',
+  benefitTraderAlerts: 'Trader Alerts (currently unavailable)',
   benefitTraderCompare: 'Trader Compare',
   benefitArenaScore: 'Arena Score Details',
   benefitApiAccess: 'API Access',
@@ -3183,12 +3185,9 @@ const en = {
     'Compare up to 4 traders side by side with detailed metric breakdowns and performance charts.',
   aboutFeature4Title: 'Portfolio Tracking',
   aboutFeature4Desc: 'Build and track custom portfolios of top traders across multiple exchanges.',
-  aboutFeature5Title: 'Alert Publication Hold',
-  aboutFeature5Desc:
-    'Trader alerts and personalized delivery are temporarily unavailable during V1 verification.',
   aboutFeature6Title: 'Knowledge Library',
   aboutFeature6Desc:
-    '56K+ curated educational resources on trading strategies, risk management, and market analysis.',
+    'Curated educational resources on trading strategies, risk management, and market analysis.',
   aboutDataTitle: 'Data Sources',
   aboutDataDesc:
     'We rank public records from the source boards currently serving data. Coverage changes when a source passes or fails freshness and quality gates.',
@@ -3204,10 +3203,6 @@ const en = {
   aboutStatTradersLabel: 'Traders Tracked',
   aboutStatExchanges: '20+',
   aboutStatExchangesLabel: 'Exchanges Covered',
-  aboutStatResources: '56K+',
-  aboutStatResourcesLabel: 'Library Resources',
-  aboutStatInstitutions: '600+',
-  aboutStatInstitutionsLabel: 'Institutions',
   aboutContactTitle: 'Contact',
   aboutContactDesc: 'Have questions or feedback? Reach out via DM on Arena.',
   aboutContactLink: 'Send a message',
@@ -3235,7 +3230,6 @@ const en = {
   heroStatUpdated: 'Update Freq',
   heroExploreRankings: 'Explore Rankings',
   heroProBadge: 'Go Pro — Unlock All Traders & Advanced Filters',
-  heroProBadgePromo: 'Pro features are free for now — everything unlocked',
 
   // Rankings search
   rankingsSearchPlaceholder: 'Search traders by name...',
@@ -3828,7 +3822,7 @@ const en = {
   dmcaContactTitle: '4. Contact',
   dmcaContactDesc: 'For copyright-related matters, please contact:',
   dmcaContactEmail:
-    'Please email adelinewen1107@outlook.com with "Copyright Notice" or "DMCA Notice" in the subject. We will process valid notices as soon as possible (typically within 5 business days).',
+    'Please email support@arenafi.org with "Copyright Notice" or "DMCA Notice" in the subject. We will process valid notices as soon as possible (typically within 5 business days).',
 
   // Market panel
   fundamentalData: 'Fundamentals',
@@ -4283,8 +4277,7 @@ const en = {
   linkedAt: 'Linked',
   noFollowers: 'No followers yet',
   noMessagesHint: 'No messages yet',
-  noAlertsDesc:
-    'Trader-alert monitoring and delivery are temporarily unavailable during V1 verification.',
+  noAlertsDesc: 'Trader-alert monitoring and delivery are temporarily unavailable.',
 
   // Errors
   invalidResponse: 'Invalid response',
@@ -4469,7 +4462,7 @@ const en = {
   footerSlogan: 'All rankings in crypto',
   footerDisclaimerText:
     'Risk Disclaimer: Cryptocurrency trading involves substantial risk of loss. Past performance does not guarantee future results. Arena provides data and rankings for informational purposes only — not financial advice. Always do your own research.',
-  footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',
+  footerLegalEntity: 'Arena Team · Contact: support@arenafi.org',
 
   // Score breakdown
   scoreNoDetails: 'No score details available',
@@ -4620,31 +4613,39 @@ const en = {
   flashNewsNewItems: '{count} new',
   statusSystemStatus: 'System Status',
   statusAllOperational: 'All Systems Operational',
-  statusDegraded: 'Degraded Performance',
+  statusDegraded: 'Some services are affected',
   statusDisruption: 'Service Disruption',
-  statusAvailabilityNow: 'Availability now',
-  statusComponentsOperational: '{n}/{m} components operational',
+  statusComponentsOperational: '{n} of {m} services operating normally',
   statusActiveIncidents: 'Active Incidents',
   statusNoIncidents: 'No active incidents',
   statusNoIncidentsDesc: 'All monitored services and data feeds are operating normally.',
-  statusServices: 'Core API & Dependencies',
+  statusServices: 'Services',
+  statusComponentWebsite: 'Website',
+  statusComponentData: 'Data service',
+  statusComponentRankings: 'Ranking data',
+  statusIncidentWebsite: 'The website is responding slowly or with errors',
+  statusIncidentData: 'The data service is temporarily unavailable',
+  statusIncidentRankings: 'Some sources are updating late — see the list below',
   statusCoreApiNote:
-    'The public /api/rankings and /api/traders paths depend on the API, database, and freshness authorities shown above. This page does not infer a green endpoint state when an authority is unavailable.',
+    'Rankings and trader pages rely on these services. If any of them has a problem, this page shows it as-is rather than reporting everything as normal.',
   statusDataFreshness: 'Data Freshness',
-  statusSourceBoardCoverage: 'Ranking source-board coverage',
-  statusBoardsVisible: '{visible}/{expected} expected boards visible',
-  statusRankingSourceFreshness: 'Ranking source freshness',
-  statusSourcesFresh: '{fresh}/{total} sources fresh',
-  statusLatestPublication: 'Latest successful {season} publication',
-  statusRankingAuthority: 'Ranking freshness & publication authority',
-  statusAuthorityUnavailable: 'Unknown — authority unavailable',
+  statusSourceBoardCoverage: 'Ranking boards',
+  statusBoardsAllVisible: 'All boards are showing',
+  statusBoardsMissing: '{count} boards are not showing yet',
+  statusRankingSourceFreshness: 'Source updates',
+  statusSourcesFresh: '{fresh} of {total} sources up to date',
+  statusSourcesPaused: '{count} paused',
+  statusSourcePaused: 'Paused',
+  statusLatestPublication: 'Last ranking update',
+  statusRankingAuthority: 'Ranking data status',
+  statusAuthorityUnavailable: 'Temporarily unable to check',
   statusKnownLimitations: 'Known Limitations',
   statusLimitationCadence:
     'Leaderboards are recomputed every {leaderboard}; upstream source boards typically refresh every {sources}, and individual sources may differ.',
   statusLimitationCoverage:
-    'Coverage and available metrics vary by source. Missing, stale, or unproven source windows fail closed.',
+    'Coverage and available metrics vary by source. A source that is late or cannot be verified is marked as such instead of being shown as normal.',
   statusLimitationAvailability:
-    'Availability here is a current snapshot, not historical uptime, an SLA, or a claim of real-time data.',
+    'This page shows the current snapshot. It is not a historical uptime record or a real-time data guarantee.',
   statusUnableToLoad: 'Unable to load status',
   statusLastChecked: 'Last checked {ago}',
   statusAutoRefresh: 'Auto-refreshes every 30 seconds',
@@ -4828,10 +4829,10 @@ const en = {
   portfolioPageTitle: 'Portfolio',
   portfolioTitle: 'Portfolio',
   portfolioLegacyCleanup: 'Legacy connection cleanup',
-  portfolioLegacyTitle: 'Legacy portfolio connections are retired in V1',
+  portfolioLegacyTitle: 'Legacy portfolio connections have been retired',
   portfolioLegacyDescription:
-    'New connections and syncing are disabled. Existing encrypted credentials are listed only so you can remove the Arena copy; they are not used for V1 ranking or profile verification. Also revoke or rotate each legacy key at its exchange.',
-  portfolioLegacySuccessor: 'Open the V1 private connection flow',
+    'New connections and syncing are disabled. Existing encrypted credentials are listed only so you can remove the Arena copy; they are not used for ranking or profile verification. Also revoke or rotate each legacy key at its exchange.',
+  portfolioLegacySuccessor: 'Open the new private connection flow',
   portfolioLegacyEmpty: 'No legacy portfolio connections remain.',
   portfolioConnectExchange: 'Connect Exchange',
   portfolioEmptyTitle: 'Connect an exchange to track your portfolio',
@@ -5140,7 +5141,7 @@ const en = {
   claimWalletExpired: 'Signature expired. Please sign again.',
   claimApiKeyVerifyTitle: 'Connect a CEX Account',
   claimApiKeyVerifyDesc:
-    'A read-only API key connects first-party account data for sync. It does not prove ownership of a public leaderboard profile and cannot be used for a V1 claim.',
+    'A read-only API key connects first-party account data for sync. It does not prove ownership of a public leaderboard profile and cannot be used for a profile claim.',
   claimApiKeyMismatch: 'The API key could not be matched to this exchange account.',
   claimWalletToVerifyLabel: 'Wallet to verify:',
   claimExchangeErrorPrefix: 'Exchange returned:',
@@ -5149,13 +5150,13 @@ const en = {
   claimVerifyMethodWallet: 'Wallet Signature',
   claimVerifyAndClaim: 'Verify & Claim',
   claimFormSafeNote:
-    'Read-only CEX keys are encrypted and used only for first-party account sync. They are not accepted as V1 leaderboard-claim proof.',
+    'Read-only CEX keys are encrypted and used only for first-party account sync. They are not accepted as leaderboard-claim proof.',
   claimSupportedExchanges: 'Supported Exchanges',
-  claimDexPlatforms: 'V1 Claims (Hyperliquid and GMX Wallets)',
-  claimCexPlatforms: 'CEX Account Connections (Not V1 Claims)',
+  claimDexPlatforms: 'Profile Claims (Hyperliquid and GMX Wallets)',
+  claimCexPlatforms: 'CEX Account Connections (Not Profile Claims)',
   claimSourceUnsupportedTitle: 'Claims are not available for this source yet',
   claimSourceUnsupportedBody:
-    'V1 profile claims support only Hyperliquid and GMX wallet signatures. A CEX API-key connection can sync first-party account data, but cannot prove ownership of a public leaderboard profile.',
+    'Profile claims support only Hyperliquid and GMX wallet signatures. A CEX API-key connection can sync first-party account data, but cannot prove ownership of a public leaderboard profile.',
 
   // Claim Landing Page
   claimPageTitle: 'Claim Your Trader Profile on Arena',
@@ -5171,20 +5172,20 @@ const en = {
   change: 'Change',
   redirectingToProfile: 'Redirecting to your profile...',
   claimReadOnlyWarning:
-    'CEX API keys are for first-party account sync only and are not accepted as V1 profile-claim proof.',
+    'CEX API keys are for first-party account sync only and are not accepted as profile-claim proof.',
   claimPageFaqTitle: 'Frequently Asked Questions',
   claimPageFaqWhat: 'What is claiming a profile?',
   claimPageFaqWhatAnswer:
     'Claiming verifies that you are the real person behind a trader profile on Arena. Once verified, you get a badge, can edit your profile, and access exclusive features.',
   claimPageFaqHow: 'How do I verify my identity?',
   claimPageFaqHowAnswer:
-    'In V1, choose a Hyperliquid or GMX leaderboard profile and sign the exact server-issued challenge with the same wallet address. A successful signature enters manual owner review before any badge activates.',
-  claimPageFaqExchanges: 'Which sources support V1 claims?',
+    'Choose a Hyperliquid or GMX leaderboard profile and sign the exact server-issued challenge with the same wallet address. A successful signature enters manual owner review before any badge activates.',
+  claimPageFaqExchanges: 'Which sources support profile claims?',
   claimPageFaqExchangesAnswer:
     'Hyperliquid and GMX only. Binance, Bybit, OKX, Bitget, Gate.io, HTX, and other CEX API keys may be used for separate first-party account connections, not leaderboard-profile claims.',
   claimPageFaqSafe: 'Can I use a CEX API key to claim a profile?',
   claimPageFaqSafeAnswer:
-    'No. A CEX account UID does not prove it is the same identity used by a public leaderboard profile. V1 fails closed instead of making that ownership claim.',
+    'No. A CEX account UID does not prove it is the same identity used by a public leaderboard profile. Arena declines rather than making that ownership claim.',
   claimPageCta: 'Find Your Profile',
   claimPageSeoTitle: 'Claim Your Crypto Trader Profile | Arena',
   claimPageSeoDesc:
@@ -5230,7 +5231,7 @@ const en = {
   traderShareFactRoi: '{roi} ROI',
   pricingProUnlockTitle: 'What Pro unlocks',
   pricingProDetailedAnalytics: 'Detailed trader analytics & score breakdowns',
-  pricingProAlerts: 'Trader alerts temporarily unavailable during V1 verification',
+  pricingProAlerts: 'Trader alerts temporarily unavailable',
   pricingProApiAccess: 'API access (coming soon)',
   pricingProCsvExport: 'CSV data export',
   pricingProAdvancedFilters: 'Advanced multi-condition filters',
@@ -5246,7 +5247,7 @@ const en = {
     'Yes, you can switch between monthly and yearly anytime. We will prorate the difference.',
   pricingFaqApiQ: 'Does Pro include API access?',
   pricingFaqApiA:
-    'No. Data API plans are sold separately from Arena Pro. Pro is for trader discovery, comparison, and deeper analytics; trader alerts are temporarily unavailable during V1 verification.',
+    'No. Data API plans are sold separately from Arena Pro. Pro is for trader discovery, comparison, and deeper analytics; trader alerts are temporarily unavailable.',
   pricingLimitedTimeBanner: 'Limited Time: All Pro features are currently free!',
   pricingStatTradersRanked: 'Traders Ranked',
   pricingStatExchangesTracked: 'Live Ranking Boards',
@@ -5482,10 +5483,10 @@ const en = {
   snapshotViewLive: 'View Current Leaderboard',
 
   // Token Rankings
-  tokenRankingsContainmentLabel: 'Verification hold',
+  tokenRankingsContainmentLabel: 'Not available yet',
   tokenRankingsContainmentTitle: 'Token rankings are temporarily withheld',
   tokenRankingsContainmentDescription:
-    'We are rebuilding and independently verifying the ranking authority snapshots. No token ranking is published until that verification is complete.',
+    'We are double-checking the token ranking data. No token ranking is published until that check is complete.',
   tokenRankingsContainmentBack: 'Return to trader rankings',
   tokenRankingsTitle: 'Token Rankings',
   tokenRankingsSubtitle: 'Discover the best traders for every token. Who trades BTC best?',
@@ -5586,7 +5587,7 @@ const en = {
   bioTooLong: 'Bio must be 200 characters or less',
   invalidEmailFormat: 'Invalid email format',
   referralTitle: 'Referral status',
-  referralDesc: 'Referral invitations and rewards are unavailable during the V1 verification hold.',
+  referralDesc: 'Referral invitations and rewards are currently unavailable.',
   copyText: 'Copy',
   auditLog: 'Audit Log',
   moderationQueue: 'Moderation Queue',
@@ -6478,9 +6479,7 @@ const en = {
   passkeyAdded: 'Passkey added',
   passkeyRemoved: 'Passkey removed',
   // Pro free limited-time promo banner
-  proPromoBanner:
-    '🎉 Pro features are free for a limited time — enjoy everything, no upgrade needed.',
-  proPromoBannerShort: '🎉 Pro is free during beta',
+  proPromoBanner: 'All features are free during beta — no payment needed',
   proPromoBannerDismiss: 'Dismiss',
   // Site-wide closed-beta banner (server-rendered; localized pre-paint in BetaBanner)
   betaBannerFull:
@@ -6493,12 +6492,10 @@ const en = {
   tokenRankingsNoActivity: 'No activity yet',
   // V1 referral-program publication hold
   referralUnavailableTitle: 'Referral program unavailable',
-  referralUnavailableDescription:
-    'Referral invitations and rewards are unavailable during the V1 verification hold.',
+  referralUnavailableDescription: 'Referral invitations and rewards are currently unavailable.',
   referralUnavailableHistoryNote: 'Existing referral history does not promise automatic rewards.',
   referralRewardBannerTitle: 'Referral program unavailable',
-  referralRewardBannerSubtitle:
-    'New referral invitations and rewards are unavailable during the V1 verification hold.',
+  referralRewardBannerSubtitle: 'New referral invitations and rewards are currently unavailable.',
   referralHowItWorks: 'Program status',
   referralStep1: 'New referral links are unavailable.',
   referralStep2: 'New referral invitations are unavailable.',
@@ -6507,13 +6504,11 @@ const en = {
   referralRewardUnlocked: 'Reward unavailable',
   referralInviteFriends: 'Referral program unavailable',
   referralReferredCount: '{count} historical referrals',
-  referralFriendTrialNote:
-    'Referral trial rewards are unavailable during the V1 verification hold.',
+  referralFriendTrialNote: 'Referral trial rewards are currently unavailable.',
   referralPromoNote: 'Existing referral history does not promise automatic rewards.',
-  referralPageSubtitle:
-    'Referral invitations and rewards are unavailable during the V1 verification hold.',
+  referralPageSubtitle: 'Referral invitations and rewards are currently unavailable.',
   referralSignInGateTitle: 'Referral program unavailable',
-  referralSignInGateDesc: 'Signing in cannot create a referral link while the V1 hold is active.',
+  referralSignInGateDesc: 'Signing in cannot create a referral link at the moment.',
   referralYourLink: 'Referral links unavailable',
   referralGenerating: 'Unavailable',
   referralRegenerate: 'Unavailable',
@@ -6528,7 +6523,7 @@ const en = {
   proStep3: 'Review notification preferences',
   exploreProRankings: 'Explore Pro rankings',
   inviteFriendsTitle: 'Referral program unavailable',
-  inviteFriendsDesc: 'Referral invitations and rewards are paused during V1 verification.',
+  inviteFriendsDesc: 'Referral invitations and rewards are currently paused.',
   inviteFriendsCta: 'View status',
   receiptSentTo: 'Receipt sent to {email}',
   receiptEmailed: 'A receipt has been emailed to you',
@@ -6688,7 +6683,7 @@ const en = {
   privacySec2Title: '2. Information We Collect',
   privacySec2ProvidedLabel: 'Information you provide:',
   privacySec2ProvidedList:
-    'Email address when you create an account\nWallet addresses when you connect via Web3 login (Privy)\nProfile information you choose to add (display name, avatar)\nContent you post (comments, group posts)\nExchange API keys you connect for first-party account or portfolio sync (read-only; encrypted with AES-256-GCM at rest and never written to logs; not accepted as V1 leaderboard-profile claim proof)',
+    'Email address when you create an account\nWallet addresses when you connect via Web3 login (Privy)\nProfile information you choose to add (display name, avatar)\nContent you post (comments, group posts)\nExchange API keys you connect for first-party account or portfolio sync (read-only; encrypted with AES-256-GCM at rest and never written to logs; not accepted as leaderboard-profile claim proof)',
   privacySec2AutoLabel: 'Information collected automatically:',
   privacySec2AutoList:
     'Usage analytics (page views, feature interactions) via Vercel Analytics\nDevice and browser information (user agent, screen resolution)\nIP address (used for security and anti-abuse, not stored long-term)',
@@ -6703,7 +6698,7 @@ const en = {
     'Each of these providers has their own privacy policy and data handling practices. We only share the minimum data necessary for each service to function.',
   privacyPublicDataTitle: 'Public Trader Data',
   privacyPublicDataBody:
-    'Arena aggregates publicly available performance data for tens of thousands of traders from exchange leaderboards and public on-chain activity, including display names, avatars and trading metrics. These traders are not necessarily Arena users. We process this public data under a legitimate-interest basis to operate the ranking service.\n\nIf you are a listed trader, you can claim your profile to control how it is displayed, or contact us at adelinewen1107@outlook.com to request removal (delisting).',
+    'Arena aggregates publicly available performance data for tens of thousands of traders from exchange leaderboards and public on-chain activity, including display names, avatars and trading metrics. These traders are not necessarily Arena users. We process this public data under a legitimate-interest basis to operate the ranking service.\n\nIf you are a listed trader, you can claim your profile to control how it is displayed, or contact us at support@arenafi.org to request removal (delisting).',
   privacySec5Title: '5. Cookies',
   privacySec5Body:
     'Arena uses essential cookies only for authentication and session management. We use Vercel Analytics for usage tracking, which does not use third-party cookies. We do not serve targeted advertising or use tracking cookies.',
@@ -6739,7 +6734,7 @@ const en = {
   methodologySec1List:
     'CEX and derivatives: Binance, Bybit, OKX, Bitget, MEXC, HTX, Gate, BingX, BTCC, BitMart, Bitunix, Blofin, Phemex, Toobit, XT, and more\nOn-chain: Hyperliquid, GMX, Binance Wallet, and OKX Wallet',
   methodologySec1Outro:
-    'Data is collected via official exchange APIs and, for geo-restricted or WAF-protected exchanges, through VPS-based scrapers deployed in multiple regions (Singapore, Japan).',
+    "Data is collected from each exchange's official public APIs and public leaderboard pages.",
   methodologySec2Title: 'Update Frequency',
   methodologySec2List:
     'CEX data: Refreshed every 3-6 hours\nDEX data: Refreshed every 4 hours\nLeaderboard: Recomputed every 2 hours\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
