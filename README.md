@@ -2,8 +2,9 @@
 
 # Arena
 
-**A crypto trader ranking platform that ingests public leaderboards from centralized and
-decentralized exchanges and ranks traders with a unified, risk-adjusted Arena Score.**
+**Find the crypto traders who are actually winning.** Arena pulls public leaderboards
+from centralized and decentralized exchanges and ranks every trader on one honest,
+risk-adjusted 0–100 Arena Score — so skill, not just a lucky month, rises to the top.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
