@@ -17,6 +17,9 @@
 #     (snapshot meta count_population_proof), the drop is adopted without an
 #     acknowledgement; one unproven crawl in the quorum keeps it pending
 #   = crawls older than SHIFT_QUORUM_MAX_AGE_DAYS never confirm a shift
+#   + the kucoin_futures 30D slide 204 -> 93 -> 58, each crawl matching the
+#     exchange-reported total, is adopted once three cycles agree; one
+#     unproven crawl in the quorum keeps it pending
 # Isolated cluster on a private socket; never touches application data.
 
 set -Eeuo pipefail
@@ -202,5 +205,40 @@ assert_replay "observations older than the quorum window never confirm a shift" 
 fresh-2 205 base 237 fail
 fresh-3 204 base 205 PASS shift adopted proven exhausted" \
   "$(replay "$STALE_SEQUENCE")"
+
+# kucoin_futures 30D shape (2026-11-30): the exchange-reported total slid
+# 204 -> 93 -> 58 and then held. Every crawl read exactly the reported total
+# (reported_population_verified): the slide fails until three consecutive
+# cycles agree, then the drop is adopted without an acknowledgement. The same
+# shape with one pre-deploy (unproven) crawl in the quorum stays pending.
+REPORTED_SEQUENCE='[
+  {"t":"16:16","cycle":"K1","count":93,"proof":"reported_population_verified"},
+  {"t":"18:20","cycle":"K2","count":58,"proof":"reported_population_verified"},
+  {"t":"18:23","cycle":"K2","count":58,"proof":"reported_population_verified"},
+  {"t":"next-1","cycle":"K3","count":58,"proof":"reported_population_verified"},
+  {"t":"next-2","cycle":"K4","count":58,"proof":"reported_population_verified"},
+  {"t":"next-3","cycle":"K5","count":59,"proof":"reported_population_verified"}
+]'
+K2_UNPROVEN_SEQUENCE="$(echo "$REPORTED_SEQUENCE" | sed 's/"cycle":"K3","count":58,"proof":"reported_population_verified"}/"cycle":"K3","count":58}/')"
+
+reset_fixture '{}'
+assert_replay "a drop the exchange-reported total proves on every quorum crawl is adopted" \
+"16:16 93 base 237 fail
+18:20 58 base 237 fail
+18:23 58 base 237 fail
+next-1 58 base 237 fail
+next-2 58 base 58 PASS shift adopted proven reported population
+next-3 59 base 58 PASS" \
+  "$(replay "$REPORTED_SEQUENCE")"
+
+reset_fixture '{}'
+assert_replay "one crawl without a population proof keeps the reported drop pending" \
+"16:16 93 base 237 fail
+18:20 58 base 237 fail
+18:23 58 base 237 fail
+next-1 58 base 237 fail
+next-2 58 base 237 fail down-shift 58 pending ack
+next-3 59 base 237 fail down-shift 58 pending ack" \
+  "$(replay "$K2_UNPROVEN_SEQUENCE")"
 
 echo "count shift anchor PostgreSQL 17 proof passed"
