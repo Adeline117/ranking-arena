@@ -24,6 +24,9 @@ jest.mock('@/lib/ingest/serving/series', () => ({
   pruneLongTailHistories: () => okStep(),
   retainTrustEvidence: () => okStep(),
 }))
+jest.mock('@/lib/ingest/serving/trader-lifecycle-refresh', () => ({
+  refreshTraderLifecycle: async () => ({ status: 'not_installed' }),
+}))
 jest.mock('@/lib/ingest/alerting', () => ({
   alert: (...args: unknown[]) => alertMock(...args),
 }))

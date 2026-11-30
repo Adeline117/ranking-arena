@@ -18,6 +18,9 @@
  *      page timeout ends the run, it is not a step failure), count only unless
  *      INGEST_RAW_RETENTION_DELETE=1 AND the DB switch is on;
  *      INGEST_RAW_RETENTION=off skips the step
+ *  10. trader lifecycle labels T1-T7 (20261130114537): bounded primary-key
+ *      batches (2,000 rows, 15s per statement, 60s per run, resumable
+ *      cursor), one full pass per ~day; skipped until the migration exists
  * Runs every 6h; each step is independent — one failure doesn't block the
  * rest, and failures land in the daily digest. A partitions failure also
  * pages: without the month's child partition every write to that table fails
@@ -39,6 +42,7 @@ import {
   retainTrustEvidence,
 } from '@/lib/ingest/serving/series'
 import { alert } from '@/lib/ingest/alerting'
+import { refreshTraderLifecycle } from '@/lib/ingest/serving/trader-lifecycle-refresh'
 import { NATIVE_COHORT_MAX_SNAPSHOT_AGE_SECONDS } from '@/lib/ingest/native-cohort'
 
 /** Off-cohort open positions are kept this long (on-demand Tier-C refreshes). */
@@ -112,6 +116,7 @@ export async function processMaintenance(_job: Job): Promise<Record<string, unkn
         return r.rowCount ?? 0
       },
     ],
+    ['trader_lifecycle', () => refreshTraderLifecycle(getIngestPool())],
     [
       'profile_cache_expiry',
       async () => {
