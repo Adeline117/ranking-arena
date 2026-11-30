@@ -6383,6 +6383,7 @@ const en = {
   botBadge: 'Trading Bot',
   botDirectionLong: 'Long',
   botDirectionShort: 'Short',
+  botDirectionNeutral: 'Neutral',
   botRuntime: 'Runtime',
   botProfitShare: 'Profit share',
   botId: 'Bot ID',

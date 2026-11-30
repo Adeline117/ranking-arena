@@ -6215,6 +6215,7 @@ const zh = {
   botBadge: '交易机器人',
   botDirectionLong: '做多',
   botDirectionShort: '做空',
+  botDirectionNeutral: '中性',
   botRuntime: '运行时长',
   botProfitShare: '分润比例',
   botId: '机器人 ID',
