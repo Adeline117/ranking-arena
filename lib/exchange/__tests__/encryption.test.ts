@@ -26,7 +26,7 @@ describe('encrypt', () => {
     const encrypted = encrypt('hello world', TEST_KEY)
     const parts = encrypted.split(':')
     expect(parts.length).toBe(3)
-    
+
     // IV 是 16 字节 = 32 个十六进制字符
     expect(parts[0].length).toBe(32)
     // Tag 是 16 字节 = 32 个十六进制字符
@@ -92,11 +92,14 @@ describe('decrypt', () => {
   test('篡改的数据无法解密', () => {
     const encrypted = encrypt('test', TEST_KEY)
     const [iv, tag, data] = encrypted.split(':')
-    
-    // 篡改数据
-    const tamperedData = data.slice(0, -2) + '00'
+
+    // 篡改数据：把最后一个十六进制位换成另一个值。原来写死成 '00'，
+    // 若密文恰好以 00 结尾（约 1/256），"篡改"后与原文相同，用例随机失败。
+    const lastDigit = data.slice(-1)
+    const tamperedData = data.slice(0, -1) + (lastDigit === '0' ? '1' : '0')
+    expect(tamperedData).not.toBe(data)
     const tampered = `${iv}:${tag}:${tamperedData}`
-    
+
     expect(() => decrypt(tampered, TEST_KEY)).toThrow()
   })
 
@@ -218,10 +221,10 @@ describe('加密解密端到端', () => {
   test('API 密钥场景', () => {
     const apiKey = 'sk-xxxx-yyyy-zzzz-1234567890abcdef'
     const apiSecret = 'very-secret-api-secret-key-12345'
-    
+
     const encryptedKey = encrypt(apiKey, TEST_KEY)
     const encryptedSecret = encrypt(apiSecret, TEST_KEY)
-    
+
     expect(decrypt(encryptedKey, TEST_KEY)).toBe(apiKey)
     expect(decrypt(encryptedSecret, TEST_KEY)).toBe(apiSecret)
   })
@@ -232,10 +235,10 @@ describe('加密解密端到端', () => {
       phone: '+1234567890',
       address: '123 Main St',
     })
-    
+
     const encrypted = encrypt(userData, TEST_KEY)
     const decrypted = decrypt(encrypted, TEST_KEY)
-    
+
     expect(JSON.parse(decrypted)).toEqual({
       email: 'user@example.com',
       phone: '+1234567890',

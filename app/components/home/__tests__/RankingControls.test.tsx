@@ -16,6 +16,10 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
           dataStaleWarning: 'Data may be delayed',
           rankingControlsPrev: 'Previous',
           rankingControlsNext: 'Next',
+          rankingControlsFirstPageAria: 'First page',
+          rankingControlsPrevPageAria: 'Previous page',
+          rankingControlsNextPageAria: 'Next page',
+          rankingControlsLastPageAria: 'Last page',
         }) as Record<string, string>
       )[key] ?? key,
   }),

@@ -28,6 +28,7 @@ import { features } from '@/lib/features'
 import { searchTraders as unifiedSearchTraders, getSearchSuggestions } from '@/lib/data/unified'
 import {
   materializePublicSearchTraders,
+  nominatePublicCohortByName,
   type PublicSearchTraderCandidate,
 } from '@/lib/data/trader/queries'
 import type { UnifiedTrader } from '@/lib/data/trader/types'
@@ -896,7 +897,36 @@ export const GET = withPublic(
       if (!nominationRelevance.has(key)) nominationRelevance.set(key, nomination.relevance)
     }
 
-    const currentTraders = await materializePublicSearchTraders(supabase, traderNominations)
+    let currentTraders = await materializePublicSearchTraders(supabase, traderNominations)
+    // Identity indexes (Meilisearch, fuzzy) can lag the published cohort, so
+    // their nominations may all be unpublished and drop out above. On such a
+    // shortfall, nominate by name from the public cohort itself — a ranked
+    // trader must be findable by its name whatever the index state.
+    if (
+      currentTraders.length < effectiveLimit &&
+      !statsFilter &&
+      !(matchedExchange && !platformFilter) &&
+      traderQuery.length >= 2
+    ) {
+      const cohortNominations = await nominatePublicCohortByName(supabase, {
+        query: traderQuery,
+        limit: effectiveLimit,
+        platform: effectivePlatform,
+      })
+      const known = new Set(
+        traderNominations.map((n) => publicSearchNominationKey(n.platform, n.traderKey))
+      )
+      const added = cohortNominations.filter(
+        (n) => !known.has(publicSearchNominationKey(n.platform, n.traderKey))
+      )
+      if (added.length > 0) {
+        traderNominations = [...traderNominations, ...added.map((n) => ({ ...n, relevance: 1 }))]
+        for (const n of added) {
+          nominationRelevance.set(publicSearchNominationKey(n.platform, n.traderKey), 1)
+        }
+        currentTraders = await materializePublicSearchTraders(supabase, traderNominations)
+      }
+    }
     const isExchangeSearch = !!matchedExchange && !platformFilter
     const traderSort: CachedTraderSort =
       isExchangeSearch || statsFilter?.sortBy === 'arena_score'

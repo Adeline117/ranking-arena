@@ -37,6 +37,7 @@ import {
   getLeaderboard,
   getTraderDetail,
   materializePublicSearchTraders,
+  nominatePublicCohortByName,
   safeQuery,
   searchTraders,
   withTimeout,
@@ -732,5 +733,73 @@ describe('getTraderDetail public profile cohort', () => {
     expect(result?.trader).toMatchObject({ handle: 'Trader One', rank: null, roi: null })
     expect(supabase.from).not.toHaveBeenCalledWith('public_ranked_leaderboard')
     expect(supabase.from).not.toHaveBeenCalledWith('leaderboard_ranks')
+  })
+})
+
+describe('nominatePublicCohortByName', () => {
+  function nameQuery(response: { data?: unknown; error?: unknown } = {}) {
+    const query: Record<string, jest.Mock> = {}
+    for (const method of ['select', 'eq', 'not', 'ilike', 'order', 'limit']) {
+      query[method] = jest.fn(() => query)
+    }
+    query.abortSignal = jest.fn().mockResolvedValue({
+      data: response.data ?? [],
+      error: response.error ?? null,
+    })
+    return query
+  }
+
+  it('nominates ranked traders whose handle contains the query, escaping LIKE wildcards', async () => {
+    const query = nameQuery({
+      data: [
+        { source: 'binance_futures', source_trader_id: '521', handle: 'DAmorné', avatar_url: 'a' },
+        { source: '', source_trader_id: 'x', handle: 'bad' },
+        { source: 'bybit', source_trader_id: 7, handle: 'bad id' },
+        { source: 'bybit', source_trader_id: 'b1', handle: null, avatar_url: null },
+      ],
+    })
+    const supabase = { from: jest.fn(() => query) }
+
+    const result = await nominatePublicCohortByName(supabase as never, {
+      query: ' da_m%or ',
+      limit: 5,
+      platform: 'binance_futures',
+    })
+
+    expect(supabase.from).toHaveBeenCalledWith('public_ranked_leaderboard')
+    expect(query.eq).toHaveBeenCalledWith('season_id', '90D')
+    expect(query.eq).toHaveBeenCalledWith('source', 'binance_futures')
+    expect(query.not).toHaveBeenCalledWith('rank', 'is', null)
+    expect(query.ilike).toHaveBeenCalledWith('handle', '%da\\_m\\%or%')
+    expect(query.order).toHaveBeenCalledWith('rank', { ascending: true })
+    expect(query.limit).toHaveBeenCalledWith(5)
+    expect(result).toEqual([
+      { platform: 'binance_futures', traderKey: '521', handle: 'DAmorné', avatarUrl: 'a' },
+      { platform: 'bybit', traderKey: 'b1', handle: null, avatarUrl: null },
+    ])
+  })
+
+  it('skips a one-character query without touching the database', async () => {
+    const supabase = { from: jest.fn() }
+    await expect(
+      nominatePublicCohortByName(supabase as never, { query: ' a ', limit: 5 })
+    ).resolves.toEqual([])
+    expect(supabase.from).not.toHaveBeenCalled()
+  })
+
+  it('returns no nominations when the lookup errors or throws', async () => {
+    const failing = { from: jest.fn(() => nameQuery({ error: { message: 'timeout' } })) }
+    await expect(
+      nominatePublicCohortByName(failing as never, { query: 'damor', limit: 5 })
+    ).resolves.toEqual([])
+
+    const throwing = {
+      from: jest.fn(() => {
+        throw new Error('network down')
+      }),
+    }
+    await expect(
+      nominatePublicCohortByName(throwing as never, { query: 'damor', limit: 0 })
+    ).resolves.toEqual([])
   })
 })

@@ -23,7 +23,7 @@ try {
     '30',
   ])
   await client.query('COMMIT')
-  const deleted = await client.query(snapshotEntryDownsampleSql(present), ['7'])
+  const deleted = await client.query(snapshotEntryDownsampleSql(present), ['7', '3'])
   process.stdout.write(
     `RESULT ${JSON.stringify({
       present,

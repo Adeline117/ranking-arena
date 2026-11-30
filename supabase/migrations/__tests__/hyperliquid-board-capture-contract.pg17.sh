@@ -76,6 +76,9 @@ expect_failure() {
   echo "ok: $label refused"
 }
 
+# shellcheck source=lib/serving-read-side.sh
+source "$ROOT_DIR/supabase/migrations/__tests__/lib/serving-read-side.sh"
+
 assert_equal() {
   if [[ "$2" != "$3" ]]; then
     echo "FAIL: $1" >&2
@@ -232,7 +235,11 @@ for migration in \
   psql_db postgres -q -f "$MIGRATIONS/$migration" >/dev/null
 done
 
-for db in main absent adapter_drift window_90 currency_drift; do
+# The serving read side (real expected set and serving seasons) for the
+# serving-continuity cases at the end.
+serving_read_side_install postgres
+
+for db in main absent adapter_drift window_90 currency_drift serving_unfixed serving_isolated; do
   "$PG_BIN/createdb" -h "$SOCKET_DIR" -p "$PORT" -T postgres "$db"
 done
 assert_equal "hyperliquid starts unregistered" "0/0/0" "$(hyperliquid_rows main)"
@@ -418,5 +425,96 @@ assert_equal "absent hyperliquid adds no contract rows" "$ABSENT_REGISTRY" "$(ps
   SELECT (SELECT count(*) FROM arena.metric_source_contracts) || '/' ||
          (SELECT count(*) FROM arena.leaderboard_capture_contracts) || '/' ||
          (SELECT count(*) FROM arena.leaderboard_exhaustion_contracts)")"
+
+# ── Serving continuity: the 2026-11-29 P0 ──
+# 20261118114301 was applied between two publications (22:21Z). Registering
+# hyperliquid put it into the expected set of every season (90D too: it is
+# derived there), while every sealed head still carried the set of its own
+# publication, so public_ranked_leaderboard_serving_seasons served nothing.
+
+for db in serving_unfixed serving_isolated; do
+  for season in 7D 30D 90D; do
+    serving_seal "$db" "$season" 3
+  done
+done
+SERVING_BEFORE="$(serving_state serving_unfixed)"
+assert_equal "sealed heads serve every season before the registration" \
+  "$SERVING_BEFORE" "$(serving_state serving_isolated)"
+if [[ "$SERVING_BEFORE" == *none* ]]; then
+  echo "FAIL: a season does not serve before the registration: $SERVING_BEFORE" >&2
+  exit 1
+fi
+
+psql_db serving_unfixed -q -f "$TARGET"
+assert_equal "P0 reproduced: the registration as applied empties every season" \
+  "30D:none|7D:none|90D:none" "$(serving_state serving_unfixed)"
+assert_equal "because hyperliquid joined each season's expected set but no sealed head" \
+  "30D,7D,90D" "$(psql_db serving_unfixed -Atqc "
+    SELECT string_agg(head.season_id, ',' ORDER BY head.season_id COLLATE \"C\")
+      FROM arena.public_ranked_leaderboard_serving_heads AS head
+      JOIN public.arena_freshness_expected_sources() AS expected USING (season_id)
+     WHERE expected.filter_source = 'hyperliquid'
+       AND NOT ('hyperliquid' = ANY (head.expected_sources))")"
+
+# The same registration followed, in its transaction, by the serving-continuity
+# step the later capture-contract registrations carry: isolate the newly
+# expected board from each season whose sealed head does not list it.
+{
+  echo 'BEGIN;'
+  sed -e '/^BEGIN;$/d' -e '/^COMMIT;$/d' "$TARGET"
+  cat <<'SQL'
+WITH newly_expected AS (
+  SELECT DISTINCT head.season_id, expected.filter_source, head.score_cohort_id
+  FROM ONLY arena.public_ranked_leaderboard_serving_heads AS head
+  JOIN arena.freshness_expected_sources_internal(false) AS expected
+    ON expected.season_id = head.season_id
+  WHERE expected.registry_slug = 'hyperliquid'
+    AND NOT (expected.filter_source = ANY (head.expected_sources))
+),
+isolated AS (
+  INSERT INTO arena.leaderboard_publication_source_isolations (
+    season_id, filter_source, reasons, first_isolated_at, isolated_at, score_cohort_id
+  )
+  SELECT newly.season_id, newly.filter_source, ARRAY['awaiting_first_capture']::text[],
+         pg_catalog.statement_timestamp(), pg_catalog.statement_timestamp(),
+         newly.score_cohort_id
+  FROM newly_expected AS newly
+  ON CONFLICT (season_id, filter_source) DO NOTHING
+  RETURNING season_id, filter_source, score_cohort_id
+)
+INSERT INTO arena.leaderboard_publication_source_isolation_events (
+  season_id, filter_source, action, reasons, score_cohort_id
+)
+SELECT isolated.season_id, isolated.filter_source, 'isolated',
+       ARRAY['awaiting_first_capture']::text[], isolated.score_cohort_id
+FROM isolated;
+COMMIT;
+SQL
+} >"$TMP_ROOT/isolated.sql"
+psql_db serving_isolated -q -f "$TMP_ROOT/isolated.sql"
+assert_equal "with the isolation step every season keeps serving the same public rows" \
+  "$SERVING_BEFORE" "$(serving_state serving_isolated)"
+assert_equal "hyperliquid is isolated in all three seasons, derived 90D included" \
+  "30D,7D,90D" "$(psql_db serving_isolated -Atqc "
+    SELECT string_agg(season_id, ',' ORDER BY season_id COLLATE \"C\")
+      FROM arena.leaderboard_publication_source_isolations
+     WHERE filter_source = 'hyperliquid' AND reasons = ARRAY['awaiting_first_capture']")"
+
+# The next publication, as publish-season.ts does it: hyperliquid fresh in 7D
+# (isolation lifted, its rows served), still without evidence in 30D
+# (isolated again under the new cohort).
+serving_seal serving_isolated 7D 4
+serving_seal serving_isolated 30D 4 '{hyperliquid}'
+assert_equal "next publication: 7D serves hyperliquid, 30D keeps it isolated and serves" \
+  "7D:4:0|30D:0:1:true" "$(psql_db serving_isolated -Atqc "
+    SELECT '7D:' || (SELECT count(*) FROM public.public_ranked_leaderboard
+                      WHERE season_id = '7D' AND source = 'hyperliquid') || ':' ||
+           (SELECT count(*) FROM arena.leaderboard_publication_source_isolations
+             WHERE season_id = '7D') || '|30D:' ||
+           (SELECT count(*) FROM public.public_ranked_leaderboard
+             WHERE season_id = '30D' AND source = 'hyperliquid') || ':' ||
+           (SELECT count(*) FROM arena.leaderboard_publication_source_isolations
+             WHERE season_id = '30D') || ':' ||
+           (SELECT count(*) > 0 FROM public.public_ranked_leaderboard WHERE season_id = '30D')::text")"
 
 echo "hyperliquid board capture contract PG17 proof passed"
