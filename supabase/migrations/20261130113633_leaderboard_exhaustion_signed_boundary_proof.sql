@@ -48,9 +48,12 @@
 --         full and wholly in scope; each segment's last page holds its
 --         boundary (an out-of-scope row) with no in-scope row after it;
 --       - the in-scope rows were each read once, the outcome accepted
---         exactly them (or one per identity, the rest merged and
---         deduplicated), rejected none, and the rows past the boundaries
---         are counted as excluded (in scope + excluded = observed);
+--         exactly them (or one per identity, the rest merged), rejected
+--         none, and the rows past the boundaries are counted as excluded
+--         (in scope + excluded = observed). The outcome's population
+--         identity (observed = accepted + rejected + deduplicated, a CHECK
+--         on the pinned outcomes table) carries them as deduplicated, so its
+--         deduplicated rows must equal merged + excluded;
 --       - each segment's first page and boundary page, read again after
 --         both segments, answered 2xx with the same in-scope rows in the
 --         same order and the boundary at the same place.
@@ -372,16 +375,22 @@ BEGIN
      OR (v_rows->>'distinct')::integer IS DISTINCT FROM (v_rows->>'observed')::integer THEN
     RETURN false;
   END IF;
+  -- The outcome's population identity (observed = accepted + rejected +
+  -- deduplicated, a CHECK on the worker-gate-pinned outcomes table) carries
+  -- the rows past the boundaries as deduplicated: its count must equal the
+  -- excluded rows plus the merged rows the block records.
   IF v_merge IS NULL THEN
     IF (v_rows->>'distinct')::integer IS DISTINCT FROM p_accepted_population
-       OR p_deduplicated_row_count IS DISTINCT FROM 0 THEN
+       OR p_deduplicated_row_count::bigint IS DISTINCT FROM
+          (v_scope->>'excluded_rows')::bigint THEN
       RETURN false;
     END IF;
   ELSIF (v_merge->>'identities')::integer IS DISTINCT FROM p_accepted_population
      OR (v_merge->>'identities')::integer > (v_rows->>'distinct')::integer
      OR (v_merge->>'merged_rows')::integer IS DISTINCT FROM
         (v_rows->>'distinct')::integer - (v_merge->>'identities')::integer
-     OR (v_merge->>'merged_rows')::integer IS DISTINCT FROM p_deduplicated_row_count THEN
+     OR p_deduplicated_row_count::bigint IS DISTINCT FROM
+        (v_merge->>'merged_rows')::bigint + (v_scope->>'excluded_rows')::bigint THEN
     RETURN false;
   END IF;
 

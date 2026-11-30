@@ -634,7 +634,8 @@ AS $function$
        FROM pg_catalog.jsonb_array_elements(p_block->'pages') AS page(value)),
     (p_block->'identity_merge'->>'identities')::integer + p_accepted_shift,
     p_rejected,
-    (p_block->'identity_merge'->>'merged_rows')::integer + p_deduplicated_shift
+    (p_block->'identity_merge'->>'merged_rows')::integer
+      + (p_block->'scope'->>'excluded_rows')::integer + p_deduplicated_shift
   )
 $function$;
 SQL
@@ -694,6 +695,9 @@ assert_equal "accepted rows other than the identities do not hold" "f" \
   "$(sb "public.sb_holds(public.sb_block(405, 701, 7), p_accepted_shift => -1)")"
 assert_equal "deduplicated rows other than the merged rows do not hold" "f" \
   "$(sb "public.sb_holds(public.sb_block(405, 701, 7), p_deduplicated_shift => 1)")"
+assert_equal "deduplicated rows that leave out the excluded rows do not hold" "f" "$(sb "
+  public.sb_holds(public.sb_block(405, 701, 7),
+    p_deduplicated_shift => -(public.sb_block(405, 701, 7)->'scope'->>'excluded_rows')::integer)")"
 assert_equal "a rejected row does not hold" "f" \
   "$(sb "public.sb_holds(public.sb_block(405, 701, 7), p_rejected => 1)")"
 assert_equal "a reported total does not hold" "f" \

@@ -721,7 +721,7 @@ function signedBoundaryEndHolds(
  * (signedBoundaryEndHolds); the in-scope rows were each read once; the
  * outcome accepted exactly them (or, with identity_merge, one row per
  * identity among them); the rows past the boundaries are counted as excluded,
- * never rejected; and each segment's first page and boundary page, read again
+ * never rejected (the outcome deduplicates the excluded and merged rows); and each segment's first page and boundary page, read again
  * after both segments, list the same in-scope rows with the boundary at the
  * same place.
  */
@@ -747,9 +747,17 @@ function signedBoundaryHolds(
   ) {
     return false
   }
+  // The outcome's population identity (observed = accepted + rejected +
+  // deduplicated, a CHECK on the worker-gate-pinned outcomes table) carries
+  // the rows past the boundaries in deduplicated_row_count: neither accepted
+  // nor rejected. The block records the split exactly (scope.excluded_rows,
+  // identity_merge.merged_rows), so the outcome's count must equal their sum.
   const merge = completeness.identity_merge
   if (completeness.declaration.identity_merge === undefined) {
-    if (rows.distinct !== facts.accepted_population || facts.deduplicated_row_count !== 0) {
+    if (
+      rows.distinct !== facts.accepted_population ||
+      facts.deduplicated_row_count !== scope.excluded_rows
+    ) {
       return false
     }
   } else if (
@@ -757,7 +765,7 @@ function signedBoundaryHolds(
     merge.identities !== facts.accepted_population ||
     merge.identities > rows.distinct ||
     merge.merged_rows !== rows.distinct - merge.identities ||
-    facts.deduplicated_row_count !== merge.merged_rows
+    facts.deduplicated_row_count !== merge.merged_rows + scope.excluded_rows
   ) {
     return false
   }

@@ -144,7 +144,8 @@ function build(board: Board): {
     observed_row_count: observed,
     accepted_population: board.accepted ?? identities,
     rejected_row_count: board.rejected ?? 0,
-    deduplicated_row_count: board.deduplicated ?? distinct - identities,
+    // Excluded and merged rows are both deduplicated in the outcome.
+    deduplicated_row_count: board.deduplicated ?? distinct - identities + (observed - inScope),
   }
   return { completeness, facts }
 }
