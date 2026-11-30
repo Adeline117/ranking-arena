@@ -597,6 +597,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:score-bundle-columnar-pg17
 
+      - name: Prove score bundle segments read in one snapshot equal the one-call bundle
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:score-bundle-segments-pg17
+
       - name: Prove the public leaderboard evaluates the row policy inline with the same rows
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
