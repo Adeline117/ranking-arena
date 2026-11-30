@@ -12,6 +12,16 @@ import { pathToFileURL } from 'node:url'
 
 export const PERIODS = ['7D', '30D', '90D']
 
+/**
+ * A claimable Hyperliquid wallet identity. Its address belongs to the
+ * well-known public Hardhat/Anvil test key #0, so a test can sign real
+ * EIP-191 claim challenges for it; it holds no value on any network.
+ */
+export const CLAIM_WALLET_TRADER = {
+  source: 'hyperliquid',
+  address: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+}
+
 const TRADERS_PER_PERIOD = 30
 
 function buildRow(period, index, nowIso) {
@@ -266,6 +276,28 @@ export function callRpc(name, args, now = new Date()) {
       })),
     }
   }
+  if (name === 'submit_trader_claim_v2') {
+    // The atomic RPC's success shape: one reviewing V2 signature claim.
+    const at = now.toISOString()
+    return [
+      {
+        id: `e2e-claim-${args?.p_challenge_id ?? 'unknown'}`,
+        user_id: args?.p_user_id,
+        trader_id: args?.p_trader_id,
+        source: args?.p_source,
+        status: 'reviewing',
+        submission_version: 2,
+        verification_method: 'signature',
+        verification_data: { challenge_id: args?.p_challenge_id },
+        reject_reason: null,
+        reviewed_by: null,
+        reviewed_at: null,
+        verified_at: null,
+        created_at: at,
+        updated_at: at,
+      },
+    ]
+  }
   return []
 }
 
@@ -343,13 +375,22 @@ export function buildFixtures(now = new Date(), scenario = 'normal') {
         deleted_at: null,
       },
     ],
-    trader_sources: ranked.map((row) => ({
-      source: row.source,
-      source_trader_id: row.source_trader_id,
-      handle: row.handle,
-      avatar_url: null,
-      is_active: true,
-    })),
+    trader_sources: [
+      ...ranked.map((row) => ({
+        source: row.source,
+        source_trader_id: row.source_trader_id,
+        handle: row.handle,
+        avatar_url: null,
+        is_active: true,
+      })),
+      // A wallet identity that can be claimed (see CLAIM_WALLET_TRADER).
+      {
+        source: CLAIM_WALLET_TRADER.source,
+        source_trader_id: CLAIM_WALLET_TRADER.address,
+        handle: null,
+        avatar_url: null,
+      },
+    ],
   }
 }
 
@@ -453,6 +494,41 @@ const WRITABLE_RELATIONS = new Set(['trader_watchlist'])
 export function startFakeSupabase({ port = 54399, log } = {}) {
   const stored = new Map([...WRITABLE_RELATIONS].map((relation) => [relation, []]))
   let scenario = 'normal'
+  const walletClaimKeys = new Map()
+  // Minimal Redis for the `wallet-claim:` key space (GET, SET [NX] [EX n] and
+  // the two compare-and-act EVAL scripts wallet-verification.ts sends) and an
+  // always-admit answer for rate-limit scripts. Returns undefined otherwise.
+  const walletClaimRedis = (op, command) => {
+    if (op === 'GET' && String(command[1]).startsWith('wallet-claim:')) {
+      return walletClaimKeys.get(String(command[1])) ?? null
+    }
+    if (op === 'SET' && String(command[1]).startsWith('wallet-claim:')) {
+      const key = String(command[1])
+      const nx = command.slice(3).some((part) => String(part).toUpperCase() === 'NX')
+      if (nx && walletClaimKeys.has(key)) return null
+      walletClaimKeys.set(key, String(command[2]))
+      return 'OK'
+    }
+    if (op === 'EVAL' && String(command[3] ?? '').startsWith('wallet-claim:')) {
+      const script = String(command[1])
+      const key = String(command[3])
+      const owner = String(command[4])
+      if (walletClaimKeys.get(key) !== owner) return 0
+      if (script.includes("'consumed'")) walletClaimKeys.set(key, 'consumed')
+      else walletClaimKeys.delete(key)
+      return 1
+    }
+    // @upstash/ratelimit runs its sliding-window Lua script via EVALSHA and
+    // destructures `[remaining, limit]`. A null answer made every fail-closed
+    // (sensitive) route return 503, so admit each request: one token used of
+    // the configured limit (ARGV[1]).
+    if ((op === 'EVALSHA' || op === 'EVAL') && String(command[3] ?? '').startsWith('ratelimit:')) {
+      const keyCount = Number(command[2]) || 0
+      const limit = Number(command[3 + keyCount]) || 1
+      return [limit - 1, limit]
+    }
+    return undefined
+  }
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://fake-supabase.local')
     res.setHeader('Access-Control-Allow-Origin', '*')
@@ -542,10 +618,15 @@ export function startFakeSupabase({ port = 54399, log } = {}) {
     // SET NX lock on an absent key); answering null made every cache lock
     // wait time out, so each request ran the lock-timeout path instead of the
     // normal one.
-    const upstashResult = (command) =>
-      Array.isArray(command) && String(command[0]).toUpperCase() === 'SET'
-        ? { result: 'OK' }
-        : { result: null }
+    const upstashResult = (command) => {
+      const op = Array.isArray(command) ? String(command[0]).toUpperCase() : ''
+      // Wallet-claim challenges must survive between issue and verify, so
+      // only that key space is stored (see walletClaimRedis); every other
+      // key behaves as before.
+      const claimResult = walletClaimRedis(op, command)
+      if (claimResult !== undefined) return { result: claimResult }
+      return op === 'SET' ? { result: 'OK' } : { result: null }
+    }
     if (scenario === 'cache-unavailable' && url.pathname.startsWith('/upstash')) {
       return readBody(() => send(500, { error: 'e2e scenario: cache unavailable' }))
     }
