@@ -692,7 +692,12 @@ function signedBoundaryEndHolds(
       ) {
         return false
       }
-      if (!isLast && (page.row_count !== pageSize || page.in_scope_rows !== page.row_count)) {
+      if (
+        !isLast &&
+        (page.row_count !== pageSize ||
+          page.in_scope_rows !== page.row_count ||
+          page.leading_in_scope_rows !== page.row_count)
+      ) {
         return false
       }
       if (

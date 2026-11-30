@@ -281,6 +281,10 @@ describe('signed_boundary completeness', () => {
     const early = segment(405)
     early[3] = { rows: PAGE_SIZE, inScope: 29, leading: 10 }
     expect(holds({ ...MEASURED_30D, descending: early, identities: undefined })).toBe(false)
+    // Facts that contradict themselves: every row in scope, yet a boundary at row 10.
+    const contradictory = segment(405)
+    contradictory[3] = { rows: PAGE_SIZE, inScope: PAGE_SIZE, leading: 10 }
+    expect(holds({ ...MEASURED_30D, descending: contradictory })).toBe(false)
     // An order break.
     const broken = segment(701)
     broken[5] = { ...broken[5], orderBreaks: 1 }
