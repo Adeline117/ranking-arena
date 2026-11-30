@@ -369,8 +369,13 @@ export default async function ExchangeLandingPage({
             >
               {t('exchangePageTop10')}
             </h2>
+            {/* #696: phones truncate the name, never the ROI / PnL figures
+                (.exch-top-table in globals.css). */}
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+              <table
+                className="exch-top-table"
+                style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}
+              >
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                     <th
@@ -436,7 +441,7 @@ export default async function ExchangeLandingPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {data.topTraders.map((trader) => (
+                  {data.topTraders.map((trader, index) => (
                     <tr
                       key={trader.sourceTraderId || trader.rank}
                       style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
@@ -448,13 +453,24 @@ export default async function ExchangeLandingPage({
                           fontWeight: 600,
                         }}
                       >
-                        #{trader.rank}
+                        {/* Rank within this exchange: rows are this source's board in
+                            Arena Score order. The stored `rank` is the cross-exchange
+                            rank and read as a confusing "#523" here (#694).
+                            Plain number like the homepage ranking (#696). */}
+                        {index + 1}
                       </td>
-                      <td style={{ padding: '12px' }}>
+                      <td style={{ padding: '4px 12px' }}>
                         {trader.linkTarget ? (
                           <a
                             href={`/trader/${encodeURIComponent(trader.linkTarget)}?platform=${encodeURIComponent(sourceKey)}`}
+                            className="exch-top-name"
+                            title={trader.displayName}
                             style={{
+                              // Mobile tap target ≥28px: the link fills the row height
+                              // the cell padding used to provide.
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              minHeight: 36,
                               color: 'var(--text-primary, #fff)',
                               fontWeight: 600,
                               textDecoration: 'none',
@@ -463,7 +479,11 @@ export default async function ExchangeLandingPage({
                             {trader.displayName}
                           </a>
                         ) : (
-                          <span style={{ color: 'var(--text-primary, #fff)', fontWeight: 600 }}>
+                          <span
+                            className="exch-top-name"
+                            title={trader.displayName}
+                            style={{ color: 'var(--text-primary, #fff)', fontWeight: 600 }}
+                          >
                             {trader.displayName}
                           </span>
                         )}
@@ -477,7 +497,7 @@ export default async function ExchangeLandingPage({
                           fontWeight: 700,
                         }}
                       >
-                        {trader.arena_score != null ? formatScoreWhole(trader.arena_score) : '--'}
+                        {trader.arena_score != null ? formatScoreWhole(trader.arena_score) : '—'}
                       </td>
                       <td
                         style={{
@@ -492,7 +512,7 @@ export default async function ExchangeLandingPage({
                               : 'var(--text-secondary, rgba(255,255,255,0.5))',
                         }}
                       >
-                        {trader.roi != null ? formatRoi(trader.roi) : '--'}
+                        {trader.roi != null ? formatRoi(trader.roi) : '—'}
                       </td>
                       <td
                         style={{
@@ -507,7 +527,7 @@ export default async function ExchangeLandingPage({
                               : 'var(--text-secondary, rgba(255,255,255,0.5))',
                         }}
                       >
-                        {trader.pnl != null ? formatPnl(trader.pnl) : '--'}
+                        {trader.pnl != null ? formatPnl(trader.pnl) : '—'}
                       </td>
                     </tr>
                   ))}

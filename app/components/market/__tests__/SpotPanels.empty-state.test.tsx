@@ -49,7 +49,7 @@ describe('spot-data panels successful empty states', () => {
     expect(view.container.querySelector('.skeleton')).not.toBeInTheDocument()
   })
 
-  it('renders an unavailable noninteractive 7D cell without requesting sparklines', async () => {
+  it('omits the unavailable 7D column and never requests sparklines (#695)', async () => {
     const originalFetch = global.fetch
     const fetchSpy = jest.fn()
     global.fetch = fetchSpy as unknown as typeof fetch
@@ -75,9 +75,9 @@ describe('spot-data panels successful empty states', () => {
         />
       )
 
-      const unavailable = await screen.findByText('Unavailable')
-      expect(unavailable.tagName).toBe('SPAN')
-      expect(unavailable.closest('button, a, input')).toBeNull()
+      await screen.findAllByText('BTC')
+      expect(screen.queryByText('Unavailable')).toBeNull()
+      expect(screen.queryByText('7D')).toBeNull()
       expect(fetchSpy).not.toHaveBeenCalled()
     } finally {
       global.fetch = originalFetch
@@ -89,5 +89,28 @@ describe('spot-data panels successful empty states', () => {
 
     expect(screen.getByText('No data available')).toBeInTheDocument()
     expect(screen.queryByText('Loading market data')).not.toBeInTheDocument()
+  })
+
+  it('formats trillion-dollar market caps with a T suffix (#695)', async () => {
+    render(
+      <SpotMarket
+        initialData={[
+          {
+            id: 'bitcoin',
+            symbol: 'BTC',
+            name: 'Bitcoin',
+            image: '',
+            price: 100,
+            change24h: 1,
+            high24h: 101,
+            low24h: 99,
+            volume24h: 1000,
+            marketCap: 1_185_930_000_000,
+            rank: 1,
+          },
+        ]}
+      />
+    )
+    expect(await screen.findByText('$1.19T')).toBeInTheDocument()
   })
 })

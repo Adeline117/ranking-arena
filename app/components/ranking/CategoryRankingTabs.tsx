@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { Box } from '../base'
 import { useLanguage } from '../Providers/LanguageProvider'
@@ -59,6 +59,39 @@ export default function CategoryRankingTabs({
   const { language: _language, t } = useLanguage()
   const { showToast } = useToast()
   const [hoveredTab, setHoveredTab] = useState<CategoryType | null>(null)
+  // #696: on a 390px phone the four tabs overflow; the list scrolls and the
+  // clipped edge fades (data-fade-* → mask in critical CSS) so the last tab
+  // never looks cut off without a hint.
+  const listRef = useRef<HTMLDivElement>(null)
+  const [fade, setFade] = useState<{ start: boolean; end: boolean }>({ start: false, end: false })
+  const updateFade = useCallback(() => {
+    const el = listRef.current
+    if (!el) return
+    const start = el.scrollLeft > 1
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setFade((prev) => (prev.start === start && prev.end === end ? prev : { start, end }))
+  }, [])
+  useEffect(() => {
+    const el = listRef.current
+    if (!el) return
+    updateFade()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(updateFade)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [updateFade])
+  useEffect(() => {
+    // Keep the active tab visible when it starts off-screen (e.g. ?category=web3).
+    const el = listRef.current
+    const active = el?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (!el || !active || el.scrollWidth <= el.clientWidth) return
+    const left = active.offsetLeft
+    const right = left + active.offsetWidth
+    if (left < el.scrollLeft || right > el.scrollLeft + el.clientWidth) {
+      el.scrollLeft = Math.max(0, right - el.clientWidth + 16)
+    }
+    updateFade()
+  }, [currentCategory, updateFade])
 
   const formatCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n))
   const hasDisplayCount = (n: number | null | undefined): n is number =>
@@ -108,6 +141,10 @@ export default function CategoryRankingTabs({
     <Box
       {...tabsA11y.getTabListProps()}
       aria-label={t('rankingCategoriesLabel')}
+      ref={listRef}
+      onScroll={updateFade}
+      data-fade-start={fade.start || undefined}
+      data-fade-end={fade.end || undefined}
       className="category-tabs swipe-container"
       style={{
         display: 'inline-flex',
@@ -141,7 +178,8 @@ export default function CategoryRankingTabs({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 4,
-              padding: `6px 12px`,
+              // Narrower on phones via --cat-tab-pad (critical CSS, ≤767px).
+              padding: 'var(--cat-tab-pad, 6px 12px)',
               // min-height: .category-tabs .touch-target-sm in critical CSS (36px; 44px ≤639px)
               minWidth: 'fit-content',
               whiteSpace: 'nowrap',

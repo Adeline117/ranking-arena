@@ -1,4 +1,9 @@
-import { applyHeaderPeriod, ninetyDayHeadline, resolveHeadline } from '../header-period'
+import {
+  applyHeaderPeriod,
+  headerSupportingMetrics,
+  ninetyDayHeadline,
+  resolveHeadline,
+} from '../header-period'
 import type { TraderHeaderAccountMetrics } from '@/app/components/trader/linked-account-view'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 
@@ -201,5 +206,31 @@ describe('90D header — every 90D-labelled value comes from 90D (P1-3)', () => 
         accountDetailReady: false,
       })
     ).toMatchObject({ roi90d: undefined, arenaScore: null })
+  })
+})
+
+describe('headerSupportingMetrics — first-screen cards share the header window (#694)', () => {
+  const visible = { pnl: 2_160_000, win_rate: 55.5, max_drawdown: 12.3 }
+  const perf = { pnl_7d: 1200, win_rate_7d: 40, max_drawdown_7d: null, pnl_30d: null }
+
+  it('uses the visible headline record for 90D', () => {
+    expect(
+      headerSupportingMetrics('90D', { visible, performance: perf, accountDetailReady: true })
+    ).toEqual({ pnl: 2_160_000, winRate: 55.5, maxDrawdown: 12.3 })
+  })
+
+  it('uses only the selected period for 7D/30D and keeps missing values null', () => {
+    expect(
+      headerSupportingMetrics('7D', { visible, performance: perf, accountDetailReady: true })
+    ).toEqual({ pnl: 1200, winRate: 40, maxDrawdown: null })
+    expect(
+      headerSupportingMetrics('30D', { visible, performance: perf, accountDetailReady: true })
+    ).toEqual({ pnl: null, winRate: null, maxDrawdown: null })
+  })
+
+  it('shows nothing before the account detail is ready', () => {
+    expect(
+      headerSupportingMetrics('90D', { visible, performance: perf, accountDetailReady: false })
+    ).toEqual({ pnl: null, winRate: null, maxDrawdown: null })
   })
 })
