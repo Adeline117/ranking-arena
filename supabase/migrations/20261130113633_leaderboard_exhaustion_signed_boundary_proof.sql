@@ -34,9 +34,14 @@
 --     declaration to arena.leaderboard_exhaustion_signed_boundary_holds; the
 --     rest of its body is the 20261127101312 body, unchanged. The proof holds
 --     only when:
---       - the capture terminated scope_boundary_reached (a reason no outcome
---         can carry yet: the capture that records it lands with the
---         registration, so nothing can be complete under this proof before);
+--       - the capture terminated cursor_exhausted (each segment's in-scope
+--         run is exhausted at its boundary). An existing reason on purpose:
+--         arena.leaderboard_acquisition_outcomes, pinned by the worker start
+--         gate, already admits it, so no CHECK there changes (#569). The
+--         reason only labels the stop; the scope is proven complete by the
+--         declaration and the page facts below. No source is registered with
+--         this declaration, so nothing can be complete under it before the
+--         bitget_futures registration and its two-segment capture land;
 --       - the pages are segment 1 (descending) then segment 2 (ascending),
 --         both present, numbered from one within each segment, contiguous;
 --       - no page has an order break; every page before a segment's last is
@@ -217,7 +222,7 @@ BEGIN
 
   -- Outcome facts: every segment stopped at its boundary, no reported total,
   -- nothing rejected, a non-empty board.
-  IF p_termination_reason IS DISTINCT FROM 'scope_boundary_reached'
+  IF p_termination_reason IS DISTINCT FROM 'cursor_exhausted'
      OR p_page_size IS NULL
      OR p_page_size < 1
      OR p_population_report_state IS DISTINCT FROM 'unknown'

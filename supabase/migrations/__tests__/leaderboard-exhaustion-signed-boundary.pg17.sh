@@ -23,7 +23,7 @@
 #     that differs / failed / is missing, a duplicate, accepted / deduplicated /
 #     rejected rows that do not match, a reported total, excluded rows that do
 #     not make up the observed rows, any termination but
-#     scope_boundary_reached, malformed segments: refused
+#     cursor_exhausted, malformed segments: refused
 
 set -Eeuo pipefail
 
@@ -616,7 +616,7 @@ $function$;
 -- sb_holds: the block judged with outcome facts that match it unless overridden.
 CREATE FUNCTION public.sb_holds(
   p_block jsonb,
-  p_termination text DEFAULT 'scope_boundary_reached',
+  p_termination text DEFAULT 'cursor_exhausted',
   p_accepted_shift integer DEFAULT 0,
   p_deduplicated_shift integer DEFAULT 0,
   p_rejected integer DEFAULT 0,
@@ -700,7 +700,7 @@ assert_equal "a reported total does not hold" "f" \
   "$(sb "public.sb_holds(public.sb_block(405, 701, 7), p_population_state => 'consistent')")"
 assert_equal "excluded rows that do not make up the observed rows do not hold" "f" \
   "$(sb "public.sb_holds(public.sb_block(405, 701, 7, '{\"scope_excluded\": 0}'))")"
-for termination in short_page empty_page cursor_exhausted caller_limit; do
+for termination in short_page empty_page reported_page_count_reached caller_limit scope_boundary_reached; do
   assert_equal "termination $termination does not hold" "f" \
     "$(sb "public.sb_holds(public.sb_block(405, 701, 7), p_termination => '$termination')")"
 done
@@ -720,7 +720,7 @@ assert_equal "a block whose declaration is not the registered one does not hold"
          (public.sb_block(405, 701, 7)->'declaration') - 'row_key_fallback_path'::text))")"
 assert_equal "a segmented block for a short_page source does not hold" "f" "$(sb "
   arena.leaderboard_exhaustion_completeness_holds(
-    4::smallint, public.sb_block(405, 701, 7), 'scope_boundary_reached', 38, 'unknown',
+    4::smallint, public.sb_block(405, 701, 7), 'cursor_exhausted', 38, 'unknown',
     1140, 1099, 0, 7)")"
 
 # ── Refusals ──

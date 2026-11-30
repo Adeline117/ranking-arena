@@ -590,12 +590,16 @@ function identityMergeHolds(
 // ── signed_boundary: the non-zero population of a two-segment board ──
 
 /**
- * The termination reason of a signed_boundary capture: every segment stopped
- * on the page holding its boundary. Not yet a manifest termination reason;
- * the capture that records it lands separately (#715), and until then no
- * signed_boundary capture can be complete.
+ * The termination reason a signed_boundary capture records: cursor_exhausted,
+ * each segment's in-scope run is exhausted at its boundary. It is an existing
+ * reason on purpose: arena.leaderboard_acquisition_outcomes, pinned by the
+ * worker start gate, already admits it, so no CHECK there changes (#569).
+ * The reason only labels the stop; that the scope is complete is proven by
+ * the declaration and the page facts (signedBoundaryEndHolds), and a
+ * cursor_exhausted capture of any other declaration is judged as before.
+ * The two-segment capture that records it lands separately (#715).
  */
-export const SIGNED_BOUNDARY_TERMINATION_REASON = 'scope_boundary_reached' as const
+export const SIGNED_BOUNDARY_TERMINATION_REASON = 'cursor_exhausted' as const
 
 type ExhaustionPage = LeaderboardExhaustionCompleteness['pages'][number]
 type SegmentedPage = z.infer<typeof segmentedPageSchema>

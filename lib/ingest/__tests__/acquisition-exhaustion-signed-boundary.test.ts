@@ -333,8 +333,15 @@ describe('signed_boundary completeness', () => {
     expect(holds({ ...MEASURED_30D, deduplicated: 0 })).toBe(false)
   })
 
-  it('refuses any termination but scope_boundary_reached', () => {
-    for (const termination of ['short_page', 'empty_page', 'caller_limit', 'unknown']) {
+  it('refuses any termination but cursor_exhausted', () => {
+    for (const termination of [
+      'short_page',
+      'empty_page',
+      'reported_page_count_reached',
+      'caller_limit',
+      'unknown',
+      'scope_boundary_reached',
+    ]) {
       expect(holds({ ...MEASURED_30D, termination })).toBe(false)
     }
   })
