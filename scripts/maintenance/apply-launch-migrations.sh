@@ -656,6 +656,20 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # undoing predeploy 20260816130000. Apply it right after Phase B; its
 # preflight refuses until Phase B's profile identity guard exists. ACL only;
 # a replay changes nothing. Independent of the other postdeploy entries.
+# 20261129122802 adds public.leaderboard_ranks.win_rate_basis (text, NULL, no
+# default; catalog-only on PG17) and appends it to public.public_ranked_leaderboard
+# as column 38 (#630). Refuses unless the view is exactly the 20261127104836
+# view (or its own, on replay), so it follows 104836. It must be applied
+# BEFORE the scoring worker and website release that write and select the
+# column by name. No trigger, constraint or index; touches no table the worker
+# startup gate or 192134 guards. lock_timeout 3 s (brief ACCESS EXCLUSIVE on
+# leaderboard_ranks and its partitions; retry outside a season publication).
+# 20261129122803 makes publication_score_rows_json @5 -> @6 carry
+# win_rate_basis (trader_stats.extras) next to a published win rate. The
+# publisher release that accepts the optional key must serve BEFORE it applies
+# (the deployed strict parse refuses an unknown key and would refuse every
+# season), and that release needs 122802: 122802 -> release -> 122803. The
+# replaced body is sha-pinned (9ea37785, 20261128214042). lock_timeout 3 s.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -709,7 +723,6 @@ POSTDEPLOY_MIGRATIONS=(
   20261117204948_move_binance_sources_to_local_region.sql
   20261117204557_source_capabilities_refresh_index_probe.sql
   20261118114301_hyperliquid_board_capture_contract.sql
-  20261118114212_gmx_attempt_bound_capture_contract.sql
   20261118112703_metric_trust_exhaustion_observation_authority.sql
   20261118113319_binance_leaderboard_page_size_served_caps.sql
   20261118114230_leaderboard_exhaustion_reported_total_drift.sql
@@ -754,6 +767,9 @@ POSTDEPLOY_MIGRATIONS=(
   20261128172341_trader_stats_drop_tf_roi_index.sql
   20261128173314_metric_trust_observations_snapshot_unique_key.sql
   20261129190425_restore_profile_notification_acl_after_claim_cutover.sql
+  20261129122802_leaderboard_ranks_win_rate_basis.sql
+  20261129122803_publication_score_rows_win_rate_basis.sql
+  20261118114212_gmx_attempt_bound_capture_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

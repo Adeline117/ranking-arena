@@ -47,6 +47,8 @@ export interface ScoredTrader {
   roi: number
   pnl: number | null
   win_rate: number | null
+  /** #630: basis of win_rate when it is not per trade; null with no win rate. */
+  win_rate_basis?: string | null
   max_drawdown: number | null
   followers: number
   copiers: number | null
@@ -317,6 +319,7 @@ export async function scoreTraders(
       roi: t.roi,
       pnl: t.pnl,
       win_rate: normalizedWinRate,
+      win_rate_basis: normalizedWinRate === null ? null : (t.win_rate_basis ?? null),
       max_drawdown: normalizedMaxDrawdown,
       followers: t.followers ?? 0,
       copiers: t.copiers ?? null,
