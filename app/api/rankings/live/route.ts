@@ -17,13 +17,14 @@ import {
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
 import { summarizeSourceFreshness, type SourceFreshnessRow } from '@/lib/rankings/source-freshness'
+import { DEFAULT_RANK_BOARD, DOLLAR_BOARD_FILTER, RANK_BOARDS } from '@/lib/rankings/rank-board'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const logger = createLogger('rankings-live')
 const PUBLIC_RANKING_RESPONSE_CACHE_CONTROL = 'private, no-store, max-age=0, must-revalidate'
-const LIVE_QUERY_KEYS = new Set(['period', 'limit', 'offset'])
+const LIVE_QUERY_KEYS = new Set(['period', 'limit', 'offset', 'board'])
 
 const liveRankingsSchema = z.object({
   period: z
@@ -36,6 +37,9 @@ const liveRankingsSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).optional().default(50),
   // Keeps the inclusive PostgREST range bounded even for a malformed share URL.
   offset: z.coerce.number().int().min(0).max(20_000_000).optional().default(0),
+  // Rank board (#728): ranks restart at 1 on each board. Omitted = dollar
+  // board (every row while the publication is not split).
+  board: z.enum(RANK_BOARDS).optional().default(DEFAULT_RANK_BOARD),
 })
 
 const PUBLIC_RANKED_LEADERBOARD_COLUMNS =
@@ -161,14 +165,17 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const { period, limit, offset } = parsed.data
+  const { period, limit, offset, board } = parsed.data
   try {
     const supabase = getSupabaseAdmin()
-    const query = supabase
+    const boardQuery = supabase
       .from('public_ranked_leaderboard')
       .select(PUBLIC_RANKED_LEADERBOARD_COLUMNS)
       .eq('season_id', period)
       .not('rank', 'is', null)
+    const query = (
+      board === 'usdx' ? boardQuery.eq('rank_board', 'usdx') : boardQuery.or(DOLLAR_BOARD_FILTER)
+    )
       .order('rank', { ascending: true, nullsFirst: false })
       // PostgREST ranges are inclusive; the extra row is the sole continuation
       // witness. Never substitute an estimated/raw table count.

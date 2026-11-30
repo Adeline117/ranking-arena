@@ -24,6 +24,7 @@ import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { DOLLAR_BOARD_FILTER } from '@/lib/rankings/rank-board'
 
 // Candidate rows may be cached server-side, but the final audience decision is
 // evaluated on every request. A CDN-cached payload could outlive a group being
@@ -328,6 +329,8 @@ async function getCurrentTraderRecommendations(
           // An idle-window row (no ROI and no PnL in the period) has nothing
           // to recommend it, whatever the collaborative signal says.
           .eq('idle_window', false)
+          // Recommendations are ranked by arena_score: one rank board (#728).
+          .or(DOLLAR_BOARD_FILTER)
           .in('source', traderSources)
           .in('source_trader_id', traderKeys)
 
@@ -380,6 +383,8 @@ async function getCurrentTraderRecommendations(
       .eq('idle_window', false)
       .gt('arena_score', 0)
       .or('is_outlier.is.null,is_outlier.eq.false')
+      // Scores of two rank boards are not comparable (#728): dollar board only.
+      .or(DOLLAR_BOARD_FILTER)
       .order('arena_score', { ascending: false, nullsFirst: false })
       .order('rank', { ascending: true, nullsFirst: false })
       .limit(Math.min(100, limit + existingIds.size))

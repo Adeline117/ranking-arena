@@ -15,6 +15,7 @@ import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { DOLLAR_BOARD_FILTER } from '@/lib/rankings/rank-board'
 
 const logger = createLogger('hot-score')
 
@@ -98,6 +99,8 @@ export async function computeHotTraders(): Promise<HotTraderCohortResult> {
       .not('arena_score', 'is', null)
       .gt('arena_score', 0)
       .or('is_outlier.is.null,is_outlier.eq.false')
+      // Dollar board only (#728): each rank board has its own rank 1.
+      .or(DOLLAR_BOARD_FILTER)
       .order('rank', { ascending: true, nullsFirst: false })
       .limit(1)
 
