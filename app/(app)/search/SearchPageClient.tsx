@@ -689,8 +689,12 @@ function SearchContent() {
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
+          {/* type="text" + inputMode="search": the custom clear button below is the
+              only clear control. type="search" also drew the native cancel
+              button, so two crosses (✕×) showed side by side. */}
           <input
-            type="search"
+            type="text"
+            inputMode="search"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={t('searchPlaceholder')}
@@ -750,7 +754,7 @@ function SearchContent() {
                 fontSize: 14,
                 lineHeight: 1,
               }}
-              aria-label="Clear search"
+              aria-label={t('clearSearch')}
             >
               ×
             </button>
