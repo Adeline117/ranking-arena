@@ -1914,4 +1914,79 @@ fi
 # have reached their final form.
 psql_cmd -q -f "$PHASE_B"
 
+# Phase B runs after predeploy 20260816130000 in production. That file removed
+# every browser write path to user_profiles.notify_trader_events/email_digest;
+# Phase B's older safe list re-grants UPDATE on both, and the follow-up
+# 20261129190425 must take them away again without touching anything else.
+profile_column_privilege() {
+  psql_cmd -Atqc "SELECT pg_catalog.has_column_privilege('$1', 'public.user_profiles', '$2', '$3')"
+}
+psql_cmd -q <<'SQL'
+ALTER TABLE public.user_profiles
+  ADD COLUMN bio text,
+  ADD COLUMN notify_trader_events boolean NOT NULL DEFAULT true,
+  ADD COLUMN email_digest text;
+-- The 20260816130000 end state for these columns.
+REVOKE INSERT, UPDATE ON TABLE public.user_profiles FROM PUBLIC, anon, authenticated;
+REVOKE INSERT (notify_trader_events, email_digest),
+  UPDATE (notify_trader_events, email_digest),
+  REFERENCES (notify_trader_events, email_digest)
+  ON TABLE public.user_profiles FROM PUBLIC, anon, authenticated;
+GRANT UPDATE (bio) ON TABLE public.user_profiles TO authenticated;
+GRANT INSERT (notify_trader_events, email_digest),
+  UPDATE (notify_trader_events, email_digest)
+  ON TABLE public.user_profiles TO service_role;
+SQL
+if [[ "$(profile_column_privilege authenticated notify_trader_events UPDATE)" != 'f' ]]; then
+  echo 'fixture did not reproduce the 20260816130000 notification ACL' >&2
+  exit 1
+fi
+psql_cmd -q -f "$PHASE_B"
+if [[ "$(profile_column_privilege authenticated notify_trader_events UPDATE):$(profile_column_privilege authenticated email_digest UPDATE)" != 't:t' ]]; then
+  echo 'Phase B no longer re-grants the notification columns; revisit 20261129190425' >&2
+  exit 1
+fi
+
+NOTIFICATION_ACL_FIX="$ROOT_DIR/supabase/migrations/20261129190425_restore_profile_notification_acl_after_claim_cutover.sql"
+notification_acl_state() {
+  local state=''
+  local role column privilege
+  for role in anon authenticated; do
+    for column in notify_trader_events email_digest; do
+      for privilege in INSERT UPDATE REFERENCES; do
+        state+="$(profile_column_privilege "$role" "$column" "$privilege")"
+      done
+    done
+  done
+  state+=":$(profile_column_privilege service_role notify_trader_events UPDATE)"
+  state+="$(profile_column_privilege service_role email_digest UPDATE)"
+  state+=":$(profile_column_privilege authenticated bio UPDATE)"
+  printf '%s' "$state"
+}
+for attempt in first replay; do
+  psql_cmd -q -f "$NOTIFICATION_ACL_FIX"
+  NOTIFICATION_ACL_STATE="$(notification_acl_state)"
+  if [[ "$NOTIFICATION_ACL_STATE" != 'ffffffffffff:tt:t' ]]; then
+    echo "notification ACL follow-up ($attempt) left $NOTIFICATION_ACL_STATE" >&2
+    exit 1
+  fi
+done
+
+# Before Phase B it refuses and changes nothing.
+psql_cmd -q -c 'DROP TRIGGER user_profile_trader_identity_v1_guard ON public.user_profiles'
+psql_cmd -q -c 'GRANT UPDATE (notify_trader_events) ON TABLE public.user_profiles TO authenticated'
+if psql_cmd -q -f "$NOTIFICATION_ACL_FIX" >"$TMP_ROOT/notification-acl-early.log" 2>&1; then
+  echo 'notification ACL follow-up ran without the Phase B guard' >&2
+  exit 1
+fi
+if ! grep -q 'apply after 20260803214000_trader_claim_v2_cutover.sql' \
+  "$TMP_ROOT/notification-acl-early.log"; then
+  echo 'notification ACL follow-up did not refuse at its preflight' >&2
+  exit 1
+fi
+if [[ "$(profile_column_privilege authenticated notify_trader_events UPDATE)" != 't' ]]; then
+  echo 'refused notification ACL follow-up changed grants' >&2
+  exit 1
+fi
+
 echo 'Trader claim V2 two-phase cutoff PostgreSQL 17 proof passed'

@@ -9,7 +9,7 @@
 2026-11-13 起，2026-08-04 之后新增的迁移已全部分类，`scripts/qa/launch-inventory-gap.json` 为空列表。`launch-inventory-gap.test.mjs` 保证以后新增的迁移也必须先分类。分类写在 `scripts/maintenance/apply-launch-migrations.sh` 里：
 
 - **predeploy**（161 个）：部署前，按清单顺序逐文件应用。
-- **postdeploy**（62 个）：目标版本上线后才应用。
+- **postdeploy**（63 个）：目标版本上线后才应用。
 - **ADR-023 单文件**（`ADR023_SINGLE_FILE_MIGRATIONS`，2 个）：已分类，但执行脚本不会输出它们，`render-predeploy-one` 也会拒绝。每个都必须走 ADR-023 单文件通道，在下文规定的位置、各自的操作窗口里单独应用。
 - **superseded**：永不重放。
 
@@ -33,7 +33,17 @@
 - 依据：`V1_EXECUTION_STATUS_2026-08-03.md` 第 112、114、120 条规定这条链必须单文件执行，不能批量重放，并且要和 bridge 部署交替进行。
 - postdeploy 的 `20261111192134` 把 `20260803100000` 安装的 raw-object 守卫列入允许清单。这条链跑或不跑，192134 都能通过。
 
-**040440 的位置（2026-11-14 已定，owner 授权代为决定）**：按 `V1_EXECUTION_STATUS`（先部署 RAW-only bridge SHA 并排空 legacy 调用，再冻结），前向替代 `20261111135144` 已从 predeploy 移到 **postdeploy 第一个**。依据：当前 main 不读写 `trader_position_history`、`tph_*`、`create_next_tph_partition`（只有 `database.types.ts` 声明），部署后冻结不会破坏任何调用方；predeploy 其余文件和其他 postdeploy 文件都不引用这些对象。**上线前必须**在恢复出的生产备份上按新顺序完整重排练一次（11-11 排练的是旧顺序）。另外，`20260804041000`、`20260804042000` 和五个较晚的 `20260803*` 文件（activation、authorization、Portfolio、Claim A/B）早于清单的分类起点，不在任何阵列里，仍按 V1_EXECUTION_STATUS 的单文件流程处理。
+**040440 的位置（2026-11-14 已定，owner 授权代为决定）**：按 `V1_EXECUTION_STATUS`（先部署 RAW-only bridge SHA 并排空 legacy 调用，再冻结），前向替代 `20261111135144` 已从 predeploy 移到 **postdeploy 第一个**。依据：当前 main 不读写 `trader_position_history`、`tph_*`、`create_next_tph_partition`（只有 `database.types.ts` 声明），部署后冻结不会破坏任何调用方；predeploy 其余文件和其他 postdeploy 文件都不引用这些对象。**上线前必须**在恢复出的生产备份上按新顺序完整重排练一次（11-11 排练的是旧顺序）。另外，`20260804041000`、`20260804042000` 早于清单的分类起点，不在任何阵列里，仍按 V1_EXECUTION_STATUS 的单文件流程处理；五个较晚的 `20260803*` 文件见下面第 3 段。
+
+**3. 身份/凭据五个文件：记录/发布链之后，逐个单文件应用（2026-11-30 登记，#432）**
+
+- 为什么登记：2026-11-30 对生产做了只读核查，这五个文件都不在 `supabase_migrations.schema_migrations` 里，它们建的对象也都不存在，而已部署的代码在调用它们。结果是账号数据导出返回 500，交易所 API key 绑定/解绑、交易员认领的提交/审核/取消/激活、关联交易员管理、后台产品指标都不可用。它们早于清单的分类起点，原来不在任何阵列里，`apply-single-file` 会拒绝。现在登记在 `SINGLE_FILE_CHANNEL_MIGRATIONS` 末尾（不进有序清单，`status` 也不列出它们）。
+- 前置：`20261111134937`、`20260803100000`、`20260803101000` 已在生产。
+- 顺序（`V1_EXECUTION_STATUS_2026-08-03.md` 第 112–113 条、`V1_PRODUCT_STATUS_AND_PLAN_2026-08-03.md` 第 117 行）：`20260803211000_b2c_activation_v2.sql` → `20260803211500_trader_authorizations_server_only.sql` → `20260803212000_legacy_portfolios_v1_retirement.sql` → `20260803213000_trader_claim_v2_rpcs.sql`（Claim Phase A）→ Phase A 冒烟（challenge → submit → reviewing → reject/cancel）→ `20260803214000_trader_claim_v2_cutover.sql`（Claim Phase B）。Phase B 的 preflight 在 Phase A 的对象不存在时会拒绝；A 和 B 不能连着批量跑。`apply-single-file` 对通道里每个非链首文件，在事务内、拿到 ledger 锁之后检查它在 `SINGLE_FILE_CHANNEL_MIGRATIONS` 里的前一项已记入 ledger（按版本或名字），否则拒绝；冒烟这一步脚本管不到，要人工确认。
+- Portfolio 退休的前提是 `user_portfolios` 没有任何所有者行；2026-11-30 生产 `count(*)` 为 0。
+- 会改数据的地方，应用前先只读数一下：authorization 会把不符合 V1 绑定契约的 `user_exchange_connections` 活跃行设为 `is_active = false`（保留密文），并吊销没有唯一对应连接的活跃 `trader_authorizations`；Phase B 会把非 V2 写入的 `pending`/`reviewing` 认领改为 `expired`。
+- **Phase B 之后紧接着应用 postdeploy 的 `20261129190425_restore_profile_notification_acl_after_claim_cutover.sql`**：Phase B 早于 predeploy `20260816130000` 写成，它按自己的旧白名单重建 `user_profiles` 的 authenticated UPDATE 列权限，会把 `notify_trader_events`、`email_digest` 两列重新开放给浏览器直写，抵消 130000 的隔离（PG17 已复现）。这个文件只把这两列的浏览器 INSERT/UPDATE/REFERENCES 再收回，不动别的权限和数据；Phase B 未应用时它的 preflight 会拒绝，重复应用无变化。
+- 锁：Phase B 对 `trader_claims`、`verified_traders`、`user_linked_traders`、`user_profiles`、`user_exchange_connections`、`trader_authorizations` 和 `arena.traders` 取 ACCESS EXCLUSIVE（lock_timeout 5 s），并在 `arena.traders` 上加一个行级触发器。要在两次榜单发布之间应用；超时不改任何东西，可以重试。
 
 ### postdeploy 的数据修复
 

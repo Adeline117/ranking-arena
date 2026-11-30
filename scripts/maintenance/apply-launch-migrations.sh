@@ -650,6 +650,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # without it, then swaps the constraints in one short transaction.
 # 20261127201511 must not be re-applied after it. lock_timeout 3 s.
 # Independent of the other entries.
+# 20261129190425 re-revokes browser INSERT/UPDATE/REFERENCES on
+# user_profiles.notify_trader_events/email_digest, which Claim Phase B
+# (20260803214000, single-file channel) re-grants from its older safe list,
+# undoing predeploy 20260816130000. Apply it right after Phase B; its
+# preflight refuses until Phase B's profile identity guard exists. ACL only;
+# a replay changes nothing. Independent of the other postdeploy entries.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -741,6 +747,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261128165939_exchange_rankings_stats_pk_lookup.sql
   20261128172341_trader_stats_drop_tf_roi_index.sql
   20261128173314_metric_trust_observations_snapshot_unique_key.sql
+  20261129190425_restore_profile_notification_acl_after_claim_cutover.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
@@ -771,12 +778,25 @@ readonly -a ADR023_SINGLE_FILE_MIGRATIONS
 # the same slots (GMX CUTOVER right after its PREPARE; the record/publication
 # chain right after 20261111134937). The 2026-11-14 rehearsal applied them in
 # exactly this order at exactly these positions.
+# The last five are the identity/credential files that predate the manifest's
+# classification start (2026-08-04). A read-only production audit on
+# 2026-11-30 (#432) found all five missing from the ledger, their objects
+# absent, and the deployed code calling them. They run after the record chain
+# in the order V1_EXECUTION_STATUS_2026-08-03.md fixes: activation ->
+# authorization -> Portfolio retirement -> Claim Phase A -> (Phase A smoke)
+# -> Claim Phase B. Phase B's preflight refuses without Phase A; never apply
+# A and B back to back without the smoke in between.
 SINGLE_FILE_CHANNEL_MIGRATIONS=(
   20261111194845_fix_gmx_source_contract_current_population.sql
   20260715232500_quarantine_gmx_mixed_pnl.sql
   20261111134937_record_provenance_clocks_prod_reader.sql
   20260803100000_record_surface_publication_substrate.sql
   20260803101000_verified_position_history_publication_writer.sql
+  20260803211000_b2c_activation_v2.sql
+  20260803211500_trader_authorizations_server_only.sql
+  20260803212000_legacy_portfolios_v1_retirement.sql
+  20260803213000_trader_claim_v2_rpcs.sql
+  20260803214000_trader_claim_v2_cutover.sql
 )
 
 # ADR-023 amendment 2026-11-14. The value is deliberately not a secret: it is
@@ -1763,9 +1783,59 @@ snapshot_single_file() {
   MIGRATIONS_DIR="$snapshot"
 }
 
+# The single-file channel entry that must already be in the ledger before
+# $1 may run: its predecessor in SINGLE_FILE_CHANNEL_MIGRATIONS. The two
+# ADR-023 heads start their own chains and postdeploy targets are ordered by
+# their own phase, so both print nothing.
+single_file_predecessor() {
+  local target="$1"
+  local previous=''
+  local migration
+  for migration in "${ADR023_SINGLE_FILE_MIGRATIONS[@]}"; do
+    if [[ "$migration" == "$target" ]]; then
+      return 0
+    fi
+  done
+  for migration in "${SINGLE_FILE_CHANNEL_MIGRATIONS[@]}"; do
+    if [[ "$migration" == "$target" ]]; then
+      printf '%s' "$previous"
+      return 0
+    fi
+    previous="$migration"
+  done
+}
+
+# Refuses, inside the transaction and under the ledger lock, unless the
+# predecessor is recorded (by version, or by name for an MCP-applied file
+# whose ledger version is its apply time).
+emit_single_file_predecessor_preflight() {
+  local migration="$1"
+  local predecessor
+  local version
+  local name
+  predecessor="$(single_file_predecessor "$migration")"
+  if [[ -z "$predecessor" ]]; then
+    return 0
+  fi
+  version="$(migration_version "$predecessor")"
+  name="$(migration_name "$predecessor")"
+  printf '%s\n' \
+    'DO $arena_single_file_predecessor$' \
+    'BEGIN' \
+    '  IF NOT EXISTS (' \
+    '    SELECT 1 FROM supabase_migrations.schema_migrations' \
+    "    WHERE version = '$version' OR name = '$name'" \
+    '  ) THEN' \
+    "    RAISE EXCEPTION 'single-file predecessor is not in the ledger: $predecessor';" \
+    '  END IF;' \
+    'END' \
+    '$arena_single_file_predecessor$;'
+}
+
 # One file, one transaction, under the same session advisory lock and ledger
-# lock as the ordered channel: refuses a version already in the ledger, runs
-# the body, records the exact body and hash.
+# lock as the ordered channel: refuses a version already in the ledger or a
+# channel entry whose predecessor is not, runs the body, records the exact
+# body and hash.
 emit_single_file_transaction() {
   local migration="$1"
   local begin_statement
@@ -1785,6 +1855,7 @@ emit_single_file_transaction() {
     'LOCK TABLE supabase_migrations.schema_migrations' \
     '  IN SHARE ROW EXCLUSIVE MODE;' \
     "SET LOCAL client_min_messages = 'warning';"
+  emit_single_file_predecessor_preflight "$migration"
   emit_migration "$migration"
   printf '%s\n' \
     'COMMIT;' \
