@@ -168,7 +168,7 @@ const enCore = {
 
   // ── Not Found ───────────────────────────────────────────────────────
   notFoundTitle: 'Page Not Found',
-  notFoundDesc: 'All rankings in crypto — This page may have been moved or deleted',
+  notFoundDesc: 'This page may have been moved or deleted',
   notFoundExplore: 'Or explore these',
   backToHome: 'Back to Home',
 
@@ -326,7 +326,6 @@ const enCore = {
   heroStatSourceBoards: 'Live Boards',
   heroStatUpdated: 'Update Freq',
   heroProBadge: 'Go Pro — Unlock All Traders & Advanced Filters',
-  heroProBadgePromo: 'Pro features are free for now — everything unlocked',
 
   // ── Footer ──────────────────────────────────────────────────────────
   footerProduct: 'Product',
@@ -349,7 +348,7 @@ const enCore = {
   footerSlogan: 'All rankings in crypto',
   footerDisclaimerText:
     'Data provided is for informational purposes only and does not constitute investment advice. Cryptocurrency trading involves significant risk.',
-  footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',
+  footerLegalEntity: 'Arena Team · Contact: support@arenafi.org',
 
   // ── Founding member banner ──────────────────────────────────────────
   foundingMemberBannerText: 'Founding Member — Lifetime access at $49.99',

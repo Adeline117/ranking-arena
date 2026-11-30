@@ -56,18 +56,6 @@ export default async function TokenRankingContainment() {
         >
           {t('tokenRankingsContainmentDescription')}
         </p>
-        <code
-          style={{
-            display: 'inline-block',
-            padding: '6px 10px',
-            borderRadius: tokens.radius.md,
-            background: tokens.colors.bg.tertiary,
-            color: tokens.colors.text.secondary,
-            fontSize: tokens.typography.fontSize.xs,
-          }}
-        >
-          {TOKEN_RANKING_NOT_PUBLISHED_CODE}
-        </code>
         <div style={{ marginTop: 24 }}>
           <a
             href="/"

@@ -244,37 +244,40 @@ export default async function HomeHeroSSR({ sourceBoardCount }: HomeHeroSSRProps
         >
           <HomeHeroText k="heroCTASignUp" />
         </Link>
-        <Link
-          href="/pricing"
-          className="home-hero-pro"
-          prefetch={false}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '4px 12px',
-            fontSize: tokens.typography.fontSize.xs,
-            color: 'var(--color-pro-gradient-start)',
-            background: 'var(--color-pro-glow, rgba(167,139,250,0.1))',
-            border: '1px solid var(--color-pro-border, rgba(167,139,250,0.25))',
-            borderRadius: tokens.radius.full,
-            textDecoration: 'none',
-            fontWeight: tokens.typography.fontWeight.medium,
-          }}
-        >
-          <svg
-            width={12}
-            height={12}
-            viewBox="0 0 24 24"
-            fill="var(--color-pro-gradient-start)"
-            style={{ flexShrink: 0 }}
+        {/* 促销期全站已免费:不再展示「Pro」升级标签(#695)。PRO_FREE_PROMO=false 时恢复。 */}
+        {!PRO_FREE_PROMO && (
+          <Link
+            href="/pricing"
+            className="home-hero-pro"
+            prefetch={false}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '4px 12px',
+              fontSize: tokens.typography.fontSize.xs,
+              color: 'var(--color-pro-gradient-start)',
+              background: 'var(--color-pro-glow, rgba(167,139,250,0.1))',
+              border: '1px solid var(--color-pro-border, rgba(167,139,250,0.25))',
+              borderRadius: tokens.radius.full,
+              textDecoration: 'none',
+              fontWeight: tokens.typography.fontWeight.medium,
+            }}
           >
-            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-          </svg>
-          <span>
-            <HomeHeroText k={PRO_FREE_PROMO ? 'heroProBadgePromo' : 'heroProBadge'} />
-          </span>
-        </Link>
+            <svg
+              width={12}
+              height={12}
+              viewBox="0 0 24 24"
+              fill="var(--color-pro-gradient-start)"
+              style={{ flexShrink: 0 }}
+            >
+              <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
+            </svg>
+            <span>
+              <HomeHeroText k="heroProBadge" />
+            </span>
+          </Link>
+        )}
       </div>
     </section>
   )

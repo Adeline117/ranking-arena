@@ -751,6 +751,33 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # that release; it is independent of 015119's rows, refuses a replay, an
 # earlier registration for bitget_cfd and a missing or re-adaptered source,
 # and touches no table 192134 guards, so 192134 stays last.
+# 20261130111007 registers okx_web3_solana as a live board (reported_total_drift,
+# 1% of the board, at most 40 rows) in the append-only exhaustion registry
+# (#713). It needs the declaration 114230 makes valid, so it follows it; it
+# takes effect with the worker release that captures okx_web3_solana in this
+# mode. The source is shadow, in no expected set, so it changes no serving
+# row. It refuses a replay or an earlier okx_web3_solana registration and
+# touches no table 192134 guards.
+# 20261130113155 registers attempt-bound V3 capture for the shadow source
+# gtrade (#724): its pnl metric contract, its exhaustion contract (the payload
+# is the row array, list_path []) and page_size 1000, and replaces
+# arena.leaderboard_exhaustion_declaration_valid so it admits list_path [].
+# It refuses unless the validator is the exact 20261127101312 body, so it
+# follows 101312; registered before the worker that ships the gtrade capture,
+# every gtrade Tier-A run fails as it does now, so it follows that worker
+# release. gtrade is shadow (in no expected set), so it changes no serving row,
+# and it touches no table 192134 guards, so 192134 stays last.
+# 20261130120413 adds the ranked-snapshot exhausted-completeness proof
+# (declaration_valid and completeness_holds accept ranked_snapshot: one
+# snapshot ranked 1..N, anonymous placeholder rows counted apart) and
+# registers attempt-bound V3 capture for the shadow source bitfinex (#731):
+# its pnl metric contract, its exhaustion contract and page_size 2500. It
+# refuses unless declaration_valid is the exact 20261130113155 body and
+# completeness_holds the exact 20261127101312 body, so it follows both;
+# registered before the worker that ships the bitfinex capture, every
+# bitfinex Tier-A run fails as it does now, so it follows that worker
+# release. bitfinex is shadow (in no expected set), so it changes no serving
+# row, and it touches no table 192134 guards, so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -820,6 +847,9 @@ POSTDEPLOY_MIGRATIONS=(
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
   20261130110208_bot_header_accept_neutral_direction.sql
+  20261130111007_register_okx_web3_solana_live_board_exhaustion_contract.sql
+  20261130113155_gtrade_attempt_bound_capture_contract.sql
+  20261130120413_bitfinex_ranked_snapshot_capture_contract.sql
   20261130113729_score_bundle_platform_segments.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql

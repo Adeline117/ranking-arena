@@ -1,4 +1,7 @@
-import type { LeaderboardExhaustionDeclaration } from '../../acquisition-exhaustion'
+import {
+  leaderboardExhaustionDeclarationSchema,
+  type LeaderboardExhaustionDeclaration,
+} from '../../acquisition-exhaustion'
 import type { SourceRow } from '../../core/types'
 import { attemptBoundEvidenceForCapture } from '../../testing/attempt-bound-evidence'
 import { LeaderboardCaptureUpstreamError, type LeaderboardCapture } from '../capture'
@@ -433,5 +436,35 @@ describe('exhausted completeness capture', () => {
       completeness: { ...capture.completeness!, pages: capture.completeness!.pages.slice(1) },
     }
     expect(() => evidence(gapped, flagDeclaration)).toThrow(/completeness pages must bind/)
+  })
+
+  describe('a board answered as a bare JSON array', () => {
+    const rootArray: LeaderboardExhaustionDeclaration = {
+      completeness_mode: 'exhausted',
+      list_path: [],
+      row_key_path: ['address'],
+      end_signal: { kind: 'short_page' },
+      board_version: { kind: 'first_page_reread' },
+      max_duplicate_rows: 0,
+    }
+
+    it('lets only the row array path name the payload root', () => {
+      expect(leaderboardExhaustionDeclarationSchema.parse(rootArray)).toEqual(rootArray)
+      expect(() =>
+        leaderboardExhaustionDeclarationSchema.parse({ ...rootArray, row_key_path: [] })
+      ).toThrow()
+      expect(() =>
+        leaderboardExhaustionDeclarationSchema.parse({
+          ...rootArray,
+          end_signal: { kind: 'page_count', path: [] },
+        })
+      ).toThrow()
+      expect(() =>
+        leaderboardExhaustionDeclarationSchema.parse({
+          ...rootArray,
+          board_version: { kind: 'token', path: [] },
+        })
+      ).toThrow()
+    })
   })
 })

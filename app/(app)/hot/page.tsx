@@ -8,6 +8,7 @@ import { Box } from '@/app/components/base'
 import { RankingSkeleton } from '@/app/components/ui/Skeleton'
 import SocialComingSoonPage from '@/app/components/ui/SocialComingSoonPage'
 import HotContent from './HotContent'
+import SrOnlyPageHeading from '@/app/components/ui/SrOnlyPageHeading'
 import { BASE_URL } from '@/lib/constants/urls'
 import { normalizePostTitle } from '@/lib/utils/post-display'
 import { filterServiceReadablePostRows } from '@/lib/data/service-post-audience'
@@ -149,6 +150,7 @@ export default async function HotPage() {
         </Box>
       }
     >
+      <SrOnlyPageHeading fallbackKey="hot" />
       <HotContent initialPosts={initialPosts} />
     </Suspense>
   )

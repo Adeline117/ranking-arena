@@ -34,6 +34,7 @@ import type {
   Timeframe,
 } from '../../core/types'
 import { registerAdapter, type SourceAdapter } from '../../core/adapter'
+import type { LeaderboardExhaustionDeclaration } from '../../acquisition-exhaustion'
 import type { FetchSession } from '../../fetch/types'
 import { BlockedUpstreamError, isBlockedStatus } from '../../fetch/rate-limiter'
 import {
@@ -179,7 +180,9 @@ function okxWeb3LeaderboardMeta(
   if (data.rankingInfos.length > pageSize) {
     throw new TypeError('[okx_web3] leaderboard response row count must not exceed the page size')
   }
-  if (totalCount < rankStart + data.rankingInfos.length) {
+  // The empty page past the end of the board answers totalCount 0 (public
+  // probe 2026-11-30), so the cover check binds only pages that hold rows.
+  if (data.rankingInfos.length > 0 && totalCount < rankStart + data.rankingInfos.length) {
     throw new TypeError('[okx_web3] leaderboard totalCount must cover the returned rank range')
   }
 
@@ -214,6 +217,36 @@ function okxWeb3LeaderboardMeta(
     reportedPageSize: pageSize,
   }
 }
+
+/**
+ * Exhausted-completeness contract for okx_web3_solana (registered in
+ * arena.leaderboard_exhaustion_contracts). The smart-money board is live
+ * (meta.near_realtime): wallets enter and leave the window and re-rank while
+ * it is paged, 20 rows per request (the upstream caps rankEnd - rankStart at
+ * 20), so 7/30/90 days take 168/294/449 pages and 9-23 minutes. data.totalCount
+ * moved on every production capture of 2026-11-23..30, so the total mode
+ * (every page the same total, reached with no duplicate row) refused all of
+ * them as pagination_unknown although each read to a real short final page.
+ * Twelve production manifests of 2026-11-30 (four per window) moved by 1-19
+ * (one outlier, 185 on 30 days, must stay refused) and read 0-14 wallets
+ * twice with as many missing. The capture therefore reads to the short or
+ * empty final page and is proven complete by bounded drift: page totals,
+ * |last total - distinct wallets| and duplicate rows each within
+ * min(floor(last x 100 / 10000), 40) rows (33 at 3,351; 40 from 4,000 up).
+ * data.totalCount is drift evidence, not a population claim.
+ */
+export const OKX_WEB3_LEADERBOARD_EXHAUSTION: LeaderboardExhaustionDeclaration = Object.freeze({
+  completeness_mode: 'exhausted' as const,
+  list_path: ['data', 'rankingInfos'],
+  row_key_path: ['walletAddress'],
+  end_signal: { kind: 'short_page' as const },
+  board_version: {
+    kind: 'reported_total_drift' as const,
+    path: ['data', 'totalCount'],
+    max_drift_bps: 100,
+  },
+  max_duplicate_rows: 40,
+})
 
 /** priapi envelope: { code: 0, data } — non-zero codes are upstream errors
  *  (anti-bot answers code≠0 with 200, must not publish as empty). */
@@ -256,6 +289,7 @@ async function captureOkxWeb3Leaderboard(
     pageSize,
     signal: options?.signal,
     callerPageCap,
+    exhaustion: OKX_WEB3_LEADERBOARD_EXHAUSTION,
   })
 }
 
@@ -272,9 +306,8 @@ const okxWeb3Adapter: SourceAdapter = {
 
   captureLeaderboard: captureOkxWeb3Leaderboard,
 
-  /** rankStart/rankEnd windows of 20 until totalCount is covered (~3.8k/
-   *  5.5k/6.8k per TF at survey time → expected_count NULL, rolling
-   *  baseline governs). meta.max_pages caps smoke runs. */
+  /** rankStart/rankEnd windows of 20 to the short or empty final page
+   *  (OKX_WEB3_LEADERBOARD_EXHAUSTION). meta.max_pages caps smoke runs. */
   async *listLeaderboard(
     session: FetchSession,
     src: SourceRow,

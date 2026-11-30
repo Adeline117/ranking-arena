@@ -16,6 +16,7 @@ import { Box, Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import ContactSupportButton from '@/app/components/ui/ContactSupportButton'
 import EmptyState from '@/app/components/ui/EmptyState'
+import { PRO_FREE_PROMO } from '@/lib/types/premium'
 
 // FAQ data using i18n
 const getFaqData = (t: (key: string) => string) => {
@@ -28,18 +29,24 @@ const getFaqData = (t: (key: string) => string) => {
         { q: t('helpArenaScoreQ'), a: t('helpArenaScoreA') },
         { q: t('helpFollowTraderQ'), a: t('helpFollowTraderA') },
         { q: t('helpJoinGroupQ'), a: t('helpJoinGroupA') },
-        { q: t('helpFreeVsProQ'), a: t('helpFreeVsProA') },
+        PRO_FREE_PROMO
+          ? { q: t('helpFreeVsProQ'), a: t('helpBetaFreeVsProA') }
+          : { q: t('helpFreeVsProQ'), a: t('helpFreeVsProA') },
       ],
     },
+    // 促销期(PRO_FREE_PROMO)不收费:支付方式/退款/取消订阅等问题此刻不适用,
+    // 只保留一条 Beta 说明;开关关闭时恢复完整订阅 FAQ(#695)。
     subscription: {
       title: t('helpSubscriptionTitle'),
-      items: [
-        { q: t('helpUpgradeQ'), a: t('helpUpgradeA') },
-        { q: t('helpPaymentMethodsQ'), a: t('helpPaymentMethodsA') },
-        { q: t('helpRefundQ'), a: t('helpRefundA') },
-        { q: t('helpCancelSubQ'), a: t('helpCancelSubA') },
-        { q: t('helpYearlyVsMonthlyQ'), a: t('helpYearlyVsMonthlyA') },
-      ],
+      items: PRO_FREE_PROMO
+        ? [{ q: t('helpBetaFreeQ'), a: t('helpBetaFreeA') }]
+        : [
+            { q: t('helpUpgradeQ'), a: t('helpUpgradeA') },
+            { q: t('helpPaymentMethodsQ'), a: t('helpPaymentMethodsA') },
+            { q: t('helpRefundQ'), a: t('helpRefundA') },
+            { q: t('helpCancelSubQ'), a: t('helpCancelSubA') },
+            { q: t('helpYearlyVsMonthlyQ'), a: t('helpYearlyVsMonthlyA') },
+          ],
     },
     features: {
       title: t('helpFeaturesTitle'),

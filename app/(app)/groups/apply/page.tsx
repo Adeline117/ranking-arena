@@ -492,6 +492,7 @@ export default function ApplyGroupPage() {
         }}
       >
         <Box as="main" style={{ maxWidth: 600, margin: '0 auto', padding: tokens.spacing[6] }}>
+          <h1 className="sr-only">{t('applyCreateGroup')}</h1>
           <Card title={t('applyCreateGroup')}>
             <Box style={{ textAlign: 'center', padding: tokens.spacing[8] }}>
               <Text size="lg" color="tertiary" style={{ marginBottom: tokens.spacing[4] }}>
@@ -517,6 +518,7 @@ export default function ApplyGroupPage() {
         }}
       >
         <Box as="main" style={{ maxWidth: 600, margin: '0 auto', padding: tokens.spacing[6] }}>
+          <h1 className="sr-only">{t('applyCreateGroup')}</h1>
           <Card title={t('groupApplySubmittedTitle')}>
             <Box style={{ textAlign: 'center', padding: tokens.spacing[8] }}>
               <Box
@@ -575,6 +577,7 @@ export default function ApplyGroupPage() {
       }}
     >
       <Box as="main" style={{ maxWidth: 700, margin: '0 auto', padding: tokens.spacing[6] }}>
+        <h1 className="sr-only">{t('applyCreateGroup')}</h1>
         {/* 返回链接 */}
         <Link
           href="/groups"
