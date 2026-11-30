@@ -8,6 +8,7 @@ import type { Job } from 'bullmq'
 const mockQuery = jest.fn()
 const mockAlert = jest.fn()
 const mockFlushDigest = jest.fn()
+const mockSendReport = jest.fn()
 
 jest.mock('@/lib/ingest/db', () => ({
   getIngestPool: jest.fn(() => ({ query: (...args: unknown[]) => mockQuery(...args) })),
@@ -15,6 +16,7 @@ jest.mock('@/lib/ingest/db', () => ({
 jest.mock('@/lib/ingest/alerting', () => ({
   alert: (...args: unknown[]) => mockAlert(...args),
   flushDigest: (...args: unknown[]) => mockFlushDigest(...args),
+  sendReport: (...args: unknown[]) => mockSendReport(...args),
 }))
 jest.mock('../../../connection', () => ({ getConnection: jest.fn(() => ({})) }))
 // processDailyDigest also runs the freshness-probe watch (#581), which calls the
@@ -108,6 +110,7 @@ describe('processDailyDigest reject summary', () => {
     jest.clearAllMocks()
     mockFlushDigest.mockResolvedValue(0)
     mockAlert.mockResolvedValue(undefined)
+    mockSendReport.mockResolvedValue('telegram')
   })
 
   const rejectAlerts = () =>

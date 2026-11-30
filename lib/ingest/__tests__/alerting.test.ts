@@ -10,6 +10,7 @@ import {
   flushDigest,
   formatDigest,
   pageCooldownKey,
+  sendReport,
   sendTelegram,
 } from '../alerting'
 
@@ -266,6 +267,28 @@ describe('flushDigest', () => {
     mockFetch({ status: 401 }, { status: 200 }, { status: 201 })
     await expect(flushDigest(asRedis(redis), { sleep: noSleep })).resolves.toBe(1)
     expect(redis.lists.get(DIGEST_KEY)).toBeUndefined()
+  })
+})
+
+describe('sendReport', () => {
+  it('sends the report text over Telegram', async () => {
+    const fetchFn = mockFetch({ status: 200 })
+    await expect(sendReport('来源总表', 'title', { sleep: noSleep })).resolves.toBe('telegram')
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body).text).toBe('来源总表')
+  })
+
+  it('falls back to the GitHub issue channel when Telegram fails', async () => {
+    process.env.ALERT_GITHUB_TOKEN = 'gh'
+    process.env.ALERT_GITHUB_REPO = 'owner/repo'
+    mockFetch({ status: 401 }, { status: 200 }, { status: 201 })
+    await expect(sendReport('来源总表', 'title', { sleep: noSleep })).resolves.toBe('github')
+  })
+
+  it('throws when no channel delivered it', async () => {
+    mockFetch({ status: 401 })
+    await expect(sendReport('来源总表', 'title', { sleep: noSleep })).rejects.toBeInstanceOf(
+      DigestDeliveryError
+    )
   })
 })
 
