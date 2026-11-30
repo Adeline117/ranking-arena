@@ -2,6 +2,10 @@ import { createPgRpcClient } from '../pg-rpc-client'
 import { encodeColumnarScoreBundle } from '../columnar-score-bundle'
 import { SOURCE_PUBLICATION_BUNDLE_RPC } from '../read-source-publication-bundle'
 import {
+  SOURCE_PUBLICATION_SEGMENT_PLAN_RPC,
+  SOURCE_PUBLICATION_SEGMENT_RPC,
+} from '../read-segmented-publication-bundle'
+import {
   classifyPublishableRow,
   exclusionAlertDetails,
   fitNumeric,
@@ -583,6 +587,103 @@ describe('publishLeaderboardSeason gate', () => {
     const { database } = harness([passedBoard('binance_futures', 1), passedBoard('bybit', 2)])
     await expect(publish('90D', { database, scoreCohort: async () => [] })).rejects.toMatchObject({
       code: 'no_publishable_rows',
+    })
+  })
+
+  describe('segmented bundle read in one snapshot (#727, 20261130113729)', () => {
+    function snapshotExecutor(
+      boards: Array<ReturnType<typeof passedBoard>>,
+      options: { installed?: boolean; isolation?: string } = {}
+    ) {
+      const calls: string[] = []
+      const executor: RankPublicationSqlExecutor = {
+        async query(text, values) {
+          calls.push(text)
+          if (text.includes('arena_score_inputs_publish_bundle_segment_plan_json(text)')) {
+            return { rows: [{ supported: options.installed !== false }] as never[], rowCount: 1 }
+          }
+          if (text.includes(SOURCE_PUBLICATION_SEGMENT_PLAN_RPC)) {
+            return {
+              rows: [
+                {
+                  result: {
+                    window: '90D',
+                    snapshotNow: iso(now),
+                    transactionIsolation: options.isolation ?? 'repeatable read',
+                    transactionReadOnly: 'on',
+                    platforms: boards.map((board) => ({
+                      platform: board.filter_source,
+                      boardCounts: [board.actual_count],
+                    })),
+                  },
+                },
+              ] as never[],
+              rowCount: 1,
+            }
+          }
+          if (text.includes(SOURCE_PUBLICATION_SEGMENT_RPC)) {
+            const platforms = values?.[3] as string | null
+            const requested = platforms === null ? [] : platforms.slice(1, -1).split(',')
+            const segmentBoards = boards.filter((board) =>
+              requested.includes(`"${board.filter_source}"`)
+            )
+            return {
+              rows: [
+                {
+                  result: encodeColumnarScoreBundle({
+                    scoreRows: [],
+                    physicalBoards: segmentBoards,
+                  }),
+                },
+              ] as never[],
+              rowCount: 1,
+            }
+          }
+          return { rows: [], rowCount: 0 }
+        },
+      }
+      return { calls, executor }
+    }
+
+    it('reads the bundle in segments before the transaction, never with the one-call RPC', async () => {
+      const boards = [passedBoard('binance_futures', 1), passedBoard('bybit', 2)]
+      const { statements, database } = harness(boards)
+      const snapshot = snapshotExecutor(boards)
+      database.readOnlySnapshot = async (work) => work(snapshot.executor)
+      const logs: string[] = []
+      await expect(
+        publish('90D', { database, scoreCohort: async () => [], log: (line) => logs.push(line) })
+      ).rejects.toMatchObject({ code: 'no_publishable_rows' })
+      expect(statements.some((text) => text.includes(SOURCE_PUBLICATION_BUNDLE_RPC))).toBe(false)
+      // plan, one segment for both platforms, the empty remainder
+      expect(
+        snapshot.calls.filter((text) => text.includes('arena_score_inputs_publish_bundle_segment'))
+      ).toHaveLength(4)
+      expect(logs.some((line) => /stage=read_segments segments=1 calls=3/.test(line))).toBe(true)
+    })
+
+    it('reads in one call inside the transaction while 20261130113729 is not installed', async () => {
+      const boards = [passedBoard('binance_futures', 1), passedBoard('bybit', 2)]
+      const { statements, database } = harness(boards)
+      const snapshot = snapshotExecutor(boards, { installed: false })
+      database.readOnlySnapshot = async (work) => work(snapshot.executor)
+      const logs: string[] = []
+      await expect(
+        publish('90D', { database, scoreCohort: async () => [], log: (line) => logs.push(line) })
+      ).rejects.toMatchObject({ code: 'no_publishable_rows' })
+      expect(statements.some((text) => text.includes(SOURCE_PUBLICATION_BUNDLE_RPC))).toBe(true)
+      expect(logs.some((line) => line.includes('reading in one call'))).toBe(true)
+    })
+
+    it('refuses the season when the snapshot is not REPEATABLE READ', async () => {
+      const boards = [passedBoard('binance_futures', 1), passedBoard('bybit', 2)]
+      const { statements, database } = harness(boards)
+      const snapshot = snapshotExecutor(boards, { isolation: 'read committed' })
+      database.readOnlySnapshot = async (work) => work(snapshot.executor)
+      await expect(publish('90D', { database, scoreCohort: jest.fn() })).rejects.toMatchObject({
+        code: 'snapshot_required',
+      })
+      expect(statements).toHaveLength(0)
     })
   })
 

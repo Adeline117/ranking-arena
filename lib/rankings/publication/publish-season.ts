@@ -48,7 +48,16 @@ import {
 import { claimLeaderboardRankGeneration } from './claim-rank-generation'
 import { cleanupLeaderboardRankPublication } from './cleanup-rank-publication'
 import { createPgRpcClient, type RankPublicationSqlExecutor } from './pg-rpc-client'
-import { readSourcePublicationBundle } from './read-source-publication-bundle'
+import {
+  projectSourcePublicationBundle,
+  readSourcePublicationBundle,
+  SOURCE_PUBLICATION_PER_ALIAS_LIMIT,
+} from './read-source-publication-bundle'
+import {
+  readSegmentedPublicationBundle,
+  SOURCE_PUBLICATION_SEGMENT_STATEMENT_TIMEOUT,
+  type SegmentedPublicationBundleRead,
+} from './read-segmented-publication-bundle'
 import { rerankLeaderboardPublication } from './rerank-rank-publication'
 import { scoreTraders, type ScoredTrader } from './score-traders'
 import type { ArenaFollowerCountSource } from './scoring-helpers'
@@ -56,6 +65,7 @@ import { scoreInputSetSha256 } from './score-input-digest'
 import { sealLeaderboardRankPublication } from './seal-rank-publication'
 import {
   buildSourcePublicationRows,
+  DEFAULT_SOURCE_PUBLICATION_MAX_AGE_HOURS,
   lacksRequiredMetricEvidence,
   type ParsedSourcePublicationEvidence,
   type PublicationWindow,
@@ -113,6 +123,13 @@ export interface RankPublicationDatabase {
    * Commit when it resolves, roll back when it throws.
    */
   transaction<T>(work: (tx: RankPublicationSqlExecutor) => Promise<T>): Promise<T>
+  /**
+   * Run `work` inside one REPEATABLE READ READ ONLY transaction on one
+   * connection: every statement reads the same snapshot. The score-input
+   * bundle is read in segments through it (#727). Without it (or without
+   * 20261130113729) the bundle is read in one call inside `transaction`.
+   */
+  readOnlySnapshot?<T>(work: (tx: RankPublicationSqlExecutor) => Promise<T>): Promise<T>
 }
 
 export interface RankPublicationScoringContext {
@@ -925,6 +942,44 @@ async function readUntrustedSources(
   )
 }
 
+/** The segmented bundle read needs the plan and segment functions (20261130113729). */
+async function probeSegmentedBundleRead(tx: RankPublicationSqlExecutor): Promise<boolean> {
+  const probe = await tx.query<{ supported: boolean }>(
+    `SELECT pg_catalog.to_regprocedure(
+              'public.arena_score_inputs_publish_bundle_segment_plan_json(text)') IS NOT NULL
+        AND pg_catalog.to_regprocedure(
+              'public.arena_score_inputs_publish_bundle_segment_columnar_json(text,integer,integer,text[],text[],integer,integer)'
+            ) IS NOT NULL AS supported`
+  )
+  return probe.rows[0]?.supported === true
+}
+
+/**
+ * Read the season's score-input bundle in segments, all in one REPEATABLE READ
+ * READ ONLY snapshot, before the publication transaction (#727). null = read
+ * it in one call inside the transaction, as before (the database offers no
+ * snapshot transaction, or 20261130113729 is not installed yet).
+ */
+async function prefetchSegmentedBundle(
+  season: PublicationWindow,
+  deps: PublishLeaderboardSeasonDependencies,
+  log: (message: string) => void
+): Promise<SegmentedPublicationBundleRead | null> {
+  const readOnlySnapshot = deps.database.readOnlySnapshot?.bind(deps.database)
+  if (!readOnlySnapshot) return null
+  return readOnlySnapshot(async (tx) => {
+    if (!(await probeSegmentedBundleRead(tx))) {
+      log(`[${season}] segmented bundle read not installed (20261130113729); reading in one call`)
+      return null
+    }
+    const read = await readSegmentedPublicationBundle(tx, season)
+    log(
+      `[${season}] stage=read_segments segments=${read.segments.length} calls=${read.calls} query_ms=${Math.max(0, Math.round(read.queryMs))}`
+    )
+    return read
+  })
+}
+
 async function publishInTransaction(
   season: PublicationWindow,
   deps: PublishLeaderboardSeasonDependencies,
@@ -940,6 +995,9 @@ async function publishInTransaction(
     : resolvePublicRankingRowEligibility()
   const rowEligibility = resolvedEligibility.value
   log(`[${season}] ${resolvedEligibility.description}`)
+  // Step 1's bundle, read in segments from one snapshot before the
+  // transaction (no single call grows with the season); null = one call below.
+  const segmented = await prefetchSegmentedBundle(season, deps, log)
   return deps.database.transaction(async (tx) => {
     const rpc = createPgRpcClient(tx)
     await tx.query(`SET LOCAL statement_timeout = '${RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT}'`)
@@ -1008,8 +1066,22 @@ async function publishInTransaction(
       )
     }
     const readStartedAt = Date.now()
-    const bundle = await readSourcePublicationBundle(rpc, season, { now: new Date(computedAt) })
-    const readElapsedMs = Date.now() - readStartedAt
+    // Segmented: the same strict parse, with the snapshot's now() (the base of
+    // the score rows' own freshness cutoff) instead of computedAt.
+    const bundle = segmented
+      ? projectSourcePublicationBundle(
+          segmented.bundle,
+          season,
+          {
+            perAliasLimit: SOURCE_PUBLICATION_PER_ALIAS_LIMIT,
+            maxAgeHours: DEFAULT_SOURCE_PUBLICATION_MAX_AGE_HOURS,
+            now: segmented.snapshotNow,
+          },
+          {},
+          { queryMs: segmented.queryMs, parseStartedAt: readStartedAt }
+        )
+      : await readSourcePublicationBundle(rpc, season, { now: new Date(computedAt) })
+    const readElapsedMs = (segmented?.queryMs ?? 0) + (Date.now() - readStartedAt)
 
     // 2. Freshness + trust gate. A source without fresh PASSED evidence, or
     // whose PASSED boards lack attempt-bound trust evidence ('untrusted'), is
@@ -1510,6 +1582,31 @@ export function pgRankPublicationDatabase(
       try {
         await client.query('BEGIN ISOLATION LEVEL READ COMMITTED')
         try {
+          const result = await work(client)
+          await client.query('COMMIT')
+          return result
+        } catch (error) {
+          try {
+            await client.query('ROLLBACK')
+          } catch {
+            destroy = true
+          }
+          throw error
+        }
+      } finally {
+        client.release(destroy)
+      }
+    },
+    async readOnlySnapshot(work) {
+      const client = await connect()
+      let destroy = false
+      try {
+        // One snapshot for every statement; read only, so it can never write.
+        await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        try {
+          await client.query(
+            `SET LOCAL statement_timeout = '${SOURCE_PUBLICATION_SEGMENT_STATEMENT_TIMEOUT}'`
+          )
           const result = await work(client)
           await client.query('COMMIT')
           return result
