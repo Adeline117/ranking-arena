@@ -734,6 +734,13 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # that release; it is independent of 015119's rows, refuses a replay, an
 # earlier registration for bitget_cfd and a missing or re-adaptered source,
 # and touches no table 192134 guards, so 192134 stays last.
+# 20261130111007 registers okx_web3_solana as a live board (reported_total_drift,
+# 1% of the board, at most 40 rows) in the append-only exhaustion registry
+# (#713). It needs the declaration 114230 makes valid, so it follows it; it
+# takes effect with the worker release that captures okx_web3_solana in this
+# mode. The source is shadow, in no expected set, so it changes no serving
+# row. It refuses a replay or an earlier okx_web3_solana registration and
+# touches no table 192134 guards.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -802,6 +809,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
+  20261130111007_register_okx_web3_solana_live_board_exhaustion_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
