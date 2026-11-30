@@ -102,6 +102,8 @@ const COHORT_QUERY_KEYS: ReadonlySet<string> = new Set([
   'min_wr',
   // Expands the idle-window tail the default board hides: a different row set.
   'idle',
+  // The USDx rank board (#728): the SSR snapshot is the dollar board.
+  'board',
 ])
 
 function isCohortQueryKey(key: string): boolean {

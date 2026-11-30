@@ -12,6 +12,7 @@ import type { CategoryCounts } from '@/lib/getInitialTraders'
 import { RankingTable } from '../ranking/RankingTable'
 
 import TimeRangeSelector from './TimeRangeSelector'
+import RankBoardSwitch from './RankBoardSwitch'
 import { useRankingFilters } from './useRankingFilters'
 import CategoryRankingTabs, { type CategoryType } from '../ranking/CategoryRankingTabs'
 import { trackEvent } from '@/lib/analytics/track'
@@ -121,6 +122,8 @@ export default function RankingSection({
     handleFilterChange,
     showIdle,
     handleShowIdle,
+    rankBoard,
+    handleRankBoardChange,
     handleSortChange,
     handlePageChange,
     handleSearchChange,
@@ -211,6 +214,12 @@ export default function RankingSection({
           categoryCountsAreExact={categoryCountsAreExact}
         />
       </div>
+
+      <RankBoardSwitch
+        board={rankBoard}
+        onChange={handleRankBoardChange}
+        usdxEmpty={!loading && !error && rowsWithDataTime.length === 0}
+      />
 
       <ExchangeScopeNotice exchange={selectedExchange} onClear={clearExchange} />
 

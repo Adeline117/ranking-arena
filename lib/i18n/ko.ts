@@ -158,6 +158,12 @@ const ko = {
   roiTrendTooltip: '공개 ROI 스냅샷 기반이며, 순자산 곡선이 아닙니다',
   // Homepage related
   days90: '90일',
+  rankBoardLabel: '표시 통화',
+  rankBoardUsd: 'USD 보드',
+  rankBoardUsdx: 'USDx 보드',
+  rankBoardUsdxNote:
+    '두 보드의 점수는 각 보드 안에서 계산되며 서로 비교할 수 없습니다. USDx 보드의 손익은 USDx 기준입니다.',
+  rankBoardUsdxEmpty: 'USDx 보드가 아직 공개되지 않았거나 이번 기간 데이터가 부족합니다.',
   days30: '30일',
   days7: '7일',
   pnl: 'PnL',
