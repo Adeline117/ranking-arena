@@ -846,7 +846,7 @@ function exhaustionPageFacts(
   const list = exhaustionPayloadPath(payload, declaration.list_path)
   if (!Array.isArray(list) || list.length !== rowCount) {
     throw new TypeError(
-      `[ingest] exhausted capture row array ${declaration.list_path.join('.')} must hold the page rows`
+      `[ingest] exhausted capture row array ${declaration.list_path.join('.') || '(payload root)'} must hold the page rows`
     )
   }
   const rowKeys = list.map((row, index) => exhaustionRowKey(row, declaration.row_key_path, index))
