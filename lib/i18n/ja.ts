@@ -6546,6 +6546,8 @@ const ja = {
   historyVerificationTitle: '履歴データを検証中',
   historyVerificationDesc:
     'このトレーダーの履歴データが検証を通過すると、チャートと詳細な統計がここに表示されます。',
+  historyVerificationDescPositions:
+    'このトレーダーの履歴データが検証を通過すると、現在のポジションとポジション履歴がここに表示されます。',
   historyVerificationCurrentRanking: '現在のランキング（{period}）',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',

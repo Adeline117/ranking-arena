@@ -6710,6 +6710,7 @@ const zh = {
   quizShareOnX: '分享到 X',
   historyVerificationTitle: '历史数据验证中',
   historyVerificationDesc: '该交易员的历史数据通过校验后，将在此显示图表和详细统计。',
+  historyVerificationDescPositions: '该交易员的历史数据通过校验后，将在此显示当前持仓与历史仓位。',
   historyVerificationCurrentRanking: '当前排名（{period}）',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',

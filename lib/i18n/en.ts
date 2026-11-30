@@ -6905,6 +6905,8 @@ const en = {
   historyVerificationTitle: 'Historical data under verification',
   historyVerificationDesc:
     'Charts and detailed statistics for this trader will appear once their historical data passes verification.',
+  historyVerificationDescPositions:
+    'Current positions and position history for this trader will appear once their historical data passes verification.',
   historyVerificationCurrentRanking: 'Current ranking ({period})',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
