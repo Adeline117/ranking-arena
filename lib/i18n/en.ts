@@ -2827,8 +2827,7 @@ const en = {
   activationInProgress: 'Activation In Progress',
   paymentSuccessActivating:
     'Your payment was successful. Membership activation is in progress. This usually takes a few seconds, please retry.',
-  contactSupportIfFails:
-    'If it still fails after retrying, please contact adelinewen1107@outlook.com',
+  contactSupportIfFails: 'If it still fails after retrying, please contact support@arenafi.org',
   paymentStatusUnconfirmed: "We couldn't confirm your payment",
   paymentStatusUnconfirmedDesc:
     "We couldn't confirm your subscription status. If you were charged, your membership usually activates within a few minutes.",
@@ -3822,7 +3821,7 @@ const en = {
   dmcaContactTitle: '4. Contact',
   dmcaContactDesc: 'For copyright-related matters, please contact:',
   dmcaContactEmail:
-    'Please email adelinewen1107@outlook.com with "Copyright Notice" or "DMCA Notice" in the subject. We will process valid notices as soon as possible (typically within 5 business days).',
+    'Please email support@arenafi.org with "Copyright Notice" or "DMCA Notice" in the subject. We will process valid notices as soon as possible (typically within 5 business days).',
 
   // Market panel
   fundamentalData: 'Fundamentals',
@@ -4462,7 +4461,7 @@ const en = {
   footerSlogan: 'All rankings in crypto',
   footerDisclaimerText:
     'Risk Disclaimer: Cryptocurrency trading involves substantial risk of loss. Past performance does not guarantee future results. Arena provides data and rankings for informational purposes only — not financial advice. Always do your own research.',
-  footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',
+  footerLegalEntity: 'Arena Team · Contact: support@arenafi.org',
 
   // Score breakdown
   scoreNoDetails: 'No score details available',
@@ -6697,7 +6696,7 @@ const en = {
     'Each of these providers has their own privacy policy and data handling practices. We only share the minimum data necessary for each service to function.',
   privacyPublicDataTitle: 'Public Trader Data',
   privacyPublicDataBody:
-    'Arena aggregates publicly available performance data for tens of thousands of traders from exchange leaderboards and public on-chain activity, including display names, avatars and trading metrics. These traders are not necessarily Arena users. We process this public data under a legitimate-interest basis to operate the ranking service.\n\nIf you are a listed trader, you can claim your profile to control how it is displayed, or contact us at adelinewen1107@outlook.com to request removal (delisting).',
+    'Arena aggregates publicly available performance data for tens of thousands of traders from exchange leaderboards and public on-chain activity, including display names, avatars and trading metrics. These traders are not necessarily Arena users. We process this public data under a legitimate-interest basis to operate the ranking service.\n\nIf you are a listed trader, you can claim your profile to control how it is displayed, or contact us at support@arenafi.org to request removal (delisting).',
   privacySec5Title: '5. Cookies',
   privacySec5Body:
     'Arena uses essential cookies only for authentication and session management. We use Vercel Analytics for usage tracking, which does not use third-party cookies. We do not serve targeted advertising or use tracking cookies.',

@@ -2613,8 +2613,7 @@ const ja = {
   activationInProgress: 'アクティベーション中',
   paymentSuccessActivating:
     'お支払いが完了しました。メンバーシップのアクティベーションが進行中です。通常数秒で完了します。再試行してください。',
-  contactSupportIfFails:
-    '再試行しても失敗する場合は、adelinewen1107@outlook.comまでお問い合わせください',
+  contactSupportIfFails: '再試行しても失敗する場合は、support@arenafi.orgまでお問い合わせください',
   paymentStatusUnconfirmed: 'お支払いを確認できませんでした',
   paymentStatusUnconfirmedDesc:
     'サブスクリプションの状態を確認できませんでした。ご請求が発生している場合、メンバーシップは通常数分以内に有効になります。',
@@ -3534,7 +3533,7 @@ const ja = {
   dmcaContactTitle: '4. 連絡先',
   dmcaContactDesc: '著作権関連の事項については、以下までご連絡ください：',
   dmcaContactEmail:
-    'adelinewen1107@outlook.com 宛に、件名に「著作権通知」または「DMCA通知」を記載してメールをお送りください。有効な通知は可能な限り迅速に処理します（通常5営業日以内）。',
+    'support@arenafi.org 宛に、件名に「著作権通知」または「DMCA通知」を記載してメールをお送りください。有効な通知は可能な限り迅速に処理します（通常5営業日以内）。',
 
   fundamentalData: 'ファンダメンタルズ',
   historicalExtremes: '過去の極値',
@@ -4110,7 +4109,7 @@ const ja = {
   footerSlogan: '暗号資産のすべてのランキング',
   footerDisclaimerText:
     '提供されるデータは情報提供のみを目的としており、投資助言を構成しません。暗号資産取引には重大なリスクが伴います。',
-  footerLegalEntity: 'Arena Team · お問い合わせ: adelinewen1107@outlook.com',
+  footerLegalEntity: 'Arena Team · お問い合わせ: support@arenafi.org',
 
   scoreNoDetails: 'スコアの詳細がありません',
   scoreBreakdownTitle: 'スコア内訳',
@@ -6344,7 +6343,7 @@ const ja = {
     'これらの各プロバイダーには独自のプライバシーポリシーおよびデータ取扱方針があります。当社は各サービスの機能に必要な最小限のデータのみを共有します。',
   privacyPublicDataTitle: '公開トレーダーデータ',
   privacyPublicDataBody:
-    'Arena は取引所ランキングと公開オンチェーン活動から数万人のトレーダーの公開パフォーマンスデータ（表示名、アバター、取引指標を含む）を集約します。これらのトレーダーは必ずしも Arena ユーザーではありません。ランキングサービス運営のため正当な利益に基づき処理します。\n\n掲載されているトレーダーの方は、プロフィールを認証して表示を管理するか、adelinewen1107@outlook.com まで削除（掲載停止）をご依頼ください。',
+    'Arena は取引所ランキングと公開オンチェーン活動から数万人のトレーダーの公開パフォーマンスデータ（表示名、アバター、取引指標を含む）を集約します。これらのトレーダーは必ずしも Arena ユーザーではありません。ランキングサービス運営のため正当な利益に基づき処理します。\n\n掲載されているトレーダーの方は、プロフィールを認証して表示を管理するか、support@arenafi.org まで削除（掲載停止）をご依頼ください。',
   privacySec5Title: '5. Cookie',
   privacySec5Body:
     'Arena は認証およびセッション管理のために必要不可欠な Cookie のみを使用します。利用状況の計測には Vercel Analytics を使用しており、第三者 Cookie は使用しません。当社はターゲティング広告の配信やトラッキング Cookie の使用を行いません。',

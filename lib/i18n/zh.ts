@@ -2735,7 +2735,7 @@ const zh = {
   redirectingCountdown: '{seconds} 秒后自动返回首页...',
   activationInProgress: '激活处理中',
   paymentSuccessActivating: '您的付款已成功，会员正在激活中。这通常需要几秒钟，请稍后重试。',
-  contactSupportIfFails: '如多次重试后仍未激活，请联系 adelinewen1107@outlook.com',
+  contactSupportIfFails: '如多次重试后仍未激活，请联系 support@arenafi.org',
   paymentStatusUnconfirmed: '无法确认支付状态',
   paymentStatusUnconfirmedDesc:
     '我们暂时无法确认你的订阅状态。如果你已完成扣款，会员通常会在几分钟内自动激活。',
@@ -3691,7 +3691,7 @@ const zh = {
   stickers: '贴纸',
 
   // DMCA
-  dmcaTitle: '版权政策 (Copyright / DMCA Policy)',
+  dmcaTitle: '版权政策',
   dmcaLastUpdated: '最后更新：2026年2月8日',
   dmcaOverviewTitle: '1. 概述',
   dmcaOverviewDesc:
@@ -3718,7 +3718,7 @@ const zh = {
   dmcaContactTitle: '4. 联系方式 (Contact)',
   dmcaContactDesc: '版权相关事宜请联系：',
   dmcaContactEmail:
-    '请发送邮件至 adelinewen1107@outlook.com，在主题中注明"版权通知"或"DMCA Notice"。我们将在收到有效通知后尽快处理（通常在5个工作日内）。',
+    '请发送邮件至 support@arenafi.org，在主题中注明"版权通知"或"DMCA Notice"。我们将在收到有效通知后尽快处理（通常在5个工作日内）。',
 
   // 市场面板
   fundamentalData: '基本面数据',
@@ -4349,7 +4349,7 @@ const zh = {
   footerSlogan: '加密万物排行榜',
   footerDisclaimerText:
     '风险提示：加密货币交易存在重大亏损风险。过往表现不代表未来收益。Arena 仅提供数据和排名供参考，不构成投资建议。请务必自行研究。',
-  footerLegalEntity: 'Arena Team · 联系邮箱: adelinewen1107@outlook.com',
+  footerLegalEntity: 'Arena Team · 联系邮箱: support@arenafi.org',
 
   // Score breakdown
   scoreNoDetails: '暂无评分详情',
@@ -6519,7 +6519,7 @@ const zh = {
     '每个服务提供商都有自己的隐私政策和数据处理惯例。我们仅共享每项服务运行所需的最少数据。',
   privacyPublicDataTitle: '公开交易员数据',
   privacyPublicDataBody:
-    'Arena 从交易所排行榜和公开链上活动聚合数万名交易员的公开表现数据，包括显示名称、头像和交易指标。这些交易员不一定是 Arena 用户。我们基于正当利益处理这些公开数据以运营排名服务。\n\n如果你是被列出的交易员，可认领你的主页以控制展示方式，或联系 adelinewen1107@outlook.com 请求移除（下架）。',
+    'Arena 从交易所排行榜和公开链上活动聚合数万名交易员的公开表现数据，包括显示名称、头像和交易指标。这些交易员不一定是 Arena 用户。我们基于正当利益处理这些公开数据以运营排名服务。\n\n如果你是被列出的交易员，可认领你的主页以控制展示方式，或联系 support@arenafi.org 请求移除（下架）。',
   privacySec5Title: '5. Cookie 政策',
   privacySec5Body:
     'Arena 仅使用必要的 Cookie 用于身份验证和会话管理。我们使用 Vercel Analytics 进行使用跟踪，不使用第三方 Cookie。我们不提供定向广告，也不使用跟踪 Cookie。',

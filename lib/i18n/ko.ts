@@ -2724,7 +2724,7 @@ const ko = {
   activationInProgress: '활성화 진행 중',
   paymentSuccessActivating:
     '결제가 완료되었습니다. 멤버십 활성화가 진행 중입니다. 보통 몇 초 정도 소요되며, 다시 시도해 주세요.',
-  contactSupportIfFails: '재시도 후에도 실패하면 adelinewen1107@outlook.com로 문의해 주세요',
+  contactSupportIfFails: '재시도 후에도 실패하면 support@arenafi.org로 문의해 주세요',
   paymentStatusUnconfirmed: '결제를 확인할 수 없습니다',
   paymentStatusUnconfirmedDesc:
     '구독 상태를 확인할 수 없습니다. 결제가 완료되었다면 멤버십은 보통 몇 분 이내에 활성화됩니다.',
@@ -3704,7 +3704,7 @@ const ko = {
   dmcaContactTitle: '4. 연락처',
   dmcaContactDesc: '저작권 관련 사안은 다음으로 연락해 주세요:',
   dmcaContactEmail:
-    'adelinewen1107@outlook.com 로 제목에 "저작권 통지" 또는 "DMCA 통지"를 기재하여 이메일을 보내 주세요. 유효한 통지는 가능한 빨리 처리합니다 (통상 5영업일 이내).',
+    'support@arenafi.org 로 제목에 "저작권 통지" 또는 "DMCA 통지"를 기재하여 이메일을 보내 주세요. 유효한 통지는 가능한 빨리 처리합니다 (통상 5영업일 이내).',
 
   // Market panel
   fundamentalData: '펀더멘털',
@@ -4311,7 +4311,7 @@ const ko = {
   footerSlogan: '암호화폐의 모든 순위',
   footerDisclaimerText:
     '제공되는 데이터는 정보 제공 목적으로만 사용되며 투자 조언을 구성하지 않습니다. 암호화폐 거래에는 상당한 위험이 수반됩니다.',
-  footerLegalEntity: 'Arena Team · 연락처: adelinewen1107@outlook.com',
+  footerLegalEntity: 'Arena Team · 연락처: support@arenafi.org',
 
   // Score breakdown
   scoreNoDetails: '점수 상세 정보가 없습니다',
@@ -6575,7 +6575,7 @@ const ko = {
     '각 제공업체는 자체 개인정보 처리방침과 데이터 처리 관행을 가지고 있습니다. 당사는 각 서비스의 작동에 필요한 최소한의 데이터만 공유합니다.',
   privacyPublicDataTitle: '공개 트레이더 데이터',
   privacyPublicDataBody:
-    'Arena는 거래소 순위표와 공개 온체인 활동에서 수만 명 트레이더의 공개 실적 데이터(표시 이름, 아바타, 거래 지표 포함)를 집계합니다. 이 트레이더들이 반드시 Arena 사용자는 아닙니다. 순위 서비스 운영을 위해 정당한 이익에 근거하여 처리합니다.\n\n등재된 트레이더인 경우 프로필을 클레임하여 표시 방식을 제어하거나 adelinewen1107@outlook.com로 삭제(등재 해제)를 요청할 수 있습니다.',
+    'Arena는 거래소 순위표와 공개 온체인 활동에서 수만 명 트레이더의 공개 실적 데이터(표시 이름, 아바타, 거래 지표 포함)를 집계합니다. 이 트레이더들이 반드시 Arena 사용자는 아닙니다. 순위 서비스 운영을 위해 정당한 이익에 근거하여 처리합니다.\n\n등재된 트레이더인 경우 프로필을 클레임하여 표시 방식을 제어하거나 support@arenafi.org로 삭제(등재 해제)를 요청할 수 있습니다.',
   privacySec5Title: '5. 쿠키',
   privacySec5Body:
     'Arena는 인증 및 세션 관리를 위해 필수 쿠키만 사용합니다. 사용 추적에는 Vercel Analytics를 사용하며 이는 제3자 쿠키를 사용하지 않습니다. 당사는 타겟 광고를 제공하거나 추적 쿠키를 사용하지 않습니다.',
