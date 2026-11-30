@@ -429,7 +429,7 @@ export default async function ExchangeLandingPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {data.topTraders.map((trader) => (
+                  {data.topTraders.map((trader, index) => (
                     <tr
                       key={trader.sourceTraderId || trader.rank}
                       style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
@@ -441,7 +441,10 @@ export default async function ExchangeLandingPage({
                           fontWeight: 600,
                         }}
                       >
-                        #{trader.rank}
+                        {/* Rank within this exchange: rows are this source's board in
+                            Arena Score order. The stored `rank` is the cross-exchange
+                            rank and read as a confusing "#523" here (#694). */}
+                        #{index + 1}
                       </td>
                       <td style={{ padding: '4px 12px' }}>
                         {trader.linkTarget ? (
@@ -475,7 +478,7 @@ export default async function ExchangeLandingPage({
                           fontWeight: 700,
                         }}
                       >
-                        {trader.arena_score != null ? formatScoreWhole(trader.arena_score) : '--'}
+                        {trader.arena_score != null ? formatScoreWhole(trader.arena_score) : '—'}
                       </td>
                       <td
                         style={{
@@ -490,7 +493,7 @@ export default async function ExchangeLandingPage({
                               : 'var(--text-secondary, rgba(255,255,255,0.5))',
                         }}
                       >
-                        {trader.roi != null ? formatRoi(trader.roi) : '--'}
+                        {trader.roi != null ? formatRoi(trader.roi) : '—'}
                       </td>
                       <td
                         style={{
@@ -505,7 +508,7 @@ export default async function ExchangeLandingPage({
                               : 'var(--text-secondary, rgba(255,255,255,0.5))',
                         }}
                       >
-                        {trader.pnl != null ? formatPnl(trader.pnl) : '--'}
+                        {trader.pnl != null ? formatPnl(trader.pnl) : '—'}
                       </td>
                     </tr>
                   ))}

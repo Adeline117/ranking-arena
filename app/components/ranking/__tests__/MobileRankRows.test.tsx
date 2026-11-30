@@ -25,7 +25,7 @@ const trader: Trader = {
   score_confidence: 'full',
 }
 
-const parseSourceInfo = () => ({ type: 'Futures', typeColor: '#888' }) as never
+const parseSourceInfo = () => ({ exchange: 'Binance', type: 'Futures', typeColor: '#888' }) as never
 
 describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
   beforeEach(() => {
@@ -45,7 +45,8 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     expect(link).toHaveAccessibleName('#2 Mobile Trader, arenaScoreAria, roiValueAria')
     expect(link.querySelector('.mrow-rank')).toHaveTextContent('2')
     expect(link.querySelector('.mrow-name')).toHaveTextContent('Mobile Trader')
-    expect(link.querySelector('.mrow-tag')).toHaveTextContent('Futures')
+    // Exchange name precedes the product tag (#694).
+    expect(link.querySelector('.mrow-tag')).toHaveTextContent('Binance · Futures')
     expect(link.querySelector('.mrow-score')).toHaveTextContent('87')
     expect(link.querySelector('.mrow-m-roi')).toHaveTextContent('+42.50%')
     expect(link.querySelector('.mrow-m-win')).toHaveTextContent('61.2%')

@@ -246,3 +246,40 @@ describe('exchange landing page counts traders with performance', () => {
     expect(subtitle).toContain('no published ranking')
   })
 })
+
+describe('exchange landing page shows the rank within the exchange (#694)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  function collectText(node: React.ReactNode): string {
+    if (node === null || node === undefined || typeof node === 'boolean') return ''
+    if (typeof node === 'string' || typeof node === 'number') return String(node)
+    if (Array.isArray(node)) return node.map(collectText).join('')
+    if (!React.isValidElement(node)) return ''
+    return collectText((node.props as ElementProps).children)
+  }
+
+  it('numbers the rows 1..N instead of the cross-exchange rank', async () => {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [
+            publicRankedRow({ handle: 'First', source_trader_id: 'first', rank: 523 }),
+            publicRankedRow({ handle: 'Second', source_trader_id: 'second', rank: 611 }),
+          ],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 42, error: null }))
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const tbody = findElementByType(page, 'tbody')
+    const text = collectText(tbody)
+
+    expect(text).toContain('#1')
+    expect(text).toContain('#2')
+    expect(text).not.toContain('#523')
+    expect(text).not.toContain('#611')
+  })
+})

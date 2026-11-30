@@ -287,7 +287,7 @@ export const TraderMobileRow = memo(
                 <HighlightedName text={displayName} query={searchQuery} />
               </span>
               <span className="mrow-tag">
-                {sourceInfo.type}
+                {sourceInfo.exchange} · {sourceInfo.type}
                 {isIdleWindow && (
                   <span className="rank-idle-window" data-testid="idle-window-label">
                     {' · '}
