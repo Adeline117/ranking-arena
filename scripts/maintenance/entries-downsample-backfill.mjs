@@ -5,7 +5,8 @@
  * (lib/ingest/serving/series.ts snapshotEntryDownsampleSql) over history the
  * worker no longer examines.
  *
- * Since #656 the worker only examines entries in [now - 10d, now - 7d). This
+ * Since #656 the worker only examines a window just past 7 days (since #762
+ * [now - 8d, now - 7d); the 10-day cap below is kept as margin). This
  * program walks every older partition in fixed time blocks and deletes, in
  * row-capped batches, the entries of snapshots that the downsampling rule
  * would not keep. Its keep rule is STRICTER than the worker's:
@@ -59,7 +60,11 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const CONTRACT = 'arena.entries-downsample-backfill@1'
-/** The worker examines [now - keepAllDays - lookbackDays, now - keepAllDays) = [now-10d, now-7d). */
+/**
+ * The worker examines [now - keepAllDays - lookbackDays, now - keepAllDays) = [now-8d, now-7d)
+ * since #762 (it was [now-10d, now-7d) under #656). Every entry passes through that window,
+ * so stopping this program at now-10d leaves no gap; the 2-day difference is margin.
+ */
 export const WORKER_WINDOW_START_DAYS = 10
 export const MIN_BATCH = 500
 export const DEFAULTS = Object.freeze({
