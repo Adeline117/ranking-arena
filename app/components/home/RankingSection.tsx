@@ -3,7 +3,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import type { Trader } from '../ranking/RankingTableTypes'
-import type { TimeRange } from './hooks/useTraderData'
+import { RANKING_PAGE_SIZE, type TimeRange } from './hooks/useTraderData'
 import type { CategoryCounts } from '@/lib/getInitialTraders'
 
 // Static import — RankingTable is LCP-critical. Dynamic import created a secondary
@@ -285,6 +285,9 @@ export default function RankingSection({
         categoryCountsAreExact={categoryCountsAreExact}
         isStale={isStale}
         onResetFilters={handleResetFilters}
+        exchangeRankOffset={
+          selectedExchange ? Math.max(0, currentPage - 1) * RANKING_PAGE_SIZE : null
+        }
       />
 
       {/* End of the list: the idle-window tail is hidden by default. Shown once

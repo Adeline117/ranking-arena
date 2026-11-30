@@ -60,6 +60,9 @@ const en = {
   notifications: 'Notifications',
   searchPlaceholder: 'Search traders, exchanges, tools...',
   rank: 'Rank',
+  rankWithinExchange: 'Rank on exchange',
+  rankWithinExchangeHint:
+    "Position within this exchange's board in the current sort order. The cross-exchange rank is on the trader page.",
   trader: 'Trader',
   roi90d: 'ROI (90D)',
   winRate90d: 'Win Rate (90D)',

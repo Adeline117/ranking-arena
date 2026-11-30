@@ -60,6 +60,8 @@ const zh = {
   notifications: '通知',
   searchPlaceholder: '搜索交易员、交易所、工具...',
   rank: '排名',
+  rankWithinExchange: '所内名次',
+  rankWithinExchangeHint: '该交易所榜单内按当前排序的名次；全站名次见交易员详情页。',
   trader: '交易员',
   roi90d: 'ROI (90D)',
   winRate90d: '胜率 (90D)',

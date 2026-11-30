@@ -133,6 +133,13 @@ function RankingTableInner(props: {
   isStale?: boolean
   /** Clears advanced filters/presets (the empty state's reset action). */
   onResetFilters?: () => void
+  /**
+   * Set while the board is scoped to one exchange: rows are numbered by their
+   * position in that exchange's served list (offset + index + 1) instead of
+   * the persisted cross-exchange rank, which read as "#128" on a Bybit-only
+   * board (#694). null/undefined keeps the persisted rank.
+   */
+  exchangeRankOffset?: number | null
 }) {
   const {
     traders: tradersRaw,
@@ -162,6 +169,7 @@ function RankingTableInner(props: {
     categoryCountsAreExact,
     isStale = false,
     onResetFilters,
+    exchangeRankOffset,
   } = props
   const { t, language } = useLanguage()
 
@@ -173,6 +181,25 @@ function RankingTableInner(props: {
   // Defense in depth: an unranked/invalid row belongs on a profile or partial
   // data surface, never in a ranking UI. Do not synthesize rank from position.
   const traders = useMemo(() => selectPublishedRankTraders(deferredTraders), [deferredTraders])
+  const exchangeScoped =
+    typeof exchangeRankOffset === 'number' &&
+    Number.isSafeInteger(exchangeRankOffset) &&
+    exchangeRankOffset >= 0
+  // Positions follow the server order of this page, so a client-side search
+  // that hides some rows does not renumber the rest.
+  const exchangeRankById = useMemo(() => {
+    if (!exchangeScoped) return null
+    const map = new Map<string, number>()
+    traders.forEach((trader, index) => {
+      map.set(`${trader.id}-${trader.source || 'unknown'}`, exchangeRankOffset + index + 1)
+    })
+    return map
+  }, [exchangeScoped, exchangeRankOffset, traders])
+  const displayRankFor = useCallback(
+    (trader: PublishedRankTrader): number =>
+      exchangeRankById?.get(`${trader.id}-${trader.source || 'unknown'}`) ?? trader.rank,
+    [exchangeRankById]
+  )
 
   // Load ranking-table.css asynchronously (animations, hover effects)
   useRankingTableStyles()
@@ -803,16 +830,18 @@ function RankingTableInner(props: {
               size="xs"
               weight="bold"
               color="tertiary"
-              aria-label={t('rank')}
+              aria-label={exchangeScoped ? t('rankWithinExchange') : t('rank')}
+              title={exchangeScoped ? t('rankWithinExchangeHint') : undefined}
               style={{
                 textAlign: 'center',
                 textTransform: 'uppercase',
                 letterSpacing: '0.8px',
                 whiteSpace: 'nowrap',
                 fontSize: tokens.typography.fontSize.xs,
+                cursor: exchangeScoped ? 'help' : undefined,
               }}
             >
-              {t('rank')}
+              {exchangeScoped ? t('rankWithinExchange') : t('rank')}
             </Text>
             <Box style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[2] }}>
               <Text
@@ -1191,7 +1220,7 @@ function RankingTableInner(props: {
                 />
                 <div className="mrow-list">
                   {sortedTraders.slice(0, cardVisibleCount).map((trader, idx) => {
-                    const rank = trader.rank
+                    const rank = displayRankFor(trader)
                     const presentationTrader = normalizeTraderArenaScoreForPresentation(trader)
                     return (
                       <React.Fragment key={`${trader.id}-${trader.source || 'unknown'}`}>
@@ -1337,7 +1366,7 @@ function RankingTableInner(props: {
                   {...kbContainerProps}
                 >
                   {paginatedTraders.map((trader, idx) => {
-                    const rank = trader.rank
+                    const rank = displayRankFor(trader)
                     const presentationTrader = normalizeTraderArenaScoreForPresentation(trader)
                     return (
                       <div

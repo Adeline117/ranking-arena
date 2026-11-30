@@ -60,6 +60,9 @@ const ja = {
   notifications: '通知',
   searchPlaceholder: 'トレーダー、取引所、ツールを検索...',
   rank: '順位',
+  rankWithinExchange: '取引所内順位',
+  rankWithinExchangeHint:
+    'この取引所のボード内での現在の並び順による順位です。全体順位はトレーダー詳細ページに表示されます。',
   trader: 'トレーダー',
   roi90d: 'ROI (90日)',
   winRate90d: '勝率 (90日)',

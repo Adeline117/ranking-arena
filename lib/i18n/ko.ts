@@ -60,6 +60,9 @@ const ko = {
   notifications: '알림',
   searchPlaceholder: '트레이더, 거래소, 도구 검색...',
   rank: '순위',
+  rankWithinExchange: '거래소 내 순위',
+  rankWithinExchangeHint:
+    '현재 정렬 기준으로 이 거래소 보드 안에서의 순위입니다. 전체 순위는 트레이더 상세 페이지에 있습니다.',
   trader: '트레이더',
   roi90d: 'ROI (90일)',
   winRate90d: '승률 (90일)',
