@@ -10,7 +10,7 @@
  */
 
 import type IORedis from 'ioredis'
-import { alert as defaultAlert } from '@/lib/ingest/alerting'
+import { alert as defaultAlert, pageCooldownKey } from '@/lib/ingest/alerting'
 import { evaluateWorkerHeartbeatTopology } from '@/lib/ingest/worker-heartbeat-topology'
 import { evaluateWorkerProgress, WORKER_PROGRESS_KEYS } from '@/lib/ingest/worker-progress'
 import { WORKER_ROSTER_KEY } from './heartbeat'
@@ -21,7 +21,8 @@ export async function alertUncoveredRegions(
   send: typeof defaultAlert = defaultAlert
 ): Promise<string[]> {
   const roster = (await redis.hgetall(WORKER_ROSTER_KEY)) as Record<string, unknown>
-  const uncovered = evaluateWorkerHeartbeatTopology(roster, now).missing_regions
+  const topology = evaluateWorkerHeartbeatTopology(roster, now)
+  const uncovered = topology.missing_regions
   for (const region of uncovered) {
     await send(redis, {
       sourceSlug: `framework:region-uncovered:${region}`,
@@ -29,8 +30,16 @@ export async function alertUncoveredRegions(
       tier: 'A',
       message:
         `no worker with a fresh heartbeat consumes region ${region} — all crawling for its ` +
-        'sources is stalled (cross-region failover is disabled; restart that node).',
+        'sources is stalled (cross-region failover is disabled; restart that node). ' +
+        'PM2 可能仍显示 online 但 pid 为空（#681），以心跳为准。',
     })
+  }
+  // Re-arm (#725): once a region is covered again its page cooldown is
+  // cleared, so a second outage the same day pages instead of being muted
+  // by the first outage's 6h window (the 11-30 07:21Z stop went unnoticed).
+  for (const region of topology.required_regions) {
+    if (uncovered.includes(region)) continue
+    await redis.del(pageCooldownKey(`framework:region-uncovered:${region}`, 'A'))
   }
   return uncovered
 }
@@ -61,6 +70,8 @@ export async function alertScoringSilence(
     })
     return { down: true, stalled: [] }
   }
+  // Re-arm the scoring-down page for the next outage (#725).
+  await redis.del(pageCooldownKey('framework:scoring-down', 'A'))
   const [started, scoring] = await Promise.all([
     redis.hgetall(WORKER_PROGRESS_KEYS.started),
     redis.hgetall(WORKER_PROGRESS_KEYS.scoring),
