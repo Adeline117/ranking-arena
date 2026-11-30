@@ -278,6 +278,22 @@ async function insertRejects(
   }
 }
 
+/**
+ * Rows per statement for a board's traders / entries / headline-stats writes
+ * (#687). One statement per whole board made its JSON parameter and execution
+ * memory grow with the board (hyperliquid: 47k rows with raw payloads) on a
+ * 2 GB database. Every chunk runs inside the caller's transaction, so the
+ * publication stays atomic and the summed row counts are checked as before.
+ */
+export const PUBLISH_ROW_CHUNK = 5_000
+
+export function publishRowChunks<T>(rows: readonly T[], size = PUBLISH_ROW_CHUNK): T[][] {
+  if (!Number.isSafeInteger(size) || size <= 0) throw new Error(`[publish] bad chunk size ${size}`)
+  const out: T[][] = []
+  for (let index = 0; index < rows.length; index += size) out.push(rows.slice(index, index + size))
+  return out
+}
+
 /** Batch-upsert traders rows; returns exchange_trader_id → id. */
 async function upsertTraders(
   client: IngestQueryExecutor,
@@ -286,8 +302,9 @@ async function upsertTraders(
 ): Promise<Map<string, number>> {
   const map = new Map<string, number>()
   if (rows.length === 0) return map
-  const { rows: out } = await client.query<{ id: number; exchange_trader_id: string }>(
-    `INSERT INTO arena.traders
+  for (const chunk of publishRowChunks(rows)) {
+    const { rows: out } = await client.query<{ id: number; exchange_trader_id: string }>(
+      `INSERT INTO arena.traders
        (source_id, exchange_trader_id, nickname, avatar_url_origin, wallet_address,
         trader_kind, bot_strategy, meta, last_seen_at)
      SELECT $1, r.exchange_trader_id, r.nickname, r.avatar_url_origin, r.wallet_address,
@@ -304,27 +321,28 @@ async function upsertTraders(
      WHERE arena.traders.trader_kind IS NOT DISTINCT FROM EXCLUDED.trader_kind
        AND arena.traders.bot_strategy IS NOT DISTINCT FROM EXCLUDED.bot_strategy
      RETURNING id, exchange_trader_id`,
-    [
-      sourceId,
-      JSON.stringify(
-        rows.map((r) => ({
-          exchange_trader_id: r.exchangeTraderId,
-          nickname: r.nickname,
-          avatar_url_origin: r.avatarUrlOrigin,
-          wallet_address: r.walletAddress,
-          trader_kind: r.traderKind,
-          bot_strategy: r.botStrategy,
-          trader_meta: r.traderMeta ?? null,
-        }))
-      ),
-    ]
-  )
-  if (out.length !== rows.length) {
-    throw new Error(
-      `[publish] trader identity conflict: expected=${rows.length}, matched=${out.length}`
+      [
+        sourceId,
+        JSON.stringify(
+          chunk.map((r) => ({
+            exchange_trader_id: r.exchangeTraderId,
+            nickname: r.nickname,
+            avatar_url_origin: r.avatarUrlOrigin,
+            wallet_address: r.walletAddress,
+            trader_kind: r.traderKind,
+            bot_strategy: r.botStrategy,
+            trader_meta: r.traderMeta ?? null,
+          }))
+        ),
+      ]
     )
+    if (out.length !== chunk.length) {
+      throw new Error(
+        `[publish] trader identity conflict: expected=${chunk.length}, matched=${out.length}`
+      )
+    }
+    for (const row of out) map.set(row.exchange_trader_id, row.id)
   }
-  for (const row of out) map.set(row.exchange_trader_id, row.id)
   return map
 }
 
@@ -556,8 +574,10 @@ async function publishLeaderboardSnapshotTransactionInternal(
       )
     }
 
-    const entries = await client.query(
-      `INSERT INTO arena.leaderboard_entries
+    let entriesInserted = 0
+    for (const chunk of publishRowChunks(rows)) {
+      const entries = await client.query(
+        `INSERT INTO arena.leaderboard_entries
            (scraped_at, snapshot_id, trader_id, timeframe, rank,
             headline_roi, headline_pnl, headline_win_rate, currency, raw)
          SELECT $1, $2, t.id, $3, r.rank, r.roi, r.pnl, r.win_rate, $4, r.raw
@@ -566,27 +586,30 @@ async function publishLeaderboardSnapshotTransactionInternal(
              win_rate numeric, raw jsonb)
            JOIN arena.traders t
              ON t.source_id = $6 AND t.exchange_trader_id = r.exchange_trader_id`,
-      [
-        scrapedAt,
-        snapshotId,
-        timeframe,
-        src.currency,
-        JSON.stringify(
-          rows.map((r) => ({
-            exchange_trader_id: r.exchangeTraderId,
-            rank: r.rank,
-            roi: r.headlineRoi,
-            pnl: r.headlinePnl,
-            win_rate: r.headlineWinRate,
-            raw: r.raw,
-          }))
-        ),
-        src.id,
-      ]
-    )
-    if (entries.rowCount !== rows.length) {
+        [
+          scrapedAt,
+          snapshotId,
+          timeframe,
+          src.currency,
+          JSON.stringify(
+            chunk.map((r) => ({
+              exchange_trader_id: r.exchangeTraderId,
+              rank: r.rank,
+              roi: r.headlineRoi,
+              pnl: r.headlinePnl,
+              win_rate: r.headlineWinRate,
+              raw: r.raw,
+            }))
+          ),
+          src.id,
+        ]
+      )
+      entriesInserted += entries.rowCount ?? 0
+      if (entries.rowCount !== chunk.length) break
+    }
+    if (entriesInserted !== rows.length) {
       throw new Error(
-        `[publish] leaderboard entry insert count mismatch: expected=${rows.length}, actual=${entries.rowCount ?? 'unknown'}`
+        `[publish] leaderboard entry insert count mismatch: expected=${rows.length}, actual=${entriesInserted}`
       )
     }
 
@@ -601,35 +624,40 @@ async function publishLeaderboardSnapshotTransactionInternal(
     // COALESCE(EXCLUDED, existing) keeps any richer profile-crawl value — so
     // this never clobbers profile sources, but backfills profile-less ones.
     if (!input.isDerived) {
-      const stats = await client.query(HEADLINE_STATS_UPSERT_SQL, [
-        timeframe,
-        scrapedAt,
-        src.currency,
-        JSON.stringify(
-          rows.map((r) => ({
-            exchange_trader_id: r.exchangeTraderId,
-            roi: r.headlineRoi,
-            pnl: r.headlinePnl,
-            win_rate: r.headlineWinRate,
-            mdd: r.headlineMdd ?? null,
-            sharpe: r.headlineSharpe ?? null,
-            aum: r.headlineAum ?? null,
-            copier_count: r.headlineCopierCount ?? null,
-            copier_pnl: r.headlineCopierPnl ?? null,
-            volume: r.headlineVolume ?? null,
-            win_positions: r.headlineWinPositions ?? null,
-            total_positions: r.headlineTotalPositions ?? null,
-            holding_hours: r.headlineHoldingDurationHours ?? null,
-            extras: r.headlineExtras ?? null,
-          }))
-        ),
-        src.id,
-        statsEvidence?.rawObjectId ?? null,
-        statsEvidence?.sourceRunId ?? null,
-      ])
-      if (stats.rowCount !== rows.length) {
+      let statsUpserted = 0
+      for (const chunk of publishRowChunks(rows)) {
+        const stats = await client.query(HEADLINE_STATS_UPSERT_SQL, [
+          timeframe,
+          scrapedAt,
+          src.currency,
+          JSON.stringify(
+            chunk.map((r) => ({
+              exchange_trader_id: r.exchangeTraderId,
+              roi: r.headlineRoi,
+              pnl: r.headlinePnl,
+              win_rate: r.headlineWinRate,
+              mdd: r.headlineMdd ?? null,
+              sharpe: r.headlineSharpe ?? null,
+              aum: r.headlineAum ?? null,
+              copier_count: r.headlineCopierCount ?? null,
+              copier_pnl: r.headlineCopierPnl ?? null,
+              volume: r.headlineVolume ?? null,
+              win_positions: r.headlineWinPositions ?? null,
+              total_positions: r.headlineTotalPositions ?? null,
+              holding_hours: r.headlineHoldingDurationHours ?? null,
+              extras: r.headlineExtras ?? null,
+            }))
+          ),
+          src.id,
+          statsEvidence?.rawObjectId ?? null,
+          statsEvidence?.sourceRunId ?? null,
+        ])
+        statsUpserted += stats.rowCount ?? 0
+        if (stats.rowCount !== chunk.length) break
+      }
+      if (statsUpserted !== rows.length) {
         throw new Error(
-          `[publish] headline stats upsert count mismatch: expected=${rows.length}, actual=${stats.rowCount ?? 'unknown'}`
+          `[publish] headline stats upsert count mismatch: expected=${rows.length}, actual=${statsUpserted}`
         )
       }
     }
