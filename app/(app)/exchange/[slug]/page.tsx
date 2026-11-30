@@ -20,6 +20,12 @@ import {
   generateBreadcrumbSchema,
   type ExchangeSchemaInput,
 } from '@/lib/seo/structured-data'
+import {
+  formatPnlOnBoard,
+  formatRankOnBoard,
+  rankBoardOfRow,
+  type RankBoard,
+} from '@/lib/rankings/rank-board'
 
 // Request-rendered so an in-flight pre-publication ISR render cannot repopulate
 // stale ranked traders after the publisher revalidates this path.
@@ -70,11 +76,13 @@ interface ExchangeData {
     roi: number | null
     pnl: number | null
     rank: number
+    /** Rank board of rank / pnl (#728): a USDx rank restarts at 1, PnL is USDx. */
+    rankBoard: RankBoard
   }>
 }
 
 const PUBLIC_RANKED_EXCHANGE_COLUMNS =
-  'source,source_trader_id,handle,arena_score,roi,pnl,win_rate,max_drawdown,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id'
+  'source,source_trader_id,handle,arena_score,roi,pnl,win_rate,max_drawdown,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -179,6 +187,7 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
       roi: finiteOrNull(t.roi),
       pnl: finiteOrNull(t.pnl),
       rank: Number(t.rank),
+      rankBoard: rankBoardOfRow(t),
     }
   })
 
@@ -441,7 +450,7 @@ export default async function ExchangeLandingPage({
                           fontWeight: 600,
                         }}
                       >
-                        #{trader.rank}
+                        {formatRankOnBoard(trader.rank, trader.rankBoard)}
                       </td>
                       <td style={{ padding: '12px' }}>
                         {trader.linkTarget ? (
@@ -500,7 +509,9 @@ export default async function ExchangeLandingPage({
                               : 'var(--text-secondary, rgba(255,255,255,0.5))',
                         }}
                       >
-                        {trader.pnl != null ? formatPnl(trader.pnl) : '--'}
+                        {trader.pnl != null
+                          ? formatPnlOnBoard(formatPnl(trader.pnl), trader.rankBoard)
+                          : '--'}
                       </td>
                     </tr>
                   ))}

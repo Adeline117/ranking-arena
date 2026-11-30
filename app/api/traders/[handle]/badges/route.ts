@@ -12,11 +12,12 @@ import {
   publicRankingCacheKey,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { rankBoardOfRow } from '@/lib/rankings/rank-board'
 
 const BADGE_PERIOD = '90D'
 const BADGE_CACHE_CONTROL = 'private, no-store, max-age=0, must-revalidate'
 const PUBLIC_RANKED_BADGE_COLUMNS =
-  'source_trader_id,roi,pnl,win_rate,max_drawdown,followers,arena_score,rank,source,computed_at,score_completeness,metrics_estimated,is_outlier,season_id'
+  'source_trader_id,roi,pnl,win_rate,max_drawdown,followers,arena_score,rank,source,computed_at,score_completeness,metrics_estimated,is_outlier,season_id,rank_board'
 
 interface BadgeCacheScope {
   source: string
@@ -211,10 +212,16 @@ export async function GET(
     }
   }
 
-  const badges: EarnedBadge[] = calculateBadges({
-    handle: scope.sourceTraderId,
-    rank: cohort.row.rank,
-  })
+  // Rank-tier badges ("top N") name no board. A USDx-board rank restarts at
+  // 1 in a much smaller cohort (#728), so it earns no rank-tier badge; the
+  // dollar board (and a publication that is not split) is unchanged.
+  const badges: EarnedBadge[] =
+    rankBoardOfRow(cohort.row as { rank_board?: unknown }) === 'usdx'
+      ? []
+      : calculateBadges({
+          handle: scope.sourceTraderId,
+          rank: cohort.row.rank,
+        })
 
   return badgeResponse(badges)
 }
