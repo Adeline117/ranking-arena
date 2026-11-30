@@ -41,10 +41,10 @@ const database = pgRankPublicationDatabase(connect)
 let failed = false
 function check(label: string, condition: boolean, detail = ''): void {
   if (condition) {
-    console.log(`ok: ${label}`)
+    process.stdout.write(`ok: ${label}\n`)
   } else {
     failed = true
-    console.log(`FAIL ${label}${detail ? `: ${detail}` : ''}`)
+    process.stdout.write(`FAIL ${label}${detail ? `: ${detail}` : ''}\n`)
   }
 }
 
@@ -173,8 +173,10 @@ try {
   )
 } catch (error) {
   failed = true
-  console.log(`FAIL driver threw: ${error instanceof Error ? error.stack : String(error)}`)
+  process.stdout.write(
+    `FAIL driver threw: ${error instanceof Error ? error.stack : String(error)}\n`
+  )
 } finally {
   await pool.end()
 }
-if (!failed) console.log('DRIVER DONE')
+if (!failed) process.stdout.write('DRIVER DONE\n')
