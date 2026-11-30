@@ -348,7 +348,8 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
   html:not([data-rank-metric]) .mrow .mrow-m-roi,html[data-rank-metric="roi"] .mrow .mrow-m-roi,html[data-rank-metric="pnl"] .mrow .mrow-m-pnl,html[data-rank-metric="win"] .mrow .mrow-m-win,html[data-rank-metric="mdd"] .mrow .mrow-m-mdd{display:flex}
   .mrow-head .mrow-m{display:none}
   html:not([data-rank-metric]) .mrow-head .mrow-m-roi,html[data-rank-metric="roi"] .mrow-head .mrow-m-roi,html[data-rank-metric="pnl"] .mrow-head .mrow-m-pnl,html[data-rank-metric="win"] .mrow-head .mrow-m-win,html[data-rank-metric="mdd"] .mrow-head .mrow-m-mdd{display:inline}
-  .mrow-list .ranking-inline-signup{width:auto;margin:8px 12px}
+  /* #696: same width as the rows (full-bleed band), not an inset card. */
+  .mrow-list .ranking-inline-signup{width:100%;margin:0;border-left:0;border-right:0;border-radius:0}
 }
 .ssr-controls{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:8px;flex-wrap:wrap;position:relative}
 .ssr-range-bar{display:flex;gap:4px}

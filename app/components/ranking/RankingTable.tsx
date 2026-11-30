@@ -1244,7 +1244,7 @@ function RankingTableInner(props: {
                               {t('rankingSignUpFree')}
                             </Text>
                             <Text size="xs" color="secondary">
-                              {t('guestSignupSubtitle')}
+                              {t('rankingInlineSignupNote')}
                             </Text>
                           </button>
                         )}

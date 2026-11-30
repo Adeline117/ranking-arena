@@ -4929,7 +4929,8 @@ const ja = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: '条件に一致するトレーダーがいません',
   rankingBroadenFilters: 'フィルター条件を広げてみてください',
-  rankingSignUpFree: '無料登録してランキング全体を見る',
+  rankingSignUpFree: '登録するとトレーダーのフォローとウォッチリストが使えます',
+  rankingInlineSignupNote: '無料。ランキング全体はログインなしでも閲覧できます',
   rankingShowingTop: '上位 {count} 名を表示中（全 {total} 名）',
   scoreBreakdownLabel: 'スコア内訳',
   scoreReturn: 'リターン',
