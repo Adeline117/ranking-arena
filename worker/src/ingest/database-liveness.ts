@@ -175,3 +175,26 @@ export function startDatabaseLivenessWatch(
   timer.unref()
   return timer
 }
+
+/**
+ * One-shot restart check for the ingest freshness sentinel (every 30 min): a
+ * backstop for when the scoring worker's timer is not running. It shares the
+ * Redis key, so a restart the timer already paged is not paged again. A failed
+ * probe is logged and returns null; the sentinel's own DB query reports the
+ * outage by failing the job.
+ */
+export async function checkPostmasterRestartOnce(
+  redis: IORedis,
+  probe: () => Promise<number>,
+  send: Send = defaultAlert,
+  log: (message: string) => void = (message) => console.warn(message)
+): Promise<PostmasterStartOutcome | null> {
+  let startedMs: number
+  try {
+    startedMs = await probe()
+  } catch (error) {
+    log(`[db-liveness] restart check skipped: ${error instanceof Error ? error.message : error}`)
+    return null
+  }
+  return recordPostmasterStart(redis, startedMs, send)
+}

@@ -3,6 +3,7 @@
  */
 import type IORedis from 'ioredis'
 import {
+  checkPostmasterRestartOnce,
   createDatabaseLivenessWatch,
   DB_POSTMASTER_START_KEY,
   DB_UNREACHABLE_SLUG,

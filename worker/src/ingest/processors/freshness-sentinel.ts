@@ -7,10 +7,11 @@
 
 import type { Job } from 'bullmq'
 import { getConnection } from '../../connection'
-import { getIngestPool } from '@/lib/ingest/db'
+import { getIngestPool, probeDatabasePostmasterStart } from '@/lib/ingest/db'
 import { alert } from '@/lib/ingest/alerting'
 import { alertScoringSilence, alertUncoveredRegions } from '../region-coverage'
 import { reportHostDisk } from '../host-disk'
+import { checkPostmasterRestartOnce } from '../database-liveness'
 import {
   DEEP_CRAWL_PROGRESS_KEYS,
   findStalledDeepCrawls,
@@ -31,6 +32,7 @@ export async function processFreshness(_job: Job): Promise<{
   stalledDeepCrawls: number
   uncoveredRegions: string[]
   hostDisk: Awaited<ReturnType<typeof reportHostDisk>>
+  databaseRestart: Awaited<ReturnType<typeof checkPostmasterRestartOnce>>
 }> {
   const redis = getConnection()
   // Before the DB query: region coverage must not depend on it.
@@ -38,6 +40,10 @@ export async function processFreshness(_job: Job): Promise<{
   await alertScoringSilence(redis)
   // Host free space (#725): pages under 15 GiB / 10 GiB; does not need the DB.
   const hostDisk = await reportHostDisk(redis)
+  // Database restart backstop (#725); the scoring worker probes every minute.
+  const databaseRestart = await checkPostmasterRestartOnce(redis, () =>
+    probeDatabasePostmasterStart()
+  )
   const { rows } = await getIngestPool().query<StaleSurface>(
     `WITH expected AS (
        SELECT s.id, s.slug, s.phase,
@@ -99,7 +105,14 @@ export async function processFreshness(_job: Job): Promise<{
   }
   const pendingShifts = await alertPendingCountShifts(redis)
   const stalledDeepCrawls = await alertStalledDeepCrawls(redis)
-  return { stale: rows.length, pendingShifts, stalledDeepCrawls, uncoveredRegions, hostDisk }
+  return {
+    stale: rows.length,
+    pendingShifts,
+    stalledDeepCrawls,
+    uncoveredRegions,
+    hostDisk,
+    databaseRestart,
+  }
 }
 
 /**
