@@ -10468,6 +10468,13 @@ export type Database = {
           trader_count: number
         }[]
       }
+      get_hero_stats_by_rank_board: {
+        Args: never
+        Returns: {
+          rank_board: string | null
+          trader_count: number
+        }[]
+      }
       get_latest_funding_rates: {
         Args: never
         Returns: {
