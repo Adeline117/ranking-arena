@@ -777,6 +777,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # after 120413. It registers no source, so nothing changes until
 # bitget_futures registers in a later migration. It touches no table 192134
 # guards, so 192134 stays last.
+# 20261130140429 lets arena.leaderboard_outcome_exhaustion_holds accept a V4
+# (partitioned) attempt whose completeness block is signed_boundary (#715:
+# bitget_futures' two segments are the two partitions). It relies on the
+# 132622 proof (its preflight refuses without it) and replaces only the
+# 20261115141050 body of that one function, so it is listed right after
+# 132622. No source holds a V4 signed_boundary registration, so no result
+# changes until bitget_futures registers. It touches no table 192134 guards,
+# so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -850,6 +858,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130113155_gtrade_attempt_bound_capture_contract.sql
   20261130120413_bitfinex_ranked_snapshot_capture_contract.sql
   20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
+  20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
