@@ -2043,8 +2043,7 @@ const ja = {
 
   // 取引所ランディングページ (/exchange/[slug])
   exchangePageTitle: '{name} トップトレーダーとランキング',
-  exchangePageSubtitle:
-    'Arena 90日公開ランキングに掲載中の{name}（{type}）トレーダー {count} 名。ランキングは2時間ごとに再計算されます。',
+  exchangePageSubtitle: 'Arena 90日公開ランキングに掲載中の{name}（{type}）トレーダー {count} 名。',
   exchangePageSubtitleEmpty:
     '{name}（{type}）には現在公開中のランキングがありません。最新の検証済みデータが揃い次第、再開します。',
   exchangePageTop10: 'Arenaスコア別トップ10トレーダー',
@@ -2056,7 +2055,7 @@ const ja = {
   exchangePageCta: '{name} の完全なランキングを見る',
   exchangePageAboutTitle: '{name} トレーダーランキングについて',
   exchangePageAboutBody:
-    'Arenaの90日公開ランキングには{name}のトレーダー{count}名が掲載されており、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。上流ソースのデータは通常3〜6時間ごとに更新され、ランキングは2時間ごとに再計算されます。',
+    'Arenaの90日公開ランキングには{name}のトレーダー{count}名が掲載されており、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。各ランキングにはソースデータの最終更新時刻が表示されます。',
   exchangePageAboutBodyEmpty:
     'Arenaは{name}のトレーダーを、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けします。{name}は{type}取引プラットフォームです。ランキングはソースデータが最新かつ検証済みの場合にのみ公開され、{name}のランキングは現在公開されていません。',
   exchangePageTypeFutures: '先物',
@@ -2966,9 +2965,9 @@ const ja = {
 
   heroHeadline: '世界最高の暗号トレーダーを追跡',
   heroSubtitle:
-    '{boards}の稼働中ランキングソースボードを、最新の利用可能なデータで2時間ごとに再計算',
+    '{boards}の稼働中ランキングソースボードを最新の利用可能なデータで集計。各行に最終更新時刻を表示',
   heroSubtitleNoCount:
-    '稼働中の公開ランキングソースボードを、最新の利用可能なデータで2時間ごとに再計算',
+    '稼働中の公開ランキングソースボードを最新の利用可能なデータで集計。各行に最終更新時刻を表示',
   heroScoreExplainer:
     'Arena Score はすべての稼働中ソースボードのトレーダーを同じ基準で順位付けします。',
   heroNeutrality:

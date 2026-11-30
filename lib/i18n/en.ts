@@ -2221,8 +2221,7 @@ const en = {
 
   // Exchange landing page (/exchange/[slug])
   exchangePageTitle: '{name} Top Traders & Rankings',
-  exchangePageSubtitle:
-    '{count} {name} ({type}) traders on the Arena 90D public ranking. Leaderboard recomputed every 2 hours.',
+  exchangePageSubtitle: '{count} {name} ({type}) traders on the Arena 90D public ranking.',
   exchangePageSubtitleEmpty:
     '{name} ({type}) has no published ranking right now. It returns once fresh, verified data is available.',
   exchangePageTop10: 'Top 10 Traders by Arena Score',
@@ -2234,7 +2233,7 @@ const en = {
   exchangePageCta: 'View Full {name} Rankings',
   exchangePageAboutTitle: 'About {name} Trader Rankings',
   exchangePageAboutBody:
-    'The Arena 90D public ranking lists {count} traders from {name}, ranked by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. Source data is refreshed every 3–6 hours and the leaderboard is recomputed every 2 hours.',
+    'The Arena 90D public ranking lists {count} traders from {name}, ranked by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. Each ranking shows when its source data was last updated.',
   exchangePageAboutBodyEmpty:
     'Arena ranks {name} traders by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. A ranking is published only while its source data is fresh and verified; none is published for {name} right now.',
   exchangePageTypeFutures: 'Futures',
@@ -3222,9 +3221,9 @@ const en = {
   // Hero section
   heroHeadline: "Track the World's Best Crypto Traders",
   heroSubtitle:
-    'Rankings from {boards} live source boards, recomputed every 2 hours from the latest available data.',
+    'Rankings from {boards} live source boards, computed from the latest available data. Each row shows when its data was last updated.',
   heroSubtitleNoCount:
-    'Rankings from live public source boards, recomputed every 2 hours from the latest available data.',
+    'Rankings from live public source boards, computed from the latest available data. Each row shows when its data was last updated.',
   heroScoreExplainer:
     'Arena Score ranks traders across every live source board — see exactly where you stand.',
   heroNeutrality: 'No source can pay for placement — every live board follows the same rules.',

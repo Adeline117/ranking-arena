@@ -2135,8 +2135,7 @@ const ko = {
 
   // 거래소 랜딩 페이지 (/exchange/[slug])
   exchangePageTitle: '{name} 상위 트레이더 및 랭킹',
-  exchangePageSubtitle:
-    'Arena 90일 공개 랭킹에 오른 {name}({type}) 트레이더 {count}명. 리더보드는 2시간마다 다시 계산됩니다.',
+  exchangePageSubtitle: 'Arena 90일 공개 랭킹에 오른 {name}({type}) 트레이더 {count}명.',
   exchangePageSubtitleEmpty:
     '{name}({type})에는 현재 공개된 랭킹이 없습니다. 최신 검증 데이터가 준비되면 다시 제공됩니다.',
   exchangePageTop10: 'Arena 점수 기준 상위 10 트레이더',
@@ -2148,7 +2147,7 @@ const ko = {
   exchangePageCta: '{name} 전체 랭킹 보기',
   exchangePageAboutTitle: '{name} 트레이더 랭킹 소개',
   exchangePageAboutBody:
-    'Arena 90일 공개 랭킹에는 {name} 트레이더 {count}명이 올라 있으며, ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 원천 데이터는 일반적으로 3~6시간마다 갱신되며, 리더보드는 2시간마다 다시 계산됩니다.',
+    'Arena 90일 공개 랭킹에는 {name} 트레이더 {count}명이 올라 있으며, ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 각 순위에는 원천 데이터의 최근 업데이트 시각이 표시됩니다.',
   exchangePageAboutBodyEmpty:
     'Arena는 {name}의 트레이더를 ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 랭킹은 원천 데이터가 최신이고 검증된 경우에만 공개되며, 현재 {name}의 공개된 랭킹은 없습니다.',
   exchangePageTypeFutures: '선물',
@@ -3103,9 +3102,9 @@ const ko = {
   // Hero section
   heroHeadline: '세계 최고의 암호화폐 트레이더를 추적하세요',
   heroSubtitle:
-    '현재 운영 중인 랭킹 소스 보드 {boards}개의 순위를 최신 가용 데이터로 2시간마다 재계산',
+    '현재 운영 중인 랭킹 소스 보드 {boards}개를 최신 가용 데이터로 집계하며, 각 행에 최근 업데이트 시각을 표시',
   heroSubtitleNoCount:
-    '현재 운영 중인 공개 랭킹 소스 보드의 순위를 최신 가용 데이터로 2시간마다 재계산',
+    '현재 운영 중인 공개 랭킹 소스 보드를 최신 가용 데이터로 집계하며, 각 행에 최근 업데이트 시각을 표시',
   heroScoreExplainer:
     'Arena Score는 현재 운영 중인 모든 소스 보드의 트레이더를 같은 기준으로 순위화합니다.',
   heroNeutrality:

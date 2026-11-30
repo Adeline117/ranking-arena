@@ -2218,8 +2218,7 @@ const zh = {
 
   // 交易所落地页 (/exchange/[slug])
   exchangePageTitle: '{name} 顶级交易员与排行榜',
-  exchangePageSubtitle:
-    'Arena 90 天公开排行榜收录 {name}（{type}）交易员 {count} 名。排行榜每 2 小时重新计算一次。',
+  exchangePageSubtitle: 'Arena 90 天公开排行榜收录 {name}（{type}）交易员 {count} 名。',
   exchangePageSubtitleEmpty: '{name}（{type}）目前没有已发布的排行榜，待数据更新并通过核验后恢复。',
   exchangePageTop10: '按 Arena 评分排名的前 10 位交易员',
   exchangePageColRank: '所内排名',
@@ -2230,7 +2229,7 @@ const zh = {
   exchangePageCta: '查看完整 {name} 排行榜',
   exchangePageAboutTitle: '关于 {name} 交易员排行榜',
   exchangePageAboutBody:
-    'Arena 90 天公开排行榜收录 {name} 交易员 {count} 名，按 Arena 评分排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。上游来源数据通常每 3–6 小时刷新，排行榜每 2 小时重新计算一次。',
+    'Arena 90 天公开排行榜收录 {name} 交易员 {count} 名，按 Arena 评分排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。每条排名都会标注其来源数据的最近更新时间。',
   exchangePageAboutBodyEmpty:
     'Arena 按 Arena 评分对 {name} 的交易员排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。只有来源数据足够新并通过核验时才会发布排行榜；{name} 目前没有已发布的排行榜。',
   exchangePageTypeFutures: '合约',
@@ -3117,8 +3116,8 @@ const zh = {
 
   // Hero section
   heroHeadline: '追踪全球最优秀的加密交易员',
-  heroSubtitle: '汇总 {boards} 个当前有排名数据的来源板，每 2 小时使用最新可用数据重新计算',
-  heroSubtitleNoCount: '汇总当前有排名数据的公开来源板，每 2 小时使用最新可用数据重新计算',
+  heroSubtitle: '汇总 {boards} 个当前有排名数据的来源板，按最新可用数据计算，每行标注最近更新时间',
+  heroSubtitleNoCount: '汇总当前有排名数据的公开来源板，按最新可用数据计算，每行标注最近更新时间',
   heroScoreExplainer: 'Arena Score 按同一规则对所有当前来源板的交易员排名——一眼看清你的真实位置。',
   heroNeutrality: '任何来源都不能付费买排名——所有当前榜单使用同一套规则。',
   heroNeutralityShort: '任何来源都不能付费买排名。',
