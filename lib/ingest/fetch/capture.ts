@@ -31,9 +31,14 @@ import {
 } from '../acquisition-manifest'
 import {
   LEADERBOARD_EXHAUSTION_COMPLETENESS_CONTRACT,
+  SIGNED_BOUNDARY_TERMINATION_REASON,
+  leaderboardExhaustionCompletenessSchema,
   leaderboardExhaustionDeclarationSchema,
+  signedBoundaryInScope,
+  signedBoundaryPageFacts,
   type LeaderboardExhaustionCompleteness,
   type LeaderboardExhaustionDeclaration,
+  type SignedBoundarySegment,
 } from '../acquisition-exhaustion'
 import type { FetchSession, ReplayRequestTemplate } from './types'
 import type { RawPage } from '../core/types'
@@ -330,6 +335,34 @@ export interface LeaderboardCapture {
    * declared `exhaustion` and every source page was a success answer.
    */
   completeness?: LeaderboardExhaustionCompleteness
+  /**
+   * One segment of a signed_boundary board (#715): the facts of each page it
+   * read. Present only when the capture read a `segment` and every source
+   * page was a success answer. The board's completeness block is assembled
+   * over both segments by capturePartitionedNumericLeaderboard.
+   */
+  signedBoundarySegment?: SignedBoundarySegmentCapture
+}
+
+/** The facts of one page of a signed_boundary segment (see signedBoundaryPageFacts). */
+export interface SignedBoundarySegmentPage {
+  request_sha256: string
+  response_sha256: string
+  row_count: number
+  /** sha256 of every row key of the page, in order (excluded rows included). */
+  row_keys_sha256: string
+  in_scope_rows: number
+  leading_in_scope_rows: number
+  order_breaks: number
+  in_scope_keys_sha256: string
+  in_scope_keys: string[]
+  /** identity_merge only: the identity of each in-scope row, in order. */
+  in_scope_identities: string[] | null
+}
+
+export interface SignedBoundarySegmentCapture {
+  segment: SignedBoundarySegment
+  pages: SignedBoundarySegmentPage[]
 }
 
 export type NumericLeaderboardCapture = LeaderboardCapture
@@ -346,6 +379,12 @@ export interface PartitionedNumericLeaderboardCapture {
   captureConfig: BuildLeaderboardAcquisitionManifestInput['capture_config']
   parserTransformation: LeaderboardPartitionedNumericParserTransformation
   paginationTopology: LeaderboardPartitionedNumericCaptureTopology
+  /**
+   * signed_boundary only (#715): the completeness block over both segments,
+   * with global page ordinals. Present only when every page of both segments
+   * was a success answer and at least two re-reads were answered.
+   */
+  completeness?: LeaderboardExhaustionCompleteness
 }
 
 export type AnyLeaderboardCapture = LeaderboardCapture | PartitionedNumericLeaderboardCapture
@@ -484,6 +523,14 @@ export interface CaptureNumericLeaderboardOptions {
    * Must equal the source's registered arena.leaderboard_exhaustion_contracts row.
    */
   exhaustion?: LeaderboardExhaustionDeclaration | null
+  /**
+   * signed_boundary only: the segment this capture reads (1 = the value
+   * descending, 2 = ascending). It ends on the first page holding a row out of
+   * the segment's scope (cursor_exhausted). Required exactly when `exhaustion`
+   * is a signed_boundary declaration; the board is captured by
+   * capturePartitionedNumericLeaderboard, one partition per segment.
+   */
+  segment?: SignedBoundarySegment
 }
 
 export type CapturePartitionedNumericLeaderboardPartition = Omit<
@@ -496,10 +543,13 @@ export type CapturePartitionedNumericLeaderboardPartition = Omit<
   | 'exhaustion'
   | 'transportRetryDelaysMs'
   | 'sleep'
+  | 'segment'
 > & {
   partitionId: string
   /** V4 parser bindings require one positive page size shared by every partition. */
   pageSize: number
+  /** signed_boundary only: the segment this partition reads (see `exhaustion`). */
+  segment?: SignedBoundarySegment
 }
 
 export interface CapturePartitionedNumericLeaderboardOptions {
@@ -514,6 +564,13 @@ export interface CapturePartitionedNumericLeaderboardOptions {
   transportRetryDelaysMs?: readonly number[]
   /** Test hook for the wait between transport retries. */
   sleep?: (ms: number) => Promise<void>
+  /**
+   * signed_boundary only (#715): the board's declaration. The partitions are
+   * then exactly its two segments, segment 1 then segment 2; after both are
+   * read, each segment's first page and boundary page are read again, and the
+   * completeness block is assembled over both with global page ordinals.
+   */
+  exhaustion?: LeaderboardExhaustionDeclaration | null
 }
 
 /**
@@ -947,6 +1004,121 @@ function exhaustionPageFacts(
 }
 
 /**
+ * signed_boundary row key: the value at row_key_path, or, for a row with
+ * nothing there, at row_key_fallback_path (bitget_futures: a type 1 row has no
+ * portfolioId and keys by traderUid). Each key is prefixed with its path so the
+ * two key spaces never meet.
+ */
+function signedBoundaryRowKey(
+  row: unknown,
+  declaration: LeaderboardExhaustionDeclaration,
+  index: number
+): string {
+  const primary = exhaustionPayloadPath(row, declaration.row_key_path)
+  const fallback = declaration.row_key_fallback_path
+  const path =
+    (primary === undefined || primary === null) && fallback !== undefined
+      ? fallback
+      : declaration.row_key_path
+  return `${path.join('.')}:${exhaustionRowKey(row, path, index)}`
+}
+
+const SIGNED_BOUNDARY_DECIMAL = /^-?[0-9]+(\.[0-9]+)?$/
+
+/**
+ * signed_boundary row value: the one column of the row's column list whose
+ * code is the declared one, read as a decimal string or a number. A row
+ * without exactly one such column, or with a value that is not a finite
+ * decimal, fails the page: the page cannot be judged.
+ */
+function signedBoundaryRowValue(
+  row: unknown,
+  column: Extract<
+    LeaderboardExhaustionDeclaration['end_signal'],
+    { kind: 'signed_boundary' }
+  >['value_column'],
+  index: number
+): number {
+  const columns = exhaustionPayloadPath(row, column.list_path)
+  const matches = Array.isArray(columns)
+    ? columns.filter(
+        (entry) => exhaustionPayloadPath(entry, column.match_path) === column.match_value
+      )
+    : []
+  if (matches.length !== 1) {
+    throw new TypeError(
+      `[ingest] signed_boundary row ${index + 1} must carry exactly one ${column.match_value} column`
+    )
+  }
+  const raw = exhaustionPayloadPath(matches[0], column.value_path)
+  const value =
+    typeof raw === 'number'
+      ? raw
+      : typeof raw === 'string' && SIGNED_BOUNDARY_DECIMAL.test(raw)
+        ? Number(raw)
+        : Number.NaN
+  if (!Number.isFinite(value)) {
+    throw new TypeError(
+      `[ingest] signed_boundary row ${index + 1} ${column.match_value} must be a finite decimal`
+    )
+  }
+  return value
+}
+
+/**
+ * The facts of one success page of a signed_boundary segment, and its last
+ * row's value (the next page's `previousValue`; unchanged on an empty page).
+ */
+function signedBoundarySegmentPageFacts(
+  declaration: LeaderboardExhaustionDeclaration,
+  segment: SignedBoundarySegment,
+  payload: unknown,
+  rowCount: number,
+  previousValue: number | null
+): {
+  facts: Omit<SignedBoundarySegmentPage, 'request_sha256' | 'response_sha256'>
+  lastValue: number | null
+} {
+  const signal = declaration.end_signal
+  if (signal.kind !== 'signed_boundary') {
+    throw new TypeError('[ingest] a segment is read only under a signed_boundary declaration')
+  }
+  const list = exhaustionPayloadPath(payload, declaration.list_path)
+  if (!Array.isArray(list) || list.length !== rowCount) {
+    throw new TypeError(
+      `[ingest] signed_boundary row array ${declaration.list_path.join('.') || '(payload root)'} must hold the page rows`
+    )
+  }
+  const rows = list.map((row, index) => ({
+    key: signedBoundaryRowKey(row, declaration, index),
+    value: signedBoundaryRowValue(row, signal.value_column, index),
+  }))
+  const scope = signedBoundaryPageFacts(segment, rows, previousValue)
+  const identityPath = declaration.identity_merge?.identity_path ?? null
+  const inScopeIdentities =
+    identityPath === null
+      ? null
+      : list.flatMap((row, index) =>
+          signedBoundaryInScope(segment, rows[index].value)
+            ? [exhaustionRowKey(row, identityPath, index)]
+            : []
+        )
+  return {
+    facts: {
+      row_count: rowCount,
+      row_keys_sha256: strictCanonicalSha256(rows.map((row) => row.key)),
+      in_scope_rows: scope.in_scope_rows,
+      leading_in_scope_rows: scope.leading_in_scope_rows,
+      order_breaks: scope.order_breaks,
+      in_scope_keys_sha256: strictCanonicalSha256(scope.in_scope_keys),
+      in_scope_keys: scope.in_scope_keys,
+      in_scope_identities: inScopeIdentities,
+    },
+    lastValue: rows.length === 0 ? previousValue : rows[rows.length - 1].value,
+  }
+}
+
+/**
  * Collect one numeric Tier-A board without losing the evidence needed to
  * distinguish natural completion from caller/safety truncation. This helper
  * does not publish or assess rank eligibility; it only returns captured facts.
@@ -970,8 +1142,18 @@ export async function captureNumericLeaderboard(
       : (canonicalFrozenSnapshot(
           leaderboardExhaustionDeclarationSchema.parse(opts.exhaustion)
         ) as LeaderboardExhaustionDeclaration)
-  if (exhaustion?.end_signal.kind === 'signed_boundary') {
-    throw new TypeError('[ingest] signed_boundary is not captured as one page sequence')
+  const segment = opts.segment ?? null
+  if (segment !== null && segment !== 1 && segment !== 2) {
+    throw new TypeError('[ingest] a signed_boundary segment is 1 or 2')
+  }
+  if ((exhaustion?.end_signal.kind === 'signed_boundary') !== (segment !== null)) {
+    // A two-segment board is not one numeric page sequence (#715): each of its
+    // segments is read on its own (capturePartitionedNumericLeaderboard).
+    throw new TypeError(
+      segment === null
+        ? '[ingest] signed_boundary is not captured as one page sequence'
+        : '[ingest] a segment is read only under a signed_boundary declaration'
+    )
   }
   if (exhaustion?.end_signal.kind === 'short_page' && pageSize === null) {
     throw new TypeError('[ingest] short_page exhaustion requires the capture page size')
@@ -995,6 +1177,9 @@ export async function captureNumericLeaderboard(
   const exhaustionPages: Array<
     ExhaustionPageFacts & { requestSha256: string; responseSha256: string; rowCount: number }
   > = []
+  // signed_boundary: the segment's page facts, and its last row value so far.
+  const segmentPages: SignedBoundarySegmentPage[] = []
+  let segmentLastValue: number | null = null
   let firstPagePayload: unknown = null
   let reread: NonNullable<
     Extract<
@@ -1011,6 +1196,8 @@ export async function captureNumericLeaderboard(
     return { min: Math.min(...totals), max: Math.max(...totals), last: totals[totals.length - 1] }
   }
   const completenessEvidence = (): LeaderboardExhaustionCompleteness | null => {
+    // A segment's evidence is not a board's completeness block (see segmentEvidence).
+    if (segment !== null) return null
     if (exhaustion === null || exhaustionPages.length !== sourcePages.length) return null
     const keys = exhaustionPages.flatMap((page) => page.rowKeys)
     const distinct = new Set(keys).size
@@ -1073,6 +1260,12 @@ export async function captureNumericLeaderboard(
     terminationReason: NumericLeaderboardTerminationReason
   ): NumericLeaderboardCapture => {
     const completeness = terminationReason === 'upstream_error' ? null : completenessEvidence()
+    const segmentEvidence: SignedBoundarySegmentCapture | null =
+      segment !== null &&
+      terminationReason !== 'upstream_error' &&
+      segmentPages.length === sourcePages.length
+        ? { segment, pages: [...segmentPages] }
+        : null
     return deepFreezeJson({
       sourcePages: [...sourcePages],
       parsePages: [...parsePages],
@@ -1086,6 +1279,7 @@ export async function captureNumericLeaderboard(
         source_page_ordinals: [...parseSourceOrdinals],
       },
       ...(completeness ? { completeness } : {}),
+      ...(segmentEvidence ? { signedBoundarySegment: segmentEvidence } : {}),
     }) as NumericLeaderboardCapture
   }
   /**
@@ -1289,22 +1483,41 @@ export async function captureNumericLeaderboard(
             '[ingest] an exhausted capture must not report a population; use the total mode'
           )
         }
-        const facts = exhaustionPageFacts(exhaustion, payload, meta.rowCount)
-        if (exhaustion.end_signal.kind === 'page_count') {
-          // The declared page-count path is the page-count report.
-          if (meta.reportedPageCount !== null && meta.reportedPageCount !== facts.endSignalValue) {
-            throw new TypeError(
-              '[ingest] exhausted capture page count disagrees with the page meta'
-            )
+        if (segment !== null) {
+          const read = signedBoundarySegmentPageFacts(
+            exhaustion,
+            segment,
+            payload,
+            meta.rowCount,
+            segmentLastValue
+          )
+          segmentPages.push({
+            request_sha256: requestSha256,
+            response_sha256: strictCanonicalSha256(payload),
+            ...read.facts,
+          })
+          segmentLastValue = read.lastValue
+        } else {
+          const facts = exhaustionPageFacts(exhaustion, payload, meta.rowCount)
+          if (exhaustion.end_signal.kind === 'page_count') {
+            // The declared page-count path is the page-count report.
+            if (
+              meta.reportedPageCount !== null &&
+              meta.reportedPageCount !== facts.endSignalValue
+            ) {
+              throw new TypeError(
+                '[ingest] exhausted capture page count disagrees with the page meta'
+              )
+            }
+            meta.reportedPageCount = facts.endSignalValue as number
           }
-          meta.reportedPageCount = facts.endSignalValue as number
+          exhaustionPages.push({
+            ...facts,
+            requestSha256,
+            responseSha256: strictCanonicalSha256(payload),
+            rowCount: meta.rowCount,
+          })
         }
-        exhaustionPages.push({
-          ...facts,
-          requestSha256,
-          responseSha256: strictCanonicalSha256(payload),
-          rowCount: meta.rowCount,
-        })
       }
     } catch (cause) {
       const validationError =
@@ -1362,6 +1575,26 @@ export async function captureNumericLeaderboard(
     assertSafeInteger(rowsSeen, 'cumulative source row count', 0)
     parsePages.push(rawPage)
     parseSourceOrdinals.push(sourcePages.length)
+
+    if (segment !== null) {
+      // A segment ends on the page holding its boundary: a row out of the
+      // segment's scope. A short page before any boundary ends the read too,
+      // without one (the proof then refuses: the segment never left its scope).
+      const last = segmentPages[segmentPages.length - 1]
+      if (last.leading_in_scope_rows < last.row_count) {
+        return finish(SIGNED_BOUNDARY_TERMINATION_REASON)
+      }
+      if (pageSize !== null && meta.rowCount < pageSize) {
+        return finish('short_page')
+      }
+      if (callerPageCap !== null && callerPageCap <= safetyPageCap && pageIndex >= callerPageCap) {
+        return finish('caller_limit')
+      }
+      if (pageIndex >= safetyPageCap) {
+        return finish('safety_limit')
+      }
+      continue
+    }
 
     if (exhaustion !== null) {
       // Exhausted mode ends only on the declared end signal (or its short page).
@@ -1455,9 +1688,30 @@ function safeCaptureSum(values: readonly number[], label: string): number {
 function preparePartitionedNumericCapture(opts: CapturePartitionedNumericLeaderboardOptions): {
   partitions: PreparedPartitionedNumericCapture[]
   captureConfig: BuildLeaderboardAcquisitionManifestInput['capture_config']
+  exhaustion: LeaderboardExhaustionDeclaration | null
 } {
   if (!Array.isArray(opts.partitions) || opts.partitions.length < 2) {
     throw new TypeError('[ingest] partitioned numeric capture requires at least two partitions')
+  }
+  const exhaustion =
+    opts.exhaustion === undefined || opts.exhaustion === null
+      ? null
+      : (canonicalFrozenSnapshot(
+          leaderboardExhaustionDeclarationSchema.parse(opts.exhaustion)
+        ) as LeaderboardExhaustionDeclaration)
+  if (exhaustion !== null && exhaustion.end_signal.kind !== 'signed_boundary') {
+    throw new TypeError('[ingest] a partitioned capture declares only signed_boundary exhaustion')
+  }
+  // signed_boundary: exactly its two segments, descending then ascending.
+  const segments = opts.partitions.map((partition) => partition.segment ?? null)
+  if (
+    exhaustion === null
+      ? segments.some((segment) => segment !== null)
+      : segments.length !== 2 || segments[0] !== 1 || segments[1] !== 2
+  ) {
+    throw new TypeError(
+      '[ingest] signed_boundary partitions are exactly segment 1 then segment 2, and only under its declaration'
+    )
   }
 
   const ids = new Set<string>()
@@ -1515,6 +1769,7 @@ function preparePartitionedNumericCapture(opts: CapturePartitionedNumericLeaderb
         'partitioned safety page cap'
       ),
     },
+    exhaustion,
   }
 }
 
@@ -1617,7 +1872,8 @@ function appendPartitionCapture(
   state: PartitionedCaptureState,
   partition: PreparedPartitionedNumericCapture,
   partitionIndex: number,
-  capture: NumericLeaderboardCapture
+  capture: NumericLeaderboardCapture,
+  signedBoundary: boolean
 ): void {
   if (strictCanonicalJson(capture.captureConfig) !== strictCanonicalJson(partition.captureConfig)) {
     throw new TypeError('[ingest] partition capture config changed after preflight')
@@ -1695,7 +1951,8 @@ function appendPartitionCapture(
   }
 
   const terminationReason = capture.terminationReason
-  if (terminationReason === 'cursor_exhausted') {
+  // Only a signed_boundary segment ends on its boundary (cursor_exhausted).
+  if (terminationReason === 'cursor_exhausted' && !signedBoundary) {
     throw new TypeError('[ingest] partitioned numeric capture cannot end on an exhaustion signal')
   }
   state.topologyPartitions.push({
@@ -1727,8 +1984,12 @@ export async function capturePartitionedNumericLeaderboard(
     completed: [],
   }
 
+  const signedBoundary = prepared.exhaustion !== null
+  const segmentCaptures: Array<SignedBoundarySegmentCapture | null> = []
+
   const finish = (
-    terminationReason = derivePartitionedCaptureTermination(state.completed)
+    terminationReason = derivePartitionedCaptureTermination(state.completed),
+    completeness: LeaderboardExhaustionCompleteness | null = null
   ): PartitionedNumericLeaderboardCapture =>
     deepFreezeJson({
       sourcePages: [...state.sourcePages],
@@ -1748,11 +2009,12 @@ export async function capturePartitionedNumericLeaderboard(
         expected_partition_ids: prepared.partitions.map((partition) => partition.partitionId),
         partitions: [...state.topologyPartitions],
       },
+      ...(completeness ? { completeness } : {}),
     }) as PartitionedNumericLeaderboardCapture
 
   for (const [partitionIndex, partition] of prepared.partitions.entries()) {
     throwIfCaptureCancelled(opts.signal)
-    const { partitionId: _partitionId, ...partitionInput } = partition.input
+    const { partitionId: _partitionId, segment, ...partitionInput } = partition.input
     try {
       const capture = await captureNumericLeaderboard({
         ...partitionInput,
@@ -1762,13 +2024,15 @@ export async function capturePartitionedNumericLeaderboard(
         transportRetryDelaysMs: opts.transportRetryDelaysMs,
         sleep: opts.sleep,
         signal: opts.signal,
+        ...(signedBoundary ? { exhaustion: prepared.exhaustion, segment } : {}),
       })
+      if (signedBoundary) segmentCaptures.push(capture.signedBoundarySegment ?? null)
       throwIfCaptureCancelled(opts.signal)
-      appendPartitionCapture(state, partition, partitionIndex, capture)
+      appendPartitionCapture(state, partition, partitionIndex, capture, signedBoundary)
     } catch (cause) {
       throwIfCaptureCancelled(opts.signal)
       if (!(cause instanceof LeaderboardCaptureUpstreamError)) throw cause
-      appendPartitionCapture(state, partition, partitionIndex, cause.capture)
+      appendPartitionCapture(state, partition, partitionIndex, cause.capture, signedBoundary)
       for (const unattempted of prepared.partitions.slice(partitionIndex + 1)) {
         state.topologyPartitions.push({
           partition_id: unattempted.partitionId,
@@ -1787,7 +2051,176 @@ export async function capturePartitionedNumericLeaderboard(
     }
   }
 
-  return finish()
+  if (!signedBoundary) return finish()
+  const declaration = prepared.exhaustion!
+  const rereads = await rereadSignedBoundarySegments(opts, prepared, declaration, state)
+  return finish(
+    undefined,
+    signedBoundaryCompleteness(declaration, state.sourcePages, segmentCaptures, rereads)
+  )
+}
+
+type SegmentReread = Extract<
+  LeaderboardExhaustionCompleteness['board_version'],
+  { kind: 'segment_reread' }
+>['rereads'][number]
+
+/**
+ * After both segments: each segment's first page and, when it is another
+ * page, its last page (the boundary page) are read again. An answered page is
+ * recorded with its status (a non-2xx answer then holds no rows); a page that
+ * fails before an answer or whose answer fails validation is left out, and
+ * the proof refuses a capture with a re-read missing.
+ */
+async function rereadSignedBoundarySegments(
+  opts: CapturePartitionedNumericLeaderboardOptions,
+  prepared: ReturnType<typeof preparePartitionedNumericCapture>,
+  declaration: LeaderboardExhaustionDeclaration,
+  state: PartitionedCaptureState
+): Promise<SegmentReread[]> {
+  const rereads: SegmentReread[] = []
+  for (const [partitionIndex, partition] of prepared.partitions.entries()) {
+    const segment = partition.input.segment!
+    const topology = state.topologyPartitions[partitionIndex]
+    const pageCount = topology?.source_page_ordinals.length ?? 0
+    if (pageCount === 0) continue
+    const firstPagePayload =
+      state.sourcePages[topology.source_page_ordinals[0] - 1]?.rawPage.payload ?? null
+    const pageIndexes = pageCount === 1 ? [1] : [1, pageCount]
+    for (const pageIndex of pageIndexes) {
+      throwIfCaptureCancelled(opts.signal)
+      const input = partition.input
+      const pageBinding = canonicalFrozenSnapshot(
+        input.pageBinding
+      ) as LeaderboardNumericPageBinding
+      const template = canonicalRequestTemplate(input.buildRequest(pageIndex, { firstPagePayload }))
+      const publicRequest = leaderboardPublicRequestProjection(
+        input.projectPublicRequest(template, pageIndex),
+        pageBinding
+      )
+      assertPublicProjectionOfActualRequest(template, publicRequest)
+      if (publicRequest.request_page_index !== pageIndex) {
+        throw new TypeError('[ingest] actual request page index must match the re-read page index')
+      }
+      let fetched: JsonResponse
+      try {
+        fetched = await opts.session.paced(async () => {
+          throwIfCaptureCancelled(opts.signal)
+          return opts.fetcher(template)
+        })
+      } catch {
+        throwIfCaptureCancelled(opts.signal)
+        continue
+      }
+      throwIfCaptureCancelled(opts.signal)
+      if (!Number.isSafeInteger(fetched.status) || fetched.status < 100 || fetched.status > 599) {
+        continue
+      }
+      const json = canonicalFrozenSnapshot(fetched.json)
+      const base = {
+        segment,
+        segment_page_index: pageIndex,
+        request_sha256: strictCanonicalSha256(publicRequest),
+        response_sha256: strictCanonicalSha256(json),
+        http_status: fetched.status,
+      }
+      if (fetched.status < 200 || fetched.status > 299) {
+        rereads.push({
+          ...base,
+          leading_in_scope_rows: 0,
+          in_scope_keys_sha256: strictCanonicalSha256([]),
+        })
+        continue
+      }
+      try {
+        const meta = input.extractMeta(json, pageIndex)
+        assertSafeInteger(meta.rowCount, 'source row count', 0)
+        const { facts } = signedBoundarySegmentPageFacts(
+          declaration,
+          segment,
+          json,
+          meta.rowCount,
+          null
+        )
+        rereads.push({
+          ...base,
+          leading_in_scope_rows: facts.leading_in_scope_rows,
+          in_scope_keys_sha256: facts.in_scope_keys_sha256,
+        })
+      } catch {
+        throwIfCaptureCancelled(opts.signal)
+      }
+    }
+  }
+  return rereads
+}
+
+/**
+ * The completeness block of a signed_boundary board over both segments, with
+ * global page ordinals (segment 1's pages, then segment 2's). Null when a
+ * segment lacks its page facts (a page was not a success answer) or fewer than
+ * two re-reads were answered; the capture then carries no proof.
+ */
+function signedBoundaryCompleteness(
+  declaration: LeaderboardExhaustionDeclaration,
+  sourcePages: readonly CapturedPartitionedNumericLeaderboardSourcePage[],
+  segmentCaptures: ReadonlyArray<SignedBoundarySegmentCapture | null>,
+  rereads: SegmentReread[]
+): LeaderboardExhaustionCompleteness | null {
+  if (segmentCaptures.length !== 2 || segmentCaptures.some((capture) => capture === null)) {
+    return null
+  }
+  const segments = segmentCaptures as SignedBoundarySegmentCapture[]
+  const pages = segments.flatMap((capture) =>
+    capture.pages.map((page, index) => ({ segment: capture.segment, index, page }))
+  )
+  if (pages.length !== sourcePages.length || rereads.length < 2) return null
+  for (const [index, { page }] of pages.entries()) {
+    const source = sourcePages[index]
+    if (
+      source.requestSha256 !== page.request_sha256 ||
+      strictCanonicalSha256(source.rawPage.payload) !== page.response_sha256 ||
+      source.sourceRowCount !== page.row_count
+    ) {
+      throw new TypeError('[ingest] signed_boundary page facts do not bind their source page')
+    }
+  }
+  const keys = pages.flatMap(({ page }) => page.in_scope_keys)
+  const distinct = new Set(keys).size
+  const inScope = pages.reduce((sum, { page }) => sum + page.in_scope_rows, 0)
+  const observed = pages.reduce((sum, { page }) => sum + page.row_count, 0)
+  // identity_merge: one row per identity among the in-scope rows. A row key
+  // under two identities makes the identities exceed the rows, so merged_rows
+  // cannot match and the proof refuses.
+  const identities =
+    declaration.identity_merge === undefined
+      ? null
+      : new Set(pages.flatMap(({ page }) => page.in_scope_identities ?? [])).size
+  return leaderboardExhaustionCompletenessSchema.parse({
+    data_contract: LEADERBOARD_EXHAUSTION_COMPLETENESS_CONTRACT,
+    declaration,
+    pages: pages.map(({ segment, index, page }, ordinal) => ({
+      ordinal: ordinal + 1,
+      request_sha256: page.request_sha256,
+      response_sha256: page.response_sha256,
+      row_count: page.row_count,
+      row_keys_sha256: page.row_keys_sha256,
+      end_signal_value: null,
+      version_token_sha256: null,
+      segment,
+      segment_page_index: index + 1,
+      in_scope_rows: page.in_scope_rows,
+      leading_in_scope_rows: page.leading_in_scope_rows,
+      order_breaks: page.order_breaks,
+      in_scope_keys_sha256: page.in_scope_keys_sha256,
+    })),
+    scope: { in_scope_rows: inScope, excluded_rows: observed - inScope },
+    row_keys: { observed: keys.length, distinct, duplicate: keys.length - distinct },
+    ...(identities === null
+      ? {}
+      : { identity_merge: { identities, merged_rows: Math.max(0, distinct - identities) } }),
+    board_version: { kind: 'segment_reread', rereads },
+  })
 }
 
 export interface ReplayPagedOptions {
