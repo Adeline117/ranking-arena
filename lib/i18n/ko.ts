@@ -2042,6 +2042,9 @@ const ko = {
   helpNoAnswer: '답변을 찾지 못하셨나요?',
   helpMessageUs: '메시지 보내기',
   helpSubscriptionTitle: '구독 및 결제',
+  helpBetaFreeQ: '베타 기간에 결제가 필요한가요?',
+  helpBetaFreeA:
+    '아니요. 베타 기간에는 모든 기능이 무료이며 결제나 카드 등록이 필요 없습니다. 유료 플랜 시작 전에 사이트에서 공지합니다.',
   helpUpgradeQ: 'Pro 멤버십으로 업그레이드하는 방법은?',
   helpUpgradeA:
     '로그인 후 상단 네비게이션의 "Pro" 버튼을 클릭하거나 요금제 페이지를 방문하여 월간 또는 연간 플랜을 선택하고 결제를 완료하면 즉시 활성화됩니다.',
@@ -2110,6 +2113,8 @@ const ko = {
   helpFreeVsProQ: '무료와 Pro의 차이점은 무엇인가요?',
   helpFreeVsProA:
     '무료 사용자는 순위 탐색, 트레이더 팔로우, 그룹 가입이 가능합니다. Pro는 고급 필터, 상세 점수 분석, 카테고리 순위, 포트폴리오 추적, 우선 지원을 제공합니다. 자세한 내용은 요금제 페이지를 확인하세요.',
+  helpBetaFreeVsProA:
+    '베타 기간에는 고급 필터, 점수 상세, 카테고리 랭킹, 트레이더 비교를 포함한 모든 기능을 누구나 무료로 이용할 수 있습니다. 정식 출시 후 이러한 고급 기능은 Pro에 포함됩니다.',
   helpContactTitle: '문의하기',
   helpContactSupportQ: '고객 지원에 문의하는 방법은?',
   helpContactSupportA:

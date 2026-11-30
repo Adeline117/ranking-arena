@@ -2124,6 +2124,9 @@ const en = {
   helpNoAnswer: "Didn't find an answer?",
   helpMessageUs: 'Message us',
   helpSubscriptionTitle: 'Subscription & Payment',
+  helpBetaFreeQ: 'Do I need to pay during the beta?',
+  helpBetaFreeA:
+    'No. Every feature is free during the beta and no payment or card is required. Paid plans will be announced on the site before they start.',
   helpUpgradeQ: 'How do I upgrade to Pro membership?',
   helpUpgradeA:
     'After logging in, click the "Pro" button in the top navigation or visit the pricing page, select a monthly or yearly plan, and complete the payment to activate immediately.',
@@ -2193,6 +2196,8 @@ const en = {
   helpFreeVsProQ: 'What is the difference between Free and Pro?',
   helpFreeVsProA:
     'Free users can browse rankings, follow traders, and join groups. Pro unlocks advanced filters, detailed score breakdowns, category rankings, portfolio tracking, and priority support. Visit the Pricing page for details.',
+  helpBetaFreeVsProA:
+    'During the beta every feature — including advanced filters, score breakdowns, category rankings and trader comparison — is free for everyone. After launch, these advanced features will be part of Pro.',
   helpContactTitle: 'Contact Us',
   helpContactSupportQ: 'How do I contact support?',
   helpContactSupportA:

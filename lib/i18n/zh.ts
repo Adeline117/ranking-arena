@@ -2126,6 +2126,9 @@ const zh = {
   helpNoAnswer: '没有找到答案？',
   helpMessageUs: '发送私信给我们',
   helpSubscriptionTitle: '订阅与付款',
+  helpBetaFreeQ: 'Beta 期间需要付费吗？',
+  helpBetaFreeA:
+    '不需要。Beta 期间全部功能免费开放，不收取任何费用，也无需绑卡。正式收费前会在站内公告。',
   helpUpgradeQ: '如何升级到 Pro 会员？',
   helpUpgradeA:
     '登录后，点击顶部导航栏的「Pro」按钮或访问定价页面，选择月付或年付计划，完成支付即可立即生效。',
@@ -2192,6 +2195,8 @@ const zh = {
   helpFreeVsProQ: '免费版和 Pro 版有什么区别？',
   helpFreeVsProA:
     '免费用户可以浏览排行榜、关注交易员和加入小组。Pro 解锁高级筛选、详细分数拆解、分类排名、组合追踪和优先客服。访问定价页面了解详情。',
+  helpBetaFreeVsProA:
+    'Beta 期间所有功能（包括高级筛选、分数拆解、分类排名和交易员对比）对所有人免费开放。正式上线后，这些高级功能将归入 Pro。',
   helpContactTitle: '联系我们',
   helpContactSupportQ: '如何联系客服？',
   helpContactSupportA:
