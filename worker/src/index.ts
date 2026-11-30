@@ -50,7 +50,7 @@ async function main() {
     { publishLeaderboardSeason, pgRankPublicationDatabase, createDefaultCohortScorer },
     { rankPublicationClientConnect, closeRankPublicationPool },
     { alert: ingestAlert },
-    { syncPublicRankingsToMeilisearch },
+    { syncPublicRankingsToMeilisearch, meilisearchFetchFromEnv },
     { routeRankPublicationAlert },
     { finalJobFailureAlert },
     { startIngestCoverageWatch },
@@ -153,6 +153,7 @@ async function main() {
             connect: connectPublicationClient,
             meiliUrl: process.env.MEILISEARCH_URL ?? '',
             meiliAdminKey: process.env.MEILISEARCH_ADMIN_KEY ?? '',
+            fetchImpl: meilisearchFetchFromEnv(),
             log: (message) => void job.log(message),
           })
           assertSuccessfulMeilisearchSyncResponse(true, 200, synced)

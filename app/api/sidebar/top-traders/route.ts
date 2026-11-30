@@ -17,6 +17,7 @@ import {
 export const runtime = 'edge'
 
 const SIDEBAR_PERIOD = '90D'
+const SIDEBAR_LIMIT = 10
 const PUBLIC_RANKED_SIDEBAR_COLUMNS =
   'source,source_trader_id,handle,avatar_url,roi,pnl,arena_score,rank,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,season_id'
 
@@ -92,11 +93,12 @@ function partialSidebarResponse() {
 export const GET = withPublic(
   async ({ supabase }) => {
     const cached = await getOrSetWithLock<SidebarCacheValue>(
-      // v3 retains complete view rows, so cache hits can re-run the same
-      // proof checks as fresh reads. Never reuse the former projected payload.
-      publicRankingCacheKey('sidebar:top-traders:v3'),
+      // v4: rows are the rank-ordered head (v3 held the arena_score-ordered
+      // top 50 for exchange diversification). Complete view rows are retained
+      // so cache hits re-run the same proof checks as fresh reads.
+      publicRankingCacheKey('sidebar:top-traders:v4'),
       async () => {
-        // Fetch top 50 to diversify across exchanges (avoid showing only 1-2 exchanges)
+        // The widget is "TOP 10": read the persisted-rank head in rank order.
         // The security-barrier view establishes row eligibility before every
         // request-derived predicate, ordering clause, or finite limit below.
         const { data: snapData, error: snapErr } = await supabase
@@ -107,9 +109,8 @@ export const GET = withPublic(
           .not('arena_score', 'is', null)
           .gt('arena_score', 50)
           .or('is_outlier.is.null,is_outlier.eq.false')
-          .order('arena_score', { ascending: false, nullsFirst: false })
           .order('rank', { ascending: true, nullsFirst: false })
-          .limit(50)
+          .limit(SIDEBAR_LIMIT)
 
         if (snapErr) {
           throw snapErr
@@ -132,23 +133,14 @@ export const GET = withPublic(
       return response
     }
 
-    // Diversify only after the complete proof-bearing cohort has been
-    // established. The fields used here are verified finite values; do not
-    // substitute null with zero for ordering or display.
-    const perExchange = new Map<string, SidebarPublicRankedRow>()
-    const rest: SidebarPublicRankedRow[] = []
-    for (const row of cohort.rows) {
-      if (!perExchange.has(row.source)) {
-        perExchange.set(row.source, row)
-      } else {
-        rest.push(row)
-      }
-    }
-    const diverse = [...perExchange.values()].sort(
-      (left, right) => right.arena_score - left.arena_score || left.rank - right.rank
+    // Display in persisted-rank order. The former per-exchange diversification
+    // promoted each exchange's best row ahead of the global order, so a "TOP 10"
+    // read #1, #22, #2, #3… and could exceed the true top ten.
+    const ordered = [...cohort.rows].sort(
+      (left, right) => left.rank - right.rank || right.arena_score - left.arena_score
     )
     const data = {
-      traders: [...diverse, ...rest].slice(0, 10).map((row) => ({
+      traders: ordered.slice(0, SIDEBAR_LIMIT).map((row) => ({
         source: row.source,
         source_trader_id: row.source_trader_id,
         handle: typeof row.handle === 'string' && row.handle.length > 0 ? row.handle : null,

@@ -8,6 +8,7 @@ import { Box, Text } from '../base'
 import { SearchHistory, TrendingSearches, HotPosts } from './SearchSuggestions'
 import { features } from '@/lib/features'
 import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
+import { exchangeLandingHref } from '@/lib/search/trader-result-display'
 import { SearchResultGroup, type CategoryKey } from './SearchResultGroup'
 import { SearchEmptyState, SearchSkeleton } from './SearchEmptyState'
 import { useSearchData } from './useSearchData'
@@ -261,10 +262,20 @@ export default function SearchDropdown({
                 >
                   <Text size="xs" color="tertiary">
                     {t('searchShowingTopTraders')}{' '}
-                    <span style={{ fontWeight: 700, color: tokens.colors.text.secondary }}>
+                    {/* The exchange name itself is a result: it opens /exchange/[slug]. */}
+                    <Link
+                      href={exchangeLandingHref(searchData.matchedExchange)}
+                      onClick={onClose}
+                      style={{
+                        fontWeight: tokens.typography.fontWeight.bold,
+                        color: tokens.colors.accent.primary,
+                        textDecoration: 'none',
+                      }}
+                    >
                       {EXCHANGE_CONFIG[searchData.matchedExchange as keyof typeof EXCHANGE_CONFIG]
-                        ?.name || searchData.matchedExchange}
-                    </span>
+                        ?.name || searchData.matchedExchange}{' '}
+                      →
+                    </Link>
                   </Text>
                 </Box>
               )}

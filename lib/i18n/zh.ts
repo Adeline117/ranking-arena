@@ -58,7 +58,7 @@ const zh = {
   userCenter: '用户中心',
   multiChain: '多链资产',
   notifications: '通知',
-  searchPlaceholder: '搜索交易员、交易所、工具...',
+  searchPlaceholder: '搜索交易员、交易所、用户、帖子和小组...',
   rank: '排名',
   trader: '交易员',
   roi90d: 'ROI (90D)',
@@ -753,7 +753,7 @@ const zh = {
   period30D: '30天',
   period90D: '90天',
   // 搜索
-  searchTraders: '搜索交易员、交易对...',
+  searchTraders: '搜索交易员、交易所、用户、帖子和小组...',
   searchKeyword: '搜索关键词',
   searchFor: '搜索',
   viewAllResults: '查看所有结果',
@@ -2764,6 +2764,7 @@ const zh = {
 
   // 帖子详情弹窗
   loginBeforeComment: '请先登录后发表评论',
+  commentLoginCta: '登录后评论',
   submittingComment: '发送中...',
   noCommentsBeFirst: '暂无评论，来发表第一条评论吧',
   commentFailedRetry: '评论失败，请重试',
@@ -4224,7 +4225,7 @@ const zh = {
   searchTabPeople: '用户',
   searchErrorTitle: '搜索出错',
   searchTryAgainLater: '请稍后再试',
-  searchPrompt: '搜索交易员、用户、帖子和小组...',
+  searchPrompt: '搜索交易员、交易所、用户、帖子和小组...',
   searchRecentSearches: '搜索历史',
   searchClearHistory: '清除',
   searchPopularSearches: '热门搜索',
@@ -6218,6 +6219,7 @@ const zh = {
   botBadge: '交易机器人',
   botDirectionLong: '做多',
   botDirectionShort: '做空',
+  botDirectionNeutral: '中性',
   botRuntime: '运行时长',
   botProfitShare: '分润比例',
   botId: '机器人 ID',

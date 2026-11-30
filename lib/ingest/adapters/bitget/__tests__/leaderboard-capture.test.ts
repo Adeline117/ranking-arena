@@ -7,7 +7,8 @@
  * The CFD board pages out to exactly maxShowSizes distinct portfolios, some
  * traders leading two of them, so it is proven complete by portfolio and
  * ranks one row per trader (BITGET_CFD_LEADERBOARD_EXHAUSTION). The
- * futures board's flagged tail ends short of its reported population, which
+ * futures board is served to about a third of its reported population and
+ * then echoes a replica-dependent short page (probe 2026-11-30, #715), which
  * must never bind. The spot board (~5,400 traders, 181 pages) moves while it
  * is paged, so it is read to its short final page and proven complete by
  * bounded drift (BITGET_SPOT_LEADERBOARD_EXHAUSTION).
@@ -237,6 +238,23 @@ describe('Bitget UTA leaderboard capture evidence', () => {
     )
     expect(captured.terminationReason).toBe('short_page')
     expect(evidence(src, captured).trustBound).toBe(false)
+  })
+
+  it('never binds the futures board served to a third of its total, ending on an echoed page', async () => {
+    // Probe 2026-11-30 (#715): maxShowSizes 9,433, served to a page between
+    // 81 and 99; every page past the served end answers a 10-row page with
+    // nextFlag false whose traders depend on the replica, not on the page.
+    const served = board(FUTURES, range(1, 9), 30)
+    ;(served[served.length - 1].data as Payload).nextFlag = true
+    const echoed = page(FUTURES, [boardRow(FUTURES, 101), boardRow(FUTURES, 102)], false, 30)
+    const { src, capture: captured } = await capture('bitget_futures', 'futures', [
+      ...served,
+      echoed,
+    ])
+    expect(captured.terminationReason).toBe('short_page')
+    expect(captured.parsePages).toHaveLength(4)
+    // No completeness proof applies: the reported total is never reached.
+    expect(evidence(src, captured)).toMatchObject({ completenessMode: 'none', trustBound: false })
   })
 
   it('never binds a board that moved while paging (a duplicated trader)', async () => {

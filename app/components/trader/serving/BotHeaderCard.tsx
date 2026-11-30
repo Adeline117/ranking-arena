@@ -56,7 +56,9 @@ export default function BotHeaderCard({ bot, style }: BotHeaderCardProps) {
       ? t('botDirectionLong')
       : bot.direction === 'short'
         ? t('botDirectionShort')
-        : bot.direction || null
+        : bot.direction === 'neutral'
+          ? t('botDirectionNeutral')
+          : bot.direction || null
 
   return (
     <div
