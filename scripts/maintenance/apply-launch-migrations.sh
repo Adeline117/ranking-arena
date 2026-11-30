@@ -734,6 +734,15 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # that release; it is independent of 015119's rows, refuses a replay, an
 # earlier registration for bitget_cfd and a missing or re-adaptered source,
 # and touches no table 192134 guards, so 192134 stays last.
+# 20261130113155 registers attempt-bound V3 capture for the shadow source
+# gtrade (#724): its pnl metric contract, its exhaustion contract (the payload
+# is the row array, list_path []) and page_size 1000, and replaces
+# arena.leaderboard_exhaustion_declaration_valid so it admits list_path [].
+# It refuses unless the validator is the exact 20261127101312 body, so it
+# follows 101312; registered before the worker that ships the gtrade capture,
+# every gtrade Tier-A run fails as it does now, so it follows that worker
+# release. gtrade is shadow (in no expected set), so it changes no serving row,
+# and it touches no table 192134 guards, so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -802,6 +811,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
+  20261130113155_gtrade_attempt_bound_capture_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
