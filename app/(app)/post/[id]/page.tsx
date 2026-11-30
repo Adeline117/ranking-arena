@@ -10,6 +10,8 @@ import PostDetailPageBody from './PostDetailPageBody'
 import { JsonLd } from '@/app/components/Providers/JsonLd'
 import { generatePostArticleSchema } from '@/lib/seo/structured-data'
 import { BASE_URL as APP_URL } from '@/lib/constants/urls'
+import SrOnlyPageHeading from '@/app/components/ui/SrOnlyPageHeading'
+import { resolvePostDisplayTitle } from '@/lib/utils/post-display'
 
 // The page body is viewer-scoped: group/paid visibility cannot be shared in
 // ISR by post id. Metadata below still uses anonymous audience semantics.
@@ -120,6 +122,10 @@ export default async function PostDetailPage({ params }: { params: Promise<{ id:
       <JsonLd data={postJsonLd} />
       {/* Client island — SSR-rendered with the server-fetched post (real HTML
           body for SEO/LCP); per-user state + i18n labels hydrate after mount. */}
+      <SrOnlyPageHeading
+        text={resolvePostDisplayTitle(post.title, post.content)}
+        fallbackKey="postDetail"
+      />
       <PostDetailPageBody post={post} />
     </>
   )

@@ -688,6 +688,25 @@ const SOURCE_CONTRACT_REGISTRY: Readonly<Record<string, MetricSourceContract>> =
       }))
     ),
   }),
+  // gTrade window boards (verbatim /api/leaderboard/{window} array) report
+  // USD PnL only; no capital basis is exposed, so there is no ROI field.
+  gtrade: boardHeadlineContract({
+    sourceId: 'gtrade',
+    methodology: 'gtrade',
+    windowKeys: ALL_WINDOWS,
+    currency: 'USDC',
+    fields: [{ metric: 'pnl', fieldPath: '[].total_pnl_usd' }],
+  }),
+  // Bitfinex plu_diff rankings snapshot (verbatim /hist array, one snapshot):
+  // the row value is the window's USD profit delta. No capital basis → no ROI.
+  // There is no 90-day period upstream.
+  bitfinex: boardHeadlineContract({
+    sourceId: 'bitfinex',
+    methodology: 'bitfinex',
+    windowKeys: ['7D', '30D'],
+    currency: 'USD',
+    fields: [{ metric: 'pnl', fieldPath: '[][6]' }],
+  }),
   okx_web3_solana: boardHeadlineContract({
     sourceId: 'okx_web3_solana',
     methodology: 'okx-web3',

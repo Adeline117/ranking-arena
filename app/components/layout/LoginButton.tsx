@@ -1,12 +1,24 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '../Providers/LanguageProvider'
 import { useLoginModal } from '@/lib/hooks/useLoginModal'
 
+// 已经在认证页时，右上角再放一个「登录」按钮只会重复打开同一个表单。
+const AUTH_PATH_PREFIXES = ['/login', '/auth', '/reset-password', '/logout']
+
+export function isAuthPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false
+  return AUTH_PATH_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+}
+
 export default function LoginButton() {
   const { t } = useLanguage()
   const { openLoginModal } = useLoginModal()
+  const pathname = usePathname()
+
+  if (isAuthPath(pathname)) return null
 
   return (
     <button

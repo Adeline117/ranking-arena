@@ -43,6 +43,14 @@ import type {
 } from '../../core/history-continuation'
 import type { FetchSession } from '../../fetch/types'
 import { BlockedUpstreamError, isBlockedStatus } from '../../fetch/rate-limiter'
+import {
+  captureNumericLeaderboard,
+  type JsonFetcher,
+  type LeaderboardCapture,
+  type NumericLeaderboardPageMeta,
+} from '../../fetch/capture'
+import { allowlistedPublicRequest } from '../../fetch/replay-capture'
+import type { LeaderboardExhaustionDeclaration } from '../../acquisition-exhaustion'
 import { HistoryPageCapReachedError } from '../../core/history-page-cap'
 import {
   parseGtradeHistory,
@@ -61,8 +69,6 @@ import {
 const API_BASE = 'https://backend-global.gains.trade/api'
 const DEFAULT_PROFILE_TRADES_MAX_PAGES = 25
 const INTERACTIVE_PROFILE_TRADES_MAX_PAGES = 5
-
-type Dict = Record<string, unknown>
 
 function endpoint(src: SourceRow, key: string, fallback: string): string {
   const endpoints = (src.meta.endpoints ?? {}) as Record<string, string>
@@ -83,34 +89,114 @@ async function fetchJson(session: FetchSession, url: string): Promise<unknown> {
   })
 }
 
-// ── Board download, memoized per session (one GET serves all 3 TFs) ──
+// ── Tier A: attempt-bound capture ──
 
-interface BoardFetch {
-  byTf: Record<string, Dict[]>
-  fetchedAt: string
-  url: string
+/**
+ * Reviewed exhaustion contract (registered in
+ * arena.leaderboard_exhaustion_contracts for `gtrade`).
+ *
+ * GET /api/leaderboard/{7|30|90}?chainId answers one window's whole board as a
+ * bare JSON array: the top 25 wallets by USD PnL, which is the board gains.trade
+ * publishes (spec #34: 35 wallets across the three windows). It has no
+ * pagination: limit/offset/page are ignored (public probe 2026-11-30:
+ * identical bytes for page=1 and page=2, 25 distinct addresses per window, the
+ * same set as /api/leaderboard/all). The single response is therefore short
+ * against sources.page_size, a declared ceiling far above the board, and a
+ * re-read must return the same wallets (two reads 2026-11-30: identical bytes).
+ * Complete means the whole published board, not every gTrade wallet.
+ */
+export const GTRADE_LEADERBOARD_EXHAUSTION: LeaderboardExhaustionDeclaration = Object.freeze({
+  completeness_mode: 'exhausted' as const,
+  list_path: [],
+  row_key_path: ['address'],
+  end_signal: { kind: 'short_page' as const },
+  board_version: { kind: 'first_page_reread' as const },
+  max_duplicate_rows: 0,
+})
+
+/** sources.page_size the capture requires: the row ceiling of one response. */
+export const GTRADE_LEADERBOARD_PAGE_SIZE = 1_000
+
+/**
+ * The numeric capture binds every request to a 1-based page in its public
+ * request, so the request carries `page=1`, which the endpoint ignores. Only
+ * page 1 is ever requested (safetyPageCap 1; the re-read asks for it again).
+ */
+const BOARD_PAGE_QUERY_KEY = 'page'
+
+function boardRequestUrl(src: SourceRow, timeframe: RankingTimeframe, pageIndex: number): string {
+  const url = new URL(
+    `${endpoint(src, 'leaderboard_window', `${API_BASE}/leaderboard`)}/${timeframe}`
+  )
+  url.searchParams.set('chainId', chainId(src))
+  url.searchParams.set(BOARD_PAGE_QUERY_KEY, String(pageIndex))
+  return url.href
 }
 
-const boardCache = new WeakMap<FetchSession, Promise<BoardFetch>>()
-
-function getBoard(session: FetchSession, src: SourceRow): Promise<BoardFetch> {
-  let cached = boardCache.get(session)
-  if (!cached) {
-    const url = `${endpoint(src, 'leaderboard', `${API_BASE}/leaderboard/all`)}?chainId=${chainId(src)}`
-    cached = fetchJson(session, url).then((payload) => {
-      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-        throw new Error(`[gtrade] unexpected leaderboard shape from ${url}`)
-      }
-      return {
-        byTf: payload as Record<string, Dict[]>,
-        fetchedAt: new Date().toISOString(),
-        url,
-      }
-    })
-    boardCache.set(session, cached)
-    cached.catch(() => boardCache.delete(session)) // never memoize a failure
+/** The whole response is the board: anything but a JSON array of objects is an upstream error. */
+function gtradeBoardMeta(payload: unknown): NumericLeaderboardPageMeta {
+  if (!Array.isArray(payload)) {
+    throw new TypeError('[gtrade] leaderboard response must be a JSON array')
   }
-  return cached
+  if (payload.some((row) => row === null || typeof row !== 'object' || Array.isArray(row))) {
+    throw new TypeError('[gtrade] leaderboard rows must be JSON objects')
+  }
+  return {
+    rowCount: payload.length,
+    reportedPopulation: null,
+    reportedPageCount: null,
+    reportedCurrentPage: null,
+    reportedPageSize: null,
+  }
+}
+
+function boardFetcher(signal?: AbortSignal): JsonFetcher {
+  return async (template) => {
+    const response = await fetch(template.url, { headers: template.headers, signal })
+    let json: unknown = null
+    try {
+      json = await response.json()
+    } catch {
+      // non-JSON body: the capture records it as a failed answer
+    }
+    return { status: response.status, json }
+  }
+}
+
+async function captureGtradeLeaderboard(
+  session: FetchSession,
+  src: SourceRow,
+  timeframe: RankingTimeframe,
+  options?: { signal?: AbortSignal }
+): Promise<LeaderboardCapture> {
+  options?.signal?.throwIfAborted()
+  if (timeframe !== 7 && timeframe !== 30 && timeframe !== 90) {
+    throw new Error(`[gtrade] no board window for ${timeframe}d`)
+  }
+  if (src.page_size !== GTRADE_LEADERBOARD_PAGE_SIZE) {
+    throw new TypeError(
+      `[gtrade] leaderboard capture requires page_size ${GTRADE_LEADERBOARD_PAGE_SIZE} (got ${src.page_size})`
+    )
+  }
+  if (src.pagination_kind !== 'numeric') {
+    throw new TypeError('[gtrade] leaderboard capture requires numeric sources.pagination_kind')
+  }
+  return captureNumericLeaderboard({
+    session,
+    fetcher: boardFetcher(options?.signal),
+    signal: options?.signal,
+    buildRequest: (pageIndex) => ({
+      url: boardRequestUrl(src, timeframe, pageIndex),
+      method: 'GET',
+      headers: { accept: 'application/json' },
+    }),
+    projectPublicRequest: allowlistedPublicRequest({ query: ['chainId', BOARD_PAGE_QUERY_KEY] }),
+    pageBinding: { location: 'query', key: BOARD_PAGE_QUERY_KEY },
+    extractMeta: gtradeBoardMeta,
+    pageSize: GTRADE_LEADERBOARD_PAGE_SIZE,
+    safetyPageCap: 1,
+    exhaustion: GTRADE_LEADERBOARD_EXHAUSTION,
+  })
 }
 
 // ── Trades crawl, memoized per (session, trader) — 3 TFs share one crawl ──
@@ -203,31 +289,17 @@ const gtradeAdapter: SourceAdapter = {
     copiers: false, // DEX — no copy trading
   },
 
-  /** The TF key of the memoized all-boards response, sorted (deterministic)
-   *  by USD PnL desc, as a single page (each board is 25 rows). */
+  /** One verbatim window board per timeframe, re-read once (GTRADE_LEADERBOARD_EXHAUSTION). */
+  captureLeaderboard: captureGtradeLeaderboard,
+
+  /** Legacy stream view of the attempt-bound capture (one verbatim page). */
   async *listLeaderboard(
     session: FetchSession,
     src: SourceRow,
     timeframe: RankingTimeframe
   ): AsyncIterable<RawPage> {
-    const board = await getBoard(session, src)
-    const rows = Array.isArray(board.byTf[String(timeframe)]) ? board.byTf[String(timeframe)] : []
-
-    const sorted = [...rows].sort((a, b) => {
-      const pa = Number(a.total_pnl_usd ?? a.total_pnl) || 0
-      const pb = Number(b.total_pnl_usd ?? b.total_pnl) || 0
-      if (pb !== pa) return pb - pa
-      return String(a.address ?? '').localeCompare(String(b.address ?? ''))
-    })
-    const maxRows = Number(src.meta.max_rows) || null
-    const truncated = maxRows !== null ? sorted.slice(0, maxRows) : sorted
-
-    yield {
-      pageIndex: 1,
-      payload: { timeframe, rows: truncated, reportedTotal: rows.length },
-      url: board.url,
-      fetchedAt: board.fetchedAt,
-    }
+    const capture = await captureGtradeLeaderboard(session, src, timeframe)
+    yield* capture.parsePages
   },
 
   /** Profile bundle: lifetime stats + the (memoized) trades crawl. The

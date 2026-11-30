@@ -4,6 +4,10 @@ const quizKo: Record<string, string> = {
   quizSubtitle:
     '재미있는 15개 질문으로 당신의 트레이딩 분신을 찾고, 전설적인 트레이더와 매칭되고, 당신과 똑같이 매매하는 Arena 트레이더까지 찾아보세요.',
   quizStartBtn: '테스트 시작',
+  quizNavLabel: 'Arena 내비게이션',
+  quizNavRankings: '순위',
+  quizNavLearn: '학습',
+  quizContinueBtn: '테스트 계속하기',
   quizBadge15Q: '15개 질문',
   quizBadge8Types: '8가지 성격',
   quizBadge2Min: '약 2분',

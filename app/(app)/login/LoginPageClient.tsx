@@ -35,6 +35,7 @@ import {
   type ExactLoginIdentity,
 } from '@/lib/auth/login-identity'
 import { safeInternalReturnPath } from '@/lib/auth/safe-return-path'
+import { loginContextKey, readLoginReturnParam } from './components/login-context'
 import {
   clearAccountRecoveryToken,
   consumeAccountRecoveryToken,
@@ -245,6 +246,8 @@ export default function LoginPageClient() {
   const productFacts = useProductFacts()
 
   const isAddAccount = searchParams.get('addAccount') === 'true'
+  // 登录墙上下文：从受保护页跳来时说明登录后能做什么（returnUrl / redirect 都认）
+  const contextKey = loginContextKey(safeInternalReturnPath(readLoginReturnParam(searchParams)))
   isRegisterRef.current = isRegister
   codeVerifiedRef.current = codeVerified
 
@@ -302,7 +305,7 @@ export default function LoginPageClient() {
       if (hasAddAccountIntent()) {
         return '/'
       }
-      const returnUrl = searchParams.get('returnUrl') || searchParams.get('redirect')
+      const returnUrl = readLoginReturnParam(searchParams)
       const safeReturnUrl = safeInternalReturnPath(returnUrl)
       if (safeReturnUrl) return safeReturnUrl
       // Default to homepage — the ranking table is the main content on /
@@ -1246,16 +1249,20 @@ export default function LoginPageClient() {
               fontSize: tokens.typography.fontSize['2xl'],
               fontWeight: tokens.typography.fontWeight.extrabold,
               marginBottom: 8,
-              background:
-                'linear-gradient(135deg, var(--color-text-primary) 0%, var(--color-brand-accent) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              color: tokens.colors.text.primary,
             }}
           >
             {isRegister ? t('loginCreateAccount') : t('loginWelcomeBack')}
           </h1>
-          <p style={{ fontSize: 14, color: tokens.colors.text.secondary, fontWeight: 500 }}>
-            {t('loginSubtitle')}
+          <p
+            data-testid={contextKey ? 'login-context-hint' : undefined}
+            style={{
+              fontSize: tokens.typography.fontSize.sm,
+              color: contextKey ? tokens.colors.text.primary : tokens.colors.text.secondary,
+              fontWeight: tokens.typography.fontWeight.medium,
+            }}
+          >
+            {contextKey ? t(contextKey) : t('loginSubtitle')}
           </p>
         </div>
 

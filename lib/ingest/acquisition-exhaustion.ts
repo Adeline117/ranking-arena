@@ -62,6 +62,12 @@ const pathSegmentSchema = z
   .max(128)
   .refine((value) => value.trim() === value, 'path segments must be canonical')
 const payloadPathSchema = z.array(pathSegmentSchema).min(1).max(8)
+/**
+ * The row array's path. Empty names the payload itself: a board answered as
+ * a bare JSON array (gtrade /api/leaderboard/{window}). Every other path,
+ * including the row key, still names at least one segment.
+ */
+const listPathSchema = z.array(pathSegmentSchema).max(8)
 /** End-signal values are JSON scalars with an exact canonical form. */
 const signalScalarSchema = z.union([
   z.string().max(256),
@@ -175,12 +181,39 @@ export const leaderboardExhaustionIdentityMergeSchema = z
   })
   .strict()
 
+/**
+ * A ranked snapshot with anonymous placeholder rows (bitfinex rankings).
+ *
+ * The response is one published snapshot of the board: every row carries the
+ * snapshot timestamp (`timestamp_path`) and its 1-based rank (`rank_path`).
+ * Some rows are anonymous placeholders whose row key is one of
+ * `placeholder_keys` (bitfinex "-"): they hold a rank but no identity, so they
+ * are never published. The board is complete when the rows come from exactly
+ * one snapshot, their ranks are exactly 1..N (no gap, no repeat) over all N
+ * rows including the placeholders, no identity row repeats, and the only rows
+ * the capture does not accept are the placeholders (counted and recorded, not
+ * rejected).
+ *
+ * Only with a short_page end, a first-page re-read and max_duplicate_rows 0.
+ */
+export const leaderboardExhaustionRankedSnapshotSchema = z
+  .object({
+    kind: z.literal('contiguous_rank'),
+    /** Path, inside one row, of the snapshot timestamp (an integer). */
+    timestamp_path: payloadPathSchema,
+    /** Path, inside one row, of its 1-based rank (an integer). */
+    rank_path: payloadPathSchema,
+    /** Row keys that mark an anonymous placeholder row. */
+    placeholder_keys: z.array(z.string().min(1).max(256)).min(1).max(8),
+  })
+  .strict()
+
 /** The per-source capture contract for exhausted completeness (reviewed, DB-registered). */
 export const leaderboardExhaustionDeclarationSchema = z
   .object({
     completeness_mode: z.literal('exhausted'),
-    /** Payload path of the upstream row array. */
-    list_path: payloadPathSchema,
+    /** Payload path of the upstream row array; [] when the payload is the array. */
+    list_path: listPathSchema,
     /** Path, inside one row, of its stable key (one per board row). */
     row_key_path: payloadPathSchema,
     /**
@@ -195,6 +228,8 @@ export const leaderboardExhaustionDeclarationSchema = z
     max_duplicate_rows: safeNonNegativeIntegerSchema,
     /** Absent: one ranked row per row key (every contract before bitget_cfd). */
     identity_merge: leaderboardExhaustionIdentityMergeSchema.optional(),
+    /** Absent: no snapshot/rank proof (every contract before bitfinex). */
+    ranked_snapshot: leaderboardExhaustionRankedSnapshotSchema.optional(),
   })
   .strict()
   .refine(
@@ -213,6 +248,15 @@ export const leaderboardExhaustionDeclarationSchema = z
         declaration.row_key_fallback_path === undefined) &&
       (declaration.end_signal.kind !== 'signed_boundary' || declaration.max_duplicate_rows === 0),
     'signed_boundary goes with segment_reread and max_duplicate_rows 0; only it may declare row_key_fallback_path'
+  )
+  .refine(
+    (declaration) =>
+      declaration.ranked_snapshot === undefined ||
+      (declaration.identity_merge === undefined &&
+        declaration.end_signal.kind === 'short_page' &&
+        declaration.board_version.kind === 'first_page_reread' &&
+        declaration.max_duplicate_rows === 0),
+    'ranked_snapshot requires a short_page end, a first_page_reread board version, max_duplicate_rows 0 and no identity_merge'
   )
 
 export type LeaderboardExhaustionDeclaration = z.infer<
@@ -320,6 +364,24 @@ export const leaderboardExhaustionCompletenessSchema = z
       })
       .strict()
       .optional(),
+    /**
+     * Present exactly when the declaration has ranked_snapshot. row_keys then
+     * counts the identity rows only; the placeholder rows are counted here.
+     * Ranks and timestamps are over every row, placeholders included.
+     */
+    ranked_snapshot: z
+      .object({
+        placeholder_rows: safeNonNegativeIntegerSchema,
+        /** Distinct snapshot timestamps among the rows (1 = one snapshot). */
+        snapshot_timestamps: safeNonNegativeIntegerSchema,
+        /** The largest snapshot timestamp seen (0 when there is no row). */
+        latest_timestamp: safeNonNegativeIntegerSchema,
+        rank_min: safeNonNegativeIntegerSchema,
+        rank_max: safeNonNegativeIntegerSchema,
+        distinct_ranks: safeNonNegativeIntegerSchema,
+      })
+      .strict()
+      .optional(),
     board_version: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('token') }).strict(),
       z
@@ -418,6 +480,14 @@ export function exhaustionBindingIssues(
       'identity merge evidence is recorded exactly when the declaration merges identities'
     )
   }
+  if (
+    (declaration.ranked_snapshot === undefined) !==
+    (completeness.ranked_snapshot === undefined)
+  ) {
+    issues.push(
+      'ranked snapshot evidence is recorded exactly when the declaration ranks a snapshot'
+    )
+  }
   const segmented = declaration.end_signal.kind === 'signed_boundary'
   if (completeness.pages.some((page) => isSegmentedPage(page) !== segmented)) {
     issues.push('pages record segments exactly when the declaration is signed_boundary')
@@ -425,8 +495,12 @@ export function exhaustionBindingIssues(
   if ((completeness.scope !== undefined) !== segmented) {
     issues.push('scope evidence is recorded exactly when the declaration is signed_boundary')
   }
+  // ranked_snapshot: row_keys counts the identity rows; with the placeholder
+  // rows they make up every observed row.
+  const placeholderRows = completeness.ranked_snapshot?.placeholder_rows ?? 0
   if (completeness.scope !== undefined) {
-    // The row keys count the in-scope rows; the excluded rows make up the rest.
+    // signed_boundary: the row keys count the in-scope rows; the excluded
+    // rows make up the rest.
     if (
       completeness.row_keys.observed !== completeness.scope.in_scope_rows ||
       completeness.scope.in_scope_rows + completeness.scope.excluded_rows !==
@@ -434,7 +508,7 @@ export function exhaustionBindingIssues(
     ) {
       issues.push('in-scope and excluded rows must equal the observed row count')
     }
-  } else if (completeness.row_keys.observed !== facts.observed_row_count) {
+  } else if (completeness.row_keys.observed + placeholderRows !== facts.observed_row_count) {
     issues.push('row-key observations must equal the observed row count')
   }
   if (
@@ -543,6 +617,9 @@ export function exhaustionCompletenessHolds(
   const merge = completeness.identity_merge
   if (completeness.declaration.identity_merge !== undefined) {
     return merge !== undefined && identityMergeHolds(completeness, merge, facts)
+  }
+  if (completeness.declaration.ranked_snapshot !== undefined) {
+    return rankedSnapshotHolds(completeness, facts)
   }
   return (
     facts.population_report_state === 'unknown' &&
@@ -787,4 +864,37 @@ function signedBoundaryHolds(
       reread.in_scope_keys_sha256 === page.in_scope_keys_sha256
     )
   })
+}
+
+/**
+ * The ranked_snapshot proof: one snapshot, ranks exactly 1..N over every row
+ * (placeholders included), no identity row read twice, and the only rows the
+ * capture does not accept are the anonymous placeholders, counted apart and
+ * never rejected.
+ */
+function rankedSnapshotHolds(
+  completeness: LeaderboardExhaustionCompleteness,
+  facts: LeaderboardExhaustionManifestFacts
+): boolean {
+  const rows = completeness.row_keys
+  const snapshot = completeness.ranked_snapshot
+  if (snapshot === undefined) return false
+  const allRows = facts.observed_row_count
+  return (
+    completeness.declaration.max_duplicate_rows === 0 &&
+    facts.population_report_state === 'unknown' &&
+    facts.rejected_row_count === 0 &&
+    facts.accepted_population > 0 &&
+    rows.duplicate === 0 &&
+    rows.distinct === facts.accepted_population &&
+    rows.observed + snapshot.placeholder_rows === allRows &&
+    facts.deduplicated_row_count === snapshot.placeholder_rows &&
+    snapshot.snapshot_timestamps === 1 &&
+    snapshot.latest_timestamp > 0 &&
+    snapshot.rank_min === 1 &&
+    snapshot.rank_max === allRows &&
+    snapshot.distinct_ranks === allRows &&
+    exhaustionEndSignalHolds(completeness, facts) &&
+    boardVersionHolds(completeness)
+  )
 }
