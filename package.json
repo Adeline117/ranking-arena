@@ -134,6 +134,7 @@
     "qa:hot-update-index-drops-pg17": "bash supabase/migrations/__tests__/hot-update-index-drops.pg17.sh",
     "qa:fillfactor-hot-pg17": "bash supabase/migrations/__tests__/fillfactor-hot.pg17.sh",
     "qa:exchange-rankings-stats-pk-lookup-pg17": "bash supabase/migrations/__tests__/exchange-rankings-stats-pk-lookup.pg17.sh",
+    "qa:core-modules-board-backed-freshness-pg17": "bash supabase/migrations/__tests__/core-modules-board-backed-freshness.pg17.sh",
     "qa:trader-stats-drop-tf-roi-index-pg17": "bash supabase/migrations/__tests__/trader-stats-drop-tf-roi-index.pg17.sh",
     "qa:metric-trust-observations-snapshot-unique-key-pg17": "bash supabase/migrations/__tests__/metric-trust-observations-snapshot-unique-key.pg17.sh",
     "qa:tier-a-window-republish-receipt-pg17": "bash supabase/migrations/__tests__/tier-a-window-republish-receipt.pg17.sh",

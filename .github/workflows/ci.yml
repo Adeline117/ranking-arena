@@ -624,6 +624,11 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:exchange-rankings-stats-pk-lookup-pg17
+
+      - name: Prove core modules serve a sealed-board trader whose stats as_of is old, from board evidence only
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:core-modules-board-backed-freshness-pg17
       - name: Prove dropping trader_stats tf_roi leaves the primary key as the only index and derive-boards on it
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
