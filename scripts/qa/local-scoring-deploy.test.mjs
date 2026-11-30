@@ -9,6 +9,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -200,6 +201,45 @@ test('with the gate open: immutable release, build, PM2 start, heartbeat proof, 
   const again = deploy(ctx, [`--target-sha=${ctx.sha}`])
   assert.equal(again.status, 1)
   assert.match(again.stderr, /already exists/)
+})
+
+test('PM2 is started with the stable interpreter path as given, not its resolution (#681)', (t) => {
+  const ctx = makeRepo(t, { gateOpen: true })
+  // Homebrew layout: opt/node@22 is a symlink to the versioned Cellar dir.
+  const optDir = join(ctx.root, 'homebrew', 'opt')
+  mkdirSync(optDir, { recursive: true })
+  symlinkSync(ctx.bin, join(optDir, 'node@22'))
+  const stable = join(optDir, 'node@22', 'node')
+  const pm2 = join(ctx.bin, 'pm2')
+  writeFileSync(
+    pm2,
+    readFileSync(pm2, 'utf8').replace(
+      'echo "pm2 $*" >> ',
+      'echo "pm2-interpreter $ARENA_NODE_BIN" >> "' + ctx.log + '"\necho "pm2 $*" >> '
+    )
+  )
+  const r = deploy(ctx, [`--target-sha=${ctx.sha}`], { ARENA_NODE_BIN: stable })
+  assert.equal(r.status, 0, r.stderr + r.stdout)
+  const calls = readFileSync(ctx.log, 'utf8')
+  const interpreters = calls.split('\n').filter((line) => line.startsWith('pm2-interpreter '))
+  assert.ok(interpreters.length > 0, 'pm2 start was invoked')
+  for (const line of interpreters) assert.equal(line, `pm2-interpreter ${stable}`)
+})
+
+test('refuses a versioned Cellar or non-normalized interpreter path before any work', (t) => {
+  const ctx = makeRepo(t, { gateOpen: true })
+  const cellar = deploy(ctx, [`--target-sha=${ctx.sha}`, '--dry-run'], {
+    ARENA_NODE_BIN: join(ctx.root, 'Cellar', 'node@22', '22.23.5_1', 'bin', 'node'),
+  })
+  assert.equal(cellar.status, 1)
+  assert.match(cellar.stderr, /versioned Homebrew Cellar path/)
+  assert.match(cellar.stderr, /\/opt\/homebrew\/opt\/node@22\/bin\/node/)
+  const dotted = deploy(ctx, [`--target-sha=${ctx.sha}`, '--dry-run'], {
+    ARENA_NODE_BIN: `${ctx.bin}/../bin/node`,
+  })
+  assert.equal(dotted.status, 1)
+  assert.match(dotted.stderr, /normalized absolute path/)
+  assert.equal(readFileSync(ctx.log, 'utf8'), '')
 })
 
 test('rolls back (no previous release → stopped) when the heartbeat never appears', (t) => {

@@ -31,6 +31,9 @@
 #   ARENA_NODE_BIN=/abs/node22 ARENA_SCORING_ENV_FILE=/abs/worker.env \
 #     bash worker/deploy-scoring-local.sh --target-sha=<40hex>
 #
+# ARENA_NODE_BIN is registered with PM2 as given: use the stable Homebrew path
+# /opt/homebrew/opt/node@22/bin/node, never .../Cellar/node@22/<version>/...
+#
 # Optional: ARENA_SCORING_RELEASE_ROOT (default $HOME/arena-releases/scoring),
 #           ARENA_PM2_BIN (default: pm2 on PATH),
 #           ARENA_SCORING_READY_TIMEOUT_SECONDS (default 150; must exceed the
@@ -71,6 +74,17 @@ fi
 NODE_BIN="${ARENA_NODE_BIN:-}"
 [ -n "$NODE_BIN" ] || fail 'ARENA_NODE_BIN is required'
 [[ "$NODE_BIN" = /* ]] || fail 'ARENA_NODE_BIN must be an absolute path'
+# NODE_BIN is registered with PM2 exactly as given (issue #681): a versioned
+# Homebrew Cellar path disappears when node@22 is reinstalled, and the next PM2
+# restart then cannot spawn the worker. Pass the stable opt path instead.
+case "$NODE_BIN" in
+  *//*|*/./*|*/../*|*/.|*/..)
+    fail 'ARENA_NODE_BIN must be a normalized absolute path (no //, /./ or /../ segments)'
+    ;;
+  */Cellar/*)
+    fail "ARENA_NODE_BIN names a versioned Homebrew Cellar path that a reinstall removes: $NODE_BIN; pass the stable path instead (for example /opt/homebrew/opt/node@22/bin/node)"
+    ;;
+esac
 [ -f "$NODE_BIN" ] && [ ! -L "$NODE_BIN" ] && [ -x "$NODE_BIN" ] || \
   fail 'ARENA_NODE_BIN must be an executable regular file'
 NPM_BIN="$(dirname "$NODE_BIN")/npm"
