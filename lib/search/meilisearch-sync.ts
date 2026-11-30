@@ -12,6 +12,8 @@
  */
 
 import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
+import type { MeilisearchFetch } from './meilisearch-tls'
+export { meilisearchFetchFromEnv } from './meilisearch-tls'
 import {
   MEILISEARCH_REBUILD_SEASONS,
   buildMeilisearchCompoundId,
@@ -37,7 +39,7 @@ export interface MeilisearchSyncDependencies {
   connect: () => Promise<MeilisearchSyncSqlClient>
   meiliUrl: string
   meiliAdminKey: string
-  fetchImpl?: typeof fetch
+  fetchImpl?: MeilisearchFetch
   log?: (message: string) => void
 }
 
@@ -142,7 +144,7 @@ async function meiliRequest(
   method: 'POST' | 'PUT',
   body: unknown
 ): Promise<unknown> {
-  const fetchImpl = deps.fetchImpl ?? fetch
+  const fetchImpl: MeilisearchFetch = deps.fetchImpl ?? fetch
   const response = await fetchImpl(`${deps.meiliUrl.replace(/\/+$/u, '')}${path}`, {
     method,
     headers: {

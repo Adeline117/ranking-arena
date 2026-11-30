@@ -6026,6 +6026,7 @@ const ja = {
   botBadge: '取引ボット',
   botDirectionLong: 'ロング',
   botDirectionShort: 'ショート',
+  botDirectionNeutral: 'ニュートラル',
   botRuntime: '稼働期間',
   botProfitShare: '利益分配率',
   botId: 'ボット ID',

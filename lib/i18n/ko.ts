@@ -6262,6 +6262,7 @@ const ko = {
   botBadge: '트레이딩 봇',
   botDirectionLong: '롱',
   botDirectionShort: '숏',
+  botDirectionNeutral: '중립',
   botRuntime: '가동 기간',
   botProfitShare: '수익 배분율',
   botId: '봇 ID',
