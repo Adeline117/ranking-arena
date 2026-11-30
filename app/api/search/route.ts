@@ -34,6 +34,7 @@ import {
 import type { UnifiedTrader } from '@/lib/data/trader/types'
 import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
 import { searchTradersMeili, isMeilisearchAvailable } from '@/lib/search/meilisearch'
+import { dedupeSearchTraders } from '@/lib/search/dedupe-search-traders'
 import { isMaliciousSearchQuery } from '@/lib/utils/search-sanitize'
 import { escapeLikePattern } from '@/lib/sanitize'
 import { filterServiceReadablePostRows } from '@/lib/data/service-post-audience'
@@ -95,12 +96,15 @@ function publicSearchNominationKey(platform: string, traderKey: string): string 
   return JSON.stringify([platform, traderKey])
 }
 
+function searchExchangeName(platform: string): string {
+  return EXCHANGE_CONFIG[platform as keyof typeof EXCHANGE_CONFIG]?.name || platform
+}
+
 function materializeSearchTraderResults(
   traders: readonly UnifiedTrader[]
 ): UnifiedSearchResultOf<'trader'>[] {
-  return traders.map((trader) => {
-    const exchangeName =
-      EXCHANGE_CONFIG[trader.platform as keyof typeof EXCHANGE_CONFIG]?.name || trader.platform
+  return dedupeSearchTraders(traders, searchExchangeName).map((trader) => {
+    const exchangeName = searchExchangeName(trader.platform)
     const isBot = trader.traderType === 'bot' || trader.platform === 'web3_bot'
     const roiStr =
       trader.roi != null
@@ -959,7 +963,7 @@ export const GET = withPublic(
             .map(({ trader }) => trader)
         : sortCurrentPublicSearchTraders(currentTraders, traderSort, minimumRoi)
     const traders = materializeSearchTraderResults(scoredTraders)
-    const traderCandidates = scoredTraders
+    const traderCandidates = dedupeSearchTraders(scoredTraders, searchExchangeName)
       .map(toPublicSearchTraderCandidate)
       .filter((candidate): candidate is PublicSearchTraderCandidate => candidate !== null)
 
