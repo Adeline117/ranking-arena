@@ -60,6 +60,8 @@ const zh = {
   notifications: '通知',
   searchPlaceholder: '搜索交易员、交易所、用户、帖子和小组...',
   rank: '排名',
+  rankWithinExchange: '所内名次',
+  rankWithinExchangeHint: '该交易所榜单内按当前排序的名次；全站名次见交易员详情页。',
   trader: '交易员',
   roi90d: 'ROI (90D)',
   winRate90d: '胜率 (90D)',
@@ -247,6 +249,7 @@ const zh = {
   score: '评分',
   rankingMobileMetricLabel: '每行显示的第二指标',
   rankingMobileSortLabel: '排行榜排序方式',
+  rankingMobileSortShort: '排序',
   // 小组申请相关
   applyCreateGroup: '申请创办小组',
   groupName: '小组名称',
@@ -2228,10 +2231,10 @@ const zh = {
 
   // 交易所落地页 (/exchange/[slug])
   exchangePageTitle: '{name} 顶级交易员与排行榜',
-  exchangePageSubtitle: '{name}（{type}）上 {count} 名已排名交易员。排行榜每 2 小时重新计算一次。',
+  exchangePageSubtitle: 'Arena 90 天公开排行榜收录 {name}（{type}）交易员 {count} 名。',
   exchangePageSubtitleEmpty: '{name}（{type}）目前没有已发布的排行榜，待数据更新并通过核验后恢复。',
   exchangePageTop10: '按 Arena 评分排名的前 10 位交易员',
-  exchangePageColRank: '排名',
+  exchangePageColRank: '所内排名',
   exchangePageColTrader: '交易员',
   exchangePageColScore: 'ARENA 评分',
   exchangePageColRoi: 'ROI（90天）',
@@ -2239,7 +2242,7 @@ const zh = {
   exchangePageCta: '查看完整 {name} 排行榜',
   exchangePageAboutTitle: '关于 {name} 交易员排行榜',
   exchangePageAboutBody:
-    'Arena 追踪 {name} 上 {count} 名活跃交易员，按 Arena 评分对其排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。上游来源数据通常每 3–6 小时刷新，排行榜每 2 小时重新计算一次。',
+    'Arena 90 天公开排行榜收录 {name} 交易员 {count} 名，按 Arena 评分排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。每条排名都会标注其来源数据的最近更新时间。',
   exchangePageAboutBodyEmpty:
     'Arena 按 Arena 评分对 {name} 的交易员排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。只有来源数据足够新并通过核验时才会发布排行榜；{name} 目前没有已发布的排行榜。',
   exchangePageTypeFutures: '合约',
@@ -3121,8 +3124,8 @@ const zh = {
 
   // Hero section
   heroHeadline: '追踪全球最优秀的加密交易员',
-  heroSubtitle: '汇总 {boards} 个当前有排名数据的来源板，每 2 小时使用最新可用数据重新计算',
-  heroSubtitleNoCount: '汇总当前有排名数据的公开来源板，每 2 小时使用最新可用数据重新计算',
+  heroSubtitle: '汇总 {boards} 个当前有排名数据的来源板，按最新可用数据计算，每行标注最近更新时间',
+  heroSubtitleNoCount: '汇总当前有排名数据的公开来源板，按最新可用数据计算，每行标注最近更新时间',
   heroScoreExplainer: 'Arena Score 按同一规则对所有当前来源板的交易员排名——一眼看清你的真实位置。',
   heroNeutrality: '任何来源都不能付费买排名——所有当前榜单使用同一套规则。',
   heroNeutralityShort: '任何来源都不能付费买排名。',
@@ -5206,7 +5209,8 @@ const zh = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: '没有符合条件的交易员',
   rankingBroadenFilters: '试试放宽筛选条件',
-  rankingSignUpFree: '免费注册，查看完整排行榜',
+  rankingSignUpFree: '注册后可关注交易员、加入自选',
+  rankingInlineSignupNote: '免费注册；不登录也能浏览完整排行榜',
   rankingShowingTop: '当前显示前 {count} 名，共 {total} 名交易员',
   scoreBreakdownLabel: '分数构成',
   scoreReturn: '收益',
@@ -5388,7 +5392,7 @@ const zh = {
   exchangeRankingsTitle: '交易所排行',
   exchangeRankingsSubtitle: '哪个来源板的历史排名表现更强——基于最新已发布排行榜计算',
   exchangeRankingsColExchange: '交易所',
-  exchangeRankingsColTraders: '上榜交易员',
+  exchangeRankingsColTraders: '来源榜单人数',
   exchangeRankingsColMedianRoi: '中位 ROI',
   exchangeRankingsColTopDecileRoi: '前 10% ROI',
   exchangeRankingsColProfitable: '盈利占比',
@@ -5397,7 +5401,7 @@ const zh = {
   exchangeRankingsColAsOf: '数据时间',
   exchangeRankingsEmpty: '该周期暂无交易所数据，请稍后再来。',
   exchangeRankingsNote:
-    '基于各交易所最新通过校验的榜单快照计算。跟单盈亏按交易所币种分别统计，绝不跨币种相加。',
+    '基于各交易所最新通过校验的榜单快照计算。人数为该交易所自身榜单在所选周期的全部条目，可能多于各交易所页展示的 Arena 公开排行榜人数。跟单盈亏按交易所币种分别统计，绝不跨币种相加。',
   exchangeRankingsProductSpot: '现货',
   exchangeRankingsProductFutures: '合约',
   exchangeRankingsProductCfd: 'CFD',
@@ -6242,6 +6246,7 @@ const zh = {
   weeklyArenaSubtitle: '本周 7 日收益率最强交易员，横跨 Arena 收录的所有交易所统一排名',
   weeklyArenaEmpty: '本周暂无数据，下次快照后再来看看。',
   weeklyArenaColRank: '排名',
+  tableSwipeHint: '左右滑动查看更多列',
   weeklyArenaColTrader: '交易员',
   weeklyArenaColExchange: '交易所',
   weeklyArenaColRoi: '7日收益率',
@@ -6764,6 +6769,7 @@ const zh = {
   quizShareOnX: '分享到 X',
   historyVerificationTitle: '历史数据验证中',
   historyVerificationDesc: '该交易员的历史数据通过校验后，将在此显示图表和详细统计。',
+  historyVerificationDescPositions: '该交易员的历史数据通过校验后，将在此显示当前持仓与历史仓位。',
   historyVerificationCurrentRanking: '当前排名（{period}）',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',

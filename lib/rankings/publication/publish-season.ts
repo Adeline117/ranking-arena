@@ -48,7 +48,22 @@ import {
 import { claimLeaderboardRankGeneration } from './claim-rank-generation'
 import { cleanupLeaderboardRankPublication } from './cleanup-rank-publication'
 import { createPgRpcClient, type RankPublicationSqlExecutor } from './pg-rpc-client'
-import { readSourcePublicationBundle } from './read-source-publication-bundle'
+import {
+  DATABASE_MAX_ROWS_PER_GENERATION,
+  PublicationLimitsConfigError,
+  resolveMaxRowsPerGeneration,
+  resolveSourcePublicationRankLimits,
+  type SourcePublicationRankLimits,
+} from './publication-limits'
+import {
+  projectSourcePublicationBundle,
+  readSourcePublicationBundle,
+} from './read-source-publication-bundle'
+import {
+  readSegmentedPublicationBundle,
+  SOURCE_PUBLICATION_SEGMENT_STATEMENT_TIMEOUT,
+  type SegmentedPublicationBundleRead,
+} from './read-segmented-publication-bundle'
 import { rerankLeaderboardPublication } from './rerank-rank-publication'
 import { scoreTraders, type ScoredTrader } from './score-traders'
 import type { ArenaFollowerCountSource } from './scoring-helpers'
@@ -56,6 +71,7 @@ import { scoreInputSetSha256 } from './score-input-digest'
 import { sealLeaderboardRankPublication } from './seal-rank-publication'
 import {
   buildSourcePublicationRows,
+  DEFAULT_SOURCE_PUBLICATION_MAX_AGE_HOURS,
   lacksRequiredMetricEvidence,
   type ParsedSourcePublicationEvidence,
   type PublicationWindow,
@@ -82,7 +98,6 @@ export const RANK_PUBLICATION_CLAIM_STATEMENT_TIMEOUT = '4s'
 export const RANK_PUBLICATION_STEP_TIMEOUT_MS = 60_000
 export const RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT = '50s'
 export const RANK_PUBLICATION_WRITE_CHUNK = 1_000
-const MAX_ROWS_PER_GENERATION = 64_000
 
 export type RankPublicationErrorCode =
   | 'season_authority_empty'
@@ -90,6 +105,7 @@ export type RankPublicationErrorCode =
   | 'expected_source_not_fresh'
   | 'no_publishable_rows'
   | 'too_many_rows'
+  | 'invalid_publication_limits'
   | 'duplicate_identity'
   | 'write_incomplete'
   | 'not_serving_after_seal'
@@ -113,6 +129,13 @@ export interface RankPublicationDatabase {
    * Commit when it resolves, roll back when it throws.
    */
   transaction<T>(work: (tx: RankPublicationSqlExecutor) => Promise<T>): Promise<T>
+  /**
+   * Run `work` inside one REPEATABLE READ READ ONLY transaction on one
+   * connection: every statement reads the same snapshot. The score-input
+   * bundle is read in segments through it (#727). Without it (or without
+   * 20261130113729) the bundle is read in one call inside `transaction`.
+   */
+  readOnlySnapshot?<T>(work: (tx: RankPublicationSqlExecutor) => Promise<T>): Promise<T>
 }
 
 export interface RankPublicationScoringContext {
@@ -240,6 +263,16 @@ export interface PublishLeaderboardSeasonDependencies {
   coreSources?: readonly string[]
   /** Override RANK_PUBLICATION_MIN_EXPECTED_SOURCES (tests). */
   minExpectedSources?: number
+  /**
+   * Rank limits of this season. Omitted in production: resolved from
+   * SOURCE_PUBLICATION_RANK_LIMITS (publication-limits.ts), default 1000.
+   */
+  rankLimits?: SourcePublicationRankLimits
+  /**
+   * Generation row bound. Omitted in production: resolved from
+   * RANK_PUBLICATION_MAX_ROWS_PER_GENERATION, default and maximum 64,000.
+   */
+  maxRowsPerGeneration?: number
   /**
    * Writer eligibility. Omitted in production: resolved from the
    * PUBLIC_RANKING_ROW_ELIGIBILITY environment variable, default
@@ -925,6 +958,82 @@ async function readUntrustedSources(
   )
 }
 
+/**
+ * Record the cohort's per-source idle-window counts when 20261130122719 is
+ * installed. Inside a savepoint: a failure rolls back only this record (the
+ * publication goes on and readers fall back to counting the view).
+ */
+export async function recordPublicationSourceIdleCounts(
+  tx: RankPublicationSqlExecutor,
+  season: PublicationWindow,
+  scoreCohortId: string,
+  log: (message: string) => void
+): Promise<void> {
+  const probe = await tx.query<{ available: boolean }>(
+    `SELECT pg_catalog.to_regprocedure(
+       'arena.record_publication_source_idle_counts(text,uuid)'
+     ) IS NOT NULL AS available`
+  )
+  if (probe.rows[0]?.available !== true) return
+  await tx.query('SAVEPOINT publication_source_idle_counts')
+  try {
+    const recorded = await tx.query<{ sources: number }>(
+      `SELECT arena.record_publication_source_idle_counts($1, $2::uuid) AS sources`,
+      [season, scoreCohortId]
+    )
+    await tx.query('RELEASE SAVEPOINT publication_source_idle_counts')
+    log(`[${season}] idle counts recorded for ${Number(recorded.rows[0]?.sources ?? 0)} source(s)`)
+  } catch (error) {
+    await tx.query('ROLLBACK TO SAVEPOINT publication_source_idle_counts')
+    log(
+      `[${season}] idle counts not recorded (readers count the view): ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    )
+  }
+}
+
+/** The segmented bundle read needs the plan and segment functions (20261130113729). */
+async function probeSegmentedBundleRead(tx: RankPublicationSqlExecutor): Promise<boolean> {
+  const probe = await tx.query<{ supported: boolean }>(
+    `SELECT pg_catalog.to_regprocedure(
+              'public.arena_score_inputs_publish_bundle_segment_plan_json(text)') IS NOT NULL
+        AND pg_catalog.to_regprocedure(
+              'public.arena_score_inputs_publish_bundle_segment_columnar_json(text,integer,integer,text[],text[],integer,integer)'
+            ) IS NOT NULL AS supported`
+  )
+  return probe.rows[0]?.supported === true
+}
+
+/**
+ * Read the season's score-input bundle in segments, all in one REPEATABLE READ
+ * READ ONLY snapshot, before the publication transaction (#727). null = read
+ * it in one call inside the transaction, as before (the database offers no
+ * snapshot transaction, or 20261130113729 is not installed yet).
+ */
+async function prefetchSegmentedBundle(
+  season: PublicationWindow,
+  deps: PublishLeaderboardSeasonDependencies,
+  log: (message: string) => void,
+  rankLimits: SourcePublicationRankLimits
+): Promise<SegmentedPublicationBundleRead | null> {
+  const readOnlySnapshot = deps.database.readOnlySnapshot?.bind(deps.database)
+  if (!readOnlySnapshot) return null
+  return readOnlySnapshot(async (tx) => {
+    if (!(await probeSegmentedBundleRead(tx))) {
+      log(`[${season}] segmented bundle read not installed (20261130113729); reading in one call`)
+      return null
+    }
+    const read = await readSegmentedPublicationBundle(tx, season, {
+      perAliasLimitFor: rankLimits.limitFor,
+    })
+    log(
+      `[${season}] stage=read_segments segments=${read.segments.length} calls=${read.calls} query_ms=${Math.max(0, Math.round(read.queryMs))}`
+    )
+    return read
+  })
+}
+
 async function publishInTransaction(
   season: PublicationWindow,
   deps: PublishLeaderboardSeasonDependencies,
@@ -940,6 +1049,40 @@ async function publishInTransaction(
     : resolvePublicRankingRowEligibility()
   const rowEligibility = resolvedEligibility.value
   log(`[${season}] ${resolvedEligibility.description}`)
+  // Size limits, resolved once (publication-limits.ts); a malformed
+  // configuration refuses the season instead of falling back.
+  let rankLimits: SourcePublicationRankLimits
+  let maxRowsPerGeneration: number
+  try {
+    rankLimits = deps.rankLimits ?? resolveSourcePublicationRankLimits(season)
+    maxRowsPerGeneration = deps.maxRowsPerGeneration ?? resolveMaxRowsPerGeneration()
+  } catch (error) {
+    if (error instanceof PublicationLimitsConfigError) {
+      throw new RankPublicationError('invalid_publication_limits', `[${season}] ${error.message}`)
+    }
+    throw error
+  }
+  if (
+    !Number.isSafeInteger(maxRowsPerGeneration) ||
+    maxRowsPerGeneration < 1 ||
+    maxRowsPerGeneration > DATABASE_MAX_ROWS_PER_GENERATION
+  ) {
+    throw new RankPublicationError(
+      'invalid_publication_limits',
+      `[${season}] the generation row bound must be 1..${DATABASE_MAX_ROWS_PER_GENERATION}`
+    )
+  }
+  log(`[${season}] ${rankLimits.description}; max rows per generation ${maxRowsPerGeneration}`)
+  // Step 1's bundle, read in segments from one snapshot before the
+  // transaction (no single call grows with the season); null = one call below.
+  const segmented = await prefetchSegmentedBundle(season, deps, log, rankLimits)
+  if (!segmented && rankLimits.bySource.size > 0) {
+    // The one-call bundle has a single limit for every source.
+    throw new RankPublicationError(
+      'invalid_publication_limits',
+      `[${season}] per-source rank limits need the segmented bundle read (20261130113729 and a snapshot-capable database)`
+    )
+  }
   return deps.database.transaction(async (tx) => {
     const rpc = createPgRpcClient(tx)
     await tx.query(`SET LOCAL statement_timeout = '${RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT}'`)
@@ -1008,8 +1151,26 @@ async function publishInTransaction(
       )
     }
     const readStartedAt = Date.now()
-    const bundle = await readSourcePublicationBundle(rpc, season, { now: new Date(computedAt) })
-    const readElapsedMs = Date.now() - readStartedAt
+    // Segmented: the same strict parse, with the snapshot's now() (the base of
+    // the score rows' own freshness cutoff) instead of computedAt.
+    const bundle = segmented
+      ? projectSourcePublicationBundle(
+          segmented.bundle,
+          season,
+          {
+            perAliasLimit: rankLimits.defaultLimit,
+            perAliasLimitBySource: rankLimits.bySource,
+            maxAgeHours: DEFAULT_SOURCE_PUBLICATION_MAX_AGE_HOURS,
+            now: segmented.snapshotNow,
+          },
+          {},
+          { queryMs: segmented.queryMs, parseStartedAt: readStartedAt }
+        )
+      : await readSourcePublicationBundle(rpc, season, {
+          now: new Date(computedAt),
+          perAliasLimit: rankLimits.defaultLimit,
+        })
+    const readElapsedMs = (segmented?.queryMs ?? 0) + (Date.now() - readStartedAt)
 
     // 2. Freshness + trust gate. A source without fresh PASSED evidence, or
     // whose PASSED boards lack attempt-bound trust evidence ('untrusted'), is
@@ -1263,10 +1424,10 @@ async function publishInTransaction(
         { exclusions }
       )
     }
-    if (rows.length > MAX_ROWS_PER_GENERATION) {
+    if (rows.length > maxRowsPerGeneration) {
       throw new RankPublicationError(
         'too_many_rows',
-        `[${season}] ${rows.length} rows exceed the ${MAX_ROWS_PER_GENERATION}-row generation bound`
+        `[${season}] ${rows.length} rows exceed the ${maxRowsPerGeneration}-row generation bound`
       )
     }
     const completeness = { full: 0, partial: 0, minimal: 0 }
@@ -1403,6 +1564,12 @@ async function publishInTransaction(
     )
     const evidenceGrades = recorded.rows[0].result.grades
 
+    // 10b. Per-source idle-window counts of this cohort (20261130122719), so
+    // the sitemap and exchange pages read sealed counts instead of counting
+    // the view. A derived record: its failure is logged and undone alone
+    // (savepoint) and never refuses the season; readers then count the view.
+    await recordPublicationSourceIdleCounts(tx, season, scoreCohortId, log)
+
     // 11. Release the claim lease, bound to this cohort and this transaction
     // (the release RPC requires the seal receipt this transaction inserted).
     const releaseAvailable = await tx.query<{ available: boolean }>(
@@ -1510,6 +1677,31 @@ export function pgRankPublicationDatabase(
       try {
         await client.query('BEGIN ISOLATION LEVEL READ COMMITTED')
         try {
+          const result = await work(client)
+          await client.query('COMMIT')
+          return result
+        } catch (error) {
+          try {
+            await client.query('ROLLBACK')
+          } catch {
+            destroy = true
+          }
+          throw error
+        }
+      } finally {
+        client.release(destroy)
+      }
+    },
+    async readOnlySnapshot(work) {
+      const client = await connect()
+      let destroy = false
+      try {
+        // One snapshot for every statement; read only, so it can never write.
+        await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        try {
+          await client.query(
+            `SET LOCAL statement_timeout = '${SOURCE_PUBLICATION_SEGMENT_STATEMENT_TIMEOUT}'`
+          )
           const result = await work(client)
           await client.query('COMMIT')
           return result

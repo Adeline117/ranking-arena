@@ -859,6 +859,10 @@ function exhaustionPageFacts(
       : list.map((row, index) => exhaustionRowKey(row, identityPath, index))
   let endSignalValue: string | number | boolean | null = null
   const signal = declaration.end_signal
+  if (signal.kind === 'signed_boundary') {
+    // A two-segment board is not one numeric page sequence (#715).
+    throw new TypeError('[ingest] signed_boundary is not captured as one page sequence')
+  }
   if (
     signal.kind === 'reported_total_pages' &&
     rowCount === 0 &&
@@ -978,6 +982,9 @@ export async function captureNumericLeaderboard(
       : (canonicalFrozenSnapshot(
           leaderboardExhaustionDeclarationSchema.parse(opts.exhaustion)
         ) as LeaderboardExhaustionDeclaration)
+  if (exhaustion?.end_signal.kind === 'signed_boundary') {
+    throw new TypeError('[ingest] signed_boundary is not captured as one page sequence')
+  }
   if (
     (exhaustion?.end_signal.kind === 'short_page' ||
       exhaustion?.end_signal.kind === 'reported_total_pages') &&

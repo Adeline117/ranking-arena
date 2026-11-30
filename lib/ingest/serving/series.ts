@@ -112,6 +112,9 @@ export async function ensurePartitions(): Promise<number> {
  * the trust evidence retention together with its snapshot. Without the lower
  * bound every run scanned every partition and all observations (production
  * 2026-11-29: 468 s and ~5.6M block reads per run, 0 rows deleted).
+ * The 1-day default examines each entry 4 times (3 missed runs tolerated); the
+ * first 3-day window examined it 12 times (production 2026-11-30 22:00Z:
+ * 82.5 s, ~976k entries in the window, one observation probe per candidate).
  * $1 = keepAllDays, $2 = lookbackDays.
  */
 export function snapshotEntryDownsampleSql(trustEvidencePresent: boolean): string {
@@ -140,7 +143,7 @@ export function snapshotEntryDownsampleSql(trustEvidencePresent: boolean): strin
 
 export async function downsampleSnapshotEntries(
   keepAllDays = 7,
-  lookbackDays = 3
+  lookbackDays = 1
 ): Promise<number> {
   const pool = getIngestPool()
   const { rows } = await pool.query<{ present: boolean }>(METRIC_TRUST_EVIDENCE_PRESENT_SQL)
