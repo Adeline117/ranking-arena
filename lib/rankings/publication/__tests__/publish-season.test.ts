@@ -15,6 +15,7 @@ import {
   type RankPublicationDatabase,
 } from '../publish-season'
 import type { RankPublicationSqlExecutor } from '../pg-rpc-client'
+import { resolveSourcePublicationRankLimits } from '../publication-limits'
 import type { ScoredTrader } from '../score-traders'
 
 function scored(overrides: Partial<ScoredTrader> = {}): ScoredTrader {
@@ -673,6 +674,73 @@ describe('publishLeaderboardSeason gate', () => {
       ).rejects.toMatchObject({ code: 'no_publishable_rows' })
       expect(statements.some((text) => text.includes(SOURCE_PUBLICATION_BUNDLE_RPC))).toBe(true)
       expect(logs.some((line) => line.includes('reading in one call'))).toBe(true)
+    })
+
+    it('reads each source with its own rank limit and parses against it', async () => {
+      const boards = [
+        passedBoard('binance_futures', 1),
+        { ...passedBoard('bybit', 2), rank_limit: 3000 },
+      ]
+      const { database } = harness(boards)
+      const snapshot = snapshotExecutor(boards)
+      const segmentLimits: unknown[] = []
+      const query = snapshot.executor.query.bind(snapshot.executor)
+      snapshot.executor.query = async (text, values) => {
+        if (
+          text.includes(SOURCE_PUBLICATION_SEGMENT_RPC) &&
+          values !== undefined &&
+          values[3] !== null
+        ) {
+          segmentLimits.push([values?.[3], values?.[1]])
+        }
+        return query(text, values)
+      }
+      database.readOnlySnapshot = async (work) => work(snapshot.executor)
+      await expect(
+        publish('90D', {
+          database,
+          scoreCohort: async () => [],
+          rankLimits: resolveSourcePublicationRankLimits('90D', '{"sources": {"bybit": 3000}}'),
+        })
+      ).rejects.toMatchObject({ code: 'no_publishable_rows' })
+      expect(segmentLimits).toEqual([
+        ['{"binance_futures"}', 1000],
+        ['{"bybit"}', 3000],
+      ])
+    })
+
+    it('refuses per-source limits when the bundle can only be read in one call', async () => {
+      const boards = [passedBoard('binance_futures', 1), passedBoard('bybit', 2)]
+      const { statements, database } = harness(boards)
+      await expect(
+        publish('90D', {
+          database,
+          scoreCohort: jest.fn(),
+          rankLimits: resolveSourcePublicationRankLimits('90D', '{"sources": {"bybit": 3000}}'),
+        })
+      ).rejects.toMatchObject({ code: 'invalid_publication_limits' })
+      expect(statements).toHaveLength(0)
+    })
+
+    it('refuses a malformed limit configuration and a row bound above the database bound', async () => {
+      const boards = [passedBoard('binance_futures', 1), passedBoard('bybit', 2)]
+      const previous = process.env.SOURCE_PUBLICATION_RANK_LIMITS
+      process.env.SOURCE_PUBLICATION_RANK_LIMITS = '{"default": 0}'
+      try {
+        await expect(
+          publish('90D', { database: harness(boards).database, scoreCohort: jest.fn() })
+        ).rejects.toMatchObject({ code: 'invalid_publication_limits' })
+      } finally {
+        if (previous === undefined) delete process.env.SOURCE_PUBLICATION_RANK_LIMITS
+        else process.env.SOURCE_PUBLICATION_RANK_LIMITS = previous
+      }
+      await expect(
+        publish('90D', {
+          database: harness(boards).database,
+          scoreCohort: jest.fn(),
+          maxRowsPerGeneration: 64_001,
+        })
+      ).rejects.toMatchObject({ code: 'invalid_publication_limits' })
     })
 
     it('refuses the season when the snapshot is not REPEATABLE READ', async () => {
