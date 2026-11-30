@@ -4,6 +4,10 @@ const quizJa: Record<string, string> = {
   quizSubtitle:
     '15の質問に答えて、あなたのトレード人格を診断。伝説のトレーダーとマッチングして、Arena上のあなたと同じタイプのトレーダーを見つけよう。',
   quizStartBtn: '診断スタート',
+  quizNavLabel: 'Arena ナビゲーション',
+  quizNavRankings: 'ランキング',
+  quizNavLearn: '学ぶ',
+  quizContinueBtn: '診断を続ける',
   quizBadge15Q: '15の質問',
   quizBadge8Types: '8つの人格',
   quizBadge2Min: '約2分',

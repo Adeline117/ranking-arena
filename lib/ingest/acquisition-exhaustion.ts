@@ -62,6 +62,12 @@ const pathSegmentSchema = z
   .max(128)
   .refine((value) => value.trim() === value, 'path segments must be canonical')
 const payloadPathSchema = z.array(pathSegmentSchema).min(1).max(8)
+/**
+ * The row array's path. Empty names the payload itself: a board answered as
+ * a bare JSON array (gtrade /api/leaderboard/{window}). Every other path,
+ * including the row key, still names at least one segment.
+ */
+const listPathSchema = z.array(pathSegmentSchema).max(8)
 /** End-signal values are JSON scalars with an exact canonical form. */
 const signalScalarSchema = z.union([
   z.string().max(256),
@@ -146,8 +152,8 @@ export const leaderboardExhaustionIdentityMergeSchema = z
 export const leaderboardExhaustionDeclarationSchema = z
   .object({
     completeness_mode: z.literal('exhausted'),
-    /** Payload path of the upstream row array. */
-    list_path: payloadPathSchema,
+    /** Payload path of the upstream row array; [] when the payload is the array. */
+    list_path: listPathSchema,
     /** Path, inside one row, of its stable key (one per board row). */
     row_key_path: payloadPathSchema,
     end_signal: leaderboardExhaustionEndSignalSchema,

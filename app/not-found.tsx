@@ -1,13 +1,19 @@
 import NotFoundContent from './components/NotFoundContent'
+import AppLayout from './(app)/layout'
 
 /**
  * Root 404 — completely unmatched URLs (e.g. /totally-nonexistent-xyz).
- * There is NO TopNav in this tree, so NotFoundContent renders its own
- * fixed mini header for navigation.
+ * The root tree has no TopNav, so this wraps the content in the same (app)
+ * shell (TopNav + MobileBottomNav + Providers) instead of a hand-rolled mini
+ * header — users get the real global navigation on a dead link.
  *
- * notFound() thrown inside (app) pages is handled by app/(app)/not-found.tsx
- * instead (same content, no mini header — TopNav is already there).
+ * notFound() thrown inside (app) pages is handled by app/(app)/not-found.tsx,
+ * which already lives inside that shell.
  */
 export default function NotFoundPage() {
-  return <NotFoundContent />
+  return (
+    <AppLayout>
+      <NotFoundContent inAppShell />
+    </AppLayout>
+  )
 }
