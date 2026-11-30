@@ -27,7 +27,6 @@ export const META_MONITOR_EXPECTED_INTERVALS: Readonly<Record<string, number>> =
   'generate-profiles': 720,
   'flash-news-fetch': 60,
   'cleanup-deleted-accounts': 1440,
-  'snapshot-ranks': 1440,
   'auto-post-market-summary': 1440,
   'auto-post-twitter': 1440,
   'daily-digest': 1440,
