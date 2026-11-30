@@ -177,6 +177,7 @@
     "qa:win-rate-basis-pg17": "bash supabase/migrations/__tests__/win-rate-basis.pg17.sh",
     "qa:codec-rebuild-slot-guard-pg17": "bash supabase/migrations/__tests__/leaderboard-ranks-codec-layout-rebuild-slot-guard.pg17.sh",
     "qa:retention-trust-evidence-pg17": "bash supabase/migrations/__tests__/retention-preserves-metric-trust-evidence.pg17.sh",
+    "qa:retention-delete-switches-pg17": "bash scripts/maintenance/retention-delete-switches.pg17.sh",
     "qa:entries-downsample-backfill-pg17": "bash scripts/maintenance/entries-downsample-backfill.pg17.sh",
     "qa:trust-evidence-retention-pg17": "bash supabase/migrations/__tests__/trust-evidence-retention.pg17.sh",
     "qa:trust-requires-run-pg17": "bash supabase/migrations/__tests__/rank-publication-trust-requires-run.pg17.sh",

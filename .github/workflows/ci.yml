@@ -720,6 +720,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:retention-trust-evidence-pg17
 
+      - name: Prove the owner retention switches script (status, enable, drain, disable)
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:retention-delete-switches-pg17
+
       - name: Prove the entries downsample backfill keeps every pinned board
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
