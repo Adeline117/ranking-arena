@@ -18,6 +18,9 @@ import { mapHotPosts } from './hot-posts'
 // Module-level cache for trending searches (5-min TTL)
 let _trendingCache: { data: TrendingSearchItem[]; ts: number } | null = null
 const TRENDING_CACHE_TTL = 5 * 60 * 1000 // 5 minutes
+// Exchange names: reachable targets (top traders + /exchange/[slug]), unlike
+// token tickers whose ranking is not published.
+const FALLBACK_TRENDING = ['Binance', 'Bybit', 'OKX', 'Bitget', 'Hyperliquid']
 
 export interface TrendingSearchItem {
   query: string
@@ -90,7 +93,7 @@ export function useSearchData(open: boolean, query: string) {
         const result = await response.json()
         const data = result.data || result
         const trending = data.trending || []
-        const fallback = data.fallback || ['BTC', 'ETH', 'SOL', 'DOGE', 'PEPE']
+        const fallback: string[] = data.fallback || FALLBACK_TRENDING
         let items: TrendingSearchItem[]
         if (trending.length >= 3) {
           items = trending.slice(0, 8)
@@ -99,7 +102,7 @@ export function useSearchData(open: boolean, query: string) {
             query: q,
             searchCount: 100 - index * 10,
             rank: index + 1,
-            category: /^[A-Z]{2,6}$/.test(q) ? ('token' as const) : ('general' as const),
+            category: 'general' as const,
           }))
         }
         _trendingCache = { data: items, ts: Date.now() }
@@ -107,12 +110,11 @@ export function useSearchData(open: boolean, query: string) {
       }
     } catch (e) {
       logger.error('Failed to load trending searches:', e)
-      const fallback = ['BTC', 'ETH', 'SOL', 'DOGE', 'PEPE']
-      const items = fallback.map((q, index) => ({
+      const items = FALLBACK_TRENDING.map((q, index) => ({
         query: q,
         searchCount: 100 - index * 10,
         rank: index + 1,
-        category: 'token' as const,
+        category: 'general' as const,
       }))
       setTrendingSearches(items)
     } finally {

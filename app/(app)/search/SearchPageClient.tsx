@@ -18,6 +18,7 @@ import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
 import { useDebounce } from '@/lib/hooks/useDebounce'
 import { getScoreColor } from '@/lib/utils/score-colors'
 import { trackEvent } from '@/lib/analytics/track'
+import { localizeTraderSubtitle } from '@/lib/search/trader-result-display'
 import {
   getSearchResultHref,
   mapPeopleSearchResults,
@@ -61,6 +62,8 @@ interface MappedSearchResults {
   didYouMean: string[]
 }
 
+const FALLBACK_TRENDING = ['Binance', 'Bybit', 'OKX', 'Bitget', 'Hyperliquid']
+
 function SearchContent() {
   const searchParams = useSearchParams()
   const { t } = useLanguage()
@@ -69,13 +72,8 @@ function SearchContent() {
   const platformFilter = searchParams.get('platform') || ''
   const [inputValue, setInputValue] = useState(query)
   const [searchHistory, setSearchHistory] = useState<string[]>([])
-  const [trendingSearches, setTrendingSearches] = useState<string[]>([
-    'BTC',
-    'ETH',
-    'Binance',
-    'Bitget',
-    'SOL',
-  ])
+  // Exchange names, not token tickers: the token ranking is unpublished.
+  const [trendingSearches, setTrendingSearches] = useState<string[]>(FALLBACK_TRENDING)
   const { showToast } = useToast()
 
   // Sync input value when URL query changes externally (e.g. from nav bar)
@@ -182,7 +180,7 @@ function SearchContent() {
       id: tr.id,
       title: tr.title,
       href: tr.href,
-      subtitle: tr.subtitle || undefined,
+      subtitle: tr.subtitle ? localizeTraderSubtitle(tr.subtitle, t('score')) : undefined,
       roi: typeof tr.meta?.roi === 'number' ? tr.meta.roi : null,
       score: typeof tr.meta?.arena_score === 'number' ? tr.meta.arena_score : null,
     }))
@@ -273,7 +271,7 @@ function SearchContent() {
 
           // 使用真实热门搜索或退回到fallback
           const trending = data.trending || []
-          const fallback = data.fallback || ['BTC', 'ETH', 'Binance', 'Bitget', 'SOL']
+          const fallback = data.fallback || FALLBACK_TRENDING
 
           if (trending.length >= 3) {
             setTrendingSearches(trending.slice(0, 6).map((item: { query: string }) => item.query))
@@ -691,8 +689,12 @@ function SearchContent() {
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
+          {/* type="text" + inputMode="search": the custom clear button below is the
+              only clear control. type="search" also drew the native cancel
+              button, so two crosses (✕×) showed side by side. */}
           <input
-            type="search"
+            type="text"
+            inputMode="search"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={t('searchPlaceholder')}
@@ -752,7 +754,7 @@ function SearchContent() {
                 fontSize: 14,
                 lineHeight: 1,
               }}
-              aria-label="Clear search"
+              aria-label={t('clearSearch')}
             >
               ×
             </button>

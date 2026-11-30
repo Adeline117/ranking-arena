@@ -23,25 +23,21 @@ const LANGS = [
   {
     code: 'en',
     text: en.proPromoBanner,
-    shortText: en.proPromoBannerShort,
     dismiss: en.proPromoBannerDismiss,
   },
   {
     code: 'ja',
     text: ja.proPromoBanner,
-    shortText: ja.proPromoBannerShort,
     dismiss: ja.proPromoBannerDismiss,
   },
   {
     code: 'ko',
     text: ko.proPromoBanner,
-    shortText: ko.proPromoBannerShort,
     dismiss: ko.proPromoBannerDismiss,
   },
   {
     code: 'zh',
     text: zh.proPromoBanner,
-    shortText: zh.proPromoBannerShort,
     dismiss: zh.proPromoBannerDismiss,
   },
 ] as const
@@ -67,10 +63,10 @@ export default function ProPromoBanner() {
         }}
       >
         <span className="pro-promo-text">
-          {LANGS.map(({ code, text, shortText }) => (
+          {/* 桌面与手机同一条文案(#695):不再分长短两版,避免两端口径不一。 */}
+          {LANGS.map(({ code, text }) => (
             <span key={code} className="pro-promo-lang" data-pro-promo-lang={code}>
-              <span className="pro-promo-full">{text}</span>
-              <span className="pro-promo-short">{shortText}</span>
+              {text}
             </span>
           ))}
         </span>

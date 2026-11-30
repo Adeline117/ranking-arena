@@ -220,7 +220,7 @@ const enCore = {
   autoRefresh: 'Auto-refresh every 30s',
   notInvestmentAdvice: 'Data is for reference only. Not financial advice. DYOR.',
   searchTradersPlaceholder: 'Search traders...',
-  searchPlaceholder: 'Search traders, exchanges, tools...',
+  searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
   noTraderData: 'No trader data yet, try refreshing',
   tableView: 'Table View',
   cardView: 'Card View',
@@ -326,7 +326,6 @@ const enCore = {
   heroStatSourceBoards: 'Live Boards',
   heroStatUpdated: 'Update Freq',
   heroProBadge: 'Go Pro — Unlock All Traders & Advanced Filters',
-  heroProBadgePromo: 'Pro features are free for now — everything unlocked',
 
   // ── Footer ──────────────────────────────────────────────────────────
   footerProduct: 'Product',
@@ -349,7 +348,7 @@ const enCore = {
   footerSlogan: 'All rankings in crypto',
   footerDisclaimerText:
     'Data provided is for informational purposes only and does not constitute investment advice. Cryptocurrency trading involves significant risk.',
-  footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',
+  footerLegalEntity: 'Arena Team · Contact: support@arenafi.org',
 
   // ── Founding member banner ──────────────────────────────────────────
   foundingMemberBannerText: 'Founding Member — Lifetime access at $49.99',

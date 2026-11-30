@@ -66,7 +66,6 @@ export default function AboutPageClient() {
     { title: t('aboutFeature2Title'), desc: t('aboutFeature2Desc') },
     { title: t('aboutFeature3Title'), desc: t('aboutFeature3Desc') },
     { title: t('aboutFeature4Title'), desc: t('aboutFeature4Desc') },
-    { title: t('aboutFeature5Title'), desc: t('aboutFeature5Desc') },
     { title: t('aboutFeature6Title'), desc: t('aboutFeature6Desc') },
   ]
 
@@ -207,8 +206,6 @@ export default function AboutPageClient() {
                       label: t('heroStatSourceBoards'),
                     },
                   ]),
-              { value: t('aboutStatResources'), label: t('aboutStatResourcesLabel') },
-              { value: t('aboutStatInstitutions'), label: t('aboutStatInstitutionsLabel') },
             ].map((stat, i) => (
               <Box
                 key={i}

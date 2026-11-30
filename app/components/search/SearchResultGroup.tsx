@@ -7,6 +7,7 @@ import { tokens, alpha } from '@/lib/design-tokens'
 import { Box, Text } from '../base'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import type { UnifiedSearchResult } from '@/lib/search/contracts'
+import { localizeTraderSubtitle } from '@/lib/search/trader-result-display'
 
 // Category config for search results grouping
 // Label comes from t(category) — the keys traders/posts/users/groups exist in
@@ -236,7 +237,12 @@ export function SearchResultGroup({
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {highlightMatch(result.subtitle, query)}
+                    {highlightMatch(
+                      result.type === 'trader'
+                        ? localizeTraderSubtitle(result.subtitle, t('score'))
+                        : result.subtitle,
+                      query
+                    )}
                   </Text>
                 )}
               </Box>

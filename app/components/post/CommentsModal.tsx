@@ -8,6 +8,7 @@ import type { CommentSortMode } from './comments/comment-types'
 import type { ReplyTarget, ReplyTargetSetter } from './comments/reply-types'
 import { CommentThread } from './comments/CommentThread'
 import { CommentInput } from './comments/CommentInput'
+import { CommentLoginPrompt } from './comments/CommentLoginPrompt'
 import { CommentSkeleton, EmptyComments, CommentSortToggle } from './comments/CommentActions'
 
 export type { CommentSortMode }
@@ -21,6 +22,8 @@ interface CommentsModalProps {
   // Comment input
   submittingComment: boolean
   onSubmitComment: (postId: string, content: string) => Promise<boolean>
+  /** Auth resolved and no session: show a login CTA instead of the composer. */
+  viewerSignedOut?: boolean
   // Reply
   replyingTo: ReplyTarget | null
   setReplyingTo: ReplyTargetSetter
@@ -55,6 +58,7 @@ export default function CommentsModal({
   comments,
   loadingComments,
   currentUserId,
+  viewerSignedOut = false,
   submittingComment,
   onSubmitComment,
   replyingTo,
@@ -151,15 +155,19 @@ export default function CommentsModal({
 
   return (
     <div style={{ marginTop: 16 }}>
-      {/* Comment input */}
-      <CommentInput
-        postId={postId}
-        viewerKey={viewerKey}
-        submittingComment={submittingComment}
-        onSubmitComment={onSubmitComment}
-        language={language}
-        t={t}
-      />
+      {/* Comment input (signed-out viewers get a login CTA instead) */}
+      {viewerSignedOut ? (
+        <CommentLoginPrompt t={t} />
+      ) : (
+        <CommentInput
+          postId={postId}
+          viewerKey={viewerKey}
+          submittingComment={submittingComment}
+          onSubmitComment={onSubmitComment}
+          language={language}
+          t={t}
+        />
+      )}
 
       {/* Sort toggle */}
       {comments.length > 1 && (
