@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
       ),
 
       // 4. Table sizes (estimated counts) — added after season queries
-      ...(['trader_sources', 'leaderboard_ranks'] as const).map((table) =>
+      ...(['trader_sources', 'leaderboard_ranks', 'trader_daily_snapshots'] as const).map((table) =>
         supabase.from(table).select('*', { count: 'estimated', head: true })
       ),
     ])
@@ -153,18 +153,20 @@ export async function GET(req: NextRequest) {
     }
 
     // --- Table sizes ---
-    const tableNames = ['trader_sources', 'leaderboard_ranks'] as const
+    const tableNames = ['trader_sources', 'leaderboard_ranks', 'trader_daily_snapshots'] as const
     const tableSizes: Record<string, number | null> = {}
     for (let i = 0; i < tableNames.length; i++) {
       tableSizes[tableNames[i]] = seasonResults[seasons.length + i]?.count ?? null
     }
-    // The quarantined legacy daily-snapshot table is archived to the private
-    // backup bucket and dropped (storage slimming, #735); nothing is counted.
+    const dailyInventoryResult = seasonResults[seasons.length + 2]
     const legacyDailySnapshotInventory = {
-      estimatedRows: null,
-      countState: 'archived' as const,
+      estimatedRows: dailyInventoryResult?.count ?? null,
+      countState:
+        dailyInventoryResult?.error || dailyInventoryResult?.count == null
+          ? ('unknown' as const)
+          : ('estimated' as const),
       authority: 'none' as const,
-      publicationState: 'archived' as const,
+      publicationState: 'quarantined' as const,
       producerState: 'retired' as const,
       freshness: null,
     }

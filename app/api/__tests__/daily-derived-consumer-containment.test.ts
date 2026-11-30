@@ -55,13 +55,14 @@ describe('unproven daily-derived public consumers', () => {
     }
   })
 
-  it('reports the archived legacy daily table without querying it', () => {
+  it('labels the sole admin count as non-authoritative forensic inventory', () => {
     const route = readFileSync(join(root, 'app/api/admin/observability/route.ts'), 'utf8')
 
-    expect(route).not.toContain("'trader_daily_snapshots'")
     expect(route).toContain("authority: 'none' as const")
-    expect(route).toContain("publicationState: 'archived' as const")
+    expect(route).toContain("publicationState: 'quarantined' as const")
     expect(route).toContain("producerState: 'retired' as const")
+    expect(route).toContain("? ('unknown' as const)")
+    expect(route).toContain('estimatedRows: dailyInventoryResult?.count ?? null')
     expect(route).not.toContain(
       'tableSizes[tableNames[i]] = seasonResults[seasons.length + i]?.count ?? 0'
     )
