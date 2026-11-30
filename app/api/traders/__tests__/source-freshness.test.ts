@@ -53,8 +53,13 @@ jest.mock('@/lib/api/traders-response-schema', () => ({
   validateTradersResponse: jest.fn(),
 }))
 
+const mockLoggerError = jest.fn()
 jest.mock('@/lib/utils/logger', () => ({
-  createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
+  createLogger: () => ({
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: (...args: unknown[]) => mockLoggerError(...args),
+  }),
 }))
 
 function queryResult(data: unknown[], error: unknown = null) {
@@ -256,6 +261,7 @@ describe('GET /api/traders public ranked cohort', () => {
     ])
     mockFrom.mockImplementation((table: string) => {
       if (table === 'public_ranked_leaderboard') return rankingQuery
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') return freshnessQuery
       if (table === 'verified_traders') return queryResult([])
       throw new Error(`unexpected table ${table}`)
@@ -284,6 +290,7 @@ describe('GET /api/traders public ranked cohort', () => {
       'public_ranked_leaderboard',
       'verified_traders',
       'leaderboard_source_freshness',
+      'public_ranked_leaderboard_source_evidence',
     ])
     expect(rankingQuery.select).toHaveBeenCalledWith(expect.stringContaining('metrics_estimated'))
     // Shared public cohort predicate (lib/rankings/public-cohort.ts): same
@@ -293,6 +300,72 @@ describe('GET /api/traders public ranked cohort', () => {
     expect(rankingQuery.lte).toHaveBeenCalledWith('roi', 50_000)
     expect(rankingQuery.gte).toHaveBeenCalledWith('computed_at', '2026-07-16T12:00:00.000Z')
     expect(rankingQuery.limit).toHaveBeenCalledWith(51)
+  })
+
+  it('attaches the sealed per-source evidence grade to each row as its data level', async () => {
+    const rankingQuery = publicRankedPageQuery([
+      publicRankedRow({ source_trader_id: 'graded', handle: 'Graded', rank: 1 }),
+    ])
+    const evidenceQuery = queryResult([
+      { source: 'binance_futures', evidence_grade: 'attempt_bound' },
+    ])
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'public_ranked_leaderboard') return rankingQuery
+      if (table === 'leaderboard_source_freshness') {
+        return queryResult([
+          { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
+        ])
+      }
+      if (table === 'public_ranked_leaderboard_source_evidence') return evidenceQuery
+      if (table === 'verified_traders') return queryResult([])
+      throw new Error(`unexpected table ${table}`)
+    })
+
+    const body = await (
+      await GET({ nextUrl: new URL('http://localhost/api/traders?timeRange=90D') } as never)
+    ).json()
+
+    expect(body.traders[0]).toEqual(
+      expect.objectContaining({ id: 'graded', evidence_grade: 'attempt_bound' })
+    )
+    expect(evidenceQuery.select).toHaveBeenCalledWith('source,evidence_grade')
+    expect(evidenceQuery.eq).toHaveBeenCalledWith('season_id', '90D')
+  })
+
+  it('logs a failed evidence read and serves the rows without claiming a grade', async () => {
+    const rankingQuery = publicRankedPageQuery([
+      publicRankedRow({ source_trader_id: 'ungraded', handle: 'Ungraded', rank: 1 }),
+    ])
+    const evidenceError = { message: 'evidence unavailable' }
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'public_ranked_leaderboard') return rankingQuery
+      if (table === 'leaderboard_source_freshness') {
+        return queryResult([
+          { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
+        ])
+      }
+      if (table === 'public_ranked_leaderboard_source_evidence') {
+        return queryResult(
+          [{ source: 'binance_futures', evidence_grade: 'attempt_bound' }],
+          evidenceError
+        )
+      }
+      if (table === 'verified_traders') return queryResult([])
+      throw new Error(`unexpected table ${table}`)
+    })
+
+    const response = await GET({
+      nextUrl: new URL('http://localhost/api/traders?timeRange=90D'),
+    } as never)
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.traders).toHaveLength(1)
+    expect(body.traders[0].evidence_grade).toBeNull()
+    expect(mockLoggerError).toHaveBeenCalledWith(
+      'public_ranked_leaderboard_source_evidence query error:',
+      evidenceError
+    )
   })
 
   it.each([
@@ -306,6 +379,7 @@ describe('GET /api/traders public ranked cohort', () => {
     const rankingQuery = publicRankedPageQuery([publicRankedRow()])
     mockFrom.mockImplementation((table: string) => {
       if (table === 'public_ranked_leaderboard') return rankingQuery
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') {
         return queryResult([
           { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
@@ -324,6 +398,7 @@ describe('GET /api/traders public ranked cohort', () => {
       'public_ranked_leaderboard',
       'verified_traders',
       'leaderboard_source_freshness',
+      'public_ranked_leaderboard_source_evidence',
     ])
     expect(rankingQuery.order.mock.calls).toEqual([
       [expectedColumn, { ascending: true, nullsFirst: false }],
@@ -362,6 +437,7 @@ describe('GET /api/traders public ranked cohort', () => {
     const rankingQuery = publicRankedPageQuery([publicRankedRow()])
     mockFrom.mockImplementation((table: string) => {
       if (table === 'public_ranked_leaderboard') return rankingQuery
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') return queryResult([])
       if (table === 'verified_traders') return queryResult([])
       throw new Error(`unsupported relation ${table}`)
@@ -388,6 +464,7 @@ describe('GET /api/traders public ranked cohort', () => {
         rankingQueries.push(query)
         return query
       }
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') {
         return queryResult([
           { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
@@ -427,6 +504,7 @@ describe('GET /api/traders public ranked cohort', () => {
   it('caches only the default page size on page boundaries', async () => {
     mockFrom.mockImplementation((table: string) => {
       if (table === 'public_ranked_leaderboard') return publicRankedPageQuery([publicRankedRow()])
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') {
         return queryResult([
           { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
@@ -472,6 +550,7 @@ describe('GET /api/traders public ranked cohort', () => {
         rankingQueries.push(query)
         return query
       }
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') {
         return queryResult([
           { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
@@ -510,6 +589,7 @@ describe('GET /api/traders public ranked cohort', () => {
       ],
     })
     mockFrom.mockImplementation((table: string) => {
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') {
         return queryResult([
           { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
@@ -543,6 +623,7 @@ describe('GET /api/traders public ranked cohort', () => {
       'public_ranked_leaderboard',
       'verified_traders',
       'leaderboard_source_freshness',
+      'public_ranked_leaderboard_source_evidence',
     ])
   })
 
@@ -552,6 +633,7 @@ describe('GET /api/traders public ranked cohort', () => {
       rows: [publicRankedRow({ source_trader_id: 'wrong-period' })],
     })
     mockFrom.mockImplementation((table: string) => {
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') {
         return queryResult([
           { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
@@ -585,6 +667,7 @@ describe('GET /api/traders public ranked cohort', () => {
       ],
     })
     mockFrom.mockImplementation((table: string) => {
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') {
         return queryResult([
           { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
@@ -609,6 +692,7 @@ describe('GET /api/traders public ranked cohort', () => {
     expect(mockFrom.mock.calls.map(([table]) => table)).toEqual([
       'verified_traders',
       'leaderboard_source_freshness',
+      'public_ranked_leaderboard_source_evidence',
     ])
   })
 
@@ -618,6 +702,7 @@ describe('GET /api/traders public ranked cohort', () => {
       rows: [publicRankedRow({ source_trader_id: 'source-expired' })],
     })
     mockFrom.mockImplementation((table: string) => {
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') {
         return queryResult([
           { source: 'binance_futures', source_as_of: '2026-07-16T11:59:59.999Z' },
@@ -651,6 +736,7 @@ describe('GET /api/traders public ranked cohort', () => {
       rows: [publicRankedRow({ source_trader_id: 'cached-row' })],
     })
     mockFrom.mockImplementation((table: string) => {
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') {
         return queryResult([], { message: 'e2e scenario: leaderboard database error' })
       }
@@ -708,6 +794,7 @@ describe('GET /api/traders public ranked cohort', () => {
     mockFrom.mockImplementation((table: string) => {
       // The membership read and the reload both see the live view only.
       if (table === 'public_ranked_leaderboard') return publicRankedPageQuery(liveRows)
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
       if (table === 'leaderboard_source_freshness') {
         return queryResult([
           { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },

@@ -764,14 +764,29 @@ async function buildPublicTradersResponse(
   //    in-process 60s TTL cache. Fail-open — an error just means no badges.
   //  - source freshness watermarks: deliberately NOT cached — they are the
   //    per-request serving lease that gates stale rows below.
-  const [mirroredTraders, claimedKeys, freshnessResult] = await Promise.all([
+  //  - source evidence grades: the sealed publication's per-source capture
+  //    evidence, shown as the row's data level (L2 "verified capture").
+  //    A failed read is logged and leaves every row at L1 — it never hides a
+  //    row and never claims a grade the database did not return.
+  const [mirroredTraders, claimedKeys, freshnessResult, evidenceResult] = await Promise.all([
     attachAvatarMirrors(supabase, dedupedTraders),
     getClaimedTraderBadgeKeys(supabase),
     supabase
       .from('leaderboard_source_freshness')
       .select('source,source_as_of')
       .eq('season_id', timeRange),
+    supabase
+      .from('public_ranked_leaderboard_source_evidence')
+      .select('source,evidence_grade')
+      .eq('season_id', timeRange),
   ])
+  if (evidenceResult.error) {
+    logger.error('public_ranked_leaderboard_source_evidence query error:', evidenceResult.error)
+  }
+  const evidenceGradeBySource = new Map<string, string>()
+  for (const row of evidenceResult.error ? [] : (evidenceResult.data ?? [])) {
+    if (row.source && row.evidence_grade) evidenceGradeBySource.set(row.source, row.evidence_grade)
+  }
   dedupedTraders =
     claimedKeys.size > 0
       ? mirroredTraders.map((t) =>
@@ -834,6 +849,7 @@ async function buildPublicTradersResponse(
     handle: sanitizeDisplayName(t.handle),
     updated_at: freshnessBySource.get(String(t.source))?.updated_at ?? null,
     is_stale: freshnessBySource.get(String(t.source))?.is_stale ?? true,
+    evidence_grade: evidenceGradeBySource.get(String(t.source)) ?? null,
   }))
 
   return {

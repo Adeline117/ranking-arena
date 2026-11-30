@@ -329,6 +329,11 @@ export function buildFixtures(now = new Date(), scenario = 'normal') {
     public_ranked_leaderboard: ranked,
     leaderboard_ranks: ranked,
     leaderboard_source_freshness: freshness,
+    public_ranked_leaderboard_source_evidence: freshness.map(({ season_id, source }) => ({
+      season_id,
+      source,
+      evidence_grade: 'attempt_bound',
+    })),
     user_profiles: [
       {
         id: TEST_USER.id,
