@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import FloatingActionButton from '@/app/components/layout/FloatingActionButton'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { tokens } from '@/lib/design-tokens'
@@ -75,29 +74,6 @@ export default function ReferralClient() {
           >
             {t('referralUnavailableHistoryNote')}
           </p>
-        </div>
-
-        {/* 状态页不能是死胡同：给一个回到核心路径的出口 */}
-        <div style={{ marginTop: tokens.spacing[6], textAlign: 'center' }}>
-          <Link
-            href="/"
-            className="btn-press"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minHeight: 44,
-              padding: `${tokens.spacing[2]} ${tokens.spacing[6]}`,
-              borderRadius: tokens.radius.lg,
-              background: tokens.gradient.primary,
-              color: tokens.colors.white,
-              fontWeight: tokens.typography.fontWeight.bold,
-              fontSize: tokens.typography.fontSize.sm,
-              textDecoration: 'none',
-            }}
-          >
-            {t('heroCTABrowse')}
-          </Link>
         </div>
       </div>
 
