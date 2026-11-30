@@ -47,6 +47,7 @@ import {
   getCountBaseline,
   COUNT_POPULATION_PROOF_EXHAUSTED,
   COUNT_POPULATION_PROOF_META_KEY,
+  COUNT_POPULATION_PROOF_REPORTED_TOTAL,
   COUNT_SHIFT_ADOPTED_META_KEY,
   type CountPopulationProof,
   type CountVerdict,
@@ -172,6 +173,8 @@ export interface PublishSnapshotResult {
   baselineShifted?: true
   /** With baselineShifted: a downward shift adopted by exhaustion proof, not an ack. */
   baselineShiftProvenExhausted?: true
+  /** With baselineShifted: a downward shift adopted by the exchange-reported total (with or without exhaustion), not an ack. */
+  baselineShiftProvenReportedPopulation?: true
   trust?: MetricTrustWriteReceipt & { replayed: boolean }
   /** Derived boards only: what happened to the evidence chain. */
   derivedEvidence?: DerivedEvidenceReceipt
@@ -384,15 +387,23 @@ interface LeaderboardAttemptFencePreparation {
  * authoritative for ranking (cross-checked against profiles per §5.3).
  */
 /**
- * Exhaustion proof for the count gate (count-check.ts
- * COUNT_POPULATION_PROOF_EXHAUSTED): only a trusted capture whose manifest
- * carries an exhaustion completeness block and whose centrally derived
- * assessment is complete/verified, with verified capture evidence and no
- * caller or safety limit. Reported-total, unknown/partial, untrusted and
- * derived publications (no prepared trust) never carry it.
+ * Population proof for the count gate (count-check.ts CountPopulationProof).
+ * Only a trusted capture with verified capture evidence and no caller or
+ * safety limit can carry one:
+ * - COUNT_POPULATION_PROOF_EXHAUSTED: the manifest carries an exhaustion
+ *   completeness block and its centrally derived assessment is
+ *   complete/verified;
+ * - COUNT_POPULATION_PROOF_REPORTED_TOTAL: no exhaustion block, the centrally
+ *   derived assessment is complete/verified, the population report is
+ *   consistent across pages, and the reported value equals the accepted
+ *   population and the published row count, with no rejected or
+ *   deduplicated rows. A lost page or capped cursor cannot satisfy this.
+ * Unknown/partial, untrusted and derived publications (no prepared trust)
+ * never carry either.
  */
 function countPopulationProof(
-  preparedTrust: PreparedLeaderboardMetricTrust | null
+  preparedTrust: PreparedLeaderboardMetricTrust | null,
+  publishedRowCount: number
 ): CountPopulationProof | null {
   if (preparedTrust === null) return null
   const manifest = preparedTrust.manifest
@@ -403,8 +414,29 @@ function countPopulationProof(
   ) {
     return null
   }
-  return ledgerOutcomeStatesForManifest(manifest).exhaustionVerified
-    ? COUNT_POPULATION_PROOF_EXHAUSTED
+  if (ledgerOutcomeStatesForManifest(manifest).exhaustionVerified) {
+    return COUNT_POPULATION_PROOF_EXHAUSTED
+  }
+  if ('completeness' in manifest && manifest.completeness) return null
+  if (
+    manifest.assessment?.acquisition_state !== 'complete' ||
+    manifest.assessment.population_state !== 'verified'
+  ) {
+    return null
+  }
+  // Re-checked here rather than trusted from the assessment alone, and bound
+  // to the row count the gate actually compares.
+  const population = manifest.population
+  const report = population?.reports?.population
+  return report?.state === 'consistent' &&
+    Number.isSafeInteger(report.value) &&
+    report.value !== null &&
+    report.value > 0 &&
+    report.value === population.accepted_population &&
+    report.value === publishedRowCount &&
+    population.rejected_row_count === 0 &&
+    population.deduplicated_row_count === 0
+    ? COUNT_POPULATION_PROOF_REPORTED_TOTAL
     : null
 }
 
@@ -478,20 +510,26 @@ async function publishLeaderboardSnapshotTransactionInternal(
   // Count evidence must be read only after the source publication lock and
   // on this same transaction client. Concurrent publishers can no longer
   // evaluate against a baseline that changed before their own commit.
-  const populationProof = input.isDerived ? null : countPopulationProof(preparedTrust)
-  const { baseline, isBootstrap, shifted, shiftProvenExhausted, shiftPendingConfirmation } =
-    await getCountBaseline(
-      src.id,
-      timeframe,
-      expectedCount,
-      {
-        actualCount: rows.length,
-        cycleId: input.observationCycleId?.trim() || null,
-        baselineGeneration: countBaselineGeneration,
-        populationProof,
-      },
-      client
-    )
+  const populationProof = input.isDerived ? null : countPopulationProof(preparedTrust, rows.length)
+  const {
+    baseline,
+    isBootstrap,
+    shifted,
+    shiftProvenExhausted,
+    shiftProvenReportedPopulation,
+    shiftPendingConfirmation,
+  } = await getCountBaseline(
+    src.id,
+    timeframe,
+    expectedCount,
+    {
+      actualCount: rows.length,
+      cycleId: input.observationCycleId?.trim() || null,
+      baselineGeneration: countBaselineGeneration,
+      populationProof,
+    },
+    client
+  )
   const verdict = evaluateCount(
     rows.length,
     baseline,
@@ -536,10 +574,13 @@ async function publishLeaderboardSnapshotTransactionInternal(
           ? { [COUNT_SHIFT_ADOPTED_META_KEY]: baseline }
           : {}),
         // Every proven snapshot, passing or not: later crawls read it to know
-        // which members of their confirming quorum were proven exhausted.
+        // which members of their confirming quorum were proven, and how.
         ...(populationProof ? { [COUNT_POPULATION_PROOF_META_KEY]: populationProof } : {}),
         // Audit trail: this downward shift was adopted by proof, not an ack.
         ...(shiftProvenExhausted && verdict.passed ? { count_shift_proven_exhausted: true } : {}),
+        ...(shiftProvenReportedPopulation && verdict.passed
+          ? { count_shift_proven_reported_population: true }
+          : {}),
         // Read by the freshness sentinel, which alerts for manual confirmation.
         ...(shiftPendingConfirmation
           ? {
@@ -685,6 +726,9 @@ async function publishLeaderboardSnapshotTransactionInternal(
     traderIds,
     ...(shifted ? { baselineShifted: true as const } : {}),
     ...(shifted && shiftProvenExhausted ? { baselineShiftProvenExhausted: true as const } : {}),
+    ...(shifted && shiftProvenReportedPopulation
+      ? { baselineShiftProvenReportedPopulation: true as const }
+      : {}),
     ...(trustReceipt ? { trust: trustReceipt } : {}),
   }
 }
