@@ -28,6 +28,7 @@ import type { PortfolioItem, TraderProfile, TraderStats } from '@/lib/data/trade
 import type { PositionHistoryEntry } from '@/lib/data/trader-view-contracts'
 import type { ExtendedPerformance } from '@/lib/data/trader-view-contracts'
 import { normalizeScoreConfidence } from '@/lib/data/trader/mappers'
+import { parseWinRateBasis } from '@/lib/utils/win-rate-basis'
 
 type Row = Record<string, unknown>
 type SeriesPoint = { ts: string; value: number }
@@ -67,6 +68,8 @@ export interface ServingScoreRowLike {
   trading_style: string | null
   style_confidence: number | null
   avg_holding_hours: number | null
+  /** #630: published basis of this period's win rate; null/absent = per trade. */
+  win_rate_basis?: string | null
 }
 
 const num = (v: unknown): number => {
@@ -289,6 +292,11 @@ export function applyServingScoresToPerformance(
 
     const confidence = normalizeScoreConfidence(row.score_completeness)
     if (confidence != null) p[`score_confidence${suffix}`] = confidence
+
+    const winRateBasis = parseWinRateBasis(row.win_rate_basis)
+    if (winRateBasis) {
+      performance.winRateBases = { ...performance.winRateBases, [row.season_id]: winRateBasis }
+    }
 
     if (row.season_id === '90D') {
       if (row.arena_score != null) p.arena_score = Number(row.arena_score)

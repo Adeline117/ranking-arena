@@ -356,6 +356,8 @@ interface PublishableRow {
   roi: number
   pnl: number
   win_rate: number | null
+  /** #630: written only next to a written win rate (20261129122802). */
+  win_rate_basis: string | null
   max_drawdown: number | null
   followers: number | null
   copiers: number | null
@@ -520,6 +522,10 @@ export function classifyPublishableRow(
       roi,
       pnl,
       win_rate: winRate,
+      win_rate_basis:
+        winRate !== null && typeof trader.win_rate_basis === 'string'
+          ? trader.win_rate_basis
+          : null,
       max_drawdown: maxDrawdown,
       followers: fitInteger(trader.followers),
       copiers: fitInteger(trader.copiers),
@@ -617,7 +623,8 @@ INSERT INTO public.leaderboard_ranks (
   trading_style, avg_holding_hours, style_confidence,
   sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio,
   trader_type, is_outlier, metrics_estimated, rank_change, is_new,
-  copiers, arena_score_v4, arena_score_v3, score_factors, rank_publication_id
+  copiers, arena_score_v4, arena_score_v3, score_factors, rank_publication_id,
+  win_rate_basis
 )
 SELECT
   $2::text, r.source, r.source_type, r.source_trader_id, NULL::integer,
@@ -627,7 +634,8 @@ SELECT
   r.trading_style, r.avg_holding_hours, r.style_confidence,
   r.sharpe_ratio, r.sortino_ratio, r.profit_factor, r.calmar_ratio,
   r.trader_type, r.is_outlier, r.metrics_estimated, NULL::integer, false,
-  r.copiers, r.arena_score_v4, r.arena_score_v3, r.score_factors, $4::uuid
+  r.copiers, r.arena_score_v4, r.arena_score_v3, r.score_factors, $4::uuid,
+  r.win_rate_basis
 FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS r(
   source text, source_type text, source_trader_id text,
   arena_score numeric, roi numeric, pnl numeric, win_rate numeric, max_drawdown numeric,
@@ -637,7 +645,8 @@ FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS r(
   style_confidence numeric, sharpe_ratio numeric, sortino_ratio numeric,
   profit_factor numeric, calmar_ratio numeric, trader_type text,
   is_outlier boolean, metrics_estimated boolean, copiers integer,
-  arena_score_v4 numeric, arena_score_v3 numeric, score_factors jsonb
+  arena_score_v4 numeric, arena_score_v3 numeric, score_factors jsonb,
+  win_rate_basis text
 )
 ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   source_type = EXCLUDED.source_type,
@@ -672,7 +681,8 @@ ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   arena_score_v4 = EXCLUDED.arena_score_v4,
   arena_score_v3 = EXCLUDED.arena_score_v3,
   score_factors = EXCLUDED.score_factors,
-  rank_publication_id = EXCLUDED.rank_publication_id
+  rank_publication_id = EXCLUDED.rank_publication_id,
+  win_rate_basis = EXCLUDED.win_rate_basis
 `
 
 /** The timed stages of one season publication, in execution order. */
