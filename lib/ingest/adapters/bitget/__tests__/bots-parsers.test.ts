@@ -385,6 +385,88 @@ describe('assertBitgetBotsLeaderboardPublication', () => {
   })
 })
 
+interface SpotBoardFixturePage {
+  partition_id: 'spot_grid' | 'spot_martingale'
+  request_page_index: number
+  request_page_size: number
+  payload: { data: { data: Array<Record<string, unknown>> } }
+}
+
+/** Live bitget_bots_spot 30D RAW from a failing 2026-11-29 attempt. */
+function spotBoard2026_11_29(): SpotBoardFixturePage[] {
+  const parsed = fixture('bots-board-spot-30d-2026-11-29.json') as { pages: SpotBoardFixturePage[] }
+  return JSON.parse(JSON.stringify(parsed.pages)) as SpotBoardFixturePage[]
+}
+
+function parseSpotBoard(pages: readonly SpotBoardFixturePage[]): ParsedLeaderboardRow[] {
+  const rows: ParsedLeaderboardRow[] = []
+  for (const page of pages) {
+    const parsed = parseBitgetBotsBoardPage(
+      { data_contract: 'arena.ingest.partitioned-numeric-parser-page@1', ...page },
+      { ...ctx, sourceSlug: 'bitget_bots_spot' }
+    )
+    for (const row of parsed.rows) rows.push({ ...row, rank: rows.length + 1 })
+  }
+  return rows
+}
+
+const spotSource = () =>
+  source({
+    slug: 'bitget_bots_spot',
+    product_type: 'spot',
+    meta: { boards: ['spot_grid', 'spot_martingale'], inception_tf: true },
+  })
+
+describe('bitget_bots_spot 30D live board (2026-11-29 regression)', () => {
+  it('publishes cards whose upstream userDisplayName is an empty string', () => {
+    const pages = spotBoard2026_11_29()
+    const blankCards = pages.flatMap((page) =>
+      page.payload.data.data.filter((card) => card.userDisplayName === '')
+    )
+    // The captured RAW really carries the shape that broke every 30D attempt.
+    expect(blankCards.length).toBeGreaterThan(0)
+
+    const rows = parseSpotBoard(pages)
+    expect(rows).toHaveLength(23)
+    for (const card of blankCards) {
+      const row = rows.find((candidate) => candidate.exchangeTraderId === card.strategyId)
+      const bot = (row?.traderMeta as { bot: Record<string, unknown> }).bot
+      expect(bot.owner_name).toBe(card.userName)
+    }
+    expect(() =>
+      assertBitgetBotsLeaderboardPublication(publicationResult(rows), spotSource(), 30)
+    ).not.toThrow()
+  })
+
+  it('treats an owner with no display name and no user name as absent', () => {
+    const pages = spotBoard2026_11_29()
+    const card = pages[0].payload.data.data[0]
+    card.userDisplayName = ''
+    card.userName = '   '
+    const rows = parseSpotBoard(pages)
+    expect((rows[0].traderMeta as { bot: Record<string, unknown> }).bot.owner_name).toBeNull()
+    expect(() =>
+      assertBitgetBotsLeaderboardPublication(publicationResult(rows), spotSource(), 30)
+    ).not.toThrow()
+  })
+
+  it('still rejects a non-canonical owner name instead of normalizing it', () => {
+    const pages = spotBoard2026_11_29()
+    pages[0].payload.data.data[0].userDisplayName = ' padded owner '
+    const rows = parseSpotBoard(pages)
+    expect(() =>
+      assertBitgetBotsLeaderboardPublication(publicationResult(rows), spotSource(), 30)
+    ).toThrow('bot.owner_name must be a non-empty canonical string')
+
+    const emptyOwnerRows = parseSpotBoard(spotBoard2026_11_29())
+    const bot = (emptyOwnerRows[0].traderMeta as { bot: Record<string, unknown> }).bot
+    emptyOwnerRows[0] = { ...emptyOwnerRows[0], traderMeta: { bot: { ...bot, owner_name: '' } } }
+    expect(() =>
+      assertBitgetBotsLeaderboardPublication(publicationResult(emptyOwnerRows), spotSource(), 30)
+    ).toThrow('bot.owner_name must be a non-empty canonical string')
+  })
+})
+
 describe('parseBitgetBotsProfile (live-captured fixture, 2026-06-11)', () => {
   it('parses performances per TF plus an inception (timeframe 0) block', () => {
     const profile = parseBitgetBotsProfile(
