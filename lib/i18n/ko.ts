@@ -422,7 +422,7 @@ const ko = {
   tagHighReturns: '높은 수익률',
   // Trader alerts
   traderAlerts: '트레이더 알림',
-  traderAlertsDesc: 'V1 검증 중에는 트레이더 알림을 사용할 수 없습니다',
+  traderAlertsDesc: '현재 트레이더 알림을 사용할 수 없습니다',
   alertSettings: '알림 설정',
   alertThreshold: '변동 임계값',
   alertEnabled: '알림 활성화됨',
@@ -504,7 +504,7 @@ const ko = {
   featureCategoryRanking: '카테고리 순위',
   featureCategoryRankingDesc: '선물/현물/온체인 별 순위 보기',
   featureTraderAlerts: '트레이더 알림',
-  featureTraderAlertsDesc: 'V1 검증 중에는 일시적으로 사용할 수 없습니다',
+  featureTraderAlertsDesc: '현재 일시적으로 사용할 수 없습니다',
   featureScoreBreakdown: 'Arena Score 상세',
   featureScoreBreakdownDesc: '세부 점수 및 백분위 순위 보기',
   featureProBadge: 'Pro 뱃지',
@@ -935,7 +935,7 @@ const ko = {
   postCommentedNotify: '게시글에 댓글이 달리면 알림 받기',
   mentionedNotify: '멘션되면 알림 받기',
   newMessageNotify: '메시지를 받으면 알림 받기',
-  traderEventsNotify: 'V1 검증 중에는 트레이더 이벤트 알림을 사용할 수 없습니다',
+  traderEventsNotify: '현재 트레이더 이벤트 알림을 사용할 수 없습니다',
   // Privacy settings
   showFollowerList: '팔로워 목록 표시',
   showFollowingList: '팔로잉 목록 표시',
@@ -995,7 +995,7 @@ const ko = {
   digestNone: '없음',
   digestDaily: '일간 다이제스트',
   digestWeekly: '주간 다이제스트',
-  weeklyDigestUnavailable: 'V1 검증 중에는 개인화된 주간 다이제스트를 사용할 수 없습니다.',
+  weeklyDigestUnavailable: '현재 개인화된 주간 다이제스트를 사용할 수 없습니다.',
   unsubscribeSuccess: '구독이 성공적으로 취소되었습니다',
   unsubscribeFromDigest: '이메일 다이제스트 구독 취소',
   unsubscribeFromAll: '모든 이메일 구독 취소',
@@ -1107,14 +1107,14 @@ const ko = {
   // Alerts
   traderAlertsTitle: '트레이더 알림',
   traderAlertsDesc2:
-    'V1 검증 중에는 트레이더 알림 모니터링과 전달이 중단됩니다. 저장된 설정은 확인하거나 삭제할 수 있습니다.',
+    '현재 트레이더 알림 모니터링과 전달이 중단됩니다. 저장된 설정은 확인하거나 삭제할 수 있습니다.',
   traderAlertsConfigureOnProfile:
-    'V1 검증 중에는 새 트레이더 알림을 설정할 수 없습니다. 이 페이지에서는 저장된 설정만 삭제할 수 있습니다.',
+    '현재 새 트레이더 알림을 설정할 수 없습니다. 이 페이지에서는 저장된 설정만 삭제할 수 있습니다.',
   traderAlertsBrowse: '트레이더 둘러보기',
   traderAlertsNone: '저장된 레거시 트레이더 알림 설정이 없습니다.',
   traderAlertsUnavailableTitle: '트레이더 알림을 일시적으로 사용할 수 없습니다',
   traderAlertsUnavailableDesc:
-    'V1 검증 중에는 트레이더 알림 모니터링과 전달이 중단됩니다. 저장된 레거시 설정은 확인하거나 삭제할 수 있습니다.',
+    '현재 트레이더 알림 모니터링과 전달이 중단됩니다. 저장된 레거시 설정은 확인하거나 삭제할 수 있습니다.',
   traderAlertsStoredNotMonitored: '저장된 설정 — 모니터링되지 않음',
   traderAlertsEnabled: '활성화됨',
   traderAlertsPaused: '일시 중지됨',
@@ -1123,7 +1123,7 @@ const ko = {
   traderAlertsRemoveConfirm: '이 트레이더 알림을 삭제할까요?',
   traderAlertsRemoveFailed: '트레이더 알림을 삭제하지 못했습니다. 다시 시도하세요.',
   traderAlertsLoadFailed: '트레이더 알림을 불러오지 못했습니다. 다시 시도하세요.',
-  traderAlertsProRequired: 'V1 검증 중에는 트레이더 알림을 사용할 수 없습니다.',
+  traderAlertsProRequired: '현재 트레이더 알림을 사용할 수 없습니다.',
   alertScoreChangeLabel: 'Arena Score 변동',
   alertScoreChangeDesc: '이 트레이더의 Arena Score가 지정 포인트 이상 변동하면 알립니다.',
   alertScoreUnit: '점',
@@ -1672,13 +1672,13 @@ const ko = {
 
   // AdvancedAlerts
   alertMonitoring: '모니터링 중: {handle}',
-  alertCheckCadence: 'V1 검증 기간에는 트레이더 알림 모니터링을 일시적으로 사용할 수 없습니다.',
+  alertCheckCadence: '현재 트레이더 알림 모니터링을 일시적으로 사용할 수 없습니다.',
   alertRoiChangeLabel: 'ROI 변동',
   alertRoiChangeDesc: 'ROI가 임계값만큼 변동하면 알림',
   alertDrawdownLabel: '낙폭 알림',
   alertDrawdownDesc: '낙폭이 임계값을 초과하면 알림',
   alertRankChangeLabel: '순위 변동',
-  alertRankChangeDesc: 'V1 검증 중에는 사용할 수 없습니다',
+  alertRankChangeDesc: '현재 사용할 수 없습니다',
   alertChangesBy: '변동 기준',
   alertChangesByDisplay: '변동 기준',
   alertEmailNotification: '이메일 알림',
@@ -1701,7 +1701,7 @@ const ko = {
   alertNoAlerts: '설정된 알림이 없습니다',
   alertLastTriggered: '마지막 트리거',
   alertNewPositionLabel: '새 포지션 알림',
-  alertNewPositionDesc: 'V1 검증 중에는 사용할 수 없습니다',
+  alertNewPositionDesc: '현재 사용할 수 없습니다',
 
   // ProFeaturesPanel
   proFeaturesTitle: 'Pro 기능',
@@ -1929,7 +1929,7 @@ const ko = {
   adminAlertTriggerTitle: '알림 트리거 조건',
   adminStaleAlertDesc: '오래됨 알림: 12시간 이상 업데이트되지 않은 데이터',
   adminCriticalAlertDesc: '위험 알림: 24시간 이상 업데이트되지 않은 데이터',
-  adminAlertCronNote: 'V1 검증 보류: 자동 데이터 신선도 알림을 사용할 수 없습니다',
+  adminAlertCronNote: '자동 데이터 신선도 알림을 사용할 수 없습니다',
 
   // Login / Register page
   loginRegisterTitle: '로그인 / 회원가입',
@@ -2069,7 +2069,7 @@ const ko = {
     '홈페이지에서 "트레이더 비교" 버튼을 클릭하고 최대 5명의 트레이더를 검색하여 추가하면 시스템이 지표를 나란히 표시합니다.',
   helpAlertsQ: '트레이더 알림을 현재 사용할 수 있나요?',
   helpAlertsA:
-    'V1 검증 중에는 트레이더 알림 모니터링과 전달을 사용할 수 없습니다. 로그인한 사용자는 저장된 레거시 설정을 확인하거나 삭제만 할 수 있습니다.',
+    '현재 트레이더 알림 모니터링과 전달을 사용할 수 없습니다. 로그인한 사용자는 저장된 레거시 설정을 확인하거나 삭제만 할 수 있습니다.',
   helpScoreBreakdownQ: 'Arena Score 상세 분석이란 무엇인가요?',
   helpScoreBreakdownA:
     '점수 상세 분석은 트레이더의 수익 점수, 낙폭 점수, 안정성 점수 및 동일 유형 트레이더 중 백분위 순위를 보여줍니다.',
@@ -2580,8 +2580,7 @@ const ko = {
   verifiedAccounts: '인증된 계정',
   mddLabel: 'MDD',
   tradesLabel: '거래',
-  dataOutdatedBanner:
-    '데이터가 오래되었을 수 있습니다. V1 검증 중에는 수동 새로고침을 사용할 수 없습니다.',
+  dataOutdatedBanner: '데이터가 오래되었을 수 있습니다. 현재 수동 새로고침을 사용할 수 없습니다.',
   platformDataUnavailable:
     '이 플랫폼의 데이터를 일시적으로 사용할 수 없습니다. 아래 표시된 기록 데이터가 오래되었을 수 있습니다.',
   rankTrend: '순위 추이 (7일)',
@@ -2685,8 +2684,8 @@ const ko = {
   compProAnomalyDetection: '이상 감지',
   compFeatureTraderCompare: '트레이더 비교',
   compProUpTo10Traders: '최대 10명',
-  compFeatureTraderAlerts: '트레이더 알림(V1 이용 불가)',
-  compProInAppEmailPush: 'V1 검증 중 미공개',
+  compFeatureTraderAlerts: '트레이더 알림(현재 이용 불가)',
+  compProInAppEmailPush: '아직 미공개',
   compFeatureArenaScore: 'Arena Score',
   compFreeTotalScore: '종합 점수',
   compProBreakdownPercentile: '상세 분석 + 백분위',
@@ -2716,7 +2715,7 @@ const ko = {
   congratsProMember: '축하합니다! Pro 회원이 되셨습니다',
   nowYouCan: '이제 다음을 이용할 수 있습니다:',
   proBenefit1: '카테고리별 순위 보기',
-  proBenefit2: 'V1 검증 중에는 트레이더 알림을 사용할 수 없습니다',
+  proBenefit2: '현재 트레이더 알림을 사용할 수 없습니다',
   proBenefit3: '상세 점수 분석 보기',
   proBenefit4: '고급 필터 사용',
   proBenefit5: '여러 트레이더 비교',
@@ -2991,7 +2990,7 @@ const ko = {
   benefitFeature: '기능',
   benefitFollowTraders: '트레이더 팔로우',
   benefitHistoricalData: '과거 데이터',
-  benefitTraderAlerts: '트레이더 알림(V1 사용 불가)',
+  benefitTraderAlerts: '트레이더 알림(현재 사용 불가)',
   benefitTraderCompare: '트레이더 비교',
   benefitArenaScore: 'Arena Score 상세',
   benefitApiAccess: 'API 접근',
@@ -3071,11 +3070,8 @@ const ko = {
     '상세 지표 분석 및 성과 차트로 최대 4명의 트레이더를 나란히 비교할 수 있습니다.',
   aboutFeature4Title: '포트폴리오 추적',
   aboutFeature4Desc: '여러 거래소의 최고 트레이더로 맞춤 포트폴리오를 구축하고 추적하세요.',
-  aboutFeature5Title: '알림 공개 보류',
-  aboutFeature5Desc: 'V1 검증 중에는 트레이더 알림과 개인화된 전달을 사용할 수 없습니다.',
   aboutFeature6Title: '지식 라이브러리',
-  aboutFeature6Desc:
-    '트레이딩 전략, 리스크 관리 및 시장 분석에 관한 56K+ 엄선된 교육 리소스입니다.',
+  aboutFeature6Desc: '트레이딩 전략, 리스크 관리 및 시장 분석에 관한 엄선된 교육 리소스입니다.',
   aboutDataTitle: '데이터 소스',
   aboutDataDesc:
     '신선도 및 품질 게이트를 통과해 현재 데이터를 제공하는 공개 소스 보드만 표시합니다. 소스 상태에 따라 범위가 달라집니다.',
@@ -3091,10 +3087,6 @@ const ko = {
   aboutStatTradersLabel: '추적 트레이더',
   aboutStatExchanges: '20+',
   aboutStatExchangesLabel: '지원 거래소',
-  aboutStatResources: '56K+',
-  aboutStatResourcesLabel: '라이브러리 리소스',
-  aboutStatInstitutions: '600+',
-  aboutStatInstitutionsLabel: '기관',
   aboutContactTitle: '문의하기',
   aboutContactDesc: '질문이나 피드백이 있으시면 Arena DM으로 연락해 주세요.',
   aboutContactLink: '메시지 보내기',
@@ -4148,7 +4140,7 @@ const ko = {
   linkedAt: '연결됨',
   noFollowers: '아직 팔로워가 없습니다',
   noMessagesHint: '아직 메시지가 없습니다',
-  noAlertsDesc: 'V1 검증 중에는 트레이더 알림 모니터링과 전달을 사용할 수 없습니다.',
+  noAlertsDesc: '현재 트레이더 알림 모니터링과 전달을 사용할 수 없습니다.',
 
   // Errors
   invalidResponse: '잘못된 응답',
@@ -4679,10 +4671,10 @@ const ko = {
   portfolioPageTitle: '포트폴리오',
   portfolioTitle: '포트폴리오',
   portfolioLegacyCleanup: '레거시 연결 정리',
-  portfolioLegacyTitle: '레거시 포트폴리오 연결은 V1에서 종료되었습니다',
+  portfolioLegacyTitle: '레거시 포트폴리오 연결은 종료되었습니다',
   portfolioLegacyDescription:
-    '새 연결과 동기화는 비활성화되었습니다. 기존 암호화 자격 증명은 Arena 사본을 삭제할 수 있도록 목록에만 표시되며 V1 순위나 프로필 인증에 사용되지 않습니다. 각 거래소에서도 기존 키를 폐기하거나 교체하세요.',
-  portfolioLegacySuccessor: 'V1 비공개 연결 절차 열기',
+    '새 연결과 동기화는 비활성화되었습니다. 기존 암호화 자격 증명은 Arena 사본을 삭제할 수 있도록 목록에만 표시되며 순위나 프로필 인증에 사용되지 않습니다. 각 거래소에서도 기존 키를 폐기하거나 교체하세요.',
+  portfolioLegacySuccessor: '새 비공개 연결 절차 열기',
   portfolioLegacyEmpty: '남아 있는 레거시 포트폴리오 연결이 없습니다.',
   portfolioConnectExchange: '거래소 연결',
   portfolioEmptyTitle: '거래소를 연결하여 포트폴리오를 추적하세요',
@@ -5013,7 +5005,7 @@ const ko = {
   // Claim - API key verification
   claimApiKeyVerifyTitle: 'CEX 계정 연결',
   claimApiKeyVerifyDesc:
-    '읽기 전용 API 키는 퍼스트파티 계정 데이터 동기화 전용입니다. 공개 리더보드 프로필 소유권을 증명하지 못하며 V1 신청에는 사용할 수 없습니다.',
+    '읽기 전용 API 키는 퍼스트파티 계정 데이터 동기화 전용입니다. 공개 리더보드 프로필 소유권을 증명하지 못하며 프로필 신청에는 사용할 수 없습니다.',
   claimApiKeyMismatch: 'API 키를 이 거래소 계정과 일치시킬 수 없습니다.',
   claimWalletToVerifyLabel: '검증할 지갑:',
   claimExchangeErrorPrefix: '거래소 응답:',
@@ -5024,13 +5016,13 @@ const ko = {
   claimVerifyMethodWallet: '지갑 서명',
   claimVerifyAndClaim: '인증하고 소유권 주장',
   claimFormSafeNote:
-    '읽기 전용 CEX 키는 암호화되어 퍼스트파티 계정 동기화에만 사용됩니다. V1 리더보드 신청 증명으로는 허용되지 않습니다.',
+    '읽기 전용 CEX 키는 암호화되어 퍼스트파티 계정 동기화에만 사용됩니다. 리더보드 신청 증명으로는 허용되지 않습니다.',
   claimSupportedExchanges: '지원 거래소',
-  claimDexPlatforms: 'V1 신청 (Hyperliquid·GMX 지갑)',
-  claimCexPlatforms: 'CEX 계정 연결 (V1 신청 아님)',
+  claimDexPlatforms: '프로필 신청 (Hyperliquid·GMX 지갑)',
+  claimCexPlatforms: 'CEX 계정 연결 (프로필 신청 아님)',
   claimSourceUnsupportedTitle: '이 소스는 아직 프로필 신청을 지원하지 않습니다',
   claimSourceUnsupportedBody:
-    'V1 프로필 신청은 Hyperliquid와 GMX 지갑 서명만 지원합니다. CEX API 키는 계정 동기화용이며 공개 리더보드 프로필 소유권을 증명하지 못합니다.',
+    '프로필 신청은 Hyperliquid와 GMX 지갑 서명만 지원합니다. CEX API 키는 계정 동기화용이며 공개 리더보드 프로필 소유권을 증명하지 못합니다.',
 
   // Claim page
   claimPageTitle: 'Arena에서 트레이더 프로필 신청',
@@ -5046,20 +5038,20 @@ const ko = {
   change: '변경',
   redirectingToProfile: '프로필로 이동 중...',
   claimReadOnlyWarning:
-    'CEX API 키는 퍼스트파티 계정 동기화 전용이며 V1 프로필 신청 증명으로 사용할 수 없습니다.',
+    'CEX API 키는 퍼스트파티 계정 동기화 전용이며 프로필 신청 증명으로 사용할 수 없습니다.',
   claimPageFaqTitle: '자주 묻는 질문',
   claimPageFaqWhat: '프로필 신청이란?',
   claimPageFaqWhatAnswer:
     '신청은 Arena의 트레이더 프로필 뒤에 있는 실제 본인임을 확인하는 것입니다. 인증되면 배지가 부여되고, 프로필 편집 및 독점 기능에 접근할 수 있습니다.',
   claimPageFaqHow: '본인 확인은 어떻게 하나요?',
   claimPageFaqHowAnswer:
-    'V1에서는 Hyperliquid 또는 GMX 프로필을 선택하고 동일한 지갑으로 서버가 발급한 정확한 challenge에 서명합니다. 서명 후에도 수동 검토가 끝나기 전에는 배지가 활성화되지 않습니다.',
-  claimPageFaqExchanges: 'V1 신청을 지원하는 소스는 무엇인가요?',
+    'Hyperliquid 또는 GMX 프로필을 선택하고 동일한 지갑으로 서버가 발급한 정확한 challenge에 서명합니다. 서명 후에도 수동 검토가 끝나기 전에는 배지가 활성화되지 않습니다.',
+  claimPageFaqExchanges: '프로필 신청을 지원하는 소스는 무엇인가요?',
   claimPageFaqExchangesAnswer:
     'Hyperliquid와 GMX만 지원합니다. Binance, Bybit, OKX 등 CEX API 키는 별도 계정 동기화에는 사용할 수 있지만 리더보드 프로필 신청에는 사용할 수 없습니다.',
   claimPageFaqSafe: 'CEX API 키로 프로필을 신청할 수 있나요?',
   claimPageFaqSafeAnswer:
-    '아니요. CEX 계정 UID와 공개 리더보드 프로필 식별자가 같다는 것을 증명할 수 없으므로 V1은 안전하게 거부합니다.',
+    '아니요. CEX 계정 UID와 공개 리더보드 프로필 식별자가 같다는 것을 증명할 수 없으므로 안전하게 거부합니다.',
   claimPageCta: '내 프로필 찾기',
   claimPageSeoTitle: '크립토 트레이더 프로필 신청 | Arena',
   claimPageSeoDesc:
@@ -5096,7 +5088,7 @@ const ko = {
   // Pricing Pro features
   pricingProUnlockTitle: 'Pro 잠금 해제 기능',
   pricingProDetailedAnalytics: '상세 트레이더 분석 및 점수 분석',
-  pricingProAlerts: 'V1 검증 기간에는 트레이더 알림을 일시적으로 사용할 수 없습니다',
+  pricingProAlerts: '현재 트레이더 알림을 일시적으로 사용할 수 없습니다',
   pricingProApiAccess: 'API 접근 (출시 예정)',
   pricingProCsvExport: 'CSV 데이터 내보내기',
   pricingProAdvancedFilters: '고급 다중 조건 필터',
@@ -5113,7 +5105,7 @@ const ko = {
   pricingFaqSwitchA: '네, 월간과 연간 요금제를 언제든 전환할 수 있으며 차액은 일할 계산됩니다.',
   pricingFaqApiQ: 'Pro에 API 접근이 포함되나요?',
   pricingFaqApiA:
-    '아니요. 데이터 API 요금제는 Arena Pro와 별도로 판매됩니다. Pro는 트레이더 탐색, 비교 및 심층 분석을 위한 상품이며 트레이더 알림은 V1 검증 중에는 사용할 수 없습니다.',
+    '아니요. 데이터 API 요금제는 Arena Pro와 별도로 판매됩니다. Pro는 트레이더 탐색, 비교 및 심층 분석을 위한 상품이며 트레이더 알림은 현재 사용할 수 없습니다.',
   pricingLimitedTimeBanner: '한정 기간: 모든 Pro 기능이 현재 무료입니다!',
   pricingStatTradersRanked: '랭킹된 트레이더',
   pricingStatExchangesTracked: '운영 중 랭킹 보드',
@@ -5337,10 +5329,10 @@ const ko = {
   writeFirstPostButton: '첫 번째 게시물 작성하기',
 
   // Token Rankings
-  tokenRankingsContainmentLabel: '검증 일시 중지',
+  tokenRankingsContainmentLabel: '준비 중',
   tokenRankingsContainmentTitle: '토큰 랭킹을 일시적으로 공개하지 않습니다',
   tokenRankingsContainmentDescription:
-    '랭킹 권위 스냅샷을 재구축하고 독립적으로 검증하고 있습니다. 검증이 완료될 때까지 어떤 토큰 랭킹도 공개하지 않습니다.',
+    '토큰 랭킹 데이터를 확인하고 있습니다. 확인이 끝날 때까지 토큰 랭킹은 공개되지 않습니다.',
   tokenRankingsContainmentBack: '트레이더 랭킹으로 돌아가기',
   tokenRankingsTitle: '토큰 랭킹',
   tokenRankingsSubtitle: '각 토큰의 최고 트레이더를 발견하세요. 누가 BTC를 가장 잘 거래할까요?',
@@ -5438,7 +5430,7 @@ const ko = {
   bioTooLong: '자기소개는 200자 이내여야 합니다',
   invalidEmailFormat: '이메일 형식이 올바르지 않습니다',
   referralTitle: '추천 프로그램 상태',
-  referralDesc: 'V1 검증 보류 중에는 추천 초대와 보상을 이용할 수 없습니다.',
+  referralDesc: '현재 추천 초대와 보상을 이용할 수 없습니다.',
   copyText: '복사',
 
   // Watchlist page
@@ -5570,7 +5562,7 @@ const ko = {
 
   // ── 2026-06-02: 433 missing keys batch (synced with en.ts) ──
   gateAdvancedAlertsTitle: '트레이더 알림을 사용할 수 없습니다',
-  gateBenefitAlertsRealtime: 'V1 검증 기간에는 트레이더 알림을 일시적으로 사용할 수 없습니다',
+  gateBenefitAlertsRealtime: '현재 트레이더 알림을 일시적으로 사용할 수 없습니다',
   gateBenefitAlertsConditions: '새 알림 설정은 게시되지 않습니다',
   gateBenefitAlertsHistory: '저장된 레거시 설정은 삭제할 수 있습니다',
   gateComparisonTitle: '트레이더 나란히 비교',
@@ -6378,10 +6370,10 @@ const ko = {
   tokenRankingsNoActivity: '아직 활동 없음',
   // V1 추천 프로그램 공개 보류
   referralUnavailableTitle: '추천 프로그램을 이용할 수 없습니다',
-  referralUnavailableDescription: 'V1 검증 보류 중에는 추천 초대와 보상을 이용할 수 없습니다.',
+  referralUnavailableDescription: '현재 추천 초대와 보상을 이용할 수 없습니다.',
   referralUnavailableHistoryNote: '기존 추천 기록이 보상의 자동 지급을 약속하지는 않습니다.',
   referralRewardBannerTitle: '추천 프로그램을 이용할 수 없습니다',
-  referralRewardBannerSubtitle: 'V1 검증 보류 중에는 새로운 추천 초대와 보상을 이용할 수 없습니다.',
+  referralRewardBannerSubtitle: '현재 새로운 추천 초대와 보상을 이용할 수 없습니다.',
   referralHowItWorks: '프로그램 상태',
   referralStep1: '새 추천 링크를 사용할 수 없습니다.',
   referralStep2: '새 추천 초대를 사용할 수 없습니다.',
@@ -6390,11 +6382,11 @@ const ko = {
   referralRewardUnlocked: '보상을 이용할 수 없습니다',
   referralInviteFriends: '추천 프로그램을 이용할 수 없습니다',
   referralReferredCount: '과거 추천 {count}건',
-  referralFriendTrialNote: 'V1 검증 보류 중에는 추천 체험과 보상을 이용할 수 없습니다.',
+  referralFriendTrialNote: '현재 추천 체험과 보상을 이용할 수 없습니다.',
   referralPromoNote: '기존 추천 기록이 보상의 자동 지급을 약속하지는 않습니다.',
-  referralPageSubtitle: 'V1 검증 보류 중에는 추천 초대와 보상을 이용할 수 없습니다.',
+  referralPageSubtitle: '현재 추천 초대와 보상을 이용할 수 없습니다.',
   referralSignInGateTitle: '추천 프로그램을 이용할 수 없습니다',
-  referralSignInGateDesc: 'V1 보류 중에는 로그인해도 추천 링크가 만들어지지 않습니다.',
+  referralSignInGateDesc: '현재 로그인해도 추천 링크가 만들어지지 않습니다.',
   referralYourLink: '추천 링크를 이용할 수 없습니다',
   referralGenerating: '이용할 수 없습니다',
   referralRegenerate: '이용할 수 없습니다',
@@ -6409,7 +6401,7 @@ const ko = {
   proStep3: '알림 환경설정 검토',
   exploreProRankings: 'Pro 랭킹 탐색',
   inviteFriendsTitle: '추천 프로그램을 이용할 수 없습니다',
-  inviteFriendsDesc: '추천 초대와 보상은 V1 검증 중에 일시 중지됩니다.',
+  inviteFriendsDesc: '추천 초대와 보상은 현재 일시 중지되었습니다.',
   inviteFriendsCta: '상태 보기',
   receiptSentTo: '영수증을 {email}(으)로 보냈습니다',
   receiptEmailed: '영수증을 이메일로 보내드렸습니다',
@@ -6618,8 +6610,7 @@ const ko = {
     'Arena는 현재 순위에 표시되는 공개 소스 보드 데이터를 집계하며, 여기에는 다음이 포함됩니다:',
   methodologySec1List:
     'CEX 및 파생상품: Binance, Bybit, OKX, Bitget, MEXC, HTX, Gate, BingX, BTCC, BitMart, Bitunix, Blofin, Phemex, Toobit, XT 등\n온체인: Hyperliquid, GMX, Binance Wallet, OKX Wallet',
-  methodologySec1Outro:
-    '데이터는 공식 거래소 API를 통해 수집하며, 지역 제한이나 WAF 보호가 있는 거래소의 경우 여러 지역(싱가포르, 일본)에 배치된 VPS 기반 스크레이퍼를 통해 수집합니다.',
+  methodologySec1Outro: '데이터는 각 거래소의 공식 공개 API와 공개 리더보드 페이지에서 수집합니다.',
   methodologySec2Title: '업데이트 빈도',
   methodologySec2List:
     'CEX 데이터: 보통 3-6시간마다 갱신\nDEX 데이터: 보통 4시간마다 갱신\n리더보드: 2시간마다 재계산\n신선도 임계값: 48시간(CEX) 또는 72시간(DEX)을 초과한 데이터는 종합 점수 계산에서 제외됩니다',

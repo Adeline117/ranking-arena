@@ -208,7 +208,7 @@ export const PREMIUM_FEATURES: PremiumFeature[] = [
   {
     id: 'trader_alerts',
     name: '交易员变动提醒',
-    description: 'V1 验证期间暂不可用',
+    description: '暂不可用',
     icon: '',
     tier: [],
   },
@@ -325,7 +325,7 @@ export const PREMIUM_FEATURES: PremiumFeature[] = [
   {
     id: 'advanced_alerts',
     name: '高级告警条件',
-    description: 'V1 验证期间暂不可用',
+    description: '暂不可用',
     icon: '',
     tier: [],
   },
@@ -336,7 +336,7 @@ export const PREMIUM_FEATURES: PremiumFeature[] = [
   {
     id: 'email_notifications',
     name: '邮件通知',
-    description: 'V1 验证期间暂不可用',
+    description: '暂不可用',
     icon: '',
     tier: [],
     isCore: false,
@@ -346,7 +346,7 @@ export const PREMIUM_FEATURES: PremiumFeature[] = [
   {
     id: 'push_notifications',
     name: '即时推送',
-    description: 'V1 验证期间暂不可用',
+    description: '暂不可用',
     icon: '',
     tier: [],
     isCore: false,
