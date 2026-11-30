@@ -20,6 +20,7 @@ import { ARENA_PURPLE, renderContentWithLinks, truncateText } from '@/lib/utils/
 import { localizedLabel } from '@/lib/utils/format'
 import { t } from '@/lib/i18n'
 import { resolveUserDisplayName } from '@/lib/utils/user-display'
+import { stripDuplicatedTitle } from '@/lib/utils/post-display'
 
 export interface PostContentData {
   id: string
@@ -48,6 +49,12 @@ export interface PostContentProps {
   showImages?: boolean
   /** Show group link (default: true) */
   showGroup?: boolean
+  /**
+   * Show the author / timestamp / pin row (default: true). Turn off when the
+   * host card already renders author, time and pin — otherwise the card shows
+   * the avatar and the time twice.
+   */
+  showMeta?: boolean
   /** Translated title/body overrides */
   translatedTitle?: string
   translatedBody?: string
@@ -66,104 +73,110 @@ export function PostContent({
   maxLines = 2,
   showImages = true,
   showGroup = true,
+  showMeta = true,
   translatedTitle,
   translatedBody,
   t,
 }: PostContentProps) {
   const displayTitle = translatedTitle || (p.title && p.title !== 'Untitled' ? p.title : '')
-  const displayContent = translatedBody || p.content || ''
+  // Drop a body prefix that repeats the title so it is not printed twice.
+  const displayContent = displayTitle
+    ? stripDuplicatedTitle(translatedBody || p.content, displayTitle)
+    : translatedBody || p.content || ''
   const hasImages = showImages && p.images && p.images.length > 0
 
   return (
     <>
       {/* Row 1: Group badge + Author + Timestamp */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          fontSize: 12,
-          flexWrap: 'nowrap',
-          minWidth: 0,
-        }}
-      >
-        {showGroup && p.group_id && p.group_name && (
-          <Link
-            href={`/groups/${p.group_id}`}
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              color: ARENA_PURPLE,
-              textDecoration: 'none',
-              fontWeight: 600,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              flexShrink: 1,
-              minWidth: 0,
-            }}
-          >
-            {localizedLabel(p.group_name, p.group_name_en || p.group_name, language)}
-          </Link>
-        )}
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-          {p.author_avatar_url && (
-            <img
-              src={p.author_avatar_url}
-              alt=""
-              width={18}
-              height={18}
-              style={{ borderRadius: '50%', objectFit: 'cover' }}
-            />
+      {showMeta && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 12,
+            flexWrap: 'nowrap',
+            minWidth: 0,
+          }}
+        >
+          {showGroup && p.group_id && p.group_name && (
+            <Link
+              href={`/groups/${p.group_id}`}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                color: ARENA_PURPLE,
+                textDecoration: 'none',
+                fontWeight: 600,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                flexShrink: 1,
+                minWidth: 0,
+              }}
+            >
+              {localizedLabel(p.group_name, p.group_name_en || p.group_name, language)}
+            </Link>
           )}
-          {(() => {
-            const name = resolveUserDisplayName(
-              { handle: p.author_handle, displayName: p.author_display_name },
-              t
-            )
-            return name.linkHandle ? (
-              <Link
-                href={`/u/${encodeURIComponent(name.linkHandle)}`}
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                  color: 'var(--color-text-secondary)',
-                  textDecoration: 'none',
-                  fontWeight: 700,
-                }}
-              >
-                @{name.label}
-              </Link>
-            ) : (
-              <span style={{ color: 'var(--color-text-tertiary)' }}>{name.label}</span>
-            )
-          })()}
-        </span>
-        {p.created_at && (
-          <span style={{ color: 'var(--color-text-tertiary)', flexShrink: 0 }}>
-            · {formatTimeAgo(p.created_at, language)}
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+            {p.author_avatar_url && (
+              <img
+                src={p.author_avatar_url}
+                alt=""
+                width={18}
+                height={18}
+                style={{ borderRadius: '50%', objectFit: 'cover' }}
+              />
+            )}
+            {(() => {
+              const name = resolveUserDisplayName(
+                { handle: p.author_handle, displayName: p.author_display_name },
+                t
+              )
+              return name.linkHandle ? (
+                <Link
+                  href={`/u/${encodeURIComponent(name.linkHandle)}`}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    color: 'var(--color-text-secondary)',
+                    textDecoration: 'none',
+                    fontWeight: 700,
+                  }}
+                >
+                  @{name.label}
+                </Link>
+              ) : (
+                <span style={{ color: 'var(--color-text-tertiary)' }}>{name.label}</span>
+              )
+            })()}
           </span>
-        )}
-        {p.is_pinned && (
-          <span
-            style={{
-              fontSize: 10,
-              fontWeight: 700,
-              color: ARENA_PURPLE,
-              background: 'var(--color-accent-primary-10)',
-              padding: '1px 6px',
-              borderRadius: tokens.radius.sm,
-              flexShrink: 0,
-            }}
-          >
-            PIN
-          </span>
-        )}
-      </div>
+          {p.created_at && (
+            <span style={{ color: 'var(--color-text-tertiary)', flexShrink: 0 }}>
+              · {formatTimeAgo(p.created_at, language)}
+            </span>
+          )}
+          {p.is_pinned && (
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 700,
+                color: ARENA_PURPLE,
+                background: 'var(--color-accent-primary-10)',
+                padding: '1px 6px',
+                borderRadius: tokens.radius.sm,
+                flexShrink: 0,
+              }}
+            >
+              PIN
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Row 2: Title */}
       {displayTitle && (
         <div
           style={{
-            marginTop: 6,
+            marginTop: showMeta ? 6 : 8,
             fontWeight: 900,
             lineHeight: 1.25,
             color: translatedTitle ? tokens.colors.accent.translated : tokens.colors.text.primary,

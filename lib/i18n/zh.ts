@@ -58,7 +58,7 @@ const zh = {
   userCenter: '用户中心',
   multiChain: '多链资产',
   notifications: '通知',
-  searchPlaceholder: '搜索交易员、交易所、工具...',
+  searchPlaceholder: '搜索交易员、交易所、用户、帖子和小组...',
   rank: '排名',
   trader: '交易员',
   roi90d: 'ROI (90D)',
@@ -404,7 +404,7 @@ const zh = {
   proRequired: '此功能需要 Pro 会员',
   // PremiumGate 上下文化优势文案 (audit P1-PROD-1)
   gateAdvancedAlertsTitle: '交易员提醒暂不可用',
-  gateBenefitAlertsRealtime: 'V1 验证期间交易员提醒暂不可用',
+  gateBenefitAlertsRealtime: '目前交易员提醒暂不可用',
   gateBenefitAlertsConditions: '不发布新的提醒配置',
   gateBenefitAlertsHistory: '可删除已保存的历史配置',
   gateComparisonTitle: '交易员并排对比',
@@ -460,7 +460,7 @@ const zh = {
   tagHighReturns: '高收益',
   // 交易员提醒
   traderAlerts: '交易员提醒',
-  traderAlertsDesc: 'V1 验证期间交易员提醒暂不可用',
+  traderAlertsDesc: '目前交易员提醒暂不可用',
   alertSettings: '提醒设置',
   alertThreshold: '变动阈值',
   alertEnabled: '提醒已开启',
@@ -517,13 +517,13 @@ const zh = {
   // 定价页面
   pricingTitle: '升级 Pro 会员',
   pricingSubtitle: '解锁全部高级功能',
-  pricingPromoTitle: 'Beta 期间 Pro 已全部解锁',
-  pricingPromoSubtitle: '现在可直接使用全部 Pro 功能；只有希望锁定创始价格时才需要订阅。',
-  pricingPromoCta: '锁定创始价格',
-  pricingPromoSignupCta: '创建账号并锁定价格',
-  pricingPromoFinePrint: 'Beta 限免期间使用 Pro 无需购买。',
+  pricingPromoTitle: 'Beta 期间全部功能免费',
+  pricingPromoSubtitle: '排行榜、交易员分析、高级筛选、对比等全部功能现已开放，无需付款或绑卡。',
+  pricingBetaFreeCta: '免费使用全部功能',
+  pricingBetaIncludedTitle: 'Beta 期间免费包含',
+  pricingPostLaunchTitle: '正式上线后价格',
+  pricingPostLaunchNote: '仅供参考。Beta 期间不收取任何费用；正式收费前会在站内公告。',
   pricingTrialBadge: 'Pro 月付和年付享 7 天免费试用，随时取消',
-  pricingPromoNote: '限时活动:Pro 功能当前全员免费。现在订阅可锁定此价格,并支持 Arena 的发展。',
   pricingFoundingBanner: '创始会员优惠：终身 Pro 仅 ${price}（仅限 {spots} 个名额）',
   pricingTrustSecureCheckout: 'Stripe 安全结账',
   pricingTrustMoneyBack: '7 天退款保证',
@@ -545,7 +545,7 @@ const zh = {
   featureCategoryRanking: '分类排行',
   featureCategoryRankingDesc: '按合约/现货/链上分类查看排行榜',
   featureTraderAlerts: '交易员变动提醒',
-  featureTraderAlertsDesc: 'V1 验证期间交易员提醒暂不可用',
+  featureTraderAlertsDesc: '目前交易员提醒暂不可用',
   featureScoreBreakdown: 'Arena Score 详情',
   featureScoreBreakdownDesc: '查看评分子分数和同类分位排名',
   featureProBadge: 'Pro 徽章',
@@ -753,7 +753,7 @@ const zh = {
   period30D: '30天',
   period90D: '90天',
   // 搜索
-  searchTraders: '搜索交易员、交易对...',
+  searchTraders: '搜索交易员、交易所、用户、帖子和小组...',
   searchKeyword: '搜索关键词',
   searchFor: '搜索',
   viewAllResults: '查看所有结果',
@@ -982,7 +982,7 @@ const zh = {
   postCommentedNotify: '帖子收到评论时通知我',
   mentionedNotify: '被提及时通知我',
   newMessageNotify: '收到私信时通知我',
-  traderEventsNotify: 'V1 验证期间交易员事件提醒暂不可用',
+  traderEventsNotify: '目前交易员事件提醒暂不可用',
   // 隐私设置
   showFollowerList: '显示关注者列表',
   showFollowingList: '显示关注列表',
@@ -1040,7 +1040,7 @@ const zh = {
   digestNone: '不接收',
   digestDaily: '每日摘要',
   digestWeekly: '每周摘要',
-  weeklyDigestUnavailable: 'V1 验证期间个性化周报暂不可用。',
+  weeklyDigestUnavailable: '目前个性化周报暂不可用。',
   unsubscribeSuccess: '您已成功取消订阅',
   unsubscribeFromDigest: '取消订阅邮件摘要',
   unsubscribeFromAll: '取消订阅所有邮件',
@@ -1148,13 +1148,12 @@ const zh = {
   linkedAccountCount: '个账号',
   // 警报
   traderAlertsTitle: '交易员警报',
-  traderAlertsDesc2: 'V1 验证期间交易员提醒监控和送达已暂停。您可查看或删除已保存的配置。',
-  traderAlertsConfigureOnProfile: 'V1 验证期间不能新建交易员提醒；此处仅可清理已保存的配置。',
+  traderAlertsDesc2: '目前交易员提醒监控和送达已暂停。您可查看或删除已保存的配置。',
+  traderAlertsConfigureOnProfile: '目前不能新建交易员提醒；此处仅可清理已保存的配置。',
   traderAlertsBrowse: '浏览交易员',
   traderAlertsNone: '没有已保存的历史交易员提醒配置。',
   traderAlertsUnavailableTitle: '交易员提醒暂不可用',
-  traderAlertsUnavailableDesc:
-    'V1 验证期间交易员提醒监控和送达已暂停。您可查看或删除已保存的历史配置。',
+  traderAlertsUnavailableDesc: '目前交易员提醒监控和送达已暂停。您可查看或删除已保存的历史配置。',
   traderAlertsStoredNotMonitored: '已保存配置 — 未被监控',
   traderAlertsEnabled: '已启用',
   traderAlertsPaused: '已暂停',
@@ -1163,7 +1162,7 @@ const zh = {
   traderAlertsRemoveConfirm: '删除此交易员告警？',
   traderAlertsRemoveFailed: '无法删除交易员告警，请重试。',
   traderAlertsLoadFailed: '无法加载交易员告警，请重试。',
-  traderAlertsProRequired: 'V1 验证期间交易员提醒暂不可用。',
+  traderAlertsProRequired: '目前交易员提醒暂不可用。',
   alertScoreChangeLabel: 'Arena Score 变动',
   alertScoreChangeDesc: '当该交易员的 Arena Score 变动达到此分数时通知我。',
   alertScoreUnit: '分',
@@ -1697,13 +1696,13 @@ const zh = {
 
   // AdvancedAlerts
   alertMonitoring: '监控: {handle}',
-  alertCheckCadence: 'V1 验证期间交易员提醒监控暂不可用。',
+  alertCheckCadence: '目前交易员提醒监控暂不可用。',
   alertRoiChangeLabel: 'ROI 变化',
   alertRoiChangeDesc: '当 ROI 变化超过阈值时提醒',
   alertDrawdownLabel: '回撤警告',
   alertDrawdownDesc: '当回撤超过阈值时提醒',
   alertRankChangeLabel: '排名变化',
-  alertRankChangeDesc: 'V1 验证期间暂不可用',
+  alertRankChangeDesc: '暂不可用',
   alertChangesBy: '变化',
   alertChangesByDisplay: '变化',
   alertEmailNotification: '邮件通知',
@@ -1726,7 +1725,7 @@ const zh = {
   alertNoAlerts: '暂无提醒配置',
   alertLastTriggered: '上次触发',
   alertNewPositionLabel: '新开仓提醒',
-  alertNewPositionDesc: 'V1 验证期间暂不可用',
+  alertNewPositionDesc: '暂不可用',
 
   // ProFeaturesPanel
   proFeaturesTitle: 'Pro 功能',
@@ -1964,7 +1963,7 @@ const zh = {
   adminAlertTriggerTitle: '报警触发条件',
   adminStaleAlertDesc: '陈旧告警: 数据超过 12 小时未更新',
   adminCriticalAlertDesc: '严重告警: 数据超过 24 小时未更新',
-  adminAlertCronNote: 'V1 验证暂停：自动数据新鲜度报警暂不可用',
+  adminAlertCronNote: '自动数据新鲜度报警暂不可用',
 
   // 登录 / 注册页面
   loginRegisterTitle: '登录 / 注册',
@@ -2126,6 +2125,9 @@ const zh = {
   helpNoAnswer: '没有找到答案？',
   helpMessageUs: '发送私信给我们',
   helpSubscriptionTitle: '订阅与付款',
+  helpBetaFreeQ: 'Beta 期间需要付费吗？',
+  helpBetaFreeA:
+    '不需要。Beta 期间全部功能免费开放，不收取任何费用，也无需绑卡。正式收费前会在站内公告。',
   helpUpgradeQ: '如何升级到 Pro 会员？',
   helpUpgradeA:
     '登录后，点击顶部导航栏的「Pro」按钮或访问定价页面，选择月付或年付计划，完成支付即可立即生效。',
@@ -2149,7 +2151,7 @@ const zh = {
   helpCompareA:
     '在首页点击「交易员对比」按钮进入对比页面，搜索并添加最多 5 位交易员，系统会并排展示他们的各项指标。',
   helpAlertsQ: '交易员提醒目前可用吗？',
-  helpAlertsA: 'V1 验证期间交易员提醒监控和送达暂不可用。登录用户只能查看或删除已保存的历史配置。',
+  helpAlertsA: '目前交易员提醒监控和送达暂不可用。登录用户只能查看或删除已保存的历史配置。',
   helpScoreBreakdownQ: 'Arena Score 详情显示什么？',
   helpScoreBreakdownA:
     '评分详情展示交易员的收益分、回撤分、稳定分三个子分数，以及该交易员在同类型交易员中的分位排名。',
@@ -2192,6 +2194,8 @@ const zh = {
   helpFreeVsProQ: '免费版和 Pro 版有什么区别？',
   helpFreeVsProA:
     '免费用户可以浏览排行榜、关注交易员和加入小组。Pro 解锁高级筛选、详细分数拆解、分类排名、组合追踪和优先客服。访问定价页面了解详情。',
+  helpBetaFreeVsProA:
+    'Beta 期间所有功能（包括高级筛选、分数拆解、分类排名和交易员对比）对所有人免费开放。正式上线后，这些高级功能将归入 Pro。',
   helpContactTitle: '联系我们',
   helpContactSupportQ: '如何联系客服？',
   helpContactSupportA:
@@ -2593,7 +2597,7 @@ const zh = {
   verifiedAccounts: '已认证账户',
   mddLabel: '回撤',
   tradesLabel: '交易次数',
-  dataOutdatedBanner: '数据可能已过时。V1 验证期间无法手动刷新。',
+  dataOutdatedBanner: '数据可能已过时。目前无法手动刷新。',
   platformDataUnavailable: '该平台数据暂时不可用，以下显示的历史数据可能已过时。',
   rankTrend: '排名趋势（7天）',
   drawdownChart: '回撤',
@@ -2695,8 +2699,8 @@ const zh = {
   compProAnomalyDetection: '异常交易检测',
   compFeatureTraderCompare: '交易员对比',
   compProUpTo10Traders: '最多 10 个交易员',
-  compFeatureTraderAlerts: '交易员提醒（V1 暂不可用）',
-  compProInAppEmailPush: 'V1 验证期间未发布',
+  compFeatureTraderAlerts: '交易员提醒（暂不可用）',
+  compProInAppEmailPush: '暂未开放',
   compFeatureArenaScore: 'Arena Score 评分',
   compFreeTotalScore: '总分',
   compProBreakdownPercentile: '子分数 + 同类分位',
@@ -2723,7 +2727,7 @@ const zh = {
   congratsProMember: '恭喜！你已成功升级为 Pro 会员',
   nowYouCan: '现在你可以：',
   proBenefit1: '按分类查看交易员排行',
-  proBenefit2: 'V1 验证期间交易员提醒暂不可用',
+  proBenefit2: '目前交易员提醒暂不可用',
   proBenefit3: '查看详细评分分析',
   proBenefit4: '使用高级筛选功能',
   proBenefit5: '对比多位交易员',
@@ -2731,7 +2735,7 @@ const zh = {
   redirectingCountdown: '{seconds} 秒后自动返回首页...',
   activationInProgress: '激活处理中',
   paymentSuccessActivating: '您的付款已成功，会员正在激活中。这通常需要几秒钟，请稍后重试。',
-  contactSupportIfFails: '如多次重试后仍未激活，请联系 adelinewen1107@outlook.com',
+  contactSupportIfFails: '如多次重试后仍未激活，请联系 support@arenafi.org',
   paymentStatusUnconfirmed: '无法确认支付状态',
   paymentStatusUnconfirmedDesc:
     '我们暂时无法确认你的订阅状态。如果你已完成扣款，会员通常会在几分钟内自动激活。',
@@ -2760,6 +2764,7 @@ const zh = {
 
   // 帖子详情弹窗
   loginBeforeComment: '请先登录后发表评论',
+  commentLoginCta: '登录后评论',
   submittingComment: '发送中...',
   noCommentsBeFirst: '暂无评论，来发表第一条评论吧',
   commentFailedRetry: '评论失败，请重试',
@@ -3003,7 +3008,7 @@ const zh = {
   benefitFeature: '功能',
   benefitFollowTraders: '关注交易员',
   benefitHistoricalData: '历史数据',
-  benefitTraderAlerts: '交易员提醒（V1 暂不可用）',
+  benefitTraderAlerts: '交易员提醒（暂不可用）',
   benefitTraderCompare: '交易员对比',
   benefitArenaScore: 'Arena Score 详情',
   benefitApiAccess: 'API 访问',
@@ -3080,10 +3085,8 @@ const zh = {
   aboutFeature3Desc: '最多 4 位交易员并排对比，提供详细的指标分解和绩效图表。',
   aboutFeature4Title: '组合追踪',
   aboutFeature4Desc: '构建并追踪跨多个交易所的顶尖交易员自定义组合。',
-  aboutFeature5Title: '提醒发布暂停',
-  aboutFeature5Desc: 'V1 验证期间交易员提醒和个性化投递暂不可用。',
   aboutFeature6Title: '知识库',
-  aboutFeature6Desc: '56K+ 精选交易策略、风险管理和市场分析教育资源。',
+  aboutFeature6Desc: '精选的交易策略、风险管理和市场分析教育资源。',
   aboutDataTitle: '数据来源',
   aboutDataDesc:
     '我们只展示当前通过新鲜度与质量门、并正在提供数据的公开来源板；来源状态变化时，覆盖范围也会变化。',
@@ -3099,10 +3102,6 @@ const zh = {
   aboutStatTradersLabel: '追踪交易员',
   aboutStatExchanges: '20+',
   aboutStatExchangesLabel: '覆盖交易所',
-  aboutStatResources: '56K+',
-  aboutStatResourcesLabel: '知识库资源',
-  aboutStatInstitutions: '600+',
-  aboutStatInstitutionsLabel: '机构',
   aboutContactTitle: '联系我们',
   aboutContactDesc: '有问题或反馈？请通过 Arena 站内私信联系。',
   aboutContactLink: '发送消息',
@@ -3127,7 +3126,6 @@ const zh = {
   heroStatUpdated: '更新频率',
   heroExploreRankings: '浏览排行榜',
   heroProBadge: '升级 Pro — 解锁全部交易员和高级筛选',
-  heroProBadgePromo: 'Pro 功能限免中 · 全部已解锁',
 
   // Rankings search
   rankingsSearchPlaceholder: '按名称搜索交易员...',
@@ -3694,7 +3692,7 @@ const zh = {
   stickers: '贴纸',
 
   // DMCA
-  dmcaTitle: '版权政策 (Copyright / DMCA Policy)',
+  dmcaTitle: '版权政策',
   dmcaLastUpdated: '最后更新：2026年2月8日',
   dmcaOverviewTitle: '1. 概述',
   dmcaOverviewDesc:
@@ -3721,7 +3719,7 @@ const zh = {
   dmcaContactTitle: '4. 联系方式 (Contact)',
   dmcaContactDesc: '版权相关事宜请联系：',
   dmcaContactEmail:
-    '请发送邮件至 adelinewen1107@outlook.com，在主题中注明"版权通知"或"DMCA Notice"。我们将在收到有效通知后尽快处理（通常在5个工作日内）。',
+    '请发送邮件至 support@arenafi.org，在主题中注明"版权通知"或"DMCA Notice"。我们将在收到有效通知后尽快处理（通常在5个工作日内）。',
 
   // 市场面板
   fundamentalData: '基本面数据',
@@ -4171,7 +4169,7 @@ const zh = {
   linkedAt: '关联于',
   noFollowers: '暂无关注者',
   noMessagesHint: '暂无消息',
-  noAlertsDesc: 'V1 验证期间交易员提醒监控和送达暂不可用。',
+  noAlertsDesc: '目前交易员提醒监控和送达暂不可用。',
 
   // 错误提示
   invalidResponse: '无效响应',
@@ -4227,7 +4225,7 @@ const zh = {
   searchTabPeople: '用户',
   searchErrorTitle: '搜索出错',
   searchTryAgainLater: '请稍后再试',
-  searchPrompt: '搜索交易员、用户、帖子和小组...',
+  searchPrompt: '搜索交易员、交易所、用户、帖子和小组...',
   searchRecentSearches: '搜索历史',
   searchClearHistory: '清除',
   searchPopularSearches: '热门搜索',
@@ -4352,7 +4350,7 @@ const zh = {
   footerSlogan: '加密万物排行榜',
   footerDisclaimerText:
     '风险提示：加密货币交易存在重大亏损风险。过往表现不代表未来收益。Arena 仅提供数据和排名供参考，不构成投资建议。请务必自行研究。',
-  footerLegalEntity: 'Arena Team · 联系邮箱: adelinewen1107@outlook.com',
+  footerLegalEntity: 'Arena Team · 联系邮箱: support@arenafi.org',
 
   // Score breakdown
   scoreNoDetails: '暂无评分详情',
@@ -4503,30 +4501,38 @@ const zh = {
   flashNewsNewItems: '{count} 条新快讯',
   statusSystemStatus: '系统状态',
   statusAllOperational: '所有系统正常运行',
-  statusDegraded: '性能下降',
+  statusDegraded: '部分服务受影响',
   statusDisruption: '服务中断',
-  statusAvailabilityNow: '当前可用性',
-  statusComponentsOperational: '{n}/{m} 组件正常',
+  statusComponentsOperational: '{m} 项服务中 {n} 项正常',
   statusActiveIncidents: '当前事件',
   statusNoIncidents: '无进行中的事件',
   statusNoIncidentsDesc: '所有受监控的服务和数据源均正常运行。',
-  statusServices: '核心 API 与依赖',
+  statusServices: '服务状态',
+  statusComponentWebsite: '网站服务',
+  statusComponentData: '数据服务',
+  statusComponentRankings: '排行榜数据',
+  statusIncidentWebsite: '网站响应缓慢或出错',
+  statusIncidentData: '数据服务暂时不可用',
+  statusIncidentRankings: '部分来源数据更新延迟，详见下方列表',
   statusCoreApiNote:
-    '公开的 /api/rankings 与 /api/traders 依赖上方的 API、数据库和新鲜度权威；任一权威不可用时，本页不会推断端点为正常。',
+    '排行榜与交易员页面依赖以上服务；任一服务异常时，本页会如实显示，不会默认显示为正常。',
   statusDataFreshness: '数据新鲜度',
-  statusSourceBoardCoverage: '排名来源板覆盖',
-  statusBoardsVisible: '预期 {expected} 个来源板中 {visible} 个可见',
-  statusRankingSourceFreshness: '排名来源新鲜度',
-  statusSourcesFresh: '{fresh}/{total} 个来源新鲜',
-  statusLatestPublication: '最近成功的 {season} 榜单发布',
-  statusRankingAuthority: '排名新鲜度与发布权威',
-  statusAuthorityUnavailable: '未知——权威不可用',
+  statusSourceBoardCoverage: '榜单板块',
+  statusBoardsAllVisible: '所有板块均正常展示',
+  statusBoardsMissing: '{count} 个板块暂未展示',
+  statusRankingSourceFreshness: '来源更新',
+  statusSourcesFresh: '{total} 个来源中 {fresh} 个按时更新',
+  statusSourcesPaused: '另有 {count} 个暂停展示',
+  statusSourcePaused: '暂停展示',
+  statusLatestPublication: '最近一次榜单更新',
+  statusRankingAuthority: '排行榜数据状态',
+  statusAuthorityUnavailable: '暂时无法检查',
   statusKnownLimitations: '已知限制',
   statusLimitationCadence:
     '排行榜每 {leaderboard} 重算；上游来源板通常每 {sources} 刷新，个别来源可能不同。',
   statusLimitationCoverage:
-    '覆盖范围和可用指标因来源而异；缺失、过期或无法证明的来源时间窗会按失败关闭。',
-  statusLimitationAvailability: '此处可用性是当前快照，不代表历史在线率、SLA 或实时数据承诺。',
+    '覆盖范围和可用指标因来源而异；更新延迟或无法核实的来源会如实标注，不会显示为正常。',
+  statusLimitationAvailability: '本页显示的是当前快照，不代表历史在线率，也不是实时数据承诺。',
   statusUnableToLoad: '无法加载状态',
   statusLastChecked: '上次检查 {ago}',
   statusAutoRefresh: '每 30 秒自动刷新',
@@ -4707,10 +4713,10 @@ const zh = {
   portfolioPageTitle: '投资组合',
   portfolioTitle: '投资组合',
   portfolioLegacyCleanup: '旧版连接清理',
-  portfolioLegacyTitle: '旧版投资组合连接已在 V1 退役',
+  portfolioLegacyTitle: '旧版投资组合连接已停用',
   portfolioLegacyDescription:
-    '新建连接和同步均已停用。现有加密凭据仅用于让你删除 Arena 中的副本，不会用于 V1 排名或档案认证；还请在对应交易所撤销或轮换每个旧密钥。',
-  portfolioLegacySuccessor: '打开 V1 私有连接流程',
+    '新建连接和同步均已停用。现有加密凭据仅用于让你删除 Arena 中的副本，不会用于排名或档案认证；还请在对应交易所撤销或轮换每个旧密钥。',
+  portfolioLegacySuccessor: '打开新的私有连接流程',
   portfolioLegacyEmpty: '没有遗留的投资组合连接。',
   portfolioConnectExchange: '连接交易所',
   portfolioEmptyTitle: '连接交易所以追踪你的投资组合',
@@ -5013,7 +5019,7 @@ const zh = {
   claimWalletExpired: '签名已过期，请重新签名。',
   claimApiKeyVerifyTitle: '连接 CEX 账户',
   claimApiKeyVerifyDesc:
-    '只读 API Key 仅用于连接和同步第一方账户数据，不能证明公开排行榜档案所有权，也不能用于 V1 认领。',
+    '只读 API Key 仅用于连接和同步第一方账户数据，不能证明公开排行榜档案所有权，也不能用于档案认领。',
   claimApiKeyMismatch: 'API Key 无法与该交易所账户匹配。',
   claimWalletToVerifyLabel: '待验证钱包：',
   claimExchangeErrorPrefix: '交易所返回：',
@@ -5021,14 +5027,13 @@ const zh = {
   claimVerifyMethodApi: 'CEX 账户连接',
   claimVerifyMethodWallet: '钱包签名',
   claimVerifyAndClaim: '验证并认领',
-  claimFormSafeNote:
-    '只读 CEX 密钥会加密保存，仅用于第一方账户同步；V1 不接受它作为排行榜认领证明。',
+  claimFormSafeNote: '只读 CEX 密钥会加密保存，仅用于第一方账户同步；不能作为排行榜认领证明。',
   claimSupportedExchanges: '支持的交易所',
-  claimDexPlatforms: 'V1 认领（Hyperliquid 与 GMX 钱包）',
-  claimCexPlatforms: 'CEX 账户连接（非 V1 认领）',
+  claimDexPlatforms: '档案认领（Hyperliquid 与 GMX 钱包）',
+  claimCexPlatforms: 'CEX 账户连接（不可用于档案认领）',
   claimSourceUnsupportedTitle: '该数据源暂不支持认领',
   claimSourceUnsupportedBody:
-    'V1 档案认领仅支持 Hyperliquid 和 GMX 钱包签名。CEX API Key 可用于同步第一方账户数据，但不能证明公开排行榜档案所有权。',
+    '档案认领仅支持 Hyperliquid 和 GMX 钱包签名。CEX API Key 可用于同步第一方账户数据，但不能证明公开排行榜档案所有权。',
 
   // Claim Landing Page
   claimPageTitle: '在 Arena 认领你的交易员档案',
@@ -5043,20 +5048,20 @@ const zh = {
   claimPageTotalTraders: '总交易员数',
   change: '更换',
   redirectingToProfile: '正在跳转到您的档案...',
-  claimReadOnlyWarning: 'CEX API Key 仅用于第一方账户同步，不能作为 V1 档案认领证明。',
+  claimReadOnlyWarning: 'CEX API Key 仅用于第一方账户同步，不能作为 档案认领证明。',
   claimPageFaqTitle: '常见问题',
   claimPageFaqWhat: '什么是认领档案？',
   claimPageFaqWhatAnswer:
     '认领可以验证你是 Arena 上某个交易员档案的真实持有者。认证后，你将获得徽章、可以编辑档案，并获得专属功能。',
   claimPageFaqHow: '如何验证身份？',
   claimPageFaqHowAnswer:
-    'V1 中请选择 Hyperliquid 或 GMX 排行榜档案，并使用同一钱包地址签署服务端签发的精确 challenge。签名通过后仍需人工审核，审核前不会激活徽章。',
-  claimPageFaqExchanges: 'V1 支持哪些认领来源？',
+    '请选择 Hyperliquid 或 GMX 排行榜档案，并使用同一钱包地址签署服务端签发的精确 challenge。签名通过后仍需人工审核，审核前不会激活徽章。',
+  claimPageFaqExchanges: '支持哪些认领来源？',
   claimPageFaqExchangesAnswer:
     '仅 Hyperliquid 与 GMX。Binance、Bybit、OKX、Bitget、Gate.io、HTX 等 CEX API Key 只能用于独立的第一方账户连接，不能用于排行榜档案认领。',
   claimPageFaqSafe: '可以用 CEX API Key 认领档案吗？',
   claimPageFaqSafeAnswer:
-    '不可以。CEX 账户 UID 不能证明它与公开排行榜所用身份相同；V1 在无法证明时会直接拒绝。',
+    '不可以。CEX 账户 UID 不能证明它与公开排行榜所用身份相同；无法证明时会直接拒绝。',
   claimPageCta: '查找你的档案',
   claimPageSeoTitle: '认领你的加密交易员档案 | Arena',
   claimPageSeoDesc: '验证身份并掌控你在 Arena 上的交易员档案。获得认证徽章并自定义个人资料。',
@@ -5101,7 +5106,7 @@ const zh = {
   traderShareFactRoi: 'ROI {roi}',
   pricingProUnlockTitle: 'Pro 解锁内容',
   pricingProDetailedAnalytics: '详细交易员分析与评分拆解',
-  pricingProAlerts: 'V1 验证期间交易员提醒暂不可用',
+  pricingProAlerts: '目前交易员提醒暂不可用',
   pricingProApiAccess: 'API 访问（即将推出）',
   pricingProCsvExport: 'CSV 数据导出',
   pricingProAdvancedFilters: '高级多条件筛选',
@@ -5116,7 +5121,7 @@ const zh = {
   pricingFaqSwitchA: '可以，你可以随时在月付和年付之间切换，我们会按比例计算差额。',
   pricingFaqApiQ: 'Pro 包含 API 访问吗？',
   pricingFaqApiA:
-    '不包含。数据 API 套餐与 Arena Pro 分开销售；Pro 面向交易员发现、对比和深度分析，交易员提醒在 V1 验证期间暂不可用。',
+    '不包含。数据 API 套餐与 Arena Pro 分开销售；Pro 面向交易员发现、对比和深度分析，交易员提醒目前暂不可用。',
   pricingLimitedTimeBanner: '限时优惠：所有 Pro 功能目前免费开放！',
   pricingStatTradersRanked: '交易员已排名',
   pricingStatExchangesTracked: '当前排名来源板',
@@ -5340,10 +5345,9 @@ const zh = {
   writeFirstPostButton: '发第一条帖子',
 
   // Token Rankings
-  tokenRankingsContainmentLabel: '校验暂停',
+  tokenRankingsContainmentLabel: '暂未开放',
   tokenRankingsContainmentTitle: '币种排行暂时不对外发布',
-  tokenRankingsContainmentDescription:
-    '我们正在重建并独立校验排名权威快照。在校验完成前，不会发布任何币种排名。',
+  tokenRankingsContainmentDescription: '我们正在核对币种排行数据，核对完成前暂不发布任何币种排名。',
   tokenRankingsContainmentBack: '返回交易员排行',
   tokenRankingsTitle: '币种排行',
   tokenRankingsSubtitle: '发现每个币种的最佳交易员。谁交易 BTC 最厉害？',
@@ -5444,7 +5448,7 @@ const zh = {
   bioTooLong: '简介不能超过 200 个字符',
   invalidEmailFormat: '邮箱格式无效',
   referralTitle: '推荐状态',
-  referralDesc: 'V1 验证暂停期间，推荐邀请和奖励暂不可用。',
+  referralDesc: '目前推荐邀请和奖励暂不可用。',
   copyText: '复制',
   reportIssue: '报告问题',
   helpAndFeedback: '帮助与反馈',
@@ -6307,8 +6311,7 @@ const zh = {
   passkeyAdded: '通行密钥已添加',
   passkeyRemoved: '通行密钥已移除',
   // Pro 限时免费促销横幅
-  proPromoBanner: '🎉 Pro 功能限时免费 —— 所有付费功能现在全部免费使用，无需升级。',
-  proPromoBannerShort: '🎉 Beta 期间 Pro 功能免费',
+  proPromoBanner: 'Beta 期间全部功能免费，无需付款',
   proPromoBannerDismiss: '关闭',
   // 全站封闭测试横幅（服务端渲染，BetaBanner 在绘制前本地化）
   betaBannerFull: 'Arena 正处于封闭测试阶段 —— 数据正在更新，部分功能仍在开发中。',
@@ -6320,10 +6323,10 @@ const zh = {
   tokenRankingsNoActivity: '暂无交易活动',
   // V1 推荐计划发布暂停
   referralUnavailableTitle: '推荐计划暂不可用',
-  referralUnavailableDescription: 'V1 验证暂停期间，推荐邀请和奖励暂不可用。',
+  referralUnavailableDescription: '目前推荐邀请和奖励暂不可用。',
   referralUnavailableHistoryNote: '已有推荐历史不代表会自动发放奖励。',
   referralRewardBannerTitle: '推荐计划暂不可用',
-  referralRewardBannerSubtitle: 'V1 验证暂停期间，新的推荐邀请和奖励暂不可用。',
+  referralRewardBannerSubtitle: '目前推荐邀请和奖励暂不可用。',
   referralHowItWorks: '计划状态',
   referralStep1: '新的推荐链接暂不可用。',
   referralStep2: '新的推荐邀请暂不可用。',
@@ -6332,11 +6335,11 @@ const zh = {
   referralRewardUnlocked: '奖励暂不可用',
   referralInviteFriends: '推荐计划暂不可用',
   referralReferredCount: '历史推荐 {count} 条',
-  referralFriendTrialNote: 'V1 验证暂停期间，推荐试用和奖励暂不可用。',
+  referralFriendTrialNote: '目前推荐试用和奖励暂不可用。',
   referralPromoNote: '已有推荐历史不代表会自动发放奖励。',
-  referralPageSubtitle: 'V1 验证暂停期间，推荐邀请和奖励暂不可用。',
+  referralPageSubtitle: '目前推荐邀请和奖励暂不可用。',
   referralSignInGateTitle: '推荐计划暂不可用',
-  referralSignInGateDesc: 'V1 暂停期间，登录不会创建推荐链接。',
+  referralSignInGateDesc: '目前登录不会创建推荐链接。',
   referralYourLink: '推荐链接暂不可用',
   referralGenerating: '暂不可用',
   referralRegenerate: '暂不可用',
@@ -6351,7 +6354,7 @@ const zh = {
   proStep3: '查看通知偏好设置',
   exploreProRankings: '浏览 Pro 排行榜',
   inviteFriendsTitle: '推荐计划暂不可用',
-  inviteFriendsDesc: '推荐邀请和奖励正在 V1 验证期间暂停。',
+  inviteFriendsDesc: '推荐邀请和奖励目前已暂停。',
   inviteFriendsCta: '查看状态',
   receiptSentTo: '收据已发送至 {email}',
   receiptEmailed: '收据已通过邮件发送给你',
@@ -6503,7 +6506,7 @@ const zh = {
   privacySec2Title: '2. 我们收集的信息',
   privacySec2ProvidedLabel: '您主动提供的信息：',
   privacySec2ProvidedList:
-    '创建账户时的电子邮箱地址\n通过 Web3 登录（Privy）连接时的钱包地址\n您选择添加的个人资料（显示名称、头像）\n您发布的内容（评论、群组帖子）\n您为第一方账户或组合同步而连接的交易所 API 密钥（只读；静态以 AES-256-GCM 加密，绝不写入日志；不作为 V1 排行榜档案认领证明）',
+    '创建账户时的电子邮箱地址\n通过 Web3 登录（Privy）连接时的钱包地址\n您选择添加的个人资料（显示名称、头像）\n您发布的内容（评论、群组帖子）\n您为第一方账户或组合同步而连接的交易所 API 密钥（只读；静态以 AES-256-GCM 加密，绝不写入日志；不作为排行榜档案认领证明）',
   privacySec2AutoLabel: '自动收集的信息：',
   privacySec2AutoList:
     '使用分析数据（页面浏览量、功能交互），通过 Vercel Analytics 收集\n设备和浏览器信息（用户代理、屏幕分辨率）\nIP 地址（用于安全和反滥用，不长期存储）',
@@ -6518,7 +6521,7 @@ const zh = {
     '每个服务提供商都有自己的隐私政策和数据处理惯例。我们仅共享每项服务运行所需的最少数据。',
   privacyPublicDataTitle: '公开交易员数据',
   privacyPublicDataBody:
-    'Arena 从交易所排行榜和公开链上活动聚合数万名交易员的公开表现数据，包括显示名称、头像和交易指标。这些交易员不一定是 Arena 用户。我们基于正当利益处理这些公开数据以运营排名服务。\n\n如果你是被列出的交易员，可认领你的主页以控制展示方式，或联系 adelinewen1107@outlook.com 请求移除（下架）。',
+    'Arena 从交易所排行榜和公开链上活动聚合数万名交易员的公开表现数据，包括显示名称、头像和交易指标。这些交易员不一定是 Arena 用户。我们基于正当利益处理这些公开数据以运营排名服务。\n\n如果你是被列出的交易员，可认领你的主页以控制展示方式，或联系 support@arenafi.org 请求移除（下架）。',
   privacySec5Title: '5. Cookie 政策',
   privacySec5Body:
     'Arena 仅使用必要的 Cookie 用于身份验证和会话管理。我们使用 Vercel Analytics 进行使用跟踪，不使用第三方 Cookie。我们不提供定向广告，也不使用跟踪 Cookie。',
@@ -6550,8 +6553,7 @@ const zh = {
   methodologySec1Intro: 'Arena 聚合当前进入排行榜的公开来源板数据，包括：',
   methodologySec1List:
     'CEX 与衍生品：Binance、Bybit、OKX、Bitget、MEXC、HTX、Gate、BingX、BTCC、BitMart、Bitunix、Blofin、Phemex、Toobit、XT 等\n链上：Hyperliquid、GMX、Binance Wallet、OKX Wallet',
-  methodologySec1Outro:
-    '数据通过官方交易所 API 收集，对于有地理限制或 WAF 保护的交易所，则通过部署在多个地区（新加坡、日本）的 VPS 爬虫收集。',
+  methodologySec1Outro: '数据来自各交易所的官方公开接口和公开排行榜页面。',
   methodologySec2Title: '更新频率',
   methodologySec2List:
     'CEX 数据：通常每 3-6 小时刷新\nDEX 数据：通常每 4 小时刷新\n排行榜：每 2 小时重新计算\n过期阈值：超过 48 小时（CEX）或 72 小时（DEX）的数据将被排除在综合评分计算之外',

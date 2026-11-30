@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { tokens } from '@/lib/design-tokens'
@@ -23,6 +24,8 @@ export function AvatarLink({
   isOfficial,
 }: AvatarLinkProps) {
   const { t } = useLanguage()
+  // Broken avatar → initial at the same 28px slot (no broken-image glyph).
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   if (!handle) return null
 
   const href = `/u/${encodeURIComponent(handle)}`
@@ -60,7 +63,7 @@ export function AvatarLink({
             overflow: 'hidden',
           }}
         >
-          {avatarUrl ? (
+          {avatarUrl && failedUrl !== avatarUrl ? (
             <Image
               src={avatarSrc(avatarUrl)}
               alt={handle}
@@ -68,6 +71,7 @@ export function AvatarLink({
               height={28}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               unoptimized
+              onError={() => setFailedUrl(avatarUrl)}
             />
           ) : (
             (handle?.[0] || 'U').toUpperCase()

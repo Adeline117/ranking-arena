@@ -52,7 +52,11 @@ describe('token rankings index containment', () => {
 
     expect(screen.getByRole('heading')).toHaveTextContent('Token rankings are temporarily withheld')
     expect(screen.getByRole('status')).toHaveTextContent('No token ranking is published.')
-    expect(screen.getByText('TOKEN_RANKING_NOT_PUBLISHED')).toBeInTheDocument()
+    // 错误码只留给机器读的 data 属性,不对用户直出(#695)。
+    expect(screen.queryByText('TOKEN_RANKING_NOT_PUBLISHED')).toBeNull()
+    expect(
+      document.querySelector('[data-token-ranking-containment="TOKEN_RANKING_NOT_PUBLISHED"]')
+    ).not.toBeNull()
   })
 
   it('does not call Supabase, Redis, rate limiting, or fetch', async () => {

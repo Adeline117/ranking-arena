@@ -199,7 +199,9 @@ describe('trending searches', () => {
     expect(body.trending[0]).toMatchObject({ rank: 1, searchCount: 6, category: 'token' })
     expect(body.trending[1].category).toBe('trader')
     expect(body.trending[2].category).toBe('general')
-    expect(body.fallback).toContain('BTC')
+    // Fallback pills are reachable exchange names, never unpublished token tickers.
+    expect(body.fallback).toContain('Binance')
+    expect(body.fallback).not.toContain('BTC')
   })
 
   it('returns only the fallback when fewer than five queries qualify', async () => {
