@@ -2044,7 +2044,7 @@ const ja = {
   // 取引所ランディングページ (/exchange/[slug])
   exchangePageTitle: '{name} トップトレーダーとランキング',
   exchangePageSubtitle:
-    '{name}（{type}）のランク付けされたトレーダー {count} 名。ランキングは2時間ごとに再計算されます。',
+    'Arena 90日公開ランキングに掲載中の{name}（{type}）トレーダー {count} 名。ランキングは2時間ごとに再計算されます。',
   exchangePageSubtitleEmpty:
     '{name}（{type}）には現在公開中のランキングがありません。最新の検証済みデータが揃い次第、再開します。',
   exchangePageTop10: 'Arenaスコア別トップ10トレーダー',
@@ -2056,7 +2056,7 @@ const ja = {
   exchangePageCta: '{name} の完全なランキングを見る',
   exchangePageAboutTitle: '{name} トレーダーランキングについて',
   exchangePageAboutBody:
-    'Arenaは{name}上の{count}名のアクティブなトレーダーを追跡し、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。上流ソースのデータは通常3〜6時間ごとに更新され、ランキングは2時間ごとに再計算されます。',
+    'Arenaの90日公開ランキングには{name}のトレーダー{count}名が掲載されており、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。上流ソースのデータは通常3〜6時間ごとに更新され、ランキングは2時間ごとに再計算されます。',
   exchangePageAboutBodyEmpty:
     'Arenaは{name}のトレーダーを、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けします。{name}は{type}取引プラットフォームです。ランキングはソースデータが最新かつ検証済みの場合にのみ公開され、{name}のランキングは現在公開されていません。',
   exchangePageTypeFutures: '先物',
@@ -5116,7 +5116,7 @@ const ja = {
   exchangeRankingsSubtitle:
     'どのソースボードの過去ランキング成績が強いか——最新の公開リーダーボードから算出',
   exchangeRankingsColExchange: '取引所',
-  exchangeRankingsColTraders: 'ランクイン数',
+  exchangeRankingsColTraders: 'ソースボード人数',
   exchangeRankingsColMedianRoi: '中央値 ROI',
   exchangeRankingsColTopDecileRoi: '上位 10% ROI',
   exchangeRankingsColProfitable: '黒字率',
@@ -5125,7 +5125,7 @@ const ja = {
   exchangeRankingsColAsOf: 'データ時点',
   exchangeRankingsEmpty: 'このタイムフレームの取引所データはまだありません。後ほどご確認ください。',
   exchangeRankingsNote:
-    '各取引所の最新の検証済みリーダーボードスナップショットから算出。コピー損益は取引所の通貨ごとに集計し、通貨をまたいで合算することはありません。',
+    '各取引所の最新の検証済みリーダーボードスナップショットから算出。人数は選択期間における取引所自身のボードの全掲載数で、各取引所ページに表示されるArena公開ランキングの人数より多い場合があります。コピー損益は取引所の通貨ごとに集計し、通貨をまたいで合算することはありません。',
   exchangeRankingsProductSpot: '現物',
   exchangeRankingsProductFutures: '先物',
   exchangeRankingsProductCfd: 'CFD',

@@ -2222,7 +2222,7 @@ const en = {
   // Exchange landing page (/exchange/[slug])
   exchangePageTitle: '{name} Top Traders & Rankings',
   exchangePageSubtitle:
-    '{count} ranked traders on {name} ({type}). Leaderboard recomputed every 2 hours.',
+    '{count} {name} ({type}) traders on the Arena 90D public ranking. Leaderboard recomputed every 2 hours.',
   exchangePageSubtitleEmpty:
     '{name} ({type}) has no published ranking right now. It returns once fresh, verified data is available.',
   exchangePageTop10: 'Top 10 Traders by Arena Score',
@@ -2234,7 +2234,7 @@ const en = {
   exchangePageCta: 'View Full {name} Rankings',
   exchangePageAboutTitle: 'About {name} Trader Rankings',
   exchangePageAboutBody:
-    'Arena tracks {count} active traders on {name}, ranking them by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. Source data is refreshed every 3–6 hours and the leaderboard is recomputed every 2 hours.',
+    'The Arena 90D public ranking lists {count} traders from {name}, ranked by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. Source data is refreshed every 3–6 hours and the leaderboard is recomputed every 2 hours.',
   exchangePageAboutBodyEmpty:
     'Arena ranks {name} traders by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. A ranking is published only while its source data is fresh and verified; none is published for {name} right now.',
   exchangePageTypeFutures: 'Futures',
@@ -5522,7 +5522,7 @@ const en = {
   exchangeRankingsSubtitle:
     "Which source board's ranked traders show the strongest historical results — computed from the latest published leaderboard",
   exchangeRankingsColExchange: 'Exchange',
-  exchangeRankingsColTraders: 'Ranked traders',
+  exchangeRankingsColTraders: 'Traders on source board',
   exchangeRankingsColMedianRoi: 'Median ROI',
   exchangeRankingsColTopDecileRoi: 'Top 10% ROI',
   exchangeRankingsColProfitable: 'Profitable',
@@ -5531,7 +5531,7 @@ const en = {
   exchangeRankingsColAsOf: 'As of',
   exchangeRankingsEmpty: 'No exchange data for this timeframe yet — check back soon.',
   exchangeRankingsNote:
-    'Computed from the latest verified leaderboard snapshot of each exchange. Copier PnL totals are per exchange currency and are never summed across currencies.',
+    "Computed from the latest verified leaderboard snapshot of each exchange. Trader counts cover every entry on the exchange's own board for the selected period, so they can exceed the Arena public ranking shown on each exchange page. Copier PnL totals are per exchange currency and are never summed across currencies.",
   exchangeRankingsProductSpot: 'Spot',
   exchangeRankingsProductFutures: 'Futures',
   exchangeRankingsProductCfd: 'CFD',
