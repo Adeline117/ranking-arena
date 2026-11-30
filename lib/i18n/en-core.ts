@@ -201,6 +201,7 @@ const enCore = {
   mdd: 'MDD',
   rankingMobileMetricLabel: 'Second metric shown in each row',
   rankingMobileSortLabel: 'Sort rankings by',
+  rankingMobileSortShort: 'Sort',
   source: 'Source',
   allExchanges: 'All',
   exchange: 'Exchange',

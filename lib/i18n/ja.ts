@@ -248,6 +248,7 @@ const ja = {
   score: 'スコア',
   rankingMobileMetricLabel: '各行に表示する2つ目の指標',
   rankingMobileSortLabel: 'ランキングの並び順',
+  rankingMobileSortShort: '並べ替え',
   applyCreateGroup: 'グループ作成を申請',
   groupName: 'グループ名',
   groupNameEn: 'グループ名（英語）',

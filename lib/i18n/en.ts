@@ -256,6 +256,7 @@ const en = {
   score: 'Score',
   rankingMobileMetricLabel: 'Second metric shown in each row',
   rankingMobileSortLabel: 'Sort rankings by',
+  rankingMobileSortShort: 'Sort',
   // Group application related
   applyCreateGroup: 'Apply to Create Group',
   groupName: 'Group Name',
