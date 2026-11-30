@@ -687,6 +687,15 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 1b69906b, verified in production 2026-11-30) or its own (replay). No release
 # depends on it; the worker release that maps 3 -> 'neutral' may serve before
 # or after it (until both are live, neutral bots simply have no header).
+# 20261130113729 lets the score-input publish bundle be read in segments (by
+# platform, a large platform by rank window) inside one REPEATABLE READ
+# snapshot (#727): new segment, segment-columnar and plan functions; the three
+# 3-argument bundle functions keep their output (PG17 proof) and now call the
+# segment functions with every filter NULL. A partial read is refused outside
+# REPEATABLE READ. Refuses unless the replaced bodies are exactly @6
+# (20261129122803), 20261122154211 and 20261127103322 (or its own, replay), so
+# those must not be re-applied after it. The worker release that reads
+# segments probes for the plan function, so either may ship first.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -811,6 +820,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
   20261130110208_bot_header_accept_neutral_direction.sql
+  20261130113729_score_bundle_platform_segments.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
