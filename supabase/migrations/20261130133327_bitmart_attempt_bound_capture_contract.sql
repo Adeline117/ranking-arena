@@ -61,7 +61,7 @@
 --   'isolated' event (as 20261118114212). The next publication clears and
 --   rewrites the season's isolation rows as usual.
 --
--- POSTDEPLOY, after 20261130120413 (whose function bodies this replaces),
+-- POSTDEPLOY, after 20261130132622 (whose function bodies this replaces),
 -- before 20261111192134. The worker release that ships the bitmart capture
 -- must be deployed on the vps_sg node before or with this file: until both
 -- are in place every bitmart_futures Tier-A run fails as it does now.
@@ -150,7 +150,7 @@ BEGIN
     RAISE EXCEPTION 'bitmart capture registration requires the serving heads, publication isolation (20261113011058) and the capture-gated expected set (20261118113759)';
   END IF;
 
-  -- Both replaced functions must be their exact 20261130120413 bodies
+  -- Both replaced functions must be their exact 20261130132622 bodies
   -- (the latest on main when this file was written).
   IF (
        SELECT pg_catalog.encode(
@@ -158,15 +158,15 @@ BEGIN
          FROM pg_catalog.pg_proc AS function_row
         WHERE function_row.oid =
               'arena.leaderboard_exhaustion_declaration_valid(jsonb)'::pg_catalog.regprocedure
-     ) IS DISTINCT FROM 'f131003298c9e362d2a1c847e61bb12fa9477484cc00a8c5549179f15c612066'
+     ) IS DISTINCT FROM 'cd85a68b8e4d492b414d05a7a186980b4040b4bc82ed7b3b0fdd59d02eef24df'
      OR (
        SELECT pg_catalog.encode(
                 pg_catalog.sha256(pg_catalog.convert_to(function_row.prosrc, 'UTF8')), 'hex')
          FROM pg_catalog.pg_proc AS function_row
         WHERE function_row.oid =
               'arena.leaderboard_exhaustion_completeness_holds(smallint,jsonb,text,integer,text,integer,integer,integer,integer)'::pg_catalog.regprocedure
-     ) IS DISTINCT FROM '22978d6b18040aa5c183e411411e5e8ce4457d912777629839956fc121881250' THEN
-    RAISE EXCEPTION 'bitmart capture registration requires the 20261130120413 validator and proof';
+     ) IS DISTINCT FROM '4831aa50e32f7d0ab4e461225b99d2a39541320a55e11585e1258b0f3e885dbf' THEN
+    RAISE EXCEPTION 'bitmart capture registration requires the 20261130132622 validator and proof';
   END IF;
 
   IF NOT EXISTS (
@@ -230,14 +230,20 @@ BEGIN
 END
 $preflight$;
 
--- Validator: the 20261130120413 body that also accepts reported_total_pages.
+-- Validator: the 20261130132622 body (signed_boundary and every earlier
+-- branch kept) that also accepts reported_total_pages.
 CREATE OR REPLACE FUNCTION arena.leaderboard_exhaustion_declaration_valid(p_declaration jsonb)
 RETURNS boolean
 LANGUAGE sql
 IMMUTABLE
 SET search_path = pg_catalog, pg_temp
 AS $function$
-  SELECT COALESCE(
+  SELECT CASE
+    -- signed_boundary goes only with segment_reread (20261130132622).
+    WHEN p_declaration->'end_signal'->>'kind' = 'signed_boundary'
+      OR p_declaration->'board_version'->>'kind' = 'segment_reread' THEN
+      arena.leaderboard_exhaustion_signed_boundary_declaration_valid(p_declaration)
+    ELSE COALESCE(
     (
       arena.leaderboard_exhaustion_keys(p_declaration) = ARRAY[
         'board_version', 'completeness_mode', 'end_signal', 'list_path',
@@ -347,9 +353,11 @@ AS $function$
     END,
     false
   )
+  END
 $function$;
 
--- Proof: the 20261130120413 body with the reported_total_pages branch.
+-- Proof: the 20261130132622 body (signed_boundary and every earlier branch
+-- kept) with the reported_total_pages branch.
 CREATE OR REPLACE FUNCTION arena.leaderboard_exhaustion_completeness_holds(
   p_source_id smallint,
   p_completeness jsonb,
@@ -394,6 +402,22 @@ BEGIN
    WHERE contract.source_id = p_source_id;
   IF NOT FOUND OR p_completeness->'declaration' IS DISTINCT FROM v_declaration THEN
     RETURN false;
+  END IF;
+
+  -- signed_boundary: the non-zero population of a two-segment board (20261130132622).
+  IF v_declaration->'end_signal'->>'kind' = 'signed_boundary' THEN
+    RETURN arena.leaderboard_exhaustion_signed_boundary_holds(
+      v_declaration,
+      v_page_size,
+      p_completeness,
+      p_termination_reason,
+      p_source_page_count,
+      p_population_report_state,
+      p_observed_population,
+      p_accepted_population,
+      p_rejected_row_count,
+      p_deduplicated_row_count
+    );
   END IF;
 
   -- identity_merge evidence is present exactly when the declaration merges

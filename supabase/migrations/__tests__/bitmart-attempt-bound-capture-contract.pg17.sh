@@ -3,10 +3,13 @@
 # completeness end signal and the postdeploy attempt-bound V3 registration of
 # bitmart_futures, #712). The real metric-trust / attempt-ledger chain,
 # 20261114193017, 20261114211033/211034, 20261115141050, 20261115160917,
-# 20261118114230, 20261127101312, 20261130113155 and 20261130120413 run on
+# 20261118114230, 20261127101312, 20261130113155, 20261130120413 and
+# 20261130132622 run on
 # stub base tables first.
 #
-#   + both replaced functions are the 20261130120413 bodies the migration pins
+#   + both replaced functions are the 20261130132622 bodies the migration pins
+#   + signed_boundary (20261130132622, a fixture contract) judges its measured
+#     boards and counterexamples exactly as before the replacement
 #   + every registered exhaustion contract (bitget_cfd, gtrade, bitfinex and
 #     the 20261115160917 rows) judges a matrix of completeness blocks exactly
 #     as before the replacement, and every registered declaration stays valid
@@ -195,7 +198,8 @@ INSERT INTO arena.sources (
   (13, 'gmx', 'gmx', 'active', 'serving', 'USDC', 'onchain', 'local', '{7,30,90}', 20),
   (32, 'gtrade', 'gtrade', 'active', 'shadow', 'USDC', 'onchain', 'local', '{7,30,90}', 25),
   (33, 'bitfinex', 'bitfinex', 'active', 'shadow', 'USD', 'futures', 'local', '{7,30}', 250),
-  (36, 'bitmart_futures', 'bitmart', 'active', 'serving', 'USDT', 'futures', 'vps_sg', '{7,30}', 20);
+  (36, 'bitmart_futures', 'bitmart', 'active', 'serving', 'USDT', 'futures', 'vps_sg', '{7,30}', 20),
+  (37, 'signed_board', 'bitget', 'active', 'shadow', 'USDT', 'futures', 'local', '{7,30,90}', 30);
 -- gmx as production holds it (read-only 2026-11-18): active/serving/local,
 -- USDC, native {7,30,90}, page_size 20, expected_count 60, realized-net
 -- contract declared in meta, no gmx metric contract rows.
@@ -265,7 +269,8 @@ for migration in \
   20261118114230_leaderboard_exhaustion_reported_total_drift.sql \
   20261127101312_bitget_cfd_one_row_per_trader_exhaustion_contract.sql \
   20261130113155_gtrade_attempt_bound_capture_contract.sql \
-  20261130120413_bitfinex_ranked_snapshot_capture_contract.sql; do
+  20261130120413_bitfinex_ranked_snapshot_capture_contract.sql \
+  20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql; do
   psql_db postgres -q -f "$MIGRATIONS/$migration" >/dev/null
 done
 
@@ -393,6 +398,164 @@ CREATE FUNCTION proof_fixture.validity_matrix() RETURNS text LANGUAGE sql AS $fu
 $function$;
 SQL
 
+# A signed_boundary contract on a fixture source (the bitget_futures shape,
+# #715), so the replacement is also proven to keep that proof.
+SB_DECL='{"completeness_mode": "exhausted", "list_path": ["data", "rows"], "row_key_path": ["portfolioId"], "row_key_fallback_path": ["traderUid"], "end_signal": {"kind": "signed_boundary", "value_column": {"list_path": ["itemVoList"], "match_path": ["showColumnCode"], "match_value": "profit_rate", "value_path": ["comparedValue"]}}, "board_version": {"kind": "segment_reread"}, "max_duplicate_rows": 0, "identity_merge": {"kind": "best_rank", "identity_path": ["traderUid"]}}'
+psql_db postgres -q -v decl="$SB_DECL" <<'SQL'
+INSERT INTO arena.leaderboard_exhaustion_contracts (source_id, completeness_contract, declaration)
+VALUES (37, 'arena.ingest.leaderboard-exhaustion-completeness@1', :'decl'::jsonb);
+CREATE FUNCTION public.sb_block(
+  p_desc integer, p_asc integer, p_merged integer, p_edits jsonb DEFAULT '{}'
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $function$
+DECLARE
+  v_pages jsonb := '[]';
+  v_rereads jsonb := '[]';
+  v_ordinal integer := 0;
+  v_segment integer;
+  v_in_scope integer;
+  v_full integer;
+  v_page integer;
+  v_page_in_scope integer;
+  v_observed integer := 0;
+  v_total_in_scope integer := p_desc + p_asc;
+  v_duplicate integer := COALESCE((p_edits->>'duplicate')::integer, 0);
+  v_distinct integer;
+  v_first jsonb;
+  v_last jsonb;
+BEGIN
+  FOREACH v_segment IN ARRAY ARRAY[1, 2] LOOP
+    v_in_scope := CASE v_segment WHEN 1 THEN p_desc ELSE p_asc END;
+    v_full := v_in_scope / 30;
+    v_first := NULL;
+    FOR v_page IN 1 .. v_full + 1 LOOP
+      v_ordinal := v_ordinal + 1;
+      v_page_in_scope := CASE WHEN v_page <= v_full THEN 30 ELSE v_in_scope % 30 END;
+      v_last := pg_catalog.jsonb_build_object(
+        'ordinal', v_ordinal,
+        'request_sha256', pg_catalog.md5('request' || v_ordinal) || pg_catalog.md5('a'),
+        'response_sha256', pg_catalog.md5('response' || v_ordinal) || pg_catalog.md5('b'),
+        'row_count', 30,
+        'row_keys_sha256', pg_catalog.md5('keys' || v_ordinal) || pg_catalog.md5('c'),
+        'end_signal_value', NULL,
+        'version_token_sha256', NULL,
+        'segment', v_segment,
+        'segment_page_index', v_page,
+        'in_scope_rows', v_page_in_scope,
+        'leading_in_scope_rows', v_page_in_scope,
+        'order_breaks', 0,
+        'in_scope_keys_sha256', pg_catalog.md5('in scope' || v_ordinal) || pg_catalog.md5('d')
+      );
+      IF p_edits ? 'page_edit' AND (p_edits->'page_edit'->>'ordinal')::integer = v_ordinal THEN
+        v_last := v_last || pg_catalog.jsonb_build_object(
+          p_edits->'page_edit'->>'key', p_edits->'page_edit'->'value');
+      END IF;
+      IF p_edits ? 'page_edit_2' AND (p_edits->'page_edit_2'->>'ordinal')::integer = v_ordinal THEN
+        v_last := v_last || pg_catalog.jsonb_build_object(
+          p_edits->'page_edit_2'->>'key', p_edits->'page_edit_2'->'value');
+      END IF;
+      v_pages := v_pages || pg_catalog.jsonb_build_array(v_last);
+      v_observed := v_observed + (v_last->>'row_count')::integer;
+      IF v_first IS NULL THEN
+        v_first := v_last;
+      END IF;
+    END LOOP;
+    v_rereads := v_rereads || pg_catalog.jsonb_build_array(v_first);
+    IF v_last IS DISTINCT FROM v_first THEN
+      v_rereads := v_rereads || pg_catalog.jsonb_build_array(v_last);
+    END IF;
+  END LOOP;
+  -- Re-reads answer what the pages answered.
+  SELECT pg_catalog.jsonb_agg(
+           pg_catalog.jsonb_build_object(
+             'segment', page.value->'segment',
+             'segment_page_index', page.value->'segment_page_index',
+             'request_sha256', pg_catalog.md5('reread' || page.position) || pg_catalog.md5('e'),
+             'response_sha256', pg_catalog.md5('reread-response' || page.position) || pg_catalog.md5('f'),
+             'http_status', 200,
+             'leading_in_scope_rows', page.value->'leading_in_scope_rows',
+             'in_scope_keys_sha256', page.value->'in_scope_keys_sha256'
+           ) || CASE
+                  WHEN p_edits ? 'reread_edit'
+                   AND (p_edits->'reread_edit'->>'position')::integer = page.position
+                  THEN pg_catalog.jsonb_build_object(
+                    p_edits->'reread_edit'->>'key', p_edits->'reread_edit'->'value')
+                  ELSE '{}'::jsonb
+                END
+           ORDER BY page.position)
+    INTO v_rereads
+    FROM pg_catalog.jsonb_array_elements(v_rereads) WITH ORDINALITY AS page(value, position);
+  IF (p_edits->>'drop_reread')::boolean THEN
+    v_rereads := v_rereads - (pg_catalog.jsonb_array_length(v_rereads) - 1);
+  END IF;
+  v_total_in_scope := (
+    SELECT pg_catalog.sum((page.value->>'in_scope_rows')::integer)
+      FROM pg_catalog.jsonb_array_elements(v_pages) AS page(value)
+  );
+  v_distinct := v_total_in_scope - v_duplicate;
+  RETURN pg_catalog.jsonb_build_object(
+    'data_contract', 'arena.ingest.leaderboard-exhaustion-completeness@1',
+    'declaration', (SELECT declaration FROM arena.leaderboard_exhaustion_contracts WHERE source_id = 37),
+    'pages', v_pages,
+    'scope', pg_catalog.jsonb_build_object(
+      'in_scope_rows', v_total_in_scope,
+      'excluded_rows', COALESCE((p_edits->>'scope_excluded')::integer, v_observed - v_total_in_scope)
+    ),
+    'row_keys', pg_catalog.jsonb_build_object(
+      'observed', v_total_in_scope, 'distinct', v_distinct, 'duplicate', v_duplicate
+    ),
+    'identity_merge', pg_catalog.jsonb_build_object(
+      'identities', v_distinct - p_merged, 'merged_rows', p_merged
+    ),
+    'board_version', pg_catalog.jsonb_build_object('kind', 'segment_reread', 'rereads', v_rereads)
+  );
+END
+$function$;
+
+-- sb_holds: the block judged with outcome facts that match it unless overridden.
+CREATE FUNCTION public.sb_holds(
+  p_block jsonb,
+  p_termination text DEFAULT 'cursor_exhausted',
+  p_accepted_shift integer DEFAULT 0,
+  p_deduplicated_shift integer DEFAULT 0,
+  p_rejected integer DEFAULT 0,
+  p_population_state text DEFAULT 'unknown'
+) RETURNS boolean
+LANGUAGE sql
+AS $function$
+  SELECT arena.leaderboard_exhaustion_completeness_holds(
+    37::smallint,
+    p_block,
+    p_termination,
+    pg_catalog.jsonb_array_length(p_block->'pages'),
+    p_population_state,
+    (SELECT pg_catalog.sum((page.value->>'row_count')::integer)::integer
+       FROM pg_catalog.jsonb_array_elements(p_block->'pages') AS page(value)),
+    (p_block->'identity_merge'->>'identities')::integer + p_accepted_shift,
+    p_rejected,
+    (p_block->'identity_merge'->>'merged_rows')::integer
+      + (p_block->'scope'->>'excluded_rows')::integer + p_deduplicated_shift
+  )
+$function$;
+CREATE FUNCTION public.signed_cases() RETURNS text LANGUAGE sql AS $function$
+  SELECT pg_catalog.concat_ws('|',
+    '7d=' || public.sb_holds(public.sb_block(491, 459, 5)),
+    '30d=' || public.sb_holds(public.sb_block(405, 701, 7)),
+    '90d=' || public.sb_holds(public.sb_block(588, 1044, 6)),
+    'first_page_boundary=' || public.sb_holds(public.sb_block(12, 701, 0)),
+    'no_desc_boundary=' || public.sb_holds(public.sb_block(405, 701, 7,
+      '{"page_edit": {"ordinal": 14, "key": "in_scope_rows", "value": 30}, "page_edit_2": {"ordinal": 14, "key": "leading_in_scope_rows", "value": 30}}')),
+    'zero_inside_run=' || public.sb_holds(public.sb_block(405, 701, 7,
+      '{"page_edit": {"ordinal": 14, "key": "leading_in_scope_rows", "value": 14}}')),
+    'reread_moved=' || public.sb_holds(public.sb_block(405, 701, 7,
+      '{"reread_edit": {"position": 4, "key": "leading_in_scope_rows", "value": 10}}')),
+    'dedup_only_merged=' || public.sb_holds(public.sb_block(405, 701, 7),
+      p_deduplicated_shift => -(public.sb_block(405, 701, 7)->'scope'->>'excluded_rows')::integer),
+    'other_termination=' || public.sb_holds(public.sb_block(405, 701, 7), p_termination => 'empty_page'))
+$function$;
+SQL
+
 for db in main replay_db adapter_drift serving_drift page_drift count_drift window_drift absent body_drift proof_drift serving serving_unfixed no_heads; do
   "$PG_BIN/createdb" -h "$SOCKET_DIR" -p "$PORT" -T postgres "$db"
 done
@@ -410,9 +573,9 @@ pinned() {
 }
 echo "validator body before: $(prosrc_sha main "$VALIDATOR_SIG")"
 echo "proof body before:     $(prosrc_sha main "$HOLDS_SIG")"
-assert_equal "the replaced validator is the 20261130120413 body the migration pins" \
+assert_equal "the replaced validator is the 20261130132622 body the migration pins" \
   "$(pinned 1)" "$(prosrc_sha main "$VALIDATOR_SIG")"
-assert_equal "the replaced proof is the 20261130120413 body the migration pins" \
+assert_equal "the replaced proof is the 20261130132622 body the migration pins" \
   "$(pinned 2)" "$(prosrc_sha main "$HOLDS_SIG")"
 
 CONTRACTS_REGISTERED="$(psql_db main -Atqc "
@@ -437,8 +600,15 @@ CONTRACTS_BEFORE="$(psql_db main -Atqc "
     FROM arena.leaderboard_exhaustion_contracts AS contract
     JOIN arena.sources AS source_row ON source_row.id = contract.source_id")"
 
+SIGNED_BEFORE="$(psql_db main -Atqc "SELECT public.signed_cases()")"
+assert_equal "signed_boundary holds for the measured boards and refuses its counterexamples" \
+  "7d=true|30d=true|90d=true|first_page_boundary=true|no_desc_boundary=false|zero_inside_run=false|reread_moved=false|dedup_only_merged=false|other_termination=false" \
+  "$SIGNED_BEFORE"
+
 psql_db main -q -f "$TARGET"
 echo "ok: migration applies"
+assert_equal "signed_boundary judges every case exactly as before" \
+  "$SIGNED_BEFORE" "$(psql_db main -Atqc "SELECT public.signed_cases()")"
 
 # ── Registered sources judge exactly as before ──
 
@@ -728,7 +898,7 @@ assert_equal "no serving head, no isolation" "0:0" \
 # ── Refusals ──
 
 AFTER="$(registry_rows main)"
-expect_failure main "replay" "bitmart capture registration requires the 20261130120413 validator and proof"
+expect_failure main "replay" "bitmart capture registration requires the 20261130132622 validator and proof"
 assert_equal "refused replay changes nothing" "$AFTER" "$(registry_rows main)"
 
 psql_db replay_db -q -c "
@@ -768,7 +938,7 @@ psql_db body_drift -q -c "
   RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp
   AS \$function\$ SELECT true \$function\$"
 expect_failure body_drift "a validator other than the reviewed body" \
-  "bitmart capture registration requires the 20261130120413 validator and proof"
+  "bitmart capture registration requires the 20261130132622 validator and proof"
 assert_equal "refused validator drift leaves no rows" "$BEFORE" "$(registry_rows body_drift)"
 
 psql_db proof_drift -q -c "
@@ -780,7 +950,7 @@ psql_db proof_drift -q -c "
   RETURNS boolean LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp
   AS \$function\$ BEGIN RETURN true; END \$function\$"
 expect_failure proof_drift "a proof other than the reviewed body" \
-  "bitmart capture registration requires the 20261130120413 validator and proof"
+  "bitmart capture registration requires the 20261130132622 validator and proof"
 assert_equal "refused proof drift leaves no rows" "$BEFORE" "$(registry_rows proof_drift)"
 
 echo "bitmart_futures attempt-bound capture contract PG17 proof passed"
