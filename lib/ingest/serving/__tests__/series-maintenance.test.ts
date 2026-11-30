@@ -13,6 +13,16 @@ import {
   TRUST_EVIDENCE_RETENTION_ROW_CAP_KEY,
   ensurePartitions,
   nextTrustEvidenceRowCap,
+  HISTORY_RETENTION_BLOCK_CAP_KEY,
+  HISTORY_RETENTION_DEFAULT_BLOCK_CAP,
+  HISTORY_RETENTION_LAST_RUN_KEY,
+  HISTORY_RETENTION_MIN_BLOCK_CAP,
+  HISTORY_RETENTION_MIN_INTERVAL_MS,
+  HISTORY_RETENTION_PARTITIONS_SQL,
+  HISTORY_RETENTION_STATEMENT_TIMEOUT,
+  historyRetentionBatchSql,
+  historyRetentionCursorKey,
+  nextHistoryRetentionBlockCap,
   pruneLongTailHistories,
   retainTrustEvidence,
 } from '../series'
@@ -37,21 +47,170 @@ describe('position-history maintenance retirement', () => {
     expect(JSON.stringify(mockPoolQuery.mock.calls)).not.toContain('position_history')
   })
 
-  it('prunes mutable history surfaces without deleting retained position evidence', async () => {
-    mockPoolQuery
-      .mockResolvedValueOnce({ rowCount: 3 })
-      .mockResolvedValueOnce({ rowCount: 5 })
-      .mockResolvedValueOnce({ rowCount: 7 })
+  function historyStore(initial: Record<string, string> = {}) {
+    const values = new Map<string, string>(Object.entries(initial))
+    return {
+      values,
+      get: async (key: string) => values.get(key) ?? null,
+      set: async (key: string, value: string) => values.set(key, value),
+    }
+  }
 
-    await expect(pruneLongTailHistories(180)).resolves.toBe(15)
+  /** A client whose partition list per table and batch results are scripted. */
+  function historyClient(
+    partitions: Record<string, Array<{ partition: string; blocks: string }>>,
+    batch: (sql: string, params: unknown[]) => Promise<unknown> = async () => ({
+      rows: [{ expired: 10, deleted: 4 }],
+    })
+  ) {
+    const query = jest.fn(async (sql: string, params?: unknown[]) => {
+      if (sql === HISTORY_RETENTION_PARTITIONS_SQL) {
+        return { rows: partitions[String(params?.[0])] ?? [] }
+      }
+      if (sql.includes('WITH candidate AS MATERIALIZED')) return batch(sql, params ?? [])
+      return { rows: [] }
+    })
+    const release = jest.fn()
+    jest.mocked(ingestClientConnect).mockResolvedValue({
+      query,
+      release,
+    } as unknown as Awaited<ReturnType<typeof ingestClientConnect>>)
+    return { query, release }
+  }
 
-    const sql = mockPoolQuery.mock.calls.map(([statement]) => String(statement))
-    expect(sql).toHaveLength(3)
-    expect(sql[0]).toContain('DELETE FROM arena.order_records')
-    expect(sql[1]).toContain('DELETE FROM arena.transfer_history')
-    expect(sql[2]).toContain('DELETE FROM arena.copier_records')
-    expect(sql.join('\n')).not.toContain('arena.position_history')
-    expect(mockPoolQuery.mock.calls.every(([, values]) => values?.[0] === 180)).toBe(true)
+  it('prunes each history table in block-range batches without touching position evidence', async () => {
+    const store = historyStore()
+    const { query, release } = historyClient({
+      order_records: [{ partition: 'order_records_2026_04', blocks: '5000' }],
+      transfer_history: [{ partition: 'transfer_history_2026_04', blocks: '10' }],
+      copier_records: [],
+    })
+
+    const report = await pruneLongTailHistories(180, { stateStore: store, now: () => 1_000 })
+
+    const batches = query.mock.calls.filter(([sql]) => String(sql).includes('WITH candidate'))
+    // 5000 blocks at the default cap of 2048 → 3 batches; 10 blocks → 1 batch.
+    expect(batches.map(([, params]) => params)).toEqual([
+      [0, 2048, 180],
+      [2048, 4096, 180],
+      [4096, 6144, 180],
+      [0, 2048, 180],
+    ])
+    expect(String(batches[0][0])).toContain('arena."order_records_2026_04"')
+    expect(String(batches[3][0])).toContain('arena."transfer_history_2026_04"')
+    expect(report).toMatchObject({
+      status: 'complete',
+      deleted: 16,
+      expired_scanned: 40,
+      batches: 4,
+    })
+    // Every batch is its own short transaction with both timeouts.
+    const statements = query.mock.calls.map(([sql]) => String(sql))
+    expect(statements.filter((s) => s === 'BEGIN')).toHaveLength(4)
+    expect(statements.filter((s) => s === 'COMMIT')).toHaveLength(4)
+    expect(statements).toContain(
+      `SET LOCAL statement_timeout = '${HISTORY_RETENTION_STATEMENT_TIMEOUT}'`
+    )
+    expect(statements).toContain("SET LOCAL lock_timeout = '5s'")
+    expect(statements.join('\n')).not.toContain('position_history')
+    // Completed passes clear their cursors; the run start is recorded.
+    expect(store.values.get(historyRetentionCursorKey('order_records'))).toBe('')
+    expect(store.values.get(HISTORY_RETENTION_LAST_RUN_KEY)).toBe('1000')
+    expect(release).toHaveBeenCalledWith(false)
+  })
+
+  it('checks the ranked exemption only for the batch traders, through the trader index', () => {
+    const sql = historyRetentionBatchSql('order_records_2026_04')
+    expect(sql).toContain("e.timeframe = ANY ('{7,30,90}'::smallint[])")
+    expect(sql).toContain("e.scraped_at > pg_catalog.now() - interval '30 days'")
+    expect(sql).toContain('FROM candidate AS c')
+    expect(sql).not.toMatch(/DELETE FROM arena\.order_records\b/)
+    expect(() => historyRetentionBatchSql('order_records; DROP TABLE x')).toThrow(
+      /refusing partition/
+    )
+  })
+
+  it('skips a run that starts within five hours of the previous run start', async () => {
+    const lastRun = 10_000
+    const store = historyStore({ [HISTORY_RETENTION_LAST_RUN_KEY]: String(lastRun) })
+    const { query } = historyClient({})
+
+    const report = await pruneLongTailHistories(180, {
+      stateStore: store,
+      now: () => lastRun + HISTORY_RETENTION_MIN_INTERVAL_MS - 1,
+    })
+
+    expect(report.status).toBe('skipped_recent_run')
+    expect(query).not.toHaveBeenCalled()
+    expect(ingestClientConnect).not.toHaveBeenCalled()
+  })
+
+  it('rolls a timed-out batch back, halves the block cap and resumes there next run', async () => {
+    const store = historyStore()
+    const timeout = Object.assign(new Error('canceling statement due to statement timeout'), {
+      code: '57014',
+    })
+    let calls = 0
+    const { query } = historyClient(
+      { order_records: [{ partition: 'order_records_2026_04', blocks: '9000' }] },
+      async () => {
+        calls += 1
+        if (calls === 2) throw timeout
+        return { rows: [{ expired: 5, deleted: 5 }] }
+      }
+    )
+
+    const report = await pruneLongTailHistories(180, { stateStore: store, now: () => 0 })
+
+    expect(report).toMatchObject({
+      status: 'batch_timeout',
+      deleted: 5,
+      next_block_cap: HISTORY_RETENTION_DEFAULT_BLOCK_CAP / 2,
+    })
+    expect(query.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK')
+    expect(store.values.get(HISTORY_RETENTION_BLOCK_CAP_KEY)).toBe(
+      String(HISTORY_RETENTION_DEFAULT_BLOCK_CAP / 2)
+    )
+    expect(JSON.parse(store.values.get(historyRetentionCursorKey('order_records'))!)).toEqual({
+      partition: 'order_records_2026_04',
+      block: 2048,
+    })
+    expect(nextHistoryRetentionBlockCap(HISTORY_RETENTION_MIN_BLOCK_CAP, true)).toBe(
+      HISTORY_RETENTION_MIN_BLOCK_CAP
+    )
+  })
+
+  it('stops at the run budget and continues from the saved cursor', async () => {
+    const store = historyStore()
+    let clock = 0
+    historyClient(
+      { order_records: [{ partition: 'order_records_2026_04', blocks: '9000' }] },
+      async () => {
+        clock += 400
+        return { rows: [{ expired: 1, deleted: 1 }] }
+      }
+    )
+
+    const first = await pruneLongTailHistories(180, {
+      stateStore: store,
+      now: () => clock,
+      budgetMs: 1_000,
+    })
+    expect(first).toMatchObject({ status: 'budget_exhausted', batches: 3 })
+    expect(JSON.parse(store.values.get(historyRetentionCursorKey('order_records'))!)).toEqual({
+      partition: 'order_records_2026_04',
+      block: 6144,
+    })
+
+    // The next scheduled run (past the 5-hour guard) resumes at block 6144.
+    store.values.delete(HISTORY_RETENTION_LAST_RUN_KEY)
+    const { query } = historyClient(
+      { order_records: [{ partition: 'order_records_2026_04', blocks: '9000' }] },
+      async () => ({ rows: [{ expired: 1, deleted: 1 }] })
+    )
+    await pruneLongTailHistories(180, { stateStore: store, now: () => 0 })
+    const resumed = query.mock.calls.filter(([sql]) => String(sql).includes('WITH candidate'))
+    expect(resumed[0][1]).toEqual([6144, 8192, 180])
   })
 })
 

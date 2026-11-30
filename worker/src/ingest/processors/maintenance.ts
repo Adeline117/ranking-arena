@@ -3,7 +3,9 @@
  *   1. monthly partitions kept 3 months ahead (all partitioned tables)
  *   2. RAW objects >30d deleted (quarantined exempt)
  *   3. trader_series >90d downsampled to weekly
- *   4. long-tail histories pruned to 180d (recently-ranked traders exempt)
+ *   4. long-tail histories pruned to 180d (recently-ranked traders exempt), in
+ *      bounded block-range batches: 60s per batch, 10min per run, skipped when
+ *      the previous run started under 5h ago (#685)
  *   5. expired profile_cache rows dropped
  *   6. leaderboard snapshots >180d dropped unless still evidence
  *      (latest passed / sealed-publication board / trust / Tier-A receipt)
@@ -96,7 +98,9 @@ export async function processMaintenance(_job: Job): Promise<Record<string, unkn
     ['snapshot_retention', () => pruneLeaderboardSnapshots(180)],
     // Adaptive row cap survives restarts in Redis (halved after a timeout).
     ['trust_evidence_retention', () => retainTrustEvidence({ rowCapStore: redis })],
-    ['history_retention', () => pruneLongTailHistories(180)],
+    // Bounded batches; block cap, per-table cursor and last-run guard in Redis
+    // (a job retried after a database restart does not purge again, #685).
+    ['history_retention', () => pruneLongTailHistories(180, { stateStore: redis })],
     [
       'positions_off_cohort',
       async () => {
