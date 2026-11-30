@@ -687,6 +687,21 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 1b69906b, verified in production 2026-11-30) or its own (replay). No release
 # depends on it; the worker release that maps 3 -> 'neutral' may serve before
 # or after it (until both are live, neutral bots simply have no header).
+# 20261130114329 (USDx rank board step 1, #728) adds the nullable
+# public.leaderboard_ranks.rank_board (catalog-only on PG17), appends it to
+# public.public_ranked_leaderboard as column 39, and replaces the rerank, seal
+# and publication-proof bodies so rank is numbered per (season, rank board)
+# with the board stamped by the rerank from arena.sources.currency. The split
+# function it installs returns false, so ranks stay season-global and nothing
+# a current serving head depends on changes. Refuses unless the three bodies
+# are the sha-pinned 20260724235000 / 20260725014000 ones (or its own) and the
+# view is the 20261129122802 one (or its own), so it follows 122802. It must
+# serve BEFORE the website release that filters on rank_board. lock_timeout
+# 3 s (brief ACCESS EXCLUSIVE on leaderboard_ranks; not during a publication).
+# 20261130114330 (step 2) turns the split on; it is applied only after the
+# website and scoring worker releases of docs/USDX_RANK_BOARD_DESIGN_2026-11-30.md
+# section 4 serve. It writes no row and moves no head; each season switches at
+# its next publication.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -811,6 +826,8 @@ POSTDEPLOY_MIGRATIONS=(
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
   20261130110208_bot_header_accept_neutral_direction.sql
+  20261130114329_usdx_rank_board_columns.sql
+  20261130114330_usdx_rank_board_split_on.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
