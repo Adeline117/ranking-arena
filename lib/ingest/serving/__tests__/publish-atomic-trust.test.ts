@@ -265,6 +265,8 @@ describe('count gate exhaustion proof', () => {
     assessment: { acquisition_state: 'complete', population_state: 'verified' },
     completeness: { declaration: { completeness_mode: 'exhausted' } },
   }
+  // No population block: it cannot carry the reported-total proof either
+  // (see verifiedReportedTotalManifest below for one that does).
   const reportedTotalManifest = { ...exhaustedManifest, completeness: undefined }
   const withManifest = (manifest: Record<string, unknown>) =>
     ({ ...(preparedV3 as object), manifest }) as never
@@ -358,5 +360,140 @@ describe('count gate exhaustion proof', () => {
     expect(meta.count_shift_pending).toEqual({ proposed_baseline: 1, current_baseline: 2 })
     expect(meta).not.toHaveProperty('count_population_proof')
     expect(meta).not.toHaveProperty('count_shift_proven_exhausted')
+  })
+
+  describe('reported-total population proof', () => {
+    // A phemex/kucoin-shaped capture: the exchange reported 1 on every page
+    // and the crawl accepted exactly that one row (the published row).
+    const verifiedReportedTotalManifest = {
+      ...reportedTotalManifest,
+      termination_reason: 'reported_population_reached',
+      population: {
+        observed_row_count: 1,
+        accepted_population: 1,
+        rejected_row_count: 0,
+        deduplicated_row_count: 0,
+        reports: {
+          population: { state: 'consistent', value: 1 },
+          page_count: { state: 'consistent', value: 1 },
+        },
+      },
+    }
+    const withPopulation = (patch: Record<string, unknown>) => ({
+      ...verifiedReportedTotalManifest,
+      population: { ...verifiedReportedTotalManifest.population, ...patch },
+    })
+    const withReport = (report: Record<string, unknown>) =>
+      withPopulation({
+        reports: { ...verifiedReportedTotalManifest.population.reports, population: report },
+      })
+
+    it('records reported_population_verified only when the reported total is the published board', async () => {
+      for (const [manifest, expected] of [
+        [verifiedReportedTotalManifest, 'reported_population_verified'],
+        // A lost page: the exchange reported 2 but one row arrived.
+        [withReport({ state: 'consistent', value: 2 }), undefined],
+        [withPopulation({ accepted_population: 2 }), undefined],
+        [withPopulation({ rejected_row_count: 1 }), undefined],
+        [withPopulation({ deduplicated_row_count: 1 }), undefined],
+        // The total moved between pages (phemex 224 -> 223 mid-crawl).
+        [withReport({ state: 'conflicting', value: null }), undefined],
+        [withReport({ state: 'unknown', value: null }), undefined],
+        [
+          {
+            ...verifiedReportedTotalManifest,
+            assessment: { acquisition_state: 'complete', population_state: 'partial' },
+          },
+          undefined,
+        ],
+        [{ ...verifiedReportedTotalManifest, safety_limited: true }, undefined],
+        [{ ...verifiedReportedTotalManifest, caller_limited: true }, undefined],
+        [{ ...verifiedReportedTotalManifest, capture_evidence_state: 'unavailable' }, undefined],
+      ] as const) {
+        mockPrepareTrust.mockReturnValue(withManifest(manifest))
+        const harness = clientHarness()
+        await publishTrustedLeaderboardSnapshotInTransaction(harness.client, trustedInput(), guard)
+        expect(snapshotMeta(harness.query).count_population_proof).toBe(expected)
+      }
+    })
+
+    it('binds the proof to the published row count, not only to the manifest', async () => {
+      const preparedRows = (preparedV3 as { rows: unknown[] }).rows
+      mockPrepareTrust.mockReturnValue({
+        ...(preparedV3 as object),
+        manifest: verifiedReportedTotalManifest,
+        rows: [...preparedRows, { ...(preparedRows[0] as object), exchangeTraderId: 'p-2' }],
+      } as never)
+      // A failing count verdict (baseline 10) keeps the harness to the
+      // snapshot row, which is all this test inspects.
+      const harness = clientHarness({
+        observationReads: [
+          passingAtTwo.map((observation) => ({ ...observation, actual_count: 10 })),
+        ],
+      })
+      const result = await publishTrustedLeaderboardSnapshotInTransaction(
+        harness.client,
+        trustedInput(),
+        guard
+      )
+      expect(result.published).toBe(false)
+      const insert = harness.query.mock.calls.find(([sql]) =>
+        String(sql).includes('INSERT INTO arena.leaderboard_snapshots')
+      )
+      expect((insert?.[1] as unknown[])[4]).toBe(2)
+      expect(snapshotMeta(harness.query)).not.toHaveProperty('count_population_proof')
+    })
+
+    it('adopts a sustained drop every quorum crawl proved by the reported total, and says so', async () => {
+      mockPrepareTrust.mockReturnValue(withManifest(verifiedReportedTotalManifest))
+      const harness = clientHarness({
+        observationReads: [passingAtTwo, quorumAtOne('reported_population_verified')],
+      })
+
+      const result = await publishTrustedLeaderboardSnapshotInTransaction(
+        harness.client,
+        trustedInput(),
+        guard
+      )
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          published: true,
+          baselineShifted: true,
+          baselineShiftProvenReportedPopulation: true,
+        })
+      )
+      expect(result.baselineShiftProvenExhausted).toBeUndefined()
+      expect(result.verdict.baselineUsed).toBe(1)
+      expect(snapshotMeta(harness.query)).toEqual(
+        expect.objectContaining({
+          count_population_proof: 'reported_population_verified',
+          count_shift_adopted: 1,
+          count_shift_proven_reported_population: true,
+        })
+      )
+    })
+
+    it('holds the drop for acknowledgement when one quorum crawl carries no proof', async () => {
+      mockPrepareTrust.mockReturnValue(withManifest(verifiedReportedTotalManifest))
+      const quorum = quorumAtOne('reported_population_verified')
+      const harness = clientHarness({
+        observationReads: [passingAtTwo, [quorum[0], { ...quorum[1], population_proof: null }]],
+      })
+
+      const result = await publishTrustedLeaderboardSnapshotInTransaction(
+        harness.client,
+        trustedInput(),
+        guard
+      )
+
+      expect(result.published).toBe(false)
+      expect(result.baselineShifted).toBeUndefined()
+      expect(result.baselineShiftProvenReportedPopulation).toBeUndefined()
+      const meta = snapshotMeta(harness.query)
+      expect(meta.count_shift_pending).toEqual({ proposed_baseline: 1, current_baseline: 2 })
+      expect(meta.count_population_proof).toBe('reported_population_verified')
+      expect(meta).not.toHaveProperty('count_shift_proven_reported_population')
+    })
   })
 })
