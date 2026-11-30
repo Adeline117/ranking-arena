@@ -754,6 +754,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:gmx-capture-contract-pg17
 
+      - name: Prove history retention deletes in bounded batches with unchanged semantics
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:history-retention-batched-pg17
+
       - name: Prove the phemex capture registration keeps every season serving
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin

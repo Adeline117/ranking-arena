@@ -183,6 +183,7 @@
     "qa:mexc-futures-capture-pg17": "bash supabase/migrations/__tests__/mexc-futures-total-capture.pg17.sh",
     "qa:phemex-capture-contract-pg17": "bash supabase/migrations/__tests__/phemex-attempt-bound-capture-contract.pg17.sh",
     "qa:gmx-capture-contract-pg17": "bash supabase/migrations/__tests__/gmx-attempt-bound-capture-contract.pg17.sh",
+    "qa:history-retention-batched-pg17": "bash supabase/migrations/__tests__/history-retention-batched.pg17.sh",
     "qa:bitget-spot-live-board-pg17": "bash supabase/migrations/__tests__/bitget-spot-live-board-exhaustion-contract.pg17.sh",
     "qa:hyperliquid-capture-contract-pg17": "bash supabase/migrations/__tests__/hyperliquid-board-capture-contract.pg17.sh",
     "qa:bitget-cfd-one-row-per-trader-pg17": "bash supabase/migrations/__tests__/bitget-cfd-one-row-per-trader-exhaustion.pg17.sh",
