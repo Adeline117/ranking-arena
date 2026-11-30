@@ -199,6 +199,8 @@ export function mapLeaderboardRow(row: Record<string, unknown>): UnifiedTrader {
     isOutlier: row.is_outlier === true,
     idleWindow: row.idle_window === true,
     mddContradiction: row.mdd_contradiction === true,
+    winRateBasis:
+      row.win_rate != null && typeof row.win_rate_basis === 'string' ? row.win_rate_basis : null,
     lastUpdated: (row.computed_at as string) || null,
   }
 }

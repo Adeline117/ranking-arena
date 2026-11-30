@@ -19,6 +19,10 @@
  *   GET /api/sitemap?shard=999 → posts, groups, user profiles
  */
 
+import {
+  hasPublicProfileSubstance,
+  type ProfileSubstanceFields,
+} from '@/lib/profile/public-substance'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { parseWatermarkRows, watermarkBySource } from '@/lib/rankings/source-watermark'
@@ -98,28 +102,11 @@ export function isSitemapProfileActive(profile: SitemapProfileState, now = Date.
   return Number.isFinite(banExpiresAt) && banExpiresAt <= now
 }
 
-/**
- * A public profile with no bio, no followers, no claimed trader and no listed
- * post renders as an empty shell. Listing thousands of those spends crawl
- * budget on pages Search Console reports as "Crawled - currently not indexed",
- * so the sitemap lists only profiles with something to show. The page itself
- * stays reachable and indexable through links.
- */
 export function hasSitemapProfileSubstance(
-  profile: {
-    id: string
-    bio: string | null
-    follower_count: number | null
-    verified_trader_id: string | null
-  },
+  profile: ProfileSubstanceFields & { id: string },
   listedPostAuthorIds: ReadonlySet<string>
 ): boolean {
-  return (
-    (typeof profile.bio === 'string' && profile.bio.trim().length > 0) ||
-    (typeof profile.follower_count === 'number' && profile.follower_count > 0) ||
-    isNonEmptyString(profile.verified_trader_id) ||
-    listedPostAuthorIds.has(profile.id)
-  )
+  return hasPublicProfileSubstance(profile, listedPostAuthorIds.has(profile.id))
 }
 
 function xmlResponse(
