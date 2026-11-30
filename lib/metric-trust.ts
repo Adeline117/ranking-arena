@@ -688,6 +688,15 @@ const SOURCE_CONTRACT_REGISTRY: Readonly<Record<string, MetricSourceContract>> =
       }))
     ),
   }),
+  // gTrade window boards (verbatim /api/leaderboard/{window} array) report
+  // USD PnL only; no capital basis is exposed, so there is no ROI field.
+  gtrade: boardHeadlineContract({
+    sourceId: 'gtrade',
+    methodology: 'gtrade',
+    windowKeys: ALL_WINDOWS,
+    currency: 'USDC',
+    fields: [{ metric: 'pnl', fieldPath: '[].total_pnl_usd' }],
+  }),
   okx_web3_solana: boardHeadlineContract({
     sourceId: 'okx_web3_solana',
     methodology: 'okx-web3',
