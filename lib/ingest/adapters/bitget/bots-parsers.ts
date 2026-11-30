@@ -380,6 +380,21 @@ function botDirection(v: unknown): string | null {
   return n === null ? null : String(n)
 }
 
+/**
+ * Bot owner shown on the card. Bitget sends `userDisplayName: ""` (not null)
+ * for owners without a display name — observed on live spot/futures boards
+ * since 2026-11, where the UI falls back to `userName`. `??` does not fall
+ * through on "", so the empty string reached the publication contract (and the
+ * bot-header SQL check), which both require a non-empty canonical string or
+ * null, and failed every 30D window. A blank value is absence, not a name.
+ */
+function ownerNameOf(item: Dict): string | null {
+  for (const candidate of [item.userDisplayName, item.userName]) {
+    if (typeof candidate === 'string' && candidate.trim() !== '') return candidate
+  }
+  return null
+}
+
 function pairOf(item: Dict): string | null {
   const dtos = item.symbolDtos
   if (Array.isArray(dtos) && dtos.length > 0) {
@@ -516,7 +531,7 @@ function decodeBitgetBotsBoardPage(raw: unknown): DecodedBitgetBotsBoardPage {
           exchange_bot_id: String(id),
           product_id: item.productId ?? null,
           owner_account_id: item.strAccountId ?? null,
-          owner_name: (item.userDisplayName as string) ?? (item.userName as string) ?? null,
+          owner_name: ownerNameOf(item),
           pair: pairOf(item),
           product_type: info.product,
           strategy: info.strategy,
@@ -581,7 +596,7 @@ export function parseBitgetBotsProfile(raw: unknown, ctx: ParseCtx): ParsedProfi
   const sharedExtras: Record<string, unknown> = {
     bot_strategy_id: info.strategyId ?? null,
     symbol: pairOf(info),
-    owner_name: (info.userDisplayName as string) ?? (info.userName as string) ?? null,
+    owner_name: ownerNameOf(info),
   }
   if (info.leverage !== undefined) sharedExtras.leverage = num(info.leverage)
 

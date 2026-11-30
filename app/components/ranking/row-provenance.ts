@@ -1,6 +1,11 @@
 /**
- * The data-level note every ranking row carries (plan §3.1, level L1):
- * "Public leaderboard data · {exchange} · as of {time}".
+ * The data-level note every ranking row carries (plan §3.1):
+ * L1 "Public leaderboard data · {exchange} · as of {time}", or
+ * L2 "Verified capture · {exchange} · as of {time}" when the sealed
+ * publication recorded attempt-bound capture evidence for the row's source
+ * (public_ranked_leaderboard_source_evidence.evidence_grade = 'attempt_bound').
+ * Any other or unknown grade falls back to L1 — the note never claims more
+ * than the published evidence.
  *
  * `asOf` is the SOURCE watermark — when the exchange data behind the row was
  * captured (leaderboard_source_freshness.source_as_of) — never Arena's own
@@ -27,7 +32,7 @@ export interface RowProvenance {
 }
 
 export function describeRowProvenance(
-  input: { source?: string | null; asOf?: string | null },
+  input: { source?: string | null; asOf?: string | null; evidenceGrade?: string | null },
   t: (key: string) => string,
   language: string
 ): RowProvenance | null {
@@ -46,7 +51,11 @@ export function describeRowProvenance(
   const exchange = input.source ? EXCHANGE_NAMES[input.source.toLowerCase()] || input.source : null
   return {
     short: formatTimeAgo(input.asOf, language as Locale),
-    full: [t('publicLeaderboardData'), exchange, t('rowDataAsOf').replace('{time}', clock)]
+    full: [
+      t(input.evidenceGrade === 'attempt_bound' ? 'verifiedCaptureData' : 'publicLeaderboardData'),
+      exchange,
+      t('rowDataAsOf').replace('{time}', clock),
+    ]
       .filter(Boolean)
       .join(' · '),
     iso: new Date(ms).toISOString(),

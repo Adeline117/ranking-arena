@@ -47,8 +47,10 @@ jest.mock('@/lib/data/unified', () => ({
 }))
 
 const mockMaterialize = jest.fn()
+const mockNominateByName = jest.fn()
 jest.mock('@/lib/data/trader/queries', () => ({
   materializePublicSearchTraders: (...args: unknown[]) => mockMaterialize(...args),
+  nominatePublicCohortByName: (...args: unknown[]) => mockNominateByName(...args),
 }))
 
 const mockMeiliAvailable = jest.fn()
@@ -143,6 +145,7 @@ beforeEach(() => {
   mockSearchTraders.mockResolvedValue([])
   mockGetSuggestions.mockResolvedValue([])
   mockGetLeaderboard.mockResolvedValue({ traders: [] })
+  mockNominateByName.mockResolvedValue([])
   // Nominations carry identity only; metrics come from the live cohort.
   liveCohort.clear()
   mockMaterialize.mockImplementation(
@@ -390,6 +393,42 @@ describe('unified search', () => {
 
     expect(body.degraded).toBe(true)
     expect(body.results.traders.map((t: { id: string }) => t.id)).toEqual(['binance_futures:whale'])
+  })
+
+  it('finds a ranked trader by name when every index nomination is unpublished', async () => {
+    // A lagging Meilisearch index nominates only an identity that is not in the
+    // public cohort; the cohort itself must still answer the name query.
+    mockMeiliAvailable.mockReturnValue(true)
+    mockMeiliSearch.mockResolvedValue({
+      hits: [{ id: 'bybit--damorold--90D', handle: 'damorold', platform: 'bybit' }],
+    })
+    trader('damorne')
+    mockNominateByName.mockResolvedValue([
+      { platform: 'binance_futures', traderKey: 'damorne', handle: 'damorne', avatarUrl: null },
+    ])
+
+    const { body } = await call('q=damor')
+
+    expect(mockNominateByName).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ query: 'damor' })
+    )
+    expect(body.results.traders.map((t: { id: string }) => t.id)).toEqual([
+      'binance_futures:damorne',
+    ])
+  })
+
+  it('skips the cohort name lookup when the index already filled the results', async () => {
+    mockMeiliAvailable.mockReturnValue(true)
+    const hits = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9', 'a10'].map((key) => {
+      trader(key)
+      return { id: `binance_futures--${key}--90D`, handle: key, platform: 'binance_futures' }
+    })
+    mockMeiliSearch.mockResolvedValue({ hits })
+
+    await call('q=a1&limit=5')
+
+    expect(mockNominateByName).not.toHaveBeenCalled()
   })
 
   it('uses Meilisearch nominations and facets when available', async () => {

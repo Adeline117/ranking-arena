@@ -72,7 +72,7 @@ export const TraderInfoCell = memo(function TraderInfoCell({
   tradingStyleInfo,
 }: TraderInfoCellProps) {
   const provenance = describeRowProvenance(
-    { source: trader.source, asOf: trader.source_as_of },
+    { source: trader.source, asOf: trader.source_as_of, evidenceGrade: trader.evidence_grade },
     i18nT as (key: string) => string,
     language
   )
