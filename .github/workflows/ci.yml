@@ -877,6 +877,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:hero-stats-latest-view-chain-pg17
 
+      - name: Prove per-rank-board hero stats match get_hero_stats and refuse drift
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:hero-stats-by-rank-board-pg17
+
       - name: Prove metric source contract retirement (binance_web3_bsc v2)
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
