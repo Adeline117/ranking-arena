@@ -163,3 +163,51 @@ it('keeps the copier count, which is not a percentage and is not replaced', () =
   ).entries[0]
   expect(entry.extras).toEqual({ copier_count: 14, win_rate: 50 })
 })
+
+describe('win-rate basis (#630)', () => {
+  const okx = (
+    winRate: number | null,
+    winRateBasis: string | null
+  ): PublicProfileRankingResult => ({
+    rows: [
+      {
+        source: 'okx_futures',
+        source_trader_id: 'trader-1',
+        season_id: '30D',
+        rank: 3,
+        roi: 40,
+        win_rate: winRate,
+        max_drawdown: null,
+        win_rate_basis: winRateBasis,
+      },
+    ],
+    rankingVisibility: 'partial',
+    rankingVisibilityReason: 'public_period_not_published',
+  })
+
+  it('labels the published win rate with the published basis, and the summary shows it', () => {
+    const entry = overlayPublicFirstScreenRanking(
+      firstScreen('okx_futures', {}),
+      okx(60, 'profitable_days')
+    ).entries[0]
+    expect(entry.extras.win_rate_basis).toBe('profitable_days')
+    const win = buildTraderSummaryRows(
+      { winRate: entry.headlineWinRate, winRateBasis: 'profitable_days' },
+      t
+    ).find((row) => row.key === 'win')
+    expect(win?.winRateBasis).toBe('profitable_days')
+  })
+
+  it('carries no basis without a published win rate, and never a raw board one', () => {
+    const noWinRate = overlayPublicFirstScreenRanking(
+      firstScreen('okx_futures', {}),
+      okx(null, 'profitable_days')
+    ).entries[0]
+    expect('win_rate_basis' in noWinRate.extras).toBe(false)
+
+    const raw = firstScreen('okx_futures', {})
+    raw.entries[0].extras = { ...raw.entries[0].extras, win_rate_basis: 'profitable_days' }
+    const perTrade = overlayPublicFirstScreenRanking(raw, okx(55, null)).entries[0]
+    expect('win_rate_basis' in perTrade.extras).toBe(false)
+  })
+})

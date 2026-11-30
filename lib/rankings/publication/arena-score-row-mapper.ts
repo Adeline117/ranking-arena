@@ -8,6 +8,7 @@ export type ArenaScoreRowForTrader = Pick<
   | 'roi_pct'
   | 'pnl_usd'
   | 'win_rate'
+  | 'win_rate_basis'
   | 'max_drawdown'
   | 'copiers'
   | 'trades_count'
@@ -31,6 +32,8 @@ export function mapArenaScoreRowToTraderRow(row: ArenaScoreRowForTrader): Trader
     roi: row.roi_pct,
     pnl: row.pnl_usd,
     win_rate: row.win_rate,
+    // A basis only qualifies a win rate; without one it is dropped here.
+    win_rate_basis: row.win_rate === null ? null : (row.win_rate_basis ?? null),
     max_drawdown: row.max_drawdown,
     trades_count: row.trades_count,
     followers: null,

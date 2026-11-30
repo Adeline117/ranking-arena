@@ -18,6 +18,8 @@ export interface TraderRow {
   roi: number | null
   pnl: number | null
   win_rate: number | null
+  /** #630: basis of win_rate when it is not per trade (score rows @6). */
+  win_rate_basis?: string | null
   max_drawdown: number | null
   trades_count: number | null
   followers: number | null
@@ -178,7 +180,11 @@ export function makeAddToTraderMap(traderMap: Map<string, TraderRow>): (snap: Tr
     ) {
       existing.source_board_as_of = snap.source_board_as_of
     }
-    if (snap.win_rate != null && existing.win_rate == null) existing.win_rate = snap.win_rate
+    if (snap.win_rate != null && existing.win_rate == null) {
+      existing.win_rate = snap.win_rate
+      // The basis travels with the value it qualifies.
+      existing.win_rate_basis = snap.win_rate_basis ?? null
+    }
     if (snap.max_drawdown != null && existing.max_drawdown == null)
       existing.max_drawdown = snap.max_drawdown
     if (snap.trades_count != null && existing.trades_count == null)

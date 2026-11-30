@@ -54,15 +54,32 @@ function finiteOrNull(value: unknown): number | null {
  */
 function withPublishedRiskMetrics(
   entry: TraderFirstScreen['entries'][number],
-  published: { winRate: number | null; maxDrawdown: number | null }
+  published: {
+    winRate: number | null
+    maxDrawdown: number | null
+    /** #630: the published basis of winRate (public_ranked_leaderboard.win_rate_basis). */
+    winRateBasis?: string | null
+  }
 ): TraderFirstScreen['entries'][number] {
-  const { win_rate: _rawWinRate, mdd: _rawMdd, ...extras } = entry.extras
+  // The raw board's basis goes with its raw win rate: only the published one
+  // may label the published value.
+  const {
+    win_rate: _rawWinRate,
+    mdd: _rawMdd,
+    win_rate_basis: _rawWinRateBasis,
+    ...extras
+  } = entry.extras
+  const winRateBasis =
+    published.winRate !== null && typeof published.winRateBasis === 'string'
+      ? published.winRateBasis
+      : null
   return {
     ...entry,
     headlineWinRate: published.winRate,
     extras: {
       ...extras,
       ...(published.winRate !== null ? { win_rate: published.winRate } : {}),
+      ...(winRateBasis !== null ? { win_rate_basis: winRateBasis } : {}),
       ...(published.maxDrawdown !== null ? { mdd: published.maxDrawdown } : {}),
     },
   }
@@ -118,6 +135,7 @@ export function overlayPublicFirstScreenRanking(
         ...withPublishedRiskMetrics(entry, {
           winRate: finiteOrNull(row.win_rate),
           maxDrawdown: finiteOrNull(row.max_drawdown),
+          winRateBasis: typeof row.win_rate_basis === 'string' ? row.win_rate_basis : null,
         }),
         rank: row.rank,
         rankingVisibility: 'verified',
