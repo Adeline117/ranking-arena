@@ -362,8 +362,13 @@ export default async function ExchangeLandingPage({
             >
               {t('exchangePageTop10')}
             </h2>
+            {/* #696: phones truncate the name, never the ROI / PnL figures
+                (.exch-top-table in globals.css). */}
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+              <table
+                className="exch-top-table"
+                style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}
+              >
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                     <th
@@ -450,6 +455,8 @@ export default async function ExchangeLandingPage({
                         {trader.linkTarget ? (
                           <a
                             href={`/trader/${encodeURIComponent(trader.linkTarget)}?platform=${encodeURIComponent(sourceKey)}`}
+                            className="exch-top-name"
+                            title={trader.displayName}
                             style={{
                               color: 'var(--text-primary, #fff)',
                               fontWeight: 600,
@@ -459,7 +466,11 @@ export default async function ExchangeLandingPage({
                             {trader.displayName}
                           </a>
                         ) : (
-                          <span style={{ color: 'var(--text-primary, #fff)', fontWeight: 600 }}>
+                          <span
+                            className="exch-top-name"
+                            title={trader.displayName}
+                            style={{ color: 'var(--text-primary, #fff)', fontWeight: 600 }}
+                          >
                             {trader.displayName}
                           </span>
                         )}
