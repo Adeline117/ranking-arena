@@ -37,6 +37,7 @@ import {
   PUBLIC_PROFILE_RANKING_PERIODS,
 } from './public-profile-ranking'
 import { summarizeSourceFreshness, type SourceFreshnessRow } from '@/lib/rankings/source-freshness'
+import { applyRankBoardFilter, DEFAULT_RANK_BOARD, type RankBoard } from '@/lib/rankings/rank-board'
 
 // Database types are generated after the migration is applied. Keep the one
 // ungenerated relation name isolated here rather than hand-editing generated
@@ -171,6 +172,12 @@ export async function getLeaderboard(
     allowStale?: boolean
     /** Share a caller-owned cancellation deadline across related Supabase queries. */
     signal?: AbortSignal
+    /**
+     * Rank board (#728). Default: the dollar board, which is every row while
+     * the serving publication is not split. Ranks and scores are never mixed
+     * across boards.
+     */
+    board?: RankBoard
   }
 ): Promise<{
   traders: UnifiedTrader[]
@@ -201,6 +208,7 @@ export async function getLeaderboard(
     allowedSources = [],
     excludeSources = [],
     signal,
+    board = DEFAULT_RANK_BOARD,
   } = params
   if (platform && !isPublicRankingSourceAllowed(platform)) {
     return { traders: [], totalCountIsExact: false, hasMore: false }
@@ -224,9 +232,11 @@ export async function getLeaderboard(
        trades_count, followers, copiers, ${LR.arena_score}, ${LR.avatar_url}, ${LR.rank}, rank_change, is_new, computed_at,
        profitability_score, risk_control_score, execution_score, score_completeness, metrics_estimated,
        trading_style, avg_holding_hours, sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio,
-       trader_type, is_outlier, idle_window, mdd_contradiction, win_rate_basis, ${LR.season_id}`
+       trader_type, is_outlier, idle_window, mdd_contradiction, win_rate_basis, rank_board, ${LR.season_id}`
     )
     .eq(LR.season_id, period)
+  // One rank board per list: rank and arena_score are per (season, board).
+  query = applyRankBoardFilter(query, board)
 
   if (allowedSources.length > 0) {
     query = query.in(LR.source, [...new Set(allowedSources)])

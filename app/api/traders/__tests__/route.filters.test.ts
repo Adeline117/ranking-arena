@@ -251,7 +251,31 @@ describe('GET /api/traders server-side filters', () => {
     expect(response.status).toBe(200)
     expect(mockGetOrSetWithLock).toHaveBeenCalledTimes(1)
     expect(rankingQuery.in).not.toHaveBeenCalled()
+    // The only `or` is the dollar-board filter (#728): every row while the
+    // publication is not split.
+    expect(rankingQuery.or).toHaveBeenCalledTimes(1)
+    expect(rankingQuery.or).toHaveBeenCalledWith('rank_board.is.null,rank_board.eq.usd')
+  })
+
+  it('board=usdx reads only the USDx board, on its own cache key (#728)', async () => {
+    const { rankingQuery } = mockPublicView([publicRankedRow({ rank_board: 'usdx' })])
+    const response = await GET(
+      new NextRequest('http://localhost/api/traders?timeRange=90D&board=usdx')
+    )
+    expect(response.status).toBe(200)
+    expect(rankingQuery.eq).toHaveBeenCalledWith('rank_board', 'usdx')
     expect(rankingQuery.or).not.toHaveBeenCalled()
+    expect(mockGetOrSetWithLock).toHaveBeenCalledTimes(1)
+    expect(decodeURIComponent(String(mockGetOrSetWithLock.mock.calls[0][0]))).toContain(
+      '"board":"usdx"'
+    )
+  })
+
+  it('rejects an unknown board', async () => {
+    const response = await GET(
+      new NextRequest('http://localhost/api/traders?timeRange=90D&board=eur')
+    )
+    expect(response.status).toBe(400)
   })
 
   it('hides idle-window rows by default and still caches that default page', async () => {
