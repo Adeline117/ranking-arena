@@ -17,6 +17,8 @@
 #   - a refused statement keeps none of its rows
 #   + the readiness RPC's pins follow: they hold after the migration, not
 #     before, and break when the statement trigger is disabled
+#   = written in slices of 1, 2 or 3 rows per statement (the chunked publisher,
+#     #689), every case keeps the same rows or refuses with the same error
 #   + the exhaustion proof is evaluated once per run per statement instead of
 #     once per row, and a 20,000-row / 433-page batch is at least 10x faster
 # Isolated cluster on a private socket; never touches application data.
@@ -234,6 +236,46 @@ BEGIN
       RETURN 'refused ' || SQLSTATE || ' ' || SQLERRM;
   END;
 END $$;
+
+-- The same case written the way the chunked publisher writes it (#689):
+-- consecutive slices of p_size rows, one INSERT statement per slice, inside
+-- one transaction, so the AFTER STATEMENT lineage check runs once per slice.
+CREATE FUNCTION public.run_case_chunked(p_name text, p_size int) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE
+  v_batch jsonb;
+  v_result text;
+  v_chunk int;
+BEGIN
+  SELECT batch INTO STRICT v_batch FROM public.cases WHERE name = p_name;
+  BEGIN
+    FOR v_chunk IN
+      SELECT DISTINCT (item.position - 1) / p_size
+        FROM pg_catalog.jsonb_array_elements(v_batch) WITH ORDINALITY AS item(value, position)
+       ORDER BY 1
+    LOOP
+      INSERT INTO arena.metric_trust_observations
+        (source_id, snapshot_id, source_run_id, timeframe, source_page_ordinal)
+      SELECT 1, (item.value->>0)::int, 'run-' || (item.value->>0), 7, (item.value->>1)::int
+        FROM pg_catalog.jsonb_array_elements(v_batch) WITH ORDINALITY AS item(value, position)
+       WHERE (item.position - 1) / p_size = v_chunk
+       ORDER BY item.position;
+    END LOOP;
+    SELECT 'kept ' || pg_catalog.string_agg(
+             pg_catalog.concat_ws('/', COALESCE(source_page_ordinal::text, 'null'),
+               quality, freshness_state, blocking_reasons::text), ' ' ORDER BY id)
+      INTO v_result
+      FROM arena.metric_trust_observations;
+    RAISE EXCEPTION USING ERRCODE = 'P0999', MESSAGE = v_result;
+  EXCEPTION
+    WHEN SQLSTATE 'P0999' THEN
+      RETURN SQLERRM;
+    WHEN OTHERS THEN
+      IF EXISTS (SELECT 1 FROM arena.metric_trust_observations) THEN
+        RETURN 'refused but rows were kept';
+      END IF;
+      RETURN 'refused ' || SQLSTATE || ' ' || SQLERRM;
+  END;
+END $$;
 SQL
 
 # The readiness RPC exactly as 20261121185937 defines it. Its body references
@@ -348,6 +390,21 @@ if [[ "$BEFORE" != "$AFTER" ]]; then
   exit 1
 fi
 echo "ok: all 28 cases have the identical outcome (rows kept, SQLSTATE and message) after the migration"
+
+# Chunked publication (#689): writing each case in slices of 1, 2 or 3 rows,
+# one statement per slice in one transaction, keeps exactly the same rows in
+# the same order and state, and a bad row in any slice refuses the whole
+# transaction with the same SQLSTATE and message.
+for size in 1 2 3; do
+  CHUNKED="$(psql_db -Atq -F $'\t' -c "SELECT name, public.run_case_chunked(name, $size) FROM public.cases ORDER BY name")"
+  if [[ "$CHUNKED" != "$AFTER" ]]; then
+    echo "chunked writes of $size row(s) per statement change an outcome:" >&2
+    diff <(echo "$AFTER") <(echo "$CHUNKED") >&2 || true
+    exit 1
+  fi
+done
+grep -qxF $'one bad row in a batch\trefused 23514 source-page ordinal is not a parser input member' <<<"$AFTER"
+echo "ok: in slices of 1, 2 and 3 rows every case has the identical outcome (the bad row of 'one bad row in a batch' sits in a later slice and still refuses the whole transaction)"
 
 AFTER_CALLS="$(exhaustion_calls_for 'valid v3 exhaustion')"
 if [[ "$BEFORE_CALLS" != "3" || "$AFTER_CALLS" != "1" ]]; then
