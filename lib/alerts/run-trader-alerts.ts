@@ -29,14 +29,37 @@ export const SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION = 1_000_000_000
 /**
  * Rank boards (#728): once a season is published per rank board, rank is
  * numbered within the board and Arena Score is a percentile of the board's
- * cohort. A rank or score baseline from before the split measures a different
- * thing, so the first split observation re-seeds those two metrics silently
- * (version raised to this epoch) instead of announcing a "change". ROI, PnL and
- * drawdown do not depend on the board and keep their baselines. One-way: a
- * rollback of the split keeps the epoch (versions only grow).
+ * cohort. A rank or score baseline from the other side of a split change
+ * measures a different thing, so the first observation after the change
+ * re-seeds those two metrics silently instead of announcing a "change". ROI,
+ * PnL and drawdown do not depend on the board and keep their baselines.
+ *
+ * Versions only grow, so each split change opens a new epoch of
+ * RANK_BOARD_ALERT_EPOCH_SIZE versions: epoch 1 (the sealed-ranking epoch) and
+ * every odd epoch after it are season-global ranks, epoch 2 (this constant)
+ * and every even epoch after it are per-board ranks. Turning the split on
+ * moves 1 -> 2, a rollback (rank_board back to NULL) moves 2 -> 3, turning it
+ * on again moves 3 -> 4, and so on.
  */
 export const RANK_BOARD_ALERT_BASELINE_VERSION = 2_000_000_000
+const RANK_BOARD_ALERT_EPOCH_SIZE = SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION
 const RANK_BOARD_DEPENDENT_METRICS = new Set<TraderAlertMetric>(['rank', 'score'])
+
+/**
+ * The version a rank / score state must be re-seeded at for an observation,
+ * or null when its epoch already matches whether the row is split.
+ */
+export function rankBoardReseedVersion(
+  storedVersion: number | undefined,
+  rowIsSplit: boolean
+): number | null {
+  const epoch = Math.floor(
+    (storedVersion ?? SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION) / RANK_BOARD_ALERT_EPOCH_SIZE
+  )
+  const epochIsSplit = epoch >= 2 && epoch % 2 === 0
+  if (epochIsSplit === rowIsSplit) return null
+  return (epoch + 1) * RANK_BOARD_ALERT_EPOCH_SIZE
+}
 
 const PUBLIC_ALERT_RANKING_COLUMNS =
   'season_id,source,source_trader_id,roi,pnl,max_drawdown,arena_score,rank,win_rate,score_completeness,metrics_estimated,is_outlier,computed_at,idle_window,rank_board'
@@ -481,15 +504,14 @@ export async function runTraderAlerts(
     const alertStates: Partial<Record<TraderAlertMetric, TraderAlertMetricState>> = {}
     for (const metric of ['roi', 'pnl', 'score', 'rank', 'drawdown'] as const) {
       const stored = states.get(stateKey(alert.id, metric))
-      if (
-        observation.rankBoard !== null &&
-        RANK_BOARD_DEPENDENT_METRICS.has(metric) &&
-        (stored?.baselineVersion ?? 0) < RANK_BOARD_ALERT_BASELINE_VERSION
-      ) {
+      const reseedVersion = RANK_BOARD_DEPENDENT_METRICS.has(metric)
+        ? rankBoardReseedVersion(stored?.baselineVersion, observation.rankBoard !== null)
+        : null
+      if (reseedVersion !== null) {
         alertStates[metric] = {
           baselineValue: null,
           lastValue: null,
-          baselineVersion: RANK_BOARD_ALERT_BASELINE_VERSION,
+          baselineVersion: reseedVersion,
         }
         continue
       }

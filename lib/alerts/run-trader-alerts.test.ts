@@ -1,5 +1,6 @@
 import {
   RANK_BOARD_ALERT_BASELINE_VERSION,
+  rankBoardReseedVersion,
   runTraderAlerts,
   SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION,
 } from './run-trader-alerts'
@@ -305,6 +306,114 @@ describe('runTraderAlerts', () => {
     expect(
       calls.some((call) => call.table === 'trader_alert_deliveries' && call.method === 'insert')
     ).toBe(true)
+  })
+
+  it('re-seeds rank and score silently again when the split is rolled back (#728)', async () => {
+    const rankAlert = { ...alert, alert_rank_change: true, alert_score_change: true }
+    const state = (metric: string, value: number, version: number) => ({
+      alert_id: 'alert-1',
+      metric,
+      baseline_value: value,
+      last_value: value,
+      baseline_version: version,
+    })
+    const { client, calls, rpc } = clientWith({
+      trader_alerts: [{ data: [rankAlert], error: null }],
+      subscriptions: [{ data: [{ user_id: 'user-1' }], error: null }],
+      user_profiles: [{ data: [{ id: 'user-1' }], error: null }],
+      // Board rank 15 / score 80 while split; global rank 60 / score 70 after the rollback.
+      public_ranked_leaderboard: [
+        { data: [{ ...observation, rank: 60, arena_score: 70, rank_board: null }], error: null },
+      ],
+      trader_alert_states: [
+        {
+          data: [
+            state('rank', 15, RANK_BOARD_ALERT_BASELINE_VERSION + 3),
+            state('score', 80, RANK_BOARD_ALERT_BASELINE_VERSION),
+            state('roi', 25, SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION),
+          ],
+          error: null,
+        },
+        { data: null, error: null },
+      ],
+      trader_alert_deliveries: [{ data: [], error: null }],
+    })
+
+    const result = await runTraderAlerts(client as never, now)
+
+    expect(result).toMatchObject({ alertsSent: 0, deliveryFailures: 0 })
+    expect(rpc).not.toHaveBeenCalled()
+    expect(
+      calls.some((call) => call.table === 'trader_alert_deliveries' && call.method === 'insert')
+    ).toBe(false)
+    const upsert = calls.find(
+      (call) => call.table === 'trader_alert_states' && call.method === 'upsert'
+    )
+    expect(upsert?.args[0]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          metric: 'rank',
+          baseline_value: 60,
+          baseline_version: 3 * SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION,
+        }),
+        expect.objectContaining({
+          metric: 'score',
+          baseline_value: 70,
+          baseline_version: 3 * SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION,
+        }),
+      ])
+    )
+  })
+
+  it('alerts a rank change after a rollback once the global baseline is re-seeded', async () => {
+    const rankAlert = { ...alert, alert_roi_change: false, alert_rank_change: true }
+    const { client, calls } = clientWith({
+      trader_alerts: [{ data: [rankAlert], error: null }],
+      subscriptions: [{ data: [{ user_id: 'user-1' }], error: null }],
+      user_profiles: [{ data: [{ id: 'user-1' }], error: null }],
+      public_ranked_leaderboard: [{ data: [{ ...observation, rank_board: null }], error: null }],
+      trader_alert_states: [
+        {
+          data: [
+            {
+              alert_id: 'alert-1',
+              metric: 'rank',
+              baseline_value: 60,
+              last_value: 60,
+              baseline_version: 3 * SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION,
+            },
+          ],
+          error: null,
+        },
+        { data: null, error: null },
+      ],
+      trader_alert_deliveries: [
+        { data: [], error: null },
+        { data: { ...delivery, metric: 'rank' }, error: null },
+      ],
+    })
+
+    await runTraderAlerts(client as never, now).catch(() => undefined)
+
+    expect(
+      calls.some((call) => call.table === 'trader_alert_deliveries' && call.method === 'insert')
+    ).toBe(true)
+  })
+
+  it('opens a new epoch on every split change and keeps a matching one (#728)', () => {
+    const epoch = SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION
+    // No state yet: the sealed epoch is not split.
+    expect(rankBoardReseedVersion(undefined, false)).toBeNull()
+    expect(rankBoardReseedVersion(undefined, true)).toBe(RANK_BOARD_ALERT_BASELINE_VERSION)
+    // Split on: 1 -> 2; already split: unchanged, deliveries inside the epoch kept.
+    expect(rankBoardReseedVersion(epoch + 7, true)).toBe(2 * epoch)
+    expect(rankBoardReseedVersion(2 * epoch + 7, true)).toBeNull()
+    // Rollback: 2 -> 3; still rolled back: unchanged.
+    expect(rankBoardReseedVersion(2 * epoch + 7, false)).toBe(3 * epoch)
+    expect(rankBoardReseedVersion(3 * epoch + 1, false)).toBeNull()
+    // Split on again: 3 -> 4.
+    expect(rankBoardReseedVersion(3 * epoch + 1, true)).toBe(4 * epoch)
+    expect(rankBoardReseedVersion(4 * epoch, true)).toBeNull()
   })
 
   it('keeps duplicate trader ids source-scoped and skips ambiguous legacy alerts', async () => {
