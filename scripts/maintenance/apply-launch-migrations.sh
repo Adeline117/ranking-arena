@@ -650,6 +650,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # without it, then swaps the constraints in one short transaction.
 # 20261127201511 must not be re-applied after it. lock_timeout 3 s.
 # Independent of the other entries.
+# 20261129190425 re-revokes browser INSERT/UPDATE/REFERENCES on
+# user_profiles.notify_trader_events/email_digest, which Claim Phase B
+# (20260803214000, single-file channel) re-grants from its older safe list,
+# undoing predeploy 20260816130000. Apply it right after Phase B; its
+# preflight refuses until Phase B's profile identity guard exists. ACL only;
+# a replay changes nothing. Independent of the other postdeploy entries.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -741,6 +747,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261128165939_exchange_rankings_stats_pk_lookup.sql
   20261128172341_trader_stats_drop_tf_roi_index.sql
   20261128173314_metric_trust_observations_snapshot_unique_key.sql
+  20261129190425_restore_profile_notification_acl_after_claim_cutover.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
