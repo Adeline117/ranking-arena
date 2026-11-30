@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { tokens } from '@/lib/design-tokens'
 import { Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
+import { SUPPORT_EMAIL } from '@/lib/constants/urls'
 
 /* ---------- shared section model (stable, language-independent ids) ---------- */
 
@@ -23,8 +24,8 @@ const SECTIONS: { id: string; titleKey: string }[] = [
 
 const KEY_POINT_KEYS = ['termsKeyPoint1', 'termsKeyPoint2', 'termsKeyPoint3', 'termsKeyPoint4']
 
-const PROFILE_HANDLE = 'adelinewen1107@outlook.com'
-const PROFILE_HREF = 'mailto:adelinewen1107@outlook.com'
+const PROFILE_HANDLE = SUPPORT_EMAIL
+const PROFILE_HREF = `mailto:${SUPPORT_EMAIL}`
 
 /* ---------- styles ---------- */
 

@@ -5,11 +5,11 @@ import zh from '../zh'
 import ja from '../ja'
 import ko from '../ko'
 
-describe('Pro alert V1 availability copy', () => {
+describe('Pro alert availability copy', () => {
   const dictionaries = { en, zh, ja, ko }
 
   it.each(Object.entries(dictionaries))(
-    '%s states that alert monitoring is unavailable during V1',
+    '%s states that alert monitoring is unavailable without leaking the internal phase name',
     (_locale, dictionary) => {
       const copy = [
         dictionary.alertCheckCadence,
@@ -17,7 +17,8 @@ describe('Pro alert V1 availability copy', () => {
         dictionary.gateBenefitAlertsRealtime,
       ].join(' ')
 
-      expect(copy).toMatch(/V1/)
+      // 「V1」是内部阶段代号,不对用户展示(#695)。
+      expect(copy).not.toMatch(/V1/)
       expect(copy).toMatch(/unavailable|暂不可用|一時停止|사용할 수 없습니다/i)
       expect(copy).not.toMatch(/30s*(?:minutes?|分|분마다)/i)
       expect(copy).not.toMatch(/real[- ]?time|实时|リアルタイム|실시간/i)
