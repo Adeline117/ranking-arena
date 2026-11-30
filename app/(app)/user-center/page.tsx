@@ -218,6 +218,7 @@ function UserCenterPage() {
     return (
       <Box style={{ minHeight: '100vh', background: tokens.colors.bg.primary }}>
         <Box style={{ maxWidth: 800, margin: '0 auto', padding: tokens.spacing[6] }}>
+          <h1 className="sr-only">{t('userCenter')}</h1>
           <ErrorState
             title={t('somethingWentWrong')}
             description={t('loadFailedRetryShort')}
@@ -268,7 +269,7 @@ function UserCenterPage() {
               <circle cx="12" cy="7" r="4" />
             </svg>
           </Box>
-          <Text size="xl" weight="bold">
+          <Text as="h1" size="xl" weight="bold">
             {t('userCenterLoginRequired')}
           </Text>
           <Text size="sm" color="secondary" style={{ lineHeight: 1.6 }}>
