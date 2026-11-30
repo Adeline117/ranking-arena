@@ -33,5 +33,12 @@
     "review": "Reviewed 2026-11-29 under owner authorization: drops only the old unique constraint metric_trust_observations_contract_id_trader_id_snapshot_id_key (449 MB index, idx_scan 0, largest source of publication index reads) after the prebuilt UNIQUE (snapshot_id, trader_id, contract_id) index has become the new constraint in the same transaction, so uniqueness of the same column set holds throughout. Refuses without the exact valid prebuild; postflight pins the constraints and the five indexes; lock_timeout 3 s; PG17 proof (qa:metric-trust-observations-snapshot-unique-key-pg17).",
     "rule": "drop",
     "sha256": "a042c2c621343283ab9b2ff001fc1846b0b504cd04c1ae86b46bc934f85b6fd4"
+  },
+  {
+    "count": 22,
+    "path": "supabase/migrations/20261130131613_drop_zero_reference_legacy_tables.sql",
+    "review": "Storage slimming #735, owner decision D5 (export first, then drop); proposed 2026-11-30 for owner review in the PR. Drops eight public relations with no runtime reader (prod read-only evidence 2026-11-30; the two crons that wrote rank_history and score_backtest_snapshots are retired in the same PR): trader_position_history with tph_2026_05/06 (~8 GB, write-frozen), its two materialized views, rank_history, public.leaderboard_snapshots, leaderboard_history, refresh_jobs, score_backtest_snapshots, and five routines that only use them. Other hits are error text. Keeps trader_daily_snapshots and trader_positions_live (the partition-convergence event trigger casts them). Apply only after archive-legacy-tables.mjs verify-remote proved every sha256 in arena-backups-private. Fail-closed preflight, no CASCADE, postflight, lock_timeout 3 s; PG17 proof qa:drop-zero-reference-legacy-tables-pg17.",
+    "rule": "drop",
+    "sha256": "8d5d8cc353c6d293cbd1ab781cbc60f4ae87dbb99db38425916cf8b156cf15a2"
   }
 ]
