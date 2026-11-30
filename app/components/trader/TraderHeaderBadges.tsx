@@ -43,6 +43,8 @@ export interface TraderHeaderBadgesProps {
   scoreConfidence?: string | null
   tradesCount?: number | null
   rank?: number | null
+  /** Rank board of `rank` (#728); null/absent = publication not split. */
+  rankBoard?: string | null
   /** Board window of `rank`; undefined = 90D. */
   headlineWindow?: string
   tradingStyle?: string | null
@@ -76,6 +78,7 @@ export function TraderHeaderBadges({
   idleWindow = false,
   scoreConfidence,
   rank,
+  rankBoard = null,
   headlineWindow,
   tradingStyle,
   isAuthorized = false,
@@ -264,8 +267,23 @@ export function TraderHeaderBadges({
           derived from the overall 90D rank / total tracked count (NOT the
           blended display score). The flagship moat framing. */}
       {/* Denominator is the 90D tracked count, so a 7D/30D rank must not use it. */}
-      {rank != null && rank > 0 && (headlineWindow == null || headlineWindow === '90d') && (
-        <CrossExchangePercentileBadge rank={rank} />
+      {/* Its denominator is the all-board hero count, so it is shown only for a
+          season-global rank: once the publication is split (#728) a board rank
+          over the total of both boards would be a wrong percentile. */}
+      {rank != null &&
+        rank > 0 &&
+        rankBoard == null &&
+        (headlineWindow == null || headlineWindow === '90d') && (
+          <CrossExchangePercentileBadge rank={rank} />
+        )}
+
+      {/* USDx board (#728): rank and score are within the USDx board, money is USDx. */}
+      {rankBoard === 'usdx' && (
+        <Badge key="rank-board" color={tokens.colors.text.secondary}>
+          <Text size="xs" weight="semibold" style={{ color: tokens.colors.text.secondary }}>
+            {t('rankBoardUsdx')}
+          </Text>
+        </Badge>
       )}
 
       {/* Trading Style Tag */}

@@ -53,6 +53,8 @@ interface TraderHeaderProps {
   tradesCount?: number | null
   /** Leaderboard rank for the Share on X wrapped card */
   rank?: number | null
+  /** Rank board of `rank` (#728); null/absent = publication not split. */
+  rankBoard?: string | null
   /** Pre-fetched current user ID to avoid duplicate auth calls */
   currentUserId?: string | null
   /** Whether this trader has been claimed and verified */
@@ -111,6 +113,7 @@ export default function TraderHeader({
   scoreConfidence,
   tradesCount,
   rank,
+  rankBoard = null,
   currentUserId: externalUserId,
   isVerifiedTrader = false,
   isBot = false,
@@ -231,7 +234,13 @@ export default function TraderHeader({
   ) {
     subtitleParts.push(
       t('rankedOnExchange')
-        .replace('{rank}', rank.toLocaleString('en-US'))
+        // A USDx-board rank restarts at 1 (#728): name the board.
+        .replace(
+          '{rank}',
+          rankBoard === 'usdx'
+            ? `USDx ${rank.toLocaleString('en-US')}`
+            : rank.toLocaleString('en-US')
+        )
         .replace('{exchange}', EXCHANGE_NAMES[source.toLowerCase()] || source)
     )
   }
@@ -368,6 +377,7 @@ export default function TraderHeader({
               scoreConfidence={scoreConfidence}
               tradesCount={tradesCount}
               rank={rank}
+              rankBoard={rankBoard}
               headlineWindow={headlineWindow}
               tradingStyle={tradingStyle}
               isAuthorized={isAuthorized}

@@ -482,6 +482,7 @@ export async function getTraderDetail(
     executionScore: primaryData.executionScore ?? null,
     scoreConfidence: primaryData.scoreConfidence ?? null,
     rank: primaryData.rank ?? null,
+    rankBoard: primaryData.rankBoard ?? null,
     period: primaryPeriod,
     sharpeRatio: primaryData.sharpeRatio ?? null,
     sortinoRatio: primaryData.sortinoRatio ?? null,

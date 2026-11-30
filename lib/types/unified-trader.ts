@@ -57,6 +57,11 @@ export interface UnifiedTrader {
 
   // Rankings
   rank: number | null
+  /**
+   * Rank board of `rank` / `arenaScore` (#728): 'usd' or 'usdx' once the
+   * publication is split, null (or absent) for a season-global rank.
+   */
+  rankBoard?: string | null
   /** Rank movement vs the previous compute run (+ = climbed). Drives the ↑/↓ arrows. */
   rankChange?: number | null
   /** First appearance on the board this run (NEW badge). */

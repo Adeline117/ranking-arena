@@ -60,6 +60,8 @@ export interface TraderFirstScreen {
      * independently proves it.
      */
     rank: number | null
+    /** Rank board of `rank` (#728); null = publication not split. */
+    rankBoard?: string | null
     /** Per-timeframe authority state for the rank/ROI/PnL projection. */
     rankingVisibility: 'verified' | 'partial' | 'unknown'
     rankingVisibilityReason: string | null

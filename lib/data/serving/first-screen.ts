@@ -138,6 +138,7 @@ export function overlayPublicFirstScreenRanking(
           winRateBasis: typeof row.win_rate_basis === 'string' ? row.win_rate_basis : null,
         }),
         rank: row.rank,
+        rankBoard: typeof row.rank_board === 'string' ? row.rank_board : null,
         rankingVisibility: 'verified',
         rankingVisibilityReason: null,
         headlineRoi: roi,

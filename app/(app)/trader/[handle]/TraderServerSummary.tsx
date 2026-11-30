@@ -18,9 +18,12 @@ import { tokens } from '@/lib/design-tokens'
 import { formatDrawdown, formatPnL, formatROI } from '@/lib/utils/format'
 import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
+import { formatRankOnBoard } from '@/lib/rankings/rank-board'
 
 export interface TraderSummaryMetrics {
   rank?: number | null
+  /** Rank board of `rank` (#728); null/absent = publication not split. */
+  rankBoard?: string | null
   arenaScore?: number | null
   roi?: number | null
   pnl?: number | null
@@ -58,7 +61,14 @@ export function buildTraderSummaryRows(
 ): TraderSummaryRow[] {
   const rows: TraderSummaryRow[] = []
   if (finite(metrics.rank) && metrics.rank > 0) {
-    rows.push({ key: 'rank', label: t('rank'), value: `#${Math.trunc(metrics.rank)}` })
+    rows.push({
+      key: 'rank',
+      label: t('rank'),
+      value: formatRankOnBoard(
+        Math.trunc(metrics.rank),
+        metrics.rankBoard === 'usdx' ? 'usdx' : null
+      ),
+    })
   }
   if (finite(metrics.arenaScore)) {
     rows.push({ key: 'score', label: t('arenaScore'), value: metrics.arenaScore.toFixed(1) })

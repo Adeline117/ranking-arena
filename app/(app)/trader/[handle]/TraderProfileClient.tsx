@@ -181,6 +181,8 @@ export interface UnregisteredTraderData {
    */
   source_aliases?: string[]
   rank?: number | null
+  /** Rank board of `rank` (#728); null/absent = publication not split. */
+  rank_board?: string | null
   arena_score?: number | null
   roi?: number | null
   pnl?: number | null
@@ -257,6 +259,7 @@ function firstScreenToTraderData(
     source: fs.source,
     source_trader_id: fs.exchangeTraderId,
     rank: best?.rank ?? null,
+    rank_board: best?.rankBoard ?? null,
     roi: best?.headlineRoi ?? null,
     pnl: best?.headlinePnl?.value ?? null,
     win_rate: bestWinRate,
@@ -1150,6 +1153,7 @@ export default function TraderProfileClient({
           accountDetailReady,
         }),
         rank: accountDetailReady ? (visibleData.rank ?? null) : null,
+        rankBoard: accountDetailReady ? (visibleData.rank_board ?? null) : null,
         platform: accountDetailReady ? visibleSource : effectivePlatform || undefined,
         traderKey: accountDetailReady ? visibleTraderKey : undefined,
         tradingStyle:
@@ -1523,6 +1527,7 @@ export default function TraderProfileClient({
             scoreConfidence={headerAccountMetrics.scoreConfidence}
             tradesCount={headerAccountMetrics.tradesCount}
             rank={headerIdleWindow ? null : headerAccountMetrics.rank}
+            rankBoard={headerAccountMetrics.rankBoard ?? null}
             currentUserId={currentUserId}
             isVerifiedTrader={isVerifiedTrader}
             isBot={headerAccountMetrics.isBot}
