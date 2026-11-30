@@ -12,7 +12,10 @@ jest.mock('../comments/CommentThread', () => ({
   ),
 }))
 
-jest.mock('../comments/CommentInput', () => ({ CommentInput: () => null }))
+jest.mock('../comments/CommentInput', () => ({
+  CommentInput: () => <textarea aria-label="writeComment" />,
+}))
+jest.mock('next/navigation', () => ({ usePathname: () => '/post/post-1' }))
 jest.mock('../comments/CommentActions', () => ({
   CommentSkeleton: () => <div>loading</div>,
   EmptyComments: () => <div>empty</div>,
@@ -88,5 +91,22 @@ describe('CommentsModal root ordering', () => {
     )
 
     expect(renderedOrder()).toEqual(['newer', 'older', 'third'])
+  })
+})
+
+describe('CommentsModal signed-out composer', () => {
+  it('replaces the composer with a login CTA that returns to the post', () => {
+    render(<CommentsModal {...props([])} currentUserId={null} viewerSignedOut />)
+    expect(screen.queryByLabelText('writeComment')).toBeNull()
+    expect(screen.getByRole('link', { name: 'commentLoginCta' })).toHaveAttribute(
+      'href',
+      '/login?returnUrl=%2Fpost%2Fpost-1'
+    )
+  })
+
+  it('keeps the composer for a signed-in viewer (and while auth is unresolved)', () => {
+    render(<CommentsModal {...props([])} />)
+    expect(screen.getByLabelText('writeComment')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'commentLoginCta' })).toBeNull()
   })
 })

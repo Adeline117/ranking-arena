@@ -2747,6 +2747,7 @@ const ko = {
 
   // PostDetailModal
   loginBeforeComment: '댓글을 달려면 로그인해 주세요',
+  commentLoginCta: '로그인 후 댓글 달기',
   submittingComment: '제출 중...',
   noCommentsBeFirst: '아직 댓글이 없습니다. 첫 번째 댓글을 달아보세요',
   commentFailedRetry: '댓글 작성 실패, 다시 시도해 주세요',

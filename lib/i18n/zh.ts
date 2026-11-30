@@ -2760,6 +2760,7 @@ const zh = {
 
   // 帖子详情弹窗
   loginBeforeComment: '请先登录后发表评论',
+  commentLoginCta: '登录后评论',
   submittingComment: '发送中...',
   noCommentsBeFirst: '暂无评论，来发表第一条评论吧',
   commentFailedRetry: '评论失败，请重试',

@@ -2854,6 +2854,7 @@ const en = {
 
   // PostDetailModal
   loginBeforeComment: 'Please login to comment',
+  commentLoginCta: 'Log in to comment',
   submittingComment: 'Submitting...',
   noCommentsBeFirst: 'No comments yet, be the first to comment',
   commentFailedRetry: 'Comment failed, please retry',

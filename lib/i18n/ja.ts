@@ -2632,6 +2632,7 @@ const ja = {
   sortBest: 'ベスト',
 
   loginBeforeComment: 'コメントするにはログインしてください',
+  commentLoginCta: 'ログインしてコメント',
   submittingComment: '送信中...',
   noCommentsBeFirst: 'コメントがまだありません。最初にコメントしましょう',
   commentFailedRetry: 'コメントに失敗しました。再試行してください',
