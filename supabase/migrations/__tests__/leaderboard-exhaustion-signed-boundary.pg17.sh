@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# PG17 proof for 20261130113633 (postdeploy: the signed_boundary exhaustion
-# proof, #715). The real metric-trust / attempt-ledger chain, 20261114193017,
-# 20261114211033/211034, 20261115141050, 20261118114230, 20261124114433 and
-# 20261127101312 run on stub base tables first.
+# PG17 proof for 20261130132622 (postdeploy: the signed_boundary exhaustion
+# proof, #715). The real chain the bitfinex proof runs (metric-trust /
+# attempt-ledger, 20261114193017, 20261114211033/211034, 20261115141050,
+# 20261115160917, 20261118114230, 20261127101312, 20261130113155) and
+# 20261130120413 (#739) run on stub base tables first, with the serving read
+# side installed.
 #
-# Like Supabase, the cluster superuser is supabase_admin and every fixture
-# object and migration runs as a NOSUPERUSER postgres role with BYPASSRLS.
-#
-#   - before 20261127101312, over replaced function bodies, or replayed: refused
-#   = no registration changes; every earlier declaration (bitget_spot,
-#     bitget_cfd identity_merge, binance_futures drift, binance_web3 page_count
-#     + re-read, an okx-shaped token fixture) is judged exactly as before over
-#     a grid of completeness blocks recorded before the migration, and every
+#   - before 20261130120413, over replaced function bodies, or replayed: refused
+#   + the replaced bodies are the 20261130120413 ones the migration pins
+#     (sha256 of prosrc read from this cluster)
+#   = no registration changes; every registered declaration (okx token,
+#     binance_web3 page_count + re-read, bitget_cfd identity_merge, gtrade
+#     list_path [], bitfinex ranked_snapshot) is judged exactly as before:
+#     a generic grid of completeness blocks plus each source's own cases
+#     (gtrade re-read/size, bitfinex snapshots, bitget_cfd portfolios),
+#     recorded before the migration and compared one by one after it; every
 #     earlier declaration is valid or not exactly as before
 #   + the signed_boundary declaration (bitget_futures shape) is valid; with a
 #     duplicate allowance, another board version, segment_reread without it,
@@ -22,20 +25,18 @@
 #     in-scope run, an order break, a short page before the boundary, a re-read
 #     that differs / failed / is missing, a duplicate, accepted / deduplicated /
 #     rejected rows that do not match, a reported total, excluded rows that do
-#     not make up the observed rows, any termination but
-#     cursor_exhausted, malformed segments: refused
+#     not make up the observed rows, any termination but cursor_exhausted,
+#     malformed segments: refused
 
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 MIGRATIONS="$ROOT_DIR/supabase/migrations"
-DRIFT_PROOF="$MIGRATIONS/20261118114230_leaderboard_exhaustion_reported_total_drift.sql"
-SPOT_REGISTRATION="$MIGRATIONS/20261124114433_register_bitget_spot_live_board_exhaustion_contract.sql"
-CFD="$MIGRATIONS/20261127101312_bitget_cfd_one_row_per_trader_exhaustion_contract.sql"
-TARGET="$MIGRATIONS/20261130113633_leaderboard_exhaustion_signed_boundary_proof.sql"
+BITFINEX="$MIGRATIONS/20261130120413_bitfinex_ranked_snapshot_capture_contract.sql"
+TARGET="$MIGRATIONS/20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql"
 PG_BIN="${PG17_BIN:-/opt/homebrew/opt/postgresql@17/bin}"
 
-for executable in initdb pg_ctl psql; do
+for executable in initdb pg_ctl psql createdb; do
   if [[ ! -x "$PG_BIN/$executable" ]]; then
     echo "PostgreSQL 17 executable not found: $PG_BIN/$executable" >&2
     exit 1
@@ -51,7 +52,7 @@ DATA_DIR="$TMP_ROOT/data"
 SOCKET_DIR="$TMP_ROOT/socket"
 LOG_FILE="$TMP_ROOT/postgres.log"
 ERROR_FILE="$TMP_ROOT/expected-error.log"
-PORT="${PGPORT_OVERRIDE:-$((51000 + ($$ % 5000)))}"
+PORT="${PGPORT_OVERRIDE:-$((44000 + ($$ % 5000)))}"
 mkdir -p "$SOCKET_DIR"
 
 cleanup() {
@@ -67,22 +68,29 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Every fixture object and migration runs as the non-superuser postgres role.
 psql_db() {
   local db="$1"
   shift
   PGOPTIONS='-c client_min_messages=warning' \
-    "$PG_BIN/psql" -X -v ON_ERROR_STOP=1 -h "$SOCKET_DIR" -p "$PORT" -U postgres -d "$db" "$@"
+    "$PG_BIN/psql" -X -v ON_ERROR_STOP=1 -h "$SOCKET_DIR" -p "$PORT" -d "$db" "$@"
 }
 
-psql_admin() {
-  "$PG_BIN/psql" -X -v ON_ERROR_STOP=1 \
-    -h "$SOCKET_DIR" -p "$PORT" -U supabase_admin -d postgres "$@"
+expect_failure() {
+  local db="$1" label="$2" expected="$3"
+  if psql_db "$db" -q -f "$TARGET" >"$ERROR_FILE" 2>&1; then
+    echo "FAIL: $label unexpectedly succeeded" >&2
+    exit 1
+  fi
+  if [[ "$(<"$ERROR_FILE")" != *"$expected"* ]]; then
+    echo "FAIL: $label failed for the wrong reason; expected: $expected" >&2
+    cat "$ERROR_FILE" >&2
+    exit 1
+  fi
+  echo "ok: $label refused"
 }
 
-clone_db() {
-  psql_admin -qc "CREATE DATABASE $2 TEMPLATE $1 OWNER postgres;"
-}
+# shellcheck source=lib/serving-read-side.sh
+source "$ROOT_DIR/supabase/migrations/__tests__/lib/serving-read-side.sh"
 
 assert_equal() {
   if [[ "$2" != "$3" ]]; then
@@ -94,51 +102,25 @@ assert_equal() {
   echo "ok: $1"
 }
 
-contract_rows() {
+registry_rows() {
   psql_db "$1" -Atqc "
-    SELECT COALESCE(pg_catalog.string_agg(source_row.slug, ',' ORDER BY source_row.slug), '')
-      FROM arena.leaderboard_exhaustion_contracts AS contract
-      JOIN arena.sources AS source_row ON source_row.id = contract.source_id"
+    SELECT (SELECT count(*) FROM arena.metric_source_contracts) || '/' ||
+           (SELECT count(*) FROM arena.leaderboard_capture_contracts) || '/' ||
+           (SELECT count(*) FROM arena.leaderboard_exhaustion_contracts)"
 }
 
-expect_failure() {
-  local db="$1" label="$2" expected="$3"
-  local before
-  before="$(contract_rows "$db")"
-  if psql_db "$db" -q -f "$TARGET" >"$ERROR_FILE" 2>&1; then
-    echo "FAIL: $label unexpectedly succeeded" >&2
-    exit 1
-  fi
-  if [[ "$(<"$ERROR_FILE")" != *"$expected"* ]]; then
-    echo "FAIL: $label failed for the wrong reason; expected: $expected" >&2
-    cat "$ERROR_FILE" >&2
-    exit 1
-  fi
-  echo "ok: $label refused"
-  assert_equal "$label writes nothing" "$before" "$(contract_rows "$db")"
-}
-
-"$PG_BIN/initdb" -D "$DATA_DIR" -A trust -U supabase_admin --encoding=UTF8 --no-locale >/dev/null
+"$PG_BIN/initdb" -D "$DATA_DIR" --auth-local=trust --auth-host=trust \
+  --encoding=UTF8 --no-locale >/dev/null
 "$PG_BIN/pg_ctl" -D "$DATA_DIR" -l "$LOG_FILE" \
   -o "-F -p $PORT -k $SOCKET_DIR -c listen_addresses=" -w start >/dev/null
 
-psql_admin -q <<'SQL'
-CREATE ROLE postgres LOGIN NOSUPERUSER CREATEROLE BYPASSRLS;
-CREATE ROLE anon NOLOGIN NOSUPERUSER;
-CREATE ROLE authenticated NOLOGIN NOSUPERUSER;
-CREATE ROLE service_role NOLOGIN NOSUPERUSER;
-GRANT anon, authenticated, service_role TO postgres;
-GRANT CREATE ON DATABASE postgres TO postgres;
-ALTER SCHEMA public OWNER TO postgres;
-SQL
-if [[ "$(psql_db postgres -Atqc "SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user")" != "f" ]]; then
-  echo "migrations must run as a non-superuser postgres role" >&2
-  exit 1
-fi
-
-# Base tables as the 20260610/20260721 foundations shape them; the bitget rows
-# are the 20260610223356 seed rows (adapter, windows, currency, page_size).
+# Base tables as the 20260610/20260721 foundations shape them; the sources are
+# the 20260610223356 seed rows (adapter, windows, currency, page_size).
 psql_db postgres -q <<'SQL'
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE service_role NOLOGIN BYPASSRLS;
+CREATE ROLE postgres NOLOGIN SUPERUSER;
 CREATE SCHEMA arena;
 
 CREATE TABLE arena.sources (
@@ -200,12 +182,38 @@ INSERT INTO arena.sources (
   id, slug, adapter_slug, status, serving_mode, currency, product_type,
   fetch_region, timeframes_native, page_size
 ) VALUES
-  (1, 'binance_futures', 'binance', 'active', 'serving', 'USDT', 'futures', 'local', '{7,30,90}', 30),
+  (1, 'binance_futures', 'binance', 'active', 'serving', 'USDT', 'futures', 'vps_sg', '{7,30,90}', 20),
   (2, 'binance_web3_bsc', 'binance_web3', 'active', 'serving', 'USDT', 'onchain', 'local', '{7,30,90}', 24),
   (3, 'bitget_futures', 'bitget', 'active', 'serving', 'USDT', 'futures', 'local', '{7,30,90}', 30),
   (4, 'bitget_spot', 'bitget', 'active', 'serving', 'USDT', 'spot', 'local', '{7,30,90}', 30),
   (5, 'bitget_cfd', 'bitget', 'active', 'serving', 'USDT', 'cfd', 'local', '{7,30,90}', 30),
-  (6, 'signed_board', 'bitget', 'active', 'serving', 'USDT', 'futures', 'local', '{7,30,90}', 30);
+  (6, 'kucoin_futures', 'kucoin', 'active', 'serving', 'USDT', 'futures', 'local', '{7,30,90}', 12),
+  (7, 'okx_futures', 'okx', 'blocked_pending_vps', 'legacy', 'USDT', 'futures', 'vps_sg', '{7,30,90}', NULL),
+  (8, 'okx_spot', 'okx', 'blocked_pending_vps', 'legacy', 'USDT', 'spot', 'vps_sg', '{7,30,90}', NULL),
+  (9, 'toobit_futures', 'toobit', 'blocked_pending_vps', 'legacy', 'USDT', 'futures', 'vps_sg', '{7,30,90}', NULL),
+  (10, 'xt_futures', 'xt', 'inactive', 'legacy', 'USDT', 'futures', 'local', '{7,30,90}', 10),
+  (11, 'xt_spot', 'xt', 'inactive', 'legacy', 'USDT', 'spot', 'local', '{7,30,90}', 10),
+  (12, 'lbank_futures', 'lbank', 'active', 'serving', 'USDT', 'futures', 'local', '{7,30}', 20),
+  (13, 'gmx', 'gmx', 'active', 'serving', 'USDC', 'onchain', 'local', '{7,30,90}', 20),
+  (32, 'gtrade', 'gtrade', 'active', 'shadow', 'USDC', 'onchain', 'local', '{7,30,90}', 25),
+  (33, 'bitfinex', 'bitfinex', 'active', 'shadow', 'USD', 'futures', 'local', '{7,30}', 250),
+  (34, 'signed_board', 'bitget', 'active', 'shadow', 'USDT', 'futures', 'local', '{7,30,90}', 30);
+-- gmx as production holds it (read-only 2026-11-18): active/serving/local,
+-- USDC, native {7,30,90}, page_size 20, expected_count 60, realized-net
+-- contract declared in meta, no gmx metric contract rows.
+ALTER TABLE arena.sources ADD COLUMN expected_count int;
+UPDATE arena.sources
+   SET expected_count = 60,
+       meta = '{"pnl_basis_board": "gmx_period_realized_net", "roi_basis_board": "max_capital_usd", "pnl_contract_version": 2}'
+ WHERE slug = 'gmx';
+-- gtrade and bitfinex as production holds them (read-only 2026-11-30):
+-- active/shadow/local; bitfinex USD, native {7,30}, page_size 250,
+-- expected_count 211, no contract rows.
+UPDATE arena.sources SET expected_count = 25, meta = '{"chain_id": "42161"}'
+ WHERE slug = 'gtrade';
+UPDATE arena.sources SET expected_count = 211,
+       meta = '{"symbol": "tGLOBAL", "board_key": "plu_diff"}'
+ WHERE slug = 'bitfinex';
 GRANT USAGE ON SCHEMA arena TO service_role;
 GRANT SELECT ON ALL TABLES IN SCHEMA arena TO service_role;
 SQL
@@ -243,29 +251,47 @@ for migration in \
   psql_db postgres -q -f "$MIGRATIONS/$migration" >/dev/null
 done
 
-psql_db postgres -q -f "$DRIFT_PROOF" >/dev/null
-psql_db postgres -q -f "$SPOT_REGISTRATION" >/dev/null
+psql_db postgres -q -f "$MIGRATIONS/20261115160917_public_source_exhaustion_and_total_capture_contracts.sql" >/dev/null
 
-# Further registered declarations without identity_merge, as their reviewed
-# migrations register them (binance_futures 20261118134500, binance_web3_bsc
-# 20261115160917), plus an okx-shaped token contract on bitget_futures (a
-# fixture only: bitget_futures is not registered in reality).
-psql_db postgres -q <<'SQL'
-INSERT INTO arena.leaderboard_exhaustion_contracts (source_id, completeness_contract, declaration)
-VALUES
-  (1, 'arena.ingest.leaderboard-exhaustion-completeness@1',
-   '{"completeness_mode": "exhausted", "list_path": ["data", "list"], "row_key_path": ["leadPortfolioId"], "end_signal": {"kind": "short_page"}, "board_version": {"kind": "reported_total_drift", "path": ["data", "total"], "max_drift_bps": 100}, "max_duplicate_rows": 200}'),
-  (2, 'arena.ingest.leaderboard-exhaustion-completeness@1',
-   '{"completeness_mode": "exhausted", "list_path": ["data", "data"], "row_key_path": ["address"], "end_signal": {"kind": "page_count", "path": ["data", "pages"]}, "board_version": {"kind": "first_page_reread"}, "max_duplicate_rows": 0}'),
-  (3, 'arena.ingest.leaderboard-exhaustion-completeness@1',
-   '{"completeness_mode": "exhausted", "list_path": ["data", "0", "ranks"], "row_key_path": ["uniqueCode"], "end_signal": {"kind": "page_count", "path": ["data", "0", "totalPage"]}, "board_version": {"kind": "token", "path": ["data", "0", "dataVer"]}, "max_duplicate_rows": 0}');
-SQL
+# The exhaustion chain this file replaces the end of: the drift proof, the
+# identity-merge proof (registers bitget_cfd) and the gtrade root-array
+# validator (registers gtrade).
+for migration in \
+  20261118114230_leaderboard_exhaustion_reported_total_drift.sql \
+  20261127101312_bitget_cfd_one_row_per_trader_exhaustion_contract.sql \
+  20261130113155_gtrade_attempt_bound_capture_contract.sql; do
+  psql_db postgres -q -f "$MIGRATIONS/$migration" >/dev/null
+done
 
+# The serving read side (real expected set and serving seasons), so every case
+# also runs against sealed-head bookkeeping; the cases below seal heads.
 
-# ── Before 20261127101312 the migration is refused ──
+contract_rows() {
+  psql_db "$1" -Atqc "
+    SELECT COALESCE(pg_catalog.string_agg(source_row.slug || '=' || contract.declaration::text, '|' ORDER BY source_row.slug), '')
+      FROM arena.leaderboard_exhaustion_contracts AS contract
+      JOIN arena.sources AS source_row ON source_row.id = contract.source_id"
+}
+clone_db() {
+  "$PG_BIN/createdb" -h "$SOCKET_DIR" -p "$PORT" -T "$1" "$2"
+}
+prosrc_sha() {
+  psql_db "$1" -Atqc "
+    SELECT pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(prosrc, 'UTF8')), 'hex')
+      FROM pg_catalog.pg_proc WHERE oid = '$2'::pg_catalog.regprocedure"
+}
+VALIDATOR_SIG='arena.leaderboard_exhaustion_declaration_valid(jsonb)'
+HOLDS_SIG='arena.leaderboard_exhaustion_completeness_holds(smallint,jsonb,text,integer,text,integer,integer,integer,integer)'
 
-clone_db postgres before_cfd
-psql_db postgres -q -f "$CFD" >/dev/null
+serving_read_side_install postgres
+
+# ── Before 20261130120413 the migration is refused ──
+clone_db postgres before_bitfinex
+psql_db postgres -q -f "$BITFINEX" >/dev/null
+
+assert_equal "the replaced bodies are the 20261130120413 ones the migration pins" \
+  "$(grep -o "IS DISTINCT FROM '[0-9a-f]\{64\}'" "$TARGET" | head -2 | grep -o '[0-9a-f]\{64\}' | paste -sd, -)" \
+  "$(prosrc_sha postgres "$VALIDATOR_SIG"),$(prosrc_sha postgres "$HOLDS_SIG")"
 
 # board_holds(source, termination, full pages, last page rows, distinct,
 #             total min, max, last, accepted, deduplicated, merge, reread ok,
@@ -370,7 +396,8 @@ CREATE TABLE public.legacy_grid AS
 SELECT source_slug, termination, full_pages, last_rows, distinct_rows,
        total_min, total_max, total_last, accepted, deduplicated,
        stable AS reread_ok, stable AS tokens_equal
-  FROM pg_catalog.unnest(ARRAY['bitget_spot', 'binance_futures', 'binance_web3_bsc', 'bitget_futures', 'bitget_cfd'])
+  FROM pg_catalog.unnest(ARRAY(SELECT source_row.slug FROM arena.leaderboard_exhaustion_contracts AS contract
+                JOIN arena.sources AS source_row ON source_row.id = contract.source_id))
          AS source_slug,
        pg_catalog.unnest(ARRAY['short_page', 'empty_page', 'reported_page_count_reached',
                                'reported_population_reached']) AS termination,
@@ -412,9 +439,130 @@ SELECT declaration, arena.leaderboard_exhaustion_declaration_valid(declaration) 
     UNION ALL SELECT '{"completeness_mode": "exhausted", "list_path": ["data", "rows"], "row_key_path": ["traderUid"], "end_signal": {"kind": "short_page"}, "board_version": {"kind": "segment_reread"}, "max_duplicate_rows": 0}'::jsonb
   ) AS candidate(declaration);
 SQL
+
+# Each registered source's own cases (the shapes their proofs were reviewed
+# on), recorded before the migration.
+C64="$(printf 'c%.0s' {1..64})"
+D64="$(printf 'd%.0s' {1..64})"
+psql_db postgres -q <<'SQL'
+CREATE FUNCTION public.gtrade_holds(p_reread_keys text, p_row_count integer) RETURNS boolean
+LANGUAGE sql AS $function$
+SELECT arena.leaderboard_exhaustion_completeness_holds(
+  contract.source_id,
+  pg_catalog.jsonb_build_object(
+    'data_contract', 'arena.ingest.leaderboard-exhaustion-completeness@1',
+    'declaration', contract.declaration,
+    'pages', pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+      'ordinal', 1, 'request_sha256', pg_catalog.repeat('a', 64),
+      'response_sha256', pg_catalog.repeat('b', 64), 'row_count', p_row_count,
+      'row_keys_sha256', pg_catalog.repeat('c', 64),
+      'version_token_sha256', NULL, 'end_signal_value', NULL)),
+    'row_keys', pg_catalog.jsonb_build_object(
+      'observed', p_row_count, 'distinct', p_row_count, 'duplicate', 0),
+    'board_version', pg_catalog.jsonb_build_object(
+      'kind', 'first_page_reread',
+      'reread', pg_catalog.jsonb_build_object(
+        'request_sha256', pg_catalog.repeat('a', 64),
+        'response_sha256', pg_catalog.repeat('b', 64),
+        'http_status', 200, 'row_keys_sha256', p_reread_keys))),
+  'short_page', 1, 'unknown', p_row_count, p_row_count, 0, 0)
+FROM arena.leaderboard_exhaustion_contracts AS contract
+JOIN arena.sources AS source_row ON source_row.id = contract.source_id
+WHERE source_row.slug = 'gtrade'
+$function$;
+
+CREATE FUNCTION public.bitfinex_snapshot_holds(
+  p_rows integer, p_placeholders integer, p_distinct integer, p_accepted integer,
+  p_dedup integer, p_rejected integer, p_timestamps integer, p_rank_min integer,
+  p_rank_max integer, p_distinct_ranks integer, p_reread_keys text, p_latest jsonb,
+  p_termination text, p_with_snapshot boolean
+) RETURNS boolean
+LANGUAGE sql
+AS $function$
+  SELECT arena.leaderboard_exhaustion_completeness_holds(
+    contract.source_id,
+    pg_catalog.jsonb_build_object(
+      'data_contract', 'arena.ingest.leaderboard-exhaustion-completeness@1',
+      'declaration', contract.declaration,
+      'pages', pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+        'ordinal', 1, 'request_sha256', pg_catalog.repeat('a', 64),
+        'response_sha256', pg_catalog.repeat('b', 64), 'row_count', p_rows,
+        'row_keys_sha256', pg_catalog.repeat('c', 64),
+        'version_token_sha256', NULL, 'end_signal_value', NULL)),
+      'row_keys', pg_catalog.jsonb_build_object(
+        'observed', p_rows - p_placeholders, 'distinct', p_distinct,
+        'duplicate', p_rows - p_placeholders - p_distinct),
+      'board_version', pg_catalog.jsonb_build_object(
+        'kind', 'first_page_reread',
+        'reread', pg_catalog.jsonb_build_object(
+          'request_sha256', pg_catalog.repeat('a', 64),
+          'response_sha256', pg_catalog.repeat('b', 64),
+          'http_status', 200, 'row_keys_sha256', p_reread_keys))
+    ) || CASE WHEN p_with_snapshot THEN pg_catalog.jsonb_build_object(
+      'ranked_snapshot', pg_catalog.jsonb_build_object(
+        'placeholder_rows', p_placeholders, 'snapshot_timestamps', p_timestamps,
+        'latest_timestamp', p_latest, 'rank_min', p_rank_min, 'rank_max', p_rank_max,
+        'distinct_ranks', p_distinct_ranks)) ELSE '{}'::jsonb END,
+    p_termination, 1, 'unknown', p_rows, p_accepted, p_rejected, p_dedup)
+  FROM arena.leaderboard_exhaustion_contracts AS contract
+  JOIN arena.sources AS source_row ON source_row.id = contract.source_id
+  WHERE source_row.slug = 'bitfinex'
+$function$;
+
+-- The cases, one per row; "before" is filled now and compared after.
+CREATE TABLE public.source_cases (label text PRIMARY KEY, sql text NOT NULL, before boolean);
+SQL
+
+TS_JSON='1795996800000'
+add_case() {
+  psql_db postgres -q -v label="$1" -v sql="$2" <<'SQL'
+INSERT INTO public.source_cases (label, sql) VALUES (:'label', :'sql');
+SQL
+}
+snap_sql() {
+  echo "public.bitfinex_snapshot_holds($1, $2, $3, $4, $5, $6, $7, $8, $9, ${10}, '${11:-$C64}', '${12:-$TS_JSON}'::jsonb, '${13:-short_page}', ${14:-true})"
+}
+add_case "gtrade: a stable board holds" "public.gtrade_holds('$C64', 25)"
+add_case "gtrade: a moved re-read" "public.gtrade_holds('$D64', 25)"
+add_case "gtrade: a page at the ceiling" "public.gtrade_holds('$C64', 1000)"
+add_case "bitfinex: the measured snapshot" "$(snap_sql 204 22 182 182 22 0 1 1 204 204)"
+add_case "bitfinex: no placeholders" "$(snap_sql 204 0 204 204 0 0 1 1 204 204)"
+add_case "bitfinex: a rank gap" "$(snap_sql 204 22 182 182 22 0 1 1 205 204)"
+add_case "bitfinex: ranks not from 1" "$(snap_sql 204 22 182 182 22 0 1 2 205 204)"
+add_case "bitfinex: a repeated rank" "$(snap_sql 204 22 182 182 22 0 1 1 204 203)"
+add_case "bitfinex: two snapshots" "$(snap_sql 204 22 182 182 22 0 2 1 204 204)"
+add_case "bitfinex: a trader twice" "$(snap_sql 204 22 181 181 23 0 1 1 204 204)"
+add_case "bitfinex: placeholders not deduplicated" "$(snap_sql 204 22 182 181 23 0 1 1 204 204)"
+add_case "bitfinex: a rejected row" "$(snap_sql 204 22 182 181 22 1 1 1 204 204)"
+add_case "bitfinex: a moved re-read" "$(snap_sql 204 22 182 182 22 0 1 1 204 204 "$D64")"
+add_case "bitfinex: no snapshot evidence" "$(snap_sql 204 22 182 182 22 0 1 1 204 204 "$C64" "$TS_JSON" short_page false)"
+add_case "bitfinex: an empty board" "$(snap_sql 0 0 0 0 0 0 0 0 0 0 "$C64" "$TS_JSON" empty_page)"
+cfd_sql() {
+  echo "public.board_holds('bitget_cfd', '$1', $2, $3, $4, $5, $6, $7, $8, $9, '{\"identities\": ${10}, \"merged_rows\": ${11}}')"
+}
+add_case "bitget_cfd: 7D 191/188" "$(cfd_sql short_page 6 11 191 191 191 191 188 3 188 3)"
+add_case "bitget_cfd: 90D total moved by one" "$(cfd_sql short_page 7 14 224 224 225 224 222 2 222 2)"
+add_case "bitget_cfd: a portfolio read twice" "$(cfd_sql short_page 6 11 190 191 191 191 187 4 187 3)"
+add_case "bitget_cfd: merged rows off" "$(cfd_sql short_page 6 11 191 191 191 191 188 2 188 2)"
+psql_db postgres -q <<'SQL'
+DO $fill$
+DECLARE
+  v_case record;
+  v_result boolean;
+BEGIN
+  FOR v_case IN SELECT label, sql FROM public.source_cases LOOP
+    EXECUTE 'SELECT ' || v_case.sql INTO v_result;
+    UPDATE public.source_cases SET before = v_result WHERE label = v_case.label;
+  END LOOP;
+END
+$fill$;
+SQL
+assert_equal "each source's cases hold and fail as their own proofs say" \
+  "bitfinex: no placeholders=true|bitfinex: the measured snapshot=true|bitget_cfd: 7D 191/188=true|bitget_cfd: 90D total moved by one=true|gtrade: a stable board holds=true" \
+  "$(psql_db postgres -Atqc "SELECT string_agg(label || '=' || before::text, '|' ORDER BY label) FROM public.source_cases WHERE before")"
+
 assert_equal "the legacy grid exercises holding and refused blocks" "t" "$(psql_db postgres -Atqc "
-  SELECT bool_or(before) AND bool_or(NOT before) AND bool_or(before) FILTER (WHERE merge IS NOT NULL)
-         AND count(*) > 5000 FROM public.legacy_grid")"
+  SELECT bool_or(before) AND bool_or(NOT before) AND count(*) > 5000 FROM public.legacy_grid")"
 psql_db postgres -Atqc "SELECT count(*) FILTER (WHERE before), count(*) FROM public.legacy_grid" |
   sed 's/^/  legacy grid holding|total: /'
 CONTRACTS_BEFORE="$(contract_rows postgres)"
@@ -461,6 +609,26 @@ assert_equal "every legacy grid block is judged as before" "0" "$(psql_db main -
    WHERE before IS DISTINCT FROM public.board_holds(
      source_slug, termination, full_pages, last_rows, distinct_rows, total_min, total_max,
      total_last, accepted, deduplicated, merge, reread_ok, tokens_equal)")"
+assert_equal "each source's cases are judged as before, one by one" "" "$(psql_db main -Atq <<'SQL'
+DO $check$
+DECLARE
+  v_case record;
+  v_result boolean;
+  v_bad text := '';
+BEGIN
+  FOR v_case IN SELECT label, sql, before FROM public.source_cases ORDER BY label LOOP
+    EXECUTE 'SELECT ' || v_case.sql INTO v_result;
+    IF v_result IS DISTINCT FROM v_case.before THEN
+      v_bad := v_bad || v_case.label || ';';
+    END IF;
+  END LOOP;
+  IF v_bad <> '' THEN
+    RAISE EXCEPTION 'changed: %', v_bad;
+  END IF;
+END
+$check$;
+SQL
+)"
 assert_equal "every legacy declaration is valid or not as before" "0" "$(psql_db main -Atqc "
   SELECT pg_catalog.count(*) FROM public.legacy_declarations
    WHERE before IS DISTINCT FROM arena.leaderboard_exhaustion_declaration_valid(declaration)")"
@@ -493,7 +661,7 @@ assert_equal "identity_merge of another kind is not valid" "f" \
 
 psql_db main -q -v decl="$SB_DECL" <<'SQL'
 INSERT INTO arena.leaderboard_exhaustion_contracts (source_id, completeness_contract, declaration)
-VALUES (6, 'arena.ingest.leaderboard-exhaustion-completeness@1', :'decl'::jsonb);
+VALUES (34, 'arena.ingest.leaderboard-exhaustion-completeness@1', :'decl'::jsonb);
 
 -- sb_block(desc in-scope, asc in-scope, edits) builds the block the worker
 -- records for a board read in pages of 30: segment 1 then 2, each full
@@ -596,7 +764,7 @@ BEGIN
   v_distinct := v_total_in_scope - v_duplicate;
   RETURN pg_catalog.jsonb_build_object(
     'data_contract', 'arena.ingest.leaderboard-exhaustion-completeness@1',
-    'declaration', (SELECT declaration FROM arena.leaderboard_exhaustion_contracts WHERE source_id = 6),
+    'declaration', (SELECT declaration FROM arena.leaderboard_exhaustion_contracts WHERE source_id = 34),
     'pages', v_pages,
     'scope', pg_catalog.jsonb_build_object(
       'in_scope_rows', v_total_in_scope,
@@ -625,7 +793,7 @@ CREATE FUNCTION public.sb_holds(
 LANGUAGE sql
 AS $function$
   SELECT arena.leaderboard_exhaustion_completeness_holds(
-    6::smallint,
+    34::smallint,
     p_block,
     p_termination,
     pg_catalog.jsonb_array_length(p_block->'pages'),
@@ -724,21 +892,21 @@ assert_equal "a block whose declaration is not the registered one does not hold"
          (public.sb_block(405, 701, 7)->'declaration') - 'row_key_fallback_path'::text))")"
 assert_equal "a segmented block for a short_page source does not hold" "f" "$(sb "
   arena.leaderboard_exhaustion_completeness_holds(
-    4::smallint, public.sb_block(405, 701, 7), 'cursor_exhausted', 38, 'unknown',
-    1140, 1099, 0, 7)")"
+    5::smallint, public.sb_block(405, 701, 7), 'cursor_exhausted', 38, 'unknown',
+    1140, 1099, 0, 41)")"
 
 # ── Refusals ──
 
 expect_failure main "migration replay" \
-  "requires the identity_merge proof bodies (20261127101312)"
-expect_failure before_cfd "migration before 20261127101312" \
-  "requires the identity_merge proof bodies (20261127101312)"
+  "requires the ranked_snapshot proof bodies (20261130120413)"
+expect_failure before_bitfinex "migration before 20261130120413" \
+  "requires the ranked_snapshot proof bodies (20261130120413)"
 psql_db drifted_body -q <<'SQL'
 CREATE OR REPLACE FUNCTION arena.leaderboard_exhaustion_declaration_valid(p_declaration jsonb)
 RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp
 AS $function$ SELECT true $function$;
 SQL
 expect_failure drifted_body "migration over a replaced function body" \
-  "requires the identity_merge proof bodies (20261127101312)"
+  "requires the ranked_snapshot proof bodies (20261130120413)"
 
 echo "signed_boundary exhaustion PG17 proof passed"

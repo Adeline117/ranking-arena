@@ -712,13 +712,6 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 114433 (it is listed right after 114433); it takes effect with the worker
 # release that captures bitget_cfd in this mode. It refuses a replay or an
 # earlier bitget_cfd registration and touches no table 192134 guards.
-# 20261130113633 adds the signed_boundary exhaustion proof (#715: the non-zero
-# population of a board read value-descending then value-ascending, each to
-# its first row of zero or the other sign). It replaces the 101312 bodies of
-# the two exhaustion functions (refusing any other body), so it is listed
-# right after 101312. It registers no source and no outcome can carry its
-# termination reason yet, so nothing changes until bitget_futures registers in
-# a later migration. It touches no table 192134 guards.
 # 20261118114301 registers hyperliquid's V3 capture in exhaustion mode (its
 # metric and exhaustion contracts, page_size 250000 and numeric pagination).
 # Registered before the worker that ships the hyperliquid capture and
@@ -776,6 +769,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # bitfinex Tier-A run fails as it does now, so it follows that worker
 # release. bitfinex is shadow (in no expected set), so it changes no serving
 # row, and it touches no table 192134 guards, so 192134 stays last.
+# 20261130132622 adds the signed_boundary exhaustion proof (#715: the non-zero
+# population of a board read value-descending then value-ascending, each to
+# its first row of zero or the other sign). It replaces the 120413 bodies of
+# the two exhaustion functions (keeping the gtrade root-array and bitfinex
+# ranked_snapshot branches; refusing any other body), so it is listed right
+# after 120413. It registers no source, so nothing changes until
+# bitget_futures registers in a later migration. It touches no table 192134
+# guards, so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -822,7 +823,6 @@ POSTDEPLOY_MIGRATIONS=(
   20261127104836_public_ranked_leaderboard_inline_row_policy.sql
   20261124114433_register_bitget_spot_live_board_exhaustion_contract.sql
   20261127101312_bitget_cfd_one_row_per_trader_exhaustion_contract.sql
-  20261130113633_leaderboard_exhaustion_signed_boundary_proof.sql
   20261125035803_readiness_reads_run_metadata_once.sql
   20261125183157_clear_gate_cfd_unverified_mdd.sql
   20261127094031_xt_spot_out_of_serving.sql
@@ -849,6 +849,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130111007_register_okx_web3_solana_live_board_exhaustion_contract.sql
   20261130113155_gtrade_attempt_bound_capture_contract.sql
   20261130120413_bitfinex_ranked_snapshot_capture_contract.sql
+  20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

@@ -1,4 +1,4 @@
--- Migration: 20261130113633_leaderboard_exhaustion_signed_boundary_proof.sql
+-- Migration: 20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
 -- Description: The signed_boundary exhaustion proof (#715), mirrored from
 --   lib/ingest/acquisition-exhaustion.ts (signedBoundaryHolds). No source is
 --   registered with it here; bitget_futures registers in a later migration,
@@ -32,7 +32,8 @@
 --        "identity_merge": {"kind": "best_rank", "identity_path": [...]} (optional)}
 --   * arena.leaderboard_exhaustion_completeness_holds hands a signed_boundary
 --     declaration to arena.leaderboard_exhaustion_signed_boundary_holds; the
---     rest of its body is the 20261127101312 body, unchanged. The proof holds
+--     rest of its body is the 20261130120413 body, unchanged (so the gtrade
+--     list_path [] and bitfinex ranked_snapshot branches stay). The proof holds
 --     only when:
 --       - the capture terminated cursor_exhausted (each segment's in-scope
 --         run is exhausted at its boundary). An existing reason on purpose:
@@ -58,11 +59,11 @@
 --         both segments, answered 2xx with the same in-scope rows in the
 --         same order and the boundary at the same place.
 --
--- POSTDEPLOY, after 20261127101312 (whose function bodies this replaces). No
+-- POSTDEPLOY, after 20261130120413 (#739, whose function bodies this replaces). No
 -- table, column, constraint, trigger, caller or registration changes; the
 -- replaced functions keep their owner and grants, the new ones are owned by
 -- postgres and executable by no API role. Replaced bodies that are not the
--- reviewed 20261127101312 ones refuse the whole migration.
+-- reviewed 20261130120413 ones refuse the whole migration.
 --
 -- Generated only; not applied to any environment.
 
@@ -83,22 +84,22 @@ BEGIN
     RAISE EXCEPTION 'signed_boundary proof requires exhaustion completeness (20261115141050)';
   END IF;
 
-  -- Both replaced functions must be their exact 20261127101312 bodies.
+  -- Both replaced functions must be their exact 20261130120413 bodies.
   IF (
        SELECT pg_catalog.encode(
                 pg_catalog.sha256(pg_catalog.convert_to(function_row.prosrc, 'UTF8')), 'hex')
          FROM pg_catalog.pg_proc AS function_row
         WHERE function_row.oid =
               'arena.leaderboard_exhaustion_declaration_valid(jsonb)'::pg_catalog.regprocedure
-     ) IS DISTINCT FROM '470ab4cfd56123fc80efbd10d917ad57a2fb5ac91735a685a68754fd58af7ef7'
+     ) IS DISTINCT FROM 'f131003298c9e362d2a1c847e61bb12fa9477484cc00a8c5549179f15c612066'
      OR (
        SELECT pg_catalog.encode(
                 pg_catalog.sha256(pg_catalog.convert_to(function_row.prosrc, 'UTF8')), 'hex')
          FROM pg_catalog.pg_proc AS function_row
         WHERE function_row.oid =
               'arena.leaderboard_exhaustion_completeness_holds(smallint,jsonb,text,integer,text,integer,integer,integer,integer)'::pg_catalog.regprocedure
-     ) IS DISTINCT FROM '5741d6148010aae3ec9c2170dc19c8e82c37582ea0608bd7215afa339681d6e3' THEN
-    RAISE EXCEPTION 'signed_boundary proof requires the identity_merge proof bodies (20261127101312)';
+     ) IS DISTINCT FROM '22978d6b18040aa5c183e411411e5e8ce4457d912777629839956fc121881250' THEN
+    RAISE EXCEPTION 'signed_boundary proof requires the ranked_snapshot proof bodies (20261130120413)';
   END IF;
 
   IF pg_catalog.to_regprocedure(
@@ -460,7 +461,7 @@ IMMUTABLE
 SET search_path = pg_catalog, pg_temp
 AS $function$
   SELECT CASE
-    -- signed_boundary goes only with segment_reread (20261130113633).
+    -- signed_boundary goes only with segment_reread (20261130132622).
     WHEN p_declaration->'end_signal'->>'kind' = 'signed_boundary'
       OR p_declaration->'board_version'->>'kind' = 'segment_reread' THEN
       arena.leaderboard_exhaustion_signed_boundary_declaration_valid(p_declaration)
@@ -486,10 +487,45 @@ AS $function$
         AND p_declaration->'board_version'->>'kind' = 'reported_total_drift'
         AND p_declaration->'max_duplicate_rows' = '0'::jsonb
       )
+      OR (
+        -- A ranked snapshot with anonymous placeholder rows (bitfinex): only
+        -- with a short_page end, a first-page re-read and no duplicate row.
+        arena.leaderboard_exhaustion_keys(p_declaration) = ARRAY[
+          'board_version', 'completeness_mode', 'end_signal', 'list_path',
+          'max_duplicate_rows', 'ranked_snapshot', 'row_key_path'
+        ]
+        AND arena.leaderboard_exhaustion_keys(p_declaration->'ranked_snapshot') =
+            ARRAY['kind', 'placeholder_keys', 'rank_path', 'timestamp_path']
+        AND p_declaration->'ranked_snapshot'->'kind' = '"contiguous_rank"'::jsonb
+        AND arena.leaderboard_exhaustion_path_valid(
+          p_declaration->'ranked_snapshot'->'timestamp_path'
+        )
+        AND arena.leaderboard_exhaustion_path_valid(
+          p_declaration->'ranked_snapshot'->'rank_path'
+        )
+        AND pg_catalog.jsonb_typeof(p_declaration->'ranked_snapshot'->'placeholder_keys') = 'array'
+        AND pg_catalog.jsonb_array_length(p_declaration->'ranked_snapshot'->'placeholder_keys')
+            BETWEEN 1 AND 8
+        AND NOT EXISTS (
+          SELECT 1
+            FROM pg_catalog.jsonb_array_elements(
+              p_declaration->'ranked_snapshot'->'placeholder_keys'
+            ) AS placeholder(value)
+           WHERE pg_catalog.jsonb_typeof(placeholder.value) IS DISTINCT FROM 'string'
+              OR pg_catalog.length(placeholder.value #>> '{}') NOT BETWEEN 1 AND 256
+        )
+        AND p_declaration->'end_signal' = '{"kind": "short_page"}'::jsonb
+        AND p_declaration->'board_version' = '{"kind": "first_page_reread"}'::jsonb
+        AND p_declaration->'max_duplicate_rows' = '0'::jsonb
+      )
     )
     AND p_declaration->>'completeness_mode' = 'exhausted'
     AND pg_catalog.jsonb_typeof(p_declaration->'completeness_mode') = 'string'
-    AND arena.leaderboard_exhaustion_path_valid(p_declaration->'list_path')
+    -- The row array may be the payload itself (gtrade): [] names the root.
+    AND (
+      p_declaration->'list_path' = '[]'::jsonb
+      OR arena.leaderboard_exhaustion_path_valid(p_declaration->'list_path')
+    )
     AND arena.leaderboard_exhaustion_path_valid(p_declaration->'row_key_path')
     AND arena.leaderboard_exhaustion_count_valid(p_declaration->'max_duplicate_rows')
     AND CASE p_declaration->'end_signal'->>'kind'
@@ -565,6 +601,7 @@ DECLARE
   v_totals jsonb;
   v_allowance bigint;
   v_merge jsonb;
+  v_snapshot jsonb;
 BEGIN
   IF p_completeness->>'data_contract' IS DISTINCT FROM
        'arena.ingest.leaderboard-exhaustion-completeness@1' THEN
@@ -580,7 +617,7 @@ BEGIN
     RETURN false;
   END IF;
 
-  -- signed_boundary: the non-zero population of a two-segment board (20261130113633).
+  -- signed_boundary: the non-zero population of a two-segment board (20261130132622).
   IF v_declaration->'end_signal'->>'kind' = 'signed_boundary' THEN
     RETURN arena.leaderboard_exhaustion_signed_boundary_holds(
       v_declaration,
@@ -607,6 +644,27 @@ BEGIN
           ARRAY['identities', 'merged_rows']
        OR NOT arena.leaderboard_exhaustion_count_valid(v_merge->'identities')
        OR NOT arena.leaderboard_exhaustion_count_valid(v_merge->'merged_rows') THEN
+      RETURN false;
+    END IF;
+  ELSIF v_declaration ? 'ranked_snapshot' THEN
+    -- ranked_snapshot evidence is present exactly when the declaration ranks
+    -- a snapshot: placeholder rows, timestamps and ranks over every row.
+    v_snapshot := p_completeness->'ranked_snapshot';
+    IF arena.leaderboard_exhaustion_keys(p_completeness) IS DISTINCT FROM ARRAY[
+         'board_version', 'data_contract', 'declaration', 'pages', 'ranked_snapshot', 'row_keys'
+       ]
+       OR arena.leaderboard_exhaustion_keys(v_snapshot) IS DISTINCT FROM ARRAY[
+         'distinct_ranks', 'latest_timestamp', 'placeholder_rows', 'rank_max', 'rank_min',
+         'snapshot_timestamps'
+       ]
+       OR NOT arena.leaderboard_exhaustion_count_valid(v_snapshot->'placeholder_rows')
+       OR NOT arena.leaderboard_exhaustion_count_valid(v_snapshot->'snapshot_timestamps')
+       OR NOT arena.leaderboard_exhaustion_count_valid(v_snapshot->'rank_min')
+       OR NOT arena.leaderboard_exhaustion_count_valid(v_snapshot->'rank_max')
+       OR NOT arena.leaderboard_exhaustion_count_valid(v_snapshot->'distinct_ranks')
+       -- A millisecond timestamp exceeds the nine-digit counts.
+       OR pg_catalog.jsonb_typeof(v_snapshot->'latest_timestamp') IS DISTINCT FROM 'number'
+       OR (v_snapshot->'latest_timestamp' #>> '{}') !~ '^[1-9][0-9]{0,15}$' THEN
       RETURN false;
     END IF;
   ELSIF arena.leaderboard_exhaustion_keys(p_completeness) IS DISTINCT FROM ARRAY[
@@ -666,13 +724,33 @@ BEGIN
      OR NOT arena.leaderboard_exhaustion_count_valid(v_rows->'observed')
      OR NOT arena.leaderboard_exhaustion_count_valid(v_rows->'distinct')
      OR NOT arena.leaderboard_exhaustion_count_valid(v_rows->'duplicate')
-     OR (v_rows->>'observed')::integer IS DISTINCT FROM p_observed_population
+     -- ranked_snapshot: row_keys counts the identity rows; with the
+     -- placeholder rows they make up every observed row.
+     OR (v_rows->>'observed')::integer
+        + COALESCE((v_snapshot->>'placeholder_rows')::integer, 0)
+        IS DISTINCT FROM p_observed_population
      OR (v_rows->>'duplicate')::integer IS DISTINCT FROM
         (v_rows->>'observed')::integer - (v_rows->>'distinct')::integer
      OR (v_rows->>'duplicate')::integer > (v_declaration->>'max_duplicate_rows')::integer THEN
     RETURN false;
   END IF;
-  IF v_merge IS NULL THEN
+  IF v_snapshot IS NOT NULL THEN
+    -- One snapshot ranked exactly 1..N over every row (placeholders included),
+    -- no identity read twice, and the only rows not accepted are the
+    -- placeholders: counted apart, never rejected.
+    IF (v_rows->>'duplicate')::integer IS DISTINCT FROM 0
+       OR (v_rows->>'distinct')::integer IS DISTINCT FROM p_accepted_population
+       OR (v_snapshot->>'placeholder_rows')::integer IS DISTINCT FROM p_deduplicated_row_count
+       OR (v_snapshot->>'snapshot_timestamps')::integer IS DISTINCT FROM 1
+       OR (v_snapshot->>'rank_min')::integer IS DISTINCT FROM 1
+       OR (v_snapshot->>'rank_max')::integer IS DISTINCT FROM p_observed_population
+       OR (v_snapshot->>'distinct_ranks')::integer IS DISTINCT FROM p_observed_population
+       OR v_declaration->'max_duplicate_rows' IS DISTINCT FROM '0'::jsonb
+       OR v_declaration->'end_signal'->>'kind' IS DISTINCT FROM 'short_page'
+       OR v_declaration->'board_version'->>'kind' IS DISTINCT FROM 'first_page_reread' THEN
+      RETURN false;
+    END IF;
+  ELSIF v_merge IS NULL THEN
     -- One ranked row per row key (every declaration without identity_merge).
     IF (v_rows->>'distinct')::integer IS DISTINCT FROM p_accepted_population
        OR (v_rows->>'duplicate')::integer IS DISTINCT FROM p_deduplicated_row_count THEN
