@@ -9,6 +9,7 @@ import type { Metadata } from 'next'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { BASE_URL } from '@/lib/constants/urls'
 import { sanitizePublicRankingPayload } from '@/lib/rankings/publication-policy'
+import { DOLLAR_BOARD_FILTER } from '@/lib/rankings/rank-board'
 import { PERSONALITY_TYPE_MAP, PERSONALITY_TYPES } from '../components/quiz-data'
 import type { PersonalityTypeId, RecommendedTrader } from '../components/types'
 import ResultPageClient from './ResultPageClient'
@@ -133,6 +134,10 @@ async function getRecommendedTraders(typeId: PersonalityTypeId): Promise<Recomme
       // Rows with no PnL in the window are listed but must not be recommended
       // (a trade-count ordering could otherwise surface one).
       .eq('idle_window', false)
+      // One rank board (#728): the whale / analyst / strategist orderings
+      // compare PnL and Arena Score, and the tiebreak compares rank, none of
+      // which mean the same on the USDx board. Not split: every row (NULL).
+      .or(DOLLAR_BOARD_FILTER)
       .not('rank', 'is', null)
       .not(query.orderBy, 'is', null)
       .order(query.orderBy, { ascending: query.ascending })

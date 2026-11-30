@@ -36,12 +36,14 @@ function publicRankedQuery(result: { data: unknown[] | null; error: { message: s
   const query = {
     select: jest.fn(),
     eq: jest.fn(),
+    or: jest.fn(),
     not: jest.fn(),
     order: jest.fn(),
     limit: jest.fn().mockResolvedValue(result),
   }
   query.select.mockReturnValue(query)
   query.eq.mockReturnValue(query)
+  query.or.mockReturnValue(query)
   query.not.mockReturnValue(query)
   query.order.mockReturnValue(query)
   return query
@@ -76,6 +78,7 @@ describe('/quiz/result public recommendation authority', () => {
     )
     expect(query.eq).toHaveBeenCalledWith('season_id', '90D')
     expect(query.eq).toHaveBeenCalledWith('idle_window', false)
+    expect(query.or).toHaveBeenCalledWith('rank_board.is.null,rank_board.eq.usd')
     expect(page.props.recommendedTraders).toEqual([
       {
         handle: 'Verified Quiz Trader',
@@ -88,6 +91,16 @@ describe('/quiz/result public recommendation authority', () => {
         pnl_90d: 1000,
       },
     ])
+  })
+
+  it('orders the whale PnL cohort within the dollar board only (#728)', async () => {
+    const query = publicRankedQuery({ data: [publicRankedRow()], error: null })
+    mockFrom.mockImplementation(() => query)
+
+    await QuizResultPage(quizProps('whale'))
+
+    expect(query.or).toHaveBeenCalledWith('rank_board.is.null,rank_board.eq.usd')
+    expect(query.order).toHaveBeenNthCalledWith(1, 'pnl', { ascending: false })
   })
 
   it('keeps a ranked trader without a win rate in the recommendation cohort', async () => {
