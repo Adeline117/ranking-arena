@@ -19,6 +19,9 @@
  *   4. claim one fenced generation (claim_leaderboard_rank_generation)
  *   5. upsert every row with rank_publication_id = score cohort
  *   6. cleanup_leaderboard_rank_publication  (delete every other authority row)
+ *      purge_stale_leaderboard_rank_sources  (delete rows of sources outside the
+ *      authority older than 7 days; bounded, under a savepoint, never refuses
+ *      the season; skipped until 20261130113530 is installed)
  *   7. rerank_leaderboard_publication        (season-global ROW_NUMBER)
  *   8. seal_leaderboard_rank_publication     (receipt + freshness proofs; the
  *      freshness trigger then advances the public serving head)
@@ -48,6 +51,11 @@ import {
 import { claimLeaderboardRankGeneration } from './claim-rank-generation'
 import { cleanupLeaderboardRankPublication } from './cleanup-rank-publication'
 import { createPgRpcClient, type RankPublicationSqlExecutor } from './pg-rpc-client'
+import {
+  purgeStaleRankSources,
+  staleRankPurgeLine,
+  type StaleRankPurgeResult,
+} from './purge-stale-rank-sources'
 import { readSourcePublicationBundle } from './read-source-publication-bundle'
 import { rerankLeaderboardPublication } from './rerank-rank-publication'
 import { scoreTraders, type ScoredTrader } from './score-traders'
@@ -316,6 +324,11 @@ export interface PublishLeaderboardSeasonResult {
   publishedAt: string
   publishedRankCount: number
   deletedRankCount: number
+  /**
+   * Rows of sources outside the season authority older than 7 days removed in
+   * this publication (lifecycle T3, 20261130113530). Never affects served rows.
+   */
+  staleRankPurge: StaleRankPurgeResult
   sources: PublishedSourceSummary[]
   exclusions: RankRowExclusionSummary
   /** True when the claim lease was released inside the publishing transaction. */
@@ -1343,6 +1356,9 @@ async function publishInTransaction(
         Date.now() - cleanupStartedAt
       )
     )
+    // 6b. Remove stale rows of sources that left the authority (never served).
+    const staleRankPurge = await purgeStaleRankSources(tx, season, scoreCohortId)
+    log(staleRankPurgeLine(season, staleRankPurge))
     const rerankStartedAt = Date.now()
     await rerankLeaderboardPublication(rpc, { season, scoreCohortId }, stepOptions)
     log(rankPublicationStageTimingLine(season, 'rerank', rows.length, Date.now() - rerankStartedAt))
@@ -1478,6 +1494,7 @@ async function publishInTransaction(
       publishedAt: seal.published_at,
       publishedRankCount: seal.trader_count,
       deletedRankCount: cleanup.deleted_count,
+      staleRankPurge,
       sources: seal.proofs.map((proof) => ({
         source: proof.source,
         source_as_of: proof.source_as_of,
