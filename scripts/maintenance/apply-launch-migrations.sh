@@ -687,6 +687,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 1b69906b, verified in production 2026-11-30) or its own (replay). No release
 # depends on it; the worker release that maps 3 -> 'neutral' may serve before
 # or after it (until both are live, neutral bots simply have no header).
+# 20261130114537 adds lifecycle labels T1-T7 for arena.traders (#736): two
+# new tables arena.trader_lifecycle / arena.trader_lifecycle_refresh_state
+# (no FK, no trigger), arena.refresh_trader_lifecycle_batch (bounded
+# primary-key batches, writes only changed labels) and the service_role
+# lookup public.arena_trader_lifecycle_lookup. No column, trigger or
+# constraint on any existing table; nothing the worker startup gate pins.
+# The worker maintenance step and the opt-in filters skip until the
+# functions exist, so no release order is required. lock_timeout 3 s.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -807,6 +815,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261129122803_publication_score_rows_win_rate_basis.sql
   20261118114212_gmx_attempt_bound_capture_contract.sql
   20261129221307_core_modules_board_backed_freshness.sql
+  20261130114537_trader_lifecycle_labels.sql
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql

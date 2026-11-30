@@ -240,6 +240,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261129122803_publication_score_rows_win_rate_basis.sql',
     '20261118114212_gmx_attempt_bound_capture_contract.sql',
     '20261129221307_core_modules_board_backed_freshness.sql',
+    '20261130114537_trader_lifecycle_labels.sql',
     '20261118115310_phemex_attempt_bound_capture_contract.sql',
     '20261118114254_mexc_futures_total_capture_contract.sql',
     '20261121000026_register_bitget_cfd_profile_capture_contract.sql',
@@ -308,7 +309,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261113151848_sync_user_profile_email_from_auth.sql',
     '20261113151849_auth_user_has_password_rpc.sql',
   ])
-  assert.equal(new Set(all).size, 267)
+  assert.equal(new Set(all).size, 268)
   assert.equal(predeploy[0], '20260716111600_atomic_group_application_review.sql')
   assert.deepEqual(predeploy.slice(-120), [
     '20260718120000_leaderboard_source_freshness.sql',
