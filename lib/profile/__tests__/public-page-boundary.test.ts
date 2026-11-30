@@ -12,7 +12,7 @@ describe('public profile page audience boundary', () => {
 
   it('guards metadata enrichment before using service-role profile fields', () => {
     expect(page).toContain(
-      "'id, handle, avatar_url, bio, verified_trader_source, verified_trader_id, deleted_at, banned_at, is_banned, ban_expires_at'"
+      "'id, handle, avatar_url, bio, follower_count, verified_trader_source, verified_trader_id, deleted_at, banned_at, is_banned, ban_expires_at'"
     )
     const audienceCheck = page.indexOf(
       'const publicData = data && isPublicProfileActive(data) ? data : null'

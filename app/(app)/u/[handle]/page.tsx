@@ -21,6 +21,10 @@ import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import { ErrorBoundary } from '@/app/components/utils/ErrorBoundary'
 import { getVerifiedTraderKeys, verifiedTraderKey } from '@/lib/data/verified-traders'
 import { isPublicProfileActive } from '@/lib/profile/public-audience'
+import {
+  hasPublicProfileSubstance,
+  type ProfileSubstanceFields,
+} from '@/lib/profile/public-substance'
 import { fetchPublicProfileRankingRows } from '@/lib/data/trader/public-profile-ranking'
 
 // Account moderation/deletion state is a request-time public audience boundary.
@@ -45,6 +49,31 @@ function safeDecodeHandle(value: string): string {
   }
 }
 
+/**
+ * True only when the profile is known to have no substance. A failed post
+ * lookup is unknown, not "no posts": it is logged and the page stays indexable.
+ */
+async function isThinPublicProfile(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  profile: ProfileSubstanceFields & { id: string }
+): Promise<boolean> {
+  if (hasPublicProfileSubstance(profile, false)) return false
+  const { data, error } = await supabase
+    .from('posts')
+    .select('id')
+    .eq('author_id', profile.id)
+    .eq('status', 'active')
+    .eq('visibility', 'public')
+    .is('deleted_at', null)
+    .is('group_id', null)
+    .limit(1)
+  if (error) {
+    logger.error('[profile] public post lookup failed', { error: error.message })
+    return false
+  }
+  return !hasPublicProfileSubstance(profile, (data ?? []).length > 0)
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -56,13 +85,14 @@ export async function generateMetadata({
   // Fetch profile + claimed trader data for richer social previews
   let avatarUrl: string | null = null
   let traderMeta: { roi?: number; score?: number; platform?: string } | null = null
+  let thin = false
   try {
     const supabase = getSupabaseAdmin()
     const lookup = await Promise.race([
       supabase
         .from('user_profiles')
         .select(
-          'id, handle, avatar_url, bio, verified_trader_source, verified_trader_id, deleted_at, banned_at, is_banned, ban_expires_at'
+          'id, handle, avatar_url, bio, follower_count, verified_trader_source, verified_trader_id, deleted_at, banned_at, is_banned, ban_expires_at'
         )
         .eq('handle', decoded)
         .maybeSingle()
@@ -79,6 +109,7 @@ export async function generateMetadata({
       return { title: 'User Not Found', robots: { index: false, follow: false } }
     }
     avatarUrl = publicData?.avatar_url || null
+    if (publicData) thin = await isThinPublicProfile(supabase, publicData)
 
     // If user claimed a trader, fetch their trading stats for meta description
     if (publicData?.verified_trader_source && publicData?.verified_trader_id) {
@@ -124,6 +155,9 @@ export async function generateMetadata({
   return {
     title,
     description,
+    // An empty shell (no bio, followers, claimed trader or public post) stays
+    // reachable and followed, but is not offered for indexing.
+    ...(thin ? { robots: { index: false, follow: true } } : {}),
     alternates: { canonical: profileUrl },
     openGraph: {
       title,
