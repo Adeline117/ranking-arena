@@ -256,6 +256,7 @@ const en = {
   score: 'Score',
   rankingMobileMetricLabel: 'Second metric shown in each row',
   rankingMobileSortLabel: 'Sort rankings by',
+  rankingMobileSortShort: 'Sort',
   // Group application related
   applyCreateGroup: 'Apply to Create Group',
   groupName: 'Group Name',
@@ -5298,7 +5299,8 @@ const en = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: 'No traders match your criteria',
   rankingBroadenFilters: 'Try broadening your filters',
-  rankingSignUpFree: 'Sign up free to see the full leaderboard',
+  rankingSignUpFree: 'Sign up to follow traders and keep a watchlist',
+  rankingInlineSignupNote: 'Free. The full leaderboard stays open without an account.',
   rankingShowingTop: 'Showing top {count} of {total} traders',
   scoreBreakdownLabel: 'Score Breakdown',
   scoreReturn: 'Return',
@@ -6411,6 +6413,7 @@ const en = {
     'This week’s top 7-day ROI traders, ranked across every exchange Arena tracks',
   weeklyArenaEmpty: 'No weekly data yet — check back after the next snapshot.',
   weeklyArenaColRank: 'Rank',
+  tableSwipeHint: 'Swipe sideways for more columns',
   weeklyArenaColTrader: 'Trader',
   weeklyArenaColExchange: 'Exchange',
   weeklyArenaColRoi: '7D ROI',

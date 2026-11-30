@@ -255,6 +255,7 @@ const ko = {
   score: '점수',
   rankingMobileMetricLabel: '각 행에 표시할 두 번째 지표',
   rankingMobileSortLabel: '랭킹 정렬 기준',
+  rankingMobileSortShort: '정렬',
   // Group application related
   applyCreateGroup: '그룹 생성 신청',
   groupName: '그룹 이름',
@@ -5195,7 +5196,8 @@ const ko = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: '조건에 맞는 트레이더가 없습니다',
   rankingBroadenFilters: '필터 조건을 넓혀보세요',
-  rankingSignUpFree: '무료 가입하고 전체 리더보드를 확인하세요',
+  rankingSignUpFree: '가입하면 트레이더 팔로우와 관심 목록을 쓸 수 있어요',
+  rankingInlineSignupNote: '무료이며, 전체 랭킹은 로그인 없이도 볼 수 있어요',
   rankingShowingTop: '상위 {count}명 표시 중 (전체 {total}명)',
   scoreBreakdownLabel: '점수 구성',
   scoreReturn: '수익률',
@@ -6292,6 +6294,7 @@ const ko = {
   weeklyArenaSubtitle: '이번 주 7일 ROI 상위 트레이더를 Arena가 추적하는 모든 거래소에 걸쳐 랭킹',
   weeklyArenaEmpty: '이번 주 데이터가 아직 없습니다. 다음 스냅샷 이후 다시 확인하세요.',
   weeklyArenaColRank: '순위',
+  tableSwipeHint: '좌우로 밀어 더 많은 열을 볼 수 있어요',
   weeklyArenaColTrader: '트레이더',
   weeklyArenaColExchange: '거래소',
   weeklyArenaColRoi: '7일 ROI',

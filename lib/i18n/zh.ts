@@ -249,6 +249,7 @@ const zh = {
   score: '评分',
   rankingMobileMetricLabel: '每行显示的第二指标',
   rankingMobileSortLabel: '排行榜排序方式',
+  rankingMobileSortShort: '排序',
   // 小组申请相关
   applyCreateGroup: '申请创办小组',
   groupName: '小组名称',
@@ -5208,7 +5209,8 @@ const zh = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: '没有符合条件的交易员',
   rankingBroadenFilters: '试试放宽筛选条件',
-  rankingSignUpFree: '免费注册，查看完整排行榜',
+  rankingSignUpFree: '注册后可关注交易员、加入自选',
+  rankingInlineSignupNote: '免费注册；不登录也能浏览完整排行榜',
   rankingShowingTop: '当前显示前 {count} 名，共 {total} 名交易员',
   scoreBreakdownLabel: '分数构成',
   scoreReturn: '收益',
@@ -6244,6 +6246,7 @@ const zh = {
   weeklyArenaSubtitle: '本周 7 日收益率最强交易员，横跨 Arena 收录的所有交易所统一排名',
   weeklyArenaEmpty: '本周暂无数据，下次快照后再来看看。',
   weeklyArenaColRank: '排名',
+  tableSwipeHint: '左右滑动查看更多列',
   weeklyArenaColTrader: '交易员',
   weeklyArenaColExchange: '交易所',
   weeklyArenaColRoi: '7日收益率',

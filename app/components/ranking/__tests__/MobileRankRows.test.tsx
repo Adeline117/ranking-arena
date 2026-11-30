@@ -211,6 +211,29 @@ describe('Desktop metric cells — Score-primary hierarchy', () => {
     expect(screen.getByTestId('mobile-rank-header')).toHaveTextContent('trader')
   })
 
+  it('keeps column labels unique: the sort picker is a pill, not a column name (#696)', () => {
+    render(<MobileRankHeader sortColumn="score" sortDir="desc" onSortChange={jest.fn()} />)
+    const header = screen.getByTestId('mobile-rank-header')
+    const cells = Array.from(header.children).map((c) => c.firstChild?.textContent)
+    expect(cells[1]).toBe('trader')
+    expect(header.querySelector('.mrow-head-sort-pill')).toHaveTextContent('rankingMobileSortShort')
+    // Exactly one "score" label, carrying the active sort direction.
+    expect(header.querySelector('.mrow-head-score')).toHaveTextContent('score↓')
+    expect(cells.filter((label) => label === 'score')).toHaveLength(1)
+    expect(header.querySelector('.mrow-head-trader-label')).toHaveTextContent(/^trader$/)
+  })
+
+  it('sorting by a metric also shows that metric in the metric column (#696)', () => {
+    const onSortChange = jest.fn()
+    render(<MobileRankHeader sortColumn="score" sortDir="desc" onSortChange={onSortChange} />)
+    fireEvent.change(screen.getByTestId('mobile-rank-sort-select'), {
+      target: { value: 'pnl:desc' },
+    })
+    expect(onSortChange).toHaveBeenCalledWith('pnl', 'desc')
+    expect(document.documentElement.getAttribute(MOBILE_METRIC_ATTR)).toBe('pnl')
+    expect(localStorage.getItem(LS_KEY_MOBILE_METRIC)).toBe('pnl')
+  })
+
   it('keeps an off-list current sort (e.g. sortino from a URL) selectable', () => {
     render(<MobileRankHeader sortColumn="sortino" sortDir="asc" onSortChange={jest.fn()} />)
     expect(screen.getByTestId('mobile-rank-sort-select')).toHaveValue('sortino:asc')
