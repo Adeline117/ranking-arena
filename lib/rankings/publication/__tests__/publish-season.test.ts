@@ -261,6 +261,8 @@ describe('publishLeaderboardSeason gate', () => {
       /** 20261118113759 installed; `unsupported` is what its reader returns. */
       captureContractGate?: boolean
       unsupported?: string[]
+      /** 20261130114329 installed; `rankBoards` maps source -> board when the split is on. */
+      rankBoards?: Record<string, string>
     } = {}
   ) {
     const statements: string[] = []
@@ -276,6 +278,20 @@ describe('publishLeaderboardSeason gate', () => {
           return {
             rows: [{ supported: options.captureContractGate === true }] as never[],
             rowCount: 1,
+          }
+        }
+        if (text.includes("to_regprocedure('public.arena_rank_board_state(text)')")) {
+          return { rows: [{ installed: options.rankBoards !== undefined }] as never[], rowCount: 1 }
+        }
+        if (text.includes('FROM public.arena_rank_board_state($1)')) {
+          const boards = Object.entries(options.rankBoards ?? {})
+          return {
+            rows: boards.map(([filter_source, rank_board]) => ({
+              split_enabled: true,
+              filter_source,
+              rank_board,
+            })) as never[],
+            rowCount: boards.length,
           }
         }
         if (text.includes('FROM public.arena_publication_unsupported_sources()')) {
@@ -339,6 +355,45 @@ describe('publishLeaderboardSeason gate', () => {
     }
     return { statements, parameters, database, rolledBack: () => rolledBack }
   }
+
+  it('isolates the sources of a USDx board below the minimum instead of merging them (#728)', async () => {
+    const { parameters, statements, database } = harness(
+      [passedBoard('binance_futures', 1), passedBoard('bybit', 2), passedBoard('gate_cfd', 3)],
+      {
+        sources: ['binance_futures', 'bybit', 'gate_cfd'],
+        isolationSupported: true,
+        rankBoards: { binance_futures: 'usd', bybit: 'usd', gate_cfd: 'usdx' },
+      }
+    )
+    const logs: string[] = []
+    // The fake expected set ignores the isolation row, so the run stops at the
+    // post-isolation check; what matters is the isolation it wrote.
+    await expect(
+      publish('90D', { database, scoreCohort: jest.fn(), log: (line) => logs.push(line) })
+    ).rejects.toMatchObject({ code: 'isolation_not_applied' })
+    const insert = statements.findIndex((text) =>
+      text.includes('INSERT INTO arena.leaderboard_publication_source_isolations')
+    )
+    expect(insert).toBeGreaterThan(-1)
+    expect(JSON.parse(parameters[insert][1] as string)).toEqual([
+      expect.objectContaining({ source: 'gate_cfd', reasons: ['rank_board_below_minimum'] }),
+    ])
+    expect(logs.some((line) => line.includes('rank boards: split on'))).toBe(true)
+    expect(logs.some((line) => line.includes('usdx(0: gate_cfd)'))).toBe(true)
+  })
+
+  it('does not apply the rank board minimum while the split is off or not installed', async () => {
+    const { statements, database } = harness(
+      [passedBoard('binance_futures', 1), passedBoard('gate_cfd', 3)],
+      { sources: ['binance_futures', 'gate_cfd'], isolationSupported: true }
+    )
+    await expect(publish('90D', { database, scoreCohort: jest.fn() })).rejects.toBeDefined()
+    expect(
+      statements.some((text) =>
+        text.includes('INSERT INTO arena.leaderboard_publication_source_isolations')
+      )
+    ).toBe(false)
+  })
 
   it('refuses before any isolation, claim or write when the evidence chain is not installed', async () => {
     const { statements, database } = harness(
