@@ -50,7 +50,22 @@ describe('stripDuplicatedTitle', () => {
     expect(stripDuplicatedTitle('爆仓记录：$BTC 多单 61234 爆仓', '爆仓记录：')).toBe(
       '$BTC 多单 61234 爆仓'
     )
-    expect(stripDuplicatedTitle('爆仓记录：$BTC', '爆仓记录')).toBe('$BTC')
+    // Title without a trailing separator and a different first line: keep as is.
+    expect(stripDuplicatedTitle('爆仓记录：$BTC', '爆仓记录')).toBe('爆仓记录：$BTC')
+  })
+
+  it('does not strip a plain word prefix (title "BTC", body "BTC 突破了")', () => {
+    expect(stripDuplicatedTitle('BTC 突破了', 'BTC')).toBe('BTC 突破了')
+    expect(stripDuplicatedTitle('Bitcoin rally continues', 'Bitcoin')).toBe(
+      'Bitcoin rally continues'
+    )
+  })
+
+  it('strips a first line that equals the title', () => {
+    expect(stripDuplicatedTitle('Weekly recap\nBTC +5% this week', 'Weekly recap')).toBe(
+      'BTC +5% this week'
+    )
+    expect(stripDuplicatedTitle('  BTC  \n突破了', 'BTC')).toBe('突破了')
   })
 
   it('returns empty when the body is only the title', () => {
