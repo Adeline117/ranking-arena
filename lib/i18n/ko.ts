@@ -5406,6 +5406,8 @@ const ko = {
   // 거래소 통합 백분위 —— 종합 순위 / 전체 추적 수에서 도출
   topPercentOverall: '전체 상위 {pct}%',
   beatsTradersAcrossExchanges: '모든 거래소에서 순위가 매겨진 {total}명 중 {pct}%를 앞섭니다',
+  topPercentOnRankBoard: '{board} 상위 {pct}%',
+  beatsTradersOnRankBoard: '{board}의 {total}명 중 {pct}%를 앞섭니다',
   riskReward: '위험/보상',
   riskRewardTooltip: '평균 수익 / 평균 손실 비율. 1.5 이상이면 양호.',
   profit: '수익',

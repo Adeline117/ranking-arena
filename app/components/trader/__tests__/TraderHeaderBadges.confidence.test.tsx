@@ -3,8 +3,12 @@ import { TraderHeaderBadges } from '../TraderHeaderBadges'
 
 jest.mock(
   'next/dynamic',
-  () => () => (props: { rank?: number }) =>
-    props.rank != null ? <span data-testid="percentile-badge">{props.rank}</span> : null
+  () => () => (props: { rank?: number; rankBoard?: string | null }) =>
+    props.rank != null ? (
+      <span data-testid="percentile-badge" data-rank-board={props.rankBoard ?? ''}>
+        {props.rank}
+      </span>
+    ) : null
 )
 
 const t = (key: string) => key
@@ -54,10 +58,11 @@ describe('TraderHeaderBadges cross-exchange percentile', () => {
     expect(screen.queryByTestId('percentile-badge')).toBeNull()
   })
 
-  // #728: the denominator counts both rank boards, so a board rank must not use it.
-  it.each(['usd', 'usdx'])('hides it once the rank is a %s-board rank', (rankBoard) => {
+  // #728: a board rank is passed with its board, so the badge divides it by
+  // that board's count (get_hero_stats_by_rank_board), not by both boards.
+  it.each(['usd', 'usdx'])('passes a %s-board rank with its board', (rankBoard) => {
     render(<TraderHeaderBadges rank={12} rankBoard={rankBoard} t={t} />)
-    expect(screen.queryByTestId('percentile-badge')).toBeNull()
+    expect(screen.getByTestId('percentile-badge')).toHaveAttribute('data-rank-board', rankBoard)
   })
 
   it('names the USDx board, and only the USDx board', () => {

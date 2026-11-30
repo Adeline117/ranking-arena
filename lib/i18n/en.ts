@@ -5565,6 +5565,8 @@ const en = {
   // Cross-exchange percentile — derived from overall rank / total tracked count
   topPercentOverall: 'Top {pct}% overall',
   beatsTradersAcrossExchanges: 'Beats {pct}% of {total} traders ranked across every exchange',
+  topPercentOnRankBoard: 'Top {pct}% · {board}',
+  beatsTradersOnRankBoard: 'Beats {pct}% of {total} traders on the {board}',
 
   // Risk/Reward Ratio
   riskReward: 'Risk/Reward',

@@ -267,15 +267,11 @@ export function TraderHeaderBadges({
           derived from the overall 90D rank / total tracked count (NOT the
           blended display score). The flagship moat framing. */}
       {/* Denominator is the 90D tracked count, so a 7D/30D rank must not use it. */}
-      {/* Its denominator is the all-board hero count, so it is shown only for a
-          season-global rank: once the publication is split (#728) a board rank
-          over the total of both boards would be a wrong percentile. */}
-      {rank != null &&
-        rank > 0 &&
-        rankBoard == null &&
-        (headlineWindow == null || headlineWindow === '90d') && (
-          <CrossExchangePercentileBadge rank={rank} />
-        )}
+      {/* A board rank (#728) is divided by its own board's count
+          (get_hero_stats_by_rank_board), never by both boards' total. */}
+      {rank != null && rank > 0 && (headlineWindow == null || headlineWindow === '90d') && (
+        <CrossExchangePercentileBadge rank={rank} rankBoard={rankBoard} />
+      )}
 
       {/* USDx board (#728): rank and score are within the USDx board, money is USDx. */}
       {rankBoard === 'usdx' && (
