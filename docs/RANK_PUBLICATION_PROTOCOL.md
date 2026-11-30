@@ -55,6 +55,25 @@ fence / claim / seal 相关 RPC 只对 owner 和 `service_role` 开放。
 - 应用侧校验：`lib/rankings/publication/source-publication-evidence.ts` 的 `parseSourcePublicationEvidence`
   （评分行条数必须等于该板 rank-limited 条目数、`board_as_of` 必须等于板水位等）。
 - 参数：`p_per_platform_limit = 1000`，`p_max_age_hours = 48`，`now` 取数据库 `clock_timestamp()`。
+- **分段读取（#727，迁移 `20261130113729`）**：一次读整季在生产约 20 秒（每季 1.0–1.2 万行，约 1.7 ms/行），
+  超时 30 秒，约 1.7 万行就会整季拒发。worker（`pgRankPublicationDatabase.readOnlySnapshot`）在发布事务**之前**
+  开一个 `REPEATABLE READ READ ONLY` 事务（每条语句 `statement_timeout = 25s`），在里面依次调用：
+  1. `arena_score_inputs_publish_bundle_segment_plan_json(p_window)`：所有 active+serving 来源的别名（超集），
+     按包里评分行的排序给出，附各来源最新 PASSED 板的 `actual_count`（只用来切段），以及事务的
+     `now()`、隔离级别、是否只读（不是 `repeatable read` + 只读就拒绝，`snapshot_required`）。
+  2. `arena_score_inputs_publish_bundle_segment_columnar_json(..., p_platforms, p_excluded_platforms, p_rank_after, p_rank_upto)`：
+     按计划顺序把相邻来源拼成一段（每段预计 ≤ 3,000 行，同一段同一个名次上限）；超过的单个来源按名次区间
+     `(after, upto]` 切开，最后一段不设上界（含无名次的行），物理板证据只在从榜首开始的那一段返回。
+  3. 余量：`p_platforms = NULL`、`p_excluded_platforms = 计划里的全部来源`，必须为空（用包自己的谓词兜底，
+     不依赖计划的谓词），否则 `segment_incomplete`。
+  - 一致性：REPEATABLE READ 下事务内每条语句用同一个快照，所以所有分段合起来就是该快照下的一次性包；
+    数据库函数在其它隔离级别拒绝部分读取（SQLSTATE 25001），保证在数据库侧而不是调用方。拼接结果与一次读取
+    逐行一致（评分行顺序相同，物理板集合相同），见 PG17 证明 `npm run qa:score-bundle-segments-pg17`
+    （含分段之间另一连接提交新板、改 trader_stats、停用/新增来源时仍读到同一快照）。
+  - 解析：同一个 `parseSourcePublicationEvidence`，`now` 取快照事务的 `now()`（与评分行自身的新鲜度截止同一基准）。
+  - 权衡：包的快照比发布事务的开始早（读取耗时那么久）。这与原来“包是事务中途某一条语句的快照”是同一类时差：
+    新出现的来源会因 `missing` 被隔离，封存时的新鲜度证明在封存时另行校验，都是 fail closed。
+  - 没有 `readOnlySnapshot`（测试里的自定义数据库）或迁移未应用（探测不到计划函数）时，照旧在发布事务里一次读。
 
 ### 2. 新鲜度门：单源隔离，过多则整季拒发
 
