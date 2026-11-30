@@ -8,7 +8,9 @@ import {
   formatHostDisk,
   HOST_DISK_CRITICAL_BYTES,
   HOST_DISK_WARN_BYTES,
+  queueHostDiskDigestLine,
   readHostDisk,
+  reportHostDisk,
   type HostDiskReading,
 } from '../host-disk'
 
@@ -72,5 +74,76 @@ describe('readHostDisk', () => {
     expect(result.freeBytes).toBeGreaterThan(0)
     expect(result.totalBytes).toBeGreaterThanOrEqual(result.freeBytes)
     expect(formatHostDisk(result)).toContain('GiB')
+  })
+})
+
+describe('reportHostDisk (freshness sentinel)', () => {
+  it('logs the figure and stays quiet when there is room', async () => {
+    const send = jest.fn(async () => undefined)
+    const logs: string[] = []
+    await expect(
+      reportHostDisk(redis, { read: async () => reading(40), send, log: (m) => logs.push(m) })
+    ).resolves.toEqual({ level: 'ok', freeGiB: 40 })
+    expect(send).not.toHaveBeenCalled()
+    expect(logs[0]).toContain('40.0 GiB')
+  })
+
+  it('pages when free space is under the threshold', async () => {
+    const send = jest.fn(async () => undefined)
+    await expect(
+      reportHostDisk(redis, { read: async () => reading(9), send, log: () => undefined })
+    ).resolves.toEqual({ level: 'critical', freeGiB: 9 })
+    expect(send).toHaveBeenCalledWith(
+      redis,
+      expect.objectContaining({ sourceSlug: 'framework:host-disk-critical:mini', page: true })
+    )
+  })
+
+  it('a failed read returns null without paging or throwing', async () => {
+    const send = jest.fn(async () => undefined)
+    await expect(
+      reportHostDisk(redis, {
+        read: async () => {
+          throw new Error('EACCES')
+        },
+        send,
+        log: () => undefined,
+      })
+    ).resolves.toBeNull()
+    expect(send).not.toHaveBeenCalled()
+  })
+})
+
+describe('queueHostDiskDigestLine (daily digest)', () => {
+  it('always queues one digest-only line with the free space', async () => {
+    const send = jest.fn(async () => undefined)
+    await queueHostDiskDigestLine(redis, { read: async () => reading(40), send })
+    expect(send).toHaveBeenCalledWith(redis, {
+      sourceSlug: 'framework:host-disk',
+      phase: 0,
+      tier: 'maint',
+      message: '主机 mini 磁盘剩余 40.0 GiB / 共 228.0 GiB（/Users/op）',
+    })
+  })
+
+  it('marks a low reading in the line, still without paging', async () => {
+    const send = jest.fn(async () => undefined)
+    await queueHostDiskDigestLine(redis, { read: async () => reading(12), send })
+    const sent = (send.mock.calls[0] as unknown[])[1] as Record<string, unknown>
+    expect(sent.message).toContain('警告：低于 15 GiB')
+    expect(sent).not.toHaveProperty('page')
+  })
+
+  it('reports a failed read in the digest instead of dropping it', async () => {
+    const send = jest.fn(async () => undefined)
+    await queueHostDiskDigestLine(redis, {
+      read: async () => {
+        throw new Error('EIO')
+      },
+      send,
+    })
+    expect((send.mock.calls[0] as unknown[])[1]).toMatchObject({
+      message: expect.stringContaining('读取失败：EIO'),
+    })
   })
 })

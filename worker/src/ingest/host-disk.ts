@@ -83,3 +83,55 @@ export async function alertHostDisk(
   })
   return level
 }
+
+export interface HostDiskReportOptions {
+  read?: () => Promise<HostDiskReading>
+  send?: typeof defaultAlert
+  log?: (message: string) => void
+}
+
+/**
+ * Freshness-sentinel step: read, log the figure, page under a threshold.
+ * A failed read is logged and reported as null; it must not stop the
+ * sentinel's other checks. An undelivered page still throws, like every
+ * other sentinel page.
+ */
+export async function reportHostDisk(
+  redis: IORedis,
+  options: HostDiskReportOptions = {}
+): Promise<{ level: HostDiskLevel; freeGiB: number } | null> {
+  const log = options.log ?? ((message: string) => console.warn(message))
+  let reading: HostDiskReading
+  try {
+    reading = await (options.read ?? readHostDisk)()
+  } catch (error) {
+    log(`[host-disk] free-space read failed: ${error instanceof Error ? error.message : error}`)
+    return null
+  }
+  log(`[host-disk] ${formatHostDisk(reading)}`)
+  const level = await alertHostDisk(redis, reading, options.send)
+  return { level, freeGiB: Number(gib(reading.freeBytes)) }
+}
+
+/** Daily-digest step: one line with the free space every day, digest only. */
+export async function queueHostDiskDigestLine(
+  redis: IORedis,
+  options: HostDiskReportOptions = {}
+): Promise<void> {
+  const send = options.send ?? defaultAlert
+  let message: string
+  try {
+    const reading = await (options.read ?? readHostDisk)()
+    const level = classifyHostDisk(reading.freeBytes)
+    message =
+      formatHostDisk(reading) +
+      (level === 'critical'
+        ? '（严重：低于 10 GiB）'
+        : level === 'warning'
+          ? '（警告：低于 15 GiB）'
+          : '')
+  } catch (error) {
+    message = `主机磁盘剩余空间读取失败：${error instanceof Error ? error.message : String(error)}`
+  }
+  await send(redis, { sourceSlug: 'framework:host-disk', phase: 0, tier: 'maint', message })
+}

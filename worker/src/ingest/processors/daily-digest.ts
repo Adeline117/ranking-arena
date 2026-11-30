@@ -15,6 +15,7 @@ import {
 } from '@/lib/ingest/source-inventory'
 import { readSourceInventoryInputs } from '@/lib/ingest/source-inventory-query'
 import { checkProbeRuns } from '../probe-run-watch'
+import { queueHostDiskDigestLine } from '../host-disk'
 
 /** Whole-row rejects per source in 24h at which the digest reports quality drift. */
 export const REJECT_DRIFT_THRESHOLD = 20
@@ -314,6 +315,8 @@ export async function processDailyDigest(
   await queueSuspiciousEvictions()
   await queueOrphanPartitions()
   await queueProbeRunWatch()
+  // Host free space, one line every day (#725).
+  await queueHostDiskDigestLine(getConnection())
   const now = new Date()
   const inventory = await buildDailySourceInventory(now)
   const flushed = await flushDigest(getConnection())
