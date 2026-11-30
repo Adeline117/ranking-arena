@@ -590,8 +590,8 @@ export default async function ApiDocsPage() {
                   </span>
                   <code
                     style={{
-                      fontSize: 14,
-                      fontWeight: 600,
+                      fontSize: tokens.typography.fontSize.base,
+                      fontWeight: tokens.typography.fontWeight.semibold,
                       fontFamily: mono,
                       wordBreak: 'break-all',
                     }}

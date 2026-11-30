@@ -7,6 +7,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import { JsonLd } from '@/app/components/Providers/JsonLd'
 import { generateArticleSchema } from '@/lib/seo/structured-data'
 import { renderArticle, LEARN_ARTICLE_CSS } from '../article-markdown'
+import { tokens } from '@/lib/design-tokens'
 
 export const revalidate = 3600
 // 文章是代码里的固定集合：未列出的 slug 直接返回真 404，而不是 200 的未找到页。
@@ -87,13 +88,13 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
 
   const tocCardStyle = {
     padding: '16px 18px',
-    borderRadius: 12,
+    borderRadius: tokens.radius.lg,
     border: '1px solid var(--color-border-primary)',
     background: 'var(--color-bg-secondary)',
   } as const
   const tocLabelStyle = {
-    fontSize: 12,
-    fontWeight: 700,
+    fontSize: tokens.typography.fontSize.xs,
+    fontWeight: tokens.typography.fontWeight.bold,
     textTransform: 'uppercase',
     letterSpacing: '0.05em',
     color: 'var(--color-text-tertiary)',

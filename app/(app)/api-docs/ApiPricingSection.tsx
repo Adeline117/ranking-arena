@@ -198,8 +198,8 @@ export function ApiPricingSection() {
                     borderRadius: tokens.radius.md,
                     background: 'var(--color-bg-tertiary)',
                     color: 'var(--color-text-tertiary)',
-                    fontSize: 14,
-                    fontWeight: 600,
+                    fontSize: tokens.typography.fontSize.base,
+                    fontWeight: tokens.typography.fontWeight.semibold,
                     border: '1px dashed var(--color-border-primary)',
                     cursor: 'not-allowed',
                   }}
