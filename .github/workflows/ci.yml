@@ -739,6 +739,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:hyperliquid-capture-contract-pg17
 
+      - name: Prove the phemex capture registration keeps every season serving
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:phemex-capture-contract-pg17
+
       - name: Prove bitget_cfd ranks one row per trader (identity_merge) and other contracts are unchanged
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
