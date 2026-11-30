@@ -696,6 +696,15 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # (20261129122803), 20261122154211 and 20261127103322 (or its own, replay), so
 # those must not be re-applied after it. The worker release that reads
 # segments probes for the plan function, so either may ship first.
+# 20261130122719 records, per sealed cohort and source, the published ranks
+# whose score_factors.idle_window is true (new owner-only table + recorder
+# arena.record_publication_source_idle_counts) and adds the public reader
+# public.arena_published_source_rank_counts (published / idle / active of the
+# sources the season serves, the arena_visible_sources gate). Additive; no
+# trigger, no change to an existing object. The worker records after the seal
+# when the recorder exists (inside a savepoint); the website reads the counts
+# only when the reader exists and the serving cohort has a record, otherwise it
+# counts the view. Either may ship first. Follows 20261130113729 (#727).
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -851,6 +860,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130113155_gtrade_attempt_bound_capture_contract.sql
   20261130120413_bitfinex_ranked_snapshot_capture_contract.sql
   20261130113729_score_bundle_platform_segments.sql
+  20261130122719_publication_source_idle_counts.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

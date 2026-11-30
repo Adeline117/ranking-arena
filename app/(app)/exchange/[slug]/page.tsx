@@ -7,6 +7,7 @@ import { EXCHANGE_CONFIG, resolveExchangeSlug } from '@/lib/constants/exchanges'
 import { TOP_EXCHANGE_SLUGS } from '@/lib/constants/exchange-slugs'
 import { isRetiredSource } from '@/lib/constants/retired-sources'
 import { BASE_URL } from '@/lib/constants/urls'
+import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-counts'
 import { JsonLd } from '@/app/components/Providers/JsonLd'
 import PageHeader from '@/app/components/ui/PageHeader'
 import { formatDisplayName } from '@/app/components/ranking/utils'
@@ -133,7 +134,9 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
   // (no ROI and no PnL) are left out of the count AND of the top list: the two
   // queries must share one predicate, because a count smaller than the rows
   // shown is treated as unknown (exactCountOrUnknown).
-  const [topResult, countResult] = await Promise.all([
+  // The count is the sealed one (20261130122719: published minus idle ranks of
+  // the served cohort) when recorded; otherwise the view is counted as before.
+  const [topResult, sealedCounts] = await Promise.all([
     publicCohort
       .from('public_ranked_leaderboard')
       .select(PUBLIC_RANKED_EXCHANGE_COLUMNS)
@@ -144,14 +147,20 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
       .order('arena_score', { ascending: false, nullsFirst: false })
       .order('rank', { ascending: true, nullsFirst: false })
       .limit(10),
-    publicCohort
-      .from('public_ranked_leaderboard')
-      .select('*', { count: 'exact', head: true })
-      .eq('source', sourceKey)
-      .eq('season_id', '90D')
-      .not('rank', 'is', null)
-      .eq('idle_window', false),
+    readPublishedActiveRankCounts(publicCohort, '90D'),
   ])
+  // A source without a sealed row is counted in the view (then 0, cheaply).
+  const sealedCount = sealedCounts?.get(sourceKey)
+  const countResult: { count: number | null; error: unknown } =
+    sealedCount !== undefined
+      ? { count: sealedCount, error: null }
+      : await publicCohort
+          .from('public_ranked_leaderboard')
+          .select('*', { count: 'exact', head: true })
+          .eq('source', sourceKey)
+          .eq('season_id', '90D')
+          .not('rank', 'is', null)
+          .eq('idle_window', false)
 
   const rawTopTraders = Array.isArray(topResult.data) ? topResult.data : []
   const sanitized = sanitizePublicRankingPayload(

@@ -395,6 +395,53 @@ describe('source publication evidence', () => {
     expect(error.message).toContain('expected 1000')
   })
 
+  it('binds each alias to its own rank limit when per-source limits are given', () => {
+    const options = {
+      window: '30D' as const,
+      rankLimit: 1000,
+      rankLimitBySource: new Map([['alpha', 3000]]),
+      now: NOW,
+      maxAgeHours: 48,
+    }
+    const parsed = parseSourcePublicationEvidence(
+      {
+        scoreRows: [scoreRow({ board_rank: 2500 })],
+        physicalBoards: [physicalBoard({ rank_limit: 3000 })],
+      },
+      options
+    )
+    expect(parsed.freshAliases.map((alias) => alias.source)).toEqual(['alpha'])
+    // A board that declares the default where its alias has its own limit.
+    captureError(
+      () =>
+        parseSourcePublicationEvidence(
+          { scoreRows: [scoreRow()], physicalBoards: [physicalBoard()] },
+          options
+        ),
+      'invalid_count'
+    )
+    // A row beyond its alias's limit.
+    captureError(
+      () =>
+        parseSourcePublicationEvidence(
+          {
+            scoreRows: [scoreRow({ board_rank: 3001 })],
+            physicalBoards: [physicalBoard({ rank_limit: 3000 })],
+          },
+          options
+        ),
+      'rank_limit_exceeded'
+    )
+    captureError(
+      () =>
+        parseSourcePublicationEvidence(
+          { scoreRows: [], physicalBoards: [] },
+          { ...options, rankLimitBySource: new Map([['alpha', 0]]) }
+        ),
+      'invalid_count'
+    )
+  })
+
   it.each([
     ['snapshot without rank-limited count', physicalBoard({ rank_limited_entry_count: null })],
     ['snapshot without a PASSED tie', physicalBoard({ latest_passed_tie_count: 0 })],

@@ -237,7 +237,12 @@ export function requireRpcData(response: RpcEnvelope, window: Period, rpcName: s
 export function projectSourcePublicationBundle(
   bundle: unknown,
   window: Period,
-  options: { perAliasLimit: number; maxAgeHours: number; now?: Date },
+  options: {
+    perAliasLimit: number
+    perAliasLimitBySource?: ReadonlyMap<string, number>
+    maxAgeHours: number
+    now?: Date
+  },
   dependencies: ReadSourcePublicationBundleDependencies,
   timing: { queryMs: number; parseStartedAt: number }
 ): ReadSourcePublicationBundleResult {
@@ -246,6 +251,7 @@ export function projectSourcePublicationBundle(
   const evidence = parseSourcePublicationEvidence(bundle, {
     window,
     rankLimit: options.perAliasLimit,
+    rankLimitBySource: options.perAliasLimitBySource,
     now: options.now,
     maxAgeHours: options.maxAgeHours,
   })

@@ -74,6 +74,18 @@ fence / claim / seal 相关 RPC 只对 owner 和 `service_role` 开放。
   - 权衡：包的快照比发布事务的开始早（读取耗时那么久）。这与原来“包是事务中途某一条语句的快照”是同一类时差：
     新出现的来源会因 `missing` 被隔离，封存时的新鲜度证明在封存时另行校验，都是 fail closed。
   - 没有 `readOnlySnapshot`（测试里的自定义数据库）或迁移未应用（探测不到计划函数）时，照旧在发布事务里一次读。
+- **上限配置（#727 第 2 步，`lib/rankings/publication/publication-limits.ts`）**：
+  - `SOURCE_PUBLICATION_RANK_LIMITS`（JSON，可选）：`{"default":1000,"sources":{"bybit":3000},"seasons":{"90D":{"default":2000,"sources":{"bybit_mt5":1000}}}}`。
+    优先级：该季该来源 > 该来源 > 该季默认 > 默认 > 1000。不设 = 每季每来源 1000，行为不变。
+    格式错、未知键、不在 1..100,000、来源名不合法 → 整季拒发（`invalid_publication_limits`），不静默回退。
+  - 每来源上限走分段读（同一段同一上限），严格解析按来源核物理板的 `rank_limit` 和评分行名次；
+    一次读只能有一个上限，所以有按来源覆盖而分段读不可用时整季拒发。
+  - `RANK_PUBLICATION_MAX_ROWS_PER_GENERATION`（可选）：1..64,000，默认 64,000。数据库 claim 函数和表 CHECK
+    也是 64,000（`20260729014500`），超过要先写迁移，所以更大的值直接拒绝。
+- **发布计数（迁移 `20261130122719`）**：封存、证据绑定之后，发布事务在保存点里调用
+  `arena.record_publication_source_idle_counts(季, cohort)`，按来源记下空窗名次数（失败只撤销这一步）。
+  `public.arena_published_source_rank_counts(季)` 返回当前服务来源的 published / idle / active；
+  站点地图总数和交易所页人数读 active，未记录时照旧数视图。
 
 ### 2. 新鲜度门：单源隔离，过多则整季拒发
 
