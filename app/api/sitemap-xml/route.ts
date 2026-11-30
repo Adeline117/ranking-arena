@@ -25,6 +25,7 @@ import {
 } from '@/lib/profile/public-substance'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { filterByTraderLifecycle } from '@/lib/data/trader-lifecycle'
 import { parseWatermarkRows, watermarkBySource } from '@/lib/rankings/source-watermark'
 import { TOP_EXCHANGE_SLUGS } from '@/lib/constants/exchange-slugs'
 import { traderCanonicalPath } from '@/lib/seo/trader-url'
@@ -357,7 +358,18 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
   // lastmod = the 90D source watermark (when the exchange data was captured).
   // `computed_at` is only Arena's re-score time; an unknown watermark omits
   // lastmod instead of claiming the compute or request time.
-  const shardSources = [...new Set(traders.flatMap((trader) => (trader ? [trader.source] : [])))]
+  // Opt-in (TRADER_LIFECYCLE_FILTER=sitemap): leave stale-residue, dormant and
+  // stopped-source identities out of this shard. Off by default: no query, the
+  // shard is unchanged. Rows are only removed, never pulled from a later shard.
+  const listedTraders = await filterByTraderLifecycle(
+    supabase,
+    'sitemap',
+    traders as PublicSitemapTrader[],
+    (trader) => ({ source: trader.source, source_trader_id: trader.sourceTraderId })
+  )
+  const shardSources = [
+    ...new Set(listedTraders.flatMap((trader) => (trader ? [trader.source] : []))),
+  ]
   let watermarks = new Map<string, string | null>()
   if (shardSources.length > 0) {
     try {
@@ -377,7 +389,7 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
   }
 
   const seen = new Set<string>()
-  const entries = traders
+  const entries = listedTraders
     .filter((trader): trader is PublicSitemapTrader => {
       if (!trader) return false
       // The platform parameter is part of the canonical trader identity, so
