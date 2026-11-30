@@ -6402,6 +6402,7 @@ const en = {
     'This week’s top 7-day ROI traders, ranked across every exchange Arena tracks',
   weeklyArenaEmpty: 'No weekly data yet — check back after the next snapshot.',
   weeklyArenaColRank: 'Rank',
+  tableSwipeHint: 'Swipe sideways for more columns',
   weeklyArenaColTrader: 'Trader',
   weeklyArenaColExchange: 'Exchange',
   weeklyArenaColRoi: '7D ROI',

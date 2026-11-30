@@ -6045,6 +6045,7 @@ const ja = {
     '今週の 7 日間 ROI トップトレーダーを、Arena が追跡する全取引所横断でランキング',
   weeklyArenaEmpty: '今週のデータはまだありません。次回スナップショット後にご確認ください。',
   weeklyArenaColRank: '順位',
+  tableSwipeHint: '横にスワイプすると他の列を表示します',
   weeklyArenaColTrader: 'トレーダー',
   weeklyArenaColExchange: '取引所',
   weeklyArenaColRoi: '7日 ROI',

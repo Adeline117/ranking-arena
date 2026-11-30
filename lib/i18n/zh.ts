@@ -6233,6 +6233,7 @@ const zh = {
   weeklyArenaSubtitle: '本周 7 日收益率最强交易员，横跨 Arena 收录的所有交易所统一排名',
   weeklyArenaEmpty: '本周暂无数据，下次快照后再来看看。',
   weeklyArenaColRank: '排名',
+  tableSwipeHint: '左右滑动查看更多列',
   weeklyArenaColTrader: '交易员',
   weeklyArenaColExchange: '交易所',
   weeklyArenaColRoi: '7日收益率',

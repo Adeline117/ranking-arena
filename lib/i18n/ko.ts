@@ -6280,6 +6280,7 @@ const ko = {
   weeklyArenaSubtitle: '이번 주 7일 ROI 상위 트레이더를 Arena가 추적하는 모든 거래소에 걸쳐 랭킹',
   weeklyArenaEmpty: '이번 주 데이터가 아직 없습니다. 다음 스냅샷 이후 다시 확인하세요.',
   weeklyArenaColRank: '순위',
+  tableSwipeHint: '좌우로 밀어 더 많은 열을 볼 수 있어요',
   weeklyArenaColTrader: '트레이더',
   weeklyArenaColExchange: '거래소',
   weeklyArenaColRoi: '7일 ROI',

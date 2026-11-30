@@ -246,3 +246,19 @@ describe('WeeklyArenaClient pooled rank authority', () => {
     }
   })
 })
+
+describe('WeeklyArenaClient on a phone (#696)', () => {
+  it('marks the exchange column phone-hideable, carries its logo inline and shows a swipe hint', () => {
+    const rows = [weeklyRow('alpha', 'a-id', 'Mike', { roi: 12 })]
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+    const row = tableRow(container, 'Mike')
+    // Rank, trader, [exchange: hidden ≤767px], ROI …
+    expect(row.cells[2]).toHaveClass('wka-col-exchange')
+    expect(container.querySelector('thead th.wka-col-exchange')).not.toBeNull()
+    expect(row.cells[1].querySelector('.wka-exch-inline')).not.toBeNull()
+    expect(container.querySelector('.wka-scroll-hint')).toHaveTextContent('tableSwipeHint')
+    // Frozen columns narrow through CSS vars on phones, desktop defaults intact.
+    expect(row.cells[1].style.left).toBe('var(--wka-rank-w, 64px)')
+    expect(container.querySelector('style')?.textContent).toContain('--wka-rank-w: 44px')
+  })
+})
