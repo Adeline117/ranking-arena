@@ -1,5 +1,6 @@
 const mockResolveTrader = jest.fn()
 const mockFrom = jest.fn()
+let rankBoardBySource: Record<string, string | null> = {}
 
 jest.mock('@/lib/constants/urls', () => ({
   BASE_URL: 'https://arena.test',
@@ -42,6 +43,7 @@ function publicRankedRow(
 describe('compare metadata composite identity', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    rankBoardBySource = {}
     mockResolveTrader.mockImplementation(
       async (_supabase: unknown, account: { handle: string; platform: string }) => ({
         platform: account.platform,
@@ -63,7 +65,11 @@ describe('compare metadata composite identity', () => {
           return query
         }),
         maybeSingle: jest.fn(async () => ({
-          data: publicRankedRow(source, traderId),
+          data: publicRankedRow(
+            source,
+            traderId,
+            source in rankBoardBySource ? { rank_board: rankBoardBySource[source] } : {}
+          ),
           error: null,
         })),
       }
@@ -98,6 +104,45 @@ describe('compare metadata composite identity', () => {
     expect(openGraph.images[0].url).toContain('platforms=bybit%2Cbinance_futures')
     expect(mockFrom).toHaveBeenCalledWith('public_ranked_leaderboard')
     expect(mockFrom).not.toHaveBeenCalledWith('leaderboard_ranks')
+  })
+
+  it('keeps the card URL unchanged for a publication that is not split (#728)', async () => {
+    rankBoardBySource = { bybit: null, binance_futures: null }
+    const metadata = await generateMetadata({
+      searchParams: Promise.resolve({ ids: 'a,b', platforms: 'bybit,binance_futures' }),
+    })
+
+    const openGraph = metadata.openGraph as { images: Array<{ url: string }> }
+    expect(openGraph.images[0].url).toBe(
+      'https://arena.test/api/og/compare?names=bybit-a%2Cbinance_futures-b' +
+        '&platforms=bybit%2Cbinance_futures&rois=10,10&scores=80,80&pnls=100,100'
+    )
+    const query = mockFrom.mock.results[0].value as { select: jest.Mock }
+    expect(query.select).toHaveBeenCalledWith(expect.stringContaining('rank_board'))
+  })
+
+  it('drops scores and PnL when the card mixes rank boards (#728)', async () => {
+    rankBoardBySource = { bybit: 'usd', gate_cfd: 'usdx' }
+    const metadata = await generateMetadata({
+      searchParams: Promise.resolve({ ids: 'a,b', platforms: 'bybit,gate_cfd' }),
+    })
+
+    const openGraph = metadata.openGraph as { images: Array<{ url: string }> }
+    const url = openGraph.images[0].url
+    expect(url).toContain('rois=10,10')
+    expect(url).toContain('&boards=usd,usdx')
+    expect(url).not.toContain('scores=')
+    expect(url).not.toContain('pnls=')
+  })
+
+  it('keeps scores when every trader on the card is on the USDx board (#728)', async () => {
+    rankBoardBySource = { bybit_mt5: 'usdx', gate_cfd: 'usdx' }
+    const metadata = await generateMetadata({
+      searchParams: Promise.resolve({ ids: 'a,b', platforms: 'bybit_mt5,gate_cfd' }),
+    })
+
+    const openGraph = metadata.openGraph as { images: Array<{ url: string }> }
+    expect(openGraph.images[0].url).toContain('&scores=80,80&pnls=100,100&boards=usdx,usdx')
   })
 
   it('does not source-blind resolve a legacy ids-only URL', async () => {

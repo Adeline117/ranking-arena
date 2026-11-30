@@ -11,6 +11,7 @@ import { ImageResponse } from 'next/og'
 import { formatScoreWhole } from '@/lib/utils/format'
 import { NextRequest } from 'next/server'
 import { isPublicRankingSourceAllowed } from '@/lib/rankings/publication-policy'
+import { parseRankBoard, type RankBoard } from '@/lib/rankings/rank-board'
 import {
   publicRankingResponseCacheHeaders,
   publicRankingResponseRejectionHeaders,
@@ -52,6 +53,7 @@ interface TraderData {
   roi: number
   score: number
   pnl: number
+  board: RankBoard
 }
 
 export async function GET(request: NextRequest) {
@@ -64,6 +66,11 @@ export async function GET(request: NextRequest) {
   const rois = (searchParams.get('rois') || '').split(',').map(Number)
   const scores = (searchParams.get('scores') || '').split(',').map(Number)
   const pnls = (searchParams.get('pnls') || '').split(',').map(Number)
+  // Rank boards (#728): `boards` is absent unless a USDx-board trader is on the
+  // card. A card without `scores` (traders of different boards) shows no score
+  // at all rather than "--", since each trader does have a score on their board.
+  const boards = (searchParams.get('boards') || '').split(',')
+  const showScores = searchParams.has('scores')
 
   if (
     names.length === 0 ||
@@ -87,6 +94,7 @@ export async function GET(request: NextRequest) {
     roi: rois[i] || 0,
     score: scores[i] || 0,
     pnl: pnls[i] || 0,
+    board: parseRankBoard(boards[i]),
   }))
 
   const cardWidth = traders.length === 1 ? 900 : traders.length === 2 ? 440 : 280
@@ -227,36 +235,51 @@ export async function GET(request: NextRequest) {
                       {trader.platform}
                     </span>
                   )}
+                  {trader.board === 'usdx' && (
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: C.purpleLight,
+                        letterSpacing: '1.5px',
+                        display: 'flex',
+                      }}
+                    >
+                      USDx BOARD
+                    </span>
+                  )}
                 </div>
 
                 {/* Score */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      color: C.goldLight,
-                      letterSpacing: '2px',
-                      display: 'flex',
-                    }}
-                  >
-                    SCORE
-                  </span>
-                  <span
-                    style={{
-                      fontSize: traders.length <= 2 ? 40 : 32,
-                      fontWeight: 900,
-                      color: C.goldLight,
-                      letterSpacing: '-1px',
-                      lineHeight: 1,
-                      display: 'flex',
-                    }}
-                  >
-                    {!isNaN(trader.score) && trader.score > 0
-                      ? formatScoreWhole(trader.score)
-                      : '--'}
-                  </span>
-                </div>
+                {showScores && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        color: C.goldLight,
+                        letterSpacing: '2px',
+                        display: 'flex',
+                      }}
+                    >
+                      SCORE
+                    </span>
+                    <span
+                      style={{
+                        fontSize: traders.length <= 2 ? 40 : 32,
+                        fontWeight: 900,
+                        color: C.goldLight,
+                        letterSpacing: '-1px',
+                        lineHeight: 1,
+                        display: 'flex',
+                      }}
+                    >
+                      {!isNaN(trader.score) && trader.score > 0
+                        ? formatScoreWhole(trader.score)
+                        : '--'}
+                    </span>
+                  </div>
+                )}
 
                 {/* ROI */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

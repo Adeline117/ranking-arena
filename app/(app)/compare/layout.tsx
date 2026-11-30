@@ -3,6 +3,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { resolveTrader } from '@/lib/data/unified'
 import { sanitizePublicRankingPayload } from '@/lib/rankings/publication-policy'
+import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 import {
   buildCompareUrl,
   parseCompareAccounts,
@@ -10,7 +11,7 @@ import {
 } from '@/lib/compare/identity'
 
 const PUBLIC_COMPARE_RANKING_COLUMNS =
-  'handle,source,source_trader_id,season_id,rank,roi,arena_score,pnl,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at'
+  'handle,source,source_trader_id,season_id,rank,roi,arena_score,pnl,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,rank_board'
 
 type VerifiedCompareRanking = {
   handle: string
@@ -18,6 +19,7 @@ type VerifiedCompareRanking = {
   roi: number
   arenaScore: number
   pnl: number
+  board: RankBoard
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -72,6 +74,7 @@ function verifyCompareRanking(
     roi: row.roi,
     arenaScore: row.arena_score,
     pnl: row.pnl,
+    board: rankBoardOfRow(row),
   }
 }
 
@@ -127,10 +130,21 @@ async function buildCompareOgUrl(accounts: CompareAccountRef[]): Promise<string>
       )
       .join(',')
     const pnls = verifiedRows.map((row) => Math.round(row.pnl)).join(',')
-    return (
+    const base =
       `${BASE_URL}/api/og/compare?names=${encodeURIComponent(names)}` +
-      `&platforms=${encodeURIComponent(platforms)}&rois=${rois}&scores=${scores}&pnls=${pnls}`
-    )
+      `&platforms=${encodeURIComponent(platforms)}&rois=${rois}`
+    // Rank boards (#728): Arena Score is a percentile of one board's cohort and
+    // PnL is in that board's unit, so a card that puts a dollar-board and a
+    // USDx-board trader side by side shows ROI only (a percentage, comparable
+    // across boards). Without any USDx trader the URL is exactly as before.
+    if (!verifiedRows.some((row) => row.board === 'usdx')) {
+      return `${base}&scores=${scores}&pnls=${pnls}`
+    }
+    const boards = verifiedRows.map((row) => row.board).join(',')
+    if (verifiedRows.every((row) => row.board === 'usdx')) {
+      return `${base}&scores=${scores}&pnls=${pnls}&boards=${boards}`
+    }
+    return `${base}&boards=${boards}`
   } catch {
     return staticFallback
   }
