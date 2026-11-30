@@ -404,6 +404,14 @@ install_common_fake_functions() {
             [ -n "${LOCK_LOST_FILE:-}" ] && : > "$LOCK_LOST_FILE"
           fi
         fi
+        if [ -e "$ACTIVE_CWD_FILE.dead-online" ] && [ -s "$ACTIVE_CWD_FILE" ]; then
+          # PM2 "online" with no pid: the interpreter could not be spawned.
+          printf '%s\037online\037%s\037%s\037%s/worker/src/ingest-worker.ts\037%s\037[]\037["--max-old-space-size=2560","--import","%s/node_modules/tsx/dist/loader.mjs"]\037fork_mode\0371\n' \
+            "$(sed -n '2p' "$ACTIVE_CWD_FILE.dead-online")" \
+            "$(<"$ACTIVE_CWD_FILE")" "$(sed -n '1p' "$ACTIVE_CWD_FILE.dead-online")" \
+            "$(<"$ACTIVE_CWD_FILE")" "${FAKE_PM2_RESTARTS:-0}" "$(<"$ACTIVE_CWD_FILE")"
+          return 0
+        fi
         if [ -e "$ACTIVE_CWD_FILE.stopped" ] && [ -s "$ACTIVE_CWD_FILE" ]; then
           printf '0\037stopped\037%s\037%s\037%s/worker/src/ingest-worker.ts\037%s\037[]\037["--max-old-space-size=2560","--import","%s/node_modules/tsx/dist/loader.mjs"]\037fork_mode\0371\n' \
             "$(<"$ACTIVE_CWD_FILE")" "$reported_interpreter" "$(<"$ACTIVE_CWD_FILE")" \
@@ -2038,6 +2046,43 @@ test_versioned_cellar_interpreter_is_refused() {
   echo 'ok - versioned Cellar or non-normalized interpreter paths are refused before PM2'
 }
 
+test_online_without_pid_names_dead_process_and_recovery() {
+  local tmp old_dir output status events pid_value
+  for pid_value in '' 0; do
+    tmp="$(mktemp -d)"
+    tmp="$(cd "$tmp" && pwd -P)"
+    old_dir="$tmp/releases/$OLD_SHA-$OLD_RELEASE"
+    export EVENT_LOG="$tmp/events" ACTIVE_CWD_FILE="$tmp/active-cwd"
+    export OLD_CWD="$old_dir" CANDIDATE_FAILED_FILE="$tmp/candidate-failed"
+    : > "$EVENT_LOG"
+    printf '%s\n' "$old_dir" > "$ACTIVE_CWD_FILE"
+    make_old_release "$tmp/releases" "$tmp/shared" "$old_dir"
+    install_common_fake_functions
+    install_fake_command_wrappers "$tmp"
+    # Line 1: registered interpreter (a reinstall removed it). Line 2: pid.
+    printf '%s\n%s\n' "$tmp/Cellar/node@22/22.23.5_1/bin/node" "$pid_value" > \
+      "$ACTIVE_CWD_FILE.dead-online"
+
+    set +e
+    output="$(run_fake_deploy "$tmp" 2>&1)"
+    status=$?
+    set -e
+
+    [ "$status" -ne 0 ] || fail 'an online PM2 entry without a pid must refuse deployment'
+    assert_contains "$output" 'is listed online but has no pid' 'refusal must name the dead process'
+    assert_contains "$output" "registered interpreter $tmp/Cellar/node@22/22.23.5_1/bin/node is missing" \
+      'refusal must name the missing interpreter'
+    assert_contains "$output" "pm2 stop arena-ingest-worker" 'refusal must point to pm2 stop'
+    assert_contains "$output" '--recover-from-stopped' 'refusal must point to stopped recovery'
+    assert_not_contains "$output" 'existing PM2 pid is malformed' 'refusal must not be the generic pid error'
+    events="$(<"$EVENT_LOG")"
+    assert_not_contains "$events" 'pm2 stop' 'dead-process refusal must precede PM2 mutation'
+    assert_not_contains "$events" 'pm2 start' 'dead-process refusal must precede PM2 mutation'
+    rm -rf "$tmp"
+  done
+  echo 'ok - online PM2 entry with empty or zero pid is reported as a dead process with recovery steps'
+}
+
 bash -n "$DEPLOY_SCRIPT" "$0"
 test_non_main_target_fails_before_local_mutation
 test_dirty_or_stale_orchestrator_fails_before_local_mutation
@@ -2066,3 +2111,4 @@ test_native_ready_log_requires_ordered_local_authority
 test_success_keeps_only_current_and_previous_immutable_releases
 test_pm2_registers_stable_interpreter_path
 test_versioned_cellar_interpreter_is_refused
+test_online_without_pid_names_dead_process_and_recovery

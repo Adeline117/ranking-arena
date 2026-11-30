@@ -410,6 +410,17 @@ elif [ "$DRY_RUN" = 1 ] && [ "$OLD_STATUS" = stopped ] && [ "$OLD_PID" = 0 ]; th
   : # A stopped incident baseline is valid for a read-only release preview.
 else
   [ "$OLD_STATUS" = online ] || fail "$PM2_APP must be online before deployment"
+  # PM2 keeps an app "online" with an empty or zero pid when it cannot spawn
+  # it, e.g. its registered interpreter was deleted by a node@22 reinstall
+  # (2026-11-30, issue #681). That is a dead worker, not a malformed record.
+  if [ -z "$OLD_PID" ] || [ "$OLD_PID" = 0 ]; then
+    if [[ "$OLD_INTERPRETER" = /* ]] && [ -x "$OLD_INTERPRETER" ]; then
+      DEAD_INTERPRETER_STATE="registered interpreter $OLD_INTERPRETER is present"
+    else
+      DEAD_INTERPRETER_STATE="registered interpreter ${OLD_INTERPRETER:-<empty>} is missing"
+    fi
+    fail "$PM2_APP is listed online but has no pid (pid=${OLD_PID:-<empty>}): the process is dead and PM2 could not spawn it; $DEAD_INTERPRETER_STATE. Recover with 'pm2 stop $PM2_APP', then rerun this script with --recover-from-stopped. The stopped baseline must still name an executable interpreter, so if the registered one is missing, re-point $PM2_APP to the stable path (/opt/homebrew/opt/node@22/bin/node) first"
+  fi
   [[ "$OLD_PID" =~ ^[1-9][0-9]*$ ]] || fail 'existing PM2 pid is malformed'
 fi
 require_absolute_path "$OLD_CWD" 'existing PM2 cwd'
