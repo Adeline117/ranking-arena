@@ -391,14 +391,16 @@ test('repository production TS/JS has no direct legacy copier publisher', () => 
     `copier snapshots require receipt-bound publication; legacy writers found: ${offenders.join(', ')}`
   )
 
-  // Retention cleanup uses a fixed table allowlist and a dynamic identifier;
-  // keep that privacy deletion explicit without reopening any insert path.
+  // Retention cleanup uses a fixed table allowlist and a dynamic identifier
+  // (since #685: a validated partition of an allowlisted table, deleted in
+  // bounded batches); keep that privacy deletion explicit without reopening
+  // any insert path.
   const retention = readFileSync(resolve(ROOT, 'lib/ingest/serving/series.ts'), 'utf8')
   assert.match(retention, /'copier_records'/)
-  assert.match(retention, /DELETE FROM arena\.\$\{table\}/)
+  assert.match(retention, /DELETE FROM arena\."\$\{partition\}"/)
   assert.doesNotMatch(
     retention,
-    /(?:INSERT\s+INTO|UPDATE|MERGE\s+INTO|COPY|TRUNCATE(?:\s+TABLE)?)\s+arena\.\$\{table\}/i
+    /(?:INSERT\s+INTO|UPDATE|MERGE\s+INTO|COPY|TRUNCATE(?:\s+TABLE)?)\s+arena\.(?:\$\{table\}|"\$\{partition\}")/i
   )
 })
 
