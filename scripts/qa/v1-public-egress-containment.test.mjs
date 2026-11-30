@@ -253,11 +253,10 @@ test('only canonical and versioned public egress paths bypass proxy guards', () 
   assert.ok(publicEgressFloorBypass > ipFloorStart)
 })
 
-test('SpotMarket shows a local unavailable 7D cell without a sparklines request', () => {
-  assert.match(
-    spotMarket,
-    /key:\s*['"]sparkline['"][\s\S]*?render:\s*\(\)\s*=>[\s\S]*?t\(['"]dataUnavailable['"]\)/
-  )
+test('SpotMarket has no 7D sparkline column and no sparklines request', () => {
+  // #695: the always-unavailable 7D column was removed from the table; the
+  // containment intent (no sparklines acquisition) is unchanged.
+  assert.doesNotMatch(spotMarket, /key:\s*['"]sparkline['"]/)
   assert.doesNotMatch(spotMarket, /\/api\/market\/sparklines/)
   assert.doesNotMatch(spotMarket, /\bapiFetch\b/)
   assert.doesNotMatch(spotMarket, /\b(?:Sparkline|SparklineEntry)\b/)
@@ -280,11 +279,10 @@ test('FearGreedGauge shows a local unavailable state without an acquisition requ
   assert.doesNotMatch(fearGreedGauge, /\bretry\b/)
 })
 
-test('CoreCards keeps Fund Flow unavailable without exchange-volume polling', () => {
-  assert.match(
-    coreCards,
-    /CardWrapper\s+title=\{t\(['"]fundFlow['"]\)\}[\s\S]*?role=['"]status['"][\s\S]*?t\(['"]dataUnavailable['"]\)/
-  )
+test('CoreCards renders no Fund Flow card and no exchange-volume polling', () => {
+  // #695: the always-unavailable Fund Flow card is no longer rendered; the
+  // containment intent (no exchange-volume acquisition) is unchanged.
+  assert.doesNotMatch(coreCards, /t\(['"]fundFlow['"]\)/)
   assert.match(coreCards, /queryKey:\s*\[['"]market-core['"]\]/)
   assert.doesNotMatch(coreCards, /\/api\/market\/exchanges/)
   assert.doesNotMatch(

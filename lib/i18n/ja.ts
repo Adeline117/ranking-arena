@@ -406,7 +406,7 @@ const ja = {
   tagHighWinRate: '高勝率',
   tagHighReturns: '高ROI',
   traderAlerts: 'トレーダーアラート',
-  traderAlertsDesc: 'V1 検証中はトレーダーアラートを利用できません',
+  traderAlertsDesc: '現在トレーダーアラートを利用できません',
   alertSettings: 'アラート設定',
   alertThreshold: '変動閾値',
   alertEnabled: 'アラートが有効になりました',
@@ -458,12 +458,14 @@ const ja = {
   subscribed: '登録済み',
   pricingTitle: 'Proにアップグレード',
   pricingSubtitle: 'すべてのプレミアム機能をロック解除',
-  pricingPromoTitle: 'ベータ期間中はProをすべて開放中',
+  pricingPromoTitle: 'ベータ期間中はすべての機能が無料',
   pricingPromoSubtitle:
-    'すべてのPro機能を今すぐ利用できます。創業価格を確保したい場合のみご登録ください。',
-  pricingPromoCta: '創業価格を確保する',
-  pricingPromoSignupCta: 'アカウントを作成して価格を確保',
-  pricingPromoFinePrint: 'ベータキャンペーン中のPro利用に購入は必要ありません。',
+    'ランキング、トレーダー分析、高度なフィルター、比較など全機能を開放中です。支払いやカード登録は不要です。',
+  pricingBetaFreeCta: '全機能を無料で使う',
+  pricingBetaIncludedTitle: 'ベータ期間中に無料で使える機能',
+  pricingPostLaunchTitle: '正式リリース後の予定価格',
+  pricingPostLaunchNote:
+    '参考価格です。ベータ期間中は料金が発生しません。有料プラン開始前にサイト内でお知らせします。',
   monthlyPlan: '月額プラン',
   yearlyPlan: '年額プラン',
   monthlySubscription: '月額サブスクリプション',
@@ -480,7 +482,7 @@ const ja = {
   featureCategoryRanking: 'カテゴリランキング',
   featureCategoryRankingDesc: '先物/現物/オンチェーン別のランキングを表示',
   featureTraderAlerts: 'トレーダーアラート',
-  featureTraderAlertsDesc: 'V1 検証中は一時的に利用できません',
+  featureTraderAlertsDesc: '現在一時的に利用できません',
   featureScoreBreakdown: 'Arena Score詳細',
   featureScoreBreakdownDesc: 'サブスコアとパーセンタイルランキングを表示',
   featureProBadge: 'Proバッジ',
@@ -895,7 +897,7 @@ const ja = {
   postCommentedNotify: '投稿にコメントされたら通知',
   mentionedNotify: 'メンションされたら通知',
   newMessageNotify: 'メッセージを受信したら通知',
-  traderEventsNotify: 'V1 検証中はトレーダーイベント通知を利用できません',
+  traderEventsNotify: '現在トレーダーイベント通知を利用できません',
   showFollowerList: 'フォロワーリストを表示',
   showFollowingList: 'フォロー中リストを表示',
   dmPermissions: 'ダイレクトメッセージの権限',
@@ -953,7 +955,7 @@ const ja = {
   digestNone: 'なし',
   digestDaily: '日次ダイジェスト',
   digestWeekly: '週次ダイジェスト',
-  weeklyDigestUnavailable: 'V1 検証中はパーソナライズされた週次ダイジェストを利用できません。',
+  weeklyDigestUnavailable: '現在パーソナライズされた週次ダイジェストを利用できません。',
   unsubscribeSuccess: '配信停止が完了しました',
   unsubscribeFromDigest: 'メールダイジェストの配信を停止',
   unsubscribeFromAll: 'すべてのメール配信を停止',
@@ -1059,14 +1061,14 @@ const ja = {
   linkedAccountCount: 'アカウント',
   traderAlertsTitle: 'トレーダーアラート',
   traderAlertsDesc2:
-    'V1 検証中はトレーダーアラートの監視と配信が停止されています。保存済みの設定は表示または削除できます。',
+    '現在トレーダーアラートの監視と配信が停止されています。保存済みの設定は表示または削除できます。',
   traderAlertsConfigureOnProfile:
-    'V1 検証中は新しいトレーダーアラートを設定できません。このページでは保存済みの設定のみ削除できます。',
+    '現在新しいトレーダーアラートを設定できません。このページでは保存済みの設定のみ削除できます。',
   traderAlertsBrowse: 'トレーダーを探す',
   traderAlertsNone: '保存済みの旧トレーダーアラート設定はありません。',
   traderAlertsUnavailableTitle: 'トレーダーアラートは一時的に利用できません',
   traderAlertsUnavailableDesc:
-    'V1 検証中はトレーダーアラートの監視と配信が停止されています。保存済みの旧設定は表示または削除できます。',
+    '現在トレーダーアラートの監視と配信が停止されています。保存済みの旧設定は表示または削除できます。',
   traderAlertsStoredNotMonitored: '保存済みの設定 — 監視されていません',
   traderAlertsEnabled: '有効',
   traderAlertsPaused: '一時停止中',
@@ -1075,7 +1077,7 @@ const ja = {
   traderAlertsRemoveConfirm: 'このトレーダーアラートを削除しますか？',
   traderAlertsRemoveFailed: 'トレーダーアラートを削除できませんでした。もう一度お試しください。',
   traderAlertsLoadFailed: 'トレーダーアラートを読み込めませんでした。もう一度お試しください。',
-  traderAlertsProRequired: 'V1 検証中はトレーダーアラートを利用できません。',
+  traderAlertsProRequired: '現在トレーダーアラートを利用できません。',
   alertScoreChangeLabel: 'Arena Score の変動',
   alertScoreChangeDesc: 'このトレーダーの Arena Score が指定ポイント以上変動したら通知します。',
   alertScoreUnit: 'pt',
@@ -1592,13 +1594,13 @@ const ja = {
   sendMediaFile: '画像/動画/ファイルを送信',
 
   alertMonitoring: '監視中：{handle}',
-  alertCheckCadence: 'V1 検証中はトレーダーアラートの監視を一時停止しています。',
+  alertCheckCadence: '現在トレーダーアラートの監視を一時停止しています。',
   alertRoiChangeLabel: 'ROI変動',
   alertRoiChangeDesc: 'ROIが閾値を超えて変動した際にアラート',
   alertDrawdownLabel: 'ドローダウンアラート',
   alertDrawdownDesc: 'ドローダウンが閾値を超えた際にアラート',
   alertRankChangeLabel: '順位変動',
-  alertRankChangeDesc: 'V1 検証中は利用できません',
+  alertRankChangeDesc: '現在利用できません',
   alertChangesBy: '変動幅',
   alertChangesByDisplay: '変動幅',
   alertEmailNotification: 'メール通知',
@@ -1621,7 +1623,7 @@ const ja = {
   alertNoAlerts: 'アラートが設定されていません',
   alertLastTriggered: '最終トリガー',
   alertNewPositionLabel: '新規ポジションアラート',
-  alertNewPositionDesc: 'V1 検証中は利用できません',
+  alertNewPositionDesc: '現在利用できません',
 
   proFeaturesTitle: 'Pro機能',
   unlockAllPremiumFeatures: 'すべてのプレミアム機能をロック解除',
@@ -1836,7 +1838,7 @@ const ja = {
   adminAlertTriggerTitle: 'アラートトリガー条件',
   adminStaleAlertDesc: '古いアラート：12時間以上データが更新されていません',
   adminCriticalAlertDesc: '緊急アラート：24時間以上データが更新されていません',
-  adminAlertCronNote: 'V1 検証保留中：自動データ鮮度アラートは利用できません',
+  adminAlertCronNote: '自動データ鮮度アラートは利用できません',
 
   loginRegisterTitle: 'ログイン / 登録',
   loginEmail: 'メールアドレス',
@@ -1955,6 +1957,9 @@ const ja = {
   helpNoAnswer: '回答が見つかりませんでしたか？',
   helpMessageUs: 'メッセージを送る',
   helpSubscriptionTitle: 'サブスクリプションとお支払い',
+  helpBetaFreeQ: 'ベータ期間中は支払いが必要ですか？',
+  helpBetaFreeA:
+    '不要です。ベータ期間中はすべての機能が無料で、支払いやカード登録は必要ありません。有料プラン開始前にサイト内でお知らせします。',
   helpUpgradeQ: 'Proメンバーシップにアップグレードするには？',
   helpUpgradeA:
     'ログイン後、上部ナビゲーションの「Pro」ボタンをクリックするか、料金ページにアクセスし、月額または年額プランを選択して支払いを完了すると、すぐに有効になります。',
@@ -1979,7 +1984,7 @@ const ja = {
     'ホームページの「トレーダーを比較」ボタンをクリックし、最大5人のトレーダーを検索・追加すると、指標が並べて表示されます。',
   helpAlertsQ: 'トレーダーアラートは現在利用できますか？',
   helpAlertsA:
-    'V1 検証中はトレーダーアラートの監視と配信を利用できません。ログインしたユーザーは保存済みの旧設定を表示または削除することのみできます。',
+    '現在トレーダーアラートの監視と配信を利用できません。ログインしたユーザーは保存済みの旧設定を表示または削除することのみできます。',
   helpScoreBreakdownQ: 'Arena Score内訳に表示される内容は？',
   helpScoreBreakdownA:
     'Score内訳には、トレーダーのリターンスコア、ドローダウンスコア、安定性スコアが表示され、同タイプのトレーダー間でのパーセンタイルランキングも確認できます。',
@@ -2024,6 +2029,8 @@ const ja = {
   helpFreeVsProQ: '無料とProの違いは？',
   helpFreeVsProA:
     '無料ユーザーはランキングの閲覧、トレーダーのフォロー、グループへの参加ができます。Proでは高度なフィルター、詳細なスコア内訳、カテゴリランキング、ポートフォリオトラッキング、優先サポートがロック解除されます。詳細は料金ページをご覧ください。',
+  helpBetaFreeVsProA:
+    'ベータ期間中は、高度なフィルター、スコア内訳、カテゴリー別ランキング、トレーダー比較を含むすべての機能を誰でも無料で使えます。正式リリース後、これらの高度な機能はProに含まれます。',
   helpContactTitle: 'お問い合わせ',
   helpContactSupportQ: 'サポートに連絡するには？',
   helpContactSupportA:
@@ -2478,7 +2485,7 @@ const ja = {
   verifiedAccounts: '認証済みアカウント',
   mddLabel: 'MDD',
   tradesLabel: '取引数',
-  dataOutdatedBanner: 'データが古い可能性があります。V1 検証中は手動更新を利用できません。',
+  dataOutdatedBanner: 'データが古い可能性があります。現在手動更新を利用できません。',
   platformDataUnavailable:
     'このプラットフォームのデータは一時的に利用できません。以下の履歴データは古い場合があります。',
   rankTrend: 'ランク推移（7日）',
@@ -2575,8 +2582,8 @@ const ja = {
   compProAnomalyDetection: '異常検知',
   compFeatureTraderCompare: 'トレーダー比較',
   compProUpTo10Traders: '最大10人',
-  compFeatureTraderAlerts: 'トレーダーアラート（V1では利用不可）',
-  compProInAppEmailPush: 'V1 検証中は未公開',
+  compFeatureTraderAlerts: 'トレーダーアラート（現在利用不可）',
+  compProInAppEmailPush: '未公開',
   compFeatureArenaScore: 'Arena Score',
   compFreeTotalScore: '総合スコア',
   compProBreakdownPercentile: '内訳 + パーセンタイル',
@@ -2605,7 +2612,7 @@ const ja = {
   congratsProMember: 'おめでとうございます！Proメンバーになりました',
   nowYouCan: '利用可能な機能：',
   proBenefit1: 'カテゴリ別のランキング表示',
-  proBenefit2: 'V1 検証中はトレーダーアラートを利用できません',
+  proBenefit2: '現在トレーダーアラートを利用できません',
   proBenefit3: '詳細なスコア分析の表示',
   proBenefit4: '高度なフィルターの利用',
   proBenefit5: '複数のトレーダーの比較',
@@ -2614,8 +2621,7 @@ const ja = {
   activationInProgress: 'アクティベーション中',
   paymentSuccessActivating:
     'お支払いが完了しました。メンバーシップのアクティベーションが進行中です。通常数秒で完了します。再試行してください。',
-  contactSupportIfFails:
-    '再試行しても失敗する場合は、adelinewen1107@outlook.comまでお問い合わせください',
+  contactSupportIfFails: '再試行しても失敗する場合は、support@arenafi.orgまでお問い合わせください',
   paymentStatusUnconfirmed: 'お支払いを確認できませんでした',
   paymentStatusUnconfirmedDesc:
     'サブスクリプションの状態を確認できませんでした。ご請求が発生している場合、メンバーシップは通常数分以内に有効になります。',
@@ -2863,7 +2869,7 @@ const ja = {
   benefitFeature: '機能',
   benefitFollowTraders: 'トレーダーフォロー',
   benefitHistoricalData: '過去データ',
-  benefitTraderAlerts: 'トレーダーアラート（V1 では利用不可）',
+  benefitTraderAlerts: 'トレーダーアラート（現在利用不可）',
   benefitTraderCompare: 'トレーダー比較',
   benefitArenaScore: 'Arena Score詳細',
   benefitApiAccess: 'APIアクセス',
@@ -2938,11 +2944,9 @@ const ja = {
     '最大4人のトレーダーを並べて比較、詳細な指標の内訳とパフォーマンスチャート付き。',
   aboutFeature4Title: 'ポートフォリオ追跡',
   aboutFeature4Desc: '複数の取引所のトップトレーダーでカスタムポートフォリオを構築・追跡。',
-  aboutFeature5Title: 'アラート公開の保留',
-  aboutFeature5Desc: 'V1 検証中はトレーダーアラートとパーソナライズされた配信を利用できません。',
   aboutFeature6Title: 'ナレッジライブラリ',
   aboutFeature6Desc:
-    'トレーディング戦略、リスク管理、マーケット分析に関する56K+の厳選された教育リソース。',
+    'トレーディング戦略、リスク管理、マーケット分析に関する厳選された教育リソース。',
   aboutDataTitle: 'データソース',
   aboutDataDesc:
     '鮮度と品質ゲートを通過し、現在データを提供している公開ソースボードだけを表示します。ソース状態に応じて対象範囲は変わります。',
@@ -2958,10 +2962,6 @@ const ja = {
   aboutStatTradersLabel: '追跡トレーダー数',
   aboutStatExchanges: '20+',
   aboutStatExchangesLabel: '対応取引所',
-  aboutStatResources: '56K+',
-  aboutStatResourcesLabel: 'ライブラリリソース',
-  aboutStatInstitutions: '600+',
-  aboutStatInstitutionsLabel: '機関',
   aboutContactTitle: 'お問い合わせ',
   aboutContactDesc: 'ご質問やフィードバックがありましたら、ArenaのDMでお問い合わせください。',
   aboutContactLink: 'メッセージを送る',
@@ -2988,7 +2988,6 @@ const ja = {
   heroStatUpdated: '更新頻度',
   heroExploreRankings: 'ランキングを見る',
   heroProBadge: 'Proにアップグレード — 全トレーダーと高度なフィルターを解放',
-  heroProBadgePromo: 'Pro機能は今だけ無料 · すべて解放中',
 
   rankingsSearchPlaceholder: '名前でトレーダーを検索...',
 
@@ -3543,7 +3542,7 @@ const ja = {
   dmcaContactTitle: '4. 連絡先',
   dmcaContactDesc: '著作権関連の事項については、以下までご連絡ください：',
   dmcaContactEmail:
-    'adelinewen1107@outlook.com 宛に、件名に「著作権通知」または「DMCA通知」を記載してメールをお送りください。有効な通知は可能な限り迅速に処理します（通常5営業日以内）。',
+    'support@arenafi.org 宛に、件名に「著作権通知」または「DMCA通知」を記載してメールをお送りください。有効な通知は可能な限り迅速に処理します（通常5営業日以内）。',
 
   fundamentalData: 'ファンダメンタルズ',
   historicalExtremes: '過去の極値',
@@ -3958,7 +3957,7 @@ const ja = {
   linkedAt: 'リンク日',
   noFollowers: 'フォロワーがまだいません',
   noMessagesHint: 'メッセージがまだありません',
-  noAlertsDesc: 'V1 検証中はトレーダーアラートの監視と配信を利用できません。',
+  noAlertsDesc: '現在トレーダーアラートの監視と配信を利用できません。',
 
   invalidResponse: '無効なレスポンス',
   loadConnectionsFailed: '接続の読み込みに失敗しました',
@@ -4119,7 +4118,7 @@ const ja = {
   footerSlogan: '暗号資産のすべてのランキング',
   footerDisclaimerText:
     '提供されるデータは情報提供のみを目的としており、投資助言を構成しません。暗号資産取引には重大なリスクが伴います。',
-  footerLegalEntity: 'Arena Team · お問い合わせ: adelinewen1107@outlook.com',
+  footerLegalEntity: 'Arena Team · お問い合わせ: support@arenafi.org',
 
   scoreNoDetails: 'スコアの詳細がありません',
   scoreBreakdownTitle: 'スコア内訳',
@@ -4366,10 +4365,10 @@ const ja = {
   portfolioPageTitle: 'ポートフォリオ',
   portfolioTitle: 'ポートフォリオ',
   portfolioLegacyCleanup: '旧接続のクリーンアップ',
-  portfolioLegacyTitle: '旧ポートフォリオ接続は V1 で廃止されました',
+  portfolioLegacyTitle: '旧ポートフォリオ接続は廃止されました',
   portfolioLegacyDescription:
-    '新規接続と同期は無効です。既存の暗号化済み認証情報は Arena 上のコピーを削除するためだけに表示され、V1 のランキングやプロフィール認証には使用されません。各取引所でも旧キーを失効またはローテーションしてください。',
-  portfolioLegacySuccessor: 'V1 の非公開接続フローを開く',
+    '新規接続と同期は無効です。既存の暗号化済み認証情報は Arena 上のコピーを削除するためだけに表示され、ランキングやプロフィール認証には使用されません。各取引所でも旧キーを失効またはローテーションしてください。',
+  portfolioLegacySuccessor: '新しい非公開接続フローを開く',
   portfolioLegacyEmpty: '旧ポートフォリオ接続は残っていません。',
   portfolioConnectExchange: '取引所を接続',
   portfolioEmptyTitle: '取引所を接続してポートフォリオを追跡',
@@ -4687,31 +4686,39 @@ const ja = {
   flashNewsNewItems: '新着 {count} 件',
   statusSystemStatus: 'システムステータス',
   statusAllOperational: 'すべてのシステム正常',
-  statusDegraded: 'パフォーマンス低下',
+  statusDegraded: '一部のサービスに影響があります',
   statusDisruption: 'サービス障害',
-  statusAvailabilityNow: '現在の可用性',
-  statusComponentsOperational: '{n}/{m} コンポーネント正常',
+  statusComponentsOperational: '{m} 件中 {n} 件のサービスが正常',
   statusActiveIncidents: '発生中の障害',
   statusNoIncidents: '発生中の障害はありません',
   statusNoIncidentsDesc: '監視中のすべてのサービスとデータフィードは正常に稼働しています。',
-  statusServices: 'コア API と依存関係',
+  statusServices: 'サービス状況',
+  statusComponentWebsite: 'ウェブサイト',
+  statusComponentData: 'データサービス',
+  statusComponentRankings: 'ランキングデータ',
+  statusIncidentWebsite: 'ウェブサイトの応答が遅いかエラーが発生しています',
+  statusIncidentData: 'データサービスが一時的に利用できません',
+  statusIncidentRankings: '一部のソースの更新が遅れています。下の一覧をご覧ください',
   statusCoreApiNote:
-    '公開 /api/rankings と /api/traders は、上記の API・データベース・鮮度オーソリティに依存します。オーソリティが利用できない場合、正常とは推定しません。',
+    'ランキングとトレーダーページはこれらのサービスに依存しています。異常がある場合、このページはそのまま表示し、正常とは表示しません。',
   statusDataFreshness: 'データ鮮度',
-  statusSourceBoardCoverage: 'ランキングソースボードのカバレッジ',
-  statusBoardsVisible: '想定 {expected} ボード中 {visible} ボードが表示可能',
-  statusRankingSourceFreshness: 'ランキングソースの鮮度',
-  statusSourcesFresh: '{fresh}/{total} ソースが新鮮',
-  statusLatestPublication: '最新の成功した {season} 公開',
-  statusRankingAuthority: 'ランキング鮮度・公開オーソリティ',
-  statusAuthorityUnavailable: '不明 — オーソリティ利用不可',
+  statusSourceBoardCoverage: 'ランキングボード',
+  statusBoardsAllVisible: 'すべてのボードを表示中',
+  statusBoardsMissing: '{count} 件のボードが未表示です',
+  statusRankingSourceFreshness: 'ソースの更新',
+  statusSourcesFresh: '{total} ソース中 {fresh} が最新',
+  statusSourcesPaused: 'ほか {count} 件は表示停止中',
+  statusSourcePaused: '表示停止中',
+  statusLatestPublication: '最新のランキング更新',
+  statusRankingAuthority: 'ランキングデータの状態',
+  statusAuthorityUnavailable: '一時的に確認できません',
   statusKnownLimitations: '既知の制約',
   statusLimitationCadence:
     'ランキングは {leaderboard} ごとに再計算され、上流ボードは通常 {sources} ごとに更新されます。個別ソースは異なる場合があります。',
   statusLimitationCoverage:
-    'カバレッジと利用可能な指標はソースごとに異なります。欠損・古い・未証明の時間枠はフェイルクローズします。',
+    'カバー範囲と利用可能な指標はソースによって異なります。更新が遅れている、または確認できないソースは正常とは表示されません。',
   statusLimitationAvailability:
-    'ここでの可用性は現在のスナップショットであり、過去の稼働率、SLA、リアルタイム性の保証ではありません。',
+    'このページは現在のスナップショットです。過去の稼働率やリアルタイムデータを保証するものではありません。',
   statusUnableToLoad: 'ステータスを読み込めません',
   statusLastChecked: '最終確認 {ago}',
   statusAutoRefresh: '30秒ごとに自動更新',
@@ -4756,7 +4763,7 @@ const ja = {
   // Claim - API key verification
   claimApiKeyVerifyTitle: 'CEXアカウントを接続',
   claimApiKeyVerifyDesc:
-    '読み取り専用APIキーはファーストパーティのアカウント同期専用です。公開ランキングのプロフィール所有権を証明できず、V1申請には使えません。',
+    '読み取り専用APIキーはファーストパーティのアカウント同期専用です。公開ランキングのプロフィール所有権を証明できず、プロフィール申請には使えません。',
   claimApiKeyMismatch: 'APIキーをこの取引所アカウントと照合できませんでした。',
   claimWalletToVerifyLabel: '検証するウォレット：',
   claimExchangeErrorPrefix: '取引所からの応答：',
@@ -4767,13 +4774,13 @@ const ja = {
   claimVerifyMethodWallet: 'ウォレット署名',
   claimVerifyAndClaim: '認証して認領',
   claimFormSafeNote:
-    '読み取り専用CEXキーは暗号化され、ファーストパーティ同期にのみ使用されます。V1ランキング申請の証明にはなりません。',
+    '読み取り専用CEXキーは暗号化され、ファーストパーティ同期にのみ使用されます。ランキング申請の証明にはなりません。',
   claimSupportedExchanges: '対応取引所',
-  claimDexPlatforms: 'V1申請（Hyperliquid・GMXウォレット）',
-  claimCexPlatforms: 'CEXアカウント接続（V1申請ではありません）',
+  claimDexPlatforms: 'プロフィール申請（Hyperliquid・GMXウォレット）',
+  claimCexPlatforms: 'CEXアカウント接続（プロフィール申請ではありません）',
   claimSourceUnsupportedTitle: 'このソースの申請はまだ利用できません',
   claimSourceUnsupportedBody:
-    'V1プロフィール申請はHyperliquidとGMXのウォレット署名のみ対応します。CEX APIキーはアカウント同期用で、公開ランキングプロフィールの所有権証明にはなりません。',
+    'プロフィール申請はHyperliquidとGMXのウォレット署名のみ対応します。CEX APIキーはアカウント同期用で、公開ランキングプロフィールの所有権証明にはなりません。',
 
   // Claim page
   claimPageTitle: 'Arenaでトレーダープロフィールを申請',
@@ -4789,20 +4796,20 @@ const ja = {
   change: '変更',
   redirectingToProfile: 'プロフィールにリダイレクト中...',
   claimReadOnlyWarning:
-    'CEX APIキーはファーストパーティ同期専用で、V1プロフィール申請の証明には使えません。',
+    'CEX APIキーはファーストパーティ同期専用で、プロフィール申請の証明には使えません。',
   claimPageFaqTitle: 'よくある質問',
   claimPageFaqWhat: 'プロフィールの申請とは？',
   claimPageFaqWhatAnswer:
     '申請とは、Arenaのトレーダープロフィールの本人であることを確認するものです。認証されると、バッジが付与され、プロフィールの編集や限定機能へのアクセスが可能になります。',
   claimPageFaqHow: '本人確認の方法は？',
   claimPageFaqHowAnswer:
-    'V1ではHyperliquidまたはGMXのプロフィールを選び、同じウォレットでサーバー発行の正確なchallengeに署名します。署名後も手動審査が完了するまでバッジは有効になりません。',
-  claimPageFaqExchanges: 'V1申請に対応するソースは？',
+    'HyperliquidまたはGMXのプロフィールを選び、同じウォレットでサーバー発行の正確なchallengeに署名します。署名後も手動審査が完了するまでバッジは有効になりません。',
+  claimPageFaqExchanges: 'プロフィール申請に対応するソースは？',
   claimPageFaqExchangesAnswer:
     'HyperliquidとGMXのみです。Binance、Bybit、OKXなどのCEX APIキーは別のアカウント同期には使えますが、ランキングプロフィール申請には使えません。',
   claimPageFaqSafe: 'CEX APIキーでプロフィールを申請できますか？',
   claimPageFaqSafeAnswer:
-    'できません。CEXのアカウントUIDと公開ランキングのプロフィール識別子が同一だと証明できないため、V1は安全側に拒否します。',
+    'できません。CEXのアカウントUIDと公開ランキングのプロフィール識別子が同一だと証明できないため、安全側に拒否します。',
   claimPageCta: 'プロフィールを検索',
   claimPageSeoTitle: 'クリプトトレーダープロフィールを申請 | Arena',
   claimPageSeoDesc:
@@ -4839,7 +4846,7 @@ const ja = {
   // Pricing Pro features
   pricingProUnlockTitle: 'Pro で解放される機能',
   pricingProDetailedAnalytics: '詳細なトレーダー分析とスコア内訳',
-  pricingProAlerts: 'V1 検証中はトレーダーアラートを一時停止しています',
+  pricingProAlerts: '現在トレーダーアラートを一時停止しています',
   pricingProApiAccess: 'API アクセス（近日公開）',
   pricingProCsvExport: 'CSV データエクスポート',
   pricingProAdvancedFilters: '高度なマルチ条件フィルター',
@@ -4857,7 +4864,7 @@ const ja = {
   pricingFaqSwitchA: 'はい、月額と年額はいつでも切り替えられます。差額は日割り計算されます。',
   pricingFaqApiQ: 'Pro には API アクセスが含まれますか？',
   pricingFaqApiA:
-    'いいえ。データ API プランは Arena Pro とは別売りです。Pro はトレーダーの発見、比較、詳細分析向けで、トレーダーアラートは V1 検証中は利用できません。',
+    'いいえ。データ API プランは Arena Pro とは別売りです。Pro はトレーダーの発見、比較、詳細分析向けで、トレーダーアラートは現在利用できません。',
   pricingLimitedTimeBanner: '期間限定：すべての Pro 機能が現在無料です！',
   pricingStatTradersRanked: 'ランク付けされたトレーダー',
   pricingStatExchangesTracked: '稼働中ランキングボード',
@@ -5083,10 +5090,10 @@ const ja = {
   writeFirstPostButton: '最初の投稿を書く',
 
   // Token Rankings
-  tokenRankingsContainmentLabel: '検証のため一時停止中',
+  tokenRankingsContainmentLabel: '準備中',
   tokenRankingsContainmentTitle: 'トークンランキングは一時的に非公開です',
   tokenRankingsContainmentDescription:
-    'ランキングの正式スナップショットを再構築し、独立した検証を行っています。検証が完了するまで、トークンランキングは公開されません。',
+    'トークンランキングのデータを確認しています。確認が完了するまで、トークンランキングは公開されません。',
   tokenRankingsContainmentBack: 'トレーダーランキングに戻る',
   tokenRankingsTitle: 'トークンランキング',
   tokenRankingsSubtitle:
@@ -5186,7 +5193,7 @@ const ja = {
   bioTooLong: '自己紹介は200文字以内にしてください',
   invalidEmailFormat: 'メールアドレスの形式が無効です',
   referralTitle: '紹介プログラムの状況',
-  referralDesc: 'V1 検証保留中のため、紹介の招待と特典は利用できません。',
+  referralDesc: '現在、紹介の招待と特典は利用できません。',
   copyText: 'コピー',
 
   // Watchlist page
@@ -5321,7 +5328,7 @@ const ja = {
 
   // ── 2026-06-02: 433 missing keys batch (synced with en.ts) ──
   gateAdvancedAlertsTitle: 'トレーダーアラートは利用できません',
-  gateBenefitAlertsRealtime: 'V1 検証中はトレーダーアラートを一時停止しています',
+  gateBenefitAlertsRealtime: '現在トレーダーアラートを一時停止しています',
   gateBenefitAlertsConditions: '新しいアラート設定は公開されません',
   gateBenefitAlertsHistory: '保存済みの旧設定は削除できます',
   gateComparisonTitle: 'トレーダーを並べて比較',
@@ -5361,8 +5368,6 @@ const ja = {
   gateBenefitGroupSignals: 'リアルタイムの売買シグナル',
   gateBenefitGroupPriority: '定員グループへの優先参加',
   pricingTrialBadge: 'Pro 月額・年額プランは7日間無料トライアル。いつでもキャンセル可能。',
-  pricingPromoNote:
-    '現在、Pro 機能はどなたでも無料でご利用いただけます。今ご購読いただくとこの価格が固定され、Arena の運営を支援できます。',
   pricingFoundingBanner: '創設メンバー特典：ライフタイム Pro が ${price}（{spots} 名様限定）',
   pricingTrustSecureCheckout: 'Stripe による安全な決済',
   pricingTrustMoneyBack: '7日間返金保証',
@@ -6129,9 +6134,7 @@ const ja = {
   passkeyAdded: 'パスキーを追加しました',
   passkeyRemoved: 'パスキーを削除しました',
   // Pro 機能 期間限定無料キャンペーンバナー
-  proPromoBanner:
-    '🎉 Pro機能が期間限定で無料 —— すべての有料機能を、アップグレードなしでお使いいただけます。',
-  proPromoBannerShort: '🎉 ベータ期間中は Pro が無料',
+  proPromoBanner: 'ベータ期間中は全機能が無料・支払い不要',
   proPromoBannerDismiss: '閉じる',
   // サイト全体のクローズドベータバナー（サーバーレンダリング、BetaBanner で描画前にローカライズ）
   betaBannerFull: 'Arena はクローズドベータ中です —— データを更新中で、一部の機能は開発中です。',
@@ -6143,10 +6146,10 @@ const ja = {
   tokenRankingsNoActivity: 'まだ取引なし',
   // V1 紹介プログラム公開保留
   referralUnavailableTitle: '紹介プログラムは利用できません',
-  referralUnavailableDescription: 'V1 検証保留中のため、紹介の招待と特典は利用できません。',
+  referralUnavailableDescription: '現在、紹介の招待と特典は利用できません。',
   referralUnavailableHistoryNote: '既存の紹介履歴は、特典が自動付与されることを意味しません。',
   referralRewardBannerTitle: '紹介プログラムは利用できません',
-  referralRewardBannerSubtitle: 'V1 検証保留中のため、新しい紹介の招待と特典は利用できません。',
+  referralRewardBannerSubtitle: '現在、新しい紹介の招待と特典は利用できません。',
   referralHowItWorks: 'プログラムの状況',
   referralStep1: '新しい紹介リンクは利用できません。',
   referralStep2: '新しい紹介の招待は利用できません。',
@@ -6155,11 +6158,11 @@ const ja = {
   referralRewardUnlocked: '特典は利用できません',
   referralInviteFriends: '紹介プログラムは利用できません',
   referralReferredCount: '過去の紹介 {count} 件',
-  referralFriendTrialNote: 'V1 検証保留中は、紹介によるトライアルと特典を利用できません。',
+  referralFriendTrialNote: '現在、紹介によるトライアルと特典を利用できません。',
   referralPromoNote: '既存の紹介履歴は、特典が自動付与されることを意味しません。',
-  referralPageSubtitle: 'V1 検証保留中のため、紹介の招待と特典は利用できません。',
+  referralPageSubtitle: '現在、紹介の招待と特典は利用できません。',
   referralSignInGateTitle: '紹介プログラムは利用できません',
-  referralSignInGateDesc: 'V1 保留中は、ログインしても紹介リンクは作成されません。',
+  referralSignInGateDesc: '現在、ログインしても紹介リンクは作成されません。',
   referralYourLink: '紹介リンクは利用できません',
   referralGenerating: '利用できません',
   referralRegenerate: '利用できません',
@@ -6174,7 +6177,7 @@ const ja = {
   proStep3: '通知設定を確認する',
   exploreProRankings: 'Proランキングを見る',
   inviteFriendsTitle: '紹介プログラムは利用できません',
-  inviteFriendsDesc: '紹介の招待と特典は、V1 検証中に停止しています。',
+  inviteFriendsDesc: '紹介の招待と特典は現在停止しています。',
   inviteFriendsCta: '状況を見る',
   receiptSentTo: '領収書を {email} に送信しました',
   receiptEmailed: '領収書をメールでお送りしました',
@@ -6400,7 +6403,7 @@ const ja = {
     'これらの各プロバイダーには独自のプライバシーポリシーおよびデータ取扱方針があります。当社は各サービスの機能に必要な最小限のデータのみを共有します。',
   privacyPublicDataTitle: '公開トレーダーデータ',
   privacyPublicDataBody:
-    'Arena は取引所ランキングと公開オンチェーン活動から数万人のトレーダーの公開パフォーマンスデータ（表示名、アバター、取引指標を含む）を集約します。これらのトレーダーは必ずしも Arena ユーザーではありません。ランキングサービス運営のため正当な利益に基づき処理します。\n\n掲載されているトレーダーの方は、プロフィールを認証して表示を管理するか、adelinewen1107@outlook.com まで削除（掲載停止）をご依頼ください。',
+    'Arena は取引所ランキングと公開オンチェーン活動から数万人のトレーダーの公開パフォーマンスデータ（表示名、アバター、取引指標を含む）を集約します。これらのトレーダーは必ずしも Arena ユーザーではありません。ランキングサービス運営のため正当な利益に基づき処理します。\n\n掲載されているトレーダーの方は、プロフィールを認証して表示を管理するか、support@arenafi.org まで削除（掲載停止）をご依頼ください。',
   privacySec5Title: '5. Cookie',
   privacySec5Body:
     'Arena は認証およびセッション管理のために必要不可欠な Cookie のみを使用します。利用状況の計測には Vercel Analytics を使用しており、第三者 Cookie は使用しません。当社はターゲティング広告の配信やトラッキング Cookie の使用を行いません。',
@@ -6436,8 +6439,7 @@ const ja = {
     'Arena は、現在ランキングに表示される公開ソースボードのデータを集約します。対象には以下が含まれます:',
   methodologySec1List:
     'CEX・デリバティブ: Binance、Bybit、OKX、Bitget、MEXC、HTX、Gate、BingX、BTCC、BitMart、Bitunix、Blofin、Phemex、Toobit、XT など\nオンチェーン: Hyperliquid、GMX、Binance Wallet、OKX Wallet',
-  methodologySec1Outro:
-    'データは公式の取引所 API を通じて収集し、地域制限や WAF 保護のある取引所については、複数の地域（シンガポール、日本）に配置した VPS ベースのスクレイパーで収集します。',
+  methodologySec1Outro: 'データは各取引所の公式公開 API と公開ランキングページから収集しています。',
   methodologySec2Title: '更新頻度',
   methodologySec2List:
     'CEX データ: 通常3〜6時間ごとに更新\nDEX データ: 通常4時間ごとに更新\nリーダーボード: 2時間ごとに再計算\n鮮度のしきい値: 48時間（CEX）または72時間（DEX）を超えたデータは総合スコアの計算から除外されます',

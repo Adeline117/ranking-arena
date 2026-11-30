@@ -55,6 +55,22 @@ describe('processDailyDigest source inventory', () => {
 
   afterEach(() => jest.restoreAllMocks())
 
+  it('queues the host free-space line (#725) before the digest flush', async () => {
+    mockReadInventory.mockResolvedValue([inactiveSource])
+    await processDailyDigest({} as Job)
+    const diskCall = mockAlert.mock.calls.findIndex(
+      (call) => (call[1] as { sourceSlug?: string }).sourceSlug === 'framework:host-disk'
+    )
+    expect(diskCall).toBeGreaterThanOrEqual(0)
+    expect(mockAlert.mock.calls[diskCall][1]).toMatchObject({
+      tier: 'maint',
+      message: expect.stringMatching(/磁盘剩余 [0-9.]+ GiB/),
+    })
+    expect(mockAlert.mock.invocationCallOrder[diskCall]).toBeLessThan(
+      mockFlushDigest.mock.invocationCallOrder[0]
+    )
+  })
+
   it('sends the inventory after the digest flush', async () => {
     mockReadInventory.mockResolvedValue([inactiveSource])
     const order: string[] = []

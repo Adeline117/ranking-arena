@@ -470,21 +470,6 @@ export default function CoreCards({ spotData }: { spotData?: SpotCoin[] }) {
             </div>
           )}
         </CardWrapper>
-        <CardWrapper title={t('fundFlow')} accentColor={tokens.gradient.purple}>
-          <div
-            role="status"
-            style={{
-              height: 160,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: tokens.colors.text.tertiary,
-              fontSize: tokens.typography.fontSize.sm,
-            }}
-          >
-            {t('dataUnavailable')}
-          </div>
-        </CardWrapper>
       </div>
     </div>
   )
