@@ -41,6 +41,9 @@ export async function readPublishedActiveRankCounts(
       logger.warn('sealed source counts unavailable', { season, message: error?.message })
       return null
     }
+    // No served source: nothing sealed to stand in for the view. Counting the
+    // (then empty) view is cheap and never claims zero on the reader's word.
+    if (data.length === 0) return null
     const counts = new Map<string, number>()
     for (const row of data as unknown[]) {
       if (!row || typeof row !== 'object') return null

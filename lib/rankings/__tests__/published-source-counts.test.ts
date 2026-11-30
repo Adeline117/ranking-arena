@@ -31,10 +31,8 @@ describe('readPublishedActiveRankCounts (20261130122719)', () => {
     )
   })
 
-  it('returns an empty map when the season serves no source', async () => {
-    expect(await readPublishedActiveRankCounts(client({ data: [] }).client, '7D')).toEqual(
-      new Map()
-    )
+  it('returns null (count the view) when no source has a sealed row', async () => {
+    expect(await readPublishedActiveRankCounts(client({ data: [] }).client, '7D')).toBeNull()
   })
 
   it.each([

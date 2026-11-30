@@ -149,16 +149,18 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
       .limit(10),
     readPublishedActiveRankCounts(publicCohort, '90D'),
   ])
-  const countResult: { count: number | null; error: unknown } = sealedCounts
-    ? // A source the season does not serve has no sealed row: 0, as the view.
-      { count: sealedCounts.get(sourceKey) ?? 0, error: null }
-    : await publicCohort
-        .from('public_ranked_leaderboard')
-        .select('*', { count: 'exact', head: true })
-        .eq('source', sourceKey)
-        .eq('season_id', '90D')
-        .not('rank', 'is', null)
-        .eq('idle_window', false)
+  // A source without a sealed row is counted in the view (then 0, cheaply).
+  const sealedCount = sealedCounts?.get(sourceKey)
+  const countResult: { count: number | null; error: unknown } =
+    sealedCount !== undefined
+      ? { count: sealedCount, error: null }
+      : await publicCohort
+          .from('public_ranked_leaderboard')
+          .select('*', { count: 'exact', head: true })
+          .eq('source', sourceKey)
+          .eq('season_id', '90D')
+          .not('rank', 'is', null)
+          .eq('idle_window', false)
 
   const rawTopTraders = Array.isArray(topResult.data) ? topResult.data : []
   const sanitized = sanitizePublicRankingPayload(
