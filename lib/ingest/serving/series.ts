@@ -318,33 +318,278 @@ export async function retainTrustEvidence(
   }
 }
 
+/** Long-tail history tables pruned to `retentionDays` (position_history is retired). */
+export const HISTORY_RETENTION_TABLES = [
+  'order_records',
+  'transfer_history',
+  'copier_records',
+] as const
+export type HistoryRetentionTable = (typeof HISTORY_RETENTION_TABLES)[number]
+
+/** Heap blocks per batch (8 KiB each): adaptive, halved after a timeout. */
+export const HISTORY_RETENTION_DEFAULT_BLOCK_CAP = 2_048
+export const HISTORY_RETENTION_MIN_BLOCK_CAP = 64
+export const HISTORY_RETENTION_STATEMENT_TIMEOUT = '60s'
+export const HISTORY_RETENTION_LOCK_TIMEOUT = '5s'
+/** Wall-clock budget of one run; an unfinished pass resumes at the next run. */
+export const HISTORY_RETENTION_RUN_BUDGET_MS = 10 * 60 * 1000
+/** A run within this window of the previous run start is skipped (crash-retry guard). */
+export const HISTORY_RETENTION_MIN_INTERVAL_MS = 5 * 60 * 60 * 1000
+export const HISTORY_RETENTION_BLOCK_CAP_KEY = 'arena:ingest:history-retention:block-cap'
+export const HISTORY_RETENTION_LAST_RUN_KEY = 'arena:ingest:history-retention:last-run'
+export const historyRetentionCursorKey = (table: HistoryRetentionTable) =>
+  `arena:ingest:history-retention:cursor:${table}`
+
+/**
+ * Partitions of arena.$1 whose lower bound is older than the retention cutoff
+ * ($2 days), oldest first, with their current size in heap blocks. A newer
+ * partition can hold no expired row, so it is never read.
+ */
+export const HISTORY_RETENTION_PARTITIONS_SQL = `
+SELECT bounded.partition, bounded.blocks
+  FROM (
+    SELECT child.relname AS partition,
+           (pg_catalog.regexp_match(
+              pg_catalog.pg_get_expr(child.relpartbound, child.oid),
+              'FROM \\(''([^'']+)''\\)'
+            ))[1]::timestamptz AS lower_bound,
+           (pg_catalog.pg_relation_size(child.oid)
+              / pg_catalog.current_setting('block_size')::bigint)::bigint AS blocks
+      FROM pg_catalog.pg_inherits AS inh
+      JOIN pg_catalog.pg_class AS parent ON parent.oid = inh.inhparent
+      JOIN pg_catalog.pg_namespace AS ns ON ns.oid = parent.relnamespace
+      JOIN pg_catalog.pg_class AS child ON child.oid = inh.inhrelid
+     WHERE ns.nspname = 'arena' AND parent.relname = $1::text
+  ) AS bounded
+ WHERE bounded.lower_bound < pg_catalog.now() - pg_catalog.make_interval(days => $2::int)
+ ORDER BY bounded.lower_bound, bounded.partition`
+
+/**
+ * One batch: rows of the heap block range [$1, $2) of one partition that are
+ * older than $3 days, minus those of traders ranked in the last 30 days. The
+ * ranked check runs only for this batch's traders, through
+ * idx_arena_lb_entries_trader (trader_id, timeframe, scraped_at); timeframe is
+ * constrained to 7/30/90 by CHECK, so the ANY() keeps the old semantics.
+ */
+export function historyRetentionBatchSql(partition: string): string {
+  if (!/^[a-z0-9_]+$/.test(partition)) {
+    throw new Error(`[retention] refusing partition name ${JSON.stringify(partition)}`)
+  }
+  return `
+WITH candidate AS MATERIALIZED (
+  SELECT h.ctid AS row_ctid, h.trader_id
+    FROM arena."${partition}" AS h
+   WHERE h.ctid >= pg_catalog.format('(%s,0)', $1::bigint)::tid
+     AND h.ctid < pg_catalog.format('(%s,0)', $2::bigint)::tid
+     AND h.ts < pg_catalog.now() - pg_catalog.make_interval(days => $3::int)
+),
+ranked AS MATERIALIZED (
+  -- One index probe per distinct trader of the batch. The LATERAL ... LIMIT 1
+  -- keeps the planner from turning this into a semi join that reads every
+  -- entry of the last 30 days (the cost of the old statement).
+  SELECT batch_trader.trader_id
+    FROM (SELECT DISTINCT c.trader_id FROM candidate AS c) AS batch_trader
+    CROSS JOIN LATERAL (
+      SELECT 1
+        FROM arena.leaderboard_entries AS e
+       WHERE e.trader_id = batch_trader.trader_id
+         AND e.timeframe = ANY ('{7,30,90}'::smallint[])
+         AND e.scraped_at > pg_catalog.now() - interval '30 days'
+       LIMIT 1
+    ) AS recent_entry
+),
+gone AS (
+  DELETE FROM arena."${partition}" AS h
+   USING candidate AS c
+   WHERE h.ctid = c.row_ctid
+     AND NOT EXISTS (SELECT 1 FROM ranked AS r WHERE r.trader_id = c.trader_id)
+  RETURNING 1
+)
+SELECT (SELECT pg_catalog.count(*) FROM candidate)::int AS expired,
+       (SELECT pg_catalog.count(*) FROM gone)::int AS deleted`
+}
+
+export function nextHistoryRetentionBlockCap(current: number, timedOut: boolean): number {
+  if (timedOut) return Math.max(HISTORY_RETENTION_MIN_BLOCK_CAP, Math.floor(current / 2))
+  return Math.min(HISTORY_RETENTION_DEFAULT_BLOCK_CAP, current * 2)
+}
+
+async function readHistoryBlockCap(store: TrustEvidenceRowCapStore): Promise<number> {
+  const raw = await store.get(HISTORY_RETENTION_BLOCK_CAP_KEY)
+  const stored = raw === null || raw.trim() === '' ? NaN : Number(raw)
+  if (!Number.isSafeInteger(stored)) return HISTORY_RETENTION_DEFAULT_BLOCK_CAP
+  return Math.min(
+    HISTORY_RETENTION_DEFAULT_BLOCK_CAP,
+    Math.max(HISTORY_RETENTION_MIN_BLOCK_CAP, stored)
+  )
+}
+
+interface HistoryCursor {
+  partition: string
+  block: number
+}
+
+async function readHistoryCursor(
+  store: TrustEvidenceRowCapStore,
+  table: HistoryRetentionTable
+): Promise<HistoryCursor | null> {
+  const raw = await store.get(historyRetentionCursorKey(table))
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as Partial<HistoryCursor>
+    if (typeof parsed.partition === 'string' && Number.isSafeInteger(parsed.block)) {
+      return { partition: parsed.partition, block: Math.max(0, parsed.block as number) }
+    }
+  } catch {
+    // A malformed cursor restarts the table's pass from its oldest partition.
+  }
+  return null
+}
+
+const processHistoryStateStore = memoryRowCapStore()
+
+export interface HistoryRetentionReport {
+  status: 'skipped_recent_run' | 'complete' | 'budget_exhausted' | 'batch_timeout'
+  deleted: number
+  expired_scanned: number
+  batches: number
+  block_cap: number
+  next_block_cap: number
+  last_run_started_at?: string
+}
+
 /**
  * History retention by tier (spec §13.5): long-tail traders keep a bounded
  * window; topN/ranked traders keep full history. "Ranked" = appeared in a
- * passed snapshot within the last 30 days.
+ * leaderboard entry within the last 30 days.
+ *
+ * Bounded (2026-11-30 incident, #685): the previous single DELETE per table
+ * anti-joined the whole 60 GB leaderboard_entries for every expired row and
+ * ran 89-145 s right before both production database restarts. Now:
+ * - only partitions whose lower bound is past the cutoff are read, in heap
+ *   block ranges (no sort, no LIMIT scan), one short transaction per batch
+ *   with a 60 s statement_timeout and 5 s lock_timeout;
+ * - a timed-out batch rolls back, halves the block cap (kept in Redis) and
+ *   ends the run; a successful batch doubles it back up to the default;
+ * - each table keeps its (partition, block) cursor, so an unfinished pass
+ *   resumes at the next run; a run stops after a 10-minute budget;
+ * - a run starting within 5 hours of the previous run start is skipped, so a
+ *   job retried after a database restart does not run the purge again.
  */
-export async function pruneLongTailHistories(retentionDays = 180): Promise<number> {
-  // Do not mutate arena.position_history after the fail-closed bridge. Its
-  // retained rows are evidence, and retirement/retention now requires a
-  // separately reviewed parser-conservation contract.
-  const tables = ['order_records', 'transfer_history', 'copier_records']
-  const tsCol: Record<string, string> = {
-    order_records: 'ts',
-    transfer_history: 'ts',
-    copier_records: 'ts',
+export async function pruneLongTailHistories(
+  retentionDays = 180,
+  options: {
+    stateStore?: TrustEvidenceRowCapStore
+    now?: () => number
+    budgetMs?: number
+  } = {}
+): Promise<HistoryRetentionReport> {
+  const store = options.stateStore ?? processHistoryStateStore
+  const now = options.now ?? Date.now
+  const budgetMs = options.budgetMs ?? HISTORY_RETENTION_RUN_BUDGET_MS
+  const startedAt = now()
+  let blockCap = await readHistoryBlockCap(store)
+  const report: HistoryRetentionReport = {
+    status: 'complete',
+    deleted: 0,
+    expired_scanned: 0,
+    batches: 0,
+    block_cap: blockCap,
+    next_block_cap: blockCap,
   }
-  let deleted = 0
-  for (const table of tables) {
-    const result = await getIngestPool().query(
-      `DELETE FROM arena.${table} h
-        WHERE h.${tsCol[table]} < now() - ($1 || ' days')::interval
-          AND NOT EXISTS (
-            SELECT 1 FROM arena.leaderboard_entries e
-             WHERE e.trader_id = h.trader_id
-               AND e.scraped_at > now() - interval '30 days')`,
-      [retentionDays]
-    )
-    deleted += result.rowCount ?? 0
+
+  const lastRunRaw = await store.get(HISTORY_RETENTION_LAST_RUN_KEY)
+  const lastRun = lastRunRaw === null ? NaN : Number(lastRunRaw)
+  if (Number.isFinite(lastRun) && startedAt - lastRun < HISTORY_RETENTION_MIN_INTERVAL_MS) {
+    return {
+      ...report,
+      status: 'skipped_recent_run',
+      last_run_started_at: new Date(lastRun).toISOString(),
+    }
   }
-  return deleted
+  // Recorded before any delete: a run that dies mid-way still blocks a retry.
+  await store.set(HISTORY_RETENTION_LAST_RUN_KEY, String(startedAt))
+
+  const client = await ingestClientConnect()
+  let destroyClient = false
+  try {
+    for (const table of HISTORY_RETENTION_TABLES) {
+      const { rows: partitions } = await client.query<{ partition: string; blocks: string }>(
+        HISTORY_RETENTION_PARTITIONS_SQL,
+        [table, retentionDays]
+      )
+      const cursor = await readHistoryCursor(store, table)
+      let startIndex = 0
+      let block = 0
+      if (cursor) {
+        const at = partitions.findIndex((p) => p.partition === cursor.partition)
+        if (at >= 0) {
+          startIndex = at
+          block = cursor.block
+        }
+      }
+
+      for (let i = startIndex; i < partitions.length; i += 1) {
+        const { partition } = partitions[i]
+        const blocks = Number(partitions[i].blocks)
+        const sql = historyRetentionBatchSql(partition)
+        if (i !== startIndex) block = 0
+        while (block < blocks) {
+          if (now() - startedAt >= budgetMs) {
+            await store.set(historyRetentionCursorKey(table), JSON.stringify({ partition, block }))
+            report.status = 'budget_exhausted'
+            return report
+          }
+          const upper = block + blockCap
+          await client.query('BEGIN')
+          try {
+            await client.query(
+              `SET LOCAL statement_timeout = '${HISTORY_RETENTION_STATEMENT_TIMEOUT}'`
+            )
+            await client.query(`SET LOCAL lock_timeout = '${HISTORY_RETENTION_LOCK_TIMEOUT}'`)
+            const { rows } = await client.query<{ expired: number; deleted: number }>(sql, [
+              block,
+              upper,
+              retentionDays,
+            ])
+            await client.query('COMMIT')
+            report.deleted += Number(rows[0]?.deleted ?? 0)
+            report.expired_scanned += Number(rows[0]?.expired ?? 0)
+            report.batches += 1
+          } catch (error) {
+            try {
+              await client.query('ROLLBACK')
+            } catch {
+              destroyClient = true
+            }
+            if (isBatchTimeout(error)) {
+              const next = nextHistoryRetentionBlockCap(blockCap, true)
+              await store.set(HISTORY_RETENTION_BLOCK_CAP_KEY, String(next))
+              await store.set(
+                historyRetentionCursorKey(table),
+                JSON.stringify({ partition, block })
+              )
+              report.next_block_cap = next
+              report.status = 'batch_timeout'
+              return report
+            }
+            throw error
+          }
+          block = upper
+          const grown = nextHistoryRetentionBlockCap(blockCap, false)
+          if (grown !== blockCap) {
+            blockCap = grown
+            await store.set(HISTORY_RETENTION_BLOCK_CAP_KEY, String(blockCap))
+          }
+          report.next_block_cap = blockCap
+          await store.set(historyRetentionCursorKey(table), JSON.stringify({ partition, block }))
+        }
+      }
+      // The table's pass is complete: the next run starts from its oldest partition.
+      await store.set(historyRetentionCursorKey(table), '')
+    }
+    return report
+  } finally {
+    client.release(destroyClient)
+  }
 }
