@@ -835,6 +835,8 @@ interface ExhaustionPageFacts {
   versionTokenSha256: string | null
   /** The board total a page with rows reports; null unless board_version is reported_total_drift. */
   reportedTotal: number | null
+  /** ranked_snapshot only: placeholder rows, and every row's timestamp and rank. */
+  rankedSnapshot: { placeholderRows: number; timestamps: number[]; ranks: number[] } | null
 }
 
 /** Read the declared exhaustion facts of one success page; any absence fails the page. */
@@ -917,13 +919,38 @@ function exhaustionPageFacts(
     }
     reportedTotal = total
   }
+  let rankedSnapshot: ExhaustionPageFacts['rankedSnapshot'] = null
+  const ranked = declaration.ranked_snapshot
+  if (ranked !== undefined) {
+    const integerAt = (row: unknown, path: readonly string[], label: string, min: number) => {
+      const value = exhaustionPayloadPath(row, path)
+      if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min) {
+        throw new TypeError(
+          `[ingest] exhausted capture row ${label} ${path.join('.')} must be an integer >= ${min}`
+        )
+      }
+      return value
+    }
+    const placeholders = new Set(ranked.placeholder_keys)
+    rankedSnapshot = {
+      placeholderRows: rowKeys.filter((key) => placeholders.has(key)).length,
+      timestamps: list.map((row) => integerAt(row, ranked.timestamp_path, 'timestamp', 1)),
+      ranks: list.map((row) => integerAt(row, ranked.rank_path, 'rank', 1)),
+    }
+  }
   return {
-    rowKeys,
+    // ranked_snapshot: the counted keys are the identity rows; the page hash
+    // (compared by the re-read) still covers every row, placeholders included.
+    rowKeys:
+      ranked === undefined
+        ? rowKeys
+        : rowKeys.filter((key) => !ranked.placeholder_keys.includes(key)),
     rowKeysSha256: strictCanonicalSha256(rowKeys),
     identityKeys,
     endSignalValue,
     versionTokenSha256,
     reportedTotal,
+    rankedSnapshot,
   }
 }
 
@@ -1015,6 +1042,23 @@ export async function captureNumericLeaderboard(
       exhaustion.identity_merge === undefined
         ? null
         : new Set(exhaustionPages.flatMap((page) => page.identityKeys ?? [])).size
+    // ranked_snapshot: timestamps and ranks over every row, placeholders included.
+    const rankedSnapshot = (() => {
+      if (exhaustion.ranked_snapshot === undefined) return null
+      const timestamps = exhaustionPages.flatMap((page) => page.rankedSnapshot?.timestamps ?? [])
+      const ranks = exhaustionPages.flatMap((page) => page.rankedSnapshot?.ranks ?? [])
+      return {
+        placeholder_rows: exhaustionPages.reduce(
+          (sum, page) => sum + (page.rankedSnapshot?.placeholderRows ?? 0),
+          0
+        ),
+        snapshot_timestamps: new Set(timestamps).size,
+        latest_timestamp: timestamps.length === 0 ? 0 : Math.max(...timestamps),
+        rank_min: ranks.length === 0 ? 0 : Math.min(...ranks),
+        rank_max: ranks.length === 0 ? 0 : Math.max(...ranks),
+        distinct_ranks: new Set(ranks).size,
+      }
+    })()
     return {
       data_contract: LEADERBOARD_EXHAUSTION_COMPLETENESS_CONTRACT,
       declaration: exhaustion,
@@ -1036,6 +1080,7 @@ export async function captureNumericLeaderboard(
               merged_rows: Math.max(0, distinct - identities),
             },
           }),
+      ...(rankedSnapshot === null ? {} : { ranked_snapshot: rankedSnapshot }),
       board_version:
         exhaustion.board_version.kind === 'token'
           ? { kind: 'token' }
