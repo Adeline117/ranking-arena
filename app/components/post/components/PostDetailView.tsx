@@ -28,6 +28,8 @@ interface PostDetailViewProps {
   asPage?: boolean
   language: string
   currentUserId: string | null
+  /** Auth resolved with no session — comments show a login CTA, not a composer. */
+  viewerSignedOut?: boolean
   viewerKey: string
   accessToken: string | null
   // Translation
@@ -95,6 +97,7 @@ export default function PostDetailView({
   asPage = false,
   language,
   currentUserId,
+  viewerSignedOut = false,
   viewerKey,
   accessToken,
   showingOriginal,
@@ -415,6 +418,7 @@ export default function PostDetailView({
           comments={comments}
           loadingComments={loadingComments}
           currentUserId={currentUserId}
+          viewerSignedOut={viewerSignedOut}
           submittingComment={submittingComment}
           onSubmitComment={onSubmitComment}
           replyingTo={replyingTo}

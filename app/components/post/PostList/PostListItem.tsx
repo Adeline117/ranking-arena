@@ -183,6 +183,8 @@ export const PostListItem = memo(
           maxChars={150}
           maxLines={2}
           showGroup={false}
+          // Header already shows the avatar + handle; the footer shows time + pin.
+          showMeta={false}
           translatedTitle={translatedListPosts[p.id]?.title}
           translatedBody={
             translatedListPosts[p.id]?.body

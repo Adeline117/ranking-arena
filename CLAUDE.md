@@ -233,9 +233,16 @@ CEX: binance, bingx, bitfinex, bitget, bitmart, bitunix, blofin, btcc, bybit-cop
 bybit-mt5, coinex, gate, htx, kucoin, lbank, mexc, okx, phemex, toobit, xt
 DEX / on-chain: hyperliquid, gmx, gtrade, binance-web3, okx-web3
 
-(dydx, vertex, drift, aevo, gains and kwenta have no adapter here; one adapter
-directory may back several `arena.sources` rows via `adapter_slug` — see
-`lib/ingest/adapters/register.ts`.)
+One adapter directory may back several `arena.sources` rows via `adapter_slug` — see
+`lib/ingest/adapters/register.ts`. An adapter directory existing says nothing about
+whether its source is captured or public.
+
+**Per-source state lives in the source inventory, not here.** The worker daily
+digest (`maint:daily-digest`) sends a 来源总表: one line per `arena.sources` row
+with its class S1–S6, the step it is stuck at, latest passing snapshot per
+timeframe, latest attempt, published rows per season and isolation reasons
+(rules: `lib/ingest/source-inventory.ts`). Class definitions and the plan for
+each class: `docs/DATA_CLASSIFICATION_PLAN_2026-11-30.md` §2.1.
 
 The source bootstrap registers adapters through `lib/ingest/adapters/register.ts`
 and is referenced by `worker/src/ingest-worker.ts`. This is source architecture, not

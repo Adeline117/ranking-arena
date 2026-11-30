@@ -58,7 +58,7 @@ const en = {
   userCenter: 'User Center',
   multiChain: 'Multi-Chain',
   notifications: 'Notifications',
-  searchPlaceholder: 'Search traders, exchanges, tools...',
+  searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
   rank: 'Rank',
   trader: 'Trader',
   roi90d: 'ROI (90D)',
@@ -765,7 +765,7 @@ const en = {
   period30D: '30 Days',
   period90D: '90 Days',
   // Search
-  searchTraders: 'Search traders, pairs...',
+  searchTraders: 'Search traders, exchanges, people, posts, and groups...',
   searchKeyword: 'Search keyword',
   searchFor: 'Search',
   viewAllResults: 'View all results',
@@ -2854,6 +2854,7 @@ const en = {
 
   // PostDetailModal
   loginBeforeComment: 'Please login to comment',
+  commentLoginCta: 'Log in to comment',
   submittingComment: 'Submitting...',
   noCommentsBeFirst: 'No comments yet, be the first to comment',
   commentFailedRetry: 'Comment failed, please retry',
@@ -4339,7 +4340,7 @@ const en = {
   searchTabPeople: 'People',
   searchErrorTitle: 'Search failed',
   searchTryAgainLater: 'Please try again later',
-  searchPrompt: 'Search traders, people, posts, and groups...',
+  searchPrompt: 'Search traders, exchanges, people, posts, and groups...',
   searchRecentSearches: 'Recent searches',
   searchClearHistory: 'Clear',
   searchPopularSearches: 'Popular searches',
@@ -6383,6 +6384,7 @@ const en = {
   botBadge: 'Trading Bot',
   botDirectionLong: 'Long',
   botDirectionShort: 'Short',
+  botDirectionNeutral: 'Neutral',
   botRuntime: 'Runtime',
   botProfitShare: 'Profit share',
   botId: 'Bot ID',

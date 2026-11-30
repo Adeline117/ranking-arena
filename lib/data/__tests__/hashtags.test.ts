@@ -38,6 +38,11 @@ describe('extractHashtags', () => {
   it('# 后跟标点/空格 → 不是标签', () => {
     expect(extractHashtags('# not-a-tag #!bang')).toEqual([])
   })
+
+  it('纯数字 #1 / #261 是名次不是话题;含字母的 #1inch 仍是标签', () => {
+    expect(extractHashtags('the #1 trader, 排名 #261 #_1')).toEqual([])
+    expect(extractHashtags('#1inch #2026牛市')).toEqual(['1inch', '2026牛市'])
+  })
 })
 
 /** 队列式 mock(路由按表名) */

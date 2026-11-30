@@ -16,6 +16,10 @@
 #   + when every crawl of the confirming quorum proved its board exhausted
 #     (snapshot meta count_population_proof), the drop is adopted without an
 #     acknowledgement; one unproven crawl in the quorum keeps it pending
+#   = crawls older than SHIFT_QUORUM_MAX_AGE_DAYS never confirm a shift
+#   + the kucoin_futures 30D slide 204 -> 93 -> 58, each crawl matching the
+#     exchange-reported total, is adopted once three cycles agree; one
+#     unproven crawl in the quorum keeps it pending
 # Isolated cluster on a private socket; never touches application data.
 
 set -Eeuo pipefail
@@ -80,6 +84,7 @@ INSERT INTO arena.leaderboard_snapshots
 SELECT 1, 30, '2026-11-20 00:00+00'::timestamptz + n * interval '5 hours', 237, 237, true,
        jsonb_build_object('observation_cycle_id', 'old-' || n)
   FROM generate_series(1, 7) AS n;
+${2:-}
 SQL
 }
 
@@ -177,5 +182,63 @@ next-1 293 base 334 fail
 next-2 292 base 334 fail down-shift 293 pending ack
 next-3 293 base 334 fail down-shift 293 pending ack" \
   "$(replay "$H_UNPROVEN_SEQUENCE")"
+
+# Stale quorum members (phemex_futures: last crawls 2026-08-16, next
+# 2026-11-30). Two proven crawls at the new level, newer than the passing
+# baseline but 8 days old, would with the current one form a "sustained"
+# quorum; they are older than SHIFT_QUORUM_MAX_AGE_DAYS (7), so the drop
+# needs three fresh cycles.
+STALE_QUORUM_SQL="INSERT INTO arena.leaderboard_snapshots
+  (source_id, timeframe, scraped_at, actual_count, baseline_used, count_check_passed, meta)
+SELECT 1, 30, statement_timestamp() - interval '8 days' + n * interval '5 minutes', 205, 237, false,
+       jsonb_build_object('observation_cycle_id', 'stale-' || n, 'count_population_proof', 'exhausted')
+  FROM generate_series(1, 2) AS n;"
+STALE_SEQUENCE='[
+  {"t":"fresh-1","cycle":"S1","count":205,"proof":"exhausted"},
+  {"t":"fresh-2","cycle":"S2","count":205,"proof":"exhausted"},
+  {"t":"fresh-3","cycle":"S3","count":204,"proof":"exhausted"}
+]'
+
+reset_fixture '{}' "$STALE_QUORUM_SQL"
+assert_replay "observations older than the quorum window never confirm a shift" \
+"fresh-1 205 base 237 fail
+fresh-2 205 base 237 fail
+fresh-3 204 base 205 PASS shift adopted proven exhausted" \
+  "$(replay "$STALE_SEQUENCE")"
+
+# kucoin_futures 30D shape (2026-11-30): the exchange-reported total slid
+# 204 -> 93 -> 58 and then held. Every crawl read exactly the reported total
+# (reported_population_verified): the slide fails until three consecutive
+# cycles agree, then the drop is adopted without an acknowledgement. The same
+# shape with one pre-deploy (unproven) crawl in the quorum stays pending.
+REPORTED_SEQUENCE='[
+  {"t":"16:16","cycle":"K1","count":93,"proof":"reported_population_verified"},
+  {"t":"18:20","cycle":"K2","count":58,"proof":"reported_population_verified"},
+  {"t":"18:23","cycle":"K2","count":58,"proof":"reported_population_verified"},
+  {"t":"next-1","cycle":"K3","count":58,"proof":"reported_population_verified"},
+  {"t":"next-2","cycle":"K4","count":58,"proof":"reported_population_verified"},
+  {"t":"next-3","cycle":"K5","count":59,"proof":"reported_population_verified"}
+]'
+K2_UNPROVEN_SEQUENCE="$(echo "$REPORTED_SEQUENCE" | sed 's/"cycle":"K3","count":58,"proof":"reported_population_verified"}/"cycle":"K3","count":58}/')"
+
+reset_fixture '{}'
+assert_replay "a drop the exchange-reported total proves on every quorum crawl is adopted" \
+"16:16 93 base 237 fail
+18:20 58 base 237 fail
+18:23 58 base 237 fail
+next-1 58 base 237 fail
+next-2 58 base 58 PASS shift adopted proven reported population
+next-3 59 base 58 PASS" \
+  "$(replay "$REPORTED_SEQUENCE")"
+
+reset_fixture '{}'
+assert_replay "one crawl without a population proof keeps the reported drop pending" \
+"16:16 93 base 237 fail
+18:20 58 base 237 fail
+18:23 58 base 237 fail
+next-1 58 base 237 fail
+next-2 58 base 237 fail down-shift 58 pending ack
+next-3 59 base 237 fail down-shift 58 pending ack" \
+  "$(replay "$K2_UNPROVEN_SEQUENCE")"
 
 echo "count shift anchor PostgreSQL 17 proof passed"

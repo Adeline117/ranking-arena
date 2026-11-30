@@ -113,14 +113,15 @@ describe('OKX Web3 evidence-preserving leaderboard capture', () => {
       const requestedUrl = String((global.fetch as jest.Mock).mock.calls[0][0])
       expect(requestedUrl).toContain(`rankStart=0&rankEnd=20&periodType=${periodType}`)
       expect(requestedUrl).toContain('rankBy=1&label=all&desc=true&chainId=501')
-      expect(capture.terminationReason).toBe('reported_population_reached')
+      // A live board: read to its short final page, totalCount is drift evidence.
+      expect(capture.terminationReason).toBe('short_page')
       expect(capture.sourcePages[0]).toMatchObject({
         sourceRowCount: 1,
         httpStatus: 200,
         rawPage: { payload },
         paginationPosition: { kind: 'page_index', request_page_index: 1 },
         sourceReports: {
-          population: { state: 'reported', value: 1 },
+          population: { state: 'not_reported' },
           page_count: { state: 'not_reported' },
           current_page: { state: 'reported', value: 1 },
           page_size: { state: 'reported', value: 20 },
@@ -144,7 +145,7 @@ describe('OKX Web3 evidence-preserving leaderboard capture', () => {
       30
     )
 
-    expect(capture.terminationReason).toBe('reported_population_reached')
+    expect(capture.terminationReason).toBe('short_page')
     expect(capture.sourcePages.map((page) => page.rawPage.payload)).toEqual(pages)
     expect(capture.sourcePages.map((page) => page.rawPage.url)).toEqual([
       expect.stringContaining('rankStart=0&rankEnd=2'),
@@ -334,7 +335,7 @@ describe('OKX Web3 evidence-preserving leaderboard capture', () => {
     })
   })
 
-  it('preserves conflicting live totalCount reports for later population quarantine', async () => {
+  it('keeps a moving live totalCount as drift evidence, never as a population report', async () => {
     const pages = [
       boardPayload({ rankEnd: 2, totalCount: 3, rows: [row(0), row(1)] }),
       boardPayload({ rankStart: 2, rankEnd: 4, totalCount: 4, rows: [row(2)] }),
@@ -349,8 +350,12 @@ describe('OKX Web3 evidence-preserving leaderboard capture', () => {
     )
     expect(capture.terminationReason).toBe('short_page')
     expect(capture.sourcePages.map((page) => page.sourceReports.population)).toEqual([
-      { state: 'reported', value: 3 },
-      { state: 'reported', value: 4 },
+      { state: 'not_reported' },
+      { state: 'not_reported' },
     ])
+    expect(capture.completeness?.board_version).toEqual({
+      kind: 'reported_total_drift',
+      reported_totals: { min: 3, max: 4, last: 4 },
+    })
   })
 })

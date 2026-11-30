@@ -313,7 +313,14 @@ export function assertBitgetBotsLeaderboardPublication(
       publicationContractError(`row ${exchangeId} product/strategy metadata mismatch`)
     }
     if (bot.direction !== null && bot.direction !== 'long' && bot.direction !== 'short') {
-      publicationContractError(`row ${exchangeId} direction is outside the reviewed enum`)
+      // 'neutral' (upstream direction 3) is reviewed only where it was observed:
+      // futures grid bots (secondStrategyType 11, 2026-11-30, #691). Anywhere
+      // else it stays outside the enum so a new upstream shape fails closed.
+      const reviewedNeutral =
+        bot.direction === 'neutral' && contract.product === 'futures' && row.botStrategy === 'grid'
+      if (!reviewedNeutral) {
+        publicationContractError(`row ${exchangeId} direction is outside the reviewed enum`)
+      }
     }
     canonicalIsoOrNull(bot.created_at_origin, 'bot.created_at_origin')
     if (
@@ -372,11 +379,18 @@ export function assertBitgetBotsLeaderboardPublication(
   }
 }
 
-/** direction: 1 = 做多 (long), 2 = 做空 (short), others kept verbatim. */
+/**
+ * direction: 1 = 做多 (long), 2 = 做空 (short), 3 = 中性 (neutral), others kept
+ * verbatim (and rejected by the publication contract). 3 was first seen on the
+ * live futures grid board 2026-11-30 (#691): every direction-3 card carried
+ * secondStrategyType 11, next to 3 = long grid (direction 1) and 4 = short grid
+ * (direction 2) — Bitget's third futures-grid mode, 中性网格.
+ */
 function botDirection(v: unknown): string | null {
   const n = num(v)
   if (n === 1) return 'long'
   if (n === 2) return 'short'
+  if (n === 3) return 'neutral'
   return n === null ? null : String(n)
 }
 

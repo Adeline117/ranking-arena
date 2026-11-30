@@ -386,7 +386,7 @@ describe('assertBitgetBotsLeaderboardPublication', () => {
 })
 
 interface SpotBoardFixturePage {
-  partition_id: 'spot_grid' | 'spot_martingale'
+  partition_id: 'spot_grid' | 'spot_martingale' | 'futures_grid' | 'futures_martingale'
   request_page_index: number
   request_page_size: number
   payload: { data: { data: Array<Record<string, unknown>> } }
@@ -464,6 +464,86 @@ describe('bitget_bots_spot 30D live board (2026-11-29 regression)', () => {
     expect(() =>
       assertBitgetBotsLeaderboardPublication(publicationResult(emptyOwnerRows), spotSource(), 30)
     ).toThrow('bot.owner_name must be a non-empty canonical string')
+  })
+})
+
+/** Live bitget_bots_futures 30D RAW from failing attempt 6295 (2026-11-30, #691). */
+function futuresBoard2026_11_30(): SpotBoardFixturePage[] {
+  const parsed = fixture('bots-board-futures-30d-2026-11-30.json') as {
+    pages: SpotBoardFixturePage[]
+  }
+  return JSON.parse(JSON.stringify(parsed.pages)) as SpotBoardFixturePage[]
+}
+
+function parseFuturesBoard(pages: readonly SpotBoardFixturePage[]): ParsedLeaderboardRow[] {
+  const rows: ParsedLeaderboardRow[] = []
+  for (const page of pages) {
+    const parsed = parseBitgetBotsBoardPage(
+      { data_contract: 'arena.ingest.partitioned-numeric-parser-page@1', ...page },
+      ctx
+    )
+    for (const row of parsed.rows) rows.push({ ...row, rank: rows.length + 1 })
+  }
+  return rows
+}
+
+function withBotMeta(
+  row: ParsedLeaderboardRow,
+  patch: Record<string, unknown>,
+  rowPatch: Partial<ParsedLeaderboardRow> = {}
+): ParsedLeaderboardRow {
+  const bot = (row.traderMeta as { bot: Record<string, unknown> }).bot
+  return { ...row, ...rowPatch, traderMeta: { bot: { ...bot, ...patch } } }
+}
+
+describe('bitget_bots_futures 30D live board (2026-11-30 regression, #691)', () => {
+  it('maps upstream direction 3 (neutral futures grid) and publishes the board', () => {
+    const pages = futuresBoard2026_11_30()
+    const neutralCards = pages.flatMap((page) =>
+      page.payload.data.data.filter((card) => card.direction === 3)
+    )
+    // The captured RAW really carries the card that failed every 30D attempt.
+    expect(neutralCards.map((card) => card.strategyId)).toContain('1407441340463329280')
+    for (const card of neutralCards) {
+      expect(card.strategyType).toBe(2)
+      expect(card.secondStrategyType).toBe(11)
+    }
+
+    const rows = parseFuturesBoard(pages)
+    expect(rows).toHaveLength(40)
+    const target = rows.find((row) => row.exchangeTraderId === '1407441340463329280')
+    expect((target?.traderMeta as { bot: Record<string, unknown> }).bot.direction).toBe('neutral')
+    expect(() =>
+      assertBitgetBotsLeaderboardPublication(publicationResult(rows), source(), 30)
+    ).not.toThrow()
+  })
+
+  it('keeps neutral outside the enum for every board where it was not reviewed', () => {
+    const rows = parseFuturesBoard(futuresBoard2026_11_30())
+    const martingaleIndex = rows.findIndex((row) => row.botStrategy === 'martingale')
+    const neutralMartingale = [...rows]
+    neutralMartingale[martingaleIndex] = withBotMeta(rows[martingaleIndex], {
+      direction: 'neutral',
+    })
+    expect(() =>
+      assertBitgetBotsLeaderboardPublication(publicationResult(neutralMartingale), source(), 30)
+    ).toThrow('direction is outside the reviewed enum')
+
+    const spotRows = parseSpotBoard(spotBoard2026_11_29())
+    spotRows[0] = withBotMeta(spotRows[0], { direction: 'neutral' })
+    expect(() =>
+      assertBitgetBotsLeaderboardPublication(publicationResult(spotRows), spotSource(), 30)
+    ).toThrow('direction is outside the reviewed enum')
+  })
+
+  it('still rejects an unknown upstream direction code instead of mapping it', () => {
+    const pages = futuresBoard2026_11_30()
+    pages[0].payload.data.data[0].direction = 4
+    const rows = parseFuturesBoard(pages)
+    expect((rows[0].traderMeta as { bot: Record<string, unknown> }).bot.direction).toBe('4')
+    expect(() =>
+      assertBitgetBotsLeaderboardPublication(publicationResult(rows), source(), 30)
+    ).toThrow('direction is outside the reviewed enum')
   })
 })
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ProBadgeOverlay } from '../../ui/ProBadge'
@@ -50,6 +51,10 @@ export function CommentAvatar({
 }): React.ReactNode {
   const size = isReply ? 24 : 32
   const href = handle ? `/u/${encodeURIComponent(handle)}` : '#'
+  // A failed avatar (e.g. robohash 502 through /_next/image) falls back to the
+  // initial placeholder at the same size. Hiding the <img> collapsed the slot
+  // to 0px and shifted the comment body left.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
 
   return (
     <Link
@@ -57,7 +62,7 @@ export function CommentAvatar({
       onClick={(e) => e.stopPropagation()}
       style={{ textDecoration: 'none', flexShrink: 0, position: 'relative' }}
     >
-      {avatarUrl ? (
+      {avatarUrl && failedUrl !== avatarUrl ? (
         <Image
           src={avatarSrc(avatarUrl)}
           alt={`${handle || 'User'} avatar`}
@@ -69,9 +74,7 @@ export function CommentAvatar({
           // the optimizer 400s on SVG (dangerouslyAllowSVG: false).
           unoptimized={avatarUrl.startsWith('data:') || isSvgAvatarSource(avatarUrl)}
           style={commentStyles.avatar(size)}
-          onError={(e) => {
-            ;(e.currentTarget as HTMLImageElement).style.display = 'none'
-          }}
+          onError={() => setFailedUrl(avatarUrl)}
         />
       ) : (
         <div style={commentStyles.avatarPlaceholder(size)}>
