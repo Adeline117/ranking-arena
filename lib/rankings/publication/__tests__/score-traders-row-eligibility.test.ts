@@ -981,3 +981,26 @@ describe('mdd_zero_unverified: every 0% drawdown of a scored row, whatever the w
     expect(mockLogger.info).not.toHaveBeenCalledWith(expect.stringContaining('mdd_zero_unverified'))
   })
 })
+
+describe('win_rate_basis (#630)', () => {
+  it('carries the basis next to the scored win rate and drops it with an emptied one', async () => {
+    const rows = byId(
+      await publishedCohort(
+        [
+          traderRow('days', { win_rate: 61, win_rate_basis: 'profitable_days' }),
+          traderRow('trades', { win_rate: 55 }),
+          traderRow('out-of-range', { win_rate: 140, win_rate_basis: 'profitable_days' }),
+          traderRow('no-win-rate', { win_rate: null, win_rate_basis: 'profitable_days' }),
+        ],
+        'roi_pnl'
+      )
+    )
+    expect(rows.get('days')).toMatchObject({ win_rate: 61, win_rate_basis: 'profitable_days' })
+    expect(rows.get('trades')).toMatchObject({ win_rate: 55, win_rate_basis: null })
+    expect(rows.get('out-of-range')).toMatchObject({ win_rate: null, win_rate_basis: null })
+    expect(rows.get('no-win-rate')).toMatchObject({ win_rate: null, win_rate_basis: null })
+    expect(classifyPublishableRow(rows.get('days')!, 'roi_pnl')).toMatchObject({
+      row: { win_rate: 61, win_rate_basis: 'profitable_days' },
+    })
+  })
+})

@@ -2734,6 +2734,7 @@ export type Database = {
           trades_count: number | null
           trading_style: string | null
           win_rate: number | null
+          win_rate_basis: string | null
         }
         Insert: {
           arena_score?: number | null
@@ -2773,6 +2774,7 @@ export type Database = {
           trades_count?: number | null
           trading_style?: string | null
           win_rate?: number | null
+          win_rate_basis?: string | null
         }
         Update: {
           arena_score?: number | null
@@ -2812,6 +2814,7 @@ export type Database = {
           trades_count?: number | null
           trading_style?: string | null
           win_rate?: number | null
+          win_rate_basis?: string | null
         }
         Relationships: []
       }
@@ -9340,6 +9343,7 @@ export type Database = {
           trades_count: number | null
           trading_style: string | null
           win_rate: number | null
+          win_rate_basis: string | null
         }
         Relationships: []
       }

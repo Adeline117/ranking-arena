@@ -44,6 +44,7 @@ import { SSR_QUERY_TIMEOUT_MS, SERVING_RESOLVE_TIMEOUT_MS } from '@/lib/constant
 import { logger } from '@/lib/logger'
 import { getVerifiedTraderKeys, verifiedTraderKey } from '@/lib/data/verified-traders'
 import { findClaimedUserHandleByIdentity } from '@/lib/identity/claimed-trader'
+import { parseWinRateBasis } from '@/lib/utils/win-rate-basis'
 import {
   fetchPublicProfileRankingRows,
   isIdleOnlyProfile,
@@ -366,6 +367,11 @@ async function getCurrentPublicServingScores(platform: string, traderKey: string
       trading_style: typeof row.trading_style === 'string' ? row.trading_style : null,
       style_confidence: finiteOrNull(row.style_confidence),
       avg_holding_hours: finiteOrNull(row.avg_holding_hours),
+      // #630: the basis labels the published win rate of this period only.
+      win_rate_basis:
+        finiteOrNull(row.win_rate) !== null && typeof row.win_rate_basis === 'string'
+          ? row.win_rate_basis
+          : null,
     }
   })
 }
@@ -730,6 +736,9 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
     const bestWinRate =
       best?.headlineWinRate ??
       (typeof best?.extras.win_rate === 'number' ? (best.extras.win_rate as number) : null)
+    // #630: set by the same overlay, only next to the published win rate.
+    const bestWinRateBasis =
+      bestWinRate !== null ? parseWinRateBasis(best?.extras.win_rate_basis) : null
 
     const servingTraderData: UnregisteredTraderData = {
       handle: firstScreen.nickname ?? servingResolved.nickname ?? decodedHandle,
@@ -849,6 +858,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
           roi: servingTraderData.roi,
           pnl: servingTraderData.pnl,
           winRate: servingTraderData.win_rate,
+          winRateBasis: bestWinRateBasis,
           maxDrawdown: servingTraderData.max_drawdown,
         }}
         similar={toSummarySimilar(serverSimilarTraders)}
