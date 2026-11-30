@@ -3127,7 +3127,6 @@ const zh = {
   heroStatUpdated: '更新频率',
   heroExploreRankings: '浏览排行榜',
   heroProBadge: '升级 Pro — 解锁全部交易员和高级筛选',
-  heroProBadgePromo: 'Pro 功能限免中 · 全部已解锁',
 
   // Rankings search
   rankingsSearchPlaceholder: '按名称搜索交易员...',
@@ -6306,8 +6305,7 @@ const zh = {
   passkeyAdded: '通行密钥已添加',
   passkeyRemoved: '通行密钥已移除',
   // Pro 限时免费促销横幅
-  proPromoBanner: '🎉 Pro 功能限时免费 —— 所有付费功能现在全部免费使用，无需升级。',
-  proPromoBannerShort: '🎉 Beta 期间 Pro 功能免费',
+  proPromoBanner: 'Beta 期间全部功能免费，无需付款',
   proPromoBannerDismiss: '关闭',
   // 全站封闭测试横幅（服务端渲染，BetaBanner 在绘制前本地化）
   betaBannerFull: 'Arena 正处于封闭测试阶段 —— 数据正在更新，部分功能仍在开发中。',

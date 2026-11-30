@@ -3234,7 +3234,6 @@ const en = {
   heroStatUpdated: 'Update Freq',
   heroExploreRankings: 'Explore Rankings',
   heroProBadge: 'Go Pro — Unlock All Traders & Advanced Filters',
-  heroProBadgePromo: 'Pro features are free for now — everything unlocked',
 
   // Rankings search
   rankingsSearchPlaceholder: 'Search traders by name...',
@@ -6476,9 +6475,7 @@ const en = {
   passkeyAdded: 'Passkey added',
   passkeyRemoved: 'Passkey removed',
   // Pro free limited-time promo banner
-  proPromoBanner:
-    '🎉 Pro features are free for a limited time — enjoy everything, no upgrade needed.',
-  proPromoBannerShort: '🎉 Pro is free during beta',
+  proPromoBanner: 'All features are free during beta — no payment needed',
   proPromoBannerDismiss: 'Dismiss',
   // Site-wide closed-beta banner (server-rendered; localized pre-paint in BetaBanner)
   betaBannerFull:

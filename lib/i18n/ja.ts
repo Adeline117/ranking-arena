@@ -2981,7 +2981,6 @@ const ja = {
   heroStatUpdated: '更新頻度',
   heroExploreRankings: 'ランキングを見る',
   heroProBadge: 'Proにアップグレード — 全トレーダーと高度なフィルターを解放',
-  heroProBadgePromo: 'Pro機能は今だけ無料 · すべて解放中',
 
   rankingsSearchPlaceholder: '名前でトレーダーを検索...',
 
@@ -6119,9 +6118,7 @@ const ja = {
   passkeyAdded: 'パスキーを追加しました',
   passkeyRemoved: 'パスキーを削除しました',
   // Pro 機能 期間限定無料キャンペーンバナー
-  proPromoBanner:
-    '🎉 Pro機能が期間限定で無料 —— すべての有料機能を、アップグレードなしでお使いいただけます。',
-  proPromoBannerShort: '🎉 ベータ期間中は Pro が無料',
+  proPromoBanner: 'ベータ期間中は全機能が無料・支払い不要',
   proPromoBannerDismiss: '閉じる',
   // サイト全体のクローズドベータバナー（サーバーレンダリング、BetaBanner で描画前にローカライズ）
   betaBannerFull: 'Arena はクローズドベータ中です —— データを更新中で、一部の機能は開発中です。',

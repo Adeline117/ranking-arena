@@ -326,7 +326,6 @@ const enCore = {
   heroStatSourceBoards: 'Live Boards',
   heroStatUpdated: 'Update Freq',
   heroProBadge: 'Go Pro — Unlock All Traders & Advanced Filters',
-  heroProBadgePromo: 'Pro features are free for now — everything unlocked',
 
   // ── Footer ──────────────────────────────────────────────────────────
   footerProduct: 'Product',
