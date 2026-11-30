@@ -220,7 +220,7 @@ const enCore = {
   autoRefresh: 'Auto-refresh every 30s',
   notInvestmentAdvice: 'Data is for reference only. Not financial advice. DYOR.',
   searchTradersPlaceholder: 'Search traders...',
-  searchPlaceholder: 'Search traders, exchanges, tools...',
+  searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
   noTraderData: 'No trader data yet, try refreshing',
   tableView: 'Table View',
   cardView: 'Card View',

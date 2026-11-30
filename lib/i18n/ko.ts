@@ -58,7 +58,7 @@ const ko = {
   userCenter: '사용자 센터',
   multiChain: '멀티체인',
   notifications: '알림',
-  searchPlaceholder: '트레이더, 거래소, 도구 검색...',
+  searchPlaceholder: '트레이더, 거래소, 사용자, 게시물, 그룹 검색...',
   rank: '순위',
   trader: '트레이더',
   roi90d: 'ROI (90일)',
@@ -704,7 +704,7 @@ const ko = {
   period30D: '30일',
   period90D: '90일',
   // Search
-  searchTraders: '트레이더, 거래 쌍 검색...',
+  searchTraders: '트레이더, 거래소, 사용자, 게시물, 그룹 검색...',
   searchKeyword: '검색 키워드',
   searchFor: '검색',
   viewAllResults: '전체 결과 보기',
@@ -2755,6 +2755,7 @@ const ko = {
 
   // PostDetailModal
   loginBeforeComment: '댓글을 달려면 로그인해 주세요',
+  commentLoginCta: '로그인 후 댓글 달기',
   submittingComment: '제출 중...',
   noCommentsBeFirst: '아직 댓글이 없습니다. 첫 번째 댓글을 달아보세요',
   commentFailedRetry: '댓글 작성 실패, 다시 시도해 주세요',
@@ -4206,7 +4207,7 @@ const ko = {
   searchTabPeople: '사용자',
   searchErrorTitle: '검색 실패',
   searchTryAgainLater: '나중에 다시 시도해 주세요',
-  searchPrompt: '트레이더, 사용자, 게시물, 그룹 검색...',
+  searchPrompt: '트레이더, 거래소, 사용자, 게시물, 그룹 검색...',
   searchRecentSearches: '최근 검색',
   searchClearHistory: '삭제',
   searchPopularSearches: '인기 검색어',
@@ -6270,6 +6271,7 @@ const ko = {
   botBadge: '트레이딩 봇',
   botDirectionLong: '롱',
   botDirectionShort: '숏',
+  botDirectionNeutral: '중립',
   botRuntime: '가동 기간',
   botProfitShare: '수익 배분율',
   botId: '봇 ID',

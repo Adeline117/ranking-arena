@@ -1056,6 +1056,7 @@ export default function PostFeed(props: PostFeedProps = {}): React.ReactNode {
           onClose={() => setOpenPost(null)}
           language={language}
           currentUserId={currentUserId}
+          viewerSignedOut={auth.authChecked && !auth.isLoggedIn}
           viewerKey={auth.viewerKey}
           accessToken={accessToken}
           showingOriginal={showingOriginal}

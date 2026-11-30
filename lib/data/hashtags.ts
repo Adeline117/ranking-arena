@@ -8,10 +8,12 @@
 import { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { filterServiceReadablePostRows } from './service-post-audience'
+import { HASHTAG_REGEX_SOURCE, isTopicHashtag } from '@/lib/utils/hashtag'
 
 // Unicode-aware: \w 是 ASCII-only,会把 #比特币 这类 CJK 标签静默丢掉
-// (2026-07-03 修复,与 lib/utils/content.ts 的 linkify regex 保持同步)。
-const HASHTAG_REGEX = /#([\p{L}\p{N}_]{1,30})/gu
+// (2026-07-03 修复)。规则与 lib/utils/content.ts 共用 lib/utils/hashtag.ts;
+// 纯数字 #1 / #261 是名次不是话题,不提取。
+const HASHTAG_REGEX = new RegExp(HASHTAG_REGEX_SOURCE, 'gu')
 
 /**
  * Extract hashtag strings from text content.
@@ -22,7 +24,7 @@ export function extractHashtags(text: string): string[] {
   const matches = text.matchAll(HASHTAG_REGEX)
   const tags = new Set<string>()
   for (const m of matches) {
-    tags.add(m[1].toLowerCase())
+    if (isTopicHashtag(m[1])) tags.add(m[1].toLowerCase())
   }
   return Array.from(tags)
 }
