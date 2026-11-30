@@ -15,12 +15,20 @@ import { formatDrawdown, formatScoreWhole } from '@/lib/utils/format'
 import Metric from '@/app/components/ui/Metric'
 import ScoreMiniBar from '@/app/components/ranking/ScoreMiniBar'
 import { getStaticTranslation } from '@/lib/i18n/server'
+import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
 
 function getInitial(name: string): string {
   if (!name) return '?'
   const clean = name.startsWith('@') ? name.slice(1) : name
   if (clean.startsWith('0x')) return clean.charAt(2).toUpperCase()
   return clean.charAt(0).toUpperCase()
+}
+
+/** Same exchange label as the client row (parseSourceInfo), so hydration does not jump. */
+function getExchangeLabel(source: string | null | undefined): string {
+  if (!source) return ''
+  const key = source.toLowerCase()
+  return EXCHANGE_NAMES[key] || source.split('_')[0].replace(/^\w/, (c) => c.toUpperCase())
 }
 
 function getSourceTypeLabel(sourceType: InitialTrader['source_type']): string {
@@ -109,6 +117,7 @@ export default async function SSRRankingTable({ traders }: Props) {
                 ? t('holderBadge')
                 : '—'
           const drawdownDisplay = formatDrawdown(trader.max_drawdown)
+          const exchangeLabel = getExchangeLabel(trader.source)
           const href = `/trader/${encodeURIComponent(trader.id)}?platform=${encodeURIComponent(trader.source)}`
 
           return (
@@ -157,6 +166,7 @@ export default async function SSRRankingTable({ traders }: Props) {
                 <span className="ssr-trader-copy mrow-copy">
                   <span className="ssr-trader-name mrow-name">{trader.handle}</span>
                   <span className="ssr-source-tag mrow-tag">
+                    {exchangeLabel ? `${exchangeLabel} · ` : ''}
                     {getSourceTypeLabel(trader.source_type)}
                     {isIdleWindow && (
                       <span className="rank-idle-window" data-testid="idle-window-label">

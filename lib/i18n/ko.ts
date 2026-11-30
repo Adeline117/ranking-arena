@@ -60,6 +60,9 @@ const ko = {
   notifications: '알림',
   searchPlaceholder: '트레이더, 거래소, 사용자, 게시물, 그룹 검색...',
   rank: '순위',
+  rankWithinExchange: '거래소 내 순위',
+  rankWithinExchangeHint:
+    '현재 정렬 기준으로 이 거래소 보드 안에서의 순위입니다. 전체 순위는 트레이더 상세 페이지에 있습니다.',
   trader: '트레이더',
   roi90d: 'ROI (90일)',
   winRate90d: '승률 (90일)',
@@ -2147,12 +2150,11 @@ const ko = {
 
   // 거래소 랜딩 페이지 (/exchange/[slug])
   exchangePageTitle: '{name} 상위 트레이더 및 랭킹',
-  exchangePageSubtitle:
-    '{name}({type})의 랭킹 트레이더 {count}명. 리더보드는 2시간마다 다시 계산됩니다.',
+  exchangePageSubtitle: 'Arena 90일 공개 랭킹에 오른 {name}({type}) 트레이더 {count}명.',
   exchangePageSubtitleEmpty:
     '{name}({type})에는 현재 공개된 랭킹이 없습니다. 최신 검증 데이터가 준비되면 다시 제공됩니다.',
   exchangePageTop10: 'Arena 점수 기준 상위 10 트레이더',
-  exchangePageColRank: '순위',
+  exchangePageColRank: '거래소 내 순위',
   exchangePageColTrader: '트레이더',
   exchangePageColScore: 'ARENA 점수',
   exchangePageColRoi: 'ROI(90일)',
@@ -2160,7 +2162,7 @@ const ko = {
   exchangePageCta: '{name} 전체 랭킹 보기',
   exchangePageAboutTitle: '{name} 트레이더 랭킹 소개',
   exchangePageAboutBody:
-    'Arena는 {name}의 활성 트레이더 {count}명을 추적하며, ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 원천 데이터는 일반적으로 3~6시간마다 갱신되며, 리더보드는 2시간마다 다시 계산됩니다.',
+    'Arena 90일 공개 랭킹에는 {name} 트레이더 {count}명이 올라 있으며, ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 각 순위에는 원천 데이터의 최근 업데이트 시각이 표시됩니다.',
   exchangePageAboutBodyEmpty:
     'Arena는 {name}의 트레이더를 ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 랭킹은 원천 데이터가 최신이고 검증된 경우에만 공개되며, 현재 {name}의 공개된 랭킹은 없습니다.',
   exchangePageTypeFutures: '선물',
@@ -3108,9 +3110,9 @@ const ko = {
   // Hero section
   heroHeadline: '세계 최고의 암호화폐 트레이더를 추적하세요',
   heroSubtitle:
-    '현재 운영 중인 랭킹 소스 보드 {boards}개의 순위를 최신 가용 데이터로 2시간마다 재계산',
+    '현재 운영 중인 랭킹 소스 보드 {boards}개를 최신 가용 데이터로 집계하며, 각 행에 최근 업데이트 시각을 표시',
   heroSubtitleNoCount:
-    '현재 운영 중인 공개 랭킹 소스 보드의 순위를 최신 가용 데이터로 2시간마다 재계산',
+    '현재 운영 중인 공개 랭킹 소스 보드를 최신 가용 데이터로 집계하며, 각 행에 최근 업데이트 시각을 표시',
   heroScoreExplainer:
     'Arena Score는 현재 운영 중인 모든 소스 보드의 트레이더를 같은 기준으로 순위화합니다.',
   heroNeutrality:
@@ -5375,7 +5377,7 @@ const ko = {
   exchangeRankingsTitle: '거래소 랭킹',
   exchangeRankingsSubtitle: '어느 소스 보드의 과거 순위 성과가 강한가 — 최신 공개 리더보드로 계산',
   exchangeRankingsColExchange: '거래소',
-  exchangeRankingsColTraders: '랭크인 트레이더',
+  exchangeRankingsColTraders: '원천 보드 인원',
   exchangeRankingsColMedianRoi: '중앙값 ROI',
   exchangeRankingsColTopDecileRoi: '상위 10% ROI',
   exchangeRankingsColProfitable: '수익 비율',
@@ -5384,7 +5386,7 @@ const ko = {
   exchangeRankingsColAsOf: '데이터 기준',
   exchangeRankingsEmpty: '이 기간의 거래소 데이터가 아직 없습니다. 잠시 후 다시 확인해 주세요.',
   exchangeRankingsNote:
-    '각 거래소의 최신 검증된 리더보드 스냅샷으로 계산합니다. 카피 손익은 거래소 통화별로 집계하며, 통화 간 합산은 절대 하지 않습니다.',
+    '각 거래소의 최신 검증된 리더보드 스냅샷으로 계산합니다. 인원은 선택한 기간 동안 거래소 자체 보드의 전체 항목 수로, 각 거래소 페이지에 표시되는 Arena 공개 랭킹 인원보다 많을 수 있습니다. 카피 손익은 거래소 통화별로 집계하며, 통화 간 합산은 절대 하지 않습니다.',
   exchangeRankingsProductSpot: '현물',
   exchangeRankingsProductFutures: '선물',
   exchangeRankingsProductCfd: 'CFD',
@@ -6834,6 +6836,8 @@ const ko = {
   historyVerificationTitle: '과거 데이터 검증 중',
   historyVerificationDesc:
     '이 트레이더의 과거 데이터가 검증을 통과하면 차트와 상세 통계가 여기에 표시됩니다.',
+  historyVerificationDescPositions:
+    '이 트레이더의 과거 데이터가 검증을 통과하면 현재 포지션과 포지션 기록이 여기에 표시됩니다.',
   historyVerificationCurrentRanking: '현재 랭킹 ({period})',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',
