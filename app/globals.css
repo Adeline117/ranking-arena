@@ -3211,12 +3211,10 @@ input[type='search']::-webkit-search-cancel-button:hover {
   top: 0;
   height: var(--nav-height, 56px);
   border-bottom: 1px solid var(--color-border-primary);
+  /* Solid in both themes (#696): a translucent/blurred sticky header let the
+     ranking rows show through it on phones once scrolled. */
   background: var(--color-bg-primary);
   z-index: 200;
-  /* Same frosted glass on every page. .glass in animations.css carries the
-     blur too, but the provider-less homepage never loads that sheet. */
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
 }
 .ranking-time-range-bar {
   display: flex;
