@@ -710,6 +710,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # ParseCtx.timeframe, every hyperliquid Tier-A run would fail, so it follows
 # that release. It requires predeploy 20261115141050 (exhaustion registry) and
 # touches no table 192134 guards, so 192134 stays last.
+# 20261118114212 registers attempt-bound V3 capture for gmx (exhausted mode,
+# one verbatim response) with its metric and exhaustion contracts, and sets
+# gmx page_size to the adapter limit. Registered before the worker that ships
+# the gmx capture, every gmx Tier-A run would fail, so it follows that worker
+# release and 160917; it touches no table 192134 guards, so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -773,6 +778,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261129190425_restore_profile_notification_acl_after_claim_cutover.sql
   20261129122802_leaderboard_ranks_win_rate_basis.sql
   20261129122803_publication_score_rows_win_rate_basis.sql
+  20261118114212_gmx_attempt_bound_capture_contract.sql
   20261129221307_core_modules_board_backed_freshness.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
