@@ -431,7 +431,7 @@ async function resolveDefaultedTraderIdentities(
   })
   if (adopted > 0) {
     try {
-      console.info(
+      console.log(
         `[tier-a] ${src.slug}: ${adopted} row(s) without an identity signal kept their ` +
           'stored non-default trader identity'
       )
