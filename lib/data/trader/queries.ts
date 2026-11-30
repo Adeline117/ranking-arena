@@ -844,6 +844,68 @@ function isExactPublicSearchRow(
  * stale, partial, or malformed proof intentionally leaves every rank-derived
  * field null rather than falling back to the nomination source.
  */
+/** Upper bound on the direct public-cohort name lookup; it runs only on a miss. */
+const PUBLIC_SEARCH_NAME_LOOKUP_TIMEOUT_MS = 3_000
+
+/**
+ * Nominates traders by name straight from the public 90D cohort.
+ *
+ * Meilisearch / fuzzy nominations come from identity indexes that can lag the
+ * published cohort (new sources, a stale index), so a query can return only
+ * unpublished identities, every one of which materialization then drops —
+ * a ranked trader becomes unfindable, even by its exact name. The route calls
+ * this only when materialization yields fewer results than requested; its
+ * candidates still go through materializePublicSearchTraders like any other.
+ */
+export async function nominatePublicCohortByName(
+  supabase: SupabaseClient,
+  params: { query: string; limit: number; platform?: string | null }
+): Promise<PublicSearchTraderCandidate[]> {
+  const text = params.query.slice(0, 100).trim()
+  if (text.length < 2) return []
+  const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+  try {
+    let query = supabase
+      .from(PUBLIC_RANKED_LEADERBOARD as never)
+      .select('source,source_trader_id,handle,avatar_url')
+      .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
+      .not(LR.rank, 'is', null)
+      .ilike('handle', pattern)
+    if (params.platform) query = query.eq(LR.source, params.platform)
+    const { data, error } = (await query
+      .order(LR.rank, { ascending: true })
+      .limit(Math.min(Math.max(params.limit, 1), MAX_PUBLIC_SEARCH_CANDIDATES))
+      .abortSignal(AbortSignal.timeout(PUBLIC_SEARCH_NAME_LOOKUP_TIMEOUT_MS))) as {
+      data: Array<Record<string, unknown>> | null
+      error: { message: string } | null
+    }
+    if (error) {
+      logger.warn('[search] public cohort name lookup failed', { error: error.message })
+      return []
+    }
+    return (data ?? []).flatMap((row) =>
+      typeof row.source === 'string' &&
+      row.source.length > 0 &&
+      typeof row.source_trader_id === 'string' &&
+      row.source_trader_id.length > 0
+        ? [
+            {
+              platform: row.source,
+              traderKey: row.source_trader_id,
+              handle: typeof row.handle === 'string' ? row.handle : null,
+              avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
+            },
+          ]
+        : []
+    )
+  } catch (err) {
+    logger.warn('[search] public cohort name lookup threw', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return []
+  }
+}
+
 export async function materializePublicSearchTraders(
   supabase: SupabaseClient,
   candidates: readonly PublicSearchTraderCandidate[]

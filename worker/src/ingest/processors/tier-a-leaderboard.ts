@@ -188,11 +188,10 @@ class TierACheckpointPersistenceError extends AggregateError {
     failures: readonly unknown[]
   ) {
     const errors = failures.map(asError)
-    const detail = errors.map((error) => error.message).join('; ')
     super(
       errors,
       `checkpoint persistence failed for ${sourceSlug}` +
-        `${timeframe === null ? '' : ` ${timeframe}d`}: ${detail}`
+        `${timeframe === null ? '' : ` ${timeframe}d`}: ${innerErrorDetail(errors)}`
     )
     this.name = 'TierACheckpointPersistenceError'
   }
@@ -202,6 +201,21 @@ function asError(value: unknown): Error {
   return value instanceof Error ? value : new Error(String(value))
 }
 
+/**
+ * Bounded summary of every inner error message. AggregateError.message does
+ * not include its `errors`, and the worker log only prints the message, so a
+ * Tier-A aggregate without this detail hides its own cause (2026-11 incident:
+ * bitget_bots 30d failed every attempt for weeks with no visible reason).
+ */
+export const TIER_A_INNER_ERROR_DETAIL_MAX_CHARS = 2_000
+
+export function innerErrorDetail(errors: readonly Error[]): string {
+  const detail = errors.map((error) => error.message || error.name).join('; ')
+  if (detail.length <= TIER_A_INNER_ERROR_DETAIL_MAX_CHARS) return detail
+  const marker = `... [truncated ${detail.length - TIER_A_INNER_ERROR_DETAIL_MAX_CHARS} chars]`
+  return detail.slice(0, TIER_A_INNER_ERROR_DETAIL_MAX_CHARS) + marker
+}
+
 class TierAEvidencePersistenceError extends AggregateError {
   constructor(
     sourceSlug: string,
@@ -209,9 +223,10 @@ class TierAEvidencePersistenceError extends AggregateError {
     priorFailures: readonly unknown[],
     persistenceCause: unknown
   ) {
+    const errors = [...priorFailures.map(asError), asError(persistenceCause)]
     super(
-      [...priorFailures.map(asError), asError(persistenceCause)],
-      `[tier-a] ${sourceSlug} ${timeframe}d evidence persistence failed`
+      errors,
+      `[tier-a] ${sourceSlug} ${timeframe}d evidence persistence failed: ${innerErrorDetail(errors)}`
     )
     this.name = 'TierAEvidencePersistenceError'
   }
@@ -219,9 +234,11 @@ class TierAEvidencePersistenceError extends AggregateError {
 
 class TierACaptureProcessingError extends AggregateError {
   constructor(sourceSlug: string, timeframe: RankingTimeframe, failures: readonly unknown[]) {
+    const errors = failures.map(asError)
     super(
-      failures.map(asError),
-      `[tier-a] ${sourceSlug} ${timeframe}d capture processing failed after RAW fallback`
+      errors,
+      `[tier-a] ${sourceSlug} ${timeframe}d capture processing failed after RAW fallback: ` +
+        innerErrorDetail(errors)
     )
     this.name = 'TierACaptureProcessingError'
   }
@@ -234,9 +251,11 @@ class TierAAttemptFinalizationError extends AggregateError {
     priorFailures: readonly unknown[],
     finalizationCause: unknown
   ) {
+    const errors = [...priorFailures.map(asError), asError(finalizationCause)]
     super(
-      [...priorFailures.map(asError), asError(finalizationCause)],
-      `[tier-a] ${sourceSlug} ${timeframe}d acquisition finalization failed`
+      errors,
+      `[tier-a] ${sourceSlug} ${timeframe}d acquisition finalization failed: ` +
+        innerErrorDetail(errors)
     )
     this.name = 'TierAAttemptFinalizationError'
   }
@@ -1822,6 +1841,7 @@ export async function processTierA(
           tfLabelMap: src.tf_label_map,
           scrapedAt,
           meta: src.meta,
+          timeframe,
         }
 
         const pageSize = src.page_size ?? 100

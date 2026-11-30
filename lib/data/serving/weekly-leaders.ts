@@ -63,7 +63,7 @@ export interface WeeklyLeaders {
 }
 
 const PRODUCT_TYPES: ReadonlySet<string> = new Set(['spot', 'futures', 'cfd', 'onchain'])
-const CURRENCIES: ReadonlySet<string> = new Set(['USDT', 'USDx', 'USDC'])
+const CURRENCIES: ReadonlySet<string> = new Set(['USDT', 'USDx', 'USDC', 'USD'])
 const CATEGORY_KEYS: readonly BitmartWeeklyCategoryKey[] = ['open', 'low_lev', 'protected']
 
 function numOrNull(v: unknown): number | null {
@@ -148,12 +148,13 @@ export async function getWeeklyLeaders(
     if (typeof r.source !== 'string' || typeof r.exchangeTraderId !== 'string') continue
     if (typeof r.asOf !== 'string' || roi === null) continue
 
+    // 金额必须带真实币种：币种未知时不显示盈亏，而不是默认成 USDT。
     const currency =
       r.pnl && typeof r.pnl === 'object' && CURRENCIES.has((r.pnl as Money).currency)
         ? ((r.pnl as Money).currency as ServingCurrency)
-        : 'USDT'
+        : null
     const pnlValue =
-      r.pnl && typeof r.pnl === 'object'
+      currency !== null && r.pnl && typeof r.pnl === 'object'
         ? numOrNull((r.pnl as Record<string, unknown>).value)
         : null
     const avatarMirrorUrl = strOrNull(r.avatarMirrorUrl)
@@ -172,7 +173,7 @@ export async function getWeeklyLeaders(
       avatarSrc: getTraderAvatarSrc({ avatarMirrorUrl, avatarOriginUrl }),
       sourceRank: numOrNull(r.sourceRank),
       roi,
-      pnl: pnlValue === null ? null : { value: pnlValue, currency },
+      pnl: pnlValue === null || currency === null ? null : { value: pnlValue, currency },
       winRate: numOrNull(r.winRate),
       provenance: { source: r.source, asOf: r.asOf, derived: r.derived === true },
     })

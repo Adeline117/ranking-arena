@@ -227,8 +227,13 @@ export function formatDigest(items: string[]): string {
     }
   }
 
+  // 整份摘要只保留前 4000 字符：框架级条目（探针停跑、账号清除、worker 健康）
+  // 排在各来源的长尾之前，条目多的日子也不会被截掉。
+  const isFramework = (slug: string) => slug === 'framework' || slug.startsWith('framework:')
+  const groups = [...bySource].sort(([a], [b]) => Number(isFramework(b)) - Number(isFramework(a)))
+
   const lines: string[] = [`📋 Ingest daily digest — ${items.length} events`]
-  for (const [slug, alerts] of bySource) {
+  for (const [slug, alerts] of groups) {
     lines.push(`\n${slug} (${alerts.length}):`)
     for (const a of alerts.slice(0, 5)) {
       lines.push(`  · [${a.tier}] ${a.message.slice(0, 160)}`)

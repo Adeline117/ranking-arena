@@ -34,4 +34,14 @@ describe('snapshotEntryDownsampleSql', () => {
     expect(snapshotEntryDownsampleSql(true)).toContain('arena.metric_trust_observations')
     expect(snapshotEntryDownsampleSql(false)).not.toContain('metric_trust')
   })
+
+  it('examines only the lookback window just past keepAllDays, so old partitions are pruned', () => {
+    for (const present of [true, false]) {
+      const sql = snapshotEntryDownsampleSql(present).replace(/\s+/g, ' ')
+      expect(sql).toContain("e.scraped_at < now() - ($1 || ' days')::interval")
+      expect(sql).toContain(
+        "e.scraped_at >= now() - ($1 || ' days')::interval - ($2 || ' days')::interval"
+      )
+    }
+  })
 })

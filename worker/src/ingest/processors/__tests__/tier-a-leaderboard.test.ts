@@ -224,7 +224,11 @@ jest.mock('@/worker/src/ingest/tier-a-execution-window-receipt', () => {
   }
 })
 
-import { processTierA as processTierAWithAuthority } from '../tier-a-leaderboard'
+import {
+  innerErrorDetail,
+  processTierA as processTierAWithAuthority,
+  TIER_A_INNER_ERROR_DETAIL_MAX_CHARS,
+} from '../tier-a-leaderboard'
 import {
   createConsumedRegionContext,
   type AuthorizedConsumedRegionContext,
@@ -1116,9 +1120,17 @@ describe('Tier-A board-series publication guard', () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
 
     try {
-      await expect(processTierA(job)).rejects.toThrow(
-        'capture processing failed after RAW fallback'
+      const failure = await processTierA(job).then(
+        () => null,
+        (cause: unknown) => cause
       )
+      expect(failure).toBeInstanceOf(AggregateError)
+      const aggregate = failure as AggregateError
+      expect(aggregate.message).toContain('capture processing failed after RAW fallback: ')
+      // The log only prints .message: every inner cause must be visible in it.
+      for (const inner of aggregate.errors as Error[]) {
+        expect(aggregate.message).toContain(inner.message)
+      }
     } finally {
       errorSpy.mockRestore()
     }
@@ -1458,7 +1470,12 @@ describe('Tier-A board-series publication guard', () => {
     expect(captureLeaderboard).toHaveBeenCalledTimes(1)
     expect(listLeaderboard).not.toHaveBeenCalled()
     expect(parseLeaderboard).toHaveBeenCalledTimes(1)
-    expect(parseLeaderboard).toHaveBeenCalledWith(parsePage.payload, expect.any(Object))
+    // The parse ctx names the window, so a single all-window document can be
+    // parsed from the exact captured response.
+    expect(parseLeaderboard).toHaveBeenCalledWith(
+      parsePage.payload,
+      expect.objectContaining({ timeframe: 30 })
+    )
     expect(parseLeaderboard).not.toHaveBeenCalledWith(terminalPage.payload, expect.any(Object))
     expect(mockWriteRawObject).not.toHaveBeenCalled()
     expect(attemptBoundRawWrites()).toContainEqual(
@@ -4415,5 +4432,24 @@ describe('Tier-A board-series publication guard', () => {
       )
       expectRescanned(captureLeaderboard)
     })
+  })
+})
+
+describe('innerErrorDetail', () => {
+  it('joins every inner error message', () => {
+    expect(innerErrorDetail([new Error('first'), new TypeError('second')])).toBe('first; second')
+  })
+
+  it('falls back to the error name for an empty message', () => {
+    expect(innerErrorDetail([new RangeError('')])).toBe('RangeError')
+  })
+
+  it('bounds the detail and reports how much was truncated', () => {
+    const detail = innerErrorDetail([
+      new Error('x'.repeat(TIER_A_INNER_ERROR_DETAIL_MAX_CHARS + 50)),
+    ])
+    expect(detail.startsWith('x'.repeat(TIER_A_INNER_ERROR_DETAIL_MAX_CHARS))).toBe(true)
+    expect(detail.endsWith('... [truncated 50 chars]')).toBe(true)
+    expect(detail.length).toBeLessThan(TIER_A_INNER_ERROR_DETAIL_MAX_CHARS + 40)
   })
 })

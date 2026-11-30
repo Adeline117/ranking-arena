@@ -86,14 +86,17 @@ INSERT INTO arena.raw_objects VALUES
   (5, 'raw/5', 'h5', false, now() - interval '1 day'),
   (6, 'raw/6', 'h6', false, now() - interval '40 days');
 INSERT INTO arena.leaderboard_snapshots VALUES
-  (10, 1, 90, date_trunc('day', now() - interval '20 days') + interval '20 hours', true),
-  (11, 1, 90, date_trunc('day', now() - interval '20 days') + interval '10 hours', false);
+  (10, 1, 90, date_trunc('day', now() - interval '8 days') + interval '20 hours', true),
+  (11, 1, 90, date_trunc('day', now() - interval '8 days') + interval '10 hours', false),
+  -- Older than the 3-day lookback: examined by earlier runs, left alone now.
+  (12, 1, 90, date_trunc('day', now() - interval '20 days') + interval '10 hours', false);
 -- Snapshot 10 is a no-trust-path board: raw 6 is its soft-referenced payload.
 UPDATE arena.leaderboard_snapshots SET raw_object_id = 6 WHERE id = 10;
 INSERT INTO arena.leaderboard_entries VALUES
   ((SELECT scraped_at FROM arena.leaderboard_snapshots WHERE id = 11), 11, 100),
   ((SELECT scraped_at FROM arena.leaderboard_snapshots WHERE id = 11), 11, 101),
-  ((SELECT scraped_at FROM arena.leaderboard_snapshots WHERE id = 10), 10, 100);
+  ((SELECT scraped_at FROM arena.leaderboard_snapshots WHERE id = 10), 10, 100),
+  ((SELECT scraped_at FROM arena.leaderboard_snapshots WHERE id = 12), 12, 102);
 INSERT INTO arena.metric_trust_runs VALUES ('run-a', 11, 1, 2);
 INSERT INTO arena.metric_trust_observations VALUES
   (1, 100, 11, (SELECT scraped_at FROM arena.leaderboard_snapshots WHERE id = 11), 'run-a');
@@ -133,6 +136,8 @@ echo "ok - deleting pinned RAW/snapshot/entry evidence is refused"
 OUT="$(cd "$ROOT_DIR" && PGHOST="$SOCKET_DIR" PGPORT="$PORT" npx --no-install tsx "$DRIVER" | sed -n 's/^RESULT //p' | tail -1)"
 assert_equal "retention SQL keeps pinned RAW, retires only the unpinned expired one" \
   '{"present":true,"rawCandidates":[4],"entriesDeleted":1}' "$OUT"
+assert_equal "an entry older than the lookback window is not examined" "1" "$(psql_db -Atqc "
+  SELECT count(*) FROM arena.leaderboard_entries WHERE snapshot_id = 12 AND trader_id = 102")"
 assert_equal "pinned entry and every trust row survive downsampling" "1|1|1|1" "$(psql_db -Atqc "
   SELECT (SELECT count(*) FROM arena.leaderboard_entries WHERE snapshot_id = 11 AND trader_id = 100) || '|' ||
          (SELECT count(*) FROM arena.metric_trust_runs) || '|' ||

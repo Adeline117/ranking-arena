@@ -251,10 +251,7 @@ expect_check "the same trigger on UPDATE OF fetch_region counts" drifted \
      CREATE TRIGGER sources_reject_ambiguous_serving_name
        BEFORE INSERT OR UPDATE OF fetch_region ON arena.sources
        FOR EACH ROW EXECUTE FUNCTION arena.reject_ambiguous_serving_source_name()")"
-# A WHEN condition on a pinned table makes the catalog query itself fail:
-# pg_get_expr cannot deparse a trigger qual (it references NEW/OLD). The
-# worker's gate does not catch it, so startup still fails closed.
-expect_check "the same trigger with a WHEN condition fails the gate (query error)" error \
+expect_check "the same trigger with a WHEN condition counts" drifted \
   "$(check_with "DROP TRIGGER sources_reject_ambiguous_serving_name ON arena.sources;
      CREATE TRIGGER sources_reject_ambiguous_serving_name
        BEFORE INSERT OR UPDATE OF slug, meta, status, serving_mode ON arena.sources

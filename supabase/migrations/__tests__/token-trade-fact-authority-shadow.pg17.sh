@@ -930,13 +930,17 @@ END
 $hard_type_guards$;
 SQL
 
+# Both colliding facts must share one closed_at inside the 90D window. A fixed
+# calendar date ages out of the window (it did once 2026-07-28 was > 90 days
+# old), so pin it to transaction time: now() is the same for both calls.
 psql_db -q <<'SQL'
+BEGIN;
 SELECT public.add_token_fact_proof(
   1021,
   1,
   121,
   'BTC',
-  p_closed_at => TIMESTAMPTZ '2026-07-28 00:00:00+00',
+  p_closed_at => pg_catalog.now() - interval '2 days',
   p_position_dedupe_hash => 'shared-global-dedupe',
   p_source_row_identity => 'binance-row-collision-a'
 );
@@ -945,11 +949,12 @@ SELECT public.add_token_fact_proof(
   1,
   122,
   'BTC',
-  p_closed_at => TIMESTAMPTZ '2026-07-28 00:00:00+00',
+  p_closed_at => pg_catalog.now() - interval '2 days',
   p_position_dedupe_hash => 'shared-global-dedupe',
   p_source_row_identity => 'binance-row-collision-b',
   p_insert_legacy_projection => false
 );
+COMMIT;
 SQL
 
 COLLISION_FACTS="$(psql_db -Atqc "
