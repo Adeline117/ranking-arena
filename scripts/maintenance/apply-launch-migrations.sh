@@ -721,6 +721,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # worker that ships the phemex capture, every phemex Tier-A run would fail, so
 # it follows that worker release and 160917; it touches no table 192134
 # guards, so 192134 stays last.
+# 20261118114254 registers mexc_futures' attempt-bound V3 capture as a live
+# board (7D; exhausted to the empty page, reported_total_drift within 0.5%,
+# at most 40 rows), its 7D metric contract and page_size 100. Registered before
+# the worker that ships the mexc capture, every Tier-A run of mexc_futures
+# would fail, so it is postdeploy; it requires 114230 (the drift proof), so it
+# follows it, and touches no table 192134 guards, so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -787,6 +793,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261118114212_gmx_attempt_bound_capture_contract.sql
   20261129221307_core_modules_board_backed_freshness.sql
   20261118115310_phemex_attempt_bound_capture_contract.sql
+  20261118114254_mexc_futures_total_capture_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
