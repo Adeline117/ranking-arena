@@ -16,6 +16,7 @@
 #   + when every crawl of the confirming quorum proved its board exhausted
 #     (snapshot meta count_population_proof), the drop is adopted without an
 #     acknowledgement; one unproven crawl in the quorum keeps it pending
+#   = crawls older than SHIFT_QUORUM_MAX_AGE_DAYS never confirm a shift
 # Isolated cluster on a private socket; never touches application data.
 
 set -Eeuo pipefail
@@ -80,6 +81,7 @@ INSERT INTO arena.leaderboard_snapshots
 SELECT 1, 30, '2026-11-20 00:00+00'::timestamptz + n * interval '5 hours', 237, 237, true,
        jsonb_build_object('observation_cycle_id', 'old-' || n)
   FROM generate_series(1, 7) AS n;
+${2:-}
 SQL
 }
 
@@ -177,5 +179,28 @@ next-1 293 base 334 fail
 next-2 292 base 334 fail down-shift 293 pending ack
 next-3 293 base 334 fail down-shift 293 pending ack" \
   "$(replay "$H_UNPROVEN_SEQUENCE")"
+
+# Stale quorum members (phemex_futures: last crawls 2026-08-16, next
+# 2026-11-30). Two proven crawls at the new level, newer than the passing
+# baseline but 8 days old, would with the current one form a "sustained"
+# quorum; they are older than SHIFT_QUORUM_MAX_AGE_DAYS (7), so the drop
+# needs three fresh cycles.
+STALE_QUORUM_SQL="INSERT INTO arena.leaderboard_snapshots
+  (source_id, timeframe, scraped_at, actual_count, baseline_used, count_check_passed, meta)
+SELECT 1, 30, statement_timestamp() - interval '8 days' + n * interval '5 minutes', 205, 237, false,
+       jsonb_build_object('observation_cycle_id', 'stale-' || n, 'count_population_proof', 'exhausted')
+  FROM generate_series(1, 2) AS n;"
+STALE_SEQUENCE='[
+  {"t":"fresh-1","cycle":"S1","count":205,"proof":"exhausted"},
+  {"t":"fresh-2","cycle":"S2","count":205,"proof":"exhausted"},
+  {"t":"fresh-3","cycle":"S3","count":204,"proof":"exhausted"}
+]'
+
+reset_fixture '{}' "$STALE_QUORUM_SQL"
+assert_replay "observations older than the quorum window never confirm a shift" \
+"fresh-1 205 base 237 fail
+fresh-2 205 base 237 fail
+fresh-3 204 base 205 PASS shift adopted proven exhausted" \
+  "$(replay "$STALE_SEQUENCE")"
 
 echo "count shift anchor PostgreSQL 17 proof passed"

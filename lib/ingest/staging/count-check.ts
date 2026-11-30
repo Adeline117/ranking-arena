@@ -105,6 +105,17 @@ export interface CountBaseline {
 export const SHIFT_CONFIRM_CRAWLS = 3
 /** Max spread among the confirming crawls for them to count as "consistent". */
 export const SHIFT_MAX_SPREAD_PCT = 10
+/**
+ * Max age of a confirming crawl. The quorum asks whether the board SUSTAINS a
+ * level now; an observation from months ago says nothing about that. Without
+ * the bound a source that stopped for months (phemex_futures: last snapshots
+ * 2026-08-16, next 2026-11-30) mixes its pre-outage crawls into the "recent"
+ * quorum. Older observations simply drop out of the newest-N read (they are
+ * older than every recent one, so no non-consecutive row is exposed) and the
+ * quorum waits for fresh cycles. The slowest Tier-A cadence is 12h, so three
+ * cycles fit with ample room for failed or retried ones.
+ */
+export const SHIFT_QUORUM_MAX_AGE_DAYS = 7
 
 /**
  * Operator acknowledgement of a downward level-shift for (source, timeframe):
@@ -234,7 +245,8 @@ const ADOPTED_SHIFT_ANCHOR_SQL = `
  * rather than collapsing unrelated history; all new Tier-A writes carry the
  * explicit id. The same de-duplication applies to the passing baseline and to
  * level-shift evidence, because a partly successful multi-window job is
- * retried as a whole.
+ * retried as a whole. The level-shift evidence read (passedOnly=false) also
+ * ignores observations older than SHIFT_QUORUM_MAX_AGE_DAYS.
  */
 async function getRecentDistinctObservations(
   sourceId: number,
@@ -263,6 +275,8 @@ async function getRecentDistinctObservations(
         WHERE source_id = $1
           AND timeframe = $2
           AND ($4::boolean = false OR count_check_passed)
+          AND ($4::boolean
+               OR scraped_at >= statement_timestamp() - interval '${SHIFT_QUORUM_MAX_AGE_DAYS} days')
           AND NOT EXISTS (
             SELECT 1 FROM (${ADOPTED_SHIFT_ANCHOR_SQL}) AS anchor
              WHERE (arena.leaderboard_snapshots.scraped_at, arena.leaderboard_snapshots.id)

@@ -3,6 +3,7 @@ jest.mock('../../db', () => ({ getIngestPool: jest.fn() }))
 import { getIngestPool } from '../../db'
 import {
   COUNT_POPULATION_PROOF_META_KEY,
+  SHIFT_QUORUM_MAX_AGE_DAYS,
   median,
   evaluateCount,
   getCountBaseline,
@@ -199,6 +200,24 @@ describe('getCountBaseline — 独立观测周期', () => {
     expect(sql).toContain('DISTINCT ON (cycle_id)')
     expect(sql).toContain('cycle_id <> $5')
     expect(mockQuery.mock.calls[1][1]).toEqual([19, 30, 2, false, 'same-job', null])
+  })
+
+  it('quorum 只取最近 SHIFT_QUORUM_MAX_AGE_DAYS 天的观测；通过基线不受此限', async () => {
+    mockQuery.mockResolvedValueOnce({ rows: passingBaseline }).mockResolvedValueOnce({ rows: [] })
+
+    await expect(
+      getCountBaseline(26, 30, null, { actualCount: 224, cycleId: 'phemex-now' })
+    ).resolves.toEqual({ baseline: 100, isBootstrap: false })
+
+    const window = `scraped_at >= statement_timestamp() - interval '${SHIFT_QUORUM_MAX_AGE_DAYS} days'`
+    // One statement serves both reads; $4 (passedOnly) switches the window off
+    // for the passing baseline and on for the quorum.
+    for (const call of mockQuery.mock.calls) {
+      expect(String(call[0])).toContain(`($4::boolean\n               OR ${window})`)
+    }
+    expect(mockQuery.mock.calls[0][1][3]).toBe(true)
+    expect(mockQuery.mock.calls[1][1][3]).toBe(false)
+    expect(SHIFT_QUORUM_MAX_AGE_DAYS).toBe(7)
   })
 
   it('没有稳定 cycle id 时 fail closed，不启用 level-shift', async () => {
