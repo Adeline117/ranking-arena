@@ -18,4 +18,17 @@ describe('ProPromoBanner', () => {
     expect(markup).not.toContain('style.display')
     expect(markup).not.toContain('querySelectorAll')
   })
+
+  test('dismiss button has one accessible name, not four languages concatenated', () => {
+    const markup = renderToStaticMarkup(<ProPromoBanner />)
+    const button = markup.match(
+      /<button[^>]*id="pro-promo-banner-dismiss"[^>]*>([\s\S]*?)<\/button>/
+    )
+    expect(button).not.toBeNull()
+    expect(button![0]).toMatch(/aria-label="[^"]+"/)
+    expect(button![1]).not.toContain('sr-only')
+    expect(button![1]).not.toContain('data-pro-promo-lang')
+    // The pre-paint script swaps the label to the active language.
+    expect(markup).toContain("attributeFilter:['lang']")
+  })
 })
