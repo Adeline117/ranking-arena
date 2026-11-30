@@ -670,6 +670,15 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # (the deployed strict parse refuses an unknown key and would refuse every
 # season), and that release needs 122802: 122802 -> release -> 122803. The
 # replaced body is sha-pinned (9ea37785, 20261128214042). lock_timeout 3 s.
+# 20261129221307 replaces the body of public.arena_core_modules (#657): a
+# trader on the served sealed board whose trader_stats.as_of is older than 48
+# hours (as_of is the row's oldest value; 38 % of the 90D board) is no longer
+# NULL, but reduced to the metrics its board evidence lists, when that
+# evidence is a passed board of the last 48 hours. Fresh rows are unchanged;
+# signature and JSON keys are unchanged. Refuses unless the body is exactly
+# the 20261114101605 one (or its own, replay); 20261114101605 and
+# 20261115013558 must not be re-applied after it. Reads the view of
+# 20261127104836 and the evidence columns of 20261116205144 (both earlier).
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -776,6 +785,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261129122802_leaderboard_ranks_win_rate_basis.sql
   20261129122803_publication_score_rows_win_rate_basis.sql
   20261118114212_gmx_attempt_bound_capture_contract.sql
+  20261129221307_core_modules_board_backed_freshness.sql
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
