@@ -1,7 +1,8 @@
 'use client'
 
 // 2026-07-12 i18n:同 help/pricing 的 registerFullDict 模式(SSR 裸 key 防护),
-// PLANS 移入组件用 t() 构造。档名 Free/Starter/Pro 按产品惯例保留英文。
+// PLANS 移入组件用 t() 构造。付费档名用「API Starter / API Pro」，避免和 C 端 Pro 会员重名。
+// API Pro 宣传的历史序列（History 端点暂不可用）与 Webhook 尚未开放，按钮标「即将推出」且不可结账。
 import enFull from '@/lib/i18n/en'
 import { registerFullDict } from '@/lib/i18n'
 registerFullDict('en', enFull as unknown as Record<string, string>)
@@ -32,9 +33,10 @@ export function ApiPricingSection() {
       cta: t('apiPlanFreeCta'),
       plan: null as null | 'starter' | 'pro',
       highlighted: false,
+      comingSoon: false,
     },
     {
-      name: 'Starter',
+      name: t('apiPlanStarterName'),
       price: '$49',
       period: '/mo',
       description: t('apiPlanStarterDesc'),
@@ -49,9 +51,10 @@ export function ApiPricingSection() {
       cta: t('apiPlanStarterCta'),
       plan: 'starter' as null | 'starter' | 'pro',
       highlighted: true,
+      comingSoon: false,
     },
     {
-      name: 'Pro',
+      name: t('apiPlanProName'),
       price: '$199',
       period: '/mo',
       description: t('apiPlanProDesc'),
@@ -66,6 +69,7 @@ export function ApiPricingSection() {
       cta: t('apiPlanProCta'),
       plan: 'pro' as null | 'starter' | 'pro',
       highlighted: false,
+      comingSoon: true,
     },
   ]
 
@@ -84,7 +88,8 @@ export function ApiPricingSection() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
+          // 手机端单列堆叠；三列需要每卡至少 220px，避免中文一字一行竖排
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
           gap: tokens.spacing[4],
         }}
       >
@@ -179,7 +184,40 @@ export function ApiPricingSection() {
               ))}
             </ul>
 
-            {plan.plan ? (
+            {plan.comingSoon ? (
+              <div>
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'center',
+                    padding: '10px 0',
+                    borderRadius: tokens.radius.md,
+                    background: 'var(--color-bg-tertiary)',
+                    color: 'var(--color-text-tertiary)',
+                    fontSize: 14,
+                    fontWeight: 600,
+                    border: '1px dashed var(--color-border-primary)',
+                    cursor: 'not-allowed',
+                  }}
+                >
+                  {t('comingSoon')}
+                </button>
+                <p
+                  style={{
+                    fontSize: tokens.typography.fontSize.xs,
+                    color: 'var(--color-text-tertiary)',
+                    marginTop: tokens.spacing[2],
+                    textAlign: 'center',
+                  }}
+                >
+                  {t('apiPlanProComingSoonNote')}
+                </p>
+              </div>
+            ) : plan.plan ? (
               <button
                 onClick={() => checkout(plan.plan!)}
                 disabled={isLoading}
