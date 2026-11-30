@@ -526,6 +526,18 @@ const SOURCE_CONTRACT_REGISTRY: Readonly<Record<string, MetricSourceContract>> =
       { metric: 'pnl', fieldPath: 'data.records[].pl' },
     ],
   }),
+  // traders/v2 board: roi is a fraction the parser scales to percent, pnl is
+  // USDT; both over the board's only native window (7D).
+  mexc_futures: boardHeadlineContract({
+    sourceId: 'mexc_futures',
+    methodology: 'mexc',
+    windowKeys: ['7D'],
+    currency: 'USDT',
+    fields: [
+      { metric: 'roi', fieldPath: 'data.content[].roi' },
+      { metric: 'pnl', fieldPath: 'data.content[].pnl' },
+    ],
+  }),
   lbank_futures: boardHeadlineContract({
     sourceId: 'lbank_futures',
     methodology: 'lbank',
@@ -602,6 +614,29 @@ const SOURCE_CONTRACT_REGISTRY: Readonly<Record<string, MetricSourceContract>> =
       { metric: 'pnl', fieldPath: 'result.items[].income' },
     ],
   }),
+  // GMX v2 on-chain board (Squids periodAccountStats, completed-UTC-day
+  // window). Both values are normalized from the row's own 1e30 fixed-point
+  // components: PnL = realizedPnl − realizedFees − realizedSwapFees +
+  // realizedPriceImpact + realizedSwapImpact; ROI = that PnL / maxCapital
+  // (the GMX leaderboard's pnlBps denominator).
+  gmx: boardHeadlineContract({
+    sourceId: 'gmx',
+    methodology: 'gmx',
+    windowKeys: ALL_WINDOWS,
+    currency: 'USDC',
+    fields: [
+      {
+        metric: 'roi',
+        fieldPath: 'data.periodAccountStats[].realizedPnl/maxCapital',
+        provenance: 'source_normalized',
+      },
+      {
+        metric: 'pnl',
+        fieldPath: 'data.periodAccountStats[].realizedPnl',
+        provenance: 'source_normalized',
+      },
+    ],
+  }),
   // One stats-data document carries every window; the parser reads the
   // window's own entry (week → 7D, month → 30D) and scales ROI ×100. allTime
   // is not a 90-day window, so 90D has no board contract.
@@ -623,6 +658,29 @@ const SOURCE_CONTRACT_REGISTRY: Readonly<Record<string, MetricSourceContract>> =
         windowKeys: [rankingWindow],
         valueUnit: metric === 'roi' ? 'percent' : 'currency',
         currencies: ['USDC'],
+        requiredRawRoles: DIRECT_RAW_ROLES,
+        sourcePayloadScope: 'population_snapshot',
+        maxFreshnessMs: 6 * 60 * 60 * 1000,
+        maxWindowEndLagMs: 5 * 60 * 1000,
+      }))
+    ),
+  }),
+  // One window-agnostic board response carries both windows' variants, so
+  // each window reads its own field. pnlRate{tf}d is a fraction scaled to
+  // percent (normalized, as kucoin's ratio); pnl{tf}d is copied.
+  phemex_futures: registeredSourceContract({
+    sourceId: 'phemex_futures',
+    version: '1',
+    fields: ([30, 90] as const).flatMap((window) =>
+      (['roi', 'pnl'] as const).map((metric) => ({
+        metric,
+        fieldPath: `data.rows[].${metric === 'roi' ? 'pnlRate' : 'pnl'}${window}d`,
+        provenance: metric === 'roi' ? 'source_normalized' : 'source_reported',
+        methodologyVersion: `phemex-board-${metric}@1`,
+        metricSetId: 'phemex-board-roi-pnl@1',
+        windowKeys: [`${window}D`],
+        valueUnit: metric === 'roi' ? 'percent' : 'currency',
+        currencies: ['USDT'],
         requiredRawRoles: DIRECT_RAW_ROLES,
         sourcePayloadScope: 'population_snapshot',
         maxFreshnessMs: 6 * 60 * 60 * 1000,

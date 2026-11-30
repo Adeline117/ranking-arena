@@ -104,6 +104,16 @@ describe('v1 vs v2 ROI 单位（关键：v1 是 ratio×100，v2 已是 %）', ()
 })
 
 describe('mapLeaderboardRow — 列名兼容 + 字段映射', () => {
+  it('胜率口径只跟着有值的胜率走 (#630)', () => {
+    expect(
+      mapLeaderboardRow({ win_rate: 60, win_rate_basis: 'profitable_days' }).winRateBasis
+    ).toBe('profitable_days')
+    expect(mapLeaderboardRow({ win_rate: 60, win_rate_basis: null }).winRateBasis).toBeNull()
+    expect(
+      mapLeaderboardRow({ win_rate: null, win_rate_basis: 'profitable_days' }).winRateBasis
+    ).toBeNull()
+  })
+
   it('兼容 source/platform 两种列名', () => {
     expect(mapLeaderboardRow({ source: 'binance_futures' }).platform).toBe('binance_futures')
     expect(mapLeaderboardRow({ platform: 'hyperliquid' }).platform).toBe('hyperliquid')

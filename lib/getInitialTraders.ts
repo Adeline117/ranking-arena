@@ -101,6 +101,8 @@ export interface InitialTrader {
   idle_window: boolean
   /** The reported drawdown was refused; max_drawdown is null. */
   mdd_contradiction: boolean
+  /** #630: basis of win_rate when it is not per trade; null = per trade. */
+  win_rate_basis?: string | null
 }
 
 /**
@@ -186,6 +188,7 @@ function mapUnifiedToInitial(t: UnifiedTrader): InitialTrader | null {
     is_outlier: t.isOutlier,
     idle_window: t.idleWindow,
     mdd_contradiction: t.mddContradiction,
+    win_rate_basis: t.winRateBasis ?? null,
   }
 }
 

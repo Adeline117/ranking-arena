@@ -149,6 +149,22 @@ describe("classifyPublishableRow ('roi_pnl': ROI and PnL decide)", () => {
     expect(verdict).not.toHaveProperty('emptied')
   })
 
+  it('writes win_rate_basis only next to a written win rate (#630)', () => {
+    expect(classifyPublishableRow(scored({ win_rate_basis: 'profitable_days' }))).toMatchObject({
+      row: { win_rate: 61.24, win_rate_basis: 'profitable_days' },
+    })
+    expect(classifyPublishableRow(scored())).toMatchObject({ row: { win_rate_basis: null } })
+    expect(
+      classifyPublishableRow(
+        scored({ win_rate: null, win_rate_basis: 'profitable_days', score_completeness: 'partial' })
+      )
+    ).toMatchObject({ row: { win_rate: null, win_rate_basis: null } })
+    // A win rate emptied at the codec boundary takes its basis with it.
+    expect(
+      classifyPublishableRow(scored({ win_rate: 140, win_rate_basis: 'profitable_days' }))
+    ).toMatchObject({ row: { win_rate: null, win_rate_basis: null } })
+  })
+
   it('publishes a row without a drawdown, with the column empty', () => {
     expect(
       classifyPublishableRow(scored({ max_drawdown: null, score_completeness: 'partial' }))

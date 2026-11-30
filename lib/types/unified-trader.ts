@@ -82,6 +82,8 @@ export interface UnifiedTrader {
    */
   idleWindow: boolean
   mddContradiction: boolean
+  /** #630: public_ranked_leaderboard.win_rate_basis; null/absent = per trade. */
+  winRateBasis?: string | null
   lastUpdated: string | null
 }
 
