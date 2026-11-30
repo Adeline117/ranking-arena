@@ -301,6 +301,12 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
   .time-range-selector{padding:2px;flex-shrink:0}
   .time-range-selector .time-range-btn{padding:8px 12px;min-height:44px;min-width:0}
   .ranking-controls-bar .category-tabs{flex:1 1 auto;min-width:0}
+  /* #696: four tabs don't fit beside the period picker at 390px — tighter
+     padding, and the list scrolls with a fade on whichever edge is clipped. */
+  .ranking-controls-bar .category-tabs{--cat-tab-pad:6px 8px;max-width:100%}
+  .category-tabs[data-fade-end]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+  .category-tabs[data-fade-start]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
+  .category-tabs[data-fade-start][data-fade-end]{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
   .ssr-ranking-table{padding:0;background:transparent}
   .ssr-ranking-header{display:none}
   /* Reserve exactly the client controls (52 + 8) and toolbar row so the SSR
