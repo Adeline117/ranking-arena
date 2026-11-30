@@ -327,7 +327,7 @@ install_common_fake_functions() {
 
   fake_node() {
     local joined="$*" proof_count heartbeat_pid discovery_count request_timeout snapshot_count
-    local fake_restarts boundary fake_now
+    local fake_restarts boundary fake_now reported_interpreter
     printf 'node cwd=%s args=%s\n' "$PWD" "$joined" >> "$EVENT_LOG"
     case "$joined" in
       *worker-release-id.mjs*) printf '%s\n' "$TEST_RELEASE" ;;
@@ -391,6 +391,11 @@ install_common_fake_functions() {
         ;;
       *'const appName'*pm_cwd*|*'const apps'*pm_cwd*)
         while IFS= read -r _; do :; done
+        # PM2 reports the interpreter it was last started with (issue #681).
+        reported_interpreter="$FAKE_NODE_PATH"
+        if [ -s "$ACTIVE_CWD_FILE.interpreter" ]; then
+          reported_interpreter="$(<"$ACTIVE_CWD_FILE.interpreter")"
+        fi
         if [ -n "${FINAL_REDIS_MARKER_FILE:-}" ] && \
           [ -e "$FINAL_REDIS_MARKER_FILE" ]; then
           printf '%s\n' 'rollback final-pm2' >> "$EVENT_LOG"
@@ -399,9 +404,17 @@ install_common_fake_functions() {
             [ -n "${LOCK_LOST_FILE:-}" ] && : > "$LOCK_LOST_FILE"
           fi
         fi
+        if [ -e "$ACTIVE_CWD_FILE.dead-online" ] && [ -s "$ACTIVE_CWD_FILE" ]; then
+          # PM2 "online" with no pid: the interpreter could not be spawned.
+          printf '%s\037online\037%s\037%s\037%s/worker/src/ingest-worker.ts\037%s\037[]\037["--max-old-space-size=2560","--import","%s/node_modules/tsx/dist/loader.mjs"]\037fork_mode\0371\n' \
+            "$(sed -n '2p' "$ACTIVE_CWD_FILE.dead-online")" \
+            "$(<"$ACTIVE_CWD_FILE")" "$(sed -n '1p' "$ACTIVE_CWD_FILE.dead-online")" \
+            "$(<"$ACTIVE_CWD_FILE")" "${FAKE_PM2_RESTARTS:-0}" "$(<"$ACTIVE_CWD_FILE")"
+          return 0
+        fi
         if [ -e "$ACTIVE_CWD_FILE.stopped" ] && [ -s "$ACTIVE_CWD_FILE" ]; then
           printf '0\037stopped\037%s\037%s\037%s/worker/src/ingest-worker.ts\037%s\037[]\037["--max-old-space-size=2560","--import","%s/node_modules/tsx/dist/loader.mjs"]\037fork_mode\0371\n' \
-            "$(<"$ACTIVE_CWD_FILE")" "$FAKE_NODE_PATH" "$(<"$ACTIVE_CWD_FILE")" \
+            "$(<"$ACTIVE_CWD_FILE")" "$reported_interpreter" "$(<"$ACTIVE_CWD_FILE")" \
             "${FAKE_PM2_RESTARTS:-0}" "$(<"$ACTIVE_CWD_FILE")"
           return 0
         fi
@@ -426,12 +439,12 @@ install_common_fake_functions() {
             [ -e "$ROLLBACK_REDIS_PASSED_FILE" ]; then
             [ -n "${ROLLBACK_RESTARTED_FILE:-}" ] && : > "$ROLLBACK_RESTARTED_FILE"
             printf '5252\037online\037%s\037%s\037%s/worker/src/ingest-worker.ts\0371\037[]\037["--max-old-space-size=2560","--import","%s/node_modules/tsx/dist/loader.mjs"]\037fork_mode\0371\n' \
-              "$(<"$ACTIVE_CWD_FILE")" "$FAKE_NODE_PATH" \
+              "$(<"$ACTIVE_CWD_FILE")" "$reported_interpreter" \
               "$(<"$ACTIVE_CWD_FILE")" "$(<"$ACTIVE_CWD_FILE")"
           else
             fake_restarts="${FAKE_PM2_RESTARTS:-0}"
             printf '4242\037online\037%s\037%s\037%s/worker/src/ingest-worker.ts\037%s\037[]\037["--max-old-space-size=2560","--import","%s/node_modules/tsx/dist/loader.mjs"]\037fork_mode\0371\n' \
-              "$(<"$ACTIVE_CWD_FILE")" "$FAKE_NODE_PATH" \
+              "$(<"$ACTIVE_CWD_FILE")" "$reported_interpreter" \
               "$(<"$ACTIVE_CWD_FILE")" "$fake_restarts" "$(<"$ACTIVE_CWD_FILE")"
           fi
         else
@@ -598,6 +611,12 @@ install_common_fake_functions() {
         fi
         printf '%s\n' "$release_dir" > "$ACTIVE_CWD_FILE"
         rm -f "$ACTIVE_CWD_FILE.absent" "$ACTIVE_CWD_FILE.stopped"
+        printf 'pm2 interpreter=%s cwd=%s\n' "${ARENA_NODE_BIN:-}" "$release_dir" >> "$EVENT_LOG"
+        if [ -n "${ARENA_NODE_BIN:-}" ]; then
+          printf '%s\n' "$ARENA_NODE_BIN" > "$ACTIVE_CWD_FILE.interpreter"
+        else
+          rm -f "$ACTIVE_CWD_FILE.interpreter"
+        fi
         log_file="$release_dir/worker/logs/ingest-out.log"
         mkdir -p "$(dirname "$log_file")"
         if [ "${FAIL_FIRST_CANDIDATE_READY:-0}" = 1 ] && \
@@ -655,7 +674,7 @@ run_fake_deploy() {
   ARENA_LOCAL_SHARED_DIR="$tmp/shared" \
   ARENA_LOCAL_LOCK_DIR="$tmp/releases/.arena-ingest-deploy-lock-test" \
   ARENA_GIT_BIN="$tmp/bin/git" \
-  ARENA_NODE_BIN="$tmp/bin/node" \
+  ARENA_NODE_BIN="${TEST_NODE_BIN:-$tmp/bin/node}" \
   ARENA_NPM_CLI="$tmp/bin/npm-cli.js" \
   ARENA_PM2_BIN="$tmp/bin/pm2" \
   ARENA_PM2_HOME="$tmp/pm2-home" \
@@ -1956,6 +1975,114 @@ test_success_keeps_only_current_and_previous_immutable_releases() {
   echo 'ok - success keeps only immutable current and previous releases safely'
 }
 
+test_pm2_registers_stable_interpreter_path() {
+  local tmp old_dir output status events stable
+  tmp="$(mktemp -d)"
+  tmp="$(cd "$tmp" && pwd -P)"
+  old_dir="$tmp/releases/$OLD_SHA-$OLD_RELEASE"
+  export EVENT_LOG="$tmp/events" ACTIVE_CWD_FILE="$tmp/active-cwd"
+  export OLD_CWD="$old_dir" CANDIDATE_FAILED_FILE="$tmp/candidate-failed"
+  export FAIL_FIRST_CANDIDATE_READY=0 FAKE_MODULE_STATUS=0 FAKE_PREFLIGHT_STATUS=0
+  : > "$EVENT_LOG"
+  printf '%s\n' "$old_dir" > "$ACTIVE_CWD_FILE"
+  make_old_release "$tmp/releases" "$tmp/shared" "$old_dir"
+  install_common_fake_functions
+  install_fake_command_wrappers "$tmp"
+  # Homebrew layout: opt/node@22 is a symlink to the versioned Cellar dir.
+  mkdir -p "$tmp/homebrew/opt"
+  ln -s "$tmp/bin" "$tmp/homebrew/opt/node@22"
+  stable="$tmp/homebrew/opt/node@22/node"
+
+  set +e
+  output="$(TEST_NODE_BIN="$stable" run_fake_deploy "$tmp" 2>&1)"
+  status=$?
+  set -e
+  unset FAIL_FIRST_CANDIDATE_READY FAKE_MODULE_STATUS FAKE_PREFLIGHT_STATUS
+
+  [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; fail 'stable-path deploy must succeed'; }
+  events="$(<"$EVENT_LOG")"
+  assert_contains "$events" "pm2 interpreter=$stable cwd=$tmp/releases/${TEST_SHA:0:12}-" \
+    'PM2 must be started with the stable interpreter path the operator passed'
+  assert_not_contains "$events" "pm2 interpreter=$tmp/bin/node cwd=$tmp/releases/${TEST_SHA:0:12}-" \
+    'PM2 must never register the canonical versioned interpreter path'
+  [ "$(<"$ACTIVE_CWD_FILE.interpreter")" = "$stable" ] || \
+    fail 'the committed PM2 owner must report the stable interpreter path'
+  assert_contains "$events" "node cwd=" 'validation must still run the resolved executable'
+  rm -rf "$tmp"
+  echo 'ok - PM2 registers the stable interpreter path, not the Cellar resolution'
+}
+
+test_versioned_cellar_interpreter_is_refused() {
+  local tmp old_dir output status events
+  tmp="$(mktemp -d)"
+  tmp="$(cd "$tmp" && pwd -P)"
+  old_dir="$tmp/releases/$OLD_SHA-$OLD_RELEASE"
+  export EVENT_LOG="$tmp/events" ACTIVE_CWD_FILE="$tmp/active-cwd"
+  export OLD_CWD="$old_dir" CANDIDATE_FAILED_FILE="$tmp/candidate-failed"
+  : > "$EVENT_LOG"
+  printf '%s\n' "$old_dir" > "$ACTIVE_CWD_FILE"
+  make_old_release "$tmp/releases" "$tmp/shared" "$old_dir"
+  install_common_fake_functions
+  install_fake_command_wrappers "$tmp"
+  mkdir -p "$tmp/Cellar/node@22/22.23.5_1"
+  ln -s "$tmp/bin" "$tmp/Cellar/node@22/22.23.5_1/bin"
+
+  set +e
+  output="$(TEST_NODE_BIN="$tmp/Cellar/node@22/22.23.5_1/bin/node" run_fake_deploy "$tmp" 2>&1)"
+  status=$?
+  set -e
+  [ "$status" -ne 0 ] || fail 'a versioned Cellar interpreter path must be refused'
+  assert_contains "$output" 'versioned Homebrew Cellar path' 'refusal must name the Cellar hazard'
+  assert_contains "$output" '/opt/homebrew/opt/node@22/bin/node' 'refusal must name the stable path'
+  set +e
+  output="$(TEST_NODE_BIN="$tmp/bin/../bin/node" run_fake_deploy "$tmp" 2>&1)"
+  status=$?
+  set -e
+  [ "$status" -ne 0 ] || fail 'a non-normalized interpreter path must be refused'
+  assert_contains "$output" 'normalized absolute path' 'refusal must explain normalization'
+  events="$(<"$EVENT_LOG")"
+  assert_not_contains "$events" 'pm2 ' 'interpreter refusal must precede any PM2 command'
+  rm -rf "$tmp"
+  echo 'ok - versioned Cellar or non-normalized interpreter paths are refused before PM2'
+}
+
+test_online_without_pid_names_dead_process_and_recovery() {
+  local tmp old_dir output status events pid_value
+  for pid_value in '' 0; do
+    tmp="$(mktemp -d)"
+    tmp="$(cd "$tmp" && pwd -P)"
+    old_dir="$tmp/releases/$OLD_SHA-$OLD_RELEASE"
+    export EVENT_LOG="$tmp/events" ACTIVE_CWD_FILE="$tmp/active-cwd"
+    export OLD_CWD="$old_dir" CANDIDATE_FAILED_FILE="$tmp/candidate-failed"
+    : > "$EVENT_LOG"
+    printf '%s\n' "$old_dir" > "$ACTIVE_CWD_FILE"
+    make_old_release "$tmp/releases" "$tmp/shared" "$old_dir"
+    install_common_fake_functions
+    install_fake_command_wrappers "$tmp"
+    # Line 1: registered interpreter (a reinstall removed it). Line 2: pid.
+    printf '%s\n%s\n' "$tmp/Cellar/node@22/22.23.5_1/bin/node" "$pid_value" > \
+      "$ACTIVE_CWD_FILE.dead-online"
+
+    set +e
+    output="$(run_fake_deploy "$tmp" 2>&1)"
+    status=$?
+    set -e
+
+    [ "$status" -ne 0 ] || fail 'an online PM2 entry without a pid must refuse deployment'
+    assert_contains "$output" 'is listed online but has no pid' 'refusal must name the dead process'
+    assert_contains "$output" "registered interpreter $tmp/Cellar/node@22/22.23.5_1/bin/node is missing" \
+      'refusal must name the missing interpreter'
+    assert_contains "$output" "pm2 stop arena-ingest-worker" 'refusal must point to pm2 stop'
+    assert_contains "$output" '--recover-from-stopped' 'refusal must point to stopped recovery'
+    assert_not_contains "$output" 'existing PM2 pid is malformed' 'refusal must not be the generic pid error'
+    events="$(<"$EVENT_LOG")"
+    assert_not_contains "$events" 'pm2 stop' 'dead-process refusal must precede PM2 mutation'
+    assert_not_contains "$events" 'pm2 start' 'dead-process refusal must precede PM2 mutation'
+    rm -rf "$tmp"
+  done
+  echo 'ok - online PM2 entry with empty or zero pid is reported as a dead process with recovery steps'
+}
+
 bash -n "$DEPLOY_SCRIPT" "$0"
 test_non_main_target_fails_before_local_mutation
 test_dirty_or_stale_orchestrator_fails_before_local_mutation
@@ -1982,3 +2109,6 @@ test_legacy_discovery_uses_real_deadline_and_bounded_requests
 test_unproven_rollback_preserves_candidate_and_blocks_redeploy
 test_native_ready_log_requires_ordered_local_authority
 test_success_keeps_only_current_and_previous_immutable_releases
+test_pm2_registers_stable_interpreter_path
+test_versioned_cellar_interpreter_is_refused
+test_online_without_pid_names_dead_process_and_recovery

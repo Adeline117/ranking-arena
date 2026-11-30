@@ -14,6 +14,10 @@
 #     bash worker/deploy-ingest-local.sh --target-sha=<40hex>
 #   ARENA_NODE_BIN=/absolute/path/to/node22 \
 #     bash worker/deploy-ingest-local.sh --target-sha=<40hex> --recover-from-stopped
+#
+# ARENA_NODE_BIN is registered with PM2 exactly as given, so pass the stable
+# Homebrew path (/opt/homebrew/opt/node@22/bin/node), never a versioned
+# .../Cellar/node@22/<version>/bin/node path (issue #681).
 
 set -Eeuo pipefail
 umask 077
@@ -139,7 +143,24 @@ fi
 
 NODE_INPUT="${ARENA_NODE_BIN:-}"
 [ -n "$NODE_INPUT" ] || fail 'ARENA_NODE_BIN must explicitly name a Node 22 arm64 executable'
+# Two names for one executable (issue #681). NODE_BIN is the canonical
+# resolution and is what this script runs and validates. NODE_INTERPRETER is
+# the exact path the operator passed and is the only path registered with PM2.
+# On 2026-11-30 the canonical Homebrew Cellar path (.../Cellar/node@22/
+# 22.23.5_1/bin/node) was registered; a node@22 reinstall renamed that
+# directory, and the next PM2 restart could not spawn the worker (PM2 kept
+# showing online with no pid for 57 minutes). The stable path
+# (/opt/homebrew/opt/node@22/bin/node) survives a reinstall.
+case "$NODE_INPUT" in
+  *//*|*/./*|*/../*|*/.|*/..)
+    fail 'ARENA_NODE_BIN must be a normalized absolute path (no //, /./ or /../ segments)'
+    ;;
+  */Cellar/*)
+    fail "ARENA_NODE_BIN names a versioned Homebrew Cellar path that a reinstall removes: $NODE_INPUT; pass the stable path instead (for example /opt/homebrew/opt/node@22/bin/node)"
+    ;;
+esac
 NODE_BIN="$(canonical_executable "$NODE_INPUT" 'ARENA_NODE_BIN')"
+NODE_INTERPRETER="$NODE_INPUT"
 NODE_RUNTIME="$("$NODE_BIN" -p "process.versions.node.split('.')[0] + ' ' + process.arch + ' ' + process.platform")" || \
   fail 'unable to inspect ARENA_NODE_BIN'
 [ "$NODE_RUNTIME" = '22 arm64 darwin' ] || \
@@ -389,6 +410,17 @@ elif [ "$DRY_RUN" = 1 ] && [ "$OLD_STATUS" = stopped ] && [ "$OLD_PID" = 0 ]; th
   : # A stopped incident baseline is valid for a read-only release preview.
 else
   [ "$OLD_STATUS" = online ] || fail "$PM2_APP must be online before deployment"
+  # PM2 keeps an app "online" with an empty or zero pid when it cannot spawn
+  # it, e.g. its registered interpreter was deleted by a node@22 reinstall
+  # (2026-11-30, issue #681). That is a dead worker, not a malformed record.
+  if [ -z "$OLD_PID" ] || [ "$OLD_PID" = 0 ]; then
+    if [[ "$OLD_INTERPRETER" = /* ]] && [ -x "$OLD_INTERPRETER" ]; then
+      DEAD_INTERPRETER_STATE="registered interpreter $OLD_INTERPRETER is present"
+    else
+      DEAD_INTERPRETER_STATE="registered interpreter ${OLD_INTERPRETER:-<empty>} is missing"
+    fi
+    fail "$PM2_APP is listed online but has no pid (pid=${OLD_PID:-<empty>}): the process is dead and PM2 could not spawn it; $DEAD_INTERPRETER_STATE. Recover with 'pm2 stop $PM2_APP', then rerun this script with --recover-from-stopped. The stopped baseline must still name an executable interpreter, so if the registered one is missing, re-point $PM2_APP to the stable path (/opt/homebrew/opt/node@22/bin/node) first"
+  fi
   [[ "$OLD_PID" =~ ^[1-9][0-9]*$ ]] || fail 'existing PM2 pid is malformed'
 fi
 require_absolute_path "$OLD_CWD" 'existing PM2 cwd'
@@ -455,8 +487,8 @@ if [ "$DRY_RUN" = 1 ]; then
   [[ "$WORKER_RELEASE_ID" =~ ^[0-9a-f]{64}$ ]] || \
     fail 'archived worker release helper returned a malformed identity'
   printf 'DRY RUN: local ingest transaction\n'
-  printf '  target_sha=%s\n  worker_release_id=%s\n  node=%s\n' \
-    "$SHA" "$WORKER_RELEASE_ID" "$NODE_BIN"
+  printf '  target_sha=%s\n  worker_release_id=%s\n  node=%s\n  pm2_interpreter=%s\n' \
+    "$SHA" "$WORKER_RELEASE_ID" "$NODE_BIN" "$NODE_INTERPRETER"
   printf '  current_cwd=%s\n  release_root=%s\n' "$OLD_CWD" "$RELEASE_ROOT"
   printf '  no files, dependencies, PM2 state, or production process were changed\n'
   rm -rf "$DRY_SOURCE"
@@ -845,7 +877,7 @@ require_candidate_stability() {
   for i in $(seq 1 11); do
     if [ -n "${INCIDENT_HOLD_FILE:-}" ] && \
        { [ -e "$INCIDENT_HOLD_FILE" ] || [ -L "$INCIDENT_HOLD_FILE" ]; }; then return 1; fi
-    observed_pid="$(wait_for_pm2_exact "$RELEASE_DIR" "$NODE_BIN" "$CANDIDATE_EXEC_PATH" \
+    observed_pid="$(wait_for_pm2_exact "$RELEASE_DIR" "$NODE_INTERPRETER" "$CANDIDATE_EXEC_PATH" \
       "$CANDIDATE_ARGS_JSON" "$CANDIDATE_EXEC_MODE" "$CANDIDATE_INSTANCES" \
       "$CANDIDATE_NODE_ARGS_JSON" 0)" || return 1
     [ "$observed_pid" = "$NEW_PID" ] || return 1
@@ -1714,9 +1746,9 @@ HEARTBEAT_NOT_BEFORE_MS="$("$NODE_BIN" -p 'Date.now()')" || \
 [[ "$HEARTBEAT_NOT_BEFORE_MS" =~ ^[1-9][0-9]*$ ]] || \
   fail 'candidate start boundary is malformed'
 assert_no_incident_hold
-start_release_config "$RELEASE_DIR" "$NODE_BIN" \
+start_release_config "$RELEASE_DIR" "$NODE_INTERPRETER" \
   "$RELEASE_DIR/worker/ecosystem.local-ingest.config.cjs"
-NEW_PID="$(wait_for_pm2_exact "$RELEASE_DIR" "$NODE_BIN" "$CANDIDATE_EXEC_PATH" \
+NEW_PID="$(wait_for_pm2_exact "$RELEASE_DIR" "$NODE_INTERPRETER" "$CANDIDATE_EXEC_PATH" \
   "$CANDIDATE_ARGS_JSON" "$CANDIDATE_EXEC_MODE" "$CANDIDATE_INSTANCES" \
   "$CANDIDATE_NODE_ARGS_JSON" 0)" || \
   fail 'candidate did not become the exact PM2 owner'
@@ -1741,7 +1773,7 @@ require_candidate_stability || fail 'candidate was not stable for the configured
 assert_no_incident_hold
 require_exact_main
 assert_no_incident_hold
-[ "$(wait_for_pm2_exact "$RELEASE_DIR" "$NODE_BIN" "$CANDIDATE_EXEC_PATH" \
+[ "$(wait_for_pm2_exact "$RELEASE_DIR" "$NODE_INTERPRETER" "$CANDIDATE_EXEC_PATH" \
   "$CANDIDATE_ARGS_JSON" "$CANDIDATE_EXEC_MODE" "$CANDIDATE_INSTANCES" \
   "$CANDIDATE_NODE_ARGS_JSON" 0)" = "$NEW_PID" ] || \
   fail 'candidate PM2 identity changed during readiness verification'
