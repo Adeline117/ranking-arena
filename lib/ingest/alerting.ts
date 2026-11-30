@@ -244,6 +244,21 @@ export function formatDigest(items: string[]): string {
 }
 
 /**
+ * Send one standalone report message (e.g. the daily source inventory) over
+ * the same channels as the digest: Telegram first, GitHub issue fallback.
+ * Throws DigestDeliveryError when neither channel delivered it.
+ */
+export async function sendReport(
+  text: string,
+  issueTitle: string,
+  sendOpts?: TelegramSendOptions
+): Promise<'telegram' | 'github'> {
+  const delivery = await deliver(text, issueTitle, sendOpts)
+  if (delivery.ok) return delivery.channel
+  throw new DigestDeliveryError(1, delivery.reason)
+}
+
+/**
  * Drain and send the daily digest; returns the number of items flushed.
  * Throws DigestDeliveryError (after restoring the items) when the send
  * fails, so the BullMQ job is visibly failed instead of "succeeded".

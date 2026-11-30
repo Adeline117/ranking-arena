@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { tokens } from '@/lib/design-tokens'
 import { Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
+import { SUPPORT_EMAIL } from '@/lib/constants/urls'
 
 /* ---------- shared section model (stable, language-independent ids) ---------- */
 
@@ -23,8 +24,8 @@ const SECTIONS: { id: string; titleKey: string }[] = [
 
 const KEY_POINT_KEYS = ['termsKeyPoint1', 'termsKeyPoint2', 'termsKeyPoint3', 'termsKeyPoint4']
 
-const PROFILE_HANDLE = 'adelinewen1107@outlook.com'
-const PROFILE_HREF = 'mailto:adelinewen1107@outlook.com'
+const PROFILE_HANDLE = SUPPORT_EMAIL
+const PROFILE_HREF = `mailto:${SUPPORT_EMAIL}`
 
 /* ---------- styles ---------- */
 
@@ -55,7 +56,20 @@ const bodyStyle: React.CSSProperties = {
   color: 'var(--color-text-secondary)',
 }
 
-const listStyle: React.CSSProperties = { paddingLeft: 20, marginTop: tokens.spacing[3] }
+// Tailwind preflight resets list-style to none — restore visible markers.
+const listStyle: React.CSSProperties = {
+  paddingLeft: 20,
+  marginTop: tokens.spacing[3],
+  listStyleType: 'disc',
+}
+// Mobile tap target: TOC / nav links get at least 28px of hit area.
+const tocLinkStyle: React.CSSProperties = {
+  display: 'inline-block',
+  minHeight: 28,
+  paddingBlock: 4,
+  color: 'var(--color-accent-primary)',
+  textDecoration: 'none',
+}
 const liStyle: React.CSSProperties = { marginBottom: tokens.spacing[2] }
 
 const warningBoxStyle: React.CSSProperties = {
@@ -91,6 +105,8 @@ const inTextLinkStyle: React.CSSProperties = {
   color: 'var(--color-accent-primary)',
   textDecoration: 'underline',
   textUnderlineOffset: 2,
+  // Inline padding widens the tap area on phones without shifting line layout.
+  paddingBlock: 6,
 }
 
 /* ---------- helpers ---------- */
@@ -170,14 +186,14 @@ export default function TermsOfServicePage() {
         >
           {t('legalOnThisPage')}
         </Text>
-        <ol style={{ ...listStyle, marginTop: 0, ...bodyStyle }}>
+        <ol style={{ ...listStyle, marginTop: 0, ...bodyStyle, listStyleType: 'decimal' }}>
           {SECTIONS.map((s) => (
             <li key={s.id} style={liStyle}>
               <a
                 href={`#${s.id}`}
                 onClick={(e) => jumpTo(e, s.id)}
                 className={anchorClass}
-                style={{ color: 'var(--color-accent-primary)', textDecoration: 'none' }}
+                style={tocLinkStyle}
               >
                 {t(s.titleKey)}
               </a>
@@ -299,8 +315,7 @@ export default function TermsOfServicePage() {
           href="/"
           className={anchorClass}
           style={{
-            color: 'var(--color-accent-primary)',
-            textDecoration: 'none',
+            ...tocLinkStyle,
             fontSize: tokens.typography.fontSize.base,
             fontWeight: tokens.typography.fontWeight.medium,
           }}

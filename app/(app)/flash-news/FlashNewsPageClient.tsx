@@ -3,7 +3,12 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { formatTimeAgo } from '@/lib/utils/date'
-import { describeDataTime, formatDataClock, newestDataTimestamp } from '@/lib/utils/data-time'
+import {
+  describeDataTime,
+  formatDataClock,
+  newestDataTimestamp,
+  parseDataTimestamp,
+} from '@/lib/utils/data-time'
 import { Box, Text } from '@/app/components/base'
 // MobileBottomNav is rendered by root layout — do not duplicate here
 import { useToast } from '@/app/components/ui/Toast'
@@ -449,7 +454,17 @@ export default function FlashNewsPageClient() {
     return item.content
   }
 
+  // 24 小时内用相对时间;更早的快讯显示具体日期+时间(#695):停更数天的快讯显示
+  // 「1 周前」会让人以为仍在实时更新。
   const formatPublishedTime = (timestamp: string) => {
+    const ms = parseDataTimestamp(timestamp)
+    if (ms !== null && Date.now() - ms > 24 * 60 * 60 * 1000) {
+      return formatDataClock(
+        ms,
+        Date.now(),
+        ({ zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR' } as Record<string, string>)[language] || 'en-US'
+      )
+    }
     return formatTimeAgo(timestamp, language === 'zh' ? 'zh' : 'en')
   }
 

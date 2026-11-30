@@ -12,10 +12,10 @@ import { tokens } from '@/lib/design-tokens'
 import { Text, Button } from '@/app/components/base'
 import ErrorState from '@/app/components/ui/ErrorState'
 import EmptyState from '@/app/components/ui/EmptyState'
-import Metric from '@/app/components/ui/Metric'
 import { useLanguage, type TranslationFunction } from '@/app/components/Providers/LanguageProvider'
 import { formatTimeAgo } from '@/lib/utils/date'
 import { PRODUCT_FACTS } from '@/lib/config/product-facts'
+import { SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
 
 interface RankingFreshnessDetails {
   checkedAt: string
@@ -41,7 +41,7 @@ interface RankingFreshnessDetails {
     displayName: string
     lastUpdate: string | null
     ageHours: number | null
-    status: 'fresh' | 'stale' | 'critical' | 'unknown'
+    status: 'fresh' | 'stale' | 'critical' | 'unknown' | 'quarantined'
     recordCount: number
   }>
 }
@@ -78,29 +78,32 @@ function levelForSource(raw: RankingFreshnessDetails['sources'][number]['status'
   return 'degraded'
 }
 
-// Component/platform names arrive as raw technical keys ("api", "vps",
-// "market-data"). Render them with proper acronym casing (API/VPS, not Api/Vps)
-// and kebab/underscore → spaced Title Case, so the status page reads cleanly
-// regardless of UI language (technical component names stay English by design).
-const COMPONENT_ACRONYMS: Record<string, string> = {
-  api: 'API',
-  vps: 'VPS',
-  db: 'DB',
-  cpu: 'CPU',
-  ssl: 'SSL',
-  dns: 'DNS',
-  url: 'URL',
-  redis: 'Redis',
+// 面向用户的组件名(#695):/api/health 的检查键是工程名(api/database/redis/
+// freshness)。状态页只展示用户能感知的三项,并用本地化名称;Redis 等内部依赖
+// 不对外展示(它异常时 /api/health 仍返回 202,用户侧排行服务照常)。
+const PUBLIC_COMPONENT_LABEL_KEY: Record<string, string> = {
+  api: 'statusComponentWebsite',
+  database: 'statusComponentData',
+  freshness: 'statusComponentRankings',
 }
-function formatComponentName(raw: string): string {
-  return raw
-    .split(/[-_\s]+/)
-    .filter(Boolean)
-    .map(
-      (w) =>
-        COMPONENT_ACRONYMS[w.toLowerCase()] ?? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
-    )
-    .join(' ')
+const PUBLIC_COMPONENT_INCIDENT_KEY: Record<string, string> = {
+  api: 'statusIncidentWebsite',
+  database: 'statusIncidentData',
+  freshness: 'statusIncidentRankings',
+}
+
+const BOARD_TYPE_LABEL_KEY: Record<string, string> = {
+  futures: 'categoryFutures',
+  spot: 'categorySpot',
+  web3: 'categoryWeb3',
+}
+
+/** 交易所名 + 板块名(合约/现货/链上),区分同名交易所的不同来源板。 */
+function sourceBoardLabel(platform: string, displayName: string, t: TranslationFunction): string {
+  const type = SOURCE_TYPE_MAP[platform]
+  const key = type ? BOARD_TYPE_LABEL_KEY[type] : undefined
+  if (!key || new RegExp(type, 'i').test(displayName)) return displayName
+  return `${displayName} · ${t(key)}`
 }
 
 const LEVEL_COLOR: Record<Level, string> = {
@@ -228,7 +231,7 @@ export default function StatusPage() {
   // that ran, excluding skipped/unconfigured ones) that are
   // currently operational. This is a real, live figure derived from the health
   // API — NOT a fabricated historical uptime SLA.
-  const { availabilityPct, operationalCount, monitoredCount, incidents } = useMemo(() => {
+  const { operationalCount, monitoredCount, incidents } = useMemo(() => {
     const inc: Incident[] = []
     let operational = 0
     let monitored = 0
@@ -236,26 +239,23 @@ export default function StatusPage() {
     if (health) {
       for (const [name, check] of Object.entries(health.checks)) {
         if (check.status === 'skip') continue // not configured / not monitored
+        if (!PUBLIC_COMPONENT_LABEL_KEY[name]) continue // internal dependency
         monitored++
         const level = levelFor(check.status)
         if (level === 'operational') operational++
         else
           inc.push({
             key: `svc:${name}`,
-            name: formatComponentName(name),
+            name: t(PUBLIC_COMPONENT_LABEL_KEY[name]),
             level,
-            message:
-              check.message ||
-              (level === 'down' ? t('statusCheckFailed') : t('statusLevelDegraded')),
+            message: t(PUBLIC_COMPONENT_INCIDENT_KEY[name]),
           })
       }
     }
 
-    const pct = monitored > 0 ? (operational / monitored) * 100 : null
     // Sort worst-first so real outages surface above stale-data warnings.
     inc.sort((a, b) => (a.level === 'down' ? 0 : 1) - (b.level === 'down' ? 0 : 1))
     return {
-      availabilityPct: pct,
       operationalCount: operational,
       monitoredCount: monitored,
       incidents: inc,
@@ -264,13 +264,24 @@ export default function StatusPage() {
 
   const freshnessDetails = health?.checks.freshness?.details
 
+  // 来源计数全部取自同一份来源列表(#695):此前「N/23 个来源新鲜」把暂停展示的
+  // 来源算进分母,与板块覆盖数对不上。这里分母只算在榜来源,暂停的单列。
+  const sourceCounts = useMemo(() => {
+    const sources = freshnessDetails?.sources ?? []
+    const active = sources.filter((s) => s.status !== 'quarantined')
+    return {
+      active: active.length,
+      fresh: active.filter((s) => s.status === 'fresh').length,
+      paused: sources.length - active.length,
+    }
+  }, [freshnessDetails])
+
   // 2026-07-04 修 U12:此前总状态只看 health.status,忽略被监控平台的陈旧/退化,
   // 导致顶部绿勾「所有系统正常」与下方 57.1%/4-of-7 组件退化自相矛盾(数据可信度打脸)。
   // 改为取 health.status 与组件实况的较差者:任一组件退化(有 incident 或可用率<100%)
   // 则总状态至少 degraded。
   const baseLevel: Level = health ? levelFor(health.status) : 'degraded'
-  const componentsDegraded =
-    incidents.length > 0 || (availabilityPct != null && availabilityPct < 100)
+  const componentsDegraded = incidents.length > 0 || operationalCount < monitoredCount
   const overallLevel: Level =
     baseLevel === 'down' ? 'down' : componentsDegraded ? 'degraded' : baseLevel
 
@@ -386,28 +397,12 @@ export default function StatusPage() {
                         : t('statusDisruption')}
                   </span>
                 </div>
-                {availabilityPct != null && (
-                  <div style={{ textAlign: 'right' }}>
-                    <Metric
-                      value={availabilityPct}
-                      display={`${availabilityPct.toFixed(1)}%`}
-                      format="number"
-                      colorBySign={false}
-                      size="lg"
-                      align="right"
-                      label={t('statusAvailabilityNow')}
-                    />
-                    <Text
-                      as="p"
-                      size="xs"
-                      color="tertiary"
-                      style={{ marginTop: tokens.spacing[1] }}
-                    >
-                      {t('statusComponentsOperational')
-                        .replace('{n}', String(operationalCount))
-                        .replace('{m}', String(monitoredCount))}
-                    </Text>
-                  </div>
+                {monitoredCount > 0 && (
+                  <Text as="p" size="sm" color="tertiary" style={{ textAlign: 'right' }}>
+                    {t('statusComponentsOperational')
+                      .replace('{n}', String(operationalCount))
+                      .replace('{m}', String(monitoredCount))}
+                  </Text>
                 )}
               </div>
             )}
@@ -442,13 +437,12 @@ export default function StatusPage() {
                     <div key={item.key} style={rowStyle}>
                       <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
                         <StatusIcon level={item.level} t={t} />
-                        <span style={{ textTransform: 'capitalize' as const }}>{item.name}</span>
+                        <span>{item.name}</span>
                       </div>
                       <span
                         style={{
                           fontSize: tokens.typography.fontSize.xs,
                           color: LEVEL_COLOR[item.level],
-                          fontFamily: tokens.typography.fontFamily.mono.join(', '),
                           textAlign: 'right',
                         }}
                       >
@@ -464,31 +458,33 @@ export default function StatusPage() {
             {health && (
               <div className="card-hover" style={cardStyle}>
                 <h2 style={sectionHeadingStyle}>{t('statusServices')}</h2>
-                {Object.entries(health.checks).map(([name, check]) => {
-                  const level = check.status === 'skip' ? 'degraded' : levelFor(check.status)
-                  return (
-                    <div key={name} style={rowStyle}>
-                      <div style={{ display: 'flex', alignItems: 'center' }}>
-                        <StatusIcon level={level} t={t} />
-                        <span>{formatComponentName(name)}</span>
-                      </div>
-                      <span
-                        style={{
-                          fontSize: tokens.typography.fontSize.xs,
-                          color: tokens.colors.text.tertiary,
-                          fontFamily: tokens.typography.fontFamily.mono.join(', '),
-                          textAlign: 'right',
-                        }}
-                      >
-                        {check.message
-                          ? `${check.message}${check.latency != null ? ` · ${check.latency}ms` : ''}`
-                          : check.latency != null
-                            ? `${check.latency}ms`
-                            : check.status}
-                      </span>
-                    </div>
+                {Object.entries(health.checks)
+                  .filter(
+                    ([name, check]) => check.status !== 'skip' && PUBLIC_COMPONENT_LABEL_KEY[name]
                   )
-                })}
+                  .map(([name, check]) => {
+                    const level = levelFor(check.status)
+                    return (
+                      <div key={name} style={rowStyle}>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                          <StatusIcon level={level} t={t} />
+                          <span>{t(PUBLIC_COMPONENT_LABEL_KEY[name])}</span>
+                        </div>
+                        <span
+                          style={{
+                            fontSize: tokens.typography.fontSize.xs,
+                            color:
+                              level === 'operational'
+                                ? tokens.colors.text.tertiary
+                                : LEVEL_COLOR[level],
+                            textAlign: 'right',
+                          }}
+                        >
+                          {t(LEVEL_LABEL_KEY[level])}
+                        </span>
+                      </div>
+                    )
+                  })}
                 <Text
                   as="p"
                   size="xs"
@@ -540,19 +536,21 @@ export default function StatusPage() {
                         style={{
                           fontSize: tokens.typography.fontSize.xs,
                           color: tokens.colors.text.tertiary,
-                          fontFamily: tokens.typography.fontFamily.mono.join(', '),
                           textAlign: 'right',
                         }}
                       >
-                        {t('statusBoardsVisible')
-                          .replace(
-                            '{visible}',
-                            String(freshnessDetails.coverage.visibleSourceBoards)
-                          )
-                          .replace(
-                            '{expected}',
-                            String(freshnessDetails.coverage.expectedSourceBoards)
-                          )}
+                        {freshnessDetails.coverage.expectedSourceBoards <= 0
+                          ? t('unknown')
+                          : freshnessDetails.coverage.visibleSourceBoards >=
+                              freshnessDetails.coverage.expectedSourceBoards
+                            ? t('statusBoardsAllVisible')
+                            : t('statusBoardsMissing').replace(
+                                '{count}',
+                                String(
+                                  freshnessDetails.coverage.expectedSourceBoards -
+                                    freshnessDetails.coverage.visibleSourceBoards
+                                )
+                              )}
                       </span>
                     </div>
 
@@ -560,9 +558,7 @@ export default function StatusPage() {
                       <div style={{ display: 'flex', alignItems: 'center' }}>
                         <StatusIcon
                           level={
-                            freshnessDetails.sourceSummary.total > 0 &&
-                            freshnessDetails.sourceSummary.fresh ===
-                              freshnessDetails.sourceSummary.total
+                            sourceCounts.active > 0 && sourceCounts.fresh === sourceCounts.active
                               ? 'operational'
                               : 'degraded'
                           }
@@ -574,13 +570,14 @@ export default function StatusPage() {
                         style={{
                           fontSize: tokens.typography.fontSize.xs,
                           color: tokens.colors.text.tertiary,
-                          fontFamily: tokens.typography.fontFamily.mono.join(', '),
                           textAlign: 'right',
                         }}
                       >
                         {t('statusSourcesFresh')
-                          .replace('{fresh}', String(freshnessDetails.sourceSummary.fresh))
-                          .replace('{total}', String(freshnessDetails.sourceSummary.total))}
+                          .replace('{fresh}', String(sourceCounts.fresh))
+                          .replace('{total}', String(sourceCounts.active))}
+                        {sourceCounts.paused > 0 &&
+                          ` · ${t('statusSourcesPaused').replace('{count}', String(sourceCounts.paused))}`}
                       </span>
                     </div>
 
@@ -594,18 +591,12 @@ export default function StatusPage() {
                           }
                           t={t}
                         />
-                        <span>
-                          {t('statusLatestPublication').replace(
-                            '{season}',
-                            freshnessDetails.publicationSeason
-                          )}
-                        </span>
+                        <span>{t('statusLatestPublication')}</span>
                       </div>
                       <span
                         style={{
                           fontSize: tokens.typography.fontSize.xs,
                           color: tokens.colors.text.tertiary,
-                          fontFamily: tokens.typography.fontFamily.mono.join(', '),
                           textAlign: 'right',
                         }}
                       >
@@ -617,14 +608,21 @@ export default function StatusPage() {
 
                     {freshnessDetails.sources
                       .slice()
-                      .sort((a, b) => a.displayName.localeCompare(b.displayName))
+                      .sort(
+                        (a, b) =>
+                          a.displayName.localeCompare(b.displayName) ||
+                          a.platform.localeCompare(b.platform)
+                      )
                       .map((source) => {
+                        const paused = source.status === 'quarantined'
                         const level = levelForSource(source.status)
                         return (
                           <div key={source.platform} style={rowStyle}>
                             <div style={{ display: 'flex', alignItems: 'center' }}>
                               <StatusIcon level={level} t={t} />
-                              <span>{source.displayName}</span>
+                              <span>
+                                {sourceBoardLabel(source.platform, source.displayName, t)}
+                              </span>
                             </div>
                             <span
                               style={{
@@ -633,13 +631,14 @@ export default function StatusPage() {
                                   level === 'operational'
                                     ? tokens.colors.text.tertiary
                                     : LEVEL_COLOR[level],
-                                fontFamily: tokens.typography.fontFamily.mono.join(', '),
                                 textAlign: 'right',
                               }}
                             >
-                              {source.lastUpdate
-                                ? formatTimeAgo(source.lastUpdate, language)
-                                : t('unknown')}
+                              {paused
+                                ? t('statusSourcePaused')
+                                : source.lastUpdate
+                                  ? formatTimeAgo(source.lastUpdate, language)
+                                  : t('unknown')}
                             </span>
                           </div>
                         )

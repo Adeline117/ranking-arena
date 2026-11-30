@@ -452,13 +452,18 @@ export default async function ExchangeLandingPage({
                             Plain number like the homepage ranking (#696). */}
                         {index + 1}
                       </td>
-                      <td style={{ padding: '12px' }}>
+                      <td style={{ padding: '4px 12px' }}>
                         {trader.linkTarget ? (
                           <a
                             href={`/trader/${encodeURIComponent(trader.linkTarget)}?platform=${encodeURIComponent(sourceKey)}`}
                             className="exch-top-name"
                             title={trader.displayName}
                             style={{
+                              // Mobile tap target ≥28px: the link fills the row height
+                              // the cell padding used to provide.
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              minHeight: 36,
                               color: 'var(--text-primary, #fff)',
                               fontWeight: 600,
                               textDecoration: 'none',

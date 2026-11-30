@@ -6,6 +6,8 @@ import { getServerTranslation } from '@/lib/i18n/server'
 import { BASE_URL } from '@/lib/constants/urls'
 import { JsonLd } from '@/app/components/Providers/JsonLd'
 import { generateArticleSchema } from '@/lib/seo/structured-data'
+import { renderArticle, LEARN_ARTICLE_CSS } from '../article-markdown'
+import { tokens } from '@/lib/design-tokens'
 
 export const revalidate = 3600
 // 文章是代码里的固定集合：未列出的 slug 直接返回真 404，而不是 200 的未找到页。
@@ -56,155 +58,6 @@ export async function generateMetadata({
   }
 }
 
-interface Heading {
-  level: number
-  text: string
-  id: string
-}
-
-/**
- * Slugify heading text into a stable, XSS-safe anchor id.
- * Output is restricted to [a-z0-9-] plus CJK, so it can never inject markup.
- */
-function slugify(text: string): string {
-  const base = text
-    .toLowerCase()
-    .replace(/[^\w一-龥]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80)
-  return base || 'section'
-}
-
-/**
- * Minimal markdown-to-HTML renderer for learn articles.
- * Handles headings, paragraphs, lists, inline code, and code blocks.
- * Also collects headings (with stable anchor ids) for the table of contents.
- */
-function renderArticle(md: string): { html: string; headings: Heading[] } {
-  const lines = md.split('\n')
-  const html: string[] = []
-  const headings: Heading[] = []
-  const usedIds = new Set<string>()
-  let inList = false
-  let inCodeBlock = false
-  let codeContent: string[] = []
-
-  for (const line of lines) {
-    // Code blocks
-    if (line.startsWith('```')) {
-      if (inCodeBlock) {
-        html.push(
-          `<pre style="background:var(--color-bg-tertiary,#111);padding:16px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.6;margin:16px 0"><code>${codeContent.join('\n')}</code></pre>`
-        )
-        codeContent = []
-        inCodeBlock = false
-      } else {
-        if (inList) {
-          html.push('</ul>')
-          inList = false
-        }
-        inCodeBlock = true
-      }
-      continue
-    }
-    if (inCodeBlock) {
-      codeContent.push(line.replace(/</g, '&lt;').replace(/>/g, '&gt;'))
-      continue
-    }
-
-    const trimmed = line.trim()
-
-    // Empty line
-    if (!trimmed) {
-      if (inList) {
-        html.push('</ul>')
-        inList = false
-      }
-      continue
-    }
-
-    // Headings
-    const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)/)
-    if (headingMatch) {
-      if (inList) {
-        html.push('</ul>')
-        inList = false
-      }
-      const level = headingMatch[1].length
-      const text = headingMatch[2]
-      // Plain text (markdown stripped) for the id + TOC label
-      const plain = text.replace(/`/g, '').replace(/\*\*/g, '').trim()
-      let id = slugify(plain)
-      if (usedIds.has(id)) {
-        let n = 2
-        while (usedIds.has(`${id}-${n}`)) n++
-        id = `${id}-${n}`
-      }
-      usedIds.add(id)
-      // TOC lists section headings only (skip the h1 article title)
-      if (level >= 2) headings.push({ level, text: plain, id })
-      const sizes: Record<number, string> = { 1: '24px', 2: '20px', 3: '16px' }
-      const margins: Record<number, string> = {
-        1: '32px 0 16px',
-        2: '28px 0 12px',
-        3: '20px 0 8px',
-      }
-      html.push(
-        `<h${level} id="${id}" style="font-size:${sizes[level]};font-weight:700;color:var(--color-text-primary,#fff);margin:${margins[level]}">${inlineFormat(text)}</h${level}>`
-      )
-      continue
-    }
-
-    // List items
-    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      if (!inList) {
-        html.push('<ul style="padding-left:24px;margin:8px 0">')
-        inList = true
-      }
-      html.push(
-        `<li style="color:var(--color-text-primary,#fff);font-size:15px;line-height:1.7;margin:4px 0">${inlineFormat(trimmed.slice(2))}</li>`
-      )
-      continue
-    }
-
-    // Paragraph
-    if (inList) {
-      html.push('</ul>')
-      inList = false
-    }
-    html.push(
-      `<p style="color:var(--color-text-primary,#fff);font-size:15px;line-height:1.8;margin:12px 0">${inlineFormat(trimmed)}</p>`
-    )
-  }
-
-  if (inList) html.push('</ul>')
-  return { html: html.join('\n'), headings }
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
-function inlineFormat(text: string): string {
-  // Escape HTML first to prevent XSS (defense-in-depth)
-  let result = escapeHtml(text)
-  // Inline code
-  result = result.replace(
-    /`([^`]+)`/g,
-    '<code style="background:var(--color-bg-tertiary,#111);padding:2px 6px;border-radius:4px;font-size:13px">$1</code>'
-  )
-  // Bold
-  result = result.replace(
-    /\*\*([^*]+)\*\*/g,
-    '<strong style="color:var(--color-text-primary,#fff);font-weight:600">$1</strong>'
-  )
-  return result
-}
-
 export default async function LearnArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const article = getArticleBySlug(slug)
@@ -233,6 +86,42 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
   const prev = idx > 0 ? ARTICLES[idx - 1] : null
   const next = idx >= 0 && idx < ARTICLES.length - 1 ? ARTICLES[idx + 1] : null
 
+  const tocCardStyle = {
+    padding: '16px 18px',
+    borderRadius: tokens.radius.lg,
+    border: '1px solid var(--color-border-primary)',
+    background: 'var(--color-bg-secondary)',
+  } as const
+  const tocLabelStyle = {
+    fontSize: tokens.typography.fontSize.xs,
+    fontWeight: tokens.typography.fontWeight.bold,
+    textTransform: 'uppercase',
+    letterSpacing: '0.05em',
+    color: 'var(--color-text-tertiary)',
+    marginBottom: 12,
+  } as const
+  const tocList = (
+    <ol>
+      {headings.map((h) => (
+        <li key={h.id} style={{ margin: '6px 0', marginLeft: h.level === 3 ? 12 : 0 }}>
+          <a
+            href={`#${h.id}`}
+            style={{
+              display: 'inline-block',
+              padding: '3px 0',
+              fontSize: h.level === 3 ? 13 : 14,
+              lineHeight: 1.5,
+              color: 'var(--color-text-secondary)',
+              textDecoration: 'none',
+            }}
+          >
+            {h.text}
+          </a>
+        </li>
+      ))}
+    </ol>
+  )
+
   return (
     <div style={{ maxWidth: 1040, margin: '0 auto', padding: '40px 20px 80px' }}>
       <JsonLd data={articleJsonLd} />
@@ -249,6 +138,13 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
   .learnToc{position:sticky;top:88px}
 }
 @media(max-width:999px){.learnToc{order:-1}}
+.learnTocSummary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:28px}
+.learnTocSummary::-webkit-details-marker{display:none}
+.learnTocSummary::after{content:'+';font-size:16px;color:var(--color-text-tertiary)}
+.learnTocDetails[open] .learnTocSummary::after{content:'−'}
+@media(min-width:1000px){.learnTocDetails{display:none}}
+@media(max-width:999px){.learnTocDesktop{display:none}}
+${LEARN_ARTICLE_CSS}
 `,
         }}
       />
@@ -286,6 +182,7 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
                 'ul',
                 'ol',
                 'li',
+                'blockquote',
                 'a',
                 'code',
                 'pre',
@@ -297,46 +194,20 @@ export default async function LearnArticlePage({ params }: { params: Promise<{ s
         />
 
         {showToc && (
-          <aside className="learnToc">
-            <div
-              style={{
-                padding: '16px 18px',
-                borderRadius: 12,
-                border: '1px solid var(--color-border-primary, rgba(255,255,255,0.1))',
-                background: 'var(--color-bg-secondary, #1a1a2e)',
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  color: 'var(--color-text-tertiary, #888)',
-                  marginBottom: 12,
-                }}
-              >
+          <>
+            {/* Desktop: sticky sidebar. */}
+            <aside className="learnToc learnTocDesktop" style={tocCardStyle}>
+              <div style={tocLabelStyle}>{t('learnOnThisPage')}</div>
+              {tocList}
+            </aside>
+            {/* Mobile: collapsed by default so the TOC doesn't push the article a full screen down. */}
+            <details className="learnToc learnTocDetails" style={tocCardStyle}>
+              <summary className="learnTocSummary" style={{ ...tocLabelStyle, marginBottom: 0 }}>
                 {t('learnOnThisPage')}
-              </div>
-              <ol>
-                {headings.map((h) => (
-                  <li key={h.id} style={{ margin: '6px 0', marginLeft: h.level === 3 ? 12 : 0 }}>
-                    <a
-                      href={`#${h.id}`}
-                      style={{
-                        fontSize: h.level === 3 ? 13 : 14,
-                        lineHeight: 1.5,
-                        color: 'var(--color-text-secondary, #aaa)',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      {h.text}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </aside>
+              </summary>
+              <div style={{ marginTop: 12 }}>{tocList}</div>
+            </details>
+          </>
         )}
       </div>
 

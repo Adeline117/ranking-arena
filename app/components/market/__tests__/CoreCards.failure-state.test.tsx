@@ -45,7 +45,7 @@ describe('CoreCards terminal load states', () => {
     jest.clearAllMocks()
   })
 
-  it('keeps Fund Flow unavailable while market failures retain retry', () => {
+  it('hides the retired fund-flow card while market failures retain retry', () => {
     mockMarket({
       isLoading: false,
       isError: true,
@@ -55,7 +55,7 @@ describe('CoreCards terminal load states', () => {
     const view = render(<CoreCards />)
 
     expect(screen.getAllByRole('alert')).toHaveLength(2)
-    expect(screen.getByRole('status')).toHaveTextContent('Unavailable')
+    expect(screen.queryByText('Unavailable')).toBeNull()
     expect(view.container.querySelector('.skeleton')).not.toBeInTheDocument()
 
     const retries = screen.getAllByRole('button', { name: 'Retry' })
@@ -80,7 +80,7 @@ describe('CoreCards terminal load states', () => {
 
     expect(screen.getByText('No gainers')).toBeInTheDocument()
     expect(screen.getByText('No losers')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Unavailable')
+    expect(screen.queryByText('Unavailable')).toBeNull()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(view.container.querySelector('.skeleton')).not.toBeInTheDocument()
     expect(mockedUseQuery).toHaveBeenCalledTimes(1)
@@ -96,7 +96,7 @@ describe('CoreCards terminal load states', () => {
     const view = render(<CoreCards />)
 
     expect(view.container.querySelectorAll('.skeleton')).toHaveLength(2)
-    expect(screen.getByRole('status')).toHaveTextContent('Unavailable')
+    expect(screen.queryByText('Unavailable')).toBeNull()
     expect(mockedUseQuery).toHaveBeenCalledTimes(1)
     expect(mockedUseQuery).toHaveBeenCalledWith(
       expect.objectContaining({ queryKey: ['market-core'], retry: false })
