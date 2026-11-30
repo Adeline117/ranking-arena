@@ -20,6 +20,10 @@ export type SourcePublicationBundleReaderErrorCode =
   | 'rpc_error'
   | 'rpc_null'
   | 'rpc_timeout'
+  /** A segmented read did not cover the bundle (see read-segmented-publication-bundle.ts). */
+  | 'segment_incomplete'
+  /** A segmented read was not inside one REPEATABLE READ READ ONLY snapshot. */
+  | 'snapshot_required'
 
 export class SourcePublicationBundleReaderError extends Error {
   constructor(
@@ -54,12 +58,12 @@ export interface ReadSourcePublicationBundleResult {
   timings: { queryMs: number; parseMs: number }
 }
 
-interface RpcEnvelope {
+export interface RpcEnvelope {
   data?: unknown
   error?: unknown
 }
 
-interface AbortableRpcQuery extends PromiseLike<RpcEnvelope> {
+export interface AbortableRpcQuery extends PromiseLike<RpcEnvelope> {
   abortSignal?: (signal: AbortSignal) => PromiseLike<RpcEnvelope>
 }
 
@@ -68,15 +72,16 @@ type SourcePublicationRpcClient = PublicationRpcClient
 function fail(code: SourcePublicationBundleReaderErrorCode, message: string): never {
   throw new SourcePublicationBundleReaderError(code, message)
 }
+export { fail as failSourcePublicationRead }
 
-function requirePositiveSafeInteger(value: number, label: string): number {
+export function requirePositiveSafeInteger(value: number, label: string): number {
   if (!Number.isSafeInteger(value) || value <= 0) {
     fail('invalid_option', `${label} must be a positive safe integer`)
   }
   return value
 }
 
-function describeRpcError(error: unknown): string {
+export function describeRpcError(error: unknown): string {
   if (!error || typeof error !== 'object') return String(error)
   const record = error as Record<string, unknown>
   const message = typeof record.message === 'string' ? record.message : 'unknown RPC error'
@@ -90,19 +95,26 @@ function callPublicationBundleRpc(
   perAliasLimit: number,
   maxAgeHours: number
 ): AbortableRpcQuery {
+  return callPublicationRpc(supabase, window, SOURCE_PUBLICATION_BUNDLE_RPC, {
+    p_window: window,
+    p_per_platform_limit: perAliasLimit,
+    p_max_age_hours: maxAgeHours,
+  })
+}
+
+/** Start one publication RPC (any of the bundle reads) and return its awaitable query. */
+export function callPublicationRpc(
+  supabase: SourcePublicationRpcClient,
+  window: Period,
+  rpcName: string,
+  args: Record<string, unknown>
+): AbortableRpcQuery {
   const rpc = Reflect.get(supabase, 'rpc')
   if (typeof rpc !== 'function') {
     fail('rpc_error', `[${window}] Supabase client has no RPC function`)
   }
 
-  const query: unknown = Reflect.apply(rpc, supabase, [
-    SOURCE_PUBLICATION_BUNDLE_RPC,
-    {
-      p_window: window,
-      p_per_platform_limit: perAliasLimit,
-      p_max_age_hours: maxAgeHours,
-    },
-  ])
+  const query: unknown = Reflect.apply(rpc, supabase, [rpcName, args])
   if (!query || typeof query !== 'object') {
     fail('rpc_error', `[${window}] publication RPC returned no query`)
   }
@@ -115,10 +127,11 @@ function callPublicationBundleRpc(
   return query as AbortableRpcQuery
 }
 
-async function runRpcWithTimeout(
+export async function runRpcWithTimeout(
   query: AbortableRpcQuery,
   timeoutMs: number,
-  window: Period
+  window: Period,
+  rpcName: string = SOURCE_PUBLICATION_BUNDLE_RPC
 ): Promise<RpcEnvelope> {
   const controller = new AbortController()
   let timedOut = false
@@ -138,14 +151,11 @@ async function runRpcWithTimeout(
     return await Promise.race([Promise.resolve(abortableQuery), timeout])
   } catch (error) {
     if (timedOut) {
-      return fail(
-        'rpc_timeout',
-        `[${window}] ${SOURCE_PUBLICATION_BUNDLE_RPC} timed out after ${timeoutMs}ms`
-      )
+      return fail('rpc_timeout', `[${window}] ${rpcName} timed out after ${timeoutMs}ms`)
     }
     return fail(
       'rpc_error',
-      `[${window}] ${SOURCE_PUBLICATION_BUNDLE_RPC} transport failed: ${
+      `[${window}] ${rpcName} transport failed: ${
         error instanceof Error ? error.message : String(error)
       }`
     )
@@ -196,26 +206,48 @@ export async function readSourcePublicationBundle(
 
   const response = await runRpcWithTimeout(query, timeoutMs, window)
   const parseStartedAt = Date.now()
+  const data = requireRpcData(response, window, SOURCE_PUBLICATION_BUNDLE_RPC)
+  return projectSourcePublicationBundle(
+    decodeColumnarScoreBundle(data),
+    window,
+    { perAliasLimit, maxAgeHours, now: options.now },
+    dependencies,
+    { queryMs: parseStartedAt - queryStartedAt, parseStartedAt }
+  )
+}
+
+/** The data of a successful RPC envelope; any other envelope is a read failure. */
+export function requireRpcData(response: RpcEnvelope, window: Period, rpcName: string): unknown {
   if (!response || typeof response !== 'object') {
-    fail('rpc_error', `[${window}] ${SOURCE_PUBLICATION_BUNDLE_RPC} returned no envelope`)
+    fail('rpc_error', `[${window}] ${rpcName} returned no envelope`)
   }
   if (response.error !== null && response.error !== undefined) {
-    fail(
-      'rpc_error',
-      `[${window}] ${SOURCE_PUBLICATION_BUNDLE_RPC} failed: ${describeRpcError(response.error)}`
-    )
+    fail('rpc_error', `[${window}] ${rpcName} failed: ${describeRpcError(response.error)}`)
   }
   if (response.data === null || response.data === undefined) {
-    fail('rpc_null', `[${window}] ${SOURCE_PUBLICATION_BUNDLE_RPC} returned null data`)
+    fail('rpc_null', `[${window}] ${rpcName} returned null data`)
   }
+  return response.data
+}
 
+/**
+ * Strictly parse one object-form bundle (scoreRows + physicalBoards, however
+ * it was read) and project its fresh rows onto TraderRows.
+ */
+export function projectSourcePublicationBundle(
+  bundle: unknown,
+  window: Period,
+  options: { perAliasLimit: number; maxAgeHours: number; now?: Date },
+  dependencies: ReadSourcePublicationBundleDependencies,
+  timing: { queryMs: number; parseStartedAt: number }
+): ReadSourcePublicationBundleResult {
   // Nothing below this line runs unless every score row and physical board has
   // passed the strict publication-evidence contract.
-  const evidence = parseSourcePublicationEvidence(decodeColumnarScoreBundle(response.data), {
+  const evidence = parseSourcePublicationEvidence(bundle, {
     window,
-    rankLimit: perAliasLimit,
+    rankLimit: options.perAliasLimit,
     now: options.now,
-    maxAgeHours,
+    maxAgeHours: options.maxAgeHours,
   })
   const mapScoreRow = dependencies.mapScoreRow ?? mapArenaScoreRowToTraderRow
   const freshRowCounts = new Map(evidence.freshAliases.map((alias) => [alias.source, 0]))
@@ -230,6 +262,6 @@ export async function readSourcePublicationBundle(
     evidence,
     traderRows,
     freshRowCounts,
-    timings: { queryMs: parseStartedAt - queryStartedAt, parseMs: Date.now() - parseStartedAt },
+    timings: { queryMs: timing.queryMs, parseMs: Date.now() - timing.parseStartedAt },
   }
 }
