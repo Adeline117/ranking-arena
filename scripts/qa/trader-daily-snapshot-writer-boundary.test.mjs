@@ -9,9 +9,9 @@ const TARGET_TABLE = 'trader_daily_snapshots'
 const GENERATED_TYPE_ALLOWLIST = new Set(['lib/supabase/database.types.ts'])
 const MIGRATION_ROOT = 'supabase/migrations'
 const MAINTENANCE_ALLOWLIST = new Map()
-const READ_ONLY_ALLOWLIST = new Map(
-  ['app/api/admin/observability/route.ts'].map((file) => [file, 1])
-)
+// The admin observability count was the last reader; the table is archived
+// and dropped (#735), so no runtime reference is allowed.
+const READ_ONLY_ALLOWLIST = new Map()
 
 const RUNTIME_ROOTS = [
   'app',
