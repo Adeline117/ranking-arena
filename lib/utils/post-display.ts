@@ -47,3 +47,35 @@ export function resolvePostDisplayTitle(
   if (!excerpt) return ''
   return excerpt.length > maxLen ? `${excerpt.slice(0, maxLen)}…` : excerpt
 }
+
+/** Separators left between a title and the rest of a body that repeats it. */
+const LEADING_SEPARATORS = /^[\s:：\-—|·,，.。/]+/u
+/** A title ending in one of these is a label prefix ("爆仓记录："). */
+const TRAILING_SEPARATOR = /[:：\-—|·,，.。/]$/u
+
+/**
+ * Body text to show under a title without repeating it. Removes the repeat only
+ * when it is unambiguous:
+ *  (a) the title is a body excerpt (ends with "…") and the body starts with it;
+ *  (b) the title is a label ending in a separator ("爆仓记录：") and the body
+ *      starts with it;
+ *  (c) the body's first line, trimmed, equals the title exactly.
+ * A plain prefix match is NOT enough: title "BTC" must keep body "BTC 突破了".
+ * Returns '' when nothing but the title remains.
+ */
+export function stripDuplicatedTitle(body?: string | null, title?: string | null): string {
+  const text = (body ?? '').trim()
+  const normalized = normalizePostTitle(title)
+  const isExcerpt = normalized.endsWith('…')
+  const head = isExcerpt ? normalized.slice(0, -1).trim() : normalized
+  if (!text || !head) return text
+
+  if ((isExcerpt || TRAILING_SEPARATOR.test(head)) && text.startsWith(head)) {
+    return text.slice(head.length).replace(LEADING_SEPARATORS, '')
+  }
+
+  const newline = text.indexOf('\n')
+  const firstLine = (newline === -1 ? text : text.slice(0, newline)).trim()
+  if (firstLine === head) return newline === -1 ? '' : text.slice(newline + 1).trim()
+  return text
+}

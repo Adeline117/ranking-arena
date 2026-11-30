@@ -6,6 +6,7 @@
 import { ReactNode, createElement } from 'react'
 import { getStickerById, isPureSticker, extractStickerId, STICKER_PATTERN } from '@/lib/stickers'
 import { logger } from './logger'
+import { HASHTAG_REGEX_SOURCE, isTopicHashtag } from './hashtag'
 
 // Arena 主题色
 export const ARENA_PURPLE = 'var(--color-brand)'
@@ -357,7 +358,8 @@ export function renderContentParts(parts: ContentPart[]): ReactNode[] {
 function renderTextWithHashtags(text: string, keyPrefix: string): ReactNode[] {
   // Unicode-aware(与 lib/data/hashtags.ts 提取 regex 同步):\w 是 ASCII-only,
   // 会让 #比特币 等 CJK 标签不被 linkify(2026-07-03 修复)。
-  const hashtagRegex = /#([\p{L}\p{N}_]{1,30})/gu
+  // 纯数字 #1 / #261 是名次不是话题(isTopicHashtag),原样保留为文字。
+  const hashtagRegex = new RegExp(HASHTAG_REGEX_SOURCE, 'gu')
   if (!hashtagRegex.test(text)) {
     return renderTextWithStickers(text, keyPrefix)
   }
@@ -367,6 +369,8 @@ function renderTextWithHashtags(text: string, keyPrefix: string): ReactNode[] {
   let match: RegExpExecArray | null
   hashtagRegex.lastIndex = 0
   while ((match = hashtagRegex.exec(text)) !== null) {
+    // Leave a non-topic token (#1) inside the surrounding plain-text run.
+    if (!isTopicHashtag(match[1])) continue
     if (match.index > lastIdx) {
       nodes.push(
         ...renderTextWithStickers(text.slice(lastIdx, match.index), `${keyPrefix}-ht${lastIdx}`)
@@ -409,12 +413,13 @@ function renderTextWithHashtags(text: string, keyPrefix: string): ReactNode[] {
  */
 export function linkifyTagsAndMentions(text: string, keyPrefix = 'lm'): ReactNode[] {
   if (!text) return []
-  const combined = /#([\p{L}\p{N}_]{1,30})|@(\w+)/gu
+  const combined = new RegExp(`${HASHTAG_REGEX_SOURCE}|@(\\w+)`, 'gu')
   const nodes: ReactNode[] = []
   let lastIdx = 0
   let match: RegExpExecArray | null
   combined.lastIndex = 0
   while ((match = combined.exec(text)) !== null) {
+    if (match[1] && !isTopicHashtag(match[1])) continue
     if (match.index > lastIdx) {
       nodes.push(text.slice(lastIdx, match.index))
     }

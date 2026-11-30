@@ -484,6 +484,11 @@ function reportCommittedBaselineShift(
         (result.baselineShiftProvenExhausted
           ? ' — downward shift adopted by exhaustion proof (every quorum crawl ' +
             'read its board to the declared end signal), no count_shift_ack needed'
+          : '') +
+        (result.baselineShiftProvenReportedPopulation
+          ? ' — downward shift adopted by population proof (every quorum crawl read ' +
+            'exactly the exchange-reported total or its board to the end signal), ' +
+            'no count_shift_ack needed'
           : '')
     )
   } catch {
