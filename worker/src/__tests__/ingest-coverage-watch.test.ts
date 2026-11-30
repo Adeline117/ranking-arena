@@ -61,7 +61,10 @@ describe('what the watch pages', () => {
       'scoring@AdelinedeMac-mini.local': beat(['scoring'], 30_000),
     }
     const send = jest.fn(async () => undefined)
-    const reader = { hgetall: jest.fn(async () => roster) } as unknown as IORedis
+    const reader = {
+      hgetall: jest.fn(async () => roster),
+      del: jest.fn(async () => 0),
+    } as unknown as IORedis
 
     const uncovered = await alertUncoveredRegions(reader, NOW, send)
 

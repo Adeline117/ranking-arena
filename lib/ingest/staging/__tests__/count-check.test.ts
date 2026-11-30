@@ -3,6 +3,8 @@ jest.mock('../../db', () => ({ getIngestPool: jest.fn() }))
 import { getIngestPool } from '../../db'
 import {
   COUNT_POPULATION_PROOF_META_KEY,
+  COUNT_POPULATION_PROOF_REPORTED_TOTAL,
+  SHIFT_QUORUM_MAX_AGE_DAYS,
   median,
   evaluateCount,
   getCountBaseline,
@@ -199,6 +201,24 @@ describe('getCountBaseline — 独立观测周期', () => {
     expect(sql).toContain('DISTINCT ON (cycle_id)')
     expect(sql).toContain('cycle_id <> $5')
     expect(mockQuery.mock.calls[1][1]).toEqual([19, 30, 2, false, 'same-job', null])
+  })
+
+  it('quorum 只取最近 SHIFT_QUORUM_MAX_AGE_DAYS 天的观测；通过基线不受此限', async () => {
+    mockQuery.mockResolvedValueOnce({ rows: passingBaseline }).mockResolvedValueOnce({ rows: [] })
+
+    await expect(
+      getCountBaseline(26, 30, null, { actualCount: 224, cycleId: 'phemex-now' })
+    ).resolves.toEqual({ baseline: 100, isBootstrap: false })
+
+    const window = `scraped_at >= statement_timestamp() - interval '${SHIFT_QUORUM_MAX_AGE_DAYS} days'`
+    // One statement serves both reads; $4 (passedOnly) switches the window off
+    // for the passing baseline and on for the quorum.
+    for (const call of mockQuery.mock.calls) {
+      expect(String(call[0])).toContain(`($4::boolean\n               OR ${window})`)
+    }
+    expect(mockQuery.mock.calls[0][1][3]).toBe(true)
+    expect(mockQuery.mock.calls[1][1][3]).toBe(false)
+    expect(SHIFT_QUORUM_MAX_AGE_DAYS).toBe(7)
   })
 
   it('没有稳定 cycle id 时 fail closed，不启用 level-shift', async () => {
@@ -467,6 +487,187 @@ describe('getCountBaseline — 独立观测周期', () => {
         ).resolves.toEqual({ baseline: 130, isBootstrap: false, shifted: true })
         expect(mockQuery).toHaveBeenCalledTimes(2)
       }
+    })
+  })
+
+  describe('交易所报总数证明的下行 level-shift（生产真实形状 2026-11-30）', () => {
+    const REPORTED = COUNT_POPULATION_PROOF_REPORTED_TOTAL
+    const observation = (actual_count: number, cycle_id: string, population_proof: unknown) => ({
+      actual_count,
+      cycle_id,
+      explicit_cycle: true,
+      population_proof,
+    })
+    const pendingAt = (proposedBaseline: number, currentBaseline: number) => ({
+      baseline: currentBaseline,
+      isBootstrap: false,
+      shiftPendingConfirmation: { proposedBaseline, currentBaseline },
+    })
+
+    // phemex_futures 30D: the last seven passing cycles are 2026-08-15/16
+    // (311-313, median 312); crawling resumed 2026-11-30 at 224, the total the
+    // exchange reported on every page (complete / verified ledger outcome).
+    const phemexPassing = [312, 312, 311, 313, 311, 312, 312].map((actual_count, index) => ({
+      actual_count,
+      cycle_id: `phemex-aug-${index}`,
+    }))
+
+    it('phemex 恢复后第一周期：8 月的观测在 quorum 窗口外，按 312 判失败，不提前采纳', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: phemexPassing }).mockResolvedValueOnce({ rows: [] })
+
+      const result = await getCountBaseline(26, 30, null, {
+        actualCount: 224,
+        cycleId: 'phemex-nov-1',
+        populationProof: REPORTED,
+      })
+      expect(result).toEqual({ baseline: 312, isBootstrap: false })
+      expect(evaluateCount(224, result.baseline).passed).toBe(false)
+    })
+
+    it('phemex 第三个一致周期且三次都有报总数证明：自动采纳 224，无需 ack', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: phemexPassing })
+        .mockResolvedValueOnce({
+          rows: [
+            observation(224, 'phemex-nov-2', REPORTED),
+            observation(224, 'phemex-nov-1', REPORTED),
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [{ ack: null }] })
+
+      const result = await getCountBaseline(26, 30, null, {
+        actualCount: 224,
+        cycleId: 'phemex-nov-3',
+        populationProof: REPORTED,
+      })
+      expect(result).toEqual({
+        baseline: 224,
+        isBootstrap: false,
+        shifted: true,
+        shiftProvenReportedPopulation: true,
+      })
+      expect(evaluateCount(224, result.baseline).passed).toBe(true)
+    })
+
+    it('phemex 同样三次 224 但当前爬取没有完整性证明（丢页截断的形状）：仍待 ack', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: phemexPassing })
+        .mockResolvedValueOnce({
+          rows: [
+            observation(224, 'phemex-nov-2', REPORTED),
+            observation(224, 'phemex-nov-1', REPORTED),
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [{ ack: null }] })
+
+      await expect(
+        getCountBaseline(26, 30, null, { actualCount: 224, cycleId: 'phemex-nov-3' })
+      ).resolves.toEqual(pendingAt(224, 312))
+    })
+
+    // kucoin_futures 30D: passing at ~203 through 11:07, then the exchange's
+    // totalNum fell to 93 (16:16) and 58 (18:20). Snapshots written before
+    // this change carry no proof key.
+    const kucoinPassing = [204, 203, 203, 214, 190, 196, 195].map((actual_count, index) => ({
+      actual_count,
+      cycle_id: `kucoin-pass-${index}`,
+    }))
+
+    it('kucoin 204 → 93 → 58 逐级下滑：quorum 不一致，判失败，不采纳', async () => {
+      for (const [current, quorum] of [
+        [93, [observation(204, 'k-11:07', null), observation(203, 'k-06:07', null)]],
+        [58, [observation(93, 'k-16:16', REPORTED), observation(204, 'k-11:07', null)]],
+        [58, [observation(58, 'k-18:20', REPORTED), observation(93, 'k-16:16', REPORTED)]],
+      ] as const) {
+        mockQuery.mockReset()
+        mockQuery
+          .mockResolvedValueOnce({ rows: kucoinPassing })
+          .mockResolvedValueOnce({ rows: quorum })
+        const result = await getCountBaseline(25, 30, 713, {
+          actualCount: current,
+          cycleId: 'k-now',
+          populationProof: REPORTED,
+        })
+        expect(result).toEqual({ baseline: 203, isBootstrap: false })
+        expect(evaluateCount(current, result.baseline).passed).toBe(false)
+      }
+    })
+
+    it('kucoin 连续三个周期都是交易所报的 58：自动采纳 58', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: kucoinPassing })
+        .mockResolvedValueOnce({
+          rows: [observation(58, 'k-c2', REPORTED), observation(58, 'k-c1', REPORTED)],
+        })
+        .mockResolvedValueOnce({ rows: [{ ack: null }] })
+
+      const result = await getCountBaseline(25, 30, 713, {
+        actualCount: 58,
+        cycleId: 'k-c3',
+        populationProof: REPORTED,
+      })
+      expect(result).toEqual({
+        baseline: 58,
+        isBootstrap: false,
+        shifted: true,
+        shiftProvenReportedPopulation: true,
+      })
+      expect(evaluateCount(58, result.baseline).passed).toBe(true)
+    })
+
+    it('kucoin quorum 中有一条部署前快照（无证明）或未知证明值：仍待 ack', async () => {
+      for (const unproven of [null, undefined, 'reported_total', 'verified']) {
+        mockQuery.mockReset()
+        mockQuery
+          .mockResolvedValueOnce({ rows: kucoinPassing })
+          .mockResolvedValueOnce({
+            rows: [observation(58, 'k-c2', REPORTED), observation(58, 'k-c1', unproven)],
+          })
+          .mockResolvedValueOnce({ rows: [{ ack: null }] })
+
+        await expect(
+          getCountBaseline(25, 30, 713, {
+            actualCount: 58,
+            cycleId: 'k-c3',
+            populationProof: REPORTED,
+          })
+        ).resolves.toEqual(pendingAt(58, 203))
+      }
+    })
+
+    it('穷尽与报总数两种证明混合的 quorum 也采纳，标记为报总数', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: kucoinPassing })
+        .mockResolvedValueOnce({
+          rows: [observation(58, 'k-c2', 'exhausted'), observation(58, 'k-c1', REPORTED)],
+        })
+        .mockResolvedValueOnce({ rows: [{ ack: null }] })
+
+      await expect(
+        getCountBaseline(25, 30, 713, {
+          actualCount: 58,
+          cycleId: 'k-c3',
+          populationProof: 'exhausted',
+        })
+      ).resolves.toEqual({
+        baseline: 58,
+        isBootstrap: false,
+        shifted: true,
+        shiftProvenReportedPopulation: true,
+      })
+    })
+
+    it('有报总数证明也仍需 3 次独立 quorum 与 10% 离散度', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: kucoinPassing })
+        .mockResolvedValueOnce({ rows: [observation(58, 'k-c1', REPORTED)] })
+      await expect(
+        getCountBaseline(25, 30, 713, {
+          actualCount: 58,
+          cycleId: 'k-c2',
+          populationProof: REPORTED,
+        })
+      ).resolves.toEqual({ baseline: 203, isBootstrap: false })
     })
   })
 

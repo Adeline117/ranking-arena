@@ -93,6 +93,13 @@ export interface CountBaseline {
    */
   shiftProvenExhausted?: boolean
   /**
+   * true when the adopted downward shift was accepted WITHOUT an operator
+   * acknowledgement because every crawl of the confirming quorum carries a
+   * population proof and at least one of them is the exchange-reported total
+   * (COUNT_POPULATION_PROOF_REPORTED_TOTAL) rather than exhaustion.
+   */
+  shiftProvenReportedPopulation?: boolean
+  /**
    * A sustained DOWNWARD shift was detected but NOT adopted: repeated
    * truncation must never silently become the new normal. The crawl is judged against the old baseline (and fails);
    * an operator confirms the new level by setting
@@ -105,6 +112,17 @@ export interface CountBaseline {
 export const SHIFT_CONFIRM_CRAWLS = 3
 /** Max spread among the confirming crawls for them to count as "consistent". */
 export const SHIFT_MAX_SPREAD_PCT = 10
+/**
+ * Max age of a confirming crawl. The quorum asks whether the board SUSTAINS a
+ * level now; an observation from months ago says nothing about that. Without
+ * the bound a source that stopped for months (phemex_futures: last snapshots
+ * 2026-08-16, next 2026-11-30) mixes its pre-outage crawls into the "recent"
+ * quorum. Older observations simply drop out of the newest-N read (they are
+ * older than every recent one, so no non-consecutive row is exposed) and the
+ * quorum waits for fresh cycles. The slowest Tier-A cadence is 12h, so three
+ * cycles fit with ample room for failed or retried ones.
+ */
+export const SHIFT_QUORUM_MAX_AGE_DAYS = 7
 
 /**
  * Operator acknowledgement of a downward level-shift for (source, timeframe):
@@ -156,15 +174,17 @@ export interface CountObservation {
   baselineGeneration?: string | null
   /**
    * COUNT_POPULATION_PROOF_EXHAUSTED only when this crawl's acquisition
-   * manifest proves the board exhausted (see the constant). Anything else,
-   * including omission, is "no proof".
+   * manifest proves the board exhausted, COUNT_POPULATION_PROOF_REPORTED_TOTAL
+   * only when it proves the crawl read exactly the population the exchange
+   * reported (see the constants). Anything else, including omission, is
+   * "no proof".
    */
   populationProof?: CountPopulationProof | null
 }
 
 /**
  * Snapshot meta key recording that the snapshot's count is the size of a
- * board proven complete by exhaustion (written by publish.ts on every such
+ * board proven complete, and by which proof (written by publish.ts on every such
  * snapshot, passing or not, so later crawls can see which members of their
  * confirming quorum were proven).
  */
@@ -182,7 +202,33 @@ export const COUNT_POPULATION_PROOF_META_KEY = 'count_population_proof'
  * populations, caller-limited and derived boards never get it.
  */
 export const COUNT_POPULATION_PROOF_EXHAUSTED = 'exhausted' as const
-export type CountPopulationProof = typeof COUNT_POPULATION_PROOF_EXHAUSTED
+/**
+ * The second proof, for reported-total boards (the exchange states the board
+ * size on every page: phemex data.total, kucoin totalNum). Set only when the
+ * crawl's attempt-bound manifest has verified capture evidence, no caller or
+ * safety limit, no exhaustion block, a centrally derived complete/verified
+ * assessment, a population report CONSISTENT across every page, and that
+ * reported value equals the accepted population AND the snapshot's row count,
+ * with zero rejected and zero deduplicated rows (publish.ts).
+ *
+ * Why this excludes the deterministic truncation the ack gate exists for: a
+ * lost page or a capped cursor leaves accepted < reported, so the assessment
+ * is 'partial' (or the cap shows as a caller/safety limit) and there is no
+ * proof. What remains is the exchange itself declaring a smaller board,
+ * which is the board (fields the exchange provides are taken as true, never
+ * second-guessed). A total that moves mid-crawl is 'conflicting', not proof.
+ * Derived boards never get it.
+ */
+export const COUNT_POPULATION_PROOF_REPORTED_TOTAL = 'reported_population_verified' as const
+export type CountPopulationProof =
+  | typeof COUNT_POPULATION_PROOF_EXHAUSTED
+  | typeof COUNT_POPULATION_PROOF_REPORTED_TOTAL
+
+function isCountPopulationProof(value: unknown): value is CountPopulationProof {
+  return (
+    value === COUNT_POPULATION_PROOF_EXHAUSTED || value === COUNT_POPULATION_PROOF_REPORTED_TOTAL
+  )
+}
 
 interface StoredCountObservation {
   actual_count: number
@@ -234,7 +280,8 @@ const ADOPTED_SHIFT_ANCHOR_SQL = `
  * rather than collapsing unrelated history; all new Tier-A writes carry the
  * explicit id. The same de-duplication applies to the passing baseline and to
  * level-shift evidence, because a partly successful multi-window job is
- * retried as a whole.
+ * retried as a whole. The level-shift evidence read (passedOnly=false) also
+ * ignores observations older than SHIFT_QUORUM_MAX_AGE_DAYS.
  */
 async function getRecentDistinctObservations(
   sourceId: number,
@@ -263,6 +310,8 @@ async function getRecentDistinctObservations(
         WHERE source_id = $1
           AND timeframe = $2
           AND ($4::boolean = false OR count_check_passed)
+          AND ($4::boolean
+               OR scraped_at >= statement_timestamp() - interval '${SHIFT_QUORUM_MAX_AGE_DAYS} days')
           AND NOT EXISTS (
             SELECT 1 FROM (${ADOPTED_SHIFT_ANCHOR_SQL}) AS anchor
              WHERE (arena.leaderboard_snapshots.scraped_at, arena.leaderboard_snapshots.id)
@@ -438,23 +487,32 @@ export async function getCountBaseline(
             }
             // ...unless the truncation case is excluded by proof: when the
             // current crawl AND every other crawl of the quorum proved its
-            // board exhausted (all pages read up to the declared end signal,
-            // distinct keys = accepted rows), the smaller level is the real
-            // board, not a lost page. Rolling active-wallet boards
-            // (binance_web3_bsc 7D swings 123-264) otherwise outrun every
-            // ack. One unproven crawl keeps the human gate.
-            if (
-              currentObservation.populationProof === COUNT_POPULATION_PROOF_EXHAUSTED &&
-              recent.every(
-                (observation) => observation.population_proof === COUNT_POPULATION_PROOF_EXHAUSTED
-              )
-            ) {
-              return {
-                baseline: proposed,
-                isBootstrap: false,
-                shifted: true,
-                shiftProvenExhausted: true,
-              }
+            // population (exhausted: all pages read up to the declared end
+            // signal, distinct keys = accepted rows; reported total: rows =
+            // the total the exchange reported on every page), the smaller
+            // level is the real board, not a lost page. Rolling active-wallet
+            // boards (binance_web3_bsc 7D swings 123-264) and reported-total
+            // boards that really shrank (phemex_futures 312 -> 224,
+            // kucoin_futures 30D 203 -> 58, 2026-11-30) otherwise wait on an
+            // ack forever. One unproven crawl keeps the human gate.
+            const proofs = [
+              currentObservation.populationProof,
+              ...recent.map((observation) => observation.population_proof),
+            ]
+            if (proofs.every(isCountPopulationProof)) {
+              return proofs.every((proof) => proof === COUNT_POPULATION_PROOF_EXHAUSTED)
+                ? {
+                    baseline: proposed,
+                    isBootstrap: false,
+                    shifted: true,
+                    shiftProvenExhausted: true,
+                  }
+                : {
+                    baseline: proposed,
+                    isBootstrap: false,
+                    shifted: true,
+                    shiftProvenReportedPopulation: true,
+                  }
             }
             return {
               baseline,

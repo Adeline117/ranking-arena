@@ -77,10 +77,26 @@ const UTA_HEADERS = {
  * `data.totals` is only this page's row count; `data.maxShowSizes` is the
  * board population. Spot and CFD boards page out to exactly maxShowSizes
  * distinct traders (cfd 30D 208 = 6×30+28, cfd 7D 204, spot 30D/7D 5416 =
- * 180×30+16) and then serve an empty page. The futures board reports 9473 for
- * every window while its flagged tail ends between pages 314 and 316 with
- * replica-dependent rows, so its captures stop short of the reported total
- * and stay non-complete (fail closed) rather than being certified by nextFlag.
+ * 180×30+16) and then serve an empty page.
+ *
+ * The futures board has no completeness proof and no registered contract
+ * (#715). Public probe 2026-11-30 (30D, pageSize 30): maxShowSizes is 9,433 on
+ * every window and every page, but the board is served only to a page between
+ * 81 and 99 (page 80 is full with nextFlag true, page 100 is past the end).
+ * A page past the served end is not empty: it answers a 10-row page with
+ * nextFlag false, and that page is not fixed (pages 100, 150, 313-316 answered
+ * one set of ten traders, pages 311 and 312 another, no trader in common). By
+ * page 62 every row is a zero-activity trader (ROI 0, PnL 0, no followers),
+ * which the board orders in no stable order. So a read reaches at most about a
+ * third of the reported total, and the short page that ends it can come from
+ * any page past the served end:
+ *  - total mode: accepted rows never reach 9,433, so it never binds;
+ *  - exhausted + reported_total_drift: the gap to 9,433 is about 70% of the
+ *    board, far past the 1% ceiling (MAX_REPORTED_TOTAL_DRIFT_BPS);
+ *  - exhausted + first_page_reread: would drop the reported total and certify
+ *    a sample of the zero-activity tail as the whole board.
+ * pageSize above 30 is answered with 20 rows, so the page cannot be widened.
+ * Its captures therefore stay non-complete (fail closed).
  */
 const bitgetLeaderboardMeta = collectionMeta({
   label: 'bitget',
@@ -111,7 +127,13 @@ const bitgetLeaderboardMeta = collectionMeta({
  * missing, so it is a few times the measured drift, not the 1% ceiling.
  *
  * bitget_cfd has its own contract (BITGET_CFD_LEADERBOARD_EXHAUSTION).
- * bitget_futures has no completeness proof (see bitgetLeaderboardMeta).
+ * bitget_futures has no completeness proof (see bitgetLeaderboardMeta). It is
+ * not the old name of bitget_cfd: the CFD board is the MT5 board
+ * (/v1/trace/mt5/public/traderView, ~220 portfolios, columns total_profit and
+ * aum), the futures board the UTA futures board
+ * (/v1/trigger/public/uta/traderView, columns total_income,
+ * total_follow_trade_amount, max_retracement and score); a trader may lead a
+ * portfolio on each, with different portfolioIds.
  */
 export const BITGET_SPOT_LEADERBOARD_EXHAUSTION: LeaderboardExhaustionDeclaration = Object.freeze({
   completeness_mode: 'exhausted' as const,

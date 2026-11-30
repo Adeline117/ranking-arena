@@ -6,9 +6,16 @@
 
 import type { Job } from 'bullmq'
 import { getConnection } from '../../connection'
-import { alert, flushDigest } from '@/lib/ingest/alerting'
+import { alert, flushDigest, sendReport } from '@/lib/ingest/alerting'
 import { getIngestPool } from '@/lib/ingest/db'
+import {
+  buildSourceInventory,
+  formatSourceInventory,
+  type SourceInventoryEntry,
+} from '@/lib/ingest/source-inventory'
+import { readSourceInventoryInputs } from '@/lib/ingest/source-inventory-query'
 import { checkProbeRuns } from '../probe-run-watch'
+import { queueHostDiskDigestLine } from '../host-disk'
 
 /** Whole-row rejects per source in 24h at which the digest reports quality drift. */
 export const REJECT_DRIFT_THRESHOLD = 20
@@ -278,14 +285,48 @@ async function queueProbeRunWatch(): Promise<void> {
   })
 }
 
-export async function processDailyDigest(_job: Job): Promise<{ flushed: number }> {
+/**
+ * 来源总表（总计划第 1 阶段第 1 步）：每个 arena.sources 一行，S1–S6 类别和卡点。
+ * 读取失败不吞掉：写一条摘要条目，让当天的摘要里能看到"总表没生成"。
+ */
+async function buildDailySourceInventory(now: Date): Promise<SourceInventoryEntry[] | null> {
+  try {
+    const inputs = await readSourceInventoryInputs(getIngestPool())
+    return buildSourceInventory(inputs, { now })
+  } catch (err) {
+    const message = `来源总表生成失败：${err instanceof Error ? err.message : String(err)}`
+    console.error(`[daily-digest] ${message}`)
+    await alert(getConnection(), {
+      sourceSlug: 'framework:source-inventory',
+      phase: 0,
+      tier: 'maint',
+      message: message.slice(0, 300),
+    })
+    return null
+  }
+}
+
+export async function processDailyDigest(
+  _job: Job
+): Promise<{ flushed: number; inventorySources: number | null }> {
   await queueRejectSummary()
   await queueCoverageAudit()
   await queueWorkerHealth()
   await queueSuspiciousEvictions()
   await queueOrphanPartitions()
   await queueProbeRunWatch()
+  // Host free space, one line every day (#725).
+  await queueHostDiskDigestLine(getConnection())
+  const now = new Date()
+  const inventory = await buildDailySourceInventory(now)
   const flushed = await flushDigest(getConnection())
   console.log(`[daily-digest] flushed ${flushed} events`)
-  return { flushed }
+  if (inventory !== null) {
+    // 完整字段进 worker 日志；Telegram 收按行切分的可读版。
+    console.log(`[daily-digest] source-inventory ${JSON.stringify(inventory)}`)
+    for (const message of formatSourceInventory(inventory, now)) {
+      await sendReport(message, '🗂 [ingest] 来源总表')
+    }
+  }
+  return { flushed, inventorySources: inventory?.length ?? null }
 }

@@ -38,7 +38,6 @@ import { gateAdapter } from '../adapters/gate'
 import { htxAdapter } from '../adapters/htx'
 import { kucoinAdapter } from '../adapters/kucoin'
 import { lbankAdapter } from '../adapters/lbank'
-import { okxWeb3Adapter } from '../adapters/okx-web3'
 import { toobitAdapter } from '../adapters/toobit'
 import { xtAdapter } from '../adapters/xt'
 
@@ -181,28 +180,6 @@ function fixtureCase(
     ...base,
     page: withTotal(payload, totalContainer, totalKey, { ...options, pageSize: base.pageSize }),
     rows: rowCount(payload, list),
-  }
-}
-
-function okxWeb3Page(total: number): Record<string, unknown> {
-  const wallet = '3CkgBB2ryzxQuSmzPSQ53jtVffPf1Wb1t1HBVs8GmGfw'
-  return {
-    code: 0,
-    msg: '',
-    data: {
-      rankStart: 0,
-      rankEnd: 20,
-      totalCount: total,
-      rankingInfos: [0, 1].map((index) => ({
-        walletAddress: `${wallet.slice(0, -2)}A${'BC'[index]}`, // base58 alphabet
-        periodType: '4',
-        chainId: 501,
-        roi: '10',
-        pnl: '100',
-        winRate: '50',
-      })),
-      rankingFilter: { periodType: '4', chainId: '501', rankBy: '1', desc: 'true', label: '' },
-    },
   }
 }
 
@@ -404,16 +381,9 @@ const CASES: SourceCase[] = [
     ['result'],
     'total'
   ),
-  {
-    slug: 'okx_web3_solana',
-    adapter: okxWeb3Adapter,
-    adapterSlug: 'okx_web3',
-    currency: 'USDC',
-    timeframe: 30,
-    pageSize: 20,
-    page: okxWeb3Page,
-    rows: 2,
-  },
+  // okx_web3_solana is a live board proven complete by bounded drift (exhausted
+  // mode), not by its reported total: lib/ingest/adapters/okx-web3/__tests__/
+  // leaderboard-capture.test.ts covers it.
 ]
 
 function sourceRow(item: SourceCase): SourceRow {

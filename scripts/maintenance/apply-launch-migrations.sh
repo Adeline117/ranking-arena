@@ -679,6 +679,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # the 20261114101605 one (or its own, replay); 20261114101605 and
 # 20261115013558 must not be re-applied after it. Reads the view of
 # 20261127104836 and the evidence columns of 20261116205144 (both earlier).
+# 20261130110208 replaces the body of public.arena_bot_header (#691): the
+# strict meta.bot.direction check also accepts 'neutral' (Bitget futures
+# neutral grid, upstream direction 3), so those bots get a header instead of
+# NULL. One predicate changes; signature, JSON keys, owner and grants are
+# unchanged. Refuses unless the body is exactly the 20260728123000 one (md5
+# 1b69906b, verified in production 2026-11-30) or its own (replay). No release
+# depends on it; the worker release that maps 3 -> 'neutral' may serve before
+# or after it (until both are live, neutral bots simply have no header).
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -734,6 +742,13 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # that release; it is independent of 015119's rows, refuses a replay, an
 # earlier registration for bitget_cfd and a missing or re-adaptered source,
 # and touches no table 192134 guards, so 192134 stays last.
+# 20261130111007 registers okx_web3_solana as a live board (reported_total_drift,
+# 1% of the board, at most 40 rows) in the append-only exhaustion registry
+# (#713). It needs the declaration 114230 makes valid, so it follows it; it
+# takes effect with the worker release that captures okx_web3_solana in this
+# mode. The source is shadow, in no expected set, so it changes no serving
+# row. It refuses a replay or an earlier okx_web3_solana registration and
+# touches no table 192134 guards.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -802,6 +817,8 @@ POSTDEPLOY_MIGRATIONS=(
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
+  20261130110208_bot_header_accept_neutral_direction.sql
+  20261130111007_register_okx_web3_solana_live_board_exhaustion_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
