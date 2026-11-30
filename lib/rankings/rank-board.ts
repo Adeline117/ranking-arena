@@ -57,3 +57,40 @@ export function applyRankBoardFilter<Q extends RankBoardFilterable<Q>>(
 export function rankBoardOfRow(row: { rank_board?: unknown }): RankBoard {
   return row.rank_board === 'usdx' ? 'usdx' : DEFAULT_RANK_BOARD
 }
+
+/**
+ * A rank as shown next to one trader: "#N" on the dollar board (and for a
+ * publication that is not split), "USDx #N" on the USDx board, so two rank-1
+ * traders of different boards never read as the same claim.
+ */
+export function formatRankOnBoard(rank: number, board: RankBoard | null | undefined): string {
+  return board === 'usdx' ? `USDx #${rank}` : `#${rank}`
+}
+
+/**
+ * PnL text for a board: the existing `formatPnL` ("+$1.2K") on the dollar
+ * board; the same number with the USDx unit and no "$" on the USDx board
+ * ("+1.2K USDx"). `formatPnL` is passed in to keep this module free of UI
+ * formatting imports.
+ */
+export function formatPnlOnBoard(formatted: string, board: RankBoard | null | undefined): string {
+  if (board !== 'usdx' || !formatted.includes('$')) return formatted
+  return `${formatted.replace('$', '')} USDx`
+}
+
+/**
+ * Order for lists that mix boards (watchlist, following): the dollar board
+ * first, then the USDx board; `within` decides inside a board. Ranks, scores
+ * and PnL are never compared across boards.
+ */
+export function compareAcrossRankBoards<T>(
+  left: T,
+  right: T,
+  boardOf: (item: T) => RankBoard,
+  within: (left: T, right: T) => number
+): number {
+  const leftBoard = boardOf(left)
+  const rightBoard = boardOf(right)
+  if (leftBoard !== rightBoard) return leftBoard === DEFAULT_RANK_BOARD ? -1 : 1
+  return within(left, right)
+}

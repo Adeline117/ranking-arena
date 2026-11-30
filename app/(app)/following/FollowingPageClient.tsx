@@ -22,6 +22,7 @@ import { trackInteraction } from '@/lib/tracking'
 import { features } from '@/lib/features'
 import { traderCountLabel } from '@/lib/utils/trader-count'
 import { followItemHref, followItemIdentity, removeFollowItemByIdentity } from './identity'
+import { compareAcrossRankBoards, rankBoardOfRow } from '@/lib/rankings/rank-board'
 
 // 平台配置
 const sourceConfig: Record<string, { label: string; labelEn: string; color: string }> = {
@@ -83,6 +84,8 @@ type FollowItem = {
   source?: string | null
   platform?: string
   arena_score?: number | null
+  /** Rank board of arena_score (#728); null = publication not split. */
+  rank_board?: string | null
   followed_at?: string
 }
 
@@ -395,7 +398,13 @@ export default function FollowingPageClient() {
         sorted.sort((a, b) => compareMetricDesc(a.roi, b.roi))
         break
       case 'score':
-        sorted.sort((a, b) => compareMetricDesc(a.arena_score, b.arena_score))
+        // Scores of two rank boards are not comparable (#728): the dollar
+        // board first, then USDx, each by score.
+        sorted.sort((a, b) =>
+          compareAcrossRankBoards(a, b, rankBoardOfRow, (x, y) =>
+            compareMetricDesc(x.arena_score, y.arena_score)
+          )
+        )
         break
       case 'recent':
       default:

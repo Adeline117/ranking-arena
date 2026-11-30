@@ -37,7 +37,7 @@ const MATERIALIZATION_CONCURRENCY = 3
 const QUERY_TIMEOUT_MS = 15000
 const FOLLOWING_RANKING_PERIOD = '90D'
 const PUBLIC_FOLLOWING_RANKING_COLUMNS =
-  'source_trader_id,handle,source,avatar_url,roi,pnl,win_rate,followers,arena_score,rank,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,season_id'
+  'source_trader_id,handle,source,avatar_url,roi,pnl,win_rate,followers,arena_score,rank,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
 
 // 统一的关注项类型
 type FollowItem = {
@@ -60,6 +60,8 @@ type FollowItem = {
   platform?: string
   rank?: number | null
   arena_score?: number | null
+  /** Rank board of rank / arena_score / pnl (#728); null = publication not split. */
+  rank_board?: string | null
   /** Ranking evidence is per-account; social edges remain visible when unknown. */
   ranking_visibility?: 'verified' | 'partial' | 'unknown'
   ranking_visibility_reason?: string | null
@@ -125,6 +127,8 @@ type TraderMaterializedData = {
   win_rate: number | null
   followers: number | null
   arena_score: number | null
+  /** Rank board of `rank` / `arena_score` (#728); null = publication not split. */
+  rank_board: string | null
 }
 
 type RankingVisibility = 'verified' | 'partial' | 'unknown'
@@ -449,6 +453,7 @@ async function materializeFollowingItems(
       win_rate: finiteNumberOrNull(row.win_rate),
       followers: finiteNumberOrNull(row.followers),
       arena_score: finiteNumberOrNull(row.arena_score),
+      rank_board: typeof row.rank_board === 'string' ? row.rank_board : null,
     })
 
     for (const candidate of candidates.traders) {
@@ -502,6 +507,7 @@ async function materializeFollowingItems(
         source: candidate.source,
         platform: candidate.source ?? data?.source,
         arena_score: data?.arena_score ?? null,
+        rank_board: data?.rank_board ?? null,
         ranking_visibility: rankingVisibility,
         ranking_visibility_reason: rankingVisibilityReason || null,
         followed_at: candidate.followedAt,

@@ -12,7 +12,9 @@ import { useCountUp } from '@/lib/hooks/useCountUp'
 import { formatROI } from './utils'
 import Metric from '../ui/Metric'
 import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
-import { formatDrawdown, NULL_DISPLAY } from '@/lib/utils/format'
+import { formatDrawdown, formatPnL, NULL_DISPLAY } from '@/lib/utils/format'
+import { formatPnlOnBoard } from '@/lib/rankings/rank-board'
+import { useRankBoard } from './RankBoardContext'
 import type { Trader } from './RankingTable'
 import {
   NA_STYLE,
@@ -133,6 +135,8 @@ export const TraderMetricCells = memo(function TraderMetricCells({
   const hasDrawdown = drawdownDisplay !== NULL_DISPLAY
   const copierCount = safeNonNegativeCount(trader.copiers ?? trader.followers)
   const rankingPeriod = useRankingPeriod()
+  // USDx board (#728): money is in USDx, never shown as dollars.
+  const rankBoard = useRankBoard()
   const tradesCount = safeNonNegativeCount(trader.trades_count)
 
   return (
@@ -150,6 +154,11 @@ export const TraderMetricCells = memo(function TraderMetricCells({
         <Metric
           value={hasPnl ? pnl : null}
           format="pnl"
+          display={
+            hasPnl && rankBoard === 'usdx' && Number.isFinite(pnl)
+              ? formatPnlOnBoard(formatPnL(pnl), rankBoard)
+              : undefined
+          }
           size="sm"
           align="right"
           showArrow

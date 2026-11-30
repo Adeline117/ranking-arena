@@ -13,6 +13,7 @@ import { RankingTable } from '../ranking/RankingTable'
 
 import TimeRangeSelector from './TimeRangeSelector'
 import RankBoardSwitch from './RankBoardSwitch'
+import { RankBoardContext } from '../ranking/RankBoardContext'
 import { useRankingFilters } from './useRankingFilters'
 import CategoryRankingTabs, { type CategoryType } from '../ranking/CategoryRankingTabs'
 import { trackEvent } from '@/lib/analytics/track'
@@ -265,36 +266,38 @@ export default function RankingSection({
       {/* Error + empty states are rendered once, by RankingTable (it was
           previously duplicated here, producing two messages / two retry
           buttons and contradictory stale copy). */}
-      <RankingTable
-        traders={rowsWithDataTime}
-        loading={loading || premiumLoading}
-        isRefreshing={isRefreshing}
-        loggedIn={isLoggedIn}
-        source={source}
-        timeRange={activeTimeRange}
-        isPro={isPro}
-        category={category}
-        onCategoryChange={handleCategoryChange}
-        onProRequired={onProRequired}
-        onFilterToggle={handleFilterToggle}
-        hasActiveFilters={hasCohortFilters}
-        error={error}
-        onRetry={onRetry}
-        controlledSortColumn={sortColumn}
-        controlledSortDir={sortDir}
-        controlledPage={currentPage}
-        controlledSearchQuery={searchQuery}
-        onSortChange={handleSortChange}
-        onPageChange={handlePageChange}
-        onSearchChange={handleSearchChange}
-        serverTotalCount={totalCount}
-        totalCountIsExact={totalCountIsExact}
-        hasMore={hasMore}
-        categoryCounts={categoryCounts}
-        categoryCountsAreExact={categoryCountsAreExact}
-        isStale={isStale}
-        onResetFilters={handleResetFilters}
-      />
+      <RankBoardContext.Provider value={rankBoard}>
+        <RankingTable
+          traders={rowsWithDataTime}
+          loading={loading || premiumLoading}
+          isRefreshing={isRefreshing}
+          loggedIn={isLoggedIn}
+          source={source}
+          timeRange={activeTimeRange}
+          isPro={isPro}
+          category={category}
+          onCategoryChange={handleCategoryChange}
+          onProRequired={onProRequired}
+          onFilterToggle={handleFilterToggle}
+          hasActiveFilters={hasCohortFilters}
+          error={error}
+          onRetry={onRetry}
+          controlledSortColumn={sortColumn}
+          controlledSortDir={sortDir}
+          controlledPage={currentPage}
+          controlledSearchQuery={searchQuery}
+          onSortChange={handleSortChange}
+          onPageChange={handlePageChange}
+          onSearchChange={handleSearchChange}
+          serverTotalCount={totalCount}
+          totalCountIsExact={totalCountIsExact}
+          hasMore={hasMore}
+          categoryCounts={categoryCounts}
+          categoryCountsAreExact={categoryCountsAreExact}
+          isStale={isStale}
+          onResetFilters={handleResetFilters}
+        />
+      </RankBoardContext.Provider>
 
       {/* End of the list: the idle-window tail is hidden by default. Shown once
           the reader has reached the last page of the board (or has expanded it),
