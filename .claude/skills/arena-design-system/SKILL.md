@@ -103,9 +103,11 @@ Define standard patterns for:
 - ExchangeLogo (icon + name)
 - DataTable (sortable, responsive)
 
-### Step 4: Generate Preview
+### Step 4: Describe the Preview
 
-Create a preview page at `app/design-system/page.tsx` showing:
+Do not create a `/design-system` route: it is retired and a CI contract
+(`scripts/qa/app-router-fragment-retirement.test.mjs`) fails the build if it
+reappears. Put the preview content in `docs/DESIGN.md` instead:
 
 - Color palette swatches
 - Typography scale

@@ -192,6 +192,9 @@ describe('GET /api/traders server-side filters', () => {
     mockSupabaseQuery.mockImplementation((table: string) => {
       if (table === 'public_ranked_leaderboard') return rankingQuery
       if (table === 'leaderboard_source_freshness') return freshnessQuery
+      if (table === 'public_ranked_leaderboard_source_evidence') {
+        return makeChainableQuery({ data: [], error: null })
+      }
       throw new Error(`Unexpected relation: ${table}`)
     })
     return { rankingQuery }

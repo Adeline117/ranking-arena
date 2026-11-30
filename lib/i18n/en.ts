@@ -2279,6 +2279,7 @@ const en = {
   idleWindowShow: 'Show',
   idleWindowHide: 'Hide accounts with no trading this period',
   publicLeaderboardData: 'Public leaderboard data',
+  verifiedCaptureData: 'Verified capture',
   rowDataAsOf: 'as of {time}',
   noTradingThisPeriod: 'No trading this period',
   drawdownContradictionRejected:
@@ -5617,6 +5618,10 @@ const en = {
   rankingControlsRetry: 'Retry',
   rankingControlsPrev: 'Prev',
   rankingControlsNext: 'Next',
+  rankingControlsFirstPageAria: 'First page',
+  rankingControlsPrevPageAria: 'Previous page',
+  rankingControlsNextPageAria: 'Next page',
+  rankingControlsLastPageAria: 'Last page',
   rankingControlsLoading: 'Loading\u2026',
   rankingControlsShowingTop: 'Showing top {count} traders. Unlock all with Pro',
   rankingControlsShowingTopPromo: 'Showing top {count} traders — all unlocked (free for now)',
