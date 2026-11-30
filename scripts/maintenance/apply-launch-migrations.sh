@@ -1776,9 +1776,59 @@ snapshot_single_file() {
   MIGRATIONS_DIR="$snapshot"
 }
 
+# The single-file channel entry that must already be in the ledger before
+# $1 may run: its predecessor in SINGLE_FILE_CHANNEL_MIGRATIONS. The two
+# ADR-023 heads start their own chains and postdeploy targets are ordered by
+# their own phase, so both print nothing.
+single_file_predecessor() {
+  local target="$1"
+  local previous=''
+  local migration
+  for migration in "${ADR023_SINGLE_FILE_MIGRATIONS[@]}"; do
+    if [[ "$migration" == "$target" ]]; then
+      return 0
+    fi
+  done
+  for migration in "${SINGLE_FILE_CHANNEL_MIGRATIONS[@]}"; do
+    if [[ "$migration" == "$target" ]]; then
+      printf '%s' "$previous"
+      return 0
+    fi
+    previous="$migration"
+  done
+}
+
+# Refuses, inside the transaction and under the ledger lock, unless the
+# predecessor is recorded (by version, or by name for an MCP-applied file
+# whose ledger version is its apply time).
+emit_single_file_predecessor_preflight() {
+  local migration="$1"
+  local predecessor
+  local version
+  local name
+  predecessor="$(single_file_predecessor "$migration")"
+  if [[ -z "$predecessor" ]]; then
+    return 0
+  fi
+  version="$(migration_version "$predecessor")"
+  name="$(migration_name "$predecessor")"
+  printf '%s\n' \
+    'DO $arena_single_file_predecessor$' \
+    'BEGIN' \
+    '  IF NOT EXISTS (' \
+    '    SELECT 1 FROM supabase_migrations.schema_migrations' \
+    "    WHERE version = '$version' OR name = '$name'" \
+    '  ) THEN' \
+    "    RAISE EXCEPTION 'single-file predecessor is not in the ledger: $predecessor';" \
+    '  END IF;' \
+    'END' \
+    '$arena_single_file_predecessor$;'
+}
+
 # One file, one transaction, under the same session advisory lock and ledger
-# lock as the ordered channel: refuses a version already in the ledger, runs
-# the body, records the exact body and hash.
+# lock as the ordered channel: refuses a version already in the ledger or a
+# channel entry whose predecessor is not, runs the body, records the exact
+# body and hash.
 emit_single_file_transaction() {
   local migration="$1"
   local begin_statement
@@ -1798,6 +1848,7 @@ emit_single_file_transaction() {
     'LOCK TABLE supabase_migrations.schema_migrations' \
     '  IN SHARE ROW EXCLUSIVE MODE;' \
     "SET LOCAL client_min_messages = 'warning';"
+  emit_single_file_predecessor_preflight "$migration"
   emit_migration "$migration"
   printf '%s\n' \
     'COMMIT;' \

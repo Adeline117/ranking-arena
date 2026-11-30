@@ -1539,6 +1539,62 @@ test('the single-file channel runs the record chain, then the five identity file
   }
 })
 
+test('apply-single-file refuses a channel entry whose predecessor is not in the ledger', () => {
+  const script = resolve(ROOT, 'scripts/maintenance/apply-launch-migrations.sh')
+  const run = (fn, migration) =>
+    spawnSync('bash', ['-c', `source "$1"; ${fn} "$2"`, 'bash', script, migration], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    })
+  const channel = migrationArray('SINGLE_FILE_CHANNEL_MIGRATIONS')
+  const heads = migrationArray('ADR023_SINGLE_FILE_MIGRATIONS')
+  for (const [index, migration] of channel.entries()) {
+    const result = run('single_file_predecessor', migration)
+    assert.equal(result.status, 0, result.stderr)
+    const expected = heads.includes(migration) ? '' : channel[index - 1]
+    assert.equal(result.stdout, expected, migration)
+  }
+  // Postdeploy targets are ordered by their own phase.
+  const postdeploy = migrationArray('POSTDEPLOY_MIGRATIONS')
+  assert.equal(run('single_file_predecessor', postdeploy[0]).stdout, '')
+  assert.equal(run('emit_single_file_predecessor_preflight', postdeploy[0]).stdout, '')
+
+  const phaseB = run(
+    'emit_single_file_predecessor_preflight',
+    '20260803214000_trader_claim_v2_cutover.sql'
+  )
+  assert.equal(phaseB.status, 0, phaseB.stderr)
+  assert.match(phaseB.stdout, /WHERE version = '20260803213000' OR name = 'trader_claim_v2_rpcs'/)
+  assert.match(
+    phaseB.stdout,
+    /RAISE EXCEPTION 'single-file predecessor is not in the ledger: 20260803213000_trader_claim_v2_rpcs\.sql'/
+  )
+  const activation = run(
+    'emit_single_file_predecessor_preflight',
+    '20260803211000_b2c_activation_v2.sql'
+  )
+  assert.match(activation.stdout, /WHERE version = '20260803101000'/)
+
+  // The guard runs inside the transaction, after the ledger lock and before
+  // the body.
+  const emitter = source.slice(
+    source.indexOf('emit_single_file_transaction() {'),
+    source.indexOf(
+      '}',
+      source.indexOf(
+        'emit_migration "$migration"',
+        source.indexOf('emit_single_file_transaction() {')
+      )
+    )
+  )
+  assert.ok(
+    emitter.indexOf('IN SHARE ROW EXCLUSIVE MODE') <
+      emitter.indexOf('emit_single_file_predecessor_preflight "$migration"') &&
+      emitter.indexOf('emit_single_file_predecessor_preflight "$migration"') <
+        emitter.indexOf('emit_migration "$migration"')
+  )
+})
+
 test('a manifest migration may carry one outer BEGIN/COMMIT or none, never a lone one', () => {
   const source = readFileSync(
     resolve(ROOT, 'scripts/maintenance/apply-launch-migrations.sh'),
