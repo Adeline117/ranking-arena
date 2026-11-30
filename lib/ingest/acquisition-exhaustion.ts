@@ -91,6 +91,33 @@ export const leaderboardExhaustionEndSignalSchema = z.discriminatedUnion('kind',
   z.object({ kind: z.literal('page_count'), path: payloadPathSchema }).strict(),
   /** The board ends at the first page with fewer rows than the configured page size. */
   z.object({ kind: z.literal('short_page') }).strict(),
+  /**
+   * A board read in two segments over one signed value column (bitget_futures,
+   * #715): segment 1 sorted by the value descending, segment 2 ascending. The
+   * proven population is the rows whose value is not zero: every row with a
+   * positive value is in segment 1 before its first row with a value of zero
+   * or below (the boundary), every row with a negative value in segment 2
+   * before its first row of zero or above. Each segment ends on the page
+   * holding its boundary; rows past a boundary are out of scope (excluded,
+   * counted, never published). See signedBoundaryHolds.
+   */
+  z
+    .object({
+      kind: z.literal('signed_boundary'),
+      /** Where, inside one row, the signed value is (a column of a row's column list). */
+      value_column: z
+        .object({
+          /** The row's column list, e.g. itemVoList. */
+          list_path: payloadPathSchema,
+          /** Path, inside one column, of its code, and the code of the value column. */
+          match_path: payloadPathSchema,
+          match_value: z.string().min(1).max(128),
+          /** Path, inside the matched column, of the value (a decimal string or number). */
+          value_path: payloadPathSchema,
+        })
+        .strict(),
+    })
+    .strict(),
 ])
 
 export const leaderboardExhaustionBoardVersionSchema = z.discriminatedUnion('kind', [
@@ -125,6 +152,12 @@ export const leaderboardExhaustionBoardVersionSchema = z.discriminatedUnion('kin
         ),
     })
     .strict(),
+  /**
+   * Only with a signed_boundary end: after both segments, each segment's
+   * first page and boundary page are read again and must list the same
+   * in-scope rows, in the same order, with the boundary at the same place.
+   */
+  z.object({ kind: z.literal('segment_reread') }).strict(),
 ])
 
 /**
@@ -183,6 +216,12 @@ export const leaderboardExhaustionDeclarationSchema = z
     list_path: listPathSchema,
     /** Path, inside one row, of its stable key (one per board row). */
     row_key_path: payloadPathSchema,
+    /**
+     * signed_boundary only: the key of a row that has nothing at row_key_path
+     * (bitget_futures: a type 2 row keys by portfolioId, a type 1 row has no
+     * portfolioId and keys by traderUid). The two key spaces are kept apart.
+     */
+    row_key_fallback_path: payloadPathSchema.optional(),
     end_signal: leaderboardExhaustionEndSignalSchema,
     board_version: leaderboardExhaustionBoardVersionSchema,
     /** Cross-page duplicate rows the contract tolerates (0 = none). */
@@ -196,9 +235,19 @@ export const leaderboardExhaustionDeclarationSchema = z
   .refine(
     (declaration) =>
       declaration.identity_merge === undefined ||
-      (declaration.board_version.kind === 'reported_total_drift' &&
+      ((declaration.board_version.kind === 'reported_total_drift' ||
+        declaration.board_version.kind === 'segment_reread') &&
         declaration.max_duplicate_rows === 0),
-    'identity_merge requires a reported_total_drift board version and max_duplicate_rows 0'
+    'identity_merge requires a reported_total_drift or segment_reread board version and max_duplicate_rows 0'
+  )
+  .refine(
+    (declaration) =>
+      (declaration.end_signal.kind === 'signed_boundary') ===
+        (declaration.board_version.kind === 'segment_reread') &&
+      (declaration.end_signal.kind === 'signed_boundary' ||
+        declaration.row_key_fallback_path === undefined) &&
+      (declaration.end_signal.kind !== 'signed_boundary' || declaration.max_duplicate_rows === 0),
+    'signed_boundary goes with segment_reread and max_duplicate_rows 0; only it may declare row_key_fallback_path'
   )
   .refine(
     (declaration) =>
@@ -229,6 +278,44 @@ const exhaustionPageSchema = z
   })
   .strict()
 
+/** The two segments of a signed_boundary read: 1 descending, 2 ascending. */
+const segmentSchema = z.union([z.literal(1), z.literal(2)])
+
+/**
+ * A signed_boundary page: the shared page facts plus where its segment's
+ * scope ends. leading_in_scope_rows counts the rows before the page's first
+ * out-of-scope row (row_count when it has none); in_scope_rows counts every
+ * in-scope row of the page; order_breaks counts adjacent rows of the segment
+ * (the previous page's last row included) out of the segment's order. The
+ * in-scope keys are hashed apart from the page's keys, because the rows past
+ * a boundary are a tie in no stable order.
+ */
+const segmentedPageSchema = exhaustionPageSchema
+  .extend({
+    segment: segmentSchema,
+    segment_page_index: safePositiveIntegerSchema,
+    in_scope_rows: safeNonNegativeIntegerSchema,
+    leading_in_scope_rows: safeNonNegativeIntegerSchema,
+    order_breaks: safeNonNegativeIntegerSchema,
+    /** sha256 of the strict-canonical JSON array of the page's in-scope row keys, in order. */
+    in_scope_keys_sha256: sha256Schema,
+  })
+  .strict()
+
+const segmentRereadSchema = z
+  .object({
+    segment: segmentSchema,
+    segment_page_index: safePositiveIntegerSchema,
+    request_sha256: sha256Schema,
+    response_sha256: sha256Schema,
+    http_status: z
+      .number()
+      .refine((value) => Number.isSafeInteger(value) && value >= 100 && value <= 599),
+    leading_in_scope_rows: safeNonNegativeIntegerSchema,
+    in_scope_keys_sha256: sha256Schema,
+  })
+  .strict()
+
 const rereadSchema = z
   .object({
     request_sha256: sha256Schema,
@@ -244,7 +331,20 @@ export const leaderboardExhaustionCompletenessSchema = z
   .object({
     data_contract: z.literal(LEADERBOARD_EXHAUSTION_COMPLETENESS_CONTRACT),
     declaration: leaderboardExhaustionDeclarationSchema,
-    pages: z.array(exhaustionPageSchema).min(1),
+    /** signed_boundary declarations record segmented pages; every other declaration plain ones. */
+    pages: z.array(z.union([segmentedPageSchema, exhaustionPageSchema])).min(1),
+    /**
+     * Present exactly when the declaration is signed_boundary: the rows in
+     * the proven scope and the rows past a boundary (observed = both). The
+     * row_keys block then counts only the in-scope rows.
+     */
+    scope: z
+      .object({
+        in_scope_rows: safeNonNegativeIntegerSchema,
+        excluded_rows: safeNonNegativeIntegerSchema,
+      })
+      .strict()
+      .optional(),
     row_keys: z
       .object({
         observed: safeNonNegativeIntegerSchema,
@@ -302,6 +402,13 @@ export const leaderboardExhaustionCompletenessSchema = z
               last: safeNonNegativeIntegerSchema,
             })
             .strict(),
+        })
+        .strict(),
+      z
+        .object({
+          kind: z.literal('segment_reread'),
+          /** Each segment's first page and, when it is another page, its boundary page. */
+          rereads: z.array(segmentRereadSchema).min(2).max(4),
         })
         .strict(),
     ]),
@@ -381,10 +488,27 @@ export function exhaustionBindingIssues(
       'ranked snapshot evidence is recorded exactly when the declaration ranks a snapshot'
     )
   }
+  const segmented = declaration.end_signal.kind === 'signed_boundary'
+  if (completeness.pages.some((page) => isSegmentedPage(page) !== segmented)) {
+    issues.push('pages record segments exactly when the declaration is signed_boundary')
+  }
+  if ((completeness.scope !== undefined) !== segmented) {
+    issues.push('scope evidence is recorded exactly when the declaration is signed_boundary')
+  }
   // ranked_snapshot: row_keys counts the identity rows; with the placeholder
   // rows they make up every observed row.
   const placeholderRows = completeness.ranked_snapshot?.placeholder_rows ?? 0
-  if (completeness.row_keys.observed + placeholderRows !== facts.observed_row_count) {
+  if (completeness.scope !== undefined) {
+    // signed_boundary: the row keys count the in-scope rows; the excluded
+    // rows make up the rest.
+    if (
+      completeness.row_keys.observed !== completeness.scope.in_scope_rows ||
+      completeness.scope.in_scope_rows + completeness.scope.excluded_rows !==
+        facts.observed_row_count
+    ) {
+      issues.push('in-scope and excluded rows must equal the observed row count')
+    }
+  } else if (completeness.row_keys.observed + placeholderRows !== facts.observed_row_count) {
     issues.push('row-key observations must equal the observed row count')
   }
   if (
@@ -432,6 +556,8 @@ export function exhaustionEndSignalHolds(
         (facts.termination_reason === 'empty_page' && last.row_count === 0)
       )
     }
+    case 'signed_boundary':
+      return signedBoundaryEndHolds(completeness, facts)
   }
 }
 
@@ -463,6 +589,8 @@ function boardVersionHolds(completeness: LeaderboardExhaustionCompleteness): boo
       completeness.row_keys.duplicate <= allowance
     )
   }
+  // segment_reread is judged with its segments (signedBoundaryHolds).
+  if (completeness.board_version.kind === 'segment_reread') return false
   const reread = completeness.board_version.reread
   return (
     reread !== null &&
@@ -482,6 +610,9 @@ export function exhaustionCompletenessHolds(
   facts: LeaderboardExhaustionManifestFacts
 ): boolean {
   if (exhaustionBindingIssues(completeness, facts).length > 0) return false
+  if (completeness.declaration.end_signal.kind === 'signed_boundary') {
+    return signedBoundaryHolds(completeness, facts)
+  }
   const rows = completeness.row_keys
   const merge = completeness.identity_merge
   if (completeness.declaration.identity_merge !== undefined) {
@@ -531,6 +662,208 @@ function identityMergeHolds(
     exhaustionEndSignalHolds(completeness, facts) &&
     boardVersionHolds(completeness)
   )
+}
+
+// ── signed_boundary: the non-zero population of a two-segment board ──
+
+/**
+ * The termination reason a signed_boundary capture records: cursor_exhausted,
+ * each segment's in-scope run is exhausted at its boundary. It is an existing
+ * reason on purpose: arena.leaderboard_acquisition_outcomes, pinned by the
+ * worker start gate, already admits it, so no CHECK there changes (#569).
+ * The reason only labels the stop; that the scope is complete is proven by
+ * the declaration and the page facts (signedBoundaryEndHolds), and a
+ * cursor_exhausted capture of any other declaration is judged as before.
+ * The two-segment capture that records it lands separately (#715).
+ */
+export const SIGNED_BOUNDARY_TERMINATION_REASON = 'cursor_exhausted' as const
+
+type ExhaustionPage = LeaderboardExhaustionCompleteness['pages'][number]
+type SegmentedPage = z.infer<typeof segmentedPageSchema>
+
+export function isSegmentedPage(page: ExhaustionPage): page is SegmentedPage {
+  return 'segment' in page
+}
+
+/** Segment 1 is read with the value descending, segment 2 ascending. */
+export type SignedBoundarySegment = 1 | 2
+
+/** A row is in scope when its value is above zero (segment 1) or below zero (segment 2). */
+export function signedBoundaryInScope(segment: SignedBoundarySegment, value: number): boolean {
+  return segment === 1 ? value > 0 : value < 0
+}
+
+/**
+ * The scope facts of one page of a segment, from its rows' keys and signed
+ * values in board order. `previousValue` is the segment's previous row (the
+ * last row of the previous page; null on the segment's first page). A value
+ * that is not a finite number throws: the page cannot be judged.
+ */
+export function signedBoundaryPageFacts(
+  segment: SignedBoundarySegment,
+  rows: ReadonlyArray<{ key: string; value: number }>,
+  previousValue: number | null
+): {
+  in_scope_rows: number
+  leading_in_scope_rows: number
+  order_breaks: number
+  in_scope_keys: string[]
+} {
+  let leading = 0
+  let leadingOpen = true
+  let orderBreaks = 0
+  let previous = previousValue
+  const inScopeKeys: string[] = []
+  for (const row of rows) {
+    if (!Number.isFinite(row.value)) {
+      throw new TypeError('[ingest] signed_boundary row value must be a finite number')
+    }
+    if (previous !== null && (segment === 1 ? row.value > previous : row.value < previous)) {
+      orderBreaks += 1
+    }
+    previous = row.value
+    if (signedBoundaryInScope(segment, row.value)) {
+      inScopeKeys.push(row.key)
+      if (leadingOpen) leading += 1
+    } else {
+      leadingOpen = false
+    }
+  }
+  return {
+    in_scope_rows: inScopeKeys.length,
+    leading_in_scope_rows: leading,
+    order_breaks: orderBreaks,
+    in_scope_keys: inScopeKeys,
+  }
+}
+
+/**
+ * The segments' structure: segment 1's pages then segment 2's, each numbered
+ * from one; every page in order (no order break); every page before a
+ * segment's last is full and wholly in scope; each segment's last page holds
+ * its boundary (an out-of-scope row) and no in-scope row after it.
+ */
+function signedBoundaryEndHolds(
+  completeness: LeaderboardExhaustionCompleteness,
+  facts: LeaderboardExhaustionManifestFacts
+): boolean {
+  const pageSize = facts.configured_page_size
+  if (pageSize === null || facts.termination_reason !== SIGNED_BOUNDARY_TERMINATION_REASON) {
+    return false
+  }
+  const pages = completeness.pages
+  if (!pages.every(isSegmentedPage)) return false
+  // Segment 1 is read first, then segment 2.
+  const firstAscending = pages.findIndex((page) => page.segment === 2)
+  if (firstAscending < 1 || !pages.slice(firstAscending).every((page) => page.segment === 2)) {
+    return false
+  }
+  for (const segment of [1, 2] as const) {
+    const own = pages.filter((page) => page.segment === segment)
+    for (const [index, page] of own.entries()) {
+      const isLast = index === own.length - 1
+      if (
+        page.segment_page_index !== index + 1 ||
+        page.end_signal_value !== null ||
+        page.version_token_sha256 !== null ||
+        page.order_breaks !== 0 ||
+        page.leading_in_scope_rows > page.in_scope_rows ||
+        page.in_scope_rows > page.row_count ||
+        page.row_count > pageSize
+      ) {
+        return false
+      }
+      if (
+        !isLast &&
+        (page.row_count !== pageSize ||
+          page.in_scope_rows !== page.row_count ||
+          page.leading_in_scope_rows !== page.row_count)
+      ) {
+        return false
+      }
+      if (
+        isLast &&
+        (page.leading_in_scope_rows !== page.in_scope_rows ||
+          page.leading_in_scope_rows >= page.row_count)
+      ) {
+        return false
+      }
+    }
+  }
+  return true
+}
+
+/**
+ * The signed_boundary proof. Both segments reached their boundary in order
+ * (signedBoundaryEndHolds); the in-scope rows were each read once; the
+ * outcome accepted exactly them (or, with identity_merge, one row per
+ * identity among them); the rows past the boundaries are counted as excluded,
+ * never rejected (the outcome deduplicates the excluded and merged rows); and each segment's first page and boundary page, read again
+ * after both segments, list the same in-scope rows with the boundary at the
+ * same place.
+ */
+function signedBoundaryHolds(
+  completeness: LeaderboardExhaustionCompleteness,
+  facts: LeaderboardExhaustionManifestFacts
+): boolean {
+  const rows = completeness.row_keys
+  const scope = completeness.scope
+  const version = completeness.board_version
+  const pages = completeness.pages
+  if (
+    scope === undefined ||
+    version.kind !== 'segment_reread' ||
+    completeness.declaration.max_duplicate_rows !== 0 ||
+    facts.population_report_state !== 'unknown' ||
+    facts.rejected_row_count !== 0 ||
+    facts.accepted_population < 1 ||
+    rows.duplicate !== 0 ||
+    !pages.every(isSegmentedPage) ||
+    scope.in_scope_rows !== pages.reduce((sum, page) => sum + page.in_scope_rows, 0) ||
+    !signedBoundaryEndHolds(completeness, facts)
+  ) {
+    return false
+  }
+  // The outcome's population identity (observed = accepted + rejected +
+  // deduplicated, a CHECK on the worker-gate-pinned outcomes table) carries
+  // the rows past the boundaries in deduplicated_row_count: neither accepted
+  // nor rejected. The block records the split exactly (scope.excluded_rows,
+  // identity_merge.merged_rows), so the outcome's count must equal their sum.
+  const merge = completeness.identity_merge
+  if (completeness.declaration.identity_merge === undefined) {
+    if (
+      rows.distinct !== facts.accepted_population ||
+      facts.deduplicated_row_count !== scope.excluded_rows
+    ) {
+      return false
+    }
+  } else if (
+    merge === undefined ||
+    merge.identities !== facts.accepted_population ||
+    merge.identities > rows.distinct ||
+    merge.merged_rows !== rows.distinct - merge.identities ||
+    facts.deduplicated_row_count !== merge.merged_rows + scope.excluded_rows
+  ) {
+    return false
+  }
+  // Exactly the expected re-reads: per segment its first page and, when it is
+  // another page, its boundary page, in segment then page order.
+  const expected = ([1, 2] as const).flatMap((segment) => {
+    const own = pages.filter((page) => page.segment === segment)
+    return own.length === 1 ? [own[0]] : [own[0], own[own.length - 1]]
+  })
+  if (version.rereads.length !== expected.length) return false
+  return expected.every((page, index) => {
+    const reread = version.rereads[index]
+    return (
+      reread.segment === page.segment &&
+      reread.segment_page_index === page.segment_page_index &&
+      reread.http_status >= 200 &&
+      reread.http_status <= 299 &&
+      reread.leading_in_scope_rows === page.leading_in_scope_rows &&
+      reread.in_scope_keys_sha256 === page.in_scope_keys_sha256
+    )
+  })
 }
 
 /**

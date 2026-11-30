@@ -787,6 +787,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # bitfinex Tier-A run fails as it does now, so it follows that worker
 # release. bitfinex is shadow (in no expected set), so it changes no serving
 # row, and it touches no table 192134 guards, so 192134 stays last.
+# 20261130132622 adds the signed_boundary exhaustion proof (#715: the non-zero
+# population of a board read value-descending then value-ascending, each to
+# its first row of zero or the other sign). It replaces the 120413 bodies of
+# the two exhaustion functions (keeping the gtrade root-array and bitfinex
+# ranked_snapshot branches; refusing any other body), so it is listed after
+# 120413 (and after 113729 and 122719, which touch neither function). It registers no source, so nothing changes until
+# bitget_futures registers in a later migration. It touches no table 192134
+# guards, so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -861,6 +869,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130120413_bitfinex_ranked_snapshot_capture_contract.sql
   20261130113729_score_bundle_platform_segments.sql
   20261130122719_publication_source_idle_counts.sql
+  20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
