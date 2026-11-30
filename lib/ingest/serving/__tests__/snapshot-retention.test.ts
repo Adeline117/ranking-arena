@@ -5,7 +5,11 @@ jest.mock('../../db', () => ({
   ingestClientConnect: jest.fn(),
 }))
 
-import { pruneLeaderboardSnapshots, snapshotEntryDownsampleSql } from '../series'
+import {
+  downsampleSnapshotEntries,
+  pruneLeaderboardSnapshots,
+  snapshotEntryDownsampleSql,
+} from '../series'
 
 describe('pruneLeaderboardSnapshots', () => {
   beforeEach(() => mockQuery.mockReset())
@@ -43,5 +47,17 @@ describe('snapshotEntryDownsampleSql', () => {
         "e.scraped_at >= now() - ($1 || ' days')::interval - ($2 || ' days')::interval"
       )
     }
+  })
+})
+
+describe('downsampleSnapshotEntries', () => {
+  beforeEach(() => mockQuery.mockReset())
+
+  it('examines a 1-day window past the 7-day keep-all horizon by default', async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ present: true }] })
+      .mockResolvedValueOnce({ rowCount: 596 })
+    await expect(downsampleSnapshotEntries()).resolves.toBe(596)
+    expect(mockQuery.mock.calls[1][1]).toEqual([7, 1])
   })
 })
