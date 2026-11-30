@@ -328,6 +328,7 @@ export default function PostDetailPageBody({ post: initialPost }: { post: PostWi
           onClose={() => router.push('/hot')}
           language={language}
           currentUserId={currentUserId}
+          viewerSignedOut={auth.authChecked && !auth.isLoggedIn}
           viewerKey={auth.viewerKey}
           accessToken={accessToken}
           showingOriginal={showingOriginal}

@@ -97,13 +97,13 @@ describe('GET /api/sidebar/top-traders', () => {
 
     await expect(GET()).rejects.toBe(databaseError)
     expect(mockGetOrSetWithLock).toHaveBeenCalledWith(
-      'public-rank-policy-v7:sidebar:top-traders:v3',
+      'public-rank-policy-v7:sidebar:top-traders:v4',
       expect.any(Function),
       expect.objectContaining({ ttl: 300 })
     )
   })
 
-  it('reads the sealed public view and preserves persisted ranks after exchange diversification', async () => {
+  it('reads the sealed public view and lists traders in persisted-rank order (no exchange diversification)', async () => {
     mockFrom.mockReturnValue(
       makeQuery({
         data: [
@@ -137,11 +137,25 @@ describe('GET /api/sidebar/top-traders', () => {
 
     expect(payload.traders.map(({ source_trader_id, rank }) => [source_trader_id, rank])).toEqual([
       ['binance-one', 1],
-      ['okx-twelve', 12],
       ['binance-two', 2],
+      ['okx-twelve', 12],
     ])
     expect(mockFrom).toHaveBeenCalledWith('public_ranked_leaderboard')
     expect(mockFrom).not.toHaveBeenCalledWith('leaderboard_ranks')
+  })
+
+  it('caps the list at ten rows', async () => {
+    mockFrom.mockReturnValue(
+      makeQuery({
+        data: Array.from({ length: 12 }, (_, index) =>
+          rankedRow({ source_trader_id: `t-${12 - index}`, rank: 12 - index })
+        ),
+        error: null,
+      })
+    )
+    const response = await GET()
+    const payload = (await response.json()) as { traders: Array<{ rank: number }> }
+    expect(payload.traders.map(({ rank }) => rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   })
 
   it('fails closed rather than shifting a finite sidebar selection after a proof mismatch', async () => {
