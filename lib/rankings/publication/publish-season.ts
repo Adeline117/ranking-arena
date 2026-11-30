@@ -958,6 +958,41 @@ async function readUntrustedSources(
   )
 }
 
+/**
+ * Record the cohort's per-source idle-window counts when 20261130122719 is
+ * installed. Inside a savepoint: a failure rolls back only this record (the
+ * publication goes on and readers fall back to counting the view).
+ */
+export async function recordPublicationSourceIdleCounts(
+  tx: RankPublicationSqlExecutor,
+  season: PublicationWindow,
+  scoreCohortId: string,
+  log: (message: string) => void
+): Promise<void> {
+  const probe = await tx.query<{ available: boolean }>(
+    `SELECT pg_catalog.to_regprocedure(
+       'arena.record_publication_source_idle_counts(text,uuid)'
+     ) IS NOT NULL AS available`
+  )
+  if (probe.rows[0]?.available !== true) return
+  await tx.query('SAVEPOINT publication_source_idle_counts')
+  try {
+    const recorded = await tx.query<{ sources: number }>(
+      `SELECT arena.record_publication_source_idle_counts($1, $2::uuid) AS sources`,
+      [season, scoreCohortId]
+    )
+    await tx.query('RELEASE SAVEPOINT publication_source_idle_counts')
+    log(`[${season}] idle counts recorded for ${Number(recorded.rows[0]?.sources ?? 0)} source(s)`)
+  } catch (error) {
+    await tx.query('ROLLBACK TO SAVEPOINT publication_source_idle_counts')
+    log(
+      `[${season}] idle counts not recorded (readers count the view): ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    )
+  }
+}
+
 /** The segmented bundle read needs the plan and segment functions (20261130113729). */
 async function probeSegmentedBundleRead(tx: RankPublicationSqlExecutor): Promise<boolean> {
   const probe = await tx.query<{ supported: boolean }>(
@@ -1528,6 +1563,12 @@ async function publishInTransaction(
       ]
     )
     const evidenceGrades = recorded.rows[0].result.grades
+
+    // 10b. Per-source idle-window counts of this cohort (20261130122719), so
+    // the sitemap and exchange pages read sealed counts instead of counting
+    // the view. A derived record: its failure is logged and undone alone
+    // (savepoint) and never refuses the season; readers then count the view.
+    await recordPublicationSourceIdleCounts(tx, season, scoreCohortId, log)
 
     // 11. Release the claim lease, bound to this cohort and this transaction
     // (the release RPC requires the seal receipt this transaction inserted).
