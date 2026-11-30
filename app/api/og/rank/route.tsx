@@ -151,6 +151,8 @@ export async function GET(request: NextRequest) {
     if (epochRedirect) return epochRedirect
 
     const rank = safeParseInt(searchParams.get('rank'), 0)
+    // Rank board (#728): a USDx-board rank restarts at 1, so the card names it.
+    const usdxBoard = searchParams.get('board') === 'usdx'
     // Positive = climbed (same convention as leaderboard_ranks.rank_change).
     const rankChange = safeParseInt(searchParams.get('rankChange'), 0)
     // Verified is a trust claim, not a cosmetic URL option. The server page
@@ -562,7 +564,7 @@ export async function GET(request: NextRequest) {
                 <span
                   style={{ fontSize: 13, fontWeight: 600, color: C.dimmer, letterSpacing: '1px' }}
                 >
-                  RANKED
+                  {usdxBoard ? 'RANKED · USDx BOARD' : 'RANKED'}
                 </span>
                 <span
                   style={{ fontSize: 28, fontWeight: 900, color: C.white, letterSpacing: '-1px' }}

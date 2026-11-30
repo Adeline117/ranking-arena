@@ -20,6 +20,7 @@ import WrappedCardClient from './WrappedCardClient'
 import WrappedEmptyState from './WrappedEmptyState'
 import WrappedUnavailableState from './WrappedUnavailableState'
 import { BASE_URL } from '@/lib/constants/urls'
+import { DEFAULT_RANK_BOARD, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 
 // This route only reads public ranking data. Its searchParams prop keeps each
 // platform/window variant request-rendered; leave the segment on Next's
@@ -56,7 +57,7 @@ const PLATFORM_LABELS: Record<string, string> = {
 // not expose a verifiable global denominator. Consequently this page never
 // derives one from an unsealed maximum rank or a cache.
 const PUBLIC_WRAPPED_RANK_COLUMNS =
-  'rank,rank_change,roi,pnl,win_rate,arena_score,max_drawdown,source,source_trader_id,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,idle_window'
+  'rank,rank_change,roi,pnl,win_rate,arena_score,max_drawdown,source,source_trader_id,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,idle_window,rank_board'
 
 type VerifiedWrappedRank = {
   /** Null for an idle-window row: ranked, but no trading and no score. */
@@ -67,6 +68,8 @@ type VerifiedWrappedRank = {
   score: number | null
   maxDrawdown: number | null
   idle: boolean
+  /** Rank board of rank/score (#728). */
+  rankBoard: RankBoard
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -115,6 +118,7 @@ function verifiedWrappedRank(
       score: null,
       maxDrawdown: finiteOrNull(row.max_drawdown),
       idle: true,
+      rankBoard: rankBoardOfRow(row),
     }
   }
 
@@ -126,6 +130,7 @@ function verifiedWrappedRank(
     score: finiteOrNull(row.arena_score),
     maxDrawdown: finiteOrNull(row.max_drawdown),
     idle: false,
+    rankBoard: rankBoardOfRow(row),
   }
 }
 
@@ -152,6 +157,8 @@ export interface WrappedTraderData {
   maxDrawdown: number | null
   /** Ranked in this window but no trading: the card says so instead of a score. */
   idleWindow?: boolean
+  /** Rank board of rank/score (#728): a USDx rank is on the USDx board only. */
+  rankBoard?: RankBoard
   window: string
 }
 
@@ -270,6 +277,7 @@ async function fetchWrappedDataUncached(
         score: rankData?.score ?? null,
         maxDrawdown: rankData?.maxDrawdown ?? null,
         idleWindow: rankData?.idle === true,
+        rankBoard: rankData?.rankBoard ?? DEFAULT_RANK_BOARD,
         window: seasonId,
       },
     }
@@ -318,7 +326,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const description = data?.idleWindow
     ? `${name} had no trading in this ranking period on Arena`
     : parts.length
-      ? `${parts.join(' | ')} across all tracked exchanges on Arena`
+      ? data?.rankBoard === 'usdx'
+        ? `${parts.join(' | ')} on the Arena USDx board`
+        : `${parts.join(' | ')} across all tracked exchanges on Arena`
       : `${name}'s trading performance card on Arena`
 
   // Build OG image URL — pass all params so the image can render without DB access
@@ -330,6 +340,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   })
   if (rank != null) ogParams.set('rank', String(rank))
   if (rankChange != null) ogParams.set('rankChange', String(rankChange))
+  if (data?.rankBoard === 'usdx') ogParams.set('board', 'usdx')
   if (data?.verifiedDataProof) {
     ogParams.set('verification', data.verifiedDataProof)
     ogParams.set('verificationSource', data.verificationSource)
@@ -399,6 +410,7 @@ export default async function WrappedPage({ params, searchParams }: Props) {
   const rankChange = finiteOrNull(data.rankChange)
   if (rank != null) ogParams.set('rank', String(rank))
   if (rankChange != null) ogParams.set('rankChange', String(rankChange))
+  if (data.rankBoard === 'usdx') ogParams.set('board', 'usdx')
   if (data.verifiedDataProof) {
     ogParams.set('verification', data.verifiedDataProof)
     ogParams.set('verificationSource', data.verificationSource)

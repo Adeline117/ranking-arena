@@ -23,6 +23,7 @@ import type { WrappedTraderData } from '@/app/(app)/wrapped/[handle]/page'
 import { BASE_URL } from '@/lib/constants/urls'
 import { platformLabel } from '@/lib/constants/platform-labels'
 import { createLogger } from '@/lib/utils/logger'
+import { DEFAULT_RANK_BOARD, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 
 const logger = createLogger('share-rank')
 
@@ -33,7 +34,7 @@ export const revalidate = 300
 // explicit: share cards may show a verified rank but must leave total and
 // percentile unknown instead of reading raw MAX(rank) or a count cache.
 const PUBLIC_SHARE_RANK_COLUMNS =
-  'rank,rank_change,roi,pnl,win_rate,arena_score,max_drawdown,source,source_trader_id,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,idle_window'
+  'rank,rank_change,roi,pnl,win_rate,arena_score,max_drawdown,source,source_trader_id,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,idle_window,rank_board'
 
 type VerifiedShareRank = {
   /** Null for an idle-window row: ranked, but no trading and no score. */
@@ -44,6 +45,8 @@ type VerifiedShareRank = {
   score: number | null
   maxDrawdown: number | null
   idle: boolean
+  /** Rank board of rank/score (#728). */
+  rankBoard: RankBoard
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -91,6 +94,7 @@ function verifiedShareRank(
       score: null,
       maxDrawdown: finiteOrNull(row.max_drawdown),
       idle: true,
+      rankBoard: rankBoardOfRow(row),
     }
   }
 
@@ -102,6 +106,7 @@ function verifiedShareRank(
     score: finiteOrNull(row.arena_score),
     maxDrawdown: finiteOrNull(row.max_drawdown),
     idle: false,
+    rankBoard: rankBoardOfRow(row),
   }
 }
 
@@ -194,6 +199,7 @@ async function resolveTraderForWrapped(
       score: rankData?.score ?? null,
       maxDrawdown: rankData?.maxDrawdown ?? null,
       idleWindow: rankData?.idle === true,
+      rankBoard: rankData?.rankBoard ?? DEFAULT_RANK_BOARD,
       window: seasonId,
     }
 
@@ -236,7 +242,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const description = data?.idleWindow
     ? `${name} had no trading in this ranking period on Arena`
     : parts.length
-      ? `${parts.join(' | ')} across all tracked exchanges on Arena`
+      ? data?.rankBoard === 'usdx'
+        ? `${parts.join(' | ')} on the Arena USDx board`
+        : `${parts.join(' | ')} across all tracked exchanges on Arena`
       : `${name}'s trading performance card on Arena`
 
   const ogParams = new URLSearchParams({
@@ -246,6 +254,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     window: data?.window ?? windowParam,
   })
   if (rank != null) ogParams.set('rank', String(rank))
+  if (data?.rankBoard === 'usdx') ogParams.set('board', 'usdx')
   if (rankChange != null) ogParams.set('rankChange', String(rankChange))
   if (data?.verifiedDataProof) {
     ogParams.set('verification', data.verifiedDataProof)
@@ -318,6 +327,7 @@ export default async function ShareRankPage({ params, searchParams }: Props) {
   const score = finiteOrNull(data.score)
   const rankChange = finiteOrNull(data.rankChange)
   if (rank != null) ogParams.set('rank', String(rank))
+  if (data?.rankBoard === 'usdx') ogParams.set('board', 'usdx')
   if (rankChange != null) ogParams.set('rankChange', String(rankChange))
   if (data.verifiedDataProof) {
     ogParams.set('verification', data.verifiedDataProof)

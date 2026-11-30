@@ -92,7 +92,9 @@ export default function WrappedCardClient({ data, ogImageUrl }: Props) {
       : `https://www.arenafi.org/wrapped/${encodeURIComponent(data.handle)}`
 
   const shareText = [
-    `My Arena rank: ${rankDisplay} across all tracked exchanges`,
+    data.rankBoard === 'usdx'
+      ? `My Arena rank: ${rankDisplay} on the USDx board`
+      : `My Arena rank: ${rankDisplay} across all tracked exchanges`,
     roiValid ? `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}% ROI in ${windowLabel}` : null,
     topPct ? `${topPct} Trader` : null,
     '',
@@ -387,7 +389,7 @@ export default function WrappedCardClient({ data, ogImageUrl }: Props) {
                 <span
                   style={{ fontSize: 12, fontWeight: 600, color: C.dimmer, letterSpacing: '1px' }}
                 >
-                  RANKED
+                  {data.rankBoard === 'usdx' ? 'RANKED · USDx BOARD' : 'RANKED'}
                 </span>
                 <span
                   style={{ fontSize: 32, fontWeight: 900, color: C.white, letterSpacing: '-1px' }}
