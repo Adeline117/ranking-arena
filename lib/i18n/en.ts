@@ -524,15 +524,15 @@ const en = {
   // Pricing page
   pricingTitle: 'Upgrade to Pro',
   pricingSubtitle: 'Unlock all premium features',
-  pricingPromoTitle: 'Pro is unlocked during beta',
+  pricingPromoTitle: 'Every feature is free during beta',
   pricingPromoSubtitle:
-    'Use every Pro feature now. Subscribe only if you want to lock in the founding price.',
-  pricingPromoCta: 'Lock in the founding price',
-  pricingPromoSignupCta: 'Create an account to lock the price',
-  pricingPromoFinePrint: 'No purchase is required to use Pro during the beta promotion.',
+    'Rankings, trader analytics, advanced filters and comparison are all open. No payment or card required.',
+  pricingBetaFreeCta: 'Use every feature for free',
+  pricingBetaIncludedTitle: 'Included free during beta',
+  pricingPostLaunchTitle: 'Planned prices after launch',
+  pricingPostLaunchNote:
+    'For reference only. Nothing is charged during beta; paid plans will be announced on the site before they start.',
   pricingTrialBadge: '7-day free trial on Pro monthly & yearly. Cancel anytime.',
-  pricingPromoNote:
-    'All Pro features are currently free for everyone. Subscribing now locks in this price and supports Arena.',
   pricingFoundingBanner: 'Founding Member Offer: Lifetime Pro for ${price} ({spots} spots only)',
   pricingTrustSecureCheckout: 'Secure checkout by Stripe',
   pricingTrustMoneyBack: '7-day money-back guarantee',

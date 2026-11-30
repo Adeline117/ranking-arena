@@ -458,12 +458,14 @@ const ja = {
   subscribed: '登録済み',
   pricingTitle: 'Proにアップグレード',
   pricingSubtitle: 'すべてのプレミアム機能をロック解除',
-  pricingPromoTitle: 'ベータ期間中はProをすべて開放中',
+  pricingPromoTitle: 'ベータ期間中はすべての機能が無料',
   pricingPromoSubtitle:
-    'すべてのPro機能を今すぐ利用できます。創業価格を確保したい場合のみご登録ください。',
-  pricingPromoCta: '創業価格を確保する',
-  pricingPromoSignupCta: 'アカウントを作成して価格を確保',
-  pricingPromoFinePrint: 'ベータキャンペーン中のPro利用に購入は必要ありません。',
+    'ランキング、トレーダー分析、高度なフィルター、比較など全機能を開放中です。支払いやカード登録は不要です。',
+  pricingBetaFreeCta: '全機能を無料で使う',
+  pricingBetaIncludedTitle: 'ベータ期間中に無料で使える機能',
+  pricingPostLaunchTitle: '正式リリース後の予定価格',
+  pricingPostLaunchNote:
+    '参考価格です。ベータ期間中は料金が発生しません。有料プラン開始前にサイト内でお知らせします。',
   monthlyPlan: '月額プラン',
   yearlyPlan: '年額プラン',
   monthlySubscription: '月額サブスクリプション',
@@ -5352,8 +5354,6 @@ const ja = {
   gateBenefitGroupSignals: 'リアルタイムの売買シグナル',
   gateBenefitGroupPriority: '定員グループへの優先参加',
   pricingTrialBadge: 'Pro 月額・年額プランは7日間無料トライアル。いつでもキャンセル可能。',
-  pricingPromoNote:
-    '現在、Pro 機能はどなたでも無料でご利用いただけます。今ご購読いただくとこの価格が固定され、Arena の運営を支援できます。',
   pricingFoundingBanner: '創設メンバー特典：ライフタイム Pro が ${price}（{spots} 名様限定）',
   pricingTrustSecureCheckout: 'Stripe による安全な決済',
   pricingTrustMoneyBack: '7日間返金保証',

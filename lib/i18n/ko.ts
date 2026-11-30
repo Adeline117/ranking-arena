@@ -479,12 +479,14 @@ const ko = {
   // Pricing page
   pricingTitle: 'Pro로 업그레이드',
   pricingSubtitle: '모든 프리미엄 기능을 잠금 해제하세요',
-  pricingPromoTitle: '베타 기간에는 Pro가 모두 열려 있습니다',
+  pricingPromoTitle: '베타 기간에는 모든 기능이 무료입니다',
   pricingPromoSubtitle:
-    '지금 모든 Pro 기능을 사용할 수 있습니다. 창립 가격을 유지하려는 경우에만 구독하세요.',
-  pricingPromoCta: '창립 가격 유지하기',
-  pricingPromoSignupCta: '계정을 만들고 가격 유지하기',
-  pricingPromoFinePrint: '베타 프로모션 중에는 구매 없이 Pro를 사용할 수 있습니다.',
+    '랭킹, 트레이더 분석, 고급 필터, 비교 등 모든 기능이 열려 있습니다. 결제나 카드 등록이 필요 없습니다.',
+  pricingBetaFreeCta: '모든 기능 무료로 사용하기',
+  pricingBetaIncludedTitle: '베타 기간 무료 포함 기능',
+  pricingPostLaunchTitle: '정식 출시 후 예정 가격',
+  pricingPostLaunchNote:
+    '참고용 가격입니다. 베타 기간에는 요금이 청구되지 않으며, 유료 플랜 시작 전에 사이트에서 공지합니다.',
   monthlyPlan: '월간 플랜',
   yearlyPlan: '연간 플랜',
   monthlySubscription: '월간 구독',
@@ -5596,8 +5598,6 @@ const ko = {
   gateBenefitGroupSignals: '실시간 매매 시그널',
   gateBenefitGroupPriority: '정원 마감 그룹 우선 입장',
   pricingTrialBadge: 'Pro 월간 및 연간 플랜은 7일 무료 체험. 언제든지 해지 가능.',
-  pricingPromoNote:
-    '현재 모든 Pro 기능이 무료로 제공됩니다. 지금 구독하면 이 가격이 고정되며 Arena를 후원하실 수 있습니다.',
   pricingFoundingBanner: '창립 멤버 혜택: 라이프타임 Pro ${price} ({spots}자리 한정)',
   pricingTrustSecureCheckout: 'Stripe 안전 결제',
   pricingTrustMoneyBack: '7일 환불 보장',
