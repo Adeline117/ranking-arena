@@ -105,6 +105,14 @@ export async function ensurePartitions(): Promise<number> {
  * `keepAllDays`; beyond that keep one snapshot's entries per day (the
  * day's last passed crawl) and delete the rest — ~80% of entries volume
  * at 4-5 crawls/day.
+ *
+ * Only entries in [now - keepAllDays - lookbackDays, now - keepAllDays) are
+ * examined: everything older was already examined by earlier runs (the step
+ * runs every 6 h), and an entry that loses its trust pin later is deleted by
+ * the trust evidence retention together with its snapshot. Without the lower
+ * bound every run scanned every partition and all observations (production
+ * 2026-11-29: 468 s and ~5.6M block reads per run, 0 rows deleted).
+ * $1 = keepAllDays, $2 = lookbackDays.
  */
 export function snapshotEntryDownsampleSql(trustEvidencePresent: boolean): string {
   // Entries carrying metric-trust observations are evidence: deleting them
@@ -126,14 +134,19 @@ export function snapshotEntryDownsampleSql(trustEvidencePresent: boolean): strin
      )
      DELETE FROM arena.leaderboard_entries e
       WHERE e.scraped_at < now() - ($1 || ' days')::interval
+        AND e.scraped_at >= now() - ($1 || ' days')::interval - ($2 || ' days')::interval
         AND e.snapshot_id NOT IN (SELECT id FROM keep)${pinned}`
 }
 
-export async function downsampleSnapshotEntries(keepAllDays = 7): Promise<number> {
+export async function downsampleSnapshotEntries(
+  keepAllDays = 7,
+  lookbackDays = 3
+): Promise<number> {
   const pool = getIngestPool()
   const { rows } = await pool.query<{ present: boolean }>(METRIC_TRUST_EVIDENCE_PRESENT_SQL)
   const result = await pool.query(snapshotEntryDownsampleSql(rows[0]?.present === true), [
     keepAllDays,
+    lookbackDays,
   ])
   return result.rowCount ?? 0
 }
