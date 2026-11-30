@@ -2190,6 +2190,7 @@ const ko = {
   idleWindowShow: '펼치기',
   idleWindowHide: '이 기간 거래 없는 계정 숨기기',
   publicLeaderboardData: '공개 랭킹 데이터',
+  verifiedCaptureData: '검증된 수집 데이터',
   rowDataAsOf: '{time} 기준',
   noTradingThisPeriod: '이 기간 거래 없음',
   drawdownContradictionRejected:
@@ -5451,6 +5452,10 @@ const ko = {
   rankingControlsRetry: '재시도',
   rankingControlsPrev: '이전',
   rankingControlsNext: '다음',
+  rankingControlsFirstPageAria: '첫 페이지',
+  rankingControlsPrevPageAria: '이전 페이지',
+  rankingControlsNextPageAria: '다음 페이지',
+  rankingControlsLastPageAria: '마지막 페이지',
   rankingControlsLoading: '로딩 중\u2026',
   rankingControlsShowingTop: '상위 {count}명의 트레이더를 표시 중. Pro로 전체를 확인하세요',
   rankingControlsShowingTopPromo: '한정 무료 · 상위 {count}명 전체 잠금 해제됨',

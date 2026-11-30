@@ -2096,6 +2096,7 @@ const ja = {
   idleWindowShow: '表示',
   idleWindowHide: 'この期間に取引のないアカウントを隠す',
   publicLeaderboardData: '公開ランキングデータ',
+  verifiedCaptureData: '検証済み取得データ',
   rowDataAsOf: '{time} 時点',
   noTradingThisPeriod: 'この期間は取引なし',
   drawdownContradictionRejected:
@@ -5207,6 +5208,10 @@ const ja = {
   rankingControlsRetry: 'リトライ',
   rankingControlsPrev: '前へ',
   rankingControlsNext: '次へ',
+  rankingControlsFirstPageAria: '最初のページ',
+  rankingControlsPrevPageAria: '前のページ',
+  rankingControlsNextPageAria: '次のページ',
+  rankingControlsLastPageAria: '最後のページ',
   rankingControlsLoading: '読み込み中\u2026',
   rankingControlsShowingTop: '上位 {count} 名のトレーダーを表示中。Proで全員を表示',
   rankingControlsShowingTopPromo: '限定無料中 · 上位 {count} 名すべて解放済み',

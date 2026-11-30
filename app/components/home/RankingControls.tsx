@@ -256,7 +256,7 @@ export default function RankingControls({
               className="ssr-page-btn"
               onClick={() => navigate(activeRange, 0)}
               disabled={currentPage <= 0 || isPending}
-              aria-label="First page"
+              aria-label={t('rankingControlsFirstPageAria')}
             >
               «
             </button>
@@ -265,7 +265,7 @@ export default function RankingControls({
             className="ssr-page-btn"
             onClick={() => navigate(activeRange, currentPage - 1)}
             disabled={currentPage <= 0 || isPending}
-            aria-label="Previous page"
+            aria-label={t('rankingControlsPrevPageAria')}
           >
             ‹ {t('rankingControlsPrev')}
           </button>
@@ -278,7 +278,7 @@ export default function RankingControls({
             className="ssr-page-btn"
             onClick={() => navigate(activeRange, currentPage + 1)}
             disabled={!canGoNext || isPending}
-            aria-label="Next page"
+            aria-label={t('rankingControlsNextPageAria')}
           >
             {t('rankingControlsNext')} ›
           </button>
@@ -287,7 +287,7 @@ export default function RankingControls({
               className="ssr-page-btn"
               onClick={() => navigate(activeRange, totalPages - 1)}
               disabled={!canGoNext || isPending}
-              aria-label="Last page"
+              aria-label={t('rankingControlsLastPageAria')}
             >
               »
             </button>
