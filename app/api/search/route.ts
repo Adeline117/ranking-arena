@@ -454,22 +454,11 @@ async function handleTrendingSearch(
         })
       }
 
-      const fallbackQueries = [
-        'BTC',
-        'ETH',
-        'SOL',
-        'PEPE',
-        'WIF',
-        'Binance',
-        'Bybit',
-        'OKX',
-        'Bitget',
-        'Futures',
-        'Spot',
-        'Options',
-        'NFT',
-        'DeFi',
-      ]
+      // Fallback pills must lead somewhere reachable. Token tickers (BTC/PEPE…)
+      // matched only incidental trader handles while the token ranking is
+      // unpublished; exchange names resolve to that exchange's top traders and
+      // its /exchange/[slug] page.
+      const fallbackQueries = ['Binance', 'Bybit', 'OKX', 'Bitget', 'Hyperliquid', 'MEXC']
 
       return {
         trending: trendingItems.length >= 5 ? trendingItems : [],
