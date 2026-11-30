@@ -117,6 +117,15 @@ describe('getWeeklyLeaders', () => {
     expect(out.rows[0].pnl).toBeNull()
   })
 
+  it('USD 计价的盈亏照常显示', async () => {
+    const payload = {
+      ...RPC_PAYLOAD,
+      rows: [{ ...RPC_PAYLOAD.rows[0], pnl: { value: 12.5, currency: 'USD' } }],
+    }
+    const out = await getWeeklyLeaders(rpcClient(payload))
+    expect(out.rows[0].pnl).toEqual({ value: 12.5, currency: 'USD' })
+  })
+
   it('parses the real BitMart weekly payload: fractions → percent, 3 leagues', async () => {
     const out = await getWeeklyLeaders(rpcClient(RPC_PAYLOAD))
     const bm = out!.bitmart!

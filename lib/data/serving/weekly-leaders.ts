@@ -63,7 +63,7 @@ export interface WeeklyLeaders {
 }
 
 const PRODUCT_TYPES: ReadonlySet<string> = new Set(['spot', 'futures', 'cfd', 'onchain'])
-const CURRENCIES: ReadonlySet<string> = new Set(['USDT', 'USDx', 'USDC'])
+const CURRENCIES: ReadonlySet<string> = new Set(['USDT', 'USDx', 'USDC', 'USD'])
 const CATEGORY_KEYS: readonly BitmartWeeklyCategoryKey[] = ['open', 'low_lev', 'protected']
 
 function numOrNull(v: unknown): number | null {
