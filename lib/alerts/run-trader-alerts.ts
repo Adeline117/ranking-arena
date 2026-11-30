@@ -26,8 +26,20 @@ const log = createLogger('trader-alerts')
  */
 export const SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION = 1_000_000_000
 
+/**
+ * Rank boards (#728): once a season is published per rank board, rank is
+ * numbered within the board and Arena Score is a percentile of the board's
+ * cohort. A rank or score baseline from before the split measures a different
+ * thing, so the first split observation re-seeds those two metrics silently
+ * (version raised to this epoch) instead of announcing a "change". ROI, PnL and
+ * drawdown do not depend on the board and keep their baselines. One-way: a
+ * rollback of the split keeps the epoch (versions only grow).
+ */
+export const RANK_BOARD_ALERT_BASELINE_VERSION = 2_000_000_000
+const RANK_BOARD_DEPENDENT_METRICS = new Set<TraderAlertMetric>(['rank', 'score'])
+
 const PUBLIC_ALERT_RANKING_COLUMNS =
-  'season_id,source,source_trader_id,roi,pnl,max_drawdown,arena_score,rank,win_rate,score_completeness,metrics_estimated,is_outlier,computed_at,idle_window'
+  'season_id,source,source_trader_id,roi,pnl,max_drawdown,arena_score,rank,win_rate,score_completeness,metrics_estimated,is_outlier,computed_at,idle_window,rank_board'
 
 type AlertRow = Pick<
   Database['public']['Tables']['trader_alerts']['Row'],
@@ -61,6 +73,8 @@ interface TraderObservation extends TraderAlertObservation {
    * alert nor moves a baseline (see runTraderAlerts).
    */
   idleWindow: boolean
+  /** The row's rank board; null while the publication is not split (#728). */
+  rankBoard: string | null
 }
 
 export interface DeliveredTraderAlert {
@@ -193,6 +207,7 @@ function observationFromPublicRankingRow(row: unknown): TraderObservation | null
     rank: metrics.rank as number,
     drawdown: rawDrawdown ?? null,
     idleWindow: row.idle_window === true,
+    rankBoard: typeof row.rank_board === 'string' ? row.rank_board : null,
   }
 }
 
@@ -466,6 +481,18 @@ export async function runTraderAlerts(
     const alertStates: Partial<Record<TraderAlertMetric, TraderAlertMetricState>> = {}
     for (const metric of ['roi', 'pnl', 'score', 'rank', 'drawdown'] as const) {
       const stored = states.get(stateKey(alert.id, metric))
+      if (
+        observation.rankBoard !== null &&
+        RANK_BOARD_DEPENDENT_METRICS.has(metric) &&
+        (stored?.baselineVersion ?? 0) < RANK_BOARD_ALERT_BASELINE_VERSION
+      ) {
+        alertStates[metric] = {
+          baselineValue: null,
+          lastValue: null,
+          baselineVersion: RANK_BOARD_ALERT_BASELINE_VERSION,
+        }
+        continue
+      }
       alertStates[metric] = stored ?? unseededSealedMetricState()
     }
 

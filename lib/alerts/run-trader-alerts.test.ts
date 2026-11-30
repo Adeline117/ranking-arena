@@ -1,4 +1,8 @@
-import { runTraderAlerts, SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION } from './run-trader-alerts'
+import {
+  RANK_BOARD_ALERT_BASELINE_VERSION,
+  runTraderAlerts,
+  SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION,
+} from './run-trader-alerts'
 import { hasFeatureAccess } from '@/lib/types/premium'
 
 // Default: paywall on (PRO_FREE_PROMO=false) — only paid tiers have access.
@@ -218,6 +222,89 @@ describe('runTraderAlerts', () => {
         expect.objectContaining({ metric: 'drawdown', baseline_value: 12 }),
       ])
     )
+  })
+
+  it('re-seeds rank and score silently when the season is first published per rank board (#728)', async () => {
+    const rankAlert = { ...alert, alert_rank_change: true, alert_score_change: true }
+    const state = (metric: string, value: number) => ({
+      alert_id: 'alert-1',
+      metric,
+      baseline_value: value,
+      last_value: value,
+      baseline_version: SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION,
+    })
+    const { client, calls, rpc } = clientWith({
+      trader_alerts: [{ data: [rankAlert], error: null }],
+      subscriptions: [{ data: [{ user_id: 'user-1' }], error: null }],
+      user_profiles: [{ data: [{ id: 'user-1' }], error: null }],
+      // Global rank 60 / score 70 before the split; rank 15 / score 80 on the board.
+      public_ranked_leaderboard: [{ data: [{ ...observation, rank_board: 'usd' }], error: null }],
+      trader_alert_states: [
+        { data: [state('rank', 60), state('score', 70), state('roi', 25)], error: null },
+        { data: null, error: null },
+      ],
+      trader_alert_deliveries: [{ data: [], error: null }],
+    })
+
+    const result = await runTraderAlerts(client as never, now)
+
+    expect(result).toMatchObject({ alertsSent: 0, deliveryFailures: 0 })
+    expect(rpc).not.toHaveBeenCalled()
+    expect(
+      calls.some((call) => call.table === 'trader_alert_deliveries' && call.method === 'insert')
+    ).toBe(false)
+    const upsert = calls.find(
+      (call) => call.table === 'trader_alert_states' && call.method === 'upsert'
+    )
+    expect(upsert?.args[0]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          metric: 'rank',
+          baseline_value: 15,
+          baseline_version: RANK_BOARD_ALERT_BASELINE_VERSION,
+        }),
+        expect.objectContaining({
+          metric: 'score',
+          baseline_value: 80,
+          baseline_version: RANK_BOARD_ALERT_BASELINE_VERSION,
+        }),
+      ])
+    )
+  })
+
+  it('still alerts a rank change of a publication that is not split', async () => {
+    const rankAlert = { ...alert, alert_roi_change: false, alert_rank_change: true }
+    const { client, calls } = clientWith({
+      trader_alerts: [{ data: [rankAlert], error: null }],
+      subscriptions: [{ data: [{ user_id: 'user-1' }], error: null }],
+      user_profiles: [{ data: [{ id: 'user-1' }], error: null }],
+      public_ranked_leaderboard: [{ data: [{ ...observation, rank_board: null }], error: null }],
+      trader_alert_states: [
+        {
+          data: [
+            {
+              alert_id: 'alert-1',
+              metric: 'rank',
+              baseline_value: 60,
+              last_value: 60,
+              baseline_version: SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION,
+            },
+          ],
+          error: null,
+        },
+        { data: null, error: null },
+      ],
+      trader_alert_deliveries: [
+        { data: [], error: null },
+        { data: { ...delivery, metric: 'rank' }, error: null },
+      ],
+    })
+
+    await runTraderAlerts(client as never, now).catch(() => undefined)
+
+    expect(
+      calls.some((call) => call.table === 'trader_alert_deliveries' && call.method === 'insert')
+    ).toBe(true)
   })
 
   it('keeps duplicate trader ids source-scoped and skips ambiguous legacy alerts', async () => {
