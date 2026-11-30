@@ -39,7 +39,7 @@ describe('PricingPageClient during the beta free promotion', () => {
     )
     expect(screen.getByRole('link', { name: 'Use every feature for free' })).toHaveAttribute(
       'href',
-      '/rankings'
+      '/'
     )
     expect(screen.getByTestId('pricing-post-launch')).toHaveTextContent(
       'Planned prices after launch'

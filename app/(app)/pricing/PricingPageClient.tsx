@@ -304,7 +304,7 @@ function BetaFreePricingView({
           <LifetimeOwnedLabel label={lifetimeOwnedLabel} />
         ) : (
           <Link
-            href="/rankings"
+            href="/"
             onClick={() => trackEvent('click_upgrade_cta', { plan: 'beta_free' })}
             style={{
               display: 'inline-block',
