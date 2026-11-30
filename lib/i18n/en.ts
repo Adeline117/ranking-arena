@@ -2245,6 +2245,8 @@ const en = {
     'Arena tracks {count} active traders on {name}, ranking them by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. Source data is refreshed every 3–6 hours and the leaderboard is recomputed every 2 hours.',
   exchangePageAboutBodyEmpty:
     'Arena ranks {name} traders by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. A ranking is published only while its source data is fresh and verified; none is published for {name} right now.',
+  sourceScopeNonZeroRoi:
+    'Only traders whose return (ROI) for the period is not 0 are included: {name} does not list its traders with a 0% return in a stable order, so they cannot be shown completely.',
   exchangePageTypeFutures: 'Futures',
   exchangePageTypeSpot: 'Spot',
   exchangePageTypeDefi: 'DeFi / On-Chain',

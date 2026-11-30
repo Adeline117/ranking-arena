@@ -6,6 +6,8 @@ import type { Database } from '@/lib/supabase/database.types'
 import { EXCHANGE_CONFIG, resolveExchangeSlug } from '@/lib/constants/exchanges'
 import { TOP_EXCHANGE_SLUGS } from '@/lib/constants/exchange-slugs'
 import { isRetiredSource } from '@/lib/constants/retired-sources'
+import { sourcePopulationScopeKey } from '@/lib/constants/source-scope'
+import { tokens } from '@/lib/design-tokens'
 import { BASE_URL } from '@/lib/constants/urls'
 import { JsonLd } from '@/app/components/Providers/JsonLd'
 import PageHeader from '@/app/components/ui/PageHeader'
@@ -329,6 +331,9 @@ export default async function ExchangeLandingPage({
         ? t('exchangePageTypeSpot')
         : t('exchangePageTypeDefi')
 
+  const scopeKey = sourcePopulationScopeKey(sourceKey)
+  const scopeNote = scopeKey ? t(scopeKey).replace(/\{name\}/g, data.displayName) : null
+
   const fillCopy = (publishedKey: string, emptyKey: string) =>
     t(boardEmpty ? emptyKey : publishedKey)
       .replace(
@@ -348,6 +353,19 @@ export default async function ExchangeLandingPage({
           title={t('exchangePageTitle').replace('{name}', data.displayName)}
           subtitle={fillCopy('exchangePageSubtitle', 'exchangePageSubtitleEmpty')}
         />
+        {scopeNote ? (
+          <p
+            data-testid="exchange-population-scope"
+            style={{
+              fontSize: tokens.typography.fontSize.sm,
+              lineHeight: 1.6,
+              color: 'var(--text-secondary)',
+              margin: '-8px 0 24px',
+            }}
+          >
+            {scopeNote}
+          </p>
+        ) : null}
 
         {/* Top traders table */}
         {data.topTraders.length > 0 && (

@@ -2071,6 +2071,8 @@ const ja = {
     'Arenaは{name}上の{count}名のアクティブなトレーダーを追跡し、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。上流ソースのデータは通常3〜6時間ごとに更新され、ランキングは2時間ごとに再計算されます。',
   exchangePageAboutBodyEmpty:
     'Arenaは{name}のトレーダーを、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けします。{name}は{type}取引プラットフォームです。ランキングはソースデータが最新かつ検証済みの場合にのみ公開され、{name}のランキングは現在公開されていません。',
+  sourceScopeNonZeroRoi:
+    '期間の収益率（ROI）が0ではないトレーダーのみを掲載しています。{name}は収益率0のトレーダーを一定の順序で表示しないため、完全には掲載できません。',
   exchangePageTypeFutures: '先物',
   exchangePageTypeSpot: '現物',
   exchangePageTypeDefi: 'DeFi / オンチェーン',
