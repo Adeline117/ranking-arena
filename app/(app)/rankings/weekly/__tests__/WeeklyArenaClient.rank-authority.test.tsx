@@ -110,13 +110,13 @@ function rankCell(container: HTMLElement, traderName: string): HTMLTableCellElem
 
 function expectOfficialRanks(container: HTMLElement) {
   expect(rankCell(container, 'Mike')).toHaveTextContent('🥇')
-  expect(rankCell(container, 'Mike')).toHaveTextContent('#1')
+  expect(rankCell(container, 'Mike')).toHaveTextContent(/^[^#\d]*1$/)
   expect(rankCell(container, 'Zulu')).toHaveTextContent('🥈')
-  expect(rankCell(container, 'Zulu')).toHaveTextContent('#2')
+  expect(rankCell(container, 'Zulu')).toHaveTextContent(/^[^#\d]*2$/)
   expect(rankCell(container, 'Alpha')).toHaveTextContent('🥉')
-  expect(rankCell(container, 'Alpha')).toHaveTextContent('#3')
-  expect(rankCell(container, 'Echo')).toHaveTextContent('#4')
-  expect(rankCell(container, 'Bravo')).toHaveTextContent('#5')
+  expect(rankCell(container, 'Alpha')).toHaveTextContent(/^[^#\d]*3$/)
+  expect(rankCell(container, 'Echo')).toHaveTextContent(/^[^#\d]*4$/)
+  expect(rankCell(container, 'Bravo')).toHaveTextContent(/^[^#\d]*5$/)
 }
 
 describe('WeeklyArenaClient pooled rank authority', () => {
@@ -221,7 +221,7 @@ describe('WeeklyArenaClient pooled rank authority', () => {
     expect(rankCell(container, 'Invalid Secondary')).toHaveTextContent('🥇')
     expect(rankCell(container, 'Null Secondary')).toHaveTextContent('🥈')
     expect(rankCell(container, 'Valid High')).toHaveTextContent('🥉')
-    expect(rankCell(container, 'Valid Low')).toHaveTextContent('#4')
+    expect(rankCell(container, 'Valid Low')).toHaveTextContent(/^[^#\d]*4$/)
 
     const invalidCells = within(tableRow(container, 'Invalid Secondary')).getAllByRole('cell')
     expect(invalidCells[4]).toHaveTextContent('—')

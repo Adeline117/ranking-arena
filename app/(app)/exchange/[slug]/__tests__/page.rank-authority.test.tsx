@@ -279,10 +279,12 @@ describe('exchange landing page shows the rank within the exchange (#694)', () =
     const tbody = findElementByType(page, 'tbody')
     const text = collectText(tbody)
 
-    expect(text).toContain('#1')
-    expect(text).toContain('#2')
-    expect(text).not.toContain('#523')
-    expect(text).not.toContain('#611')
+    // Plain numbers like the homepage ranking (#696), never a "#" prefix.
+    expect(text).toMatch(/^1First/)
+    expect(text).toContain('2Second')
+    expect(text).not.toContain('#')
+    expect(text).not.toContain('523')
+    expect(text).not.toContain('611')
   })
 
   it('keeps the figures whole on phones: the table opts into truncating names (#696)', async () => {

@@ -605,10 +605,11 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                       {row.pooledRank <= 3 ? (
                         <>
                           <span aria-hidden="true">{MEDALS[row.pooledRank - 1]}</span>
-                          <span className="sr-only">#{row.pooledRank}</span>
+                          <span className="sr-only">{row.pooledRank}</span>
                         </>
                       ) : (
-                        `#${row.pooledRank}`
+                        // Plain number, same as the homepage ranking (#696).
+                        row.pooledRank
                       )}
                     </td>
                     <td

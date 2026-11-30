@@ -448,8 +448,9 @@ export default async function ExchangeLandingPage({
                       >
                         {/* Rank within this exchange: rows are this source's board in
                             Arena Score order. The stored `rank` is the cross-exchange
-                            rank and read as a confusing "#523" here (#694). */}
-                        #{index + 1}
+                            rank and read as a confusing "#523" here (#694).
+                            Plain number like the homepage ranking (#696). */}
+                        {index + 1}
                       </td>
                       <td style={{ padding: '12px' }}>
                         {trader.linkTarget ? (
