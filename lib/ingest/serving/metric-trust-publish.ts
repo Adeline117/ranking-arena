@@ -44,6 +44,21 @@ import type { IngestQueryExecutor } from '../db'
 const SHA256 = /^[0-9a-f]{64}$/
 const PROVIDER_PROVENANCE = new Set<MetricProvenance>(['source_reported', 'source_normalized'])
 
+/**
+ * Rows per statement for observation / artifact writes (#689). One statement
+ * per publication grew with board size (hyperliquid: ~94k observations) on a
+ * 2 GB database; chunks run in the caller's transaction.
+ */
+export const METRIC_TRUST_WRITE_CHUNK = 5_000
+
+export function metricTrustChunks<T>(rows: readonly T[], size = METRIC_TRUST_WRITE_CHUNK): T[][] {
+  if (!Number.isSafeInteger(size) || size <= 0)
+    throw new Error(`[metric-trust] bad chunk size ${size}`)
+  const out: T[][] = []
+  for (let index = 0; index < rows.length; index += size) out.push(rows.slice(index, index + size))
+  return out
+}
+
 export interface LeaderboardMetricTrustBundle {
   sourceRunId: string
   manifest: LeaderboardMetricTrustManifest
@@ -118,6 +133,8 @@ export interface MetricTrustSnapshotContext {
   snapshotId: number
   snapshotScrapedAt: string
   traderIds: Map<string, number>
+  /** Rows per write statement; tests only (default METRIC_TRUST_WRITE_CHUNK). */
+  writeChunk?: number
 }
 
 export interface MetricTrustWriteReceipt {
@@ -1169,8 +1186,13 @@ export async function writeLeaderboardMetricTrust(
     }
   }
 
-  const inserted = await client.query<InsertedObservationRow>(
-    `INSERT INTO arena.metric_trust_observations
+  // Bounded statements (#689): the AFTER STATEMENT lineage check validates
+  // that every inserted observation belongs to its run's parser pages, which
+  // holds for each chunk exactly when it holds for the whole set.
+  const inserted: { rows: InsertedObservationRow[] } = { rows: [] }
+  for (const chunk of metricTrustChunks(observationInputs, context.writeChunk)) {
+    const written = await client.query<InsertedObservationRow>(
+      `INSERT INTO arena.metric_trust_observations
        (contract_id, trader_id, source_id, snapshot_id, snapshot_scraped_at,
         source_run_id, source_contract_version, timeframe, metric, field_path,
         provenance, methodology_version, value, value_unit, currency,
@@ -1228,20 +1250,22 @@ export async function writeLeaderboardMetricTrust(
        JOIN arena.metric_source_contracts AS contract
          ON contract.id = input.contract_id
      RETURNING id::text AS id, contract_id::text AS contract_id, trader_id::text AS trader_id`,
-    [
-      JSON.stringify(observationInputs),
-      prepared.src.id,
-      context.snapshotId,
-      context.snapshotScrapedAt,
-      prepared.sourceRunId,
-      prepared.timeframe,
-      prepared.src.currency,
-    ]
-  )
-  if (
-    inserted.rowCount !== observationInputs.length ||
-    inserted.rows.length !== observationInputs.length
-  ) {
+      [
+        JSON.stringify(chunk),
+        prepared.src.id,
+        context.snapshotId,
+        context.snapshotScrapedAt,
+        prepared.sourceRunId,
+        prepared.timeframe,
+        prepared.src.currency,
+      ]
+    )
+    if (written.rowCount !== chunk.length || written.rows.length !== chunk.length) {
+      throw publicationError('metric observation insert count mismatch')
+    }
+    inserted.rows.push(...written.rows)
+  }
+  if (inserted.rows.length !== observationInputs.length) {
     throw publicationError('metric observation insert count mismatch')
   }
   const expectedObservationKeys = new Set(
@@ -1267,8 +1291,12 @@ export async function writeLeaderboardMetricTrust(
       return { observation_id: observation.id, role, ...raw }
     })
   })
-  const artifacts = await client.query<ExistingArtifactRow>(
-    `INSERT INTO arena.metric_trust_artifacts
+  // Same bound: the AFTER STATEMENT raw-integrity check requires every
+  // referenced RAW to carry its integrity metadata, which holds per chunk.
+  const artifacts: { rows: ExistingArtifactRow[] } = { rows: [] }
+  for (const chunk of metricTrustChunks(artifactInputs, context.writeChunk)) {
+    const written = await client.query<ExistingArtifactRow>(
+      `INSERT INTO arena.metric_trust_artifacts
        (observation_id, role, raw_object_id, content_hash)
      SELECT observation_id, role, raw_object_id, content_hash
        FROM jsonb_to_recordset($1::jsonb) AS input(
@@ -1281,12 +1309,14 @@ export async function writeLeaderboardMetricTrust(
                role,
                raw_object_id::text AS raw_object_id,
                content_hash`,
-    [JSON.stringify(artifactInputs)]
-  )
-  if (
-    artifacts.rowCount !== artifactInputs.length ||
-    artifacts.rows.length !== artifactInputs.length
-  ) {
+      [JSON.stringify(chunk)]
+    )
+    if (written.rowCount !== chunk.length || written.rows.length !== chunk.length) {
+      throw publicationError('metric artifact insert count mismatch')
+    }
+    artifacts.rows.push(...written.rows)
+  }
+  if (artifacts.rows.length !== artifactInputs.length) {
     throw publicationError('metric artifact insert count mismatch')
   }
   const expectedArtifactKeys = new Set(

@@ -14,6 +14,9 @@
 #     run's; a payload that is not the population snapshot; a missing RAW
 #     object; a batch with one bad row
 #   - a refused statement keeps none of its rows
+#   = written in slices of 1, 2 or 3 rows per statement (the chunked publisher,
+#     #689), every case keeps row-for-row the same artifacts or refuses with
+#     the same error, and no slice of a refused transaction is kept
 #   + 20,000 rows against a 2,042-page meta document are at least 5x faster
 #   - a replay is refused
 # Isolated cluster on a private socket; never touches application data.
@@ -181,6 +184,52 @@ BEGIN
       RETURN 'refused ' || SQLSTATE || ' ' || SQLERRM;
   END;
 END $$;
+
+-- The same case written the way the chunked publisher writes it (#689):
+-- consecutive slices of p_size rows (0 = one statement), one INSERT per
+-- slice, inside one transaction, so the AFTER STATEMENT integrity check runs
+-- once per slice. p_detail lists every kept row instead of the count.
+CREATE FUNCTION public.run_case_chunked(p_name text, p_size int, p_detail boolean)
+RETURNS text LANGUAGE plpgsql AS $$
+DECLARE
+  v_batch jsonb;
+  v_result text;
+  v_chunk int;
+  v_size int;
+BEGIN
+  SELECT batch INTO STRICT v_batch FROM public.cases WHERE name = p_name;
+  v_size := CASE WHEN p_size = 0 THEN pg_catalog.jsonb_array_length(v_batch) ELSE p_size END;
+  BEGIN
+    FOR v_chunk IN
+      SELECT DISTINCT (item.position - 1) / v_size
+        FROM pg_catalog.jsonb_array_elements(v_batch) WITH ORDINALITY AS item(value, position)
+       ORDER BY 1
+    LOOP
+      INSERT INTO arena.metric_trust_artifacts (observation_id, role, raw_object_id, content_hash)
+      SELECT (item.value->>0)::bigint, item.value->>1, (item.value->>2)::bigint, item.value->>3
+        FROM pg_catalog.jsonb_array_elements(v_batch) WITH ORDINALITY AS item(value, position)
+       WHERE (item.position - 1) / v_size = v_chunk
+       ORDER BY item.position;
+    END LOOP;
+    IF p_detail THEN
+      SELECT 'kept ' || pg_catalog.string_agg(
+               pg_catalog.concat_ws('/', observation_id, role, raw_object_id, content_hash), ' '
+               ORDER BY observation_id, role, raw_object_id)
+        INTO v_result FROM arena.metric_trust_artifacts;
+    ELSE
+      SELECT 'kept ' || pg_catalog.count(*) INTO v_result FROM arena.metric_trust_artifacts;
+    END IF;
+    RAISE EXCEPTION USING ERRCODE = 'P0999', MESSAGE = v_result;
+  EXCEPTION
+    WHEN SQLSTATE 'P0999' THEN
+      RETURN SQLERRM;
+    WHEN OTHERS THEN
+      IF EXISTS (SELECT 1 FROM arena.metric_trust_artifacts) THEN
+        RETURN 'refused but rows were kept';
+      END IF;
+      RETURN 'refused ' || SQLSTATE || ' ' || SQLERRM;
+  END;
+END $$;
 SQL
 
 psql_db -q -f "$OLD_FUNCTION"
@@ -257,6 +306,31 @@ if [[ "$BEFORE" != "$AFTER" ]]; then
   exit 1
 fi
 echo "ok: all 20 cases have the identical outcome (rows kept, SQLSTATE and message) after the migration"
+
+# Chunked publication (#689): every case written in slices of 1, 2 or 3 rows,
+# one statement per slice in one transaction, has the outcome of the single
+# statement, and keeps exactly the same rows; a bad row in any slice refuses
+# the whole transaction with the same SQLSTATE and message.
+for size in 1 2 3; do
+  CHUNKED="$(psql_db -Atq -F $'\t' -c "SELECT name, public.run_case_chunked(name, $size, false) FROM public.cases ORDER BY name")"
+  if [[ "$CHUNKED" != "$AFTER" ]]; then
+    echo "chunked writes of $size row(s) per statement change an outcome:" >&2
+    diff <(echo "$AFTER") <(echo "$CHUNKED") >&2 || true
+    exit 1
+  fi
+done
+SINGLE_ROWS="$(psql_db -Atq -F $'\t' -c "SELECT name, public.run_case_chunked(name, 0, true) FROM public.cases ORDER BY name")"
+for size in 1 2 3; do
+  CHUNKED_ROWS="$(psql_db -Atq -F $'\t' -c "SELECT name, public.run_case_chunked(name, $size, true) FROM public.cases ORDER BY name")"
+  if [[ "$CHUNKED_ROWS" != "$SINGLE_ROWS" ]]; then
+    echo "chunked writes of $size row(s) per statement keep different rows:" >&2
+    diff <(echo "$SINGLE_ROWS") <(echo "$CHUNKED_ROWS") >&2 || true
+    exit 1
+  fi
+done
+grep -qF $'valid payload and manifest\tkept 1/population_manifest/2/run-a 1/source_payload/1/' <<<"$SINGLE_ROWS"
+grep -qxF $'one bad hash row in a batch\trefused P0001 metric trust artifact is not immutable evidence from the bound run' <<<"$AFTER"
+echo "ok: in slices of 1, 2 and 3 rows every case keeps row-for-row the same artifacts or refuses with the same error (the bad rows of both mixed batches sit in a later slice and still refuse the whole transaction)"
 
 AFTER_MS="$(big_batch_ms)"
 if ((AFTER_MS * 5 > BEFORE_MS)); then

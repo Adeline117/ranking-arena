@@ -558,6 +558,98 @@ function longCaptureReconciliationQuery(
 }
 
 describe('Tier-A metric trust transaction writer', () => {
+  it('writes observations and artifact references in bounded statements with every receipt checked (#689)', async () => {
+    const base = successfulTrustWriteQuery()
+    let nextId = 900
+    // Unique observation ids across statements, as the database would return.
+    const query = jest.fn(async (sqlInput: unknown, params: unknown[] = []) => {
+      const sql = String(sqlInput)
+      if (sql.includes('INSERT INTO arena.metric_trust_observations')) {
+        const input = JSON.parse(String(params[0])) as Array<{
+          contract_id: string
+          trader_id: number
+        }>
+        return {
+          rows: input.map((observation) => ({
+            id: String(nextId++),
+            contract_id: observation.contract_id,
+            trader_id: String(observation.trader_id),
+          })),
+          rowCount: input.length,
+        }
+      }
+      return base(sqlInput, params)
+    })
+    const prepared = prepareLeaderboardMetricTrust({
+      src,
+      timeframe: 30,
+      rows,
+      rejectedRowCount: 0,
+      bundle: trustFixture(),
+    })
+
+    const receipt = await writeLeaderboardMetricTrust(queryClient(query), prepared, {
+      snapshotId: 77,
+      snapshotScrapedAt: '2026-07-21T10:00:03.000Z',
+      traderIds: new Map([
+        ['one', 1_001],
+        ['two', 1_002],
+      ]),
+      writeChunk: 1,
+    })
+
+    const observationCalls = query.mock.calls.filter(([sql]) =>
+      String(sql).includes('INSERT INTO arena.metric_trust_observations')
+    )
+    const artifactCalls = query.mock.calls.filter(([sql]) =>
+      String(sql).includes('INSERT INTO arena.metric_trust_artifacts')
+    )
+    expect(receipt.observationsWritten).toBeGreaterThan(1)
+    expect(observationCalls).toHaveLength(receipt.observationsWritten)
+    expect(artifactCalls).toHaveLength(receipt.artifactRefsWritten)
+    for (const [, params] of [...observationCalls, ...artifactCalls]) {
+      expect(JSON.parse(String((params as unknown[])[0]))).toHaveLength(1)
+    }
+    // Every artifact references an observation id returned by some chunk.
+    const artifactObservationIds = artifactCalls.map(
+      ([, params]) =>
+        (JSON.parse(String((params as unknown[])[0])) as Array<{ observation_id: string }>)[0]
+          .observation_id
+    )
+    expect(new Set(artifactObservationIds).size).toBe(receipt.observationsWritten)
+  })
+
+  it('fails closed when one observation chunk returns fewer receipts (#689)', async () => {
+    const base = successfulTrustWriteQuery()
+    let call = 0
+    const query = jest.fn(async (sqlInput: unknown, params: unknown[] = []) => {
+      const sql = String(sqlInput)
+      if (sql.includes('INSERT INTO arena.metric_trust_observations') && ++call === 2) {
+        return { rows: [], rowCount: 0 }
+      }
+      return base(sqlInput, params)
+    })
+    const prepared = prepareLeaderboardMetricTrust({
+      src,
+      timeframe: 30,
+      rows,
+      rejectedRowCount: 0,
+      bundle: trustFixture(),
+    })
+
+    await expect(
+      writeLeaderboardMetricTrust(queryClient(query), prepared, {
+        snapshotId: 77,
+        snapshotScrapedAt: '2026-07-21T10:00:03.000Z',
+        traderIds: new Map([
+          ['one', 1_001],
+          ['two', 1_002],
+        ]),
+        writeChunk: 1,
+      })
+    ).rejects.toThrow('metric observation insert count mismatch')
+  })
+
   it('prepares an attempt-bound v3 manifest through its version-specific parser', () => {
     const fixture = attemptBoundTrustFixture()
     const prepared = prepareLeaderboardMetricTrust({
