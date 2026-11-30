@@ -2245,7 +2245,7 @@ const en = {
 
   // Not Found
   notFoundTitle: 'Page Not Found',
-  notFoundDesc: 'All rankings in crypto — This page may have been moved or deleted',
+  notFoundDesc: 'This page may have been moved or deleted',
   notFoundViewHot: 'View Hot List',
   notFoundExplore: 'Or explore these',
   notFoundBrowseGroups: 'Browse Groups',

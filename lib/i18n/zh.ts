@@ -2241,7 +2241,7 @@ const zh = {
 
   // 404 页面
   notFoundTitle: '页面不存在',
-  notFoundDesc: '加密万物排行榜 — 这个页面可能已被移动或删除',
+  notFoundDesc: '这个页面可能已被移动或删除',
   notFoundViewHot: '查看热榜',
   notFoundExplore: '或者探索这些内容',
   notFoundBrowseGroups: '浏览小组',

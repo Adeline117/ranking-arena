@@ -2066,7 +2066,7 @@ const ja = {
   exchangePageTypeDefi: 'DeFi / オンチェーン',
 
   notFoundTitle: 'ページが見つかりません',
-  notFoundDesc: '暗号資産のすべてのランキング — このページは移動または削除された可能性があります',
+  notFoundDesc: 'このページは移動または削除された可能性があります',
   notFoundViewHot: '人気リストを見る',
   notFoundExplore: 'または以下を探索',
   notFoundBrowseGroups: 'グループを閲覧',

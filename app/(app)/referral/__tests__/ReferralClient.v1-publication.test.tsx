@@ -30,7 +30,11 @@ describe('ReferralClient V1 publication hold', () => {
     expect(screen.getByRole('heading', { name: 'referralUnavailableTitle' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('referralUnavailableHistoryNote')
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    // The only link is the way back to the rankings (no dead end), never a referral link.
+    const links = screen.getAllByRole('link')
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveAttribute('href', '/')
+    expect(links[0]).toHaveTextContent('heroCTABrowse')
     expect(mockFetch).not.toHaveBeenCalled()
   })
 })

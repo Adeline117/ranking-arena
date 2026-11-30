@@ -2159,7 +2159,7 @@ const ko = {
 
   // Not Found
   notFoundTitle: '페이지를 찾을 수 없습니다',
-  notFoundDesc: '암호화폐의 모든 순위 — 이 페이지가 이동되었거나 삭제되었을 수 있습니다',
+  notFoundDesc: '이 페이지가 이동되었거나 삭제되었을 수 있습니다',
   notFoundViewHot: '인기 목록 보기',
   notFoundExplore: '또는 이것들을 탐색해 보세요',
   notFoundBrowseGroups: '그룹 둘러보기',
