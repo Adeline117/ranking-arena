@@ -3,6 +3,7 @@ import {
   headerSupportingMetrics,
   ninetyDayHeadline,
   resolveHeadline,
+  servingHeaderPerformance,
 } from '../header-period'
 import type { TraderHeaderAccountMetrics } from '@/app/components/trader/linked-account-view'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
@@ -232,5 +233,80 @@ describe('headerSupportingMetrics — first-screen cards share the header window
     expect(
       headerSupportingMetrics('90D', { visible, performance: perf, accountDetailReady: false })
     ).toEqual({ pnl: null, winRate: null, maxDrawdown: null })
+  })
+})
+
+describe('servingHeaderPerformance — serving header score from the ranking rows (#799)', () => {
+  // Live 2026-11-30: binance_futures 5008273081378616064, board rank 30,
+  // servingScores carries 90D 92.32 but the header/card showed "—".
+  const row = (season_id: string, arena_score: number | null, idle_window = false) => ({
+    season_id,
+    idle_window,
+    arena_score,
+    arena_score_v3: null,
+    profitability_score: 66,
+    risk_control_score: 20,
+    execution_score: 68,
+    score_completeness: 'full',
+    trading_style: null,
+    style_confidence: null,
+    avg_holding_hours: null,
+  })
+
+  it('returns null when there are no ranking rows', () => {
+    expect(servingHeaderPerformance(undefined)).toBeNull()
+    expect(servingHeaderPerformance([])).toBeNull()
+  })
+
+  it('feeds the published 90D score into the 90D header headline', () => {
+    const performance = servingHeaderPerformance([row('90D', 92.32)])
+    const headline = resolveHeadline({
+      performance,
+      headlineWindow: '90d',
+      visible: { roi: 164.1814 },
+      accountDetailReady: true,
+    })
+    expect(headline).toMatchObject({ arenaScore: 92.32, roi90d: 164.1814, headlineWindow: '90d' })
+    expect(
+      applyHeaderPeriod(
+        '90D',
+        { ...base, ...headline },
+        {
+          performance,
+          entries: [entry(90, 30, 164.1814)],
+          accountDetailReady: true,
+        }
+      ).arenaScore
+    ).toBe(92.32)
+  })
+
+  it('never puts the 90D score under a 7D/30D label', () => {
+    const performance = servingHeaderPerformance([row('90D', 92.32)])
+    const header = applyHeaderPeriod('30D', base, {
+      performance,
+      entries: [entry(90, 30, 164.1814)],
+      accountDetailReady: true,
+    })
+    expect(header.arenaScore).toBeNull()
+  })
+
+  it('uses each period row for its own period', () => {
+    const performance = servingHeaderPerformance([row('90D', 92.32), row('7D', 40)])
+    expect(
+      applyHeaderPeriod('7D', base, { performance, entries: [], accountDetailReady: true })
+        .arenaScore
+    ).toBe(40)
+  })
+
+  it('an idle row (null score) yields no score', () => {
+    const performance = servingHeaderPerformance([row('90D', null, true)])
+    expect(
+      resolveHeadline({
+        performance,
+        headlineWindow: '90d',
+        visible: { roi: 0 },
+        accountDetailReady: true,
+      }).arenaScore
+    ).toBeNull()
   })
 })
