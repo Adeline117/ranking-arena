@@ -959,6 +959,9 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
             | number
             | null,
           pnl: (serverTraderData.performance as Record<string, unknown>).pnl as number | null,
+          // #802: set together with pnl, only when the published row verified it.
+          pnl_currency: ((serverTraderData.performance as Record<string, unknown>).pnl_currency ??
+            null) as string | null,
           win_rate: (serverTraderData.performance as Record<string, unknown>).win_rate as
             | number
             | null,
@@ -1049,6 +1052,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
         arenaScore: traderData.arena_score,
         roi: traderData.roi,
         pnl: traderData.pnl,
+        pnlCurrency: traderData.pnl_currency,
         winRate: traderData.win_rate,
         maxDrawdown: traderData.max_drawdown,
       }}
