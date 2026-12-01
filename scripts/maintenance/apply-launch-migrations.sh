@@ -679,6 +679,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # the 20261114101605 one (or its own, replay); 20261114101605 and
 # 20261115013558 must not be re-applied after it. Reads the view of
 # 20261127104836 and the evidence columns of 20261116205144 (both earlier).
+# 20261130113530 adds public.purge_stale_leaderboard_rank_sources (#726,
+# lifecycle T3): inside a season publication, after cleanup and before seal,
+# it deletes at most 5,000 leaderboard_ranks rows of sources outside the
+# season authority whose computed_at is older than 7 days (never an authority
+# row or a row of the cohort, so the served season is unchanged). The
+# publisher calls it only when to_regprocedure finds it, under a savepoint,
+# so no release order is required. Function only: no table, trigger or
+# constraint; nothing the worker startup gate pins. lock_timeout 3 s.
 # 20261130110208 replaces the body of public.arena_bot_header (#691): the
 # strict meta.bot.direction check also accepts 'neutral' (Bitget futures
 # neutral grid, upstream direction 3), so those bots get a header instead of
@@ -887,6 +895,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261129122803_publication_score_rows_win_rate_basis.sql
   20261118114212_gmx_attempt_bound_capture_contract.sql
   20261129221307_core_modules_board_backed_freshness.sql
+  20261130113530_purge_stale_leaderboard_rank_sources.sql
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
