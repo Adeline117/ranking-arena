@@ -476,6 +476,8 @@ const enCore = {
   scoreConfidenceMinimal:
     'Win rate and drawdown are not provided by the exchange — they earn no points',
   noTradingThisPeriod: 'No trading this period',
+  winRateContradictionRejected:
+    'The exchange reported a 0% win rate despite a profit this period, so it is not shown',
   drawdownContradictionRejected:
     'The exchange reported a 0% drawdown despite a loss this period, so it is not used',
   arenaScoreUnknownAria: 'Arena Score unknown',
