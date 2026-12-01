@@ -271,7 +271,10 @@ function harness(
     signal: regionAbort.signal,
   })
   const withFencedWrite = jest.fn(
-    async <T>(callback: (candidate: WorkerDbFencedWrite) => Promise<T>): Promise<T> => {
+    async <T>(
+      callback: (candidate: WorkerDbFencedWrite) => Promise<T>,
+      _options?: { fullWriteBudget?: boolean }
+    ): Promise<T> => {
       order.push('region-write')
       try {
         const result = await callback(transaction)
@@ -677,6 +680,41 @@ describe('Tier-A source job execution authority', () => {
       'Tier-A execution write failed (invalid_input)'
     )
 
+    await authority.close('completed')
+  })
+
+  it('asks the region fence for a full write budget only when the caller does (#780)', async () => {
+    const h = harness()
+    const authority = await claim(h)
+    const callback = jest.fn(async (write: TierAExecutionClaimedWrite) => {
+      return (
+        await write.query('INSERT INTO arena.test_rows(value) VALUES ($1) RETURNING id', ['value'])
+      ).rows[0]?.id
+    })
+
+    await expect(authority.withClaimedWrite(callback)).resolves.toBe('saved')
+    expect(h.withFencedWrite.mock.calls[1]).toHaveLength(1)
+
+    await expect(authority.withClaimedWrite(callback, { fullWriteBudget: true })).resolves.toBe(
+      'saved'
+    )
+    expect(h.withFencedWrite.mock.calls[2]).toHaveLength(2)
+    expect(h.withFencedWrite.mock.calls[2][1]).toEqual({ fullWriteBudget: true })
+    // The claim is still asserted inside the same transaction first.
+    expect(h.query.mock.calls.slice(1).map(([sql]) => sql)).toEqual([
+      SOURCE_JOB_EXECUTION_ASSERT_SQL,
+      'INSERT INTO arena.test_rows(value) VALUES ($1) RETURNING id',
+      SOURCE_JOB_EXECUTION_ASSERT_SQL,
+      'INSERT INTO arena.test_rows(value) VALUES ($1) RETURNING id',
+    ])
+
+    for (const options of [null, { fullWriteBudget: 'yes' }, { extendDeadline: true }]) {
+      await expect(
+        authority.withClaimedWrite(callback, options as unknown as { fullWriteBudget?: boolean })
+      ).rejects.toMatchObject({ code: 'invalid_input', operation: 'write' })
+    }
+    expect(h.withFencedWrite).toHaveBeenCalledTimes(3)
+    expect(authority.signal.aborted).toBe(false)
     await authority.close('completed')
   })
 

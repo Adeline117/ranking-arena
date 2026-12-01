@@ -15,6 +15,7 @@ import {
 import {
   acquireWorkerOwnership,
   normalizeWorkerOwnershipHeartbeat,
+  WORKER_OWNER_LEASE_RENEW_MS,
   WORKER_OWNER_LEASE_TTL_MS,
   type WorkerAuthorityScope,
   type WorkerOwnershipHeartbeatInput,
@@ -66,6 +67,23 @@ export function resolveWorkerDbFenceWriteCapMs(
   return value
 }
 export const WORKER_DB_FENCE_XACT_STATUS_TIMEOUT_MS = 5_000
+
+/**
+ * Longest a full-budget write waits for the next authority renewal (#780).
+ *
+ * A write's deadline is min(start + write cap, DB authority deadline -
+ * finalize margin), and the DB authority deadline only moves when the region
+ * lifecycle renews (every WORKER_OWNER_LEASE_RENEW_MS after the previous
+ * renewal settles). A write that starts late in a renewal cycle therefore got
+ * up to ~35 s less than the cap: bybit_mt5's 7D board (32,786 rows) was
+ * aborted with write_deadline_exceeded at 2026-12-01 00:54:12Z, less than
+ * 125 s after its capture outcome was recorded (00:52:07Z) and so below the
+ * 135 s cap the deploy had set. Waiting for the next renewal before
+ * BEGIN gives the transaction the whole cap; nothing already armed is
+ * extended. If no renewal lands within this bound the write starts with the
+ * budget it has, exactly as before.
+ */
+export const WORKER_DB_FENCE_FULL_BUDGET_WAIT_MAX_MS = WORKER_OWNER_LEASE_RENEW_MS + 10_000
 
 const MAX_SAFE_DATABASE_INTEGER = 9_007_199_254_740_000
 const DATABASE_RESULT_ALIAS = 'worker_db_fence'
@@ -162,7 +180,19 @@ export interface WorkerDbFence {
    * filter prevents common mistakes; database-role privileges remain the
    * actual security boundary.
    */
-  withFencedWrite<T>(callback: (transaction: WorkerDbFencedWrite) => Promise<T>): Promise<T>
+  withFencedWrite<T>(
+    callback: (transaction: WorkerDbFencedWrite) => Promise<T>,
+    options?: WorkerDbFencedWriteOptions
+  ): Promise<T>
+}
+
+export interface WorkerDbFencedWriteOptions {
+  /**
+   * Board-sized writes: before BEGIN, wait (at most
+   * WORKER_DB_FENCE_FULL_BUDGET_WAIT_MAX_MS) for an authority renewal when
+   * the current DB authority deadline leaves less than the write cap.
+   */
+  readonly fullWriteBudget?: boolean
 }
 
 export interface WorkerDbFencedWrite {
@@ -1147,8 +1177,15 @@ export async function acquireWorkerDbFenceAuthority({
     if (watchdog !== undefined) clearTimeout(watchdog)
     watchdog = undefined
   }
+  // Full-budget writes waiting for the next renewal (#780). Woken by every
+  // renewal that moves the DB deadline and by any abort of this authority.
+  const renewalWaiters = new Set<() => void>()
+  const wakeRenewalWaiters = () => {
+    for (const wake of [...renewalWaiters]) wake()
+  }
   const abort = (reason: WorkerDbFenceError) => {
     if (!abortController.signal.aborted) abortController.abort(reason)
+    wakeRenewalWaiters()
   }
   const fence = (reason: WorkerDbFenceError) => {
     if (state === 'released' || state === 'fenced') return
@@ -1160,6 +1197,7 @@ export async function acquireWorkerDbFenceAuthority({
     databaseDeadlineAt =
       rpcStartedAt + databaseProof.leaseRemainingMs - WORKER_DB_FENCE_SAFETY_MARGIN_MS
     clearWatchdog()
+    wakeRenewalWaiters()
     const remaining = databaseDeadlineAt - monotonicNow()
     if (remaining <= 0) {
       fence(dbFenceError('lease_deadline_exceeded', 'renew', 'reacquire'))
@@ -1224,6 +1262,40 @@ export async function acquireWorkerDbFenceAuthority({
     },
     { once: true }
   )
+
+  const writeBudgetMs = () =>
+    Math.min(
+      writeCapMs,
+      databaseDeadlineAt - WORKER_DB_FENCE_WRITE_FINALIZE_MARGIN_MS - monotonicNow()
+    )
+  // Waits outside any transaction: no connection, lock or timeout is held, so
+  // the wait cannot extend an armed deadline. One renewal is enough (it
+  // restores lease TTL - safety - finalize >= every allowed cap), so the wait
+  // never loops; a missed renewal falls back to the remaining budget.
+  const awaitFullWriteBudget = async (): Promise<void> => {
+    if (writeBudgetMs() >= writeCapMs) return
+    const waitStartedAt = monotonicNow()
+    const deadlineBefore = databaseDeadlineAt
+    const budgetBeforeMs = Math.max(0, Math.floor(writeBudgetMs()))
+    await new Promise<void>((resolve) => {
+      let timer: NodeJS.Timeout | undefined
+      const wake = () => {
+        if (timer !== undefined) clearTimeout(timer)
+        renewalWaiters.delete(wake)
+        resolve()
+      }
+      renewalWaiters.add(wake)
+      timer = setTimeout(wake, WORKER_DB_FENCE_FULL_BUDGET_WAIT_MAX_MS)
+      timer.unref?.()
+    })
+    if (databaseDeadlineAt === deadlineBefore && state === 'active') {
+      console.warn(
+        `[worker-db-fence] full write budget: no authority renewal within ` +
+          `${Math.round(monotonicNow() - waitStartedAt)} ms; starting with ` +
+          `${Math.max(0, Math.floor(writeBudgetMs()))} ms (was ${budgetBeforeMs} ms, cap ${writeCapMs} ms)`
+      )
+    }
+  }
 
   const runFencedWrite = async <T>(
     callback: (transaction: WorkerDbFencedWrite) => Promise<T>
@@ -1567,14 +1639,31 @@ export async function acquireWorkerDbFenceAuthority({
       return state
     },
     isActive,
-    withFencedWrite: (callback) => {
+    withFencedWrite: (callback, options) => {
       if (typeof callback !== 'function') {
         return Promise.reject(dbFenceError('invalid_input', 'write'))
+      }
+      let fullWriteBudget = false
+      if (options !== undefined) {
+        if (
+          options === null ||
+          typeof options !== 'object' ||
+          Object.keys(options).some((key) => key !== 'fullWriteBudget') ||
+          (options.fullWriteBudget !== undefined && typeof options.fullWriteBudget !== 'boolean')
+        ) {
+          return Promise.reject(dbFenceError('invalid_input', 'write'))
+        }
+        fullWriteBudget = options.fullWriteBudget === true
       }
       if (!isActive()) {
         return Promise.reject(dbFenceError('invalid_state', 'write', 'reacquire'))
       }
-      const write = runFencedWrite(callback)
+      const write = fullWriteBudget
+        ? awaitFullWriteBudget().then(() => {
+            if (!isActive()) throw dbFenceError('invalid_state', 'write', 'reacquire')
+            return runFencedWrite(callback)
+          })
+        : runFencedWrite(callback)
       const settlement = write.then(
         () => undefined,
         () => undefined

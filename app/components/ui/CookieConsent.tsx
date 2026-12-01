@@ -36,18 +36,14 @@ export default function CookieConsent() {
     }
   }, [])
 
-  const handleAccept = () => {
+  // The site only sets strictly necessary cookies (auth/session, preferences);
+  // Vercel Analytics, Plausible and Sentry run cookieless and are not gated by
+  // this banner. So it is an acknowledgement notice, not a fake "necessary only /
+  // accept all" choice that changed nothing — matching the privacy policy.
+  // 'accepted' is kept as the stored value so earlier dismissals stay dismissed.
+  const handleAcknowledge = () => {
     try {
       localStorage.setItem(LS_KEY, 'accepted')
-    } catch {
-      // localStorage unavailable
-    }
-    setVisible(false)
-  }
-
-  const handleReject = () => {
-    try {
-      localStorage.setItem(LS_KEY, 'rejected')
     } catch {
       // localStorage unavailable
     }
@@ -114,50 +110,22 @@ export default function CookieConsent() {
         }}
       >
         <div className="cookie-consent-inner">
-          <div className="cookie-consent-copy">
-            <span className="cookie-consent-icon" aria-hidden="true">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
-            </span>
-            <div>
-              <h2 id="cookie-consent-title" className="cookie-consent-title">
-                {t('cookieSettings')}
-              </h2>
-              <p id="cookie-consent-description" className="cookie-consent-description">
-                {t('cookieBannerShort')}{' '}
-                <Link href="/privacy" prefetch={false} className="cookie-consent-privacy-link">
-                  {t('privacyPolicy')}
-                </Link>
-              </p>
-            </div>
-          </div>
-          <div className="cookie-consent-actions">
-            <button
-              type="button"
-              onClick={handleReject}
-              className="cookie-consent-action cookie-consent-action-secondary"
-            >
-              {t('necessaryOnly')}
-            </button>
-            <button
-              type="button"
-              onClick={handleAccept}
-              className="cookie-consent-action cookie-consent-action-primary"
-            >
-              {t('acceptAll')}
-            </button>
-          </div>
+          <h2 id="cookie-consent-title" className="sr-only">
+            {t('cookieSettings')}
+          </h2>
+          <p id="cookie-consent-description" className="cookie-consent-description">
+            {t('cookieNoticeText')}{' '}
+            <Link href="/privacy" prefetch={false} className="cookie-consent-privacy-link">
+              {t('privacyPolicy')}
+            </Link>
+          </p>
+          <button
+            type="button"
+            onClick={handleAcknowledge}
+            className="cookie-consent-action cookie-consent-action-primary"
+          >
+            {t('cookieNoticeAck')}
+          </button>
         </div>
       </section>
     </>

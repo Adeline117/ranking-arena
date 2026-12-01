@@ -60,6 +60,9 @@ const ko = {
   notifications: '알림',
   searchPlaceholder: '트레이더, 거래소, 사용자, 게시물, 그룹 검색...',
   rank: '순위',
+  rankWithinExchange: '거래소 내 순위',
+  rankWithinExchangeHint:
+    '현재 정렬 기준으로 이 거래소 보드 안에서의 순위입니다. 전체 순위는 트레이더 상세 페이지에 있습니다.',
   trader: '트레이더',
   roi90d: 'ROI (90일)',
   winRate90d: '승률 (90일)',
@@ -252,6 +255,7 @@ const ko = {
   score: '점수',
   rankingMobileMetricLabel: '각 행에 표시할 두 번째 지표',
   rankingMobileSortLabel: '랭킹 정렬 기준',
+  rankingMobileSortShort: '정렬',
   // Group application related
   applyCreateGroup: '그룹 생성 신청',
   groupName: '그룹 이름',
@@ -1333,6 +1337,9 @@ const ko = {
   cookieMarketingDesc:
     '관련성 있는 광고 및 콘텐츠를 표시하는 데 사용됩니다. 비활성화하면 광고의 관련성이 떨어질 수 있습니다.',
   cookieBannerShort: '쿠키를 사용합니다.',
+  cookieNoticeText:
+    '로그인과 환경설정에 필요한 필수 쿠키만 사용합니다. 이용 통계와 오류 모니터링은 추적 쿠키를 사용하지 않습니다.',
+  cookieNoticeAck: '확인',
   cookieBannerPrivacy: '개인정보',
   cookieBannerReject: '거부',
   cookieBannerAccept: '확인',
@@ -1964,6 +1971,11 @@ const ko = {
   loginWithCode: '또는 인증 코드로 로그인',
   loginForgotPassword: '비밀번호를 잊으셨나요?',
   loginWelcomeBack: '다시 오신 것을 환영합니다',
+  loginContextCompare: '로그인하면 트레이더를 비교할 수 있습니다',
+  loginContextMessages: '로그인하면 메시지를 확인하고 보낼 수 있습니다',
+  loginContextChannels: '로그인하면 채널 대화에 참여할 수 있습니다',
+  loginContextNotifications: '로그인하면 알림을 확인할 수 있습니다',
+  loginContextApi: '로그인하면 API 액세스를 관리할 수 있습니다',
   loginCreateAccount: '계정 만들기',
   loginSubtitle: 'Arena는 암호화폐의 모든 것을 순위화합니다',
   loginValueProp1: '현재 90일 순위에 트레이더 {count}명',
@@ -2139,12 +2151,11 @@ const ko = {
 
   // 거래소 랜딩 페이지 (/exchange/[slug])
   exchangePageTitle: '{name} 상위 트레이더 및 랭킹',
-  exchangePageSubtitle:
-    '{name}({type})의 랭킹 트레이더 {count}명. 리더보드는 2시간마다 다시 계산됩니다.',
+  exchangePageSubtitle: 'Arena 90일 공개 랭킹에 오른 {name}({type}) 트레이더 {count}명.',
   exchangePageSubtitleEmpty:
     '{name}({type})에는 현재 공개된 랭킹이 없습니다. 최신 검증 데이터가 준비되면 다시 제공됩니다.',
   exchangePageTop10: 'Arena 점수 기준 상위 10 트레이더',
-  exchangePageColRank: '순위',
+  exchangePageColRank: '거래소 내 순위',
   exchangePageColTrader: '트레이더',
   exchangePageColScore: 'ARENA 점수',
   exchangePageColRoi: 'ROI(90일)',
@@ -2152,7 +2163,7 @@ const ko = {
   exchangePageCta: '{name} 전체 랭킹 보기',
   exchangePageAboutTitle: '{name} 트레이더 랭킹 소개',
   exchangePageAboutBody:
-    'Arena는 {name}의 활성 트레이더 {count}명을 추적하며, ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 원천 데이터는 일반적으로 3~6시간마다 갱신되며, 리더보드는 2시간마다 다시 계산됩니다.',
+    'Arena 90일 공개 랭킹에는 {name} 트레이더 {count}명이 올라 있으며, ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 각 순위에는 원천 데이터의 최근 업데이트 시각이 표시됩니다.',
   exchangePageAboutBodyEmpty:
     'Arena는 {name}의 트레이더를 ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 랭킹은 원천 데이터가 최신이고 검증된 경우에만 공개되며, 현재 {name}의 공개된 랭킹은 없습니다.',
   exchangePageTypeFutures: '선물',
@@ -2161,7 +2172,7 @@ const ko = {
 
   // Not Found
   notFoundTitle: '페이지를 찾을 수 없습니다',
-  notFoundDesc: '암호화폐의 모든 순위 — 이 페이지가 이동되었거나 삭제되었을 수 있습니다',
+  notFoundDesc: '이 페이지가 이동되었거나 삭제되었을 수 있습니다',
   notFoundViewHot: '인기 목록 보기',
   notFoundExplore: '또는 이것들을 탐색해 보세요',
   notFoundBrowseGroups: '그룹 둘러보기',
@@ -2200,6 +2211,8 @@ const ko = {
   verifiedCaptureData: '검증된 수집 데이터',
   rowDataAsOf: '{time} 기준',
   noTradingThisPeriod: '이 기간 거래 없음',
+  winRateContradictionRejected:
+    '이 기간에 수익이 있는데 거래소가 보고한 승률이 0%여서 표시하지 않습니다',
   drawdownContradictionRejected:
     '이 기간에 손실이 있는데 거래소가 보고한 낙폭이 0%여서 사용하지 않습니다',
   holderBadge: '홀더',
@@ -2724,7 +2737,7 @@ const ko = {
   activationInProgress: '활성화 진행 중',
   paymentSuccessActivating:
     '결제가 완료되었습니다. 멤버십 활성화가 진행 중입니다. 보통 몇 초 정도 소요되며, 다시 시도해 주세요.',
-  contactSupportIfFails: '재시도 후에도 실패하면 support@arenafi.org로 문의해 주세요',
+  contactSupportIfFails: '재시도 후에도 실패하면 adelinewen1107@outlook.com로 문의해 주세요',
   paymentStatusUnconfirmed: '결제를 확인할 수 없습니다',
   paymentStatusUnconfirmedDesc:
     '구독 상태를 확인할 수 없습니다. 결제가 완료되었다면 멤버십은 보통 몇 분 이내에 활성화됩니다.',
@@ -3100,9 +3113,9 @@ const ko = {
   // Hero section
   heroHeadline: '세계 최고의 암호화폐 트레이더를 추적하세요',
   heroSubtitle:
-    '현재 운영 중인 랭킹 소스 보드 {boards}개의 순위를 최신 가용 데이터로 2시간마다 재계산',
+    '현재 운영 중인 랭킹 소스 보드 {boards}개를 최신 가용 데이터로 집계하며, 각 행에 최근 업데이트 시각을 표시',
   heroSubtitleNoCount:
-    '현재 운영 중인 공개 랭킹 소스 보드의 순위를 최신 가용 데이터로 2시간마다 재계산',
+    '현재 운영 중인 공개 랭킹 소스 보드를 최신 가용 데이터로 집계하며, 각 행에 최근 업데이트 시각을 표시',
   heroScoreExplainer:
     'Arena Score는 현재 운영 중인 모든 소스 보드의 트레이더를 같은 기준으로 순위화합니다.',
   heroNeutrality:
@@ -3705,7 +3718,7 @@ const ko = {
   dmcaContactTitle: '4. 연락처',
   dmcaContactDesc: '저작권 관련 사안은 다음으로 연락해 주세요:',
   dmcaContactEmail:
-    'support@arenafi.org 로 제목에 "저작권 통지" 또는 "DMCA 통지"를 기재하여 이메일을 보내 주세요. 유효한 통지는 가능한 빨리 처리합니다 (통상 5영업일 이내).',
+    'adelinewen1107@outlook.com 로 제목에 "저작권 통지" 또는 "DMCA 통지"를 기재하여 이메일을 보내 주세요. 유효한 통지는 가능한 빨리 처리합니다 (통상 5영업일 이내).',
 
   // Market panel
   fundamentalData: '펀더멘털',
@@ -4312,7 +4325,7 @@ const ko = {
   footerSlogan: '암호화폐의 모든 순위',
   footerDisclaimerText:
     '제공되는 데이터는 정보 제공 목적으로만 사용되며 투자 조언을 구성하지 않습니다. 암호화폐 거래에는 상당한 위험이 수반됩니다.',
-  footerLegalEntity: 'Arena Team · 연락처: support@arenafi.org',
+  footerLegalEntity: 'Arena Team · 연락처: adelinewen1107@outlook.com',
 
   // Score breakdown
   scoreNoDetails: '점수 상세 정보가 없습니다',
@@ -5185,7 +5198,8 @@ const ko = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: '조건에 맞는 트레이더가 없습니다',
   rankingBroadenFilters: '필터 조건을 넓혀보세요',
-  rankingSignUpFree: '무료 가입하고 전체 리더보드를 확인하세요',
+  rankingSignUpFree: '가입하면 트레이더 팔로우와 관심 목록을 쓸 수 있어요',
+  rankingInlineSignupNote: '무료이며, 전체 랭킹은 로그인 없이도 볼 수 있어요',
   rankingShowingTop: '상위 {count}명 표시 중 (전체 {total}명)',
   scoreBreakdownLabel: '점수 구성',
   scoreReturn: '수익률',
@@ -5367,7 +5381,7 @@ const ko = {
   exchangeRankingsTitle: '거래소 랭킹',
   exchangeRankingsSubtitle: '어느 소스 보드의 과거 순위 성과가 강한가 — 최신 공개 리더보드로 계산',
   exchangeRankingsColExchange: '거래소',
-  exchangeRankingsColTraders: '랭크인 트레이더',
+  exchangeRankingsColTraders: '원천 보드 인원',
   exchangeRankingsColMedianRoi: '중앙값 ROI',
   exchangeRankingsColTopDecileRoi: '상위 10% ROI',
   exchangeRankingsColProfitable: '수익 비율',
@@ -5376,7 +5390,7 @@ const ko = {
   exchangeRankingsColAsOf: '데이터 기준',
   exchangeRankingsEmpty: '이 기간의 거래소 데이터가 아직 없습니다. 잠시 후 다시 확인해 주세요.',
   exchangeRankingsNote:
-    '각 거래소의 최신 검증된 리더보드 스냅샷으로 계산합니다. 카피 손익은 거래소 통화별로 집계하며, 통화 간 합산은 절대 하지 않습니다.',
+    '각 거래소의 최신 검증된 리더보드 스냅샷으로 계산합니다. 인원은 선택한 기간 동안 거래소 자체 보드의 전체 항목 수로, 각 거래소 페이지에 표시되는 Arena 공개 랭킹 인원보다 많을 수 있습니다. 카피 손익은 거래소 통화별로 집계하며, 통화 간 합산은 절대 하지 않습니다.',
   exchangeRankingsProductSpot: '현물',
   exchangeRankingsProductFutures: '선물',
   exchangeRankingsProductCfd: 'CFD',
@@ -6282,6 +6296,7 @@ const ko = {
   weeklyArenaSubtitle: '이번 주 7일 ROI 상위 트레이더를 Arena가 추적하는 모든 거래소에 걸쳐 랭킹',
   weeklyArenaEmpty: '이번 주 데이터가 아직 없습니다. 다음 스냅샷 이후 다시 확인하세요.',
   weeklyArenaColRank: '순위',
+  tableSwipeHint: '좌우로 밀어 더 많은 열을 볼 수 있어요',
   weeklyArenaColTrader: '트레이더',
   weeklyArenaColExchange: '거래소',
   weeklyArenaColRoi: '7일 ROI',
@@ -6476,6 +6491,55 @@ const ko = {
   apiPlanProF4: 'Webhook 알림',
   apiPlanProF5: '우선 지원 + SLA',
   apiPlanProCta: 'Pro 시작',
+  apiPlanStarterName: 'API Starter',
+  apiPlanProName: 'API Pro',
+  apiPlanProComingSoonNote: '히스토리 시리즈와 웹훅은 아직 공개되지 않았습니다.',
+  apiDocsHeroSubtitle:
+    '{boards}에 걸친 암호화폐 트레이더 순위. 위험 조정 점수, 자산 곡선, 성과 데이터 — 리더보드는 {refresh}마다 재계산됩니다.',
+  apiDocsBoardsLive: '현재 운영 중인 공개 소스 보드',
+  apiDocsBoardsCount: '{count}개 이상의 운영 중인 소스 보드',
+  apiDocsQuickStart: '빠른 시작',
+  apiDocsAuthentication: '인증',
+  apiDocsAuthDesc:
+    '무료 플랜은 인증 없이 바로 엔드포인트를 호출할 수 있습니다. 더 높은 한도가 필요하면 {header} 헤더로 API 키를 전달하세요.',
+  apiDocsBaseUrl: '기본 URL',
+  apiDocsBaseUrlNote: '모든 엔드포인트는 {param} 쿼리 매개변수로 리소스를 선택합니다.',
+  apiDocsCsvTitle: 'CSV 내보내기',
+  apiDocsCsvDesc:
+    '목록형 엔드포인트(rankings, search, platforms, history, bulk)에 {param}을 붙이면 JSON 대신 RFC-4180 CSV를 내려받습니다. 개별 트레이더 상세는 JSON으로 유지됩니다.',
+  apiDocsEndpoints: '엔드포인트',
+  apiDocsParameters: '매개변수',
+  apiDocsRequired: '필수',
+  apiDocsOptional: '선택',
+  apiDocsExample: '예시',
+  apiDocsEpRankingsDesc:
+    '리더보드의 트레이더 순위를 가져옵니다. 플랫폼과 기간으로 필터링할 수 있습니다.',
+  apiDocsEpTraderDetailDesc:
+    '특정 트레이더의 기간별 성과, 자산 곡선, 포지션을 포함한 상세 정보를 가져옵니다.',
+  apiDocsEpSearchDesc: '이름이나 핸들로 트레이더를 검색합니다. 유사 검색을 지원합니다.',
+  apiDocsEpPlatformsDesc: '운영 중인 모든 거래소를 트레이더 수 등 메타데이터와 함께 나열합니다.',
+  apiDocsEpHistoryDesc:
+    '일별 시리즈의 출처 추적과 원자적 게시를 재구축하는 중이라 일시적으로 사용할 수 없습니다. 요청은 API 할당량을 소모하지 않습니다.',
+  apiDocsEpBulkDesc:
+    '한 번의 호출로 모든 플랫폼의 상위 트레이더를 내보냅니다. 일괄 분석에 유용합니다.',
+  apiDocsParamPlatformExample: '거래소 키 (예: binance_futures, bybit, hyperliquid)',
+  apiDocsParamPlatformKey: '거래소 플랫폼 키',
+  apiDocsParamPlatformFilter: '플랫폼으로 필터링',
+  apiDocsParamTraderKey: '플랫폼의 트레이더 식별자',
+  apiDocsParamPeriod: '7D, 30D 또는 90D (기본값: 90D)',
+  apiDocsParamRange: '{range} (기본값: {value})',
+  apiDocsParamOffset: '페이지 오프셋 (기본값: 0)',
+  apiDocsParamQuery: '검색어 (최소 2자)',
+  apiDocsRateLimits: '요청 한도',
+  apiDocsRateAuthNone: '없음 (IP 기준)',
+  apiDocsRateAuthKey: 'X-API-Key 헤더',
+  apiDocsRateNote:
+    '요청 한도 상태는 모든 응답의 {meta}에 포함됩니다. 초과하면 {status}와 {retry} 헤더를 반환합니다.',
+  apiDocsCtaTitle: '시작할 준비가 되셨나요?',
+  apiDocsCtaLine1: '하루 100회 무료 요청으로 시작하세요 — 가입이 필요 없습니다.',
+  apiDocsCtaLine2: '더 높은 한도는 설정에서 API 키를 만들어 사용하세요.',
+  apiDocsTryApi: 'API 사용해 보기',
+  apiDocsGetKey: 'API 키 받기',
   adminNavLabel: '관리 내비게이션',
   adminNavDashboard: '대시보드',
   adminNavMonitoring: '모니터링',
@@ -6572,12 +6636,12 @@ const ko = {
   privacySec4Title: '4. 제3자 서비스',
   privacySec4Intro: '당사는 Arena를 운영하기 위해 다음 제3자 서비스를 이용합니다:',
   privacySec4List:
-    'Supabase — 데이터베이스 및 인증\nVercel — 호스팅 및 분석\nStripe — Pro 구독 결제 처리\nPrivy — Web3 지갑 인증\nUpstash — Redis 캐싱 계층\nSentry — 오류 모니터링 및 진단(요청 컨텍스트를 수신할 수 있으며 전송 전 IP/개인정보 제거)',
+    'Supabase — 데이터베이스 및 인증\nVercel — 호스팅 및 분석\nStripe — Pro 구독 결제 처리\nPrivy — Web3 지갑 인증\nUpstash — Redis 캐싱 계층\nSentry — 오류 모니터링 및 진단(요청 컨텍스트를 수신할 수 있으며 전송 전 IP/개인정보 제거, 세션 리플레이는 오류 발생 시에만 수집하며 페이지 텍스트와 입력은 마스킹)',
   privacySec4Outro:
     '각 제공업체는 자체 개인정보 처리방침과 데이터 처리 관행을 가지고 있습니다. 당사는 각 서비스의 작동에 필요한 최소한의 데이터만 공유합니다.',
   privacyPublicDataTitle: '공개 트레이더 데이터',
   privacyPublicDataBody:
-    'Arena는 거래소 순위표와 공개 온체인 활동에서 수만 명 트레이더의 공개 실적 데이터(표시 이름, 아바타, 거래 지표 포함)를 집계합니다. 이 트레이더들이 반드시 Arena 사용자는 아닙니다. 순위 서비스 운영을 위해 정당한 이익에 근거하여 처리합니다.\n\n등재된 트레이더인 경우 프로필을 클레임하여 표시 방식을 제어하거나 support@arenafi.org로 삭제(등재 해제)를 요청할 수 있습니다.',
+    'Arena는 거래소 순위표와 공개 온체인 활동에서 수만 명 트레이더의 공개 실적 데이터(표시 이름, 아바타, 거래 지표 포함)를 집계합니다. 이 트레이더들이 반드시 Arena 사용자는 아닙니다. 순위 서비스 운영을 위해 정당한 이익에 근거하여 처리합니다.\n\n등재된 트레이더인 경우 프로필을 클레임하여 표시 방식을 제어하거나 adelinewen1107@outlook.com로 삭제(등재 해제)를 요청할 수 있습니다.',
   privacySec5Title: '5. 쿠키',
   privacySec5Body:
     'Arena는 인증 및 세션 관리를 위해 필수 쿠키만 사용합니다. 사용 추적에는 Vercel Analytics를 사용하며 이는 제3자 쿠키를 사용하지 않습니다. 당사는 타겟 광고를 제공하거나 추적 쿠키를 사용하지 않습니다.',
@@ -6777,6 +6841,8 @@ const ko = {
   historyVerificationTitle: '과거 데이터 검증 중',
   historyVerificationDesc:
     '이 트레이더의 과거 데이터가 검증을 통과하면 차트와 상세 통계가 여기에 표시됩니다.',
+  historyVerificationDescPositions:
+    '이 트레이더의 과거 데이터가 검증을 통과하면 현재 포지션과 포지션 기록이 여기에 표시됩니다.',
   historyVerificationCurrentRanking: '현재 랭킹 ({period})',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',

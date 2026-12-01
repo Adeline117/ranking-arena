@@ -695,6 +695,24 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 1b69906b, verified in production 2026-11-30) or its own (replay). No release
 # depends on it; the worker release that maps 3 -> 'neutral' may serve before
 # or after it (until both are live, neutral bots simply have no header).
+# 20261130113729 lets the score-input publish bundle be read in segments (by
+# platform, a large platform by rank window) inside one REPEATABLE READ
+# snapshot (#727): new segment, segment-columnar and plan functions; the three
+# 3-argument bundle functions keep their output (PG17 proof) and now call the
+# segment functions with every filter NULL. A partial read is refused outside
+# REPEATABLE READ. Refuses unless the replaced bodies are exactly @6
+# (20261129122803), 20261122154211 and 20261127103322 (or its own, replay), so
+# those must not be re-applied after it. The worker release that reads
+# segments probes for the plan function, so either may ship first.
+# 20261130122719 records, per sealed cohort and source, the published ranks
+# whose score_factors.idle_window is true (new owner-only table + recorder
+# arena.record_publication_source_idle_counts) and adds the public reader
+# public.arena_published_source_rank_counts (published / idle / active of the
+# sources the season serves, the arena_visible_sources gate). Additive; no
+# trigger, no change to an existing object. The worker records after the seal
+# when the recorder exists (inside a savepoint); the website reads the counts
+# only when the reader exists and the serving cohort has a record, otherwise it
+# counts the view. Either may ship first. Follows 20261130113729 (#727).
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -757,6 +775,48 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # mode. The source is shadow, in no expected set, so it changes no serving
 # row. It refuses a replay or an earlier okx_web3_solana registration and
 # touches no table 192134 guards.
+# 20261130113155 registers attempt-bound V3 capture for the shadow source
+# gtrade (#724): its pnl metric contract, its exhaustion contract (the payload
+# is the row array, list_path []) and page_size 1000, and replaces
+# arena.leaderboard_exhaustion_declaration_valid so it admits list_path [].
+# It refuses unless the validator is the exact 20261127101312 body, so it
+# follows 101312; registered before the worker that ships the gtrade capture,
+# every gtrade Tier-A run fails as it does now, so it follows that worker
+# release. gtrade is shadow (in no expected set), so it changes no serving row,
+# and it touches no table 192134 guards, so 192134 stays last.
+# 20261130120413 adds the ranked-snapshot exhausted-completeness proof
+# (declaration_valid and completeness_holds accept ranked_snapshot: one
+# snapshot ranked 1..N, anonymous placeholder rows counted apart) and
+# registers attempt-bound V3 capture for the shadow source bitfinex (#731):
+# its pnl metric contract, its exhaustion contract and page_size 2500. It
+# refuses unless declaration_valid is the exact 20261130113155 body and
+# completeness_holds the exact 20261127101312 body, so it follows both;
+# registered before the worker that ships the bitfinex capture, every
+# bitfinex Tier-A run fails as it does now, so it follows that worker
+# release. bitfinex is shadow (in no expected set), so it changes no serving
+# row, and it touches no table 192134 guards, so 192134 stays last.
+# 20261130132622 adds the signed_boundary exhaustion proof (#715: the non-zero
+# population of a board read value-descending then value-ascending, each to
+# its first row of zero or the other sign). It replaces the 120413 bodies of
+# the two exhaustion functions (keeping the gtrade root-array and bitfinex
+# ranked_snapshot branches; refusing any other body), so it is listed after
+# 120413 (and after 113729 and 122719, which touch neither function). It registers no source, so nothing changes until
+# bitget_futures registers in a later migration. It touches no table 192134
+# guards, so 192134 stays last.
+# 20261130133327 adds the reported_total_pages exhausted-completeness end
+# signal (a page count derived from a reported total that counts rows hidden
+# after paging) and registers attempt-bound V3 capture for bitmart_futures
+# (#712): native 7D/30D/90D boards (90D no longer derived), expected_count
+# 85 -> 21 visible rows, its roi/pnl metric contracts and its exhaustion
+# contract. It refuses unless both exhaustion functions are the exact
+# 20261130132622 bodies (which keep the 120413 branches), so it follows
+# that file; registered before the
+# vps_sg worker that ships the bitmart capture, every bitmart_futures Tier-A
+# run fails as it does now, so it follows that worker release. bitmart_futures
+# is active and serving: in the same transaction it isolates the source,
+# awaiting its first capture, from every season whose serving head does not
+# list it, so every season keeps serving. It touches no table 192134 guards,
+# so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -828,6 +888,12 @@ POSTDEPLOY_MIGRATIONS=(
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
   20261130110208_bot_header_accept_neutral_direction.sql
   20261130111007_register_okx_web3_solana_live_board_exhaustion_contract.sql
+  20261130113155_gtrade_attempt_bound_capture_contract.sql
+  20261130120413_bitfinex_ranked_snapshot_capture_contract.sql
+  20261130113729_score_bundle_platform_segments.sql
+  20261130122719_publication_source_idle_counts.sql
+  20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
+  20261130133327_bitmart_attempt_bound_capture_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

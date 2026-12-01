@@ -1,0 +1,156 @@
+'use client'
+
+/**
+ * First-screen metric cards for the trader profile (#694): exchange, Arena
+ * Score, ROI, PnL, win rate and max drawdown for the window the header shows.
+ * Previously these numbers only appeared at the very bottom of the page
+ * (server summary) while the first block was recent trades.
+ *
+ * Every card is always present; a value the data layer does not have renders
+ * as "—" (never 0 and never a value borrowed from another window).
+ */
+
+import { memo, type CSSProperties } from 'react'
+import { tokens } from '@/lib/design-tokens'
+import {
+  NULL_DISPLAY,
+  formatDrawdown,
+  formatPnL,
+  formatROI,
+  formatScoreWhole,
+} from '@/lib/utils/format'
+import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
+
+export interface TraderHeadlineMetricsProps {
+  exchange: string | null
+  /** Already-localized window label, e.g. "90D". */
+  windowLabel: string
+  arenaScore: number | null
+  roi: number | null
+  pnl: number | null
+  winRate: number | null
+  maxDrawdown: number | null
+  t: (key: string) => string
+}
+
+const finite = (value: number | null | undefined): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
+
+const toneColor = (value: number | null): string =>
+  !finite(value)
+    ? tokens.colors.text.primary
+    : value >= 0
+      ? 'var(--color-accent-success)'
+      : 'var(--color-accent-error)'
+
+const CARD_STYLE: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: tokens.spacing[1],
+  padding: `${tokens.spacing[3]} ${tokens.spacing[4]}`,
+  background: tokens.colors.bg.secondary,
+  border: `1px solid ${tokens.colors.border.primary}`,
+  borderRadius: tokens.radius.lg,
+  minWidth: 0,
+}
+
+const LABEL_STYLE: CSSProperties = {
+  margin: 0,
+  fontSize: tokens.typography.fontSize.xs,
+  color: tokens.colors.text.tertiary,
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+}
+
+const VALUE_STYLE: CSSProperties = {
+  margin: 0,
+  fontSize: tokens.typography.fontSize.lg,
+  fontWeight: tokens.typography.fontWeight.bold,
+  fontVariantNumeric: 'tabular-nums',
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+}
+
+function TraderHeadlineMetrics({
+  exchange,
+  windowLabel,
+  arenaScore,
+  roi,
+  pnl,
+  winRate,
+  maxDrawdown,
+  t,
+}: TraderHeadlineMetricsProps) {
+  // #774: exchange 0s that the window's PnL/ROI contradicts render as "—".
+  const winRateContradictory = isContradictoryWinRate(winRate, pnl)
+  const drawdownContradictory = isContradictoryDrawdown(maxDrawdown, pnl, roi)
+  const cards: Array<{
+    key: string
+    label: string
+    value: string
+    color?: string
+    /** Explains a value Arena refused to show. */
+    note?: string
+  }> = [
+    { key: 'exchange', label: t('exchange'), value: exchange || NULL_DISPLAY },
+    { key: 'score', label: t('arenaScore'), value: formatScoreWhole(arenaScore) },
+    {
+      key: 'roi',
+      label: `${t('roi')} (${windowLabel})`,
+      value: formatROI(roi),
+      color: toneColor(roi),
+    },
+    {
+      key: 'pnl',
+      label: `${t('pnl')} (${windowLabel})`,
+      value: formatPnL(pnl),
+      color: toneColor(pnl),
+    },
+    {
+      key: 'win',
+      label: t('winRate'),
+      value: finite(winRate) && !winRateContradictory ? `${winRate.toFixed(1)}%` : NULL_DISPLAY,
+      note: winRateContradictory ? t('winRateContradictionRejected') : undefined,
+    },
+    {
+      key: 'mdd',
+      label: t('maxDrawdown'),
+      value: drawdownContradictory ? NULL_DISPLAY : formatDrawdown(maxDrawdown),
+      note: drawdownContradictory ? t('drawdownContradictionRejected') : undefined,
+    },
+  ]
+
+  return (
+    <dl
+      data-testid="trader-headline-metrics"
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+        gap: tokens.spacing[2],
+        margin: `${tokens.spacing[3]} 0 ${tokens.spacing[4]}`,
+      }}
+    >
+      {cards.map((card) => (
+        <div key={card.key} data-metric={card.key} style={CARD_STYLE}>
+          <dt style={LABEL_STYLE}>{card.label}</dt>
+          <dd
+            style={{ ...VALUE_STYLE, color: card.color ?? tokens.colors.text.primary }}
+            title={card.note}
+          >
+            {card.note ? (
+              <span role="img" aria-label={card.note}>
+                {card.value}
+              </span>
+            ) : (
+              card.value
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export default memo(TraderHeadlineMetrics)

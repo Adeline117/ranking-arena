@@ -58,34 +58,59 @@ function winRatePct(row: Dict): number | null {
 
 // ── Leaderboard ──
 
+/** Lineage of the board PnL in a verbatim /api/leaderboard/{window} response. */
+export const GTRADE_BOARD_PNL_FIELD_PATH = '[].total_pnl_usd'
+
+/**
+ * Two leaderboard RAW shapes:
+ *   - the verbatim attempt-bound page: /api/leaderboard/{window} answers the
+ *     window's board as a bare JSON array, already in board order (USD PnL
+ *     desc); rank is the upstream slot, kept when a row has no identity;
+ *   - the legacy composite page { timeframe, rows, reportedTotal } of
+ *     /api/leaderboard/all, still parsed for stored RAW replays.
+ * PnL is total_pnl_usd only: total_pnl is in collateral units (DAI, USDC or
+ * ETH), not USD, so it is no fallback.
+ */
 export function parseGtradeLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLeaderboardPage {
-  const payload = (raw ?? {}) as { rows?: unknown; reportedTotal?: unknown }
-  const items = Array.isArray(payload.rows) ? (payload.rows as Dict[]) : []
+  const verbatim = Array.isArray(raw)
+  const payload = (verbatim ? {} : (raw ?? {})) as { rows?: unknown; reportedTotal?: unknown }
+  const items: unknown[] = verbatim
+    ? (raw as unknown[])
+    : Array.isArray(payload.rows)
+      ? payload.rows
+      : []
 
   const rows: ParsedLeaderboardRow[] = []
-  for (const item of items) {
+  for (const [itemIndex, value] of items.entries()) {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) continue
+    const item = value as Dict
     const address = String(item.address ?? '')
       .trim()
       .toLowerCase()
     if (!address.startsWith('0x')) continue // no identity → cannot publish
 
+    const headlinePnl = num(item.total_pnl_usd)
     rows.push({
       exchangeTraderId: address,
-      rank: rows.length + 1, // chunk-local; tier-a re-anchors by page_size
+      // verbatim: the upstream slot; legacy: chunk-local (tier-a re-anchors)
+      rank: verbatim ? itemIndex + 1 : rows.length + 1,
       nickname: null, // on-chain — no names on the board (spec §11.20)
       avatarUrlOrigin: null,
       walletAddress: address, // spec §1.4 on-chain identity
       traderKind: 'human',
       botStrategy: null,
       headlineRoi: null, // no capital basis exposed → NULL collapses in UI
-      headlinePnl: num(item.total_pnl_usd) ?? num(item.total_pnl),
+      headlinePnl,
       headlineWinRate: winRatePct(item),
+      ...(verbatim && headlinePnl !== null
+        ? { headlineMetricSources: { pnl: { fieldPath: GTRADE_BOARD_PNL_FIELD_PATH } } }
+        : {}),
       traderMeta: null,
       raw: item, // count/avg_win/avg_loss/total_pnl verbatim (spec §3)
     })
   }
 
-  return { rows, reportedTotal: num(payload.reportedTotal) }
+  return { rows, reportedTotal: verbatim ? null : num(payload.reportedTotal) }
 }
 
 // ── Profile (aggregated from the trades table, spec §11.20) ──
