@@ -228,6 +228,7 @@ const ko = {
   avgHoldingTime: '평균 보유 시간',
   maxHoldingTime: '최대 보유 시간',
   assetBreakdown: '자산 구성',
+  breakdownDataFreshnessNote: '*데이터는 각 소스의 최신 가용 데이터를 기준으로 업데이트됩니다',
   historyOrders: '거래 내역',
   currentPositions: '현재 포지션',
   noPositions: '열린 포지션이 없습니다 — 트레이더가 모든 포지션을 청산했을 수 있습니다',

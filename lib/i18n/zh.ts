@@ -222,6 +222,7 @@ const zh = {
   avgHoldingTime: '平均持仓时长',
   maxHoldingTime: '最长持仓时长',
   assetBreakdown: '资产分布',
+  breakdownDataFreshnessNote: '*数据按各来源最新可用数据更新',
   historyOrders: '历史订单',
   currentPositions: '当前持仓',
   noPositions: '当前没有持仓，交易员可能已平仓',

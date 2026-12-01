@@ -223,6 +223,7 @@ const ja = {
   avgHoldingTime: '平均保有時間',
   maxHoldingTime: '最大保有時間',
   assetBreakdown: '資産内訳',
+  breakdownDataFreshnessNote: '*データは各ソースの最新の利用可能なデータに基づいて更新されます',
   historyOrders: '注文履歴',
   currentPositions: '現在のポジション',
   noPositions: 'オープンポジションなし — トレーダーがすべて決済した可能性があります',

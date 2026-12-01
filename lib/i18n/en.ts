@@ -229,6 +229,7 @@ const en = {
   avgHoldingTime: 'Avg Holding Time',
   maxHoldingTime: 'Max Holding Time',
   assetBreakdown: 'Asset Breakdown',
+  breakdownDataFreshnessNote: '*Data reflects the latest available data from each source',
   historyOrders: 'History Orders',
   currentPositions: 'Current Positions',
   noPositions: 'No open positions — trader may have closed all',
