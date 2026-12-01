@@ -211,6 +211,19 @@ okx 页 url 是 public-stats 请求（instType、uniqueCode、lastDays），publ
 录制样本只有 btcc 7D 和 okx 30D，其余周期的单测和 PG17 证明用同一份样本，只证明请求绑定和字段路径。
 PG17 证明：`npm run qa:btcc-okx-profile-capture-pg17`（含回滚）。
 
+mexc_futures（`mexc_futures-profile-capture@1`，`20261201102006` 注册，周期 7/30/90，认证 `pnl` `roi`，sha256
+`3cec3efa76c76567e3067107f61b04e227b8abe0e505323fa1c6efdad1b2e250`，#809）：mexc 只有 7D 原生榜，30D/90D 由 profile 派生。
+ROI 取 `trader.data.roi`（小数，×100），PnL 取 `trader.data.pnl`，请求是
+`GET /api/platform/futures/copyFutures/api/v1/trader?intervalType=SEVEN_DAYS|THIRTY_DAYS|NINETY_DAYS&uid=`；页 url 就是这个
+请求（带 intervalType、uid），响应不回显周期，周期绑定靠请求投影。30D 录制样本里 `pnl` 2431.95904 等于同一响应的
+`thirtyDaysPnl`，`roi` 0.5684 不等于 `sevenDaysRoi`（4.313）和终身 `totalRoi`（0.2732），所以是所请求周期的值。
+解析器把 ROI 舍入到百分数 4 位小数；录制值最多 4 位小数，舍入不改变值，超过 6 位小数的原值会 projection_mismatch，
+整次采集不认证（失败即关闭）。不认证：胜率（30D 样本里等于 winTimes/openTimes，但只有一个周期的样本）、回撤、
+交易次数、跟单人数、sharpe（交易所不提供）。7D/90D 的 trader 样本由 30D 样本派生（同一接口只差 intervalType）：
+7D 用同一响应的 `sevenDaysRoi`/`sevenDaysPnl`，90D 是人造值，只证明请求绑定和字段路径。登记只写
+`arena.profile_capture_contracts`，expected 集合和 serving 读侧都不读它，登记前后各周期公开行数不变。
+PG17 证明：`npm run qa:mexc-profile-capture-contract-pg17`（含 serving 连续性、#508 形态对照组和回滚）。
+
 blofin_futures 的回撤同样不认证，原因按 2026-11-21 全榜实测（576 人 × 7/30/90 天）更正如下（此前契约注释写的
 "三个周期完全相同、是终身值"不成立）：
 
