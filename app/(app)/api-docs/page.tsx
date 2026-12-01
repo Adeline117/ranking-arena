@@ -2,6 +2,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import type { Metadata } from 'next'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { ApiPricingSection } from './ApiPricingSection'
+import { isStripePaymentRuntimeReady, STRIPE_API_PRICE_IDS } from '@/lib/stripe'
 import { getServerTranslation } from '@/lib/i18n/server'
 import { getHeroStats } from '@/lib/data/hero-stats'
 import { buildProductFactsSnapshot } from '@/lib/config/product-facts'
@@ -388,7 +389,12 @@ export default async function ApiDocsPage() {
       </div>
 
       {/* Pricing tiers (client component with Stripe checkout) */}
-      <ApiPricingSection />
+      {/* Server-only readiness: only a boolean crosses to the client (#776). */}
+      <ApiPricingSection
+        starterCheckoutReady={
+          isStripePaymentRuntimeReady() && Boolean(STRIPE_API_PRICE_IDS.starter)
+        }
+      />
 
       {/* Quick start */}
       <section style={{ marginBottom: tokens.spacing[10] }}>

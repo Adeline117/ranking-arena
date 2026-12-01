@@ -18,7 +18,12 @@ const card = {
   border: '1px solid var(--color-border-primary)',
 } as const
 
-export function ApiPricingSection() {
+/**
+ * `starterCheckoutReady` is a server-computed boolean (Stripe runtime ready AND the
+ * API Starter price configured). When false, Starter renders the same disabled
+ * "coming soon" state as API Pro instead of a button that only returns 503 (#776).
+ */
+export function ApiPricingSection({ starterCheckoutReady }: { starterCheckoutReady: boolean }) {
   const { checkout, isLoading, error } = useApiCheckout()
   const { t } = useLanguage()
 
@@ -34,6 +39,7 @@ export function ApiPricingSection() {
       plan: null as null | 'starter' | 'pro',
       highlighted: false,
       comingSoon: false,
+      comingSoonNote: '',
     },
     {
       name: t('apiPlanStarterName'),
@@ -51,7 +57,8 @@ export function ApiPricingSection() {
       cta: t('apiPlanStarterCta'),
       plan: 'starter' as null | 'starter' | 'pro',
       highlighted: true,
-      comingSoon: false,
+      comingSoon: !starterCheckoutReady,
+      comingSoonNote: t('paymentSystemComingSoon'),
     },
     {
       name: t('apiPlanProName'),
@@ -70,6 +77,7 @@ export function ApiPricingSection() {
       plan: 'pro' as null | 'starter' | 'pro',
       highlighted: false,
       comingSoon: true,
+      comingSoonNote: t('apiPlanProComingSoonNote'),
     },
   ]
 
@@ -214,7 +222,7 @@ export function ApiPricingSection() {
                     textAlign: 'center',
                   }}
                 >
-                  {t('apiPlanProComingSoonNote')}
+                  {plan.comingSoonNote}
                 </p>
               </div>
             ) : plan.plan ? (
