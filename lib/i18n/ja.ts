@@ -6403,7 +6403,7 @@ const ja = {
   privacySec4Title: '4. 第三者サービス',
   privacySec4Intro: '当社は Arena を運営するために以下の第三者サービスを利用しています:',
   privacySec4List:
-    'Supabase — データベースおよび認証\nVercel — ホスティングおよび分析\nStripe — Pro サブスクリプションの決済処理\nPrivy — Web3 ウォレット認証\nUpstash — Redis キャッシュ層\nSentry — エラー監視と診断（リクエストコンテキストを受信する場合あり、送信前に IP/個人情報を除去）',
+    'Supabase — データベースおよび認証\nVercel — ホスティングおよび分析\nStripe — Pro サブスクリプションの決済処理\nPrivy — Web3 ウォレット認証\nUpstash — Redis キャッシュ層\nSentry — エラー監視と診断（リクエストコンテキストを受信する場合あり、送信前に IP/個人情報を除去。セッションリプレイはエラー発生時のみ取得し、ページの文字と入力はマスク）',
   privacySec4Outro:
     'これらの各プロバイダーには独自のプライバシーポリシーおよびデータ取扱方針があります。当社は各サービスの機能に必要な最小限のデータのみを共有します。',
   privacyPublicDataTitle: '公開トレーダーデータ',

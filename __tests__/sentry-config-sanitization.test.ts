@@ -103,7 +103,12 @@ describe('actual Sentry config recovery-token boundaries', () => {
 
     const replayOptions = mockReplayIntegration.mock.calls[0][0] as {
       beforeAddRecordingEvent?: (event: Record<string, unknown>) => unknown
+      maskAllText?: boolean
+      maskAllInputs?: boolean
     }
+    // #775: error replays must not carry page text (DMs, profiles) or inputs.
+    expect(replayOptions.maskAllText).toBe(true)
+    expect(replayOptions.maskAllInputs).toBe(true)
     const navigationFrame = {
       type: 5,
       data: {

@@ -6755,7 +6755,7 @@ const en = {
   privacySec4Title: '4. Third-Party Services',
   privacySec4Intro: 'We use the following third-party services to operate Arena:',
   privacySec4List:
-    'Supabase — Database and authentication\nVercel — Hosting and analytics\nStripe — Payment processing for Pro subscriptions\nPrivy — Web3 wallet authentication\nUpstash — Redis caching layer\nSentry — Error monitoring and diagnostics (may receive request context; IP/PII scrubbed before send)',
+    'Supabase — Database and authentication\nVercel — Hosting and analytics\nStripe — Payment processing for Pro subscriptions\nPrivy — Web3 wallet authentication\nUpstash — Redis caching layer\nSentry — Error monitoring and diagnostics (may receive request context; IP/PII scrubbed before send; session replays are captured only when an error occurs, with page text and inputs masked)',
   privacySec4Outro:
     'Each of these providers has their own privacy policy and data handling practices. We only share the minimum data necessary for each service to function.',
   privacyPublicDataTitle: 'Public Trader Data',
