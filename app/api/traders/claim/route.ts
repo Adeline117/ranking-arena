@@ -248,8 +248,8 @@ export async function POST(request: NextRequest) {
         try {
           await walletReplayReservation.release()
         } catch (releaseError) {
-          // Fail closed: if Redis is unavailable, its TTL keeps the reservation
-          // blocked. Never issue a blind DEL that could release another request.
+          // Fail closed: if the challenge store is unavailable, the challenge
+          // stays consumed until it expires. Release only with the owner token.
           logger.error('[trader-claim] Wallet challenge cleanup failed', {}, releaseError as Error)
         }
       }

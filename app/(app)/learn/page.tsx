@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ARTICLES, pickLocalized } from './articles'
+import { readingMinutes } from './article-markdown'
 import PageHeader from '@/app/components/ui/PageHeader'
 import { getServerTranslation } from '@/lib/i18n/server'
 import { BASE_URL } from '@/lib/constants/urls'
@@ -60,11 +61,6 @@ const TOPIC_LABEL_KEY: Record<string, string> = {
 }
 
 // ~200 words/min reading speed; floor of 1 minute.
-function readingMinutes(content: string): number {
-  const words = content.trim().split(/\s+/).filter(Boolean).length
-  return Math.max(1, Math.round(words / 200))
-}
-
 export default async function LearnPage() {
   const { t, lang } = await getServerTranslation()
 

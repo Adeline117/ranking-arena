@@ -15,7 +15,7 @@
  * shell or placeholder dashes.
  */
 import { tokens } from '@/lib/design-tokens'
-import { formatDrawdown, formatPnL, formatROI } from '@/lib/utils/format'
+import { formatDrawdown, formatPnL, formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 import { formatRankOnBoard } from '@/lib/rankings/rank-board'
@@ -71,7 +71,8 @@ export function buildTraderSummaryRows(
     })
   }
   if (finite(metrics.arenaScore)) {
-    rows.push({ key: 'score', label: t('arenaScore'), value: metrics.arenaScore.toFixed(1) })
+    // Whole number, as on the leaderboard row and the header badge (#694).
+    rows.push({ key: 'score', label: t('arenaScore'), value: formatScoreWhole(metrics.arenaScore) })
   }
   if (finite(metrics.roi)) {
     rows.push({

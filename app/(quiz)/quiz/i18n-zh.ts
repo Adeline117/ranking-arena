@@ -4,6 +4,10 @@ const quizZh: Record<string, string> = {
   quizSubtitle:
     '15道灵魂拷问，测出你的交易人格，匹配传奇交易大师，还能找到Arena上和你一样的交易员。',
   quizStartBtn: '开始测试',
+  quizNavLabel: 'Arena 导航',
+  quizNavRankings: '排行榜',
+  quizNavLearn: '学习',
+  quizContinueBtn: '继续测试',
   quizBadge15Q: '15 个问题',
   quizBadge8Types: '8 种人格',
   quizBadge2Min: '约 2 分钟',

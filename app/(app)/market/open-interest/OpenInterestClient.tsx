@@ -217,7 +217,9 @@ export default function OpenInterestClient({
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+              // Phones get two compact columns (a single 180px-min column made
+              // 19 cards each take a quarter screen); desktop still auto-fills.
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(180px, calc(50% - 6px)), 1fr))',
               gap: 12,
               marginBottom: 24,
             }}
@@ -228,7 +230,8 @@ export default function OpenInterestClient({
                 <div
                   key={sym}
                   style={{
-                    padding: '16px',
+                    padding: 'clamp(12px, 3vw, 16px)',
+                    minWidth: 0,
                     background: tokens.glass.bg.secondary,
                     borderRadius: tokens.radius.lg,
                     border: tokens.glass.border.light,

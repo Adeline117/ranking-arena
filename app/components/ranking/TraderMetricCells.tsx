@@ -13,6 +13,7 @@ import { formatROI } from './utils'
 import Metric from '../ui/Metric'
 import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
 import { formatDrawdown, formatPnL, NULL_DISPLAY } from '@/lib/utils/format'
+import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import { formatPnlOnBoard } from '@/lib/rankings/rank-board'
 import { useRankBoard } from './RankBoardContext'
 import type { Trader } from './RankingTable'
@@ -49,7 +50,12 @@ function NaIndicator({
     metricType === 'winRate' ? i18nT('winRateNotAvailable') : i18nT('drawdownNotAvailable')
 
   return (
-    <span title={rejectedNote || platformNote || defaultNote} style={NA_STYLE}>
+    <span
+      title={rejectedNote || platformNote || defaultNote}
+      role={rejectedNote ? 'img' : undefined}
+      aria-label={rejectedNote}
+      style={NA_STYLE}
+    >
       &mdash;
     </span>
   )
@@ -130,8 +136,12 @@ export const TraderMetricCells = memo(function TraderMetricCells({
   // PnL
   const pnl = trader.pnl
   const hasPnl = pnl != null
+  // #774: an exchange-reported 0 that the same window's PnL/ROI contradicts
+  // (0% win rate while profitable, 0% drawdown while losing) renders as "—".
+  const winRateContradictory = isContradictoryWinRate(trader.win_rate, pnl)
+  const drawdownContradictory = isContradictoryDrawdown(trader.max_drawdown, pnl, trader.roi)
   const parsedDrawdown = trader.max_drawdown == null ? null : Number(trader.max_drawdown)
-  const drawdownDisplay = formatDrawdown(parsedDrawdown)
+  const drawdownDisplay = drawdownContradictory ? NULL_DISPLAY : formatDrawdown(parsedDrawdown)
   const hasDrawdown = drawdownDisplay !== NULL_DISPLAY
   const copierCount = safeNonNegativeCount(trader.copiers ?? trader.followers)
   const rankingPeriod = useRankingPeriod()
@@ -171,7 +181,13 @@ export const TraderMetricCells = memo(function TraderMetricCells({
       {/* Win% — neutral supporting stat (owner 2026-11-13: only ROI and PnL
           carry gain/loss color; a green >50% win rate read as a second signal). */}
       <Box className="col-winrate" style={RIGHT_CELL_STYLE}>
-        {trader.win_rate != null && Number.isFinite(Number(trader.win_rate)) ? (
+        {winRateContradictory ? (
+          <NaIndicator
+            source={trader.source || source}
+            metricType="winRate"
+            rejectedNote={i18nT('winRateContradictionRejected')}
+          />
+        ) : trader.win_rate != null && Number.isFinite(Number(trader.win_rate)) ? (
           <Text
             size="sm"
             weight="medium"
@@ -220,7 +236,9 @@ export const TraderMetricCells = memo(function TraderMetricCells({
             source={trader.source || source}
             metricType="drawdown"
             rejectedNote={
-              trader.mdd_contradiction ? i18nT('drawdownContradictionRejected') : undefined
+              trader.mdd_contradiction || drawdownContradictory
+                ? i18nT('drawdownContradictionRejected')
+                : undefined
             }
           />
         )}

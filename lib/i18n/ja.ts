@@ -60,6 +60,9 @@ const ja = {
   notifications: '通知',
   searchPlaceholder: 'トレーダー、取引所、ユーザー、投稿、グループを検索...',
   rank: '順位',
+  rankWithinExchange: '取引所内順位',
+  rankWithinExchangeHint:
+    'この取引所のボード内での現在の並び順による順位です。全体順位はトレーダー詳細ページに表示されます。',
   trader: 'トレーダー',
   roi90d: 'ROI (90日)',
   winRate90d: '勝率 (90日)',
@@ -226,6 +229,7 @@ const ja = {
   avgHoldingTime: '平均保有時間',
   maxHoldingTime: '最大保有時間',
   assetBreakdown: '資産内訳',
+  breakdownDataFreshnessNote: '*データは各ソースの最新の利用可能なデータに基づいて更新されます',
   historyOrders: '注文履歴',
   currentPositions: '現在のポジション',
   noPositions: 'オープンポジションなし — トレーダーがすべて決済した可能性があります',
@@ -251,6 +255,7 @@ const ja = {
   score: 'スコア',
   rankingMobileMetricLabel: '各行に表示する2つ目の指標',
   rankingMobileSortLabel: 'ランキングの並び順',
+  rankingMobileSortShort: '並べ替え',
   applyCreateGroup: 'グループ作成を申請',
   groupName: 'グループ名',
   groupNameEn: 'グループ名（英語）',
@@ -1283,6 +1288,9 @@ const ja = {
   cookieMarketingDesc:
     '関連する広告やコンテンツの表示に使用されます。無効にすると広告の関連性が低下する場合があります。',
   cookieBannerShort: 'Cookieを使用しています。',
+  cookieNoticeText:
+    'ログインと設定に必要なCookieのみを使用します。利用統計とエラー監視はトラッキングCookieを使用しません。',
+  cookieNoticeAck: '了解',
   cookieBannerPrivacy: 'プライバシー',
   cookieBannerReject: '拒否',
   cookieBannerAccept: 'OK',
@@ -1875,6 +1883,11 @@ const ja = {
   loginWithCode: 'または確認コードでログイン',
   loginForgotPassword: 'パスワードをお忘れですか？',
   loginWelcomeBack: 'おかえりなさい',
+  loginContextCompare: 'ログインするとトレーダーを比較できます',
+  loginContextMessages: 'ログインするとメッセージを確認・送信できます',
+  loginContextChannels: 'ログインするとチャンネルの会話に参加できます',
+  loginContextNotifications: 'ログインすると通知を確認できます',
+  loginContextApi: 'ログインするとAPIアクセスを管理できます',
   loginCreateAccount: 'アカウントを作成',
   loginSubtitle: 'Arenaは暗号資産のすべてをランキングします',
   loginValueProp1: '現在の90日ランキングに{count}人のトレーダー',
@@ -2053,12 +2066,11 @@ const ja = {
 
   // 取引所ランディングページ (/exchange/[slug])
   exchangePageTitle: '{name} トップトレーダーとランキング',
-  exchangePageSubtitle:
-    '{name}（{type}）のランク付けされたトレーダー {count} 名。ランキングは2時間ごとに再計算されます。',
+  exchangePageSubtitle: 'Arena 90日公開ランキングに掲載中の{name}（{type}）トレーダー {count} 名。',
   exchangePageSubtitleEmpty:
     '{name}（{type}）には現在公開中のランキングがありません。最新の検証済みデータが揃い次第、再開します。',
   exchangePageTop10: 'Arenaスコア別トップ10トレーダー',
-  exchangePageColRank: 'ランク',
+  exchangePageColRank: '取引所内ランク',
   exchangePageColTrader: 'トレーダー',
   exchangePageColScore: 'ARENAスコア',
   exchangePageColRoi: 'ROI（90日）',
@@ -2066,15 +2078,17 @@ const ja = {
   exchangePageCta: '{name} の完全なランキングを見る',
   exchangePageAboutTitle: '{name} トレーダーランキングについて',
   exchangePageAboutBody:
-    'Arenaは{name}上の{count}名のアクティブなトレーダーを追跡し、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。上流ソースのデータは通常3〜6時間ごとに更新され、ランキングは2時間ごとに再計算されます。',
+    'Arenaの90日公開ランキングには{name}のトレーダー{count}名が掲載されており、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。各ランキングにはソースデータの最終更新時刻が表示されます。',
   exchangePageAboutBodyEmpty:
     'Arenaは{name}のトレーダーを、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けします。{name}は{type}取引プラットフォームです。ランキングはソースデータが最新かつ検証済みの場合にのみ公開され、{name}のランキングは現在公開されていません。',
+  sourceScopeNonZeroRoi:
+    '期間の収益率（ROI）が0ではないトレーダーのみを掲載しています。{name}は収益率0のトレーダーを一定の順序で表示しないため、完全には掲載できません。',
   exchangePageTypeFutures: '先物',
   exchangePageTypeSpot: '現物',
   exchangePageTypeDefi: 'DeFi / オンチェーン',
 
   notFoundTitle: 'ページが見つかりません',
-  notFoundDesc: '暗号資産のすべてのランキング — このページは移動または削除された可能性があります',
+  notFoundDesc: 'このページは移動または削除された可能性があります',
   notFoundViewHot: '人気リストを見る',
   notFoundExplore: 'または以下を探索',
   notFoundBrowseGroups: 'グループを閲覧',
@@ -2112,6 +2126,9 @@ const ja = {
   verifiedCaptureData: '検証済み取得データ',
   rowDataAsOf: '{time} 時点',
   noTradingThisPeriod: 'この期間は取引なし',
+  winRateContradictionRejected:
+    'この期間は利益が出ているのに取引所の報告勝率が 0% のため、表示していません',
+  pnlCurrencyUnverified: '損益は決済通貨がソースで検証されるまで表示していません',
   drawdownContradictionRejected:
     'この期間は損失があるのに取引所の報告ドローダウンが 0% のため、採用していません',
   holderBadge: 'ホルダー',
@@ -2619,7 +2636,8 @@ const ja = {
   activationInProgress: 'アクティベーション中',
   paymentSuccessActivating:
     'お支払いが完了しました。メンバーシップのアクティベーションが進行中です。通常数秒で完了します。再試行してください。',
-  contactSupportIfFails: '再試行しても失敗する場合は、support@arenafi.orgまでお問い合わせください',
+  contactSupportIfFails:
+    '再試行しても失敗する場合は、adelinewen1107@outlook.comまでお問い合わせください',
   paymentStatusUnconfirmed: 'お支払いを確認できませんでした',
   paymentStatusUnconfirmedDesc:
     'サブスクリプションの状態を確認できませんでした。ご請求が発生している場合、メンバーシップは通常数分以内に有効になります。',
@@ -2931,9 +2949,9 @@ const ja = {
   aboutIntroP2:
     'フォローするトップパフォーマーを探す場合も、取引所間の戦略を比較する場合も、自分のトラックレコードを紹介する場合も、Arenaは必要なツールとデータを提供します。',
   aboutFeaturesTitle: 'コア機能',
-  aboutFeature1Title: '2時間ごとのリーダーボード',
+  aboutFeature1Title: '更新時刻つきリーダーボード',
   aboutFeature1Desc:
-    '最新の利用可能な PnL、ROI、勝率、リスク指標から2時間ごとに再計算します。項目の有無はソースごとに異なります。',
+    '各ソースの最新の利用可能な PnL、ROI、勝率、リスク指標から計算し、各トレーダーに最終更新時刻を表示します。項目の有無はソースごとに異なります。',
   aboutFeature2Title: '稼働中ソースボード',
   aboutFeature2Desc:
     '現在のボードには Binance、Bybit、OKX、Bitget、Gate、MEXC、Hyperliquid、GMX などの CEX・DEX・現物・デリバティブ・オンチェーンソースが含まれます。',
@@ -2970,9 +2988,9 @@ const ja = {
 
   heroHeadline: '世界最高の暗号トレーダーを追跡',
   heroSubtitle:
-    '{boards}の稼働中ランキングソースボードを、最新の利用可能なデータで2時間ごとに再計算',
+    '{boards}の稼働中ランキングソースボードを最新の利用可能なデータで集計。各行に最終更新時刻を表示',
   heroSubtitleNoCount:
-    '稼働中の公開ランキングソースボードを、最新の利用可能なデータで2時間ごとに再計算',
+    '稼働中の公開ランキングソースボードを最新の利用可能なデータで集計。各行に最終更新時刻を表示',
   heroScoreExplainer:
     'Arena Score はすべての稼働中ソースボードのトレーダーを同じ基準で順位付けします。',
   heroNeutrality:
@@ -3540,7 +3558,7 @@ const ja = {
   dmcaContactTitle: '4. 連絡先',
   dmcaContactDesc: '著作権関連の事項については、以下までご連絡ください：',
   dmcaContactEmail:
-    'support@arenafi.org 宛に、件名に「著作権通知」または「DMCA通知」を記載してメールをお送りください。有効な通知は可能な限り迅速に処理します（通常5営業日以内）。',
+    'adelinewen1107@outlook.com 宛に、件名に「著作権通知」または「DMCA通知」を記載してメールをお送りください。有効な通知は可能な限り迅速に処理します（通常5営業日以内）。',
 
   fundamentalData: 'ファンダメンタルズ',
   historicalExtremes: '過去の極値',
@@ -4116,7 +4134,7 @@ const ja = {
   footerSlogan: '暗号資産のすべてのランキング',
   footerDisclaimerText:
     '提供されるデータは情報提供のみを目的としており、投資助言を構成しません。暗号資産取引には重大なリスクが伴います。',
-  footerLegalEntity: 'Arena Team · お問い合わせ: support@arenafi.org',
+  footerLegalEntity: 'Arena Team · お問い合わせ: adelinewen1107@outlook.com',
 
   scoreNoDetails: 'スコアの詳細がありません',
   scoreBreakdownTitle: 'スコア内訳',
@@ -4579,6 +4597,9 @@ const ja = {
   antiGamingWinRateLabel: '勝率に疑問',
   antiGamingWinRateTip:
     '異常に高い勝率（{trades}件中{winRate}%）——方向性トレードでは統計的に成立しにくく、ウォッシュ／自己約定の典型的な兆候です。慎重にご判断ください。',
+  antiGamingRoiDrawdownLabel: '収益とDDに疑問',
+  antiGamingRoiDrawdownTip:
+    'ROI が 1,000% を超える一方で最大ドローダウンが 2% 未満——データで裏付けできない珍しい組み合わせです。Arena スコアではこのドローダウンを加点しません。慎重にご判断ください。',
   humanLabel: '人間',
   allTraderTypes: 'すべて',
   traderTypeFilter: 'トレーダータイプ',
@@ -4712,7 +4733,7 @@ const ja = {
   statusAuthorityUnavailable: '一時的に確認できません',
   statusKnownLimitations: '既知の制約',
   statusLimitationCadence:
-    'ランキングは {leaderboard} ごとに再計算され、上流ボードは通常 {sources} ごとに更新されます。個別ソースは異なる場合があります。',
+    'ランキングは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。上流ボードは通常 {sources} ごとに更新されます。個別ソースは異なる場合があります。',
   statusLimitationCoverage:
     'カバー範囲と利用可能な指標はソースによって異なります。更新が遅れている、または確認できないソースは正常とは表示されません。',
   statusLimitationAvailability:
@@ -4866,7 +4887,6 @@ const ja = {
   pricingLimitedTimeBanner: '期間限定：すべての Pro 機能が現在無料です！',
   pricingStatTradersRanked: 'ランク付けされたトレーダー',
   pricingStatExchangesTracked: '稼働中ランキングボード',
-  pricingStatUpdateFrequency: '更新頻度',
   pricingAllFeaturesFree: 'すべての機能が期間限定で無料',
   pricingFoundingMemberBadge: '創設メンバー \u00b7 先着200名限定',
   pricingLifetimePro: '生涯 Pro',
@@ -4940,7 +4960,8 @@ const ja = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: '条件に一致するトレーダーがいません',
   rankingBroadenFilters: 'フィルター条件を広げてみてください',
-  rankingSignUpFree: '無料登録してランキング全体を見る',
+  rankingSignUpFree: '登録するとトレーダーのフォローとウォッチリストが使えます',
+  rankingInlineSignupNote: '無料。ランキング全体はログインなしでも閲覧できます',
   rankingShowingTop: '上位 {count} 名を表示中（全 {total} 名）',
   scoreBreakdownLabel: 'スコア内訳',
   scoreReturn: 'リターン',
@@ -5127,7 +5148,7 @@ const ja = {
   exchangeRankingsSubtitle:
     'どのソースボードの過去ランキング成績が強いか——最新の公開リーダーボードから算出',
   exchangeRankingsColExchange: '取引所',
-  exchangeRankingsColTraders: 'ランクイン数',
+  exchangeRankingsColTraders: 'ソースボード人数',
   exchangeRankingsColMedianRoi: '中央値 ROI',
   exchangeRankingsColTopDecileRoi: '上位 10% ROI',
   exchangeRankingsColProfitable: '黒字率',
@@ -5136,7 +5157,7 @@ const ja = {
   exchangeRankingsColAsOf: 'データ時点',
   exchangeRankingsEmpty: 'このタイムフレームの取引所データはまだありません。後ほどご確認ください。',
   exchangeRankingsNote:
-    '各取引所の最新の検証済みリーダーボードスナップショットから算出。コピー損益は取引所の通貨ごとに集計し、通貨をまたいで合算することはありません。',
+    '各取引所の最新の検証済みリーダーボードスナップショットから算出。人数は選択期間における取引所自身のボードの全掲載数で、各取引所ページに表示されるArena公開ランキングの人数より多い場合があります。コピー損益は取引所の通貨ごとに集計し、通貨をまたいで合算することはありません。',
   exchangeRankingsProductSpot: '現物',
   exchangeRankingsProductFutures: '先物',
   exchangeRankingsProductCfd: 'CFD',
@@ -6054,6 +6075,7 @@ const ja = {
     '今週の 7 日間 ROI トップトレーダーを、Arena が追跡する全取引所横断でランキング',
   weeklyArenaEmpty: '今週のデータはまだありません。次回スナップショット後にご確認ください。',
   weeklyArenaColRank: '順位',
+  tableSwipeHint: '横にスワイプすると他の列を表示します',
   weeklyArenaColTrader: 'トレーダー',
   weeklyArenaColExchange: '取引所',
   weeklyArenaColRoi: '7日 ROI',
@@ -6062,6 +6084,9 @@ const ja = {
   weeklyArenaColAsOf: '更新',
   weeklyArenaNote:
     '各取引所の最新の検証済み 7 日ランキングから集計。ROI は取引所公表値。損益は決済通貨ごとに表示し、取引所間で合算しません。',
+  weeklyArenaPodiumRule:
+    'ROI が上限 10,000% に達したトレーダー、または損益が $1,000 未満のトレーダーはトップ 3 に入らず、その後に並びます。',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 公式週間アリーナ',
   weeklyArenaBitmartNote: 'BitMart が公式発表した週間 ROI アリーナの結果（参考表示）。',
   weeklyArenaCategoryOpen: 'オープンリーグ',
@@ -6248,6 +6273,56 @@ const ja = {
   apiPlanProF4: 'Webhook 通知',
   apiPlanProF5: '優先サポート + SLA',
   apiPlanProCta: 'Pro を入手',
+  apiPlanStarterName: 'API Starter',
+  apiPlanProName: 'API Pro',
+  apiPlanProComingSoonNote: '履歴シリーズとWebhookはまだ公開されていません。',
+  apiDocsHeroSubtitle:
+    '{boards}にわたる暗号資産トレーダーランキング。リスク調整スコア、資産曲線、パフォーマンスデータ — 各トレーダーに最終更新時刻を表示します。',
+  apiDocsBoardsLive: '稼働中の公開ソースボード',
+  apiDocsBoardsCount: '{count}以上の稼働中ソースボード',
+  apiDocsQuickStart: 'クイックスタート',
+  apiDocsAuthentication: '認証',
+  apiDocsAuthDesc:
+    '無料プランは認証不要で、そのままエンドポイントを呼び出せます。上限を上げるには {header} ヘッダーでAPIキーを渡してください。',
+  apiDocsBaseUrl: 'ベースURL',
+  apiDocsBaseUrlNote: 'すべてのエンドポイントは {param} クエリパラメータでリソースを選択します。',
+  apiDocsCsvTitle: 'CSVエクスポート',
+  apiDocsCsvDesc:
+    '一覧系エンドポイント（rankings、search、platforms、history、bulk）に {param} を付けると、JSONの代わりにRFC-4180形式のCSVをダウンロードできます。個別トレーダー詳細はJSONのままです。',
+  apiDocsEndpoints: 'エンドポイント',
+  apiDocsParameters: 'パラメータ',
+  apiDocsRequired: '必須',
+  apiDocsOptional: '任意',
+  apiDocsExample: '例',
+  apiDocsEpRankingsDesc:
+    'ランキングのトレーダーを取得します。プラットフォームと期間で絞り込めます。',
+  apiDocsEpTraderDetailDesc:
+    '特定トレーダーの詳細（期間別パフォーマンス、資産曲線、ポジション）を取得します。',
+  apiDocsEpSearchDesc: '名前またはハンドルでトレーダーを検索します。あいまい検索に対応。',
+  apiDocsEpPlatformsDesc:
+    '稼働中の全取引所をメタデータ（トレーダー数を含む）付きで一覧表示します。',
+  apiDocsEpHistoryDesc:
+    '日次シリーズの出所管理とアトミック公開を再構築中のため一時的に利用できません。リクエストはAPI枠を消費しません。',
+  apiDocsEpBulkDesc:
+    '1回の呼び出しで全プラットフォームの上位トレーダーをエクスポートします。一括分析に便利です。',
+  apiDocsParamPlatformExample: '取引所キー（例: binance_futures、bybit、hyperliquid）',
+  apiDocsParamPlatformKey: '取引所プラットフォームキー',
+  apiDocsParamPlatformFilter: 'プラットフォームで絞り込み',
+  apiDocsParamTraderKey: 'プラットフォーム上のトレーダー識別子',
+  apiDocsParamPeriod: '7D、30D、90D（既定: 90D）',
+  apiDocsParamRange: '{range}（既定: {value}）',
+  apiDocsParamOffset: 'ページングのオフセット（既定: 0）',
+  apiDocsParamQuery: '検索語（2文字以上）',
+  apiDocsRateLimits: 'レート制限',
+  apiDocsRateAuthNone: '不要（IPベース）',
+  apiDocsRateAuthKey: 'X-API-Key ヘッダー',
+  apiDocsRateNote:
+    'レート制限の状態はすべてのレスポンスの {meta} に含まれます。超過すると {status} と {retry} ヘッダーが返されます。',
+  apiDocsCtaTitle: '始める準備はできましたか？',
+  apiDocsCtaLine1: '1日100回の無料リクエストから — 登録不要。',
+  apiDocsCtaLine2: '上限を上げるには設定でAPIキーを作成してください。',
+  apiDocsTryApi: 'APIを試す',
+  apiDocsGetKey: 'APIキーを取得',
   adminNavLabel: '管理ナビゲーション',
   adminNavDashboard: 'ダッシュボード',
   adminNavMonitoring: 'モニタリング',
@@ -6346,12 +6421,12 @@ const ja = {
   privacySec4Title: '4. 第三者サービス',
   privacySec4Intro: '当社は Arena を運営するために以下の第三者サービスを利用しています:',
   privacySec4List:
-    'Supabase — データベースおよび認証\nVercel — ホスティングおよび分析\nStripe — Pro サブスクリプションの決済処理\nPrivy — Web3 ウォレット認証\nUpstash — Redis キャッシュ層\nSentry — エラー監視と診断（リクエストコンテキストを受信する場合あり、送信前に IP/個人情報を除去）',
+    'Supabase — データベースおよび認証\nVercel — ホスティングおよび分析\nStripe — Pro サブスクリプションの決済処理\nPrivy — Web3 ウォレット認証\nUpstash — Redis キャッシュ層\nSentry — エラー監視と診断（リクエストコンテキストを受信する場合あり、送信前に IP/個人情報を除去。セッションリプレイはエラー発生時のみ取得し、ページの文字と入力はマスク）',
   privacySec4Outro:
     'これらの各プロバイダーには独自のプライバシーポリシーおよびデータ取扱方針があります。当社は各サービスの機能に必要な最小限のデータのみを共有します。',
   privacyPublicDataTitle: '公開トレーダーデータ',
   privacyPublicDataBody:
-    'Arena は取引所ランキングと公開オンチェーン活動から数万人のトレーダーの公開パフォーマンスデータ（表示名、アバター、取引指標を含む）を集約します。これらのトレーダーは必ずしも Arena ユーザーではありません。ランキングサービス運営のため正当な利益に基づき処理します。\n\n掲載されているトレーダーの方は、プロフィールを認証して表示を管理するか、support@arenafi.org まで削除（掲載停止）をご依頼ください。',
+    'Arena は取引所ランキングと公開オンチェーン活動から数万人のトレーダーの公開パフォーマンスデータ（表示名、アバター、取引指標を含む）を集約します。これらのトレーダーは必ずしも Arena ユーザーではありません。ランキングサービス運営のため正当な利益に基づき処理します。\n\n掲載されているトレーダーの方は、プロフィールを認証して表示を管理するか、adelinewen1107@outlook.com まで削除（掲載停止）をご依頼ください。',
   privacySec5Title: '5. Cookie',
   privacySec5Body:
     'Arena は認証およびセッション管理のために必要不可欠な Cookie のみを使用します。利用状況の計測には Vercel Analytics を使用しており、第三者 Cookie は使用しません。当社はターゲティング広告の配信やトラッキング Cookie の使用を行いません。',
@@ -6374,12 +6449,12 @@ const ja = {
     '本プライバシーポリシーに関するご質問やご懸念は、次の宛先までメッセージをお送りください:',
   methodologyTitle: '算定方法',
   methodologySubtitle:
-    'Arena が稼働中ソースボードの暗号資産トレーダーを順位付けする方法 — 透明・データ駆動・2時間ごとに再計算',
+    'Arena が稼働中ソースボードの暗号資産トレーダーを順位付けする方法 — 透明・データ駆動・更新時刻を表示',
   methodologyBackRankings: 'ランキングに戻る',
   methodologyKeyPoint1:
     'Arena Score（0〜100）は、単純な ROI ではなくリスク調整後のパフォーマンスを測定します。',
   methodologyKeyPoint2:
-    '稼働中の CEX・DEX・オンチェーンのソースボードから公開データを集約し、2時間ごとに再計算します。',
+    '稼働中の CEX・DEX・オンチェーンのソースボードから公開データを集約します。リーダーボードは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。',
   methodologyKeyPoint3: '長期的な一貫性を重視: 90日が70%、30日が25%、7日が5%の重み付けです。',
   methodologyKeyPoint4: 'tanh 正規化、外れ値チェック、サーバー側計算により不正操作を防止します。',
   methodologySec1Title: 'データソース',
@@ -6390,7 +6465,7 @@ const ja = {
   methodologySec1Outro: 'データは各取引所の公式公開 API と公開ランキングページから収集しています。',
   methodologySec2Title: '更新頻度',
   methodologySec2List:
-    'CEX データ: 通常3〜6時間ごとに更新\nDEX データ: 通常4時間ごとに更新\nリーダーボード: 2時間ごとに再計算\n鮮度のしきい値: 48時間（CEX）または72時間（DEX）を超えたデータは総合スコアの計算から除外されます',
+    'CEX データ: 通常3〜6時間ごとに更新\nDEX データ: 通常4時間ごとに更新\nリーダーボード: 各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示\n鮮度のしきい値: 48時間（CEX）または72時間（DEX）を超えたデータは総合スコアの計算から除外されます',
   methodologySec3Title: 'Arena Score アルゴリズム (0-100)',
   methodologySec3Intro:
     'Arena Score は、取引所横断でリスク調整後のパフォーマンスを測定するために設計された総合評価です。主に2つの要素で構成されます:',
@@ -6426,7 +6501,7 @@ const ja = {
     'A: Arena Score は長期的な一貫性を重視します（90日＝70%）。短期的に目覚ましい利益を上げても履歴が不安定なトレーダーは、安定したトレーダーよりスコアが低くなる場合があります。データの完全性もスコアに影響し、指標の欠如は信頼度ペナルティにつながります。',
   methodologyFaqQ2: 'Q: ランキングはどのくらいの頻度で更新されますか？',
   methodologyFaqA2:
-    'A: 生データは通常3〜6時間ごとに取得します。リーダーボードは最新の利用可能なデータを用いて2時間ごとに再計算されます。',
+    'A: 生データは通常3〜6時間ごとに取得します。リーダーボードは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。',
   methodologyFaqQ3: 'Q: 異なる取引所のトレーダーを比較できますか？',
   methodologyFaqA3:
     'A: はい、それが Arena Score の主な目的です。ただし、最も正確に比較するには、データ報告基準がプラットフォームによって異なるため、取引所別のランキングも併せて確認することをお勧めします。',
@@ -6554,6 +6629,8 @@ const ja = {
   historyVerificationTitle: '履歴データを検証中',
   historyVerificationDesc:
     'このトレーダーの履歴データが検証を通過すると、チャートと詳細な統計がここに表示されます。',
+  historyVerificationDescPositions:
+    'このトレーダーの履歴データが検証を通過すると、現在のポジションとポジション履歴がここに表示されます。',
   historyVerificationCurrentRanking: '現在のランキング（{period}）',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',

@@ -25,11 +25,17 @@ export interface SealedCurrentRanking {
 export interface HistoryVerificationNoticeProps {
   currentRanking?: SealedCurrentRanking | null
   compact?: boolean
+  /**
+   * What the section will show once verified. The default promises charts and
+   * statistics, which is wrong on the Positions tab (#694).
+   */
+  subject?: 'charts' | 'positions'
 }
 
 export default function HistoryVerificationNotice({
   currentRanking,
   compact = false,
+  subject = 'charts',
 }: HistoryVerificationNoticeProps) {
   const { t } = useLanguage()
 
@@ -68,7 +74,9 @@ export default function HistoryVerificationNotice({
         {t('historyVerificationTitle')}
       </Text>
       <Text size="sm" color="tertiary" style={{ maxWidth: 420, lineHeight: 1.6 }}>
-        {t('historyVerificationDesc')}
+        {t(
+          subject === 'positions' ? 'historyVerificationDescPositions' : 'historyVerificationDesc'
+        )}
       </Text>
 
       {currentRanking && (

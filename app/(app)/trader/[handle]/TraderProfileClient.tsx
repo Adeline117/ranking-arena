@@ -35,6 +35,8 @@ import { Box, Text } from '@/app/components/base'
 // (was pulled into this client bundle unnecessarily before).
 import Breadcrumb from '@/app/components/ui/Breadcrumb'
 import TraderHeader from '@/app/components/trader/TraderHeader'
+import TraderHeadlineMetrics from '@/app/components/trader/TraderHeadlineMetrics'
+import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
 import LinkedAccountStatus from '@/app/components/trader/LinkedAccountStatus'
 import {
   isExactSourceNotServingError,
@@ -206,7 +208,13 @@ export interface UnregisteredTraderData {
 
 // TraderTabKey moved to ./hooks/useTraderTabs
 import { useTraderPeriodSync } from './hooks/useTraderPeriodSync'
-import { applyHeaderPeriod, ninetyDayHeadline, resolveHeadline } from './header-period'
+import {
+  applyHeaderPeriod,
+  headerSupportingMetrics,
+  servingHeaderPerformance,
+  ninetyDayHeadline,
+  resolveHeadline,
+} from './header-period'
 import { scoreDisplayState, withoutScores } from './idle-window'
 import { useTraderActiveAccount } from './hooks/useTraderActiveAccount'
 import { useTraderTabs } from './hooks/useTraderTabs'
@@ -1112,6 +1120,13 @@ export default function TraderProfileClient({
       ? undefined
       : traderProfile?.avatar_url || data.avatar_url || undefined
   const exactPerformance = traderPerformance as ExtendedPerformance | null
+  // The server-resolved serving account has no legacy performance payload; its
+  // header score comes from the published ranking rows (#799).
+  const headerPerformance =
+    exactPerformance ??
+    (isServing && isPrimaryAccount && !override && !validatedActiveAccount
+      ? servingHeaderPerformance(servingScores)
+      : null)
   const exactPerformanceRecord = traderPerformance as Record<string, unknown> | null
   const visibleData: UnregisteredTraderData = isPrimaryAccount
     ? data
@@ -1147,7 +1162,7 @@ export default function TraderProfileClient({
       selectedPeriod,
       {
         ...resolveHeadline({
-          performance: exactPerformance,
+          performance: headerPerformance,
           headlineWindow,
           visible: visibleData,
           accountDetailReady,
@@ -1168,7 +1183,7 @@ export default function TraderProfileClient({
         isBot: visibleSource === 'web3_bot',
       },
       {
-        performance: exactPerformance,
+        performance: headerPerformance,
         entries: headerFirstScreen?.entries,
         accountDetailReady,
       }
@@ -1182,6 +1197,15 @@ export default function TraderProfileClient({
       ? scoreDisplayState(serverData.idle_windows, selectedPeriod)
       : 'scored'
   const headerIdleWindow = headerScoreState === 'idle'
+  // First-screen metric cards (#694): same window as the header score/ROI.
+  const headerSupporting = headerSupportingMetrics(selectedPeriod, {
+    visible: visibleData,
+    performance: headerPerformance,
+    accountDetailReady,
+  })
+  const headerExchangeName = visibleSource
+    ? EXCHANGE_NAMES[visibleSource.toLowerCase()] || visibleSource
+    : null
 
   // P4 three-tab unification (spec §4): every serving source renders the SAME
   // Overview/Stats/Portfolio tabs as legacy (fed via legacy-adapter), instead of
@@ -1579,6 +1603,29 @@ export default function TraderProfileClient({
             </Box>
           )}
 
+        {/* Core metrics directly under the header (#694); they used to be
+            reachable only at the bottom of the page. Missing values show "—". */}
+        {!suppressAccountMetrics && (
+          <TraderHeadlineMetrics
+            exchange={headerExchangeName}
+            windowLabel={(headerAccountMetrics.headlineWindow ?? '90d').toUpperCase()}
+            arenaScore={
+              headerScoreState === 'scored' && !headerIdleWindow
+                ? headerAccountMetrics.arenaScore
+                : null
+            }
+            roi={headerIdleWindow ? null : (headerAccountMetrics.roi90d ?? null)}
+            pnl={headerIdleWindow ? null : headerSupporting.pnl}
+            winRate={headerSupporting.winRate}
+            maxDrawdown={headerSupporting.maxDrawdown}
+            // Serving PnL stays unknown until the public cohort carries a
+            // currency-attested value (see overlayPublicFirstScreenRanking):
+            // say so instead of a bare "—" (#799).
+            pnlNote={visibleIsServing && !headerIdleWindow ? t('pnlCurrencyUnverified') : undefined}
+            t={t}
+          />
+        )}
+
         <LinkedAccountStatus isLoading={linkedAccountsLoading} error={linkedAccountsError} />
 
         {/* Multi-account tabs (only shown after exact live membership succeeds) */}
@@ -1716,14 +1763,6 @@ export default function TraderProfileClient({
                         />
                       </Box>
                       <AbilityRadar extras={servingTab.metaExtras} />
-                      {/* P2线 2026-07-09: order_records 此前只埋在 Stats 深处 —
-                          Overview 加最近成交预览(共享 React Query 缓存,零重复网络;
-                          能力关/无数据整卡 NULL-collapse)。 */}
-                      <RecentActivityCard
-                        source={visibleData.source}
-                        exchangeTraderId={visibleData.source_trader_id}
-                        enabled={useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)}
-                      />
                     </Box>
                   )}
                   <OverviewTab
@@ -1765,6 +1804,17 @@ export default function TraderProfileClient({
                     sealedRank={sealedRank}
                     sealedRoi={sealedRoi}
                   />
+                  {/* P2线 2026-07-09: order_records 此前只埋在 Stats 深处 —
+                      Overview 加最近成交预览(共享 React Query 缓存,零重复网络;
+                      能力关/无数据整卡 NULL-collapse)。#694: 放在概览主体之后,
+                      首屏先给核心指标与业绩,不再以成交列表开场。 */}
+                  {useThreeTab && !suppressAccountContent && (
+                    <RecentActivityCard
+                      source={visibleData.source}
+                      exchangeTraderId={visibleData.source_trader_id}
+                      enabled={useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)}
+                    />
+                  )}
                 </Box>
 
                 {/* Stats Tab — not mounted until first visit (prevents skeleton flash in SwipeableView) */}

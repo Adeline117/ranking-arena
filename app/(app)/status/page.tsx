@@ -680,12 +680,10 @@ export default function StatusPage() {
                 }}
               >
                 <li>
-                  {t('statusLimitationCadence')
-                    .replace('{leaderboard}', `${PRODUCT_FACTS.leaderboardRefreshHours}h`)
-                    .replace(
-                      '{sources}',
-                      `${PRODUCT_FACTS.sourceRefreshHours.min}-${PRODUCT_FACTS.sourceRefreshHours.max}h`
-                    )}
+                  {t('statusLimitationCadence').replace(
+                    '{sources}',
+                    `${PRODUCT_FACTS.sourceRefreshHours.min}-${PRODUCT_FACTS.sourceRefreshHours.max}h`
+                  )}
                 </li>
                 <li>{t('statusLimitationCoverage')}</li>
                 <li>{t('statusLimitationAvailability')}</li>

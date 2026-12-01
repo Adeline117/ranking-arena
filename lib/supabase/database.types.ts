@@ -9211,6 +9211,51 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_claim_challenges: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          domain: string
+          expires_at: string
+          id: string
+          issued_at: string
+          message: string
+          nonce: string
+          reservation_token: string | null
+          source: string
+          trader_key: string
+          user_id: string
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          domain: string
+          expires_at: string
+          id?: string
+          issued_at: string
+          message: string
+          nonce: string
+          reservation_token?: string | null
+          source: string
+          trader_key: string
+          user_id: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          domain?: string
+          expires_at?: string
+          id?: string
+          issued_at?: string
+          message?: string
+          nonce?: string
+          reservation_token?: string | null
+          source?: string
+          trader_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       group_member_directory: {
@@ -9779,6 +9824,17 @@ export type Database = {
           p_user_id: string
         }
         Returns: number
+      }
+      // 20261130122719 (generated, not yet applied): sealed per-source counts.
+      arena_published_source_rank_counts: {
+        Args: { p_season_id?: string }
+        Returns: {
+          source: string
+          published_rank_count: number
+          idle_rank_count: number | null
+          active_rank_count: number | null
+          recorded_at: string
+        }[]
       }
       arena_source_capabilities: { Args: never; Returns: Json }
       arena_trust_scorecard: { Args: never; Returns: Json }

@@ -1,6 +1,7 @@
 import type { IngestQueryExecutor } from '@/lib/ingest/db'
 import type { BoardSeriesBlock, ParsedLeaderboardRow, SourceRow } from '@/lib/ingest/core/types'
 import {
+  PUBLISH_ROW_CHUNK,
   prepareBoardSeriesPublication,
   publishBoardSeriesInTransaction,
   publishLeaderboardSnapshotInTransaction,
@@ -169,7 +170,11 @@ function snapshotTraderIdentities(
       typeof row.exchangeTraderId !== 'string' ||
       row.exchangeTraderId.length === 0 ||
       (row.traderKind !== 'human' && row.traderKind !== 'bot') ||
-      (row.botStrategy !== null && !['martingale', 'grid', 'ai'].includes(row.botStrategy))
+      (row.botStrategy !== null && !['martingale', 'grid', 'ai'].includes(row.botStrategy)) ||
+      (row.traderKindDefaulted !== undefined &&
+        (row.traderKindDefaulted !== true ||
+          row.traderKind !== 'human' ||
+          row.botStrategy !== null))
     ) {
       throw publicationFenceError('source_registry_contract_violation')
     }
@@ -358,6 +363,86 @@ async function lockAndAssertLiveSourceAuthority(
   }
 }
 
+interface StoredTraderIdentityRow {
+  bot_strategy: string | null
+  exchange_trader_id: string
+  trader_kind: string | null
+}
+
+/**
+ * Resolve rows whose identity is only the parser default (traderKindDefaulted,
+ * e.g. MEXC traderType=NORMAL without the AI-tab roster) to the identity
+ * already stored for that trader. arena.traders identities are immutable
+ * (upsertTraders never rewrites them), so a row that observed nothing cannot
+ * contradict one; a trader not yet stored keeps the default. Every row with
+ * an identity signal is returned unchanged and is still checked exactly by
+ * lockAndAssertExistingTraderIdentities, which re-reads the resolved
+ * identities FOR SHARE after the source lock, so a concurrent insert fails
+ * closed. The marker is stripped: downstream rows always carry an identity.
+ */
+async function resolveDefaultedTraderIdentities(
+  transaction: IngestQueryExecutor,
+  src: TierAPublicationSourceContract,
+  rows: readonly ParsedLeaderboardRow[]
+): Promise<readonly ParsedLeaderboardRow[]> {
+  const defaultedIds = rows
+    .filter((row) => row.traderKindDefaulted === true)
+    .map((row) => row.exchangeTraderId)
+  if (defaultedIds.length === 0) return rows
+  const result = await transaction.query<StoredTraderIdentityRow>(
+    `SELECT trader.exchange_trader_id,
+            trader.trader_kind,
+            trader.bot_strategy
+       FROM arena.traders AS trader
+      WHERE trader.source_id = $1::smallint
+        AND trader.exchange_trader_id = ANY($2::text[])`,
+    [src.id, defaultedIds]
+  )
+  const stored = new Map<
+    string,
+    { traderKind: 'human' | 'bot'; botStrategy: ParsedLeaderboardRow['botStrategy'] }
+  >()
+  for (const live of result.rows) {
+    if (
+      typeof live.exchange_trader_id !== 'string' ||
+      stored.has(live.exchange_trader_id) ||
+      (live.trader_kind !== 'human' && live.trader_kind !== 'bot') ||
+      (live.bot_strategy !== null &&
+        live.bot_strategy !== 'martingale' &&
+        live.bot_strategy !== 'grid' &&
+        live.bot_strategy !== 'ai')
+    ) {
+      throw publicationFenceError('source_registry_contract_violation')
+    }
+    stored.set(live.exchange_trader_id, {
+      traderKind: live.trader_kind,
+      botStrategy: live.bot_strategy,
+    })
+  }
+  let adopted = 0
+  const resolved = rows.map((row) => {
+    if (row.traderKindDefaulted !== true) return row
+    const { traderKindDefaulted: _defaulted, ...observed } = row
+    const identity = stored.get(row.exchangeTraderId)
+    if (identity === undefined) return observed
+    if (identity.traderKind !== row.traderKind || identity.botStrategy !== row.botStrategy) {
+      adopted += 1
+    }
+    return { ...observed, traderKind: identity.traderKind, botStrategy: identity.botStrategy }
+  })
+  if (adopted > 0) {
+    try {
+      console.log(
+        `[tier-a] ${src.slug}: ${adopted} row(s) without an identity signal kept their ` +
+          'stored non-default trader identity'
+      )
+    } catch {
+      // Logging cannot change the publication outcome.
+    }
+  }
+  return resolved
+}
+
 async function lockAndAssertExistingTraderIdentities(
   transaction: IngestQueryExecutor,
   sourceId: number,
@@ -404,6 +489,17 @@ async function lockAndAssertExistingTraderIdentities(
 }
 
 /**
+ * A publication of more than one statement chunk of rows asks the region
+ * fence for its whole write cap before BEGIN (#780). A board of that size runs
+ * tens of chunked statements in one transaction (bybit_mt5: ~33k rows, 70-110 s
+ * end to end), so the up-to-35 s a write loses when it starts late in a
+ * renewal cycle decides whether it commits. Smaller boards start at once.
+ */
+export function tierAPublicationNeedsFullWriteBudget(rowCount: number): boolean {
+  return rowCount > PUBLISH_ROW_CHUNK
+}
+
+/**
  * Run publication inside the execution claim's callback-scoped transaction.
  *
  * This is the production path for claimed Tier-A work. It deliberately never
@@ -419,47 +515,63 @@ async function withClaimedTierAPublication<T>(
   execution: SourceJobExecutionAuthority,
   publish: (
     transaction: TierAExecutionClaimedWrite,
-    sourceAuthorityGuard: (transaction: IngestQueryExecutor) => Promise<void>
+    sourceAuthorityGuard: (transaction: IngestQueryExecutor) => Promise<void>,
+    rows: readonly ParsedLeaderboardRow[]
   ) => Promise<T>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  publicationRowCount: number = traderIdentities.length
 ): Promise<T> {
   throwIfPublicationCancelled(signal)
   assertSourceMatchesConsumedRegion(src, context)
   assertAuthorityIdentity(context)
   const sourceContract = snapshotSourceContract(src)
   const guardedTimeframes = snapshotPublicationTimeframes(publicationTimeframes)
-  const expectedTraderIdentities = snapshotTraderIdentities(traderIdentities)
+  // Contract-check the parsed identities before opening the transaction.
+  snapshotTraderIdentities(traderIdentities)
   assertExecutionAuthorityBinding(sourceContract, context, execution)
   throwIfPublicationCancelled(execution.signal)
 
-  return execution.withClaimedWrite(async (transaction) => {
+  const publishClaimed = async (transaction: TierAExecutionClaimedWrite): Promise<T> => {
+    assertClaimedPublicationTransaction(transaction, transaction, execution)
+    throwIfPublicationCancelled(signal)
+    throwIfPublicationCancelled(execution.signal)
+    const publicationRows = await resolveDefaultedTraderIdentities(
+      transaction,
+      sourceContract,
+      traderIdentities
+    )
+    const expectedTraderIdentities = snapshotTraderIdentities(publicationRows)
     assertClaimedPublicationTransaction(transaction, transaction, execution)
     throwIfPublicationCancelled(signal)
     throwIfPublicationCancelled(execution.signal)
     let sourceAuthorityGuarded = false
-    const result = await publish(transaction, async (lockedTransaction) => {
-      assertClaimedPublicationTransaction(lockedTransaction, transaction, execution)
-      throwIfPublicationCancelled(signal)
-      throwIfPublicationCancelled(execution.signal)
-      await lockAndAssertLiveSourceAuthority(
-        transaction,
-        sourceContract,
-        guardedTimeframes,
-        context
-      )
-      assertClaimedPublicationTransaction(transaction, transaction, execution)
-      throwIfPublicationCancelled(signal)
-      throwIfPublicationCancelled(execution.signal)
-      await lockAndAssertExistingTraderIdentities(
-        transaction,
-        sourceContract.id,
-        expectedTraderIdentities
-      )
-      assertClaimedPublicationTransaction(transaction, transaction, execution)
-      throwIfPublicationCancelled(signal)
-      throwIfPublicationCancelled(execution.signal)
-      sourceAuthorityGuarded = true
-    })
+    const result = await publish(
+      transaction,
+      async (lockedTransaction) => {
+        assertClaimedPublicationTransaction(lockedTransaction, transaction, execution)
+        throwIfPublicationCancelled(signal)
+        throwIfPublicationCancelled(execution.signal)
+        await lockAndAssertLiveSourceAuthority(
+          transaction,
+          sourceContract,
+          guardedTimeframes,
+          context
+        )
+        assertClaimedPublicationTransaction(transaction, transaction, execution)
+        throwIfPublicationCancelled(signal)
+        throwIfPublicationCancelled(execution.signal)
+        await lockAndAssertExistingTraderIdentities(
+          transaction,
+          sourceContract.id,
+          expectedTraderIdentities
+        )
+        assertClaimedPublicationTransaction(transaction, transaction, execution)
+        throwIfPublicationCancelled(signal)
+        throwIfPublicationCancelled(execution.signal)
+        sourceAuthorityGuarded = true
+      },
+      publicationRows
+    )
     if (!sourceAuthorityGuarded) {
       throw publicationFenceError('source_registry_contract_violation')
     }
@@ -468,7 +580,10 @@ async function withClaimedTierAPublication<T>(
     throwIfPublicationCancelled(execution.signal)
     execution.assertActive()
     return result
-  })
+  }
+  return tierAPublicationNeedsFullWriteBudget(publicationRowCount)
+    ? execution.withClaimedWrite(publishClaimed, { fullWriteBudget: true })
+    : execution.withClaimedWrite(publishClaimed)
 }
 
 function reportCommittedBaselineShift(
@@ -550,8 +665,12 @@ export async function publishClaimedTrustedLeaderboardSnapshot(
     input.rows,
     context,
     execution,
-    (transaction, sourceAuthorityGuard) =>
-      publishTrustedLeaderboardSnapshotInTransaction(transaction, input, sourceAuthorityGuard),
+    (transaction, sourceAuthorityGuard, rows) =>
+      publishTrustedLeaderboardSnapshotInTransaction(
+        transaction,
+        rows === input.rows ? input : { ...input, rows: [...rows] },
+        sourceAuthorityGuard
+      ),
     signal
   )
   reportCommittedBaselineShift(input, result)
@@ -604,10 +723,12 @@ export async function publishClaimedAttemptBoundLeaderboardSnapshot(
     prepared.rows,
     context,
     execution,
-    async (transaction, sourceAuthorityGuard) => {
+    async (transaction, sourceAuthorityGuard, rows) => {
       const published = await publishLeaderboardSnapshotInTransaction(
         transaction,
-        publicationInput,
+        rows === publicationInput.rows
+          ? publicationInput
+          : { ...publicationInput, rows: [...rows] },
         sourceAuthorityGuard
       )
       await bindSnapshotToAttemptEvidence(transaction, published, prepared)
@@ -643,6 +764,7 @@ export async function publishClaimedBoardSeries(
     execution,
     (transaction, sourceAuthorityGuard) =>
       publishBoardSeriesInTransaction(transaction, prepared, sourceAuthorityGuard),
-    signal
+    signal,
+    prepared.rows.length
   )
 }

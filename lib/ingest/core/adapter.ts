@@ -84,6 +84,12 @@ export interface SourceAdapter {
    * V4 explicitly so registry lookup can never substitute another contract.
    */
   readonly leaderboardAcquisitionContract?: AttemptBoundLeaderboardAcquisitionContract
+  /**
+   * Per-source override of `leaderboardAcquisitionContract`, for an adapter
+   * that serves boards of both kinds (bitget: bitget_futures is read in two
+   * signed_boundary segments, V4; bitget_spot / bitget_cfd are V3).
+   */
+  leaderboardAcquisitionContractFor?(src: SourceRow): AttemptBoundLeaderboardAcquisitionContract
   /** Authoritative ordered partition ids for an explicitly partitioned capture. */
   leaderboardPartitionIds?(src: SourceRow, timeframe: RankingTimeframe): readonly string[]
 
