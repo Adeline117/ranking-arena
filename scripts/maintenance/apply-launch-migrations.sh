@@ -839,6 +839,17 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # serving head does not list it, so every season keeps serving. It inserts
 # rows and sets one meta key; it touches no table 192134 guards, so 192134
 # stays last.
+# 20261201102006 registers the mexc_futures profile capture contract (#809;
+# pnl, roi at 7/30/90: the exchange's own window values the derived mexc
+# 30D/90D boards rank on) in the registry of predeploy 20261116215328. Inert
+# before the worker release that carries the same contract document (that
+# worker opens no mexc_futures attempt without it); a worker carrying it before
+# it is applied has every start refused and publishes unattested as today.
+# Independent of 015119, 235710, 000026 and 180606; refuses a replay, an
+# earlier mexc_futures registration, an adapter or product-type mismatch. The
+# expected set and the serving readers do not read this registry, so every
+# season keeps serving (PG17 proof). It inserts one row and touches no table
+# 192134 guards, so 192134 stays last. lock_timeout 3 s.
 # 20261130182537 creates public.wallet_claim_challenges (#786, #794): wallet
 # claim challenges move from Upstash Redis to this service-role-only table. It
 # is a new, independent table (no trigger, no change to an existing object), so
@@ -923,6 +934,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130133327_bitmart_attempt_bound_capture_contract.sql
   20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql
   20261201005542_register_bitget_futures_signed_boundary_v4_capture_contract.sql
+  20261201102006_register_mexc_profile_capture_contract.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
