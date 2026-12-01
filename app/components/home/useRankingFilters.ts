@@ -19,6 +19,7 @@ import { getCsrfHeaders } from '@/lib/api/client'
 import { trackEvent } from '@/lib/analytics/track'
 import type { SortColumn, SortDir } from '../ranking/RankingTableTypes'
 import { leaderboardFilterQuery } from '@/lib/rankings/leaderboard-filters'
+import { DEFAULT_RANK_BOARD, parseRankBoard, type RankBoard } from '@/lib/rankings/rank-board'
 
 // localStorage keys for user preferences
 const LS_KEY_SORT_COLUMN = 'ranking-sort-column'
@@ -54,6 +55,16 @@ function serverFilterQuery(config: FilterConfig, preset: PresetId | null): strin
 function withIdleRows(query: string | null, showIdle: boolean): string | null {
   if (!showIdle) return query
   return query ? `${query}&idle=1` : 'idle=1'
+}
+
+/**
+ * Rank board (#728): the dollar board (default, no parameter) or the USDx
+ * board. Rank and Arena Score are per board, so the board travels with every
+ * request of the list, like the period.
+ */
+function withRankBoard(query: string | null, board: RankBoard): string | null {
+  if (board === DEFAULT_RANK_BOARD) return query
+  return query ? `${query}&board=${board}` : `board=${board}`
 }
 
 const URL_SORT_COLUMNS: readonly SortColumn[] = ['score', 'roi', 'pnl', 'winrate', 'mdd', 'sortino']
@@ -277,6 +288,7 @@ export function useRankingFilters({
   const [showMobileFilter, setShowMobileFilter] = useState(false)
   const [filterConfig, setFilterConfig] = useState<FilterConfig>({})
   const [showIdle, setShowIdle] = useState(false)
+  const [rankBoard, setRankBoard] = useState<RankBoard>(DEFAULT_RANK_BOARD)
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([])
   const [activePreset, setActivePreset] = useState<PresetId | null>(null)
   const [sortColumn, setSortColumn] = useState<SortColumn>('score')
@@ -401,6 +413,8 @@ export function useRankingFilters({
     const urlEx = searchParams.get('ex')
     const urlShowIdle = searchParams.get('idle') === '1'
     if (urlShowIdle) setShowIdle(true)
+    const urlRankBoard = parseRankBoard(searchParams.get('board'))
+    if (urlRankBoard !== DEFAULT_RANK_BOARD) setRankBoard(urlRankBoard)
     const urlCategory = categoryFromUrl(searchParams.get('category'))
     const legacyExchange = searchParams.get('exchange')
     const requestedSort = urlSortColumn(urlSortRaw)
@@ -495,9 +509,9 @@ export function useRankingFilters({
     // `?preset=` link and drop the legacy stored preference.
     const restoredPreset = urlPreset && isValidPresetId(urlPreset) ? urlPreset : null
     if (restoredPreset) setActivePreset(restoredPreset)
-    const initialFilters = withIdleRows(
-      serverFilterQuery(restoredConfig, restoredPreset),
-      urlShowIdle
+    const initialFilters = withRankBoard(
+      withIdleRows(serverFilterQuery(restoredConfig, restoredPreset), urlShowIdle),
+      urlRankBoard
     )
     try {
       localStorage.removeItem(LS_KEY_PRESET)
@@ -559,6 +573,7 @@ export function useRankingFilters({
     activePreset,
     selectedExchange,
     showIdle,
+    rankBoard,
   })
   useEffect(() => {
     stateRef.current = {
@@ -571,6 +586,7 @@ export function useRankingFilters({
       activePreset,
       selectedExchange,
       showIdle,
+      rankBoard,
     }
   })
 
@@ -587,6 +603,7 @@ export function useRankingFilters({
         preset?: string | null
         ex?: string | null
         idle?: boolean
+        board?: RankBoard
       } = {}
     ) => {
       if (syncTimeoutRef.current) {
@@ -651,6 +668,8 @@ export function useRankingFilters({
         const ex = overrides.ex !== undefined ? overrides.ex : s.selectedExchange
         if (ex) params.set('ex', ex)
         if (overrides.idle ?? s.showIdle) params.set('idle', '1')
+        const board = overrides.board ?? s.rankBoard
+        if (board !== DEFAULT_RANK_BOARD) params.set('board', board)
 
         const qs = params.toString()
         const newUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname
@@ -675,7 +694,7 @@ export function useRankingFilters({
     const sortDir = next?.sortDir ?? state.sortDir
     const plainBoard =
       filters === null && sortColumn === 'score' && sortDir === 'desc' && !state.searchQuery
-    return withIdleRows(filters, state.showIdle && plainBoard)
+    return withRankBoard(withIdleRows(filters, state.showIdle && plainBoard), state.rankBoard)
   }, [])
 
   const commitFilterConfig = useCallback(
@@ -730,6 +749,27 @@ export function useRankingFilters({
       })
     },
     [activeTimeRange, category, currentFilterQuery, fetchPage, sortColumn, sortDir, syncStateToUrl]
+  )
+
+  // Switch between the dollar board and the USDx board (#728). Ranks restart
+  // at 1 on each board, so the switch always starts on page one.
+  const handleRankBoardChange = useCallback(
+    (next: RankBoard) => {
+      if (next === stateRef.current.rankBoard) return
+      setRankBoard(next)
+      stateRef.current = { ...stateRef.current, rankBoard: next }
+      syncStateToUrl({ board: next, page: 1 })
+      if (!fetchPage) return
+      void fetchPage(0, {
+        category: apiCategoryFor(category),
+        sortBy: SORT_BY[sortColumn],
+        sortDir: sortDir,
+        filters: currentFilterQuery(),
+      }).then((succeeded) => {
+        if (succeeded) setCurrentPage(1)
+      })
+    },
+    [category, currentFilterQuery, fetchPage, sortColumn, sortDir, syncStateToUrl]
   )
 
   const filterFetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -1145,6 +1185,8 @@ export function useRankingFilters({
     filterConfig,
     showIdle,
     handleShowIdle,
+    rankBoard,
+    handleRankBoardChange,
     savedFilters,
     hasActiveFilters,
     hasCohortFilters,

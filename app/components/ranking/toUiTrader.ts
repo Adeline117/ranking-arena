@@ -16,6 +16,7 @@ import type { TradersListRow } from '@/lib/contracts/core-api'
 import { computeAntiGamingFlags } from '@/lib/scoring/anti-gaming'
 import type { Trader } from './RankingTableTypes'
 import { parseWinRateBasis } from '@/lib/utils/win-rate-basis'
+import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
 
 /** Fields only the SSR `InitialTrader` shape carries (legacy aliases). */
 interface SsrOnlyFields {
@@ -65,6 +66,7 @@ export function toUiTrader(row: UiTraderInput): Trader {
     handle: stringOrNull(row.handle),
     roi: finiteOrNull(row.roi),
     pnl: finiteOrNull(row.pnl),
+    pnl_currency: publishedPnlCurrency(finiteOrNull(row.pnl), row.pnl_currency),
     win_rate: winRate,
     win_rate_basis: winRate === null ? null : parseWinRateBasis(row.win_rate_basis),
     max_drawdown: finiteOrNull(row.max_drawdown),

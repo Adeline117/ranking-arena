@@ -186,6 +186,8 @@ export interface UnregisteredTraderData {
   arena_score?: number | null
   roi?: number | null
   pnl?: number | null
+  /** #802: verified settlement currency of `pnl`; null = not verified. */
+  pnl_currency?: string | null
   win_rate?: number | null
   max_drawdown?: number | null
   sharpe_ratio?: number | null
@@ -209,6 +211,7 @@ import { useTraderPeriodSync } from './hooks/useTraderPeriodSync'
 import {
   applyHeaderPeriod,
   headerSupportingMetrics,
+  headerPublishedPnl,
   servingHeaderPerformance,
   ninetyDayHeadline,
   resolveHeadline,
@@ -267,6 +270,7 @@ function firstScreenToTraderData(
     rank: best?.rank ?? null,
     roi: best?.headlineRoi ?? null,
     pnl: best?.headlinePnl?.value ?? null,
+    pnl_currency: best?.headlinePnl?.currency ?? null,
     win_rate: bestWinRate,
     max_drawdown: typeof best?.extras.mdd === 'number' ? (best.extras.mdd as number) : null,
     is_verified_data: isVerifiedData,
@@ -1275,6 +1279,15 @@ export default function TraderProfileClient({
       ? verificationEntry.rank
       : null
   const sealedRoi = sealedRank !== null ? (verificationEntry?.headlineRoi ?? null) : null
+  // #802: the header PnL card — published PnL + verified currency (serving
+  // accounts only; any other account's PnL has no verified unit).
+  const headerPnl = visibleIsServing
+    ? headerPublishedPnl(selectedPeriod, {
+        visible: visibleData,
+        entries: headerFirstScreen?.entries,
+        accountDetailReady,
+      })
+    : { pnl: headerSupporting.pnl, currency: null }
 
   // 即看即算: for a web3 wallet with no on-chain data yet, compute it on demand
   // (bounded) instead of waiting for the 12h rotation, then refetch.
@@ -1610,12 +1623,13 @@ export default function TraderProfileClient({
                 : null
             }
             roi={headerIdleWindow ? null : (headerAccountMetrics.roi90d ?? null)}
-            pnl={headerIdleWindow ? null : headerSupporting.pnl}
+            // #802: a serving account shows its published PnL with the verified
+            // settlement currency; any other PnL has no verified unit and
+            // renders "—" with pnlCurrencyUnverified, never with "$".
+            pnl={headerIdleWindow ? null : headerPnl.pnl}
+            pnlCurrency={headerIdleWindow ? null : headerPnl.currency}
             winRate={headerSupporting.winRate}
             maxDrawdown={headerSupporting.maxDrawdown}
-            // Serving PnL stays unknown until the public cohort carries a
-            // currency-attested value (see overlayPublicFirstScreenRanking):
-            // say so instead of a bare "—" (#799).
             pnlNote={visibleIsServing && !headerIdleWindow ? t('pnlCurrencyUnverified') : undefined}
             t={t}
           />

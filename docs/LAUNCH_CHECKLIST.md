@@ -9,7 +9,7 @@
 2026-11-13 起，2026-08-04 之后新增的迁移已全部分类，`scripts/qa/launch-inventory-gap.json` 为空列表。`launch-inventory-gap.test.mjs` 保证以后新增的迁移也必须先分类。分类写在 `scripts/maintenance/apply-launch-migrations.sh` 里：
 
 - **predeploy**（161 个）：部署前，按清单顺序逐文件应用。
-- **postdeploy**（83 个）：目标版本上线后才应用。
+- **postdeploy**（86 个）：目标版本上线后才应用。
 - **ADR-023 单文件**（`ADR023_SINGLE_FILE_MIGRATIONS`，2 个）：已分类，但执行脚本不会输出它们，`render-predeploy-one` 也会拒绝。每个都必须走 ADR-023 单文件通道，在下文规定的位置、各自的操作窗口里单独应用。
 - **superseded**：永不重放。
 
@@ -117,6 +117,7 @@
 - **机器人头部卡接受「中性」方向（迁移 `20261130110208`，postdeploy，排在 `20261121000026` 之后、`20261122204058` 之前）**：Bitget 合约网格机器人新增第三种方向，上游 `direction=3`（中性网格，`secondStrategyType=11`，#691）。worker 把它映射为 `neutral`，发布契约只在合约网格板接受它；`public.arena_bot_header` 原来只认 `long`/`short`，中性机器人的头部卡整张返回空。迁移只把这一处枚举改为 `('long','short','neutral')`，其他判定、签名、返回键、属主、ACL 都不变，未知值仍返回空。只接受 `20260728123000` 的函数体（md5 `1b69906b…`，2026-11-30 生产只读核对一致）或自身（重放），否则整份拒绝。网站与 worker 都不依赖它的先后；两边都上线前，中性机器人只是没有头部卡。回滚 `scripts/maintenance/rollbacks/20261130110208_bot_header_accept_neutral_direction.rollback.sql`；PG17 证明 `npm run qa:bot-header-neutral-direction-pg17`。
 - **评分输入包分段读取（迁移 `20261130113729`，postdeploy，排在 `20261130120413` 之后、`20261122204058` 之前，#727）**：评分 worker 一次读完整季评分输入包，生产约 20 秒（每季 1.0–1.2 万行），超时 30 秒，约 1.7 万行就会超时，放开每来源上限前必须先解决。迁移新增分段函数（按来源、大来源再按名次区间）、分段列式函数和分段计划函数；原三个三参数函数改为以“全部过滤为空”调用分段函数，输出逐字节不变（PG17 证明）。部分读取只允许在 REPEATABLE READ 事务里（否则 SQLSTATE 25001），所以同一季所有分段读的是同一个快照；worker 在发布事务之前开一个 REPEATABLE READ READ ONLY 事务读完所有分段（每段约 3,000 行、单次超时仍 30 秒），并读一次“排除全部已计划来源”的余量必须为空。只接受 @6（`20261129122803`）、`20261122154211`、`20261127103322` 的函数体或自身（重放），之后不得重放这三个迁移。worker 会探测计划函数，没有就照旧一次读，所以迁移和 worker 先后都可以。回滚 `scripts/maintenance/rollbacks/20261130113729_score_bundle_platform_segments.rollback.sql`；PG17 证明 `npm run qa:score-bundle-segments-pg17`。
 - **发布计数：按来源记录空窗名次数（迁移 `20261130122719`，postdeploy，排在 `20261130113729` 之后，#727）**：站点地图总数和交易所页"N 名已排名"原来按 `idle_window = false` 逐行数公开视图，耗时随上榜行数线性增长；封存的 `published_rank_count` 含空窗行，不能直接替换。迁移新增仅属主可读写的记录表、记录函数 `arena.record_publication_source_idle_counts`（按 cohort 的新鲜度证明逐来源数空窗已排名行，用公开视图同一表达式，每季只留最新 cohort）和公开读取函数 `public.arena_published_source_rank_counts`（当前服务来源的 published / idle / active，服务门同 `arena_visible_sources`，未记录时 idle/active 为 NULL）。纯新增，不改已有对象、不加触发器。worker 封存后在保存点里记录（失败只撤销这一步）；网站有记录就读封存计数，否则照旧数视图；两边先后都可以。回滚 `scripts/maintenance/rollbacks/20261130122719_publication_source_idle_counts.rollback.sql`；PG17 证明 `npm run qa:publication-idle-counts-pg17`。
+- **USDx 分榜（迁移 `20261130114329` 第 1 步、`20261130114330` 第 2 步，postdeploy，排在 `20261130110208` 之后）**：#728，owner 决定 D4。第 1 步给 `public.leaderboard_ranks` 加可空列 `rank_board`（只改目录），公开视图末尾追加为第 39 列，替换 rerank / seal / proofs 三个函数体：名次按 (季, 分榜) 编号，分榜由 rerank 按 `arena.sources.currency` 盖章（USDx→`usdx`，USDT/USDC/USD→`usd`），seal 核对；分榜开关函数为 false，名次与现在逐行相同。只接受三个函数的既定函数体（生产 md5 2026-11-30 只读核对一致）和 `20261129122802` 的视图，或自身（重放）。第 1 步必须在读 `rank_board` 的网站上线之前应用。第 2 步只把开关改成 true，必须在网站、评分 worker 和设计文档 2.5 节的读取端都上线之后应用；不写任何行、不动 head，每季在下一次发布时原子切换。两步都不改 expected set、隔离、serving head。设计与上线顺序见 `docs/USDX_RANK_BOARD_DESIGN_2026-11-30.md`；回滚 `scripts/maintenance/rollbacks/20261130114329_usdx_rank_board_columns.rollback.sql`、`…/20261130114330_usdx_rank_board_split_on.rollback.sql`；PG17 证明 `npm run qa:usdx-rank-board-pg17`。
 
 ## 上线前要确认的产品问题
 

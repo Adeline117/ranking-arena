@@ -22,6 +22,7 @@ import { isAllTime90dSource } from '@/lib/utils/all-time-90d'
 import { useRankingPeriod } from './RankingPeriodContext'
 import { AllTime90dBadge } from './AllTime90dBadge'
 import Metric from '../ui/Metric'
+import VerifiedPnlMetric from './VerifiedPnlMetric'
 import { HighlightedName } from './HighlightedName'
 import { TraderAvatar, ScoreConfidenceIndicator, areTraderPropsEqual } from './shared/TraderDisplay'
 import { TraderRowSwipeActions } from './TraderRowSwipeActions'
@@ -390,7 +391,14 @@ export const TraderMobileRow = memo(
             <Metric value={roi} format="roi" size="md" showArrow as="span" />
           </span>
           <span className="mrow-m mrow-m-pnl">
-            <Metric value={pnl} format="pnl" size="sm" showArrow as="span" />
+            <VerifiedPnlMetric
+              pnl={pnl}
+              currency={trader.pnl_currency}
+              unverifiedLabel={t('pnlCurrencyUnverified')}
+              size="sm"
+              showArrow
+              as="span"
+            />
           </span>
           <span className="mrow-m mrow-m-win">
             <span

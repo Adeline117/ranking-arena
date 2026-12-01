@@ -757,6 +757,8 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
       rank: best?.rank ?? null,
       roi: best?.headlineRoi ?? null,
       pnl: best?.headlinePnl?.value ?? null,
+      // #802: set together with pnl, only when the published row verified it.
+      pnl_currency: best?.headlinePnl?.currency ?? null,
       win_rate: bestWinRate,
       max_drawdown: typeof best?.extras.mdd === 'number' ? (best.extras.mdd as number) : null,
       headline_window: headlineWindowFor(best?.timeframe),
@@ -857,6 +859,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
           arenaScore: displayScoreState === 'scored' ? summaryRow?.arena_score : null,
           roi: servingTraderData.roi,
           pnl: servingTraderData.pnl,
+          pnlCurrency: servingTraderData.pnl_currency,
           winRate: servingTraderData.win_rate,
           winRateBasis: bestWinRateBasis,
           maxDrawdown: servingTraderData.max_drawdown,
@@ -956,6 +959,9 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
             | number
             | null,
           pnl: (serverTraderData.performance as Record<string, unknown>).pnl as number | null,
+          // #802: set together with pnl, only when the published row verified it.
+          pnl_currency: ((serverTraderData.performance as Record<string, unknown>).pnl_currency ??
+            null) as string | null,
           win_rate: (serverTraderData.performance as Record<string, unknown>).win_rate as
             | number
             | null,
@@ -1046,6 +1052,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
         arenaScore: traderData.arena_score,
         roi: traderData.roi,
         pnl: traderData.pnl,
+        pnlCurrency: traderData.pnl_currency,
         winRate: traderData.win_rate,
         maxDrawdown: traderData.max_drawdown,
       }}
