@@ -302,6 +302,11 @@ export default function ExchangeRankingsClient({
         .exr-row:hover td { background: var(--color-bg-tertiary); }
         .exr-row:hover .exr-frozen { background: var(--color-bg-tertiary); }
         .exr-row:focus-within td { background: var(--color-bg-tertiary); }
+        .exr-scroll-hint { display: none; }
+        @media (max-width: 767px) {
+          .exr-table th, .exr-table td { padding-left: 8px !important; padding-right: 8px !important; }
+          .exr-scroll-hint { display: block; }
+        }
       `}</style>
 
       <Box
@@ -416,116 +421,140 @@ export default function ExchangeRankingsClient({
           </Text>
         </Box>
       ) : (
-        <Box
-          {...tfTabsA11y.getSharedPanelProps()}
-          style={{
-            overflowX: 'auto',
-            border: '1px solid var(--color-border-primary)',
-            borderRadius: tokens.radius.lg,
-            background: 'var(--color-bg-secondary)',
-          }}
-        >
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr>
-                {renderTh('exchangeName', t('exchangeRankingsColExchange'), 'left', true)}
-                {renderTh('rankedTraders', t('exchangeRankingsColTraders'), 'right')}
-                {renderTh('medianRoi', t('exchangeRankingsColMedianRoi'), 'right')}
-                {renderTh('topDecileRoi', t('exchangeRankingsColTopDecileRoi'), 'right')}
-                {renderTh('pctProfitable', t('exchangeRankingsColProfitable'), 'right')}
-                {renderTh('copierPnl', t('exchangeRankingsColCopierPnl'), 'right')}
-                {renderTh('botShare', t('exchangeRankingsColBotShare'), 'right')}
-                {renderTh('asOf', t('exchangeRankingsColAsOf'), 'right')}
-              </tr>
-            </thead>
-            <tbody>
-              {sortedRows.map((row) => {
-                const href = `/exchange/${encodeURIComponent(row.exchangeSlug)}`
-                return (
-                  <tr key={row.source} className="exr-row" onClick={() => router.push(href)}>
-                    <td
-                      className="exr-frozen"
-                      style={{
-                        ...TD_STYLE,
-                        textAlign: 'left',
-                        position: 'sticky',
-                        left: 0,
-                        zIndex: 2,
-                      }}
-                    >
-                      <Box
-                        style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[2] }}
+        <>
+          <Text
+            size="xs"
+            color="tertiary"
+            className="exr-scroll-hint"
+            style={{ marginBottom: tokens.spacing[1] }}
+          >
+            {t('tableSwipeHint')} →
+          </Text>
+          <Box
+            {...tfTabsA11y.getSharedPanelProps()}
+            style={{
+              // #696: min-width 0 + max-width 100% keep the scroller inside the
+              // page; without them the table widened the whole phone viewport.
+              minWidth: 0,
+              maxWidth: '100%',
+              overflowX: 'auto',
+              border: '1px solid var(--color-border-primary)',
+              borderRadius: tokens.radius.lg,
+              background: 'var(--color-bg-secondary)',
+            }}
+          >
+            <table className="exr-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  {renderTh('exchangeName', t('exchangeRankingsColExchange'), 'left', true)}
+                  {renderTh('rankedTraders', t('exchangeRankingsColTraders'), 'right')}
+                  {renderTh('medianRoi', t('exchangeRankingsColMedianRoi'), 'right')}
+                  {renderTh('topDecileRoi', t('exchangeRankingsColTopDecileRoi'), 'right')}
+                  {renderTh('pctProfitable', t('exchangeRankingsColProfitable'), 'right')}
+                  {renderTh('copierPnl', t('exchangeRankingsColCopierPnl'), 'right')}
+                  {renderTh('botShare', t('exchangeRankingsColBotShare'), 'right')}
+                  {renderTh('asOf', t('exchangeRankingsColAsOf'), 'right')}
+                </tr>
+              </thead>
+              <tbody>
+                {sortedRows.map((row) => {
+                  const href = `/exchange/${encodeURIComponent(row.exchangeSlug)}`
+                  return (
+                    <tr key={row.source} className="exr-row" onClick={() => router.push(href)}>
+                      <td
+                        className="exr-frozen"
+                        style={{
+                          ...TD_STYLE,
+                          textAlign: 'left',
+                          position: 'sticky',
+                          left: 0,
+                          zIndex: 2,
+                        }}
                       >
-                        <ExchangeLogo source={row.source} name={row.exchangeName} />
-                        <Link
-                          href={href}
-                          onClick={(e) => e.stopPropagation()}
-                          style={{ textDecoration: 'none', color: 'var(--color-text-primary)' }}
+                        <Box
+                          style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[2] }}
                         >
-                          <Text size="sm" weight="bold">
-                            {row.exchangeName}
-                          </Text>
-                        </Link>
-                        {row.productType && (
-                          <Text size="xs" color="tertiary">
-                            {t(PRODUCT_I18N[row.productType])}
-                          </Text>
-                        )}
-                        {row.provenance.derived && <DerivedBoardBadge />}
-                      </Box>
-                    </td>
-                    <td style={TD_STYLE}>{formatExchangeTraderCount(row.rankedTraders)}</td>
-                    <td style={TD_STYLE}>
-                      <Metric
-                        value={row.medianRoi}
-                        format="roi"
-                        display={formatExchangePercent(row.medianRoi, true)}
-                        showArrow
-                        size="sm"
-                        as="span"
-                      />
-                    </td>
-                    <td style={TD_STYLE}>
-                      <Metric
-                        value={row.topDecileRoi}
-                        format="roi"
-                        display={formatExchangePercent(row.topDecileRoi, true)}
-                        showArrow
-                        size="sm"
-                        as="span"
-                      />
-                    </td>
-                    <td style={TD_STYLE}>{formatExchangePercent(row.pctProfitable)}</td>
-                    <td style={TD_STYLE}>
-                      {row.copierPnl ? (
+                          <ExchangeLogo source={row.source} name={row.exchangeName} />
+                          {/* #696: name and product type stack as one block
+                            instead of wrapping onto ragged separate lines. */}
+                          <Box
+                            className="exr-name-block"
+                            style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}
+                          >
+                            <Link
+                              href={href}
+                              onClick={(e) => e.stopPropagation()}
+                              style={{ textDecoration: 'none', color: 'var(--color-text-primary)' }}
+                            >
+                              <Text size="sm" weight="bold">
+                                {row.exchangeName}
+                              </Text>
+                            </Link>
+                            {row.productType && (
+                              <Text size="xs" color="tertiary">
+                                {t(PRODUCT_I18N[row.productType])}
+                              </Text>
+                            )}
+                          </Box>
+                          {row.provenance.derived && <DerivedBoardBadge />}
+                        </Box>
+                      </td>
+                      <td style={TD_STYLE}>{formatExchangeTraderCount(row.rankedTraders)}</td>
+                      <td style={TD_STYLE}>
                         <Metric
-                          value={row.copierPnl.value}
-                          format="pnl"
-                          display={formatExchangeMoney(row.copierPnl.value, row.copierPnl.currency)}
+                          value={row.medianRoi}
+                          format="roi"
+                          display={formatExchangePercent(row.medianRoi, true)}
                           showArrow
                           size="sm"
                           as="span"
                         />
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td style={TD_STYLE}>{formatExchangePercent(row.botShare)}</td>
-                    <td style={{ ...TD_STYLE, color: 'var(--color-text-tertiary)' }}>
-                      <time
-                        dateTime={row.provenance.asOf}
-                        title={new Date(row.provenance.asOf).toLocaleString()}
-                        suppressHydrationWarning
-                      >
-                        {formatTimeAgo(row.provenance.asOf, language)}
-                      </time>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </Box>
+                      </td>
+                      <td style={TD_STYLE}>
+                        <Metric
+                          value={row.topDecileRoi}
+                          format="roi"
+                          display={formatExchangePercent(row.topDecileRoi, true)}
+                          showArrow
+                          size="sm"
+                          as="span"
+                        />
+                      </td>
+                      <td style={TD_STYLE}>{formatExchangePercent(row.pctProfitable)}</td>
+                      <td style={TD_STYLE}>
+                        {row.copierPnl ? (
+                          <Metric
+                            value={row.copierPnl.value}
+                            format="pnl"
+                            display={formatExchangeMoney(
+                              row.copierPnl.value,
+                              row.copierPnl.currency
+                            )}
+                            showArrow
+                            size="sm"
+                            as="span"
+                          />
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td style={TD_STYLE}>{formatExchangePercent(row.botShare)}</td>
+                      <td style={{ ...TD_STYLE, color: 'var(--color-text-tertiary)' }}>
+                        <time
+                          dateTime={row.provenance.asOf}
+                          title={new Date(row.provenance.asOf).toLocaleString()}
+                          suppressHydrationWarning
+                        >
+                          {formatTimeAgo(row.provenance.asOf, language)}
+                        </time>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </Box>
+        </>
       )}
 
       <Text

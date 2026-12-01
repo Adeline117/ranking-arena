@@ -147,6 +147,12 @@ export function parseMexcLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLe
     const row = cardRow(items[i], i + 1, aiUids, forceAi)
     if (!row) continue
     if (bare) {
+      // The exact traders/v2 response carries no AI-tab roster, and the
+      // roster is the authoritative AI signal: roster agents report
+      // traderType='NORMAL' on this board (10 of the 675 bot/ai rows of the
+      // last legacy snapshot, 2026-08-16). A non-AI row here is therefore an
+      // absence of signal, not proof of a human account (#770).
+      if (row.traderKind === 'human') row.traderKindDefaulted = true
       row.headlineMetricSources = {
         ...(row.headlineRoi === null ? {} : { roi: { fieldPath: 'data.content[].roi' } }),
         ...(row.headlinePnl === null ? {} : { pnl: { fieldPath: 'data.content[].pnl' } }),

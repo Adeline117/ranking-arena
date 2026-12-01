@@ -84,6 +84,7 @@ describe('POST /api/traders/claim/wallet-challenge', () => {
     expect(result.headers.get('Cache-Control')).toBe('private, no-store')
     expect(mockIsTraderClaimed).toHaveBeenCalledWith(mockSupabase, canonicalEvm, 'hyperliquid')
     expect(mockCreateWalletClaimChallenge).toHaveBeenCalledWith(
+      mockSupabase,
       'user-1',
       'hyperliquid',
       canonicalEvm

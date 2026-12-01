@@ -168,7 +168,7 @@ const enCore = {
 
   // ── Not Found ───────────────────────────────────────────────────────
   notFoundTitle: 'Page Not Found',
-  notFoundDesc: 'All rankings in crypto — This page may have been moved or deleted',
+  notFoundDesc: 'This page may have been moved or deleted',
   notFoundExplore: 'Or explore these',
   backToHome: 'Back to Home',
 
@@ -201,6 +201,7 @@ const enCore = {
   mdd: 'MDD',
   rankingMobileMetricLabel: 'Second metric shown in each row',
   rankingMobileSortLabel: 'Sort rankings by',
+  rankingMobileSortShort: 'Sort',
   source: 'Source',
   allExchanges: 'All',
   exchange: 'Exchange',
@@ -318,9 +319,9 @@ const enCore = {
   // ── Hero Section ────────────────────────────────────────────────────
   heroHeadline: "Track the World's Best Crypto Traders",
   heroSubtitle:
-    'Rankings from {boards} live source boards, recomputed every 2 hours from the latest available data.',
+    'Rankings from {boards} live source boards, computed from the latest available data. Each row shows when its data was last updated.',
   heroSubtitleNoCount:
-    'Rankings from live public source boards, recomputed every 2 hours from the latest available data.',
+    'Rankings from live public source boards, computed from the latest available data. Each row shows when its data was last updated.',
   heroScoreExplainer:
     'Arena Score ranks traders across every live source board — see exactly where you stand.',
   heroNeutrality: 'No source can pay for placement — every live board follows the same rules.',
@@ -354,7 +355,7 @@ const enCore = {
   footerSlogan: 'All rankings in crypto',
   footerDisclaimerText:
     'Data provided is for informational purposes only and does not constitute investment advice. Cryptocurrency trading involves significant risk.',
-  footerLegalEntity: 'Arena Team · Contact: support@arenafi.org',
+  footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',
 
   // ── Founding member banner ──────────────────────────────────────────
   foundingMemberBannerText: 'Founding Member — Lifetime access at $49.99',
@@ -481,6 +482,9 @@ const enCore = {
   scoreConfidenceMinimal:
     'Win rate and drawdown are not provided by the exchange — they earn no points',
   noTradingThisPeriod: 'No trading this period',
+  winRateContradictionRejected:
+    'The exchange reported a 0% win rate despite a profit this period, so it is not shown',
+  pnlCurrencyUnverified: 'PnL is not shown until its settlement currency is verified at the source',
   drawdownContradictionRejected:
     'The exchange reported a 0% drawdown despite a loss this period, so it is not used',
   arenaScoreUnknownAria: 'Arena Score unknown',

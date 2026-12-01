@@ -5,6 +5,7 @@ import {
   exhaustionBindingIssues,
   exhaustionCompletenessHolds,
   exhaustionEndSignalHolds,
+  isSegmentedPage,
   leaderboardExhaustionCompletenessSchema,
   type LeaderboardExhaustionCompleteness,
   type LeaderboardExhaustionManifestFacts,
@@ -63,6 +64,10 @@ const numericPartitionTerminationReasons = [
   'safety_limit',
   'upstream_error',
   'unknown',
+  // A signed_boundary segment ends on its boundary (#715). Until the manifest
+  // judges it against the board's completeness block, such a partition is
+  // never a natural end: its assessment stays unknown.
+  'cursor_exhausted',
 ] as const
 
 type CaptureEvidenceState = (typeof captureEvidenceStates)[number]
@@ -411,6 +416,15 @@ const partitionedNumericBuildPartitionSchema = z
   })
   .strict()
 
+/**
+ * signed_boundary (#715) only: a partition's accepted rows are the ranked
+ * rows the parser kept from it (in-scope rows, one per identity), which the
+ * builder cannot derive from page row counts; the caller names them.
+ */
+const partitionedNumericBuildInputPartitionSchema = partitionedNumericBuildPartitionSchema
+  .extend({ accepted_population: safeNonNegativeIntegerSchema.optional() })
+  .strict()
+
 const partitionedNumericDurablePartitionSchema = partitionedNumericBuildPartitionSchema
   .extend({
     observed_row_count: safeNonNegativeIntegerSchema,
@@ -439,7 +453,7 @@ const partitionedNumericBuildTopologySchema = z
     kind: z.literal('partitioned_numeric'),
     aggregation_contract: z.literal(LEADERBOARD_PARTITIONED_NUMERIC_AGGREGATION_CONTRACT),
     rank_scope: z.literal('partition_local_concatenated_for_storage'),
-    partitions: z.array(partitionedNumericBuildPartitionSchema),
+    partitions: z.array(partitionedNumericBuildInputPartitionSchema),
   })
   .strict()
 
@@ -467,6 +481,8 @@ const durableManifestV4StructuralSchema = durableManifestStructuralSchema
       .strict(),
     acquisition_attempt: acquisitionAttemptBindingSchema,
     pagination_topology: partitionedNumericDurableTopologySchema,
+    /** signed_boundary only (#715): the board's completeness over its two segments. */
+    completeness: leaderboardExhaustionCompletenessSchema.optional(),
   })
   .strict()
 
@@ -478,6 +494,7 @@ const buildV4InputSchema = buildInputSchema
     parser_transformation: partitionedNumericParserTransformationSchema,
     acquisition_attempt: acquisitionAttemptBindingSchema,
     pagination_topology: partitionedNumericBuildTopologySchema,
+    completeness: leaderboardExhaustionCompletenessSchema.optional(),
   })
   .strict()
 
@@ -573,8 +590,12 @@ export type BuildLeaderboardAcquisitionManifestV4Input = Omit<
       parser_page_ordinals: number[]
       termination_reason: (typeof numericPartitionTerminationReasons)[number]
       capture_config: BuildLeaderboardAcquisitionManifestInput['capture_config']
+      /** signed_boundary only: the rows the parser kept from this partition. */
+      accepted_population?: number
     }>
   }
+  /** signed_boundary only (#715): the completeness block over both segments. */
+  completeness?: LeaderboardExhaustionCompleteness
 }
 
 export type LeaderboardAcquisitionManifest = z.infer<typeof durableManifestStructuralSchema>
@@ -925,6 +946,74 @@ function partitionManifestView(
   }
 }
 
+/**
+ * A signed_boundary partition (#715) is one segment: its pages are exactly
+ * that segment's pages in the completeness block, numbered from one, and the
+ * last holds the segment's boundary (a row out of its scope).
+ */
+function signedBoundarySegmentEndsOnBoundary(
+  completeness: LeaderboardExhaustionCompleteness,
+  partitionIndex: number,
+  sourcePageOrdinals: readonly number[]
+): boolean {
+  const pages = sourcePageOrdinals.map((ordinal) => completeness.pages[ordinal - 1])
+  const last = pages.at(-1)
+  return (
+    last !== undefined &&
+    pages.every(
+      (page, index) =>
+        page !== undefined &&
+        isSegmentedPage(page) &&
+        page.segment === partitionIndex + 1 &&
+        page.segment_page_index === index + 1
+    ) &&
+    isSegmentedPage(last) &&
+    last.leading_in_scope_rows < last.row_count
+  )
+}
+
+/**
+ * A partition's assessment. Without a completeness block it is the partition
+ * view's own (deriveAssessment). Under a signed_boundary block (#715) a
+ * partition is one segment, and its population is proven only over both
+ * segments (derivePartitionedAssessment): a segment that ended on its
+ * boundary is complete with its population unknown; any other end that is not
+ * a limit is unknown.
+ */
+function derivePartitionAssessment(
+  manifest: LeaderboardAcquisitionManifestV4,
+  partition: PartitionEvidence,
+  partitionIndex: number
+): DerivedAssessment {
+  const view = partitionManifestView(manifest, partition)
+  const completeness = manifestCompleteness(manifest)
+  if (completeness === null) {
+    return deriveAssessment(view, partition.reports.population, partition.reports.page_count)
+  }
+  if (!hasVerifiedCaptureFoundation(view)) {
+    return { acquisition_state: 'unknown', population_state: 'unknown' }
+  }
+  switch (partition.termination_reason) {
+    case 'caller_limit':
+    case 'safety_limit':
+      return { acquisition_state: 'partial', population_state: 'partial' }
+    case 'degenerate_page':
+      return { acquisition_state: 'partial', population_state: 'unknown' }
+    case 'cursor_exhausted':
+      return completeness.declaration.end_signal.kind === 'signed_boundary' &&
+        partition.reports.population.state === 'unknown' &&
+        signedBoundarySegmentEndsOnBoundary(
+          completeness,
+          partitionIndex,
+          partition.source_page_ordinals
+        )
+        ? { acquisition_state: 'complete', population_state: 'unknown' }
+        : { acquisition_state: 'unknown', population_state: 'unknown' }
+    default:
+      return { acquisition_state: 'unknown', population_state: 'unknown' }
+  }
+}
+
 function derivePartitionedAggregateReport(
   manifest: LeaderboardAcquisitionManifestV4,
   field: 'population' | 'page_count'
@@ -981,6 +1070,21 @@ function derivePartitionedAssessment(
   }
   if (acquisitionStatesForPartitions.some((state) => state === 'partial')) {
     return { acquisition_state: 'partial', population_state: 'partial' }
+  }
+
+  // signed_boundary (#715): every segment ended on its boundary; the
+  // population is proven over both segments by the completeness block.
+  const completeness = manifestCompleteness(manifest)
+  if (completeness !== null) {
+    return {
+      acquisition_state: 'complete',
+      population_state: exhaustionCompletenessHolds(
+        completeness,
+        exhaustionFacts(manifest, populationReport)
+      )
+        ? 'verified'
+        : 'unknown',
+    }
   }
 
   const partitionPopulationStates = partitions.map(
@@ -1222,7 +1326,7 @@ function validatePartitionedNumericTopology(
 
     const view = partitionManifestView(manifest, partition)
     validateLimitTerminationPriority(view, populationReport, pageCountReport, ctx)
-    const assessment = deriveAssessment(view, populationReport, pageCountReport)
+    const assessment = derivePartitionAssessment(manifest, partition, partitionIndex)
     if (
       partition.assessment.acquisition_state !== assessment.acquisition_state ||
       partition.assessment.population_state !== assessment.population_state
@@ -1741,6 +1845,24 @@ function validateManifestInvariants(
     )) {
       addIssue(ctx, ['completeness'], issue)
     }
+    // A partitioned board proves completeness only by its two signed_boundary
+    // segments (#715); a single page sequence never by them.
+    if (
+      isPartitionedNumericManifest(manifest) !==
+      (completeness.declaration.end_signal.kind === 'signed_boundary')
+    ) {
+      addIssue(
+        ctx,
+        ['completeness'],
+        'signed_boundary completeness is recorded exactly on a partitioned manifest'
+      )
+    }
+    if (
+      isPartitionedNumericManifest(manifest) &&
+      manifest.pagination_topology.partitions.length !== 2
+    ) {
+      addIssue(ctx, ['completeness'], 'signed_boundary completeness requires exactly two segments')
+    }
   }
   if (!isPartitionedNumericManifest(manifest)) {
     validateLimitTerminationPriority(manifest, populationReport, pageCountReport, ctx)
@@ -2034,14 +2156,37 @@ export function buildLeaderboardAcquisitionManifestV4(
   }
   assertParserProjection(input)
   const { observedRowCount, accounted } = populationAccounting(input)
-  if (input.rejected_row_count !== 0 || accounted !== observedRowCount) {
+  const completeness = input.completeness
+  // signed_boundary (#715): the rows past each segment's boundary, and the
+  // rows merged into one per trader, are deduplicated (never rejected); the
+  // completeness block accounts for both. Every other partitioned board
+  // accepts every source row.
+  if (
+    input.rejected_row_count !== 0 ||
+    (completeness === undefined && accounted !== observedRowCount)
+  ) {
     throw new TypeError(
       'partitioned numeric manifest requires zero rejected and deduplicated source rows'
+    )
+  }
+  const namedAccepted = input.pagination_topology.partitions.map(
+    (partition) => partition.accepted_population
+  )
+  if (
+    completeness === undefined
+      ? namedAccepted.some((value) => value !== undefined)
+      : namedAccepted.some((value) => value === undefined) ||
+        safeIntegerSum(namedAccepted as number[], 'partitioned accepted population') !==
+          input.accepted_population
+  ) {
+    throw new TypeError(
+      'partition accepted populations are named exactly under signed_boundary completeness and sum to the accepted population'
     )
   }
   const sourcePages = buildDurablePartitionedSourcePages(input)
 
   const partitions: PartitionEvidence[] = input.pagination_topology.partitions.map((partition) => {
+    const { accepted_population: namedPartitionAccepted, ...partitionInput } = partition
     const pages = partition.source_page_ordinals.flatMap((ordinal) => {
       const page = sourcePages[ordinal - 1]
       return page ? [page] : []
@@ -2050,16 +2195,21 @@ export function buildLeaderboardAcquisitionManifestV4(
       pages.map((page) => page.source_row_count),
       `partition ${partition.partition_id} observed row count`
     )
-    const accepted = safeIntegerSum(
-      partition.parser_page_ordinals.flatMap((parserOrdinal) => {
-        const sourceOrdinal = input.parser_transformation.source_page_ordinals[parserOrdinal - 1]
-        const page = sourceOrdinal === undefined ? undefined : sourcePages[sourceOrdinal - 1]
-        return page ? [page.source_row_count] : []
-      }),
-      `partition ${partition.partition_id} accepted population`
-    )
+    const accepted =
+      namedPartitionAccepted ??
+      safeIntegerSum(
+        partition.parser_page_ordinals.flatMap((parserOrdinal) => {
+          const sourceOrdinal = input.parser_transformation.source_page_ordinals[parserOrdinal - 1]
+          const page = sourceOrdinal === undefined ? undefined : sourcePages[sourceOrdinal - 1]
+          return page ? [page.source_row_count] : []
+        }),
+        `partition ${partition.partition_id} accepted population`
+      )
+    if (accepted > observed) {
+      throw new TypeError(`partition ${partition.partition_id} accepts more rows than it observed`)
+    }
     return {
-      ...partition,
+      ...partitionInput,
       observed_row_count: observed,
       accepted_population: accepted,
       rejected_row_count: 0,
@@ -2120,15 +2270,11 @@ export function buildLeaderboardAcquisitionManifestV4(
       expected_partition_ids: input.source.configured_partition_ids,
       partitions,
     },
+    ...(completeness ? { completeness } : {}),
   }
 
-  for (const partition of structuralManifest.pagination_topology.partitions) {
-    const view = partitionManifestView(structuralManifest, partition)
-    partition.assessment = deriveAssessment(
-      view,
-      partition.reports.population,
-      partition.reports.page_count
-    )
+  for (const [index, partition] of structuralManifest.pagination_topology.partitions.entries()) {
+    partition.assessment = derivePartitionAssessment(structuralManifest, partition, index)
   }
   const populationReport = derivePartitionedAggregateReport(structuralManifest, 'population')
   const pageCountReport = derivePartitionedAggregateReport(structuralManifest, 'page_count')

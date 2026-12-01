@@ -70,6 +70,10 @@ import {
   strictCanonicalJson,
   strictCanonicalSha256,
 } from '@/lib/ingest/strict-canonical-json'
+import {
+  isSegmentedPage,
+  type LeaderboardExhaustionCompleteness,
+} from '@/lib/ingest/acquisition-exhaustion'
 import { recordFieldInventoryWithExecutor } from '@/lib/ingest/field-inventory'
 import { StaleLeaderboardPublicationError } from '@/lib/ingest/serving/publish'
 import { validateLeaderboardRows } from '@/lib/ingest/staging/validate'
@@ -379,6 +383,12 @@ interface CaptureManifestInput {
   capturedFailure: boolean
   acceptedPopulation: number
   rejectedRowCount: number
+  /**
+   * signed_boundary (#715) only: the ranks of the accepted rows. A partition
+   * (segment) keeps the rows ranked in it; the manifest names each segment's
+   * count (see signedBoundaryPartitionAccepted).
+   */
+  acceptedRanks?: readonly number[]
 }
 
 function captureManifestInput(
@@ -432,7 +442,8 @@ function captureManifestInput(
   }
 }
 
-function buildAttemptBoundCaptureManifest(
+/** Exported for tests. */
+export function buildAttemptBoundCaptureManifest(
   input: CaptureManifestInput & {
     attempt: ClaimedLeaderboardAcquisitionAttempt
     configuredPartitionIds: readonly string[] | null
@@ -493,6 +504,11 @@ function buildAttemptBoundCaptureManifest(
   }
   const { expected_partition_ids: _capturedExpectedIds, ...paginationTopology } =
     input.capture.paginationTopology
+  const completeness = input.capture.completeness
+  const partitionAccepted =
+    completeness === undefined
+      ? null
+      : signedBoundaryPartitionAccepted(completeness, input.acceptedRanks ?? null)
   const manifestInput: BuildLeaderboardAcquisitionManifestV4Input = {
     source: {
       id: input.src.id,
@@ -528,15 +544,69 @@ function buildAttemptBoundCaptureManifest(
     accepted_population: input.acceptedPopulation,
     rejected_row_count: input.rejectedRowCount,
     acquisition_attempt: acquisitionAttempt,
-    pagination_topology: paginationTopology,
+    pagination_topology:
+      partitionAccepted === null
+        ? paginationTopology
+        : {
+            ...paginationTopology,
+            partitions: paginationTopology.partitions.map((partition, index) => ({
+              ...partition,
+              accepted_population: partitionAccepted[index] ?? 0,
+            })),
+          },
+    ...(completeness ? { completeness } : {}),
   }
   return { kind: 'v4' as const, built: buildLeaderboardAcquisitionManifestV4(manifestInput) }
+}
+
+/**
+ * signed_boundary (#715): the in-scope rows of each segment, from the
+ * completeness block (segment 1, segment 2).
+ */
+function signedBoundarySegmentRows(
+  completeness: LeaderboardExhaustionCompleteness
+): [number, number] {
+  if (completeness.declaration.end_signal.kind !== 'signed_boundary') {
+    throw new TypeError('[tier-a] a partitioned completeness block must be signed_boundary')
+  }
+  const rows: [number, number] = [0, 0]
+  for (const page of completeness.pages) {
+    if (!isSegmentedPage(page)) {
+      throw new TypeError('[tier-a] signed_boundary pages must record their segment')
+    }
+    rows[page.segment - 1] += page.in_scope_rows
+  }
+  return rows
+}
+
+/**
+ * The accepted rows of each segment: segment 1 is ranked first (1..N1, value
+ * descending), segment 2 after it, so a row ranked at most N1 was kept from
+ * segment 1.
+ */
+function signedBoundaryPartitionAccepted(
+  completeness: LeaderboardExhaustionCompleteness,
+  acceptedRanks: readonly number[] | null
+): [number, number] {
+  if (acceptedRanks === null) {
+    throw new TypeError('[tier-a] signed_boundary partition counts require the accepted ranks')
+  }
+  const [firstSegmentRows] = signedBoundarySegmentRows(completeness)
+  const first = acceptedRanks.filter((rank) => rank <= firstSegmentRows).length
+  return [first, acceptedRanks.length - first]
 }
 
 export interface CapturedPageRankAnchor {
   sourcePageOrdinal: number
   rankBase: number
+  /** The most page-local ranks the page may hold (its rows, or its in-scope rows). */
   sourceRowCount: number
+  /**
+   * signed_boundary segment 2 (#715): the page is read value ascending but
+   * ranked after segment 1 in reverse, so its global rank is
+   * rankBase - page-local rank.
+   */
+  descending?: true
 }
 
 function capturedIdentityPageRankAnchors(capture: LeaderboardCapture): CapturedPageRankAnchor[] {
@@ -812,16 +882,70 @@ function capturedPartitionedPageRankAnchors(
   })
 }
 
-function capturedPageRankAnchors(
+/**
+ * signed_boundary (#715): ranks count only the in-scope rows (the parser drops
+ * the rows past each boundary, so they take no rank). Segment 1 (value
+ * descending) ranks 1..N1 in board order; segment 2 (value ascending) ranks
+ * N1+1..N1+N2 in reverse, so the value still falls as the rank grows.
+ */
+function signedBoundaryPageRankAnchors(
+  capture: PartitionedNumericLeaderboardCapture,
+  completeness: LeaderboardExhaustionCompleteness,
+  anchors: readonly CapturedPageRankAnchor[]
+): CapturedPageRankAnchor[] {
+  const [firstSegmentRows, secondSegmentRows] = signedBoundarySegmentRows(completeness)
+  if (completeness.pages.length !== capture.sourcePages.length) {
+    throw new TypeError('[tier-a] signed_boundary pages must bind every source page')
+  }
+  const before: [number, number] = [0, 0]
+  const ranked = new Map<number, CapturedPageRankAnchor>()
+  for (const page of completeness.pages) {
+    if (!isSegmentedPage(page)) {
+      throw new TypeError('[tier-a] signed_boundary pages must record their segment')
+    }
+    const index = page.segment - 1
+    ranked.set(
+      page.ordinal,
+      page.segment === 1
+        ? {
+            sourcePageOrdinal: page.ordinal,
+            rankBase: before[0],
+            sourceRowCount: page.in_scope_rows,
+          }
+        : {
+            sourcePageOrdinal: page.ordinal,
+            rankBase: firstSegmentRows + secondSegmentRows - before[1] + 1,
+            sourceRowCount: page.in_scope_rows,
+            descending: true,
+          }
+    )
+    before[index] += page.in_scope_rows
+  }
+  return anchors.map((anchor) => {
+    const signed = ranked.get(anchor.sourcePageOrdinal)
+    if (!signed) {
+      throw new TypeError('[tier-a] signed_boundary parser page has no segment page')
+    }
+    return signed
+  })
+}
+
+/** Exported for tests. */
+export function capturedPageRankAnchors(
   capture: AnyLeaderboardCapture,
   configuredPageSize: number | null
 ): CapturedPageRankAnchor[] {
-  return isPartitionedNumericLeaderboardCapture(capture)
-    ? capturedPartitionedPageRankAnchors(capture, configuredPageSize)
-    : capturedIdentityPageRankAnchors(capture)
+  if (!isPartitionedNumericLeaderboardCapture(capture)) {
+    return capturedIdentityPageRankAnchors(capture)
+  }
+  const anchors = capturedPartitionedPageRankAnchors(capture, configuredPageSize)
+  return capture.completeness === undefined
+    ? anchors
+    : signedBoundaryPageRankAnchors(capture, capture.completeness, anchors)
 }
 
-function parseLeaderboardRows(input: {
+/** Exported for tests. */
+export function parseLeaderboardRows(input: {
   adapter: SourceAdapter
   pages: readonly RawPage[]
   ctx: ParseCtx
@@ -850,7 +974,9 @@ function parseLeaderboardRows(input: {
       }
       pageLocalRanks.add(row.rank)
       const anchoredRank = anchor
-        ? anchor.rankBase + row.rank
+        ? anchor.descending
+          ? anchor.rankBase - row.rank
+          : anchor.rankBase + row.rank
         : (page.pageIndex - 1) * input.pageSize + row.rank
       if (!Number.isSafeInteger(anchoredRank) || anchoredRank < 1) {
         throw new TypeError('[tier-a] global leaderboard rank exceeds the safe integer range')
@@ -1006,7 +1132,9 @@ export async function processTierA(
   const adapter = getAdapter(src.adapter_slug)
   const cycleId = observationCycleId(job, 'tier-a', src.slug)
   const desiredCaptureContract: AttemptBoundLeaderboardAcquisitionContract =
-    adapter.leaderboardAcquisitionContract ?? ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_CONTRACT
+    adapter.leaderboardAcquisitionContractFor?.(src) ??
+    adapter.leaderboardAcquisitionContract ??
+    ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_CONTRACT
   // Public publication requires attempt-bound trust evidence, so there is no
   // count-check-only path: an adapter without a capture implementation or a
   // source without its exact registry contract fails before any session.
@@ -1891,6 +2019,7 @@ export async function processTierA(
             capturedFailure: capturedError !== null,
             acceptedPopulation: validated.valid.length,
             rejectedRowCount: validated.rejects.length,
+            acceptedRanks: validated.valid.map((row) => row.rank),
             attempt,
             configuredPartitionIds: partitionIdsByTimeframe.get(timeframe) ?? null,
           })

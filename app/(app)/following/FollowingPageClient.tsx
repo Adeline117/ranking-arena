@@ -471,7 +471,7 @@ export default function FollowingPageClient() {
         }}
       >
         <Box style={{ maxWidth: 1200, margin: '0 auto', padding: tokens.spacing[6] }}>
-          <Text size="lg" weight="bold" style={{ marginBottom: tokens.spacing[4] }}>
+          <Text as="h1" size="lg" weight="bold" style={{ marginBottom: tokens.spacing[4] }}>
             {t('myFollowing')}
           </Text>
           <EmptyState

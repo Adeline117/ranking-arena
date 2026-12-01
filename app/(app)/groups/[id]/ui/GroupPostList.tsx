@@ -256,7 +256,8 @@ export default function GroupPostList(props: GroupPostListProps) {
           <Text size="sm" color="tertiary" style={{ marginBottom: tokens.spacing[3] }}>
             {t('posts')} ({sortedPosts.length})
           </Text>
-          <MasonryGrid columns={{ mobile: 2, desktop: 3 }} gap="12px">
+          {/* 手机单列：两列在 390 宽下每卡不足 180px，标题被截成三行 */}
+          <MasonryGrid columns={{ mobile: 1, desktop: 3 }} gap="12px">
             {sortedPosts.map((post) => (
               <MasonryPostCard
                 key={post.id}

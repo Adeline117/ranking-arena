@@ -69,7 +69,50 @@ function valueByUsername(snap: KeySnapshot | undefined): Map<string, number> {
 
 // ── Leaderboard ──
 
+/** Lineage of the board value in a verbatim rankings /hist response. */
+export const BFX_BOARD_PNL_FIELD_PATH = '[][6]'
+
+/**
+ * The verbatim attempt-bound page: /hist answers one snapshot of the board as
+ * a bare JSON array of ranking rows (BITFINEX_LEADERBOARD_EXHAUSTION). Rank is
+ * the row's own rank; anonymous "-" rows are placeholders, never identities.
+ * The extras boards (plu/plr/vol) are not part of this capture, so volume is
+ * not filled here.
+ */
+function parseVerbatimBoard(rows: unknown[]): ParsedLeaderboardPage {
+  const parsed: ParsedLeaderboardRow[] = []
+  for (const value of rows) {
+    if (!Array.isArray(value)) continue
+    const row = value as Row
+    const username = row[BFX_USERNAME]
+    if (typeof username !== 'string' || username.length === 0) continue
+    if (username === BFX_ANONYMOUS_USERNAME) continue
+    const rank = num(row[BFX_RANK])
+    if (rank === null) continue
+    const headlinePnl = num(row[BFX_VALUE])
+    parsed.push({
+      exchangeTraderId: username,
+      rank,
+      nickname: username,
+      avatarUrlOrigin: null,
+      walletAddress: null,
+      traderKind: 'human',
+      botStrategy: null,
+      headlineRoi: null, // the API exposes absolute USD values only
+      headlinePnl,
+      headlineWinRate: null,
+      ...(headlinePnl === null
+        ? {}
+        : { headlineMetricSources: { pnl: { fieldPath: BFX_BOARD_PNL_FIELD_PATH } } }),
+      traderMeta: null,
+      raw: { row, board_key: 'plu_diff', snapshot_ts: num(row[BFX_MTS]) },
+    })
+  }
+  return { rows: parsed, reportedTotal: null }
+}
+
 export function parseBitfinexLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLeaderboardPage {
+  if (Array.isArray(raw)) return parseVerbatimBoard(raw)
   const payload = (raw ?? {}) as {
     boardKey?: unknown
     snapshotTs?: unknown

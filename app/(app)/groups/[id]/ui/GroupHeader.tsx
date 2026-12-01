@@ -141,6 +141,8 @@ export default function GroupHeader({
             }}
           >
             <Box>
+              {/* Page heading: the visible title is an interactive "view info" control. */}
+              <h1 className="sr-only">{displayName}</h1>
               <Text
                 size="2xl"
                 weight="black"
