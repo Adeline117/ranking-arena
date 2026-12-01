@@ -222,6 +222,7 @@ const zh = {
   avgHoldingTime: '平均持仓时长',
   maxHoldingTime: '最长持仓时长',
   assetBreakdown: '资产分布',
+  breakdownDataFreshnessNote: '*数据按各来源最新可用数据更新',
   historyOrders: '历史订单',
   currentPositions: '当前持仓',
   noPositions: '当前没有持仓，交易员可能已平仓',
@@ -2291,6 +2292,7 @@ const zh = {
   rowDataAsOf: '截至 {time}',
   noTradingThisPeriod: '本周期无交易',
   winRateContradictionRejected: '交易所报告的胜率为 0，但本周期盈利，数值自相矛盾，暂不显示',
+  pnlCurrencyUnverified: '盈亏的结算币种尚未通过来源核验，暂不展示',
   drawdownContradictionRejected: '交易所报告的回撤为 0，但本周期有亏损，数值自相矛盾，未采用',
   holderBadge: '持有中',
   holderTooltip: '窗口内零平仓,收益来自持仓',
@@ -3087,9 +3089,9 @@ const zh = {
   aboutIntroP2:
     '无论你是在寻找值得关注的优秀交易员、比较不同交易所的策略表现，还是展示自己的交易记录，Arena 都能提供所需的工具和数据。',
   aboutFeaturesTitle: '核心功能',
-  aboutFeature1Title: '两小时重算榜单',
+  aboutFeature1Title: '标注更新时间的榜单',
   aboutFeature1Desc:
-    '每两小时使用最新可用的盈亏、ROI、胜率和风险指标重算；不同来源可提供的字段并不完全相同。',
+    '排行榜基于各来源最新可用的盈亏、ROI、胜率和风险指标计算，每位交易员都标注最近更新时间；不同来源可提供的字段并不完全相同。',
   aboutFeature2Title: '当前来源板覆盖',
   aboutFeature2Desc:
     '当前榜单包括 Binance、Bybit、OKX、Bitget、Gate、MEXC、Hyperliquid、GMX 等 CEX、DEX、现货、衍生品与链上来源。',
@@ -4541,7 +4543,7 @@ const zh = {
   statusAuthorityUnavailable: '暂时无法检查',
   statusKnownLimitations: '已知限制',
   statusLimitationCadence:
-    '排行榜每 {leaderboard} 重算；上游来源板通常每 {sources} 刷新，个别来源可能不同。',
+    '排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间；上游来源板通常每 {sources} 刷新，个别来源可能不同。',
   statusLimitationCoverage:
     '覆盖范围和可用指标因来源而异；更新延迟或无法核实的来源会如实标注，不会显示为正常。',
   statusLimitationAvailability: '本页显示的是当前快照，不代表历史在线率，也不是实时数据承诺。',
@@ -4960,6 +4962,9 @@ const zh = {
   antiGamingWinRateLabel: '胜率存疑',
   antiGamingWinRateTip:
     '异常高胜率（{trades} 笔中 {winRate}%）——对方向性交易而言统计上难以成立，常见于刷量/自成交。请谨慎解读。',
+  antiGamingRoiDrawdownLabel: '收益回撤存疑',
+  antiGamingRoiDrawdownTip:
+    '收益率超过 1,000% 而最大回撤不到 2%——这个组合很少见，数据无法印证。Arena 评分不为该回撤加分。请谨慎解读。',
   humanLabel: '真人',
   allTraderTypes: '全部',
   traderTypeFilter: '交易员类型',
@@ -5137,7 +5142,6 @@ const zh = {
   pricingLimitedTimeBanner: '限时优惠：所有 Pro 功能目前免费开放！',
   pricingStatTradersRanked: '交易员已排名',
   pricingStatExchangesTracked: '当前排名来源板',
-  pricingStatUpdateFrequency: '数据更新频率',
   pricingAllFeaturesFree: '所有功能限时免费',
   startFreeTrial: '开始 7 天免费试用',
   freeTrialDesc: '免费体验 Pro 全部功能 7 天，随时可取消。',
@@ -6256,6 +6260,8 @@ const zh = {
   weeklyArenaColAsOf: '更新于',
   weeklyArenaNote:
     '汇总自各交易所最新通过校验的 7 日榜单。收益率以交易所公布为准；盈亏按结算币种分列，绝不跨交易所相加。',
+  weeklyArenaPodiumRule: '收益率达到 10,000% 封顶或盈亏不足 $1,000 的交易员不进入前三，排在其后。',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 官方周赛',
   weeklyArenaBitmartNote: 'BitMart 官方发布的周收益竞技场结果，仅供参考。',
   weeklyArenaCategoryOpen: '公开组',
@@ -6443,7 +6449,7 @@ const zh = {
   apiPlanProName: 'API 专业版',
   apiPlanProComingSoonNote: '历史序列与 Webhook 暂未开放。',
   apiDocsHeroSubtitle:
-    '覆盖{boards}的加密交易员排名。提供风险调整评分、权益曲线与绩效数据——排行榜每 {refresh} 重算一次。',
+    '覆盖{boards}的加密交易员排名。提供风险调整评分、权益曲线与绩效数据——每位交易员都标注最近更新时间。',
   apiDocsBoardsLive: '当前有数据的公开来源板',
   apiDocsBoardsCount: '{count}+ 个当前有数据的来源板',
   apiDocsQuickStart: '快速开始',
@@ -6601,11 +6607,11 @@ const zh = {
   privacySec10Title: '10. 联系方式',
   privacySec10Body: '如对本隐私政策有任何疑问或顾虑，请私信联系：',
   methodologyTitle: '方法论',
-  methodologySubtitle: 'Arena 如何对当前来源板中的加密交易员排名——透明、数据驱动、每 2 小时重算',
+  methodologySubtitle: 'Arena 如何对当前来源板中的加密交易员排名——透明、数据驱动、标注更新时间',
   methodologyBackRankings: '返回排行榜',
   methodologyKeyPoint1: 'Arena Score（0–100）衡量的是风险调整后的绩效，而非单纯的 ROI。',
   methodologyKeyPoint2:
-    '我们聚合当前有数据的 CEX、DEX 与链上来源板公开数据，并每 2 小时重新计算排行榜。',
+    '我们聚合当前有数据的 CEX、DEX 与链上来源板公开数据，排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间。',
   methodologyKeyPoint3: '长期一致性占主导：90 天权重 70%、30 天 25%、7 天 5%。',
   methodologyKeyPoint4: 'tanh 归一化、异常检测和服务端计算共同防止作弊。',
   methodologySec1Title: '数据来源',
@@ -6615,7 +6621,7 @@ const zh = {
   methodologySec1Outro: '数据来自各交易所的官方公开接口和公开排行榜页面。',
   methodologySec2Title: '更新频率',
   methodologySec2List:
-    'CEX 数据：通常每 3-6 小时刷新\nDEX 数据：通常每 4 小时刷新\n排行榜：每 2 小时重新计算\n过期阈值：超过 48 小时（CEX）或 72 小时（DEX）的数据将被排除在综合评分计算之外',
+    'CEX 数据：通常每 3-6 小时刷新\nDEX 数据：通常每 4 小时刷新\n排行榜：基于各来源最新可用数据计算，每位交易员都标注最近更新时间\n过期阈值：超过 48 小时（CEX）或 72 小时（DEX）的数据将被排除在综合评分计算之外',
   methodologySec3Title: 'Arena Score 算法 (0-100)',
   methodologySec3Intro:
     'Arena Score 是一个综合评分，旨在衡量跨交易所的风险调整绩效。它由两个主要部分组成：',
@@ -6649,7 +6655,7 @@ const zh = {
     '答：Arena Score 侧重长期一致性（90D = 70%）。短期表现出色但历史不稳定的交易者可能得分低于稳定表现的交易者。数据完整性也会影响评分 —— 缺少指标会导致置信度惩罚。',
   methodologyFaqQ2: '问：排名多久更新一次？',
   methodologyFaqA2:
-    '答：原始数据通常每 3-6 小时获取一次。排行榜每 2 小时使用最新可用数据重新计算。',
+    '答：原始数据通常每 3-6 小时获取一次。排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间。',
   methodologyFaqQ3: '问：可以比较不同交易所的交易者吗？',
   methodologyFaqA3:
     '答：可以，这正是 Arena Score 的主要目的。但为了最准确的比较，我们建议同时查看各交易所的排名，因为数据报告标准因平台而异。',

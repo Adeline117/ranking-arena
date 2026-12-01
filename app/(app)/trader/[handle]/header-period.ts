@@ -11,6 +11,10 @@ import type { ExtendedPerformance } from '@/lib/data/trader-view-contracts'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import type { TraderHeaderAccountMetrics } from '@/app/components/trader/linked-account-view'
 import type { HeadlineWindow } from '@/lib/data/serving/headline-window'
+import {
+  applyServingScoresToPerformance,
+  type ServingScoreRowLike,
+} from '@/lib/data/serving/legacy-adapter'
 
 export type HeaderPeriod = '7D' | '30D' | '90D'
 
@@ -48,6 +52,24 @@ export function ninetyDayHeadline(
     win_rate: has90 ? (perf?.win_rate ?? null) : null,
     max_drawdown: has90 ? (perf?.max_drawdown ?? null) : null,
   }
+}
+
+/**
+ * Score fields for the header of a serving account (#799).
+ *
+ * A serving profile has no legacy performance payload: its scores come only
+ * from the published ranking rows (`servingScores`, the same rows the board and
+ * the server summary read). Without this the header and the first-screen
+ * "Arena Score" card showed "—" for every serving trader while the board row
+ * had a score. Each row lands on its own period's fields only (no 90D value
+ * under a 7D/30D label); an idle period's row carries null scores and is
+ * additionally withheld by the caller's idle-window state.
+ */
+export function servingHeaderPerformance(
+  scores: readonly ServingScoreRowLike[] | null | undefined
+): ExtendedPerformance | null {
+  if (!scores || scores.length === 0) return null
+  return applyServingScoresToPerformance({}, [...scores])
 }
 
 type HeadlineMetrics = Pick<

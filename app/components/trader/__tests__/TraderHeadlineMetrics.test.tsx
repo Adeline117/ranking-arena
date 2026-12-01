@@ -90,4 +90,46 @@ describe('TraderHeadlineMetrics (#694)', () => {
     )
     expect(valueOf('win')).toBe('0.0%')
   })
+
+  it('explains a withheld PnL instead of a bare "—" (#799)', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="Binance"
+        windowLabel="90D"
+        arenaScore={92.32}
+        roi={164.18}
+        pnl={null}
+        winRate={80.97}
+        maxDrawdown={55.97}
+        pnlNote="pnlCurrencyUnverified"
+        t={t}
+      />
+    )
+    expect(valueOf('score')).toBe('92')
+    expect(valueOf('pnl')).toBe('—')
+    const root = screen.getByTestId('trader-headline-metrics')
+    expect(root.querySelector('[data-metric="pnl"] dd')).toHaveAttribute(
+      'title',
+      'pnlCurrencyUnverified'
+    )
+    expect(screen.getByRole('img', { name: 'pnlCurrencyUnverified' })).toHaveTextContent('—')
+  })
+
+  it('never annotates a real PnL value', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="Bybit"
+        windowLabel="90D"
+        arenaScore={80}
+        roi={10}
+        pnl={1200}
+        winRate={50}
+        maxDrawdown={5}
+        pnlNote="pnlCurrencyUnverified"
+        t={t}
+      />
+    )
+    const root = screen.getByTestId('trader-headline-metrics')
+    expect(root.querySelector('[data-metric="pnl"] dd')).not.toHaveAttribute('title')
+  })
 })

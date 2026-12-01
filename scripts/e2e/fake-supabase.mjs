@@ -494,30 +494,12 @@ const WRITABLE_RELATIONS = new Set(['trader_watchlist'])
 export function startFakeSupabase({ port = 54399, log } = {}) {
   const stored = new Map([...WRITABLE_RELATIONS].map((relation) => [relation, []]))
   let scenario = 'normal'
-  const walletClaimKeys = new Map()
-  // Minimal Redis for the `wallet-claim:` key space (GET, SET [NX] [EX n] and
-  // the two compare-and-act EVAL scripts wallet-verification.ts sends) and an
-  // always-admit answer for rate-limit scripts. Returns undefined otherwise.
-  const walletClaimRedis = (op, command) => {
-    if (op === 'GET' && String(command[1]).startsWith('wallet-claim:')) {
-      return walletClaimKeys.get(String(command[1])) ?? null
-    }
-    if (op === 'SET' && String(command[1]).startsWith('wallet-claim:')) {
-      const key = String(command[1])
-      const nx = command.slice(3).some((part) => String(part).toUpperCase() === 'NX')
-      if (nx && walletClaimKeys.has(key)) return null
-      walletClaimKeys.set(key, String(command[2]))
-      return 'OK'
-    }
-    if (op === 'EVAL' && String(command[3] ?? '').startsWith('wallet-claim:')) {
-      const script = String(command[1])
-      const key = String(command[3])
-      const owner = String(command[4])
-      if (walletClaimKeys.get(key) !== owner) return 0
-      if (script.includes("'consumed'")) walletClaimKeys.set(key, 'consumed')
-      else walletClaimKeys.delete(key)
-      return 1
-    }
+  // Wallet-claim challenges (public.wallet_claim_challenges, #786) must
+  // survive between issue and verify. Each PATCH applies to every matching
+  // row in one synchronous step, like the service's conditional UPDATE.
+  let walletClaimChallenges = []
+  // An always-admit answer for rate-limit scripts. Returns undefined otherwise.
+  const rateLimitRedis = (op, command) => {
     // @upstash/ratelimit runs its sliding-window Lua script via EVALSHA and
     // destructures `[remaining, limit]`. A null answer made every fail-closed
     // (sensitive) route return 503, so admit each request: one token used of
@@ -578,6 +560,48 @@ export function startFakeSupabase({ port = 54399, log } = {}) {
         hint: null,
       })
     }
+    if (rest && rest[1] === 'wallet_claim_challenges') {
+      if (req.method === 'POST') {
+        return readBody((body) => {
+          const rows = [body].flat()
+          if (
+            rows.some((row) => walletClaimChallenges.some((other) => other.nonce === row.nonce))
+          ) {
+            return send(409, {
+              code: '23505',
+              message: 'duplicate key value violates unique constraint',
+              details: null,
+              hint: null,
+            })
+          }
+          for (const row of rows) {
+            walletClaimChallenges.push({
+              id: `wcc-${walletClaimChallenges.length + 1}`,
+              created_at: new Date().toISOString(),
+              consumed_at: null,
+              reservation_token: null,
+              ...row,
+            })
+          }
+          send(201, [])
+        })
+      }
+      if (req.method === 'PATCH') {
+        return readBody((body) => {
+          const matched = queryRelation(walletClaimChallenges, url.searchParams)
+          for (const row of matched) Object.assign(row, body)
+          send(200, matched)
+        })
+      }
+      if (req.method === 'DELETE') {
+        const removed = new Set(queryRelation(walletClaimChallenges, url.searchParams))
+        walletClaimChallenges = walletClaimChallenges.filter((row) => !removed.has(row))
+        return send(204, [])
+      }
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        return send(200, queryRelation(walletClaimChallenges, url.searchParams))
+      }
+    }
     if (rest && stored.has(rest[1])) {
       const rows = stored.get(rest[1])
       if (req.method === 'POST') {
@@ -620,11 +644,8 @@ export function startFakeSupabase({ port = 54399, log } = {}) {
     // normal one.
     const upstashResult = (command) => {
       const op = Array.isArray(command) ? String(command[0]).toUpperCase() : ''
-      // Wallet-claim challenges must survive between issue and verify, so
-      // only that key space is stored (see walletClaimRedis); every other
-      // key behaves as before.
-      const claimResult = walletClaimRedis(op, command)
-      if (claimResult !== undefined) return { result: claimResult }
+      const rateLimitResult = rateLimitRedis(op, command)
+      if (rateLimitResult !== undefined) return { result: rateLimitResult }
       return op === 'SET' ? { result: 'OK' } : { result: null }
     }
     if (scenario === 'cache-unavailable' && url.pathname.startsWith('/upstash')) {

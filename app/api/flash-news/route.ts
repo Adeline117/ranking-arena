@@ -18,6 +18,7 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { tieredGetOrSet } from '@/lib/cache/redis-layer'
 import logger from '@/lib/logger'
+import { isCryptoRelevant } from '@/lib/flash-news/classify'
 
 export const runtime = 'nodejs'
 export const preferredRegion = ['sfo1', 'hnd1']
@@ -162,8 +163,14 @@ export async function GET(request: NextRequest) {
         throw new Error(queryError.message)
       }
 
+      // #790: drop stored items that are not crypto / macro news. The fetch cron
+      // is paused, so rows ingested under the old lenient gate are filtered here.
+      // A page can come back shorter than `limit`; totals stay the stored count.
+      const news = (data || []).filter((row) =>
+        isCryptoRelevant(row.title || '', (row.content as string | null) ?? null)
+      )
       return {
-        news: data || [],
+        news,
         pagination: {
           page,
           limit,
@@ -176,7 +183,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Use tiered cache (memory → Redis → DB) with fallback to direct DB on cache errors
-    const cacheKey = `api:flash-news:${page}:${limit}:${category || 'all'}:${importance || 'all'}`
+    const cacheKey = `api:flash-news:v2:${page}:${limit}:${category || 'all'}:${importance || 'all'}`
     let result
     try {
       result = await tieredGetOrSet(cacheKey, fetchFromDb, 'hot', ['flash-news'])
