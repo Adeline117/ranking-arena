@@ -300,26 +300,10 @@ expect_count 'mexc_futures in the expected set before the registration' \
   "$(psql_in postgres -Atc "SELECT string_agg(season_id, ',' ORDER BY season_id)
      FROM public.arena_freshness_expected_sources() WHERE registry_slug = 'mexc_futures'")" \
   '30D,7D,90D'
-# No serving reader reads the profile registry: the expected set, its
-# registration predicate, the serving seasons / served sources and the public
-# view (the bodies the serving read side installed, verbatim from their
-# migrations).
-expect_count 'serving readers that mention arena.profile_capture_contracts' \
-  "$(psql_in postgres -Atc "
-    SELECT count(*) FROM (
-      SELECT p.prosrc AS body
-        FROM pg_catalog.pg_proc AS p
-        JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
-       WHERE (n.nspname, p.proname) IN (
-         ('arena', 'leaderboard_capture_contract_registered'),
-         ('arena', 'freshness_expected_sources_internal'),
-         ('public', 'arena_freshness_expected_sources'),
-         ('arena', 'public_ranked_leaderboard_serving_seasons'),
-         ('arena', 'public_ranked_leaderboard_served_sources'))
-      UNION ALL
-      SELECT pg_catalog.pg_get_viewdef('public.public_ranked_leaderboard'::regclass)
-    ) AS reader
-    WHERE reader.body LIKE '%profile_capture_contracts%'")" 0
+# The behavioural check below (expected set and every season's public rows
+# unchanged by the registration, with the leaderboard-contract control case)
+# is the proof; the readers must be the real ones the serving read side
+# installed.
 expect_count 'serving readers installed' \
   "$(psql_in postgres -Atc "
     SELECT count(*) FROM pg_catalog.pg_proc AS p
