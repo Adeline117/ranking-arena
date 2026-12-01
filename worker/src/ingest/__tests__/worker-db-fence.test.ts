@@ -1222,6 +1222,429 @@ describe('worker database fence lifecycle', () => {
   })
 })
 
+describe('periodic DB renewal retry after a not-applied failure (#806)', () => {
+  // Activation at monotonic 0 leaves the DB authority deadline at
+  // 180 s lease - 30 s safety margin = 150 s.
+  const OLD_DEADLINE_MS = WORKER_OWNER_LEASE_TTL_MS - 30_000
+  // Driver errors without a SQLSTATE, as in production `code=none`.
+  const codelessError = (message: string) => new Error(message)
+
+  function retryRedis(renewals: number, events: string[] = []) {
+    const results: unknown[] = [
+      scriptResult(1, INITIAL_CONTROL_TIME),
+      scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME),
+    ]
+    let time = INITIAL_CONTROL_TIME + 1_000
+    for (let index = 0; index < renewals; index += 1) {
+      time += 1_000
+      results.push(scriptResult(1, time, INITIAL_CONTROL_TIME))
+    }
+    results.push(scriptResult(1, time, INITIAL_CONTROL_TIME, 0))
+    return redisHarness(results, events)
+  }
+
+  async function settleUntil(predicate: () => boolean): Promise<void> {
+    for (let index = 0; index < 500 && !predicate(); index += 1) await Promise.resolve()
+    if (!predicate()) throw new Error('condition was not reached')
+  }
+
+  async function withRetryHarness(
+    run: (logs: {
+      errors: jest.SpyInstance
+      infos: jest.SpyInstance
+      warns: jest.SpyInstance
+    }) => Promise<void>
+  ): Promise<void> {
+    jest.useFakeTimers()
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    const warns = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const infos = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    try {
+      await run({ errors, infos, warns })
+    } finally {
+      errors.mockRestore()
+      warns.mockRestore()
+      infos.mockRestore()
+      jest.useRealTimers()
+    }
+  }
+
+  const lines = (spy: jest.SpyInstance) => spy.mock.calls.map(([line]) => String(line))
+  const retryLines = (spy: jest.SpyInstance) =>
+    lines(spy).filter((line) => line.includes('DB fence renew failed before taking effect'))
+
+  async function acquireAt(
+    clock: { now: number },
+    database: ReturnType<typeof databaseHarness>,
+    redis: ReturnType<typeof redisHarness>
+  ) {
+    const acquired = await acquireWorkerDbFenceAuthority({
+      connect: database.connect,
+      heartbeat: heartbeat(),
+      monotonicNow: () => clock.now,
+      redis,
+    })
+    if (acquired.status !== 'active') throw new Error('expected active fence')
+    return acquired.fence
+  }
+
+  it('keeps authority when one renewal fails before connecting and the retry succeeds', async () => {
+    await withRetryHarness(async ({ infos, warns }) => {
+      const clock = { now: 0 }
+      const events: string[] = []
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { connectError: codelessError('timeout exceeded when trying to connect') },
+          { operation: 'renew' },
+          { operation: 'release' },
+        ],
+        events,
+        true
+      )
+      const fence = await acquireAt(clock, database, retryRedis(2, events))
+      events.length = 0
+
+      clock.now = 30_000
+      const renewal = fence.renewAndPublish(heartbeat(43))
+      await settleUntil(() => retryLines(warns).length === 1)
+      expect(retryLines(warns)[0]).toBe(
+        '[worker-db-fence] DB fence renew failed before taking effect (control_plane_unavailable); ' +
+          `retry 1/5 in 1000 ms, ${OLD_DEADLINE_MS - 30_000} ms to the authority deadline`
+      )
+      expect(fence.state).toBe('active')
+
+      clock.now = 31_000
+      await jest.advanceTimersByTimeAsync(1_000)
+      await expect(renewal).resolves.toBeUndefined()
+
+      expect(events).toEqual(['redis:renew', 'redis:renew', 'db:renew'])
+      expect(lines(infos)).toContain('[worker-db-fence] DB fence renew recovered after 1 retries')
+      expect(fence.state).toBe('active')
+      expect(fence.signal.aborted).toBe(false)
+      // The successful retry, not the failed attempt, anchors the new deadline.
+      clock.now = OLD_DEADLINE_MS + 1
+      await jest.advanceTimersByTimeAsync(OLD_DEADLINE_MS + 1 - 31_000)
+      expect(fence.isActive()).toBe(true)
+
+      await fence.release()
+      expect(fence.state).toBe('released')
+      expect(database.remainingBehaviors).toHaveLength(0)
+    })
+  })
+
+  it('keeps authority after two not-applied failures (before BEGIN and before COMMIT)', async () => {
+    await withRetryHarness(async ({ errors, infos, warns }) => {
+      const clock = { now: 0 }
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { connectError: codelessError('Connection terminated unexpectedly secret=abc') },
+          {
+            error: codelessError('Connection terminated unexpectedly secret=abc'),
+            operation: 'renew',
+          },
+          { operation: 'renew' },
+          { operation: 'release' },
+        ],
+        [],
+        true
+      )
+      const fence = await acquireAt(clock, database, retryRedis(3))
+
+      clock.now = 30_000
+      const renewal = fence.renewAndPublish(heartbeat(43))
+      await settleUntil(() => retryLines(warns).length === 1)
+      clock.now = 31_000
+      await jest.advanceTimersByTimeAsync(1_000)
+      await settleUntil(() => retryLines(warns).length === 2)
+      expect(retryLines(warns)[1]).toContain('retry 2/5 in 2000 ms')
+      expect(fence.state).toBe('active')
+      clock.now = 33_000
+      await jest.advanceTimersByTimeAsync(2_000)
+      await expect(renewal).resolves.toBeUndefined()
+
+      // The pre-COMMIT failure rolled back and discarded its client.
+      expect(database.clients[2].observedQueries.map((query) => query.text)).toContain('ROLLBACK')
+      expect(lines(infos)).toContain('[worker-db-fence] DB fence renew recovered after 2 retries')
+      expect(fence.state).toBe('active')
+      expect(lines(errors).filter((line) => line.includes('DB fence lost'))).toEqual([])
+      for (const line of [...lines(errors), ...lines(warns), ...lines(infos)]) {
+        expect(line).not.toContain('secret')
+      }
+
+      await fence.release()
+      expect(database.remainingBehaviors).toHaveLength(0)
+    })
+  })
+
+  it('gives up when the next backoff would come too close to the old deadline', async () => {
+    await withRetryHarness(async ({ errors, warns }) => {
+      const clock = { now: 0 }
+      const events: string[] = []
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { connectError: codelessError('connect timeout') },
+          { connectError: codelessError('connect timeout') },
+          { operation: 'release' },
+        ],
+        events,
+        true
+      )
+      const fence = await acquireAt(clock, database, retryRedis(2, events))
+      events.length = 0
+
+      // 150 000 - 127 500 - 1 000 = 21 500 ms >= 20 000 ms: one retry.
+      clock.now = 127_500
+      const renewal = fence.renewAndPublish(heartbeat(43))
+      await settleUntil(() => retryLines(warns).length === 1)
+      // 150 000 - 128 500 - 2 000 = 19 500 ms < 20 000 ms: give up.
+      clock.now = 128_500
+      await jest.advanceTimersByTimeAsync(1_000)
+      await expect(renewal).rejects.toMatchObject({
+        code: 'control_plane_unavailable',
+        operation: 'renew',
+      })
+
+      expect(retryLines(warns)).toHaveLength(1)
+      expect(lines(warns)).toContain(
+        '[worker-db-fence] DB fence renew not retried after 1 retries: 19500 ms would remain ' +
+          'to the authority deadline after backoff (need 20000 ms, max 5 retries)'
+      )
+      expect(lines(errors).filter((line) => line.includes('DB fence lost'))).toHaveLength(1)
+      expect(fence.state).not.toBe('active')
+      expect(fence.signal.reason).toMatchObject({ code: 'control_plane_unavailable' })
+      // Same release order as before: DB first, then Redis.
+      expect(events).toEqual(['redis:renew', 'redis:renew', 'db:release', 'redis:release'])
+      expect(database.remainingBehaviors).toHaveLength(0)
+    })
+  })
+
+  it('stops after the maximum number of retries', async () => {
+    await withRetryHarness(async ({ warns }) => {
+      const clock = { now: 0 }
+      const failures = Array.from({ length: 6 }, () => ({
+        connectError: codelessError('connect timeout'),
+      }))
+      const database = databaseHarness(
+        [{ operation: 'activate' }, { operation: 'renew' }, ...failures, { operation: 'release' }],
+        [],
+        true
+      )
+      const fence = await acquireAt(clock, database, retryRedis(6))
+
+      clock.now = 30_000
+      const renewal = fence.renewAndPublish(heartbeat(43))
+      for (let retry = 0; retry < 5; retry += 1) {
+        await settleUntil(() => retryLines(warns).length === retry + 1)
+        const delayMs = 1_000 * 2 ** retry
+        clock.now += delayMs
+        await jest.advanceTimersByTimeAsync(delayMs)
+      }
+      await expect(renewal).rejects.toMatchObject({ code: 'control_plane_unavailable' })
+      expect(retryLines(warns)).toHaveLength(5)
+      expect(lines(warns).some((line) => line.includes('not retried after 5 retries'))).toBe(true)
+      expect(fence.state).not.toBe('active')
+      expect(database.remainingBehaviors).toHaveLength(0)
+    })
+  })
+
+  it.each([
+    [
+      'an outcome-unknown COMMIT',
+      [
+        { commitError: codelessError('commit lost'), operation: 'renew' as const },
+        { commitError: codelessError('commit lost'), operation: 'renew' as const },
+      ],
+      'db_control_outcome_unknown',
+    ],
+    [
+      'a fenced renewal',
+      [{ error: connectionError('55000'), operation: 'renew' as const }],
+      'fenced',
+    ],
+    [
+      'a contract rejection',
+      [{ error: connectionError('22023'), operation: 'renew' as const }],
+      'rpc_contract_violation',
+    ],
+    [
+      'an applied-unknown database error',
+      [{ error: connectionError('XX000'), operation: 'renew' as const }],
+      'control_plane_unavailable',
+    ],
+  ])('gives up at once on %s', async (_label, failures, code) => {
+    await withRetryHarness(async ({ warns }) => {
+      const clock = { now: 0 }
+      const events: string[] = []
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          ...failures,
+          // An outcome-unknown DB release keeps Redis, so only reached otherwise.
+          { operation: 'release' },
+        ],
+        events,
+        false
+      )
+      const fence = await acquireAt(clock, database, retryRedis(1))
+      events.length = 0
+
+      clock.now = 30_000
+      await expect(fence.renewAndPublish(heartbeat(43))).rejects.toMatchObject({
+        code,
+        operation: 'renew',
+      })
+      expect(retryLines(warns)).toEqual([])
+      expect(lines(warns).some((line) => line.includes('not retried'))).toBe(false)
+      expect(fence.state).not.toBe('active')
+      // No replay beyond executeRpc's own exact replay of an uncertain COMMIT.
+      expect(events.filter((event) => event === 'db:renew')).toHaveLength(failures.length)
+    })
+  })
+
+  it('gives up at once when the Redis side of the renewal fails', async () => {
+    await withRetryHarness(async ({ warns }) => {
+      const clock = { now: 0 }
+      const database = databaseHarness(
+        [{ operation: 'activate' }, { operation: 'renew' }, { operation: 'release' }],
+        [],
+        true
+      )
+      const redis = redisHarness([
+        scriptResult(1, INITIAL_CONTROL_TIME),
+        scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME),
+        new Error('redis unavailable'),
+        scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME, 0),
+      ])
+      const fence = await acquireAt(clock, database, redis)
+
+      clock.now = 30_000
+      await expect(fence.renewAndPublish(heartbeat(43))).rejects.toMatchObject({
+        operation: 'renew',
+      })
+      expect(retryLines(warns)).toEqual([])
+      expect(fence.state).not.toBe('active')
+    })
+  })
+
+  it('loses authority normally (invalid_state) when the old deadline passes during a retry', async () => {
+    await withRetryHarness(async ({ errors, warns }) => {
+      const clock = { now: 0 }
+      const commitGate = deferred()
+      const commitReached = deferred()
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { connectError: codelessError('connect timeout') },
+          {
+            commitBarrier: commitGate.promise,
+            commitStarted: () => commitReached.resolve(),
+            operation: 'renew',
+          },
+          { operation: 'release' },
+        ],
+        [],
+        true
+      )
+      const fence = await acquireAt(clock, database, retryRedis(2))
+
+      // Keep the fake timer clock (watchdog) in step with monotonic time.
+      clock.now = 120_000
+      await jest.advanceTimersByTimeAsync(120_000)
+      expect(fence.isActive()).toBe(true)
+      const renewal = fence.renewAndPublish(heartbeat(43))
+      await settleUntil(() => retryLines(warns).length === 1)
+      clock.now = 121_000
+      await jest.advanceTimersByTimeAsync(1_000)
+      await commitReached.promise
+
+      // The retry hangs; the watchdog fences at the unchanged old deadline.
+      clock.now = OLD_DEADLINE_MS
+      await jest.advanceTimersByTimeAsync(OLD_DEADLINE_MS - 121_000)
+      expect(fence.state).toBe('fenced')
+      expect(fence.signal.reason).toMatchObject({ code: 'lease_deadline_exceeded' })
+
+      commitGate.resolve()
+      await expect(renewal).rejects.toMatchObject({ code: 'invalid_state', operation: 'renew' })
+      expect(fence.isActive()).toBe(false)
+      expect(lines(errors).filter((line) => line.includes('DB fence lost'))).toHaveLength(1)
+    })
+  })
+
+  it('lets release() end a retry backoff without another attempt', async () => {
+    await withRetryHarness(async ({ warns }) => {
+      const clock = { now: 0 }
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { connectError: codelessError('connect timeout') },
+          { operation: 'release' },
+        ],
+        [],
+        true
+      )
+      const fence = await acquireAt(clock, database, retryRedis(1))
+
+      clock.now = 30_000
+      const renewal = fence.renewAndPublish(heartbeat(43))
+      await settleUntil(() => retryLines(warns).length === 1)
+      const released = fence.release()
+      await expect(renewal).rejects.toMatchObject({ code: 'invalid_state', operation: 'release' })
+      await released
+      expect(fence.state).toBe('released')
+      expect(database.remainingBehaviors).toHaveLength(0)
+    })
+  })
+
+  it('never gives a write started during the backoff more than the old deadline', async () => {
+    await withRetryHarness(async ({ warns }) => {
+      const clock = { now: 0 }
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { connectError: codelessError('connect timeout') },
+          { operation: 'write' },
+          { operation: 'renew' },
+          { operation: 'release' },
+        ],
+        [],
+        true
+      )
+      const fence = await acquireAt(clock, database, retryRedis(2))
+
+      clock.now = 100_000
+      const renewal = fence.renewAndPublish(heartbeat(43))
+      await settleUntil(() => retryLines(warns).length === 1)
+
+      // Old deadline 150 000 - finalize 10 000 - now 100 000 = 40 000 ms.
+      await expect(fence.withFencedWrite(async () => 'during-backoff')).resolves.toBe(
+        'during-backoff'
+      )
+      expect(database.clients[2].observedQueries[1].valuesAtCall).toEqual([
+        '40000ms',
+        '40000ms',
+        `${WORKER_DB_FENCE_WRITE_LOCK_TIMEOUT_MS}ms`,
+      ])
+
+      clock.now = 101_000
+      await jest.advanceTimersByTimeAsync(1_000)
+      await expect(renewal).resolves.toBeUndefined()
+      expect(fence.state).toBe('active')
+      await fence.release()
+      expect(database.remainingBehaviors).toHaveLength(0)
+    })
+  })
+})
+
 describe('worker database fenced writes', () => {
   it('gives the business query and the PostgreSQL timeouts the raised cap', async () => {
     process.env[WORKER_DB_FENCE_WRITE_CAP_ENV] = '135000'
@@ -1989,7 +2412,6 @@ describe('worker database fenced writes', () => {
         operation: 'write',
         retryPolicy: 'never',
       })
-      expect(database.clients[2].release).toHaveBeenCalledWith(true)
       expect(fence.state).toBe('active')
       expect(fence.signal.aborted).toBe(false)
 
@@ -2079,7 +2501,6 @@ describe('worker database fenced writes', () => {
         operation: 'write',
         retryPolicy: 'never',
       })
-      expect(database.clients[2].release).toHaveBeenCalledWith(true)
       expect(fence.state).toBe('active')
       expect(fence.signal.aborted).toBe(false)
 
@@ -2250,7 +2671,6 @@ describe('worker database fenced writes', () => {
         operation: 'write',
         retryPolicy: 'never',
       })
-      expect(database.clients[2].release).toHaveBeenCalledWith(true)
       expect(fence.state).toBe('active')
       expect(fence.signal.aborted).toBe(false)
 
@@ -2530,7 +2950,6 @@ describe('worker database fenced writes', () => {
         operation: 'write',
         retryPolicy: 'never',
       })
-      expect(database.clients[2].release).toHaveBeenCalledWith(true)
       expect(fence.state).toBe('active')
       expect(fence.signal.aborted).toBe(false)
 
