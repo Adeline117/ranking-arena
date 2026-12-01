@@ -29,6 +29,8 @@ import {
   formatWeeklyRange,
   formatWeeklyRoi,
   formatWeeklyWinRate,
+  isWeeklyPodiumEligible,
+  isWeeklyRoiCapped,
   weeklyTraderHref,
 } from '@/lib/rankings/weekly-format'
 import type {
@@ -103,15 +105,27 @@ function compareIdentity(a: WeeklyLeaderRow, b: WeeklyLeaderRow): number {
   return 0
 }
 
+const PODIUM_SIZE = 3
+
 /**
  * Assign the official pooled rank before any user-selected table ordering.
  * The identity tie-break keeps equal-ROI rows deterministic across renders.
+ *
+ * #785: the top 3 are the best-ROI rows that are podium eligible (ROI below
+ * the 10,000% clamp and PnL >= $1,000, isWeeklyPodiumEligible). Every other
+ * row follows in ROI order; none is removed. With fewer than 3 eligible rows
+ * the remaining places go to the next rows in ROI order.
  */
 export function rankWeeklyRows(rows: readonly WeeklyLeaderRow[]): RankedWeeklyLeaderRow[] {
-  return [...rows]
+  const byRoi = [...rows]
     .filter((row) => Number.isFinite(row.roi))
     .sort((a, b) => b.roi - a.roi || compareIdentity(a, b))
-    .map((row, index) => ({ ...row, pooledRank: index + 1 }))
+  const podium = byRoi.filter(isWeeklyPodiumEligible).slice(0, PODIUM_SIZE)
+  const onPodium = new Set(podium)
+  return [...podium, ...byRoi.filter((row) => !onPodium.has(row))].map((row, index) => ({
+    ...row,
+    pooledRank: index + 1,
+  }))
 }
 
 function defaultDir(key: SortKey): SortDir {
@@ -276,7 +290,15 @@ function ExchangeLogo({ source, name, size }: { source: string; name: string; si
   )
 }
 
-function PodiumCard({ row, place }: { row: WeeklyLeaderRow; place: number }) {
+function PodiumCard({
+  row,
+  place,
+  roiDisplay,
+}: {
+  row: WeeklyLeaderRow
+  place: number
+  roiDisplay: string
+}) {
   return (
     <Link
       href={weeklyTraderHref(row.exchangeTraderId, row.source)}
@@ -324,7 +346,7 @@ function PodiumCard({ row, place }: { row: WeeklyLeaderRow; place: number }) {
           className="weekly-podium-roi"
           value={row.roi}
           format="roi"
-          display={formatWeeklyRoi(row.roi)}
+          display={roiDisplay}
           showArrow
           size="lg"
           as="span"
@@ -342,6 +364,9 @@ export interface WeeklyArenaClientProps {
 export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
   const { t, language } = useLanguage()
   const { rows, bitmart } = data
+  // #785: a ROI at the publication clamp reads "≥10,000%".
+  const roiDisplay = (roi: number) =>
+    isWeeklyRoiCapped(roi) ? t('weeklyArenaRoiCapped') : formatWeeklyRoi(roi)
   const [sortKey, setSortKey] = useState<SortKey>('roi')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
   const [copied, setCopied] = useState(false)
@@ -535,7 +560,12 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
               }}
             >
               {podium.map((row, i) => (
-                <PodiumCard key={`${row.source}:${row.exchangeTraderId}`} row={row} place={i} />
+                <PodiumCard
+                  key={`${row.source}:${row.exchangeTraderId}`}
+                  row={row}
+                  place={i}
+                  roiDisplay={roiDisplay(row.roi)}
+                />
               ))}
             </Box>
           )}
@@ -679,7 +709,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                       <Metric
                         value={row.roi}
                         format="roi"
-                        display={formatWeeklyRoi(row.roi)}
+                        display={roiDisplay(row.roi)}
                         showArrow
                         size="sm"
                         as="span"
@@ -722,7 +752,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
         color="tertiary"
         style={{ display: 'block', marginTop: tokens.spacing[3], opacity: 0.8 }}
       >
-        {t('weeklyArenaNote')}
+        {t('weeklyArenaNote')} {t('weeklyArenaPodiumRule')}
       </Text>
 
       {/* ── BitMart official weekly arena — reference panel (spec §12.6) ── */}

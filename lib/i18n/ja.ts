@@ -6075,6 +6075,9 @@ const ja = {
   weeklyArenaColAsOf: '更新',
   weeklyArenaNote:
     '各取引所の最新の検証済み 7 日ランキングから集計。ROI は取引所公表値。損益は決済通貨ごとに表示し、取引所間で合算しません。',
+  weeklyArenaPodiumRule:
+    'ROI が上限 10,000% に達したトレーダー、または損益が $1,000 未満のトレーダーはトップ 3 に入らず、その後に並びます。',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 公式週間アリーナ',
   weeklyArenaBitmartNote: 'BitMart が公式発表した週間 ROI アリーナの結果（参考表示）。',
   weeklyArenaCategoryOpen: 'オープンリーグ',

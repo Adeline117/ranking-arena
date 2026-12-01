@@ -6308,6 +6308,9 @@ const ko = {
   weeklyArenaColAsOf: '업데이트',
   weeklyArenaNote:
     '각 거래소의 최신 검증된 7일 리더보드에서 집계합니다. ROI는 거래소 공시 기준이며, 손익은 결제 통화별로 표시되고 거래소 간 합산하지 않습니다.',
+  weeklyArenaPodiumRule:
+    'ROI가 상한 10,000%에 도달했거나 손익이 $1,000 미만인 트레이더는 상위 3위에 들지 않고 그 뒤에 표시됩니다.',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 공식 주간 아레나',
   weeklyArenaBitmartNote: 'BitMart가 공식 발표한 주간 ROI 아레나 결과 — 참고용입니다.',
   weeklyArenaCategoryOpen: '오픈 리그',
