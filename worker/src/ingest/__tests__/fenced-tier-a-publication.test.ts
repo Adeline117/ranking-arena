@@ -1,4 +1,4 @@
-import type { BoardSeriesBlock, SourceRow } from '@/lib/ingest/core/types'
+import type { BoardSeriesBlock, ParsedLeaderboardRow, SourceRow } from '@/lib/ingest/core/types'
 import type {
   PreparedBoardSeriesPublication,
   PublishBoardSeriesOptions,
@@ -665,5 +665,128 @@ describe('execution-claimed Tier-A publication', () => {
     expect(withFencedWrite).not.toHaveBeenCalled()
     expect(rollback).toHaveBeenCalledTimes(1)
     expect(query).not.toHaveBeenCalled()
+  })
+})
+
+describe('Tier-A trader identity fence (#770)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockPublishTrustedSnapshot.mockImplementation(
+      async (
+        transaction: WorkerDbFencedWrite,
+        _input: PublishTrustedSnapshotInput,
+        sourceAuthorityGuard: (candidate: WorkerDbFencedWrite) => Promise<void>
+      ) => {
+        await sourceAuthorityGuard(transaction)
+        mockPublicationWrite()
+        return { snapshotId: 88 }
+      }
+    )
+  })
+
+  function boardRow(
+    exchangeTraderId: string,
+    overrides: Partial<ParsedLeaderboardRow> = {}
+  ): ParsedLeaderboardRow {
+    return {
+      exchangeTraderId,
+      rank: 1,
+      nickname: null,
+      avatarUrlOrigin: null,
+      walletAddress: null,
+      traderKind: 'human',
+      botStrategy: null,
+      headlineRoi: 1,
+      headlinePnl: 1,
+      headlineWinRate: null,
+      raw: {},
+      ...overrides,
+    }
+  }
+
+  const storedAgent = { exchange_trader_id: '82064252', trader_kind: 'bot', bot_strategy: 'ai' }
+
+  it('rejects an observed human row that contradicts a stored AI identity', async () => {
+    // The MEXC roster agent read as traderType=NORMAL, before #770 marked the
+    // row as carrying no identity signal: the whole board was rejected.
+    const { context, execution, rollback } = claimedHarness({ liveTraderRows: [storedAgent] })
+
+    await expect(
+      publishClaimedTrustedLeaderboardSnapshot(
+        trustedInput({ rows: [boardRow('82064252')] }),
+        context,
+        execution
+      )
+    ).rejects.toMatchObject({ code: 'trader_identity_mismatch' })
+    expect(rollback).toHaveBeenCalledTimes(1)
+    expect(mockPublicationWrite).not.toHaveBeenCalled()
+  })
+
+  it('rejects an observed AI row that contradicts a stored human identity', async () => {
+    const { context, execution } = claimedHarness({
+      liveTraderRows: [
+        { exchange_trader_id: '88790103', trader_kind: 'human', bot_strategy: null },
+      ],
+    })
+
+    await expect(
+      publishClaimedTrustedLeaderboardSnapshot(
+        trustedInput({
+          rows: [boardRow('88790103', { traderKind: 'bot', botStrategy: 'ai' })],
+        }),
+        context,
+        execution
+      )
+    ).rejects.toMatchObject({ code: 'trader_identity_mismatch' })
+    expect(mockPublicationWrite).not.toHaveBeenCalled()
+  })
+
+  it('publishes a defaulted row with the stored identity and re-checks it under the source lock', async () => {
+    const { context, execution, query } = claimedHarness({ liveTraderRows: [storedAgent] })
+    const input = trustedInput({
+      rows: [
+        boardRow('82064252', { traderKindDefaulted: true }),
+        boardRow('11679356', { traderKindDefaulted: true, rank: 2 }),
+      ],
+    })
+
+    await expect(
+      publishClaimedTrustedLeaderboardSnapshot(input, context, execution)
+    ).resolves.toEqual({ snapshotId: 88 })
+
+    const published = mockPublishTrustedSnapshot.mock.calls[0][1] as PublishTrustedSnapshotInput
+    expect(published.rows).toEqual([
+      boardRow('82064252', { traderKind: 'bot', botStrategy: 'ai' }),
+      boardRow('11679356', { rank: 2 }),
+    ])
+    expect(published.rows.some((row) => 'traderKindDefaulted' in row)).toBe(false)
+    expect(input.rows[0]).toMatchObject({ traderKind: 'human', traderKindDefaulted: true })
+    const traderReads = query.mock.calls.filter(([sql]) =>
+      String(sql).includes('FROM arena.traders AS trader')
+    )
+    expect(traderReads).toHaveLength(2)
+    expect(String(traderReads[1][0])).toContain('FOR SHARE OF trader')
+    expect(mockPublicationWrite).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a defaulted marker on a non-default identity', async () => {
+    const { context, execution, withClaimedWrite } = claimedHarness()
+
+    await expect(
+      publishClaimedTrustedLeaderboardSnapshot(
+        trustedInput({
+          rows: [
+            boardRow('82064252', {
+              traderKind: 'bot',
+              botStrategy: 'ai',
+              traderKindDefaulted: true,
+            }),
+          ],
+        }),
+        context,
+        execution
+      )
+    ).rejects.toMatchObject({ code: 'source_registry_contract_violation' })
+    expect(withClaimedWrite).not.toHaveBeenCalled()
   })
 })
