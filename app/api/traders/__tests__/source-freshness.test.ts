@@ -125,6 +125,7 @@ function publicRankedRow(overrides: Record<string, unknown> = {}) {
 function publicRankedCohortScope(overrides: Record<string, unknown> = {}) {
   return {
     timeRange: '90D',
+    board: 'usd',
     exchangeFilter: null,
     categoryFilter: null,
     sortBy: 'arena_score',

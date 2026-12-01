@@ -161,6 +161,12 @@ const en = {
   roiTrendTooltip: 'Based on public ROI snapshots, not net value curve',
   // Homepage related
   days90: '90D',
+  rankBoardLabel: 'Board',
+  rankBoardUsd: 'USD board',
+  rankBoardUsdx: 'USDx board',
+  rankBoardUsdxNote:
+    'Scores on the two boards are computed within each board and cannot be compared. PnL on the USDx board is in USDx.',
+  rankBoardUsdxEmpty: 'The USDx board is not published yet, or has too little data this period.',
   days30: '30D',
   days7: '7D',
   pnl: 'PnL',

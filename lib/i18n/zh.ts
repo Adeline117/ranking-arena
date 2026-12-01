@@ -157,6 +157,11 @@ const zh = {
   roiTrendTooltip: '基于公开 ROI 快照，不是净值曲线',
   // 首页相关
   days90: '90天',
+  rankBoardLabel: '计价',
+  rankBoardUsd: '美元榜',
+  rankBoardUsdx: 'USDx 榜',
+  rankBoardUsdxNote: '两个榜的分数分别按各自群体计算，不可互相比较；USDx 榜的盈亏单位是 USDx。',
+  rankBoardUsdxEmpty: 'USDx 榜尚未发布，或本期数据不足。',
   days30: '30天',
   days7: '7天',
   pnl: '盈亏',

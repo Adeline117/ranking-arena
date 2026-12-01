@@ -389,6 +389,54 @@ describe('server-side filters (audit P2-5)', () => {
     expect(result.current.currentPage).toBe(1)
   })
 
+  describe('rank board (#728)', () => {
+    it('?board=usdx restores the USDx board and requests it', async () => {
+      window.history.replaceState(null, '', '/?board=usdx')
+      const { result } = setup(FIXTURES, { fetchPage: mockFetchPage })
+      await act(async () => {
+        await Promise.resolve()
+      })
+      expect(result.current.rankBoard).toBe('usdx')
+      expect(mockFetchPage).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({ filters: 'board=usdx' })
+      )
+    })
+
+    it('an unknown board value is the dollar board, with no request of its own', () => {
+      window.history.replaceState(null, '', '/?board=eur')
+      const { result } = setup(FIXTURES, { fetchPage: mockFetchPage })
+      expect(result.current.rankBoard).toBe('usd')
+    })
+
+    it('switching boards fetches page one of the other board, keeping filters', async () => {
+      const { result } = setup(FIXTURES, { fetchPage: mockFetchPage })
+      await act(async () => {
+        result.current.handlePageChange(3)
+        await Promise.resolve()
+      })
+      mockFetchPage.mockClear()
+      await act(async () => {
+        result.current.handleRankBoardChange('usdx')
+        await Promise.resolve()
+      })
+      expect(mockFetchPage).toHaveBeenLastCalledWith(0, {
+        category: undefined,
+        sortBy: 'arena_score',
+        sortDir: 'desc',
+        filters: 'board=usdx',
+      })
+      expect(result.current.rankBoard).toBe('usdx')
+      expect(result.current.currentPage).toBe(1)
+      mockFetchPage.mockClear()
+      await act(async () => {
+        result.current.handleRankBoardChange('usd')
+        await Promise.resolve()
+      })
+      expect(mockFetchPage).toHaveBeenLastCalledWith(0, expect.objectContaining({ filters: null }))
+    })
+  })
+
   describe('idle-window tail', () => {
     it('expands in place: same page, now with idle rows requested, and collapses back to it', async () => {
       const { result } = setup(FIXTURES, { fetchPage: mockFetchPage })
