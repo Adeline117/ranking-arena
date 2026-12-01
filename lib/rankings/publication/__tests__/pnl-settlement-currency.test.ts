@@ -71,6 +71,115 @@ describe('PNL_SETTLEMENT_EVIDENCE: every entry is backed by the file it names', 
   })
 })
 
+/**
+ * 2026-12-01 public board probe (one unauthenticated request per source, see
+ * each fixture's `capture`): the PnL rows of these boards name no unit, and no
+ * request asks for one, so they stay unverified. A row-level currency key
+ * appearing here later is the signal to review the source for
+ * PNL_SETTLEMENT_EVIDENCE.
+ */
+const UNIT_KEYS = [
+  'currency',
+  'ccy',
+  'settleCoin',
+  'settle',
+  'quoteCoin',
+  'marginCoin',
+  'coin',
+  'asset',
+  'unit',
+]
+const PROBE = 'board-pnl-currency-probe-20261201.json'
+const UNVERIFIED_PROBES: ReadonlyArray<[slug: string, adapterDir: string]> = [
+  ['binance_futures', 'binance'],
+  ['binance_spot', 'binance'],
+  ['bybit_mt5', 'bybit-mt5'],
+  ['bitget_futures', 'bitget'],
+  ['bitget_spot', 'bitget'],
+  ['bitget_cfd', 'bitget'],
+  ['gate_futures', 'gate'],
+  ['gate_cfd', 'gate'],
+  ['htx_futures', 'htx'],
+  ['htx_spot', 'htx'],
+  ['blofin_futures', 'blofin'],
+  ['blofin_spot', 'blofin'],
+  ['btcc_futures', 'btcc'],
+  ['bitunix_futures', 'bitunix'],
+  ['lbank_futures', 'lbank'],
+  ['toobit_futures', 'toobit'],
+  ['xt_futures', 'xt'],
+  ['phemex_futures', 'phemex'],
+  ['hyperliquid', 'hyperliquid'],
+  ['gtrade', 'gtrade'],
+  ['okx_web3_solana', 'okx-web3'],
+  ['binance_web3_bsc', 'binance-web3'],
+]
+
+interface ProbeBoard {
+  capture: { source: string; url: string; http_status: number }
+  rows_path: string[]
+  pnl_key: string
+  payload: unknown
+}
+
+function probeBoard(slug: string, adapterDir: string): ProbeBoard {
+  const doc = JSON.parse(
+    readFileSync(join(ADAPTERS, adapterDir, '__tests__/fixtures', PROBE), 'utf8')
+  ) as { boards: ProbeBoard[] }
+  const board = doc.boards.find((b) => b.capture.source === slug)
+  if (!board) throw new Error(`no probe board for ${slug}`)
+  return board
+}
+
+describe('public board probe: PnL rows that do not name their unit', () => {
+  it.each(UNVERIFIED_PROBES)('%s: PnL rows carry no unit and stay unverified', (slug, dir) => {
+    const board = probeBoard(slug, dir)
+    expect(board.capture.http_status).toBe(200)
+    expect(new URL(board.capture.url).search).not.toMatch(/(currency|ccy|settle|coin)=/i)
+    const rows = rowsAt(board.payload, board.rows_path.length ? [...board.rows_path, '*'] : ['*'])
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows as Record<string, unknown>[]) {
+      expect(row).toHaveProperty(board.pnl_key)
+      // lbank's `asset` is a balance number, not a unit: only a code counts.
+      for (const key of UNIT_KEYS) expect(String(row[key] ?? '')).not.toMatch(/^[A-Za-z]{2,6}$/)
+    }
+    expect(verifiedRegistryPnlCurrency(slug)).toBeNull()
+  })
+
+  it('bitget: the PnL item only carries the display glyph "$", not a settlement code', () => {
+    for (const slug of ['bitget_futures', 'bitget_spot', 'bitget_cfd']) {
+      const rows = rowsAt(probeBoard(slug, 'bitget').payload, ['data', 'rows', '*'])
+      for (const row of rows as Array<{ itemVoList: Array<Record<string, unknown>> }>) {
+        // futures PnL is total_income; spot/cfd boards call it total_profit.
+        const income = row.itemVoList.find((item) =>
+          ['total_income', 'total_profit'].includes(String(item.showColumnCode))
+        )
+        expect(income?.quoteCoinSymbol).toBe('$')
+        expect(isPnlSettlementCurrency(income?.quoteCoinSymbol)).toBe(false)
+      }
+    }
+  })
+
+  it('gtrade: total_pnl_usd is converted from mixed collateral, contradicting the USDC contract', () => {
+    const rows = rowsAt(probeBoard('gtrade', 'gtrade').payload, ['*']) as Array<
+      Record<string, number>
+    >
+    for (const row of rows) expect(row.total_pnl_usd).not.toBe(row.total_pnl)
+    expect(contractPnlCurrency('gtrade')).toBe('USDC')
+    expect(verifiedRegistryPnlCurrency('gtrade')).toBeNull()
+  })
+
+  it('phemex: "USD" sits only on copier/profit-share objects, never on the trader PnL', () => {
+    const rows = rowsAt(probeBoard('phemex_futures', 'phemex').payload, ['data', 'rows', '*'])
+    for (const row of rows as Array<Record<string, unknown>>) {
+      const copy = row.copyTradeData as Record<string, { currency?: string }>
+      expect(copy.copierRealizedPnl90d?.currency).toBe('USD')
+      expect(typeof row.pnl90d).toBe('string')
+    }
+    expect(contractPnlCurrency('phemex_futures')).toBe('USDT')
+  })
+})
+
 describe('verifiedRegistryPnlCurrency', () => {
   it.each([
     // Contract says USDT, but no board payload names the unit.

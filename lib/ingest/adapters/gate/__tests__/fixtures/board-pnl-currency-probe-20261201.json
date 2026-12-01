@@ -1,0 +1,167 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "gate_futures",
+        "method": "GET",
+        "url": "https://www.gate.com/apiw/v2/copy/leader/list?sub_website_id=0&order_by=profit_rate&sort_by=desc&is_curated=0&private_type=0&cycle=threemonth&label_ids=&status=running&style_label_code=&full_ranking=1&smart_filter=0&profit_type=total_profit&cycle_type=total&max_profit=5000000&min_profit=0&max_follow_profit=5000000&min_follow_profit=0&page=1&page_size=12&is_favorite=false",
+        "fetched_at_utc": "2026-12-01T07:21:58.962Z",
+        "http_status": 200
+      },
+      "rows_path": ["data", "list"],
+      "pnl_key": "profit",
+      "payload": {
+        "code": 0,
+        "message": "ok",
+        "timestamp": 1796109719575,
+        "data": {
+          "page": 1,
+          "pagesize": 12,
+          "pagecount": 49,
+          "totalcount": 578,
+          "list": [
+            {
+              "leader_id": 21525,
+              "level": 2,
+              "follow_id": 0,
+              "profit": "71567.71",
+              "profit_rate": "8.5578",
+              "win_rate": "0.8888",
+              "max_drawdown": "0.1782",
+              "follow_profit": "32678.93",
+              "curr_follow_num": 49,
+              "max_follow_num": 100,
+              "total_follow_num": 0,
+              "aum": "111848.02",
+              "sharp_ratio": "5.48",
+              "is_follow": false,
+              "is_full": false,
+              "is_self": false,
+              "is_binance": false,
+              "create_time": 1763867039,
+              "last_trade_time": 1796078101,
+              "is_curated": false,
+              "is_private_audit": false,
+              "leading_days": 373,
+              "pl_ratio": "10.96",
+              "lead_trade_acc": "3097704.32",
+              "follow_trade_acc": "2886216.33",
+              "trade_num": 18,
+              "win_num": 16,
+              "loss_num": 2,
+              "trading_frequency": "0.2",
+              "is_private_leader": false,
+              "live": null,
+              "post": null,
+              "style_label": null
+            },
+            {
+              "leader_id": 8822,
+              "level": 1,
+              "follow_id": 0,
+              "profit": "670.14",
+              "profit_rate": "8.2589",
+              "win_rate": "0.3333",
+              "max_drawdown": "0.2529",
+              "follow_profit": "0",
+              "curr_follow_num": 0,
+              "max_follow_num": 50,
+              "total_follow_num": 0,
+              "aum": "0",
+              "sharp_ratio": "2.73",
+              "is_follow": false,
+              "is_full": false,
+              "is_self": false,
+              "is_binance": false,
+              "create_time": 1738547085,
+              "last_trade_time": 1796094485,
+              "is_curated": false,
+              "is_private_audit": false,
+              "leading_days": 666,
+              "pl_ratio": "2.34",
+              "lead_trade_acc": "215681.56",
+              "follow_trade_acc": "0",
+              "trade_num": 21,
+              "win_num": 7,
+              "loss_num": 14,
+              "trading_frequency": "0.23",
+              "is_private_leader": false,
+              "live": null,
+              "post": null,
+              "style_label": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "capture": {
+        "source": "gate_cfd",
+        "method": "GET",
+        "url": "https://www.gate.com/apiw/v2/copy_tradfi/leader/list?sub_website_id=0&page=1&page_size=12&order_by=follow_profit&sort_by=desc&cycle=90&is_favorite=false",
+        "fetched_at_utc": "2026-12-01T07:22:02.135Z",
+        "http_status": 200
+      },
+      "rows_path": ["data", "lists"],
+      "pnl_key": "profit",
+      "payload": {
+        "code": 0,
+        "message": "ok",
+        "timestamp": 1796109722349,
+        "data": {
+          "page": 1,
+          "pagesize": 12,
+          "pagecount": 41,
+          "totalcount": 487,
+          "lists": [
+            {
+              "protection_fund_available": false,
+              "is_private_leader": true,
+              "is_private_audit": false,
+              "leader_id": 198701,
+              "follow_id": 0,
+              "curr_follow_num": 2,
+              "max_follow_num": 1000,
+              "is_full": 0,
+              "is_follow": 0,
+              "is_self": 0,
+              "is_excessive": 0,
+              "max_excessive": 5,
+              "profit": "1153.812",
+              "profit_rate": "1.1673533",
+              "win_rate": "0.7672",
+              "max_drawdown": "0",
+              "sharp_ratio": "12.0955",
+              "aum": "32657.532",
+              "follow_profit": "80525.07",
+              "create_time": 1795304974
+            },
+            {
+              "protection_fund_available": false,
+              "is_private_leader": false,
+              "is_private_audit": false,
+              "leader_id": 196470,
+              "follow_id": 0,
+              "curr_follow_num": 129,
+              "max_follow_num": 300,
+              "is_full": 0,
+              "is_follow": 0,
+              "is_self": 0,
+              "is_excessive": 0,
+              "max_excessive": 5,
+              "profit": "2189.552",
+              "profit_rate": "2.79872178",
+              "win_rate": "0.3231",
+              "max_drawdown": "0.3899",
+              "sharp_ratio": "10.3847",
+              "aum": "61739.52831",
+              "follow_profit": "41664.53",
+              "create_time": 1794792210
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

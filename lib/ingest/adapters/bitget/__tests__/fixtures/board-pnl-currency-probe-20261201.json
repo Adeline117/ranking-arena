@@ -1,0 +1,544 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "bitget_futures",
+        "method": "POST",
+        "url": "https://www.bitget.com/v1/trigger/public/uta/traderView",
+        "fetched_at_utc": "2026-12-01T07:21:50.934Z",
+        "http_status": 200,
+        "body": {
+          "pageNo": 1,
+          "pageSize": 30,
+          "sortRule": 2,
+          "sortFlag": 0,
+          "dataCycle": 90,
+          "fullStatus": 1,
+          "languageType": 1
+        }
+      },
+      "rows_path": ["data", "rows"],
+      "pnl_key": "itemVoList",
+      "payload": {
+        "code": "200",
+        "data": {
+          "containActModel": false,
+          "maxShowSizes": 9436,
+          "nextFlag": true,
+          "totals": 30,
+          "rows": [
+            {
+              "actModule": null,
+              "bgbFollowSwitch": false,
+              "bv": true,
+              "canTrace": true,
+              "certificationType": 0,
+              "displayName": "大空头🥇",
+              "followCount": 144,
+              "insightVo": null,
+              "isExclusiveTrader": false,
+              "isMyTrader": false,
+              "itemVoList": [
+                {
+                  "colorColumn": true,
+                  "comparedValue": "2059455.38",
+                  "percentColumn": true,
+                  "showColumnCode": "profit_rate",
+                  "showColumnDesc": "收益率",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "2780.42",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_income",
+                  "showColumnDesc": "90日收益",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "-16249.86",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_follow_profit",
+                  "showColumnDesc": "跟单者收益",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "11353.82",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_follow_trade_amount",
+                  "showColumnDesc": "资产管理规模",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "12.5",
+                  "percentColumn": true,
+                  "showColumnCode": "max_retracement",
+                  "showColumnDesc": "最大回撤",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "69.5",
+                  "percentColumn": true,
+                  "showColumnCode": "winning_rate",
+                  "showColumnDesc": "胜率",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "0",
+                  "percentColumn": false,
+                  "showColumnCode": "score",
+                  "showColumnDesc": "专家评分",
+                  "showColumnIllustrate": ""
+                }
+              ],
+              "maxFollowCount": 500,
+              "portfolioId": "1477845695045435392",
+              "portfolioType": 1,
+              "showEquit": false,
+              "statistics": null,
+              "totalEquity": "****",
+              "traderGrade": null,
+              "traderMedalVO": null,
+              "traderNickName": "大空头🥇",
+              "traderUid": "b1b54a7f8db13e55a796",
+              "type": 2,
+              "userName": "BGUSER-V34BQGXX",
+              "whitelistFlag": false
+            },
+            {
+              "actModule": null,
+              "bgbFollowSwitch": false,
+              "bv": true,
+              "canTrace": true,
+              "certificationType": 0,
+              "displayName": "Bitcoin丶",
+              "followCount": 48,
+              "insightVo": null,
+              "isExclusiveTrader": false,
+              "isMyTrader": false,
+              "itemVoList": [
+                {
+                  "colorColumn": true,
+                  "comparedValue": "428854.75",
+                  "percentColumn": true,
+                  "showColumnCode": "profit_rate",
+                  "showColumnDesc": "收益率",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "-986.34",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_income",
+                  "showColumnDesc": "90日收益",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "-2864.99",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_follow_profit",
+                  "showColumnDesc": "跟单者收益",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "2285.22",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_follow_trade_amount",
+                  "showColumnDesc": "资产管理规模",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "16.9",
+                  "percentColumn": true,
+                  "showColumnCode": "max_retracement",
+                  "showColumnDesc": "最大回撤",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "66.66",
+                  "percentColumn": true,
+                  "showColumnCode": "winning_rate",
+                  "showColumnDesc": "胜率",
+                  "showColumnIllustrate": ""
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "0",
+                  "percentColumn": false,
+                  "showColumnCode": "score",
+                  "showColumnDesc": "专家评分",
+                  "showColumnIllustrate": ""
+                }
+              ],
+              "maxFollowCount": 100,
+              "portfolioId": "1475775640715526144",
+              "portfolioType": 1,
+              "showEquit": false,
+              "statistics": null,
+              "totalEquity": "****",
+              "traderGrade": null,
+              "traderMedalVO": null,
+              "traderNickName": "Bitcoin丶",
+              "traderUid": "bebc48758cbb3f56a296",
+              "type": 2,
+              "userName": "BGUSER-947WYBXA",
+              "whitelistFlag": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "capture": {
+        "source": "bitget_spot",
+        "method": "POST",
+        "url": "https://www.bitget.com/v1/trace/spot/public/uta/traderView",
+        "fetched_at_utc": "2026-12-01T07:21:53.649Z",
+        "http_status": 200,
+        "body": {
+          "pageNo": 1,
+          "pageSize": 30,
+          "sortRule": 2,
+          "sortFlag": 0,
+          "dataCycle": 90,
+          "fullStatus": 1,
+          "languageType": 1
+        }
+      },
+      "rows_path": ["data", "rows"],
+      "pnl_key": "itemVoList",
+      "payload": {
+        "code": "200",
+        "data": {
+          "containActModel": false,
+          "maxShowSizes": 5415,
+          "nextFlag": true,
+          "totals": 30,
+          "rows": [
+            {
+              "bgbCurrentTraceNum": 0,
+              "bgbFollowSwitch": true,
+              "bgbMaxUserCounts": 0,
+              "bv": false,
+              "canTrace": true,
+              "certificationType": 0,
+              "displayName": "Capital-Codex",
+              "followCount": 1,
+              "insightVo": null,
+              "isExclusiveTrader": false,
+              "isMyTrader": false,
+              "itemVoList": [
+                {
+                  "colorColumn": true,
+                  "comparedValue": "973.95",
+                  "percentColumn": true,
+                  "showColumnCode": "profit_rate",
+                  "showColumnDesc": "收益率",
+                  "showColumnIllustrate": "uta_support_profit_rate_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "-22.96",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_profit",
+                  "showColumnDesc": "收益",
+                  "showColumnIllustrate": "uta_support_total_profit_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "3.50",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_follow_profit",
+                  "showColumnDesc": "跟单者收益",
+                  "showColumnIllustrate": "uta_support_total_follow_profit_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "231.53",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "aum",
+                  "showColumnDesc": "资产管理规模",
+                  "showColumnIllustrate": "uta_support_aum_illustrate"
+                },
+                {
+                  "colorColumn": true,
+                  "comparedValue": "0.00",
+                  "percentColumn": true,
+                  "showColumnCode": "winning_rate",
+                  "showColumnDesc": "胜率",
+                  "showColumnIllustrate": "uta_support_winning_rate_illustrate"
+                }
+              ],
+              "maxFollowCount": 100,
+              "portfolioId": "1491711268062318592",
+              "showEquit": true,
+              "totalEquity": "177.03",
+              "traderGrade": null,
+              "traderUid": "bab5477e8cb73f51a697",
+              "type": 1,
+              "userName": "CapitalCodex",
+              "viewDataVO": null,
+              "whitelistFlag": false
+            },
+            {
+              "bgbCurrentTraceNum": 0,
+              "bgbFollowSwitch": true,
+              "bgbMaxUserCounts": 0,
+              "bv": false,
+              "canTrace": true,
+              "certificationType": 0,
+              "displayName": "杀一个怪涨一点攻击力",
+              "followCount": 6,
+              "insightVo": null,
+              "isExclusiveTrader": false,
+              "isMyTrader": false,
+              "itemVoList": [
+                {
+                  "colorColumn": true,
+                  "comparedValue": "550.59",
+                  "percentColumn": true,
+                  "showColumnCode": "profit_rate",
+                  "showColumnDesc": "收益率",
+                  "showColumnIllustrate": "uta_support_profit_rate_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "88.37",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_profit",
+                  "showColumnDesc": "收益",
+                  "showColumnIllustrate": "uta_support_total_profit_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "55.81",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_follow_profit",
+                  "showColumnDesc": "跟单者收益",
+                  "showColumnIllustrate": "uta_support_total_follow_profit_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "3384.21",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "aum",
+                  "showColumnDesc": "资产管理规模",
+                  "showColumnIllustrate": "uta_support_aum_illustrate"
+                },
+                {
+                  "colorColumn": true,
+                  "comparedValue": "100.00",
+                  "percentColumn": true,
+                  "showColumnCode": "winning_rate",
+                  "showColumnDesc": "胜率",
+                  "showColumnIllustrate": "uta_support_winning_rate_illustrate"
+                }
+              ],
+              "maxFollowCount": 300,
+              "portfolioId": "1492989488028012544",
+              "showEquit": true,
+              "totalEquity": "2088.93",
+              "traderGrade": null,
+              "traderUid": "beb14e7786b23957a096",
+              "type": 1,
+              "userName": "BGUSER-FC1EZXGS",
+              "viewDataVO": null,
+              "whitelistFlag": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "capture": {
+        "source": "bitget_cfd",
+        "method": "POST",
+        "url": "https://www.bitget.com/v1/trace/mt5/public/traderView",
+        "fetched_at_utc": "2026-12-01T07:21:56.306Z",
+        "http_status": 200,
+        "body": {
+          "pageNo": 1,
+          "pageSize": 30,
+          "sortRule": 2,
+          "sortFlag": 0,
+          "dataCycle": 90,
+          "fullStatus": 1,
+          "languageType": 1
+        }
+      },
+      "rows_path": ["data", "rows"],
+      "pnl_key": "itemVoList",
+      "payload": {
+        "code": "200",
+        "data": {
+          "containActModel": false,
+          "maxShowSizes": 222,
+          "nextFlag": true,
+          "totals": 30,
+          "rows": [
+            {
+              "bgbCurrentTraceNum": 0,
+              "bgbFollowSwitch": true,
+              "bgbMaxUserCounts": 0,
+              "bv": false,
+              "canTrace": true,
+              "certificationType": 0,
+              "displayName": "GOD-AND-GOLD",
+              "followCount": 40,
+              "insightVo": null,
+              "isExclusiveTrader": false,
+              "isMyTrader": false,
+              "itemVoList": [
+                {
+                  "colorColumn": true,
+                  "comparedValue": "45238.76",
+                  "percentColumn": true,
+                  "showColumnCode": "profit_rate",
+                  "showColumnDesc": "收益率",
+                  "showColumnIllustrate": "uta_support_profit_rate_illustrate"
+                },
+                {
+                  "colorColumn": true,
+                  "comparedValue": "4852.51",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_profit",
+                  "showColumnDesc": "收益",
+                  "showColumnIllustrate": "uta_support_total_profit_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "269.39",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_follow_profit",
+                  "showColumnDesc": "跟单者收益",
+                  "showColumnIllustrate": "uta_support_total_follow_profit_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "6897.50",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "aum",
+                  "showColumnDesc": "资产管理规模",
+                  "showColumnIllustrate": "uta_support_aum_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "88.37",
+                  "percentColumn": true,
+                  "showColumnCode": "winning_rate",
+                  "showColumnDesc": "胜率",
+                  "showColumnIllustrate": "uta_support_winning_rate_illustrate"
+                }
+              ],
+              "maxFollowCount": 100,
+              "portfolioId": "1486864407481729024",
+              "portfolioType": 1,
+              "showEquit": false,
+              "totalEquity": "****",
+              "traderGrade": null,
+              "traderUid": "b9b24f768eb43856a49c",
+              "type": 1,
+              "userName": "BGUSER-U8MT3418",
+              "viewDataVO": null,
+              "whitelistFlag": false
+            },
+            {
+              "bgbCurrentTraceNum": 0,
+              "bgbFollowSwitch": true,
+              "bgbMaxUserCounts": 0,
+              "bv": false,
+              "canTrace": true,
+              "certificationType": 0,
+              "displayName": "AmorFati—2ku-30wu",
+              "followCount": 3,
+              "insightVo": null,
+              "isExclusiveTrader": false,
+              "isMyTrader": false,
+              "itemVoList": [
+                {
+                  "colorColumn": true,
+                  "comparedValue": "2699.78",
+                  "percentColumn": true,
+                  "showColumnCode": "profit_rate",
+                  "showColumnDesc": "收益率",
+                  "showColumnIllustrate": "uta_support_profit_rate_illustrate"
+                },
+                {
+                  "colorColumn": true,
+                  "comparedValue": "62630.64",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_profit",
+                  "showColumnDesc": "收益",
+                  "showColumnIllustrate": "uta_support_total_profit_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "206.70",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "total_follow_profit",
+                  "showColumnDesc": "跟单者收益",
+                  "showColumnIllustrate": "uta_support_total_follow_profit_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "60379.99",
+                  "percentColumn": false,
+                  "quoteCoinSymbol": "$",
+                  "showColumnCode": "aum",
+                  "showColumnDesc": "资产管理规模",
+                  "showColumnIllustrate": "uta_support_aum_illustrate"
+                },
+                {
+                  "colorColumn": false,
+                  "comparedValue": "66.25",
+                  "percentColumn": true,
+                  "showColumnCode": "winning_rate",
+                  "showColumnDesc": "胜率",
+                  "showColumnIllustrate": "uta_support_winning_rate_illustrate"
+                }
+              ],
+              "maxFollowCount": 100,
+              "portfolioId": "1502472107624247296",
+              "portfolioType": 1,
+              "showEquit": true,
+              "totalEquity": "57746.04",
+              "traderGrade": null,
+              "traderUid": "bdb14c768fb43a57a394",
+              "type": 1,
+              "userName": "BTC-AmorFati",
+              "viewDataVO": null,
+              "whitelistFlag": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "bybit_mt5",
+        "method": "GET",
+        "url": "https://www.bybit.com/x-api/fapi/copymt5/public/v1/common/dynamic-provider-list?pageNo=1&pageSize=16&dataDuration=DATA_DURATION_NINETY_DAY&providerTag=&countryCode=",
+        "fetched_at_utc": "2026-12-01T07:21:47.759Z",
+        "http_status": 200
+      },
+      "rows_path": ["result", "providerDetailsList"],
+      "pnl_key": "masterPnlE8",
+      "payload": {
+        "retCode": 0,
+        "retMsg": "success",
+        "time": 1796109708343,
+        "result": {
+          "totalCount": "32793",
+          "providerDetailsList": [
+            {
+              "providerMark": "e+EN9Wug6XaphxcisER1Vg==",
+              "nickName": "Olaxausd",
+              "roeE4": "83314",
+              "masterPnlE8": "92472000000",
+              "followersPnlE8": "178799000000",
+              "winRateE4": "8333",
+              "profitToLossE2": "16689",
+              "opStatus": 0,
+              "maxDrawDownE4": "4",
+              "sharpeRatioE4": "1458",
+              "isFav": false,
+              "profitToLossE2Str": "166.89 : 1",
+              "linkStatus": 0,
+              "providerLevel": "Cadet",
+              "aumE8": "0",
+              "tradingDays": "48",
+              "minInvestmentE8": "10000000000",
+              "countryCode": "JO"
+            },
+            {
+              "providerMark": "pVwWzGA5tqC6kEK5dXO0CA==",
+              "nickName": "watarTrading",
+              "roeE4": "47819",
+              "masterPnlE8": "59474000000",
+              "followersPnlE8": "22370000000",
+              "winRateE4": "6213",
+              "profitToLossE2": "91",
+              "opStatus": 0,
+              "maxDrawDownE4": "10000",
+              "sharpeRatioE4": "729",
+              "isFav": false,
+              "profitToLossE2Str": "0.91 : 1",
+              "linkStatus": 0,
+              "providerLevel": "Cadet",
+              "aumE8": "0",
+              "tradingDays": "67",
+              "minInvestmentE8": "10000000000",
+              "countryCode": "JO"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

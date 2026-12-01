@@ -1,0 +1,165 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "binance_futures",
+        "method": "POST",
+        "url": "https://www.binance.com/bapi/futures/v1/friendly/future/copy-trade/home-page/query-list",
+        "fetched_at_utc": "2026-12-01T07:21:39.486Z",
+        "http_status": 200,
+        "body": {
+          "pageNumber": 1,
+          "pageSize": 20,
+          "timeRange": "90D",
+          "dataType": "ROI",
+          "favoriteOnly": false,
+          "hideFull": false,
+          "nickname": "",
+          "order": "DESC",
+          "userAsset": 0,
+          "portfolioType": "ALL",
+          "useAiRecommended": false
+        }
+      },
+      "rows_path": ["data", "list"],
+      "pnl_key": "pnl",
+      "payload": {
+        "code": "000000",
+        "message": null,
+        "messageDetail": null,
+        "success": true,
+        "data": {
+          "indexValue": null,
+          "total": 13696,
+          "list": [
+            {
+              "leadPortfolioId": "5237550357789132545",
+              "nickname": "500u起家-",
+              "currentCopyCount": 704,
+              "maxCopyCount": 800,
+              "roi": 8613.44020878,
+              "pnl": 43067.20104393,
+              "aum": 215478.61604699,
+              "copyAum": 207157.94313001,
+              "mdd": 43.471787,
+              "winRate": 71.0345,
+              "copierPnl": -134731.24778215,
+              "apiKeyTag": null,
+              "tradFiTag": "Tradfi",
+              "sharpRatio": 5.27452278,
+              "badgeName": null,
+              "badgeModifyTime": null,
+              "badgeCopierCount": null,
+              "portfolioType": "PUBLIC",
+              "startTime": 1790140728743
+            },
+            {
+              "leadPortfolioId": "5219911688676500225",
+              "nickname": "DAmorné",
+              "currentCopyCount": 699,
+              "maxCopyCount": 700,
+              "roi": 8534.62323703,
+              "pnl": 42673.11618516,
+              "aum": 490403.21511082,
+              "copyAum": 476330.09892566,
+              "mdd": 1.522614,
+              "winRate": 88.0,
+              "copierPnl": 173536.64040721,
+              "apiKeyTag": "API_KEY_TRADE",
+              "tradFiTag": "Tradfi",
+              "sharpRatio": 5.43822281,
+              "badgeName": "CHAMPION",
+              "badgeModifyTime": 1795999532000,
+              "badgeCopierCount": 400,
+              "portfolioType": "PUBLIC",
+              "startTime": 1789089382096
+            }
+          ]
+        }
+      }
+    },
+    {
+      "capture": {
+        "source": "binance_spot",
+        "method": "POST",
+        "url": "https://www.binance.com/bapi/futures/v1/friendly/future/spot-copy-trade/common/home-page-list",
+        "fetched_at_utc": "2026-12-01T07:21:42.366Z",
+        "http_status": 200,
+        "body": {
+          "pageNumber": 1,
+          "pageSize": 20,
+          "timeRange": "90D",
+          "dataType": "ROI",
+          "favoriteOnly": false,
+          "hideFull": false,
+          "nickname": "",
+          "order": "DESC",
+          "userAsset": 0,
+          "portfolioType": "ALL",
+          "useAiRecommended": false
+        }
+      },
+      "rows_path": ["data", "list"],
+      "pnl_key": "pnl",
+      "payload": {
+        "code": "000000",
+        "message": null,
+        "messageDetail": null,
+        "success": true,
+        "data": {
+          "total": 2453,
+          "indexValue": null,
+          "list": [
+            {
+              "leadPortfolioId": "4256260207893640704",
+              "nickname": "btc吧",
+              "currentCopyCount": 301,
+              "maxCopyCount": 500,
+              "riskControlMaxCopyCount": 0,
+              "finalEffectiveMaxCopyCount": 500,
+              "roi": 644.89289883,
+              "pnl": 15236.38584099,
+              "aum": 103283.83408903,
+              "copyAum": 85683.4396586,
+              "mdd": 14.804624,
+              "copierPnl": 59.95455378,
+              "apiKeyTag": null,
+              "bstockTag": null,
+              "sharpRatio": 0.99752946,
+              "badgeName": null,
+              "badgeModifyTime": null,
+              "badgeCopierCount": null,
+              "portfolioType": "PUBLIC",
+              "tradingDays": 746,
+              "startTime": 1731651277831
+            },
+            {
+              "leadPortfolioId": "4267496543867177217",
+              "nickname": "Price_action_trade",
+              "currentCopyCount": 202,
+              "maxCopyCount": 300,
+              "riskControlMaxCopyCount": 0,
+              "finalEffectiveMaxCopyCount": 300,
+              "roi": 267.29023826,
+              "pnl": 11890.24115251,
+              "aum": 173378.16391375,
+              "copyAum": 157093.00950625,
+              "mdd": 58.087978,
+              "copierPnl": -279001.86257928,
+              "apiKeyTag": null,
+              "bstockTag": null,
+              "sharpRatio": -0.2554641,
+              "badgeName": null,
+              "badgeModifyTime": null,
+              "badgeCopierCount": null,
+              "portfolioType": "PUBLIC",
+              "tradingDays": 738,
+              "startTime": 1732321015636
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
