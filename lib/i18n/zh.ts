@@ -4960,6 +4960,9 @@ const zh = {
   antiGamingWinRateLabel: '胜率存疑',
   antiGamingWinRateTip:
     '异常高胜率（{trades} 笔中 {winRate}%）——对方向性交易而言统计上难以成立，常见于刷量/自成交。请谨慎解读。',
+  antiGamingRoiDrawdownLabel: '收益回撤存疑',
+  antiGamingRoiDrawdownTip:
+    '收益率超过 1,000% 而最大回撤不到 2%——这个组合很少见，数据无法印证。Arena 评分不为该回撤加分。请谨慎解读。',
   humanLabel: '真人',
   allTraderTypes: '全部',
   traderTypeFilter: '交易员类型',
@@ -6256,6 +6259,8 @@ const zh = {
   weeklyArenaColAsOf: '更新于',
   weeklyArenaNote:
     '汇总自各交易所最新通过校验的 7 日榜单。收益率以交易所公布为准；盈亏按结算币种分列，绝不跨交易所相加。',
+  weeklyArenaPodiumRule: '收益率达到 10,000% 封顶或盈亏不足 $1,000 的交易员不进入前三，排在其后。',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 官方周赛',
   weeklyArenaBitmartNote: 'BitMart 官方发布的周收益竞技场结果，仅供参考。',
   weeklyArenaCategoryOpen: '公开组',

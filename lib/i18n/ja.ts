@@ -4587,6 +4587,9 @@ const ja = {
   antiGamingWinRateLabel: '勝率に疑問',
   antiGamingWinRateTip:
     '異常に高い勝率（{trades}件中{winRate}%）——方向性トレードでは統計的に成立しにくく、ウォッシュ／自己約定の典型的な兆候です。慎重にご判断ください。',
+  antiGamingRoiDrawdownLabel: '収益とDDに疑問',
+  antiGamingRoiDrawdownTip:
+    'ROI が 1,000% を超える一方で最大ドローダウンが 2% 未満——データで裏付けできない珍しい組み合わせです。Arena スコアではこのドローダウンを加点しません。慎重にご判断ください。',
   humanLabel: '人間',
   allTraderTypes: 'すべて',
   traderTypeFilter: 'トレーダータイプ',
@@ -6072,6 +6075,9 @@ const ja = {
   weeklyArenaColAsOf: '更新',
   weeklyArenaNote:
     '各取引所の最新の検証済み 7 日ランキングから集計。ROI は取引所公表値。損益は決済通貨ごとに表示し、取引所間で合算しません。',
+  weeklyArenaPodiumRule:
+    'ROI が上限 10,000% に達したトレーダー、または損益が $1,000 未満のトレーダーはトップ 3 に入らず、その後に並びます。',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 公式週間アリーナ',
   weeklyArenaBitmartNote: 'BitMart が公式発表した週間 ROI アリーナの結果（参考表示）。',
   weeklyArenaCategoryOpen: 'オープンリーグ',

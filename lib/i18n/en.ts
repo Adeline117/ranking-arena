@@ -5084,6 +5084,9 @@ const en = {
   antiGamingWinRateLabel: 'Win rate',
   antiGamingWinRateTip:
     'Unusually high win rate ({winRate}% over {trades} trades) — statistically implausible for directional trading and a common wash-/self-trade signal. Interpret with caution.',
+  antiGamingRoiDrawdownLabel: 'Return/drawdown',
+  antiGamingRoiDrawdownTip:
+    'ROI above 1,000% with a max drawdown under 2% — an unusual combination that the data cannot verify. The drawdown is not credited in the Arena Score. Interpret with caution.',
   humanLabel: 'Human',
   allTraderTypes: 'All',
   traderTypeFilter: 'Trader Type',
@@ -6425,6 +6428,9 @@ const en = {
   weeklyArenaColAsOf: 'Updated',
   weeklyArenaNote:
     'Pooled from each exchange’s latest verified 7-day leaderboard. ROI is as published by the exchange; PnL is per settlement currency and never summed across exchanges.',
+  weeklyArenaPodiumRule:
+    'The top 3 exclude traders whose ROI hit the 10,000% cap or whose PnL is under $1,000; they are ranked right after.',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart Official Weekly Arena',
   weeklyArenaBitmartNote:
     'Official weekly ROI arena results published by BitMart — shown for reference.',

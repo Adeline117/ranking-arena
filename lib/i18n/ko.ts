@@ -4916,6 +4916,9 @@ const ko = {
   antiGamingWinRateLabel: '승률 의심',
   antiGamingWinRateTip:
     '비정상적으로 높은 승률({trades}건 중 {winRate}%) — 방향성 매매에서 통계적으로 성립하기 어려우며 워시/자전거래의 전형적 신호입니다. 신중히 해석하세요.',
+  antiGamingRoiDrawdownLabel: '수익·낙폭 의심',
+  antiGamingRoiDrawdownTip:
+    'ROI가 1,000%를 넘는데 최대 낙폭은 2% 미만 — 데이터로 검증할 수 없는 드문 조합입니다. Arena 점수는 이 낙폭에 가점을 주지 않습니다. 신중히 해석하세요.',
   humanLabel: '사람',
   allTraderTypes: '전체',
   traderTypeFilter: '트레이더 유형',
@@ -6305,6 +6308,9 @@ const ko = {
   weeklyArenaColAsOf: '업데이트',
   weeklyArenaNote:
     '각 거래소의 최신 검증된 7일 리더보드에서 집계합니다. ROI는 거래소 공시 기준이며, 손익은 결제 통화별로 표시되고 거래소 간 합산하지 않습니다.',
+  weeklyArenaPodiumRule:
+    'ROI가 상한 10,000%에 도달했거나 손익이 $1,000 미만인 트레이더는 상위 3위에 들지 않고 그 뒤에 표시됩니다.',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 공식 주간 아레나',
   weeklyArenaBitmartNote: 'BitMart가 공식 발표한 주간 ROI 아레나 결과 — 참고용입니다.',
   weeklyArenaCategoryOpen: '오픈 리그',

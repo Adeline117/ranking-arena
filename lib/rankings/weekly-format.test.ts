@@ -3,6 +3,8 @@ import {
   formatWeeklyRange,
   formatWeeklyRoi,
   formatWeeklyWinRate,
+  isWeeklyPodiumEligible,
+  isWeeklyRoiCapped,
   weeklyTraderHref,
 } from './weekly-format'
 
@@ -38,5 +40,22 @@ describe('weekly ranking display formatting', () => {
     expect(weeklyTraderHref('shared-id', 'binance_futures')).not.toBe(
       weeklyTraderHref('shared-id', 'bybit_futures')
     )
+  })
+})
+
+describe('weekly podium eligibility (#785)', () => {
+  it('reads a ROI at or above 10,000% as capped', () => {
+    expect(isWeeklyRoiCapped(10_000)).toBe(true)
+    expect(isWeeklyRoiCapped(12_345)).toBe(true)
+    expect(isWeeklyRoiCapped(9_999.99)).toBe(false)
+    expect(isWeeklyRoiCapped(Number.NaN)).toBe(false)
+  })
+
+  it('needs ROI below the cap and a known PnL of at least $1,000', () => {
+    expect(isWeeklyPodiumEligible({ roi: 500, pnl: { value: 1_000 } })).toBe(true)
+    expect(isWeeklyPodiumEligible({ roi: 500, pnl: { value: 999.99 } })).toBe(false)
+    expect(isWeeklyPodiumEligible({ roi: 10_000, pnl: { value: 50_000 } })).toBe(false)
+    expect(isWeeklyPodiumEligible({ roi: 500, pnl: null })).toBe(false)
+    expect(isWeeklyPodiumEligible({ roi: 500, pnl: { value: Number.NaN } })).toBe(false)
   })
 })

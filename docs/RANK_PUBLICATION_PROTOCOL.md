@@ -141,6 +141,11 @@ fence / claim / seal 相关 RPC 只对 owner 和 `service_role` 开放。
   日内亏损不留痕，0 是交易所口径的真实值，但不能说明没有亏损。胜率只看已平仓单，证明不了持仓期间的浮亏，日度口径下的 0 回撤
   对胜率 100% 的行同样无法验证（“逻辑自洽”不等于“可验证”），所以不看胜率。
   公开视图没有对应的标记列。
+- 防刷三项（#785，`'roi_pnl'` 下，`arenaScoreOptionsForRowEligibility` 打开；`'four_metrics'` 与签名契约不受影响）：
+  ① 小本金置信度封顶：推算本金 = PnL / (ROI/100)（仅 ROI > 0 且 PnL > 0 时计算）低于 $1,000 的行置信度上限 0.6，照常上榜，
+  `score_factors` 带 `small_capital: true`；② ROI > 1000% 且 |回撤| < 2% 的行回撤维度中性（同未印证的 0 回撤处理），回撤值照常写入显示，
+  `score_factors` 带 `roi_mdd_implausible: true`；③ 显示分的百分位权重 `PUBLICATION_DISPLAY_PCT` = 0.4（历史 0.7），拉开前排分差，名次顺序不变。
+  发布日志计数两类行。只在发布链路重算时生效。
 - 符号矛盾（`'roi_pnl'` 下，`hasSignMismatch`）：ROI 和 PnL 一正一负（按入库精度）的行，只在发布日志里按来源计数 `sign_mismatch`，
   不改变上榜和打分。幅度大的符号相反（`markOutliers` 的既有规则）仍按异常值排除，不计入这里。
 - 公开视图的标记列（`20261123021904`）：`public.public_ranked_leaderboard.idle_window`、`.mdd_contradiction`，布尔、不为空，
