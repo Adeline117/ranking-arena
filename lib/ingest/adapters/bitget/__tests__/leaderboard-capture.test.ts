@@ -7,9 +7,9 @@
  * The CFD board pages out to exactly maxShowSizes distinct portfolios, some
  * traders leading two of them, so it is proven complete by portfolio and
  * ranks one row per trader (BITGET_CFD_LEADERBOARD_EXHAUSTION). The
- * futures board is served to about a third of its reported population and
- * then echoes a replica-dependent short page (probe 2026-11-30, #715), which
- * must never bind. The spot board (~5,400 traders, 181 pages) moves while it
+ * futures board is read in two ROI-sorted segments (#715; see
+ * worker/src/ingest/processors/__tests__/tier-a-bitget-futures-signed-boundary.test.ts).
+ * The spot board (~5,400 traders, 181 pages) moves while it
  * is paged, so it is read to its short final page and proven complete by
  * bounded drift (BITGET_SPOT_LEADERBOARD_EXHAUSTION).
  */
@@ -40,7 +40,6 @@ function fixture(name: string): Payload {
   return JSON.parse(readFileSync(join(__dirname, 'fixtures', name), 'utf8')) as Payload
 }
 
-const FUTURES = fixture('uta-board-futures-7d-p1.json')
 const CFD_TAIL = fixture('uta-board-cfd-30d-tail.json')
 
 function templateRow(payload: Payload): Row {
@@ -191,23 +190,6 @@ function anchoredRows(
 }
 
 describe('Bitget UTA leaderboard capture evidence', () => {
-  it('bitget_futures binds a board that pages out to its reported population', async () => {
-    const {
-      src,
-      capture: captured,
-      requests,
-    } = await capture('bitget_futures', 'futures', board(CFD_TAIL, range(1, 8), 8))
-    expect(captured.terminationReason).toBe('reported_population_reached')
-    // The capture stops at the reported population; no past-the-end page.
-    expect(requests.map((request) => (request.body as { pageNo: number }).pageNo)).toEqual([
-      1, 2, 3,
-    ])
-    expect(evidence(src, captured)).toMatchObject({
-      completenessMode: 'reported_total',
-      trustBound: true,
-    })
-  })
-
   it('requests the window and page it binds, and persists no request headers', async () => {
     const { capture: captured, requests } = await capture(
       'bitget_cfd',
@@ -226,35 +208,6 @@ describe('Bitget UTA leaderboard capture evidence', () => {
     expect(JSON.stringify(captured.sourcePages.map((p) => p.rawPage))).not.toMatch(
       /terminaltype|website|user-agent|referer|cookie|authorization/i
     )
-  })
-
-  it('never binds the futures tail that ends short of its reported population', async () => {
-    // Probe: futures reports maxShowSizes 9473 on every window while the
-    // flagged tail ends with a short page well below it.
-    const { src, capture: captured } = await capture(
-      'bitget_futures',
-      'futures',
-      board(FUTURES, range(1, 7), 9)
-    )
-    expect(captured.terminationReason).toBe('short_page')
-    expect(evidence(src, captured).trustBound).toBe(false)
-  })
-
-  it('never binds the futures board served to a third of its total, ending on an echoed page', async () => {
-    // Probe 2026-11-30 (#715): maxShowSizes 9,433, served to a page between
-    // 81 and 99; every page past the served end answers a 10-row page with
-    // nextFlag false whose traders depend on the replica, not on the page.
-    const served = board(FUTURES, range(1, 9), 30)
-    ;(served[served.length - 1].data as Payload).nextFlag = true
-    const echoed = page(FUTURES, [boardRow(FUTURES, 101), boardRow(FUTURES, 102)], false, 30)
-    const { src, capture: captured } = await capture('bitget_futures', 'futures', [
-      ...served,
-      echoed,
-    ])
-    expect(captured.terminationReason).toBe('short_page')
-    expect(captured.parsePages).toHaveLength(4)
-    // No completeness proof applies: the reported total is never reached.
-    expect(evidence(src, captured)).toMatchObject({ completenessMode: 'none', trustBound: false })
   })
 
   it('never binds a board that moved while paging (a duplicated trader)', async () => {
@@ -626,10 +579,10 @@ describe('Bitget cfd: one ranked row per trader', () => {
     }
   })
 
-  it('leaves bitget_spot and bitget_futures rows unannotated', () => {
+  it('leaves bitget_spot rows unannotated; bitget_futures merges like cfd (#715)', () => {
     expect(bitgetAdapter.leaderboardIdentityMerge?.(sourceRow('bitget_spot', 'spot'))).toBeNull()
-    expect(
-      bitgetAdapter.leaderboardIdentityMerge?.(sourceRow('bitget_futures', 'futures'))
-    ).toBeNull()
+    expect(bitgetAdapter.leaderboardIdentityMerge?.(sourceRow('bitget_futures', 'futures'))).toBe(
+      bitgetAdapter.leaderboardIdentityMerge?.(sourceRow('bitget_cfd', 'cfd'))
+    )
   })
 })

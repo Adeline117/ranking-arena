@@ -24,6 +24,7 @@ import type {
   Timeframe,
 } from '../../core/types'
 import { parseBitgetCopiersV1 } from './copier-parser-v1'
+import { LEADERBOARD_PARTITIONED_NUMERIC_PARSER_PAGE_CONTRACT } from '../../acquisition-manifest'
 import { BITGET_HISTORY_PAGE_ENVELOPE_CONTRACT } from './history-terminal'
 
 type Dict = Record<string, unknown>
@@ -114,10 +115,44 @@ function utaColumns(item: Dict): Record<string, number | null> {
   return out
 }
 
+/**
+ * bitget_futures segments (#715): the board is read ROI descending (segment 1)
+ * and ROI ascending (segment 2), each a partition of the V4 capture. Only the
+ * rows with a non-zero ROI are published (owner decision 2026-11-30): a
+ * segment keeps the rows of its own sign, and the rows past its boundary
+ * (ROI 0, or the other sign) are dropped here; the manifest counts them as
+ * deduplicated, never rejected.
+ */
+export const BITGET_FUTURES_SEGMENT_PARTITIONS = Object.freeze({
+  roi_desc: { segment: 1 as const, sortFlag: 0 },
+  roi_asc: { segment: 2 as const, sortFlag: 1 },
+})
+
+type BitgetFuturesPartitionId = keyof typeof BITGET_FUTURES_SEGMENT_PARTITIONS
+
+/** A V4 parser page: the exact upstream payload in its partition envelope. */
+function bitgetSegmentEnvelope(payload: unknown): { payload: unknown; segment: 1 | 2 } | null {
+  const wrapper = payload as Dict
+  if (wrapper?.data_contract !== LEADERBOARD_PARTITIONED_NUMERIC_PARSER_PAGE_CONTRACT) return null
+  const partition = wrapper.partition_id
+  if (
+    typeof partition !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(BITGET_FUTURES_SEGMENT_PARTITIONS, partition)
+  ) {
+    throw new TypeError(`[bitget] unknown board partition ${String(partition)}`)
+  }
+  return {
+    payload: wrapper.payload,
+    segment: BITGET_FUTURES_SEGMENT_PARTITIONS[partition as BitgetFuturesPartitionId].segment,
+  }
+}
+
 export function parseBitgetLeaderboardPage(
-  payload: unknown,
+  envelopeOrPayload: unknown,
   _ctx: ParseCtx
 ): ParsedLeaderboardPage {
+  const envelope = bitgetSegmentEnvelope(envelopeOrPayload)
+  const payload = envelope === null ? envelopeOrPayload : envelope.payload
   const data = ((payload as Dict)?.data ?? {}) as Dict
   // UTA: data.totals is the PAGE row count and nextFlag drives pagination —
   // there is no global total, so reportedTotal stays null for that shape.
@@ -134,6 +169,14 @@ export function parseBitgetLeaderboardPage(
     const id = item.traderUid ?? item.traderId
     if (!id) continue
     const cols = utaColumns(item)
+    // A segment keeps only the rows of its own sign; they rank in board order
+    // from 1 (the processor anchors segment 2 in reverse after segment 1).
+    if (envelope !== null) {
+      const roi = cols.profit_rate
+      if (roi === null || roi === undefined || !(envelope.segment === 1 ? roi > 0 : roi < 0)) {
+        continue
+      }
+    }
     // type 1 = classic copy-trading expert (trigger/trace profile family);
     // type 2 = UTA portfolio trader — profile endpoints are keyed by
     // portfolioId, so persist it as a routing fact on the trader row.
@@ -145,7 +188,7 @@ export function parseBitgetLeaderboardPage(
       traderMeta: Object.keys(traderMeta).length > 0 ? traderMeta : null,
       exchangeTraderId: String(id),
       // Sort order is the rank; re-anchored across pages by the caller.
-      rank: int(item.rank) ?? i + 1,
+      rank: envelope !== null ? rows.length + 1 : (int(item.rank) ?? i + 1),
       nickname:
         (item.displayName as string) ??
         (item.traderName as string) ??

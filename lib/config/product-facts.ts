@@ -10,7 +10,12 @@
  */
 
 export const PRODUCT_FACTS = {
-  /** BullMQ `SCORE_INTERVALS_MS` in worker/src/scheduler.ts. */
+  /**
+   * Internal scheduler target (BullMQ `SCORE_INTERVALS_MS` in
+   * worker/src/scheduler.ts). NOT a public promise: publication can pause, so
+   * public copy says rankings use the latest available data and every row
+   * carries its own update time. Do not interpolate this into user-facing copy.
+   */
   leaderboardRefreshHours: 2,
   /** Typical upstream refresh range; individual sources may differ. */
   sourceRefreshHours: { min: 3, max: 6 },
@@ -22,9 +27,10 @@ export const PRODUCT_FACTS = {
  * "real-time" or invent a separate coverage count.
  */
 export const HOMEPAGE_TRUST_COPY = {
-  metadataDescription: `Explore public crypto trader rankings, community discussions, and trading resources. Rankings are recomputed every ${PRODUCT_FACTS.leaderboardRefreshHours} hours from the latest available source data.`,
+  metadataDescription:
+    'Explore public crypto trader rankings, community discussions, and trading resources. Rankings use the latest available data from each source, and every trader shows when it was last updated.',
   ogCoverageLabel: 'Tracked Public Sources',
-  ogCadenceLabel: `Recomputed Every ${PRODUCT_FACTS.leaderboardRefreshHours}h`,
+  ogCadenceLabel: 'Update Time Shown Per Trader',
 } as const
 
 export function formatLiveSourceBoardCoverage(count?: number | null): string {
@@ -43,8 +49,6 @@ export interface ProductFactsSnapshot {
   sourceBoardCount: number | null
   /** Live ranked-trader count, or null when unknown / empty (render no number). */
   rankedTraderCount: number | null
-  leaderboardRefreshHours: number
-  leaderboardRefreshLabel: string
   sourceRefreshLabel: string
   isFallback: boolean
 }
@@ -66,8 +70,6 @@ export function buildProductFactsSnapshot(input?: {
   return {
     sourceBoardCount,
     rankedTraderCount,
-    leaderboardRefreshHours: PRODUCT_FACTS.leaderboardRefreshHours,
-    leaderboardRefreshLabel: `${PRODUCT_FACTS.leaderboardRefreshHours}h`,
     sourceRefreshLabel: `${PRODUCT_FACTS.sourceRefreshHours.min}-${PRODUCT_FACTS.sourceRefreshHours.max}h`,
     isFallback: !live,
   }

@@ -24,7 +24,9 @@ describe('HomeHeroSSR board count', () => {
     await renderHero(21)
 
     expect(screen.getByText('heroSubtitle:{"boards":21}')).toBeInTheDocument()
-    expect(screen.getByText('21+')).toBeInTheDocument()
+    // Exact count, identical to the subtitle (no "21+" vs "21" mismatch).
+    expect(screen.getByText('21')).toBeInTheDocument()
+    expect(screen.queryByText('21+')).not.toBeInTheDocument()
     expect(screen.queryByText('heroSubtitleNoCount')).not.toBeInTheDocument()
   })
 
@@ -39,7 +41,8 @@ describe('HomeHeroSSR board count', () => {
     expect(screen.queryByText('heroStatSourceBoards')).not.toBeInTheDocument()
     // The old hard-coded fallback must never come back.
     expect(document.body.textContent).not.toMatch(/28|9,?600/)
-    // The cadence stat is an operational fact and stays.
-    expect(screen.getByText('2h')).toBeInTheDocument()
+    // No fixed refresh-cadence promise in the hero (#694).
+    expect(screen.queryByText('2h')).not.toBeInTheDocument()
+    expect(screen.queryByText('heroStatUpdated')).not.toBeInTheDocument()
   })
 })

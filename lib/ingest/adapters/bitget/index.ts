@@ -24,14 +24,27 @@ import type {
 } from '../../core/types'
 import { registerAdapter, type ProfileFetchOptions, type SourceAdapter } from '../../core/adapter'
 import type { FetchSession } from '../../fetch/types'
-import { pageFetcher, replayJson, UpstreamGoneError } from '../../fetch/capture'
-import type { LeaderboardExhaustionDeclaration } from '../../acquisition-exhaustion'
 import {
+  capturePartitionedNumericLeaderboard,
+  pageFetcher,
+  replayJson,
+  UpstreamGoneError,
+} from '../../fetch/capture'
+import {
+  leaderboardExhaustionDeclarationSchema,
+  type LeaderboardExhaustionDeclaration,
+} from '../../acquisition-exhaustion'
+import { LEADERBOARD_ACQUISITION_MANIFEST_V4_CONTRACT } from '../../acquisition-manifest'
+import { ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_CONTRACT } from '../../acquisition-attempts'
+import {
+  allowlistedPublicRequest,
   captureReplayLeaderboard,
   collectionMeta,
+  replayCaptureCallerPageCap,
   requireEnvelopeValue,
 } from '../../fetch/replay-capture'
 import {
+  BITGET_FUTURES_SEGMENT_PARTITIONS,
   parseBitgetHistory,
   parseBitgetLeaderboardPage,
   parseBitgetPositions,
@@ -96,7 +109,9 @@ const UTA_HEADERS = {
  *  - exhausted + first_page_reread: would drop the reported total and certify
  *    a sample of the zero-activity tail as the whole board.
  * pageSize above 30 is answered with 20 rows, so the page cannot be widened.
- * Its captures therefore stay non-complete (fail closed).
+ * None of these proves the whole board, so bitget_futures proves only its
+ * non-zero rows, read in two ROI-sorted segments
+ * (BITGET_FUTURES_LEADERBOARD_EXHAUSTION).
  */
 const bitgetLeaderboardMeta = collectionMeta({
   label: 'bitget',
@@ -126,8 +141,8 @@ const bitgetLeaderboardMeta = collectionMeta({
  * The allowance is also the most rows a capture judged complete may be
  * missing, so it is a few times the measured drift, not the 1% ceiling.
  *
- * bitget_cfd has its own contract (BITGET_CFD_LEADERBOARD_EXHAUSTION).
- * bitget_futures has no completeness proof (see bitgetLeaderboardMeta). It is
+ * bitget_cfd has its own contract (BITGET_CFD_LEADERBOARD_EXHAUSTION), and
+ * bitget_futures its own (BITGET_FUTURES_LEADERBOARD_EXHAUSTION). It is
  * not the old name of bitget_cfd: the CFD board is the MT5 board
  * (/v1/trace/mt5/public/traderView, ~220 portfolios, columns total_profit and
  * aum), the futures board the UTA futures board
@@ -185,6 +200,127 @@ export const BITGET_CFD_LEADERBOARD_EXHAUSTION: LeaderboardExhaustionDeclaration
   max_duplicate_rows: 0,
   identity_merge: { kind: 'best_rank' as const, identity_path: ['traderUid'] },
 })
+
+/**
+ * Exhausted-completeness contract for bitget_futures (#715): only the traders
+ * whose ROI is not zero (owner decision 2026-11-30, #715).
+ *
+ * The board reports 9,433 traders (maxShowSizes) but serves about a third of
+ * them; past its non-zero rows it lists ~8,000 zero-activity traders in one
+ * ROI = 0 tie that is not served in a stable order (see bitgetLeaderboardMeta).
+ * Public probe 2026-11-30, three full reads of 7/30/90 days in each direction
+ * (470 paced requests): sorted by ROI (sortRule 2) the board is strictly
+ * ordered both ways (sortFlag 0 descending, sortFlag 1 ascending; 0 order
+ * breaks in 18 reads), and the rows above zero (descending) and below zero
+ * (ascending) were identical in set, order and value on every read: 7D 491 +
+ * 459, 30D 405 + 701, 90D 588 + 1,044. Their first ROI = 0 row was at the same
+ * place on every read, far before the served end.
+ *
+ * So the board is read in two segments, one V4 partition each: descending to
+ * the first page holding a row of ROI 0 or below, then ascending to the first
+ * page holding a row of ROI 0 or above (signed_boundary on the profit_rate
+ * column of itemVoList); each segment's first page and boundary page are read
+ * again after both. The rows past each boundary are excluded (counted, never
+ * published, never rejected). A row keys by portfolioId (type 2) or, without
+ * one, by traderUid (type 1); no row may be read twice. One row per trader:
+ * a trader leading two portfolios keeps the best-ranked one (identity_merge,
+ * as bitget_cfd). Rows with ROI exactly 0 but a non-zero PnL sit in the
+ * unreadable tie and are excluded with it; the source label says so.
+ */
+export const BITGET_FUTURES_LEADERBOARD_EXHAUSTION: LeaderboardExhaustionDeclaration =
+  Object.freeze(
+    leaderboardExhaustionDeclarationSchema.parse({
+      completeness_mode: 'exhausted',
+      list_path: ['data', 'rows'],
+      row_key_path: ['portfolioId'],
+      row_key_fallback_path: ['traderUid'],
+      end_signal: {
+        kind: 'signed_boundary',
+        value_column: {
+          list_path: ['itemVoList'],
+          match_path: ['showColumnCode'],
+          match_value: 'profit_rate',
+          value_path: ['comparedValue'],
+        },
+      },
+      board_version: { kind: 'segment_reread' },
+      max_duplicate_rows: 0,
+      identity_merge: { kind: 'best_rank', identity_path: ['traderUid'] },
+    })
+  )
+
+/** The futures board's page meta: maxShowSizes is not its population (#715). */
+const bitgetFuturesSegmentMeta = collectionMeta({
+  label: 'bitget',
+  assertSuccess: requireEnvelopeValue('bitget', ['code'], ['200']),
+  list: ['data', 'rows'],
+})
+
+const BITGET_LEADERBOARD_PUBLIC_BODY = [
+  'pageNo',
+  'pageSize',
+  'sortRule',
+  'sortFlag',
+  'dataCycle',
+  'fullStatus',
+  'languageType',
+] as const
+
+function bitgetLeaderboardBody(
+  pageIndex: number,
+  pageSize: number,
+  sortFlag: number,
+  timeframe: RankingTimeframe
+): Record<string, unknown> {
+  return {
+    pageNo: pageIndex,
+    pageSize,
+    sortRule: 2,
+    sortFlag,
+    dataCycle: timeframe,
+    fullStatus: 1,
+    languageType: 1,
+  }
+}
+
+/**
+ * bitget_futures: two segments of the ROI-sorted board, one partition each
+ * (BITGET_FUTURES_LEADERBOARD_EXHAUSTION).
+ */
+function captureBitgetFuturesLeaderboard(
+  session: FetchSession,
+  src: SourceRow,
+  timeframe: RankingTimeframe,
+  listUrl: string,
+  signal?: AbortSignal
+) {
+  const pageSize = src.page_size ?? 30
+  const callerPageCap = replayCaptureCallerPageCap(src.meta.max_pages, 'bitget')
+  const projectPublicRequest = allowlistedPublicRequest({ body: BITGET_LEADERBOARD_PUBLIC_BODY })
+  return capturePartitionedNumericLeaderboard({
+    session,
+    fetcher: pageFetcher(session),
+    signal,
+    exhaustion: BITGET_FUTURES_LEADERBOARD_EXHAUSTION,
+    partitions: Object.entries(BITGET_FUTURES_SEGMENT_PARTITIONS).map(
+      ([partitionId, { segment, sortFlag }]) => ({
+        partitionId,
+        segment,
+        buildRequest: (pageIndex: number) => ({
+          url: listUrl,
+          method: 'POST' as const,
+          headers: UTA_HEADERS,
+          body: bitgetLeaderboardBody(pageIndex, pageSize, sortFlag, timeframe),
+        }),
+        projectPublicRequest,
+        pageBinding: { location: 'body' as const, path: ['pageNo'] },
+        extractMeta: bitgetFuturesSegmentMeta,
+        pageSize,
+        callerPageCap,
+      })
+    ),
+  })
+}
 
 function exhaustionFor(src: SourceRow): LeaderboardExhaustionDeclaration | undefined {
   if (src.slug === 'bitget_spot') return BITGET_SPOT_LEADERBOARD_EXHAUSTION
@@ -425,6 +561,9 @@ const bitgetAdapter: SourceAdapter = {
     const fetcher = pageFetcher(session)
     const boardKey = (src.meta.boardKey as string) ?? 'futures'
     const listUrl = endpoint(src, 'list', UTA_LIST_ENDPOINTS[boardKey])
+    if (src.slug === 'bitget_futures') {
+      return captureBitgetFuturesLeaderboard(session, src, timeframe, listUrl, options?.signal)
+    }
     const pageSize = src.page_size ?? 30
     return captureReplayLeaderboard(
       { session, fetcher, src, label: 'bitget', signal: options?.signal },
@@ -433,38 +572,36 @@ const bitgetAdapter: SourceAdapter = {
           url: listUrl,
           method: 'POST',
           headers: UTA_HEADERS,
-          body: {
-            pageNo: pageIndex,
-            pageSize,
-            sortRule: 2,
-            sortFlag: 0,
-            dataCycle: timeframe,
-            fullStatus: 1,
-            languageType: 1,
-          },
+          body: bitgetLeaderboardBody(pageIndex, pageSize, 0, timeframe),
         }),
-        publicRequest: {
-          body: [
-            'pageNo',
-            'pageSize',
-            'sortRule',
-            'sortFlag',
-            'dataCycle',
-            'fullStatus',
-            'languageType',
-          ],
-        },
+        publicRequest: { body: BITGET_LEADERBOARD_PUBLIC_BODY },
         pageBinding: { location: 'body', path: ['pageNo'] },
         extractMeta: bitgetLeaderboardMeta,
         pageSize,
-        // Only the registered sources: bitget_futures keeps the total mode.
         exhaustion: exhaustionFor(src),
       }
     )
   },
 
+  // bitget_futures is read as two signed_boundary segments (V4); the spot and
+  // CFD boards are one page sequence each (V3).
+  leaderboardAcquisitionContractFor(src) {
+    return src.slug === 'bitget_futures'
+      ? LEADERBOARD_ACQUISITION_MANIFEST_V4_CONTRACT
+      : ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_CONTRACT
+  },
+
+  leaderboardPartitionIds(src) {
+    if (src.slug !== 'bitget_futures') {
+      throw new TypeError(`[bitget] ${src.slug} is not a partitioned board`)
+    }
+    return Object.keys(BITGET_FUTURES_SEGMENT_PARTITIONS)
+  },
+
   leaderboardIdentityMerge(src) {
-    return src.slug === 'bitget_cfd' ? bitgetIdentityMergeExtras : null
+    return src.slug === 'bitget_cfd' || src.slug === 'bitget_futures'
+      ? bitgetIdentityMergeExtras
+      : null
   },
 
   async *listLeaderboard(

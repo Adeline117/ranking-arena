@@ -7,7 +7,11 @@ import { NextRequest } from 'next/server'
 import logger from '@/lib/logger'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { withCron } from '@/lib/api/with-cron'
-import { classifyCategory, isNonCrypto, type CanonicalCategory } from '@/lib/flash-news/classify'
+import {
+  classifyCategory,
+  isCryptoRelevant,
+  type CanonicalCategory,
+} from '@/lib/flash-news/classify'
 import { translateText, type TranslateTarget } from '@/lib/services/translate-server'
 
 export const dynamic = 'force-dynamic'
@@ -91,7 +95,7 @@ async function fetchRSSFeed(feed: FeedConfig): Promise<
           return { item, title, content }
         })
         // Drop non-crypto items (funerals / 世界杯 / 台海 leaking from generic feeds).
-        .filter(({ title, content }) => !isNonCrypto(title, content))
+        .filter(({ title, content }) => isCryptoRelevant(title, content))
         .map(({ item, title, content }) => {
           const isBreaking = /breaking|urgent|alert/i.test(title)
           const isImportant = /SEC|Fed|ETF|hack|exploit|billion|crash|surge|soar/i.test(title)

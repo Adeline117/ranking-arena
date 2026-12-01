@@ -46,9 +46,11 @@ describe('TraderServerSummary', () => {
     expect(out).toContain(
       '90D performance on OKX (Futures), from Arena&#x27;s current public ranking.'
     )
-    for (const text of ['#12', '81.3', '+153.4%', '-$2.5K', '61.3%', '-18.2%']) {
+    for (const text of ['#12', '>81<', '+153.4%', '-$2.5K', '61.3%', '-18.2%']) {
       expect(out).toContain(text)
     }
+    // Same whole-number score as the leaderboard and header (#694).
+    expect(out).not.toContain('81.3')
     for (const label of ['Rank', 'Arena Score', 'ROI', 'PnL', 'Win Rate', 'Max Drawdown']) {
       expect(out).toContain(`>${label}</dt>`)
     }

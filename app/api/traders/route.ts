@@ -744,6 +744,8 @@ async function buildPublicTradersResponse(
     anti_gaming_flags: computeAntiGamingFlags({
       winRate: row.win_rate != null ? Number(row.win_rate) : null,
       tradesCount: row.trades_count != null ? Number(row.trades_count) : null,
+      roi: row.roi != null ? Number(row.roi) : null,
+      maxDrawdown: row.max_drawdown != null ? Number(row.max_drawdown) : null,
     }),
     // A1: data-authenticity — true when this trader connected a read-only API
     // key (active authorization) → their numbers are API-verified, not scraped.

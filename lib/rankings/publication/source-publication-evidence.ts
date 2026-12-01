@@ -266,7 +266,13 @@ export interface SourcePublicationRow {
 
 export interface ParseSourcePublicationEvidenceOptions {
   window: PublicationWindow
+  /** Rank limit of every alias without its own entry in rankLimitBySource. */
   rankLimit: number
+  /**
+   * Per-alias rank limits (publication-limits.ts). A board must declare, and
+   * its score rows stay within, its alias's limit.
+   */
+  rankLimitBySource?: ReadonlyMap<string, number>
   now?: Date
   maxAgeHours?: number
 }
@@ -374,7 +380,7 @@ function requireUniqueScoreIdentities(rows: readonly SourcePublicationScoreRow[]
 
 function requireAttestedBoardRanks(
   rows: readonly SourcePublicationScoreRow[],
-  rankLimit: number
+  rankLimitFor: (source: string) => number
 ): void {
   for (const row of rows) {
     if (row.board_rank === null) {
@@ -383,6 +389,7 @@ function requireAttestedBoardRanks(
         `score row has no physical board rank: platform=${row.platform}, trader_key=${row.trader_key}`
       )
     }
+    const rankLimit = rankLimitFor(row.platform)
     if (row.board_rank > rankLimit) {
       fail(
         'rank_limit_exceeded',
@@ -660,6 +667,13 @@ export function parseSourcePublicationEvidence(
   if (!Number.isSafeInteger(options.rankLimit) || options.rankLimit <= 0) {
     fail('invalid_count', 'rankLimit must be a positive safe integer')
   }
+  for (const [source, limit] of options.rankLimitBySource ?? []) {
+    if (!Number.isSafeInteger(limit) || limit <= 0) {
+      fail('invalid_count', `rank limit of ${source} must be a positive safe integer`)
+    }
+  }
+  const rankLimitFor = (source: string) =>
+    options.rankLimitBySource?.get(source) ?? options.rankLimit
 
   const parsedBundle = scoreInputPublishBundleSchema.safeParse(rawBundle)
   if (!parsedBundle.success) {
@@ -670,7 +684,7 @@ export function parseSourcePublicationEvidence(
   }
 
   requireUniqueScoreIdentities(parsedBundle.data.scoreRows)
-  requireAttestedBoardRanks(parsedBundle.data.scoreRows, options.rankLimit)
+  requireAttestedBoardRanks(parsedBundle.data.scoreRows, rankLimitFor)
 
   const nowMicros = BigInt(now.getTime()) * 1000n
   const staleCutoffMicros = nowMicros - BigInt(maxAgeHours) * 60n * 60n * 1_000_000n
@@ -694,7 +708,7 @@ export function parseSourcePublicationEvidence(
     const board = parsePhysicalBoard(
       rawBoard,
       windowResult.data,
-      options.rankLimit,
+      rankLimitFor(rawBoard.filter_source),
       nowMicros,
       staleCutoffMicros
     )

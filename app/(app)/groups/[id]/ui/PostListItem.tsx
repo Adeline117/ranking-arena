@@ -141,16 +141,29 @@ export default function PostListItem(props: PostListItemProps) {
       />
 
       <Box style={{ flex: 1, padding: `${tokens.spacing[2]} ${tokens.spacing[3]}` }}>
-        {/* Row 1: Author avatar + handle + time */}
+        {/* Row 1: Author avatar + handle + time — one line; a long handle
+            truncates with an ellipsis instead of wrapping on narrow screens. */}
         <Box
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            gap: tokens.spacing[2],
+            minWidth: 0,
             marginBottom: tokens.spacing[2],
           }}
         >
-          <Box style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[2] }}>
+          <Box
+            data-testid="post-card-meta"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: tokens.spacing[2],
+              flexWrap: 'nowrap',
+              minWidth: 0,
+              flex: '1 1 auto',
+            }}
+          >
             {authorName.linkHandle ? (
               <Link
                 href={`/u/${encodeURIComponent(authorName.linkHandle)}`}
@@ -163,6 +176,8 @@ export default function PostListItem(props: PostListItemProps) {
                   textDecoration: 'none',
                   fontWeight: tokens.typography.fontWeight.bold,
                   fontSize: tokens.typography.fontSize.xs,
+                  minWidth: 0,
+                  overflow: 'hidden',
                 }}
               >
                 <span
@@ -203,14 +218,34 @@ export default function PostListItem(props: PostListItemProps) {
                     </span>
                   )}
                 </span>
-                @{authorName.label}
+                <span
+                  title={`@${authorName.label}`}
+                  style={{
+                    minWidth: 0,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  @{authorName.label}
+                </span>
               </Link>
             ) : (
-              <Text size="xs" color="tertiary" style={{ fontStyle: 'italic' }}>
+              <Text
+                as="span"
+                size="xs"
+                color="tertiary"
+                style={{ fontStyle: 'italic', whiteSpace: 'nowrap' }}
+              >
                 {t('deletedUser')}
               </Text>
             )}
-            <Text size="xs" color="tertiary" style={{ marginLeft: tokens.spacing[1] }}>
+            <Text
+              as="span"
+              size="xs"
+              color="tertiary"
+              style={{ marginLeft: tokens.spacing[1], flexShrink: 0, whiteSpace: 'nowrap' }}
+            >
               · {formatTimeAgo(post.created_at, language as 'en' | 'zh' | 'ja' | 'ko')}
             </Text>
           </Box>
