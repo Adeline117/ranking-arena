@@ -13,50 +13,18 @@ jest.mock('@/lib/data/unified', () => ({
   resolveTrader: jest.fn(),
 }))
 
-jest.mock('@/lib/cache/redis-client', () => ({
-  getSharedRedis: jest.fn(),
-}))
-
 jest.mock('@/lib/logger', () => ({
   logger: { error: jest.fn(), info: jest.fn(), warn: jest.fn() },
 }))
 
 import { resolveTrader } from '@/lib/data/unified'
-import { getSharedRedis } from '@/lib/cache/redis-client'
 import { createWalletClaimChallenge, verifyWalletOwnership } from '../wallet-verification'
+import { createWalletChallengeStore } from '@/test/wallet-claim-challenge-store'
+
+type ServiceClient = Parameters<typeof verifyWalletOwnership>[0]
 
 const mockedResolveTrader = jest.mocked(resolveTrader)
-const mockedGetSharedRedis = jest.mocked(getSharedRedis)
-const supabase = {} as Parameters<typeof verifyWalletOwnership>[0]
-
-// Like @upstash/redis with its default automaticDeserialization: a JSON value
-// written as a string is read back as the parsed object.
-function memoryRedis() {
-  const values = new Map<string, string>()
-  return {
-    get: jest.fn(async (key: string) => {
-      const raw = values.get(key)
-      if (raw === undefined) return null
-      try {
-        return JSON.parse(raw)
-      } catch {
-        return raw
-      }
-    }),
-    set: jest.fn(async (key: string, value: unknown, options?: { nx?: boolean }) => {
-      if (options?.nx && values.has(key)) return null
-      values.set(key, String(value))
-      return 'OK'
-    }),
-    eval: jest.fn(async (script: string, keys: string[], args: string[]) => {
-      const key = keys[0]
-      if (values.get(key) !== args[0]) return 0
-      if (script.includes("'consumed'")) values.set(key, 'consumed')
-      else values.delete(key)
-      return 1
-    }),
-  }
-}
+let supabase: ServiceClient
 
 describe('wallet claim with a real signature', () => {
   const owner = privateKeyToAccount(generatePrivateKey())
@@ -64,7 +32,7 @@ describe('wallet claim with a real signature', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    mockedGetSharedRedis.mockResolvedValue(memoryRedis() as never)
+    supabase = createWalletChallengeStore().client as unknown as ServiceClient
     mockedResolveTrader.mockResolvedValue({
       platform: 'hyperliquid',
       traderKey,
@@ -74,7 +42,12 @@ describe('wallet claim with a real signature', () => {
   })
 
   async function claimWith(signer: ReturnType<typeof privateKeyToAccount>) {
-    const challenge = await createWalletClaimChallenge('user-1', 'hyperliquid', owner.address)
+    const challenge = await createWalletClaimChallenge(
+      supabase,
+      'user-1',
+      'hyperliquid',
+      owner.address
+    )
     const signature = await signer.signMessage({ message: challenge.message })
     return verifyWalletOwnership(supabase, 'user-1', {
       wallet_address: owner.address,
@@ -96,7 +69,12 @@ describe('wallet claim with a real signature', () => {
   })
 
   it('rejects the owner signature once the challenge text is altered', async () => {
-    const challenge = await createWalletClaimChallenge('user-1', 'hyperliquid', owner.address)
+    const challenge = await createWalletClaimChallenge(
+      supabase,
+      'user-1',
+      'hyperliquid',
+      owner.address
+    )
     const signature = await owner.signMessage({
       message: challenge.message.replace('User ID: user-1', 'User ID: user-2'),
     })
