@@ -840,8 +840,9 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # rows and sets one meta key; it touches no table 192134 guards, so 192134
 # stays last.
 # 20261201102006 registers the mexc_futures profile capture contract (#809;
-# pnl, roi at 7/30/90: the exchange's own window values the derived mexc
-# 30D/90D boards rank on) in the registry of predeploy 20261116215328. Inert
+# pnl, roi at 30D only: the exchange's own 30D values the derived mexc 30D
+# board ranks on; 90D has no recorded NINETY_DAYS response and stays legacy)
+# in the registry of predeploy 20261116215328. Inert
 # before the worker release that carries the same contract document (that
 # worker opens no mexc_futures attempt without it); a worker carrying it before
 # it is applied has every start refused and publishes unattested as today.
