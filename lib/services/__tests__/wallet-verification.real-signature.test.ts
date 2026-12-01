@@ -19,7 +19,7 @@ jest.mock('@/lib/logger', () => ({
 
 import { resolveTrader } from '@/lib/data/unified'
 import { createWalletClaimChallenge, verifyWalletOwnership } from '../wallet-verification'
-import { createWalletChallengeStore } from '@/test/wallet-claim-challenge-store'
+import { createWalletChallengeStore } from '@/lib/services/testing/wallet-claim-challenge-store'
 
 type ServiceClient = Parameters<typeof verifyWalletOwnership>[0]
 
