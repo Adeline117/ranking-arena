@@ -1613,6 +1613,10 @@ export default function TraderProfileClient({
             pnl={headerIdleWindow ? null : headerSupporting.pnl}
             winRate={headerSupporting.winRate}
             maxDrawdown={headerSupporting.maxDrawdown}
+            // Serving PnL stays unknown until the public cohort carries a
+            // currency-attested value (see overlayPublicFirstScreenRanking):
+            // say so instead of a bare "—" (#799).
+            pnlNote={visibleIsServing && !headerIdleWindow ? t('pnlCurrencyUnverified') : undefined}
             t={t}
           />
         )}

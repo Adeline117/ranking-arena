@@ -2299,6 +2299,7 @@ const en = {
   noTradingThisPeriod: 'No trading this period',
   winRateContradictionRejected:
     'The exchange reported a 0% win rate despite a profit this period, so it is not shown',
+  pnlCurrencyUnverified: 'PnL is not shown until its settlement currency is verified at the source',
   drawdownContradictionRejected:
     'The exchange reported a 0% drawdown despite a loss this period, so it is not used',
   holderBadge: 'Holder',

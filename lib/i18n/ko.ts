@@ -2214,6 +2214,7 @@ const ko = {
   noTradingThisPeriod: '이 기간 거래 없음',
   winRateContradictionRejected:
     '이 기간에 수익이 있는데 거래소가 보고한 승률이 0%여서 표시하지 않습니다',
+  pnlCurrencyUnverified: '손익은 결제 통화가 출처에서 검증될 때까지 표시하지 않습니다',
   drawdownContradictionRejected:
     '이 기간에 손실이 있는데 거래소가 보고한 낙폭이 0%여서 사용하지 않습니다',
   holderBadge: '홀더',

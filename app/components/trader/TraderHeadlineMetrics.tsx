@@ -30,6 +30,12 @@ export interface TraderHeadlineMetricsProps {
   pnl: number | null
   winRate: number | null
   maxDrawdown: number | null
+  /**
+   * Why a missing PnL is withheld (#799), e.g. the public cohort has no
+   * currency-attested PnL for serving accounts. Only used while `pnl` is
+   * missing; a real value is never annotated.
+   */
+  pnlNote?: string
   t: (key: string) => string
 }
 
@@ -81,6 +87,7 @@ function TraderHeadlineMetrics({
   pnl,
   winRate,
   maxDrawdown,
+  pnlNote,
   t,
 }: TraderHeadlineMetricsProps) {
   // #774: exchange 0s that the window's PnL/ROI contradicts render as "—".
@@ -107,6 +114,7 @@ function TraderHeadlineMetrics({
       label: `${t('pnl')} (${windowLabel})`,
       value: formatPnL(pnl),
       color: toneColor(pnl),
+      note: finite(pnl) ? undefined : pnlNote,
     },
     {
       key: 'win',
