@@ -32,6 +32,7 @@ import type { Trader } from './RankingTable'
 import { normalizeFiniteScore, type SortColumn, type SortDir } from './RankingTableTypes'
 import { getScoreColor } from '@/lib/utils/score-colors'
 import { formatDrawdown, NULL_DISPLAY, formatScoreWhole } from '@/lib/utils/format'
+import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import { useComparisonStore } from '@/lib/stores/comparisonStore'
 import type { CompareAccountRef } from '@/lib/compare/identity'
 import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
@@ -270,9 +271,12 @@ export const TraderMobileRow = memo(
     const score = isIdleWindow ? null : normalizeFiniteScore(trader.arena_score)
     const roi = normalizeFiniteScore(trader.roi)
     const pnl = normalizeFiniteScore(trader.pnl)
-    const winRate = normalizeFiniteScore(trader.win_rate)
+    // #774: exchange 0s that the window's PnL/ROI contradicts render as "—".
+    const winRateContradictory = isContradictoryWinRate(trader.win_rate, pnl)
+    const drawdownContradictory = isContradictoryDrawdown(trader.max_drawdown, pnl, roi)
+    const winRate = winRateContradictory ? null : normalizeFiniteScore(trader.win_rate)
     const parsedDrawdown = trader.max_drawdown == null ? null : Number(trader.max_drawdown)
-    const drawdownDisplay = formatDrawdown(parsedDrawdown)
+    const drawdownDisplay = drawdownContradictory ? NULL_DISPLAY : formatDrawdown(parsedDrawdown)
     const estimatedPrefix = trader.metrics_estimated ? '~' : ''
 
     const isSelected = useComparisonStore(
@@ -391,13 +395,23 @@ export const TraderMobileRow = memo(
           <span className="mrow-m mrow-m-win">
             <span
               className="rank-stat"
-              title={trader.metrics_estimated ? t('estimatedFromRoi') : undefined}
+              title={
+                winRateContradictory
+                  ? t('winRateContradictionRejected')
+                  : trader.metrics_estimated
+                    ? t('estimatedFromRoi')
+                    : undefined
+              }
+              role={winRateContradictory ? 'img' : undefined}
+              aria-label={winRateContradictory ? t('winRateContradictionRejected') : undefined}
             >
               {winRate != null
                 ? `${estimatedPrefix}${winRate.toFixed(1)}%`
-                : trader.trades_count === 0
-                  ? t('holderBadge')
-                  : NULL_DISPLAY}
+                : winRateContradictory
+                  ? NULL_DISPLAY
+                  : trader.trades_count === 0
+                    ? t('holderBadge')
+                    : NULL_DISPLAY}
               {winRate != null && (
                 <WinRateBasisQualifier basis={trader.win_rate_basis} t={t} short />
               )}
@@ -407,12 +421,15 @@ export const TraderMobileRow = memo(
             <span
               className="rank-stat"
               title={
-                drawdownDisplay === NULL_DISPLAY && trader.mdd_contradiction
+                drawdownContradictory ||
+                (drawdownDisplay === NULL_DISPLAY && trader.mdd_contradiction)
                   ? t('drawdownContradictionRejected')
                   : trader.metrics_estimated
                     ? t('estimatedFromRoi')
                     : undefined
               }
+              role={drawdownContradictory ? 'img' : undefined}
+              aria-label={drawdownContradictory ? t('drawdownContradictionRejected') : undefined}
             >
               {drawdownDisplay === NULL_DISPLAY
                 ? NULL_DISPLAY

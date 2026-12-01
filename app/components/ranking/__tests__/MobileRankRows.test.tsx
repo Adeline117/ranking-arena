@@ -99,6 +99,25 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     expect(cell()).toHaveAttribute('title', 'drawdownContradictionRejected')
   })
 
+  it('shows contradictory exchange zeros as a dash with an explaining label (#774)', () => {
+    render(
+      <TraderMobileRow
+        trader={{ ...trader, win_rate: 0, pnl: 980, roi: -1.5, max_drawdown: 0 }}
+        rank={5}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    const link = screen.getByRole('link')
+    const win = link.querySelector('.mrow-m-win .rank-stat')!
+    const mdd = link.querySelector('.mrow-m-mdd .rank-stat')!
+    expect(win).toHaveTextContent('—')
+    expect(win).toHaveAttribute('title', 'winRateContradictionRejected')
+    expect(win).toHaveAttribute('aria-label', 'winRateContradictionRejected')
+    expect(mdd).toHaveTextContent('—')
+    expect(mdd).toHaveAttribute('title', 'drawdownContradictionRejected')
+  })
+
   it('an idle-window row shows the no-trading label instead of a score', () => {
     render(
       <TraderMobileRow

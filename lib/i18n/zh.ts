@@ -2290,6 +2290,7 @@ const zh = {
   verifiedCaptureData: '已核验采集',
   rowDataAsOf: '截至 {time}',
   noTradingThisPeriod: '本周期无交易',
+  winRateContradictionRejected: '交易所报告的胜率为 0，但本周期盈利，数值自相矛盾，暂不显示',
   drawdownContradictionRejected: '交易所报告的回撤为 0，但本周期有亏损，数值自相矛盾，未采用',
   holderBadge: '持有中',
   holderTooltip: '窗口内零平仓,收益来自持仓',

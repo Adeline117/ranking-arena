@@ -2117,6 +2117,8 @@ const ja = {
   verifiedCaptureData: '検証済み取得データ',
   rowDataAsOf: '{time} 時点',
   noTradingThisPeriod: 'この期間は取引なし',
+  winRateContradictionRejected:
+    'この期間は利益が出ているのに取引所の報告勝率が 0% のため、表示していません',
   drawdownContradictionRejected:
     'この期間は損失があるのに取引所の報告ドローダウンが 0% のため、採用していません',
   holderBadge: 'ホルダー',

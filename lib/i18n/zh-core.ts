@@ -409,6 +409,7 @@ const zhCore = {
   scoreConfidencePartial: '交易所未提供其中一项风险指标，该项不计分',
   scoreConfidenceMinimal: '交易所未提供胜率和回撤，这两项不计分',
   noTradingThisPeriod: '本周期无交易',
+  winRateContradictionRejected: '交易所报告的胜率为 0，但本周期盈利，数值自相矛盾，暂不显示',
   drawdownContradictionRejected: '交易所报告的回撤为 0，但本周期有亏损，数值自相矛盾，未采用',
   arenaScoreUnknownAria: 'Arena 评分未知',
   copyTraderIdAria: '复制交易员 ID',
