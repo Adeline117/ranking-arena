@@ -48,6 +48,8 @@ export const INGEST_DB_STATEMENT_TIMEOUT_MS = 4 * 60_000
 export const INGEST_DB_QUERY_TIMEOUT_MS = 5 * 60_000
 export const INGEST_DB_LOCK_TIMEOUT_MS = 60_000
 export const INGEST_DB_KEEPALIVE_INITIAL_DELAY_MS = 10_000
+/** Longest a checkout waits for a pool slot / new connection before failing. */
+export const INGEST_DB_CONNECTION_TIMEOUT_MS = 10_000
 
 /**
  * TLS for the ingest pool (service-level write credentials over Supavisor).
@@ -188,7 +190,7 @@ function createWorkerPool(url: string, max: number, label: string): Pool {
     // idle clients at 10s both avoids stale sockets AND returns the pooler
     // slot to the other node faster.
     idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 10_000,
+    connectionTimeoutMillis: INGEST_DB_CONNECTION_TIMEOUT_MS,
     // Server-side deadline for normal slow/blocked SQL.  query_timeout is
     // intentionally wider: it also rejects the local Promise when Supavisor
     // has lost the backend response and PostgreSQL can no longer cancel it.

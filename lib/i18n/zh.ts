@@ -2246,6 +2246,8 @@ const zh = {
     'Arena 90 天公开排行榜收录 {name} 交易员 {count} 名，按 Arena 评分排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。每条排名都会标注其来源数据的最近更新时间。',
   exchangePageAboutBodyEmpty:
     'Arena 按 Arena 评分对 {name} 的交易员排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。只有来源数据足够新并通过核验时才会发布排行榜；{name} 目前没有已发布的排行榜。',
+  sourceScopeNonZeroRoi:
+    '仅含该周期收益率（ROI）不为 0 的交易员：{name} 对收益率为 0 的交易员不按固定顺序列出，无法完整展示。',
   exchangePageTypeFutures: '合约',
   exchangePageTypeSpot: '现货',
   exchangePageTypeDefi: 'DeFi / 链上',

@@ -200,6 +200,7 @@
     "qa:bitget-cfd-one-row-per-trader-pg17": "bash supabase/migrations/__tests__/bitget-cfd-one-row-per-trader-exhaustion.pg17.sh",
     "qa:signed-boundary-exhaustion-pg17": "bash supabase/migrations/__tests__/leaderboard-exhaustion-signed-boundary.pg17.sh",
     "qa:outcome-exhaustion-v4-pg17": "bash supabase/migrations/__tests__/leaderboard-outcome-exhaustion-v4.pg17.sh",
+    "qa:bitget-futures-v4-registration-pg17": "bash supabase/migrations/__tests__/bitget-futures-v4-capture-registration.pg17.sh",
     "qa:exhaustion-completeness-pg17": "bash supabase/migrations/__tests__/leaderboard-exhaustion-completeness-evidence.pg17.sh",
     "qa:metric-contract-retirement-pg17": "bash supabase/migrations/__tests__/metric-source-contract-retirement.pg17.sh",
     "qa:wallet-claim-challenges-pg17": "bash supabase/migrations/__tests__/wallet-claim-challenges.pg17.sh",
