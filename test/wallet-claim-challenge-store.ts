@@ -27,7 +27,7 @@ export function createWalletChallengeStore() {
     return failures[op]?.shift() ?? null
   }
 
-  function builder(table: string, op: Operation, payload?: Record<string, unknown>) {
+  function builder(table: string, op: Operation, payload?: Partial<ChallengeRow>) {
     calls.push({ table, op })
     const filters: Filter[] = []
 
@@ -39,7 +39,7 @@ export function createWalletChallengeStore() {
       if (failure) return { data: null, error: failure }
 
       if (op === 'insert') {
-        const row = payload as unknown as ChallengeRow
+        const row = payload as Partial<ChallengeRow> & { nonce: string }
         if (rows.some((existing) => existing.nonce === row.nonce)) {
           return { data: null, error: postgrestError('23505', 'duplicate nonce') }
         }
@@ -49,7 +49,7 @@ export function createWalletChallengeStore() {
           consumed_at: null,
           reservation_token: null,
           ...row,
-        })
+        } as ChallengeRow)
         return { data: null, error: null }
       }
 
@@ -110,8 +110,8 @@ export function createWalletChallengeStore() {
     from(table: string) {
       return {
         select: () => builder(table, 'select'),
-        insert: (payload: Record<string, unknown>) => builder(table, 'insert', payload),
-        update: (payload: Record<string, unknown>) => builder(table, 'update', payload),
+        insert: (payload: Partial<ChallengeRow>) => builder(table, 'insert', payload),
+        update: (payload: Partial<ChallengeRow>) => builder(table, 'update', payload),
         delete: () => builder(table, 'delete'),
       }
     },
