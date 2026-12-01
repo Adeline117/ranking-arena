@@ -10,37 +10,19 @@
 
 import { verifyMessage } from 'viem'
 import { createHash, randomBytes } from 'node:crypto'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { isDexWalletPlatform } from '@/lib/constants/wallet-platforms'
 import { logger } from '@/lib/logger'
 import { resolveTrader } from '@/lib/data/unified'
-import { getSharedRedis } from '@/lib/cache/redis-client'
+import type { Database } from '@/lib/supabase/database.types'
 import { canonicalizeWalletIdentity, walletIdentitiesMatch } from '@/lib/validators/wallet-identity'
 
 const CHALLENGE_TTL_SECONDS = 5 * 60
-const REPLAY_MARKER_TTL_SECONDS = 10 * 60
 const CHALLENGE_DOMAIN = 'www.arenafi.org'
-const CHALLENGE_KEY_PREFIX = 'wallet-claim:challenge:'
-const REPLAY_KEY_PREFIX = 'wallet-claim:replay:'
+const CHALLENGE_TABLE = 'wallet_claim_challenges'
 
-const RELEASE_REPLAY_RESERVATION_SCRIPT = `
-if redis.call('GET', KEYS[1]) == ARGV[1] then
-  return redis.call('DEL', KEYS[1])
-end
-return 0
-`
-
-const CONSUME_REPLAY_RESERVATION_SCRIPT = `
-if redis.call('GET', KEYS[1]) ~= ARGV[1] then
-  return 0
-end
-local ttl = redis.call('TTL', KEYS[1])
-if ttl < 1 then
-  ttl = tonumber(ARGV[2])
-end
-redis.call('SET', KEYS[1], 'consumed', 'EX', ttl)
-return 1
-`
+type ServiceSupabaseClient = SupabaseClient<Database>
+type WalletClaimChallengeRow = Database['public']['Tables']['wallet_claim_challenges']['Row']
 
 export interface WalletVerificationInput {
   wallet_address: string
@@ -64,7 +46,7 @@ export interface WalletReplayReservation {
 /**
  * Typed audit fields accepted by submit_trader_claim_v2. These are not a
  * standalone cryptographic credential: the server creates them only after it
- * verifies the wallet signature and reserves the one-time Redis challenge.
+ * verifies the wallet signature and reserves the one-time challenge row.
  */
 export interface WalletClaimChallengeAttestation {
   challenge_id: string
@@ -120,44 +102,34 @@ function buildChallengeMessage(challenge: Omit<StoredWalletClaimChallenge, 'mess
   ].join('\n')
 }
 
-function parseStoredChallenge(value: unknown): StoredWalletClaimChallenge | null {
-  // The challenge is written as a JSON string, but @upstash/redis
-  // deserializes JSON on GET by default, so production reads back an object.
-  // Accepting only a string turned every real wallet claim into "challenge
-  // has expired". Accept both shapes; the field checks below still apply.
-  if (typeof value !== 'string' && (typeof value !== 'object' || value === null)) return null
+function challengeFromRow(row: WalletClaimChallengeRow | null): StoredWalletClaimChallenge | null {
+  if (!row) return null
+  const issuedAt = Date.parse(row.issued_at)
+  const expiresAt = Date.parse(row.expires_at)
+  if (!Number.isFinite(issuedAt) || !Number.isFinite(expiresAt)) return null
 
-  try {
-    const parsed = (
-      typeof value === 'string' ? JSON.parse(value) : value
-    ) as Partial<StoredWalletClaimChallenge>
-    if (
-      parsed.version !== 1 ||
-      typeof parsed.userId !== 'string' ||
-      typeof parsed.source !== 'string' ||
-      typeof parsed.traderKey !== 'string' ||
-      typeof parsed.nonce !== 'string' ||
-      typeof parsed.domain !== 'string' ||
-      typeof parsed.issuedAt !== 'number' ||
-      typeof parsed.expiresAt !== 'number' ||
-      typeof parsed.message !== 'string'
-    ) {
-      return null
-    }
-
-    const challenge = parsed as StoredWalletClaimChallenge
-    if (
-      challenge.domain !== CHALLENGE_DOMAIN ||
-      challenge.expiresAt <= challenge.issuedAt ||
-      challenge.expiresAt - challenge.issuedAt > CHALLENGE_TTL_SECONDS * 1000 ||
-      buildChallengeMessage(challenge) !== challenge.message
-    ) {
-      return null
-    }
-    return challenge
-  } catch {
+  const challenge: StoredWalletClaimChallenge = {
+    version: 1,
+    userId: row.user_id,
+    source: row.source,
+    traderKey: row.trader_key,
+    nonce: row.nonce,
+    domain: row.domain,
+    issuedAt,
+    expiresAt,
+    message: row.message,
+  }
+  // The stored message must be exactly the one this server would issue for
+  // the stored fields; anything else is treated as a missing challenge.
+  if (
+    challenge.domain !== CHALLENGE_DOMAIN ||
+    challenge.expiresAt <= challenge.issuedAt ||
+    challenge.expiresAt - challenge.issuedAt > CHALLENGE_TTL_SECONDS * 1000 ||
+    buildChallengeMessage(challenge) !== challenge.message
+  ) {
     return null
   }
+  return challenge
 }
 
 function walletChallengeUnavailable(): Error {
@@ -172,12 +144,31 @@ function walletChallengeUnavailable(): Error {
 }
 
 /**
+ * Log a challenge-store failure with its Postgres/PostgREST code (42P01 or
+ * PGRST205 means the wallet_claim_challenges migration is not applied) and
+ * return the fail-closed 503.
+ */
+function challengeStoreFailure(stage: string, error: PostgrestError): Error {
+  logger.error(
+    `[verify-wallet] Challenge store ${stage} failed`,
+    {
+      code: error.code,
+      missingTable: error.code === '42P01' || error.code === 'PGRST205',
+    },
+    new Error(error.message)
+  )
+  return walletChallengeUnavailable()
+}
+
+/**
  * Issue one authenticated, server-authoritative message for a single user,
- * source, and canonical trader identity. Redis is the nonce authority; there
- * is deliberately no in-memory fallback because serverless instances cannot
- * coordinate replay protection.
+ * source, and canonical trader identity. Postgres (public.wallet_claim_challenges,
+ * service role only) is the nonce authority; there is deliberately no
+ * in-memory fallback because serverless instances cannot coordinate replay
+ * protection.
  */
 export async function createWalletClaimChallenge(
+  supabase: ServiceSupabaseClient,
   userId: string,
   platform: string,
   traderKey: string
@@ -192,51 +183,65 @@ export async function createWalletClaimChallenge(
     source
   )
   const canonicalUserId = requireInputString(userId, 'user_id', 128)
-  const redis = await getSharedRedis().catch(() => null)
-  if (!redis) throw walletChallengeUnavailable()
+
+  // Housekeeping instead of a cron: drop this user's expired challenges. A
+  // failure here only leaves dead rows behind, so it is logged, not fatal.
+  const { error: cleanupError } = await supabase
+    .from(CHALLENGE_TABLE)
+    .delete()
+    .eq('user_id', canonicalUserId)
+    .lt('expires_at', new Date().toISOString())
+  if (cleanupError) {
+    logger.warn('[verify-wallet] Expired challenge cleanup failed', {
+      code: cleanupError.code,
+      message: cleanupError.message,
+    })
+  }
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const issuedAt = Date.now()
+    const expiresAt = issuedAt + CHALLENGE_TTL_SECONDS * 1000
     const nonce = randomBytes(32).toString('hex')
-    const challengeWithoutMessage = {
-      version: 1 as const,
+    const message = buildChallengeMessage({
+      version: 1,
       userId: canonicalUserId,
       source,
       traderKey: canonicalTraderKey,
       nonce,
       domain: CHALLENGE_DOMAIN,
       issuedAt,
-      expiresAt: issuedAt + CHALLENGE_TTL_SECONDS * 1000,
-    }
-    const challenge: StoredWalletClaimChallenge = {
-      ...challengeWithoutMessage,
-      message: buildChallengeMessage(challengeWithoutMessage),
-    }
+      expiresAt,
+    })
 
-    let stored: unknown
-    try {
-      stored = await redis.set(`${CHALLENGE_KEY_PREFIX}${nonce}`, JSON.stringify(challenge), {
-        nx: true,
-        ex: CHALLENGE_TTL_SECONDS,
-      })
-    } catch (error) {
-      logger.error('[verify-wallet] Challenge issuance failed', {}, error as Error)
-      throw walletChallengeUnavailable()
-    }
+    const { error } = await supabase.from(CHALLENGE_TABLE).insert({
+      user_id: canonicalUserId,
+      source,
+      trader_key: canonicalTraderKey,
+      nonce,
+      domain: CHALLENGE_DOMAIN,
+      message,
+      issued_at: new Date(issuedAt).toISOString(),
+      expires_at: new Date(expiresAt).toISOString(),
+    })
 
-    if (stored === 'OK') {
+    if (!error) {
       return {
         challenge_id: nonce,
-        message: challenge.message,
-        expires_at: new Date(challenge.expiresAt).toISOString(),
+        message,
+        expires_at: new Date(expiresAt).toISOString(),
       }
     }
+    // A nonce collision (unique violation) retries with a fresh nonce; any
+    // other database error fails closed.
+    if (error.code !== '23505') throw challengeStoreFailure('insert', error)
   }
 
+  logger.error('[verify-wallet] Challenge issuance exhausted nonce retries', {})
   throw walletChallengeUnavailable()
 }
 
 async function reserveWalletClaimChallenge(
+  supabase: ServiceSupabaseClient,
   userId: string,
   source: string,
   traderKey: string,
@@ -246,18 +251,14 @@ async function reserveWalletClaimChallenge(
     throw new Error('A valid server-issued wallet challenge is required.')
   }
 
-  const redis = await getSharedRedis().catch(() => null)
-  if (!redis) throw walletChallengeUnavailable()
+  const { data: row, error: lookupError } = await supabase
+    .from(CHALLENGE_TABLE)
+    .select('*')
+    .eq('nonce', challengeId)
+    .maybeSingle()
+  if (lookupError) throw challengeStoreFailure('lookup', lookupError)
 
-  let storedChallenge: unknown
-  try {
-    storedChallenge = await redis.get(`${CHALLENGE_KEY_PREFIX}${challengeId}`)
-  } catch (error) {
-    logger.error('[verify-wallet] Challenge lookup failed', {}, error as Error)
-    throw walletChallengeUnavailable()
-  }
-
-  const challenge = parseStoredChallenge(storedChallenge)
+  const challenge = challengeFromRow(row)
   if (!challenge || challenge.nonce !== challengeId || challenge.expiresAt <= Date.now()) {
     throw new Error('Wallet claim challenge has expired. Please request a new challenge.')
   }
@@ -269,41 +270,51 @@ async function reserveWalletClaimChallenge(
     throw new Error('Wallet claim challenge does not match this user, source, or trader.')
   }
 
-  const replayKey = `${REPLAY_KEY_PREFIX}${challengeId}`
-  const ownerToken = randomBytes(32).toString('hex')
-  let acquired: unknown
-  try {
-    acquired = await redis.set(replayKey, ownerToken, {
-      nx: true,
-      ex: REPLAY_MARKER_TTL_SECONDS,
-    })
-  } catch (error) {
-    logger.error('[verify-wallet] Challenge reservation failed', {}, error as Error)
-    throw walletChallengeUnavailable()
-  }
+  // One conditional UPDATE is the one-time consumption: Postgres serializes
+  // concurrent attempts on the row lock and re-checks consumed_at IS NULL, so
+  // exactly one request can own the challenge.
+  const reservationToken = randomBytes(32).toString('hex')
+  const nowIso = new Date().toISOString()
+  const { data: reserved, error: reserveError } = await supabase
+    .from(CHALLENGE_TABLE)
+    .update({ consumed_at: nowIso, reservation_token: reservationToken })
+    .eq('nonce', challengeId)
+    .eq('user_id', userId)
+    .is('consumed_at', null)
+    .gt('expires_at', nowIso)
+    .select('nonce')
+  if (reserveError) throw challengeStoreFailure('reservation', reserveError)
 
-  if (acquired !== 'OK') {
+  if (!reserved || reserved.length !== 1) {
     throw new Error('This wallet claim challenge is already in use or has been consumed.')
   }
 
   return {
     challenge,
     reservation: {
+      // Finalize: clear the token so the reservation can never be released.
       consume: async () => {
-        const consumed = await redis.eval(
-          CONSUME_REPLAY_RESERVATION_SCRIPT,
-          [replayKey],
-          [ownerToken, REPLAY_MARKER_TTL_SECONDS.toString()]
-        )
-        return Number(consumed) === 1
+        const { data, error } = await supabase
+          .from(CHALLENGE_TABLE)
+          .update({ reservation_token: null })
+          .eq('nonce', challengeId)
+          .eq('reservation_token', reservationToken)
+          .not('consumed_at', 'is', null)
+          .select('nonce')
+        if (error) throw challengeStoreFailure('consume', error)
+        return (data?.length ?? 0) === 1
       },
+      // Re-open the challenge after a failed downstream step, but only while
+      // this request still owns the reservation.
       release: async () => {
-        const released = await redis.eval(
-          RELEASE_REPLAY_RESERVATION_SCRIPT,
-          [replayKey],
-          [ownerToken]
-        )
-        return Number(released) === 1
+        const { data, error } = await supabase
+          .from(CHALLENGE_TABLE)
+          .update({ consumed_at: null, reservation_token: null })
+          .eq('nonce', challengeId)
+          .eq('reservation_token', reservationToken)
+          .select('nonce')
+        if (error) throw challengeStoreFailure('release', error)
+        return (data?.length ?? 0) === 1
       },
     },
   }
@@ -335,15 +346,15 @@ async function verifyEvmSignature(
  *
  * This performs all validation steps:
  * 1. Validate platform is a DEX
- * 2. Load an authenticated server-issued challenge from Redis
- * 3. Atomically reserve its one-time replay marker
+ * 2. Load an authenticated server-issued challenge from Postgres
+ * 3. Atomically reserve it with one conditional UPDATE (single use)
  * 4. Verify cryptographic signature
  * 5. Verify wallet matches trader's source_trader_id
  *
  * @throws Error with descriptive message on any validation failure
  */
 export async function verifyWalletOwnership(
-  supabase: SupabaseClient,
+  supabase: ServiceSupabaseClient,
   userId: string,
   input: WalletVerificationInput
 ): Promise<WalletVerificationResult> {
@@ -365,6 +376,7 @@ export async function verifyWalletOwnership(
 
   const traderKeyToCheck = canonicalizeWalletIdentity(traderKey || walletAddress, platform)
   const { challenge, reservation } = await reserveWalletClaimChallenge(
+    supabase,
     userId,
     platform,
     traderKeyToCheck,
@@ -430,8 +442,8 @@ export async function verifyWalletOwnership(
     try {
       await reservation.release()
     } catch (releaseError) {
-      // Fail closed: a lost cleanup response leaves the short-lived replay
-      // marker in place. Never delete a reservation without proving ownership.
+      // Fail closed: a lost cleanup response leaves the challenge consumed
+      // until it expires. Never re-open a reservation without its token.
       logger.error(
         '[verify-wallet] Challenge reservation cleanup failed',
         {},

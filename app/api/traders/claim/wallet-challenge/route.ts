@@ -49,11 +49,12 @@ export async function POST(request: NextRequest) {
     }
 
     const traderId = canonicalizeWalletIdentity(rawTraderId, source)
-    if (await isTraderClaimed(getSupabaseAdmin(), traderId, source)) {
+    const supabase = getSupabaseAdmin()
+    if (await isTraderClaimed(supabase, traderId, source)) {
       throw ApiError.validation('This trader account has been claimed or is under review')
     }
 
-    const challenge = await createWalletClaimChallenge(user.id, source, traderId)
+    const challenge = await createWalletClaimChallenge(supabase, user.id, source, traderId)
     return success(challenge, 200, { 'Cache-Control': 'private, no-store' })
   } catch (error: unknown) {
     const response = handleError(error, 'wallet claim challenge POST')
