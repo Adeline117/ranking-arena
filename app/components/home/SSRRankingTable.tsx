@@ -12,6 +12,7 @@ import type { InitialTrader } from '@/lib/getInitialTraders'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import { getScoreColor } from '@/lib/utils/score-colors'
 import { formatDrawdown, formatScoreWhole } from '@/lib/utils/format'
+import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import Metric from '@/app/components/ui/Metric'
 import ScoreMiniBar from '@/app/components/ranking/ScoreMiniBar'
 import { getStaticTranslation } from '@/lib/i18n/server'
@@ -110,13 +111,21 @@ export default async function SSRRankingTable({ traders }: Props) {
               ? Number(trader.arena_score)
               : null
           const scoreColor = score != null ? getScoreColor(score) : null
-          const winRate =
-            trader.win_rate != null && Number.isFinite(trader.win_rate)
+          // #774: exchange 0s that the window's PnL/ROI contradicts render as "—".
+          const winRateContradictory = isContradictoryWinRate(trader.win_rate, trader.pnl)
+          const drawdownContradictory = isContradictoryDrawdown(
+            trader.max_drawdown,
+            trader.pnl,
+            trader.roi
+          )
+          const winRate = winRateContradictory
+            ? '—'
+            : trader.win_rate != null && Number.isFinite(trader.win_rate)
               ? `${Number(trader.win_rate).toFixed(1)}%`
               : trader.trades_count === 0
                 ? t('holderBadge')
                 : '—'
-          const drawdownDisplay = formatDrawdown(trader.max_drawdown)
+          const drawdownDisplay = drawdownContradictory ? '—' : formatDrawdown(trader.max_drawdown)
           const exchangeLabel = getExchangeLabel(trader.source)
           const href = `/trader/${encodeURIComponent(trader.id)}?platform=${encodeURIComponent(trader.source)}`
 
@@ -220,16 +229,30 @@ export default async function SSRRankingTable({ traders }: Props) {
                 </div>
 
                 <div className="ssr-metric-cell ssr-winrate-cell mrow-m mrow-m-win">
-                  <span className="ssr-metric-value rank-stat">{winRate}</span>
+                  <span
+                    className="ssr-metric-value rank-stat"
+                    title={winRateContradictory ? t('winRateContradictionRejected') : undefined}
+                    role={winRateContradictory ? 'img' : undefined}
+                    aria-label={
+                      winRateContradictory ? t('winRateContradictionRejected') : undefined
+                    }
+                  >
+                    {winRate}
+                  </span>
                 </div>
 
                 <div className="ssr-metric-cell ssr-mdd-cell mrow-m mrow-m-mdd">
                   <span
                     className="ssr-metric-value rank-stat"
                     title={
-                      trader.mdd_contradiction && trader.max_drawdown == null
+                      drawdownContradictory ||
+                      (trader.mdd_contradiction && trader.max_drawdown == null)
                         ? t('drawdownContradictionRejected')
                         : undefined
+                    }
+                    role={drawdownContradictory ? 'img' : undefined}
+                    aria-label={
+                      drawdownContradictory ? t('drawdownContradictionRejected') : undefined
                     }
                   >
                     {drawdownDisplay}
