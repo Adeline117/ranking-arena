@@ -5,20 +5,12 @@
  * builds the page; the real parser and the worker's capture path decide what
  * is attested.
  *
- * Fixtures. Only the 30D window has a recorded capture (trader-30.json,
- * intervalType=THIRTY_DAYS). trader-7.json and trader-90.json are DERIVED
- * from it, not recorded: the trader endpoint is the same GET for every
- * window and only its intervalType parameter changes (index.ts TF_INTERVAL),
- * so the envelope shape is the same; only data.roi / data.pnl differ.
- *   trader-7.json   roi 4.313 / pnl 2586.8283: the recorded response's own
- *                   sevenDaysRoi / sevenDaysPnl (assumed equal to what a
- *                   SEVEN_DAYS request returns in roi / pnl; not verified).
- *   trader-90.json  roi 0.3127 / pnl 2873.41526: synthetic, chosen to differ
- *                   from every 30D / 7D / lifetime figure in the response.
- * They prove the request binding and the declared paths per window, not
- * MEXC's per-window values. The other bundle responses (accumulate, dayPnl,
- * ability, hold, contractStat) are the recorded 30D ones for every window;
- * no attested metric reads them.
+ * Scope: the contract covers 30D only (see the contract header). Only the
+ * 30D window has a recorded capture (trader-30.json,
+ * intervalType=THIRTY_DAYS); it is served for every request here. 7D / 90D
+ * requests are used only as the negative case: their captures are never
+ * attested. The other bundle responses (accumulate, dayPnl, ability, hold,
+ * contractStat) are the recorded 30D ones; no attested metric reads them.
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'
@@ -48,8 +40,8 @@ const INTERVAL: Record<RankingTimeframe, string> = {
 const fixture = (name: string): Json =>
   JSON.parse(readFileSync(join(__dirname, 'fixtures', name), 'utf8')) as Json
 
-/** Recorded (30D) or derived (7D / 90D) trader stats block of the window. */
-const traderBlock = (tf: RankingTimeframe): Json => fixture(`trader-${tf}.json`)
+/** The recorded 30D trader stats block. */
+const traderBlock = (): Json => fixture('trader-30.json')
 
 const source = (meta: Json = {}): SourceRow =>
   ({
@@ -67,7 +59,7 @@ const source = (meta: Json = {}): SourceRow =>
 /** Real getProfile, upstream answered by the fixtures. */
 async function capture(
   timeframe: RankingTimeframe,
-  trader: Json = traderBlock(timeframe),
+  trader: Json = traderBlock(),
   uid = TRADER,
   meta: Json = {}
 ): Promise<{ pages: RawPage[]; requests: string[] }> {
@@ -117,7 +109,7 @@ describe('mexc_futures profile capture contract', () => {
     expect(getProfileCaptureContract('mexc_futures')).toBe(MEXC_FUTURES_PROFILE_CAPTURE)
     // Pinned: any contract change must bump @n and register a new hash.
     expect(profileCaptureContractSha256(MEXC_FUTURES_PROFILE_CAPTURE)).toBe(
-      '3cec3efa76c76567e3067107f61b04e227b8abe0e505323fa1c6efdad1b2e250'
+      'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7'
     )
   })
 
@@ -158,7 +150,7 @@ describe('mexc_futures profile capture contract', () => {
       },
     })
     // The window figures, not the 7D or lifetime ones of the same response.
-    const data = traderBlock(30).data as Json
+    const data = traderBlock().data as Json
     expect(data.thirtyDaysPnl).toBe(2431.95904)
     expect(data.sevenDaysRoi).toBe(4.313)
     expect(data.totalRoi).toBe(0.2732)
@@ -168,70 +160,67 @@ describe('mexc_futures profile capture contract', () => {
     expect(result.attestedMetrics).toEqual(['pnl', 'roi'])
   })
 
-  it.each([
-    [7, 431.3, 2586.8283],
-    [90, 31.27, 2873.41526],
-  ] as const)(
-    '%sd: binds the requested window and reads the declared paths',
-    async (tf, roi, pnl) => {
+  it.each([7, 90] as const)(
+    '%sd: is not contracted, so its capture is never attested',
+    async (tf) => {
+      expect(MEXC_FUTURES_PROFILE_CAPTURE.timeframes).toEqual([30])
       const { pages } = await capture(tf)
+      // The request still names its window (the page url binds it) ...
       expect(pages[0].url).toBe(
         `${MEXC_PROFILE_TRADER_URL}?intervalType=${INTERVAL[tf]}&uid=${TRADER}`
       )
-      const result = expectProfileContractAttests({
-        contract: MEXC_FUTURES_PROFILE_CAPTURE,
-        timeframe: tf,
-        pages,
-        parseProfile: parseMexcProfile,
-        ctx,
-        exchangeTraderId: TRADER,
-        metrics: ['pnl', 'roi'],
-      })
-      expect(result.manifest?.timeframe).toBe(tf)
-      expect(result.manifest?.metrics.roi?.value).toBe(roi)
-      expect(result.manifest?.metrics.pnl?.value).toBe(pnl)
+      // ... but no attempt can be built for it: the worker opens none
+      // (tier-b contractTimeframe) and the capture path refuses the window.
+      expect(() =>
+        runProfileContractFixture({
+          contract: MEXC_FUTURES_PROFILE_CAPTURE,
+          timeframe: tf,
+          pages,
+          parseProfile: parseMexcProfile,
+          ctx,
+          exchangeTraderId: TRADER,
+        })
+      ).toThrow(`mexc_futures-profile-capture@1 does not cover ${tf}d`)
     }
   )
 
-  it('binds the trader and the window into the request projection', async () => {
-    const projection = async (uid: string, tf: RankingTimeframe) =>
+  it('binds the trader into the request projection', async () => {
+    const projection = async (uid: string) =>
       runProfileContractFixture({
         contract: MEXC_FUTURES_PROFILE_CAPTURE,
-        timeframe: tf,
-        pages: (await capture(tf, traderBlock(30), uid)).pages,
+        timeframe: 30,
+        pages: (await capture(30, traderBlock(), uid)).pages,
         parseProfile: parseMexcProfile,
         ctx,
       }).manifest?.requests[0].request_projection_sha256
-    const base = await projection(TRADER, 30)
+    const base = await projection(TRADER)
     expect(base).toMatch(/^[0-9a-f]{64}$/)
-    expect(await projection('12345678', 30)).not.toBe(base)
-    expect(await projection(TRADER, 90)).not.toBe(base)
-    expect(await projection(TRADER, 7)).not.toBe(base)
+    expect(await projection('12345678')).not.toBe(base)
   })
 
   it('an incomplete or undeclared capture attests nothing', async () => {
-    const run = (pages: RawPage[], tf: RankingTimeframe = 30) =>
+    const run = (pages: RawPage[]) =>
       runProfileContractFixture({
         contract: MEXC_FUTURES_PROFILE_CAPTURE,
-        timeframe: tf,
+        timeframe: 30,
         pages,
         parseProfile: parseMexcProfile,
         ctx,
       })
     expect([run([]).terminalState, run([]).reasonCode]).toEqual(['partial', 'endpoint_missing'])
-    const overridden = await capture(30, traderBlock(30), TRADER, {
+    const overridden = await capture(30, traderBlock(), TRADER, {
       endpoints: { profile: 'https://www.mexc.com/api/platform/futures/copyFutures/api/v2/trader' },
     })
     expect(run(overridden.pages).reasonCode).toBe('undeclared_endpoint')
     // No stats block (business error envelope): nothing is attested.
     const noData = await capture(30, { success: false, code: 600, message: 'error', data: null })
     expect(run(noData.pages).reasonCode).toBe('stats_block_missing')
-    // A 30D page offered as 7D evidence has no 7D block.
-    expect(run((await capture(30)).pages, 7).reasonCode).toBe('stats_block_missing')
+    // A 7D page offered as 30D evidence has no 30D block.
+    expect(run((await capture(7)).pages).reasonCode).toBe('stats_block_missing')
   })
 
   it('a missing ROI is an honest absence; PnL is still attested', async () => {
-    const trader = traderBlock(30)
+    const trader = traderBlock()
     const data = { ...(trader.data as Json) }
     delete data.roi
     const { pages } = await capture(30, { ...trader, data })
@@ -247,7 +236,7 @@ describe('mexc_futures profile capture contract', () => {
   })
 
   it('a ROI the parser rounds is not attested as the exchange value (fail closed)', async () => {
-    const trader = traderBlock(30)
+    const trader = traderBlock()
     const { pages } = await capture(30, {
       ...trader,
       data: { ...(trader.data as Json), roi: 0.12345678 },

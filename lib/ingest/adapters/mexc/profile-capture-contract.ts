@@ -9,17 +9,29 @@
  * 90D on the unproven legacy board, which publication grades untrusted
  * (#809).
  *
+ * Window scope: 30D ONLY. Only a THIRTY_DAYS response is recorded, and in it
+ * pnl equals the response's own thirtyDaysPnl while roi differs from
+ * sevenDaysRoi. So whether the endpoint honours intervalType or ignores it
+ * and serves its 30D default, a THIRTY_DAYS request returns the 30D figures:
+ * 30D is provable. 90D is not: no NINETY_DAYS response is recorded, and
+ * production read-only evidence (2026-12-01 18:55Z, one trader) showed
+ * identical roi / pnl for the 7D, 30D and 90D requests, so "the endpoint
+ * ignores intervalType" cannot be ruled out. 7D is the native board and
+ * needs no profile evidence. 90D stays on the unproven legacy board until a
+ * recorded NINETY_DAYS response shows the values move with the window; then
+ * a new contract version adds it.
+ *
  * Surface: getProfile returns ONE bundle page per timeframe
  *   { trader, accumulate, dayPnl, ability, hold, holdByPosition,
  *     contractStat, timeframe }
  * (all public copyFutures/api/v1 GET responses, verbatim envelopes). Every
- * window request carries the same intervalType (SEVEN_DAYS / THIRTY_DAYS /
- * NINETY_DAYS) and uid. The page url is the trader (stats block) request
+ * request of a bundle carries the same intervalType (THIRTY_DAYS for the
+ * contracted window) and uid. The page url is the trader (stats block) request
  * with exactly that query, so the request projection binds the trader and
  * the window. The response hash covers the whole bundle.
  *
- * Attested metrics. Provenance of both: native — the exchange's own value for
- * the requested window (intervalType). Nothing Arena computes is attested.
+ * Attested metrics. Provenance of both: native — the exchange's own 30D value
+ * (intervalType=THIRTY_DAYS). Nothing Arena computes is attested.
  *   roi  trader.data.roi  decimal fraction (x100 = percent)
  *   pnl  trader.data.pnl  USDT
  * Recorded 30D capture (fixtures/trader-30.json, intervalType=THIRTY_DAYS):
@@ -65,7 +77,7 @@ export const MEXC_FUTURES_PROFILE_CAPTURE: ProfileCaptureContract = {
   document: 'arena.profile-capture-contract@1',
   captureContract: 'mexc_futures-profile-capture@1',
   sourceSlug: 'mexc_futures',
-  timeframes: [7, 30, 90],
+  timeframes: [30],
   endpoints: [
     {
       id: 'profile_bundle',
