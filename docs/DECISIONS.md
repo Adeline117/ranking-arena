@@ -521,6 +521,22 @@ commands) once the launch migrations are exact in the ledger.
   不再用「$」或注册表/原始 board 的币种补位。
 - 首批核验：kucoin_futures、mexc_futures、okx_futures、okx_spot（USDT）、bitfinex（USD）。
   新增来源须带上同类证据并改评审表，测试会重读证据文件。
+- 2026-12-01 补证（owner 授权的只读取证）：对其余来源各向适配器实际使用的公开榜单接口发 1 次
+  未登录请求，结果写在各适配器 `__tests__/fixtures/board-pnl-currency-probe-20261201.json`。
+  **没有一个来源的 PnL 行带币种，请求也不按币种取，核验集合仍是上面 5 个。**
+  - 无单位：binance_futures/spot、bybit_mt5、gate_futures/cfd、htx_futures/spot、blofin_futures/spot、
+    btcc、bitunix、lbank、toobit、xt、hyperliquid、okx_web3_solana、binance_web3_bsc。
+  - bitget_futures/spot/cfd：PnL 项只有 `quoteCoinSymbol: "$"`，是显示符号，不是结算币种代码，
+    且与合约声明的 USDT 对不上。
+  - phemex：`"USD"` 只出现在跟单者 PnL、分润等对象上，交易员 `pnl90d` 没有单位；跟单门槛同时列
+    USDT 和 USDC，合约的 USDT 也有疑问。
+  - 链上来源：gtrade 是多抵押品（USDC、WETH、GNS 等），`total_pnl` 与 `total_pnl_usd` 数值不同，
+    说明后者是折算后的 USD；GMX v2 的金额是 1e30 定点的 USD。两者合约都写 USDC，应为 USD。
+    Hyperliquid 永续以 USDC 作保证金，但榜单行没有单位字段。合约币种已登记在生产
+    metric-trust 合约表里，发布会核对代码与表一致，所以**不能只改代码**；要更正须另做迁移，
+    在那之前保持「—」。
+  - 无法取证：bybit_copytrade（直连 403，浏览器打开报 HTTP2 协议错误；合约本身也没有 PnL 字段）、
+    bitmart（直连和公开页面都是 403）、coinex（接口 200 但返回 0 行）。
 
 ### 后果
 
