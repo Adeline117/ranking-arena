@@ -103,6 +103,8 @@ export interface InitialTrader {
   mdd_contradiction: boolean
   /** #630: basis of win_rate when it is not per trade; null = per trade. */
   win_rate_basis?: string | null
+  /** #802: verified settlement currency of pnl; null = not verified. */
+  pnl_currency?: string | null
 }
 
 /**
@@ -189,6 +191,7 @@ function mapUnifiedToInitial(t: UnifiedTrader): InitialTrader | null {
     idle_window: t.idleWindow,
     mdd_contradiction: t.mddContradiction,
     win_rate_basis: t.winRateBasis ?? null,
+    pnl_currency: t.pnlCurrency ?? null,
   }
 }
 

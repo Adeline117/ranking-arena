@@ -36,7 +36,7 @@ test.describe('trader profile server summary', () => {
     expect(summary).toContain('E2E Shared Trader')
     expect(summary).toContain('#31') // fixture rank
     expect(summary).toContain('+333.0%') // 90D ROI
-    expect(summary).toContain('+$200.0K') // 90D PnL
+    expect(summary).toContain('+200.0K USDT') // 90D PnL, verified currency (#802)
     // Similar traders are real anchors to canonical account URLs.
     expect(summary).toMatch(/<a href="\/trader\/e2e-90d-\d+\?platform=binance_futures"/)
   })

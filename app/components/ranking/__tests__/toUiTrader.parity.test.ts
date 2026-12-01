@@ -156,3 +156,16 @@ describe('toUiTrader — SSR and client rows map identically', () => {
     expect(toUiTrader({ id: 'x', rank: 1.5 }).rank).toBeNull()
   })
 })
+
+describe('pnl_currency (#802)', () => {
+  it('keeps only a verified unit next to a PnL', () => {
+    expect(toUiTrader({ ...ssrRow, pnl_currency: 'USDT' }).pnl_currency).toBe('USDT')
+    expect(toUiTrader({ ...ssrRow, pnl_currency: 'BTC' }).pnl_currency).toBeNull()
+    expect(toUiTrader({ ...ssrRow, pnl: null, pnl_currency: 'USDT' }).pnl_currency).toBeNull()
+    expect(toUiTrader({ ...ssrRow }).pnl_currency).toBeNull()
+  })
+
+  it('is accepted by the /api/traders row schema', () => {
+    expect(TradersListRowSchema.safeParse({ ...ssrRow, pnl_currency: 'USDx' }).success).toBe(true)
+  })
+})

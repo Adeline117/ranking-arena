@@ -1,0 +1,113 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "htx_futures",
+        "method": "GET",
+        "url": "https://www.htx.com/-/x/hbg/v1/futures/copytrading/rank?rankType=1&pageNo=1&pageSize=20",
+        "fetched_at_utc": "2026-12-01T07:22:04.890Z",
+        "http_status": 200
+      },
+      "rows_path": ["data", "itemList"],
+      "pnl_key": "profit90",
+      "payload": {
+        "code": 200,
+        "success": true,
+        "data": {
+          "totalNum": 535,
+          "itemList": [
+            {
+              "no": 1,
+              "userSign": "NDE3MzYzNjU",
+              "uid": 417363658,
+              "nickName": "波有钱",
+              "copyUserNum": 0,
+              "fullUserNum": 100,
+              "full": 0,
+              "copyProfit": "0.00",
+              "winRate": "1.0000",
+              "profitRate90": "43.8198",
+              "profit90": "24560.06",
+              "aum": "193.12",
+              "mdd": "0.5028"
+            },
+            {
+              "no": 2,
+              "userSign": "NDQ4MjUwNjY",
+              "uid": 448250669,
+              "nickName": "神仙姐姐141319",
+              "copyUserNum": 204,
+              "fullUserNum": 1000,
+              "full": 0,
+              "copyProfit": "9099.16",
+              "winRate": "0.7439",
+              "profitRate90": "39.5420",
+              "profit90": "1028.43",
+              "aum": "1836.99",
+              "mdd": "0.6630"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "capture": {
+        "source": "htx_spot",
+        "method": "GET",
+        "url": "https://www.htx.com/-/x/hbg/v1/spot/copytrading/rank?rankType=1&pageNo=1&pageSize=20",
+        "fetched_at_utc": "2026-12-01T07:22:07.910Z",
+        "http_status": 200
+      },
+      "rows_path": ["data", "itemList"],
+      "pnl_key": "profit90",
+      "payload": {
+        "code": 200,
+        "success": true,
+        "data": {
+          "totalNum": 1230,
+          "itemList": [
+            {
+              "no": 1,
+              "userSign": "NDQwNzg4ODI",
+              "uid": 440788820,
+              "nickName": "sob****@yandex.ru",
+              "copyUserNum": 3,
+              "fullUserNum": 100,
+              "full": 0,
+              "copyProfit": "0.00",
+              "winRate": "1.0000",
+              "profitRate90": "0.3965",
+              "profit90": "967.40",
+              "aum": "2528.88",
+              "mdd": "0.38",
+              "tags": null,
+              "activityId": null,
+              "teamName": null,
+              "teamMatchType": null
+            },
+            {
+              "no": 2,
+              "userSign": "NTMyNjUyMjQ",
+              "uid": 532652249,
+              "nickName": "189****3059",
+              "copyUserNum": 0,
+              "fullUserNum": 200,
+              "full": 0,
+              "copyProfit": "0.00",
+              "winRate": "1.0000",
+              "profitRate90": "0.0844",
+              "profit90": "1.94",
+              "aum": "26.57",
+              "mdd": "0.16",
+              "tags": null,
+              "activityId": null,
+              "teamName": null,
+              "teamMatchType": null
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -84,6 +84,8 @@ export interface UnifiedTrader {
   mddContradiction: boolean
   /** #630: public_ranked_leaderboard.win_rate_basis; null/absent = per trade. */
   winRateBasis?: string | null
+  /** #802: public_ranked_leaderboard.pnl_currency; null/absent = not verified. */
+  pnlCurrency?: string | null
   lastUpdated: string | null
 }
 

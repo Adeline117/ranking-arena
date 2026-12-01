@@ -15,7 +15,8 @@
  * shell or placeholder dashes.
  */
 import { tokens } from '@/lib/design-tokens'
-import { formatDrawdown, formatPnL, formatROI, formatScoreWhole } from '@/lib/utils/format'
+import { formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'
+import { formatVerifiedPnl, parsePnlCurrency } from '@/lib/utils/pnl-currency'
 import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 
@@ -24,6 +25,8 @@ export interface TraderSummaryMetrics {
   arenaScore?: number | null
   roi?: number | null
   pnl?: number | null
+  /** #802: verified settlement currency of `pnl`; without one no PnL row. */
+  pnlCurrency?: string | null
   winRate?: number | null
   /** #630: recorded non-per-trade basis of `winRate` (OKX = profitable days). */
   winRateBasis?: WinRateBasis | null
@@ -72,11 +75,12 @@ export function buildTraderSummaryRows(
       tone: signTone(metrics.roi),
     })
   }
-  if (finite(metrics.pnl)) {
+  // #802: a PnL whose unit is not verified is absent, never labelled "$".
+  if (finite(metrics.pnl) && parsePnlCurrency(metrics.pnlCurrency) !== null) {
     rows.push({
       key: 'pnl',
       label: t('pnl'),
-      value: formatPnL(metrics.pnl),
+      value: formatVerifiedPnl(metrics.pnl, metrics.pnlCurrency),
       tone: signTone(metrics.pnl),
     })
   }

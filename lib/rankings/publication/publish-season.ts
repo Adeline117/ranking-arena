@@ -95,6 +95,7 @@ import {
   type SourcePublicationRow,
 } from './source-publication-evidence'
 import type { TraderRow } from './trader-row'
+import { type PnlSettlementCurrency, verifiedPnlCurrency } from './pnl-settlement-currency'
 
 /**
  * Claim lease (15s database minimum). Once the season is sealed and served,
@@ -421,6 +422,11 @@ interface PublishableRow {
   win_rate: number | null
   /** #630: written only next to a written win rate (20261129122802). */
   win_rate_basis: string | null
+  /**
+   * #802: settlement currency of pnl, verified per source
+   * (pnl-settlement-currency.ts); null = not verified (20261130224628).
+   */
+  pnl_currency: PnlSettlementCurrency | null
   max_drawdown: number | null
   followers: number | null
   copiers: number | null
@@ -589,6 +595,8 @@ export function classifyPublishableRow(
         winRate !== null && typeof trader.win_rate_basis === 'string'
           ? trader.win_rate_basis
           : null,
+      // Set by the publication from the row's source evidence (#802).
+      pnl_currency: null,
       max_drawdown: maxDrawdown,
       followers: fitInteger(trader.followers),
       copiers: fitInteger(trader.copiers),
@@ -663,6 +671,27 @@ function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0
 }
 
+/**
+ * #802: the verified settlement currency of each fresh score row's pnl, keyed
+ * by `${platform}\u0000${trader_key}`. Only verified rows are present.
+ */
+export function pnlCurrencyByIdentity(
+  evidence: Pick<ParsedSourcePublicationEvidence, 'aliases' | 'freshScoreRows'>
+): Map<string, PnlSettlementCurrency> {
+  const registrySlugsBySource = new Map(
+    evidence.aliases.map((alias) => [alias.source, alias.registry_slugs] as const)
+  )
+  const verified = new Map<string, PnlSettlementCurrency>()
+  for (const row of evidence.freshScoreRows) {
+    const currency = verifiedPnlCurrency({
+      registrySlugs: registrySlugsBySource.get(row.platform) ?? [],
+      rowCurrency: row.currency,
+    })
+    if (currency !== null) verified.set(`${row.platform}\u0000${row.trader_key}`, currency)
+  }
+  return verified
+}
+
 function restrictEvidence(
   evidence: ParsedSourcePublicationEvidence,
   expected: ReadonlySet<string>
@@ -687,7 +716,7 @@ INSERT INTO public.leaderboard_ranks (
   sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio,
   trader_type, is_outlier, metrics_estimated, rank_change, is_new,
   copiers, arena_score_v4, arena_score_v3, score_factors, rank_publication_id,
-  win_rate_basis
+  win_rate_basis, pnl_currency
 )
 SELECT
   $2::text, r.source, r.source_type, r.source_trader_id, NULL::integer,
@@ -698,7 +727,7 @@ SELECT
   r.sharpe_ratio, r.sortino_ratio, r.profit_factor, r.calmar_ratio,
   r.trader_type, r.is_outlier, r.metrics_estimated, NULL::integer, false,
   r.copiers, r.arena_score_v4, r.arena_score_v3, r.score_factors, $4::uuid,
-  r.win_rate_basis
+  r.win_rate_basis, r.pnl_currency
 FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS r(
   source text, source_type text, source_trader_id text,
   arena_score numeric, roi numeric, pnl numeric, win_rate numeric, max_drawdown numeric,
@@ -709,7 +738,7 @@ FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS r(
   profit_factor numeric, calmar_ratio numeric, trader_type text,
   is_outlier boolean, metrics_estimated boolean, copiers integer,
   arena_score_v4 numeric, arena_score_v3 numeric, score_factors jsonb,
-  win_rate_basis text
+  win_rate_basis text, pnl_currency text
 )
 ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   source_type = EXCLUDED.source_type,
@@ -745,7 +774,8 @@ ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   arena_score_v3 = EXCLUDED.arena_score_v3,
   score_factors = EXCLUDED.score_factors,
   rank_publication_id = EXCLUDED.rank_publication_id,
-  win_rate_basis = EXCLUDED.win_rate_basis
+  win_rate_basis = EXCLUDED.win_rate_basis,
+  pnl_currency = EXCLUDED.pnl_currency
 `
 
 /** The timed stages of one season publication, in execution order. */
@@ -1404,6 +1434,7 @@ async function publishInTransaction(
     const scoredInputRows = evidence.freshScoreRows.filter(
       (row) => !unevidencedKeys.has(`${row.platform}\u0000${row.trader_key}`)
     )
+    const pnlCurrencyByKey = pnlCurrencyByIdentity(evidence)
     const handleMap = new Map<string, { handle: string | null; avatar_url: string | null }>()
     for (const row of evidence.freshScoreRows) {
       handleMap.set(`${row.platform}:${row.trader_key}`, {
@@ -1477,7 +1508,12 @@ async function publishInTransaction(
         bump(exclusions.bySource[trader.source], verdict.reason)
         continue
       }
-      const row = verdict.row
+      const row: PublishableRow = {
+        ...verdict.row,
+        pnl_currency:
+          pnlCurrencyByKey.get(`${verdict.row.source}\u0000${verdict.row.source_trader_id}`) ??
+          null,
+      }
       for (const metric of verdict.emptied ?? []) {
         exclusions.emptiedMetrics ??= {}
         bump(exclusions.emptiedMetrics, metric)

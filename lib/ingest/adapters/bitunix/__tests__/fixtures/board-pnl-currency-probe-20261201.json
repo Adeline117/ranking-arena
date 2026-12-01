@@ -1,0 +1,72 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "bitunix_futures",
+        "method": "POST",
+        "url": "https://api.bitunix.com/copy/trading/v1/trader/list",
+        "fetched_at_utc": "2026-12-01T07:22:22.419Z",
+        "http_status": 200,
+        "body": {
+          "statisticType": 3,
+          "oderType": "PL",
+          "nickname": "",
+          "page": 1,
+          "pageSize": 20,
+          "version": 1
+        }
+      },
+      "rows_path": ["data", "records"],
+      "pnl_key": "pl",
+      "payload": {
+        "code": 0,
+        "msg": "result.success",
+        "success": true,
+        "data": {
+          "total": 4861,
+          "totalPage": 244,
+          "page": 1,
+          "records": [
+            {
+              "nickname": "Fghjjj",
+              "maxFollow": 500,
+              "currentFollow": 132,
+              "roi": "0.772981",
+              "pl": "349065.584461",
+              "mdd": "0.2669",
+              "aum": "1312.04895291564678258000",
+              "full": false,
+              "myself": false,
+              "uid": 348686117,
+              "winRate": "0.7000",
+              "followed": false,
+              "followerUid": null,
+              "winCount": 7,
+              "privateMode": false,
+              "clcLimit": null
+            },
+            {
+              "nickname": "Darvin",
+              "maxFollow": 500,
+              "currentFollow": 21,
+              "roi": "1.947807",
+              "pl": "57097.978077",
+              "mdd": "0.0176",
+              "aum": "2257.77280000031162060000",
+              "full": false,
+              "myself": false,
+              "uid": 588333758,
+              "winRate": "0.9166",
+              "followed": false,
+              "followerUid": null,
+              "winCount": 11,
+              "privateMode": false,
+              "clcLimit": null
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
