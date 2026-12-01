@@ -239,6 +239,14 @@ const mexcAdapter: SourceAdapter = {
     const contractStat = await get(`${contractUrl}?statsIntervalType=${interval}&uid=${uid}`)
 
     const fetchedAt = new Date().toISOString()
+    // The composite page is keyed by the stats-block request with its
+    // identity (intervalType, uid) as the URL query, so the profile capture's
+    // request projection binds the window and the trader
+    // (./profile-capture-contract.ts). An overridden profile endpoint is not
+    // the declared endpoint and attests nothing.
+    const pageUrl = new URL(traderUrl)
+    pageUrl.searchParams.set('intervalType', interval)
+    pageUrl.searchParams.set('uid', exchangeTraderId)
     return {
       pages: [
         {
@@ -253,7 +261,7 @@ const mexcAdapter: SourceAdapter = {
             contractStat,
             timeframe: tf,
           },
-          url: traderUrl,
+          url: pageUrl.toString(),
           fetchedAt,
         },
       ],
