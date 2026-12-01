@@ -60,6 +60,9 @@ const en = {
   notifications: 'Notifications',
   searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
   rank: 'Rank',
+  rankWithinExchange: 'Rank on exchange',
+  rankWithinExchangeHint:
+    "Position within this exchange's board in the current sort order. The cross-exchange rank is on the trader page.",
   trader: 'Trader',
   roi90d: 'ROI (90D)',
   winRate90d: 'Win Rate (90D)',
@@ -226,6 +229,7 @@ const en = {
   avgHoldingTime: 'Avg Holding Time',
   maxHoldingTime: 'Max Holding Time',
   assetBreakdown: 'Asset Breakdown',
+  breakdownDataFreshnessNote: '*Data reflects the latest available data from each source',
   historyOrders: 'History Orders',
   currentPositions: 'Current Positions',
   noPositions: 'No open positions — trader may have closed all',
@@ -253,6 +257,7 @@ const en = {
   score: 'Score',
   rankingMobileMetricLabel: 'Second metric shown in each row',
   rankingMobileSortLabel: 'Sort rankings by',
+  rankingMobileSortShort: 'Sort',
   // Group application related
   applyCreateGroup: 'Apply to Create Group',
   groupName: 'Group Name',
@@ -2229,12 +2234,11 @@ const en = {
 
   // Exchange landing page (/exchange/[slug])
   exchangePageTitle: '{name} Top Traders & Rankings',
-  exchangePageSubtitle:
-    '{count} ranked traders on {name} ({type}). Leaderboard recomputed every 2 hours.',
+  exchangePageSubtitle: '{count} {name} ({type}) traders on the Arena 90D public ranking.',
   exchangePageSubtitleEmpty:
     '{name} ({type}) has no published ranking right now. It returns once fresh, verified data is available.',
   exchangePageTop10: 'Top 10 Traders by Arena Score',
-  exchangePageColRank: 'RANK',
+  exchangePageColRank: 'RANK ON EXCHANGE',
   exchangePageColTrader: 'TRADER',
   exchangePageColScore: 'ARENA SCORE',
   exchangePageColRoi: 'ROI (90D)',
@@ -2242,7 +2246,7 @@ const en = {
   exchangePageCta: 'View Full {name} Rankings',
   exchangePageAboutTitle: 'About {name} Trader Rankings',
   exchangePageAboutBody:
-    'Arena tracks {count} active traders on {name}, ranking them by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. Source data is refreshed every 3–6 hours and the leaderboard is recomputed every 2 hours.',
+    'The Arena 90D public ranking lists {count} traders from {name}, ranked by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. Each ranking shows when its source data was last updated.',
   exchangePageAboutBodyEmpty:
     'Arena ranks {name} traders by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. A ranking is published only while its source data is fresh and verified; none is published for {name} right now.',
   sourceScopeNonZeroRoi:
@@ -2295,6 +2299,9 @@ const en = {
   verifiedCaptureData: 'Verified capture',
   rowDataAsOf: 'as of {time}',
   noTradingThisPeriod: 'No trading this period',
+  winRateContradictionRejected:
+    'The exchange reported a 0% win rate despite a profit this period, so it is not shown',
+  pnlCurrencyUnverified: 'PnL is not shown until its settlement currency is verified at the source',
   drawdownContradictionRejected:
     'The exchange reported a 0% drawdown despite a loss this period, so it is not used',
   holderBadge: 'Holder',
@@ -2837,7 +2844,8 @@ const en = {
   activationInProgress: 'Activation In Progress',
   paymentSuccessActivating:
     'Your payment was successful. Membership activation is in progress. This usually takes a few seconds, please retry.',
-  contactSupportIfFails: 'If it still fails after retrying, please contact support@arenafi.org',
+  contactSupportIfFails:
+    'If it still fails after retrying, please contact adelinewen1107@outlook.com',
   paymentStatusUnconfirmed: "We couldn't confirm your payment",
   paymentStatusUnconfirmedDesc:
     "We couldn't confirm your subscription status. If you were charged, your membership usually activates within a few minutes.",
@@ -3184,9 +3192,9 @@ const en = {
   aboutIntroP2:
     'Whether you are looking for top-performing traders to follow, comparing strategies across exchanges, or showcasing your own track record, Arena provides the tools and data you need.',
   aboutFeaturesTitle: 'Core Features',
-  aboutFeature1Title: 'Two-Hour Leaderboard',
+  aboutFeature1Title: 'Timestamped Leaderboard',
   aboutFeature1Desc:
-    'Rankings are recomputed every two hours from the latest available PnL, ROI, win-rate, and risk metrics; field availability varies by source.',
+    'Rankings are computed from the latest available PnL, ROI, win-rate, and risk metrics from each source, and every trader shows when it was last updated; field availability varies by source.',
   aboutFeature2Title: 'Live Source-Board Coverage',
   aboutFeature2Desc:
     'Current boards include Binance, Bybit, OKX, Bitget, Gate, MEXC, Hyperliquid, GMX, and other CEX, DEX, spot, derivatives, and on-chain sources.',
@@ -3225,9 +3233,9 @@ const en = {
   // Hero section
   heroHeadline: "Track the World's Best Crypto Traders",
   heroSubtitle:
-    'Rankings from {boards} live source boards, recomputed every 2 hours from the latest available data.',
+    'Rankings from {boards} live source boards, computed from the latest available data. Each row shows when its data was last updated.',
   heroSubtitleNoCount:
-    'Rankings from live public source boards, recomputed every 2 hours from the latest available data.',
+    'Rankings from live public source boards, computed from the latest available data. Each row shows when its data was last updated.',
   heroScoreExplainer:
     'Arena Score ranks traders across every live source board — see exactly where you stand.',
   heroNeutrality: 'No source can pay for placement — every live board follows the same rules.',
@@ -3832,7 +3840,7 @@ const en = {
   dmcaContactTitle: '4. Contact',
   dmcaContactDesc: 'For copyright-related matters, please contact:',
   dmcaContactEmail:
-    'Please email support@arenafi.org with "Copyright Notice" or "DMCA Notice" in the subject. We will process valid notices as soon as possible (typically within 5 business days).',
+    'Please email adelinewen1107@outlook.com with "Copyright Notice" or "DMCA Notice" in the subject. We will process valid notices as soon as possible (typically within 5 business days).',
 
   // Market panel
   fundamentalData: 'Fundamentals',
@@ -4472,7 +4480,7 @@ const en = {
   footerSlogan: 'All rankings in crypto',
   footerDisclaimerText:
     'Risk Disclaimer: Cryptocurrency trading involves substantial risk of loss. Past performance does not guarantee future results. Arena provides data and rankings for informational purposes only — not financial advice. Always do your own research.',
-  footerLegalEntity: 'Arena Team · Contact: support@arenafi.org',
+  footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',
 
   // Score breakdown
   scoreNoDetails: 'No score details available',
@@ -4651,7 +4659,7 @@ const en = {
   statusAuthorityUnavailable: 'Temporarily unable to check',
   statusKnownLimitations: 'Known Limitations',
   statusLimitationCadence:
-    'Leaderboards are recomputed every {leaderboard}; upstream source boards typically refresh every {sources}, and individual sources may differ.',
+    'Leaderboards are computed from the latest available data from each source, and every trader shows when it was last updated; upstream source boards typically refresh every {sources}, and individual sources may differ.',
   statusLimitationCoverage:
     'Coverage and available metrics vary by source. A source that is late or cannot be verified is marked as such instead of being shown as normal.',
   statusLimitationAvailability:
@@ -5080,6 +5088,9 @@ const en = {
   antiGamingWinRateLabel: 'Win rate',
   antiGamingWinRateTip:
     'Unusually high win rate ({winRate}% over {trades} trades) — statistically implausible for directional trading and a common wash-/self-trade signal. Interpret with caution.',
+  antiGamingRoiDrawdownLabel: 'Return/drawdown',
+  antiGamingRoiDrawdownTip:
+    'ROI above 1,000% with a max drawdown under 2% — an unusual combination that the data cannot verify. The drawdown is not credited in the Arena Score. Interpret with caution.',
   humanLabel: 'Human',
   allTraderTypes: 'All',
   traderTypeFilter: 'Trader Type',
@@ -5261,7 +5272,6 @@ const en = {
   pricingLimitedTimeBanner: 'Limited Time: All Pro features are currently free!',
   pricingStatTradersRanked: 'Traders Ranked',
   pricingStatExchangesTracked: 'Live Ranking Boards',
-  pricingStatUpdateFrequency: 'Update Frequency',
   pricingAllFeaturesFree: 'All features are free for a limited time',
   startFreeTrial: 'Start 7-Day Free Trial',
   freeTrialDesc: 'Try all Pro features free for 7 days. Cancel anytime.',
@@ -5298,7 +5308,8 @@ const en = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: 'No traders match your criteria',
   rankingBroadenFilters: 'Try broadening your filters',
-  rankingSignUpFree: 'Sign up free to see the full leaderboard',
+  rankingSignUpFree: 'Sign up to follow traders and keep a watchlist',
+  rankingInlineSignupNote: 'Free. The full leaderboard stays open without an account.',
   rankingShowingTop: 'Showing top {count} of {total} traders',
   scoreBreakdownLabel: 'Score Breakdown',
   scoreReturn: 'Return',
@@ -5531,7 +5542,7 @@ const en = {
   exchangeRankingsSubtitle:
     "Which source board's ranked traders show the strongest historical results — computed from the latest published leaderboard",
   exchangeRankingsColExchange: 'Exchange',
-  exchangeRankingsColTraders: 'Ranked traders',
+  exchangeRankingsColTraders: 'Traders on source board',
   exchangeRankingsColMedianRoi: 'Median ROI',
   exchangeRankingsColTopDecileRoi: 'Top 10% ROI',
   exchangeRankingsColProfitable: 'Profitable',
@@ -5540,7 +5551,7 @@ const en = {
   exchangeRankingsColAsOf: 'As of',
   exchangeRankingsEmpty: 'No exchange data for this timeframe yet — check back soon.',
   exchangeRankingsNote:
-    'Computed from the latest verified leaderboard snapshot of each exchange. Copier PnL totals are per exchange currency and are never summed across currencies.',
+    "Computed from the latest verified leaderboard snapshot of each exchange. Trader counts cover every entry on the exchange's own board for the selected period, so they can exceed the Arena public ranking shown on each exchange page. Copier PnL totals are per exchange currency and are never summed across currencies.",
   exchangeRankingsProductSpot: 'Spot',
   exchangeRankingsProductFutures: 'Futures',
   exchangeRankingsProductCfd: 'CFD',
@@ -6411,6 +6422,7 @@ const en = {
     'This week’s top 7-day ROI traders, ranked across every exchange Arena tracks',
   weeklyArenaEmpty: 'No weekly data yet — check back after the next snapshot.',
   weeklyArenaColRank: 'Rank',
+  tableSwipeHint: 'Swipe sideways for more columns',
   weeklyArenaColTrader: 'Trader',
   weeklyArenaColExchange: 'Exchange',
   weeklyArenaColRoi: '7D ROI',
@@ -6419,6 +6431,9 @@ const en = {
   weeklyArenaColAsOf: 'Updated',
   weeklyArenaNote:
     'Pooled from each exchange’s latest verified 7-day leaderboard. ROI is as published by the exchange; PnL is per settlement currency and never summed across exchanges.',
+  weeklyArenaPodiumRule:
+    'The top 3 exclude traders whose ROI hit the 10,000% cap or whose PnL is under $1,000; they are ranked right after.',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart Official Weekly Arena',
   weeklyArenaBitmartNote:
     'Official weekly ROI arena results published by BitMart — shown for reference.',
@@ -6610,7 +6625,7 @@ const en = {
   apiPlanProName: 'API Pro',
   apiPlanProComingSoonNote: 'Historical series and webhooks are not open yet.',
   apiDocsHeroSubtitle:
-    'Crypto trader rankings across {boards}. Risk-adjusted scores, equity curves, and performance data — leaderboard recomputed every {refresh}.',
+    'Crypto trader rankings across {boards}. Risk-adjusted scores, equity curves, and performance data — every trader shows when it was last updated.',
   apiDocsBoardsLive: 'live public source boards',
   apiDocsBoardsCount: '{count}+ live source boards',
   apiDocsQuickStart: 'Quick Start',
@@ -6752,12 +6767,12 @@ const en = {
   privacySec4Title: '4. Third-Party Services',
   privacySec4Intro: 'We use the following third-party services to operate Arena:',
   privacySec4List:
-    'Supabase — Database and authentication\nVercel — Hosting and analytics\nStripe — Payment processing for Pro subscriptions\nPrivy — Web3 wallet authentication\nUpstash — Redis caching layer\nSentry — Error monitoring and diagnostics (may receive request context; IP/PII scrubbed before send)',
+    'Supabase — Database and authentication\nVercel — Hosting and analytics\nStripe — Payment processing for Pro subscriptions\nPrivy — Web3 wallet authentication\nUpstash — Redis caching layer\nSentry — Error monitoring and diagnostics (may receive request context; IP/PII scrubbed before send; session replays are captured only when an error occurs, with page text and inputs masked)',
   privacySec4Outro:
     'Each of these providers has their own privacy policy and data handling practices. We only share the minimum data necessary for each service to function.',
   privacyPublicDataTitle: 'Public Trader Data',
   privacyPublicDataBody:
-    'Arena aggregates publicly available performance data for tens of thousands of traders from exchange leaderboards and public on-chain activity, including display names, avatars and trading metrics. These traders are not necessarily Arena users. We process this public data under a legitimate-interest basis to operate the ranking service.\n\nIf you are a listed trader, you can claim your profile to control how it is displayed, or contact us at support@arenafi.org to request removal (delisting).',
+    'Arena aggregates publicly available performance data for tens of thousands of traders from exchange leaderboards and public on-chain activity, including display names, avatars and trading metrics. These traders are not necessarily Arena users. We process this public data under a legitimate-interest basis to operate the ranking service.\n\nIf you are a listed trader, you can claim your profile to control how it is displayed, or contact us at adelinewen1107@outlook.com to request removal (delisting).',
   privacySec5Title: '5. Cookies',
   privacySec5Body:
     'Arena uses essential cookies only for authentication and session management. We use Vercel Analytics for usage tracking, which does not use third-party cookies. We do not serve targeted advertising or use tracking cookies.',
@@ -6779,11 +6794,11 @@ const en = {
   privacySec10Body: 'For questions or concerns about this Privacy Policy, please send a message to',
   methodologyTitle: 'Methodology',
   methodologySubtitle:
-    'How Arena ranks crypto traders across live source boards — transparent, data-driven, recomputed every 2 hours',
+    'How Arena ranks crypto traders across live source boards — transparent, data-driven, with update times shown',
   methodologyBackRankings: 'Back to Rankings',
   methodologyKeyPoint1: 'Arena Score (0–100) measures risk-adjusted performance, not raw ROI.',
   methodologyKeyPoint2:
-    'We aggregate public data from live CEX, DEX, and on-chain source boards and recompute the leaderboard every 2 hours.',
+    'We aggregate public data from live CEX, DEX, and on-chain source boards. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
   methodologyKeyPoint3: 'Long-term consistency dominates: 90D is weighted 70%, 30D 25%, and 7D 5%.',
   methodologyKeyPoint4:
     'Tanh normalization, outlier checks, and server-side computation guard against gaming.',
@@ -6796,7 +6811,7 @@ const en = {
     "Data is collected from each exchange's official public APIs and public leaderboard pages.",
   methodologySec2Title: 'Update Frequency',
   methodologySec2List:
-    'CEX data: Refreshed every 3-6 hours\nDEX data: Refreshed every 4 hours\nLeaderboard: Recomputed every 2 hours\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
+    'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
   methodologySec3Title: 'Arena Score Algorithm (0-100)',
   methodologySec3Intro:
     'The Arena Score is a composite rating designed to measure risk-adjusted performance across exchanges. It consists of two primary components:',
@@ -6831,7 +6846,7 @@ const en = {
     'A: Arena Score weighs long-term consistency (90D = 70%). A trader with spectacular short-term gains but inconsistent history may score lower than a steady performer. Data completeness also affects scores — missing metrics result in a confidence penalty.',
   methodologyFaqQ2: 'Q: How often are rankings updated?',
   methodologyFaqA2:
-    'A: Raw data is fetched every 3-6 hours. The leaderboard is recomputed every 2 hours using the latest available data.',
+    'A: Raw data is typically fetched every 3-6 hours. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
   methodologyFaqQ3: 'Q: Can I compare traders across different exchanges?',
   methodologyFaqA3:
     'A: Yes, that is the primary purpose of Arena Score. However, for the most accurate comparison, we recommend also checking the per-exchange rankings, as data reporting standards vary between platforms.',
@@ -6959,6 +6974,8 @@ const en = {
   historyVerificationTitle: 'Historical data under verification',
   historyVerificationDesc:
     'Charts and detailed statistics for this trader will appear once their historical data passes verification.',
+  historyVerificationDescPositions:
+    'Current positions and position history for this trader will appear once their historical data passes verification.',
   historyVerificationCurrentRanking: 'Current ranking ({period})',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',

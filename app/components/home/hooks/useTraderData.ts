@@ -19,7 +19,7 @@ const TIME_RANGE_STORAGE_KEY = 'ranking_time_range'
 // Debounce for rapid tab-flicking. Kept short: with the dim-not-overlay refresh UI
 // the old rows stay visible, so a long debounce only delays the fetch start.
 export const TIME_RANGE_DEBOUNCE_MS = 150
-// Rankings are recomputed every PRODUCT_FACTS.leaderboardRefreshHours (2h);
+// Rankings are recomputed on the worker schedule (PRODUCT_FACTS.leaderboardRefreshHours);
 // a 60s poll only burned requests/re-renders. Freshness/staleness changes
 // still surface within one interval and on tab re-focus.
 const AUTO_REFRESH_MS = FIVE_MINUTES_MS
@@ -27,7 +27,9 @@ const STALE_THRESHOLD_MS = AUTO_REFRESH_MS
 /** Recently viewed cohorts are reused for instant range switch-back. */
 const COHORT_CACHE_TTL_MS = 60_000
 const COHORT_CACHE_MAX_ENTRIES = 24
-const PAGE_SIZE = 50
+/** Rows per server page of /api/traders (also the offset unit for page-relative ranks). */
+export const RANKING_PAGE_SIZE = 50
+const PAGE_SIZE = RANKING_PAGE_SIZE
 
 const UNKNOWN_CATEGORY_COUNTS: CategoryCounts = {
   all: null,

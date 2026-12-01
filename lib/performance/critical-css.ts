@@ -299,6 +299,12 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
   .time-range-selector{padding:2px;flex-shrink:0}
   .time-range-selector .time-range-btn{padding:8px 12px;min-height:44px;min-width:0}
   .ranking-controls-bar .category-tabs{flex:1 1 auto;min-width:0}
+  /* #696: four tabs don't fit beside the period picker at 390px — tighter
+     padding, and the list scrolls with a fade on whichever edge is clipped. */
+  .ranking-controls-bar .category-tabs{--cat-tab-pad:6px 8px;max-width:100%}
+  .category-tabs[data-fade-end]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+  .category-tabs[data-fade-start]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
+  .category-tabs[data-fade-start][data-fade-end]{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
   .ssr-ranking-table{padding:0;background:transparent}
   .ssr-ranking-header{display:none}
   /* Reserve exactly the client controls (52 + 8) and toolbar row so the SSR
@@ -310,7 +316,11 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
   .mrow-head,.mrow{display:grid;grid-template-columns:24px minmax(0,1fr) 44px 84px;column-gap:10px;align-items:center;width:100%;max-width:100%;padding:0 12px}
   .mrow-head{height:32px;border-bottom:1px solid var(--color-border-primary);color:var(--color-text-tertiary);font-size:11px;font-weight:600;letter-spacing:.04em;line-height:1;text-transform:uppercase;white-space:nowrap}
   .mrow-head>span:first-child,.mrow-head-score{text-align:center}
-  .mrow-head-sort{position:relative;display:flex;align-items:center;min-width:0;height:100%}
+  .mrow-head-trader{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;height:100%}
+  .mrow-head-trader-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .mrow-head-sort{position:relative;display:flex;align-items:center;flex-shrink:0;height:100%}
+  .mrow-head-sort-pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border:1px solid var(--color-border-primary);border-radius:999px;color:var(--color-text-secondary);text-transform:none;letter-spacing:0}
+  .mrow-head-dir{margin-left:2px;color:var(--color-text-secondary)}
   .mrow-head-metric{position:relative;display:flex;align-items:center;justify-content:flex-end;height:100%}
   .mrow-head-metric-label{display:inline-flex;align-items:center;gap:4px;color:var(--color-text-secondary)}
   .mrow-head-select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
@@ -336,7 +346,8 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
   html:not([data-rank-metric]) .mrow .mrow-m-roi,html[data-rank-metric="roi"] .mrow .mrow-m-roi,html[data-rank-metric="pnl"] .mrow .mrow-m-pnl,html[data-rank-metric="win"] .mrow .mrow-m-win,html[data-rank-metric="mdd"] .mrow .mrow-m-mdd{display:flex}
   .mrow-head .mrow-m{display:none}
   html:not([data-rank-metric]) .mrow-head .mrow-m-roi,html[data-rank-metric="roi"] .mrow-head .mrow-m-roi,html[data-rank-metric="pnl"] .mrow-head .mrow-m-pnl,html[data-rank-metric="win"] .mrow-head .mrow-m-win,html[data-rank-metric="mdd"] .mrow-head .mrow-m-mdd{display:inline}
-  .mrow-list .ranking-inline-signup{width:auto;margin:8px 12px}
+  /* #696: same width as the rows (full-bleed band), not an inset card. */
+  .mrow-list .ranking-inline-signup{width:100%;margin:0;border-left:0;border-right:0;border-radius:0}
 }
 .ssr-controls{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:8px;flex-wrap:wrap;position:relative}
 .ssr-range-bar{display:flex;gap:4px}

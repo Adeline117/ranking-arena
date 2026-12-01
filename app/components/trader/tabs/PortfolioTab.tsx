@@ -54,7 +54,7 @@ const PortfolioTab = React.memo(function PortfolioTab({
     historyCompleteness !== null && historyCompleteness.state !== 'complete'
 
   if (historyUnderVerification && portfolio.length === 0 && positionHistory.length === 0) {
-    return <HistoryVerificationNotice />
+    return <HistoryVerificationNotice subject="positions" />
   }
 
   if (portfolio.length === 0 && positionHistory.length === 0 && !hasHistoryLimitation) {

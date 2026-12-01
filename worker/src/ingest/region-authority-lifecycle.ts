@@ -3,6 +3,7 @@ import {
   type AcquireWorkerDbFenceResult,
   type WorkerDbFence,
   type WorkerDbFencedWrite,
+  type WorkerDbFencedWriteOptions,
 } from './worker-db-fence'
 import {
   normalizeWorkerOwnershipHeartbeat,
@@ -56,7 +57,10 @@ export interface RegionAuthorityFence {
   readonly signal: AbortSignal
   readonly state: WorkerDbFence['state']
   isActive(): boolean
-  withFencedWrite<T>(callback: (transaction: WorkerDbFencedWrite) => Promise<T>): Promise<T>
+  withFencedWrite<T>(
+    callback: (transaction: WorkerDbFencedWrite) => Promise<T>,
+    options?: WorkerDbFencedWriteOptions
+  ): Promise<T>
 }
 
 export type AcquireRegionAuthorityLifecycleResult =
@@ -273,8 +277,13 @@ export async function acquireRegionAuthorityLifecycle({
       return fence.state
     },
     isActive: () => fence.isActive(),
-    withFencedWrite: <T>(callback: (transaction: WorkerDbFencedWrite) => Promise<T>): Promise<T> =>
-      fence.withFencedWrite(callback),
+    withFencedWrite: <T>(
+      callback: (transaction: WorkerDbFencedWrite) => Promise<T>,
+      options?: WorkerDbFencedWriteOptions
+    ): Promise<T> =>
+      options === undefined
+        ? fence.withFencedWrite(callback)
+        : fence.withFencedWrite(callback, options),
   })
 
   const lifecycle: RegionAuthorityLifecycle = {

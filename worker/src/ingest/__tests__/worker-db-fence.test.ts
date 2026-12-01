@@ -4,6 +4,7 @@ import {
   acquireWorkerDbFenceAuthority,
   resolveWorkerDbFenceWriteCapMs,
   WORKER_DB_FENCE_CONTRACT,
+  WORKER_DB_FENCE_FULL_BUDGET_WAIT_MAX_MS,
   WORKER_DB_FENCE_WRITE_CAP_ENV,
   WORKER_DB_FENCE_WRITE_CAP_MAX_MS,
   WORKER_DB_FENCE_WRITE_LOCK_TIMEOUT_MS,
@@ -2268,6 +2269,209 @@ describe('worker database fenced writes', () => {
     } finally {
       jest.useRealTimers()
     }
+  })
+
+  describe('full write budget (#780)', () => {
+    const timeoutValues = (database: ReturnType<typeof databaseHarness>, index: number) =>
+      database.clients[index].observedQueries[1].valuesAtCall
+
+    it('waits for the next renewal and arms the whole cap, not the late-cycle remainder', async () => {
+      jest.useFakeTimers()
+      try {
+        let monotonicNow = 0
+        const redis = redisHarness([
+          scriptResult(1, INITIAL_CONTROL_TIME),
+          scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME),
+          scriptResult(1, INITIAL_CONTROL_TIME + 2_000, INITIAL_CONTROL_TIME),
+          scriptResult(1, INITIAL_CONTROL_TIME + 2_000, INITIAL_CONTROL_TIME, 0),
+        ])
+        // DB authority deadline 90 s (120 s lease - 30 s safety): a write
+        // started now could only arm 80 s, below the 120 s cap.
+        const database = databaseHarness(
+          [
+            { operation: 'activate' },
+            { leaseRemainingMs: 120_000, operation: 'renew' },
+            { operation: 'renew' },
+            { operation: 'write' },
+            { operation: 'release' },
+          ],
+          [],
+          true
+        )
+        const acquired = await acquireWorkerDbFenceAuthority({
+          connect: database.connect,
+          heartbeat: heartbeat(),
+          monotonicNow: () => monotonicNow,
+          redis,
+        })
+        if (acquired.status !== 'active') throw new Error('expected active fence')
+        const fence = acquired.fence
+
+        const write = fence.withFencedWrite(async () => 'board', { fullWriteBudget: true })
+        await Promise.resolve()
+        await Promise.resolve()
+        // Nothing is opened while waiting: no client, no transaction, no timeout.
+        expect(database.connect).toHaveBeenCalledTimes(2)
+
+        monotonicNow = 40_000
+        jest.advanceTimersByTime(40_000 - 1)
+        await expect(fence.renewAndPublish(heartbeat(43))).resolves.toBeUndefined()
+        await expect(write).resolves.toBe('board')
+        expect(database.clients[2].selectSql).toContain('renew_ingest_worker_authority')
+        expect(timeoutValues(database, 3)).toEqual([
+          `${WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS}ms`,
+          `${WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS}ms`,
+          `${WORKER_DB_FENCE_WRITE_LOCK_TIMEOUT_MS}ms`,
+        ])
+
+        await fence.release()
+        expect(database.remainingBehaviors).toHaveLength(0)
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
+    it('starts at once when the current deadline already covers the cap', async () => {
+      const database = databaseHarness(
+        [{ operation: 'activate' }, { operation: 'renew' }, { operation: 'write' }],
+        [],
+        true
+      )
+      const acquired = await acquireWorkerDbFenceAuthority({
+        connect: database.connect,
+        heartbeat: heartbeat(),
+        monotonicNow: () => 1_000,
+        redis: redisHarness([
+          scriptResult(1, INITIAL_CONTROL_TIME),
+          scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME),
+        ]),
+      })
+      if (acquired.status !== 'active') throw new Error('expected active fence')
+
+      await expect(
+        acquired.fence.withFencedWrite(async () => 'small', { fullWriteBudget: true })
+      ).resolves.toBe('small')
+      expect(timeoutValues(database, 2)).toEqual([
+        `${WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS}ms`,
+        `${WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS}ms`,
+        `${WORKER_DB_FENCE_WRITE_LOCK_TIMEOUT_MS}ms`,
+      ])
+    })
+
+    it('falls back to the remaining budget when no renewal lands in time', async () => {
+      jest.useFakeTimers()
+      const warnings = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      try {
+        let monotonicNow = 0
+        const database = databaseHarness(
+          [
+            { operation: 'activate' },
+            { leaseRemainingMs: 120_000, operation: 'renew' },
+            { operation: 'write' },
+          ],
+          [],
+          true
+        )
+        const acquired = await acquireWorkerDbFenceAuthority({
+          connect: database.connect,
+          heartbeat: heartbeat(),
+          monotonicNow: () => monotonicNow,
+          redis: redisHarness([
+            scriptResult(1, INITIAL_CONTROL_TIME),
+            scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME),
+          ]),
+        })
+        if (acquired.status !== 'active') throw new Error('expected active fence')
+
+        const write = acquired.fence.withFencedWrite(async () => 'late', {
+          fullWriteBudget: true,
+        })
+        monotonicNow = 40_000
+        jest.advanceTimersByTime(WORKER_DB_FENCE_FULL_BUDGET_WAIT_MAX_MS)
+        await expect(write).resolves.toBe('late')
+        // 90 s DB deadline - 10 s finalize margin - 40 s elapsed: never more.
+        expect(timeoutValues(database, 2)).toEqual([
+          '40000ms',
+          '40000ms',
+          `${WORKER_DB_FENCE_WRITE_LOCK_TIMEOUT_MS}ms`,
+        ])
+        expect(warnings).toHaveBeenCalledWith(
+          '[worker-db-fence] full write budget: no authority renewal within 40000 ms; ' +
+            'starting with 40000 ms (was 80000 ms, cap 120000 ms)'
+        )
+      } finally {
+        warnings.mockRestore()
+        jest.useRealTimers()
+      }
+    })
+
+    it('rejects a waiting write without opening a transaction when the authority is released', async () => {
+      jest.useFakeTimers()
+      try {
+        const database = databaseHarness(
+          [
+            { operation: 'activate' },
+            { leaseRemainingMs: 120_000, operation: 'renew' },
+            { operation: 'release' },
+          ],
+          [],
+          true
+        )
+        const acquired = await acquireWorkerDbFenceAuthority({
+          connect: database.connect,
+          heartbeat: heartbeat(),
+          monotonicNow: () => 0,
+          redis: redisHarness([
+            scriptResult(1, INITIAL_CONTROL_TIME),
+            scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME),
+            scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME, 0),
+          ]),
+        })
+        if (acquired.status !== 'active') throw new Error('expected active fence')
+
+        const write = acquired.fence.withFencedWrite(async () => 'never', {
+          fullWriteBudget: true,
+        })
+        const released = acquired.fence.release()
+        await expect(write).rejects.toMatchObject({
+          code: 'invalid_state',
+          operation: 'write',
+        })
+        await released
+        expect(acquired.fence.state).toBe('released')
+        expect(database.remainingBehaviors).toHaveLength(0)
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
+    it('refuses malformed write options', async () => {
+      const database = databaseHarness([{ operation: 'activate' }, { operation: 'renew' }])
+      const acquired = await acquireWorkerDbFenceAuthority({
+        connect: database.connect,
+        heartbeat: heartbeat(),
+        monotonicNow: () => 1_000,
+        redis: redisHarness([
+          scriptResult(1, INITIAL_CONTROL_TIME),
+          scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME),
+        ]),
+      })
+      if (acquired.status !== 'active') throw new Error('expected active fence')
+      for (const options of [
+        null,
+        'yes',
+        { fullWriteBudget: 'yes' },
+        { fullWriteBudget: true, extendDeadline: true },
+      ]) {
+        await expect(
+          acquired.fence.withFencedWrite(
+            async () => 'never',
+            options as unknown as { fullWriteBudget?: boolean }
+          )
+        ).rejects.toMatchObject({ code: 'invalid_input', operation: 'write' })
+      }
+      expect(database.connect).toHaveBeenCalledTimes(2)
+    })
   })
 
   it('aborts a write at the DB finalize margin before the global safety watchdog fences', async () => {

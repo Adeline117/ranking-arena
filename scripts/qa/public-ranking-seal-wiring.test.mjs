@@ -125,6 +125,7 @@ function assertOrchestratorProtocol(source) {
     ['claimLeaderboardRankGeneration(', '写入前先 claim generation'],
     ['tx.query(WRITE_SQL', 'claim 之后写入带 cohort 的行'],
     ['cleanupLeaderboardRankPublication(', '写入后 cleanup'],
+    ['purgeStaleRankSources(tx', 'cleanup 后、封存前在同一事务里清理权威集合外的陈旧行（T3）'],
     ['rerankLeaderboardPublication(', 'cleanup 后整季 rerank'],
     ['sealLeaderboardRankPublication(', '最后封存'],
     ['public_ranked_leaderboard_serving_seasons(', '封存后确认该季已在服务'],
