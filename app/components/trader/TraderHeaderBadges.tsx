@@ -193,7 +193,7 @@ export function TraderHeaderBadges({
           key="score"
           color={getScoreColor(arenaScore)}
           style={{ padding: '2px 8px', flexShrink: 0 }}
-          title={`Arena Score: ${arenaScore.toFixed(1)}`}
+          title={`Arena Score: ${formatScoreWhole(arenaScore)}`}
         >
           <svg
             width="10"

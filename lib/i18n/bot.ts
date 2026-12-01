@@ -27,12 +27,12 @@ const messages: Record<BotLang, Record<string, string>> = {
 
     // /follow (V1 unpublished)
     followUnavailable:
-      'Trader alert subscriptions are temporarily unavailable during V1 verification. You can use /unfollow to remove a legacy subscription.',
+      'Trader alert subscriptions are temporarily unavailable. You can use /unfollow to remove a legacy subscription.',
 
     // /unfollow
     unfollowUsage: 'Usage: /unfollow <trader name>\nExample: /unfollow CryptoKing',
     unfollowSuccess:
-      'Removed the legacy subscription for {handle}. No automatic alert delivery is available during V1 verification.',
+      'Removed the legacy subscription for {handle}. Automatic alert delivery is currently unavailable.',
     unfollowError: 'Failed to remove the legacy subscription. Please try again later.',
     noSubscriptions: 'You have no legacy alert subscriptions.',
     subscriptionNotFound: 'No legacy subscription found matching "{query}".',
@@ -82,10 +82,10 @@ const messages: Record<BotLang, Record<string, string>> = {
     availableExchanges: '可用交易所',
     noTradersFound: '该交易所暂无排名交易员。',
 
-    followUnavailable: 'V1 验证期间交易员提醒订阅暂不可用。你可使用 /unfollow 清理旧订阅。',
+    followUnavailable: '交易员提醒订阅暂不可用。你可使用 /unfollow 清理旧订阅。',
 
     unfollowUsage: '用法: /unfollow <交易员名称>\n示例: /unfollow CryptoKing',
-    unfollowSuccess: '已移除 {handle} 的旧订阅。V1 验证期间不提供自动提醒投递。',
+    unfollowSuccess: '已移除 {handle} 的旧订阅。目前不提供自动提醒投递。',
     unfollowError: '移除旧订阅失败，请稍后重试。',
     noSubscriptions: '你没有旧提醒订阅。',
     subscriptionNotFound: '未找到匹配 "{query}" 的旧订阅。',

@@ -276,7 +276,18 @@ export interface SourceJobExecutionAuthority {
   assertActive(): void
   close(phase: SourceJobExecutionClosePhase): Promise<SourceJobExecutionCloseProof>
   heartbeat(): Promise<SourceJobExecutionHeartbeatProof>
-  withClaimedWrite<T>(callback: (transaction: TierAExecutionClaimedWrite) => Promise<T>): Promise<T>
+  /**
+   * fullWriteBudget: board-sized publication; the region fence starts the
+   * transaction only with its whole write cap (see WorkerDbFencedWriteOptions).
+   */
+  withClaimedWrite<T>(
+    callback: (transaction: TierAExecutionClaimedWrite) => Promise<T>,
+    options?: SourceJobExecutionClaimedWriteOptions
+  ): Promise<T>
+}
+
+export interface SourceJobExecutionClaimedWriteOptions {
+  readonly fullWriteBudget?: boolean
 }
 
 export interface SourceJobExecutionHeartbeatTimer {
@@ -983,10 +994,24 @@ export async function claimSourceJobExecutionAuthority(
   }
 
   const withClaimedWrite = <T>(
-    callback: (transaction: TierAExecutionClaimedWrite) => Promise<T>
+    callback: (transaction: TierAExecutionClaimedWrite) => Promise<T>,
+    writeOptions?: SourceJobExecutionClaimedWriteOptions
   ): Promise<T> => {
+    let fullWriteBudget = false
     try {
       if (typeof callback !== 'function') throw executionError('write', 'invalid_input')
+      if (writeOptions !== undefined) {
+        if (
+          writeOptions === null ||
+          typeof writeOptions !== 'object' ||
+          Object.keys(writeOptions).some((key) => key !== 'fullWriteBudget') ||
+          (writeOptions.fullWriteBudget !== undefined &&
+            typeof writeOptions.fullWriteBudget !== 'boolean')
+        ) {
+          throw executionError('write', 'invalid_input')
+        }
+        fullWriteBudget = writeOptions.fullWriteBudget === true
+      }
       assertActive()
     } catch (error) {
       return Promise.reject(error)
@@ -995,7 +1020,7 @@ export async function claimSourceJobExecutionAuthority(
     const minimumLeaseExpiresAt = currentLeaseExpiresAt
     const task = (async () => {
       try {
-        return await options.context.authority.withFencedWrite(async (transaction) => {
+        const runClaimedWrite = async (transaction: WorkerDbFencedWrite): Promise<T> => {
           throwIfAborted()
           parseAssertionResult(
             await fixedQuery(transaction, SOURCE_JOB_EXECUTION_ASSERT_SQL, [
@@ -1025,7 +1050,13 @@ export async function claimSourceJobExecutionAuthority(
           }
           throwIfAborted()
           return value
-        })
+        }
+        // The claim assertion runs inside the transaction either way; a
+        // full-budget wait happens before BEGIN, so it can only see a newer
+        // heartbeat than minimumHeartbeatAt, never an older one.
+        return await (fullWriteBudget
+          ? options.context.authority.withFencedWrite(runClaimedWrite, { fullWriteBudget: true })
+          : options.context.authority.withFencedWrite(runClaimedWrite))
       } catch (error) {
         if (error instanceof ExecutionCallbackFailure) {
           throw error.original

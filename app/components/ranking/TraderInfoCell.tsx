@@ -137,7 +137,10 @@ export const TraderInfoCell = memo(function TraderInfoCell({
           <Box
             className="source-tag"
             role="img"
-            aria-label={i18nT('platformTypeAria').replace('{type}', sourceInfo.type)}
+            aria-label={i18nT('platformTypeAria').replace(
+              '{type}',
+              `${sourceInfo.exchange} ${sourceInfo.type}`
+            )}
             style={{
               background: alpha(sourceInfo.typeColor, 8),
               border: `1px solid ${alpha(sourceInfo.typeColor, 19)}`,
@@ -152,7 +155,9 @@ export const TraderInfoCell = memo(function TraderInfoCell({
                 lineHeight: 1.2,
               }}
             >
-              {sourceInfo.type}
+              {/* Exchange first: the all-exchanges board otherwise gave no way
+                  to tell which venue a row came from (#694). */}
+              {sourceInfo.exchange} · {sourceInfo.type}
             </Text>
           </Box>
           {/* Data note (L1): public leaderboard data, its exchange and capture time. */}

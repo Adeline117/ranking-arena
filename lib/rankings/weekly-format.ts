@@ -2,6 +2,36 @@ import { getLocaleFromLanguage } from '@/lib/utils/format'
 
 const WEEK_WINDOW_DAYS = 7
 
+/**
+ * #785: the publication clamps window ROI at 10,000%. A value at the clamp is
+ * "10,000% or more", not a measurement, and is shown as such.
+ */
+export const WEEKLY_ROI_CAP_PCT = 10_000
+/** #785: a podium (top-3) trader needs at least this much PnL in the week. */
+export const WEEKLY_PODIUM_MIN_PNL = 1_000
+
+export function isWeeklyRoiCapped(roi: number): boolean {
+  return Number.isFinite(roi) && roi >= WEEKLY_ROI_CAP_PCT
+}
+
+/**
+ * #785 podium eligibility: ROI below the clamp and a known PnL of at least
+ * $1,000 (USD-pegged settlement currencies). A row without a known PnL cannot
+ * show it earned that much and is not eligible. Ineligible rows stay on the
+ * board, ranked after the podium.
+ */
+export function isWeeklyPodiumEligible(row: {
+  roi: number
+  pnl: { value: number } | null
+}): boolean {
+  return (
+    !isWeeklyRoiCapped(row.roi) &&
+    row.pnl !== null &&
+    Number.isFinite(row.pnl.value) &&
+    row.pnl.value >= WEEKLY_PODIUM_MIN_PNL
+  )
+}
+
 /** Weekly rows pool many exchanges, so the trader id is never a complete route identity. */
 export function weeklyTraderHref(exchangeTraderId: string, source: string): string {
   return `/trader/${encodeURIComponent(exchangeTraderId)}?platform=${encodeURIComponent(source)}`

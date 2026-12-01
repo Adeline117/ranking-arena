@@ -15,18 +15,15 @@ import { useMarketSpotData, type SpotCoin } from '@/lib/hooks/useMarketSpot'
 
 // Core above-fold components: direct import for faster LCP
 import CoreCards from '@/app/components/market/CoreCards'
-import GlobalMarketBar from '@/app/components/market/GlobalMarketBar'
 import MarketSpotDataGate from '@/app/components/market/MarketSpotDataGate'
 import MarketWatchlistEntry from '@/app/components/market/MarketWatchlistEntry'
 import PriceTicker from '@/app/components/market/PriceTicker'
-import FearGreedGauge from '@/app/components/market/FearGreedGauge'
 
 // Below-fold components: lazy-loaded
 const SectorTreemap = lazy(() => import('@/app/components/market/SectorTreemap'))
 const SpotMarket = lazy(() => import('@/app/components/market/SpotMarket'))
 const TokenSidePanel = lazy(() => import('@/app/components/market/TokenSidePanel'))
 const MobileMarketTabs = lazy(() => import('@/app/components/market/MobileMarketTabs'))
-const ArbitrageOpportunities = lazy(() => import('@/app/components/market/ArbitrageOpportunities'))
 const LiveTradesFeed = lazy(() => import('@/app/components/market/LiveTradesFeed'))
 
 const LoadingCard = memo(function LoadingCard({
@@ -78,13 +75,24 @@ const useIsMobile = () => {
 }
 
 // Mobile-specific components
-function MobileOverviewTab({ spotData }: { spotData?: SpotCoin[] }) {
+function MobileOverviewTab({
+  spotData,
+  coinTable,
+}: {
+  spotData?: SpotCoin[]
+  coinTable: React.ReactNode
+}) {
+  // 手机端概览此前只有涨跌 Top5,币种表藏在第二个标签里(#695):概览直接带上
+  // 与桌面同一个币种表组件(SpotMarket 本身是响应式的)。
   return (
-    <SectionErrorBoundary fallbackMessage="Failed to load core metrics">
-      <Suspense fallback={<LoadingCard height={200} />}>
-        <CoreCards spotData={spotData} />
-      </Suspense>
-    </SectionErrorBoundary>
+    <>
+      <SectionErrorBoundary fallbackMessage="Failed to load core metrics">
+        <Suspense fallback={<LoadingCard height={200} />}>
+          <CoreCards spotData={spotData} />
+        </Suspense>
+      </SectionErrorBoundary>
+      <div style={{ marginTop: tokens.spacing[4] }}>{coinTable}</div>
+    </>
   )
 }
 
@@ -374,19 +382,29 @@ function MarketPageContent({
         </Suspense>
       </SectionErrorBoundary>
 
-      {/* Global market-state bar — total cap / 24h vol / BTC.D / gas + real
-          "updated Xs ago". Renders above the mobile/desktop split so it shows
-          on every viewport. */}
-      <SectionErrorBoundary fallbackMessage="Failed to load market overview">
-        <GlobalMarketBar />
-      </SectionErrorBoundary>
+      {/* 全局市场条、恐惧贪婪、套利机会目前只是固定的「暂不支持」占位,
+          不再渲染空壳卡片(#695)。组件文件保留,数据源恢复后再接回。 */}
 
       {isMobile ? (
         /* Mobile: Tab Layout */
         <Suspense fallback={<LoadingCard height={400} />}>
           <MobileMarketTabs>
             {{
-              overview: <MobileOverviewTab spotData={spotData} />,
+              overview: (
+                <MobileOverviewTab
+                  spotData={spotData}
+                  coinTable={
+                    <MarketSpotDataGate
+                      pending={spotPending}
+                      failed={spotFailed}
+                      retry={() => void refetchSpot()}
+                      height={300}
+                    >
+                      <MobileMoversTab spotData={spotData} initialSpotData={initialSpotData} />
+                    </MarketSpotDataGate>
+                  }
+                />
+              ),
               movers: (
                 <MarketSpotDataGate
                   pending={spotPending}
@@ -429,39 +447,13 @@ function MarketPageContent({
             </SectionErrorBoundary>
           </section>
 
-          {/* Fear & Greed + Arbitrage + Live Trades — 3-column widget row */}
-          <section
-            style={{
-              marginBottom: 24,
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: tokens.spacing[4],
-              overflowX: 'hidden',
-            }}
-          >
-            {/* minHeight (not fixed height) keeps the row visually aligned
-                while letting taller content grow instead of being clipped. */}
-            <div style={{ minHeight: 284 }}>
-              <SectionErrorBoundary fallbackMessage="Failed to load Fear &amp; Greed index">
-                <Suspense fallback={<LoadingCard height={160} />}>
-                  <FearGreedGauge />
-                </Suspense>
-              </SectionErrorBoundary>
-            </div>
-            <div style={{ minHeight: 284 }}>
-              <SectionErrorBoundary fallbackMessage="Failed to load arbitrage">
-                <Suspense fallback={<LoadingCard height={160} />}>
-                  <ArbitrageOpportunities />
-                </Suspense>
-              </SectionErrorBoundary>
-            </div>
-            <div style={{ minHeight: 284 }}>
-              <SectionErrorBoundary fallbackMessage="Failed to load live trades">
-                <Suspense fallback={<LoadingCard height={160} />}>
-                  <LiveTradesFeed />
-                </Suspense>
-              </SectionErrorBoundary>
-            </div>
+          {/* Live Trades — real exchange trade feed */}
+          <section style={{ marginBottom: 24 }}>
+            <SectionErrorBoundary fallbackMessage="Failed to load live trades">
+              <Suspense fallback={<LoadingCard height={160} />}>
+                <LiveTradesFeed />
+              </Suspense>
+            </SectionErrorBoundary>
           </section>
 
           {/* L2: Data Table + Sector Heatmap — side by side */}

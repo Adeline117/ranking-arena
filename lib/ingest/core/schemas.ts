@@ -26,6 +26,7 @@ export const parsedLeaderboardRowSchema = z
     walletAddress: z.string().nullable(),
     traderKind: z.enum(['human', 'bot']),
     botStrategy: z.enum(['martingale', 'grid', 'ai']).nullable(),
+    traderKindDefaulted: z.literal(true).optional(),
     headlineRoi: nullableFinite,
     headlinePnl: nullableFinite,
     headlineWinRate: nullableFinite,
@@ -44,6 +45,13 @@ export const parsedLeaderboardRowSchema = z
     raw: z.record(z.string(), z.unknown()),
   })
   .superRefine((row, ctx) => {
+    if (row.traderKindDefaulted && (row.traderKind !== 'human' || row.botStrategy !== null)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['traderKindDefaulted'],
+        message: 'only the human default identity can be marked as defaulted',
+      })
+    }
     const values = {
       roi: row.headlineRoi,
       pnl: row.headlinePnl,

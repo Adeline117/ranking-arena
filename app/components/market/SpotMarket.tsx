@@ -25,6 +25,7 @@ interface SpotCoin {
 
 function formatNum(n: number | null, decimals = 2): string {
   if (n == null) return '--'
+  if (Math.abs(n) >= 1e12) return `$${(n / 1e12).toFixed(2)}T`
   if (Math.abs(n) >= 1e9) return `$${(n / 1e9).toFixed(2)}B`
   if (Math.abs(n) >= 1e6) return `$${(n / 1e6).toFixed(2)}M`
   if (Math.abs(n) >= 1e3) return `$${(n / 1e3).toFixed(2)}K`
@@ -300,26 +301,6 @@ export default function SpotMarket({
           </span>
         ),
         getValue: (r) => r.symbol,
-      },
-      {
-        key: 'sparkline',
-        label: '7D',
-        align: 'center',
-        width: '10%',
-        sortable: false,
-        render: () => (
-          <span
-            aria-label={t('dataUnavailable')}
-            title={t('dataUnavailable')}
-            style={{
-              color: tokens.colors.text.tertiary,
-              fontSize: tokens.typography.fontSize.xs,
-              fontWeight: tokens.typography.fontWeight.medium,
-            }}
-          >
-            {t('dataUnavailable')}
-          </span>
-        ),
       },
       {
         key: 'price',

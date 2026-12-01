@@ -825,6 +825,78 @@ export interface ArenaScoreV4Options {
   zeroRiskMetricsAreKnown: boolean
   missingRiskPolicy: 'renormalize' | 'zero'
   neutralDrawdownInputs?: boolean
+  /**
+   * #785 small-capital confidence cap. true = a row whose implied capital
+   * (PnL / (ROI/100), only when ROI > 0 and PnL > 0; see impliedCapitalUsd)
+   * is below ARENA_ANTI_GAMING_CONFIG.SMALL_CAPITAL_USD has its confidence
+   * capped at SMALL_CAPITAL_MAX_CONFIDENCE. The row stays ranked. Absent /
+   * false = historical behavior.
+   */
+  smallCapitalConfidenceCap?: boolean
+  /**
+   * #785 implausible ROI/drawdown pair. true = a row with ROI above
+   * IMPLAUSIBLE_ROI_PCT and a present |max drawdown| below
+   * IMPLAUSIBLE_MAX_DRAWDOWN_PCT is scored with a neutral drawdown, exactly
+   * as `maxDrawdownNeutral` (out of the drawdown cohort, out of quality, not
+   * counted for confidence), whatever neutralDrawdownInputs says. Absent /
+   * false = historical behavior.
+   */
+  implausibleRoiDrawdownNeutral?: boolean
+  /**
+   * #785 display mapping weight of the composite percentile, in (0, 1]
+   * (anything else throws). Absent =
+   * ARENA_V4_CONFIG.DISPLAY_PCT (the historical 0.7). A lower value gives
+   * more weight to composite / max composite and spreads the top of the
+   * board apart.
+   */
+  displayPct?: number
+}
+
+/**
+ * #785 anti-gaming thresholds (publication options only; the signed v4/v5
+ * contracts never read them).
+ */
+export const ARENA_ANTI_GAMING_CONFIG = {
+  // 推算本金 < $1,000 的行置信度上限 0.6(仍上榜)
+  SMALL_CAPITAL_USD: 1_000,
+  SMALL_CAPITAL_MAX_CONFIDENCE: 0.6,
+  // ROI > 1000% 且 |回撤| < 2%:回撤维度中性
+  IMPLAUSIBLE_ROI_PCT: 1_000,
+  IMPLAUSIBLE_MAX_DRAWDOWN_PCT: 2,
+} as const
+
+/**
+ * Implied capital in USD = PnL / (ROI / 100). Only defined when ROI > 0 and
+ * PnL > 0 (both finite); otherwise null (no cap applies).
+ */
+export function impliedCapitalUsd(roi: number | null, pnl: number | null): number | null {
+  if (roi == null || pnl == null) return null
+  const r = Number(roi)
+  const p = Number(pnl)
+  if (!Number.isFinite(r) || !Number.isFinite(p) || r <= 0 || p <= 0) return null
+  return p / (r / 100)
+}
+
+/** True when the implied capital is known and below the small-capital line. */
+export function hasSmallImpliedCapital(roi: number | null, pnl: number | null): boolean {
+  const capital = impliedCapitalUsd(roi, pnl)
+  return capital != null && capital < ARENA_ANTI_GAMING_CONFIG.SMALL_CAPITAL_USD
+}
+
+/**
+ * ROI above 1000% with a present |max drawdown| below 2%: an implausible pair
+ * (such returns do not come without a drawdown). null drawdown never matches.
+ */
+export function hasImplausibleRoiDrawdown(roi: number | null, maxDrawdown: number | null): boolean {
+  if (roi == null || maxDrawdown == null) return false
+  const r = Number(roi)
+  const m = Math.abs(Number(maxDrawdown))
+  return (
+    Number.isFinite(r) &&
+    Number.isFinite(m) &&
+    r > ARENA_ANTI_GAMING_CONFIG.IMPLAUSIBLE_ROI_PCT &&
+    m < ARENA_ANTI_GAMING_CONFIG.IMPLAUSIBLE_MAX_DRAWDOWN_PCT
+  )
 }
 
 /** The signed historical v4 contract (PG17 parity + golden vectors). */
@@ -857,7 +929,10 @@ function computeArenaScoresV4OrV5(
   // row's quality and out of its confidence presence count.
   const ddNeutral = inputs.map(
     (t, i) =>
-      options.neutralDrawdownInputs === true && t.maxDrawdownNeutral === true && mddArr[i] != null
+      mddArr[i] != null &&
+      ((options.neutralDrawdownInputs === true && t.maxDrawdownNeutral === true) ||
+        (options.implausibleRoiDrawdownNeutral === true &&
+          hasImplausibleRoiDrawdown(roiArr[i], mddArr[i])))
   )
   const shArr = inputs.map((t) => t.sharpeRatio ?? null)
   const winArr = inputs.map((t) =>
@@ -938,7 +1013,10 @@ function computeArenaScoresV4OrV5(
       (v) => v != null
     ).length
     const cC = Math.max(presentCnt / 4, 0.25)
-    const confidence = V.CONF_FLOOR + (1 - V.CONF_FLOOR) * Math.cbrt(Math.max(0.01, cN * cC))
+    let confidence = V.CONF_FLOOR + (1 - V.CONF_FLOOR) * Math.cbrt(Math.max(0.01, cN * cC))
+    if (options.smallCapitalConfidenceCap === true && hasSmallImpliedCapital(roiArr[i], pnl)) {
+      confidence = Math.min(confidence, ARENA_ANTI_GAMING_CONFIG.SMALL_CAPITAL_MAX_CONFIDENCE)
+    }
 
     composite[i] = quality * confidence
     return { fPnl, fCon, quality, confidence }
@@ -950,9 +1028,13 @@ function computeArenaScoresV4OrV5(
   let maxComp = 1e-9
   for (const c of composite) if (c > maxComp) maxComp = c
 
+  const displayPct = options.displayPct ?? V.DISPLAY_PCT
+  if (!Number.isFinite(displayPct) || displayPct <= 0 || displayPct > 1) {
+    throw new RangeError(`Arena Score displayPct must be in (0, 1], got ${displayPct}`)
+  }
   return inputs.map((_, i) => {
     const pct = pComp[i] ?? 0
-    const display = 100 * (V.DISPLAY_PCT * pct + (1 - V.DISPLAY_PCT) * (composite[i] / maxComp))
+    const display = 100 * (displayPct * pct + (1 - displayPct) * (composite[i] / maxComp))
     return {
       totalScore: round2(clip(display, 0, 100)),
       quality: round2(meta[i].quality),

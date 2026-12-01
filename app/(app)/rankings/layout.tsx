@@ -7,7 +7,7 @@ import { generateBreadcrumbSchema } from '@/lib/seo/structured-data'
 export const metadata: Metadata = {
   title: 'Rankings',
   description:
-    'Crypto trader rankings across current CEX, DEX, and on-chain source boards. Compare 90-day ROI, win rate, drawdown, and Arena Score; rankings recompute every two hours.',
+    'Crypto trader rankings across current CEX, DEX, and on-chain source boards. Compare 90-day ROI, win rate, drawdown, and Arena Score; every trader shows when it was last updated.',
   // 不在布局写 canonical：/rankings 本身是 308 到首页，子页面各自声明自己的 canonical。
   keywords: [
     'crypto trader ranking',
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Trader Rankings',
     description:
-      'Trader rankings across current public source boards, recomputed every two hours. Compare ROI, win rate, drawdown, and Arena Score.',
+      'Trader rankings across current public source boards, built from the latest available data. Compare ROI, win rate, drawdown, and Arena Score.',
     url: BASE_URL,
     siteName: 'Arena',
     type: 'website',
@@ -30,7 +30,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Trader Rankings',
-    description: 'Trader rankings across current public source boards, recomputed every two hours.',
+    description:
+      'Trader rankings across current public source boards, built from the latest available data.',
     images: [`${BASE_URL}/og-image.png`],
     creator: '@arenafi',
   },

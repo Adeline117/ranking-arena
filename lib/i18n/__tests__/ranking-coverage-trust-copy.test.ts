@@ -40,7 +40,12 @@ describe('ranking coverage trust copy', () => {
       expect(copy).not.toMatch(/real[- ]?time|实时|リアルタイム|실시간/i)
       expect(copy).not.toMatch(/(?:18|22|25|26|27|30|44|45)\s*\+/)
       expect(copy).not.toMatch(/30\s*(?:minutes?|mins?|分钟|分|분)/i)
-      expect(dictionary.methodologyFaqA2).toContain('2')
+      // No fixed leaderboard recompute cadence: publication can pause, and each
+      // trader row carries its own update time instead.
+      expect(copy).not.toMatch(
+        /每\s*(?:两|2)\s*小时|两小时|every\s*(?:two|2)\s*hours?|two-hour|2時間ごと|2시간(?:마다| 단위)/i
+      )
+      expect(dictionary.methodologyFaqA2).not.toMatch(/\b2\b/)
       expect(dictionary.methodologySec1List).not.toMatch(/dYdX|Drift|Vertex|Aevo|Kwenta/)
     }
   )

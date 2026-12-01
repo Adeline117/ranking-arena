@@ -46,7 +46,20 @@ const bodyStyle: React.CSSProperties = {
   lineHeight: tokens.typography.lineHeight.relaxed,
 }
 
-const listStyle: React.CSSProperties = { paddingLeft: 20, marginTop: tokens.spacing[3] }
+// Tailwind preflight resets list-style to none — restore visible markers.
+const listStyle: React.CSSProperties = {
+  paddingLeft: 20,
+  marginTop: tokens.spacing[3],
+  listStyleType: 'disc',
+}
+// Mobile tap target: TOC / nav links get at least 28px of hit area.
+const tocLinkStyle: React.CSSProperties = {
+  display: 'inline-block',
+  minHeight: 28,
+  paddingBlock: 4,
+  color: 'var(--color-accent-primary)',
+  textDecoration: 'none',
+}
 const liStyle: React.CSSProperties = { marginBottom: tokens.spacing[2] }
 
 const boxStyle: React.CSSProperties = {
@@ -114,14 +127,14 @@ export default function DisclaimerPageClient() {
           >
             {t('legalOnThisPage')}
           </Text>
-          <ol style={{ ...listStyle, marginTop: 0, ...bodyStyle }}>
+          <ol style={{ ...listStyle, marginTop: 0, ...bodyStyle, listStyleType: 'decimal' }}>
             {SECTIONS.map((s) => (
               <li key={s.id} style={liStyle}>
                 <a
                   href={`#${s.id}`}
                   onClick={(e) => jumpTo(e, s.id)}
                   className={anchorClass}
-                  style={{ color: 'var(--color-accent-primary)', textDecoration: 'none' }}
+                  style={tocLinkStyle}
                 >
                   {t(s.titleKey)}
                 </a>

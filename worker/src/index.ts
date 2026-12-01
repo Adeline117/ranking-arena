@@ -48,13 +48,14 @@ async function main() {
     { startScoringHeartbeat, scoringHeartbeatNodeId },
     { markWorkerStarted, recordWorkerProgress },
     { publishLeaderboardSeason, pgRankPublicationDatabase, createDefaultCohortScorer },
-    { rankPublicationClientConnect, closeRankPublicationPool },
+    { rankPublicationClientConnect, closeRankPublicationPool, probeDatabasePostmasterStart },
     { alert: ingestAlert },
     { syncPublicRankingsToMeilisearch, meilisearchFetchFromEnv },
     { routeRankPublicationAlert },
     { finalJobFailureAlert },
     { startIngestCoverageWatch },
     { rankPublicationLogSink },
+    { startDatabaseLivenessWatch },
   ] = await Promise.all([
     import('bullmq'),
     import('./connection'),
@@ -74,6 +75,7 @@ async function main() {
     import('./job-failure-alert'),
     import('./ingest-coverage-watch'),
     import('./publication-log'),
+    import('./ingest/database-liveness'),
   ])
   // An assertion function must carry an explicit type to be callable (TS2775).
   const assertSuccessfulMeilisearchSyncResponse: typeof import('./pipeline-response').assertSuccessfulMeilisearchSyncResponse =
@@ -239,6 +241,12 @@ async function main() {
   // The ingest worker cannot report its own death: this separate process
   // pages when no fresh ingest heartbeat covers a region.
   const ingestCoverageTimer = startIngestCoverageWatch(getRankingCommandChainConnection())
+  // Database restart / unreachable pages (#725): probed every minute from this
+  // process, so they do not depend on the ingest worker being alive.
+  const databaseLivenessTimer = startDatabaseLivenessWatch({
+    redis: getRankingCommandChainConnection(),
+    probe: () => probeDatabasePostmasterStart(),
+  })
 
   console.log(
     `[worker] Ready — processing queue "${QUEUE_NAME}" with ` +
@@ -254,6 +262,7 @@ async function main() {
     console.log(`\n[worker] ${signal} received, shutting down gracefully...`)
     clearInterval(heartbeatTimer)
     clearInterval(ingestCoverageTimer)
+    clearInterval(databaseLivenessTimer)
     await worker.close()
     await closeRankingCommandChainConnection()
     await closeRankPublicationPool()

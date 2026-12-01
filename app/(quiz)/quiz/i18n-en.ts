@@ -4,6 +4,10 @@ const quizEn: Record<string, string> = {
   quizSubtitle:
     'Answer 15 fun questions to discover your trading alter ego, get matched with a legendary trader, and find Arena traders who trade just like you.',
   quizStartBtn: 'Start Test',
+  quizNavLabel: 'Arena navigation',
+  quizNavRankings: 'Rankings',
+  quizNavLearn: 'Learn',
+  quizContinueBtn: 'Continue Quiz',
   quizBadge15Q: '15 Questions',
   quizBadge8Types: '8 Personalities',
   quizBadge2Min: '~2 min',

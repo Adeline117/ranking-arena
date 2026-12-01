@@ -154,6 +154,31 @@ describe('RankingTable persisted rank authority', () => {
     ['desktop row', false, 'published-rank-row'],
     ['mobile card', true, 'published-rank-card'],
   ])(
+    'numbers an exchange-scoped %s within the exchange page (#694)',
+    (_surface, mobile, testId) => {
+      setViewport(mobile)
+      render(
+        <RankingTable
+          traders={rankedTraders}
+          loading={false}
+          loggedIn
+          controlledPage={2}
+          serverTotalCount={1_000}
+          exchangeRankOffset={50}
+        />
+      )
+
+      expect(rankAttributes(testId)).toEqual([
+        ['published-37', '51'],
+        ['published-91', '52'],
+      ])
+    }
+  )
+
+  it.each([
+    ['desktop row', false, 'published-rank-row'],
+    ['mobile card', true, 'published-rank-card'],
+  ])(
     'normalizes a non-finite score before the %s presentation receives it',
     (_surface, mobile, testId) => {
       setViewport(mobile)
