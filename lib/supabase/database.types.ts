@@ -2714,6 +2714,7 @@ export type Database = {
           max_drawdown: number | null
           metrics_estimated: boolean | null
           pnl: number | null
+          pnl_currency: string | null
           profit_factor: number | null
           profitability_score: number | null
           rank: number | null
@@ -2754,6 +2755,7 @@ export type Database = {
           max_drawdown?: number | null
           metrics_estimated?: boolean | null
           pnl?: number | null
+          pnl_currency?: string | null
           profit_factor?: number | null
           profitability_score?: number | null
           rank?: number | null
@@ -2794,6 +2796,7 @@ export type Database = {
           max_drawdown?: number | null
           metrics_estimated?: boolean | null
           pnl?: number | null
+          pnl_currency?: string | null
           profit_factor?: number | null
           profitability_score?: number | null
           rank?: number | null
@@ -9370,6 +9373,7 @@ export type Database = {
           mdd_contradiction: boolean | null
           metrics_estimated: boolean | null
           pnl: number | null
+          pnl_currency: string | null
           profit_factor: number | null
           profitability_score: number | null
           rank: number | null
