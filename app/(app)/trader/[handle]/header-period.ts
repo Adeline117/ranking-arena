@@ -8,7 +8,7 @@
  * cross-exchange percentile badge never pair a 7D rank with a 90D total.
  */
 import type { ExtendedPerformance } from '@/lib/data/trader-view-contracts'
-import type { TraderFirstScreen } from '@/lib/data/serving/types'
+import type { Money, TraderFirstScreen } from '@/lib/data/serving/types'
 import type { TraderHeaderAccountMetrics } from '@/app/components/trader/linked-account-view'
 import type { HeadlineWindow } from '@/lib/data/serving/headline-window'
 import {
@@ -183,4 +183,29 @@ export function headerSupportingMetrics(
     winRate: (is7 ? perf?.win_rate_7d : perf?.win_rate_30d) ?? null,
     maxDrawdown: (is7 ? perf?.max_drawdown_7d : perf?.max_drawdown_30d) ?? null,
   }
+}
+
+/**
+ * #802: the PnL card of a serving account is the PUBLISHED PnL of the period on
+ * screen with its verified settlement currency, or nothing. 90D follows the
+ * headline (same window as the header ROI); 7D / 30D take that period's public
+ * row only. A trader_stats PnL has no verified unit and is never shown here.
+ */
+export function headerPublishedPnl(
+  period: HeaderPeriod,
+  input: {
+    visible: { pnl?: number | null; pnl_currency?: string | null }
+    entries: TraderFirstScreen['entries'] | undefined
+    accountDetailReady: boolean
+  }
+): { pnl: number | null; currency: string | null } {
+  if (!input.accountDetailReady) return { pnl: null, currency: null }
+  if (period === '90D') {
+    const pnl = input.visible.pnl ?? null
+    return { pnl, currency: pnl === null ? null : (input.visible.pnl_currency ?? null) }
+  }
+  const timeframe = period === '7D' ? 7 : 30
+  const money: Money | null =
+    input.entries?.find((entry) => entry.timeframe === timeframe)?.headlinePnl ?? null
+  return { pnl: money?.value ?? null, currency: money?.currency ?? null }
 }

@@ -38,6 +38,7 @@ describe('TraderServerSummary', () => {
         arenaScore: 81.26,
         roi: 153.4,
         pnl: -2500,
+        pnlCurrency: 'USDT',
         winRate: 61.25,
         maxDrawdown: 18.2,
       },
@@ -46,7 +47,7 @@ describe('TraderServerSummary', () => {
     expect(out).toContain(
       '90D performance on OKX (Futures), from Arena&#x27;s current public ranking.'
     )
-    for (const text of ['#12', '>81<', '+153.4%', '-$2.5K', '61.3%', '-18.2%']) {
+    for (const text of ['#12', '>81<', '+153.4%', '-2.5K USDT', '61.3%', '-18.2%']) {
       expect(out).toContain(text)
     }
     // Same whole-number score as the leaderboard and header (#694).
@@ -70,6 +71,19 @@ describe('TraderServerSummary', () => {
     const rows = buildTraderSummaryRows({ roi: 10, winRate: null, rank: 0 }, t)
     expect(rows.map((row) => row.key)).toEqual(['roi'])
     expect(html({ metrics: { roi: 10 } })).not.toContain('—')
+  })
+
+  // #802: a PnL whose settlement currency is not verified is not printed with "$".
+  it('omits a PnL without a verified settlement currency', () => {
+    expect(buildTraderSummaryRows({ roi: 10, pnl: 82_200 }, t).map((row) => row.key)).toEqual([
+      'roi',
+    ])
+    expect(
+      buildTraderSummaryRows({ pnl: 82_200, pnlCurrency: 'BTC' }, t).map((row) => row.key)
+    ).toEqual([])
+    expect(buildTraderSummaryRows({ pnl: 82_200, pnlCurrency: 'USD' }, t)).toEqual([
+      { key: 'pnl', label: 'PnL', value: '+82.2K USD', tone: 'positive' },
+    ])
   })
 
   // #630: OKX win rate is the share of profitable days, not of trades.

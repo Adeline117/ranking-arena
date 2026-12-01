@@ -12,13 +12,8 @@
 
 import { memo, type CSSProperties } from 'react'
 import { tokens } from '@/lib/design-tokens'
-import {
-  NULL_DISPLAY,
-  formatDrawdown,
-  formatPnL,
-  formatROI,
-  formatScoreWhole,
-} from '@/lib/utils/format'
+import { NULL_DISPLAY, formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'
+import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 
 export interface TraderHeadlineMetricsProps {
@@ -28,12 +23,18 @@ export interface TraderHeadlineMetricsProps {
   arenaScore: number | null
   roi: number | null
   pnl: number | null
+  /**
+   * #802: the verified settlement currency of `pnl` (USDT/USDC/USDx/USD).
+   * Without one the PnL is not shown ("—" + pnlCurrencyUnverified): the unit
+   * is never guessed as "$".
+   */
+  pnlCurrency?: string | null
   winRate: number | null
   maxDrawdown: number | null
   /**
    * Why a missing PnL is withheld (#799), e.g. the public cohort has no
-   * currency-attested PnL for serving accounts. Only used while `pnl` is
-   * missing; a real value is never annotated.
+   * currency-attested PnL for serving accounts. Only used while no PnL is
+   * shown; a shown value is never annotated.
    */
   pnlNote?: string
   t: (key: string) => string
@@ -85,11 +86,16 @@ function TraderHeadlineMetrics({
   arenaScore,
   roi,
   pnl,
+  pnlCurrency,
   winRate,
   maxDrawdown,
   pnlNote,
   t,
 }: TraderHeadlineMetricsProps) {
+  const pnlDisplay = formatVerifiedPnl(pnl, pnlCurrency)
+  const pnlShown = pnlDisplay !== NULL_DISPLAY
+  // A value withheld only for its unit always says so.
+  const pnlWithheldNote = pnlShown ? undefined : finite(pnl) ? t('pnlCurrencyUnverified') : pnlNote
   // #774: exchange 0s that the window's PnL/ROI contradicts render as "—".
   const winRateContradictory = isContradictoryWinRate(winRate, pnl)
   const drawdownContradictory = isContradictoryDrawdown(maxDrawdown, pnl, roi)
@@ -112,9 +118,9 @@ function TraderHeadlineMetrics({
     {
       key: 'pnl',
       label: `${t('pnl')} (${windowLabel})`,
-      value: formatPnL(pnl),
-      color: toneColor(pnl),
-      note: finite(pnl) ? undefined : pnlNote,
+      value: pnlDisplay,
+      color: toneColor(pnlShown ? pnl : null),
+      note: pnlWithheldNote,
     },
     {
       key: 'win',
