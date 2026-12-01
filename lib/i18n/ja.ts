@@ -223,6 +223,7 @@ const ja = {
   avgHoldingTime: '平均保有時間',
   maxHoldingTime: '最大保有時間',
   assetBreakdown: '資産内訳',
+  breakdownDataFreshnessNote: '*データは各ソースの最新の利用可能なデータに基づいて更新されます',
   historyOrders: '注文履歴',
   currentPositions: '現在のポジション',
   noPositions: 'オープンポジションなし — トレーダーがすべて決済した可能性があります',
@@ -2939,9 +2940,9 @@ const ja = {
   aboutIntroP2:
     'フォローするトップパフォーマーを探す場合も、取引所間の戦略を比較する場合も、自分のトラックレコードを紹介する場合も、Arenaは必要なツールとデータを提供します。',
   aboutFeaturesTitle: 'コア機能',
-  aboutFeature1Title: '2時間ごとのリーダーボード',
+  aboutFeature1Title: '更新時刻つきリーダーボード',
   aboutFeature1Desc:
-    '最新の利用可能な PnL、ROI、勝率、リスク指標から2時間ごとに再計算します。項目の有無はソースごとに異なります。',
+    '各ソースの最新の利用可能な PnL、ROI、勝率、リスク指標から計算し、各トレーダーに最終更新時刻を表示します。項目の有無はソースごとに異なります。',
   aboutFeature2Title: '稼働中ソースボード',
   aboutFeature2Desc:
     '現在のボードには Binance、Bybit、OKX、Bitget、Gate、MEXC、Hyperliquid、GMX などの CEX・DEX・現物・デリバティブ・オンチェーンソースが含まれます。',
@@ -4587,6 +4588,9 @@ const ja = {
   antiGamingWinRateLabel: '勝率に疑問',
   antiGamingWinRateTip:
     '異常に高い勝率（{trades}件中{winRate}%）——方向性トレードでは統計的に成立しにくく、ウォッシュ／自己約定の典型的な兆候です。慎重にご判断ください。',
+  antiGamingRoiDrawdownLabel: '収益とDDに疑問',
+  antiGamingRoiDrawdownTip:
+    'ROI が 1,000% を超える一方で最大ドローダウンが 2% 未満——データで裏付けできない珍しい組み合わせです。Arena スコアではこのドローダウンを加点しません。慎重にご判断ください。',
   humanLabel: '人間',
   allTraderTypes: 'すべて',
   traderTypeFilter: 'トレーダータイプ',
@@ -4720,7 +4724,7 @@ const ja = {
   statusAuthorityUnavailable: '一時的に確認できません',
   statusKnownLimitations: '既知の制約',
   statusLimitationCadence:
-    'ランキングは {leaderboard} ごとに再計算され、上流ボードは通常 {sources} ごとに更新されます。個別ソースは異なる場合があります。',
+    'ランキングは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。上流ボードは通常 {sources} ごとに更新されます。個別ソースは異なる場合があります。',
   statusLimitationCoverage:
     'カバー範囲と利用可能な指標はソースによって異なります。更新が遅れている、または確認できないソースは正常とは表示されません。',
   statusLimitationAvailability:
@@ -4874,7 +4878,6 @@ const ja = {
   pricingLimitedTimeBanner: '期間限定：すべての Pro 機能が現在無料です！',
   pricingStatTradersRanked: 'ランク付けされたトレーダー',
   pricingStatExchangesTracked: '稼働中ランキングボード',
-  pricingStatUpdateFrequency: '更新頻度',
   pricingAllFeaturesFree: 'すべての機能が期間限定で無料',
   pricingFoundingMemberBadge: '創設メンバー \u00b7 先着200名限定',
   pricingLifetimePro: '生涯 Pro',
@@ -6072,6 +6075,9 @@ const ja = {
   weeklyArenaColAsOf: '更新',
   weeklyArenaNote:
     '各取引所の最新の検証済み 7 日ランキングから集計。ROI は取引所公表値。損益は決済通貨ごとに表示し、取引所間で合算しません。',
+  weeklyArenaPodiumRule:
+    'ROI が上限 10,000% に達したトレーダー、または損益が $1,000 未満のトレーダーはトップ 3 に入らず、その後に並びます。',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 公式週間アリーナ',
   weeklyArenaBitmartNote: 'BitMart が公式発表した週間 ROI アリーナの結果（参考表示）。',
   weeklyArenaCategoryOpen: 'オープンリーグ',
@@ -6262,7 +6268,7 @@ const ja = {
   apiPlanProName: 'API Pro',
   apiPlanProComingSoonNote: '履歴シリーズとWebhookはまだ公開されていません。',
   apiDocsHeroSubtitle:
-    '{boards}にわたる暗号資産トレーダーランキング。リスク調整スコア、資産曲線、パフォーマンスデータ — ランキングは {refresh} ごとに再計算されます。',
+    '{boards}にわたる暗号資産トレーダーランキング。リスク調整スコア、資産曲線、パフォーマンスデータ — 各トレーダーに最終更新時刻を表示します。',
   apiDocsBoardsLive: '稼働中の公開ソースボード',
   apiDocsBoardsCount: '{count}以上の稼働中ソースボード',
   apiDocsQuickStart: 'クイックスタート',
@@ -6434,12 +6440,12 @@ const ja = {
     '本プライバシーポリシーに関するご質問やご懸念は、次の宛先までメッセージをお送りください:',
   methodologyTitle: '算定方法',
   methodologySubtitle:
-    'Arena が稼働中ソースボードの暗号資産トレーダーを順位付けする方法 — 透明・データ駆動・2時間ごとに再計算',
+    'Arena が稼働中ソースボードの暗号資産トレーダーを順位付けする方法 — 透明・データ駆動・更新時刻を表示',
   methodologyBackRankings: 'ランキングに戻る',
   methodologyKeyPoint1:
     'Arena Score（0〜100）は、単純な ROI ではなくリスク調整後のパフォーマンスを測定します。',
   methodologyKeyPoint2:
-    '稼働中の CEX・DEX・オンチェーンのソースボードから公開データを集約し、2時間ごとに再計算します。',
+    '稼働中の CEX・DEX・オンチェーンのソースボードから公開データを集約します。リーダーボードは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。',
   methodologyKeyPoint3: '長期的な一貫性を重視: 90日が70%、30日が25%、7日が5%の重み付けです。',
   methodologyKeyPoint4: 'tanh 正規化、外れ値チェック、サーバー側計算により不正操作を防止します。',
   methodologySec1Title: 'データソース',
@@ -6450,7 +6456,7 @@ const ja = {
   methodologySec1Outro: 'データは各取引所の公式公開 API と公開ランキングページから収集しています。',
   methodologySec2Title: '更新頻度',
   methodologySec2List:
-    'CEX データ: 通常3〜6時間ごとに更新\nDEX データ: 通常4時間ごとに更新\nリーダーボード: 2時間ごとに再計算\n鮮度のしきい値: 48時間（CEX）または72時間（DEX）を超えたデータは総合スコアの計算から除外されます',
+    'CEX データ: 通常3〜6時間ごとに更新\nDEX データ: 通常4時間ごとに更新\nリーダーボード: 各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示\n鮮度のしきい値: 48時間（CEX）または72時間（DEX）を超えたデータは総合スコアの計算から除外されます',
   methodologySec3Title: 'Arena Score アルゴリズム (0-100)',
   methodologySec3Intro:
     'Arena Score は、取引所横断でリスク調整後のパフォーマンスを測定するために設計された総合評価です。主に2つの要素で構成されます:',
@@ -6486,7 +6492,7 @@ const ja = {
     'A: Arena Score は長期的な一貫性を重視します（90日＝70%）。短期的に目覚ましい利益を上げても履歴が不安定なトレーダーは、安定したトレーダーよりスコアが低くなる場合があります。データの完全性もスコアに影響し、指標の欠如は信頼度ペナルティにつながります。',
   methodologyFaqQ2: 'Q: ランキングはどのくらいの頻度で更新されますか？',
   methodologyFaqA2:
-    'A: 生データは通常3〜6時間ごとに取得します。リーダーボードは最新の利用可能なデータを用いて2時間ごとに再計算されます。',
+    'A: 生データは通常3〜6時間ごとに取得します。リーダーボードは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。',
   methodologyFaqQ3: 'Q: 異なる取引所のトレーダーを比較できますか？',
   methodologyFaqA3:
     'A: はい、それが Arena Score の主な目的です。ただし、最も正確に比較するには、データ報告基準がプラットフォームによって異なるため、取引所別のランキングも併せて確認することをお勧めします。',

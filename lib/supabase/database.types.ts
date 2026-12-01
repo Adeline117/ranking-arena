@@ -9208,6 +9208,51 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_claim_challenges: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          domain: string
+          expires_at: string
+          id: string
+          issued_at: string
+          message: string
+          nonce: string
+          reservation_token: string | null
+          source: string
+          trader_key: string
+          user_id: string
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          domain: string
+          expires_at: string
+          id?: string
+          issued_at: string
+          message: string
+          nonce: string
+          reservation_token?: string | null
+          source: string
+          trader_key: string
+          user_id: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          domain?: string
+          expires_at?: string
+          id?: string
+          issued_at?: string
+          message?: string
+          nonce?: string
+          reservation_token?: string | null
+          source?: string
+          trader_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       group_member_directory: {

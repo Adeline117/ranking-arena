@@ -9,11 +9,13 @@
 2026-11-13 起，2026-08-04 之后新增的迁移已全部分类，`scripts/qa/launch-inventory-gap.json` 为空列表。`launch-inventory-gap.test.mjs` 保证以后新增的迁移也必须先分类。分类写在 `scripts/maintenance/apply-launch-migrations.sh` 里：
 
 - **predeploy**（161 个）：部署前，按清单顺序逐文件应用。
-- **postdeploy**（79 个）：目标版本上线后才应用。
+- **postdeploy**（80 个）：目标版本上线后才应用。
 - **ADR-023 单文件**（`ADR023_SINGLE_FILE_MIGRATIONS`，2 个）：已分类，但执行脚本不会输出它们，`render-predeploy-one` 也会拒绝。每个都必须走 ADR-023 单文件通道，在下文规定的位置、各自的操作窗口里单独应用。
 - **superseded**：永不重放。
 
 `20260816151614_public_ranked_leaderboard.sql` 仍然影响最大：main 的榜单、详情和搜索都读 `public_ranked_leaderboard`。**已证实生产没有这个视图**（2026-11-11 UTC 只读取证），部署当前 main 后这些页面会拿不到排名数据。生产缺口与排练结果见 `LAUNCH_REHEARSAL_2026-11-11.md`；当时 17 个未分类迁移里 16 个未应用，全部 112 个缺口也记录在那里。
+
+**钱包认领挑战表（迁移 `20261130182537`，postdeploy，bitmart 133327 之后，#786 #794）**：新建 `public.wallet_claim_challenges`，钱包认领的一次性挑战从 Upstash Redis 改存这张表（生产没有 Upstash 变量，认领一律 503）。只建新表和索引，开启 RLS、不加策略，只授权 `service_role`，`anon`/`authenticated` 无任何权限；不加触发器，不改已有对象，重复应用无变化。**顺序固定：本迁移 → 网站部署。** 网站先于本迁移上线时，挑战接口查不到表，记录错误日志（`missingTable: true`）并返回 503，与现在相同，不会更糟。回滚不需要动表：旧版网站不读它。PG17 证明：`npm run qa:wallet-claim-challenges-pg17`。
 
 ### ADR-023 单文件迁移的位置（不进有序清单）
 

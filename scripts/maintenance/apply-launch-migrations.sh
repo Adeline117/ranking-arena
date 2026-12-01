@@ -817,6 +817,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # (and after 133327, which does not touch that function). No source holds a V4 signed_boundary registration, so no result
 # changes until bitget_futures registers. It touches no table 192134 guards,
 # so 192134 stays last.
+# 20261130182537 creates public.wallet_claim_challenges (#786, #794): wallet
+# claim challenges move from Upstash Redis to this service-role-only table. It
+# is a new, independent table (no trigger, no change to an existing object), so
+# it depends on nothing above; it is postdeploy so it can go through the
+# single-file channel, applied before the website release that reads it.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -894,6 +899,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
   20261130133327_bitmart_attempt_bound_capture_contract.sql
   20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql
+  20261130182537_wallet_claim_challenges_table.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

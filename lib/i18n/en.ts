@@ -229,6 +229,7 @@ const en = {
   avgHoldingTime: 'Avg Holding Time',
   maxHoldingTime: 'Max Holding Time',
   assetBreakdown: 'Asset Breakdown',
+  breakdownDataFreshnessNote: '*Data reflects the latest available data from each source',
   historyOrders: 'History Orders',
   currentPositions: 'Current Positions',
   noPositions: 'No open positions — trader may have closed all',
@@ -3188,9 +3189,9 @@ const en = {
   aboutIntroP2:
     'Whether you are looking for top-performing traders to follow, comparing strategies across exchanges, or showcasing your own track record, Arena provides the tools and data you need.',
   aboutFeaturesTitle: 'Core Features',
-  aboutFeature1Title: 'Two-Hour Leaderboard',
+  aboutFeature1Title: 'Timestamped Leaderboard',
   aboutFeature1Desc:
-    'Rankings are recomputed every two hours from the latest available PnL, ROI, win-rate, and risk metrics; field availability varies by source.',
+    'Rankings are computed from the latest available PnL, ROI, win-rate, and risk metrics from each source, and every trader shows when it was last updated; field availability varies by source.',
   aboutFeature2Title: 'Live Source-Board Coverage',
   aboutFeature2Desc:
     'Current boards include Binance, Bybit, OKX, Bitget, Gate, MEXC, Hyperliquid, GMX, and other CEX, DEX, spot, derivatives, and on-chain sources.',
@@ -4655,7 +4656,7 @@ const en = {
   statusAuthorityUnavailable: 'Temporarily unable to check',
   statusKnownLimitations: 'Known Limitations',
   statusLimitationCadence:
-    'Leaderboards are recomputed every {leaderboard}; upstream source boards typically refresh every {sources}, and individual sources may differ.',
+    'Leaderboards are computed from the latest available data from each source, and every trader shows when it was last updated; upstream source boards typically refresh every {sources}, and individual sources may differ.',
   statusLimitationCoverage:
     'Coverage and available metrics vary by source. A source that is late or cannot be verified is marked as such instead of being shown as normal.',
   statusLimitationAvailability:
@@ -5084,6 +5085,9 @@ const en = {
   antiGamingWinRateLabel: 'Win rate',
   antiGamingWinRateTip:
     'Unusually high win rate ({winRate}% over {trades} trades) — statistically implausible for directional trading and a common wash-/self-trade signal. Interpret with caution.',
+  antiGamingRoiDrawdownLabel: 'Return/drawdown',
+  antiGamingRoiDrawdownTip:
+    'ROI above 1,000% with a max drawdown under 2% — an unusual combination that the data cannot verify. The drawdown is not credited in the Arena Score. Interpret with caution.',
   humanLabel: 'Human',
   allTraderTypes: 'All',
   traderTypeFilter: 'Trader Type',
@@ -5265,7 +5269,6 @@ const en = {
   pricingLimitedTimeBanner: 'Limited Time: All Pro features are currently free!',
   pricingStatTradersRanked: 'Traders Ranked',
   pricingStatExchangesTracked: 'Live Ranking Boards',
-  pricingStatUpdateFrequency: 'Update Frequency',
   pricingAllFeaturesFree: 'All features are free for a limited time',
   startFreeTrial: 'Start 7-Day Free Trial',
   freeTrialDesc: 'Try all Pro features free for 7 days. Cancel anytime.',
@@ -6425,6 +6428,9 @@ const en = {
   weeklyArenaColAsOf: 'Updated',
   weeklyArenaNote:
     'Pooled from each exchange’s latest verified 7-day leaderboard. ROI is as published by the exchange; PnL is per settlement currency and never summed across exchanges.',
+  weeklyArenaPodiumRule:
+    'The top 3 exclude traders whose ROI hit the 10,000% cap or whose PnL is under $1,000; they are ranked right after.',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart Official Weekly Arena',
   weeklyArenaBitmartNote:
     'Official weekly ROI arena results published by BitMart — shown for reference.',
@@ -6616,7 +6622,7 @@ const en = {
   apiPlanProName: 'API Pro',
   apiPlanProComingSoonNote: 'Historical series and webhooks are not open yet.',
   apiDocsHeroSubtitle:
-    'Crypto trader rankings across {boards}. Risk-adjusted scores, equity curves, and performance data — leaderboard recomputed every {refresh}.',
+    'Crypto trader rankings across {boards}. Risk-adjusted scores, equity curves, and performance data — every trader shows when it was last updated.',
   apiDocsBoardsLive: 'live public source boards',
   apiDocsBoardsCount: '{count}+ live source boards',
   apiDocsQuickStart: 'Quick Start',
@@ -6785,11 +6791,11 @@ const en = {
   privacySec10Body: 'For questions or concerns about this Privacy Policy, please send a message to',
   methodologyTitle: 'Methodology',
   methodologySubtitle:
-    'How Arena ranks crypto traders across live source boards — transparent, data-driven, recomputed every 2 hours',
+    'How Arena ranks crypto traders across live source boards — transparent, data-driven, with update times shown',
   methodologyBackRankings: 'Back to Rankings',
   methodologyKeyPoint1: 'Arena Score (0–100) measures risk-adjusted performance, not raw ROI.',
   methodologyKeyPoint2:
-    'We aggregate public data from live CEX, DEX, and on-chain source boards and recompute the leaderboard every 2 hours.',
+    'We aggregate public data from live CEX, DEX, and on-chain source boards. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
   methodologyKeyPoint3: 'Long-term consistency dominates: 90D is weighted 70%, 30D 25%, and 7D 5%.',
   methodologyKeyPoint4:
     'Tanh normalization, outlier checks, and server-side computation guard against gaming.',
@@ -6802,7 +6808,7 @@ const en = {
     "Data is collected from each exchange's official public APIs and public leaderboard pages.",
   methodologySec2Title: 'Update Frequency',
   methodologySec2List:
-    'CEX data: Refreshed every 3-6 hours\nDEX data: Refreshed every 4 hours\nLeaderboard: Recomputed every 2 hours\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
+    'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
   methodologySec3Title: 'Arena Score Algorithm (0-100)',
   methodologySec3Intro:
     'The Arena Score is a composite rating designed to measure risk-adjusted performance across exchanges. It consists of two primary components:',
@@ -6837,7 +6843,7 @@ const en = {
     'A: Arena Score weighs long-term consistency (90D = 70%). A trader with spectacular short-term gains but inconsistent history may score lower than a steady performer. Data completeness also affects scores — missing metrics result in a confidence penalty.',
   methodologyFaqQ2: 'Q: How often are rankings updated?',
   methodologyFaqA2:
-    'A: Raw data is fetched every 3-6 hours. The leaderboard is recomputed every 2 hours using the latest available data.',
+    'A: Raw data is typically fetched every 3-6 hours. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
   methodologyFaqQ3: 'Q: Can I compare traders across different exchanges?',
   methodologyFaqA3:
     'A: Yes, that is the primary purpose of Arena Score. However, for the most accurate comparison, we recommend also checking the per-exchange rankings, as data reporting standards vary between platforms.',
