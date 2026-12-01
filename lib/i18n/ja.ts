@@ -2120,6 +2120,7 @@ const ja = {
   noTradingThisPeriod: 'この期間は取引なし',
   winRateContradictionRejected:
     'この期間は利益が出ているのに取引所の報告勝率が 0% のため、表示していません',
+  pnlCurrencyUnverified: '損益は決済通貨がソースで検証されるまで表示していません',
   drawdownContradictionRejected:
     'この期間は損失があるのに取引所の報告ドローダウンが 0% のため、採用していません',
   holderBadge: 'ホルダー',

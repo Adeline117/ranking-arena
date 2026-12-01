@@ -209,6 +209,7 @@ import { useTraderPeriodSync } from './hooks/useTraderPeriodSync'
 import {
   applyHeaderPeriod,
   headerSupportingMetrics,
+  servingHeaderPerformance,
   ninetyDayHeadline,
   resolveHeadline,
 } from './header-period'
@@ -1116,6 +1117,13 @@ export default function TraderProfileClient({
       ? undefined
       : traderProfile?.avatar_url || data.avatar_url || undefined
   const exactPerformance = traderPerformance as ExtendedPerformance | null
+  // The server-resolved serving account has no legacy performance payload; its
+  // header score comes from the published ranking rows (#799).
+  const headerPerformance =
+    exactPerformance ??
+    (isServing && isPrimaryAccount && !override && !validatedActiveAccount
+      ? servingHeaderPerformance(servingScores)
+      : null)
   const exactPerformanceRecord = traderPerformance as Record<string, unknown> | null
   const visibleData: UnregisteredTraderData = isPrimaryAccount
     ? data
@@ -1151,7 +1159,7 @@ export default function TraderProfileClient({
       selectedPeriod,
       {
         ...resolveHeadline({
-          performance: exactPerformance,
+          performance: headerPerformance,
           headlineWindow,
           visible: visibleData,
           accountDetailReady,
@@ -1171,7 +1179,7 @@ export default function TraderProfileClient({
         isBot: visibleSource === 'web3_bot',
       },
       {
-        performance: exactPerformance,
+        performance: headerPerformance,
         entries: headerFirstScreen?.entries,
         accountDetailReady,
       }
@@ -1188,7 +1196,7 @@ export default function TraderProfileClient({
   // First-screen metric cards (#694): same window as the header score/ROI.
   const headerSupporting = headerSupportingMetrics(selectedPeriod, {
     visible: visibleData,
-    performance: exactPerformance,
+    performance: headerPerformance,
     accountDetailReady,
   })
   const headerExchangeName = visibleSource
@@ -1605,6 +1613,10 @@ export default function TraderProfileClient({
             pnl={headerIdleWindow ? null : headerSupporting.pnl}
             winRate={headerSupporting.winRate}
             maxDrawdown={headerSupporting.maxDrawdown}
+            // Serving PnL stays unknown until the public cohort carries a
+            // currency-attested value (see overlayPublicFirstScreenRanking):
+            // say so instead of a bare "—" (#799).
+            pnlNote={visibleIsServing && !headerIdleWindow ? t('pnlCurrencyUnverified') : undefined}
             t={t}
           />
         )}
