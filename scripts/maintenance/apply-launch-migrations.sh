@@ -52,11 +52,6 @@ ORDERED_PREDEPLOY_SNAPSHOT_DIR=''
 # 'jsonb_path_query_array' reports metric_trust_object_contract missing and
 # the ingest worker startup gate fails closed. The worker cannot start until
 # it is applied, so it is predeploy; it reads no other launch object.
-# 20261130182537 creates public.wallet_claim_challenges (#786): wallet claim
-# challenges move from Upstash Redis to this service-role-only table. The
-# website release that reads it must not go live before the table exists, so
-# it is predeploy. It is a new, independent table (no trigger, no change to an
-# existing object), so it is listed last and depends on nothing above.
 PREDEPLOY_MIGRATIONS=(
   20260716111600_atomic_group_application_review.sql
   20260716111700_group_application_read_write_boundary.sql
@@ -219,7 +214,6 @@ PREDEPLOY_MIGRATIONS=(
   20261116205144_trader_stats_score_input_evidence_pointer.sql
   20261116215328_profile_acquisition_evidence_ledger.sql
   20261117130152_metric_trust_readiness_encoder_pnl_domain_pin.sql
-  20261130182537_wallet_claim_challenges_table.sql
 )
 readonly -a PREDEPLOY_MIGRATIONS
 # The final six (season publication follow-ups, PR #419) must stay LAST: they
@@ -815,6 +809,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # awaiting its first capture, from every season whose serving head does not
 # list it, so every season keeps serving. It touches no table 192134 guards,
 # so 192134 stays last.
+# 20261130182537 creates public.wallet_claim_challenges (#786, #794): wallet
+# claim challenges move from Upstash Redis to this service-role-only table. It
+# is a new, independent table (no trigger, no change to an existing object), so
+# it depends on nothing above; it is postdeploy so it can go through the
+# single-file channel, applied before the website release that reads it.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -891,6 +890,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130122719_publication_source_idle_counts.sql
   20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
   20261130133327_bitmart_attempt_bound_capture_contract.sql
+  20261130182537_wallet_claim_challenges_table.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

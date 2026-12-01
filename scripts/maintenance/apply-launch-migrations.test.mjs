@@ -146,14 +146,11 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     ...superseded,
   ]
 
-  // +3 found by the 2026-11-14 rehearsal, -3 already applied via MCP, +1 20261114193017, +1 20261114211033, +1 20261115141050, +1 20261116203816, +1 20261116205144, +1 20261116215328, +1 20261130182537
-  assert.equal(predeploy.length, 162)
-  // The independent wallet_claim_challenges table (#786) is appended last; it
-  // depends on nothing in the manifest.
-  assert.equal(predeploy.at(-1), '20261130182537_wallet_claim_challenges_table.sql')
-  // Season publication follow-ups stay last before it; 011058 must follow the Bitget-bot
+  // +3 found by the 2026-11-14 rehearsal, -3 already applied via MCP, +1 20261114193017, +1 20261114211033, +1 20261115141050, +1 20261116203816, +1 20261116205144, +1 20261116215328
+  assert.equal(predeploy.length, 161)
+  // Season publication follow-ups stay last; 011058 must follow the Bitget-bot
   // freshness-authority rewrite slot (20261115013558, the replacement for 20260728124000).
-  assert.deepEqual(predeploy.slice(-16, -1), [
+  assert.deepEqual(predeploy.slice(-15), [
     '20261113010326_release_leaderboard_rank_generation_lease_after_seal.sql',
     '20261113011058_leaderboard_publication_source_isolation.sql',
     '20261113012028_public_snapshot_readers_sealed_freshness.sql',
@@ -254,6 +251,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261130122719_publication_source_idle_counts.sql',
     '20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql',
     '20261130133327_bitmart_attempt_bound_capture_contract.sql',
+    '20261130182537_wallet_claim_challenges_table.sql',
     '20261122204058_resolve_trader_public_source.sql',
     '20261124225312_hero_stats_exclude_idle_window.sql',
     '20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql',
@@ -321,6 +319,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
   assert.equal(new Set(all).size, 275)
   assert.equal(predeploy[0], '20260716111600_atomic_group_application_review.sql')
   assert.deepEqual(predeploy.slice(-120), [
+    '20260718120000_leaderboard_source_freshness.sql',
     '20260718123000_shadow_sources_without_roi_basis.sql',
     '20260718130000_count_trader_account_followers.sql',
     '20260718131000_source_scope_trader_follow_activity.sql',
@@ -440,7 +439,6 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261116205144_trader_stats_score_input_evidence_pointer.sql',
     '20261116215328_profile_acquisition_evidence_ledger.sql',
     '20261117130152_metric_trust_readiness_encoder_pnl_domain_pin.sql',
-    '20261130182537_wallet_claim_challenges_table.sql',
   ])
   assert.ok(predeploy.includes('20260718183000_atomic_stripe_entitlement_identity.sql'))
   assert.ok(predeploy.includes('20260718183500_harden_stripe_entitlement_null_validation.sql'))
@@ -530,7 +528,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
   assert.ok(predeploy.includes('20260729070500_leaderboard_score_input_manifest_v2.sql'))
   assert.ok(predeploy.includes('20260729071000_leaderboard_metric_trust_projection_v2.sql'))
   assert.ok(predeploy.includes('20260729071500_tier_a_one_phase_commit_guard.sql'))
-  assert.deepEqual(predeploy.slice(-49, -16), [
+  assert.deepEqual(predeploy.slice(-48, -15), [
     '20260729071500_tier_a_one_phase_commit_guard.sql',
     '20260729220908_season_scoped_leaderboard_count_cache.sql',
     '20260729223000_rerank_public_eligible_rows_only.sql',
