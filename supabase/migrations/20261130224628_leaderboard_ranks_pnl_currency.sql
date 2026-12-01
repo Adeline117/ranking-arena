@@ -31,6 +31,11 @@
 --   the ingest worker startup gate pins (attempt-bound-capture-readiness.ts) is
 --   touched.
 --
+-- Static SQL only: every accepted and installed view text is written out
+--   below (with and without rank_board), so migration-sql-safety-check can
+--   review it; the rank_board variants are inside IF branches and are only
+--   parsed when that column exists.
+--
 -- Safety: refuses unless the view is exactly one of the two accepted views or
 --   this migration's view on top of it (replay), compared as deparsed by the
 --   same server, with the expected columns, options and owner; and unless
@@ -51,95 +56,6 @@ BEGIN;
 SET LOCAL lock_timeout = '3s';
 SET LOCAL statement_timeout = '30s';
 SET LOCAL search_path = pg_catalog, pg_temp;
-
--- The view body, with or without #728's rank_board and this migration's
--- pnl_currency. Session-local; every view below is built from this one text,
--- so the accepted states and the installed view cannot drift apart.
-CREATE FUNCTION pg_temp.prl_20261130224628_body(
-  p_rank_board boolean,
-  p_pnl_currency boolean
-) RETURNS text
-LANGUAGE sql IMMUTABLE AS $body$
-SELECT $view$
-WITH observed AS MATERIALIZED (
-  SELECT pg_catalog.statement_timestamp() AS observed_at
-),
-served_sources AS MATERIALIZED (
-  SELECT served.season_id, served.source
-  FROM observed
-  CROSS JOIN LATERAL arena.public_ranked_leaderboard_served_sources(
-    observed.observed_at
-  ) AS served
-)
-SELECT
-  rank_row.id,
-  rank_row.season_id,
-  rank_row.source,
-  rank_row.source_type,
-  rank_row.source_trader_id,
-  rank_row.rank,
-  rank_row.arena_score,
-  rank_row.arena_score_v3,
-  rank_row.arena_score_v4,
-  rank_row.roi,
-  rank_row.pnl,
-  rank_row.win_rate,
-  rank_row.max_drawdown,
-  rank_row.followers,
-  rank_row.copiers,
-  rank_row.trades_count,
-  rank_row.handle,
-  rank_row.avatar_url,
-  rank_row.computed_at,
-  rank_row.profitability_score,
-  rank_row.risk_control_score,
-  rank_row.execution_score,
-  rank_row.score_completeness,
-  rank_row.trading_style,
-  rank_row.avg_holding_hours,
-  rank_row.style_confidence,
-  rank_row.sharpe_ratio,
-  rank_row.sortino_ratio,
-  rank_row.profit_factor,
-  rank_row.calmar_ratio,
-  rank_row.trader_type,
-  rank_row.is_outlier,
-  rank_row.metrics_estimated,
-  rank_row.rank_change,
-  rank_row.is_new,
-  COALESCE(
-    (rank_row.score_factors -> 'idle_window') = 'true'::pg_catalog.jsonb,
-    false
-  ) AS idle_window,
-  COALESCE(
-    (rank_row.score_factors -> 'mdd_contradiction') = 'true'::pg_catalog.jsonb,
-    false
-  ) AS mdd_contradiction,
-  rank_row.win_rate_basis$view$
-  || CASE WHEN p_rank_board THEN ',
-  rank_row.rank_board' ELSE '' END
-  || CASE WHEN p_pnl_currency THEN ',
-  rank_row.pnl_currency' ELSE '' END
-  || $view$
-FROM public.leaderboard_ranks AS rank_row
-JOIN served_sources AS served
-  ON served.season_id = rank_row.season_id
- AND served.source = rank_row.source
-JOIN ONLY arena.public_ranked_leaderboard_serving_heads AS head
-  ON head.season_id = rank_row.season_id
- AND head.score_cohort_id = rank_row.rank_publication_id
-JOIN ONLY arena.public_ranked_leaderboard_serving_sources AS source_witness
-  ON source_witness.season_id = rank_row.season_id
- AND source_witness.source = rank_row.source
- AND source_witness.score_cohort_id = rank_row.rank_publication_id
-CROSS JOIN observed
-WHERE rank_row.rank IS NOT NULL
-  AND arena.leaderboard_rank_row_is_public_eligible_expr(
-    rank_row,
-    observed.observed_at
-  )
-$view$
-$body$;
 
 -- The 38 columns of the 20261129122802 view, then #728's and this column.
 CREATE FUNCTION pg_temp.prl_20261130224628_columns(
@@ -162,11 +78,6 @@ SELECT ARRAY[
   || CASE WHEN p_pnl_currency THEN ARRAY['pnl_currency']::pg_catalog.text[]
           ELSE ARRAY[]::pg_catalog.text[] END
 $columns$;
-
-CREATE TEMPORARY TABLE migration_20261130224628_state (
-  has_rank_board boolean NOT NULL,
-  has_pnl_currency boolean NOT NULL
-) ON COMMIT DROP;
 
 DO $preflight$
 DECLARE
@@ -215,8 +126,156 @@ BEGIN
       v_has_rank_board;
   END IF;
 
-  EXECUTE 'CREATE TEMPORARY VIEW expected_view_base_20261130224628 AS '
-    || pg_temp.prl_20261130224628_body(v_has_rank_board, false);
+  IF v_has_rank_board THEN
+    CREATE TEMPORARY VIEW expected_view_base_20261130224628 AS
+    WITH observed AS MATERIALIZED (
+      SELECT pg_catalog.statement_timestamp() AS observed_at
+    ),
+    served_sources AS MATERIALIZED (
+      SELECT served.season_id, served.source
+      FROM observed
+      CROSS JOIN LATERAL arena.public_ranked_leaderboard_served_sources(
+        observed.observed_at
+      ) AS served
+    )
+    SELECT
+      rank_row.id,
+      rank_row.season_id,
+      rank_row.source,
+      rank_row.source_type,
+      rank_row.source_trader_id,
+      rank_row.rank,
+      rank_row.arena_score,
+      rank_row.arena_score_v3,
+      rank_row.arena_score_v4,
+      rank_row.roi,
+      rank_row.pnl,
+      rank_row.win_rate,
+      rank_row.max_drawdown,
+      rank_row.followers,
+      rank_row.copiers,
+      rank_row.trades_count,
+      rank_row.handle,
+      rank_row.avatar_url,
+      rank_row.computed_at,
+      rank_row.profitability_score,
+      rank_row.risk_control_score,
+      rank_row.execution_score,
+      rank_row.score_completeness,
+      rank_row.trading_style,
+      rank_row.avg_holding_hours,
+      rank_row.style_confidence,
+      rank_row.sharpe_ratio,
+      rank_row.sortino_ratio,
+      rank_row.profit_factor,
+      rank_row.calmar_ratio,
+      rank_row.trader_type,
+      rank_row.is_outlier,
+      rank_row.metrics_estimated,
+      rank_row.rank_change,
+      rank_row.is_new,
+      COALESCE(
+        (rank_row.score_factors -> 'idle_window') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS idle_window,
+      COALESCE(
+        (rank_row.score_factors -> 'mdd_contradiction') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS mdd_contradiction,
+      rank_row.win_rate_basis,
+      rank_row.rank_board
+    FROM public.leaderboard_ranks AS rank_row
+    JOIN served_sources AS served
+      ON served.season_id = rank_row.season_id
+     AND served.source = rank_row.source
+    JOIN ONLY arena.public_ranked_leaderboard_serving_heads AS head
+      ON head.season_id = rank_row.season_id
+     AND head.score_cohort_id = rank_row.rank_publication_id
+    JOIN ONLY arena.public_ranked_leaderboard_serving_sources AS source_witness
+      ON source_witness.season_id = rank_row.season_id
+     AND source_witness.source = rank_row.source
+     AND source_witness.score_cohort_id = rank_row.rank_publication_id
+    CROSS JOIN observed
+    WHERE rank_row.rank IS NOT NULL
+      AND arena.leaderboard_rank_row_is_public_eligible_expr(
+        rank_row,
+        observed.observed_at
+      );
+  ELSE
+    CREATE TEMPORARY VIEW expected_view_base_20261130224628 AS
+    WITH observed AS MATERIALIZED (
+      SELECT pg_catalog.statement_timestamp() AS observed_at
+    ),
+    served_sources AS MATERIALIZED (
+      SELECT served.season_id, served.source
+      FROM observed
+      CROSS JOIN LATERAL arena.public_ranked_leaderboard_served_sources(
+        observed.observed_at
+      ) AS served
+    )
+    SELECT
+      rank_row.id,
+      rank_row.season_id,
+      rank_row.source,
+      rank_row.source_type,
+      rank_row.source_trader_id,
+      rank_row.rank,
+      rank_row.arena_score,
+      rank_row.arena_score_v3,
+      rank_row.arena_score_v4,
+      rank_row.roi,
+      rank_row.pnl,
+      rank_row.win_rate,
+      rank_row.max_drawdown,
+      rank_row.followers,
+      rank_row.copiers,
+      rank_row.trades_count,
+      rank_row.handle,
+      rank_row.avatar_url,
+      rank_row.computed_at,
+      rank_row.profitability_score,
+      rank_row.risk_control_score,
+      rank_row.execution_score,
+      rank_row.score_completeness,
+      rank_row.trading_style,
+      rank_row.avg_holding_hours,
+      rank_row.style_confidence,
+      rank_row.sharpe_ratio,
+      rank_row.sortino_ratio,
+      rank_row.profit_factor,
+      rank_row.calmar_ratio,
+      rank_row.trader_type,
+      rank_row.is_outlier,
+      rank_row.metrics_estimated,
+      rank_row.rank_change,
+      rank_row.is_new,
+      COALESCE(
+        (rank_row.score_factors -> 'idle_window') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS idle_window,
+      COALESCE(
+        (rank_row.score_factors -> 'mdd_contradiction') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS mdd_contradiction,
+      rank_row.win_rate_basis
+    FROM public.leaderboard_ranks AS rank_row
+    JOIN served_sources AS served
+      ON served.season_id = rank_row.season_id
+     AND served.source = rank_row.source
+    JOIN ONLY arena.public_ranked_leaderboard_serving_heads AS head
+      ON head.season_id = rank_row.season_id
+     AND head.score_cohort_id = rank_row.rank_publication_id
+    JOIN ONLY arena.public_ranked_leaderboard_serving_sources AS source_witness
+      ON source_witness.season_id = rank_row.season_id
+     AND source_witness.source = rank_row.source
+     AND source_witness.score_cohort_id = rank_row.rank_publication_id
+    CROSS JOIN observed
+    WHERE rank_row.rank IS NOT NULL
+      AND arena.leaderboard_rank_row_is_public_eligible_expr(
+        rank_row,
+        observed.observed_at
+      );
+  END IF;
   -- Without the column the view can only be the base view. With it (a
   -- replay), the view is compared after the column exists, below.
   IF NOT v_has_pnl_currency
@@ -237,7 +296,6 @@ BEGIN
     RAISE EXCEPTION 'public.public_ranked_leaderboard is not owned by postgres';
   END IF;
 
-  INSERT INTO migration_20261130224628_state VALUES (v_has_rank_board, v_has_pnl_currency);
 END
 $preflight$;
 
@@ -251,11 +309,165 @@ DECLARE
   v_has_rank_board boolean;
   v_definition text;
 BEGIN
-  SELECT state.has_rank_board INTO STRICT v_has_rank_board
-    FROM migration_20261130224628_state AS state;
+  SELECT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_attribute AS attribute
+     WHERE attribute.attrelid = 'public.leaderboard_ranks'::pg_catalog.regclass
+       AND attribute.attname = 'rank_board'
+       AND NOT attribute.attisdropped
+  ) INTO v_has_rank_board;
 
-  EXECUTE 'CREATE TEMPORARY VIEW expected_view_20261130224628 AS '
-    || pg_temp.prl_20261130224628_body(v_has_rank_board, true);
+  IF v_has_rank_board THEN
+    CREATE TEMPORARY VIEW expected_view_20261130224628 AS
+    WITH observed AS MATERIALIZED (
+      SELECT pg_catalog.statement_timestamp() AS observed_at
+    ),
+    served_sources AS MATERIALIZED (
+      SELECT served.season_id, served.source
+      FROM observed
+      CROSS JOIN LATERAL arena.public_ranked_leaderboard_served_sources(
+        observed.observed_at
+      ) AS served
+    )
+    SELECT
+      rank_row.id,
+      rank_row.season_id,
+      rank_row.source,
+      rank_row.source_type,
+      rank_row.source_trader_id,
+      rank_row.rank,
+      rank_row.arena_score,
+      rank_row.arena_score_v3,
+      rank_row.arena_score_v4,
+      rank_row.roi,
+      rank_row.pnl,
+      rank_row.win_rate,
+      rank_row.max_drawdown,
+      rank_row.followers,
+      rank_row.copiers,
+      rank_row.trades_count,
+      rank_row.handle,
+      rank_row.avatar_url,
+      rank_row.computed_at,
+      rank_row.profitability_score,
+      rank_row.risk_control_score,
+      rank_row.execution_score,
+      rank_row.score_completeness,
+      rank_row.trading_style,
+      rank_row.avg_holding_hours,
+      rank_row.style_confidence,
+      rank_row.sharpe_ratio,
+      rank_row.sortino_ratio,
+      rank_row.profit_factor,
+      rank_row.calmar_ratio,
+      rank_row.trader_type,
+      rank_row.is_outlier,
+      rank_row.metrics_estimated,
+      rank_row.rank_change,
+      rank_row.is_new,
+      COALESCE(
+        (rank_row.score_factors -> 'idle_window') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS idle_window,
+      COALESCE(
+        (rank_row.score_factors -> 'mdd_contradiction') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS mdd_contradiction,
+      rank_row.win_rate_basis,
+      rank_row.rank_board,
+      rank_row.pnl_currency
+    FROM public.leaderboard_ranks AS rank_row
+    JOIN served_sources AS served
+      ON served.season_id = rank_row.season_id
+     AND served.source = rank_row.source
+    JOIN ONLY arena.public_ranked_leaderboard_serving_heads AS head
+      ON head.season_id = rank_row.season_id
+     AND head.score_cohort_id = rank_row.rank_publication_id
+    JOIN ONLY arena.public_ranked_leaderboard_serving_sources AS source_witness
+      ON source_witness.season_id = rank_row.season_id
+     AND source_witness.source = rank_row.source
+     AND source_witness.score_cohort_id = rank_row.rank_publication_id
+    CROSS JOIN observed
+    WHERE rank_row.rank IS NOT NULL
+      AND arena.leaderboard_rank_row_is_public_eligible_expr(
+        rank_row,
+        observed.observed_at
+      );
+  ELSE
+    CREATE TEMPORARY VIEW expected_view_20261130224628 AS
+    WITH observed AS MATERIALIZED (
+      SELECT pg_catalog.statement_timestamp() AS observed_at
+    ),
+    served_sources AS MATERIALIZED (
+      SELECT served.season_id, served.source
+      FROM observed
+      CROSS JOIN LATERAL arena.public_ranked_leaderboard_served_sources(
+        observed.observed_at
+      ) AS served
+    )
+    SELECT
+      rank_row.id,
+      rank_row.season_id,
+      rank_row.source,
+      rank_row.source_type,
+      rank_row.source_trader_id,
+      rank_row.rank,
+      rank_row.arena_score,
+      rank_row.arena_score_v3,
+      rank_row.arena_score_v4,
+      rank_row.roi,
+      rank_row.pnl,
+      rank_row.win_rate,
+      rank_row.max_drawdown,
+      rank_row.followers,
+      rank_row.copiers,
+      rank_row.trades_count,
+      rank_row.handle,
+      rank_row.avatar_url,
+      rank_row.computed_at,
+      rank_row.profitability_score,
+      rank_row.risk_control_score,
+      rank_row.execution_score,
+      rank_row.score_completeness,
+      rank_row.trading_style,
+      rank_row.avg_holding_hours,
+      rank_row.style_confidence,
+      rank_row.sharpe_ratio,
+      rank_row.sortino_ratio,
+      rank_row.profit_factor,
+      rank_row.calmar_ratio,
+      rank_row.trader_type,
+      rank_row.is_outlier,
+      rank_row.metrics_estimated,
+      rank_row.rank_change,
+      rank_row.is_new,
+      COALESCE(
+        (rank_row.score_factors -> 'idle_window') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS idle_window,
+      COALESCE(
+        (rank_row.score_factors -> 'mdd_contradiction') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS mdd_contradiction,
+      rank_row.win_rate_basis,
+      rank_row.pnl_currency
+    FROM public.leaderboard_ranks AS rank_row
+    JOIN served_sources AS served
+      ON served.season_id = rank_row.season_id
+     AND served.source = rank_row.source
+    JOIN ONLY arena.public_ranked_leaderboard_serving_heads AS head
+      ON head.season_id = rank_row.season_id
+     AND head.score_cohort_id = rank_row.rank_publication_id
+    JOIN ONLY arena.public_ranked_leaderboard_serving_sources AS source_witness
+      ON source_witness.season_id = rank_row.season_id
+     AND source_witness.source = rank_row.source
+     AND source_witness.score_cohort_id = rank_row.rank_publication_id
+    CROSS JOIN observed
+    WHERE rank_row.rank IS NOT NULL
+      AND arena.leaderboard_rank_row_is_public_eligible_expr(
+        rank_row,
+        observed.observed_at
+      );
+  END IF;
 
   -- Exactly the base view, or this migration's view (replay): anything else
   -- someone changed is refused instead of being overwritten.
@@ -268,10 +480,161 @@ BEGIN
   END IF;
 
   -- The base view; only pnl_currency is appended.
-  EXECUTE 'CREATE OR REPLACE VIEW public.public_ranked_leaderboard '
-    || 'WITH (security_barrier = true, security_invoker = false) AS '
-    || pg_temp.prl_20261130224628_body(v_has_rank_board, true);
-  EXECUTE 'ALTER VIEW public.public_ranked_leaderboard OWNER TO postgres';
+  IF v_has_rank_board THEN
+    CREATE OR REPLACE VIEW public.public_ranked_leaderboard
+      WITH (security_barrier = true, security_invoker = false) AS
+    WITH observed AS MATERIALIZED (
+      SELECT pg_catalog.statement_timestamp() AS observed_at
+    ),
+    served_sources AS MATERIALIZED (
+      SELECT served.season_id, served.source
+      FROM observed
+      CROSS JOIN LATERAL arena.public_ranked_leaderboard_served_sources(
+        observed.observed_at
+      ) AS served
+    )
+    SELECT
+      rank_row.id,
+      rank_row.season_id,
+      rank_row.source,
+      rank_row.source_type,
+      rank_row.source_trader_id,
+      rank_row.rank,
+      rank_row.arena_score,
+      rank_row.arena_score_v3,
+      rank_row.arena_score_v4,
+      rank_row.roi,
+      rank_row.pnl,
+      rank_row.win_rate,
+      rank_row.max_drawdown,
+      rank_row.followers,
+      rank_row.copiers,
+      rank_row.trades_count,
+      rank_row.handle,
+      rank_row.avatar_url,
+      rank_row.computed_at,
+      rank_row.profitability_score,
+      rank_row.risk_control_score,
+      rank_row.execution_score,
+      rank_row.score_completeness,
+      rank_row.trading_style,
+      rank_row.avg_holding_hours,
+      rank_row.style_confidence,
+      rank_row.sharpe_ratio,
+      rank_row.sortino_ratio,
+      rank_row.profit_factor,
+      rank_row.calmar_ratio,
+      rank_row.trader_type,
+      rank_row.is_outlier,
+      rank_row.metrics_estimated,
+      rank_row.rank_change,
+      rank_row.is_new,
+      COALESCE(
+        (rank_row.score_factors -> 'idle_window') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS idle_window,
+      COALESCE(
+        (rank_row.score_factors -> 'mdd_contradiction') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS mdd_contradiction,
+      rank_row.win_rate_basis,
+      rank_row.rank_board,
+      rank_row.pnl_currency
+    FROM public.leaderboard_ranks AS rank_row
+    JOIN served_sources AS served
+      ON served.season_id = rank_row.season_id
+     AND served.source = rank_row.source
+    JOIN ONLY arena.public_ranked_leaderboard_serving_heads AS head
+      ON head.season_id = rank_row.season_id
+     AND head.score_cohort_id = rank_row.rank_publication_id
+    JOIN ONLY arena.public_ranked_leaderboard_serving_sources AS source_witness
+      ON source_witness.season_id = rank_row.season_id
+     AND source_witness.source = rank_row.source
+     AND source_witness.score_cohort_id = rank_row.rank_publication_id
+    CROSS JOIN observed
+    WHERE rank_row.rank IS NOT NULL
+      AND arena.leaderboard_rank_row_is_public_eligible_expr(
+        rank_row,
+        observed.observed_at
+      );
+  ELSE
+    CREATE OR REPLACE VIEW public.public_ranked_leaderboard
+      WITH (security_barrier = true, security_invoker = false) AS
+    WITH observed AS MATERIALIZED (
+      SELECT pg_catalog.statement_timestamp() AS observed_at
+    ),
+    served_sources AS MATERIALIZED (
+      SELECT served.season_id, served.source
+      FROM observed
+      CROSS JOIN LATERAL arena.public_ranked_leaderboard_served_sources(
+        observed.observed_at
+      ) AS served
+    )
+    SELECT
+      rank_row.id,
+      rank_row.season_id,
+      rank_row.source,
+      rank_row.source_type,
+      rank_row.source_trader_id,
+      rank_row.rank,
+      rank_row.arena_score,
+      rank_row.arena_score_v3,
+      rank_row.arena_score_v4,
+      rank_row.roi,
+      rank_row.pnl,
+      rank_row.win_rate,
+      rank_row.max_drawdown,
+      rank_row.followers,
+      rank_row.copiers,
+      rank_row.trades_count,
+      rank_row.handle,
+      rank_row.avatar_url,
+      rank_row.computed_at,
+      rank_row.profitability_score,
+      rank_row.risk_control_score,
+      rank_row.execution_score,
+      rank_row.score_completeness,
+      rank_row.trading_style,
+      rank_row.avg_holding_hours,
+      rank_row.style_confidence,
+      rank_row.sharpe_ratio,
+      rank_row.sortino_ratio,
+      rank_row.profit_factor,
+      rank_row.calmar_ratio,
+      rank_row.trader_type,
+      rank_row.is_outlier,
+      rank_row.metrics_estimated,
+      rank_row.rank_change,
+      rank_row.is_new,
+      COALESCE(
+        (rank_row.score_factors -> 'idle_window') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS idle_window,
+      COALESCE(
+        (rank_row.score_factors -> 'mdd_contradiction') = 'true'::pg_catalog.jsonb,
+        false
+      ) AS mdd_contradiction,
+      rank_row.win_rate_basis,
+      rank_row.pnl_currency
+    FROM public.leaderboard_ranks AS rank_row
+    JOIN served_sources AS served
+      ON served.season_id = rank_row.season_id
+     AND served.source = rank_row.source
+    JOIN ONLY arena.public_ranked_leaderboard_serving_heads AS head
+      ON head.season_id = rank_row.season_id
+     AND head.score_cohort_id = rank_row.rank_publication_id
+    JOIN ONLY arena.public_ranked_leaderboard_serving_sources AS source_witness
+      ON source_witness.season_id = rank_row.season_id
+     AND source_witness.source = rank_row.source
+     AND source_witness.score_cohort_id = rank_row.rank_publication_id
+    CROSS JOIN observed
+    WHERE rank_row.rank IS NOT NULL
+      AND arena.leaderboard_rank_row_is_public_eligible_expr(
+        rank_row,
+        observed.observed_at
+      );
+  END IF;
+  ALTER VIEW public.public_ranked_leaderboard OWNER TO postgres;
 END
 $install$;
 
@@ -279,8 +642,12 @@ DO $postflight$
 DECLARE
   v_has_rank_board boolean;
 BEGIN
-  SELECT state.has_rank_board INTO STRICT v_has_rank_board
-    FROM migration_20261130224628_state AS state;
+  SELECT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_attribute AS attribute
+     WHERE attribute.attrelid = 'public.leaderboard_ranks'::pg_catalog.regclass
+       AND attribute.attname = 'rank_board'
+       AND NOT attribute.attisdropped
+  ) INTO v_has_rank_board;
   IF pg_catalog.pg_get_viewdef('public.public_ranked_leaderboard'::pg_catalog.regclass)
      IS DISTINCT FROM pg_catalog.pg_get_viewdef('pg_temp.expected_view_20261130224628'::pg_catalog.regclass) THEN
     RAISE EXCEPTION 'public.public_ranked_leaderboard is not the reviewed view';
