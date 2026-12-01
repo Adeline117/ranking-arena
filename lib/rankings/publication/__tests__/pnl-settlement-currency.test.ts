@@ -48,6 +48,20 @@ describe('PNL_SETTLEMENT_EVIDENCE: every entry is backed by the file it names', 
       for (const row of rows) {
         expect((row as Record<string, unknown>)[evidence.currencyKey]).toBe(evidence.currency)
       }
+    } else if (evidence.kind === 'doc') {
+      const doc = JSON.parse(readFileSync(join(ADAPTERS, evidence.fixture), 'utf8')) as {
+        url: string
+        fetched_at_utc: string
+        quote: string
+      }
+      const host = new URL(doc.url).hostname
+      expect(host === evidence.officialHost || host.endsWith(`.${evidence.officialHost}`)).toBe(
+        true
+      )
+      expect(Number.isNaN(Date.parse(doc.fetched_at_utc))).toBe(false)
+      expect(doc.quote).toMatch(new RegExp(`\\b${evidence.currency}\\b`))
+      // At most two sentences, copied verbatim.
+      expect(doc.quote.split(/(?<=[.!?])\s+/).length).toBeLessThanOrEqual(2)
     } else {
       expect(readFileSync(join(ADAPTERS, evidence.file), 'utf8')).toContain(evidence.marker)
     }
@@ -62,6 +76,7 @@ describe('PNL_SETTLEMENT_EVIDENCE: every entry is backed by the file it names', 
     expect(
       Object.fromEntries(entries.map(([slug, evidence]) => [slug, evidence.currency]))
     ).toEqual({
+      binance_futures: 'USDT',
       kucoin_futures: 'USDT',
       mexc_futures: 'USDT',
       okx_futures: 'USDT',
@@ -91,7 +106,6 @@ const UNIT_KEYS = [
 ]
 const PROBE = 'board-pnl-currency-probe-20261201.json'
 const UNVERIFIED_PROBES: ReadonlyArray<[slug: string, adapterDir: string]> = [
-  ['binance_futures', 'binance'],
   ['binance_spot', 'binance'],
   ['bybit_mt5', 'bybit-mt5'],
   ['bitget_futures', 'bitget'],
@@ -182,8 +196,8 @@ describe('public board probe: PnL rows that do not name their unit', () => {
 
 describe('verifiedRegistryPnlCurrency', () => {
   it.each([
-    // Contract says USDT, but no board payload names the unit.
-    'binance_futures',
+    // Contract says USDT; no board payload or official document names the unit.
+    'binance_spot',
     // USDx and USDC sources: the unit is only in an adapter comment.
     'bybit_mt5',
     'gate_cfd',
@@ -217,7 +231,7 @@ describe('verifiedPnlCurrency', () => {
     ).toBe('USDT')
     expect(
       verifiedPnlCurrency({
-        registrySlugs: ['okx_futures', 'binance_futures'],
+        registrySlugs: ['okx_futures', 'binance_spot'],
         rowCurrency: 'USDT',
       })
     ).toBeNull()
@@ -236,13 +250,13 @@ describe('pnlCurrencyByIdentity (publication evidence -> written pnl_currency)',
     const map = pnlCurrencyByIdentity({
       aliases: [
         { source: 'okx', registry_slugs: ['okx_futures'] },
-        { source: 'binance_futures', registry_slugs: ['binance_futures'] },
+        { source: 'binance_spot', registry_slugs: ['binance_spot'] },
         { source: 'bitfinex', registry_slugs: ['bitfinex'] },
       ] as never,
       freshScoreRows: [
         row('okx', 'a', 'USDT'),
         row('okx', 'b', 'USDC'),
-        row('binance_futures', 'c', 'USDT'),
+        row('binance_spot', 'c', 'USDT'),
         row('bitfinex', 'd', 'USD'),
         row('no_alias', 'e', 'USDT'),
       ],

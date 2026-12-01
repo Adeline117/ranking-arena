@@ -1,0 +1,9 @@
+{
+  "_comment": "#802 rule 1b: official product document naming the settlement currency of the futures copy-trading product (board binance_futures). Opened read-only in headless Chrome, no login; quote copied verbatim from the rendered page text.",
+  "source": "binance_futures",
+  "url": "https://www.binance.com/en/support/faq/detail/30f1e3a2835345e0b8ffc87f261a8256",
+  "title": "Binance Copy Trading Rules",
+  "fetched_at_utc": "2026-12-01T08:25:20.614Z",
+  "http_status": 202,
+  "quote": "Futures copy trading only supports USDT contracts, so all fees will be calculated in USDT."
+}

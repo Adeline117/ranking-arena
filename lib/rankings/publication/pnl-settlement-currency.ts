@@ -17,6 +17,12 @@
  *   3. the row's registry currency (`arena.sources.currency`, carried on every
  *      publication score row).
  *
+ * Rule 1b (owner, 2026-12-01): when the source's own payload names no unit,
+ * an official product document on the exchange's own domain that states the
+ * currency the board's product settles in may stand in for (1). It still needs
+ * (2) and (3); third-party sites, blogs, comments and UI glyphs (bitget's "$")
+ * are not evidence.
+ *
  * An alias (public `source`) that groups several registry slugs is verified
  * only when every slug is. Anything else is NULL: the website shows the PnL as
  * unknown ("—" + pnlCurrencyUnverified) instead of guessing a unit. A source
@@ -59,6 +65,17 @@ export type PnlSettlementEvidence =
       file: string
       marker: string
     }
+  /**
+   * Rule 1b: `fixture` snapshots an official document (url, fetched_at_utc,
+   * verbatim `quote`); the url's host is `officialHost` or a subdomain of it
+   * and the quote names the currency.
+   */
+  | {
+      kind: 'doc'
+      currency: PnlSettlementCurrency
+      fixture: string
+      officialHost: string
+    }
 
 /**
  * Reviewed per registry slug. Adding a source requires a fixture (or endpoint)
@@ -98,6 +115,15 @@ export const PNL_SETTLEMENT_EVIDENCE: Readonly<Record<string, PnlSettlementEvide
       fixture: 'okx/__tests__/fixtures/board-capture-spot.json',
       rowsPath: ['pages', '*', 'data', '*', 'ranks', '*'],
       currencyKey: 'ccy',
+    },
+    // Rule 1b: the board rows name no unit (board-pnl-currency-probe-20261201),
+    // but Binance's own copy-trading rules state the futures product only
+    // trades USDT contracts.
+    binance_futures: {
+      kind: 'doc',
+      currency: 'USDT',
+      fixture: 'binance/__tests__/fixtures/pnl-currency-doc-20261201.json',
+      officialHost: 'binance.com',
     },
     // plu_diff rankings are requested per quote currency: `…:tGLOBAL:USD/hist`.
     bitfinex: {
