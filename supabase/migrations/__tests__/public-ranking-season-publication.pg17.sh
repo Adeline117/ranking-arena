@@ -25,6 +25,7 @@
 #   20261114193017 rank_publication_requires_attempt_bound_evidence
 #   20261116210657 rank_publication_evidence_score_input_digest
 #   20261127103322 score_bundle_columnar_rows   (the bundle the publisher reads)
+#   20261130113530 purge_stale_leaderboard_rank_sources (T3 stale residue)
 # leaderboard_ranks itself is created in the reviewed codec layout of
 # 20261111140053 (the forward repair that rebuilds it in production).
 
@@ -58,6 +59,8 @@ CHAIN=(
   20261123021904_public_ranked_leaderboard_window_flags.sql
   # The publisher reads the score bundle in columnar form.
   20261127103322_score_bundle_columnar_rows.sql
+  # The publisher removes stale rows of sources outside the authority (T3).
+  20261130113530_purge_stale_leaderboard_rank_sources.sql
 )
 
 for executable in initdb pg_ctl psql; do
@@ -913,6 +916,82 @@ assert_equal "the marks leave with the next cohort" "true|false|false|8" \
   "$(json_field "$OUT" ok)|$(psql_db -Atqc "SELECT pg_catalog.bool_or(idle_window) || '|' ||
        pg_catalog.bool_or(mdd_contradiction) || '|' || pg_catalog.count(*)
      FROM public.public_ranked_leaderboard WHERE season_id = '90D'")"
+
+# ---------------------------------------------------------------------------
+# Stale residue (20261130113530, lifecycle T3): rows of sources outside the
+# season authority whose computed_at is older than 7 days are removed by the
+# next publication, at most 5,000 per publication, inside its transaction.
+# Rows of a source that left the authority recently, rows of another season,
+# and every authority row are kept; the served season is unchanged.
+# ---------------------------------------------------------------------------
+SERVED_BEFORE_PURGE="$(anon_view)"
+assert_equal "the served season has 8 rows before the purge" "8" "$(view_count)"
+psql_db -q >/dev/null <<'SQL'
+-- 5,002 rows of a stopped source, last written 30 days ago, plus one row
+-- without computed_at: 5,003 stale rows in 90D.
+INSERT INTO public.leaderboard_ranks (season_id, source, source_trader_id, rank,
+  arena_score, computed_at, rank_publication_id)
+SELECT '90D', 'stopped_src', 'st-' || n, NULL, 50,
+       pg_catalog.statement_timestamp() - interval '30 days', extensions.gen_random_uuid()
+FROM pg_catalog.generate_series(1, 5002) AS n;
+INSERT INTO public.leaderboard_ranks (season_id, source, source_trader_id, rank, arena_score, computed_at)
+VALUES ('90D', 'stopped_src', 'st-null', NULL, 50, NULL);
+-- A source that left the authority two days ago keeps its rows (within 7 days).
+INSERT INTO public.leaderboard_ranks (season_id, source, source_trader_id, rank, arena_score, computed_at)
+VALUES ('90D', 'paused_src', 'ps-1', NULL, 50, pg_catalog.statement_timestamp() - interval '2 days');
+-- Another season is never touched by a 90D publication.
+INSERT INTO public.leaderboard_ranks (season_id, source, source_trader_id, rank, arena_score, computed_at)
+VALUES ('30D', 'stopped_src', 'st-30d', NULL, 50, pg_catalog.statement_timestamp() - interval '30 days');
+SQL
+
+OUT="$(publish 90D)"
+assert_equal "publication with stale residue publishes" "true" "$(json_field "$OUT" ok)"
+assert_equal "the first purge is bounded to 5,000 rows" \
+  '{"status":"purged","deletedCount":5000,"remainingCount":3}' \
+  "$(json_field "$OUT" result.staleRankPurge)"
+assert_equal "the purge is logged" \
+  "[90D] stale-source purge: purged deleted=5000 remaining=3" \
+  "$(node -e 'console.log(JSON.parse(process.argv[1]).logs.find((l) => l.includes("stale-source purge")))' "$OUT")"
+assert_equal "the served season is unchanged by the purge" "$SERVED_BEFORE_PURGE" "$(anon_view)"
+OUT="$(publish 90D)"
+assert_equal "the next publication removes the rest" \
+  '{"status":"purged","deletedCount":3,"remainingCount":0}' \
+  "$(json_field "$OUT" result.staleRankPurge)"
+assert_equal "the served season is still unchanged" "$SERVED_BEFORE_PURGE" "$(anon_view)"
+assert_equal "authority rows are exactly the published cohort" "8|8" "$(psql_db -Atqc "
+  SELECT pg_catalog.count(*) || '|' || pg_catalog.count(*) FILTER (
+           WHERE rank_publication_id = '$(json_field "$OUT" result.scoreCohortId)')
+  FROM public.leaderboard_ranks
+  WHERE season_id = '90D' AND source IN ('binance_futures', 'bybit', 'hyperliquid')")"
+assert_equal "stale rows are gone; the recent source and the other season are kept" \
+  "0|1|1" "$(psql_db -Atqc "
+  SELECT pg_catalog.count(*) FILTER (WHERE season_id = '90D' AND source = 'stopped_src') || '|' ||
+         pg_catalog.count(*) FILTER (WHERE season_id = '90D' AND source = 'paused_src') || '|' ||
+         pg_catalog.count(*) FILTER (WHERE season_id = '30D' AND source = 'stopped_src')
+  FROM public.leaderboard_ranks")"
+OUT="$(publish 90D)"
+assert_equal "with nothing stale the purge deletes nothing" \
+  '{"status":"purged","deletedCount":0,"remainingCount":0}' \
+  "$(json_field "$OUT" result.staleRankPurge)"
+SEALED_COHORT="$(json_field "$OUT" result.scoreCohortId)"
+
+# Outside a publication the function refuses (no cleanup receipt, no live
+# claim, or the cohort is already sealed), so it can never advance the season
+# fence of a served head; browsers cannot call it.
+purge_sqlstate() {
+  psql_db -Atq -v VERBOSITY=verbose \
+    -c "SELECT public.purge_stale_leaderboard_rank_sources('90D', $1)" 2>&1 \
+    | grep -o 'ERROR:  [0-9A-Z]\{5\}' | head -1 | sed 's/ERROR:  //'
+}
+assert_equal "a direct call for an unknown cohort is refused" "55000" \
+  "$(purge_sqlstate 'extensions.gen_random_uuid()')"
+assert_equal "a direct call for the sealed cohort is refused" "55000" \
+  "$(purge_sqlstate "'$SEALED_COHORT'::uuid")"
+assert_equal "only service_role may execute the purge" "false|false|true" "$(psql_db -Atqc "
+  SELECT pg_catalog.has_function_privilege('anon', 'public.purge_stale_leaderboard_rank_sources(text,uuid)', 'EXECUTE')
+    || '|' || pg_catalog.has_function_privilege('authenticated', 'public.purge_stale_leaderboard_rank_sources(text,uuid)', 'EXECUTE')
+    || '|' || pg_catalog.has_function_privilege('service_role', 'public.purge_stale_leaderboard_rank_sources(text,uuid)', 'EXECUTE')")"
+assert_equal "the refused calls left the served season as it was" "$SERVED_BEFORE_PURGE" "$(anon_view)"
 
 # ---------------------------------------------------------------------------
 # Public snapshot readers (20261113012028): anon RPCs serve only sealed, fresh

@@ -16,7 +16,7 @@ import Link from 'next/link'
 import { tokens } from '@/lib/design-tokens'
 import HomeHeroText from './HomeHeroText'
 import { PRO_FREE_PROMO } from '@/lib/types/premium'
-import { PRODUCT_FACTS, publicCount } from '@/lib/config/product-facts'
+import { publicCount } from '@/lib/config/product-facts'
 
 interface HomeHeroSSRProps {
   /** Live source-board count. Omitted / null / 0 renders count-free copy. */
@@ -33,19 +33,14 @@ export default async function HomeHeroSSR({ sourceBoardCount }: HomeHeroSSRProps
 
   // Trader-count stat intentionally dropped — the hero leads with exchange
   // coverage; the trader total lives in the leaderboard itself.
-  const stats = [
-    ...(liveBoardCount === null
+  // The board stat is the exact live count, the same number the subtitle uses
+  // ("18" there and "18+" here contradicted each other). No cadence stat: a
+  // fixed "every 2h" promise is not something every source board keeps, and
+  // each row already shows when its data was last updated (#694).
+  const stats =
+    liveBoardCount === null
       ? []
-      : [{ value: `${liveBoardCount}+`, labelKey: 'heroStatSourceBoards' }]),
-    // Real cadence: the leaderboard recomputes every 2h (worker scheduler
-    // SCORE_INTERVALS_MS). "30 min" overstated it (that's only the warm-cache
-    // cron, which re-warms Redis but doesn't make data fresher) — a freshness
-    // claim a savvy crypto user can disprove costs more trust than an honest one.
-    {
-      value: `${PRODUCT_FACTS.leaderboardRefreshHours}h`,
-      labelKey: 'heroStatUpdated',
-    },
-  ]
+      : [{ value: String(liveBoardCount), labelKey: 'heroStatSourceBoards' }]
 
   return (
     <section
@@ -167,45 +162,47 @@ export default async function HomeHeroSSR({ sourceBoardCount }: HomeHeroSSRProps
         </div>
 
         {/* Right: Stats row */}
-        <div
-          className="home-hero-stats"
-          style={{
-            display: 'flex',
-            gap: 'clamp(16px, 3vw, 32px)',
-            flexShrink: 0,
-          }}
-        >
-          {stats.map((stat) => (
-            <div key={stat.labelKey} style={{ textAlign: 'center', minWidth: 56 }}>
-              <div
-                style={{
-                  fontSize: '2rem',
-                  fontWeight: tokens.typography.fontWeight.black,
-                  color: 'var(--color-text-primary)',
-                  fontVariantNumeric: 'tabular-nums',
-                  lineHeight: 1.1,
-                  minHeight: '1.1em',
-                  letterSpacing: '-0.02em',
-                }}
-              >
-                {stat.value}
+        {stats.length > 0 && (
+          <div
+            className="home-hero-stats"
+            style={{
+              display: 'flex',
+              gap: 'clamp(16px, 3vw, 32px)',
+              flexShrink: 0,
+            }}
+          >
+            {stats.map((stat) => (
+              <div key={stat.labelKey} style={{ textAlign: 'center', minWidth: 56 }}>
+                <div
+                  style={{
+                    fontSize: '2rem',
+                    fontWeight: tokens.typography.fontWeight.black,
+                    color: 'var(--color-text-primary)',
+                    fontVariantNumeric: 'tabular-nums',
+                    lineHeight: 1.1,
+                    minHeight: '1.1em',
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  {stat.value}
+                </div>
+                <div
+                  style={{
+                    fontSize: '0.6875rem',
+                    color: 'var(--color-text-tertiary)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    fontWeight: tokens.typography.fontWeight.medium,
+                    whiteSpace: 'nowrap',
+                    opacity: 0.7,
+                  }}
+                >
+                  <HomeHeroText k={stat.labelKey} />
+                </div>
               </div>
-              <div
-                style={{
-                  fontSize: '0.6875rem',
-                  color: 'var(--color-text-tertiary)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  fontWeight: tokens.typography.fontWeight.medium,
-                  whiteSpace: 'nowrap',
-                  opacity: 0.7,
-                }}
-              >
-                <HomeHeroText k={stat.labelKey} />
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* CTA row: Get Started + Pro badge */}
@@ -244,37 +241,40 @@ export default async function HomeHeroSSR({ sourceBoardCount }: HomeHeroSSRProps
         >
           <HomeHeroText k="heroCTASignUp" />
         </Link>
-        <Link
-          href="/pricing"
-          className="home-hero-pro"
-          prefetch={false}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '4px 12px',
-            fontSize: tokens.typography.fontSize.xs,
-            color: 'var(--color-pro-gradient-start)',
-            background: 'var(--color-pro-glow, rgba(167,139,250,0.1))',
-            border: '1px solid var(--color-pro-border, rgba(167,139,250,0.25))',
-            borderRadius: tokens.radius.full,
-            textDecoration: 'none',
-            fontWeight: tokens.typography.fontWeight.medium,
-          }}
-        >
-          <svg
-            width={12}
-            height={12}
-            viewBox="0 0 24 24"
-            fill="var(--color-pro-gradient-start)"
-            style={{ flexShrink: 0 }}
+        {/* 促销期全站已免费:不再展示「Pro」升级标签(#695)。PRO_FREE_PROMO=false 时恢复。 */}
+        {!PRO_FREE_PROMO && (
+          <Link
+            href="/pricing"
+            className="home-hero-pro"
+            prefetch={false}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '4px 12px',
+              fontSize: tokens.typography.fontSize.xs,
+              color: 'var(--color-pro-gradient-start)',
+              background: 'var(--color-pro-glow, rgba(167,139,250,0.1))',
+              border: '1px solid var(--color-pro-border, rgba(167,139,250,0.25))',
+              borderRadius: tokens.radius.full,
+              textDecoration: 'none',
+              fontWeight: tokens.typography.fontWeight.medium,
+            }}
           >
-            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-          </svg>
-          <span>
-            <HomeHeroText k={PRO_FREE_PROMO ? 'heroProBadgePromo' : 'heroProBadge'} />
-          </span>
-        </Link>
+            <svg
+              width={12}
+              height={12}
+              viewBox="0 0 24 24"
+              fill="var(--color-pro-gradient-start)"
+              style={{ flexShrink: 0 }}
+            >
+              <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
+            </svg>
+            <span>
+              <HomeHeroText k="heroProBadge" />
+            </span>
+          </Link>
+        )}
       </div>
     </section>
   )

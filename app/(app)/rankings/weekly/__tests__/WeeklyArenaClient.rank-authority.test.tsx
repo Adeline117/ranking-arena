@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import WeeklyArenaClient from '../WeeklyArenaClient'
+import WeeklyArenaClient, { rankWeeklyRows } from '../WeeklyArenaClient'
 import type { WeeklyLeaderRow, WeeklyLeaders } from '@/lib/data/serving/weekly-leaders'
 
 jest.mock('next/link', () => ({
@@ -28,6 +28,7 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
           weeklyArenaColWinRate: 'Win Rate',
           weeklyArenaColAsOf: 'Updated',
           weeklyArenaNote: 'Note',
+          weeklyArenaRoiCapped: '≥10,000%',
           share: 'Share',
         }) as Record<string, string>
       )[key] ?? key,
@@ -110,13 +111,13 @@ function rankCell(container: HTMLElement, traderName: string): HTMLTableCellElem
 
 function expectOfficialRanks(container: HTMLElement) {
   expect(rankCell(container, 'Mike')).toHaveTextContent('🥇')
-  expect(rankCell(container, 'Mike')).toHaveTextContent('#1')
+  expect(rankCell(container, 'Mike')).toHaveTextContent(/^[^#\d]*1$/)
   expect(rankCell(container, 'Zulu')).toHaveTextContent('🥈')
-  expect(rankCell(container, 'Zulu')).toHaveTextContent('#2')
+  expect(rankCell(container, 'Zulu')).toHaveTextContent(/^[^#\d]*2$/)
   expect(rankCell(container, 'Alpha')).toHaveTextContent('🥉')
-  expect(rankCell(container, 'Alpha')).toHaveTextContent('#3')
-  expect(rankCell(container, 'Echo')).toHaveTextContent('#4')
-  expect(rankCell(container, 'Bravo')).toHaveTextContent('#5')
+  expect(rankCell(container, 'Alpha')).toHaveTextContent(/^[^#\d]*3$/)
+  expect(rankCell(container, 'Echo')).toHaveTextContent(/^[^#\d]*4$/)
+  expect(rankCell(container, 'Bravo')).toHaveTextContent(/^[^#\d]*5$/)
 }
 
 describe('WeeklyArenaClient pooled rank authority', () => {
@@ -221,7 +222,7 @@ describe('WeeklyArenaClient pooled rank authority', () => {
     expect(rankCell(container, 'Invalid Secondary')).toHaveTextContent('🥇')
     expect(rankCell(container, 'Null Secondary')).toHaveTextContent('🥈')
     expect(rankCell(container, 'Valid High')).toHaveTextContent('🥉')
-    expect(rankCell(container, 'Valid Low')).toHaveTextContent('#4')
+    expect(rankCell(container, 'Valid Low')).toHaveTextContent(/^[^#\d]*4$/)
 
     const invalidCells = within(tableRow(container, 'Invalid Secondary')).getAllByRole('cell')
     expect(invalidCells[4]).toHaveTextContent('—')
@@ -244,5 +245,66 @@ describe('WeeklyArenaClient pooled rank authority', () => {
         'Null Secondary',
       ])
     }
+  })
+})
+
+describe('WeeklyArenaClient podium eligibility (#785)', () => {
+  const usdt = (value: number) => ({ value, currency: 'USDT' as const })
+  const rows = [
+    weeklyRow('a', 'capped', 'Capped', { roi: 10_000, pnl: usdt(80_000) }),
+    weeklyRow('b', 'tiny', 'Tiny', { roi: 4_000, pnl: usdt(400) }),
+    weeklyRow('c', 'nopnl', 'NoPnl', { roi: 3_000, pnl: null }),
+    weeklyRow('d', 'one', 'One', { roi: 900, pnl: usdt(5_000) }),
+    weeklyRow('e', 'two', 'Two', { roi: 800, pnl: usdt(1_000) }),
+    weeklyRow('f', 'three', 'Three', { roi: 700, pnl: usdt(20_000) }),
+    weeklyRow('g', 'four', 'Four', { roi: 600, pnl: usdt(20_000) }),
+  ]
+
+  it('takes the top 3 from eligible rows and ranks the others after, keeping every row', () => {
+    const ranked = rankWeeklyRows(rows)
+    expect(ranked.map((r) => r.nickname)).toEqual([
+      'One',
+      'Two',
+      'Three',
+      'Capped',
+      'Tiny',
+      'NoPnl',
+      'Four',
+    ])
+    expect(ranked.map((r) => r.pooledRank)).toEqual([1, 2, 3, 4, 5, 6, 7])
+  })
+
+  it('renders the eligible podium and shows a capped ROI as ≥10,000%', () => {
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+    const podium = Array.from(container.querySelectorAll('.weekly-podium-card'))
+    expect(podium.map((card) => card.textContent)).toEqual([
+      expect.stringContaining('One'),
+      expect.stringContaining('Two'),
+      expect.stringContaining('Three'),
+    ])
+    expect(rankCell(container, 'Capped')).toHaveTextContent(/^[^#\d]*4$/)
+    expect(tableRow(container, 'Capped')).toHaveTextContent('≥10,000%')
+    expect(tableRow(container, 'Tiny')).not.toHaveTextContent('≥10,000%')
+  })
+
+  it('fills the top 3 in ROI order when fewer than 3 rows are eligible', () => {
+    const ranked = rankWeeklyRows([rows[0], rows[1], rows[3]])
+    expect(ranked.map((r) => r.nickname)).toEqual(['One', 'Capped', 'Tiny'])
+  })
+})
+
+describe('WeeklyArenaClient on a phone (#696)', () => {
+  it('marks the exchange column phone-hideable, carries its logo inline and shows a swipe hint', () => {
+    const rows = [weeklyRow('alpha', 'a-id', 'Mike', { roi: 12 })]
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+    const row = tableRow(container, 'Mike')
+    // Rank, trader, [exchange: hidden ≤767px], ROI …
+    expect(row.cells[2]).toHaveClass('wka-col-exchange')
+    expect(container.querySelector('thead th.wka-col-exchange')).not.toBeNull()
+    expect(row.cells[1].querySelector('.wka-exch-inline')).not.toBeNull()
+    expect(container.querySelector('.wka-scroll-hint')).toHaveTextContent('tableSwipeHint')
+    // Frozen columns narrow through CSS vars on phones, desktop defaults intact.
+    expect(row.cells[1].style.left).toBe('var(--wka-rank-w, 64px)')
+    expect(container.querySelector('style')?.textContent).toContain('--wka-rank-w: 44px')
   })
 })

@@ -12,21 +12,24 @@
  *
  * Endpoints (base www.bitmart.com/gw-api/contract-tiger/forward/v1/ifcontract):
  *   list:      GET copytrade-streamer/master/master-ranking?page&size&order=5
- *              &window_type={2|3}&comment_switch=true&chart_switch=false
- *              &master_type=1  — window_type 1=24H 2=7D 3=1M (NO 3M board;
- *              the 90d board is derived from sheet stats, spec §1.1-C).
+ *              &window_type={2|3|4}&comment_switch=true&chart_switch=false
+ *              &master_type=1  — window_type 1=24H 2=7D 3=1M 4=3M. All three
+ *              ranking windows are native boards (SG probe 2026-11-30, #712:
+ *              window_type=4 answers 90-day values distinct from 7D/30D).
  *              `total` includes hidden masters: pages are post-filtered, so
- *              the crawl runs to ceil(total/size) instead of short-page.
+ *              the capture reads ceil(total/size) pages plus one empty page
+ *              (see BITMART_LEADERBOARD_EXHAUSTION).
  *   profile:   copytrade-entry/master/getByUUID + copytrade-streamer/
  *              {master/key-metric, master/aum/info, sheet, chart,
  *               asset-preferences, master/radar/chart}
  *   positions: GET copytrade-streamer/position/list?uuid&page&size
  *   history:   GET copytrade-streamer/position/history/list (+ order/
  *              history/list, master/transferRecord)
- *   weekly arena (spec §11.21): arena/available-weeks + arena/roi-ranking
- *              ?window_type=2&master_type={1|2|3}&year&week → persisted to
- *              sources.meta.weekly_arena_latest (jsonb blob, spec note);
- *              Beacon AI commentary TEXT is never ingested (spec §14).
+ *
+ * The weekly Master ROI Arena (arena/available-weeks + arena/roi-ranking,
+ * spec §11.21) used to ride on the legacy 7d crawl and write
+ * sources.meta.weekly_arena_latest mid-crawl. An attempt-bound capture only
+ * records the board it reads, so that write is no longer made here (#712).
  *
  * WORKER-ONLY MODULE (imported via adapters/register in the worker).
  */
@@ -47,8 +50,14 @@ import type {
 } from '../../core/history-continuation'
 import { registerAdapter, type SourceAdapter } from '../../core/adapter'
 import type { FetchSession } from '../../fetch/types'
-import { apiFetcher, replayJson, type JsonFetcher } from '../../fetch/capture'
-import { getIngestPool } from '../../db'
+import {
+  apiFetcher,
+  replayJson,
+  type JsonFetcher,
+  type NumericLeaderboardPageMeta,
+} from '../../fetch/capture'
+import { captureReplayLeaderboard } from '../../fetch/replay-capture'
+import type { LeaderboardExhaustionDeclaration } from '../../acquisition-exhaustion'
 import {
   parseBitmartHistory,
   parseBitmartLeaderboardPage,
@@ -70,10 +79,40 @@ const HEADERS = {
   'x-bm-timezone-offset': '0',
 }
 
-/** Board windows: 1=24H (ignored), 2=7D, 3=1M. No 3M board (derived). */
-const BOARD_WINDOW: Record<number, number> = { 7: 2, 30: 3 }
+/** Board windows: 1=24H (ignored), 2=7D, 3=1M, 4=3M — all native. */
+const BOARD_WINDOW: Record<RankingTimeframe, number> = { 7: 2, 30: 3, 90: 4 }
 /** chart / asset-preferences / sheet window enum: 2=7D, 3=1M, 4=3M. */
 const PROFILE_WINDOW: Record<number, number> = { 7: 2, 30: 3, 90: 4 }
+
+/**
+ * The page size the SG probe read the board with (2026-11-30, #712); the
+ * page count is derived from it, so the adapter refuses any other value.
+ */
+export const BITMART_LEADERBOARD_PAGE_SIZE = 20
+/**
+ * A board total far above any observed one (98 on 2026-11-30, 123 in June):
+ * a larger total would page through hundreds of empty pages, so it is an
+ * upstream error, not a board.
+ */
+const MAX_BOARD_TOTAL = 1_000
+
+/**
+ * Exhausted-completeness contract for bitmart_futures (registered in
+ * arena.leaderboard_exhaustion_contracts). data.total counts every master,
+ * hidden ones included, and the server drops hidden masters after paging
+ * (SG probe: total 98, pages 1..5 held 9/7/2/1/2 = 21 visible rows), so the
+ * total is not the population and a short page is not the end. The page
+ * count follows from the total: pages 1..ceil(total/20) are read, page
+ * ceil(total/20)+1 must be empty, and page one is re-read after the last page.
+ */
+export const BITMART_LEADERBOARD_EXHAUSTION: LeaderboardExhaustionDeclaration = Object.freeze({
+  completeness_mode: 'exhausted' as const,
+  list_path: ['data', 'list'],
+  row_key_path: ['uuid'],
+  end_signal: { kind: 'reported_total_pages' as const, path: ['data', 'total'] },
+  board_version: { kind: 'first_page_reread' as const },
+  max_duplicate_rows: 0,
+})
 
 function endpoint(src: SourceRow, key: string, fallback: string): string {
   const endpoints = (src.meta.endpoints ?? {}) as Record<string, string>
@@ -91,61 +130,35 @@ async function bitmartFetcher(session: FetchSession): Promise<JsonFetcher> {
 }
 
 /**
- * Weekly Master ROI Arena (spec §11.21): current week's podium for the
- * three categories (1=Open / 2=Low Lev / 3=Protected Ranked) → persisted
- * as a jsonb blob on sources.meta.weekly_arena_latest ("for now" surface —
- * no dedicated table yet). Additive: failures must never fail Tier A.
+ * Upstream page meta. Anything but a success envelope with a data.list row
+ * array (an anti-bot page, a gateway error) is an upstream error, never an
+ * empty page. data.total is the end signal, not a population: it counts the
+ * hidden masters too.
  */
-async function captureWeeklyArena(
-  session: FetchSession,
-  fetcher: JsonFetcher,
-  src: SourceRow
-): Promise<void> {
-  try {
-    const weeksUrl = endpoint(src, 'arenaWeeks', `${STREAMER}/arena/available-weeks`)
-    const weeks = (await replayJson(session, fetcher, {
-      url: weeksUrl,
-      method: 'GET',
-      headers: HEADERS,
-    })) as { data?: { list?: Array<Record<string, unknown>> } }
-    const current = (weeks?.data?.list ?? []).find((w) => w.is_current_week === true)
-    if (!current) return
-
-    const rankingUrl = endpoint(src, 'arenaRanking', `${STREAMER}/arena/roi-ranking`)
-    const categories: Record<string, unknown> = {}
-    const names: Record<number, string> = { 1: 'open', 2: 'low_lev', 3: 'protected' }
-    for (const masterType of [1, 2, 3]) {
-      const payload = (await replayJson(session, fetcher, {
-        url:
-          `${rankingUrl}?window_type=2&master_type=${masterType}` +
-          `&year=${current.year}&week=${current.week}`,
-        method: 'GET',
-        headers: HEADERS,
-      })) as { data?: unknown }
-      categories[names[masterType]] = payload?.data ?? null
-    }
-
-    const blob = {
-      fetched_at: new Date().toISOString(),
-      week: current,
-      categories, // each: { list:[{rank-ordered master, weekly roi}], week_info }
-    }
-    await getIngestPool().query(
-      `UPDATE arena.sources
-          SET meta = jsonb_set(meta, '{weekly_arena_latest}', $1::jsonb)
-        WHERE id = $2`,
-      [JSON.stringify(blob), src.id]
+function bitmartLeaderboardMeta(payload: unknown, pageSize: number): NumericLeaderboardPageMeta {
+  const root = payload as { errno?: unknown; success?: unknown } | null
+  if (root?.success !== true || root?.errno !== 'OK') {
+    throw new TypeError(
+      `[bitmart] leaderboard response errno=${JSON.stringify(root?.errno)} is not a success answer`
     )
-    console.warn(
-      `[bitmart] weekly arena ${String(current.year)}-W${String(current.week)} captured ` +
-        `(${Object.keys(categories).length} categories)`
-    )
-  } catch (err) {
-    // Additive surface — never fail the board crawl over it.
-    console.warn(
-      `[bitmart] weekly arena capture failed (board unaffected):`,
-      err instanceof Error ? err.message : err
-    )
+  }
+  const data = bitmartData(payload)
+  if (!data || !Array.isArray(data.list)) {
+    throw new TypeError('[bitmart] leaderboard response must contain data.list')
+  }
+  if (data.list.length > pageSize) {
+    throw new TypeError('[bitmart] leaderboard page holds more rows than the page size')
+  }
+  const total = typeof data.total === 'string' ? Number(data.total) : data.total
+  if (typeof total === 'number' && total > MAX_BOARD_TOTAL) {
+    throw new TypeError(`[bitmart] leaderboard data.total must be at most ${MAX_BOARD_TOTAL}`)
+  }
+  return {
+    rowCount: data.list.length,
+    reportedPopulation: null,
+    reportedPageCount: null,
+    reportedCurrentPage: null,
+    reportedPageSize: null,
   }
 }
 
@@ -161,57 +174,67 @@ const bitmartAdapter: SourceAdapter = {
   },
 
   /**
-   * One crawl per native TF (7d window_type=2 / 30d window_type=3). The
-   * server's `total` counts hidden masters and every page is post-filtered,
-   * so we paginate to ceil(total/size) and tolerate short/empty pages
-   * mid-crawl (replayPaged's short-page stop rule would truncate here).
+   * One capture per window (7D window_type=2 / 30D 3 / 90D 4): pages
+   * 1..ceil(total/size), then the empty page after them, then page one again.
+   * Each RAW page is the upstream response verbatim.
    */
+  async captureLeaderboard(session, src, timeframe, options) {
+    const windowType = BOARD_WINDOW[timeframe]
+    if (windowType === undefined) {
+      throw new Error(`[bitmart] no ${String(timeframe)}d board`)
+    }
+    const pageSize = src.page_size
+    if (pageSize !== BITMART_LEADERBOARD_PAGE_SIZE) {
+      throw new TypeError(
+        `[bitmart] source page_size must be ${BITMART_LEADERBOARD_PAGE_SIZE} (the probed page size)`
+      )
+    }
+    options?.signal?.throwIfAborted()
+    const fetcher = await bitmartFetcher(session)
+    const listUrl = endpoint(src, 'list', `${STREAMER}/master/master-ranking`)
+    const order = Number(src.meta.list_order) || 5 // site default sort
+    return captureReplayLeaderboard(
+      { session, fetcher, src, label: 'bitmart', signal: options?.signal },
+      {
+        buildRequest: (pageIndex) => ({
+          url:
+            `${listUrl}?page=${pageIndex}&size=${pageSize}&order=${order}` +
+            `&window_type=${windowType}&comment_switch=true&chart_switch=false&master_type=1`,
+          method: 'GET',
+          headers: HEADERS,
+        }),
+        publicRequest: {
+          query: [
+            'page',
+            'size',
+            'order',
+            'window_type',
+            'comment_switch',
+            'chart_switch',
+            'master_type',
+          ],
+        },
+        pageBinding: { location: 'query', key: 'page' },
+        extractMeta: (payload) => bitmartLeaderboardMeta(payload, pageSize),
+        pageSize,
+        exhaustion: BITMART_LEADERBOARD_EXHAUSTION,
+      }
+    )
+  },
+
   async *listLeaderboard(
     session: FetchSession,
     src: SourceRow,
     timeframe: RankingTimeframe
   ): AsyncIterable<RawPage> {
-    const windowType = BOARD_WINDOW[timeframe]
-    if (windowType === undefined) {
-      throw new Error(`[bitmart] no native ${timeframe}d board — 90d is a derived board`)
-    }
-    const fetcher = await bitmartFetcher(session)
-    const listUrl = endpoint(src, 'list', `${STREAMER}/master/master-ranking`)
-    const pageSize = src.page_size ?? 20
-    const order = Number(src.meta.list_order) || 5 // site default sort
-    // Validation knob: src.meta.max_pages caps the crawl (smoke runs).
-    const maxPages = Number(src.meta.max_pages) || null
-
-    let totalPages: number | null = null
-    for (let pageIndex = 1; ; pageIndex++) {
-      const payload = await replayJson(session, fetcher, {
-        url:
-          `${listUrl}?page=${pageIndex}&size=${pageSize}&order=${order}` +
-          `&window_type=${windowType}&comment_switch=true&chart_switch=false&master_type=1`,
-        method: 'GET',
-        headers: HEADERS,
-      })
-      const parsed = parseBitmartLeaderboardPage(payload, dummyCtx(src))
-      if (totalPages === null && parsed.reportedTotal !== null) {
-        totalPages = Math.ceil(parsed.reportedTotal / pageSize)
-      }
-      if (parsed.rows.length > 0) {
-        yield { pageIndex, payload, url: listUrl, fetchedAt: new Date().toISOString() }
-      }
-      if (maxPages !== null && pageIndex >= maxPages) break
-      if (pageIndex >= (totalPages ?? 1)) break
-      if (pageIndex >= 50) break // hard safety cap
-    }
-
-    // Weekly Master ROI Arena rides on the 7d crawl (once per Tier-A cycle).
-    if (timeframe === 7) await captureWeeklyArena(session, fetcher, src)
+    const capture = await bitmartAdapter.captureLeaderboard!(session, src, timeframe)
+    yield* capture.parsePages
   },
 
   /**
    * Profile bundle per TF (7 replayed requests): identity + key metrics
    * (Latest NAV!) + AUM/copiers + Master Performance sheet + daily ROI/PnL
-   * chart + asset-preference donut + rank rings. The sheet's 3M window
-   * (window=4) is the SUBSTRATE of the derived 90d board.
+   * chart + asset-preference donut + rank rings.
    */
   async getProfile(
     session: FetchSession,

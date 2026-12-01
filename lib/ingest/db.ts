@@ -14,7 +14,7 @@
 import { readFileSync } from 'fs'
 import { resolve as resolvePath } from 'path'
 import type { ConnectionOptions } from 'tls'
-import { Pool, types, type PoolClient, type QueryResult, type QueryResultRow } from 'pg'
+import { Client, Pool, types, type PoolClient, type QueryResult, type QueryResultRow } from 'pg'
 
 /**
  * Smallest database capability shared by pool clients and authority-fenced
@@ -48,6 +48,8 @@ export const INGEST_DB_STATEMENT_TIMEOUT_MS = 4 * 60_000
 export const INGEST_DB_QUERY_TIMEOUT_MS = 5 * 60_000
 export const INGEST_DB_LOCK_TIMEOUT_MS = 60_000
 export const INGEST_DB_KEEPALIVE_INITIAL_DELAY_MS = 10_000
+/** Longest a checkout waits for a pool slot / new connection before failing. */
+export const INGEST_DB_CONNECTION_TIMEOUT_MS = 10_000
 
 /**
  * TLS for the ingest pool (service-level write credentials over Supavisor).
@@ -188,7 +190,7 @@ function createWorkerPool(url: string, max: number, label: string): Pool {
     // idle clients at 10s both avoids stale sockets AND returns the pooler
     // slot to the other node faster.
     idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 10_000,
+    connectionTimeoutMillis: INGEST_DB_CONNECTION_TIMEOUT_MS,
     // Server-side deadline for normal slow/blocked SQL.  query_timeout is
     // intentionally wider: it also rejects the local Promise when Supavisor
     // has lost the backend response and PostgreSQL can no longer cancel it.
@@ -301,5 +303,45 @@ export async function closeRankPublicationPool(): Promise<void> {
   if (rankPublicationPool) {
     await rankPublicationPool.end()
     rankPublicationPool = null
+  }
+}
+
+/** Connect + query deadline of one database liveness probe. */
+export const DATABASE_LIVENESS_TIMEOUT_MS = 10_000
+
+/**
+ * Database liveness probe (issue #725): open ONE fresh connection — never a
+ * pooled client, which could still look healthy while new connections fail —
+ * and read when the postmaster last started (epoch ms). A change in that value
+ * means PostgreSQL restarted (crash recovery included); a throw means the
+ * database was unreachable within the deadline.
+ */
+export async function probeDatabasePostmasterStart(
+  timeoutMs: number = DATABASE_LIVENESS_TIMEOUT_MS
+): Promise<number> {
+  const url = ingestDatabaseUrl()
+  const client = new Client({
+    connectionString: url,
+    ssl: resolveIngestSsl(url).ssl,
+    connectionTimeoutMillis: timeoutMs,
+    statement_timeout: timeoutMs,
+    query_timeout: timeoutMs + 5_000,
+  })
+  // A connection dropped mid-probe must not become an uncaughtException.
+  client.on('error', (err) => {
+    console.error('[db-liveness] probe connection error:', err.message)
+  })
+  try {
+    await client.connect()
+    const { rows } = await client.query<{ started_ms: number | null }>(
+      `SELECT (extract(epoch FROM pg_postmaster_start_time()) * 1000)::int8 AS started_ms`
+    )
+    const startedMs = rows[0]?.started_ms
+    if (typeof startedMs !== 'number' || !Number.isSafeInteger(startedMs) || startedMs <= 0) {
+      throw new Error(`pg_postmaster_start_time() returned an unusable value: ${String(startedMs)}`)
+    }
+    return startedMs
+  } finally {
+    await client.end().catch(() => undefined)
   }
 }

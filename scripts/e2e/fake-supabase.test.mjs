@@ -211,3 +211,44 @@ test('an alias-source trader: ranked under the alias, resolved to the slug by ei
   )
   assert.deepEqual(callRpc('some_other_rpc', {}), [])
 })
+
+test('stores wallet claim challenges and consumes each one once', async (t) => {
+  const server = await startFakeSupabase({ port: 0 })
+  t.after(() => server.close())
+  const base = `http://127.0.0.1:${server.address().port}/rest/v1/wallet_claim_challenges`
+  const nonce = 'a'.repeat(64)
+  const row = {
+    user_id: 'user-1',
+    source: 'hyperliquid',
+    trader_key: '0xabc',
+    nonce,
+    domain: 'www.arenafi.org',
+    message: 'm',
+    issued_at: '2026-11-30T00:00:00.000Z',
+    expires_at: '2999-01-01T00:00:00.000Z',
+  }
+  const post = (body) =>
+    fetch(base, { method: 'POST', body: JSON.stringify(body) }).then((res) => res.status)
+  assert.equal(await post(row), 201)
+  assert.equal(await post(row), 409)
+
+  const read = await fetch(`${base}?nonce=eq.${nonce}`)
+  assert.equal((await read.json())[0].consumed_at, null)
+
+  const reserve = (token) =>
+    fetch(
+      `${base}?nonce=eq.${nonce}&user_id=eq.user-1&consumed_at=is.null&expires_at=gt.2026-11-30T00:01:00.000Z`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ consumed_at: '2026-11-30T00:01:00.000Z', reservation_token: token }),
+      }
+    ).then((res) => res.json())
+  assert.equal((await reserve('t-1')).length, 1)
+  assert.equal((await reserve('t-2')).length, 0)
+
+  const removed = await fetch(`${base}?user_id=eq.user-1&expires_at=lt.3000-01-01T00:00:00.000Z`, {
+    method: 'DELETE',
+  })
+  assert.equal(removed.status, 204)
+  assert.deepEqual(await (await fetch(`${base}?nonce=eq.${nonce}`)).json(), [])
+})

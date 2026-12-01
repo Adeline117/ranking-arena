@@ -146,6 +146,17 @@ export interface ParsedLeaderboardRow {
   walletAddress: string | null
   traderKind: TraderKind
   botStrategy: BotStrategy | null
+  /**
+   * Set (always to true) only when the captured row carries NO identity
+   * signal, so traderKind='human' / botStrategy=null are the parser's
+   * default rather than an observation. Example: an MEXC traders/v2 row with
+   * traderType='NORMAL' — MEXC's AI agents are identified by the separate
+   * AI-tab roster, not by that field. Tier-A publication resolves such a row
+   * to the identity already stored for the trader (identities are
+   * immutable); a trader not yet stored keeps the default. A row with an
+   * identity signal never sets this, so a real conflict is still rejected.
+   */
+  traderKindDefaulted?: true
   headlineRoi: number | null
   headlinePnl: number | null
   headlineWinRate: number | null

@@ -216,6 +216,225 @@ function TrustStrip({ items }: { items: string[] }) {
   )
 }
 
+interface BetaFreePricingViewProps {
+  t: (key: string) => string
+  features: string[]
+  viewerIsLifetime: boolean
+  lifetimeOwnedLabel: string
+}
+
+/**
+ * PRO_FREE_PROMO 开启时的定价页(2026-11-30 #695):促销期只讲一件事——
+ * 「Beta 期间全部功能免费」。不出现结账/试用/退款/锁定价格等此刻无法兑现的
+ * 承诺;正式上线后的价格只作次要参考。开关关闭时整页回到原定价体验。
+ */
+function BetaFreePricingView({
+  t,
+  features,
+  viewerIsLifetime,
+  lifetimeOwnedLabel,
+}: BetaFreePricingViewProps) {
+  const ty = tokens.typography
+  const postLaunchPrices = [
+    {
+      key: 'monthly',
+      label: resolved(t('monthly'), 'monthly', 'Monthly'),
+      value: `$${PRICING.monthly.price}/${resolved(t('perMonthShort'), 'perMonthShort', 'mo')}`,
+    },
+    {
+      key: 'yearly',
+      label: resolved(t('yearly'), 'yearly', 'Yearly'),
+      value: `$${PRICING.yearly.price}/${resolved(t('perYearShort'), 'perYearShort', 'year')}`,
+    },
+    {
+      key: 'lifetime',
+      label: resolved(t('pricingLifetimePro'), 'pricingLifetimePro', 'Lifetime Pro'),
+      value: `$${PRICING.lifetime.price}`,
+    },
+  ]
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        background: tokens.colors.bg.primary,
+        color: tokens.colors.text.primary,
+      }}
+    >
+      <div
+        className="pricing-page-content"
+        data-testid="pricing-beta-free"
+        style={{
+          maxWidth: 720,
+          margin: '0 auto',
+          padding: `${tokens.spacing[10]} ${tokens.spacing[6]}`,
+          textAlign: 'center',
+        }}
+      >
+        <h1
+          className="pricing-page-title"
+          style={{
+            fontSize: 'clamp(24px, 6vw, 36px)',
+            fontWeight: ty.fontWeight.extrabold,
+            marginBottom: tokens.spacing[3],
+            letterSpacing: '-0.02em',
+          }}
+        >
+          {resolved(
+            t('pricingPromoTitle'),
+            'pricingPromoTitle',
+            'Every feature is free during beta'
+          )}
+        </h1>
+        <p
+          className="pricing-page-subtitle"
+          style={{
+            fontSize: ty.fontSize.md,
+            color: tokens.colors.text.secondary,
+            marginBottom: tokens.spacing[6],
+            lineHeight: ty.lineHeight.normal,
+          }}
+        >
+          {resolved(
+            t('pricingPromoSubtitle'),
+            'pricingPromoSubtitle',
+            'Rankings, trader analytics, advanced filters and comparison are all open. No payment or card required.'
+          )}
+        </p>
+        {viewerIsLifetime ? (
+          <LifetimeOwnedLabel label={lifetimeOwnedLabel} />
+        ) : (
+          <Link
+            href="/"
+            onClick={() => trackEvent('click_upgrade_cta', { plan: 'beta_free' })}
+            style={{
+              display: 'inline-block',
+              padding: `${tokens.spacing[3]} ${tokens.spacing[8]}`,
+              borderRadius: tokens.radius.md,
+              background: 'var(--color-brand-deep)',
+              color: 'var(--color-on-accent, #fff)',
+              textDecoration: 'none',
+              fontWeight: ty.fontWeight.bold,
+              fontSize: ty.fontSize.md,
+            }}
+          >
+            {resolved(t('pricingBetaFreeCta'), 'pricingBetaFreeCta', 'Use every feature for free')}
+          </Link>
+        )}
+
+        <div
+          style={{
+            marginTop: tokens.spacing[10],
+            padding: tokens.spacing[8],
+            borderRadius: tokens.radius.lg,
+            border: `1px solid ${tokens.colors.border.primary}`,
+            background: tokens.colors.bg.secondary,
+            textAlign: 'left',
+          }}
+        >
+          <h2
+            style={{
+              fontSize: ty.fontSize.lg,
+              fontWeight: ty.fontWeight.bold,
+              marginBottom: tokens.spacing[4],
+            }}
+          >
+            {resolved(
+              t('pricingBetaIncludedTitle'),
+              'pricingBetaIncludedTitle',
+              'Included free during beta'
+            )}
+          </h2>
+          <ul
+            style={{
+              listStyle: 'none',
+              padding: 0,
+              margin: 0,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: tokens.spacing[1],
+            }}
+          >
+            {features.map((f) => (
+              <li
+                key={f}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: tokens.spacing[2],
+                  padding: `${tokens.spacing[2]} 0`,
+                  fontSize: ty.fontSize.base,
+                  color: tokens.colors.text.primary,
+                }}
+              >
+                <CheckIcon size={15} color={tokens.colors.accent.success} /> {f}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div
+          data-testid="pricing-post-launch"
+          style={{
+            marginTop: tokens.spacing[8],
+            padding: tokens.spacing[6],
+            borderRadius: tokens.radius.lg,
+            border: `1px dashed ${tokens.colors.border.primary}`,
+            textAlign: 'left',
+          }}
+        >
+          <h2
+            style={{
+              fontSize: ty.fontSize.base,
+              fontWeight: ty.fontWeight.semibold,
+              color: tokens.colors.text.secondary,
+              marginBottom: tokens.spacing[3],
+            }}
+          >
+            {resolved(
+              t('pricingPostLaunchTitle'),
+              'pricingPostLaunchTitle',
+              'Planned prices after launch'
+            )}
+          </h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: tokens.spacing[6] }}>
+            {postLaunchPrices.map((p) => (
+              <div key={p.key}>
+                <div style={{ fontSize: ty.fontSize.xs, color: tokens.colors.text.tertiary }}>
+                  {p.label}
+                </div>
+                <div
+                  style={{
+                    fontSize: ty.fontSize.md,
+                    fontWeight: ty.fontWeight.semibold,
+                    color: tokens.colors.text.secondary,
+                  }}
+                >
+                  {p.value}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p
+            style={{
+              marginTop: tokens.spacing[3],
+              marginBottom: 0,
+              fontSize: ty.fontSize.xs,
+              color: tokens.colors.text.tertiary,
+              lineHeight: ty.lineHeight.normal,
+            }}
+          >
+            {resolved(
+              t('pricingPostLaunchNote'),
+              'pricingPostLaunchNote',
+              'For reference only. Nothing is charged during beta; paid plans will be announced on the site before they start.'
+            )}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 interface PricingPageClientProps {
   lifetimeCount?: number
   /** Server-computed: Stripe checkout runtime is live and configured. */
@@ -353,6 +572,17 @@ export default function PricingPageClient({
         }
       : undefined
 
+  if (PRO_FREE_PROMO) {
+    return (
+      <BetaFreePricingView
+        t={t}
+        features={[...freeFeatures, ...features]}
+        viewerIsLifetime={viewerIsLifetime}
+        lifetimeOwnedLabel={lifetimeOwnedLabel}
+      />
+    )
+  }
+
   return (
     <div
       style={{
@@ -380,9 +610,7 @@ export default function PricingPageClient({
             letterSpacing: '-0.02em',
           }}
         >
-          {PRO_FREE_PROMO
-            ? resolved(t('pricingPromoTitle'), 'pricingPromoTitle', 'Pro is unlocked during beta')
-            : resolved(t('pricingTitle'), 'pricingTitle', 'Upgrade to Pro')}
+          {resolved(t('pricingTitle'), 'pricingTitle', 'Upgrade to Pro')}
         </h1>
         <p
           className="pricing-page-subtitle"
@@ -393,64 +621,29 @@ export default function PricingPageClient({
             lineHeight: 1.5,
           }}
         >
-          {PRO_FREE_PROMO
-            ? resolved(
-                t('pricingPromoSubtitle'),
-                'pricingPromoSubtitle',
-                'Use every Pro feature now. Subscribe only if you want to lock in the founding price.'
-              )
-            : resolved(t('pricingSubtitle'), 'pricingSubtitle', 'Unlock all premium features')}
+          {resolved(t('pricingSubtitle'), 'pricingSubtitle', 'Unlock all premium features')}
         </p>
-        {!PRO_FREE_PROMO && (
-          <div
-            className="pricing-promo-note"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 16px',
-              borderRadius: 20,
-              background: 'var(--color-accent-primary-bg, rgba(59, 130, 246, 0.1))',
-              color: 'var(--color-accent-primary)',
-              fontSize: 14,
-              fontWeight: 600,
-              marginBottom: tokens.spacing[6],
-            }}
-          >
-            {resolved(
-              t('pricingTrialBadge'),
-              'pricingTrialBadge',
-              '7-day free trial on Pro monthly & yearly. Cancel anytime.'
-            )}
-          </div>
-        )}
-
-        {/* 促销期提示(2026-07-10 owner 拍板):顶栏喊「Pro 全免费」而本页推
-            付费,同屏矛盾——促销开着时明说「现在免费,买=锁定价格支持我们」。
-            PRO_FREE_PROMO=false 自动消失。 */}
-        {PRO_FREE_PROMO && (
-          <div
-            style={{
-              maxWidth: 560,
-              margin: '0 auto',
-              marginBottom: tokens.spacing[4],
-              padding: '10px 16px',
-              borderRadius: 12,
-              background: 'var(--color-accent-success-12)',
-              border: '1px solid var(--color-accent-success-20)',
-              color: 'var(--color-accent-success)',
-              fontSize: 13,
-              fontWeight: 600,
-              textAlign: 'center',
-            }}
-          >
-            {resolved(
-              t('pricingPromoNote'),
-              'pricingPromoNote',
-              'All Pro features are currently free for everyone. Subscribing now locks in this price and supports Arena.'
-            )}
-          </div>
-        )}
+        <div
+          className="pricing-promo-note"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '8px 16px',
+            borderRadius: 20,
+            background: 'var(--color-accent-primary-bg, rgba(59, 130, 246, 0.1))',
+            color: 'var(--color-accent-primary)',
+            fontSize: 14,
+            fontWeight: 600,
+            marginBottom: tokens.spacing[6],
+          }}
+        >
+          {resolved(
+            t('pricingTrialBadge'),
+            'pricingTrialBadge',
+            '7-day free trial on Pro monthly & yearly. Cancel anytime.'
+          )}
+        </div>
 
         {/* Founding member urgency banner */}
         <div
@@ -488,61 +681,52 @@ export default function PricingPageClient({
           </span>
         </div>
 
-        {/* Social proof stats */}
-        <div
-          className="pricing-proof-stats"
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            gap: tokens.spacing[8],
-            flexWrap: 'wrap',
-            marginBottom: tokens.spacing[10],
-          }}
-        >
-          {[
-            // The board count is a live fact or it is not shown at all.
-            ...(productFacts.sourceBoardCount === null
-              ? []
-              : [
-                  {
-                    value: `${productFacts.sourceBoardCount}+`,
-                    label: resolved(
-                      t('pricingStatExchangesTracked'),
-                      'pricingStatExchangesTracked',
-                      'Live Ranking Boards'
-                    ),
-                  },
-                ]),
-            {
-              value: productFacts.leaderboardRefreshLabel,
-              label: resolved(
-                t('pricingStatUpdateFrequency'),
-                'pricingStatUpdateFrequency',
-                'Update Frequency'
-              ),
-            },
-          ].map((stat) => (
-            <div key={stat.label} style={{ textAlign: 'center', minWidth: 120 }}>
-              <div
-                style={{
-                  fontSize: 28,
-                  fontWeight: 800,
-                  background: tokens.gradient.primary,
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                  letterSpacing: '-0.02em',
-                  lineHeight: 1.2,
-                }}
-              >
-                {stat.value}
+        {/* Social proof stats. Only live facts are shown: no fixed leaderboard
+            cadence is promised (publication can pause; rows carry their own
+            update time), and the board count renders only when it is live. */}
+        {productFacts.sourceBoardCount !== null && (
+          <div
+            className="pricing-proof-stats"
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              gap: tokens.spacing[8],
+              flexWrap: 'wrap',
+              marginBottom: tokens.spacing[10],
+            }}
+          >
+            {[
+              {
+                value: `${productFacts.sourceBoardCount}+`,
+                label: resolved(
+                  t('pricingStatExchangesTracked'),
+                  'pricingStatExchangesTracked',
+                  'Live Ranking Boards'
+                ),
+              },
+            ].map((stat) => (
+              <div key={stat.label} style={{ textAlign: 'center', minWidth: 120 }}>
+                <div
+                  style={{
+                    fontSize: 28,
+                    fontWeight: 800,
+                    background: tokens.gradient.primary,
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text',
+                    letterSpacing: '-0.02em',
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {stat.value}
+                </div>
+                <div style={{ fontSize: 13, color: tokens.colors.text.tertiary, marginTop: 4 }}>
+                  {stat.label}
+                </div>
               </div>
-              <div style={{ fontSize: 13, color: tokens.colors.text.tertiary, marginTop: 4 }}>
-                {stat.label}
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         {/* Billing toggle */}
         <div
@@ -876,41 +1060,33 @@ export default function PricingPageClient({
                 >
                   {checkoutLoading
                     ? '...'
-                    : PRO_FREE_PROMO
-                      ? resolved(
-                          t('pricingPromoCta'),
-                          'pricingPromoCta',
-                          'Lock in the founding price'
-                        )
-                      : resolved(t('upgradeToPro'), 'upgradeToPro', 'Upgrade to Pro')}
+                    : resolved(t('upgradeToPro'), 'upgradeToPro', 'Upgrade to Pro')}
                 </button>
-                {!PRO_FREE_PROMO && (
-                  <button
-                    onClick={() => {
-                      trackEvent('click_free_trial', { plan: billing })
-                      directCheckout({ plan: billing, trial: true })
-                    }}
-                    disabled={checkoutLoading}
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      padding: '12px 0',
-                      borderRadius: tokens.radius.md,
-                      background: 'transparent',
-                      textAlign: 'center',
-                      color: 'var(--color-brand-text)',
-                      border: `1px solid ${tokens.colors.accent.brand}`,
-                      fontWeight: 600,
-                      fontSize: 14,
-                      marginTop: tokens.spacing[3],
-                      transition: 'all 0.2s',
-                      cursor: checkoutLoading ? 'wait' : 'pointer',
-                      opacity: checkoutLoading ? 0.5 : 1,
-                    }}
-                  >
-                    {resolved(t('startFreeTrial'), 'startFreeTrial', 'Start 7-Day Free Trial')}
-                  </button>
-                )}
+                <button
+                  onClick={() => {
+                    trackEvent('click_free_trial', { plan: billing })
+                    directCheckout({ plan: billing, trial: true })
+                  }}
+                  disabled={checkoutLoading}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    padding: '12px 0',
+                    borderRadius: tokens.radius.md,
+                    background: 'transparent',
+                    textAlign: 'center',
+                    color: 'var(--color-brand-text)',
+                    border: `1px solid ${tokens.colors.accent.brand}`,
+                    fontWeight: 600,
+                    fontSize: 14,
+                    marginTop: tokens.spacing[3],
+                    transition: 'all 0.2s',
+                    cursor: checkoutLoading ? 'wait' : 'pointer',
+                    opacity: checkoutLoading ? 0.5 : 1,
+                  }}
+                >
+                  {resolved(t('startFreeTrial'), 'startFreeTrial', 'Start 7-Day Free Trial')}
+                </button>
               </>
             ) : (
               <>
@@ -932,36 +1108,28 @@ export default function PricingPageClient({
                     boxShadow: '0 4px 14px color-mix(in srgb, var(--color-brand) 35%, transparent)',
                   }}
                 >
-                  {PRO_FREE_PROMO
-                    ? resolved(
-                        t('pricingPromoSignupCta'),
-                        'pricingPromoSignupCta',
-                        'Create an account to lock the price'
-                      )
-                    : resolved(t('signUpForPro'), 'signUpForPro', 'Sign Up for Pro')}
+                  {resolved(t('signUpForPro'), 'signUpForPro', 'Sign Up for Pro')}
                 </Link>
-                {!PRO_FREE_PROMO && (
-                  <Link
-                    href={buildPricingLoginHref('trial', billing)}
-                    onClick={() => trackEvent('click_free_trial', { plan: billing })}
-                    style={{
-                      display: 'block',
-                      padding: '12px 0',
-                      borderRadius: tokens.radius.md,
-                      background: 'transparent',
-                      textAlign: 'center',
-                      color: 'var(--color-brand-text)',
-                      textDecoration: 'none',
-                      border: `1px solid ${tokens.colors.accent.brand}`,
-                      fontWeight: 600,
-                      fontSize: 14,
-                      marginTop: tokens.spacing[3],
-                      transition: 'all 0.2s',
-                    }}
-                  >
-                    {resolved(t('startFreeTrial'), 'startFreeTrial', 'Start 7-Day Free Trial')}
-                  </Link>
-                )}
+                <Link
+                  href={buildPricingLoginHref('trial', billing)}
+                  onClick={() => trackEvent('click_free_trial', { plan: billing })}
+                  style={{
+                    display: 'block',
+                    padding: '12px 0',
+                    borderRadius: tokens.radius.md,
+                    background: 'transparent',
+                    textAlign: 'center',
+                    color: 'var(--color-brand-text)',
+                    textDecoration: 'none',
+                    border: `1px solid ${tokens.colors.accent.brand}`,
+                    fontWeight: 600,
+                    fontSize: 14,
+                    marginTop: tokens.spacing[3],
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  {resolved(t('startFreeTrial'), 'startFreeTrial', 'Start 7-Day Free Trial')}
+                </Link>
               </>
             )}
 
@@ -974,17 +1142,11 @@ export default function PricingPageClient({
                 marginBottom: 0,
               }}
             >
-              {PRO_FREE_PROMO
-                ? resolved(
-                    t('pricingPromoFinePrint'),
-                    'pricingPromoFinePrint',
-                    'No purchase is required to use Pro during the beta promotion.'
-                  )
-                : resolved(
-                    t('freeTrialDesc'),
-                    'freeTrialDesc',
-                    'Try all Pro features free for 7 days. Cancel anytime.'
-                  )}
+              {resolved(
+                t('freeTrialDesc'),
+                'freeTrialDesc',
+                'Try all Pro features free for 7 days. Cancel anytime.'
+              )}
             </p>
 
             <TrustStrip

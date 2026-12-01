@@ -6,21 +6,30 @@
  * plu:1w:tGLOBAL:USD/hist and parses row[2]=username, row[6]=value):
  *
  *   GET api-pub.bitfinex.com/v2/rankings/{key}:{period}:tGLOBAL:USD/hist
- *       ?limit&sort=-1
+ *       ?start&end&limit&sort=-1
  *
  * Key space (enumerated live 2026-06-12):
  *   plu_diff  unrealised-profit period delta  → THE board (window-PnL
  *             semantics, widest membership: 212 @1w / 211 @1M)
- *   plu       unrealised profit (position)    → extras
- *   plr       realised profit                 → extras (70 @1w)
- *   vol       traded volume                   → extras (192 @1w)
+ *   plu / plr / vol                            → not captured (see below)
  *   Periods: 1w→7d, 1M→30d. NO 90d period exists. 3h exists but is
  *   sub-TF (and vol:3h serves stale 2021 data) — never requested.
  *
- * /hist returns HISTORICAL snapshots mixed (one per week for 1w, per
- * month for 1M); sort=-1 puts the latest snapshot first, so latest-ts
- * row filtering inside `limit` is complete. Origin refreshes weekly/
- * monthly — cadence_tier_a is relaxed accordingly (12h).
+ * /hist without bounds returns HISTORICAL snapshots mixed (one per week for
+ * 1w, per month for 1M). The attempt-bound capture therefore reads only the
+ * latest snapshot: one discovery request (limit=1, sort=-1) names its
+ * timestamp t, then the board request asks for [start=t, end=capture start]
+ * (start=end is refused upstream with 10020; public probe 2026-11-30: the
+ * window returns exactly that snapshot, 204 rows, ranks 1..204, 22 of them
+ * anonymous "-"). A response holding only timestamp t over that window proves
+ * no newer snapshot existed at capture start; a response short of the limit
+ * proves the snapshot was read whole. BITFINEX_LEADERBOARD_EXHAUSTION
+ * (ranked_snapshot) then proves the snapshot complete: one timestamp, ranks
+ * exactly 1..N, no username twice, anonymous rows counted apart.
+ *
+ * The extras boards (plu/plr/vol, joined by username into the old composite
+ * page) are separate snapshots with their own membership; they are not part
+ * of this one-board capture, so leaderboard rows carry no volume.
  *
  * TIER-A-ONLY SOURCE: Bitfinex exposes no public per-username profile/
  * positions/history API keyed by leaderboard identity. The tracker's
@@ -37,7 +46,18 @@ import { registerAdapter, type SourceAdapter } from '../../core/adapter'
 import type { FetchSession } from '../../fetch/types'
 import { BlockedUpstreamError, isBlockedStatus } from '../../fetch/rate-limiter'
 import {
+  captureNumericLeaderboard,
+  type JsonFetcher,
+  type LeaderboardCapture,
+  type NumericLeaderboardPageMeta,
+} from '../../fetch/capture'
+import { allowlistedPublicRequest } from '../../fetch/replay-capture'
+import type { LeaderboardExhaustionDeclaration } from '../../acquisition-exhaustion'
+import {
+  BFX_ANONYMOUS_USERNAME,
+  BFX_MTS,
   BFX_RANK,
+  BFX_USERNAME,
   parseBitfinexHistory,
   parseBitfinexLeaderboardPage,
   parseBitfinexPositions,
@@ -45,10 +65,8 @@ import {
 } from './parsers'
 
 const RANKINGS_BASE = 'https://api-pub.bitfinex.com/v2/rankings'
-const DEFAULT_BOARD_KEY = 'plu_diff'
-const DEFAULT_EXTRA_KEYS = ['plu', 'plr', 'vol']
+const BOARD_KEY = 'plu_diff'
 const DEFAULT_SYMBOL = 'tGLOBAL'
-const DEFAULT_HIST_LIMIT = 2_500 // latest snapshot ≈212 rows; 10× headroom
 const DAY_MS = 86_400_000
 
 /** Native period labels; 90d does not exist upstream (timeframes_native=[7,30]). */
@@ -60,7 +78,42 @@ const PERIOD: Partial<Record<RankingTimeframe, string>> = { 7: '1w', 30: '1M' }
  *  that key still serves April-2021 data). */
 const MAX_SNAPSHOT_AGE_DAYS: Partial<Record<RankingTimeframe, number>> = { 7: 21, 30: 75 }
 
-type Row = unknown[]
+/**
+ * sources.page_size the capture requires: the request limit, far above one
+ * snapshot (~204 rows), so a whole snapshot is a short page.
+ */
+export const BITFINEX_LEADERBOARD_PAGE_SIZE = 2_500
+
+/**
+ * Reviewed exhaustion contract (registered in
+ * arena.leaderboard_exhaustion_contracts for `bitfinex`): the payload is the
+ * row array; a row is [mts, _, username, rank, _, _, value, ...]. Complete
+ * when the rows are one snapshot ranked exactly 1..N, no username repeats,
+ * the anonymous "-" rows are counted apart, the page is short of the limit
+ * and a re-read returns the same rows.
+ */
+export const BITFINEX_LEADERBOARD_EXHAUSTION: LeaderboardExhaustionDeclaration = Object.freeze({
+  completeness_mode: 'exhausted' as const,
+  list_path: [],
+  row_key_path: [String(BFX_USERNAME)],
+  end_signal: { kind: 'short_page' as const },
+  board_version: { kind: 'first_page_reread' as const },
+  max_duplicate_rows: 0,
+  ranked_snapshot: {
+    kind: 'contiguous_rank' as const,
+    timestamp_path: [String(BFX_MTS)],
+    rank_path: [String(BFX_RANK)],
+    placeholder_keys: [BFX_ANONYMOUS_USERNAME],
+  },
+})
+
+/**
+ * The numeric capture binds every request to a 1-based page in its public
+ * request, so the request carries `page=1`, which the endpoint ignores
+ * (public probe 2026-11-30: identical bytes with and without it). Only page 1
+ * is ever requested (safetyPageCap 1; the re-read asks for it again).
+ */
+const BOARD_PAGE_QUERY_KEY = 'page'
 
 function endpoint(src: SourceRow, key: string, fallback: string): string {
   const endpoints = (src.meta.endpoints ?? {}) as Record<string, string>
@@ -77,38 +130,115 @@ async function fetchJson(session: FetchSession, url: string): Promise<unknown> {
   })
 }
 
-interface RankingSnapshot {
-  ts: number
-  rows: Row[]
-  url: string
-}
-
-/** Fetch one ranking key's history and keep only the LATEST snapshot
- *  (all rows sharing the max mts — complete under sort=-1). */
-async function fetchLatestSnapshot(
-  session: FetchSession,
-  src: SourceRow,
-  key: string,
-  period: string
-): Promise<RankingSnapshot> {
+function boardUrl(src: SourceRow, period: string): string {
   const base = endpoint(src, 'rankings', RANKINGS_BASE)
   const symbol = String(src.meta.symbol ?? DEFAULT_SYMBOL)
-  const limit = Number(src.meta.hist_limit) || DEFAULT_HIST_LIMIT
-  const url = `${base}/${key}:${period}:${symbol}:USD/hist?limit=${limit}&sort=-1`
+  return `${base}/${BOARD_KEY}:${period}:${symbol}:USD/hist`
+}
 
+/** The latest snapshot's timestamp: the first row of a newest-first read. */
+async function latestSnapshotTimestamp(
+  session: FetchSession,
+  src: SourceRow,
+  period: string
+): Promise<number> {
+  const url = `${boardUrl(src, period)}?limit=1&sort=-1`
   const payload = await fetchJson(session, url)
-  if (!Array.isArray(payload)) {
-    throw new Error(`[bitfinex] unexpected rankings shape from ${url}`)
+  const first = Array.isArray(payload) ? payload[0] : undefined
+  const ts = Array.isArray(first) ? first[BFX_MTS] : undefined
+  if (typeof ts !== 'number' || !Number.isSafeInteger(ts) || ts < 1) {
+    throw new Error(`[bitfinex] no ${BOARD_KEY}:${period} snapshot timestamp from ${url}`)
   }
-  const rows = payload.filter((r): r is Row => Array.isArray(r))
-  if (rows.length === 0) return { ts: 0, rows: [], url }
+  return ts
+}
 
-  let ts = 0
-  for (const r of rows) {
-    const mts = Number(r[0])
-    if (Number.isFinite(mts) && mts > ts) ts = mts
+/** The whole response is the board: a JSON array of ranking-row arrays. */
+function bitfinexBoardMeta(payload: unknown): NumericLeaderboardPageMeta {
+  // An error answers ["error", code, message] with HTTP 500, or a 200 with a
+  // non-row array; neither is a board.
+  if (!Array.isArray(payload) || payload.some((row) => !Array.isArray(row))) {
+    throw new TypeError('[bitfinex] rankings response must be a JSON array of row arrays')
   }
-  return { ts, rows: rows.filter((r) => Number(r[0]) === ts), url }
+  return {
+    rowCount: payload.length,
+    reportedPopulation: null,
+    reportedPageCount: null,
+    reportedCurrentPage: null,
+    reportedPageSize: null,
+  }
+}
+
+function boardFetcher(signal?: AbortSignal): JsonFetcher {
+  return async (template) => {
+    const response = await fetch(template.url, { headers: template.headers, signal })
+    let json: unknown = null
+    try {
+      json = await response.json()
+    } catch {
+      // non-JSON body: the capture records it as a failed answer
+    }
+    return { status: response.status, json }
+  }
+}
+
+async function captureBitfinexLeaderboard(
+  session: FetchSession,
+  src: SourceRow,
+  timeframe: RankingTimeframe,
+  options?: { signal?: AbortSignal }
+): Promise<LeaderboardCapture> {
+  options?.signal?.throwIfAborted()
+  const period = PERIOD[timeframe]
+  if (!period) throw new Error(`[bitfinex] no native period for ${timeframe}d`)
+  if (src.page_size !== BITFINEX_LEADERBOARD_PAGE_SIZE) {
+    throw new TypeError(
+      `[bitfinex] leaderboard capture requires page_size ${BITFINEX_LEADERBOARD_PAGE_SIZE} (got ${src.page_size})`
+    )
+  }
+  if (src.pagination_kind !== 'numeric') {
+    throw new TypeError('[bitfinex] leaderboard capture requires numeric sources.pagination_kind')
+  }
+  if (src.meta.board_key !== undefined && src.meta.board_key !== BOARD_KEY) {
+    throw new TypeError(`[bitfinex] leaderboard capture reads the ${BOARD_KEY} board only`)
+  }
+
+  // Both bounds are fixed before the board request, so the re-read asks for
+  // exactly the same window.
+  const captureStart = Date.now()
+  const snapshotTs = await latestSnapshotTimestamp(session, src, period)
+  options?.signal?.throwIfAborted()
+  const maxAgeDays = Number(src.meta.max_snapshot_age_days) || MAX_SNAPSHOT_AGE_DAYS[timeframe]!
+  const ageDays = (captureStart - snapshotTs) / DAY_MS
+  if (ageDays > maxAgeDays) {
+    throw new Error(
+      `[bitfinex] stale ${BOARD_KEY}:${period} board — latest snapshot ` +
+        `${new Date(snapshotTs).toISOString()} is ${ageDays.toFixed(1)}d old (max ${maxAgeDays}d)`
+    )
+  }
+  const windowEnd = Math.max(captureStart, snapshotTs + 1)
+
+  return captureNumericLeaderboard({
+    session,
+    fetcher: boardFetcher(options?.signal),
+    signal: options?.signal,
+    buildRequest: (pageIndex) => {
+      const url = new URL(boardUrl(src, period))
+      url.searchParams.set('start', String(snapshotTs))
+      url.searchParams.set('end', String(windowEnd))
+      url.searchParams.set('limit', String(BITFINEX_LEADERBOARD_PAGE_SIZE))
+      url.searchParams.set('sort', '-1')
+      url.searchParams.set(BOARD_PAGE_QUERY_KEY, String(pageIndex))
+      return { url: url.href, method: 'GET', headers: { accept: 'application/json' } }
+    },
+    projectPublicRequest: allowlistedPublicRequest({
+      query: ['start', 'end', 'limit', 'sort', BOARD_PAGE_QUERY_KEY],
+    }),
+    pageBinding: { location: 'query', key: BOARD_PAGE_QUERY_KEY },
+    extractMeta: bitfinexBoardMeta,
+    pageSize: BITFINEX_LEADERBOARD_PAGE_SIZE,
+    safetyPageCap: 1,
+    exhaustion: BITFINEX_LEADERBOARD_EXHAUSTION,
+  })
 }
 
 const bitfinexAdapter: SourceAdapter = {
@@ -122,70 +252,17 @@ const bitfinexAdapter: SourceAdapter = {
     copiers: false, // not a copy-trading product
   },
 
-  /**
-   * One board fetch (plu_diff) + one fetch per extras key — 4 paced GETs
-   * per TF, 8 per crawl. The composite single-page payload embeds every
-   * key's latest snapshot so the extras join survives pure re-parse
-   * (spec §5.5). reportedTotal = board membership.
-   */
+  /** The latest plu_diff snapshot as one verbatim page, re-read once. */
+  captureLeaderboard: captureBitfinexLeaderboard,
+
+  /** Legacy stream view of the attempt-bound capture (one verbatim page). */
   async *listLeaderboard(
     session: FetchSession,
     src: SourceRow,
     timeframe: RankingTimeframe
   ): AsyncIterable<RawPage> {
-    const period = PERIOD[timeframe]
-    if (!period) throw new Error(`[bitfinex] no native period for ${timeframe}d`)
-
-    const boardKey = String(src.meta.board_key ?? DEFAULT_BOARD_KEY)
-    const extraKeys = Array.isArray(src.meta.extra_keys)
-      ? (src.meta.extra_keys as string[])
-      : DEFAULT_EXTRA_KEYS
-
-    const board = await fetchLatestSnapshot(session, src, boardKey, period)
-    if (board.rows.length === 0) {
-      throw new Error(`[bitfinex] empty ${boardKey}:${period} board from ${board.url}`)
-    }
-    const maxAgeDays = Number(src.meta.max_snapshot_age_days) || MAX_SNAPSHOT_AGE_DAYS[timeframe]!
-    const ageDays = (Date.now() - board.ts) / DAY_MS
-    if (ageDays > maxAgeDays) {
-      throw new Error(
-        `[bitfinex] stale ${boardKey}:${period} board — latest snapshot ` +
-          `${new Date(board.ts).toISOString()} is ${ageDays.toFixed(1)}d old (max ${maxAgeDays}d)`
-      )
-    }
-
-    const boards: Record<string, { ts: number; rows: Row[] }> = {
-      [boardKey]: { ts: board.ts, rows: board.rows },
-    }
-    for (const key of extraKeys) {
-      if (key === boardKey) continue
-      const snap = await fetchLatestSnapshot(session, src, key, period)
-      boards[key] = { ts: snap.ts, rows: snap.rows }
-    }
-
-    // Validation knob (smoke runs): meta.max_rows truncates the board.
-    const maxRows = Number(src.meta.max_rows) || null
-    if (maxRows !== null) {
-      boards[boardKey] = {
-        ts: board.ts,
-        rows: [...board.rows]
-          .sort((a, b) => (Number(a[BFX_RANK]) || 0) - (Number(b[BFX_RANK]) || 0))
-          .slice(0, maxRows),
-      }
-    }
-
-    yield {
-      pageIndex: 1,
-      payload: {
-        timeframe,
-        boardKey,
-        snapshotTs: board.ts,
-        reportedTotal: board.rows.length, // pre-truncation membership
-        boards,
-      },
-      url: board.url,
-      fetchedAt: new Date().toISOString(),
-    }
+    const capture = await captureBitfinexLeaderboard(session, src, timeframe)
+    yield* capture.parsePages
   },
 
   async getProfile(): Promise<RawBundle> {

@@ -23,28 +23,29 @@ const LANGS = [
   {
     code: 'en',
     text: en.proPromoBanner,
-    shortText: en.proPromoBannerShort,
     dismiss: en.proPromoBannerDismiss,
   },
   {
     code: 'ja',
     text: ja.proPromoBanner,
-    shortText: ja.proPromoBannerShort,
     dismiss: ja.proPromoBannerDismiss,
   },
   {
     code: 'ko',
     text: ko.proPromoBanner,
-    shortText: ko.proPromoBannerShort,
     dismiss: ko.proPromoBannerDismiss,
   },
   {
     code: 'zh',
     text: zh.proPromoBanner,
-    shortText: zh.proPromoBannerShort,
     dismiss: zh.proPromoBannerDismiss,
   },
 ] as const
+
+// Safe to inline: static dictionary strings, with `<` escaped for <script>.
+const DISMISS_LABELS_JSON = JSON.stringify(
+  Object.fromEntries(LANGS.map(({ code, dismiss }) => [code, dismiss]))
+).replace(/</g, '\\u003c')
 
 export default function ProPromoBanner() {
   if (!PRO_FREE_PROMO) return null
@@ -67,16 +68,21 @@ export default function ProPromoBanner() {
         }}
       >
         <span className="pro-promo-text">
-          {LANGS.map(({ code, text, shortText }) => (
+          {/* 桌面与手机同一条文案(#695):不再分长短两版,避免两端口径不一。 */}
+          {LANGS.map(({ code, text }) => (
             <span key={code} className="pro-promo-lang" data-pro-promo-lang={code}>
-              <span className="pro-promo-full">{text}</span>
-              <span className="pro-promo-short">{shortText}</span>
+              {text}
             </span>
           ))}
         </span>
         <button
           id="pro-promo-banner-dismiss"
           type="button"
+          // One label in the current language. Rendering all four in an sr-only
+          // span made the accessible name "Dismiss閉じる닫기关闭"; the inline
+          // script below swaps in the active language before paint.
+          aria-label={en.proPromoBannerDismiss}
+          suppressHydrationWarning
           style={{
             position: 'absolute',
             right: tokens.spacing[1],
@@ -98,18 +104,11 @@ export default function ProPromoBanner() {
           }}
         >
           <span aria-hidden="true">✕</span>
-          <span className="sr-only">
-            {LANGS.map(({ code, dismiss }) => (
-              <span key={code} className="pro-promo-lang" data-pro-promo-lang={code}>
-                {dismiss}
-              </span>
-            ))}
-          </span>
         </button>
       </div>
       <script
         dangerouslySetInnerHTML={{
-          __html: `(function(){var k='pro-free-promo-dismissed',root=document.documentElement,b=document.getElementById('pro-promo-banner');if(!b)return;try{if(localStorage.getItem(k)==='1')root.setAttribute('data-pro-promo-hidden','true')}catch(e){}var btn=document.getElementById('pro-promo-banner-dismiss');if(btn)btn.onclick=function(){try{localStorage.setItem(k,'1')}catch(e){}root.setAttribute('data-pro-promo-hidden','true')}})()`,
+          __html: `(function(){var k='pro-free-promo-dismissed',root=document.documentElement,b=document.getElementById('pro-promo-banner');if(!b)return;try{if(localStorage.getItem(k)==='1')root.setAttribute('data-pro-promo-hidden','true')}catch(e){}var btn=document.getElementById('pro-promo-banner-dismiss');if(!btn)return;var L=${DISMISS_LABELS_JSON};var sync=function(){var l=(root.getAttribute('lang')||'en').slice(0,2);btn.setAttribute('aria-label',L[l]||L.en)};sync();if(window.MutationObserver)new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['lang']});btn.onclick=function(){try{localStorage.setItem(k,'1')}catch(e){}root.setAttribute('data-pro-promo-hidden','true')}})()`,
         }}
       />
     </>

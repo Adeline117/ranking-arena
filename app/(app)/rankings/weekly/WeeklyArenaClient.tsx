@@ -29,6 +29,8 @@ import {
   formatWeeklyRange,
   formatWeeklyRoi,
   formatWeeklyWinRate,
+  isWeeklyPodiumEligible,
+  isWeeklyRoiCapped,
   weeklyTraderHref,
 } from '@/lib/rankings/weekly-format'
 import type {
@@ -46,6 +48,9 @@ const CATEGORY_I18N: Record<BitmartWeeklyCategoryKey, string> = {
 const MEDALS = ['🥇', '🥈', '🥉'] as const
 const MEDAL_RING = [rankColors.gold, rankColors.silver, rankColors.bronze] as const
 const RANK_COL_WIDTH = 64 // px — fixed so the frozen trader column can offset by it
+// #696: phones narrow the frozen rank + trader columns (CSS vars set in the
+// page <style> block) so ROI stays on screen; desktop keeps 64px / 200px.
+const RANK_COL_W = `var(--wka-rank-w, ${RANK_COL_WIDTH}px)`
 
 function roiColor(v: number): string {
   return v >= 0 ? tokens.colors.accent.success : tokens.colors.accent.error
@@ -100,15 +105,27 @@ function compareIdentity(a: WeeklyLeaderRow, b: WeeklyLeaderRow): number {
   return 0
 }
 
+const PODIUM_SIZE = 3
+
 /**
  * Assign the official pooled rank before any user-selected table ordering.
  * The identity tie-break keeps equal-ROI rows deterministic across renders.
+ *
+ * #785: the top 3 are the best-ROI rows that are podium eligible (ROI below
+ * the 10,000% clamp and PnL >= $1,000, isWeeklyPodiumEligible). Every other
+ * row follows in ROI order; none is removed. With fewer than 3 eligible rows
+ * the remaining places go to the next rows in ROI order.
  */
 export function rankWeeklyRows(rows: readonly WeeklyLeaderRow[]): RankedWeeklyLeaderRow[] {
-  return [...rows]
+  const byRoi = [...rows]
     .filter((row) => Number.isFinite(row.roi))
     .sort((a, b) => b.roi - a.roi || compareIdentity(a, b))
-    .map((row, index) => ({ ...row, pooledRank: index + 1 }))
+  const podium = byRoi.filter(isWeeklyPodiumEligible).slice(0, PODIUM_SIZE)
+  const onPodium = new Set(podium)
+  return [...podium, ...byRoi.filter((row) => !onPodium.has(row))].map((row, index) => ({
+    ...row,
+    pooledRank: index + 1,
+  }))
 }
 
 function defaultDir(key: SortKey): SortDir {
@@ -141,6 +158,7 @@ function SortIndicator({ active, dir }: { active: boolean; dir: SortDir }) {
 }
 
 function SortableTh({
+  className,
   sortableKey,
   label,
   align,
@@ -152,12 +170,13 @@ function SortableTh({
   onSort,
   sortByLabel,
 }: {
+  className?: string
   sortableKey: SortKey
   label: string
   align: 'left' | 'right'
   frozen?: boolean
-  left?: number
-  width?: number
+  left?: number | string
+  width?: number | string
   sortKey: SortKey
   sortDir: SortDir
   onSort: (k: SortKey) => void
@@ -167,6 +186,7 @@ function SortableTh({
   const ariaSort = !active ? 'none' : sortDir === 'asc' ? 'ascending' : 'descending'
   return (
     <th
+      className={className}
       aria-sort={ariaSort}
       style={{
         ...TH_STYLE,
@@ -270,7 +290,15 @@ function ExchangeLogo({ source, name, size }: { source: string; name: string; si
   )
 }
 
-function PodiumCard({ row, place }: { row: WeeklyLeaderRow; place: number }) {
+function PodiumCard({
+  row,
+  place,
+  roiDisplay,
+}: {
+  row: WeeklyLeaderRow
+  place: number
+  roiDisplay: string
+}) {
   return (
     <Link
       href={weeklyTraderHref(row.exchangeTraderId, row.source)}
@@ -318,7 +346,7 @@ function PodiumCard({ row, place }: { row: WeeklyLeaderRow; place: number }) {
           className="weekly-podium-roi"
           value={row.roi}
           format="roi"
-          display={formatWeeklyRoi(row.roi)}
+          display={roiDisplay}
           showArrow
           size="lg"
           as="span"
@@ -336,6 +364,9 @@ export interface WeeklyArenaClientProps {
 export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
   const { t, language } = useLanguage()
   const { rows, bitmart } = data
+  // #785: a ROI at the publication clamp reads "≥10,000%".
+  const roiDisplay = (roi: number) =>
+    isWeeklyRoiCapped(roi) ? t('weeklyArenaRoiCapped') : formatWeeklyRoi(roi)
   const [sortKey, setSortKey] = useState<SortKey>('roi')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
   const [copied, setCopied] = useState(false)
@@ -390,9 +421,10 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
     sortableKey: SortKey,
     label: string,
     align: 'left' | 'right',
-    opts?: { frozen?: boolean; left?: number; width?: number }
+    opts?: { frozen?: boolean; left?: number | string; width?: number | string; className?: string }
   ) => (
     <SortableTh
+      className={opts?.className}
       sortableKey={sortableKey}
       label={label}
       align={align}
@@ -444,6 +476,14 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
         .wka-row:hover td { background: var(--color-bg-tertiary); }
         .wka-row:hover .wka-frozen { background: var(--color-bg-tertiary); }
         .wka-row:focus-within td { background: var(--color-bg-tertiary); }
+        .wka-exch-inline, .wka-scroll-hint { display: none; }
+        @media (max-width: 767px) {
+          .wka-table { --wka-rank-w: 44px; --wka-name-max: 84px; }
+          .wka-table th, .wka-table td { padding-left: 8px !important; padding-right: 8px !important; }
+          .wka-col-exchange { display: none; }
+          .wka-exch-inline { display: inline-flex; flex-shrink: 0; }
+          .wka-scroll-hint { display: block; }
+        }
       `}</style>
 
       <Box
@@ -520,11 +560,24 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
               }}
             >
               {podium.map((row, i) => (
-                <PodiumCard key={`${row.source}:${row.exchangeTraderId}`} row={row} place={i} />
+                <PodiumCard
+                  key={`${row.source}:${row.exchangeTraderId}`}
+                  row={row}
+                  place={i}
+                  roiDisplay={roiDisplay(row.roi)}
+                />
               ))}
             </Box>
           )}
 
+          <Text
+            size="xs"
+            color="tertiary"
+            className="wka-scroll-hint"
+            style={{ marginBottom: tokens.spacing[1] }}
+          >
+            {t('tableSwipeHint')} →
+          </Text>
           <Box
             style={{
               overflowX: 'auto',
@@ -533,7 +586,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
               background: 'var(--color-bg-secondary)',
             }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table className="wka-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
                   {/* Official pooled ROI rank — not affected by browse sorting. */}
@@ -541,7 +594,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                     style={{
                       ...TH_STYLE,
                       textAlign: 'left',
-                      width: RANK_COL_WIDTH,
+                      width: RANK_COL_W,
                       position: 'sticky',
                       top: 0,
                       left: 0,
@@ -553,9 +606,11 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                   </th>
                   {renderTh('trader', t('weeklyArenaColTrader'), 'left', {
                     frozen: true,
-                    left: RANK_COL_WIDTH,
+                    left: RANK_COL_W,
                   })}
-                  {renderTh('exchange', t('weeklyArenaColExchange'), 'left')}
+                  {renderTh('exchange', t('weeklyArenaColExchange'), 'left', {
+                    className: 'wka-col-exchange',
+                  })}
                   {renderTh('roi', t('weeklyArenaColRoi'), 'right')}
                   {renderTh('pnl', t('weeklyArenaColPnl'), 'right')}
                   {renderTh('winRate', t('weeklyArenaColWinRate'), 'right')}
@@ -571,7 +626,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                         ...TD_STYLE,
                         textAlign: 'left',
                         fontWeight: tokens.typography.fontWeight.bold,
-                        width: RANK_COL_WIDTH,
+                        width: RANK_COL_W,
                         position: 'sticky',
                         left: 0,
                         zIndex: 2,
@@ -580,10 +635,11 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                       {row.pooledRank <= 3 ? (
                         <>
                           <span aria-hidden="true">{MEDALS[row.pooledRank - 1]}</span>
-                          <span className="sr-only">#{row.pooledRank}</span>
+                          <span className="sr-only">{row.pooledRank}</span>
                         </>
                       ) : (
-                        `#${row.pooledRank}`
+                        // Plain number, same as the homepage ranking (#696).
+                        row.pooledRank
                       )}
                     </td>
                     <td
@@ -592,7 +648,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                         ...TD_STYLE,
                         textAlign: 'left',
                         position: 'sticky',
-                        left: RANK_COL_WIDTH,
+                        left: RANK_COL_W,
                         zIndex: 2,
                         boxShadow: '6px 0 8px -4px var(--color-overlay-medium)',
                       }}
@@ -614,7 +670,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                           weight="bold"
                           style={{
                             display: 'inline-block',
-                            maxWidth: 200,
+                            maxWidth: 'var(--wka-name-max, 200px)',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
@@ -628,9 +684,13 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                             {t('traderKindBot')}
                           </Text>
                         )}
+                        {/* Phones hide the exchange column; its logo rides here. */}
+                        <span className="wka-exch-inline">
+                          <ExchangeLogo source={row.source} name={row.exchangeName} size={14} />
+                        </span>
                       </Link>
                     </td>
-                    <td style={{ ...TD_STYLE, textAlign: 'left' }}>
+                    <td className="wka-col-exchange" style={{ ...TD_STYLE, textAlign: 'left' }}>
                       <Box
                         style={{
                           display: 'inline-flex',
@@ -649,7 +709,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                       <Metric
                         value={row.roi}
                         format="roi"
-                        display={formatWeeklyRoi(row.roi)}
+                        display={roiDisplay(row.roi)}
                         showArrow
                         size="sm"
                         as="span"
@@ -692,7 +752,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
         color="tertiary"
         style={{ display: 'block', marginTop: tokens.spacing[3], opacity: 0.8 }}
       >
-        {t('weeklyArenaNote')}
+        {t('weeklyArenaNote')} {t('weeklyArenaPodiumRule')}
       </Text>
 
       {/* ── BitMart official weekly arena — reference panel (spec §12.6) ── */}

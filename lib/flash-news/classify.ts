@@ -300,6 +300,54 @@ export function isNonCrypto(title: string, content: string | null): boolean {
   return NON_CRYPTO_MARKERS.some((m) => hay.includes(m))
 }
 
+// RSS boilerplate that names the (crypto) publisher, e.g. "The post X appeared
+// first on Crypto Briefing." It is not evidence the article is about crypto.
+const RSS_FOOTER = /the post\s[\s\S]*?appeared first on[\s\S]*$/i
+
+/**
+ * Relevance matcher: ASCII terms must start on a word boundary and may carry a
+ * plural suffix ("tokens", "stablecoins"); stems such as "tokeniz" accept any
+ * continuation. "together" (ether) and "solution" (sol) do not match. CJK terms
+ * keep substring matching.
+ */
+function relevanceHits(haystack: string, keywords: string[]): number {
+  let n = 0
+  for (const kw of keywords) {
+    const k = kw.trim().toLowerCase()
+    if (!k) continue
+    if (/^[\x00-\x7f]+$/.test(k) && /[a-z0-9]/i.test(k)) {
+      const stem = k.endsWith('iz')
+      const tail = stem ? '[a-z]*' : '(?:s|es)?'
+      const re = new RegExp(`(^|[^a-z0-9])${escapeRegExp(k)}${tail}([^a-z0-9]|$)`)
+      if (re.test(haystack)) n++
+    } else if (haystack.includes(k)) {
+      n++
+    }
+  }
+  return n
+}
+
+/** Lower-cased title+content with RSS publisher footers removed. */
+function relevanceHaystack(title: string, content: string | null): string {
+  return `${title} ${content || ''}`.replace(RSS_FOOTER, ' ').toLowerCase()
+}
+
+/**
+ * Strict relevance gate (owner 2026-11-30: filter flash news to crypto/macro).
+ * Keeps an item only when it carries a genuine crypto signal or a macro /
+ * regulation signal, matched on word boundaries (so "together" no longer counts
+ * as "ether") after stripping RSS footers (so "appeared first on Crypto
+ * Briefing" no longer counts as "crypto"). Corporate news with neither — e.g.
+ * Powell Industries earnings, Hormel financing — is dropped. Explicit off-topic
+ * markers still drop an item that has no crypto signal even if it is macro-ish.
+ */
+export function isCryptoRelevant(title: string, content: string | null): boolean {
+  const hay = relevanceHaystack(title, content)
+  if (relevanceHits(hay, CORE_CRYPTO_TERMS) > 0) return true
+  if (NON_CRYPTO_MARKERS.some((m) => hay.includes(m))) return false
+  return relevanceHits(hay, CATEGORY_KEYWORDS.macro) > 0
+}
+
 /**
  * Classify by title+content keywords. Returns a canonical category, or the
  * source's hardcoded fallback if nothing matches. Highest keyword-hit count
