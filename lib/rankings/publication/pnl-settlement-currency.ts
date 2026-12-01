@@ -26,16 +26,15 @@
  */
 
 import { getRegisteredMetricSourceContract } from '@/lib/metric-trust'
+import { isPnlSettlementCurrency, type PnlSettlementCurrency } from '@/lib/utils/pnl-currency'
 
-/** Units a public PnL may be labelled with; equal to the arena.sources CHECK. */
-export const PNL_SETTLEMENT_CURRENCIES = ['USDT', 'USDC', 'USDx', 'USD'] as const
-export type PnlSettlementCurrency = (typeof PNL_SETTLEMENT_CURRENCIES)[number]
-
-export function isPnlSettlementCurrency(value: unknown): value is PnlSettlementCurrency {
-  return (
-    typeof value === 'string' && (PNL_SETTLEMENT_CURRENCIES as readonly string[]).includes(value)
-  )
-}
+// Units a public PnL may be labelled with (equal to the arena.sources CHECK);
+// shared with the website readers.
+export {
+  isPnlSettlementCurrency,
+  PNL_SETTLEMENT_CURRENCIES,
+  type PnlSettlementCurrency,
+} from '@/lib/utils/pnl-currency'
 
 /**
  * Where the source states the PnL unit. Paths are relative to

@@ -14,6 +14,7 @@
 
 import type { UnifiedTrader, TradingPeriod } from './types'
 import { SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
+import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
 // Schema mapping reference: see LEADERBOARD_RANKS_FIELDS and SNAPSHOTS_V2_FIELDS
 // in '@/lib/types/schema-mapping' for the canonical column→field mapping documentation.
 
@@ -201,6 +202,8 @@ export function mapLeaderboardRow(row: Record<string, unknown>): UnifiedTrader {
     mddContradiction: row.mdd_contradiction === true,
     winRateBasis:
       row.win_rate != null && typeof row.win_rate_basis === 'string' ? row.win_rate_basis : null,
+    // #802: only a verified currency, and only next to a PnL.
+    pnlCurrency: publishedPnlCurrency(row.pnl != null ? Number(row.pnl) : null, row.pnl_currency),
     lastUpdated: (row.computed_at as string) || null,
   }
 }
