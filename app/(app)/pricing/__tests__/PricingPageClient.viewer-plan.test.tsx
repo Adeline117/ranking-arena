@@ -28,7 +28,7 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
 }))
 jest.mock('@/app/components/ui/Toast', () => ({ useToast: () => ({ showToast: jest.fn() }) }))
 jest.mock('@/lib/hooks/useProductFacts', () => ({
-  useProductFacts: () => ({ sourceBoardCount: 44, leaderboardRefreshLabel: '2h' }),
+  useProductFacts: () => ({ sourceBoardCount: 44 }),
 }))
 jest.mock('@/lib/analytics/track', () => ({ trackEvent: jest.fn() }))
 

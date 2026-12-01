@@ -377,14 +377,12 @@ export default async function ApiDocsPage() {
             margin: '0 auto',
           }}
         >
-          {t('apiDocsHeroSubtitle')
-            .replace(
-              '{boards}',
-              productFacts.sourceBoardCount === null
-                ? t('apiDocsBoardsLive')
-                : t('apiDocsBoardsCount').replace('{count}', String(productFacts.sourceBoardCount))
-            )
-            .replace('{refresh}', productFacts.leaderboardRefreshLabel)}
+          {t('apiDocsHeroSubtitle').replace(
+            '{boards}',
+            productFacts.sourceBoardCount === null
+              ? t('apiDocsBoardsLive')
+              : t('apiDocsBoardsCount').replace('{count}', String(productFacts.sourceBoardCount))
+          )}
         </p>
       </div>
 

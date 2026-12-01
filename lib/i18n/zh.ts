@@ -5140,7 +5140,6 @@ const zh = {
   pricingLimitedTimeBanner: '限时优惠：所有 Pro 功能目前免费开放！',
   pricingStatTradersRanked: '交易员已排名',
   pricingStatExchangesTracked: '当前排名来源板',
-  pricingStatUpdateFrequency: '数据更新频率',
   pricingAllFeaturesFree: '所有功能限时免费',
   startFreeTrial: '开始 7 天免费试用',
   freeTrialDesc: '免费体验 Pro 全部功能 7 天，随时可取消。',

@@ -4877,7 +4877,6 @@ const ja = {
   pricingLimitedTimeBanner: '期間限定：すべての Pro 機能が現在無料です！',
   pricingStatTradersRanked: 'ランク付けされたトレーダー',
   pricingStatExchangesTracked: '稼働中ランキングボード',
-  pricingStatUpdateFrequency: '更新頻度',
   pricingAllFeaturesFree: 'すべての機能が期間限定で無料',
   pricingFoundingMemberBadge: '創設メンバー \u00b7 先着200名限定',
   pricingLifetimePro: '生涯 Pro',

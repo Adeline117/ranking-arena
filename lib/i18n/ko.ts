@@ -5126,7 +5126,6 @@ const ko = {
   pricingLimitedTimeBanner: '한정 기간: 모든 Pro 기능이 현재 무료입니다!',
   pricingStatTradersRanked: '랭킹된 트레이더',
   pricingStatExchangesTracked: '운영 중 랭킹 보드',
-  pricingStatUpdateFrequency: '업데이트 주기',
   pricingAllFeaturesFree: '모든 기능을 기간 한정 무료로 이용',
   pricingFoundingMemberBadge: '창립 멤버 \u00b7 선착순 200명',
   pricingLifetimePro: '평생 Pro',

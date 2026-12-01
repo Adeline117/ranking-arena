@@ -33,7 +33,6 @@ jest.mock('@/app/components/ui/Toast', () => ({
 jest.mock('@/lib/hooks/useProductFacts', () => ({
   useProductFacts: () => ({
     sourceBoardCount: 44,
-    leaderboardRefreshLabel: '2h',
   }),
 }))
 

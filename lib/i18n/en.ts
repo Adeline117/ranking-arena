@@ -5268,7 +5268,6 @@ const en = {
   pricingLimitedTimeBanner: 'Limited Time: All Pro features are currently free!',
   pricingStatTradersRanked: 'Traders Ranked',
   pricingStatExchangesTracked: 'Live Ranking Boards',
-  pricingStatUpdateFrequency: 'Update Frequency',
   pricingAllFeaturesFree: 'All features are free for a limited time',
   startFreeTrial: 'Start 7-Day Free Trial',
   freeTrialDesc: 'Try all Pro features free for 7 days. Cancel anytime.',

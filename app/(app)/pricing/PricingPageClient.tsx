@@ -681,61 +681,52 @@ export default function PricingPageClient({
           </span>
         </div>
 
-        {/* Social proof stats */}
-        <div
-          className="pricing-proof-stats"
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            gap: tokens.spacing[8],
-            flexWrap: 'wrap',
-            marginBottom: tokens.spacing[10],
-          }}
-        >
-          {[
-            // The board count is a live fact or it is not shown at all.
-            ...(productFacts.sourceBoardCount === null
-              ? []
-              : [
-                  {
-                    value: `${productFacts.sourceBoardCount}+`,
-                    label: resolved(
-                      t('pricingStatExchangesTracked'),
-                      'pricingStatExchangesTracked',
-                      'Live Ranking Boards'
-                    ),
-                  },
-                ]),
-            {
-              value: productFacts.leaderboardRefreshLabel,
-              label: resolved(
-                t('pricingStatUpdateFrequency'),
-                'pricingStatUpdateFrequency',
-                'Update Frequency'
-              ),
-            },
-          ].map((stat) => (
-            <div key={stat.label} style={{ textAlign: 'center', minWidth: 120 }}>
-              <div
-                style={{
-                  fontSize: 28,
-                  fontWeight: 800,
-                  background: tokens.gradient.primary,
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                  letterSpacing: '-0.02em',
-                  lineHeight: 1.2,
-                }}
-              >
-                {stat.value}
+        {/* Social proof stats. Only live facts are shown: no fixed leaderboard
+            cadence is promised (publication can pause; rows carry their own
+            update time), and the board count renders only when it is live. */}
+        {productFacts.sourceBoardCount !== null && (
+          <div
+            className="pricing-proof-stats"
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              gap: tokens.spacing[8],
+              flexWrap: 'wrap',
+              marginBottom: tokens.spacing[10],
+            }}
+          >
+            {[
+              {
+                value: `${productFacts.sourceBoardCount}+`,
+                label: resolved(
+                  t('pricingStatExchangesTracked'),
+                  'pricingStatExchangesTracked',
+                  'Live Ranking Boards'
+                ),
+              },
+            ].map((stat) => (
+              <div key={stat.label} style={{ textAlign: 'center', minWidth: 120 }}>
+                <div
+                  style={{
+                    fontSize: 28,
+                    fontWeight: 800,
+                    background: tokens.gradient.primary,
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text',
+                    letterSpacing: '-0.02em',
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {stat.value}
+                </div>
+                <div style={{ fontSize: 13, color: tokens.colors.text.tertiary, marginTop: 4 }}>
+                  {stat.label}
+                </div>
               </div>
-              <div style={{ fontSize: 13, color: tokens.colors.text.tertiary, marginTop: 4 }}>
-                {stat.label}
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         {/* Billing toggle */}
         <div
