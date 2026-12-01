@@ -830,6 +830,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # is a new, independent table (no trigger, no change to an existing object), so
 # it depends on nothing above; it is postdeploy so it can go through the
 # single-file channel, applied before the website release that reads it.
+# 20261130224628 adds public.leaderboard_ranks.pnl_currency (text, NULL, no
+# default; catalog-only on PG17) and appends it to public.public_ranked_leaderboard
+# as its last column (#802). It accepts the 20261129122802 view or #728's
+# 20261130114329 view (rank_board), so it follows 122802 and, when present,
+# 114329. It must be applied BEFORE the scoring worker and website release that
+# write and select the column by name. No trigger, constraint or index; no row
+# written; touches no table the worker startup gate or 192134 guards.
+# lock_timeout 3 s (retry outside a season publication).
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -909,6 +917,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130133327_bitmart_attempt_bound_capture_contract.sql
   20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql
   20261130182537_wallet_claim_challenges_table.sql
+  20261130224628_leaderboard_ranks_pnl_currency.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
