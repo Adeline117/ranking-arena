@@ -306,12 +306,22 @@
     "@walletconnect/utils": "2.23.6",
     "viem": {
       ".": "$viem",
-      "ws": "^8.21.0"
+      "ws": "^8.23.0"
     },
     "sharp": "$sharp",
     "postcss": "8.5.23",
     "tmp": "0.2.7",
-    "brace-expansion": "$brace-expansion"
+    "brace-expansion": "$brace-expansion",
+    "ccxt": {
+      ".": "$ccxt",
+      "ws": "^8.23.0"
+    },
+    "ethers": {
+      ".": "$ethers",
+      "ws": "^8.23.0"
+    },
+    "ws@7": "^7.5.14",
+    "ws@8": "^8.23.0"
   },
   "pnpm": {
     "overrides": {
