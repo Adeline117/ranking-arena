@@ -809,6 +809,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # awaiting its first capture, from every season whose serving head does not
 # list it, so every season keeps serving. It touches no table 192134 guards,
 # so 192134 stays last.
+# 20261130140429 lets arena.leaderboard_outcome_exhaustion_holds accept a V4
+# (partitioned) attempt whose completeness block is signed_boundary (#715:
+# bitget_futures' two segments are the two partitions). It relies on the
+# 132622 proof (its preflight refuses without it) and replaces only the
+# 20261115141050 body of that one function, so it is listed after 132622
+# (and after 133327, which does not touch that function). No source holds a V4 signed_boundary registration, so no result
+# changes until bitget_futures registers. It touches no table 192134 guards,
+# so 192134 stays last.
 # 20261130182537 creates public.wallet_claim_challenges (#786, #794): wallet
 # claim challenges move from Upstash Redis to this service-role-only table. It
 # is a new, independent table (no trigger, no change to an existing object), so
@@ -890,6 +898,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130122719_publication_source_idle_counts.sql
   20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
   20261130133327_bitmart_attempt_bound_capture_contract.sql
+  20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
