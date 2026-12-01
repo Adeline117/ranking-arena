@@ -724,6 +724,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # view is the 20261129122802 one (or its own), so it follows 122802. It must
 # serve BEFORE the website release that filters on rank_board. lock_timeout
 # 3 s (brief ACCESS EXCLUSIVE on leaderboard_ranks; not during a publication).
+# 20261130142226 (#728) adds public.get_hero_stats_by_rank_board(), the per
+# rank board denominator of the profile badge; one new function only (no
+# table, view, head, fence or expected-set change). It needs the rank_board
+# column of 20261130114329 and refuses another body under the same name. The
+# website may serve before or after it (the badge stays hidden for board
+# ranks until it exists).
 # 20261130114330 (step 2) turns the split on; it is applied only after the
 # website and scoring worker releases of docs/USDX_RANK_BOARD_DESIGN_2026-11-30.md
 # section 4 serve. It writes no row and moves no head; each season switches at
@@ -940,6 +946,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261201005542_register_bitget_futures_signed_boundary_v4_capture_contract.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261130114329_usdx_rank_board_columns.sql
+  20261130142226_rank_board_hero_counts.sql
   20261130114330_usdx_rank_board_split_on.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
