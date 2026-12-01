@@ -67,6 +67,7 @@ export type RankingDensity = 'compact' | 'comfortable'
 const LS_KEY_DENSITY = 'arena.ranking.density'
 
 import { useDebounce } from '@/lib/hooks/useDebounce'
+import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 
 // ExportRankingButton moved to RankingFilters.tsx
 
@@ -489,13 +490,20 @@ function RankingTableInner(props: {
           aRaw = a.pnl ?? null
           bRaw = b.pnl ?? null
           break
+        // #774: contradictory exchange 0s display as "—", so they sort as missing.
         case 'winrate':
-          aRaw = a.win_rate ?? null
-          bRaw = b.win_rate ?? null
+          aRaw = isContradictoryWinRate(a.win_rate, a.pnl) ? null : (a.win_rate ?? null)
+          bRaw = isContradictoryWinRate(b.win_rate, b.pnl) ? null : (b.win_rate ?? null)
           break
         case 'mdd':
-          aRaw = a.max_drawdown != null ? Math.abs(Number(a.max_drawdown)) : null
-          bRaw = b.max_drawdown != null ? Math.abs(Number(b.max_drawdown)) : null
+          aRaw =
+            a.max_drawdown != null && !isContradictoryDrawdown(a.max_drawdown, a.pnl, a.roi)
+              ? Math.abs(Number(a.max_drawdown))
+              : null
+          bRaw =
+            b.max_drawdown != null && !isContradictoryDrawdown(b.max_drawdown, b.pnl, b.roi)
+              ? Math.abs(Number(b.max_drawdown))
+              : null
           break
         case 'sortino':
           aRaw = a.sortino_ratio ?? null
