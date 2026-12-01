@@ -457,6 +457,8 @@ export async function getTraderDetail(
     sourceType: SOURCE_TYPE_MAP[platform] || null,
     roi: primaryData.roi ?? null,
     pnl: primaryData.pnl ?? null,
+    // #802: the verified settlement currency of this same row's pnl.
+    pnlCurrency: primaryData.pnlCurrency ?? null,
     winRate: primaryData.winRate ?? null,
     maxDrawdown: primaryData.maxDrawdown ?? null,
     tradesCount: primaryData.tradesCount ?? null,
