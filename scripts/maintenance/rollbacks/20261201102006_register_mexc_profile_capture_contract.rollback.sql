@@ -45,8 +45,8 @@ BEGIN
   IF v_rows <> 1
      OR v_row.capture_contract IS DISTINCT FROM 'mexc_futures-profile-capture@1'
      OR v_row.contract_sha256 IS DISTINCT FROM
-        '3cec3efa76c76567e3067107f61b04e227b8abe0e505323fa1c6efdad1b2e250'
-     OR v_row.timeframes IS DISTINCT FROM '{7,30,90}'::smallint[]
+        'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7'
+     OR v_row.timeframes IS DISTINCT FROM '{30}'::smallint[]
      OR v_row.attestable_metrics IS DISTINCT FROM '{pnl,roi}'::text[] THEN
     RAISE EXCEPTION 'source mexc_futures does not hold exactly the 20261201102006 registration; refusing';
   END IF;
@@ -70,7 +70,7 @@ WHERE source.id = contract.source_id
   AND source.slug = 'mexc_futures'
   AND contract.capture_contract = 'mexc_futures-profile-capture@1'
   AND contract.contract_sha256 =
-      '3cec3efa76c76567e3067107f61b04e227b8abe0e505323fa1c6efdad1b2e250';
+      'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7';
 
 ALTER TABLE arena.profile_capture_contracts
   ENABLE TRIGGER profile_capture_contracts_reject_row_mutation;

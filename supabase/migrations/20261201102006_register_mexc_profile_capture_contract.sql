@@ -15,15 +15,24 @@
 --   stamp the values its capture proves; it changes no reader and publishes
 --   nothing.
 --
+-- Window scope: 30D only. The one recorded THIRTY_DAYS response proves the
+--   30D values (its pnl equals its own thirtyDaysPnl, its roi differs from
+--   sevenDaysRoi), whether or not the endpoint honours intervalType. 90D is
+--   not registered: no NINETY_DAYS response is recorded, and production
+--   read-only evidence (2026-12-01 18:55Z, one trader) showed identical
+--   roi / pnl for the 7D, 30D and 90D requests, so an endpoint that ignores
+--   intervalType cannot be ruled out. 90D stays on the unproven legacy board
+--   (not served) until a recorded NINETY_DAYS response shows the values move
+--   with the window. 7D is the native board and needs no profile evidence.
+--
 -- The row mirrors the code contract exactly: capture_contract name, the
 --   strict-canonical sha256 of the contract document
 --   (profileCaptureContractSha256), its timeframes and the sorted keys of its
---   metrics map. Both metrics are the exchange's own value for the requested
---   window (provenance native); nothing Arena computes is registered:
---     mexc_futures (lib/ingest/adapters/mexc)  pnl, roi  7/30/90
+--   metrics map. Both metrics are the exchange's own 30D value (provenance
+--   native); nothing Arena computes is registered:
+--     mexc_futures (lib/ingest/adapters/mexc)  pnl, roi  30
 --       roi = trader.data.roi x100, pnl = trader.data.pnl
---       (GET copyFutures/api/v1/trader with intervalType
---        SEVEN_DAYS | THIRTY_DAYS | NINETY_DAYS)
+--       (GET copyFutures/api/v1/trader with intervalType=THIRTY_DAYS)
 --   Not registered: win rate, drawdown and trade count (one recorded window
 --   cannot prove they move with the window), copier count, sharpe; see the
 --   contract file.
@@ -99,8 +108,8 @@ DECLARE
   c_product_type constant text := 'futures';
   c_capture_contract constant text := 'mexc_futures-profile-capture@1';
   c_contract_sha256 constant text :=
-    '3cec3efa76c76567e3067107f61b04e227b8abe0e505323fa1c6efdad1b2e250';
-  c_timeframes constant smallint[] := '{7,30,90}';
+    'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7';
+  c_timeframes constant smallint[] := '{30}';
   c_attestable_metrics constant text[] := '{pnl,roi}';
   v_before bigint;
   v_after bigint;

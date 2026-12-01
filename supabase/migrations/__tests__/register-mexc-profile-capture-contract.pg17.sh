@@ -12,9 +12,8 @@
 # (lib/ingest/adapters/mexc/__tests__/fixtures) replayed through the adapter's
 # own getProfile, parsed by its parser, judged by buildProfileAcquisition with
 # the code contract hash, and written with the exact PROFILE_STATS_UPSERT_SQL.
-# The 7D / 90D trader blocks are derived from the recorded 30D one (same GET,
-# only intervalType differs; see the contract test): they prove request
-# binding and the trigger, not MEXC's per-window values.
+# The contract covers 30D only (7D is the native board; 90D has no recorded
+# NINETY_DAYS response, see the contract header).
 #
 # Registration state before this migration (the code registry is compared
 # with the database row by row, so every earlier registration is applied):
@@ -38,14 +37,16 @@
 #              detects the #508 failure mode;
 #   exact    - the registered rows are the code registry field by field (name,
 #              sha256, timeframes, sorted metric keys); start accepts the new
-#              contract at 7/30/90 and refuses a drifted hash;
+#              contract at 30D, refuses it at 7D and 90D (not registered) and
+#              refuses a drifted hash;
 #   refusal  - a replay, an earlier registration with a drifted hash, an
 #              adapter mismatch, a product-type mismatch and a missing source
 #              each refuse the whole migration, and nothing lands;
-#   positive - a complete capture of the native window (7D) and of both
-#              derived windows (30D, 90D) closes its attempt and the writer's
+#   positive - a complete 30D capture closes its attempt and the writer's
 #              stamp survives the trigger for exactly {pnl,roi}; a later write
 #              that changes the ROI keeps only pnl;
+#   negative - a 7D or 90D profile write (no attempt can be started for it)
+#              carries no attested metric;
 #   rollback - refused while an attempt cites the contract; on a registry
 #              without attempts it removes exactly the one row, leaves the
 #              append-only trigger enabled, is a no-op on a second run, and
@@ -403,8 +404,8 @@ BEGIN
   IF (SELECT count(*) FROM registered
       WHERE source_slug = 'mexc_futures'
         AND capture_contract = 'mexc_futures-profile-capture@1'
-        AND timeframes = '{7,30,90}' AND attestable_metrics = '{pnl,roi}') <> 1 THEN
-    RAISE EXCEPTION 'the mexc_futures contract is not registered for pnl, roi at 7/30/90';
+        AND timeframes = '{30}' AND attestable_metrics = '{pnl,roi}') <> 1 THEN
+    RAISE EXCEPTION 'the mexc_futures contract is not registered for pnl, roi at 30D';
   END IF;
 END
 $exact$;
@@ -413,6 +414,13 @@ expect_failure_in postgres 'a drifted contract hash cannot start an attempt' \
   'is not registered for source' \
   "SELECT arena.start_profile_acquisition_attempt(gen_random_uuid(), 19, 1901, 30,
      'mexc_futures-profile-capture@1', repeat('0', 64), NULL)"
+MEXC_SHA="$(psql_in postgres -Atc "SELECT contract_sha256 FROM arena.profile_capture_contracts WHERE source_id = 19")"
+for tf in 7 90; do
+  expect_failure_in postgres "the registered contract cannot start a ${tf}d attempt" \
+    "is not registered for source 19 timeframe $tf" \
+    "SELECT arena.start_profile_acquisition_attempt(gen_random_uuid(), 19, 1901, $tf,
+       'mexc_futures-profile-capture@1', '$MEXC_SHA', NULL)"
+done
 echo 'register-mexc-profile-capture-contract.pg17: order and exact registration ok'
 
 # ---------------------------------------------------------------------------
@@ -431,7 +439,7 @@ clone() {
 clone drifted
 psql_in drifted -c "INSERT INTO arena.profile_capture_contracts
   (source_id, capture_contract, contract_sha256, timeframes, attestable_metrics)
-  VALUES (19, 'mexc_futures-profile-capture@1', repeat('b', 64), '{7,30,90}', '{roi}')"
+  VALUES (19, 'mexc_futures-profile-capture@1', repeat('b', 64), '{30}', '{roi}')"
 expect_failure_in drifted 'an earlier registration with a drifted hash is refused' \
   'source mexc_futures already has a registered profile capture contract' \
   "\\i $MIGRATIONS/$REGISTER"
@@ -493,7 +501,7 @@ async function pagesOf() {
   const answer = (url: string): unknown => {
     const parsed = new URL(url)
     const route = parsed.pathname.replace('/api/platform/futures/copyFutures/api/v1/', '')
-    if (route === 'trader') return fixture('trader-' + timeframe + '.json')
+    if (route === 'trader') return fixture('trader-30.json')
     if (route === 'trader/statAccumulate') {
       return parsed.searchParams.get('dataType') === 'DAY_PNL'
         ? fixture('day-pnl-30.json') : fixture('accumulate-30.json')
@@ -592,6 +600,7 @@ SQL
     -c "EXECUTE profile_upsert($trader, $(field "$json" params), $seq, '$(field "$json" metrics)')" \
     >/dev/null
   LAST_JSON="$json"
+  LAST_SEQ="$seq"
 }
 
 evidence() {
@@ -602,14 +611,12 @@ evidence() {
 # ---------------------------------------------------------------------------
 # positive: the native window and both derived windows attest {pnl,roi}.
 # ---------------------------------------------------------------------------
-for tf in 7 30 90; do
-  capture_and_publish 1901 02298603 "$tf"
-  if [[ "$(field "$LAST_JSON" metrics)" != '{pnl,roi}' ]]; then
-    echo "mexc_futures ${tf}d: capture attested $(field "$LAST_JSON" metrics)" >&2
-    exit 1
-  fi
-  expect_count "mexc_futures ${tf}d: the trigger kept" "$(evidence 1901 "$tf")" '{pnl,roi}'
-done
+capture_and_publish 1901 02298603 30
+if [[ "$(field "$LAST_JSON" metrics)" != '{pnl,roi}' ]]; then
+  echo "mexc_futures 30d: capture attested $(field "$LAST_JSON" metrics)" >&2
+  exit 1
+fi
+expect_count 'mexc_futures 30d: the trigger kept' "$(evidence 1901 30)" '{pnl,roi}'
 # The recorded 30D values landed (trader.data.roi x100, trader.data.pnl).
 expect_count 'mexc 30D stored roi/pnl' \
   "$(psql_in postgres -At -c "SELECT roi || '/' || pnl FROM arena.trader_stats WHERE trader_id = 1901 AND timeframe = 30")" \
@@ -620,7 +627,23 @@ psql_in postgres >/dev/null <<'SQL'
 UPDATE arena.trader_stats SET roi = roi + 1 WHERE trader_id = 1901 AND timeframe = 30;
 SQL
 expect_count 'mexc 30D after an unattested ROI change' "$(evidence 1901 30)" '{pnl}'
-echo 'register-mexc-profile-capture-contract.pg17: complete captures attest pnl, roi for native and derived windows'
+echo 'register-mexc-profile-capture-contract.pg17: a complete 30D capture attests pnl, roi'
+
+# negative: 7D and 90D are not contracted. Their profile writes carry no
+# attempt (none can be started, see exact), so no metric is attested, and the
+# 30D attestation cannot be stamped onto them.
+psql_in postgres >/dev/null <<'SQL'
+INSERT INTO arena.trader_stats (trader_id, timeframe, as_of, roi, pnl)
+VALUES (1901, 7, now(), 151.86, 461.34712), (1901, 90, now(), 151.86, 461.34712);
+SQL
+for tf in 7 90; do
+  expect_count "mexc_futures ${tf}d: an uncontracted write attests nothing" "$(evidence 1901 "$tf")" 'NULL'
+  expect_failure_in postgres "the 30D attestation cannot be stamped on the ${tf}d row" \
+    "is not a complete capture of trader 1901 timeframe $tf" \
+    "UPDATE arena.trader_stats SET profile_evidence_attempt_seq = $LAST_SEQ,
+       profile_evidence_metrics = '{pnl,roi}' WHERE trader_id = 1901 AND timeframe = $tf"
+done
+echo 'register-mexc-profile-capture-contract.pg17: 7D and 90D profile writes are never attested'
 
 # ---------------------------------------------------------------------------
 # rollback.
@@ -644,7 +667,7 @@ expect_count 'the migration applies again after the rollback' "$(mexc_count regi
 psql_in template1 -c 'CREATE DATABASE drifted_rollback TEMPLATE pre_registration'
 psql_in drifted_rollback -c "INSERT INTO arena.profile_capture_contracts
   (source_id, capture_contract, contract_sha256, timeframes, attestable_metrics)
-  VALUES (19, 'mexc_futures-profile-capture@1', repeat('c', 64), '{7,30,90}', '{pnl,roi}')"
+  VALUES (19, 'mexc_futures-profile-capture@1', repeat('c', 64), '{30}', '{pnl,roi}')"
 expect_failure_in drifted_rollback 'the rollback refuses a row it did not register' \
   'source mexc_futures does not hold exactly the 20261201102006 registration' \
   "\\i $ROLLBACKS/$ROLLBACK"
