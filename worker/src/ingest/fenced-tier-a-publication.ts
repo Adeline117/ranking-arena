@@ -1,6 +1,7 @@
 import type { IngestQueryExecutor } from '@/lib/ingest/db'
 import type { BoardSeriesBlock, ParsedLeaderboardRow, SourceRow } from '@/lib/ingest/core/types'
 import {
+  PUBLISH_ROW_CHUNK,
   prepareBoardSeriesPublication,
   publishBoardSeriesInTransaction,
   publishLeaderboardSnapshotInTransaction,
@@ -488,6 +489,17 @@ async function lockAndAssertExistingTraderIdentities(
 }
 
 /**
+ * A publication of more than one statement chunk of rows asks the region
+ * fence for its whole write cap before BEGIN (#780). A board of that size runs
+ * tens of chunked statements in one transaction (bybit_mt5: ~33k rows, 70-110 s
+ * end to end), so the up-to-35 s a write loses when it starts late in a
+ * renewal cycle decides whether it commits. Smaller boards start at once.
+ */
+export function tierAPublicationNeedsFullWriteBudget(rowCount: number): boolean {
+  return rowCount > PUBLISH_ROW_CHUNK
+}
+
+/**
  * Run publication inside the execution claim's callback-scoped transaction.
  *
  * This is the production path for claimed Tier-A work. It deliberately never
@@ -506,7 +518,8 @@ async function withClaimedTierAPublication<T>(
     sourceAuthorityGuard: (transaction: IngestQueryExecutor) => Promise<void>,
     rows: readonly ParsedLeaderboardRow[]
   ) => Promise<T>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  publicationRowCount: number = traderIdentities.length
 ): Promise<T> {
   throwIfPublicationCancelled(signal)
   assertSourceMatchesConsumedRegion(src, context)
@@ -518,7 +531,7 @@ async function withClaimedTierAPublication<T>(
   assertExecutionAuthorityBinding(sourceContract, context, execution)
   throwIfPublicationCancelled(execution.signal)
 
-  return execution.withClaimedWrite(async (transaction) => {
+  const publishClaimed = async (transaction: TierAExecutionClaimedWrite): Promise<T> => {
     assertClaimedPublicationTransaction(transaction, transaction, execution)
     throwIfPublicationCancelled(signal)
     throwIfPublicationCancelled(execution.signal)
@@ -567,7 +580,10 @@ async function withClaimedTierAPublication<T>(
     throwIfPublicationCancelled(execution.signal)
     execution.assertActive()
     return result
-  })
+  }
+  return tierAPublicationNeedsFullWriteBudget(publicationRowCount)
+    ? execution.withClaimedWrite(publishClaimed, { fullWriteBudget: true })
+    : execution.withClaimedWrite(publishClaimed)
 }
 
 function reportCommittedBaselineShift(
@@ -748,6 +764,7 @@ export async function publishClaimedBoardSeries(
     execution,
     (transaction, sourceAuthorityGuard) =>
       publishBoardSeriesInTransaction(transaction, prepared, sourceAuthorityGuard),
-    signal
+    signal,
+    prepared.rows.length
   )
 }

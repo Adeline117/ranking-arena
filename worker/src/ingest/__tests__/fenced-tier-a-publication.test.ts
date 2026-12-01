@@ -31,6 +31,7 @@ const mockAssertTierAExecutionClaimedWrite = jest.fn((value: unknown) => {
 })
 
 jest.mock('@/lib/ingest/serving/publish', () => ({
+  PUBLISH_ROW_CHUNK: 5_000,
   prepareBoardSeriesPublication: (...args: unknown[]) => mockPrepareBoardSeries(...args),
   publishBoardSeriesInTransaction: (...args: unknown[]) => mockPublishBoardSeries(...args),
   publishLeaderboardSnapshotInTransaction: (...args: unknown[]) => mockPublishSnapshot(...args),
@@ -59,6 +60,7 @@ import {
   publishClaimedAttemptBoundLeaderboardSnapshot,
   publishClaimedBoardSeries,
   publishClaimedTrustedLeaderboardSnapshot,
+  tierAPublicationNeedsFullWriteBudget,
   type PublishAttemptBoundLeaderboardSnapshotInput,
 } from '../fenced-tier-a-publication'
 import {
@@ -408,7 +410,10 @@ function claimedHarness(options?: {
   const rollback = jest.fn()
   const executionAssertActive = jest.fn()
   const withClaimedWrite = jest.fn(
-    async <T>(callback: (candidate: TierAExecutionClaimedWrite) => Promise<T>): Promise<T> => {
+    async <T>(
+      callback: (candidate: TierAExecutionClaimedWrite) => Promise<T>,
+      _options?: { fullWriteBudget?: boolean }
+    ): Promise<T> => {
       const candidate = options?.forgedTransaction ? forgedTransaction : transaction
       if (!options?.forgedTransaction) mockClaimedWrites.add(candidate)
       try {
@@ -575,6 +580,42 @@ describe('execution-claimed Tier-A publication', () => {
     expect(withFencedWrite).not.toHaveBeenCalled()
     expect(mockPublishBoardSeries).toHaveBeenCalledWith(transaction, prepared, expect.any(Function))
     expect(mockPublicationWrite).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for the full write budget only for a publication larger than one chunk (#780)', async () => {
+    expect(tierAPublicationNeedsFullWriteBudget(0)).toBe(false)
+    expect(tierAPublicationNeedsFullWriteBudget(5_000)).toBe(false)
+    expect(tierAPublicationNeedsFullWriteBudget(5_001)).toBe(true)
+    expect(tierAPublicationNeedsFullWriteBudget(32_786)).toBe(true)
+
+    const small = claimedHarness()
+    await expect(
+      publishClaimedTrustedLeaderboardSnapshot(trustedInput(), small.context, small.execution)
+    ).resolves.toEqual({ snapshotId: 88 })
+    expect(small.withClaimedWrite.mock.calls[0]).toHaveLength(1)
+
+    const row = boardPlan().rows[0]
+    const large = boardPlan({ rows: Array.from({ length: 5_001 }, () => row) })
+    mockPrepareBoardSeries.mockReturnValueOnce(large)
+    const board = claimedHarness()
+    await expect(
+      publishClaimedBoardSeries(
+        src,
+        boardSeries,
+        boardTraderIds,
+        board.context,
+        board.execution,
+        boardOptions
+      )
+    ).resolves.toEqual({ traders: 1, points: 1 })
+    expect(board.withClaimedWrite).toHaveBeenCalledTimes(1)
+    expect(board.withClaimedWrite.mock.calls[0][1]).toEqual({ fullWriteBudget: true })
+    expect(board.withFencedWrite).not.toHaveBeenCalled()
+    expect(mockPublishBoardSeries).toHaveBeenCalledWith(
+      board.transaction,
+      large,
+      expect.any(Function)
+    )
   })
 
   it.each([
