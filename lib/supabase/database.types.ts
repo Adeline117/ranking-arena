@@ -2717,6 +2717,7 @@ export type Database = {
           profit_factor: number | null
           profitability_score: number | null
           rank: number | null
+          rank_board: string | null
           rank_change: number | null
           rank_publication_id: string | null
           risk_control_score: number | null
@@ -2757,6 +2758,7 @@ export type Database = {
           profit_factor?: number | null
           profitability_score?: number | null
           rank?: number | null
+          rank_board?: string | null
           rank_change?: number | null
           rank_publication_id?: string | null
           risk_control_score?: number | null
@@ -2797,6 +2799,7 @@ export type Database = {
           profit_factor?: number | null
           profitability_score?: number | null
           rank?: number | null
+          rank_board?: string | null
           rank_change?: number | null
           rank_publication_id?: string | null
           risk_control_score?: number | null
@@ -9373,6 +9376,7 @@ export type Database = {
           profit_factor: number | null
           profitability_score: number | null
           rank: number | null
+          rank_board: string | null
           rank_change: number | null
           risk_control_score: number | null
           roi: number | null
@@ -9720,6 +9724,14 @@ export type Database = {
           isolated_at: string
           reasons: string[]
           season_id: string
+        }[]
+      }
+      arena_rank_board_state: {
+        Args: { p_season_id: string }
+        Returns: {
+          filter_source: string
+          rank_board: string
+          split_enabled: boolean
         }[]
       }
       arena_records_page: {
