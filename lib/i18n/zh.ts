@@ -4960,6 +4960,9 @@ const zh = {
   antiGamingWinRateLabel: '胜率存疑',
   antiGamingWinRateTip:
     '异常高胜率（{trades} 笔中 {winRate}%）——对方向性交易而言统计上难以成立，常见于刷量/自成交。请谨慎解读。',
+  antiGamingRoiDrawdownLabel: '收益回撤存疑',
+  antiGamingRoiDrawdownTip:
+    '收益率超过 1,000% 而最大回撤不到 2%——这个组合很少见，数据无法印证。Arena 评分不为该回撤加分。请谨慎解读。',
   humanLabel: '真人',
   allTraderTypes: '全部',
   traderTypeFilter: '交易员类型',

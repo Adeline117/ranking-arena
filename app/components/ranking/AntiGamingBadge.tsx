@@ -13,9 +13,11 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
 const FLAG_LABEL_KEY: Record<string, string> = {
   implausible_win_rate: 'antiGamingWinRateLabel',
+  implausible_roi_drawdown: 'antiGamingRoiDrawdownLabel',
 }
 const FLAG_TIP_KEY: Record<string, string> = {
   implausible_win_rate: 'antiGamingWinRateTip',
+  implausible_roi_drawdown: 'antiGamingRoiDrawdownTip',
 }
 
 interface AntiGamingBadgeProps {

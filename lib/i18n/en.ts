@@ -5084,6 +5084,9 @@ const en = {
   antiGamingWinRateLabel: 'Win rate',
   antiGamingWinRateTip:
     'Unusually high win rate ({winRate}% over {trades} trades) — statistically implausible for directional trading and a common wash-/self-trade signal. Interpret with caution.',
+  antiGamingRoiDrawdownLabel: 'Return/drawdown',
+  antiGamingRoiDrawdownTip:
+    'ROI above 1,000% with a max drawdown under 2% — an unusual combination that the data cannot verify. The drawdown is not credited in the Arena Score. Interpret with caution.',
   humanLabel: 'Human',
   allTraderTypes: 'All',
   traderTypeFilter: 'Trader Type',
