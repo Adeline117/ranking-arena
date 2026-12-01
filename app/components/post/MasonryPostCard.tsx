@@ -25,6 +25,13 @@ interface MasonryPostCardProps {
   onComment?: (postId: string) => void
 }
 
+const TRUNCATE_STYLE: React.CSSProperties = {
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+}
+
 export default function MasonryPostCard({
   post,
   language = 'zh',
@@ -101,25 +108,39 @@ export default function MasonryPostCard({
             </Text>
           )}
 
-          {/* Author row */}
+          {/* Author row — one line; a long name truncates instead of wrapping. */}
           <Box
+            data-testid="post-card-meta"
             style={{
               marginTop: tokens.spacing[2],
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: tokens.spacing[2],
+              flexWrap: 'nowrap',
+              minWidth: 0,
             }}
           >
             {isDeletedUser ? (
-              <Text size="xs" color="tertiary">
+              <Text as="span" size="xs" color="tertiary" style={TRUNCATE_STYLE}>
                 {t('deletedUser')}
               </Text>
             ) : (
-              <Text size="xs" style={{ color: tokens.colors.accent.brand }}>
+              <Text
+                as="span"
+                size="xs"
+                title={`@${authorName.label}`}
+                style={{ ...TRUNCATE_STYLE, color: tokens.colors.accent.brand }}
+              >
                 @{authorName.label}
               </Text>
             )}
-            <Text size="xs" color="tertiary">
+            <Text
+              as="span"
+              size="xs"
+              color="tertiary"
+              style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+            >
               {new Date(post.created_at).toLocaleDateString(getLocaleFromLanguage(language))}
             </Text>
           </Box>
