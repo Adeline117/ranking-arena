@@ -120,6 +120,15 @@ const ENFORCEMENT_ROW_KEYS = [
 ] as const
 const ENFORCEMENT_MARKER_PAYLOAD_KEYS = ['contract', 'state'] as const
 const EXPECTED_SOURCE_SLUGS = ['bitget_bots_futures', 'bitget_bots_spot'] as const
+/**
+ * The one human board registered for V4 capture (#715, #805): bitget_futures,
+ * read in two ROI-signed segments (BITGET_FUTURES_LEADERBOARD_EXHAUSTION). Its
+ * registration (20261201005542) is optional here so this worker
+ * starts both before and after that migration; once present it must be exact.
+ * Status and serving mode are operational switches (Tier-A skips a source that
+ * is not active), so pausing the board never stops the worker.
+ */
+const OPTIONAL_V4_HUMAN_SOURCE_SLUG = 'bitget_futures' as const
 
 const REGISTRY_SQL = `WITH candidate_sources AS (
     SELECT capture.source_id
@@ -1341,6 +1350,36 @@ function hasExactKeys(value: Record<string, unknown>, expected: readonly string[
   return JSON.stringify(Object.keys(value).sort()) === JSON.stringify([...expected].sort())
 }
 
+/**
+ * bitget_futures as its V4 registration requires it (the register migration's
+ * preflight checks the same source shape): the bitget UTA futures board, human
+ * traders, USDT, native 7D/30D/90D, 30-row numeric pages, no bot boards.
+ */
+function isExactBitgetFuturesV4Row(row: unknown): boolean {
+  return (
+    isRecord(row) &&
+    hasExactKeys(row, REGISTRY_ROW_KEYS) &&
+    row.source_slug === OPTIONAL_V4_HUMAN_SOURCE_SLUG &&
+    row.exchange_slug === 'bitget' &&
+    row.source_adapter_slug === 'bitget' &&
+    row.product_type === 'futures' &&
+    row.trader_kind_scope === 'human' &&
+    typeof row.status === 'string' &&
+    typeof row.serving_mode === 'string' &&
+    row.currency === 'USDT' &&
+    JSON.stringify(row.timeframes_native) === JSON.stringify([7, 30, 90]) &&
+    JSON.stringify(row.timeframes_derived) === JSON.stringify([]) &&
+    row.page_size === 30 &&
+    row.pagination_kind === 'numeric' &&
+    row.boards === null &&
+    row.cadence_contract_exact === true &&
+    row.capture_contract === PARTITIONED_V4_CAPTURE_CONTRACT &&
+    row.adapter_slug === 'bitget' &&
+    row.attempt_binding_contract === PARTITIONED_V4_ATTEMPT_BINDING_CONTRACT &&
+    row.requires_runner_git_sha === true
+  )
+}
+
 export function validatePartitionedV4WorkerReadiness(payload: unknown): void {
   if (
     !isRecord(payload) ||
@@ -1351,7 +1390,10 @@ export function validatePartitionedV4WorkerReadiness(payload: unknown): void {
   if (payload.contract !== PARTITIONED_V4_WORKER_READINESS_CONTRACT) {
     throw startupGateError('readiness contract is not exact')
   }
-  if (!Array.isArray(payload.registry) || payload.registry.length !== 2) {
+  if (
+    !Array.isArray(payload.registry) ||
+    (payload.registry.length !== 2 && payload.registry.length !== 3)
+  ) {
     throw startupGateError('capture registry cardinality is not exact')
   }
   for (const [index, sourceSlug] of EXPECTED_SOURCE_SLUGS.entries()) {
@@ -1384,6 +1426,9 @@ export function validatePartitionedV4WorkerReadiness(payload: unknown): void {
     ) {
       throw startupGateError('capture registry is not exact')
     }
+  }
+  if (payload.registry.length === 3 && !isExactBitgetFuturesV4Row(payload.registry[2])) {
+    throw startupGateError('capture registry is not exact')
   }
   if (!isRecord(payload.rpc) || !hasExactKeys(payload.rpc, RPC_ROW_KEYS)) {
     throw startupGateError('acquisition RPC proof is malformed')
@@ -1482,7 +1527,10 @@ export async function loadPartitionedV4WorkerReadiness({
     const registry = await client.query(REGISTRY_SQL)
     const enforcementProof = await client.query(TIER_A_EXECUTION_ENFORCEMENT_CATALOG_SQL)
     const rpc = await client.query(PARTITIONED_V4_RPC_PROOF_SQL)
-    if (registry.rowCount !== 2 || registry.rows.length !== 2) {
+    if (
+      registry.rowCount !== registry.rows.length ||
+      (registry.rows.length !== 2 && registry.rows.length !== 3)
+    ) {
       throw startupGateError('capture registry row cardinality is not exact')
     }
     if (enforcementProof.rowCount !== 1 || enforcementProof.rows.length !== 1) {

@@ -825,6 +825,20 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # (and after 133327, which does not touch that function). No source holds a V4 signed_boundary registration, so no result
 # changes until bitget_futures registers. It touches no table 192134 guards,
 # so 192134 stays last.
+# 20261201005542 registers bitget_futures (#805): its signed_boundary
+# exhaustion contract (BITGET_FUTURES_LEADERBOARD_EXHAUSTION) and its V4
+# (manifest@4) capture contract, and sets meta.count_shift_ack 7/30/90 to the
+# probed levels (V4 publication carries no population proof, so a downward
+# count shift needs an acknowledgement). It requires the 132622 proof, the
+# validator 133327 leaves and the exact 140429 outcome check (its preflight
+# pins that body), so it is listed right after 140429. It must follow the
+# worker release that captures bitget_futures in V4 and whose start gate
+# accepts a third manifest@4 row (#805); with an older worker a restart fails
+# closed. bitget_futures is active and serving: in the same transaction it
+# isolates the source, awaiting its first capture, from every season whose
+# serving head does not list it, so every season keeps serving. It inserts
+# rows and sets one meta key; it touches no table 192134 guards, so 192134
+# stays last.
 # 20261130182537 creates public.wallet_claim_challenges (#786, #794): wallet
 # claim challenges move from Upstash Redis to this service-role-only table. It
 # is a new, independent table (no trigger, no change to an existing object), so
@@ -908,6 +922,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
   20261130133327_bitmart_attempt_bound_capture_contract.sql
   20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql
+  20261201005542_register_bitget_futures_signed_boundary_v4_capture_contract.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
