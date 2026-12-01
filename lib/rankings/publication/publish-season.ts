@@ -52,6 +52,15 @@ import { claimLeaderboardRankGeneration } from './claim-rank-generation'
 import { cleanupLeaderboardRankPublication } from './cleanup-rank-publication'
 import { createPgRpcClient, type RankPublicationSqlExecutor } from './pg-rpc-client'
 import {
+  DEFAULT_RANK_BOARD,
+  partitionByRankBoard,
+  RANK_BOARD_BELOW_MINIMUM_REASON,
+  RANK_BOARD_MIN_ACTIVE_ROWS,
+  rankBoardOf,
+  rankBoardsBelowMinimum,
+  readRankBoardState,
+} from './rank-boards'
+import {
   purgeStaleRankSources,
   staleRankPurgeLine,
   type StaleRankPurgeResult,
@@ -271,6 +280,8 @@ export interface PublishLeaderboardSeasonDependencies {
   coreSources?: readonly string[]
   /** Override RANK_PUBLICATION_MIN_EXPECTED_SOURCES (tests). */
   minExpectedSources?: number
+  /** Override RANK_BOARD_MIN_ACTIVE_ROWS (tests with small fixtures). */
+  minRankBoardActiveRows?: number
   /**
    * Rank limits of this season. Omitted in production: resolved from
    * SOURCE_PUBLICATION_RANK_LIMITS (publication-limits.ts), default 1000.
@@ -370,6 +381,12 @@ export interface PublishLeaderboardSeasonResult {
   isolatedSources: IsolatedSourceSummary[]
   /** Previously isolated sources that rejoined with this cohort. */
   restoredSources: string[]
+  /**
+   * Rank boards (#728): whether the database split was on for this cohort and
+   * the published rows per board ({ usd: n } while it is off).
+   */
+  rankBoardSplit: boolean
+  rankBoards: Record<string, number>
   /**
    * Declared season sources left out of the expected set because no valid
    * attempt-bound capture contract is registered ("not yet supported").
@@ -1163,6 +1180,20 @@ async function publishInTransaction(
         { expectedSources: allExpectedSources, unsupportedSources, floor: minExpectedSources }
       )
     }
+    // Rank boards (#728): the database decides whether rank and score are per
+    // (season, board); read it from the same function the rerank stamps with.
+    const rankBoardState = await readRankBoardState(tx, season)
+    log(
+      `[${season}] rank boards: ${
+        !rankBoardState.installed
+          ? 'not installed (one season-global cohort)'
+          : rankBoardState.splitEnabled
+            ? `split on (${[...rankBoardState.boards.entries()]
+                .map(([source, board]) => `${source}=${board}`)
+                .join(', ')})`
+            : 'split off (one season-global cohort)'
+      }`
+    )
     const readStartedAt = Date.now()
     // Segmented: the same strict parse, with the snapshot's now() (the base of
     // the score rows' own freshness cutoff) instead of computedAt.
@@ -1222,7 +1253,34 @@ async function publishInTransaction(
     const allCoreDown =
       coreDeclared.length > 0 &&
       coreDeclared.every((source) => notFreshSet.has(source) || unsupportedSet.has(source))
-    if (notFresh.length > 0 || allCoreDown) {
+    // A non-default rank board with too few rows with performance is not
+    // published this round (11-26 ruling): its fresh sources are isolated in
+    // this transaction, never merged into the dollar board. Not counted in the
+    // freshness ratio below: that rule is about missing evidence.
+    const smallBoards = rankBoardsBelowMinimum(
+      rankBoardState,
+      bundle.traderRows,
+      allExpectedSources.filter((source) => freshSources.has(source)),
+      deps.minRankBoardActiveRows ?? RANK_BOARD_MIN_ACTIVE_ROWS
+    )
+    const smallBoardEntries = smallBoards.flatMap((entry) =>
+      entry.sources.map((source) => ({ source, reasons: [RANK_BOARD_BELOW_MINIMUM_REASON] }))
+    )
+    if (smallBoards.length > 0) {
+      log(
+        `[${season}] rank board(s) below ${deps.minRankBoardActiveRows ?? RANK_BOARD_MIN_ACTIVE_ROWS} active rows, not published this round: ${smallBoards
+          .map((entry) => `${entry.board}(${entry.activeRows}: ${entry.sources.join(', ')})`)
+          .join('; ')}`
+      )
+      if (!isolationSupported) {
+        throw new RankPublicationError(
+          'expected_source_not_fresh',
+          `[${season}] rank board(s) ${smallBoards.map((entry) => entry.board).join(', ')} are below the minimum and source isolation is not installed`,
+          { smallBoards }
+        )
+      }
+    }
+    if (notFresh.length > 0 || allCoreDown || smallBoardEntries.length > 0) {
       const tooMany =
         notFresh.length > allExpectedSources.length * RANK_PUBLICATION_MAX_ISOLATED_RATIO
       if ((notFresh.length > 0 && (!isolationSupported || tooMany)) || allCoreDown) {
@@ -1242,7 +1300,7 @@ async function publishInTransaction(
           { notFresh, tooMany, allCoreDown, isolationSupported, unsupportedSources }
         )
       }
-      for (const entry of notFresh) {
+      for (const entry of [...notFresh, ...smallBoardEntries]) {
         isolatedSources.push({
           source: entry.source,
           reasons: entry.reasons.length > 0 ? entry.reasons.slice(0, 32) : ['not_fresh'],
@@ -1354,7 +1412,21 @@ async function publishInTransaction(
       })
     }
     const scoreStartedAt = Date.now()
-    const scored = await deps.scoreCohort(scorerRows, season, { tx, handleMap, rowEligibility })
+    // One Arena Score cohort per rank board: a percentile never spans two
+    // denominations. Split off (or not installed): one group, the same call
+    // with the same rows as before rank boards existed.
+    const scored: ScoredTrader[] = []
+    const scoreGroups = partitionByRankBoard(rankBoardState, scorerRows)
+    // No row at all: one (empty) call, exactly as before rank boards existed.
+    if (scoreGroups.length === 0) scoreGroups.push({ board: DEFAULT_RANK_BOARD, rows: scorerRows })
+    for (const group of scoreGroups) {
+      const groupScored = await deps.scoreCohort(group.rows, season, {
+        tx,
+        handleMap,
+        rowEligibility,
+      })
+      scored.push(...groupScored)
+    }
     log(
       rankPublicationStageTimingLine(
         season,
@@ -1446,6 +1518,14 @@ async function publishInTransaction(
     const completeness = { full: 0, partial: 0, minimal: 0 }
     for (const row of rows) completeness[row.score_completeness] += 1
     exclusions.completeness = completeness
+    const publishedRowsByBoard: Record<string, number> = {}
+    for (const row of rows) {
+      const board = rankBoardOf(rankBoardState, row.source)
+      publishedRowsByBoard[board] = (publishedRowsByBoard[board] ?? 0) + 1
+    }
+    if (rankBoardState.splitEnabled) {
+      log(`[${season}] publishable rows per rank board: ${JSON.stringify(publishedRowsByBoard)}`)
+    }
     log(
       `[${season}] ${rows.length} publishable rows across ${expectedSources.length} sources (${exclusions.excluded} excluded: ${JSON.stringify(exclusions.byReason)}; completeness: ${JSON.stringify(completeness)}; emptied metrics: ${JSON.stringify(exclusions.emptiedMetrics ?? {})})`
     )
@@ -1671,6 +1751,8 @@ async function publishInTransaction(
       leaseReleased,
       isolatedSources,
       restoredSources,
+      rankBoardSplit: rankBoardState.splitEnabled,
+      rankBoards: publishedRowsByBoard,
       unsupportedSources,
       evidenceGrades,
       scoreInputSha256,
