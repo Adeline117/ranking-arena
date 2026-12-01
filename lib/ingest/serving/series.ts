@@ -7,6 +7,8 @@
  * WORKER-ONLY MODULE (direct PG).
  */
 
+import type { QueryResultRow } from 'pg'
+
 import { getIngestPool, ingestClientConnect } from '../db'
 import { METRIC_TRUST_EVIDENCE_PRESENT_SQL } from '../raw'
 
@@ -115,12 +117,50 @@ export async function ensurePartitions(): Promise<number> {
  * The 1-day default examines each entry 4 times (3 missed runs tolerated); the
  * first 3-day window examined it 12 times (production 2026-11-30 22:00Z:
  * 82.5 s, ~976k entries in the window, one observation probe per candidate).
+ *
+ * Two phases (#796). Phase 1 is a SELECT of the doomed primary keys: as a
+ * SELECT the observation probe is an index-only scan (production 2026-12-01:
+ * 0.7-0.9 s for ~320k candidates). Written as one DELETE, the planner adds a
+ * row mark to the non-target observation relation for EvalPlanQual, which
+ * forbids index-only scans and costs one random heap fetch per candidate
+ * (52 s). Phase 2 deletes those keys in bounded batches and re-checks the
+ * trust pin, so an observation recorded between the phases still pins its
+ * entry (and the RESTRICT FK backs that up).
+ *
+ * Keys travel as text: scraped_at has microsecond precision a JS Date would
+ * truncate, silently matching nothing.
  * $1 = keepAllDays, $2 = lookbackDays.
  */
 export function snapshotEntryDownsampleSql(trustEvidencePresent: boolean): string {
-  // Entries carrying metric-trust observations are evidence: deleting them
-  // used to CASCADE the observations away (now RESTRICT, 20261113*).
-  const pinned = trustEvidencePresent
+  return `WITH keep AS (
+       SELECT DISTINCT ON (source_id, timeframe, scraped_at::date) id
+         FROM arena.leaderboard_snapshots
+        WHERE count_check_passed
+        ORDER BY source_id, timeframe, scraped_at::date, scraped_at DESC
+     )
+     SELECT e.scraped_at::text AS scraped_at,
+            e.snapshot_id::text AS snapshot_id,
+            e.trader_id::text AS trader_id
+       FROM arena.leaderboard_entries e
+      WHERE e.scraped_at < now() - ($1 || ' days')::interval
+        AND e.scraped_at >= now() - ($1 || ' days')::interval - ($2 || ' days')::interval
+        AND e.snapshot_id NOT IN (SELECT id FROM keep)${trustPinGuard(trustEvidencePresent)}`
+}
+
+/** Phase 2: $1 scraped_at[], $2 snapshot_id[], $3 trader_id[] (text, from phase 1). */
+export function snapshotEntryDeleteByKeySql(trustEvidencePresent: boolean): string {
+  return `DELETE FROM arena.leaderboard_entries e
+      USING unnest($1::timestamptz[], $2::bigint[], $3::bigint[])
+            AS doomed(scraped_at, snapshot_id, trader_id)
+      WHERE e.scraped_at = doomed.scraped_at
+        AND e.snapshot_id = doomed.snapshot_id
+        AND e.trader_id = doomed.trader_id${trustPinGuard(trustEvidencePresent)}`
+}
+
+// Entries carrying metric-trust observations are evidence: deleting them
+// used to CASCADE the observations away (now RESTRICT, 20261113*).
+function trustPinGuard(trustEvidencePresent: boolean): string {
+  return trustEvidencePresent
     ? `
         AND NOT EXISTS (
           SELECT 1 FROM arena.metric_trust_observations AS observation
@@ -129,16 +169,43 @@ export function snapshotEntryDownsampleSql(trustEvidencePresent: boolean): strin
              AND observation.snapshot_scraped_at = e.scraped_at
         )`
     : ''
-  return `WITH keep AS (
-       SELECT DISTINCT ON (source_id, timeframe, scraped_at::date) id
-         FROM arena.leaderboard_snapshots
-        WHERE count_check_passed
-        ORDER BY source_id, timeframe, scraped_at::date, scraped_at DESC
-     )
-     DELETE FROM arena.leaderboard_entries e
-      WHERE e.scraped_at < now() - ($1 || ' days')::interval
-        AND e.scraped_at >= now() - ($1 || ' days')::interval - ($2 || ' days')::interval
-        AND e.snapshot_id NOT IN (SELECT id FROM keep)${pinned}`
+}
+
+export const SNAPSHOT_ENTRY_DELETE_BATCH = 5000
+
+type DownsampleQuery = <R extends QueryResultRow = QueryResultRow>(
+  sql: string,
+  params: unknown[]
+) => Promise<{ rows: R[]; rowCount: number | null }>
+
+interface DoomedEntryKey extends QueryResultRow {
+  scraped_at: string
+  snapshot_id: string
+  trader_id: string
+}
+
+/** Both phases against any pg-style query function (the PG17 driver passes its own client). */
+export async function runSnapshotEntryDownsample(
+  query: DownsampleQuery,
+  trustEvidencePresent: boolean,
+  keepAllDays: number,
+  lookbackDays: number
+): Promise<number> {
+  const { rows } = await query<DoomedEntryKey>(snapshotEntryDownsampleSql(trustEvidencePresent), [
+    keepAllDays,
+    lookbackDays,
+  ])
+  let deleted = 0
+  for (let i = 0; i < rows.length; i += SNAPSHOT_ENTRY_DELETE_BATCH) {
+    const batch = rows.slice(i, i + SNAPSHOT_ENTRY_DELETE_BATCH)
+    const result = await query(snapshotEntryDeleteByKeySql(trustEvidencePresent), [
+      batch.map((row) => row.scraped_at),
+      batch.map((row) => row.snapshot_id),
+      batch.map((row) => row.trader_id),
+    ])
+    deleted += result.rowCount ?? 0
+  }
+  return deleted
 }
 
 export async function downsampleSnapshotEntries(
@@ -147,11 +214,12 @@ export async function downsampleSnapshotEntries(
 ): Promise<number> {
   const pool = getIngestPool()
   const { rows } = await pool.query<{ present: boolean }>(METRIC_TRUST_EVIDENCE_PRESENT_SQL)
-  const result = await pool.query(snapshotEntryDownsampleSql(rows[0]?.present === true), [
+  return runSnapshotEntryDownsample(
+    (sql, params) => pool.query(sql, params),
+    rows[0]?.present === true,
     keepAllDays,
-    lookbackDays,
-  ])
-  return result.rowCount ?? 0
+    lookbackDays
+  )
 }
 
 /**
