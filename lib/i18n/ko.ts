@@ -6634,7 +6634,7 @@ const ko = {
   privacySec4Title: '4. 제3자 서비스',
   privacySec4Intro: '당사는 Arena를 운영하기 위해 다음 제3자 서비스를 이용합니다:',
   privacySec4List:
-    'Supabase — 데이터베이스 및 인증\nVercel — 호스팅 및 분석\nStripe — Pro 구독 결제 처리\nPrivy — Web3 지갑 인증\nUpstash — Redis 캐싱 계층\nSentry — 오류 모니터링 및 진단(요청 컨텍스트를 수신할 수 있으며 전송 전 IP/개인정보 제거)',
+    'Supabase — 데이터베이스 및 인증\nVercel — 호스팅 및 분석\nStripe — Pro 구독 결제 처리\nPrivy — Web3 지갑 인증\nUpstash — Redis 캐싱 계층\nSentry — 오류 모니터링 및 진단(요청 컨텍스트를 수신할 수 있으며 전송 전 IP/개인정보 제거, 세션 리플레이는 오류 발생 시에만 수집하며 페이지 텍스트와 입력은 마스킹)',
   privacySec4Outro:
     '각 제공업체는 자체 개인정보 처리방침과 데이터 처리 관행을 가지고 있습니다. 당사는 각 서비스의 작동에 필요한 최소한의 데이터만 공유합니다.',
   privacyPublicDataTitle: '공개 트레이더 데이터',

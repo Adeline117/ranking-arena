@@ -6574,7 +6574,7 @@ const zh = {
   privacySec4Title: '4. 第三方服务',
   privacySec4Intro: '我们使用以下第三方服务来运营 Arena：',
   privacySec4List:
-    'Supabase —— 数据库和身份验证\nVercel —— 托管和分析\nStripe —— Pro 订阅付款处理\nPrivy —— Web3 钱包身份验证\nUpstash —— Redis 缓存层\nSentry —— 错误监控与诊断（可能接收请求上下文；发送前已脱敏 IP/个人信息）',
+    'Supabase —— 数据库和身份验证\nVercel —— 托管和分析\nStripe —— Pro 订阅付款处理\nPrivy —— Web3 钱包身份验证\nUpstash —— Redis 缓存层\nSentry —— 错误监控与诊断（可能接收请求上下文；发送前已脱敏 IP/个人信息；仅在出错时采集会话回放，页面文字与输入均已遮盖）',
   privacySec4Outro:
     '每个服务提供商都有自己的隐私政策和数据处理惯例。我们仅共享每项服务运行所需的最少数据。',
   privacyPublicDataTitle: '公开交易员数据',
