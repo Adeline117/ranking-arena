@@ -498,6 +498,38 @@ commands) once the launch migrations are exact in the ledger.
 
 ---
 
+## ADR-026：公开榜单 PnL 只用核验过的结算币种标注
+
+**Date:** 2026-12-01
+**Status:** Accepted（owner 2026-12-01 在 #802 选定；迁移 20261130224628 仅生成，待上线负责人排期）
+
+### 背景
+
+`public_ranked_leaderboard.pnl` 是来源原生数值，各来源结算币种不同（USDT、USDC、USDx、USD）。
+视图过去没有单位列：详情页首屏把 PnL 置空，首页一律加「$」。`arena.sources.currency` 是注册表声明，
+不是来源自己给出的证据；适配器注释里写的单位也不是证据。
+
+### 决策
+
+- `leaderboard_ranks.pnl_currency`（可空 text）由评分 worker 在写 pnl 的同一行写入，公开视图末列暴露。
+- 只有三方一致才写（`lib/rankings/publication/pnl-settlement-currency.ts`）：
+  1. 来源自证：PnL 所在的榜单行里有币种字段（夹具逐行核对），或榜单请求按币种取（适配器端点模板）；
+  2. `lib/metric-trust.ts` 评审合约里该来源所有 PnL 字段声明同一个币种；
+  3. 该行发布证据里的 `arena.sources.currency` 等于它。
+     一个公开 source 对应多个 registry slug 时须全部核验且一致。其余一律 NULL。
+- 网站只按 `pnl_currency` 标注（「+82.2K USDT」）；NULL 显示「—」+ `pnlCurrencyUnverified`，
+  不再用「$」或注册表/原始 board 的币种补位。
+- 首批核验：kucoin_futures、mexc_futures、okx_futures、okx_spot（USDT）、bitfinex（USD）。
+  新增来源须带上同类证据并改评审表，测试会重读证据文件。
+
+### 后果
+
+- ✅ 公开 PnL 的单位与数值同行、同一次发布写入，可审计；未核验来源不会被错标。
+- ⚠️ 首批之外的来源（含 binance、bybit 等核心来源）PnL 显示「—」，直到其夹具/端点能证明单位。
+- ⚠️ 迁移、worker、网站有先后依赖（列按名读写），顺序见 #802 PR。
+
+---
+
 ## Pending Decisions
 
 ### Should we add WebSocket for real-time rankings?
