@@ -2,9 +2,11 @@
 
 import { useRouter } from 'next/navigation'
 import { useQuizStore } from '@/lib/stores/quizStore'
+import { useQuizT } from '../useQuizT'
 
 export default function QuizStartButton() {
   const router = useRouter()
+  const { t } = useQuizT()
 
   const handleStart = () => {
     // Reset if previously completed
@@ -20,7 +22,7 @@ export default function QuizStartButton() {
 
   return (
     <button type="button" onClick={handleStart} className="quiz-start-btn">
-      <span>{hasProgress ? 'Continue Quiz' : 'Start Test'}</span>
+      <span>{hasProgress ? t('quizContinueBtn') : t('quizStartBtn')}</span>
       <svg
         aria-hidden="true"
         width="18"

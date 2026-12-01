@@ -1,5 +1,3 @@
-import { PRODUCT_FACTS } from '@/lib/config/product-facts'
-
 import en from '../en'
 import ja from '../ja'
 import ko from '../ko'
@@ -7,29 +5,22 @@ import zh from '../zh'
 
 describe('exchange page trust copy', () => {
   const dictionaries = { en, zh, ja, ko }
-  const leaderboardHours = String(PRODUCT_FACTS.leaderboardRefreshHours)
-  const sourceMinHours = String(PRODUCT_FACTS.sourceRefreshHours.min)
-  const sourceMaxHours = String(PRODUCT_FACTS.sourceRefreshHours.max)
 
   it.each(Object.entries(dictionaries))(
-    '%s preserves the dynamic context and the real leaderboard cadence',
+    '%s preserves the dynamic context',
     (_locale, dictionary) => {
       expect(dictionary.exchangePageSubtitle).toContain('{name}')
       expect(dictionary.exchangePageSubtitle).toContain('{type}')
       expect(dictionary.exchangePageSubtitle).toContain('{count}')
-      expect(dictionary.exchangePageSubtitle).toContain(leaderboardHours)
     }
   )
 
   it.each(Object.entries(dictionaries))(
-    '%s distinguishes source refreshes from leaderboard recomputes',
+    '%s keeps the dynamic context in the about copy',
     (_locale, dictionary) => {
       expect(dictionary.exchangePageAboutBody).toContain('{name}')
       expect(dictionary.exchangePageAboutBody).toContain('{type}')
       expect(dictionary.exchangePageAboutBody).toContain('{count}')
-      expect(dictionary.exchangePageAboutBody).toContain(sourceMinHours)
-      expect(dictionary.exchangePageAboutBody).toContain(sourceMaxHours)
-      expect(dictionary.exchangePageAboutBody).toContain(leaderboardHours)
     }
   )
 
@@ -40,6 +31,10 @@ describe('exchange page trust copy', () => {
 
       expect(copy).not.toMatch(/30\s*(?:minutes?|mins?|分钟|分|분)/i)
       expect(copy).not.toMatch(/real[- ]?time|实时|ライブ\s*API|실시간/i)
+      // No fixed recompute cadence either (#694): rows carry their own update time.
+      expect(copy).not.toMatch(
+        /every\s*\d+\s*hours?|每\s*\d+\s*小时|\d+\s*時間ごと|\d+\s*시간마다/i
+      )
     }
   )
 })

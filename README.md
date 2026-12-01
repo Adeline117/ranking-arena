@@ -2,9 +2,8 @@
 
 # Arena
 
-**Find the crypto traders who are actually winning.** Arena pulls public leaderboards
-from centralized and decentralized exchanges and ranks every trader on one honest,
-risk-adjusted 0–100 Arena Score — so skill, not just a lucky month, rises to the top.
+Arena pulls public leaderboards from centralized and decentralized exchanges and
+ranks every trader on a single risk-adjusted 0–100 Arena Score.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
@@ -33,31 +32,30 @@ native iOS/Android builds via Capacitor.
 > operations are owner-controlled, and this repository is developed through isolated
 > branches and Draft PR review. See [docs/V1_RELEASE_BOUNDARY.md](docs/V1_RELEASE_BOUNDARY.md).
 
-## Highlights
+## Features
 
-- **Multi-exchange ingest adapters.** 26 registered ingest adapters
+- Multi-exchange ingest adapters: 26 registered ingest adapters
   (`lib/ingest/adapters/`) cover 22 venues, including Binance, Bybit, OKX, Bitget,
   Gate, KuCoin, HTX, MEXC, Hyperliquid, GMX, and gTrade. Each adapter declares its
   supported surfaces, captures raw responses through a rate-budgeted fetch session,
   and exposes pure parsers so stored evidence can be replayed offline.
-- **Staged, fenced publication.** Raw evidence is validated in staging before
-  complete boards are published. Leaderboard generations are claimed, written in
-  attested batches, and fenced in SQL so a partial or superseded generation cannot
-  replace the serving ranking.
-- **Verified scorer.** The Arena Score v4 scorer exists in both TypeScript
-  (`lib/utils/arena-score.ts`) and SQL. Both are checked against a shared fixture of
-  golden vectors, and the SQL implementation is exercised against a real PostgreSQL 17
-  instance.
-- **Schema discipline.** 631 timestamped SQL migrations, row-level security
-  policies, generated database types, and contract checks that compare code-level
-  `.from()` / `.rpc()` dependencies with the database schema.
-- **Observability.** Sentry (client, server, edge), structured JSON logging, and a
+- Staged, fenced publication: raw evidence is validated in staging before complete
+  boards are published. Leaderboard generations are claimed, written in attested
+  batches, and fenced in SQL so a partial or superseded generation cannot replace the
+  serving ranking.
+- The Arena Score v4 scorer exists in both TypeScript (`lib/utils/arena-score.ts`)
+  and SQL. Both are checked against a shared fixture of golden vectors, and the SQL
+  implementation is exercised against a real PostgreSQL 17 instance.
+- 631 timestamped SQL migrations, row-level security policies, generated database
+  types, and contract checks that compare code-level `.from()` / `.rpc()`
+  dependencies with the database schema.
+- Observability: Sentry (client, server, edge), structured JSON logging, and a
   `PipelineLogger` that records job duration, status, and record counts.
-- **Internationalization.** English, Chinese, Japanese, and Korean, implemented as
-  typed message maps with no runtime i18n dependency.
-- **Tests.** About 1,400 test files across Jest unit and integration tests,
-  `node:test` contract suites, PostgreSQL 17 integration scripts, and Playwright
-  end-to-end tests.
+- Internationalization: English, Chinese, Japanese, and Korean, implemented as typed
+  message maps with no runtime i18n dependency.
+- About 1,400 test files across Jest unit and integration tests, `node:test`
+  contract suites, PostgreSQL 17 integration scripts, and Playwright end-to-end
+  tests.
 
 ## Architecture
 

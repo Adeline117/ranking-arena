@@ -86,10 +86,11 @@ INSERT INTO arena.raw_objects VALUES
   (5, 'raw/5', 'h5', false, now() - interval '1 day'),
   (6, 'raw/6', 'h6', false, now() - interval '40 days');
 INSERT INTO arena.leaderboard_snapshots VALUES
-  (10, 1, 90, date_trunc('day', now() - interval '8 days') + interval '20 hours', true),
-  (11, 1, 90, date_trunc('day', now() - interval '8 days') + interval '10 hours', false),
-  -- Older than the 3-day lookback: examined by earlier runs, left alone now.
-  (12, 1, 90, date_trunc('day', now() - interval '20 days') + interval '10 hours', false);
+  (10, 1, 90, now() - interval '7 days 6 hours', true),
+  (11, 1, 90, now() - interval '7 days 12 hours', false),
+  -- Older than the 1-day lookback (inside the former 3-day one): examined by
+  -- earlier runs, left alone now.
+  (12, 1, 90, now() - interval '9 days', false);
 -- Snapshot 10 is a no-trust-path board: raw 6 is its soft-referenced payload.
 UPDATE arena.leaderboard_snapshots SET raw_object_id = 6 WHERE id = 10;
 INSERT INTO arena.leaderboard_entries VALUES

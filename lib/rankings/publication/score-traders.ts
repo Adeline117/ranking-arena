@@ -7,6 +7,8 @@ import {
   calculateArenaScore,
   computeArenaScoresV4,
   computeArenaScoresV4WithOptions,
+  hasImplausibleRoiDrawdown,
+  hasSmallImpliedCapital,
   type Period,
   type ArenaScoreV4Options,
   type ArenaScoreV4Result,
@@ -96,11 +98,17 @@ export const MIN_ACTIVE_ARENA_SCORE = 0.02
  * and the drawdown dimension scored nothing.
  * `mdd_zero_unverified: true` marks a scored row whose 0% drawdown was kept
  * and shown but scored neutrally (see hasUnverifiedZeroDrawdown).
+ * `roi_mdd_implausible: true` (#785) marks a scored row with ROI > 1000% and
+ * |max drawdown| < 2%: the drawdown is kept and shown, scored neutrally.
+ * `small_capital: true` (#785) marks a scored row whose implied capital
+ * PnL / (ROI/100) is below $1,000: its confidence is capped at 0.6.
  */
 export type RankScoreFactors = ArenaScoreV4Result['factors'] & {
   idle_window?: true
   mdd_contradiction?: true
   mdd_zero_unverified?: true
+  roi_mdd_implausible?: true
+  small_capital?: true
 }
 
 /**
@@ -197,14 +205,34 @@ export interface ScoreTradersOptions {
 }
 
 /**
+ * #785 display mapping weight of the composite percentile on the 'roi_pnl'
+ * publication path (historical v4: 0.7). Chosen from the read-only replay of
+ * the live 7D/30D/90D boards (2026-11-30): at 0.7 the top 31 of 90D sat in
+ * 92–100; 0.4 roughly doubles that span in every window while the
+ * percentile still carries 40% of the display score. Order is unchanged:
+ * the display stays monotone in the composite.
+ */
+export const PUBLICATION_DISPLAY_PCT = 0.4
+
+/**
  * Score semantics per writer eligibility. 'four_metrics' is the exact previous
  * behavior (legacy v4 options), so the rollback switch restores old scores.
+ * 'roi_pnl' also turns on the #785 anti-gaming options (small-capital
+ * confidence cap, implausible ROI/drawdown neutral drawdown, lower display
+ * percentile weight).
  */
 export function arenaScoreOptionsForRowEligibility(
   rowEligibility: PublicRankingRowEligibility
 ): ArenaScoreV4Options {
   return rowEligibility === 'roi_pnl'
-    ? { zeroRiskMetricsAreKnown: true, missingRiskPolicy: 'zero', neutralDrawdownInputs: true }
+    ? {
+        zeroRiskMetricsAreKnown: true,
+        missingRiskPolicy: 'zero',
+        neutralDrawdownInputs: true,
+        smallCapitalConfidenceCap: true,
+        implausibleRoiDrawdownNeutral: true,
+        displayPct: PUBLICATION_DISPLAY_PCT,
+      }
     : { zeroRiskMetricsAreKnown: false, missingRiskPolicy: 'renormalize' }
 }
 
@@ -421,6 +449,18 @@ export async function scoreTraders(
   const neutralDrawdownRows = new Set(
     rowEligibility === 'roi_pnl' ? scoredRows.filter((t) => hasUnverifiedZeroDrawdown(t)) : []
   )
+  // #785 ('roi_pnl'): rows the scorer treats with the anti-gaming options,
+  // recorded in score_factors so the treatment is visible per row.
+  const implausibleRoiDrawdownRows = new Set(
+    rowEligibility === 'roi_pnl'
+      ? scoredRows.filter((t) => hasImplausibleRoiDrawdown(t.roi, t.max_drawdown))
+      : []
+  )
+  const smallCapitalRows = new Set(
+    rowEligibility === 'roi_pnl'
+      ? scoredRows.filter((t) => hasSmallImpliedCapital(t.roi, t.pnl))
+      : []
+  )
   const v4Inputs = scoredRows.map((t) => ({
     roi: t.roi,
     pnl: t.pnl,
@@ -456,11 +496,16 @@ export async function scoreTraders(
       : 0
     t.arena_score_v4 = t.arena_score
     t.score_factors = r
-      ? contradictoryDrawdownKeys.has(`${t.source}\u0000${t.source_trader_id}`)
-        ? { ...r.factors, mdd_contradiction: true }
-        : neutralDrawdownRows.has(t)
-          ? { ...r.factors, mdd_zero_unverified: true }
-          : r.factors
+      ? {
+          ...r.factors,
+          ...(contradictoryDrawdownKeys.has(`${t.source}\u0000${t.source_trader_id}`)
+            ? { mdd_contradiction: true as const }
+            : neutralDrawdownRows.has(t)
+              ? { mdd_zero_unverified: true as const }
+              : {}),
+          ...(implausibleRoiDrawdownRows.has(t) ? { roi_mdd_implausible: true as const } : {}),
+          ...(smallCapitalRows.has(t) ? { small_capital: true as const } : {}),
+        }
       : null
     // Repopulate the 3 existing breakdown sub-scores from v4 factors so the
     // radar/bars UI stays v4-consistent (0-100), no frontend plumbing change:
@@ -499,6 +544,11 @@ export async function scoreTraders(
     )
     logger.info(
       `[${season}] mdd_zero_unverified (0% drawdown, any win rate; value kept, drawdown scored neutrally): ${neutralDrawdownRows.size} ${JSON.stringify(bySource)}`
+    )
+  }
+  if (rowEligibility === 'roi_pnl') {
+    logger.info(
+      `[${season}] #785 anti-gaming: roi_mdd_implausible (ROI > 1000%, |drawdown| < 2%; drawdown scored neutrally)=${implausibleRoiDrawdownRows.size}, small_capital (implied capital < $1,000; confidence capped at 0.6)=${smallCapitalRows.size}`
     )
   }
   if (rowEligibility === 'roi_pnl') {

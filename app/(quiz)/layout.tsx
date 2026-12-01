@@ -10,20 +10,27 @@
  * - PremiumProvider (no subscriptions)
  * - LanguageProvider (quiz has its own t() function)
  * - MobileBottomNav (hidden on quiz anyway)
+ * - Full TopNav (needs auth/query Providers) — QuizTopBar is a Provider-free stand-in
  * - DeferredLayoutWidgets (Sentry, ScrollToTop, etc.)
  * - GlobalProgress
  * - Analytics (Vercel, Plausible)
  *
  * Result: quiz JS bundle is ~70% smaller than a regular page.
  */
+import QuizTopBar from './quiz/components/QuizTopBar'
+
 export default function QuizLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
   return (
-    <main id="main-content" tabIndex={-1}>
-      {children}
-    </main>
+    <>
+      {/* Lightweight global nav — the quiz must never be a dead end. */}
+      <QuizTopBar />
+      <main id="main-content" tabIndex={-1}>
+        {children}
+      </main>
+    </>
   )
 }

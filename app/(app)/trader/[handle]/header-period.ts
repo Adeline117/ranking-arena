@@ -11,6 +11,10 @@ import type { ExtendedPerformance } from '@/lib/data/trader-view-contracts'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import type { TraderHeaderAccountMetrics } from '@/app/components/trader/linked-account-view'
 import type { HeadlineWindow } from '@/lib/data/serving/headline-window'
+import {
+  applyServingScoresToPerformance,
+  type ServingScoreRowLike,
+} from '@/lib/data/serving/legacy-adapter'
 
 export type HeaderPeriod = '7D' | '30D' | '90D'
 
@@ -48,6 +52,24 @@ export function ninetyDayHeadline(
     win_rate: has90 ? (perf?.win_rate ?? null) : null,
     max_drawdown: has90 ? (perf?.max_drawdown ?? null) : null,
   }
+}
+
+/**
+ * Score fields for the header of a serving account (#799).
+ *
+ * A serving profile has no legacy performance payload: its scores come only
+ * from the published ranking rows (`servingScores`, the same rows the board and
+ * the server summary read). Without this the header and the first-screen
+ * "Arena Score" card showed "—" for every serving trader while the board row
+ * had a score. Each row lands on its own period's fields only (no 90D value
+ * under a 7D/30D label); an idle period's row carries null scores and is
+ * additionally withheld by the caller's idle-window state.
+ */
+export function servingHeaderPerformance(
+  scores: readonly ServingScoreRowLike[] | null | undefined
+): ExtendedPerformance | null {
+  if (!scores || scores.length === 0) return null
+  return applyServingScoresToPerformance({}, [...scores])
 }
 
 type HeadlineMetrics = Pick<
@@ -116,5 +138,49 @@ export function applyHeaderPeriod(
       (period === '7D' ? perf?.score_confidence_7d : perf?.score_confidence_30d) ?? null,
     tradesCount: (period === '7D' ? perf?.trades_count_7d : perf?.trades_count_30d) ?? null,
     rank: entry?.rank ?? null,
+  }
+}
+
+/**
+ * PnL / win rate / drawdown for the first-screen metric cards (#694), taken
+ * from the same window as the header's score and ROI:
+ * - 90D: the visible headline record (`visible` already obeys the 90D-or-own-
+ *   headline-window contract, see `ninetyDayHeadline`/`resolveHeadline`).
+ * - 7D / 30D: that period's suffixed performance fields only; a missing value
+ *   stays null (shown as "—"), never a 90D value under a 7D label.
+ */
+export function headerSupportingMetrics(
+  period: HeaderPeriod,
+  input: {
+    visible: {
+      pnl?: number | null
+      win_rate?: number | null
+      max_drawdown?: number | null
+    }
+    performance: {
+      pnl_7d?: number | null
+      pnl_30d?: number | null
+      win_rate_7d?: number | null
+      win_rate_30d?: number | null
+      max_drawdown_7d?: number | null
+      max_drawdown_30d?: number | null
+    } | null
+    accountDetailReady: boolean
+  }
+): { pnl: number | null; winRate: number | null; maxDrawdown: number | null } {
+  if (!input.accountDetailReady) return { pnl: null, winRate: null, maxDrawdown: null }
+  if (period === '90D') {
+    return {
+      pnl: input.visible.pnl ?? null,
+      winRate: input.visible.win_rate ?? null,
+      maxDrawdown: input.visible.max_drawdown ?? null,
+    }
+  }
+  const perf = input.performance
+  const is7 = period === '7D'
+  return {
+    pnl: (is7 ? perf?.pnl_7d : perf?.pnl_30d) ?? null,
+    winRate: (is7 ? perf?.win_rate_7d : perf?.win_rate_30d) ?? null,
+    maxDrawdown: (is7 ? perf?.max_drawdown_7d : perf?.max_drawdown_30d) ?? null,
   }
 }

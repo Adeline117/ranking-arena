@@ -77,10 +77,18 @@ test.describe('account path', () => {
   })
 
   test('without Stripe configured, checkout is disabled rather than broken', async ({ page }) => {
+    // During the beta free promo (#695) the pricing page offers no purchase
+    // path at all: the primary action is the free-use CTA, and no enabled
+    // control can start a checkout. (The checkout API refusal is asserted below.)
     await page.goto('/pricing')
-    const buttons = page.getByRole('button', { name: 'Payment system coming soon' })
-    await expect(buttons.first()).toBeVisible()
-    await expect(buttons.first()).toBeDisabled()
+    await expect(page.getByRole('link', { name: 'Use every feature for free' })).toBeVisible()
+    const purchase = page.getByRole('button', {
+      name: /subscribe|checkout|upgrade|buy|lock in|start pro/i,
+    })
+    const count = await purchase.count()
+    for (let i = 0; i < count; i++) {
+      await expect(purchase.nth(i)).toBeDisabled()
+    }
   })
 
   test('the checkout API refuses to start without Stripe configured', async ({ request }) => {
