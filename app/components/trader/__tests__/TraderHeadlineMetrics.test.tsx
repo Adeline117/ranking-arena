@@ -49,4 +49,45 @@ describe('TraderHeadlineMetrics (#694)', () => {
       expect(valueOf(metric)).toBe('—')
     }
   })
+
+  it('shows contradictory exchange zeros as "—" with an explaining tooltip (#774)', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="Gate"
+        windowLabel="30D"
+        arenaScore={70}
+        roi={-3}
+        pnl={850}
+        winRate={0}
+        maxDrawdown={0}
+        t={t}
+      />
+    )
+    expect(valueOf('win')).toBe('—')
+    expect(valueOf('mdd')).toBe('—')
+    const root = screen.getByTestId('trader-headline-metrics')
+    expect(root.querySelector('[data-metric="win"] dd')).toHaveAttribute(
+      'title',
+      'winRateContradictionRejected'
+    )
+    expect(screen.getByRole('img', { name: 'drawdownContradictionRejected' })).toHaveTextContent(
+      '—'
+    )
+  })
+
+  it('keeps plausible zeros (0% win rate while losing, 0% drawdown while profitable)', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="Gate"
+        windowLabel="7D"
+        arenaScore={40}
+        roi={-1}
+        pnl={-20}
+        winRate={0}
+        maxDrawdown={null}
+        t={t}
+      />
+    )
+    expect(valueOf('win')).toBe('0.0%')
+  })
 })

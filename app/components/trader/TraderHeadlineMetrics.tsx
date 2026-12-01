@@ -19,6 +19,7 @@ import {
   formatROI,
   formatScoreWhole,
 } from '@/lib/utils/format'
+import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 
 export interface TraderHeadlineMetricsProps {
   exchange: string | null
@@ -82,7 +83,17 @@ function TraderHeadlineMetrics({
   maxDrawdown,
   t,
 }: TraderHeadlineMetricsProps) {
-  const cards: Array<{ key: string; label: string; value: string; color?: string }> = [
+  // #774: exchange 0s that the window's PnL/ROI contradicts render as "—".
+  const winRateContradictory = isContradictoryWinRate(winRate, pnl)
+  const drawdownContradictory = isContradictoryDrawdown(maxDrawdown, pnl, roi)
+  const cards: Array<{
+    key: string
+    label: string
+    value: string
+    color?: string
+    /** Explains a value Arena refused to show. */
+    note?: string
+  }> = [
     { key: 'exchange', label: t('exchange'), value: exchange || NULL_DISPLAY },
     { key: 'score', label: t('arenaScore'), value: formatScoreWhole(arenaScore) },
     {
@@ -100,9 +111,15 @@ function TraderHeadlineMetrics({
     {
       key: 'win',
       label: t('winRate'),
-      value: finite(winRate) ? `${winRate.toFixed(1)}%` : NULL_DISPLAY,
+      value: finite(winRate) && !winRateContradictory ? `${winRate.toFixed(1)}%` : NULL_DISPLAY,
+      note: winRateContradictory ? t('winRateContradictionRejected') : undefined,
     },
-    { key: 'mdd', label: t('maxDrawdown'), value: formatDrawdown(maxDrawdown) },
+    {
+      key: 'mdd',
+      label: t('maxDrawdown'),
+      value: drawdownContradictory ? NULL_DISPLAY : formatDrawdown(maxDrawdown),
+      note: drawdownContradictory ? t('drawdownContradictionRejected') : undefined,
+    },
   ]
 
   return (
@@ -118,8 +135,17 @@ function TraderHeadlineMetrics({
       {cards.map((card) => (
         <div key={card.key} data-metric={card.key} style={CARD_STYLE}>
           <dt style={LABEL_STYLE}>{card.label}</dt>
-          <dd style={{ ...VALUE_STYLE, color: card.color ?? tokens.colors.text.primary }}>
-            {card.value}
+          <dd
+            style={{ ...VALUE_STYLE, color: card.color ?? tokens.colors.text.primary }}
+            title={card.note}
+          >
+            {card.note ? (
+              <span role="img" aria-label={card.note}>
+                {card.value}
+              </span>
+            ) : (
+              card.value
+            )}
           </dd>
         </div>
       ))}
