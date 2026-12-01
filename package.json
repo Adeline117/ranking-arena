@@ -177,6 +177,7 @@
     "qa:derived-board-worker-evidence-pg17": "bash supabase/migrations/__tests__/derived-board-worker-evidence.pg17.sh",
     "qa:derived-board-publication-read-side-pg17": "bash supabase/migrations/__tests__/derived-board-publication-read-side.pg17.sh",
     "qa:win-rate-basis-pg17": "bash supabase/migrations/__tests__/win-rate-basis.pg17.sh",
+    "qa:pnl-currency-pg17": "bash supabase/migrations/__tests__/pnl-currency.pg17.sh",
     "qa:codec-rebuild-slot-guard-pg17": "bash supabase/migrations/__tests__/leaderboard-ranks-codec-layout-rebuild-slot-guard.pg17.sh",
     "qa:retention-trust-evidence-pg17": "bash supabase/migrations/__tests__/retention-preserves-metric-trust-evidence.pg17.sh",
     "qa:retention-delete-switches-pg17": "bash scripts/maintenance/retention-delete-switches.pg17.sh",
