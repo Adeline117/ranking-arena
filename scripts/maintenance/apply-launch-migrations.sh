@@ -52,6 +52,11 @@ ORDERED_PREDEPLOY_SNAPSHOT_DIR=''
 # 'jsonb_path_query_array' reports metric_trust_object_contract missing and
 # the ingest worker startup gate fails closed. The worker cannot start until
 # it is applied, so it is predeploy; it reads no other launch object.
+# 20261130182537 creates public.wallet_claim_challenges (#786): wallet claim
+# challenges move from Upstash Redis to this service-role-only table. The
+# website release that reads it must not go live before the table exists, so
+# it is predeploy. It is a new, independent table (no trigger, no change to an
+# existing object), so it is listed last and depends on nothing above.
 PREDEPLOY_MIGRATIONS=(
   20260716111600_atomic_group_application_review.sql
   20260716111700_group_application_read_write_boundary.sql
@@ -214,6 +219,7 @@ PREDEPLOY_MIGRATIONS=(
   20261116205144_trader_stats_score_input_evidence_pointer.sql
   20261116215328_profile_acquisition_evidence_ledger.sql
   20261117130152_metric_trust_readiness_encoder_pnl_domain_pin.sql
+  20261130182537_wallet_claim_challenges_table.sql
 )
 readonly -a PREDEPLOY_MIGRATIONS
 # The final six (season publication follow-ups, PR #419) must stay LAST: they
