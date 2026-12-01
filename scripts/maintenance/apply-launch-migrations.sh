@@ -795,6 +795,20 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 120413 (and after 113729 and 122719, which touch neither function). It registers no source, so nothing changes until
 # bitget_futures registers in a later migration. It touches no table 192134
 # guards, so 192134 stays last.
+# 20261130133327 adds the reported_total_pages exhausted-completeness end
+# signal (a page count derived from a reported total that counts rows hidden
+# after paging) and registers attempt-bound V3 capture for bitmart_futures
+# (#712): native 7D/30D/90D boards (90D no longer derived), expected_count
+# 85 -> 21 visible rows, its roi/pnl metric contracts and its exhaustion
+# contract. It refuses unless both exhaustion functions are the exact
+# 20261130132622 bodies (which keep the 120413 branches), so it follows
+# that file; registered before the
+# vps_sg worker that ships the bitmart capture, every bitmart_futures Tier-A
+# run fails as it does now, so it follows that worker release. bitmart_futures
+# is active and serving: in the same transaction it isolates the source,
+# awaiting its first capture, from every season whose serving head does not
+# list it, so every season keeps serving. It touches no table 192134 guards,
+# so 192134 stays last.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -870,6 +884,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130113729_score_bundle_platform_segments.sql
   20261130122719_publication_source_idle_counts.sql
   20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
+  20261130133327_bitmart_attempt_bound_capture_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

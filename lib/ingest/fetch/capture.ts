@@ -863,7 +863,15 @@ function exhaustionPageFacts(
     // A two-segment board is not one numeric page sequence (#715).
     throw new TypeError('[ingest] signed_boundary is not captured as one page sequence')
   }
-  if (signal.kind !== 'short_page') {
+  if (
+    signal.kind === 'reported_total_pages' &&
+    rowCount === 0 &&
+    (exhaustionPayloadPath(payload, signal.path) ?? null) === null
+  ) {
+    // The empty page past the end may report no total; the proof accepts a
+    // null there only on the last page (every other page must report it).
+    endSignalValue = null
+  } else if (signal.kind !== 'short_page') {
     const raw = exhaustionPayloadPath(payload, signal.path)
     if (raw === undefined) {
       throw new TypeError(
@@ -873,18 +881,22 @@ function exhaustionPageFacts(
     endSignalValue = exhaustionSignalScalar(raw, `end signal ${signal.path.join('.')}`)
     // A page count reported as a canonical decimal string (okx totalPage "10")
     // is that integer; anything else is not a page count.
+    // A page count or row total reported as a canonical decimal string (okx
+    // totalPage "10") is that integer; anything else is not a count.
+    const counted = signal.kind === 'page_count' || signal.kind === 'reported_total_pages'
     if (
-      signal.kind === 'page_count' &&
+      counted &&
       typeof endSignalValue === 'string' &&
       /^(0|[1-9][0-9]{0,8})$/.test(endSignalValue)
     ) {
       endSignalValue = Number(endSignalValue)
     }
-    if (
-      signal.kind === 'page_count' &&
-      (typeof endSignalValue !== 'number' || endSignalValue < 0)
-    ) {
-      throw new TypeError('[ingest] exhausted capture page count must be a non-negative integer')
+    if (counted && (typeof endSignalValue !== 'number' || endSignalValue < 0)) {
+      throw new TypeError(
+        signal.kind === 'page_count'
+          ? '[ingest] exhausted capture page count must be a non-negative integer'
+          : '[ingest] exhausted capture reported total must be a non-negative integer'
+      )
     }
   }
   let versionTokenSha256: string | null = null
@@ -973,8 +985,14 @@ export async function captureNumericLeaderboard(
   if (exhaustion?.end_signal.kind === 'signed_boundary') {
     throw new TypeError('[ingest] signed_boundary is not captured as one page sequence')
   }
-  if (exhaustion?.end_signal.kind === 'short_page' && pageSize === null) {
-    throw new TypeError('[ingest] short_page exhaustion requires the capture page size')
+  if (
+    (exhaustion?.end_signal.kind === 'short_page' ||
+      exhaustion?.end_signal.kind === 'reported_total_pages') &&
+    pageSize === null
+  ) {
+    throw new TypeError(
+      `[ingest] ${exhaustion.end_signal.kind} exhaustion requires the capture page size`
+    )
   }
 
   assertSafeInteger(safetyPageCap, 'safety page cap', 1)
@@ -1009,6 +1027,15 @@ export async function captureNumericLeaderboard(
     )
     if (totals.length === 0) return { min: 0, max: 0, last: 0 }
     return { min: Math.min(...totals), max: Math.max(...totals), last: totals[totals.length - 1] }
+  }
+  /**
+   * reported_total_pages: the page count page one's total implies,
+   * ceil(total / page size); null until page one reported a total.
+   */
+  const totalDerivedPageCount = (): number | null => {
+    if (exhaustion?.end_signal.kind !== 'reported_total_pages' || pageSize === null) return null
+    const total = exhaustionPages[0]?.endSignalValue
+    return typeof total === 'number' ? Math.ceil(total / pageSize) : null
   }
   const completenessEvidence = (): LeaderboardExhaustionCompleteness | null => {
     if (exhaustion === null || exhaustionPages.length !== sourcePages.length) return null
@@ -1350,11 +1377,32 @@ export async function captureNumericLeaderboard(
 
     if (pageIndex === 1) firstPagePayload = payload
 
+    // reported_total_pages: the board hides rows after pagination, so a page
+    // inside the derived page count may be empty without ending the board.
+    const derivedPageCount = totalDerivedPageCount()
     if (meta.rowCount === 0) {
+      if (derivedPageCount !== null && pageIndex <= derivedPageCount) {
+        if (
+          callerPageCap !== null &&
+          callerPageCap <= safetyPageCap &&
+          pageIndex >= callerPageCap
+        ) {
+          return finish('caller_limit')
+        }
+        if (pageIndex >= safetyPageCap) {
+          return finish('safety_limit')
+        }
+        continue
+      }
       return exhaustion ? finishExhausted('empty_page') : finish('empty_page')
     }
 
     if (isDegenerate?.(payload)) {
+      return finish('degenerate_page')
+    }
+    // Rows past the page count the board's own total implies: the total does
+    // not describe this board, so no page past it is safe to parse.
+    if (derivedPageCount !== null && pageIndex > derivedPageCount) {
       return finish('degenerate_page')
     }
 
@@ -1383,6 +1431,8 @@ export async function captureNumericLeaderboard(
       if (endSignal.kind === 'short_page' && pageSize !== null && meta.rowCount < pageSize) {
         return finishExhausted('short_page')
       }
+      // reported_total_pages reads on through page N + 1, which must be empty
+      // (handled above); a short page inside the derived count is not the end.
       if (callerPageCap !== null && callerPageCap <= safetyPageCap && pageIndex >= callerPageCap) {
         return finish('caller_limit')
       }
