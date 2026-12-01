@@ -50,6 +50,25 @@ const traders: InitialTrader[] = [
 ]
 
 describe('SSRRankingTable responsive layout', () => {
+  it('renders contradictory exchange zeros as a dash with an explaining label (#774)', async () => {
+    const contradictory: InitialTrader = {
+      ...traders[0],
+      id: 'contradictory-id',
+      roi: -2.1,
+      pnl: 3400,
+      win_rate: 0,
+      max_drawdown: 0,
+    }
+    const view = await SSRRankingTable({ traders: [contradictory] })
+    const { container } = render(view)
+    const win = container.querySelector('.ssr-winrate-cell .ssr-metric-value')!
+    const mdd = container.querySelector('.ssr-mdd-cell .ssr-metric-value')!
+    expect(win).toHaveTextContent('—')
+    expect(win.getAttribute('title')).toMatch(/0% win rate despite a profit/)
+    expect(mdd).toHaveTextContent('—')
+    expect(mdd.getAttribute('title')).toMatch(/0% drawdown despite a loss/)
+  })
+
   it('renders a desktop table information architecture with one link/value tree per trader', async () => {
     const view = await SSRRankingTable({ traders })
     const { container } = render(view)

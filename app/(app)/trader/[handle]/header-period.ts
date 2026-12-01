@@ -118,3 +118,47 @@ export function applyHeaderPeriod(
     rank: entry?.rank ?? null,
   }
 }
+
+/**
+ * PnL / win rate / drawdown for the first-screen metric cards (#694), taken
+ * from the same window as the header's score and ROI:
+ * - 90D: the visible headline record (`visible` already obeys the 90D-or-own-
+ *   headline-window contract, see `ninetyDayHeadline`/`resolveHeadline`).
+ * - 7D / 30D: that period's suffixed performance fields only; a missing value
+ *   stays null (shown as "—"), never a 90D value under a 7D label.
+ */
+export function headerSupportingMetrics(
+  period: HeaderPeriod,
+  input: {
+    visible: {
+      pnl?: number | null
+      win_rate?: number | null
+      max_drawdown?: number | null
+    }
+    performance: {
+      pnl_7d?: number | null
+      pnl_30d?: number | null
+      win_rate_7d?: number | null
+      win_rate_30d?: number | null
+      max_drawdown_7d?: number | null
+      max_drawdown_30d?: number | null
+    } | null
+    accountDetailReady: boolean
+  }
+): { pnl: number | null; winRate: number | null; maxDrawdown: number | null } {
+  if (!input.accountDetailReady) return { pnl: null, winRate: null, maxDrawdown: null }
+  if (period === '90D') {
+    return {
+      pnl: input.visible.pnl ?? null,
+      winRate: input.visible.win_rate ?? null,
+      maxDrawdown: input.visible.max_drawdown ?? null,
+    }
+  }
+  const perf = input.performance
+  const is7 = period === '7D'
+  return {
+    pnl: (is7 ? perf?.pnl_7d : perf?.pnl_30d) ?? null,
+    winRate: (is7 ? perf?.win_rate_7d : perf?.win_rate_30d) ?? null,
+    maxDrawdown: (is7 ? perf?.max_drawdown_7d : perf?.max_drawdown_30d) ?? null,
+  }
+}

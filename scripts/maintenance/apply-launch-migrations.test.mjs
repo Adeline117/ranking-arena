@@ -247,7 +247,10 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261130111007_register_okx_web3_solana_live_board_exhaustion_contract.sql',
     '20261130113155_gtrade_attempt_bound_capture_contract.sql',
     '20261130120413_bitfinex_ranked_snapshot_capture_contract.sql',
+    '20261130113729_score_bundle_platform_segments.sql',
+    '20261130122719_publication_source_idle_counts.sql',
     '20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql',
+    '20261130133327_bitmart_attempt_bound_capture_contract.sql',
     '20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql',
     '20261122204058_resolve_trader_public_source.sql',
     '20261124225312_hero_stats_exclude_idle_window.sql',
@@ -313,7 +316,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261113151848_sync_user_profile_email_from_auth.sql',
     '20261113151849_auth_user_has_password_rpc.sql',
   ])
-  assert.equal(new Set(all).size, 272)
+  assert.equal(new Set(all).size, 275)
   assert.equal(predeploy[0], '20260716111600_atomic_group_application_review.sql')
   assert.deepEqual(predeploy.slice(-120), [
     '20260718120000_leaderboard_source_freshness.sql',

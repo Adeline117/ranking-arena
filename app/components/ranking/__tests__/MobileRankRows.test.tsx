@@ -25,7 +25,7 @@ const trader: Trader = {
   score_confidence: 'full',
 }
 
-const parseSourceInfo = () => ({ type: 'Futures', typeColor: '#888' }) as never
+const parseSourceInfo = () => ({ exchange: 'Binance', type: 'Futures', typeColor: '#888' }) as never
 
 describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
   beforeEach(() => {
@@ -45,7 +45,8 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     expect(link).toHaveAccessibleName('#2 Mobile Trader, arenaScoreAria, roiValueAria')
     expect(link.querySelector('.mrow-rank')).toHaveTextContent('2')
     expect(link.querySelector('.mrow-name')).toHaveTextContent('Mobile Trader')
-    expect(link.querySelector('.mrow-tag')).toHaveTextContent('Futures')
+    // Exchange name precedes the product tag (#694).
+    expect(link.querySelector('.mrow-tag')).toHaveTextContent('Binance · Futures')
     expect(link.querySelector('.mrow-score')).toHaveTextContent('87')
     expect(link.querySelector('.mrow-m-roi')).toHaveTextContent('+42.50%')
     expect(link.querySelector('.mrow-m-win')).toHaveTextContent('61.2%')
@@ -96,6 +97,25 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     )
     expect(cell()).toHaveTextContent('—')
     expect(cell()).toHaveAttribute('title', 'drawdownContradictionRejected')
+  })
+
+  it('shows contradictory exchange zeros as a dash with an explaining label (#774)', () => {
+    render(
+      <TraderMobileRow
+        trader={{ ...trader, win_rate: 0, pnl: 980, roi: -1.5, max_drawdown: 0 }}
+        rank={5}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    const link = screen.getByRole('link')
+    const win = link.querySelector('.mrow-m-win .rank-stat')!
+    const mdd = link.querySelector('.mrow-m-mdd .rank-stat')!
+    expect(win).toHaveTextContent('—')
+    expect(win).toHaveAttribute('title', 'winRateContradictionRejected')
+    expect(win).toHaveAttribute('aria-label', 'winRateContradictionRejected')
+    expect(mdd).toHaveTextContent('—')
+    expect(mdd).toHaveAttribute('title', 'drawdownContradictionRejected')
   })
 
   it('an idle-window row shows the no-trading label instead of a score', () => {
@@ -208,6 +228,29 @@ describe('Desktop metric cells — Score-primary hierarchy', () => {
     render(<MobileRankHeader />)
     expect(screen.queryByTestId('mobile-rank-sort-select')).toBeNull()
     expect(screen.getByTestId('mobile-rank-header')).toHaveTextContent('trader')
+  })
+
+  it('keeps column labels unique: the sort picker is a pill, not a column name (#696)', () => {
+    render(<MobileRankHeader sortColumn="score" sortDir="desc" onSortChange={jest.fn()} />)
+    const header = screen.getByTestId('mobile-rank-header')
+    const cells = Array.from(header.children).map((c) => c.firstChild?.textContent)
+    expect(cells[1]).toBe('trader')
+    expect(header.querySelector('.mrow-head-sort-pill')).toHaveTextContent('rankingMobileSortShort')
+    // Exactly one "score" label, carrying the active sort direction.
+    expect(header.querySelector('.mrow-head-score')).toHaveTextContent('score↓')
+    expect(cells.filter((label) => label === 'score')).toHaveLength(1)
+    expect(header.querySelector('.mrow-head-trader-label')).toHaveTextContent(/^trader$/)
+  })
+
+  it('sorting by a metric also shows that metric in the metric column (#696)', () => {
+    const onSortChange = jest.fn()
+    render(<MobileRankHeader sortColumn="score" sortDir="desc" onSortChange={onSortChange} />)
+    fireEvent.change(screen.getByTestId('mobile-rank-sort-select'), {
+      target: { value: 'pnl:desc' },
+    })
+    expect(onSortChange).toHaveBeenCalledWith('pnl', 'desc')
+    expect(document.documentElement.getAttribute(MOBILE_METRIC_ATTR)).toBe('pnl')
+    expect(localStorage.getItem(LS_KEY_MOBILE_METRIC)).toBe('pnl')
   })
 
   it('keeps an off-list current sort (e.g. sortino from a URL) selectable', () => {

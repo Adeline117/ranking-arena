@@ -22,9 +22,12 @@ export default function TopNav({
   const isHome = container === 'home'
   return (
     <header
-      className="top-nav glass top-nav-header"
+      className="top-nav top-nav-header"
       style={{
-        background: tokens.glass.bg.primary,
+        // #696: solid, theme-aware page background. The 95%-alpha glass fill
+        // (+ backdrop blur) let ranking text show through the sticky header
+        // once the promo banner scrolled away on phones.
+        background: tokens.colors.bg.primary,
         paddingTop: 'env(safe-area-inset-top, 0px)',
         boxShadow: 'var(--shadow-card), var(--shadow-border-glow), var(--shadow-inset-subtle)',
       }}

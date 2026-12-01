@@ -170,3 +170,45 @@ describe('TraderMetricCells win-rate basis', () => {
     expect(container.querySelector('[data-win-rate-basis]')).toBeNull()
   })
 })
+
+// #774: exchange 0s contradicted by the same window's PnL/ROI render as "—".
+describe('TraderMetricCells contradictory exchange zeros', () => {
+  function renderWith(overrides: Partial<Trader>) {
+    return render(
+      <div>
+        <TraderMetricCells
+          trader={{ ...trader(10), ...overrides }}
+          rank={4}
+          language="en"
+          getPnLTooltipFn={() => ''}
+          t={(key) => key}
+        />
+      </div>
+    )
+  }
+
+  it('hides a 0% win rate on a profitable window behind a dash with an explaining label', () => {
+    const { container } = renderWith({ win_rate: 0, pnl: 5120 })
+    const cell = container.querySelector('.col-winrate')!
+    expect(cell).toHaveTextContent('—')
+    expect(cell).not.toHaveTextContent('0.0%')
+    const note = cell.querySelector('[title]')!
+    expect(note.getAttribute('title')).toMatch(/0% win rate despite a profit/)
+    expect(note).toHaveAttribute('aria-label', note.getAttribute('title'))
+  })
+
+  it('keeps a 0% win rate on a losing window', () => {
+    const { container } = renderWith({ win_rate: 0, pnl: -20 })
+    expect(container.querySelector('.col-winrate')).toHaveTextContent('0.0%')
+  })
+
+  it('hides a 0% drawdown on a losing window even when the flag is absent', () => {
+    const { container } = renderWith({ max_drawdown: 0, pnl: 15, roi: -3.2 })
+    const cell = container.querySelector('.col-mdd')!
+    expect(cell).toHaveTextContent('—')
+    expect(cell).not.toHaveTextContent('0.0%')
+    expect(cell.querySelector('[title]')?.getAttribute('title')).toMatch(
+      /0% drawdown despite a loss/
+    )
+  })
+})
