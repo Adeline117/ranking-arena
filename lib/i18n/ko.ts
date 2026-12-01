@@ -228,6 +228,7 @@ const ko = {
   avgHoldingTime: '평균 보유 시간',
   maxHoldingTime: '최대 보유 시간',
   assetBreakdown: '자산 구성',
+  breakdownDataFreshnessNote: '*데이터는 각 소스의 최신 가용 데이터를 기준으로 업데이트됩니다',
   historyOrders: '거래 내역',
   currentPositions: '현재 포지션',
   noPositions: '열린 포지션이 없습니다 — 트레이더가 모든 포지션을 청산했을 수 있습니다',
@@ -3073,9 +3074,9 @@ const ko = {
   aboutIntroP2:
     '팔로우할 최고 성과 트레이더를 찾거나, 거래소 간 전략을 비교하거나, 자신의 실적을 선보이려는 경우 Arena는 필요한 도구와 데이터를 제공합니다.',
   aboutFeaturesTitle: '핵심 기능',
-  aboutFeature1Title: '2시간 단위 리더보드',
+  aboutFeature1Title: '업데이트 시각 표시 리더보드',
   aboutFeature1Desc:
-    '최신 가용 PnL, ROI, 승률 및 리스크 지표로 2시간마다 재계산하며, 제공 필드는 소스마다 다릅니다.',
+    '각 소스의 최신 가용 PnL, ROI, 승률 및 리스크 지표로 계산하고 트레이더마다 최근 업데이트 시각을 표시하며, 제공 필드는 소스마다 다릅니다.',
   aboutFeature2Title: '운영 중 소스 보드',
   aboutFeature2Desc:
     '현재 보드에는 Binance, Bybit, OKX, Bitget, Gate, MEXC, Hyperliquid, GMX 등의 CEX, DEX, 현물, 파생상품 및 온체인 소스가 포함됩니다.',
@@ -4504,7 +4505,7 @@ const ko = {
   statusAuthorityUnavailable: '일시적으로 확인할 수 없음',
   statusKnownLimitations: '알려진 제한 사항',
   statusLimitationCadence:
-    '랭킹은 {leaderboard}마다 재계산되며 상위 소스 보드는 보통 {sources}마다 갱신됩니다. 개별 소스는 다를 수 있습니다.',
+    '랭킹은 각 소스의 최신 가용 데이터로 계산하며 트레이더마다 최근 업데이트 시각을 표시합니다. 상위 소스 보드는 보통 {sources}마다 갱신됩니다. 개별 소스는 다를 수 있습니다.',
   statusLimitationCoverage:
     '커버리지와 제공 지표는 소스마다 다릅니다. 지연되거나 확인할 수 없는 소스는 정상으로 표시되지 않습니다.',
   statusLimitationAvailability:
@@ -5126,7 +5127,6 @@ const ko = {
   pricingLimitedTimeBanner: '한정 기간: 모든 Pro 기능이 현재 무료입니다!',
   pricingStatTradersRanked: '랭킹된 트레이더',
   pricingStatExchangesTracked: '운영 중 랭킹 보드',
-  pricingStatUpdateFrequency: '업데이트 주기',
   pricingAllFeaturesFree: '모든 기능을 기간 한정 무료로 이용',
   pricingFoundingMemberBadge: '창립 멤버 \u00b7 선착순 200명',
   pricingLifetimePro: '평생 Pro',
@@ -6501,7 +6501,7 @@ const ko = {
   apiPlanProName: 'API Pro',
   apiPlanProComingSoonNote: '히스토리 시리즈와 웹훅은 아직 공개되지 않았습니다.',
   apiDocsHeroSubtitle:
-    '{boards}에 걸친 암호화폐 트레이더 순위. 위험 조정 점수, 자산 곡선, 성과 데이터 — 리더보드는 {refresh}마다 재계산됩니다.',
+    '{boards}에 걸친 암호화폐 트레이더 순위. 위험 조정 점수, 자산 곡선, 성과 데이터 — 트레이더마다 최근 업데이트 시각을 표시합니다.',
   apiDocsBoardsLive: '현재 운영 중인 공개 소스 보드',
   apiDocsBoardsCount: '{count}개 이상의 운영 중인 소스 보드',
   apiDocsQuickStart: '빠른 시작',
@@ -6670,11 +6670,11 @@ const ko = {
     '본 개인정보 처리방침에 대한 질문이나 우려 사항은 다음으로 메시지를 보내주세요:',
   methodologyTitle: '산정 방법',
   methodologySubtitle:
-    'Arena가 운영 중인 소스 보드의 암호화폐 트레이더 순위를 매기는 방법 — 투명하고 데이터 기반이며 2시간마다 재계산',
+    'Arena가 운영 중인 소스 보드의 암호화폐 트레이더 순위를 매기는 방법 — 투명하고 데이터 기반이며 업데이트 시각 표시',
   methodologyBackRankings: '랭킹으로 돌아가기',
   methodologyKeyPoint1: 'Arena Score(0–100)는 단순 ROI가 아니라 위험 조정 성과를 측정합니다.',
   methodologyKeyPoint2:
-    '운영 중인 CEX, DEX 및 온체인 소스 보드의 공개 데이터를 집계하고 2시간마다 다시 계산합니다.',
+    '운영 중인 CEX, DEX 및 온체인 소스 보드의 공개 데이터를 집계합니다. 리더보드는 각 소스의 최신 가용 데이터로 계산하며 트레이더마다 최근 업데이트 시각을 표시합니다.',
   methodologyKeyPoint3: '장기 일관성이 가장 중요합니다: 90일 70%, 30일 25%, 7일 5% 가중치.',
   methodologyKeyPoint4: 'tanh 정규화, 이상치 검사, 서버 측 계산으로 조작을 방지합니다.',
   methodologySec1Title: '데이터 출처',
@@ -6685,7 +6685,7 @@ const ko = {
   methodologySec1Outro: '데이터는 각 거래소의 공식 공개 API와 공개 리더보드 페이지에서 수집합니다.',
   methodologySec2Title: '업데이트 빈도',
   methodologySec2List:
-    'CEX 데이터: 보통 3-6시간마다 갱신\nDEX 데이터: 보통 4시간마다 갱신\n리더보드: 2시간마다 재계산\n신선도 임계값: 48시간(CEX) 또는 72시간(DEX)을 초과한 데이터는 종합 점수 계산에서 제외됩니다',
+    'CEX 데이터: 보통 3-6시간마다 갱신\nDEX 데이터: 보통 4시간마다 갱신\n리더보드: 각 소스의 최신 가용 데이터로 계산, 트레이더마다 최근 업데이트 시각 표시\n신선도 임계값: 48시간(CEX) 또는 72시간(DEX)을 초과한 데이터는 종합 점수 계산에서 제외됩니다',
   methodologySec3Title: 'Arena Score 알고리즘 (0-100)',
   methodologySec3Intro:
     'Arena Score는 거래소 전반의 위험 조정 성과를 측정하도록 설계된 종합 평가입니다. 두 가지 주요 구성 요소로 이루어집니다:',
@@ -6721,7 +6721,7 @@ const ko = {
     'A: Arena Score는 장기 일관성을 중시합니다(90일 = 70%). 단기 수익이 뛰어나지만 기록이 일관되지 않은 트레이더는 꾸준한 트레이더보다 점수가 낮을 수 있습니다. 데이터 완전성도 점수에 영향을 미치며, 지표 누락은 신뢰도 페널티로 이어집니다.',
   methodologyFaqQ2: 'Q: 순위는 얼마나 자주 업데이트되나요?',
   methodologyFaqA2:
-    'A: 원시 데이터는 보통 3-6시간마다 가져옵니다. 리더보드는 최신 데이터를 사용해 2시간마다 재계산됩니다.',
+    'A: 원시 데이터는 보통 3-6시간마다 가져옵니다. 리더보드는 각 소스의 최신 가용 데이터로 계산하며 트레이더마다 최근 업데이트 시각을 표시합니다.',
   methodologyFaqQ3: 'Q: 서로 다른 거래소의 트레이더를 비교할 수 있나요?',
   methodologyFaqA3:
     'A: 예, 그것이 Arena Score의 주요 목적입니다. 다만 가장 정확한 비교를 위해서는 플랫폼마다 데이터 보고 기준이 다르므로 거래소별 순위도 함께 확인하시길 권장합니다.',
