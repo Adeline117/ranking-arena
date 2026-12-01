@@ -9768,6 +9768,17 @@ export type Database = {
         }
         Returns: number
       }
+      // 20261130122719 (generated, not yet applied): sealed per-source counts.
+      arena_published_source_rank_counts: {
+        Args: { p_season_id?: string }
+        Returns: {
+          source: string
+          published_rank_count: number
+          idle_rank_count: number | null
+          active_rank_count: number | null
+          recorded_at: string
+        }[]
+      }
       arena_source_capabilities: { Args: never; Returns: Json }
       arena_trust_scorecard: { Args: never; Returns: Json }
       arena_visible_sources: {

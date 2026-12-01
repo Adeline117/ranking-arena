@@ -16,7 +16,8 @@
  *
  * Window enums (calibrated live against the sheet's per-window ROI):
  *   - master-ranking / chart / asset-preferences window_type:
- *     1=24H, 2=7D, 3=1M, 4=3M (ranking only supports 1-3 — no 3M board).
+ *     1=24H, 2=7D, 3=1M, 4=3M (the ranking's 3M window is a native 90-day
+ *     board: SG probe 2026-11-30, #712).
  *   - sheet rows carry `window` 1..7 (1=24H, 2=7D, 3=1M, 4=3M, 5+ clamp).
  *
  * Composite payload shapes (built by the adapter, replayable from RAW):
@@ -91,6 +92,10 @@ export function dedupeHash(...fields: unknown[]): string {
     .digest('hex')
 }
 
+/** Board field paths of the reviewed metric contract (lib/metric-trust.ts). */
+export const BITMART_BOARD_ROI_FIELD_PATH = 'data.list[].roi'
+export const BITMART_BOARD_PNL_FIELD_PATH = 'data.list[].pnl'
+
 /** Board-row extras → trader_stats.extras via registry aliases (NULL-collapse). */
 function boardExtras(item: Dict): Record<string, unknown> | null {
   const ext: Record<string, unknown> = {}
@@ -107,6 +112,9 @@ function boardExtras(item: Dict): Record<string, unknown> | null {
  * each page is post-filtered server-side, so short pages are NORMAL
  * mid-crawl (the adapter paginates to ceil(total/size), not short-page).
  * master_tag is the style-tag enum (spec §12.2) → traders.meta + raw.
+ * The page is the verbatim upstream response, so ROI (a fraction scaled to
+ * percent) and PnL (USDT) are claimed on their own field paths, the
+ * reviewed bitmart_futures board contract (lib/metric-trust.ts).
  */
 export function parseBitmartLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLeaderboardPage {
   const d = data(raw)
@@ -147,6 +155,12 @@ export function parseBitmartLeaderboardPage(raw: unknown, _ctx: ParseCtx): Parse
       // scores, profit share... verbatim
       raw: item,
     })
+    const row = rows[rows.length - 1]
+    const sources = {
+      ...(row.headlineRoi === null ? {} : { roi: { fieldPath: BITMART_BOARD_ROI_FIELD_PATH } }),
+      ...(row.headlinePnl === null ? {} : { pnl: { fieldPath: BITMART_BOARD_PNL_FIELD_PATH } }),
+    }
+    if (Object.keys(sources).length > 0) row.headlineMetricSources = sources
   }
   return { rows, reportedTotal: int(d?.total) }
 }

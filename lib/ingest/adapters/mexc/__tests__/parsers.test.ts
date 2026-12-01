@@ -118,6 +118,31 @@ describe('parseMexcLeaderboardPage', () => {
     expect(page.rows.map((row) => row.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   })
 
+  it('marks a roster-less NORMAL row as a defaulted identity, never a traderType=AI row (#770)', () => {
+    // The exact traders/v2 response has no AI-tab roster, and roster agents
+    // report traderType=NORMAL there, so NORMAL is no evidence of a human.
+    const board = fixture('traders-v2-p1.json') as { data: { content: Record<string, unknown>[] } }
+    board.data.content[1] = { ...board.data.content[1], traderType: 'AI' }
+    const page = parseMexcLeaderboardPage(board, ctx)
+    expect(page.rows[0]).toMatchObject({
+      traderKind: 'human',
+      botStrategy: null,
+      traderKindDefaulted: true,
+    })
+    expect(page.rows[1]).toMatchObject({ traderKind: 'bot', botStrategy: 'ai' })
+    expect(page.rows[1].traderKindDefaulted).toBeUndefined()
+    expect(page.rows.filter((row) => row.traderKindDefaulted).length).toBe(9)
+
+    // Legacy composites carried the roster, so their human rows are observed.
+    const legacy = parseMexcLeaderboardPage(
+      { list: fixture('traders-v2-p1.json'), aiUids: [] },
+      ctx
+    )
+    expect(legacy.rows.every((row) => row.traderKindDefaulted === undefined)).toBe(true)
+    const ai = parseMexcLeaderboardPage({ aiDetail: fixture('ai-detail.json'), aiUids: [] }, ctx)
+    expect(ai.rows.every((row) => row.traderKindDefaulted === undefined)).toBe(true)
+  })
+
   it('claims board lineage only for the exact traders/v2 response', () => {
     const legacy = parseMexcLeaderboardPage(
       { list: fixture('traders-v2-p1.json'), aiUids: [] },

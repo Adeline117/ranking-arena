@@ -305,8 +305,12 @@ export default function FundingRatesClient({
         ) : rates.length === 0 ? (
           <EmptyState title={t('noFundingData')} description={t('marketDataPending')} />
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          // #696: .fr-table-scroll / .fr-table (globals.css) tighten cells on
+          // phones so symbol, rate and APR fit; the rest scrolls with a hint.
+          <div className="fr-table-scroll" style={{ overflowX: 'auto' }}>
+            <p className="table-swipe-hint">{t('tableSwipeHint')} →</p>
             <table
+              className="fr-table"
               style={{
                 width: '100%',
                 // minWidth 让表在窄视口真正溢出,外层 overflowX:auto 才能横滚。

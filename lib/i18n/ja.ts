@@ -60,6 +60,9 @@ const ja = {
   notifications: '通知',
   searchPlaceholder: 'トレーダー、取引所、ユーザー、投稿、グループを検索...',
   rank: '順位',
+  rankWithinExchange: '取引所内順位',
+  rankWithinExchangeHint:
+    'この取引所のボード内での現在の並び順による順位です。全体順位はトレーダー詳細ページに表示されます。',
   trader: 'トレーダー',
   roi90d: 'ROI (90日)',
   winRate90d: '勝率 (90日)',
@@ -245,6 +248,7 @@ const ja = {
   score: 'スコア',
   rankingMobileMetricLabel: '各行に表示する2つ目の指標',
   rankingMobileSortLabel: 'ランキングの並び順',
+  rankingMobileSortShort: '並べ替え',
   applyCreateGroup: 'グループ作成を申請',
   groupName: 'グループ名',
   groupNameEn: 'グループ名（英語）',
@@ -2055,12 +2059,11 @@ const ja = {
 
   // 取引所ランディングページ (/exchange/[slug])
   exchangePageTitle: '{name} トップトレーダーとランキング',
-  exchangePageSubtitle:
-    '{name}（{type}）のランク付けされたトレーダー {count} 名。ランキングは2時間ごとに再計算されます。',
+  exchangePageSubtitle: 'Arena 90日公開ランキングに掲載中の{name}（{type}）トレーダー {count} 名。',
   exchangePageSubtitleEmpty:
     '{name}（{type}）には現在公開中のランキングがありません。最新の検証済みデータが揃い次第、再開します。',
   exchangePageTop10: 'Arenaスコア別トップ10トレーダー',
-  exchangePageColRank: 'ランク',
+  exchangePageColRank: '取引所内ランク',
   exchangePageColTrader: 'トレーダー',
   exchangePageColScore: 'ARENAスコア',
   exchangePageColRoi: 'ROI（90日）',
@@ -2068,7 +2071,7 @@ const ja = {
   exchangePageCta: '{name} の完全なランキングを見る',
   exchangePageAboutTitle: '{name} トレーダーランキングについて',
   exchangePageAboutBody:
-    'Arenaは{name}上の{count}名のアクティブなトレーダーを追跡し、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。上流ソースのデータは通常3〜6時間ごとに更新され、ランキングは2時間ごとに再計算されます。',
+    'Arenaの90日公開ランキングには{name}のトレーダー{count}名が掲載されており、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。各ランキングにはソースデータの最終更新時刻が表示されます。',
   exchangePageAboutBodyEmpty:
     'Arenaは{name}のトレーダーを、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けします。{name}は{type}取引プラットフォームです。ランキングはソースデータが最新かつ検証済みの場合にのみ公開され、{name}のランキングは現在公開されていません。',
   exchangePageTypeFutures: '先物',
@@ -2972,9 +2975,9 @@ const ja = {
 
   heroHeadline: '世界最高の暗号トレーダーを追跡',
   heroSubtitle:
-    '{boards}の稼働中ランキングソースボードを、最新の利用可能なデータで2時間ごとに再計算',
+    '{boards}の稼働中ランキングソースボードを最新の利用可能なデータで集計。各行に最終更新時刻を表示',
   heroSubtitleNoCount:
-    '稼働中の公開ランキングソースボードを、最新の利用可能なデータで2時間ごとに再計算',
+    '稼働中の公開ランキングソースボードを最新の利用可能なデータで集計。各行に最終更新時刻を表示',
   heroScoreExplainer:
     'Arena Score はすべての稼働中ソースボードのトレーダーを同じ基準で順位付けします。',
   heroNeutrality:
@@ -4942,7 +4945,8 @@ const ja = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: '条件に一致するトレーダーがいません',
   rankingBroadenFilters: 'フィルター条件を広げてみてください',
-  rankingSignUpFree: '無料登録してランキング全体を見る',
+  rankingSignUpFree: '登録するとトレーダーのフォローとウォッチリストが使えます',
+  rankingInlineSignupNote: '無料。ランキング全体はログインなしでも閲覧できます',
   rankingShowingTop: '上位 {count} 名を表示中（全 {total} 名）',
   scoreBreakdownLabel: 'スコア内訳',
   scoreReturn: 'リターン',
@@ -5129,7 +5133,7 @@ const ja = {
   exchangeRankingsSubtitle:
     'どのソースボードの過去ランキング成績が強いか——最新の公開リーダーボードから算出',
   exchangeRankingsColExchange: '取引所',
-  exchangeRankingsColTraders: 'ランクイン数',
+  exchangeRankingsColTraders: 'ソースボード人数',
   exchangeRankingsColMedianRoi: '中央値 ROI',
   exchangeRankingsColTopDecileRoi: '上位 10% ROI',
   exchangeRankingsColProfitable: '黒字率',
@@ -5138,7 +5142,7 @@ const ja = {
   exchangeRankingsColAsOf: 'データ時点',
   exchangeRankingsEmpty: 'このタイムフレームの取引所データはまだありません。後ほどご確認ください。',
   exchangeRankingsNote:
-    '各取引所の最新の検証済みリーダーボードスナップショットから算出。コピー損益は取引所の通貨ごとに集計し、通貨をまたいで合算することはありません。',
+    '各取引所の最新の検証済みリーダーボードスナップショットから算出。人数は選択期間における取引所自身のボードの全掲載数で、各取引所ページに表示されるArena公開ランキングの人数より多い場合があります。コピー損益は取引所の通貨ごとに集計し、通貨をまたいで合算することはありません。',
   exchangeRankingsProductSpot: '現物',
   exchangeRankingsProductFutures: '先物',
   exchangeRankingsProductCfd: 'CFD',
@@ -6056,6 +6060,7 @@ const ja = {
     '今週の 7 日間 ROI トップトレーダーを、Arena が追跡する全取引所横断でランキング',
   weeklyArenaEmpty: '今週のデータはまだありません。次回スナップショット後にご確認ください。',
   weeklyArenaColRank: '順位',
+  tableSwipeHint: '横にスワイプすると他の列を表示します',
   weeklyArenaColTrader: 'トレーダー',
   weeklyArenaColExchange: '取引所',
   weeklyArenaColRoi: '7日 ROI',
@@ -6606,6 +6611,8 @@ const ja = {
   historyVerificationTitle: '履歴データを検証中',
   historyVerificationDesc:
     'このトレーダーの履歴データが検証を通過すると、チャートと詳細な統計がここに表示されます。',
+  historyVerificationDescPositions:
+    'このトレーダーの履歴データが検証を通過すると、現在のポジションとポジション履歴がここに表示されます。',
   historyVerificationCurrentRanking: '現在のランキング（{period}）',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',

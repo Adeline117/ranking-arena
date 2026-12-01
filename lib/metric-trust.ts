@@ -697,6 +697,19 @@ const SOURCE_CONTRACT_REGISTRY: Readonly<Record<string, MetricSourceContract>> =
     currency: 'USDC',
     fields: [{ metric: 'pnl', fieldPath: '[].total_pnl_usd' }],
   }),
+  // master-ranking board (window_type 2/3/4 = 7D/30D/90D, all native): roi is
+  // a fraction the parser scales to percent, pnl is USDT. Rows are the
+  // visible masters only (hidden ones are dropped after paging).
+  bitmart_futures: boardHeadlineContract({
+    sourceId: 'bitmart_futures',
+    methodology: 'bitmart',
+    windowKeys: ALL_WINDOWS,
+    currency: 'USDT',
+    fields: [
+      { metric: 'roi', fieldPath: 'data.list[].roi', provenance: 'source_normalized' },
+      { metric: 'pnl', fieldPath: 'data.list[].pnl' },
+    ],
+  }),
   // Bitfinex plu_diff rankings snapshot (verbatim /hist array, one snapshot):
   // the row value is the window's USD profit delta. No capital basis → no ROI.
   // There is no 90-day period upstream.

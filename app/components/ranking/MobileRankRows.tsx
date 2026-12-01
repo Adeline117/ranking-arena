@@ -62,6 +62,18 @@ const SORT_LABEL_KEYS: Record<SortColumn, string> = {
   sortino: 'sortino',
 }
 const MOBILE_SORT_COLUMNS: readonly SortColumn[] = ['score', 'roi', 'pnl', 'winrate', 'mdd']
+const METRIC_TO_SORT: Record<MobileMetric, SortColumn> = {
+  roi: 'roi',
+  pnl: 'pnl',
+  win: 'winrate',
+  mdd: 'mdd',
+}
+const SORT_TO_METRIC: Partial<Record<SortColumn, MobileMetric>> = {
+  roi: 'roi',
+  pnl: 'pnl',
+  winrate: 'win',
+  mdd: 'mdd',
+}
 
 function sortOptionLabel(t: (key: string) => string, col: SortColumn, dir: SortDir): string {
   return `${t(SORT_LABEL_KEYS[col])} ${dir === 'desc' ? '↓' : '↑'}`
@@ -109,41 +121,78 @@ export function MobileRankHeader({
   const handleSortSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const [col, dir] = e.target.value.split(':') as [SortColumn, SortDir]
     if (!SORT_LABEL_KEYS[col] || (dir !== 'asc' && dir !== 'desc')) return
+    // Sorting by a metric also shows that metric in the row's metric column,
+    // so the sorted values are always visible (#696).
+    const asMetric = SORT_TO_METRIC[col]
+    if (asMetric) {
+      setMetric(asMetric)
+      applyMobileMetric(asMetric)
+      try {
+        localStorage.setItem(LS_KEY_MOBILE_METRIC, asMetric)
+      } catch {
+        /* non-fatal */
+      }
+    }
     onSortChange?.(col, dir)
   }
+
+  // Column labels stay unique (#, Trader, Score, metric). The active sort is
+  // shown as a direction arrow on the matching column label; the sort picker
+  // itself is a separate pill control, never a column name (#696).
+  const dirArrow = sortDir === 'desc' ? '↓' : '↑'
+  const arrowFor = (col: SortColumn) =>
+    onSortChange && sortColumn === col ? (
+      <span className="mrow-head-dir" data-testid={`mobile-rank-sort-dir-${col}`}>
+        {dirArrow}
+      </span>
+    ) : null
 
   return (
     <div className="mrow-head" data-testid="mobile-rank-header">
       <span>#</span>
-      {onSortChange ? (
-        <span className="mrow-head-sort">
-          {/* Same transparent-native-select pattern as the metric picker. */}
-          <span className="mrow-head-metric-label" aria-hidden="true">
-            {sortOptionLabel(t, sortColumn, sortDir)}
-            <svg width={8} height={8} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M4 8h16l-8 10z" />
-            </svg>
+      <span className="mrow-head-trader">
+        <span className="mrow-head-trader-label">{t('trader')}</span>
+        {onSortChange && (
+          <span className="mrow-head-sort">
+            {/* Same transparent-native-select pattern as the metric picker. */}
+            <span className="mrow-head-sort-pill" aria-hidden="true">
+              <svg
+                width={10}
+                height={10}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />
+              </svg>
+              {t('rankingMobileSortShort')}
+            </span>
+            <select
+              className="mrow-head-select"
+              aria-label={t('rankingMobileSortLabel')}
+              value={`${sortColumn}:${sortDir}`}
+              onChange={handleSortSelect}
+              data-testid="mobile-rank-sort-select"
+            >
+              {sortColumns.flatMap((col) =>
+                (['desc', 'asc'] as const).map((dir) => (
+                  <option key={`${col}:${dir}`} value={`${col}:${dir}`}>
+                    {sortOptionLabel(t, col, dir)}
+                  </option>
+                ))
+              )}
+            </select>
           </span>
-          <select
-            className="mrow-head-select"
-            aria-label={t('rankingMobileSortLabel')}
-            value={`${sortColumn}:${sortDir}`}
-            onChange={handleSortSelect}
-            data-testid="mobile-rank-sort-select"
-          >
-            {sortColumns.flatMap((col) =>
-              (['desc', 'asc'] as const).map((dir) => (
-                <option key={`${col}:${dir}`} value={`${col}:${dir}`}>
-                  {sortOptionLabel(t, col, dir)}
-                </option>
-              ))
-            )}
-          </select>
-        </span>
-      ) : (
-        <span>{t('trader')}</span>
-      )}
-      <span className="mrow-head-score">{t('score')}</span>
+        )}
+      </span>
+      <span className="mrow-head-score">
+        {t('score')}
+        {arrowFor('score')}
+      </span>
       <span className="mrow-head-metric">
         {/* Visible label follows html[data-rank-metric] like the rows do; the
             transparent native <select> on top is the actual control (16px so
@@ -152,6 +201,7 @@ export function MobileRankHeader({
           {MOBILE_METRICS.map((m) => (
             <span key={m} className={`mrow-m mrow-m-${m}`}>
               {t(METRIC_LABEL_KEYS[m])}
+              {arrowFor(METRIC_TO_SORT[m])}
             </span>
           ))}
           <svg width={8} height={8} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -287,7 +337,7 @@ export const TraderMobileRow = memo(
                 <HighlightedName text={displayName} query={searchQuery} />
               </span>
               <span className="mrow-tag">
-                {sourceInfo.type}
+                {sourceInfo.exchange} · {sourceInfo.type}
                 {isIdleWindow && (
                   <span className="rank-idle-window" data-testid="idle-window-label">
                     {' · '}
