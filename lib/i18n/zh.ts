@@ -60,6 +60,8 @@ const zh = {
   notifications: '通知',
   searchPlaceholder: '搜索交易员、交易所、用户、帖子和小组...',
   rank: '排名',
+  rankWithinExchange: '所内名次',
+  rankWithinExchangeHint: '该交易所榜单内按当前排序的名次；全站名次见交易员详情页。',
   trader: '交易员',
   roi90d: 'ROI (90D)',
   winRate90d: '胜率 (90D)',
@@ -220,6 +222,7 @@ const zh = {
   avgHoldingTime: '平均持仓时长',
   maxHoldingTime: '最长持仓时长',
   assetBreakdown: '资产分布',
+  breakdownDataFreshnessNote: '*数据按各来源最新可用数据更新',
   historyOrders: '历史订单',
   currentPositions: '当前持仓',
   noPositions: '当前没有持仓，交易员可能已平仓',
@@ -247,6 +250,7 @@ const zh = {
   score: '评分',
   rankingMobileMetricLabel: '每行显示的第二指标',
   rankingMobileSortLabel: '排行榜排序方式',
+  rankingMobileSortShort: '排序',
   // 小组申请相关
   applyCreateGroup: '申请创办小组',
   groupName: '小组名称',
@@ -2228,10 +2232,10 @@ const zh = {
 
   // 交易所落地页 (/exchange/[slug])
   exchangePageTitle: '{name} 顶级交易员与排行榜',
-  exchangePageSubtitle: '{name}（{type}）上 {count} 名已排名交易员。排行榜每 2 小时重新计算一次。',
+  exchangePageSubtitle: 'Arena 90 天公开排行榜收录 {name}（{type}）交易员 {count} 名。',
   exchangePageSubtitleEmpty: '{name}（{type}）目前没有已发布的排行榜，待数据更新并通过核验后恢复。',
   exchangePageTop10: '按 Arena 评分排名的前 10 位交易员',
-  exchangePageColRank: '排名',
+  exchangePageColRank: '所内排名',
   exchangePageColTrader: '交易员',
   exchangePageColScore: 'ARENA 评分',
   exchangePageColRoi: 'ROI（90天）',
@@ -2239,7 +2243,7 @@ const zh = {
   exchangePageCta: '查看完整 {name} 排行榜',
   exchangePageAboutTitle: '关于 {name} 交易员排行榜',
   exchangePageAboutBody:
-    'Arena 追踪 {name} 上 {count} 名活跃交易员，按 Arena 评分对其排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。上游来源数据通常每 3–6 小时刷新，排行榜每 2 小时重新计算一次。',
+    'Arena 90 天公开排行榜收录 {name} 交易员 {count} 名，按 Arena 评分排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。每条排名都会标注其来源数据的最近更新时间。',
   exchangePageAboutBodyEmpty:
     'Arena 按 Arena 评分对 {name} 的交易员排名——这是一个综合 ROI、盈亏、风险管理及 7 天、30 天、90 天周期一致性的指标。{name} 是一个 {type} 交易平台。只有来源数据足够新并通过核验时才会发布排行榜；{name} 目前没有已发布的排行榜。',
   exchangePageTypeFutures: '合约',
@@ -2287,6 +2291,8 @@ const zh = {
   verifiedCaptureData: '已核验采集',
   rowDataAsOf: '截至 {time}',
   noTradingThisPeriod: '本周期无交易',
+  winRateContradictionRejected: '交易所报告的胜率为 0，但本周期盈利，数值自相矛盾，暂不显示',
+  pnlCurrencyUnverified: '盈亏的结算币种尚未通过来源核验，暂不展示',
   drawdownContradictionRejected: '交易所报告的回撤为 0，但本周期有亏损，数值自相矛盾，未采用',
   holderBadge: '持有中',
   holderTooltip: '窗口内零平仓,收益来自持仓',
@@ -2743,7 +2749,7 @@ const zh = {
   redirectingCountdown: '{seconds} 秒后自动返回首页...',
   activationInProgress: '激活处理中',
   paymentSuccessActivating: '您的付款已成功，会员正在激活中。这通常需要几秒钟，请稍后重试。',
-  contactSupportIfFails: '如多次重试后仍未激活，请联系 support@arenafi.org',
+  contactSupportIfFails: '如多次重试后仍未激活，请联系 adelinewen1107@outlook.com',
   paymentStatusUnconfirmed: '无法确认支付状态',
   paymentStatusUnconfirmedDesc:
     '我们暂时无法确认你的订阅状态。如果你已完成扣款，会员通常会在几分钟内自动激活。',
@@ -3083,9 +3089,9 @@ const zh = {
   aboutIntroP2:
     '无论你是在寻找值得关注的优秀交易员、比较不同交易所的策略表现，还是展示自己的交易记录，Arena 都能提供所需的工具和数据。',
   aboutFeaturesTitle: '核心功能',
-  aboutFeature1Title: '两小时重算榜单',
+  aboutFeature1Title: '标注更新时间的榜单',
   aboutFeature1Desc:
-    '每两小时使用最新可用的盈亏、ROI、胜率和风险指标重算；不同来源可提供的字段并不完全相同。',
+    '排行榜基于各来源最新可用的盈亏、ROI、胜率和风险指标计算，每位交易员都标注最近更新时间；不同来源可提供的字段并不完全相同。',
   aboutFeature2Title: '当前来源板覆盖',
   aboutFeature2Desc:
     '当前榜单包括 Binance、Bybit、OKX、Bitget、Gate、MEXC、Hyperliquid、GMX 等 CEX、DEX、现货、衍生品与链上来源。',
@@ -3121,8 +3127,8 @@ const zh = {
 
   // Hero section
   heroHeadline: '追踪全球最优秀的加密交易员',
-  heroSubtitle: '汇总 {boards} 个当前有排名数据的来源板，每 2 小时使用最新可用数据重新计算',
-  heroSubtitleNoCount: '汇总当前有排名数据的公开来源板，每 2 小时使用最新可用数据重新计算',
+  heroSubtitle: '汇总 {boards} 个当前有排名数据的来源板，按最新可用数据计算，每行标注最近更新时间',
+  heroSubtitleNoCount: '汇总当前有排名数据的公开来源板，按最新可用数据计算，每行标注最近更新时间',
   heroScoreExplainer: 'Arena Score 按同一规则对所有当前来源板的交易员排名——一眼看清你的真实位置。',
   heroNeutrality: '任何来源都不能付费买排名——所有当前榜单使用同一套规则。',
   heroNeutralityShort: '任何来源都不能付费买排名。',
@@ -3727,7 +3733,7 @@ const zh = {
   dmcaContactTitle: '4. 联系方式 (Contact)',
   dmcaContactDesc: '版权相关事宜请联系：',
   dmcaContactEmail:
-    '请发送邮件至 support@arenafi.org，在主题中注明"版权通知"或"DMCA Notice"。我们将在收到有效通知后尽快处理（通常在5个工作日内）。',
+    '请发送邮件至 adelinewen1107@outlook.com，在主题中注明"版权通知"或"DMCA Notice"。我们将在收到有效通知后尽快处理（通常在5个工作日内）。',
 
   // 市场面板
   fundamentalData: '基本面数据',
@@ -4358,7 +4364,7 @@ const zh = {
   footerSlogan: '加密万物排行榜',
   footerDisclaimerText:
     '风险提示：加密货币交易存在重大亏损风险。过往表现不代表未来收益。Arena 仅提供数据和排名供参考，不构成投资建议。请务必自行研究。',
-  footerLegalEntity: 'Arena Team · 联系邮箱: support@arenafi.org',
+  footerLegalEntity: 'Arena Team · 联系邮箱: adelinewen1107@outlook.com',
 
   // Score breakdown
   scoreNoDetails: '暂无评分详情',
@@ -4537,7 +4543,7 @@ const zh = {
   statusAuthorityUnavailable: '暂时无法检查',
   statusKnownLimitations: '已知限制',
   statusLimitationCadence:
-    '排行榜每 {leaderboard} 重算；上游来源板通常每 {sources} 刷新，个别来源可能不同。',
+    '排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间；上游来源板通常每 {sources} 刷新，个别来源可能不同。',
   statusLimitationCoverage:
     '覆盖范围和可用指标因来源而异；更新延迟或无法核实的来源会如实标注，不会显示为正常。',
   statusLimitationAvailability: '本页显示的是当前快照，不代表历史在线率，也不是实时数据承诺。',
@@ -4956,6 +4962,9 @@ const zh = {
   antiGamingWinRateLabel: '胜率存疑',
   antiGamingWinRateTip:
     '异常高胜率（{trades} 笔中 {winRate}%）——对方向性交易而言统计上难以成立，常见于刷量/自成交。请谨慎解读。',
+  antiGamingRoiDrawdownLabel: '收益回撤存疑',
+  antiGamingRoiDrawdownTip:
+    '收益率超过 1,000% 而最大回撤不到 2%——这个组合很少见，数据无法印证。Arena 评分不为该回撤加分。请谨慎解读。',
   humanLabel: '真人',
   allTraderTypes: '全部',
   traderTypeFilter: '交易员类型',
@@ -5133,7 +5142,6 @@ const zh = {
   pricingLimitedTimeBanner: '限时优惠：所有 Pro 功能目前免费开放！',
   pricingStatTradersRanked: '交易员已排名',
   pricingStatExchangesTracked: '当前排名来源板',
-  pricingStatUpdateFrequency: '数据更新频率',
   pricingAllFeaturesFree: '所有功能限时免费',
   startFreeTrial: '开始 7 天免费试用',
   freeTrialDesc: '免费体验 Pro 全部功能 7 天，随时可取消。',
@@ -5206,7 +5214,8 @@ const zh = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: '没有符合条件的交易员',
   rankingBroadenFilters: '试试放宽筛选条件',
-  rankingSignUpFree: '免费注册，查看完整排行榜',
+  rankingSignUpFree: '注册后可关注交易员、加入自选',
+  rankingInlineSignupNote: '免费注册；不登录也能浏览完整排行榜',
   rankingShowingTop: '当前显示前 {count} 名，共 {total} 名交易员',
   scoreBreakdownLabel: '分数构成',
   scoreReturn: '收益',
@@ -5388,7 +5397,7 @@ const zh = {
   exchangeRankingsTitle: '交易所排行',
   exchangeRankingsSubtitle: '哪个来源板的历史排名表现更强——基于最新已发布排行榜计算',
   exchangeRankingsColExchange: '交易所',
-  exchangeRankingsColTraders: '上榜交易员',
+  exchangeRankingsColTraders: '来源榜单人数',
   exchangeRankingsColMedianRoi: '中位 ROI',
   exchangeRankingsColTopDecileRoi: '前 10% ROI',
   exchangeRankingsColProfitable: '盈利占比',
@@ -5397,7 +5406,7 @@ const zh = {
   exchangeRankingsColAsOf: '数据时间',
   exchangeRankingsEmpty: '该周期暂无交易所数据，请稍后再来。',
   exchangeRankingsNote:
-    '基于各交易所最新通过校验的榜单快照计算。跟单盈亏按交易所币种分别统计，绝不跨币种相加。',
+    '基于各交易所最新通过校验的榜单快照计算。人数为该交易所自身榜单在所选周期的全部条目，可能多于各交易所页展示的 Arena 公开排行榜人数。跟单盈亏按交易所币种分别统计，绝不跨币种相加。',
   exchangeRankingsProductSpot: '现货',
   exchangeRankingsProductFutures: '合约',
   exchangeRankingsProductCfd: 'CFD',
@@ -6242,6 +6251,7 @@ const zh = {
   weeklyArenaSubtitle: '本周 7 日收益率最强交易员，横跨 Arena 收录的所有交易所统一排名',
   weeklyArenaEmpty: '本周暂无数据，下次快照后再来看看。',
   weeklyArenaColRank: '排名',
+  tableSwipeHint: '左右滑动查看更多列',
   weeklyArenaColTrader: '交易员',
   weeklyArenaColExchange: '交易所',
   weeklyArenaColRoi: '7日收益率',
@@ -6250,6 +6260,8 @@ const zh = {
   weeklyArenaColAsOf: '更新于',
   weeklyArenaNote:
     '汇总自各交易所最新通过校验的 7 日榜单。收益率以交易所公布为准；盈亏按结算币种分列，绝不跨交易所相加。',
+  weeklyArenaPodiumRule: '收益率达到 10,000% 封顶或盈亏不足 $1,000 的交易员不进入前三，排在其后。',
+  weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 官方周赛',
   weeklyArenaBitmartNote: 'BitMart 官方发布的周收益竞技场结果，仅供参考。',
   weeklyArenaCategoryOpen: '公开组',
@@ -6437,7 +6449,7 @@ const zh = {
   apiPlanProName: 'API 专业版',
   apiPlanProComingSoonNote: '历史序列与 Webhook 暂未开放。',
   apiDocsHeroSubtitle:
-    '覆盖{boards}的加密交易员排名。提供风险调整评分、权益曲线与绩效数据——排行榜每 {refresh} 重算一次。',
+    '覆盖{boards}的加密交易员排名。提供风险调整评分、权益曲线与绩效数据——每位交易员都标注最近更新时间。',
   apiDocsBoardsLive: '当前有数据的公开来源板',
   apiDocsBoardsCount: '{count}+ 个当前有数据的来源板',
   apiDocsQuickStart: '快速开始',
@@ -6569,12 +6581,12 @@ const zh = {
   privacySec4Title: '4. 第三方服务',
   privacySec4Intro: '我们使用以下第三方服务来运营 Arena：',
   privacySec4List:
-    'Supabase —— 数据库和身份验证\nVercel —— 托管和分析\nStripe —— Pro 订阅付款处理\nPrivy —— Web3 钱包身份验证\nUpstash —— Redis 缓存层\nSentry —— 错误监控与诊断（可能接收请求上下文；发送前已脱敏 IP/个人信息）',
+    'Supabase —— 数据库和身份验证\nVercel —— 托管和分析\nStripe —— Pro 订阅付款处理\nPrivy —— Web3 钱包身份验证\nUpstash —— Redis 缓存层\nSentry —— 错误监控与诊断（可能接收请求上下文；发送前已脱敏 IP/个人信息；仅在出错时采集会话回放，页面文字与输入均已遮盖）',
   privacySec4Outro:
     '每个服务提供商都有自己的隐私政策和数据处理惯例。我们仅共享每项服务运行所需的最少数据。',
   privacyPublicDataTitle: '公开交易员数据',
   privacyPublicDataBody:
-    'Arena 从交易所排行榜和公开链上活动聚合数万名交易员的公开表现数据，包括显示名称、头像和交易指标。这些交易员不一定是 Arena 用户。我们基于正当利益处理这些公开数据以运营排名服务。\n\n如果你是被列出的交易员，可认领你的主页以控制展示方式，或联系 support@arenafi.org 请求移除（下架）。',
+    'Arena 从交易所排行榜和公开链上活动聚合数万名交易员的公开表现数据，包括显示名称、头像和交易指标。这些交易员不一定是 Arena 用户。我们基于正当利益处理这些公开数据以运营排名服务。\n\n如果你是被列出的交易员，可认领你的主页以控制展示方式，或联系 adelinewen1107@outlook.com 请求移除（下架）。',
   privacySec5Title: '5. Cookie 政策',
   privacySec5Body:
     'Arena 仅使用必要的 Cookie 用于身份验证和会话管理。我们使用 Vercel Analytics 进行使用跟踪，不使用第三方 Cookie。我们不提供定向广告，也不使用跟踪 Cookie。',
@@ -6595,11 +6607,11 @@ const zh = {
   privacySec10Title: '10. 联系方式',
   privacySec10Body: '如对本隐私政策有任何疑问或顾虑，请私信联系：',
   methodologyTitle: '方法论',
-  methodologySubtitle: 'Arena 如何对当前来源板中的加密交易员排名——透明、数据驱动、每 2 小时重算',
+  methodologySubtitle: 'Arena 如何对当前来源板中的加密交易员排名——透明、数据驱动、标注更新时间',
   methodologyBackRankings: '返回排行榜',
   methodologyKeyPoint1: 'Arena Score（0–100）衡量的是风险调整后的绩效，而非单纯的 ROI。',
   methodologyKeyPoint2:
-    '我们聚合当前有数据的 CEX、DEX 与链上来源板公开数据，并每 2 小时重新计算排行榜。',
+    '我们聚合当前有数据的 CEX、DEX 与链上来源板公开数据，排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间。',
   methodologyKeyPoint3: '长期一致性占主导：90 天权重 70%、30 天 25%、7 天 5%。',
   methodologyKeyPoint4: 'tanh 归一化、异常检测和服务端计算共同防止作弊。',
   methodologySec1Title: '数据来源',
@@ -6609,7 +6621,7 @@ const zh = {
   methodologySec1Outro: '数据来自各交易所的官方公开接口和公开排行榜页面。',
   methodologySec2Title: '更新频率',
   methodologySec2List:
-    'CEX 数据：通常每 3-6 小时刷新\nDEX 数据：通常每 4 小时刷新\n排行榜：每 2 小时重新计算\n过期阈值：超过 48 小时（CEX）或 72 小时（DEX）的数据将被排除在综合评分计算之外',
+    'CEX 数据：通常每 3-6 小时刷新\nDEX 数据：通常每 4 小时刷新\n排行榜：基于各来源最新可用数据计算，每位交易员都标注最近更新时间\n过期阈值：超过 48 小时（CEX）或 72 小时（DEX）的数据将被排除在综合评分计算之外',
   methodologySec3Title: 'Arena Score 算法 (0-100)',
   methodologySec3Intro:
     'Arena Score 是一个综合评分，旨在衡量跨交易所的风险调整绩效。它由两个主要部分组成：',
@@ -6643,7 +6655,7 @@ const zh = {
     '答：Arena Score 侧重长期一致性（90D = 70%）。短期表现出色但历史不稳定的交易者可能得分低于稳定表现的交易者。数据完整性也会影响评分 —— 缺少指标会导致置信度惩罚。',
   methodologyFaqQ2: '问：排名多久更新一次？',
   methodologyFaqA2:
-    '答：原始数据通常每 3-6 小时获取一次。排行榜每 2 小时使用最新可用数据重新计算。',
+    '答：原始数据通常每 3-6 小时获取一次。排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间。',
   methodologyFaqQ3: '问：可以比较不同交易所的交易者吗？',
   methodologyFaqA3:
     '答：可以，这正是 Arena Score 的主要目的。但为了最准确的比较，我们建议同时查看各交易所的排名，因为数据报告标准因平台而异。',
@@ -6764,6 +6776,7 @@ const zh = {
   quizShareOnX: '分享到 X',
   historyVerificationTitle: '历史数据验证中',
   historyVerificationDesc: '该交易员的历史数据通过校验后，将在此显示图表和详细统计。',
+  historyVerificationDescPositions: '该交易员的历史数据通过校验后，将在此显示当前持仓与历史仓位。',
   historyVerificationCurrentRanking: '当前排名（{period}）',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',

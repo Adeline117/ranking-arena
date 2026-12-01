@@ -12,7 +12,9 @@
  *    row count) of the manifest, contiguously from page one;
  *  - the declared end signal says "more" on every page but the last and "end"
  *    on the last (page_count: every page reports the same N and the capture
- *    stopped at page N; short_page: every page but the last is full);
+ *    stopped at page N; short_page: every page but the last is full;
+ *    reported_total_pages: every page reports the same total T, the capture
+ *    read N = ceil(T / page size) pages and page N + 1 was empty);
  *  - cross-page row identity: duplicates = observed - distinct keys, never
  *    above the declared allowance, and distinct keys = accepted population with
  *    zero rejected rows;
@@ -91,6 +93,15 @@ export const leaderboardExhaustionEndSignalSchema = z.discriminatedUnion('kind',
   z.object({ kind: z.literal('page_count'), path: payloadPathSchema }).strict(),
   /** The board ends at the first page with fewer rows than the configured page size. */
   z.object({ kind: z.literal('short_page') }).strict(),
+  /**
+   * A per-page reported row total at `path` that also counts rows the board
+   * hides after pagination (bitmart_futures: total 98, 21 visible rows), so
+   * neither the total nor a short page ends the board. The page count is
+   * derived from it: N = ceil(total / page size). Pages 1..N all report the
+   * same total (a page may hold fewer rows, or none), page N + 1 is read and
+   * holds no row, and the rows read never exceed the total.
+   */
+  z.object({ kind: z.literal('reported_total_pages'), path: payloadPathSchema }).strict(),
   /**
    * A board read in two segments over one signed value column (bitget_futures,
    * #715): segment 1 sorted by the value descending, segment 2 ascending. The
@@ -251,6 +262,12 @@ export const leaderboardExhaustionDeclarationSchema = z
   )
   .refine(
     (declaration) =>
+      declaration.end_signal.kind !== 'reported_total_pages' ||
+      declaration.board_version.kind !== 'reported_total_drift',
+    'a reported_total_pages end signal requires a fixed total, not a reported_total_drift board'
+  )
+  .refine(
+    (declaration) =>
       declaration.ranked_snapshot === undefined ||
       (declaration.identity_merge === undefined &&
         declaration.end_signal.kind === 'short_page' &&
@@ -271,7 +288,10 @@ const exhaustionPageSchema = z
     row_count: safeNonNegativeIntegerSchema,
     /** sha256 of the strict-canonical JSON array of this page's row keys, in order. */
     row_keys_sha256: sha256Schema,
-    /** The end-signal value read from this page; null for short_page. */
+    /**
+     * The end-signal value read from this page; null for short_page, and for
+     * reported_total_pages on the empty page past the end when it reports no total.
+     */
     end_signal_value: signalScalarSchema,
     /** sha256 of the canonical version token; null unless board_version is token. */
     version_token_sha256: sha256Schema.nullable(),
@@ -554,6 +574,27 @@ export function exhaustionEndSignalHolds(
           last.row_count > 0 &&
           last.row_count < pageSize) ||
         (facts.termination_reason === 'empty_page' && last.row_count === 0)
+      )
+    }
+    case 'reported_total_pages': {
+      const pageSize = facts.configured_page_size
+      if (pageSize === null || pageSize < 1) return false
+      const total = pages[0].end_signal_value
+      if (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) return false
+      // Pages 1..N with N = ceil(total / page size), then the empty page N + 1.
+      if (pages.length !== Math.ceil(total / pageSize) + 1) return false
+      if (
+        pages
+          .slice(0, -1)
+          .some((page) => page.end_signal_value !== total || page.row_count > pageSize)
+      ) {
+        return false
+      }
+      return (
+        (last.end_signal_value === total || last.end_signal_value === null) &&
+        facts.termination_reason === 'empty_page' &&
+        last.row_count === 0 &&
+        completeness.row_keys.observed <= total
       )
     }
     case 'signed_boundary':

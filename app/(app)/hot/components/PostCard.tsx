@@ -243,29 +243,44 @@ export function PostCard({
         </button>
       )}
 
-      {/* Footer: author, time, stats */}
+      {/* Footer: author, time, stats — one non-wrapping row. On narrow screens
+          the author name truncates with an ellipsis instead of wrapping onto
+          its own line (which pushed time/comments/likes half a line down). */}
       <Box
         className="hot-post-footer"
+        data-testid="post-card-meta"
         style={{
           display: 'flex',
           gap: tokens.spacing[2],
-          fontSize: '12px',
+          fontSize: tokens.typography.fontSize.xs,
+          lineHeight: tokens.typography.lineHeight.normal,
           color: 'var(--color-text-tertiary)',
-          flexWrap: 'wrap',
+          flexWrap: 'nowrap',
           alignItems: 'center',
+          minWidth: 0,
+          whiteSpace: 'nowrap',
           marginTop: tokens.spacing[1],
           paddingTop: tokens.spacing[1],
           borderTop: 'none',
         }}
       >
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <span
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 4,
+            minWidth: 0,
+            flex: '0 1 auto',
+            overflow: 'hidden',
+          }}
+        >
           {p.author_avatar_url && (
             <img
               src={p.author_avatar_url}
               alt=""
               width={16}
               height={16}
-              style={{ borderRadius: '50%', objectFit: 'cover' }}
+              style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
             />
           )}
           {(() => {
@@ -277,23 +292,38 @@ export function PostCard({
               <Link
                 href={`/u/${encodeURIComponent(name.linkHandle)}`}
                 onClick={(e) => e.stopPropagation()}
+                title={`@${name.label}`}
                 style={{
                   fontSize: tokens.typography.fontSize.xs,
                   color: 'var(--color-text-secondary)',
                   textDecoration: 'none',
                   fontWeight: 700,
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 @{name.label}
               </Link>
             ) : (
-              <Text size="xs" color="tertiary">
+              <Text
+                as="span"
+                size="xs"
+                color="tertiary"
+                style={{
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
                 {name.label}
               </Text>
             )
           })()}
         </span>
-        <Text size="xs" color="tertiary">
+        <Text as="span" size="xs" color="tertiary" style={{ flexShrink: 0 }}>
           {p.created_at ? formatTimeAgo(p.created_at, language) : p.time}
         </Text>
         <span
@@ -301,6 +331,7 @@ export function PostCard({
             display: 'flex',
             alignItems: 'center',
             gap: 4,
+            flexShrink: 0,
             color: 'var(--color-text-tertiary)',
           }}
         >
@@ -311,13 +342,14 @@ export function PostCard({
             display: 'flex',
             alignItems: 'center',
             gap: 4,
+            flexShrink: 0,
             color: 'var(--color-text-tertiary)',
           }}
         >
           <ThumbsUpIcon size={12} /> {p.likes}
         </span>
         {(p.views ?? 0) > 0 && (
-          <Text size="xs" color="tertiary" style={{ marginLeft: 'auto' }}>
+          <Text as="span" size="xs" color="tertiary" style={{ marginLeft: 'auto', flexShrink: 0 }}>
             {(p.views ?? 0).toLocaleString('en-US')} {t('views')}
           </Text>
         )}

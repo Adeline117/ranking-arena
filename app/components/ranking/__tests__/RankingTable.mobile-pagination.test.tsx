@@ -111,6 +111,24 @@ describe('RankingTable mobile card pagination', () => {
     expect(screen.queryByText('endOfList')).not.toBeInTheDocument()
   })
 
+  it('the guest sign-up band promises what signing up adds, not a "full leaderboard" (#696)', () => {
+    render(
+      <RankingTable
+        traders={makeTraders(20)}
+        loading={false}
+        loggedIn={false}
+        controlledPage={1}
+        serverTotalCount={null}
+        totalCountIsExact={false}
+      />
+    )
+    const band = document.querySelector('.ranking-inline-signup')!
+    expect(band).toHaveTextContent('rankingSignUpFree')
+    expect(band).toHaveTextContent('rankingInlineSignupNote')
+    // Rows after the band keep rendering: the leaderboard is not gated.
+    expect(screen.getAllByTestId('card')).toHaveLength(20)
+  })
+
   it('lets mobile users change the server sort order from the compact header', () => {
     const onSortChange = jest.fn()
     render(

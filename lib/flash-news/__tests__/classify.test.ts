@@ -1,4 +1,4 @@
-import { classifyCategory, isNonCrypto } from '../classify'
+import { classifyCategory, isCryptoRelevant, isNonCrypto } from '../classify'
 
 describe('classifyCategory', () => {
   it('routes exchange news (listing / reserves) to exchange', () => {
@@ -88,5 +88,39 @@ describe('isNonCrypto', () => {
   it('handles CJK terms (keeps 加密/币, drops 世界杯)', () => {
     expect(isNonCrypto('比特币价格突破新高', null)).toBe(false) // 币 is a core crypto term
     expect(isNonCrypto('世界杯决赛今晚开打', null)).toBe(true) // 世界杯 marker, no crypto term
+  })
+})
+
+describe('isCryptoRelevant (strict gate, owner 2026-11-30)', () => {
+  const footer = 'The post Example appeared first on Crypto Briefing.'
+
+  it('drops corporate news that only a crypto publisher footer mentions', () => {
+    expect(
+      isCryptoRelevant('Powell Industries Q4 revenue rises 33% to $3.97 billion', footer)
+    ).toBe(false)
+    expect(isCryptoRelevant('Aon completes $17 billion acquisition', footer)).toBe(false)
+    expect(isCryptoRelevant('Hormel Foods signs $1 billion term loan', footer)).toBe(false)
+  })
+
+  it('does not treat substrings inside ordinary words as crypto', () => {
+    expect(isCryptoRelevant('Teams work together on a new solution', null)).toBe(false)
+  })
+
+  it('keeps genuine crypto news, including plurals and stems', () => {
+    expect(isCryptoRelevant('Bitcoin rallies past $100k', footer)).toBe(true)
+    expect(isCryptoRelevant('Issuers mint more stablecoins', null)).toBe(true)
+    expect(isCryptoRelevant('Banks explore tokenized deposits', null)).toBe(true)
+    expect(isCryptoRelevant('比特币价格突破新高', null)).toBe(true)
+  })
+
+  it('keeps macro / regulation news without a crypto term', () => {
+    expect(isCryptoRelevant('Federal Reserve holds interest rate steady', null)).toBe(true)
+    expect(isCryptoRelevant('美联储维持利率不变', null)).toBe(true)
+  })
+
+  it('drops off-topic items even when they look macro-ish', () => {
+    expect(isCryptoRelevant('Election night: World Cup ratings beat policy debate', null)).toBe(
+      false
+    )
   })
 })

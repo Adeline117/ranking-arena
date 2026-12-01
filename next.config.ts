@@ -432,6 +432,15 @@ const nextConfig = {
     // webpack-sources). The build runs on Vercel's 8 GB standard machine.
     webpackMemoryOptimizations: true,
 
+    // Compile each webpack target (server, edge-server, client) in its own
+    // child process that exits before the next starts. Next only turns this on
+    // by default when there is no custom `webpack()` hook; ours (below) silently
+    // switched it off, so all three compilations shared one long-lived heap and
+    // their peaks stacked up until the 8 GB Vercel build machine SIGKILLed the
+    // build (2026-12-01, #798). The children inherit NODE_OPTIONS, so CI's
+    // --max-old-space-size still applies per compilation.
+    webpackBuildWorker: true,
+
     // Tree-shaking optimization for large packages
     optimizePackageImports: [
       '@supabase/supabase-js',

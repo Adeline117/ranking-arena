@@ -110,6 +110,12 @@ export function toUiTrader(row: UiTraderInput): Trader {
     // /api/traders derives these at read time; SSR rows carry the same inputs,
     // so derive them identically when absent instead of silently showing none.
     anti_gaming_flags:
-      stringArray(row.anti_gaming_flags) ?? computeAntiGamingFlags({ winRate, tradesCount }),
+      stringArray(row.anti_gaming_flags) ??
+      computeAntiGamingFlags({
+        winRate,
+        tradesCount,
+        roi: finiteOrNull(row.roi),
+        maxDrawdown: finiteOrNull(row.max_drawdown),
+      }),
   }
 }

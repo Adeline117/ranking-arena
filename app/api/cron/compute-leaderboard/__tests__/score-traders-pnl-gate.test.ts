@@ -23,6 +23,7 @@ const mockComputeArenaScoresV4 = jest.fn((inputs: Array<{ pnl: number }>) =>
 )
 
 jest.mock('@/lib/utils/arena-score', () => ({
+  ...jest.requireActual('@/lib/utils/arena-score'),
   calculateArenaScore: (...args: unknown[]) => mockCalculateArenaScore(...args),
   computeArenaScoresV4: (inputs: Array<{ pnl: number }>) => mockComputeArenaScoresV4(inputs),
 }))

@@ -164,7 +164,7 @@ export function BreakdownSection({ assetBreakdown, fallbackData, delay }: Breakd
       </Box>
 
       <Text size="xs" color="tertiary" style={{ marginTop: tokens.spacing[4] }}>
-        *数据每 1-2 小时刷新一次
+        {t('breakdownDataFreshnessNote')}
       </Text>
     </Box>
   )

@@ -31,4 +31,32 @@ describe('computeAntiGamingFlags', () => {
       expect(computeAntiGamingFlags({ winRate: 99, tradesCount: Infinity })).toEqual([])
     })
   })
+
+  describe('implausible_roi_drawdown (#785)', () => {
+    it('flags ROI > 1000% with |max drawdown| < 2%', () => {
+      expect(computeAntiGamingFlags({ roi: 1472, maxDrawdown: 0.01 })).toEqual([
+        'implausible_roi_drawdown',
+      ])
+      expect(computeAntiGamingFlags({ roi: 8534.6, maxDrawdown: 1.52 })).toEqual([
+        'implausible_roi_drawdown',
+      ])
+      expect(computeAntiGamingFlags({ roi: 1258, maxDrawdown: 0 })).toEqual([
+        'implausible_roi_drawdown',
+      ])
+    })
+
+    it('does NOT flag at or past the thresholds, or with a missing value', () => {
+      expect(computeAntiGamingFlags({ roi: 1000, maxDrawdown: 0.5 })).toEqual([])
+      expect(computeAntiGamingFlags({ roi: 5000, maxDrawdown: 2 })).toEqual([])
+      expect(computeAntiGamingFlags({ roi: 5000, maxDrawdown: null })).toEqual([])
+      expect(computeAntiGamingFlags({ roi: null, maxDrawdown: 0.5 })).toEqual([])
+      expect(computeAntiGamingFlags({ roi: NaN, maxDrawdown: 0.5 })).toEqual([])
+    })
+
+    it('combines with the win-rate flag', () => {
+      expect(
+        computeAntiGamingFlags({ winRate: 99, tradesCount: 100, roi: 2000, maxDrawdown: 1 })
+      ).toEqual(['implausible_win_rate', 'implausible_roi_drawdown'])
+    })
+  })
 })
