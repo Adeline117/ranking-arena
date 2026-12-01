@@ -63,6 +63,10 @@ const numericPartitionTerminationReasons = [
   'safety_limit',
   'upstream_error',
   'unknown',
+  // A signed_boundary segment ends on its boundary (#715). Until the manifest
+  // judges it against the board's completeness block, such a partition is
+  // never a natural end: its assessment stays unknown.
+  'cursor_exhausted',
 ] as const
 
 type CaptureEvidenceState = (typeof captureEvidenceStates)[number]
