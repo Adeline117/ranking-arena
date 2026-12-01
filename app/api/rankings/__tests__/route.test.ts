@@ -193,6 +193,8 @@ describe('GET /api/rankings public-ranked cohort', () => {
       'http://localhost/api/rankings?window=90d&cursor=1',
       'http://localhost/api/rankings?window=90d&unknown=value',
       'http://localhost/api/rankings?window=90d&limit=2&limit=3',
+      'http://localhost/api/rankings?window=90d&board=eur',
+      'http://localhost/api/rankings?window=90d&board=usd&board=usdx',
     ]
 
     for (const url of urls) {

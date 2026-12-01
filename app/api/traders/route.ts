@@ -58,6 +58,12 @@ import {
   publicRankingCacheKey,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import {
+  applyRankBoardFilter,
+  DEFAULT_RANK_BOARD,
+  RANK_BOARDS,
+  type RankBoard,
+} from '@/lib/rankings/rank-board'
 
 const logger = createLogger('traders-api')
 const PUBLIC_RANKING_RESPONSE_CACHE_CONTROL = 'private, no-store, max-age=0, must-revalidate'
@@ -140,6 +146,9 @@ const tradersQuerySchema = z.object({
   // `idle=1` also lists idle-window rows (hidden by default). Part of the
   // cohort, so it travels with the filters and is never cached.
   idle: z.enum(['1']).optional(),
+  // Rank board (#728): rank and arena_score are per (season, board). Omitted
+  // = the dollar board (every row while the publication is not split).
+  board: z.enum(RANK_BOARDS).optional().default(DEFAULT_RANK_BOARD),
 })
 
 type ParsedTradersQuery = z.infer<typeof tradersQuerySchema>
@@ -185,10 +194,11 @@ function leaderboardFiltersFromQuery(query: ParsedTradersQuery): LeaderboardFilt
 // Select only the response fields plus row-level publication proof required to
 // validate Redis payloads at read time. These proof fields never leave the API.
 const PUBLIC_RANKED_LEADERBOARD_COLUMNS =
-  'source_trader_id, handle, roi, pnl, win_rate, max_drawdown, trades_count, followers, copiers, source, source_type, avatar_url, arena_score, rank, rank_change, is_new, profitability_score, risk_control_score, execution_score, score_completeness, metrics_estimated, trading_style, avg_holding_hours, style_confidence, computed_at, season_id, sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio, trader_type, is_outlier, idle_window, mdd_contradiction, win_rate_basis'
+  'source_trader_id, handle, roi, pnl, win_rate, max_drawdown, trades_count, followers, copiers, source, source_type, avatar_url, arena_score, rank, rank_change, is_new, profitability_score, risk_control_score, execution_score, score_completeness, metrics_estimated, trading_style, avg_holding_hours, style_confidence, computed_at, season_id, sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio, trader_type, is_outlier, idle_window, mdd_contradiction, win_rate_basis, rank_board'
 
 interface TradersCacheKeyParams {
   timeRange: Period
+  board: RankBoard
   /** SQL cohort filters; a filtered request is never read from / written to Redis. */
   filters: LeaderboardFilters | null
   exchangeFilter: string | null
@@ -209,6 +219,7 @@ interface TradersCacheKeyParams {
  */
 interface PublicRankedCohortCacheScope {
   timeRange: Period
+  board: RankBoard
   exchangeFilter: string | null
   categoryFilter: string | null
   sortBy: PublicTradersSortBy
@@ -222,6 +233,7 @@ interface PublicRankedCohortCacheScope {
 function publicRankedCohortCacheScope(params: TradersCacheKeyParams): PublicRankedCohortCacheScope {
   return {
     timeRange: params.timeRange,
+    board: params.board,
     exchangeFilter: params.exchangeFilter,
     categoryFilter: params.categoryFilter,
     sortBy: params.sortBy,
@@ -241,6 +253,7 @@ function hasPublicRankedCohortCacheScope(
   const scope = publicRankedCohortCacheScope(expected)
   return (
     value.timeRange === scope.timeRange &&
+    value.board === scope.board &&
     value.exchangeFilter === scope.exchangeFilter &&
     value.categoryFilter === scope.categoryFilter &&
     value.sortBy === scope.sortBy &&
@@ -343,6 +356,7 @@ export const GET = withPublic(
 
     const {
       timeRange: timeRangeStr,
+      board,
       exchange: exchangeFilter,
       category: categoryFilter,
       sortBy,
@@ -410,6 +424,7 @@ export const GET = withPublic(
     // Cache key
     const cacheParams: TradersCacheKeyParams = {
       timeRange,
+      board,
       filters: hasLeaderboardFilters(filters) ? filters : null,
       exchangeFilter: exchangeFilter ?? null,
       categoryFilter: categoryFilter ?? null,
@@ -507,7 +522,8 @@ const SORT_COLUMN: Record<PublicTradersSortBy, PublicTradersSortBy> = {
 export async function warmDefaultPublicTradersCache(
   supabase: ReturnType<typeof import('@/lib/supabase/server').getSupabaseAdmin>,
   timeRange: Period,
-  limit = 50
+  limit = 50,
+  board: RankBoard = DEFAULT_RANK_BOARD
 ): Promise<number> {
   const writeFence = await readSharedCacheWriteFence(PUBLIC_RANKING_CACHE_WRITE_FENCE_KEY)
   if (!writeFence) {
@@ -515,6 +531,7 @@ export async function warmDefaultPublicTradersCache(
   }
   const params: TradersCacheKeyParams = {
     timeRange,
+    board,
     filters: null,
     exchangeFilter: null,
     categoryFilter: null,
@@ -573,6 +590,9 @@ async function fetchPublicRankedCohort(
       .select(PUBLIC_RANKED_LEADERBOARD_COLUMNS)
       .eq('season_id', timeRange)
   )
+  // One rank board: the rank cursor and arena_score order below are only
+  // meaningful inside a board (#728).
+  query = applyRankBoardFilter(query, params.board)
 
   if (exchangeFilter) {
     query = query.eq('source', exchangeFilter)

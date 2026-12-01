@@ -156,6 +156,12 @@ const ja = {
   roiTrendTitle: 'ROIトレンド vs BTC / SPX（指数化）',
   roiTrendTooltip: '公開ROIスナップショットに基づく（純資産曲線ではありません）',
   days90: '90日',
+  rankBoardLabel: '建て通貨',
+  rankBoardUsd: 'USD ボード',
+  rankBoardUsdx: 'USDx ボード',
+  rankBoardUsdxNote:
+    '2つのボードのスコアはそれぞれのボード内で計算され、比較できません。USDx ボードの損益は USDx 建てです。',
+  rankBoardUsdxEmpty: 'USDx ボードはまだ公開されていないか、今期のデータが不足しています。',
   days30: '30日',
   days7: '7日',
   pnl: 'PnL',
