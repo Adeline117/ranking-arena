@@ -4661,13 +4661,8 @@ const en = {
   statusLatestPublication: 'Last ranking update',
   statusRankingAuthority: 'Ranking data status',
   statusAuthorityUnavailable: 'Temporarily unable to check',
-  statusKnownLimitations: 'Known Limitations',
   statusLimitationCadence:
-    'Leaderboards are computed from the latest available data from each source, and every trader shows when it was last updated; upstream source boards typically refresh every {sources}, and individual sources may differ.',
-  statusLimitationCoverage:
-    'Coverage and available metrics vary by source. A source that is late or cannot be verified is marked as such instead of being shown as normal.',
-  statusLimitationAvailability:
-    'This page shows the current snapshot. It is not a historical uptime record or a real-time data guarantee.',
+    'Sources typically refresh every {sources} and coverage varies by source; this page is a current snapshot, not an uptime history.',
   statusUnableToLoad: 'Unable to load status',
   statusLastChecked: 'Last checked {ago}',
   statusAutoRefresh: 'Auto-refreshes every 30 seconds',

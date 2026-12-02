@@ -668,27 +668,19 @@ export default function StatusPage() {
               </div>
             )}
 
-            <div className="card-hover" style={cardStyle}>
-              <h2 style={sectionHeadingStyle}>{t('statusKnownLimitations')}</h2>
-              <ul
-                style={{
-                  margin: 0,
-                  paddingLeft: tokens.spacing[5],
-                  color: tokens.colors.text.secondary,
-                  fontSize: tokens.typography.fontSize.sm,
-                  lineHeight: 1.7,
-                }}
-              >
-                <li>
-                  {t('statusLimitationCadence').replace(
-                    '{sources}',
-                    `${PRODUCT_FACTS.sourceRefreshHours.min}-${PRODUCT_FACTS.sourceRefreshHours.max}h`
-                  )}
-                </li>
-                <li>{t('statusLimitationCoverage')}</li>
-                <li>{t('statusLimitationAvailability')}</li>
-              </ul>
-            </div>
+            <p
+              style={{
+                margin: 0,
+                color: tokens.colors.text.tertiary,
+                fontSize: tokens.typography.fontSize.xs,
+                lineHeight: 1.6,
+              }}
+            >
+              {t('statusLimitationCadence').replace(
+                '{sources}',
+                `${PRODUCT_FACTS.sourceRefreshHours.min}-${PRODUCT_FACTS.sourceRefreshHours.max}h`
+              )}
+            </p>
           </>
         )}
 

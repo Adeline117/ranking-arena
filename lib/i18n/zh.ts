@@ -4545,12 +4545,8 @@ const zh = {
   statusLatestPublication: '最近一次榜单更新',
   statusRankingAuthority: '排行榜数据状态',
   statusAuthorityUnavailable: '暂时无法检查',
-  statusKnownLimitations: '已知限制',
   statusLimitationCadence:
-    '排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间；上游来源板通常每 {sources} 刷新，个别来源可能不同。',
-  statusLimitationCoverage:
-    '覆盖范围和可用指标因来源而异；更新延迟或无法核实的来源会如实标注，不会显示为正常。',
-  statusLimitationAvailability: '本页显示的是当前快照，不代表历史在线率，也不是实时数据承诺。',
+    '各来源通常每 {sources} 刷新，覆盖范围因来源而异；本页为当前快照，不代表历史在线率。',
   statusUnableToLoad: '无法加载状态',
   statusLastChecked: '上次检查 {ago}',
   statusAutoRefresh: '每 30 秒自动刷新',

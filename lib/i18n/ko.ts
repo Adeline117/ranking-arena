@@ -4510,13 +4510,8 @@ const ko = {
   statusLatestPublication: '최근 랭킹 업데이트',
   statusRankingAuthority: '랭킹 데이터 상태',
   statusAuthorityUnavailable: '일시적으로 확인할 수 없음',
-  statusKnownLimitations: '알려진 제한 사항',
   statusLimitationCadence:
-    '랭킹은 각 소스의 최신 가용 데이터로 계산하며 트레이더마다 최근 업데이트 시각을 표시합니다. 상위 소스 보드는 보통 {sources}마다 갱신됩니다. 개별 소스는 다를 수 있습니다.',
-  statusLimitationCoverage:
-    '커버리지와 제공 지표는 소스마다 다릅니다. 지연되거나 확인할 수 없는 소스는 정상으로 표시되지 않습니다.',
-  statusLimitationAvailability:
-    '이 페이지는 현재 스냅샷이며 과거 가동률이나 실시간 데이터를 보장하지 않습니다.',
+    '소스는 보통 {sources}마다 갱신되며 커버리지는 소스마다 다릅니다. 이 페이지는 현재 스냅샷이며 가동률 기록이 아닙니다.',
   statusUnableToLoad: '상태를 불러올 수 없습니다',
   statusLastChecked: '마지막 확인 {ago}',
   statusAutoRefresh: '30초마다 자동 새로고침',

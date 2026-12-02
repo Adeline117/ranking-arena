@@ -4728,13 +4728,8 @@ const ja = {
   statusLatestPublication: '最新のランキング更新',
   statusRankingAuthority: 'ランキングデータの状態',
   statusAuthorityUnavailable: '一時的に確認できません',
-  statusKnownLimitations: '既知の制約',
   statusLimitationCadence:
-    'ランキングは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。上流ボードは通常 {sources} ごとに更新されます。個別ソースは異なる場合があります。',
-  statusLimitationCoverage:
-    'カバー範囲と利用可能な指標はソースによって異なります。更新が遅れている、または確認できないソースは正常とは表示されません。',
-  statusLimitationAvailability:
-    'このページは現在のスナップショットです。過去の稼働率やリアルタイムデータを保証するものではありません。',
+    'ソースは通常 {sources} ごとに更新され、カバー範囲はソースにより異なります。このページは現在のスナップショットで、稼働率の履歴ではありません。',
   statusUnableToLoad: 'ステータスを読み込めません',
   statusLastChecked: '最終確認 {ago}',
   statusAutoRefresh: '30秒ごとに自動更新',
