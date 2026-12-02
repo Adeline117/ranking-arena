@@ -181,6 +181,7 @@ const ANON_ROUTES = [
   '/disclaimer',
   '/dmca',
   '/s/BTC',
+  '/hashtag/btc',
   '/exchange/binance',
   '/u/arena_bot',
 ]

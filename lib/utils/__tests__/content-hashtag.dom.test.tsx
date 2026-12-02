@@ -7,14 +7,14 @@ describe('numeric #n is not a topic link', () => {
       <div>{renderContentWithLinks('the #1 trader on #BTC this week')}</div>
     )
     const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'))
-    expect(links).toEqual(['/search?q=btc'])
+    expect(links).toEqual(['/hashtag/btc'])
     expect(container).toHaveTextContent('the #1 trader on #BTC this week')
   })
 
   it('linkifyTagsAndMentions skips #261 but keeps surrounding text and mentions', () => {
     const { container } = render(<div>{linkifyTagsAndMentions('排名 #261 by @alice #比特币')}</div>)
     const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'))
-    expect(links).toEqual(['/u/alice', `/search?q=${encodeURIComponent('比特币')}`])
+    expect(links).toEqual(['/u/alice', '/hashtag/比特币'])
     expect(container).toHaveTextContent('排名 #261 by @alice #比特币')
   })
 })
