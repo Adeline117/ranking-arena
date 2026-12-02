@@ -211,7 +211,7 @@ export default function FolderDetailPage({ params }: { params: Promise<{ folderI
 
       if (response.ok) {
         showToast(t('folderDeleted'), 'success')
-        router.push('/favorites')
+        router.push('/saved?tab=posts')
       } else {
         showToast(data.error || t('deleteFailed'), 'error')
       }
@@ -379,7 +379,7 @@ export default function FolderDetailPage({ params }: { params: Promise<{ folderI
             description={t('folderNotFoundDesc')}
             action={
               <Link
-                href="/favorites"
+                href="/saved?tab=posts"
                 style={{
                   padding: '12px 24px',
                   background: tokens.colors.accent.primary,
@@ -416,11 +416,11 @@ export default function FolderDetailPage({ params }: { params: Promise<{ folderI
         style={{ maxWidth: 900, margin: '0 auto', padding: tokens.spacing[6], paddingBottom: 100 }}
       >
         <Breadcrumb
-          items={[{ label: t('favorites'), href: '/favorites' }, { label: displayName }]}
+          items={[{ label: t('favorites'), href: '/saved?tab=posts' }, { label: displayName }]}
         />
         {/* 返回链接 */}
         <Link
-          href="/favorites"
+          href="/saved?tab=posts"
           style={{
             display: 'inline-flex',
             alignItems: 'center',

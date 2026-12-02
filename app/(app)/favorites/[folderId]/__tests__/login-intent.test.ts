@@ -20,8 +20,8 @@ describe('favorite folder login intent', () => {
     ).toBe(returnPath)
   })
 
-  it('falls back to favorites before the route param resolves', () => {
-    expect(buildFavoriteFolderReturnPath('')).toBe('/favorites')
-    expect(buildFavoriteFolderLoginHref('')).toBe('/login?returnUrl=%2Ffavorites')
+  it('falls back to the saved posts tab before the route param resolves', () => {
+    expect(buildFavoriteFolderReturnPath('')).toBe('/saved?tab=posts')
+    expect(buildFavoriteFolderLoginHref('')).toBe('/login?returnUrl=%2Fsaved%3Ftab%3Dposts')
   })
 })
