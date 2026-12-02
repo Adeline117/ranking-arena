@@ -181,7 +181,6 @@ const ANON_ROUTES = [
   '/about',
   '/privacy',
   '/terms',
-  '/disclaimer',
   '/dmca',
   '/s/BTC',
   '/hashtag/btc',

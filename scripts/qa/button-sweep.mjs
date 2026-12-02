@@ -76,7 +76,6 @@ const STATIC_ROUTES = [
   '/about',
   '/privacy',
   '/terms',
-  '/disclaimer',
   '/dmca',
   // 管理后台（未登录应 403/redirect，不崩）
   '/admin',

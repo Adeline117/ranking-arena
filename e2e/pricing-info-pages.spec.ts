@@ -8,7 +8,7 @@
  * 4. /pricing — FAQ section expands/collapses
  * 5. /methodology — content renders
  * 6. /help — content renders
- * 7. /terms, /privacy, /disclaimer, /dmca — each renders
+ * 7. /terms, /privacy, /dmca — each renders; /disclaimer lands on /terms#disclaimer
  * 8. /status — content renders
  * 9. /claim — claim form renders
  * 10. /pricing — mobile viewport
@@ -212,21 +212,16 @@ test.describe('Info Pages', () => {
     await page.screenshot({ path: `${SCREENSHOT_DIR}/privacy.png`, fullPage: true })
   })
 
-  test('7c. /disclaimer — content renders', async ({ page }) => {
+  test('7c. /disclaimer — redirects to the disclaimer section of /terms', async ({ page }) => {
     await page.goto('/disclaimer', { timeout: 90_000 })
     await page.waitForLoadState('domcontentloaded')
     await dismissOverlays(page)
 
-    // Disclaimer heading — 'use client' page uses t() keys
-    const heading = page.locator('h1').first()
-    await expect(heading).toBeVisible({ timeout: 30_000 })
-
-    // Should have sections with content
-    const sections = page.locator('section, h2')
-    expect(await sections.count()).toBeGreaterThan(0)
-
-    const bodyText = await page.locator('body').textContent()
-    expect((bodyText || '').length).toBeGreaterThan(200)
+    // #827: the standalone page was merged into /terms#disclaimer.
+    await expect(page).toHaveURL(/\/terms#disclaimer$/)
+    await expect(page.locator('#disclaimer')).toBeVisible({ timeout: 30_000 })
+    // The merged risk-warning subsection carries the former page's content.
+    await expect(page.locator('#disclaimer-risk-warning')).toBeVisible()
 
     await page.screenshot({ path: `${SCREENSHOT_DIR}/disclaimer.png`, fullPage: true })
   })
