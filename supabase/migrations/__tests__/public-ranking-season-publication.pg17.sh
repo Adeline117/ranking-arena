@@ -417,6 +417,8 @@ done
 # The column 20261129122802 adds (its view part restates the 20261127104836
 # view, which this chain does not install): the publisher writes it.
 psql_db -q -c 'ALTER TABLE public.leaderboard_ranks ADD COLUMN win_rate_basis text' >/dev/null
+# ...and the column 20261130224628 adds (#802), for the same reason.
+psql_db -q -c 'ALTER TABLE public.leaderboard_ranks ADD COLUMN pnl_currency text' >/dev/null
 # Hero stats (20261114103025) count the sealed public cohort only.
 PGOPTIONS='-c client_min_messages=warning' psql_db -q \
   -f "$MIGRATIONS/20261114103025_hero_stats_sealed_public_cohort.sql" >/dev/null

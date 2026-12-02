@@ -211,6 +211,25 @@ okx 页 url 是 public-stats 请求（instType、uniqueCode、lastDays），publ
 录制样本只有 btcc 7D 和 okx 30D，其余周期的单测和 PG17 证明用同一份样本，只证明请求绑定和字段路径。
 PG17 证明：`npm run qa:btcc-okx-profile-capture-pg17`（含回滚）。
 
+mexc_futures（`mexc_futures-profile-capture@1`，`20261201102006` 注册，**只登记 30D**，认证 `pnl` `roi`，sha256
+`e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7`，#809）：mexc 只有 7D 原生榜，30D/90D 由 profile 派生。
+ROI 取 `trader.data.roi`（小数，×100），PnL 取 `trader.data.pnl`，请求是
+`GET /api/platform/futures/copyFutures/api/v1/trader?intervalType=THIRTY_DAYS&uid=`；页 url 就是这个请求（带 intervalType、uid），
+响应不回显周期，周期绑定靠请求投影。30D 能证明：录到的 THIRTY_DAYS 样本里 `pnl` 2431.95904 等于同一响应的
+`thirtyDaysPnl`，`roi` 0.5684 不等于 `sevenDaysRoi`（4.313）和终身 `totalRoi`（0.2732）；不管接口认不认 intervalType
+（不认时默认返回 30D），THIRTY_DAYS 请求拿到的都是 30D 值。
+
+**90D 暂不登记**：没有录到任何 NINETY_DAYS 响应；2026-12-01 18:55Z 生产只读证据里唯一一个样本（1 名交易员）
+7D/30D/90D 请求返回的 roi、pnl 逐位相同，“接口忽略 intervalType”排除不了。90D 继续走旧模式（unproven-legacy，
+不公开）。要扩到 90D，必须先录到真实的 NINETY_DAYS 响应，并证明 roi/pnl 随窗口变化（同一交易员 30D 与 90D
+不同，且与响应里的分周期字段一致），再发新版本契约（`@2`）和新的登记迁移。7D 是原生榜，不需要 profile 证据。
+
+解析器把 ROI 舍入到百分数 4 位小数；录制值最多 4 位小数，舍入不改变值，超过 6 位小数的原值会 projection_mismatch，
+整次采集不认证（失败即关闭）。不认证：胜率（30D 样本里等于 winTimes/openTimes，但只有一个周期的样本）、回撤、
+交易次数、跟单人数、sharpe（交易所不提供）。登记只写 `arena.profile_capture_contracts`，expected 集合和
+serving 读侧都不读它，登记前后各周期公开行数不变。PG17 证明：`npm run qa:mexc-profile-capture-contract-pg17`
+（含 serving 连续性、#508 形态对照组、7D/90D 不被认证的反例和回滚）。
+
 blofin_futures 的回撤同样不认证，原因按 2026-11-21 全榜实测（576 人 × 7/30/90 天）更正如下（此前契约注释写的
 "三个周期完全相同、是终身值"不成立）：
 

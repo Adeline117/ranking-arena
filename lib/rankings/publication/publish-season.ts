@@ -52,6 +52,15 @@ import { claimLeaderboardRankGeneration } from './claim-rank-generation'
 import { cleanupLeaderboardRankPublication } from './cleanup-rank-publication'
 import { createPgRpcClient, type RankPublicationSqlExecutor } from './pg-rpc-client'
 import {
+  DEFAULT_RANK_BOARD,
+  partitionByRankBoard,
+  RANK_BOARD_BELOW_MINIMUM_REASON,
+  RANK_BOARD_MIN_ACTIVE_ROWS,
+  rankBoardOf,
+  rankBoardsBelowMinimum,
+  readRankBoardState,
+} from './rank-boards'
+import {
   purgeStaleRankSources,
   staleRankPurgeLine,
   type StaleRankPurgeResult,
@@ -86,6 +95,7 @@ import {
   type SourcePublicationRow,
 } from './source-publication-evidence'
 import type { TraderRow } from './trader-row'
+import { type PnlSettlementCurrency, verifiedPnlCurrency } from './pnl-settlement-currency'
 
 /**
  * Claim lease (15s database minimum). Once the season is sealed and served,
@@ -271,6 +281,8 @@ export interface PublishLeaderboardSeasonDependencies {
   coreSources?: readonly string[]
   /** Override RANK_PUBLICATION_MIN_EXPECTED_SOURCES (tests). */
   minExpectedSources?: number
+  /** Override RANK_BOARD_MIN_ACTIVE_ROWS (tests with small fixtures). */
+  minRankBoardActiveRows?: number
   /**
    * Rank limits of this season. Omitted in production: resolved from
    * SOURCE_PUBLICATION_RANK_LIMITS (publication-limits.ts), default 1000.
@@ -371,6 +383,12 @@ export interface PublishLeaderboardSeasonResult {
   /** Previously isolated sources that rejoined with this cohort. */
   restoredSources: string[]
   /**
+   * Rank boards (#728): whether the database split was on for this cohort and
+   * the published rows per board ({ usd: n } while it is off).
+   */
+  rankBoardSplit: boolean
+  rankBoards: Record<string, number>
+  /**
    * Declared season sources left out of the expected set because no valid
    * attempt-bound capture contract is registered ("not yet supported").
    * Recorded with the cohort when 20261118113759 is installed.
@@ -404,6 +422,11 @@ interface PublishableRow {
   win_rate: number | null
   /** #630: written only next to a written win rate (20261129122802). */
   win_rate_basis: string | null
+  /**
+   * #802: settlement currency of pnl, verified per source
+   * (pnl-settlement-currency.ts); null = not verified (20261130224628).
+   */
+  pnl_currency: PnlSettlementCurrency | null
   max_drawdown: number | null
   followers: number | null
   copiers: number | null
@@ -572,6 +595,8 @@ export function classifyPublishableRow(
         winRate !== null && typeof trader.win_rate_basis === 'string'
           ? trader.win_rate_basis
           : null,
+      // Set by the publication from the row's source evidence (#802).
+      pnl_currency: null,
       max_drawdown: maxDrawdown,
       followers: fitInteger(trader.followers),
       copiers: fitInteger(trader.copiers),
@@ -646,6 +671,27 @@ function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0
 }
 
+/**
+ * #802: the verified settlement currency of each fresh score row's pnl, keyed
+ * by `${platform}\u0000${trader_key}`. Only verified rows are present.
+ */
+export function pnlCurrencyByIdentity(
+  evidence: Pick<ParsedSourcePublicationEvidence, 'aliases' | 'freshScoreRows'>
+): Map<string, PnlSettlementCurrency> {
+  const registrySlugsBySource = new Map(
+    evidence.aliases.map((alias) => [alias.source, alias.registry_slugs] as const)
+  )
+  const verified = new Map<string, PnlSettlementCurrency>()
+  for (const row of evidence.freshScoreRows) {
+    const currency = verifiedPnlCurrency({
+      registrySlugs: registrySlugsBySource.get(row.platform) ?? [],
+      rowCurrency: row.currency,
+    })
+    if (currency !== null) verified.set(`${row.platform}\u0000${row.trader_key}`, currency)
+  }
+  return verified
+}
+
 function restrictEvidence(
   evidence: ParsedSourcePublicationEvidence,
   expected: ReadonlySet<string>
@@ -670,7 +716,7 @@ INSERT INTO public.leaderboard_ranks (
   sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio,
   trader_type, is_outlier, metrics_estimated, rank_change, is_new,
   copiers, arena_score_v4, arena_score_v3, score_factors, rank_publication_id,
-  win_rate_basis
+  win_rate_basis, pnl_currency
 )
 SELECT
   $2::text, r.source, r.source_type, r.source_trader_id, NULL::integer,
@@ -681,7 +727,7 @@ SELECT
   r.sharpe_ratio, r.sortino_ratio, r.profit_factor, r.calmar_ratio,
   r.trader_type, r.is_outlier, r.metrics_estimated, NULL::integer, false,
   r.copiers, r.arena_score_v4, r.arena_score_v3, r.score_factors, $4::uuid,
-  r.win_rate_basis
+  r.win_rate_basis, r.pnl_currency
 FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS r(
   source text, source_type text, source_trader_id text,
   arena_score numeric, roi numeric, pnl numeric, win_rate numeric, max_drawdown numeric,
@@ -692,7 +738,7 @@ FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS r(
   profit_factor numeric, calmar_ratio numeric, trader_type text,
   is_outlier boolean, metrics_estimated boolean, copiers integer,
   arena_score_v4 numeric, arena_score_v3 numeric, score_factors jsonb,
-  win_rate_basis text
+  win_rate_basis text, pnl_currency text
 )
 ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   source_type = EXCLUDED.source_type,
@@ -728,7 +774,8 @@ ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   arena_score_v3 = EXCLUDED.arena_score_v3,
   score_factors = EXCLUDED.score_factors,
   rank_publication_id = EXCLUDED.rank_publication_id,
-  win_rate_basis = EXCLUDED.win_rate_basis
+  win_rate_basis = EXCLUDED.win_rate_basis,
+  pnl_currency = EXCLUDED.pnl_currency
 `
 
 /** The timed stages of one season publication, in execution order. */
@@ -1163,6 +1210,20 @@ async function publishInTransaction(
         { expectedSources: allExpectedSources, unsupportedSources, floor: minExpectedSources }
       )
     }
+    // Rank boards (#728): the database decides whether rank and score are per
+    // (season, board); read it from the same function the rerank stamps with.
+    const rankBoardState = await readRankBoardState(tx, season)
+    log(
+      `[${season}] rank boards: ${
+        !rankBoardState.installed
+          ? 'not installed (one season-global cohort)'
+          : rankBoardState.splitEnabled
+            ? `split on (${[...rankBoardState.boards.entries()]
+                .map(([source, board]) => `${source}=${board}`)
+                .join(', ')})`
+            : 'split off (one season-global cohort)'
+      }`
+    )
     const readStartedAt = Date.now()
     // Segmented: the same strict parse, with the snapshot's now() (the base of
     // the score rows' own freshness cutoff) instead of computedAt.
@@ -1222,7 +1283,34 @@ async function publishInTransaction(
     const allCoreDown =
       coreDeclared.length > 0 &&
       coreDeclared.every((source) => notFreshSet.has(source) || unsupportedSet.has(source))
-    if (notFresh.length > 0 || allCoreDown) {
+    // A non-default rank board with too few rows with performance is not
+    // published this round (11-26 ruling): its fresh sources are isolated in
+    // this transaction, never merged into the dollar board. Not counted in the
+    // freshness ratio below: that rule is about missing evidence.
+    const smallBoards = rankBoardsBelowMinimum(
+      rankBoardState,
+      bundle.traderRows,
+      allExpectedSources.filter((source) => freshSources.has(source)),
+      deps.minRankBoardActiveRows ?? RANK_BOARD_MIN_ACTIVE_ROWS
+    )
+    const smallBoardEntries = smallBoards.flatMap((entry) =>
+      entry.sources.map((source) => ({ source, reasons: [RANK_BOARD_BELOW_MINIMUM_REASON] }))
+    )
+    if (smallBoards.length > 0) {
+      log(
+        `[${season}] rank board(s) below ${deps.minRankBoardActiveRows ?? RANK_BOARD_MIN_ACTIVE_ROWS} active rows, not published this round: ${smallBoards
+          .map((entry) => `${entry.board}(${entry.activeRows}: ${entry.sources.join(', ')})`)
+          .join('; ')}`
+      )
+      if (!isolationSupported) {
+        throw new RankPublicationError(
+          'expected_source_not_fresh',
+          `[${season}] rank board(s) ${smallBoards.map((entry) => entry.board).join(', ')} are below the minimum and source isolation is not installed`,
+          { smallBoards }
+        )
+      }
+    }
+    if (notFresh.length > 0 || allCoreDown || smallBoardEntries.length > 0) {
       const tooMany =
         notFresh.length > allExpectedSources.length * RANK_PUBLICATION_MAX_ISOLATED_RATIO
       if ((notFresh.length > 0 && (!isolationSupported || tooMany)) || allCoreDown) {
@@ -1242,7 +1330,7 @@ async function publishInTransaction(
           { notFresh, tooMany, allCoreDown, isolationSupported, unsupportedSources }
         )
       }
-      for (const entry of notFresh) {
+      for (const entry of [...notFresh, ...smallBoardEntries]) {
         isolatedSources.push({
           source: entry.source,
           reasons: entry.reasons.length > 0 ? entry.reasons.slice(0, 32) : ['not_fresh'],
@@ -1346,6 +1434,7 @@ async function publishInTransaction(
     const scoredInputRows = evidence.freshScoreRows.filter(
       (row) => !unevidencedKeys.has(`${row.platform}\u0000${row.trader_key}`)
     )
+    const pnlCurrencyByKey = pnlCurrencyByIdentity(evidence)
     const handleMap = new Map<string, { handle: string | null; avatar_url: string | null }>()
     for (const row of evidence.freshScoreRows) {
       handleMap.set(`${row.platform}:${row.trader_key}`, {
@@ -1354,7 +1443,21 @@ async function publishInTransaction(
       })
     }
     const scoreStartedAt = Date.now()
-    const scored = await deps.scoreCohort(scorerRows, season, { tx, handleMap, rowEligibility })
+    // One Arena Score cohort per rank board: a percentile never spans two
+    // denominations. Split off (or not installed): one group, the same call
+    // with the same rows as before rank boards existed.
+    const scored: ScoredTrader[] = []
+    const scoreGroups = partitionByRankBoard(rankBoardState, scorerRows)
+    // No row at all: one (empty) call, exactly as before rank boards existed.
+    if (scoreGroups.length === 0) scoreGroups.push({ board: DEFAULT_RANK_BOARD, rows: scorerRows })
+    for (const group of scoreGroups) {
+      const groupScored = await deps.scoreCohort(group.rows, season, {
+        tx,
+        handleMap,
+        rowEligibility,
+      })
+      scored.push(...groupScored)
+    }
     log(
       rankPublicationStageTimingLine(
         season,
@@ -1405,7 +1508,12 @@ async function publishInTransaction(
         bump(exclusions.bySource[trader.source], verdict.reason)
         continue
       }
-      const row = verdict.row
+      const row: PublishableRow = {
+        ...verdict.row,
+        pnl_currency:
+          pnlCurrencyByKey.get(`${verdict.row.source}\u0000${verdict.row.source_trader_id}`) ??
+          null,
+      }
       for (const metric of verdict.emptied ?? []) {
         exclusions.emptiedMetrics ??= {}
         bump(exclusions.emptiedMetrics, metric)
@@ -1446,6 +1554,14 @@ async function publishInTransaction(
     const completeness = { full: 0, partial: 0, minimal: 0 }
     for (const row of rows) completeness[row.score_completeness] += 1
     exclusions.completeness = completeness
+    const publishedRowsByBoard: Record<string, number> = {}
+    for (const row of rows) {
+      const board = rankBoardOf(rankBoardState, row.source)
+      publishedRowsByBoard[board] = (publishedRowsByBoard[board] ?? 0) + 1
+    }
+    if (rankBoardState.splitEnabled) {
+      log(`[${season}] publishable rows per rank board: ${JSON.stringify(publishedRowsByBoard)}`)
+    }
     log(
       `[${season}] ${rows.length} publishable rows across ${expectedSources.length} sources (${exclusions.excluded} excluded: ${JSON.stringify(exclusions.byReason)}; completeness: ${JSON.stringify(completeness)}; emptied metrics: ${JSON.stringify(exclusions.emptiedMetrics ?? {})})`
     )
@@ -1671,6 +1787,8 @@ async function publishInTransaction(
       leaseReleased,
       isolatedSources,
       restoredSources,
+      rankBoardSplit: rankBoardState.splitEnabled,
+      rankBoards: publishedRowsByBoard,
       unsupportedSources,
       evidenceGrades,
       scoreInputSha256,

@@ -48,6 +48,9 @@ try {
     // The fixture declares three sources; the production floor
     // (RANK_PUBLICATION_MIN_EXPECTED_SOURCES) has its own unit tests.
     minExpectedSources: 1,
+    // Fixture boards are a few rows; the 200-row rank board minimum (#728)
+    // has its own unit tests.
+    minRankBoardActiveRows: 1,
   })
   process.stdout.write(`RESULT ${JSON.stringify({ ok: true, result, alerts, logs })}\n`)
 } catch (error) {

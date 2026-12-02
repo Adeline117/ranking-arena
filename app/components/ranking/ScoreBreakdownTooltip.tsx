@@ -4,6 +4,7 @@ import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '../Providers/LanguageProvider'
 import type { Trader } from './RankingTable'
 import { normalizeFiniteScore } from './RankingTableTypes'
+import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 
 /**
  * 置信度标签配置
@@ -116,8 +117,8 @@ export const ScoreBreakdownTooltip = memo(function ScoreBreakdownTooltip({
   // Raw metric formatters for the dimension inputs shown under the sub-scores.
   const fmtPct = (v: number | null | undefined) =>
     v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`
-  const fmtUsd = (v: number | null | undefined) =>
-    v == null ? '—' : `${v < 0 ? '-' : ''}$${Math.abs(Math.round(v)).toLocaleString('en-US')}`
+  // #802: the verified settlement currency or "—"; never a guessed "$".
+  const fmtPnl = (v: number | null | undefined) => formatVerifiedPnl(v, trader.pnl_currency)
   const fmtNum = (v: number | null | undefined) => (v == null ? '—' : v.toFixed(2))
 
   // Derive confidence from data if API didn't provide it
@@ -193,7 +194,7 @@ export const ScoreBreakdownTooltip = memo(function ScoreBreakdownTooltip({
           lineHeight: 1.7,
         }}
       >
-        {t('roi')} {fmtPct(roi)} · {t('pnl')} {fmtUsd(pnl)} · {t('scoreDrawdown')}{' '}
+        {t('roi')} {fmtPct(roi)} · {t('pnl')} {fmtPnl(pnl)} · {t('scoreDrawdown')}{' '}
         {fmtPct(maxDrawdown != null ? -Math.abs(maxDrawdown) : null)} · Sharpe {fmtNum(sharpeRatio)}{' '}
         · {t('winRate')} {fmtPct(winRate)}
       </div>

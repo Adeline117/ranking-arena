@@ -645,6 +645,14 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:bot-header-neutral-direction-pg17
+      - name: Prove the USDx rank board keeps the public leaderboard serving through both steps and rollbacks
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:usdx-rank-board-pg17
+      - name: Prove the per-rank-board hero count matches get_hero_stats and changes no served row
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:rank-board-hero-counts-pg17
       - name: Prove dropping trader_stats tf_roi leaves the primary key as the only index and derive-boards on it
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -705,6 +713,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:btcc-okx-profile-capture-pg17
 
+      - name: Prove the mexc_futures profile contract registration keeps public serving, recorded captures and rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:mexc-profile-capture-contract-pg17
+
       - name: Prove the derived leaderboard evidence ledger, its recording RPC and rollback
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -724,6 +737,11 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:win-rate-basis-pg17
+
+      - name: Prove pnl_currency reaches the public view, and its rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:pnl-currency-pg17
 
       - name: Prove retention keeps metric-trust evidence
         env:

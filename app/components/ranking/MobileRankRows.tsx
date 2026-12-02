@@ -20,11 +20,9 @@ import Link from 'next/link'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { isAllTime90dSource } from '@/lib/utils/all-time-90d'
 import { useRankingPeriod } from './RankingPeriodContext'
-import { useRankBoard } from './RankBoardContext'
-import { formatPnlOnBoard } from '@/lib/rankings/rank-board'
-import { formatPnL } from '@/lib/utils/format'
 import { AllTime90dBadge } from './AllTime90dBadge'
 import Metric from '../ui/Metric'
+import VerifiedPnlMetric from './VerifiedPnlMetric'
 import { HighlightedName } from './HighlightedName'
 import { TraderAvatar, ScoreConfidenceIndicator, areTraderPropsEqual } from './shared/TraderDisplay'
 import { TraderRowSwipeActions } from './TraderRowSwipeActions'
@@ -252,7 +250,6 @@ export const TraderMobileRow = memo(
   }: TraderMobileRowProps) {
     const { t } = useLanguage()
     const rankingPeriod = useRankingPeriod()
-    const rankBoard = useRankBoard()
     const traderHandle = trader.handle || trader.id
     const traderSource = trader.source || source || ''
     const href = `/trader/${encodeURIComponent(trader.id)}${trader.source ? `?platform=${encodeURIComponent(trader.source)}` : ''}`
@@ -394,17 +391,13 @@ export const TraderMobileRow = memo(
             <Metric value={roi} format="roi" size="md" showArrow as="span" />
           </span>
           <span className="mrow-m mrow-m-pnl">
-            <Metric
-              value={pnl}
-              format="pnl"
+            <VerifiedPnlMetric
+              pnl={pnl}
+              currency={trader.pnl_currency}
+              unverifiedLabel={t('pnlCurrencyUnverified')}
               size="sm"
               showArrow
               as="span"
-              display={
-                rankBoard === 'usdx' && pnl != null && Number.isFinite(pnl)
-                  ? formatPnlOnBoard(formatPnL(pnl), rankBoard)
-                  : undefined
-              }
             />
           </span>
           <span className="mrow-m mrow-m-win">

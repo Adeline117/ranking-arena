@@ -48,7 +48,7 @@ async function main(): Promise<void> {
     originalLog(...args)
   }
   try {
-    // legacy: mexc_futures has no profile capture contract. Its board is the
+    // legacy: hyperliquid has no profile capture contract. Its board is the
     // pre-#616 one and the (deployed) RPC is never called for it.
     for (let n = 1; n <= 5; n += 1) {
       await db.query(`SELECT public.tier_b_stats($1, 30, $2, $3, 50, NULL)`, [
@@ -57,7 +57,7 @@ async function main(): Promise<void> {
         2000 - n,
       ])
     }
-    const legacyRun = await processDeriveBoards(job(10, 'mexc_futures'), context)
+    const legacyRun = await processDeriveBoards(job(10, 'hyperliquid'), context)
     check(
       'a source with no contract publishes its legacy board',
       legacyRun.length === 1 &&
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
       'it is logged once as unproven-legacy',
       logs.filter((line) =>
         line.includes(
-          '[derive-boards] mexc_futures [30d]: unproven-legacy (no profile capture contract for roi)'
+          '[derive-boards] hyperliquid [30d]: unproven-legacy (no profile capture contract for roi)'
         )
       ).length === 1,
       logs

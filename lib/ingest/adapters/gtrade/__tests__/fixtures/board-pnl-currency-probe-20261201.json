@@ -1,0 +1,38 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "gtrade",
+        "method": "GET",
+        "url": "https://backend-global.gains.trade/api/leaderboard/90?chainId=42161&page=1",
+        "fetched_at_utc": "2026-12-01T07:22:39.295Z",
+        "http_status": 200
+      },
+      "rows_path": [],
+      "pnl_key": "total_pnl_usd",
+      "payload": [
+        {
+          "address": "0xabF68ea28e2522726F53b6413b87Ef7067FDf21A",
+          "count": 1307,
+          "count_win": 688,
+          "count_loss": 619,
+          "avg_win": 3683.8745835959257,
+          "avg_loss": -3713.97470767528,
+          "total_pnl": 235555.3694629997,
+          "total_pnl_usd": 235476.50593695423
+        },
+        {
+          "address": "0x5CE6f3798B9ca0797E1027E9b86E7dF0Ba61E593",
+          "count": 55,
+          "count_win": 39,
+          "count_loss": 16,
+          "avg_win": 4224.670557205129,
+          "avg_loss": -2646.3578673125007,
+          "total_pnl": 122420.42585400004,
+          "total_pnl_usd": 122414.51135245484
+        }
+      ]
+    }
+  ]
+}
