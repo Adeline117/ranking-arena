@@ -32,7 +32,7 @@ import { describeRowProvenance } from './row-provenance'
 import type { Trader } from './RankingTable'
 import { normalizeFiniteScore, type SortColumn, type SortDir } from './RankingTableTypes'
 import { getScoreColor } from '@/lib/utils/score-colors'
-import { formatDrawdown, NULL_DISPLAY, formatScoreWhole } from '@/lib/utils/format'
+import { formatDrawdown, formatROI, NULL_DISPLAY, formatScoreWhole } from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import { useComparisonStore } from '@/lib/stores/comparisonStore'
 import type { CompareAccountRef } from '@/lib/compare/identity'
@@ -304,9 +304,7 @@ export const TraderMobileRow = memo(
 
     const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}${href}` : href
     const roiAria =
-      roi != null
-        ? t('roiValueAria').replace('{value}', `${roi >= 0 ? '+' : ''}${roi.toFixed(2)}%`)
-        : t('roiUnknown')
+      roi != null ? t('roiValueAria').replace('{value}', formatROI(roi)) : t('roiUnknown')
     const scoreAria = isIdleWindow
       ? t('noTradingThisPeriod')
       : score != null

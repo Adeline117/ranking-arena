@@ -14,13 +14,13 @@
  * not fetch, generate, or append a referral code to a shared URL.
  */
 
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { useState, useCallback, useEffect } from 'react'
 import ModalOverlay from '@/app/components/ui/ModalOverlay'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useToast } from '@/app/components/ui/Toast'
-import { platformLabel, formatRoiShort } from '@/lib/constants/platform-labels'
+import { platformLabel } from '@/lib/constants/platform-labels'
 
 interface TraderShareActionsProps {
   handle: string
@@ -192,7 +192,7 @@ export default function TraderShareActions({
       facts.push(t('traderShareFactScore').replace('{score}', formatScoreWhole(arenaScore)))
     }
     if (roi != null) {
-      facts.push(t('traderShareFactRoi').replace('{roi}', formatRoiShort(roi)))
+      facts.push(t('traderShareFactRoi').replace('{roi}', formatROI(roi)))
     }
     const headline = facts.length ? `${lead} — ${facts.join(' · ')}` : lead
     return { headline, url, text: `${headline}\n\n${url}` }

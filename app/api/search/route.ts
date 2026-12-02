@@ -16,7 +16,7 @@
  * - "Did you mean" suggestions for low-result queries
  */
 
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { z } from 'zod'
 import { withPublic } from '@/lib/api/middleware'
 import { success, badRequest } from '@/lib/api/response'
@@ -106,10 +106,7 @@ function materializeSearchTraderResults(
   return dedupeSearchTraders(traders, searchExchangeName).map((trader) => {
     const exchangeName = searchExchangeName(trader.platform)
     const isBot = trader.traderType === 'bot' || trader.platform === 'web3_bot'
-    const roiStr =
-      trader.roi != null
-        ? `${trader.roi >= 0 ? '+' : ''}${trader.roi >= 1000 ? `${(trader.roi / 1000).toFixed(1)}K` : trader.roi.toFixed(1)}%`
-        : null
+    const roiStr = trader.roi != null && Number.isFinite(trader.roi) ? formatROI(trader.roi) : null
     const rankStr = trader.rank != null ? `#${trader.rank}` : null
     const subtitle = [
       exchangeName,

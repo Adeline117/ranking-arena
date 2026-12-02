@@ -1,6 +1,6 @@
 'use client'
 
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import React, { useState, useRef, useEffect, useMemo, memo } from 'react'
 import { createPortal } from 'react-dom'
@@ -496,7 +496,7 @@ export const ArenaScoreCircle = memo(
     // v4 (2026-07): show HONEST raw inputs (ROI% / PnL $) in the tooltip. The old
     // roi/500×60 and pnl/100k×40 pseudo-scores were arbitrary V3-era client-side
     // approximations that never matched the real formula — retired with v4.
-    const roiText = finiteRoi != null ? `${finiteRoi > 0 ? '+' : ''}${finiteRoi.toFixed(1)}%` : null
+    const roiText = finiteRoi != null ? formatROI(finiteRoi) : null
     // #802: only with the verified settlement currency; never a guessed "$".
     const pnlText =
       finitePnl != null && trader?.pnl_currency
