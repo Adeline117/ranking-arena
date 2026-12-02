@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, memo, CSSProperties } from 'react'
+import { useState, useMemo, useRef, useEffect, useCallback, memo, CSSProperties } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
@@ -22,6 +22,11 @@ interface MarketTableProps<T> {
   defaultSortDir?: 'asc' | 'desc'
   rowKey: (row: T) => string
   onRowClick?: (row: T) => void
+  /**
+   * 表格最小宽度(px)。容器比它窄时外层横向滚动并显示右侧渐隐提示,
+   * 而不是把固定布局的列压扁、裁掉价格/涨跌列(#823)。
+   */
+  minWidth?: number
 }
 
 function MarketTableInner<T>({
@@ -32,6 +37,7 @@ function MarketTableInner<T>({
   defaultSortDir = 'desc',
   rowKey,
   onRowClick,
+  minWidth,
 }: MarketTableProps<T>) {
   const { t } = useLanguage()
   const [sortKey, setSortKey] = useState(defaultSortKey || '')
@@ -55,6 +61,21 @@ function MarketTableInner<T>({
       return sortDir === 'asc' ? cmp : -cmp
     })
   }, [data, sortKey, sortDir, columns])
+
+  // 横向可滚动时在右缘显示渐隐提示,滚到底后隐藏(#823)。
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+  const updateScrollHint = useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+  }, [])
+  useEffect(() => {
+    if (!minWidth) return
+    updateScrollHint()
+    window.addEventListener('resize', updateScrollHint)
+    return () => window.removeEventListener('resize', updateScrollHint)
+  }, [minWidth, updateScrollHint, sorted.length])
 
   const handleSort = (key: string) => {
     if (sortKey === key) {
@@ -109,12 +130,34 @@ function MarketTableInner<T>({
         background: tokens.colors.bg.secondary,
         overflow: 'hidden',
         maxWidth: '100%',
+        position: 'relative',
       }}
     >
-      <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+      {minWidth && canScrollRight && (
+        <div
+          aria-hidden="true"
+          data-testid="market-table-scroll-hint"
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: 28,
+            zIndex: 3,
+            pointerEvents: 'none',
+            background: `linear-gradient(to right, transparent, ${tokens.colors.bg.secondary})`,
+          }}
+        />
+      )}
+      <div
+        ref={scrollRef}
+        onScroll={minWidth ? updateScrollHint : undefined}
+        style={{ overflowX: 'auto', maxWidth: '100%' }}
+      >
         <table
           style={{
             width: '100%',
+            minWidth,
             borderCollapse: 'collapse',
             fontSize: tokens.typography.fontSize.sm,
             tableLayout: 'fixed',
