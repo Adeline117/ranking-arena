@@ -7,11 +7,8 @@ function source(path: string): string {
 
 describe('public activity reader contract', () => {
   it('keeps every public activity reader behind the explicit receipt-gated policy', () => {
-    const allowlistedReaders = [
-      'app/api/feed/route.ts',
-      'app/api/feed/activities/route.ts',
-      'app/(app)/feed/page.tsx',
-    ]
+    // /feed 页面与 ActivityFeed 组件已删除（#827）；只剩 API 读者。
+    const allowlistedReaders = ['app/api/feed/route.ts', 'app/api/feed/activities/route.ts']
     for (const path of allowlistedReaders) {
       const contents = source(path)
       expect(contents).toContain('PUBLIC_NON_RANKING_ACTIVITY_TYPES')
@@ -19,20 +16,16 @@ describe('public activity reader contract', () => {
       expect(contents).toContain('hasPublicNonRankingActivityTypes')
     }
 
-    for (const path of ['app/api/feed/activities/[id]/route.ts', 'app/(app)/feed/[id]/page.tsx']) {
+    for (const path of ['app/api/feed/activities/[id]/route.ts']) {
       const contents = source(path)
       expect(contents).toContain('isPublicNonRankingActivity')
       expect(contents).toContain('hasPublicNonRankingActivityTypes')
     }
 
-    expect(source('app/components/feed/ActivityFeed.tsx')).toContain(
-      'filterPublicNonRankingActivities'
-    )
     expect(source('lib/feed/public-activity-policy.ts')).toContain(
       'PUBLIC_NON_RANKING_ACTIVITY_TYPES: readonly KnownNonRankingActivityType[] ='
     )
     expect(source('lib/types/activities.ts')).not.toContain("| 'large_trade'")
-    expect(source('app/components/feed/ActivityFeed.tsx')).not.toContain('large_trade')
   })
 
   it('removes raw leaderboard activity generation and disables public/ISR caches', () => {
@@ -45,8 +38,6 @@ describe('public activity reader contract', () => {
       'app/api/feed/route.ts',
       'app/api/feed/activities/route.ts',
       'app/api/feed/activities/[id]/route.ts',
-      'app/(app)/feed/page.tsx',
-      'app/(app)/feed/[id]/page.tsx',
     ]) {
       const contents = source(path)
       expect(contents).toContain("export const dynamic = 'force-dynamic'")

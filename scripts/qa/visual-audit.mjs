@@ -26,7 +26,6 @@ const CORE_ROUTES = [
   '/rankings/weekly',
   '/trader/soul',
   '/hot',
-  '/feed',
   '/search?q=btc',
   '/compare',
   '/pricing',
@@ -35,10 +34,7 @@ const CORE_ROUTES = [
 // 次要路径（单张审阅即可）
 const SECONDARY_ROUTES = [
   '/market',
-  '/market/funding-rates',
-  '/market/open-interest',
   '/groups',
-  '/flash-news',
   '/learn',
   '/methodology',
   '/help',
