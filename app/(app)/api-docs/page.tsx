@@ -178,16 +178,16 @@ const ENDPOINTS = [
       "key": "binance_futures",
       "name": "Binance",
       "type": "futures",
-      "traderCount": 4200
+      "traderCount": 1000
     },
     {
-      "key": "hyperliquid",
-      "name": "Hyperliquid",
+      "key": "gmx",
+      "name": "GMX",
       "type": "web3",
-      "traderCount": 3100
+      "traderCount": 1000
     }
   ],
-  "meta": { "total": 28, "endpoint": "platforms", "version": "v3" }
+  "meta": { "total": 2, "endpoint": "platforms", "version": "v3" }
 }`,
     },
   },

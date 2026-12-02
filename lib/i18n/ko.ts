@@ -2996,7 +2996,7 @@ const ko = {
     '각 소스의 최신 가용 PnL, ROI, 승률 및 리스크 지표로 계산하고 트레이더마다 최근 업데이트 시각을 표시하며, 제공 필드는 소스마다 다릅니다.',
   aboutFeature2Title: '운영 중 소스 보드',
   aboutFeature2Desc:
-    '현재 보드에는 Binance, Bybit, OKX, Bitget, Gate, MEXC, Hyperliquid, GMX 등의 CEX, DEX, 현물, 파생상품 및 온체인 소스가 포함됩니다.',
+    '현재 보드는 CEX 선물·현물·CFD와 온체인 소스 보드를 포함합니다. 실제로 공개 중인 소스는 랭킹의 소스 필터에서 확인할 수 있습니다.',
   aboutFeature3Title: '트레이더 비교',
   aboutFeature3Desc:
     '상세 지표 분석 및 성과 차트로 최대 4명의 트레이더를 나란히 비교할 수 있습니다.',
@@ -3007,9 +3007,8 @@ const ko = {
   aboutDataTitle: '데이터 소스',
   aboutDataDesc:
     '신선도 및 품질 게이트를 통과해 현재 데이터를 제공하는 공개 소스 보드만 표시합니다. 소스 상태에 따라 범위가 달라집니다.',
-  aboutDataCEX:
-    'CEX 및 파생상품: Binance, Bybit, OKX, Bitget, Gate, MEXC, BingX, HTX, BTCC, BitMart, Bitunix, Blofin, Phemex, Toobit, XT 등',
-  aboutDataDEX: '온체인: Hyperliquid, GMX, Binance Wallet, OKX Wallet',
+  aboutDataCEX: 'CEX: 선물, 현물, CFD 소스 보드',
+  aboutDataDEX: '온체인: DEX 및 온체인 지갑 소스 보드',
   aboutDataOnChain: '소스 데이터는 공개 API, 공개 보드 및 체인 인덱서에서 가져옵니다',
   aboutVisionTitle: '우리의 비전',
   aboutVisionDesc:
@@ -6081,7 +6080,7 @@ const ko = {
   methodologySec1Intro:
     'Arena는 현재 순위에 표시되는 공개 소스 보드 데이터를 집계하며, 여기에는 다음이 포함됩니다:',
   methodologySec1List:
-    'CEX 및 파생상품: Binance, Bybit, OKX, Bitget, MEXC, HTX, Gate, BingX, BTCC, BitMart, Bitunix, Blofin, Phemex, Toobit, XT 등\n온체인: Hyperliquid, GMX, Binance Wallet, OKX Wallet',
+    'CEX: 선물, 현물, CFD 리더보드\n온체인: DEX 및 온체인 지갑 리더보드\n실제로 공개 중인 소스는 랭킹의 소스 필터에서 확인할 수 있으며, 신선도·품질 게이트를 통과하지 못한 소스는 랭킹에 표시되지 않습니다',
   methodologySec1Outro: '데이터는 각 거래소의 공식 공개 API와 공개 리더보드 페이지에서 수집합니다.',
   methodologySec2Title: '업데이트 빈도',
   methodologySec2List:

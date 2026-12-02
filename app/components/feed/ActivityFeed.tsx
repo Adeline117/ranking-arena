@@ -25,20 +25,12 @@ import {
   PUBLIC_ACTIVITY_CACHE_EPOCH,
   PUBLIC_NON_RANKING_ACTIVITY_TYPES,
 } from '@/lib/feed/public-activity-policy'
+import { useVisibleLeaderboardSources } from '@/lib/hooks/useVisibleLeaderboardSources'
+import { orderedVisiblePartners, sourceProductLabel } from '@/app/components/home/exchange-partners'
 
 // ---------------------------------------------------------------------------
 // Filter options
 // ---------------------------------------------------------------------------
-
-const _PLATFORM_OPTIONS: { label: string; value: string | null }[] = [
-  { label: 'All', value: null },
-  { label: 'Binance', value: 'binance_futures' },
-  { label: 'Bybit', value: 'bybit' },
-  { label: 'OKX', value: 'okx_futures' },
-  { label: 'Bitget', value: 'bitget_futures' },
-  { label: 'Hyperliquid', value: 'hyperliquid' },
-  { label: 'GMX', value: 'gmx' },
-]
 
 const _TYPE_OPTIONS: { label: string; value: ActivityType | null }[] = [
   { label: 'All', value: null },
@@ -117,17 +109,18 @@ export default function ActivityFeed({
     }
   }
 
+  // Source chips come from the boards the leaderboard actually publishes, so
+  // the filter never offers a source that cannot have ranking activity.
+  const { data: visibleSources } = useVisibleLeaderboardSources()
   const platformOptions = useMemo(
     () => [
       { label: t('activityFilterAll'), value: null as string | null },
-      { label: 'Binance', value: 'binance_futures' },
-      { label: 'Bybit', value: 'bybit' },
-      { label: 'OKX', value: 'okx_futures' },
-      { label: 'Bitget', value: 'bitget_futures' },
-      { label: 'Hyperliquid', value: 'hyperliquid' },
-      { label: 'GMX', value: 'gmx' },
+      ...orderedVisiblePartners(visibleSources ?? []).map((source) => ({
+        label: `${source.exchangeName} · ${sourceProductLabel(source, t)}`,
+        value: source.filterSource as string | null,
+      })),
     ],
-    [t]
+    [t, visibleSources]
   )
 
   const typeOptions = useMemo(
@@ -346,7 +339,7 @@ export default function ActivityFeed({
         >
           {platformOptions.map((opt) => (
             <FilterChip
-              key={opt.label}
+              key={opt.value ?? 'all'}
               label={opt.label}
               active={platform === opt.value}
               onClick={() => handlePlatformChange(opt.value)}

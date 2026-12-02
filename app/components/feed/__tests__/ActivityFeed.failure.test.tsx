@@ -29,6 +29,32 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   }),
 }))
 
+// Published source boards — the only sources the platform filter may offer.
+jest.mock('@/lib/hooks/useVisibleLeaderboardSources', () => ({
+  useVisibleLeaderboardSources: () => ({
+    data: [
+      {
+        registrySlug: 'gmx',
+        filterSource: 'gmx',
+        exchangeSlug: 'gmx',
+        exchangeName: 'GMX',
+        productType: 'onchain',
+        traderCount: 1000,
+        cacheUpdatedAt: '2026-12-02T00:00:00Z',
+      },
+      {
+        registrySlug: 'gate_futures',
+        filterSource: 'gateio',
+        exchangeSlug: 'gate',
+        exchangeName: 'Gate',
+        productType: 'futures',
+        traderCount: 500,
+        cacheUpdatedAt: '2026-12-02T00:00:00Z',
+      },
+    ],
+  }),
+}))
+
 jest.mock('../ActivityFeedItem', () => ({
   __esModule: true,
   default: () => <div>activity</div>,
@@ -86,5 +112,17 @@ describe('ActivityFeed failure state', () => {
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2))
     expect((await screen.findAllByText('No activity events yet.')).length).toBeGreaterThan(0)
     expect(screen.queryAllByText('Failed to load')).toHaveLength(0)
+  })
+
+  it('offers only published source boards as platform filters', async () => {
+    mockFetch.mockResolvedValue(
+      response({ data: { activities: [], pagination: { hasMore: false, nextCursor: null } } })
+    )
+
+    renderFeed()
+
+    expect(screen.getByText('GMX · categoryWeb3')).toBeInTheDocument()
+    expect(screen.getByText('Gate · categoryFutures')).toBeInTheDocument()
+    expect(screen.queryByText(/Hyperliquid|MEXC/)).not.toBeInTheDocument()
   })
 })

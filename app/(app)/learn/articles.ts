@@ -421,7 +421,7 @@ Examples: Binance, Bybit, OKX, Bitget, MEXC
 
 ## Decentralized Exchanges (DEX)
 
-Current Arena examples: Hyperliquid, GMX, gTrade
+Examples: Hyperliquid, GMX, gTrade
 
 - **Data source**: Official public files/APIs, protocol indexers, and chain events or state
 - **Account model**: Wallet-based self-custody and publicly auditable activity; smart-contract, oracle, bridge, and transaction-cost risks vary by protocol and chain
@@ -450,7 +450,7 @@ Arena 同时为来自 **中心化交易所（CEX）** 和 **去中心化交易�
 
 ## 去中心化交易所（DEX）
 
-Arena 当前示例：Hyperliquid、GMX、gTrade
+例如：Hyperliquid、GMX、gTrade
 
 - **数据来源**：官方公开文件/API、协议索引器，以及链上事件或状态
 - **账户模式**：钱包自托管且活动可公开审计；智能合约、预言机、跨链桥与交易成本风险因协议和链而异
@@ -479,7 +479,7 @@ Arena は **中央集権型取引所（CEX）** と **分散型取引所（DEX�
 
 ## 分散型取引所（DEX）
 
-Arena の現在の例：Hyperliquid、GMX、gTrade
+例：Hyperliquid、GMX、gTrade
 
 - **データソース**：公式の公開ファイル/API、プロトコル・インデクサー、チェーン上のイベントまたは状態
 - **口座モデル**：ウォレットによる自己管理で活動を公開検証できる一方、スマートコントラクト、オラクル、ブリッジ、取引コストのリスクはプロトコルとチェーンごとに異なる
@@ -508,7 +508,7 @@ Arena는 **중앙화 거래소(CEX)** 와 **탈중앙화 거래소(DEX)** 양쪽
 
 ## 탈중앙화 거래소(DEX)
 
-현재 Arena 예시: Hyperliquid, GMX, gTrade
+예: Hyperliquid, GMX, gTrade
 
 - **데이터 출처**: 공식 공개 파일/API, 프로토콜 인덱서, 체인 이벤트 또는 상태
 - **계정 모델**: 지갑 기반 자체 보관과 공개 검증이 가능하지만 스마트 컨트랙트, 오라클, 브리지, 거래 비용 위험은 프로토콜과 체인마다 다름
