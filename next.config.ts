@@ -694,6 +694,8 @@ const nextConfig = {
       // 资金费率 / 持仓量子页数据停在 11-17 且无过期提示，删除后落到 /market。
       { source: '/market/funding-rates', destination: '/market', permanent: true },
       { source: '/market/open-interest', destination: '/market', permanent: true },
+      // /hashtag/[tag] 任意字符串都能打开（话题不存在也是空页）：删除，话题改走站内搜索。
+      { source: '/hashtag/:tag', destination: '/search?q=:tag', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },

@@ -6,7 +6,7 @@
 import { ReactNode, createElement } from 'react'
 import { getStickerById, isPureSticker, extractStickerId, STICKER_PATTERN } from '@/lib/stickers'
 import { logger } from './logger'
-import { HASHTAG_REGEX_SOURCE, isTopicHashtag } from './hashtag'
+import { HASHTAG_REGEX_SOURCE, hashtagHref, isTopicHashtag } from './hashtag'
 
 // Arena 主题色
 export const ARENA_PURPLE = 'var(--color-brand)'
@@ -382,7 +382,7 @@ function renderTextWithHashtags(text: string, keyPrefix: string): ReactNode[] {
         'a',
         {
           key: `${keyPrefix}-ht${match.index}`,
-          href: `/hashtag/${tag.toLowerCase()}`,
+          href: hashtagHref(tag),
           onClick: (e: React.MouseEvent) => e.stopPropagation(),
           style: {
             color: ARENA_PURPLE,
@@ -406,7 +406,7 @@ function renderTextWithHashtags(text: string, keyPrefix: string): ReactNode[] {
  * Standalone helper for renderers that don't run the full renderContentWithLinks
  * pipeline (e.g. the post composer preview) but still need tags/mentions to become
  * clickable — mirrors the routes used by the feed body renderer:
- *   #tag  -> /hashtag/<lowercased tag>
+ *   #tag  -> /search?q=<lowercased tag>  (hashtagHref)
  *   @user -> /u/<handle>
  * Hashtag regex kept in sync with renderTextWithHashtags + lib/data/hashtags.ts
  * (Unicode \p{L}\p{N} so #比特币 linkifies; @mentions are ASCII handles).
@@ -431,7 +431,7 @@ export function linkifyTagsAndMentions(text: string, keyPrefix = 'lm'): ReactNod
           'a',
           {
             key: `${keyPrefix}-ht${match.index}`,
-            href: `/hashtag/${tag.toLowerCase()}`,
+            href: hashtagHref(tag),
             onClick: (e: React.MouseEvent) => e.stopPropagation(),
             style: { color: ARENA_PURPLE, textDecoration: 'none', fontWeight: 600 },
           },

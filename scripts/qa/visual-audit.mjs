@@ -47,7 +47,6 @@ const SECONDARY_ROUTES = [
   '/login',
   '/exchange/binance',
   '/s/BTC',
-  '/hashtag/btc',
   '/u/arena_bot',
   // 登录态页（未登录截到登录墙/空态本身也是 UX 检查点）
   '/settings',

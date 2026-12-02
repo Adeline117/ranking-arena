@@ -6,6 +6,7 @@ import { tokens } from '@/lib/design-tokens'
 import SidebarCard from './SidebarCard'
 import { useLanguage } from '../Providers/LanguageProvider'
 import { apiFetch } from '@/lib/utils/api-fetch'
+import { hashtagHref } from '@/lib/utils/hashtag'
 
 interface Hashtag {
   id: string
@@ -42,7 +43,7 @@ export default memo(function TrendingHashtags() {
         {hashtags.map((h, i) => (
           <Link
             key={h.id}
-            href={`/hashtag/${encodeURIComponent(h.tag)}`}
+            href={hashtagHref(h.tag)}
             style={{
               display: 'flex',
               alignItems: 'center',
