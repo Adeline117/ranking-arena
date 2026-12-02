@@ -5181,6 +5181,8 @@ const ja = {
   // 取引所横断のパーセンタイル —— 総合順位 / 追跡総数から算出
   topPercentOverall: '全体で上位 {pct}%',
   beatsTradersAcrossExchanges: '全取引所の {total} 人のトレーダーのうち {pct}% を上回る',
+  topPercentOnRankBoard: '{board}で上位 {pct}%',
+  beatsTradersOnRankBoard: '{board}の {total} 人のトレーダーのうち {pct}% を上回る',
   riskReward: 'リスク/リワード',
   riskRewardTooltip: '平均利益 / 平均損失の比率。1.5以上が良好。',
   profit: '利益',

@@ -5434,6 +5434,8 @@ const zh = {
   // 跨交易所百分位 —— 由总排名 / 全站追踪总数推导
   topPercentOverall: '总榜前 {pct}%',
   beatsTradersAcrossExchanges: '超越全交易所 {total} 位交易员中的 {pct}%',
+  topPercentOnRankBoard: '{board}前 {pct}%',
+  beatsTradersOnRankBoard: '超越{board} {total} 位交易员中的 {pct}%',
 
   // Risk/Reward
   riskReward: '盈亏比',

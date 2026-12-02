@@ -37,12 +37,14 @@ function publicRankedQuery(result: { data: unknown[] | null; error: { message: s
     select: jest.fn(),
     eq: jest.fn(),
     not: jest.fn(),
+    or: jest.fn(),
     order: jest.fn(),
     limit: jest.fn().mockResolvedValue(result),
   }
   query.select.mockReturnValue(query)
   query.eq.mockReturnValue(query)
   query.not.mockReturnValue(query)
+  query.or.mockReturnValue(query)
   query.order.mockReturnValue(query)
   return query
 }
@@ -76,6 +78,8 @@ describe('/quiz/result public recommendation authority', () => {
     )
     expect(query.eq).toHaveBeenCalledWith('season_id', '90D')
     expect(query.eq).toHaveBeenCalledWith('idle_window', false)
+    // One rank board (#728): the dollar board, every row while not split.
+    expect(query.or).toHaveBeenCalledWith('rank_board.is.null,rank_board.eq.usd')
     expect(page.props.recommendedTraders).toEqual([
       {
         handle: 'Verified Quiz Trader',

@@ -3,6 +3,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { resolveTrader } from '@/lib/data/unified'
 import { sanitizePublicRankingPayload } from '@/lib/rankings/publication-policy'
+import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 import {
   buildCompareUrl,
   parseCompareAccounts,
@@ -10,7 +11,7 @@ import {
 } from '@/lib/compare/identity'
 
 const PUBLIC_COMPARE_RANKING_COLUMNS =
-  'handle,source,source_trader_id,season_id,rank,roi,arena_score,pnl,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at'
+  'handle,source,source_trader_id,season_id,rank,roi,arena_score,pnl,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,rank_board'
 
 type VerifiedCompareRanking = {
   handle: string
@@ -18,6 +19,8 @@ type VerifiedCompareRanking = {
   roi: number
   arenaScore: number
   pnl: number
+  /** Rank board of the score / PnL (#728). */
+  rankBoard: RankBoard
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -72,6 +75,7 @@ function verifyCompareRanking(
     roi: row.roi,
     arenaScore: row.arena_score,
     pnl: row.pnl,
+    rankBoard: rankBoardOfRow(row),
   }
 }
 
@@ -114,6 +118,10 @@ async function buildCompareOgUrl(accounts: CompareAccountRef[]): Promise<string>
     if (rows.some((row) => row === null)) return staticFallback
 
     const verifiedRows = rows as VerifiedCompareRanking[]
+    // Scores of two rank boards are percentiles of different cohorts and their
+    // PnL is in different units (#728): a card that sets them side by side
+    // would compare what cannot be compared. Publish no metric then.
+    if (new Set(verifiedRows.map((row) => row.rankBoard)).size > 1) return staticFallback
     const names = verifiedRows.map((row) => row.handle).join(',')
     const platforms = verifiedRows.map((row) => row.source).join(',')
     const rois = verifiedRows.map((row) => Math.round(row.roi * 10) / 10).join(',')

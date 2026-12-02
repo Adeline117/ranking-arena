@@ -1,9 +1,20 @@
 import { render, screen } from '@testing-library/react'
 import CrossExchangePercentileBadge from '../CrossExchangePercentileBadge'
 
-let mockHeroStats: { traderCount: number; exchangeCount: number; isDefault?: boolean } | undefined
+let mockHeroStats:
+  | {
+      traderCount: number
+      exchangeCount: number
+      isDefault?: boolean
+      traderCountByRankBoard?: Record<string, number> | null
+    }
+  | undefined
+let mockQueryKey: unknown
 jest.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: mockHeroStats }),
+  useQuery: (options: { queryKey: unknown }) => {
+    mockQueryKey = options.queryKey
+    return { data: mockHeroStats }
+  },
 }))
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   useLanguage: () => ({ t: (key: string) => key }),
@@ -81,5 +92,49 @@ describe('CrossExchangePercentileBadge counts only traders with performance', ()
       false,
       false,
     ])
+  })
+})
+
+describe('CrossExchangePercentileBadge for a rank-board rank (#728)', () => {
+  it('divides a board rank by its own board count, not by both boards', () => {
+    // 10,000 traders on both boards, 1,000 on the USDx board.
+    mockHeroStats = {
+      traderCount: 10000,
+      exchangeCount: 20,
+      traderCountByRankBoard: { usd: 9000, usdx: 1000 },
+    }
+    render(<CrossExchangePercentileBadge rank={100} rankBoard="usdx" />)
+    expect(mockQueryKey).toEqual(['hero-stats', 'rank-board'])
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('beatsTradersOnRankBoard')
+    expect(screen.getByText('topPercentOnRankBoard')).toBeInTheDocument()
+  })
+
+  it('shows nothing for a board rank that is in the bottom half of its board', () => {
+    // USDx rank 600 of 1,000 is not top half; over 10,000 it would read "top 6%".
+    mockHeroStats = {
+      traderCount: 10000,
+      exchangeCount: 20,
+      traderCountByRankBoard: { usd: 9000, usdx: 1000 },
+    }
+    const { container } = render(<CrossExchangePercentileBadge rank={600} rankBoard="usdx" />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows nothing without a board count (RPC missing or failed)', () => {
+    for (const traderCountByRankBoard of [null, undefined, { usd: 9000 }]) {
+      mockHeroStats = { traderCount: 10000, exchangeCount: 20, traderCountByRankBoard }
+      const { container, unmount } = render(
+        <CrossExchangePercentileBadge rank={10} rankBoard="usdx" />
+      )
+      expect(container).toBeEmptyDOMElement()
+      unmount()
+    }
+  })
+
+  it('keeps the plain request and the overall label for a season-global rank', () => {
+    mockHeroStats = { traderCount: 1000, exchangeCount: 20 }
+    render(<CrossExchangePercentileBadge rank={10} rankBoard={null} />)
+    expect(mockQueryKey).toEqual(['hero-stats'])
+    expect(screen.getByText('topPercentOverall')).toBeInTheDocument()
   })
 })

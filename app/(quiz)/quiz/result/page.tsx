@@ -12,6 +12,7 @@ import { sanitizePublicRankingPayload } from '@/lib/rankings/publication-policy'
 import { PERSONALITY_TYPE_MAP, PERSONALITY_TYPES } from '../components/quiz-data'
 import type { PersonalityTypeId, RecommendedTrader } from '../components/types'
 import ResultPageClient from './ResultPageClient'
+import { DOLLAR_BOARD_FILTER } from '@/lib/rankings/rank-board'
 
 export const revalidate = 3600
 
@@ -134,6 +135,9 @@ async function getRecommendedTraders(typeId: PersonalityTypeId): Promise<Recomme
       // (a trade-count ordering could otherwise surface one).
       .eq('idle_window', false)
       .not('rank', 'is', null)
+      // Dollar board only (#728): PnL, score and rank are not compared across
+      // rank boards (USDx money is USDx; each board has its own rank 1).
+      .or(DOLLAR_BOARD_FILTER)
       .not(query.orderBy, 'is', null)
       .order(query.orderBy, { ascending: query.ascending })
       .order('rank', { ascending: true, nullsFirst: false })
