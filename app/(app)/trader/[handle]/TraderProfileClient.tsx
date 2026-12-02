@@ -36,7 +36,7 @@ import { Box, Text } from '@/app/components/base'
 import Breadcrumb from '@/app/components/ui/Breadcrumb'
 import TraderHeader from '@/app/components/trader/TraderHeader'
 import TraderHeadlineMetrics from '@/app/components/trader/TraderHeadlineMetrics'
-import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
+import { exchangeDisplayName } from '@/app/components/trader/exchange-display-name'
 import LinkedAccountStatus from '@/app/components/trader/LinkedAccountStatus'
 import {
   isExactSourceNotServingError,
@@ -1207,9 +1207,8 @@ export default function TraderProfileClient({
     performance: headerPerformance,
     accountDetailReady,
   })
-  const headerExchangeName = visibleSource
-    ? EXCHANGE_NAMES[visibleSource.toLowerCase()] || visibleSource
-    : null
+  // #825: a serving slug (`blofin_futures`) shows as its exchange ("BloFin").
+  const headerExchangeName = exchangeDisplayName(visibleSource)
 
   // P4 three-tab unification (spec §4): every serving source renders the SAME
   // Overview/Stats/Portfolio tabs as legacy (fed via legacy-adapter), instead of

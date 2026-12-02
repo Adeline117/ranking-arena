@@ -16,7 +16,7 @@ import { formatScoreWhole } from '@/lib/utils/format'
 import dynamic from 'next/dynamic'
 import { tokens } from '@/lib/design-tokens'
 import { Box, Text } from '../base'
-import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
+import { knownExchangeName } from '@/app/components/trader/exchange-display-name'
 import ExchangeLogo from '../ui/ExchangeLogo'
 import { Badge, getSourceCategory } from './TraderHeaderHelpers'
 import { getScoreColor } from '@/lib/utils/score-colors'
@@ -92,6 +92,7 @@ export function TraderHeaderBadges({
   const tradingStyleCfg =
     tradingStyle && tradingStyle !== 'unknown' ? TRADING_STYLE_CONFIG[tradingStyle] : undefined
   const hasArenaScore = isValidScore(arenaScore, 100)
+  const exchangeName = knownExchangeName(source)
   const confidenceState =
     scoreConfidence === 'full' ||
     scoreConfidence === 'partial' ||
@@ -156,8 +157,8 @@ export function TraderHeaderBadges({
         </Box>
       )}
 
-      {/* Exchange badge */}
-      {source && EXCHANGE_NAMES[source.toLowerCase()] && (
+      {/* Exchange badge (#825: serving slugs resolve to their exchange) */}
+      {exchangeName && (
         <Badge key="exchange" color={tokens.colors.accent.primary}>
           <Text
             size="xs"
@@ -168,7 +169,7 @@ export function TraderHeaderBadges({
               whiteSpace: 'nowrap',
             }}
           >
-            {EXCHANGE_NAMES[source.toLowerCase()]}
+            {exchangeName}
           </Text>
         </Badge>
       )}
