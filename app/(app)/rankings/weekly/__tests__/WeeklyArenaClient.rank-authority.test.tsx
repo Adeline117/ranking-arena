@@ -410,6 +410,16 @@ describe('WeeklyArenaClient podium and table agree (#821)', () => {
     expect(container.querySelector('tbody')).not.toHaveTextContent(/🥇|🥈|🥉/)
   })
 
+  it('explains the podium rule next to the podium and shows each podium PnL', () => {
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+    const grid = container.querySelector('.weekly-podium-grid')
+    expect(grid?.nextElementSibling).toHaveClass('weekly-podium-rule')
+    expect(grid?.nextElementSibling).toHaveTextContent('weeklyArenaPodiumRule')
+    expect(
+      Array.from(container.querySelectorAll('.weekly-podium-pnl')).map((n) => n.textContent)
+    ).toEqual(['▲+11.2K USDT', '▲+1.9K USDT', '▲+6.8K USDT'])
+  })
+
   it('hides the table when every trader is on the podium', () => {
     const { container } = render(<WeeklyArenaClient data={weeklyData(rows.slice(0, 3))} />)
     expect(container.querySelectorAll('.weekly-podium-card')).toHaveLength(3)

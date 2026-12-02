@@ -369,6 +369,19 @@ function PodiumCard({
           as="span"
           style={{ maxWidth: '100%' }}
         />
+        {/* #821: the PnL is half of the podium rule, so the card shows it. */}
+        {row.pnl && Number.isFinite(row.pnl.value) && (
+          <Metric
+            className="weekly-podium-pnl"
+            value={row.pnl.value}
+            format="pnl"
+            display={formatWeeklyMoney(row.pnl.value, row.pnl.currency)}
+            showArrow
+            size="sm"
+            as="span"
+            style={{ maxWidth: '100%' }}
+          />
+        )}
       </Box>
     </Link>
   )
@@ -580,7 +593,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                 gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
                 gap: tokens.spacing[3],
                 marginTop: tokens.spacing[4],
-                marginBottom: tokens.spacing[4],
+                marginBottom: tokens.spacing[2],
               }}
             >
               {podium.map((row, i) => (
@@ -592,6 +605,18 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                 />
               ))}
             </Box>
+          )}
+          {/* #821: the rule sits next to the podium it explains, so a higher
+              ROI at #4 and below reads as intended rather than as a bug. */}
+          {podium.length > 0 && (
+            <Text
+              size="xs"
+              color="tertiary"
+              className="weekly-podium-rule"
+              style={{ display: 'block', marginBottom: tokens.spacing[4] }}
+            >
+              {t('weeklyArenaPodiumRule')}
+            </Text>
           )}
 
           {/* #821: with every trader on the podium there is nothing left to list. */}
@@ -783,7 +808,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
         color="tertiary"
         style={{ display: 'block', marginTop: tokens.spacing[3], opacity: 0.8 }}
       >
-        {t('weeklyArenaNote')} {t('weeklyArenaPodiumRule')}
+        {t('weeklyArenaNote')}
       </Text>
 
       {/* ── BitMart official weekly arena — reference panel (spec §12.6) ── */}
