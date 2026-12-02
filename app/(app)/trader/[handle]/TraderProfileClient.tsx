@@ -1215,6 +1215,13 @@ export default function TraderProfileClient({
       ? scoreDisplayState(serverData.idle_windows, selectedPeriod)
       : 'scored'
   const headerIdleWindow = headerScoreState === 'idle'
+  // #825: the metric cards show a skeleton while the account's values are
+  // still being fetched — a selected linked account whose detail is pending,
+  // or a 7D/30D window whose performance payload has not arrived. "—" is
+  // reserved for values that are truly missing.
+  const headerMetricsLoading =
+    (!accountDetailReady && accountContentStatus === 'checking') ||
+    (traderLoading && selectedPeriod !== '90D' && !headerPerformance)
   // First-screen metric cards (#694): same window as the header score/ROI.
   const headerSupporting = headerSupportingMetrics(selectedPeriod, {
     visible: visibleData,
@@ -1638,6 +1645,7 @@ export default function TraderProfileClient({
             winRate={headerSupporting.winRate}
             maxDrawdown={headerSupporting.maxDrawdown}
             pnlNote={visibleIsServing && !headerIdleWindow ? t('pnlCurrencyUnverified') : undefined}
+            loading={headerMetricsLoading}
             t={t}
           />
         )}

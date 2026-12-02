@@ -7,7 +7,9 @@
  * (server summary) while the first block was recent trades.
  *
  * Every card is always present; a value the data layer does not have renders
- * as "—" (never 0 and never a value borrowed from another window).
+ * as "—" (never 0 and never a value borrowed from another window). While the
+ * values are still loading the cards show a skeleton instead (#825), so "—"
+ * only ever means "missing".
  */
 
 import { memo, type CSSProperties } from 'react'
@@ -15,6 +17,7 @@ import { tokens } from '@/lib/design-tokens'
 import { NULL_DISPLAY, formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
+import { Skeleton } from '@/app/components/ui/Skeleton'
 
 export interface TraderHeadlineMetricsProps {
   exchange: string | null
@@ -37,6 +40,11 @@ export interface TraderHeadlineMetricsProps {
    * shown; a shown value is never annotated.
    */
   pnlNote?: string
+  /**
+   * The account's values are still being fetched (#825): every card but the
+   * exchange shows a skeleton, never "—" (which means "missing").
+   */
+  loading?: boolean
   t: (key: string) => string
 }
 
@@ -90,6 +98,7 @@ function TraderHeadlineMetrics({
   winRate,
   maxDrawdown,
   pnlNote,
+  loading = false,
   t,
 }: TraderHeadlineMetricsProps) {
   const pnlDisplay = formatVerifiedPnl(pnl, pnlCurrency)
@@ -139,6 +148,7 @@ function TraderHeadlineMetrics({
   return (
     <dl
       data-testid="trader-headline-metrics"
+      aria-busy={loading || undefined}
       style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
@@ -149,18 +159,24 @@ function TraderHeadlineMetrics({
       {cards.map((card) => (
         <div key={card.key} data-metric={card.key} style={CARD_STYLE}>
           <dt style={LABEL_STYLE}>{card.label}</dt>
-          <dd
-            style={{ ...VALUE_STYLE, color: card.color ?? tokens.colors.text.primary }}
-            title={card.note}
-          >
-            {card.note ? (
-              <span role="img" aria-label={card.note}>
-                {card.value}
-              </span>
-            ) : (
-              card.value
-            )}
-          </dd>
+          {loading && card.key !== 'exchange' ? (
+            <dd style={{ margin: 0 }} data-loading="true">
+              <Skeleton width="60%" height={22} />
+            </dd>
+          ) : (
+            <dd
+              style={{ ...VALUE_STYLE, color: card.color ?? tokens.colors.text.primary }}
+              title={card.note}
+            >
+              {card.note ? (
+                <span role="img" aria-label={card.note}>
+                  {card.value}
+                </span>
+              ) : (
+                card.value
+              )}
+            </dd>
+          )}
         </div>
       ))}
     </dl>

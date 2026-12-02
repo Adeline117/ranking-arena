@@ -186,4 +186,29 @@ describe('TraderHeadlineMetrics (#694)', () => {
     )
     expect(valueOf('pnl')).toBe('-950.00 USDx')
   })
+
+  it('shows a skeleton, not "—", while the values are loading (#825)', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="Bybit"
+        windowLabel="90D"
+        arenaScore={null}
+        roi={null}
+        pnl={null}
+        winRate={null}
+        maxDrawdown={null}
+        loading
+        t={t}
+      />
+    )
+    const grid = screen.getByTestId('trader-headline-metrics')
+    expect(grid).toHaveAttribute('aria-busy', 'true')
+    expect(valueOf('exchange')).toBe('Bybit')
+    for (const metric of ['score', 'roi', 'pnl', 'win', 'mdd']) {
+      const dd = grid.querySelector(`[data-metric="${metric}"] dd`)
+      expect(dd).toHaveAttribute('data-loading', 'true')
+      expect(dd?.textContent).toBe('')
+    }
+    expect(grid.textContent).not.toContain('—')
+  })
 })
