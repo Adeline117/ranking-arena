@@ -2587,6 +2587,8 @@ const ja = {
   myWatchlist: 'マイウォッチリスト',
   savedHubTitle: '保存済み',
   savedHubSubtitle: 'トレーダーと投稿をまとめて管理します。',
+  savedSignInDesc:
+    'ログインすると、保存したトレーダー・フォロー中のユーザー・投稿・アラートを表示できます。',
   savedTabTraders: 'トレーダー',
   savedTabPosts: '投稿',
   savedTabAlerts: 'アラート',

@@ -2805,6 +2805,7 @@ const en = {
   myWatchlist: 'My Watchlist',
   savedHubTitle: 'Saved',
   savedHubSubtitle: 'Keep your traders and posts together.',
+  savedSignInDesc: 'Log in to see the traders, people, posts, and alerts you saved.',
   savedTabTraders: 'Traders',
   savedTabPosts: 'Posts',
   savedTabAlerts: 'Alerts',

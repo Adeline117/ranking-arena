@@ -2716,6 +2716,7 @@ const zh = {
   myWatchlist: '我的 Watchlist',
   savedHubTitle: '我的收藏',
   savedHubSubtitle: '集中查看关注的交易员和帖子。',
+  savedSignInDesc: '登录后查看你收藏的交易员、关注的人、帖子和提醒。',
   savedTabTraders: '关注的交易员',
   savedTabPosts: '帖子收藏夹',
   savedTabAlerts: '提醒',

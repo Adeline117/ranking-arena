@@ -696,6 +696,15 @@ const nextConfig = {
       // 代币榜占位页删除（从未发布数据），旧链接落到交易所榜。
       { source: '/rankings/tokens', destination: '/rankings/exchanges', permanent: true },
       { source: '/rankings/tokens/:path*', destination: '/rankings/exchanges', permanent: true },
+      // #827 减法第二批（2026-12）：停更/空壳页删除，旧链接永久重定向。
+      // /feed 交易员动态流对用户永远为空（公开活动类型为空集），连同分享页一起删除。
+      { source: '/feed', destination: '/', permanent: true },
+      { source: '/feed/:path*', destination: '/', permanent: true },
+      // /flash-news 独立页停更（RSS 残留）。首页右栏新闻卡片保留，数据源 /api/flash-news 不动。
+      { source: '/flash-news', destination: '/', permanent: true },
+      // 资金费率 / 持仓量子页数据停在 11-17 且无过期提示，删除后落到 /market。
+      { source: '/market/funding-rates', destination: '/market', permanent: true },
+      { source: '/market/open-interest', destination: '/market', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },
@@ -708,7 +717,7 @@ const nextConfig = {
       { source: '/register', destination: '/login', permanent: true },
       { source: '/sign-up', destination: '/login', permanent: true },
       // Renamed pages
-      { source: '/posts', destination: '/feed', permanent: true },
+      { source: '/posts', destination: '/', permanent: true },
       { source: '/profile', destination: '/settings', permanent: true },
       { source: '/events', destination: '/market', permanent: true },
       { source: '/market/events', destination: '/market', permanent: true },

@@ -340,36 +340,6 @@ export function GovernancePageSkeleton() {
   )
 }
 
-// -- Flash news page skeleton -------------------------------------------------
-
-export function FlashNewsPageSkeleton() {
-  return (
-    <PageShell>
-      <div style={{ maxWidth: 680, margin: '0 auto' }}>
-        <Skeleton width="160px" height="28px" style={{ marginBottom: tokens.spacing[5] }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[3] }}>
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Box
-              key={i}
-              className="glass-card"
-              p={4}
-              radius="lg"
-              style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[2] }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Skeleton width="60px" height="12px" />
-                <Skeleton width="40px" height="12px" />
-              </div>
-              <Skeleton width="90%" height="16px" />
-              <Skeleton width="60%" height="14px" />
-            </Box>
-          ))}
-        </div>
-      </div>
-    </PageShell>
-  )
-}
-
 // -- User profile page skeleton -----------------------------------------------
 
 export function UserProfilePageSkeleton() {

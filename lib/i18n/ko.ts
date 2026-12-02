@@ -2703,6 +2703,7 @@ const ko = {
   myWatchlist: '내 워치리스트',
   savedHubTitle: '저장됨',
   savedHubSubtitle: '트레이더와 게시물을 한곳에서 관리하세요.',
+  savedSignInDesc: '로그인하면 저장한 트레이더, 팔로우한 사람, 게시물, 알림을 볼 수 있습니다.',
   savedTabTraders: '트레이더',
   savedTabPosts: '게시물',
   savedTabAlerts: '알림',

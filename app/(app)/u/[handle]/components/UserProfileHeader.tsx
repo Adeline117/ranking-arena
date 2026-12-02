@@ -382,7 +382,7 @@ export default function UserProfileHeader({
                       onClick={() => {
                         if (!followingInteractive) return
                         if (isOwnProfile) {
-                          router.push('/following')
+                          router.push('/saved?tab=following')
                           return
                         }
                         onFollowingClick()

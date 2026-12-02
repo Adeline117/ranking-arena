@@ -28,17 +28,13 @@ const STATIC_ROUTES = [
   '/rankings/weekly',
   '/trader/soul', // 已知公开交易员（/trader/[handle]）
   '/hot',
-  '/feed',
   '/search?q=btc',
   '/compare',
   // 市场
   '/market',
-  '/market/funding-rates',
-  '/market/open-interest',
   // 社交 / 内容
   '/groups',
   '/groups/apply',
-  '/flash-news',
   // 营收 / 转化
   '/pricing',
   '/pricing/success',
@@ -281,10 +277,6 @@ async function main() {
   await addDynamic('/groups/[id]', async () => {
     const id = (await jget('/api/groups?limit=1'))?.data?.groups?.[0]?.id
     return id && `/groups/${id}`
-  })
-  await addDynamic('/feed/[id]', async () => {
-    const id = (await jget('/api/feed?limit=1'))?.data?.activities?.[0]?.id
-    return id && `/feed/${id}`
   })
   await addDynamic('/share/rank/[trader_key]', async () => {
     const key = (await jget('/api/rankings?window=30d&limit=1'))?.data?.traders?.[0]?.trader_key

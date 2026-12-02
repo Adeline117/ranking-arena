@@ -34,7 +34,7 @@ const LANG =
 // Core, high-traffic routes — bounded so 4 langs finish in a daily window.
 // Overridable via SWEEP_ROUTES (testing / future tuning).
 const CORE_ROUTES =
-  process.env.SWEEP_ROUTES || '/,/rankings,/market,/hot,/pricing,/search?q=btc,/flash-news,/learn'
+  process.env.SWEEP_ROUTES || '/,/rankings,/market,/hot,/pricing,/search?q=btc,/learn'
 
 async function sendTelegram(text) {
   if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {

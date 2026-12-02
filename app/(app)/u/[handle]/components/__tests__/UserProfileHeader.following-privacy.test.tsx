@@ -112,7 +112,7 @@ describe('UserProfileHeader following privacy', () => {
       expect(followingButton).toBeEnabled()
       fireEvent.click(followingButton)
 
-      expect(mockPush).toHaveBeenCalledWith('/following')
+      expect(mockPush).toHaveBeenCalledWith('/saved?tab=following')
       expect(onFollowingClick).not.toHaveBeenCalled()
     }
   )
