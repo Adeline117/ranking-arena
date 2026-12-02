@@ -25,6 +25,13 @@ export const MEILISEARCH_SYNC_PAGE_SIZE = 1_000
 /** A season holds at most 64,000 sealed rows (claim bound). */
 export const MEILISEARCH_SYNC_MAX_ROWS_PER_SEASON = 64_000
 export const MEILISEARCH_SYNC_UPLOAD_CHUNK = 5_000
+/**
+ * Upper bound on one document-upload request body. The Meilisearch host sits
+ * behind nginx, whose default `client_max_body_size` is 1 MiB; 5,000 trader
+ * documents serialize to well over that and were refused with 413 (#816).
+ * Half the nginx default leaves headroom for a proxy configured at the default.
+ */
+export const MEILISEARCH_SYNC_UPLOAD_MAX_BYTES = 512 * 1024
 const MEILISEARCH_REQUEST_TIMEOUT_MS = 30_000
 
 export interface MeilisearchSyncSqlClient {
@@ -138,6 +145,39 @@ export function toMeilisearchTraderDocument(
   }
 }
 
+/**
+ * Split documents into upload batches whose serialized JSON array stays within
+ * `maxBytes` (UTF-8) and holds at most `maxCount` documents, preserving order.
+ * A single document larger than `maxBytes` cannot be uploaded and throws.
+ */
+export function chunkMeilisearchDocumentsByBytes<T>(
+  documents: readonly T[],
+  maxBytes: number = MEILISEARCH_SYNC_UPLOAD_MAX_BYTES,
+  maxCount: number = MEILISEARCH_SYNC_UPLOAD_CHUNK
+): T[][] {
+  const chunks: T[][] = []
+  let current: T[] = []
+  let currentBytes = 2 // "[" + "]"
+  for (const document of documents) {
+    const size = Buffer.byteLength(JSON.stringify(document), 'utf8')
+    if (size + 2 > maxBytes) {
+      throw new Error(
+        `Meilisearch document of ${size} bytes exceeds the ${maxBytes}-byte upload limit`
+      )
+    }
+    // Each document after the first in a batch also costs one "," separator.
+    if (current.length > 0 && (currentBytes + size + 1 > maxBytes || current.length >= maxCount)) {
+      chunks.push(current)
+      current = []
+      currentBytes = 2
+    }
+    currentBytes += current.length === 0 ? size : size + 1
+    current.push(document)
+  }
+  if (current.length > 0) chunks.push(current)
+  return chunks
+}
+
 async function meiliRequest(
   deps: MeilisearchSyncDependencies,
   path: string,
@@ -238,13 +278,8 @@ export async function syncPublicRankingsToMeilisearch(
   let traders = 0
   for (const season of MEILISEARCH_REBUILD_SEASONS) {
     const documents = bySeason.get(season) ?? []
-    for (let offset = 0; offset < documents.length; offset += MEILISEARCH_SYNC_UPLOAD_CHUNK) {
-      await meiliRequest(
-        deps,
-        '/indexes/traders/documents',
-        'POST',
-        documents.slice(offset, offset + MEILISEARCH_SYNC_UPLOAD_CHUNK)
-      )
+    for (const batch of chunkMeilisearchDocumentsByBytes(documents)) {
+      await meiliRequest(deps, '/indexes/traders/documents', 'POST', batch)
     }
     seasons[season] = documents.length
     traders += documents.length
