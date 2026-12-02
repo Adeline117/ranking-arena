@@ -267,6 +267,9 @@ const bitunixAdapter: SourceAdapter = {
         if (metadataClaimsMore) {
           throw new Error('[bitunix] copier empty page still claims continuation')
         }
+        // A successful, terminal empty first page is the evidence that this
+        // trader has no copiers (#835); a later empty page adds nothing.
+        if (pageIndex === 1) yield { pageIndex, payload, url, fetchedAt: new Date().toISOString() }
         return
       }
       if (metadataClaimsMore && metadataClaimsEnd) {
