@@ -3338,7 +3338,7 @@ const ko = {
   thresholdHeader: 'θ (임계값)',
   winRateCapHeader: 'γ (승률 상한)',
   // Arena Score v4 —— 점수 설명 (methodology 페이지 + ScoreRulesModal).
-  // 단일 정보 출처: learn 문서 'how-arena-score-works'.
+  // 단일 정보 출처: /methodology (중복 learn 문서는 #827에서 삭제).
   scoreV4Formula: 'Arena 점수 = 100 × Quality × Confidence',
   scoreV4Intro:
     'Quality는 다섯 가지 성과 차원을 결합합니다. Confidence는 신뢰하기에 데이터가 부족할 때 점수를 낮춥니다. 그 결과는 백분위로 변환되며, 대략 당신이 이긴 트레이더의 비율을 나타냅니다.',

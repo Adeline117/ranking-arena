@@ -3451,7 +3451,7 @@ const en = {
   thresholdHeader: 'θ (threshold)',
   winRateCapHeader: 'γ (win rate cap)',
   // Arena Score v4 — scoring explanation (methodology page + ScoreRulesModal).
-  // Single source of truth: learn article 'how-arena-score-works'.
+  // Single source of truth: /methodology (the duplicate learn article was removed in #827).
   scoreV4Formula: 'Arena Score = 100 × Quality × Confidence',
   scoreV4Intro:
     'Quality blends five performance dimensions. Confidence scales the score down when there is not enough data to trust it. The result maps to a percentile — roughly the percentage of traders you beat.',

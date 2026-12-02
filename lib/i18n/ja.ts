@@ -3186,7 +3186,7 @@ const ja = {
   thresholdHeader: 'θ（閾値）',
   winRateCapHeader: 'γ（勝率キャップ）',
   // Arena Score v4 —— スコア説明（methodology ページ + ScoreRulesModal）。
-  // 単一の情報源：learn 記事 'how-arena-score-works'。
+  // 単一の情報源：/methodology（重複していた learn 記事は #827 で削除）。
   scoreV4Formula: 'Arena スコア = 100 × Quality × Confidence',
   scoreV4Intro:
     'Quality は 5 つのパフォーマンス指標を統合します。Confidence は信頼に足るデータが不足しているときにスコアを引き下げます。結果はパーセンタイルに変換され、おおよそあなたが上回ったトレーダーの割合を表します。',
