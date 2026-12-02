@@ -216,7 +216,7 @@ function RoiDisplay({ value, label }: { value?: number | null; label?: string })
 // 主组件
 // ============================================
 
-export default function FollowingPageClient() {
+export default function FollowingPageClient({ embedded = false }: { embedded?: boolean } = {}) {
   const router = useRouter()
   const { showToast } = useToast()
   const { language, t } = useLanguage()
@@ -487,7 +487,7 @@ export default function FollowingPageClient() {
                 }}
               >
                 <Link
-                  href="/login?redirect=/following"
+                  href={`/login?returnUrl=${encodeURIComponent('/saved?tab=following')}`}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -530,13 +530,19 @@ export default function FollowingPageClient() {
     )
   }
 
+  // Embedded in the /saved hub (#827): the hub renders the h1 + tab bar, so
+  // drop this page's own 100vh wrapper, breadcrumb and title.
   return (
     <Box
-      style={{
-        minHeight: '100vh',
-        background: tokens.colors.bg.primary,
-        color: tokens.colors.text.primary,
-      }}
+      style={
+        embedded
+          ? { color: tokens.colors.text.primary }
+          : {
+              minHeight: '100vh',
+              background: tokens.colors.bg.primary,
+              color: tokens.colors.text.primary,
+            }
+      }
     >
       <PullToRefreshWrapper
         onRefresh={async () => {
@@ -548,13 +554,13 @@ export default function FollowingPageClient() {
           style={{
             maxWidth: 1200,
             margin: '0 auto',
-            padding: tokens.spacing[6],
-            paddingBottom: 100,
+            padding: embedded ? 0 : tokens.spacing[6],
+            paddingBottom: embedded ? 60 : 100,
           }}
         >
-          <Breadcrumb items={[{ label: t('myFollowing') }]} />
+          {!embedded && <Breadcrumb items={[{ label: t('myFollowing') }]} />}
           {/* 页面标题 */}
-          <PageHeader title={t('myFollowing')} compact />
+          {!embedded && <PageHeader title={t('myFollowing')} compact />}
 
           {loading ? (
             <ListSkeleton count={5} gap={12} />
