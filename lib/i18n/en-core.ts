@@ -361,7 +361,6 @@ const enCore = {
   foundingMemberBannerCta: 'Get it now',
 
   // ── Data disclaimer ─────────────────────────────────────────────────
-  dataDisclaimer: 'Data is for informational purposes only. Not financial advice.',
 
   // ── Number formatting ───────────────────────────────────────────────
   numberFormatThousand: 'K',

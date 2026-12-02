@@ -4235,7 +4235,6 @@ const zh = {
   feedbackScreenshot: '添加截图（可选）',
 
   // Data disclaimer
-  dataDisclaimer: '数据仅供参考，不构成任何投资建议。',
 
   // Search page
   searchPostBy: '作者',
@@ -6159,10 +6158,9 @@ const zh = {
   recordsLoadMore: '加载更多',
   recordsRefreshFailed: '刷新失败，当前仍显示已加载的记录。',
   historyCompletenessPartialTitle: '历史记录不完整',
-  historyCompletenessPartialDescription:
-    '当前仅展示已获取的预览记录，完整覆盖尚未验证；这些记录不参与排名。',
+  historyCompletenessPartialDescription: '仅为预览，不参与排名。',
   historyCompletenessUnknownTitle: '历史完整度未知',
-  historyCompletenessUnknownDescription: '当前页面尚未绑定完整历史证据；这些记录不参与排名。',
+  historyCompletenessUnknownDescription: '这些记录不参与排名。',
   assetPreference: '资产偏好',
   assetOther: '其他',
   metaLastTrade: '最近交易',
@@ -6777,8 +6775,6 @@ const zh = {
     '我在 Arena 交易人格测试中是 {match}% 的{type}，交易灵魂伴侣是 {master}。不服来测，看你能不能超过我：{url}',
   quizShareOnX: '分享到 X',
   historyVerificationTitle: '历史数据验证中',
-  historyVerificationDesc: '该交易员的历史数据通过校验后，将在此显示图表和详细统计。',
-  historyVerificationDescPositions: '该交易员的历史数据通过校验后，将在此显示当前持仓与历史仓位。',
   historyVerificationCurrentRanking: '当前排名（{period}）',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',

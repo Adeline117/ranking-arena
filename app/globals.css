@@ -92,12 +92,6 @@ html.theme-transition #main-content {
   opacity: 1 !important;
 }
 
-/* The tertiary token already meets the text contrast baseline. Avoid applying
-   a second alpha multiplier to the data disclaimer. */
-.trader-page-container .trader-data-disclaimer {
-  opacity: 1 !important;
-}
-
 /* Secondary performance metrics carry decision-critical labels and values.
    Keep the entrance movement, but never fade the whole grid and reduce every
    descendant's effective contrast while the delayed transition is running. */

@@ -4346,7 +4346,6 @@ const en = {
   feedbackScreenshot: 'Add screenshot (optional)',
 
   // Data disclaimer
-  dataDisclaimer: 'Data is for informational purposes only. Not financial advice.',
 
   // Search page
   searchPostBy: 'by',
@@ -6327,11 +6326,9 @@ const en = {
   recordsLoadMore: 'Load more',
   recordsRefreshFailed: 'Refresh failed. Showing the records already loaded.',
   historyCompletenessPartialTitle: 'Partial history',
-  historyCompletenessPartialDescription:
-    'Only the captured preview is shown; full coverage is not verified. These records are not used in rankings.',
+  historyCompletenessPartialDescription: 'Preview only; not used in rankings.',
   historyCompletenessUnknownTitle: 'History completeness unknown',
-  historyCompletenessUnknownDescription:
-    'Full-history evidence is not linked to this page. These records are not used in rankings.',
+  historyCompletenessUnknownDescription: 'These records are not used in rankings.',
   assetPreference: 'Asset Preference',
   assetOther: 'Other',
   metaLastTrade: 'Last trade',
@@ -6972,10 +6969,6 @@ const en = {
     "Just scored {match}% {type} on Arena's trader personality test. My trading soulmate: {master}. Bet you can't beat my match {url}",
   quizShareOnX: 'Share on X',
   historyVerificationTitle: 'Historical data under verification',
-  historyVerificationDesc:
-    'Charts and detailed statistics for this trader will appear once their historical data passes verification.',
-  historyVerificationDescPositions:
-    'Current positions and position history for this trader will appear once their historical data passes verification.',
   historyVerificationCurrentRanking: 'Current ranking ({period})',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',

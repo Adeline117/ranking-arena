@@ -4209,7 +4209,6 @@ const ko = {
   feedbackScreenshot: '스크린샷 추가 (선택)',
 
   // Data disclaimer
-  dataDisclaimer: '데이터는 정보 제공 목적으로만 제공됩니다. 투자 조언이 아닙니다.',
 
   // Search page
   searchPostBy: '작성자',
@@ -6208,11 +6207,9 @@ const ko = {
   recordsLoadMore: '더 보기',
   recordsRefreshFailed: '새로고침에 실패했습니다. 이미 불러온 기록을 표시합니다.',
   historyCompletenessPartialTitle: '일부 거래 내역',
-  historyCompletenessPartialDescription:
-    '수집된 미리보기만 표시됩니다. 전체 범위는 검증되지 않았으며 순위에 사용되지 않습니다.',
+  historyCompletenessPartialDescription: '미리보기만 표시되며 순위에 사용되지 않습니다.',
   historyCompletenessUnknownTitle: '거래 내역 완전성 알 수 없음',
-  historyCompletenessUnknownDescription:
-    '이 페이지에는 전체 거래 내역 증거가 연결되어 있지 않습니다. 이 기록은 순위에 사용되지 않습니다.',
+  historyCompletenessUnknownDescription: '이 기록은 순위에 사용되지 않습니다.',
   assetPreference: '자산 선호도',
   assetOther: '기타',
   metaLastTrade: '최근 거래',
@@ -6848,10 +6845,6 @@ const ko = {
     'Arena 트레이더 성향 테스트에서 {type} {match}% 일치가 나왔어요. 나의 트레이딩 소울메이트는 {master}. 내 매칭률을 넘을 수 있을까요? {url}',
   quizShareOnX: 'X에 공유',
   historyVerificationTitle: '과거 데이터 검증 중',
-  historyVerificationDesc:
-    '이 트레이더의 과거 데이터가 검증을 통과하면 차트와 상세 통계가 여기에 표시됩니다.',
-  historyVerificationDescPositions:
-    '이 트레이더의 과거 데이터가 검증을 통과하면 현재 포지션과 포지션 기록이 여기에 표시됩니다.',
   historyVerificationCurrentRanking: '현재 랭킹 ({period})',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',

@@ -10,7 +10,7 @@ export interface HistoryCompletenessNoticeProps {
 }
 
 /**
- * User-facing fail-closed disclosure for history that cannot support rankings.
+ * One-line fail-closed marker for history that cannot support rankings.
  * Complete history intentionally renders no badge: the notice is reserved for
  * a limitation users must see before interpreting the rows.
  */
@@ -33,25 +33,21 @@ export default function HistoryCompletenessNotice({
       data-history-completeness={completeness.state}
       data-history-evidence={completeness.evidenceState}
       style={{
-        padding: tokens.spacing[3],
+        padding: `${tokens.spacing[1.5]} ${tokens.spacing[3]}`,
         marginBottom: tokens.spacing[3],
-        borderRadius: tokens.radius.lg,
+        borderRadius: tokens.radius.md,
         background: alpha(tokens.colors.accent.warning, partial ? 8 : 5),
         border: `1px solid ${alpha(tokens.colors.accent.warning, partial ? 26 : 18)}`,
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'baseline',
+        gap: tokens.spacing[2],
       }}
     >
-      <Text
-        size="sm"
-        weight="semibold"
-        style={{ display: 'block', color: tokens.colors.accent.warning }}
-      >
+      <Text size="xs" weight="semibold" style={{ color: tokens.colors.accent.warning }}>
         {title}
       </Text>
-      <Text
-        size="xs"
-        color="tertiary"
-        style={{ display: 'block', marginTop: tokens.spacing[1], lineHeight: 1.5 }}
-      >
+      <Text size="xs" color="tertiary">
         {description}
       </Text>
     </Box>

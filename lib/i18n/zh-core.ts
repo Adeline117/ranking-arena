@@ -56,7 +56,6 @@ const zhCore = {
   copyTrading: '跟单',
   customize: '自定义',
   darkMode: '深色模式',
-  dataDisclaimer: '数据仅供参考，不构成任何投资建议。',
   days30: '30天',
   days7: '7天',
   days90: '90天',

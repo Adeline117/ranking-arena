@@ -4012,8 +4012,6 @@ const ja = {
   feedbackError: 'フィードバックの送信に失敗しました。もう一度お試しください。',
   feedbackScreenshot: 'スクリーンショットを追加（任意）',
 
-  dataDisclaimer: 'データは情報提供のみを目的としています。投資助言ではありません。',
-
   searchPostBy: '投稿者',
   searchViewAll: 'すべて表示',
   searchTabAll: 'すべて',
@@ -5974,11 +5972,9 @@ const ja = {
   recordsLoadMore: 'もっと見る',
   recordsRefreshFailed: '更新に失敗しました。読み込み済みの記録を表示しています。',
   historyCompletenessPartialTitle: '履歴は一部のみです',
-  historyCompletenessPartialDescription:
-    '取得済みのプレビューのみを表示しています。全期間の網羅性は未検証で、ランキングには使用されません。',
+  historyCompletenessPartialDescription: 'プレビューのみで、ランキングには使用されません。',
   historyCompletenessUnknownTitle: '履歴の完全性は不明です',
-  historyCompletenessUnknownDescription:
-    'このページには完全な履歴証拠が紐付いていません。これらの記録はランキングには使用されません。',
+  historyCompletenessUnknownDescription: 'これらの記録はランキングには使用されません。',
   assetPreference: '資産選好',
   assetOther: 'その他',
   metaLastTrade: '最終取引',
@@ -6622,10 +6618,6 @@ const ja = {
     'Arena のトレーダー性格診断で {type} に {match}% 一致しました。私のトレード・ソウルメイトは {master}。この一致率を超えられる？ {url}',
   quizShareOnX: 'X でシェア',
   historyVerificationTitle: '履歴データを検証中',
-  historyVerificationDesc:
-    'このトレーダーの履歴データが検証を通過すると、チャートと詳細な統計がここに表示されます。',
-  historyVerificationDescPositions:
-    'このトレーダーの履歴データが検証を通過すると、現在のポジションとポジション履歴がここに表示されます。',
   historyVerificationCurrentRanking: '現在のランキング（{period}）',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',
