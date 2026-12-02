@@ -1,5 +1,8 @@
 import {
   MEILISEARCH_SYNC_PAGE_SIZE,
+  MEILISEARCH_SYNC_UPLOAD_CHUNK,
+  MEILISEARCH_SYNC_UPLOAD_MAX_BYTES,
+  chunkMeilisearchDocumentsByBytes,
   syncPublicRankingsToMeilisearch,
   toMeilisearchTraderDocument,
   type MeilisearchSyncSqlClient,
@@ -155,5 +158,81 @@ describe('syncPublicRankingsToMeilisearch', () => {
         meiliAdminKey: '',
       })
     ).rejects.toThrow(/not configured/)
+  })
+})
+
+describe('chunkMeilisearchDocumentsByBytes', () => {
+  const bodyBytes = (batch: unknown[]) => Buffer.byteLength(JSON.stringify(batch), 'utf8')
+
+  it('keeps every batch body within the byte limit and preserves order', () => {
+    const docs = Array.from({ length: 50 }, (_, i) => ({ id: i, pad: 'x'.repeat(90) }))
+    const batches = chunkMeilisearchDocumentsByBytes(docs, 1_000, 5_000)
+    expect(batches.length).toBeGreaterThan(1)
+    for (const batch of batches) expect(bodyBytes(batch)).toBeLessThanOrEqual(1_000)
+    expect(batches.flat()).toEqual(docs)
+  })
+
+  it('packs a batch exactly up to the limit, counting separators', () => {
+    const doc = { a: 1 } // 7 bytes each; [d,d] = 2 + 7 + 1 + 7 = 17
+    expect(chunkMeilisearchDocumentsByBytes([doc, doc, doc], 17, 10)).toEqual([[doc, doc], [doc]])
+  })
+
+  it('counts multi-byte UTF-8 characters by bytes, not string length', () => {
+    const doc = { h: '交易员'.repeat(20) } // 68 UTF-16 units, 188 UTF-8 bytes
+    // By string length two docs (2 + 68 + 1 + 68 = 139) would fit in 300; by bytes they do not.
+    const batches = chunkMeilisearchDocumentsByBytes([doc, doc, doc], 300, 10)
+    expect(batches.map((b) => b.length)).toEqual([1, 1, 1])
+    for (const batch of batches) expect(bodyBytes(batch)).toBeLessThanOrEqual(300)
+  })
+
+  it('also caps the number of documents per batch', () => {
+    const docs = Array.from({ length: 7 }, (_, i) => ({ i }))
+    expect(chunkMeilisearchDocumentsByBytes(docs, 1_000_000, 3).map((b) => b.length)).toEqual([
+      3, 3, 1,
+    ])
+  })
+
+  it('throws instead of sending a single oversized document', () => {
+    expect(() => chunkMeilisearchDocumentsByBytes([{ big: 'x'.repeat(100) }], 50, 10)).toThrow(
+      /exceeds the 50-byte upload limit/
+    )
+  })
+
+  it('returns no batches for no documents', () => {
+    expect(chunkMeilisearchDocumentsByBytes([], 100, 10)).toEqual([])
+  })
+})
+
+describe('syncPublicRankingsToMeilisearch upload size (#816)', () => {
+  it('splits a 5,000-row season into requests that each stay under the byte limit', async () => {
+    const rows = Array.from({ length: MEILISEARCH_SYNC_UPLOAD_CHUNK }, (_, index) =>
+      rankRow('90D', index + 1, {
+        handle: `trader-handle-${index}-${'a'.repeat(24)}`,
+        avatar_url: `https://cdn.example.com/avatars/${index}-${'b'.repeat(40)}.png`,
+      })
+    )
+    const h = harness({ '7D': [], '30D': [], '90D': rows })
+    await syncPublicRankingsToMeilisearch({
+      connect: async () => h.client,
+      meiliUrl: 'https://m',
+      meiliAdminKey: 'k',
+      fetchImpl: h.fetchImpl,
+    })
+    const uploads = h.requests.filter((r) => r.url.endsWith('/indexes/traders/documents'))
+    // Before #816 these 5,000 documents went out as one body of well over 1 MiB.
+    expect(
+      Buffer.byteLength(JSON.stringify(uploads.flatMap((u) => u.body as unknown[])))
+    ).toBeGreaterThan(1024 * 1024)
+    expect(uploads.length).toBeGreaterThan(1)
+    for (const upload of uploads) {
+      expect(Buffer.byteLength(JSON.stringify(upload.body), 'utf8')).toBeLessThanOrEqual(
+        MEILISEARCH_SYNC_UPLOAD_MAX_BYTES
+      )
+    }
+    const uploadedRanks = uploads
+      .flatMap((u) => u.body as Array<{ rank: number }>)
+      .map((d) => d.rank)
+      .sort((a, b) => a - b)
+    expect(uploadedRanks).toEqual(rows.map((_, index) => index + 1))
   })
 })
