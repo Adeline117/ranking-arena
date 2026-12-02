@@ -140,7 +140,9 @@ describe('WeeklyArenaClient pooled rank authority', () => {
       weeklyRow('gamma', 'd-id', 'Echo', {
         exchangeName: 'Charlie Exchange',
         roi: 20,
-        pnl: { value: -5, currency: 'USDT' },
+        // Same sign as the ROI: an opposite-sign PnL would make the ROI a
+        // contradiction that ranks last (#821), which is covered below.
+        pnl: { value: 5, currency: 'USDT' },
         winRate: 55,
         provenance: { source: 'gamma', asOf: '2026-07-27T00:00:00.000Z' },
       }),
@@ -290,6 +292,68 @@ describe('WeeklyArenaClient podium eligibility (#785)', () => {
   it('fills the top 3 in ROI order when fewer than 3 rows are eligible', () => {
     const ranked = rankWeeklyRows([rows[0], rows[1], rows[3]])
     expect(ranked.map((r) => r.nickname)).toEqual(['One', 'Capped', 'Tiny'])
+  })
+})
+
+describe('WeeklyArenaClient ROI/PnL contradiction (#821)', () => {
+  const usdt = (value: number) => ({ value, currency: 'USDT' as const })
+  const rows = [
+    weeklyRow('a', 'one', 'One', { roi: 2_241, pnl: usdt(11_200) }),
+    weeklyRow('b', 'two', 'Two', { roi: 1_544, pnl: usdt(1_900) }),
+    weeklyRow('c', 'three', 'Three', { roi: 1_350, pnl: usdt(6_800) }),
+    weeklyRow('d', 'ai', 'AI Trader', { roi: 10_000, pnl: usdt(-14_100) }),
+    weeklyRow('e', 'whale', 'Vip Whale', { roi: 10_000, pnl: usdt(-17_600) }),
+    weeklyRow('f', 'capped', 'Capped', { roi: 10_000, pnl: usdt(3_400) }),
+    weeklyRow('g', 'codex', 'Codex', { roi: 996, pnl: usdt(-10.6) }),
+    weeklyRow('h', 'small', 'Small', { roi: 50, pnl: usdt(20) }),
+  ]
+
+  it('ranks rows whose ROI and PnL disagree in sign after every credible row', () => {
+    const ranked = rankWeeklyRows(rows)
+    expect(ranked.map((r) => r.nickname)).toEqual([
+      'One',
+      'Two',
+      'Three',
+      'Capped',
+      'Small',
+      'AI Trader',
+      'Vip Whale',
+      'Codex',
+    ])
+    expect(ranked.filter((r) => r.roiContradictory).map((r) => r.nickname)).toEqual([
+      'AI Trader',
+      'Vip Whale',
+      'Codex',
+    ])
+  })
+
+  it('never puts a contradictory row on the podium, even when too few rows are eligible', () => {
+    const ranked = rankWeeklyRows([rows[3], rows[7]])
+    expect(ranked.map((r) => r.nickname)).toEqual(['Small', 'AI Trader'])
+    const { container } = render(<WeeklyArenaClient data={weeklyData([rows[3], rows[7]])} />)
+    const podium = Array.from(container.querySelectorAll('.weekly-podium-card'))
+    expect(podium).toHaveLength(1)
+    expect(podium[0]).toHaveTextContent('Small')
+  })
+
+  it('shows "—" with the reason instead of a ROI that contradicts the PnL', () => {
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+    for (const name of ['AI Trader', 'Vip Whale', 'Codex']) {
+      const roiCell = within(tableRow(container, name)).getAllByRole('cell')[3]
+      expect(roiCell).toHaveTextContent(/^—$/)
+      expect(roiCell).not.toHaveTextContent('≥10,000%')
+      expect(within(roiCell).getByRole('img')).toHaveAttribute(
+        'title',
+        'weeklyArenaRoiContradictionRejected'
+      )
+    }
+    expect(tableRow(container, 'Capped')).toHaveTextContent('≥10,000%')
+
+    // Sorting by ROI keeps the contradicted rows with the missing values, last.
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by ROI' }))
+    expect(tableOrder(container).slice(-3).sort()).toEqual(['AI Trader', 'Codex', 'Vip Whale'])
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by ROI' }))
+    expect(tableOrder(container).slice(-3).sort()).toEqual(['AI Trader', 'Codex', 'Vip Whale'])
   })
 })
 

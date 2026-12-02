@@ -5,6 +5,7 @@ import {
   formatWeeklyWinRate,
   isWeeklyPodiumEligible,
   isWeeklyRoiCapped,
+  isWeeklyRoiContradictory,
   weeklyTraderHref,
 } from './weekly-format'
 
@@ -57,5 +58,21 @@ describe('weekly podium eligibility (#785)', () => {
     expect(isWeeklyPodiumEligible({ roi: 10_000, pnl: { value: 50_000 } })).toBe(false)
     expect(isWeeklyPodiumEligible({ roi: 500, pnl: null })).toBe(false)
     expect(isWeeklyPodiumEligible({ roi: 500, pnl: { value: Number.NaN } })).toBe(false)
+    // #821: a negative ROI cannot pair with a profit, whatever its size.
+    expect(isWeeklyPodiumEligible({ roi: -5, pnl: { value: 2_000 } })).toBe(false)
+  })
+})
+
+describe('weekly ROI/PnL contradiction (#821)', () => {
+  it('flags a week whose ROI and PnL have opposite signs', () => {
+    expect(isWeeklyRoiContradictory({ roi: 10_000, pnl: { value: -14_100 } })).toBe(true)
+    expect(isWeeklyRoiContradictory({ roi: 996.62, pnl: { value: -10.6 } })).toBe(true)
+    expect(isWeeklyRoiContradictory({ roi: -5, pnl: { value: 2_000 } })).toBe(true)
+  })
+
+  it('keeps same-sign, zero and unknown-PnL weeks', () => {
+    expect(isWeeklyRoiContradictory({ roi: 10_000, pnl: { value: 3_400 } })).toBe(false)
+    expect(isWeeklyRoiContradictory({ roi: 120, pnl: { value: 0 } })).toBe(false)
+    expect(isWeeklyRoiContradictory({ roi: 120, pnl: null })).toBe(false)
   })
 })

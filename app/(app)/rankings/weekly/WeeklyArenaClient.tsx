@@ -31,6 +31,7 @@ import {
   formatWeeklyWinRate,
   isWeeklyPodiumEligible,
   isWeeklyRoiCapped,
+  isWeeklyRoiContradictory,
   weeklyTraderHref,
 } from '@/lib/rankings/weekly-format'
 import type {
@@ -91,7 +92,11 @@ const SORT_BTN_STYLE: React.CSSProperties = {
 type SortKey = 'trader' | 'exchange' | 'roi' | 'pnl' | 'winRate' | 'asOf'
 type SortDir = 'asc' | 'desc'
 
-type RankedWeeklyLeaderRow = WeeklyLeaderRow & { pooledRank: number }
+type RankedWeeklyLeaderRow = WeeklyLeaderRow & {
+  pooledRank: number
+  /** #821: ROI and PnL disagree in sign — ROI shows "—" and ranks as missing. */
+  roiContradictory: boolean
+}
 
 function finiteNumberOrNull(value: number | null | undefined): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
@@ -115,31 +120,41 @@ const PODIUM_SIZE = 3
  * the 10,000% clamp and PnL >= $1,000, isWeeklyPodiumEligible). Every other
  * row follows in ROI order; none is removed. With fewer than 3 eligible rows
  * the remaining places go to the next rows in ROI order.
+ *
+ * #821: a row whose ROI and PnL have opposite signs has no credible ROI, so —
+ * like any contradicted metric (#774) — it ranks as missing: after every
+ * credible row, never on the podium.
  */
 export function rankWeeklyRows(rows: readonly WeeklyLeaderRow[]): RankedWeeklyLeaderRow[] {
   const byRoi = [...rows]
     .filter((row) => Number.isFinite(row.roi))
     .sort((a, b) => b.roi - a.roi || compareIdentity(a, b))
-  const podium = byRoi.filter(isWeeklyPodiumEligible).slice(0, PODIUM_SIZE)
+  const credible = byRoi.filter((row) => !isWeeklyRoiContradictory(row))
+  const contradictory = byRoi.filter(isWeeklyRoiContradictory)
+  const podium = credible.filter(isWeeklyPodiumEligible).slice(0, PODIUM_SIZE)
   const onPodium = new Set(podium)
-  return [...podium, ...byRoi.filter((row) => !onPodium.has(row))].map((row, index) => ({
-    ...row,
-    pooledRank: index + 1,
-  }))
+  return [...podium, ...credible.filter((row) => !onPodium.has(row)), ...contradictory].map(
+    (row, index) => ({
+      ...row,
+      pooledRank: index + 1,
+      roiContradictory: isWeeklyRoiContradictory(row),
+    })
+  )
 }
 
 function defaultDir(key: SortKey): SortDir {
   return key === 'trader' || key === 'exchange' ? 'asc' : 'desc'
 }
 
-function sortValue(row: WeeklyLeaderRow, key: SortKey): number | string | null {
+function sortValue(row: RankedWeeklyLeaderRow, key: SortKey): number | string | null {
   switch (key) {
     case 'trader':
       return (row.nickname ?? row.exchangeTraderId).toLowerCase()
     case 'exchange':
       return row.exchangeName.toLowerCase()
     case 'roi':
-      return row.roi
+      // #821: a contradicted ROI renders "—", so it sorts as missing.
+      return row.roiContradictory ? null : row.roi
     case 'pnl':
       return finiteNumberOrNull(row.pnl?.value)
     case 'winRate':
@@ -375,7 +390,10 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
   // Assign canonical ranks once. Browsing by another column may move a row, but
   // must never relabel that row as a different official weekly rank.
   const rankedRows = useMemo(() => rankWeeklyRows(rows), [rows])
-  const podium = useMemo(() => rankedRows.slice(0, 3), [rankedRows])
+  const podium = useMemo(
+    () => rankedRows.slice(0, PODIUM_SIZE).filter((row) => !row.roiContradictory),
+    [rankedRows]
+  )
 
   const sortedRows = useMemo(() => {
     const arr = [...rankedRows]
@@ -706,14 +724,28 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                       </Box>
                     </td>
                     <td style={TD_STYLE}>
-                      <Metric
-                        value={row.roi}
-                        format="roi"
-                        display={roiDisplay(row.roi)}
-                        showArrow
-                        size="sm"
-                        as="span"
-                      />
+                      {row.roiContradictory ? (
+                        // #821: ROI and PnL disagree in sign — "—" plus the
+                        // reason, as for other contradicted metrics (#774).
+                        <span
+                          className="wka-roi-contradiction"
+                          title={t('weeklyArenaRoiContradictionRejected')}
+                          role="img"
+                          aria-label={t('weeklyArenaRoiContradictionRejected')}
+                          style={{ color: 'var(--color-text-tertiary)', cursor: 'help' }}
+                        >
+                          —
+                        </span>
+                      ) : (
+                        <Metric
+                          value={row.roi}
+                          format="roi"
+                          display={roiDisplay(row.roi)}
+                          showArrow
+                          size="sm"
+                          as="span"
+                        />
+                      )}
                     </td>
                     <td style={TD_STYLE}>
                       {row.pnl && Number.isFinite(row.pnl.value) ? (

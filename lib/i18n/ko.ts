@@ -6322,6 +6322,8 @@ const ko = {
   weeklyArenaPodiumRule:
     'ROI가 상한 10,000%에 도달했거나 손익이 $1,000 미만인 트레이더는 상위 3위에 들지 않고 그 뒤에 표시됩니다.',
   weeklyArenaRoiCapped: '≥10,000%',
+  weeklyArenaRoiContradictionRejected:
+    '거래소가 보고한 7일 ROI와 같은 기간 손익의 부호가 반대라 서로 모순되므로 사용하지 않으며, 다른 트레이더 뒤에 표시합니다',
   weeklyArenaBitmartTitle: 'BitMart 공식 주간 아레나',
   weeklyArenaBitmartNote: 'BitMart가 공식 발표한 주간 ROI 아레나 결과 — 참고용입니다.',
   weeklyArenaCategoryOpen: '오픈 리그',
