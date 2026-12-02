@@ -455,6 +455,9 @@ apply "$MIGRATIONS/20261121201553_visible_sources_from_served_ranks.sql"
 apply "$MIGRATIONS/20261124114140_stale_source_hides_only_its_own_rows.sql"
 apply "$MIGRATIONS/20261127104836_public_ranked_leaderboard_inline_row_policy.sql"
 apply "$MIGRATIONS/20261129122802_leaderboard_ranks_win_rate_basis.sql"
+# The publisher also writes the column 20261130224628 adds (#802). Only the
+# table column is added: this proof's view stays the 38-column production shape.
+psql_db -q -c 'ALTER TABLE public.leaderboard_ranks ADD COLUMN pnl_currency text' >/dev/null
 check "the public view has the production 38 columns" "38" "$(psql_db -Atqc "
   SELECT pg_catalog.count(*) FROM pg_catalog.pg_attribute
    WHERE attrelid = 'public.public_ranked_leaderboard'::regclass AND attnum > 0 AND NOT attisdropped")"
