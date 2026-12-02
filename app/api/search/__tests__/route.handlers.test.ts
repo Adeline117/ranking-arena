@@ -91,10 +91,31 @@ function chainFor(table: string) {
   return proxy
 }
 
+const rpcResults = new Map<string, Result>()
+
 jest.mock('@/lib/api/middleware', () => ({
   withPublic: (handler: (ctx: unknown) => unknown) => async (req: unknown) =>
-    handler({ supabase: { from: (table: string) => chainFor(table) }, request: req }),
+    handler({
+      supabase: {
+        from: (table: string) => chainFor(table),
+        rpc: async (name: string) =>
+          rpcResults.get(name) ?? { data: null, error: { message: 'no rpc' } },
+      },
+      request: req,
+    }),
 }))
+
+function visibleSource(filterSource: string, exchangeName: string, traderCount: number) {
+  return {
+    registry_slug: filterSource,
+    filter_source: filterSource,
+    exchange_slug: exchangeName.toLowerCase(),
+    exchange_name: exchangeName,
+    product_type: 'futures',
+    trader_count: traderCount,
+    cache_updated_at: '2026-12-02T00:00:00Z',
+  }
+}
 
 jest.mock('@/lib/api/response', () => ({
   success: (data: unknown) => {
@@ -139,6 +160,7 @@ function trader(key: string, overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   jest.clearAllMocks()
   tableResults.clear()
+  rpcResults.clear()
   inserts.length = 0
   mockCacheGet.mockResolvedValue(null)
   mockMeiliAvailable.mockReturnValue(false)
@@ -200,11 +222,39 @@ describe('trending searches', () => {
     expect(body.trending[1].category).toBe('trader')
     expect(body.trending[2].category).toBe('general')
     // Fallback pills are reachable exchange names, never unpublished token tickers.
-    expect(body.fallback).toContain('Binance')
     expect(body.fallback).not.toContain('BTC')
   })
 
+  it('derives fallback pills from published source boards that the exchange matcher resolves', async () => {
+    rpcResults.set('arena_visible_sources', {
+      data: [
+        visibleSource('gmx', 'GMX', 900),
+        visibleSource('binance_futures', 'Binance', 1000),
+        visibleSource('binance_spot', 'Binance', 1000),
+        // "Bitget" resolves to bitget_futures, which is not published here.
+        visibleSource('bitget_cfd', 'Bitget', 950),
+        visibleSource('gateio', 'Gate', 500),
+      ],
+      error: null,
+    })
+
+    const { body } = await call('type=trending')
+
+    expect(body.fallback).toEqual(['Binance', 'GMX', 'Gate'])
+    expect(body.fallback).not.toContain('Hyperliquid')
+    expect(body.fallback).not.toContain('MEXC')
+  })
+
+  it('offers no fallback pills when the published sources cannot be read', async () => {
+    const { body } = await call('type=trending')
+    expect(body.fallback).toEqual([])
+  })
+
   it('returns only the fallback when fewer than five queries qualify', async () => {
+    rpcResults.set('arena_visible_sources', {
+      data: [visibleSource('binance_futures', 'Binance', 1000)],
+      error: null,
+    })
     analytics([
       ['btc', 1],
       ['btc', 1],
@@ -312,6 +362,29 @@ describe('unified search', () => {
       'binance_futures:low',
     ])
     expect(body.suggestions).toBeUndefined()
+  })
+
+  it('nominates the leaderboard for an exchange name even when the index found unranked text hits', async () => {
+    mockMeiliAvailable.mockReturnValue(true)
+    mockMeiliSearch.mockResolvedValue({
+      hits: [
+        {
+          id: 'binance_futures--binancefan--90D',
+          handle: 'binancefan',
+          platform: 'binance_futures',
+        },
+      ],
+    })
+    trader('binancefan', { rank: null, arenaScore: null })
+    mockGetLeaderboard.mockResolvedValue({ traders: [trader('top', { arenaScore: 88 })] })
+
+    const { body } = await call('q=binance')
+
+    expect(mockGetLeaderboard).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ platform: 'binance_futures', period: '90D' })
+    )
+    expect(body.results.traders.map((t: { id: string }) => t.id)).toEqual(['binance_futures:top'])
   })
 
   it('applies an ROI threshold and drops unranked traders', async () => {
