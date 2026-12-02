@@ -1,6 +1,14 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react'
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { useRouter, useParams, usePathname, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -236,6 +244,10 @@ import {
 // NO_PORTFOLIO_PLATFORMS removed — Portfolio tab shown for ALL platforms
 // When no position data exists, the Portfolio component shows an empty state
 type TraderPageData = import('@/app/(app)/u/[handle]/components/types').TraderPageData
+const subscribeNever = () => () => {}
+const hydratedSnapshot = () => true
+const serverSnapshot = () => false
+
 const EMPTY_SIMILAR_TRADERS: NonNullable<TraderPageData['similarTraders']> = []
 const EMPTY_LEGACY_POSITION_HISTORY: NonNullable<TraderPageData['positionHistory']> = []
 
@@ -339,6 +351,8 @@ export default function TraderProfileClient({
   servingScores,
   serverSummary,
 }: TraderProfileClientProps) {
+  // False while rendering on the server and during hydration, true after.
+  const hydrated = useSyncExternalStore(subscribeNever, hydratedSnapshot, serverSnapshot)
   // ROOT-CAUSE FIX (2026-06-11): key serving mode off dataMode ALONE, not the
   // presence of servingFirstScreen. A serving source must never fall back to the
   // legacy /api/traders endpoint (which 404s for arena.* sources and renders a
@@ -1984,8 +1998,13 @@ export default function TraderProfileClient({
           }
         `}</style>
 
-        {/* Only while the view still shows the account the server summarized. */}
-        {serverSummaryMatchesView({
+        {/* #825: the server summary is the no-JS / crawler / pre-hydration view
+            of the numbers the header, metric cards and similar-trader list show
+            once the client runs. It stays in the server HTML but is not kept as
+            a second visible copy after hydration — and only ever for the
+            account the server summarized. */}
+        {!hydrated &&
+        serverSummaryMatchesView({
           mode: linkedAccountScope.mode,
           server: { source: serverData.source, traderKey: serverData.source_trader_id },
           visible: { source: visibleSource, traderKey: visibleTraderKey },
