@@ -15,3 +15,38 @@ export function localizeTraderSubtitle(subtitle: string, scoreLabel: string): st
 export function exchangeLandingHref(platform: string): string {
   return `/exchange/${encodeURIComponent(platform.replace(/_/g, '-'))}`
 }
+
+/** Length of the account-id tail shown to tell same-name traders apart. */
+const ID_TAIL_LENGTH = 6
+
+function normalizedHandle(title: string): string {
+  return title.replace(/^@/, '').replace(/\s+/g, '').toLowerCase()
+}
+
+/**
+ * Same-name traders (e.g. two distinct "@Btc星辰" accounts on one board) are
+ * otherwise hard to tell apart in a result list. The subtitle already leads
+ * with the source label; for every handle that appears more than once, also
+ * append the tail of the source account id ("ID …208320").
+ */
+export function disambiguateSameNameTraders<
+  T extends { id: string; title: string; subtitle?: string },
+>(results: readonly T[]): T[] {
+  const counts = new Map<string, number>()
+  for (const result of results) {
+    const key = normalizedHandle(result.title)
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  return results.map((result) => {
+    if ((counts.get(normalizedHandle(result.title)) ?? 0) < 2) return result
+    const traderKey = result.id.slice(result.id.indexOf(':') + 1)
+    if (!traderKey) return result
+    const tail =
+      traderKey.length > ID_TAIL_LENGTH ? `…${traderKey.slice(-ID_TAIL_LENGTH)}` : traderKey
+    const idPart = `ID ${tail}`
+    return {
+      ...result,
+      subtitle: result.subtitle ? `${result.subtitle} · ${idPart}` : idPart,
+    }
+  })
+}

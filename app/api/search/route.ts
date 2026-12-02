@@ -35,6 +35,7 @@ import type { UnifiedTrader } from '@/lib/data/trader/types'
 import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
 import { searchTradersMeili, isMeilisearchAvailable } from '@/lib/search/meilisearch'
 import { dedupeSearchTraders } from '@/lib/search/dedupe-search-traders'
+import { disambiguateSameNameTraders } from '@/lib/search/trader-result-display'
 import { isMaliciousSearchQuery } from '@/lib/utils/search-sanitize'
 import { escapeLikePattern } from '@/lib/sanitize'
 import { filterServiceReadablePostRows } from '@/lib/data/service-post-audience'
@@ -103,7 +104,7 @@ function searchExchangeName(platform: string): string {
 function materializeSearchTraderResults(
   traders: readonly UnifiedTrader[]
 ): UnifiedSearchResultOf<'trader'>[] {
-  return dedupeSearchTraders(traders, searchExchangeName).map((trader) => {
+  const results = dedupeSearchTraders(traders, searchExchangeName).map((trader) => {
     const exchangeName = searchExchangeName(trader.platform)
     const isBot = trader.traderType === 'bot' || trader.platform === 'web3_bot'
     const roiStr =
@@ -140,6 +141,7 @@ function materializeSearchTraderResults(
       },
     }
   })
+  return disambiguateSameNameTraders(results)
 }
 
 function sortCurrentPublicSearchTraders(
