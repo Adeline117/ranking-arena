@@ -134,6 +134,24 @@ describe('gate cfd copier page budget', () => {
     expect(pages).toHaveLength(2)
   })
 
+  it('yields a terminal empty first page as evidence of zero copiers (#835)', async () => {
+    const { pages, error } = await copiers(session(() => followers(0, 0)))
+    expect(error).toBeNull()
+    expect(pages.map((page) => page.pageIndex)).toEqual([1])
+  })
+
+  it('rejects an empty first page that still claims continuation', async () => {
+    const { pages, error } = await copiers(session(() => followers(0, 3)))
+    expect(pages).toHaveLength(0)
+    expect(String(error)).toMatch(/empty copier page still claims continuation/)
+  })
+
+  it('rejects a success envelope without a follower list', async () => {
+    const { pages, error } = await copiers(session(() => ({ code: 0, data: {} })))
+    expect(pages).toHaveLength(0)
+    expect(String(error)).toMatch(/no follower list/)
+  })
+
   it('fails on a business error instead of treating it as an empty follower list', async () => {
     const { pages, error } = await copiers(session(() => ({ code: 40001, data: null })))
     expect(pages).toHaveLength(0)

@@ -437,7 +437,21 @@ const gateAdapter: SourceAdapter = {
         : Array.isArray((data as Record<string, unknown>)?.list)
           ? ((data as Record<string, unknown>).list as Array<Record<string, unknown>>)
           : []
-      if (rows.length === 0) break
+      if (rows.length === 0) {
+        // A successful, terminal empty first follower page is the evidence
+        // that this leader has no copiers (#835); a later empty page adds nothing.
+        if (kind === 'copiers' && pageNo === 1) {
+          if (!Array.isArray(data) && !Array.isArray((data as Record<string, unknown>)?.list)) {
+            throw new Error('[gate] copiers returned no follower list')
+          }
+          const emptyPageCount = Number((data as Record<string, unknown> | null)?.pagecount)
+          if (Number.isSafeInteger(emptyPageCount) && emptyPageCount > pageNo) {
+            throw new Error('[gate] empty copier page still claims continuation')
+          }
+          yield { pageIndex: pageNo, payload, url, fetchedAt: new Date().toISOString() }
+        }
+        break
+      }
 
       yield { pageIndex: pageNo, payload, url, fetchedAt: new Date().toISOString() }
 
