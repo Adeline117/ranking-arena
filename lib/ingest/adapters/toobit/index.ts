@@ -99,20 +99,44 @@ const toobitLeaderboardMeta = collectionMeta({
   pageCount: ['data', 'pages'],
 })
 
+/** Business code toobit answers (with HTTP 400) for a leader whose orders are private. */
+export const TOOBIT_PRIVATE_TRADER_CODE = 120065
+
+/**
+ * The leader keeps this surface private: a definite upstream answer, not an
+ * upstream failure. Raised after the paced call returns, so the source
+ * circuit and cycle failure rate count the request as answered (#843).
+ */
+export class ToobitPrivateTraderError extends Error {
+  constructor(url: string) {
+    super(`[toobit] private trader (code ${TOOBIT_PRIVATE_TRADER_CODE}) from ${url}`)
+    this.name = 'ToobitPrivateTraderError'
+  }
+}
+
+type ToobitEnvelope = { code?: unknown; data?: unknown; msg?: unknown }
+
 /** Paced plain-HTTP GET; toobit envelopes everything as {code,data,msg}. */
 async function fetchData<T = unknown>(session: FetchSession, url: string): Promise<T> {
-  return session.paced(async () => {
+  const answer = await session.paced(async () => {
     const res = await fetch(url, { headers: HEADERS })
     if (isBlockedStatus(res.status)) throw new BlockedUpstreamError(res.status, url)
+    if (res.status === 400) {
+      // Read the 400 body: only the exact private-trader code is an answer.
+      const body = (await res.json().catch(() => null)) as ToobitEnvelope | null
+      if (body?.code === TOOBIT_PRIVATE_TRADER_CODE) return { privateTrader: true as const }
+    }
     if (!res.ok) throw new Error(`[toobit] HTTP ${res.status} from ${url}`)
-    const payload = (await res.json()) as { code?: unknown; data?: unknown; msg?: unknown }
+    const payload = (await res.json()) as ToobitEnvelope
     if (payload.code !== 200) {
       throw new Error(
         `[toobit] API code ${String(payload.code)} (${String(payload.msg)}) from ${url}`
       )
     }
-    return payload.data as T
+    return { privateTrader: false as const, data: payload.data as T }
   })
+  if (answer.privateTrader) throw new ToobitPrivateTraderError(url)
+  return answer.data
 }
 
 // ── leader-detail, memoized per (session, trader) — TF-independent ──
