@@ -5655,6 +5655,8 @@ const zh = {
     '汇总自各交易所最新通过校验的 7 日榜单。收益率以交易所公布为准；盈亏按结算币种分列，绝不跨交易所相加。',
   weeklyArenaPodiumRule: '收益率达到 10,000% 封顶或盈亏不足 $1,000 的交易员不进入前三，排在其后。',
   weeklyArenaRoiCapped: '≥10,000%',
+  weeklyArenaRoiContradictionRejected:
+    '交易所报告的 7 日收益率与同期盈亏正负相反，数值自相矛盾，未采用，排在其他交易员之后',
   weeklyArenaBitmartTitle: 'BitMart 官方周赛',
   weeklyArenaCategoryOpen: '公开组',
   weeklyArenaCategoryLowLev: '低杠杆组',

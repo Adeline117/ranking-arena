@@ -1,4 +1,5 @@
 import { getLocaleFromLanguage } from '@/lib/utils/format'
+import { isContradictoryRoiPnl } from '@/lib/utils/metric-plausibility'
 
 const WEEK_WINDOW_DAYS = 7
 
@@ -28,8 +29,21 @@ export function isWeeklyPodiumEligible(row: {
     !isWeeklyRoiCapped(row.roi) &&
     row.pnl !== null &&
     Number.isFinite(row.pnl.value) &&
-    row.pnl.value >= WEEKLY_PODIUM_MIN_PNL
+    row.pnl.value >= WEEKLY_PODIUM_MIN_PNL &&
+    !isWeeklyRoiContradictory(row)
   )
+}
+
+/**
+ * #821: a week whose ROI and PnL have opposite signs (e.g. ROI ≥10,000% with a
+ * loss). The ROI is shown as "—" with the reason, ranks as missing (after every
+ * credible row) and never takes a podium place — the #774 contradiction rule.
+ */
+export function isWeeklyRoiContradictory(row: {
+  roi: number
+  pnl: { value: number } | null
+}): boolean {
+  return isContradictoryRoiPnl(row.roi, row.pnl?.value)
 }
 
 /** Weekly rows pool many exchanges, so the trader id is never a complete route identity. */

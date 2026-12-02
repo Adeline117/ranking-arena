@@ -1,4 +1,27 @@
-import { isContradictoryDrawdown, isContradictoryWinRate } from '../metric-plausibility'
+import {
+  isContradictoryDrawdown,
+  isContradictoryRoiPnl,
+  isContradictoryWinRate,
+} from '../metric-plausibility'
+
+describe('isContradictoryRoiPnl (#821)', () => {
+  it('flags ROI and PnL with opposite signs', () => {
+    expect(isContradictoryRoiPnl(10_000, -14_100)).toBe(true)
+    expect(isContradictoryRoiPnl(996.62, -10.6)).toBe(true)
+    expect(isContradictoryRoiPnl(-12, 300)).toBe(true)
+    expect(isContradictoryRoiPnl('5', '-1')).toBe(true)
+  })
+
+  it('keeps same-sign, zero or unknown pairs', () => {
+    expect(isContradictoryRoiPnl(2241.86, 11_200)).toBe(false)
+    expect(isContradictoryRoiPnl(-3, -40)).toBe(false)
+    expect(isContradictoryRoiPnl(0, -40)).toBe(false)
+    expect(isContradictoryRoiPnl(15, 0)).toBe(false)
+    expect(isContradictoryRoiPnl(15, null)).toBe(false)
+    expect(isContradictoryRoiPnl(undefined, -5)).toBe(false)
+    expect(isContradictoryRoiPnl(Number.NaN, -5)).toBe(false)
+  })
+})
 
 describe('isContradictoryWinRate', () => {
   it('flags a 0 win rate on a profitable window', () => {

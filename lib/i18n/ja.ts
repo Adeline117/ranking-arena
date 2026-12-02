@@ -5498,6 +5498,8 @@ const ja = {
   weeklyArenaPodiumRule:
     'ROI が上限 10,000% に達したトレーダー、または損益が $1,000 未満のトレーダーはトップ 3 に入らず、その後に並びます。',
   weeklyArenaRoiCapped: '≥10,000%',
+  weeklyArenaRoiContradictionRejected:
+    '取引所が報告した 7 日間 ROI と同期間の損益の符号が逆で矛盾しているため採用せず、他のトレーダーの後に並べています',
   weeklyArenaBitmartTitle: 'BitMart 公式週間アリーナ',
   weeklyArenaCategoryOpen: 'オープンリーグ',
   weeklyArenaCategoryLowLev: '低レバレッジリーグ',
