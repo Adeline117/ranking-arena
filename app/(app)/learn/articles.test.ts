@@ -30,7 +30,7 @@ describe('Learn article product contracts', () => {
     }
   )
 
-  it('keeps the DEX explainer aligned with currently served source families', () => {
+  it('names DEX examples without claiming them as current Arena sources', () => {
     const target = article('cex-vs-dex')
 
     for (const locale of LOCALES) {
@@ -39,6 +39,11 @@ describe('Learn article product contracts', () => {
       expect(copy).toContain('GMX')
       expect(copy).toContain('gTrade')
       expect(copy).not.toMatch(/dYdX|Drift|Vertex/)
+      // Which boards are published changes; the explainer must not present
+      // generic protocol examples as Arena's current sources.
+      expect(copy).not.toMatch(
+        /Current Arena examples|Arena 当前示例|Arena の現在の例|현재 Arena 예시/
+      )
     }
   })
 
