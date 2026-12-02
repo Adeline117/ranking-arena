@@ -18,6 +18,8 @@ import { NULL_DISPLAY, formatDrawdown, formatROI, formatScoreWhole } from '@/lib
 import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import { Skeleton } from '@/app/components/ui/Skeleton'
+import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
+import type { WinRateBasis } from '@/lib/utils/win-rate-basis'
 
 export interface TraderHeadlineMetricsProps {
   exchange: string | null
@@ -33,6 +35,11 @@ export interface TraderHeadlineMetricsProps {
    */
   pnlCurrency?: string | null
   winRate: number | null
+  /**
+   * #630/#825: recorded non-per-trade basis of `winRate` (OKX = profitable
+   * days). The card's label then says so; null/absent = per trade.
+   */
+  winRateBasis?: WinRateBasis | null
   maxDrawdown: number | null
   /**
    * Why a missing PnL is withheld (#799), e.g. the public cohort has no
@@ -96,6 +103,7 @@ function TraderHeadlineMetrics({
   pnl,
   pnlCurrency,
   winRate,
+  winRateBasis = null,
   maxDrawdown,
   pnlNote,
   loading = false,
@@ -115,6 +123,8 @@ function TraderHeadlineMetrics({
     color?: string
     /** Explains a value Arena refused to show. */
     note?: string
+    /** Win-rate card only: the value is not a per-trade rate. */
+    basis?: WinRateBasis | null
   }> = [
     { key: 'exchange', label: t('exchange'), value: exchange || NULL_DISPLAY },
     { key: 'score', label: t('arenaScore'), value: formatScoreWhole(arenaScore) },
@@ -136,6 +146,7 @@ function TraderHeadlineMetrics({
       label: t('winRate'),
       value: finite(winRate) && !winRateContradictory ? `${winRate.toFixed(1)}%` : NULL_DISPLAY,
       note: winRateContradictory ? t('winRateContradictionRejected') : undefined,
+      basis: winRateBasis,
     },
     {
       key: 'mdd',
@@ -158,7 +169,12 @@ function TraderHeadlineMetrics({
     >
       {cards.map((card) => (
         <div key={card.key} data-metric={card.key} style={CARD_STYLE}>
-          <dt style={LABEL_STYLE}>{card.label}</dt>
+          {/* The basis label may wrap rather than be cut off on a narrow card,
+              so it stays readable on mobile (the title carries the detail). */}
+          <dt style={card.basis ? { ...LABEL_STYLE, whiteSpace: 'normal' } : LABEL_STYLE}>
+            {card.label}
+            <WinRateBasisQualifier basis={card.basis} t={t} />
+          </dt>
           {loading && card.key !== 'exchange' ? (
             <dd style={{ margin: 0 }} data-loading="true">
               <Skeleton width="60%" height={22} />

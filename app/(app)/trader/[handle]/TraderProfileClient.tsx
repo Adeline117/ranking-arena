@@ -222,6 +222,7 @@ import {
   applyHeaderPeriod,
   headerSupportingMetrics,
   headerPublishedPnl,
+  headerWinRateBasis,
   servingHeaderPerformance,
   ninetyDayHeadline,
   resolveHeadline,
@@ -1228,6 +1229,14 @@ export default function TraderProfileClient({
     performance: headerPerformance,
     accountDetailReady,
   })
+  // #825: the win-rate card labels a non-per-trade basis (OKX profitable days),
+  // as the server summary did before it gave way after hydration.
+  const headerWinRateBasisValue = headerWinRateBasis(selectedPeriod, {
+    headlineWindow,
+    performance: headerPerformance,
+    entries: headerFirstScreen?.entries,
+    accountDetailReady,
+  })
   // #825: a serving slug (`blofin_futures`) shows as its exchange ("BloFin").
   const headerExchangeName = exchangeDisplayName(visibleSource)
 
@@ -1640,6 +1649,7 @@ export default function TraderProfileClient({
             pnl={headerIdleWindow ? null : headerPnl.pnl}
             pnlCurrency={headerIdleWindow ? null : headerPnl.currency}
             winRate={headerSupporting.winRate}
+            winRateBasis={headerWinRateBasisValue}
             maxDrawdown={headerSupporting.maxDrawdown}
             pnlNote={visibleIsServing && !headerIdleWindow ? t('pnlCurrencyUnverified') : undefined}
             loading={headerMetricsLoading}
