@@ -190,9 +190,6 @@ const ko = {
   traderNotRegistered: '미등록 트레이더',
   traderNotRegisteredDesc: '이 트레이더는 아직 이 계정을 인증하지 않았습니다',
   unclaimedBadge: '미인증',
-  communityDiscoverTitle: '커뮤니티 참여하기',
-  communityDiscoverDesc:
-    '전략을 논의하고, 인사이트를 공유하며, 다른 트레이더들과 그룹에 참여하세요.',
   claimThisProfile: '이 프로필 인증하기',
   claimYourProfile: '본인이신가요? 프로필을 인증하세요',
   claimYourProfileShort: '본인의 계정인가요? 인증하여 프로필을 커스터마이즈하세요.',
@@ -5654,7 +5651,7 @@ const ko = {
   colUnrealizedPnl: '미실현 손익',
   colRealizedPnl: '실현 손익',
   recentActivityTitle: '최근 거래',
-  recentActivityViewAll: '더 많은 기록은 통계 → 거래 기록에서',
+  recentActivityViewAll: '통계에서 더 많은 기록 보기',
   colNotional: '명목 가치',
   colMargin: '증거금',
   colMarginMode: '모드',
@@ -6241,7 +6238,6 @@ const ko = {
   rankingsEmptyPeriodTitle: '이 기간에 게시된 랭킹이 아직 없습니다',
   pricingLifetimeMemberLabel: '평생 Pro 회원입니다',
   historyVerificationTitle: '과거 데이터 검증 중',
-  historyVerificationCurrentRanking: '현재 랭킹 ({period})',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',
   rankingSearchElsewhereTitle:

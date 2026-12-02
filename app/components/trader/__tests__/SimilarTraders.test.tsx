@@ -71,3 +71,23 @@ describe('SimilarTraders count badge', () => {
     expect(queryByText('8')).not.toBeInTheDocument()
   })
 })
+
+describe('SimilarTraders metrics (#825)', () => {
+  it('labels the Arena Score instead of printing a bare number', () => {
+    const { getByText } = render(
+      <SimilarTraders
+        traders={[
+          {
+            id: 'scored-trader',
+            handle: 'Scored trader',
+            source: 'binance_futures',
+            roi_90d: 195.6,
+            arena_score: 42.4,
+          },
+        ]}
+      />
+    )
+
+    expect(getByText('arenaScore 42')).toBeInTheDocument()
+  })
+})

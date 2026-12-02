@@ -186,4 +186,56 @@ describe('TraderHeadlineMetrics (#694)', () => {
     )
     expect(valueOf('pnl')).toBe('-950.00 USDx')
   })
+
+  it('shows a skeleton, not "—", while the values are loading (#825)', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="Bybit"
+        windowLabel="90D"
+        arenaScore={null}
+        roi={null}
+        pnl={null}
+        winRate={null}
+        maxDrawdown={null}
+        loading
+        t={t}
+      />
+    )
+    const grid = screen.getByTestId('trader-headline-metrics')
+    expect(grid).toHaveAttribute('aria-busy', 'true')
+    expect(valueOf('exchange')).toBe('Bybit')
+    for (const metric of ['score', 'roi', 'pnl', 'win', 'mdd']) {
+      const dd = grid.querySelector(`[data-metric="${metric}"] dd`)
+      expect(dd).toHaveAttribute('data-loading', 'true')
+      expect(dd?.textContent).toBe('')
+    }
+    expect(grid.textContent).not.toContain('—')
+  })
+
+  it('labels a profitable-days win rate and leaves a per-trade one plain (#825)', () => {
+    const props = {
+      exchange: 'OKX',
+      windowLabel: '90D',
+      arenaScore: 70,
+      roi: 12,
+      pnl: null,
+      winRate: 64.2,
+      maxDrawdown: 8,
+      t,
+    }
+    const view = render(<TraderHeadlineMetrics {...props} winRateBasis="profitable_days" />)
+    const label = () =>
+      screen.getByTestId('trader-headline-metrics').querySelector('[data-metric="win"] dt')
+    expect(label()?.textContent).toBe('winRatewinRateBasisProfitableDays')
+    expect(label()?.querySelector('[data-win-rate-basis]')).toHaveAttribute(
+      'title',
+      'winRateBasisProfitableDaysTooltip'
+    )
+    expect(valueOf('win')).toBe('64.2%')
+
+    view.unmount()
+    render(<TraderHeadlineMetrics {...props} />)
+    expect(label()?.textContent).toBe('winRate')
+    expect(label()?.querySelector('[data-win-rate-basis]')).toBeNull()
+  })
 })

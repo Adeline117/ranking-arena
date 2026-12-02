@@ -7,7 +7,9 @@
  * (server summary) while the first block was recent trades.
  *
  * Every card is always present; a value the data layer does not have renders
- * as "—" (never 0 and never a value borrowed from another window).
+ * as "—" (never 0 and never a value borrowed from another window). While the
+ * values are still loading the cards show a skeleton instead (#825), so "—"
+ * only ever means "missing".
  */
 
 import { memo, type CSSProperties } from 'react'
@@ -15,6 +17,9 @@ import { tokens } from '@/lib/design-tokens'
 import { NULL_DISPLAY, formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
+import { Skeleton } from '@/app/components/ui/Skeleton'
+import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
+import type { WinRateBasis } from '@/lib/utils/win-rate-basis'
 
 export interface TraderHeadlineMetricsProps {
   exchange: string | null
@@ -30,6 +35,11 @@ export interface TraderHeadlineMetricsProps {
    */
   pnlCurrency?: string | null
   winRate: number | null
+  /**
+   * #630/#825: recorded non-per-trade basis of `winRate` (OKX = profitable
+   * days). The card's label then says so; null/absent = per trade.
+   */
+  winRateBasis?: WinRateBasis | null
   maxDrawdown: number | null
   /**
    * Why a missing PnL is withheld (#799), e.g. the public cohort has no
@@ -37,6 +47,11 @@ export interface TraderHeadlineMetricsProps {
    * shown; a shown value is never annotated.
    */
   pnlNote?: string
+  /**
+   * The account's values are still being fetched (#825): every card but the
+   * exchange shows a skeleton, never "—" (which means "missing").
+   */
+  loading?: boolean
   t: (key: string) => string
 }
 
@@ -88,8 +103,10 @@ function TraderHeadlineMetrics({
   pnl,
   pnlCurrency,
   winRate,
+  winRateBasis = null,
   maxDrawdown,
   pnlNote,
+  loading = false,
   t,
 }: TraderHeadlineMetricsProps) {
   const pnlDisplay = formatVerifiedPnl(pnl, pnlCurrency)
@@ -106,6 +123,8 @@ function TraderHeadlineMetrics({
     color?: string
     /** Explains a value Arena refused to show. */
     note?: string
+    /** Win-rate card only: the value is not a per-trade rate. */
+    basis?: WinRateBasis | null
   }> = [
     { key: 'exchange', label: t('exchange'), value: exchange || NULL_DISPLAY },
     { key: 'score', label: t('arenaScore'), value: formatScoreWhole(arenaScore) },
@@ -127,6 +146,7 @@ function TraderHeadlineMetrics({
       label: t('winRate'),
       value: finite(winRate) && !winRateContradictory ? `${winRate.toFixed(1)}%` : NULL_DISPLAY,
       note: winRateContradictory ? t('winRateContradictionRejected') : undefined,
+      basis: winRateBasis,
     },
     {
       key: 'mdd',
@@ -139,6 +159,7 @@ function TraderHeadlineMetrics({
   return (
     <dl
       data-testid="trader-headline-metrics"
+      aria-busy={loading || undefined}
       style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
@@ -148,19 +169,30 @@ function TraderHeadlineMetrics({
     >
       {cards.map((card) => (
         <div key={card.key} data-metric={card.key} style={CARD_STYLE}>
-          <dt style={LABEL_STYLE}>{card.label}</dt>
-          <dd
-            style={{ ...VALUE_STYLE, color: card.color ?? tokens.colors.text.primary }}
-            title={card.note}
-          >
-            {card.note ? (
-              <span role="img" aria-label={card.note}>
-                {card.value}
-              </span>
-            ) : (
-              card.value
-            )}
-          </dd>
+          {/* The basis label may wrap rather than be cut off on a narrow card,
+              so it stays readable on mobile (the title carries the detail). */}
+          <dt style={card.basis ? { ...LABEL_STYLE, whiteSpace: 'normal' } : LABEL_STYLE}>
+            {card.label}
+            <WinRateBasisQualifier basis={card.basis} t={t} />
+          </dt>
+          {loading && card.key !== 'exchange' ? (
+            <dd style={{ margin: 0 }} data-loading="true">
+              <Skeleton width="60%" height={22} />
+            </dd>
+          ) : (
+            <dd
+              style={{ ...VALUE_STYLE, color: card.color ?? tokens.colors.text.primary }}
+              title={card.note}
+            >
+              {card.note ? (
+                <span role="img" aria-label={card.note}>
+                  {card.value}
+                </span>
+              ) : (
+                card.value
+              )}
+            </dd>
+          )}
         </div>
       ))}
     </dl>

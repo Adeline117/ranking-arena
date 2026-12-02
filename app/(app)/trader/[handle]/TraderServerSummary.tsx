@@ -10,9 +10,11 @@
  * (sealed public-cohort rank / ROI / PnL / win rate / drawdown / Arena Score)
  * and the similar-trader links into the HTML as real, visible content. It adds
  * no query. page.tsx passes it to TraderProfileClient as a node, which places
- * it inside the profile container above the data disclaimer. When there is
- * nothing to show it renders nothing — never an empty
- * shell or placeholder dashes.
+ * it inside the profile container. It is the no-JS / crawler / pre-hydration
+ * view: once the client has hydrated, the header, metric cards and similar-
+ * trader list show the same values, so the client drops this block rather
+ * than showing every number twice (#825). When there is nothing to show it
+ * renders nothing — never an empty shell or placeholder dashes.
  */
 import { tokens } from '@/lib/design-tokens'
 import { formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'

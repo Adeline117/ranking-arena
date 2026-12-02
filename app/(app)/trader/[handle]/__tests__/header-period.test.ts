@@ -2,6 +2,7 @@ import {
   applyHeaderPeriod,
   headerPublishedPnl,
   headerSupportingMetrics,
+  headerWinRateBasis,
   ninetyDayHeadline,
   resolveHeadline,
   servingHeaderPerformance,
@@ -345,5 +346,45 @@ describe('headerPublishedPnl (#802)', () => {
         accountDetailReady: false,
       })
     ).toEqual({ pnl: null, currency: null })
+  })
+})
+
+describe('headerWinRateBasis (#825)', () => {
+  const entry = (timeframe: number, extras: Record<string, unknown>) =>
+    ({ timeframe, extras }) as unknown as TraderFirstScreen['entries'][number]
+
+  it('labels a profitable-days win rate from the published score rows', () => {
+    expect(
+      headerWinRateBasis('90D', {
+        headlineWindow: undefined,
+        performance: { winRateBases: { '90D': 'profitable_days' } },
+        entries: [],
+        accountDetailReady: true,
+      })
+    ).toBe('profitable_days')
+  })
+
+  it('reads the headline window under 90D and falls back to the first-screen entry', () => {
+    expect(
+      headerWinRateBasis('90D', {
+        headlineWindow: '30d',
+        performance: null,
+        entries: [entry(90, {}), entry(30, { win_rate_basis: 'profitable_days' })],
+        accountDetailReady: true,
+      })
+    ).toBe('profitable_days')
+  })
+
+  it('is null for a per-trade, absent or unknown basis and before the detail is ready', () => {
+    const input = {
+      headlineWindow: undefined,
+      performance: { winRateBases: { '7D': 'profitable_days' as const } },
+      entries: [entry(90, { win_rate_basis: 'per_trade' })],
+      accountDetailReady: true,
+    }
+    expect(headerWinRateBasis('90D', input)).toBeNull()
+    expect(headerWinRateBasis('30D', input)).toBeNull()
+    expect(headerWinRateBasis('7D', { ...input, accountDetailReady: false })).toBeNull()
+    expect(headerWinRateBasis('7D', input)).toBe('profitable_days')
   })
 })
