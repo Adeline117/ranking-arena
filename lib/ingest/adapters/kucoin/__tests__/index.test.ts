@@ -138,10 +138,22 @@ describe('KuCoin copier pagination', () => {
     await expect(copiers(fetchSession)).rejects.toThrow('kucoin returned a non-success envelope')
   })
 
+  const withTotalNum = (page: unknown, totalNum: number): unknown => {
+    const copy = JSON.parse(JSON.stringify(page)) as { data: { totalNum: number } }
+    copy.data.totalNum = totalNum
+    return copy
+  }
+
   it('yields a terminal empty first page as evidence of zero copiers (#835)', async () => {
-    const { fetchSession } = session([payload(0, 1)])
+    const { fetchSession } = session([withTotalNum(payload(0, 1), 0)])
 
     expect((await copiers(fetchSession)).map((page) => page.pageIndex)).toEqual([1])
+  })
+
+  it('rejects an empty first page that still reports copiers', async () => {
+    const { fetchSession } = session([withTotalNum(payload(0, 1), 20)])
+
+    await expect(copiers(fetchSession)).rejects.toThrow('empty copier page still reports copiers')
   })
 
   it('rejects an empty page that still claims continuation', async () => {

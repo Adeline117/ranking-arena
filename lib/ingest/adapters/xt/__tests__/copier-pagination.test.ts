@@ -78,6 +78,19 @@ describe('xt copier pagination', () => {
     expect(String(error)).toMatch(/empty copier page still claims continuation/)
   })
 
+  it('rejects an empty first page that still reports a positive total', async () => {
+    const { pages, error } = await copiers(
+      session(() => ({
+        returnCode: 0,
+        msgInfo: 'success',
+        error: null,
+        result: { page: 1, ps: 20, total: 39, items: [] },
+      }))
+    )
+    expect(pages).toHaveLength(0)
+    expect(String(error)).toMatch(/empty copier page still reports copiers/)
+  })
+
   it('rejects a success envelope without a follower list', async () => {
     const { pages, error } = await copiers(
       session(() => ({ returnCode: 0, msgInfo: 'success', error: null, result: {} }))

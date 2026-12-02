@@ -144,6 +144,14 @@ describe('CoinEx copier pagination', () => {
     expect((await copiers(fetchSession)).map((page) => page.pageIndex)).toEqual([1])
   })
 
+  it('rejects an empty first page that still reports copiers', async () => {
+    const page = JSON.parse(JSON.stringify(payload(0, false))) as { data: { total: number } }
+    page.data.total = 20
+    const { fetchSession } = session([page])
+
+    await expect(copiers(fetchSession)).rejects.toThrow('empty copier page still reports copiers')
+  })
+
   it('rejects an empty page that still claims continuation', async () => {
     const { fetchSession } = session([payload(0, true)])
 

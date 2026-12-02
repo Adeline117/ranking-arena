@@ -267,6 +267,10 @@ const xtAdapter: SourceAdapter = {
           if (result?.hasNext === true) {
             throw new Error('[xt] empty copier page still claims continuation')
           }
+          const reportedTotal = Number(result?.total)
+          if (Number.isFinite(reportedTotal) && reportedTotal > 0) {
+            throw new Error('[xt] empty copier page still reports copiers')
+          }
           yield { pageIndex: pageNo, payload, url, fetchedAt: new Date().toISOString() }
         }
         break

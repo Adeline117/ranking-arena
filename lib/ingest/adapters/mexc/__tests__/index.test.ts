@@ -132,14 +132,26 @@ describe('MEXC copier pagination', () => {
     await expect(copiers(fetchSession)).rejects.toThrow('mexc returned a non-success envelope')
   })
 
+  const withTotal = (page: unknown, total: number): unknown => {
+    const copy = JSON.parse(JSON.stringify(page)) as { data: { total: number } }
+    copy.data.total = total
+    return copy
+  }
+
   it('yields a terminal empty first page as evidence of zero copiers (#835)', async () => {
-    const { fetchSession, requests } = session([payload(0, 0)])
+    const { fetchSession, requests } = session([withTotal(payload(0, 0), 0)])
 
     const pages = await copiers(fetchSession)
 
     expect(pages.map((page) => page.pageIndex)).toEqual([1])
     expect(parseMexcHistory(pages[0].payload, 'copiers', ctx)).toEqual([])
     expect(requests).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects an empty first page that still reports copiers', async () => {
+    const { fetchSession } = session([withTotal(payload(0, 0), 20)])
+
+    await expect(copiers(fetchSession)).rejects.toThrow('empty copier page still reports copiers')
   })
 
   it('does not yield an empty page after earlier copier pages', async () => {

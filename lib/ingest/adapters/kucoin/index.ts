@@ -277,7 +277,15 @@ const kucoinAdapter: SourceAdapter = {
         }
         // A successful, terminal empty first page is the evidence that this
         // trader has no copiers (#835); a later empty page adds nothing.
-        if (pageIndex === 1) yield { pageIndex, payload, url, fetchedAt: new Date().toISOString() }
+        if (pageIndex === 1) {
+          const reportedTotal = Number(
+            (payload as { data?: { totalNum?: unknown } })?.data?.totalNum
+          )
+          if (Number.isFinite(reportedTotal) && reportedTotal > 0) {
+            throw new Error('[kucoin] empty copier page still reports copiers')
+          }
+          yield { pageIndex, payload, url, fetchedAt: new Date().toISOString() }
+        }
         return
       }
       if (Number.isSafeInteger(totalPage) && totalPage > pageBudget) {
