@@ -87,10 +87,28 @@ describe('SavedHub (#827)', () => {
     expect(savedLoginHref('following')).toBe('/login?returnUrl=%2Fsaved%3Ftab%3Dfollowing')
   })
 
-  it('does not flash the prompt before auth is known', () => {
-    mockAuth = { authChecked: false, loading: true, userId: null }
-    render(<SavedHub />)
-    expect(screen.queryByRole('link', { name: 'login' })).toBeNull()
-    expect(screen.getByTestId('watchlist-tab')).toBeInTheDocument()
+  it.each(['traders', 'following', 'posts', 'alerts'])(
+    'mounts no tab and shows a skeleton while the session bootstraps on %s',
+    (tab) => {
+      mockTab = tab
+      mockAuth = { authChecked: false, loading: true, userId: null }
+      render(<SavedHub />)
+      expect(screen.queryByRole('link', { name: 'login' })).toBeNull()
+      expect(screen.getByRole('status', { name: 'loadingSkeleton' })).toBeInTheDocument()
+      for (const id of ['watchlist-tab', 'following-tab', 'posts-tab', 'alerts-tab']) {
+        expect(screen.queryByTestId(id)).toBeNull()
+      }
+    }
+  )
+
+  it('keeps the following tab unmounted until a checked session stops loading', () => {
+    mockTab = 'following'
+    mockAuth = { authChecked: true, loading: true, userId: null }
+    const view = render(<SavedHub />)
+    expect(screen.queryByTestId('following-tab')).toBeNull()
+
+    mockAuth = { authChecked: true, loading: false, userId: 'u1' }
+    view.rerender(<SavedHub />)
+    expect(screen.getByTestId('following-tab')).toHaveAttribute('data-embedded', 'true')
   })
 })

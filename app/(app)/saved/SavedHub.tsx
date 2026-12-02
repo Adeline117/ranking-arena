@@ -20,6 +20,7 @@ import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import TraderAlertsManager from '@/app/components/alerts/TraderAlertsManager'
 import EmptyState from '@/app/components/ui/EmptyState'
+import LoadingSkeleton from '@/app/components/ui/LoadingSkeleton'
 import { ANALYTICS_EVENTS, trackEvent } from '@/lib/analytics/track'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import WatchlistClient from '../watchlist/WatchlistClient'
@@ -44,7 +45,11 @@ export default function SavedHub() {
   const params = useSearchParams()
   const tab = parseSavedTab(params.get('tab'))
   const { authChecked, loading, userId } = useAuthSession()
-  const signedOut = authChecked && !loading && !userId
+  // Until the session bootstrap settles, no tab may mount: a tab that reads
+  // `userId === null` during bootstrap (e.g. FollowingPageClient on a direct
+  // /saved?tab=following visit) would flash its own sign-in prompt.
+  const authPending = !authChecked || loading
+  const signedOut = !authPending && !userId
 
   const TABS: Array<{ id: SavedTab; label: string }> = [
     { id: 'traders', label: t('savedTabTraders') },
@@ -117,7 +122,11 @@ export default function SavedHub() {
 
       {/* 内容 — 复用现成 client,数据层零改动。embedded 抑制各自的整页 chrome
           (100vh 包裹 / PageHeader / Breadcrumb / FAB),只渲染内容,避免堆叠标题。 */}
-      {signedOut ? (
+      {authPending ? (
+        <div role="status" aria-busy="true" aria-label={t('loadingSkeleton')}>
+          <LoadingSkeleton variant="list" count={5} />
+        </div>
+      ) : signedOut ? (
         <EmptyState
           variant="card"
           title={t('loginRequired')}
