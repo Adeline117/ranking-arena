@@ -20,13 +20,13 @@ const MOCK_LINKED_KEY = 'mock-linked-fixture'
 const MOCK_CANONICAL_LINKED_PLATFORM = 'synthetic_serving'
 const MOCK_TOP_LEVEL_LEGACY_PLATFORM = 'mock_legacy_override'
 const MOCK_TOP_LEVEL_LEGACY_NAME = 'Legacy Override B'
-const MOCK_TOP_LEVEL_LEGACY_ROI_TEXT = '+42.42%'
+const MOCK_TOP_LEVEL_LEGACY_ROI_TEXT = '+42.4%'
 const MOCK_LINKED_LABEL = 'Synthetic Secondary'
 const MOCK_LINKED_NAME = 'Synthetic Secondary Profile'
 const MOCK_PRIMARY_ROI = 180.5
 const MOCK_LINKED_ROI = 95.2
 const MOCK_LINKED_RANK = 742
-const MOCK_LINKED_ROI_TEXT = '+95.20%'
+const MOCK_LINKED_ROI_TEXT = '+95.2%'
 
 interface LinkedSubject {
   platform: string
