@@ -713,6 +713,21 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # when the recorder exists (inside a savepoint); the website reads the counts
 # only when the reader exists and the serving cohort has a record, otherwise it
 # counts the view. Either may ship first. Follows 20261130113729 (#727).
+# 20261130114329 (USDx rank board step 1, #728) adds the nullable
+# public.leaderboard_ranks.rank_board (catalog-only on PG17), appends it to
+# public.public_ranked_leaderboard as column 39, and replaces the rerank, seal
+# and publication-proof bodies so rank is numbered per (season, rank board)
+# with the board stamped by the rerank from arena.sources.currency. The split
+# function it installs returns false, so ranks stay season-global and nothing
+# a current serving head depends on changes. Refuses unless the three bodies
+# are the sha-pinned 20260724235000 / 20260725014000 ones (or its own) and the
+# view is the 20261129122802 one (or its own), so it follows 122802. It must
+# serve BEFORE the website release that filters on rank_board. lock_timeout
+# 3 s (brief ACCESS EXCLUSIVE on leaderboard_ranks; not during a publication).
+# 20261130114330 (step 2) turns the split on; it is applied only after the
+# website and scoring worker releases of docs/USDX_RANK_BOARD_DESIGN_2026-11-30.md
+# section 4 serve. It writes no row and moves no head; each season switches at
+# its next publication.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -844,6 +859,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # is a new, independent table (no trigger, no change to an existing object), so
 # it depends on nothing above; it is postdeploy so it can go through the
 # single-file channel, applied before the website release that reads it.
+# 20261130224628 adds public.leaderboard_ranks.pnl_currency (text, NULL, no
+# default; catalog-only on PG17) and appends it to public.public_ranked_leaderboard
+# as its last column (#802). It accepts the 20261129122802 view or #728's
+# 20261130114329 view (rank_board), so it follows 122802 and, when present,
+# 114329. It must be applied BEFORE the scoring worker and website release that
+# write and select the column by name. No trigger, constraint or index; no row
+# written; touches no table the worker startup gate or 192134 guards.
+# lock_timeout 3 s (retry outside a season publication).
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -924,6 +947,9 @@ POSTDEPLOY_MIGRATIONS=(
   20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql
   20261201005542_register_bitget_futures_signed_boundary_v4_capture_contract.sql
   20261130182537_wallet_claim_challenges_table.sql
+  20261130114329_usdx_rank_board_columns.sql
+  20261130114330_usdx_rank_board_split_on.sql
+  20261130224628_leaderboard_ranks_pnl_currency.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

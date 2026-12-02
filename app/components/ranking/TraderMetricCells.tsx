@@ -10,12 +10,10 @@ import { AllTime90dBadge } from './AllTime90dBadge'
 import { getPlatformNote } from '@/lib/constants/platform-metrics'
 import { useCountUp } from '@/lib/hooks/useCountUp'
 import { formatROI } from './utils'
-import Metric from '../ui/Metric'
+import VerifiedPnlMetric from './VerifiedPnlMetric'
 import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
-import { formatDrawdown, formatPnL, NULL_DISPLAY } from '@/lib/utils/format'
+import { formatDrawdown, NULL_DISPLAY } from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
-import { formatPnlOnBoard } from '@/lib/rankings/rank-board'
-import { useRankBoard } from './RankBoardContext'
 import type { Trader } from './RankingTable'
 import {
   NA_STYLE,
@@ -146,7 +144,6 @@ export const TraderMetricCells = memo(function TraderMetricCells({
   const copierCount = safeNonNegativeCount(trader.copiers ?? trader.followers)
   const rankingPeriod = useRankingPeriod()
   // USDx board (#728): money is in USDx, never shown as dollars.
-  const rankBoard = useRankBoard()
   const tradesCount = safeNonNegativeCount(trader.trades_count)
 
   return (
@@ -161,14 +158,11 @@ export const TraderMetricCells = memo(function TraderMetricCells({
 
       {/* PnL — shared Metric with colorblind-safe arrow (audit 1.2) */}
       <Box className="col-pnl" style={PNL_CELL_STYLE}>
-        <Metric
-          value={hasPnl ? pnl : null}
-          format="pnl"
-          display={
-            hasPnl && rankBoard === 'usdx' && Number.isFinite(pnl)
-              ? formatPnlOnBoard(formatPnL(pnl), rankBoard)
-              : undefined
-          }
+        {/* #802: the verified settlement currency, or "—" + why (never "$"). */}
+        <VerifiedPnlMetric
+          pnl={hasPnl ? pnl : null}
+          currency={trader.pnl_currency}
+          unverifiedLabel={t('pnlCurrencyUnverified')}
           size="sm"
           align="right"
           showArrow

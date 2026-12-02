@@ -1,0 +1,68 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "binance_web3_bsc",
+        "method": "GET",
+        "url": "https://web3.binance.com/bapi/defi/v1/public/wallet-direct/market/leaderboard/query?chainId=56&period=90d&tag=ALL&pageNo=1&pageSize=25",
+        "fetched_at_utc": "2026-12-01T07:22:45.059Z",
+        "http_status": 200
+      },
+      "rows_path": ["data", "data"],
+      "pnl_key": "realizedPnl",
+      "payload": {
+        "code": "000000",
+        "message": null,
+        "messageDetail": null,
+        "success": true,
+        "data": {
+          "current": 1,
+          "size": 25,
+          "pages": 18,
+          "data": [
+            {
+              "address": "0x6d8ac75d911bf7339fcf414ea79ae1edde18dabc",
+              "addressLabel": null,
+              "balance": "0.26896033935735275",
+              "tags": null,
+              "realizedPnl": "1215871.347778164687718045",
+              "realizedPnlPercent": "3.027422343283268804",
+              "winRate": "0.1351",
+              "totalVolume": "2067251.764570442257050203",
+              "buyVolume": "426322.486978904713041837",
+              "sellVolume": "1640929.277591537544008366",
+              "avgBuyVolume": "2552.829263346734808634",
+              "totalTxCnt": 397,
+              "buyTxCnt": 167,
+              "sellTxCnt": 230,
+              "totalTradedTokens": 47,
+              "lastActivity": 1795780767000,
+              "squareNickname": null,
+              "squareProfileDeepLink": null
+            },
+            {
+              "address": "0xbf004bff64725914ee36d03b87d6965b0ced4903",
+              "addressLabel": "阿峰_Afeng",
+              "balance": "19.715969127859083",
+              "realizedPnl": "1004881.082523700866797927",
+              "realizedPnlPercent": "0.189081136267059872",
+              "winRate": "0.6967",
+              "totalVolume": "12983400.760532173697997149",
+              "buyVolume": "6297879.6894074916289532",
+              "sellVolume": "6685521.071124682069043949",
+              "avgBuyVolume": "261.768140380210799657",
+              "totalTxCnt": 49460,
+              "buyTxCnt": 24059,
+              "sellTxCnt": 25401,
+              "totalTradedTokens": 9014,
+              "lastActivity": 1796109742000,
+              "squareNickname": null,
+              "squareProfileDeepLink": null
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

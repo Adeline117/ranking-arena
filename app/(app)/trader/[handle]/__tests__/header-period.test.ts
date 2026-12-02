@@ -1,5 +1,6 @@
 import {
   applyHeaderPeriod,
+  headerPublishedPnl,
   headerSupportingMetrics,
   ninetyDayHeadline,
   resolveHeadline,
@@ -308,5 +309,41 @@ describe('servingHeaderPerformance — serving header score from the ranking row
         accountDetailReady: true,
       }).arenaScore
     ).toBeNull()
+  })
+})
+
+describe('headerPublishedPnl (#802)', () => {
+  const entry = (timeframe: 7 | 30 | 90, headlinePnl: { value: number; currency: 'USDT' } | null) =>
+    ({ timeframe, headlinePnl }) as unknown as TraderFirstScreen['entries'][number]
+  const entries = [entry(7, { value: -20, currency: 'USDT' }), entry(30, null)]
+
+  it('90D follows the headline PnL and its verified currency', () => {
+    expect(
+      headerPublishedPnl('90D', {
+        visible: { pnl: 82_200, pnl_currency: 'USDT' },
+        entries,
+        accountDetailReady: true,
+      })
+    ).toEqual({ pnl: 82_200, currency: 'USDT' })
+  })
+
+  it("7D / 30D take that period's published PnL only", () => {
+    const input = {
+      visible: { pnl: 82_200, pnl_currency: 'USDT' },
+      entries,
+      accountDetailReady: true,
+    }
+    expect(headerPublishedPnl('7D', input)).toEqual({ pnl: -20, currency: 'USDT' })
+    expect(headerPublishedPnl('30D', input)).toEqual({ pnl: null, currency: null })
+  })
+
+  it('shows nothing before the account detail is ready', () => {
+    expect(
+      headerPublishedPnl('90D', {
+        visible: { pnl: 82_200, pnl_currency: 'USDT' },
+        entries,
+        accountDetailReady: false,
+      })
+    ).toEqual({ pnl: null, currency: null })
   })
 })

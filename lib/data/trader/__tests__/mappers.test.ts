@@ -114,6 +114,13 @@ describe('mapLeaderboardRow — 列名兼容 + 字段映射', () => {
     ).toBeNull()
   })
 
+  it('结算币种只在核验过且有 PnL 时带出 (#802)', () => {
+    expect(mapLeaderboardRow({ pnl: 82_200, pnl_currency: 'USDT' }).pnlCurrency).toBe('USDT')
+    expect(mapLeaderboardRow({ pnl: 82_200, pnl_currency: null }).pnlCurrency).toBeNull()
+    expect(mapLeaderboardRow({ pnl: 82_200, pnl_currency: 'BTC' }).pnlCurrency).toBeNull()
+    expect(mapLeaderboardRow({ pnl: null, pnl_currency: 'USDT' }).pnlCurrency).toBeNull()
+  })
+
   it('兼容 source/platform 两种列名', () => {
     expect(mapLeaderboardRow({ source: 'binance_futures' }).platform).toBe('binance_futures')
     expect(mapLeaderboardRow({ platform: 'hyperliquid' }).platform).toBe('hyperliquid')

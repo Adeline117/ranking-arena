@@ -1,0 +1,149 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "blofin_futures",
+        "method": "POST",
+        "url": "https://blofin.com/uapi/v1/copy/v2/trader/list",
+        "fetched_at_utc": "2026-12-01T07:22:13.652Z",
+        "http_status": 200,
+        "body": {
+          "hide_full_portfolios": 0,
+          "sort_field": "roi",
+          "range_time": "3",
+          "sort_order": "DESC",
+          "nick_name": "",
+          "trading_bots_type": [],
+          "tag_list": [],
+          "page_num": 1,
+          "page_size": 20,
+          "pnl_lower": "",
+          "pnl_upper": "",
+          "copier_pnl_lower": "",
+          "copier_pnl_upper": ""
+        }
+      },
+      "rows_path": ["data", "trader_info"],
+      "pnl_key": "pnl",
+      "payload": {
+        "code": 200,
+        "msg": "succeed",
+        "alert": null,
+        "data": {
+          "page_num": 1,
+          "page_size": 20,
+          "page_total": 336,
+          "pages": 17,
+          "range_time": 3,
+          "trader_info": [
+            {
+              "uid": 59138707578,
+              "nick_name": "Salahuddin2004",
+              "follow_state": 0,
+              "range_time": 3,
+              "roi": "3.554029129924760898",
+              "pnl": "888.50728248119022455",
+              "mdd": "0.347648510052732021",
+              "aum": "21441",
+              "sharpe_ratio": "26.8074",
+              "lead_trading_days": 37,
+              "followers": 33,
+              "followers_max": 200,
+              "verified": false,
+              "contract_type": "linear",
+              "win_rate": "0.9302"
+            },
+            {
+              "uid": 22766707078,
+              "nick_name": "Zulkifl",
+              "follow_state": 0,
+              "range_time": 3,
+              "roi": "3.402881045186134036",
+              "pnl": "673.179382141079276033",
+              "mdd": "0.007746246850226502",
+              "aum": "2676",
+              "sharpe_ratio": "30.5365",
+              "lead_trading_days": 177,
+              "followers": 8,
+              "followers_max": 200,
+              "verified": true,
+              "contract_type": "linear",
+              "win_rate": "0.9756"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "capture": {
+        "source": "blofin_spot",
+        "method": "POST",
+        "url": "https://blofin.com/sapi/v1/spot_copy/trader/list",
+        "fetched_at_utc": "2026-12-01T07:22:16.349Z",
+        "http_status": 200,
+        "body": {
+          "hide_full_portfolios": 0,
+          "sort_field": "roi",
+          "range_time": "3",
+          "sort_order": "DESC",
+          "nick_name": "",
+          "trading_bots_type": [],
+          "tag_list": [],
+          "page_num": 1,
+          "page_size": 20,
+          "pnl_lower": "",
+          "pnl_upper": "",
+          "copier_pnl_lower": "",
+          "copier_pnl_upper": ""
+        }
+      },
+      "rows_path": ["data", "trader_info"],
+      "pnl_key": "pnl",
+      "payload": {
+        "code": 200,
+        "msg": "succeed",
+        "alert": null,
+        "data": {
+          "page_num": 1,
+          "page_size": 20,
+          "page_total": 157,
+          "pages": 8,
+          "range_time": 3,
+          "trader_info": [
+            {
+              "uid": 17822925674,
+              "nick_name": "WinningMachineR",
+              "verified": false,
+              "follow_state": 0,
+              "range_time": 3,
+              "roi": "0.107020909048637467",
+              "pnl": "34.2473755768876275",
+              "mdd": "0.040399742316059193",
+              "aum": "115",
+              "sharpe_ratio": "13.9897",
+              "followers": 1,
+              "followers_max": 200,
+              "lead_trading_days": 260
+            },
+            {
+              "uid": 2356178029,
+              "nick_name": "zReq.",
+              "verified": false,
+              "follow_state": 0,
+              "range_time": 3,
+              "roi": "0.074281960928303457",
+              "pnl": "100.627779643992360636",
+              "mdd": "0.064811656595705053",
+              "aum": "207",
+              "sharpe_ratio": "0",
+              "followers": 1,
+              "followers_max": 200,
+              "lead_trading_days": 322
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

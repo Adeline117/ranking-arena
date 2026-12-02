@@ -1,4 +1,5 @@
 import type { WinRateBasis } from '@/lib/utils/win-rate-basis'
+import type { PnlSettlementCurrency } from '@/lib/utils/pnl-currency'
 
 // Column customization types
 export type ColumnKey =
@@ -113,6 +114,9 @@ export interface Trader {
   /** #630: non-per-trade win-rate basis (OKX = share of profitable days).
    *  Null/absent = per trade. */
   win_rate_basis?: WinRateBasis | null
+  /** #802: verified settlement currency of pnl. Null/absent = not verified:
+   *  the PnL renders as "—" with pnlCurrencyUnverified, never with "$". */
+  pnl_currency?: PnlSettlementCurrency | null
   max_drawdown?: number | null
   trades_count?: number | null
   followers: number

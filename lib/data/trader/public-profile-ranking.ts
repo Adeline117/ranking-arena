@@ -21,7 +21,7 @@ export const PUBLIC_PROFILE_RANKING_PERIODS = [
 ] as const satisfies readonly TradingPeriod[]
 
 export const PUBLIC_PROFILE_RANKING_COLUMNS =
-  'season_id,source,source_trader_id,handle,avatar_url,rank,arena_score,arena_score_v3,roi,pnl,win_rate,max_drawdown,trades_count,followers,copiers,profitability_score,risk_control_score,execution_score,score_completeness,metrics_estimated,is_outlier,computed_at,trading_style,style_confidence,avg_holding_hours,sharpe_ratio,sortino_ratio,profit_factor,calmar_ratio,trader_type,source_type,rank_change,is_new,idle_window,mdd_contradiction,win_rate_basis,rank_board'
+  'season_id,source,source_trader_id,handle,avatar_url,rank,arena_score,arena_score_v3,roi,pnl,win_rate,max_drawdown,trades_count,followers,copiers,profitability_score,risk_control_score,execution_score,score_completeness,metrics_estimated,is_outlier,computed_at,trading_style,style_confidence,avg_holding_hours,sharpe_ratio,sortino_ratio,profit_factor,calmar_ratio,trader_type,source_type,rank_change,is_new,idle_window,mdd_contradiction,win_rate_basis,pnl_currency,rank_board'
 
 export interface PublicProfileRankingScope {
   source: string

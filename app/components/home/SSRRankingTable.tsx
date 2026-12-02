@@ -14,6 +14,7 @@ import { getScoreColor } from '@/lib/utils/score-colors'
 import { formatDrawdown, formatScoreWhole } from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import Metric from '@/app/components/ui/Metric'
+import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
 import ScoreMiniBar from '@/app/components/ranking/ScoreMiniBar'
 import { getStaticTranslation } from '@/lib/i18n/server'
 import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
@@ -225,7 +226,14 @@ export default async function SSRRankingTable({ traders }: Props) {
                 {/* PnL keeps gain/loss color; Win% and MDD are neutral
                     supporting stats (owner 2026-11-13). */}
                 <div className="ssr-metric-cell ssr-pnl-cell mrow-m mrow-m-pnl">
-                  <Metric value={trader.pnl} format="pnl" size="sm" showArrow as="span" />
+                  <VerifiedPnlMetric
+                    pnl={trader.pnl}
+                    currency={trader.pnl_currency}
+                    unverifiedLabel={t('pnlCurrencyUnverified')}
+                    size="sm"
+                    showArrow
+                    as="span"
+                  />
                 </div>
 
                 <div className="ssr-metric-cell ssr-winrate-cell mrow-m mrow-m-win">

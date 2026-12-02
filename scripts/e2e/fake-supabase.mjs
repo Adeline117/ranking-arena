@@ -62,6 +62,8 @@ function buildRow(period, index, nowIso) {
     // Public view flags: false on every ordinary row (never null).
     idle_window: false,
     mdd_contradiction: false,
+    // #802: NULL = settlement currency not verified (the PnL shows as unknown).
+    pnl_currency: null,
   }
 }
 
@@ -116,6 +118,8 @@ function buildSharedRow(period, nowIso) {
     source_trader_id: 'e2e-shared',
     handle: 'E2E Shared Trader',
     roi: SHARED_TRADER_ROI[period],
+    // A verified currency, so the profile shows its PnL with the unit (#802).
+    pnl_currency: 'USDT',
   }
 }
 

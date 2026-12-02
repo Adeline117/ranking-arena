@@ -17,6 +17,7 @@ describe('TraderHeadlineMetrics (#694)', () => {
         arenaScore={92.2}
         roi={160.9}
         pnl={2_160_000}
+        pnlCurrency="USDT"
         winRate={61.25}
         maxDrawdown={18.2}
         t={t}
@@ -26,7 +27,7 @@ describe('TraderHeadlineMetrics (#694)', () => {
     // Same whole-number score as the homepage row (no "92.2" vs "92").
     expect(valueOf('score')).toBe('92')
     expect(valueOf('roi')).toBe('+160.9%')
-    expect(valueOf('pnl')).toBe('+$2.16M')
+    expect(valueOf('pnl')).toBe('+2.16M USDT')
     expect(valueOf('win')).toBe('61.3%')
     expect(valueOf('mdd')).toBe('-18.2%')
     expect(screen.getByText('roi (90D)')).toBeInTheDocument()
@@ -123,6 +124,7 @@ describe('TraderHeadlineMetrics (#694)', () => {
         arenaScore={80}
         roi={10}
         pnl={1200}
+        pnlCurrency="USD"
         winRate={50}
         maxDrawdown={5}
         pnlNote="pnlCurrencyUnverified"
@@ -131,5 +133,57 @@ describe('TraderHeadlineMetrics (#694)', () => {
     )
     const root = screen.getByTestId('trader-headline-metrics')
     expect(root.querySelector('[data-metric="pnl"] dd')).not.toHaveAttribute('title')
+  })
+
+  it('withholds a PnL without a verified currency instead of labelling it "$" (#802)', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="Binance"
+        windowLabel="90D"
+        arenaScore={80}
+        roi={10}
+        pnl={82_200}
+        pnlCurrency={null}
+        winRate={50}
+        maxDrawdown={5}
+        t={t}
+      />
+    )
+    expect(valueOf('pnl')).toBe('—')
+    expect(screen.getByRole('img', { name: 'pnlCurrencyUnverified' })).toHaveTextContent('—')
+  })
+
+  it('ignores a currency that is not one of the four verified units (#802)', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="OKX"
+        windowLabel="30D"
+        arenaScore={80}
+        roi={10}
+        pnl={-1_250_000}
+        pnlCurrency="BTC"
+        winRate={50}
+        maxDrawdown={5}
+        t={t}
+      />
+    )
+    expect(valueOf('pnl')).toBe('—')
+  })
+
+  it('labels a verified PnL with its own unit, USDx included (#802)', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="Bybit MT5"
+        windowLabel="7D"
+        arenaScore={80}
+        roi={-4}
+        pnl={-950}
+        pnlCurrency="USDx"
+        winRate={50}
+        maxDrawdown={5}
+        t={t}
+      />
+    )
+    expect(valueOf('pnl')).toBe('-950.00 USDx')
   })
 })
