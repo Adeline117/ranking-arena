@@ -304,7 +304,7 @@ export default function ServingProfilePanel({ firstScreen, capability }: Serving
           </Text>
         </Box>
       ) : !publishedCore ? (
-        <HistoryVerificationNotice currentRanking={sealedCurrentRanking} compact />
+        <HistoryVerificationNotice currentRanking={sealedCurrentRanking} />
       ) : (
         <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[4] }}>
           {antiGamingFlags.length > 0 && (

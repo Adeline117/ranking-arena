@@ -661,6 +661,8 @@ const nextConfig = {
       { source: '/legal/disclaimer', destination: '/disclaimer', permanent: true },
       { source: '/legal/dmca', destination: '/dmca', permanent: true },
       { source: '/community', destination: '/groups', permanent: true },
+      // /referral only said the program is unavailable (#820) — page removed.
+      { source: '/referral', destination: '/', permanent: true },
       // Bot-ranking feature removed 2026-07-06 (owner call): the /rankings/bots +
       // /bot/[id] leaderboard was a one-time 2026-02-11 seed with no ingest
       // pipeline (frozen/garbage performance). Redirect old links/SEO to home.

@@ -49,7 +49,6 @@ const SECONDARY_ROUTES = [
   '/privacy',
   '/terms',
   '/login',
-  '/referral',
   '/exchange/binance',
   '/s/BTC',
   '/hashtag/btc',

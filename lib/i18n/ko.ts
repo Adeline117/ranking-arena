@@ -211,7 +211,6 @@ const ko = {
   userReviews: '리뷰',
   // Claim trader
   claimTrader: '계정 인증',
-  referral: '추천 상태',
   claiming: '인증 중...',
   claimSubmitted: '인증 요청 제출됨',
   claimSuccess: '인증 성공! 이 트레이더에 계정이 연결되었습니다.',
@@ -491,8 +490,7 @@ const ko = {
   pricingBetaFreeCta: '모든 기능 무료로 사용하기',
   pricingBetaIncludedTitle: '베타 기간 무료 포함 기능',
   pricingPostLaunchTitle: '정식 출시 후 예정 가격',
-  pricingPostLaunchNote:
-    '참고용 가격입니다. 베타 기간에는 요금이 청구되지 않으며, 유료 플랜 시작 전에 사이트에서 공지합니다.',
+  pricingPostLaunchNote: '유료 플랜 시작 전에 사이트에서 공지합니다.',
   bestValue: '최고 가성비',
   perMonth: '/월',
   perYear: '/년',
@@ -1433,7 +1431,6 @@ const ko = {
   freeUserLimit: '전체 {total}명 중 상위 {limit}명을 표시합니다. ',
   upgradeProFull: '전체 액세스를 위해 Pro로 업그레이드하세요',
   sourcesLabel: '소스:',
-  notInvestmentAdvice: '데이터는 참고용입니다. 투자 조언이 아닙니다. DYOR.',
 
   // ExchangeFilter
   lessExchanges: '접기',
@@ -2126,9 +2123,9 @@ const ko = {
   exchangePageCta: '{name} 전체 랭킹 보기',
   exchangePageAboutTitle: '{name} 트레이더 랭킹 소개',
   exchangePageAboutBody:
-    'Arena 90일 공개 랭킹에는 {name} 트레이더 {count}명이 올라 있으며, ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 각 순위에는 원천 데이터의 최근 업데이트 시각이 표시됩니다.',
+    '{name}({type}) 트레이더 {count}명을 ROI·손익·리스크·7/30/90일 일관성을 결합한 Arena 점수로 순위를 매깁니다.',
   exchangePageAboutBodyEmpty:
-    'Arena는 {name}의 트레이더를 ROI·손익·리스크 관리 및 7일·30일·90일 기간의 일관성을 결합한 종합 지표인 Arena 점수로 순위를 매깁니다. {name}은(는) {type} 거래 플랫폼입니다. 랭킹은 원천 데이터가 최신이고 검증된 경우에만 공개되며, 현재 {name}의 공개된 랭킹은 없습니다.',
+    '{name}({type}) 트레이더는 Arena 점수로 순위가 매겨지며, 현재 공개된 랭킹은 없습니다.',
   sourceScopeNonZeroRoi:
     '해당 기간 수익률(ROI)이 0이 아닌 트레이더만 포함됩니다. {name}은(는) 수익률이 0인 트레이더를 일정한 순서로 보여 주지 않아 전부 표시할 수 없습니다.',
   exchangePageTypeFutures: '선물',
@@ -4112,7 +4109,6 @@ const ko = {
   feedbackScreenshot: '스크린샷 추가 (선택)',
 
   // Data disclaimer
-  dataDisclaimer: '데이터는 정보 제공 목적으로만 제공됩니다. 투자 조언이 아닙니다.',
 
   // Search page
   searchPostBy: '작성자',
@@ -4388,13 +4384,8 @@ const ko = {
   statusLatestPublication: '최근 랭킹 업데이트',
   statusRankingAuthority: '랭킹 데이터 상태',
   statusAuthorityUnavailable: '일시적으로 확인할 수 없음',
-  statusKnownLimitations: '알려진 제한 사항',
   statusLimitationCadence:
-    '랭킹은 각 소스의 최신 가용 데이터로 계산하며 트레이더마다 최근 업데이트 시각을 표시합니다. 상위 소스 보드는 보통 {sources}마다 갱신됩니다. 개별 소스는 다를 수 있습니다.',
-  statusLimitationCoverage:
-    '커버리지와 제공 지표는 소스마다 다릅니다. 지연되거나 확인할 수 없는 소스는 정상으로 표시되지 않습니다.',
-  statusLimitationAvailability:
-    '이 페이지는 현재 스냅샷이며 과거 가동률이나 실시간 데이터를 보장하지 않습니다.',
+    '소스는 보통 {sources}마다 갱신되며 커버리지는 소스마다 다릅니다. 이 페이지는 현재 스냅샷이며 가동률 기록이 아닙니다.',
   statusUnableToLoad: '상태를 불러올 수 없습니다',
   statusLastChecked: '마지막 확인 {ago}',
   statusAutoRefresh: '30초마다 자동 새로고침',
@@ -5320,8 +5311,6 @@ const ko = {
   copyBackupCodes: '모든 코드 복사',
   bioTooLong: '자기소개는 200자 이내여야 합니다',
   invalidEmailFormat: '이메일 형식이 올바르지 않습니다',
-  referralTitle: '추천 프로그램 상태',
-  referralDesc: '현재 추천 초대와 보상을 이용할 수 없습니다.',
   copyText: '복사',
 
   // Watchlist page
@@ -5637,11 +5626,9 @@ const ko = {
   recordsLoadMore: '더 보기',
   recordsRefreshFailed: '새로고침에 실패했습니다. 이미 불러온 기록을 표시합니다.',
   historyCompletenessPartialTitle: '일부 거래 내역',
-  historyCompletenessPartialDescription:
-    '수집된 미리보기만 표시됩니다. 전체 범위는 검증되지 않았으며 순위에 사용되지 않습니다.',
+  historyCompletenessPartialDescription: '미리보기만 표시되며 순위에 사용되지 않습니다.',
   historyCompletenessUnknownTitle: '거래 내역 완전성 알 수 없음',
-  historyCompletenessUnknownDescription:
-    '이 페이지에는 전체 거래 내역 증거가 연결되어 있지 않습니다. 이 기록은 순위에 사용되지 않습니다.',
+  historyCompletenessUnknownDescription: '이 기록은 순위에 사용되지 않습니다.',
   assetPreference: '자산 선호도',
   assetOther: '기타',
   metaLastTrade: '최근 거래',
@@ -5735,7 +5722,7 @@ const ko = {
   signalLabelsFromExchange: '거래소 제공 라벨',
   rankingsSubNavWeekly: '주간 아레나',
   weeklyArenaTitle: '주간 크로스 거래소 ROI 아레나',
-  weeklyArenaSubtitle: '이번 주 7일 ROI 상위 트레이더를 Arena가 추적하는 모든 거래소에 걸쳐 랭킹',
+  weeklyArenaSubtitle: '모든 거래소 통합 7일 ROI 랭킹',
   weeklyArenaEmpty: '이번 주 데이터가 아직 없습니다. 다음 스냅샷 이후 다시 확인하세요.',
   weeklyArenaColRank: '순위',
   tableSwipeHint: '좌우로 밀어 더 많은 열을 볼 수 있어요',
@@ -5751,7 +5738,6 @@ const ko = {
     'ROI가 상한 10,000%에 도달했거나 손익이 $1,000 미만인 트레이더는 상위 3위에 들지 않고 그 뒤에 표시됩니다.',
   weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 공식 주간 아레나',
-  weeklyArenaBitmartNote: 'BitMart가 공식 발표한 주간 ROI 아레나 결과 — 참고용입니다.',
   weeklyArenaCategoryOpen: '오픈 리그',
   weeklyArenaCategoryLowLev: '저레버리지 리그',
   weeklyArenaCategoryProtected: '보호 리그',
@@ -5818,22 +5804,12 @@ const ko = {
   passkeyRemoveConfirm: '이 패스키를 삭제하시겠습니까?',
   passkeyAdded: '패스키가 추가되었습니다',
   passkeyRemoved: '패스키가 삭제되었습니다',
-  // Pro 기능 한정 기간 무료 프로모션 배너
-  proPromoBanner: '베타 기간 모든 기능 무료 · 결제 불필요',
-  proPromoBannerDismiss: '닫기',
-  // 사이트 전체 비공개 베타 배너 (서버 렌더링, BetaBanner에서 페인트 전 현지화)
-  betaBannerFull:
-    'Arena는 비공개 베타 중입니다 — 데이터를 업데이트하고 있으며 일부 기능은 개발 중입니다.',
-  betaBannerShort: '비공개 베타 — 데이터 업데이트 중, 기능 개발 중입니다.',
   tokenRankingsSortLabel: '정렬 기준',
   tokenRankingsSortTraders: '트레이더 수',
   tokenRankingsSortTrades: '거래 수',
   tokenRankingsSortPnl: '손익',
   tokenRankingsNoActivity: '아직 활동 없음',
   // V1 추천 프로그램 공개 보류
-  referralUnavailableTitle: '추천 프로그램을 이용할 수 없습니다',
-  referralUnavailableDescription: '현재 추천 초대와 보상을 이용할 수 없습니다.',
-  referralUnavailableHistoryNote: '기존 추천 기록이 보상의 자동 지급을 약속하지는 않습니다.',
   referralRewardBannerTitle: '추천 프로그램을 이용할 수 없습니다',
   referralRewardBannerSubtitle: '현재 새로운 추천 초대와 보상을 이용할 수 없습니다.',
   referralHowItWorks: '프로그램 상태',
@@ -5920,17 +5896,9 @@ const ko = {
   apiPlanStarterF4: '플랫폼 메타데이터 엔드포인트',
   apiPlanStarterF5: '이메일 지원',
   apiPlanStarterCta: '시작하기',
-  apiPlanProDesc: '트레이딩 플랫폼과 헤지펀드를 위한 플랜.',
   apiPlanProLimits: '무제한 요청',
-  apiPlanProF1: 'Starter의 모든 기능 포함',
-  apiPlanProF2: '과거 시계열 데이터',
-  apiPlanProF3: '대량 내보내기 엔드포인트',
-  apiPlanProF4: 'Webhook 알림',
-  apiPlanProF5: '우선 지원 + SLA',
-  apiPlanProCta: 'Pro 시작',
   apiPlanStarterName: 'API Starter',
   apiPlanProName: 'API Pro',
-  apiPlanProComingSoonNote: '히스토리 시리즈와 웹훅은 아직 공개되지 않았습니다.',
   apiDocsHeroSubtitle:
     '{boards}에 걸친 암호화폐 트레이더 순위. 위험 조정 점수, 자산 곡선, 성과 데이터 — 트레이더마다 최근 업데이트 시각을 표시합니다.',
   apiDocsBoardsLive: '현재 운영 중인 공개 소스 보드',
@@ -6270,10 +6238,6 @@ const ko = {
   rankingsEmptyPeriodTitle: '이 기간에 게시된 랭킹이 아직 없습니다',
   pricingLifetimeMemberLabel: '평생 Pro 회원입니다',
   historyVerificationTitle: '과거 데이터 검증 중',
-  historyVerificationDesc:
-    '이 트레이더의 과거 데이터가 검증을 통과하면 차트와 상세 통계가 여기에 표시됩니다.',
-  historyVerificationDescPositions:
-    '이 트레이더의 과거 데이터가 검증을 통과하면 현재 포지션과 포지션 기록이 여기에 표시됩니다.',
   historyVerificationCurrentRanking: '현재 랭킹 ({period})',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',

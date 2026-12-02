@@ -203,7 +203,6 @@ const ja = {
   userNumber: 'ユーザー番号',
   userReviews: 'レビュー',
   claimTrader: 'アカウント申請',
-  referral: '紹介の状況',
   claiming: '申請中...',
   claimSubmitted: '申請が送信されました',
   claimSuccess: '申請に成功しました！アカウントがこのトレーダーにリンクされました。',
@@ -470,8 +469,7 @@ const ja = {
   pricingBetaFreeCta: '全機能を無料で使う',
   pricingBetaIncludedTitle: 'ベータ期間中に無料で使える機能',
   pricingPostLaunchTitle: '正式リリース後の予定価格',
-  pricingPostLaunchNote:
-    '参考価格です。ベータ期間中は料金が発生しません。有料プラン開始前にサイト内でお知らせします。',
+  pricingPostLaunchNote: '有料プランの開始前にサイト内でお知らせします。',
   bestValue: 'お得',
   perMonth: '/月',
   perYear: '/年',
@@ -1369,7 +1367,6 @@ const ja = {
   freeUserLimit: '{total}人中上位{limit}人を表示中。',
   upgradeProFull: 'Proにアップグレードして全データにアクセス',
   sourcesLabel: 'ソース：',
-  notInvestmentAdvice: 'データは参考情報です。投資助言ではありません。DYOR。',
 
   lessExchanges: '少なく',
   moreExchanges: '+{count}つ',
@@ -2034,9 +2031,9 @@ const ja = {
   exchangePageCta: '{name} の完全なランキングを見る',
   exchangePageAboutTitle: '{name} トレーダーランキングについて',
   exchangePageAboutBody:
-    'Arenaの90日公開ランキングには{name}のトレーダー{count}名が掲載されており、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けしています。{name}は{type}取引プラットフォームです。各ランキングにはソースデータの最終更新時刻が表示されます。',
+    '{name}（{type}）のトレーダー {count} 名を、ROI・損益・リスク・7/30/90日の一貫性を組み合わせた Arena スコアでランク付けしています。',
   exchangePageAboutBodyEmpty:
-    'Arenaは{name}のトレーダーを、ROI・損益・リスク管理・7日/30日/90日の一貫性を組み合わせた総合指標であるArenaスコアでランク付けします。{name}は{type}取引プラットフォームです。ランキングはソースデータが最新かつ検証済みの場合にのみ公開され、{name}のランキングは現在公開されていません。',
+    '{name}（{type}）のトレーダーは Arena スコアでランク付けされます。現在公開中のランキングはありません。',
   sourceScopeNonZeroRoi:
     '期間の収益率（ROI）が0ではないトレーダーのみを掲載しています。{name}は収益率0のトレーダーを一定の順序で表示しないため、完全には掲載できません。',
   exchangePageTypeFutures: '先物',
@@ -3913,8 +3910,6 @@ const ja = {
   feedbackError: 'フィードバックの送信に失敗しました。もう一度お試しください。',
   feedbackScreenshot: 'スクリーンショットを追加（任意）',
 
-  dataDisclaimer: 'データは情報提供のみを目的としています。投資助言ではありません。',
-
   searchPostBy: '投稿者',
   searchViewAll: 'すべて表示',
   searchTabAll: 'すべて',
@@ -4599,13 +4594,8 @@ const ja = {
   statusLatestPublication: '最新のランキング更新',
   statusRankingAuthority: 'ランキングデータの状態',
   statusAuthorityUnavailable: '一時的に確認できません',
-  statusKnownLimitations: '既知の制約',
   statusLimitationCadence:
-    'ランキングは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。上流ボードは通常 {sources} ごとに更新されます。個別ソースは異なる場合があります。',
-  statusLimitationCoverage:
-    'カバー範囲と利用可能な指標はソースによって異なります。更新が遅れている、または確認できないソースは正常とは表示されません。',
-  statusLimitationAvailability:
-    'このページは現在のスナップショットです。過去の稼働率やリアルタイムデータを保証するものではありません。',
+    'ソースは通常 {sources} ごとに更新され、カバー範囲はソースにより異なります。このページは現在のスナップショットで、稼働率の履歴ではありません。',
   statusUnableToLoad: 'ステータスを読み込めません',
   statusLastChecked: '最終確認 {ago}',
   statusAutoRefresh: '30秒ごとに自動更新',
@@ -5075,8 +5065,6 @@ const ja = {
   copyBackupCodes: 'すべてのコードをコピー',
   bioTooLong: '自己紹介は200文字以内にしてください',
   invalidEmailFormat: 'メールアドレスの形式が無効です',
-  referralTitle: '紹介プログラムの状況',
-  referralDesc: '現在、紹介の招待と特典は利用できません。',
   copyText: 'コピー',
 
   // Watchlist page
@@ -5398,11 +5386,9 @@ const ja = {
   recordsLoadMore: 'もっと見る',
   recordsRefreshFailed: '更新に失敗しました。読み込み済みの記録を表示しています。',
   historyCompletenessPartialTitle: '履歴は一部のみです',
-  historyCompletenessPartialDescription:
-    '取得済みのプレビューのみを表示しています。全期間の網羅性は未検証で、ランキングには使用されません。',
+  historyCompletenessPartialDescription: 'プレビューのみで、ランキングには使用されません。',
   historyCompletenessUnknownTitle: '履歴の完全性は不明です',
-  historyCompletenessUnknownDescription:
-    'このページには完全な履歴証拠が紐付いていません。これらの記録はランキングには使用されません。',
+  historyCompletenessUnknownDescription: 'これらの記録はランキングには使用されません。',
   assetPreference: '資産選好',
   assetOther: 'その他',
   metaLastTrade: '最終取引',
@@ -5496,8 +5482,7 @@ const ja = {
   signalLabelsFromExchange: 'ラベルは取引所提供',
   rankingsSubNavWeekly: '週間アリーナ',
   weeklyArenaTitle: '週間クロス取引所 ROI アリーナ',
-  weeklyArenaSubtitle:
-    '今週の 7 日間 ROI トップトレーダーを、Arena が追跡する全取引所横断でランキング',
+  weeklyArenaSubtitle: '全取引所横断の 7 日間 ROI ランキング',
   weeklyArenaEmpty: '今週のデータはまだありません。次回スナップショット後にご確認ください。',
   weeklyArenaColRank: '順位',
   tableSwipeHint: '横にスワイプすると他の列を表示します',
@@ -5513,7 +5498,6 @@ const ja = {
     'ROI が上限 10,000% に達したトレーダー、または損益が $1,000 未満のトレーダーはトップ 3 に入らず、その後に並びます。',
   weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 公式週間アリーナ',
-  weeklyArenaBitmartNote: 'BitMart が公式発表した週間 ROI アリーナの結果（参考表示）。',
   weeklyArenaCategoryOpen: 'オープンリーグ',
   weeklyArenaCategoryLowLev: '低レバレッジリーグ',
   weeklyArenaCategoryProtected: 'プロテクトリーグ',
@@ -5581,21 +5565,12 @@ const ja = {
   passkeyRemoveConfirm: 'このパスキーを削除してもよろしいですか？',
   passkeyAdded: 'パスキーを追加しました',
   passkeyRemoved: 'パスキーを削除しました',
-  // Pro 機能 期間限定無料キャンペーンバナー
-  proPromoBanner: 'ベータ期間中は全機能が無料・支払い不要',
-  proPromoBannerDismiss: '閉じる',
-  // サイト全体のクローズドベータバナー（サーバーレンダリング、BetaBanner で描画前にローカライズ）
-  betaBannerFull: 'Arena はクローズドベータ中です —— データを更新中で、一部の機能は開発中です。',
-  betaBannerShort: 'クローズドベータ —— データ更新中、機能は開発中です。',
   tokenRankingsSortLabel: '並び替え',
   tokenRankingsSortTraders: 'トレーダー数',
   tokenRankingsSortTrades: '取引数',
   tokenRankingsSortPnl: '損益',
   tokenRankingsNoActivity: 'まだ取引なし',
   // V1 紹介プログラム公開保留
-  referralUnavailableTitle: '紹介プログラムは利用できません',
-  referralUnavailableDescription: '現在、紹介の招待と特典は利用できません。',
-  referralUnavailableHistoryNote: '既存の紹介履歴は、特典が自動付与されることを意味しません。',
   referralRewardBannerTitle: '紹介プログラムは利用できません',
   referralRewardBannerSubtitle: '現在、新しい紹介の招待と特典は利用できません。',
   referralHowItWorks: 'プログラムの状況',
@@ -5682,17 +5657,9 @@ const ja = {
   apiPlanStarterF4: 'プラットフォームメタデータ',
   apiPlanStarterF5: 'メールサポート',
   apiPlanStarterCta: '始める',
-  apiPlanProDesc: '取引プラットフォームやヘッジファンド向け。',
   apiPlanProLimits: '無制限リクエスト',
-  apiPlanProF1: 'Starter の全機能を含む',
-  apiPlanProF2: '履歴タイムシリーズ',
-  apiPlanProF3: '一括エクスポート',
-  apiPlanProF4: 'Webhook 通知',
-  apiPlanProF5: '優先サポート + SLA',
-  apiPlanProCta: 'Pro を入手',
   apiPlanStarterName: 'API Starter',
   apiPlanProName: 'API Pro',
-  apiPlanProComingSoonNote: '履歴シリーズとWebhookはまだ公開されていません。',
   apiDocsHeroSubtitle:
     '{boards}にわたる暗号資産トレーダーランキング。リスク調整スコア、資産曲線、パフォーマンスデータ — 各トレーダーに最終更新時刻を表示します。',
   apiDocsBoardsLive: '稼働中の公開ソースボード',
@@ -6037,10 +6004,6 @@ const ja = {
   rankingsEmptyPeriodTitle: 'この期間のランキングはまだありません',
   pricingLifetimeMemberLabel: 'ライフタイム Pro 会員です',
   historyVerificationTitle: '履歴データを検証中',
-  historyVerificationDesc:
-    'このトレーダーの履歴データが検証を通過すると、チャートと詳細な統計がここに表示されます。',
-  historyVerificationDescPositions:
-    'このトレーダーの履歴データが検証を通過すると、現在のポジションとポジション履歴がここに表示されます。',
   historyVerificationCurrentRanking: '現在のランキング（{period}）',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',
