@@ -1406,7 +1406,6 @@ const ja = {
   freeUserLimit: '{total}人中上位{limit}人を表示中。',
   upgradeProFull: 'Proにアップグレードして全データにアクセス',
   sourcesLabel: 'ソース：',
-  notInvestmentAdvice: 'データは参考情報です。投資助言ではありません。DYOR。',
 
   lessExchanges: '少なく',
   moreExchanges: '+{count}つ',

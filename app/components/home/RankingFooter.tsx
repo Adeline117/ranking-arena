@@ -146,18 +146,6 @@ export default function RankingFooter({
           )}
         </Box>
       )}
-
-      {/* Compliance disclaimer */}
-      <Box
-        style={{
-          marginTop: tokens.spacing[2],
-          textAlign: 'center',
-          fontSize: tokens.typography.fontSize.xs,
-          color: 'var(--color-text-tertiary)',
-        }}
-      >
-        {t('notInvestmentAdvice')}
-      </Box>
     </>
   )
 }

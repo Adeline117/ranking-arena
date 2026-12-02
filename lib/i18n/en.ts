@@ -1541,7 +1541,6 @@ const en = {
   freeUserLimit: 'Showing top {limit} of {total} traders. ',
   upgradeProFull: 'Upgrade to Pro for full access',
   sourcesLabel: 'Sources:',
-  notInvestmentAdvice: 'Data is for reference only. Not financial advice. DYOR.',
   liveData: 'Live',
   autoRefresh: 'Auto-refresh every 30s',
   u7mkt_delayed: 'Delayed',

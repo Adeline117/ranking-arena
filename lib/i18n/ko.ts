@@ -1470,7 +1470,6 @@ const ko = {
   freeUserLimit: '전체 {total}명 중 상위 {limit}명을 표시합니다. ',
   upgradeProFull: '전체 액세스를 위해 Pro로 업그레이드하세요',
   sourcesLabel: '소스:',
-  notInvestmentAdvice: '데이터는 참고용입니다. 투자 조언이 아닙니다. DYOR.',
 
   // ExchangeFilter
   lessExchanges: '접기',
