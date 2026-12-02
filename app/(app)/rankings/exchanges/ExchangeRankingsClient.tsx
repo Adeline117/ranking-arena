@@ -85,7 +85,6 @@ type SortKey =
   | 'topDecileRoi'
   | 'pctProfitable'
   | 'copierPnl'
-  | 'botShare'
   | 'asOf'
 type SortDir = 'asc' | 'desc'
 
@@ -108,8 +107,6 @@ function sortValue(row: ExchangeRankingRow, key: SortKey): number | string | nul
       return row.pctProfitable
     case 'copierPnl':
       return row.copierPnl?.value ?? null
-    case 'botShare':
-      return row.botShare
     case 'asOf':
       return row.provenance.asOf
   }
@@ -452,7 +449,9 @@ export default function ExchangeRankingsClient({
                   {renderTh('topDecileRoi', t('exchangeRankingsColTopDecileRoi'), 'right')}
                   {renderTh('pctProfitable', t('exchangeRankingsColProfitable'), 'right')}
                   {renderTh('copierPnl', t('exchangeRankingsColCopierPnl'), 'right')}
-                  {renderTh('botShare', t('exchangeRankingsColBotShare'), 'right')}
+                  {/* #822: no bot-share column. Most adapters never classify bots
+                      (trader_kind is hard-coded 'human'), so 0% meant "not
+                      classified", not "no bots" — it read 0% on 19 of 20 rows. */}
                   {renderTh('asOf', t('exchangeRankingsColAsOf'), 'right')}
                 </tr>
               </thead>
@@ -538,7 +537,6 @@ export default function ExchangeRankingsClient({
                           '—'
                         )}
                       </td>
-                      <td style={TD_STYLE}>{formatExchangePercent(row.botShare)}</td>
                       <td style={{ ...TD_STYLE, color: 'var(--color-text-tertiary)' }}>
                         <time
                           dateTime={row.provenance.asOf}
