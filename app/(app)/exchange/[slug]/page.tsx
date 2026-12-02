@@ -1,4 +1,4 @@
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatPnL, formatROI, formatScoreWhole } from '@/lib/utils/format'
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
@@ -268,20 +268,6 @@ export async function generateMetadata({
   }
 }
 
-function formatRoi(roi: number): string {
-  const sign = roi >= 0 ? '+' : ''
-  if (Math.abs(roi) >= 10000) return `${sign}${(roi / 1000).toFixed(0)}K%`
-  if (Math.abs(roi) >= 1000) return `${sign}${(roi / 1000).toFixed(1)}K%`
-  return `${sign}${roi.toFixed(1)}%`
-}
-
-function formatPnl(pnl: number): string {
-  const sign = pnl >= 0 ? '+' : ''
-  if (Math.abs(pnl) >= 1_000_000) return `${sign}$${(pnl / 1_000_000).toFixed(1)}M`
-  if (Math.abs(pnl) >= 1000) return `${sign}$${(pnl / 1000).toFixed(1)}K`
-  return `${sign}$${pnl.toFixed(0)}`
-}
-
 export default async function ExchangeLandingPage({
   params,
 }: {
@@ -536,7 +522,7 @@ export default async function ExchangeLandingPage({
                               : 'var(--text-secondary, rgba(255,255,255,0.5))',
                         }}
                       >
-                        {trader.roi != null ? formatRoi(trader.roi) : '—'}
+                        {formatROI(trader.roi)}
                       </td>
                       <td
                         style={{
@@ -552,7 +538,7 @@ export default async function ExchangeLandingPage({
                         }}
                       >
                         {trader.pnl != null
-                          ? formatPnlOnBoard(formatPnl(trader.pnl), trader.rankBoard)
+                          ? formatPnlOnBoard(formatPnL(trader.pnl), trader.rankBoard)
                           : '—'}
                       </td>
                     </tr>

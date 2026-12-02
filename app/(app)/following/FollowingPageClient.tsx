@@ -1,6 +1,6 @@
 'use client'
 
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -107,10 +107,6 @@ function compareMetricDesc(
   return 0
 }
 
-function formatSignedPercent(value: number | null | undefined): string {
-  return isFiniteMetric(value) ? `${value >= 0 ? '+' : ''}${value.toFixed(2)}%` : '—'
-}
-
 // ============================================
 // 统计卡片组件
 // ============================================
@@ -205,8 +201,7 @@ function RoiDisplay({ value, label }: { value?: number | null; label?: string })
           color: isPositive ? tokens.colors.accent.success : tokens.colors.accent.error,
         }}
       >
-        {isPositive ? '+' : ''}
-        {value.toFixed(2)}%
+        {formatROI(value)}
       </Text>
     </Box>
   )
@@ -627,7 +622,7 @@ export default function FollowingPageClient() {
                 />
                 <StatCard
                   label={t('avgRoi')}
-                  value={formatSignedPercent(stats.avgRoi)}
+                  value={formatROI(stats.avgRoi)}
                   color={
                     stats.avgRoi == null
                       ? undefined
@@ -638,13 +633,13 @@ export default function FollowingPageClient() {
                 />
                 <StatCard
                   label={t('bestPerformer')}
-                  value={formatSignedPercent(stats.bestPerformer?.roi)}
+                  value={formatROI(stats.bestPerformer?.roi)}
                   color={stats.bestPerformer ? tokens.colors.accent.success : undefined}
                   subText={stats.bestPerformer?.handle}
                 />
                 <StatCard
                   label={t('worstPerformer')}
-                  value={formatSignedPercent(stats.worstPerformer?.roi)}
+                  value={formatROI(stats.worstPerformer?.roi)}
                   color={stats.worstPerformer ? tokens.colors.accent.error : undefined}
                   subText={stats.worstPerformer?.handle}
                 />
