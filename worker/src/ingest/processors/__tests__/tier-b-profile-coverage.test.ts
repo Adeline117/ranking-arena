@@ -800,6 +800,24 @@ describe('Tier-B profile coverage accounting', () => {
     )
   })
 
+  it('publishes an evidence page with zero copiers as an empty snapshot and marks the trader fresh (#835)', async () => {
+    configureCopierHistory()
+    mockGetHistory.mockImplementation(() => positionHistoryStream())
+    mockParseHistory.mockReturnValue([])
+
+    await expect(processTierB(job)).resolves.toMatchObject({
+      tradersCrawled: 1,
+      errors: 0,
+    })
+
+    expect(mockWriteCopierSnapshotRawArtifact).toHaveBeenCalledTimes(1)
+    expect(mockPublishCopierSnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({ query: expect.any(Function) }),
+      expect.objectContaining({ rows: [] })
+    )
+    expect(tierBProfileMarkerCalls()).toHaveLength(1)
+  })
+
   it('does not count or mark a trader fresh when private copier publication fails', async () => {
     configureCopierHistory()
     mockGetHistory.mockImplementation(() => positionHistoryStream())

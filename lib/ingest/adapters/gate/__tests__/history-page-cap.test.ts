@@ -134,6 +134,32 @@ describe('gate cfd copier page budget', () => {
     expect(pages).toHaveLength(2)
   })
 
+  it('yields a terminal empty first page as evidence of zero copiers (#835)', async () => {
+    const { pages, error } = await copiers(session(() => followers(0, 0)))
+    expect(error).toBeNull()
+    expect(pages.map((page) => page.pageIndex)).toEqual([1])
+  })
+
+  it('rejects an empty first page that still claims continuation', async () => {
+    const { pages, error } = await copiers(session(() => followers(0, 3)))
+    expect(pages).toHaveLength(0)
+    expect(String(error)).toMatch(/empty copier page still claims continuation/)
+  })
+
+  it('rejects an empty cfd first page that still reports copiers', async () => {
+    const { pages, error } = await copiers(
+      session(() => ({ code: 0, data: { pagecount: 1, totalcount: 23, list: [] } }))
+    )
+    expect(pages).toHaveLength(0)
+    expect(String(error)).toMatch(/empty copier page still reports copiers/)
+  })
+
+  it('rejects a success envelope without a follower list', async () => {
+    const { pages, error } = await copiers(session(() => ({ code: 0, data: {} })))
+    expect(pages).toHaveLength(0)
+    expect(String(error)).toMatch(/no follower list/)
+  })
+
   it('fails on a business error instead of treating it as an empty follower list', async () => {
     const { pages, error } = await copiers(session(() => ({ code: 40001, data: null })))
     expect(pages).toHaveLength(0)
@@ -181,5 +207,37 @@ describe('gate open positions pagination', () => {
         'leader-1'
       )
     ).rejects.toThrow(/refusing a partial book/)
+  })
+})
+
+describe('gate futures empty copier page (#835)', () => {
+  // Futures reports paging beside `data` (fixtures/follow-user-p1.json).
+  const followUser = (pagecount: number, totalcount: number) => ({
+    code: 200,
+    page: 1,
+    pagesize: 10,
+    pagecount,
+    totalcount,
+    data: [],
+  })
+  const copiers = (fetchSession: FetchSession) =>
+    collect(gateAdapter.getHistory(fetchSession, src, 'leader-1', 'copiers', null))
+
+  it('yields a terminal empty first page as evidence of zero copiers', async () => {
+    const { pages, error } = await copiers(session(() => followUser(0, 0)))
+    expect(error).toBeNull()
+    expect(pages.map((page) => page.pageIndex)).toEqual([1])
+  })
+
+  it('rejects an empty first page whose top-level pagecount reports more pages', async () => {
+    const { pages, error } = await copiers(session(() => followUser(2, 0)))
+    expect(pages).toHaveLength(0)
+    expect(String(error)).toMatch(/empty copier page still claims continuation/)
+  })
+
+  it('rejects an empty first page whose top-level totalcount reports copiers', async () => {
+    const { pages, error } = await copiers(session(() => followUser(1, 5)))
+    expect(pages).toHaveLength(0)
+    expect(String(error)).toMatch(/empty copier page still reports copiers/)
   })
 })

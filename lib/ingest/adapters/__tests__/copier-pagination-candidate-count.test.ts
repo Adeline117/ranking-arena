@@ -292,13 +292,13 @@ describe.each(cases)('$name copier pagination', (adapterCase) => {
     await expect(iterator.next()).rejects.toThrow('copier empty page still claims continuation')
   })
 
-  it('stops cleanly when an empty RAW page agrees with the reported total', async () => {
+  it('yields an empty first page that agrees with the reported total as zero-copier evidence (#835)', async () => {
     const payload = adapterCase.payload([], 0, 1)
     const { session, calls } = queuedSession([payload], adapterCase.needsWarmSession)
 
-    await expect(
-      collectCopierPages(adapterCase.adapter, session, adapterCase.src)
-    ).resolves.toEqual([])
+    const pages = await collectCopierPages(adapterCase.adapter, session, adapterCase.src)
+    expect(pages.map((page) => page.pageIndex)).toEqual([1])
+    expect(pages[0].payload).toEqual(payload)
     expect(calls).toHaveLength(1)
   })
 
