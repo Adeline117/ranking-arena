@@ -6,7 +6,7 @@
  * different pages for the same data depending on how they navigated. We
  * converge on /inbox as the single canonical hub (notifications + messages
  * tabs) and permanently redirect /notifications there, mirroring the saved-hub
- * consolidation. Any lingering links (e.g. MobileProfileMenu) resolve here.
+ * consolidation. Lingering external links and bookmarks resolve here.
  */
 
 import { redirect } from 'next/navigation'
