@@ -286,6 +286,7 @@ export function toTraderPageData(
     profile,
     performance,
     rank: t.rank ?? null,
+    rank_board: t.rankBoard ?? null,
     source_trader_id: t.traderKey,
     stats: legacyStats ? stats : null,
     portfolio,

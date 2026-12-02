@@ -1,7 +1,10 @@
 import {
   applyRankBoardFilter,
+  compareAcrossRankBoards,
   DEFAULT_RANK_BOARD,
   DOLLAR_BOARD_FILTER,
+  formatPnlOnBoard,
+  formatRankOnBoard,
   parseRankBoard,
   rankBoardOfRow,
 } from '../rank-board'
@@ -48,5 +51,32 @@ describe('rank board read helpers (#728)', () => {
     expect(rankBoardOfRow({ rank_board: 'usd' })).toBe('usd')
     expect(rankBoardOfRow({ rank_board: null })).toBe('usd')
     expect(rankBoardOfRow({})).toBe('usd')
+  })
+
+  it('labels a USDx rank so two rank 1s never read as the same claim', () => {
+    expect(formatRankOnBoard(1, 'usd')).toBe('#1')
+    expect(formatRankOnBoard(1, null)).toBe('#1')
+    expect(formatRankOnBoard(1, 'usdx')).toBe('USDx #1')
+  })
+
+  it('shows USDx money in USDx, dollar money unchanged', () => {
+    expect(formatPnlOnBoard('+$1.2K', 'usd')).toBe('+$1.2K')
+    expect(formatPnlOnBoard('+$1.2K', null)).toBe('+$1.2K')
+    expect(formatPnlOnBoard('+$1.2K', 'usdx')).toBe('+1.2K USDx')
+    expect(formatPnlOnBoard('-$3.00', 'usdx')).toBe('-3.00 USDx')
+    expect(formatPnlOnBoard('—', 'usdx')).toBe('—')
+  })
+
+  it('never compares across boards: dollar board first, then USDx', () => {
+    const items = [
+      { id: 'x1', rank_board: 'usdx', rank: 1 },
+      { id: 'u2', rank_board: 'usd', rank: 2 },
+      { id: 'n1', rank_board: null, rank: 1 },
+      { id: 'x2', rank_board: 'usdx', rank: 2 },
+    ]
+    const sorted = [...items].sort((a, b) =>
+      compareAcrossRankBoards(a, b, rankBoardOfRow, (x, y) => x.rank - y.rank)
+    )
+    expect(sorted.map((item) => item.id)).toEqual(['n1', 'u2', 'x1', 'x2'])
   })
 })

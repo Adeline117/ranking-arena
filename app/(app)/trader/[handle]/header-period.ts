@@ -138,6 +138,7 @@ export function applyHeaderPeriod(
       (period === '7D' ? perf?.score_confidence_7d : perf?.score_confidence_30d) ?? null,
     tradesCount: (period === '7D' ? perf?.trades_count_7d : perf?.trades_count_30d) ?? null,
     rank: entry?.rank ?? null,
+    rankBoard: entry?.rankBoard ?? null,
   }
 }
 

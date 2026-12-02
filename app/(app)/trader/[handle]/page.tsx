@@ -416,6 +416,7 @@ const getCurrentPublicLeaderboardMeta = cache(async (platform: string, traderKey
           roi: finiteOrNull(row.roi),
           pnl: finiteOrNull(row.pnl),
           idle: row.idle_window === true,
+          rankBoard: typeof row.rank_board === 'string' ? row.rank_board : null,
         }
       : null,
   }
@@ -518,6 +519,7 @@ export async function generateMetadata({
     roi?: number | null
     pnl?: number | null
     idle?: boolean
+    rankBoard?: string | null
   } | null = null
   let provenUnranked = false
   let idleOnly = false
@@ -548,10 +550,13 @@ export async function generateMetadata({
   const parts = [
     roi != null ? `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}% ROI` : null,
     score != null ? `Arena Score ${formatScoreWhole(score)}` : null,
-    rank != null ? `Ranked ${rank}` : null,
+    rank != null ? `Ranked ${rank}${lr?.rankBoard === 'usdx' ? ' on the USDx board' : ''}` : null,
   ].filter(Boolean)
 
   const pnl = !idle90d && typeof lr?.pnl === 'number' ? lr.pnl : null
+  // USDx-board money is in USDx, not dollars (#728).
+  const pnlUnitPrefix = lr?.rankBoard === 'usdx' ? '' : '$'
+  const pnlUnitSuffix = lr?.rankBoard === 'usdx' ? ' USDx' : ''
 
   // Root layout template appends ' | Arena', so the metadata title must NOT
   // include it (else the tab/SEO title doubles to '… | Arena | Arena').
@@ -560,7 +565,7 @@ export async function generateMetadata({
   const title = `${name} — ${exchange} Trader Performance & Stats`
   const ogTitle = `${title} | Arena`
   const rawDescription = parts.length
-    ? `${name} is a ${exchange} trader with ${parts.join(', ')}${pnl != null ? `. PnL: $${pnl >= 0 ? '+' : ''}${pnl >= 1000 || pnl <= -1000 ? (pnl / 1000).toFixed(1) + 'K' : pnl.toFixed(0)}` : ''}. Track performance history, analytics, and rankings on Arena.`
+    ? `${name} is a ${exchange} trader with ${parts.join(', ')}${pnl != null ? `. PnL: ${pnlUnitPrefix}${pnl >= 0 ? '+' : ''}${pnl >= 1000 || pnl <= -1000 ? (pnl / 1000).toFixed(1) + 'K' : pnl.toFixed(0)}${pnlUnitSuffix}` : ''}. Track performance history, analytics, and rankings on Arena.`
     : idle90d
       ? `${name} is a ${exchange} trader with no trading in the current 90-day ranking period. View trading history and rankings on Arena.`
       : `${name} is a ${exchange} crypto trader. View performance analytics, trading history, risk metrics, and rankings on Arena.`
@@ -755,6 +760,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
       source_aliases: publicSource !== servingResolved.source ? [publicSource] : undefined,
       source_trader_id: servingResolved.exchangeTraderId,
       rank: best?.rank ?? null,
+      rank_board: best?.rankBoard ?? null,
       roi: best?.headlineRoi ?? null,
       pnl: best?.headlinePnl?.value ?? null,
       // #802: set together with pnl, only when the published row verified it.
@@ -854,6 +860,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
         windowLabel={t(SUMMARY_WINDOW_KEY[summaryWindow])}
         metrics={{
           rank: servingTraderData.rank,
+          rankBoard: servingTraderData.rank_board ?? null,
           // Withheld when the account is idle in this window, or when the
           // ranking read failed and that is not known.
           arenaScore: displayScoreState === 'scored' ? summaryRow?.arena_score : null,
@@ -972,6 +979,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
           // performance object has no `rank` key, so reading it there left the
           // header rank badge permanently empty for these traders.
           rank: (serverTraderData.rank as number | null | undefined) ?? null,
+          rankBoard: (serverTraderData.rank_board as string | null | undefined) ?? null,
           profitability_score: (serverTraderData.performance as Record<string, unknown>)
             .profitability_score as number | null,
           risk_control_score: (serverTraderData.performance as Record<string, unknown>)

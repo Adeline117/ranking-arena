@@ -53,6 +53,21 @@ describe('TraderHeaderBadges cross-exchange percentile', () => {
     render(<TraderHeaderBadges rank={12} headlineWindow={headlineWindow} t={t} />)
     expect(screen.queryByTestId('percentile-badge')).toBeNull()
   })
+
+  // #728: the denominator counts both rank boards, so a board rank must not use it.
+  it.each(['usd', 'usdx'])('hides it once the rank is a %s-board rank', (rankBoard) => {
+    render(<TraderHeaderBadges rank={12} rankBoard={rankBoard} t={t} />)
+    expect(screen.queryByTestId('percentile-badge')).toBeNull()
+  })
+
+  it('names the USDx board, and only the USDx board', () => {
+    const { rerender } = render(<TraderHeaderBadges rank={3} rankBoard="usdx" t={t} />)
+    expect(screen.getByText('rankBoardUsdx')).toBeInTheDocument()
+    rerender(<TraderHeaderBadges rank={3} rankBoard="usd" t={t} />)
+    expect(screen.queryByText('rankBoardUsdx')).toBeNull()
+    rerender(<TraderHeaderBadges rank={3} t={t} />)
+    expect(screen.queryByText('rankBoardUsdx')).toBeNull()
+  })
 })
 
 describe('TraderHeaderBadges idle window', () => {

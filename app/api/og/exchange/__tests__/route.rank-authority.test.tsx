@@ -165,7 +165,7 @@ describe('exchange OG rank authority', () => {
 
     const select = topQueryCalls.find(({ method }) => method === 'select')
     expect(select?.args[0]).toBe(
-      'source,source_trader_id,handle,avatar_url,roi,pnl,win_rate,max_drawdown,arena_score,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id'
+      'source,source_trader_id,handle,avatar_url,roi,pnl,win_rate,max_drawdown,arena_score,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
     )
     expect(
       topQueryCalls.filter(({ method }) => method === 'order').map(({ args }) => args)

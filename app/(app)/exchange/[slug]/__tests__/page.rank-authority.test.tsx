@@ -128,7 +128,7 @@ describe('exchange landing page public rank authority', () => {
     expect(mockFrom).toHaveBeenNthCalledWith(1, 'public_ranked_leaderboard')
     expect(mockFrom).toHaveBeenNthCalledWith(2, 'public_ranked_leaderboard')
     expect(topQueryCalls.find(({ method }) => method === 'select')?.args[0]).toBe(
-      'source,source_trader_id,handle,arena_score,roi,pnl,win_rate,max_drawdown,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id'
+      'source,source_trader_id,handle,arena_score,roi,pnl,win_rate,max_drawdown,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
     )
     expect(countQueryCalls.find(({ method }) => method === 'select')?.args).toEqual([
       '*',

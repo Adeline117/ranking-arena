@@ -23,16 +23,25 @@ jest.mock('@/lib/api', () => ({
   getSupabaseAdmin: () => ({
     from: (table: string) => {
       if (table === 'public_ranked_leaderboard') {
+        // One read per rank board (#728); the board is not split here, so the
+        // USDx read is empty and the dollar read is every row.
+        let usdxBoard = false
         const chain = {
           select: () => chain,
-          eq: () => chain,
+          eq: (column: string, value: unknown) => {
+            if (column === 'rank_board' && value === 'usdx') usdxBoard = true
+            return chain
+          },
+          or: () => chain,
           not: () => chain,
           order: () => chain,
           limit: async () =>
             mockFetchError
               ? { data: null, error: mockFetchError }
               : {
-                  data: [{ source: 'bybit', source_trader_id: 't1', rank: 1, arena_score: 90 }],
+                  data: usdxBoard
+                    ? []
+                    : [{ source: 'bybit', source_trader_id: 't1', rank: 1, arena_score: 90 }],
                   error: null,
                 },
         }

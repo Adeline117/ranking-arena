@@ -143,6 +143,7 @@ export const TraderMetricCells = memo(function TraderMetricCells({
   const hasDrawdown = drawdownDisplay !== NULL_DISPLAY
   const copierCount = safeNonNegativeCount(trader.copiers ?? trader.followers)
   const rankingPeriod = useRankingPeriod()
+  // USDx board (#728): money is in USDx, never shown as dollars.
   const tradesCount = safeNonNegativeCount(trader.trades_count)
 
   return (
