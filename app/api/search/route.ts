@@ -973,7 +973,7 @@ export const GET = withPublic(
           ? 'roi'
           : 'identity'
     const minimumRoi = statsFilter?.minRoi
-    const scoredTraders =
+    const sortedTraders =
       traderSort === 'identity'
         ? currentTraders
             .map((trader) => {
@@ -996,6 +996,9 @@ export const GET = withPublic(
             )
             .map(({ trader }) => trader)
         : sortCurrentPublicSearchTraders(currentTraders, traderSort, minimumRoi)
+    // An exchange search merges leaderboard and index nominations, which can
+    // exceed the result limit; keep the top of the ranked order only.
+    const scoredTraders = isExchangeSearch ? sortedTraders.slice(0, effectiveLimit) : sortedTraders
     const traders = materializeSearchTraderResults(scoredTraders)
     const traderCandidates = dedupeSearchTraders(scoredTraders, searchExchangeName)
       .map(toPublicSearchTraderCandidate)

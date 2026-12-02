@@ -387,6 +387,31 @@ describe('unified search', () => {
     expect(body.results.traders.map((t: { id: string }) => t.id)).toEqual(['binance_futures:top'])
   })
 
+  it('caps a merged exchange search at the result limit, keeping the top of the ranked order', async () => {
+    mockMeiliAvailable.mockReturnValue(true)
+    mockMeiliSearch.mockResolvedValue({
+      hits: Array.from({ length: 5 }, (_, i) => {
+        trader(`idx${i}`, { arenaScore: 5 + i, rank: 100 + i })
+        return {
+          id: `binance_futures--idx${i}--90D`,
+          handle: `idx${i}`,
+          platform: 'binance_futures',
+        }
+      }),
+    })
+    mockGetLeaderboard.mockResolvedValue({
+      traders: Array.from({ length: 10 }, (_, i) =>
+        trader(`lb${i}`, { arenaScore: 90 - i, rank: i + 1 })
+      ),
+    })
+
+    const { body } = await call('q=binance')
+
+    const ids = body.results.traders.map((t: { id: string }) => t.id)
+    expect(ids).toHaveLength(10)
+    expect(ids).toEqual(Array.from({ length: 10 }, (_, i) => `binance_futures:lb${i}`))
+  })
+
   it('applies an ROI threshold and drops unranked traders', async () => {
     mockSearchTraders.mockResolvedValue([
       trader('small', { roi: 50 }),
