@@ -2251,9 +2251,9 @@ const en = {
   exchangePageCta: 'View Full {name} Rankings',
   exchangePageAboutTitle: 'About {name} Trader Rankings',
   exchangePageAboutBody:
-    'The Arena 90D public ranking lists {count} traders from {name}, ranked by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. Each ranking shows when its source data was last updated.',
+    '{count} {name} ({type}) traders ranked by Arena Score, which combines ROI, PnL, risk and 7/30/90-day consistency.',
   exchangePageAboutBodyEmpty:
-    'Arena ranks {name} traders by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. A ranking is published only while its source data is fresh and verified; none is published for {name} right now.',
+    '{name} ({type}) traders are ranked by Arena Score; no ranking is published right now.',
   sourceScopeNonZeroRoi:
     'Only traders whose return (ROI) for the period is not 0 are included: {name} does not list its traders with a 0% return in a stable order, so they cannot be shown completely.',
   exchangePageTypeFutures: 'Futures',
