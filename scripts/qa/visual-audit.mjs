@@ -52,7 +52,6 @@ const SECONDARY_ROUTES = [
   '/terms',
   '/login',
   '/onboarding',
-  '/referral',
   '/exchange/binance',
   '/rankings/tokens/BTC',
   '/s/BTC',

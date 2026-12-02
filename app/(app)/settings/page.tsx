@@ -13,7 +13,6 @@ const ExchangeConnectionManager = dynamic(
 )
 import { useToast } from '@/app/components/ui/Toast'
 import { useDialog } from '@/app/components/ui/Dialog'
-const ReferralCard = dynamic(() => import('@/app/components/profile/ReferralCard'), { ssr: false })
 const WalletSection = dynamic(
   () =>
     import('@/app/components/web3/wallet-components').then((m) => ({ default: m.WalletSection })),
@@ -585,11 +584,6 @@ export function SettingsContent() {
             unblockingId={h.unblockingId}
             onUnblock={h.handleUnblock}
           />
-
-          {/* Referral Section */}
-          <SectionCard id="referral" title={t('referralTitle')} description={t('referralDesc')}>
-            <ReferralCard />
-          </SectionCard>
 
           <AccountSection
             onLogout={h.handleLogout}

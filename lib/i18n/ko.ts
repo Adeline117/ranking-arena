@@ -214,7 +214,6 @@ const ko = {
   userReviews: '리뷰',
   // Claim trader
   claimTrader: '계정 인증',
-  referral: '추천 상태',
   claiming: '인증 중...',
   claimSubmitted: '인증 요청 제출됨',
   claimSuccess: '인증 성공! 이 트레이더에 계정이 연결되었습니다.',
@@ -5450,8 +5449,6 @@ const ko = {
   copyBackupCodes: '모든 코드 복사',
   bioTooLong: '자기소개는 200자 이내여야 합니다',
   invalidEmailFormat: '이메일 형식이 올바르지 않습니다',
-  referralTitle: '추천 프로그램 상태',
-  referralDesc: '현재 추천 초대와 보상을 이용할 수 없습니다.',
   copyText: '복사',
 
   // Watchlist page
@@ -6385,9 +6382,6 @@ const ko = {
   tokenRankingsSortPnl: '손익',
   tokenRankingsNoActivity: '아직 활동 없음',
   // V1 추천 프로그램 공개 보류
-  referralUnavailableTitle: '추천 프로그램을 이용할 수 없습니다',
-  referralUnavailableDescription: '현재 추천 초대와 보상을 이용할 수 없습니다.',
-  referralUnavailableHistoryNote: '기존 추천 기록이 보상의 자동 지급을 약속하지는 않습니다.',
   referralRewardBannerTitle: '추천 프로그램을 이용할 수 없습니다',
   referralRewardBannerSubtitle: '현재 새로운 추천 초대와 보상을 이용할 수 없습니다.',
   referralHowItWorks: '프로그램 상태',

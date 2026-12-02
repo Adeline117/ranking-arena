@@ -206,7 +206,6 @@ const ja = {
   userNumber: 'ユーザー番号',
   userReviews: 'レビュー',
   claimTrader: 'アカウント申請',
-  referral: '紹介の状況',
   claiming: '申請中...',
   claimSubmitted: '申請が送信されました',
   claimSuccess: '申請に成功しました！アカウントがこのトレーダーにリンクされました。',
@@ -5204,8 +5203,6 @@ const ja = {
   copyBackupCodes: 'すべてのコードをコピー',
   bioTooLong: '自己紹介は200文字以内にしてください',
   invalidEmailFormat: 'メールアドレスの形式が無効です',
-  referralTitle: '紹介プログラムの状況',
-  referralDesc: '現在、紹介の招待と特典は利用できません。',
   copyText: 'コピー',
 
   // Watchlist page
@@ -6151,9 +6148,6 @@ const ja = {
   tokenRankingsSortPnl: '損益',
   tokenRankingsNoActivity: 'まだ取引なし',
   // V1 紹介プログラム公開保留
-  referralUnavailableTitle: '紹介プログラムは利用できません',
-  referralUnavailableDescription: '現在、紹介の招待と特典は利用できません。',
-  referralUnavailableHistoryNote: '既存の紹介履歴は、特典が自動付与されることを意味しません。',
   referralRewardBannerTitle: '紹介プログラムは利用できません',
   referralRewardBannerSubtitle: '現在、新しい紹介の招待と特典は利用できません。',
   referralHowItWorks: 'プログラムの状況',

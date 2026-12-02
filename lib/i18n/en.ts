@@ -214,7 +214,6 @@ const en = {
   userReviews: 'reviews',
   // Claim trader
   claimTrader: 'Claim Account',
-  referral: 'Referral status',
   claiming: 'Claiming...',
   claimSubmitted: 'Claim Submitted',
   claimSuccess: 'Claim successful! Your account has been linked to this trader.',
@@ -5607,8 +5606,6 @@ const en = {
   copyBackupCodes: 'Copy all codes',
   bioTooLong: 'Bio must be 200 characters or less',
   invalidEmailFormat: 'Invalid email format',
-  referralTitle: 'Referral status',
-  referralDesc: 'Referral invitations and rewards are currently unavailable.',
   copyText: 'Copy',
   auditLog: 'Audit Log',
   moderationQueue: 'Moderation Queue',
@@ -6504,9 +6501,6 @@ const en = {
   tokenRankingsSortPnl: 'PnL',
   tokenRankingsNoActivity: 'No activity yet',
   // V1 referral-program publication hold
-  referralUnavailableTitle: 'Referral program unavailable',
-  referralUnavailableDescription: 'Referral invitations and rewards are currently unavailable.',
-  referralUnavailableHistoryNote: 'Existing referral history does not promise automatic rewards.',
   referralRewardBannerTitle: 'Referral program unavailable',
   referralRewardBannerSubtitle: 'New referral invitations and rewards are currently unavailable.',
   referralHowItWorks: 'Program status',

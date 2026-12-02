@@ -168,9 +168,9 @@ API 和展示/新链接传播：`GET`/`POST /api/referral` 与 `POST /api/referr
 它们不解析 endpoint query/body、不做 rate limit，也不读取、生成或写入推荐码、attribution、reward
 或其他推荐记录（认证本身的身份校验除外）。
 
-`/referral`、Settings 的 Referral card、付款成功页的推荐交叉推广，以及 rank-share URL/card 的
-`ref` 参数均不再提供邀请、链接复制、进度或 Pro 奖励承诺。页面只显示 V1 验证暂停状态；已有推荐
-历史不构成自动发奖承诺。这是 source-only boundary，不改变或证明任何已部署代码、历史记录或外部
+`/referral` 页面与 Settings 的 Referral card 已删除（#820，旧链接 301 到首页）；付款成功页的推荐
+交叉推广，以及 rank-share URL/card 的 `ref` 参数均不再提供邀请、链接复制、进度或 Pro 奖励承诺；
+已有推荐历史不构成自动发奖承诺。这是 source-only boundary，不改变或证明任何已部署代码、历史记录或外部
 状态。
 
 ---

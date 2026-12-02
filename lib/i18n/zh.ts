@@ -207,7 +207,6 @@ const zh = {
   userReviews: '条用户评价',
   // 认领交易员
   claimTrader: '申请认领',
-  referral: '推荐状态',
   claiming: '申请中...',
   claimSubmitted: '已提交认领申请',
   claimSuccess: '认领成功！您的账号已与此交易员账号合并。',
@@ -5466,8 +5465,6 @@ const zh = {
   copyBackupCodes: '复制所有备用码',
   bioTooLong: '简介不能超过 200 个字符',
   invalidEmailFormat: '邮箱格式无效',
-  referralTitle: '推荐状态',
-  referralDesc: '目前推荐邀请和奖励暂不可用。',
   copyText: '复制',
   reportIssue: '报告问题',
   helpAndFeedback: '帮助与反馈',
@@ -6336,9 +6333,6 @@ const zh = {
   tokenRankingsSortPnl: '盈亏',
   tokenRankingsNoActivity: '暂无交易活动',
   // V1 推荐计划发布暂停
-  referralUnavailableTitle: '推荐计划暂不可用',
-  referralUnavailableDescription: '目前推荐邀请和奖励暂不可用。',
-  referralUnavailableHistoryNote: '已有推荐历史不代表会自动发放奖励。',
   referralRewardBannerTitle: '推荐计划暂不可用',
   referralRewardBannerSubtitle: '目前推荐邀请和奖励暂不可用。',
   referralHowItWorks: '计划状态',

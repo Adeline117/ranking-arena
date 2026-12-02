@@ -46,7 +46,6 @@ const STATIC_ROUTES = [
   // 营收 / 转化
   '/pricing',
   '/pricing/success',
-  '/referral',
   '/tip/success',
   // 账号 / 认证（未登录应跳登录墙而非崩）
   '/login',
