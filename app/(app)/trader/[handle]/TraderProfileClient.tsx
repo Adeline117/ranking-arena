@@ -1596,34 +1596,31 @@ export default function TraderProfileClient({
           />
         </div>
 
-        {/* Rank sparkline — 7-day rank trajectory.
-            CLS 修复(Lighthouse 2026-07-10, trader CLS 0.144 元凶):此条此前等
-            客户端 rank-history fetch 到达才渲染,出现瞬间把下方 ExchangeLinksBar/
-            tabs/profile-grid 整体下推 ~34px(两次 grid shift 合计 0.098)。
-            服务端已知 rank(data.rank)时首帧即预留固定高度,数据到了往里填——
-            无 rank 的交易员照旧不渲染,不留空洞。 */}
-        {!suppressAccountMetrics &&
-          (rankSparklineData.length >= 2 || headerAccountMetrics.rank != null) && (
-            <Box
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: tokens.spacing[2],
-                marginTop: tokens.spacing[2],
-                marginBottom: tokens.spacing[1],
-                minHeight: 24,
-              }}
-            >
-              {rankSparklineData.length >= 2 && (
-                <>
-                  <Text size="xs" color="tertiary">
-                    {t('rankTrend')}
-                  </Text>
-                  <RankSparkline data={rankSparklineData} width={80} height={24} />
-                </>
-              )}
-            </Box>
-          )}
+        {/* Rank sparkline — 7-day rank trajectory. Rendered only with real
+            points (#825). It used to reserve a 24px row for every ranked trader
+            (CLS fix 2026-07-10), but public rank history has no publication
+            proof and both /api/trader/rank-history and the bundled payload
+            return an empty history (lib/rankings/public-rank-history.ts), so
+            that row was a permanent blank gap between the header and the
+            metric cards. When a published history projection exists, bundle
+            it server-side so the row is present on the first frame. */}
+        {!suppressAccountMetrics && rankSparklineData.length >= 2 && (
+          <Box
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: tokens.spacing[2],
+              marginTop: tokens.spacing[2],
+              marginBottom: tokens.spacing[1],
+              minHeight: 24,
+            }}
+          >
+            <Text size="xs" color="tertiary">
+              {t('rankTrend')}
+            </Text>
+            <RankSparkline data={rankSparklineData} width={80} height={24} />
+          </Box>
+        )}
 
         {/* Core metrics directly under the header (#694); they used to be
             reachable only at the bottom of the page. Missing values show "—". */}
