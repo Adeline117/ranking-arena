@@ -220,7 +220,6 @@ const AUTH_EXTRA_ROUTES = [
   '/messages',
   '/inbox',
   '/my-posts',
-  '/user-center',
 ]
 
 function isWhitelisted(url) {

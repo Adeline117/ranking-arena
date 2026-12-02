@@ -21,7 +21,7 @@ import {
 import { shouldFreezeTipCheckout } from '@/lib/security/tip-checkout-cutover'
 
 // Page routes requiring Supabase auth redirect
-const _AUTH_PROTECTED_PAGES = ['/settings', '/favorites', '/user-center', '/inbox', '/my-posts']
+const _AUTH_PROTECTED_PAGES = ['/settings', '/favorites', '/inbox', '/my-posts']
 
 // CSRF 配置
 const CSRF_COOKIE_NAME = 'csrf-token'

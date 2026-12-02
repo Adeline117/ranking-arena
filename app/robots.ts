@@ -24,7 +24,6 @@ export default function robots(): MetadataRoute.Robots {
           '/portfolio',
           '/notifications',
           '/channels',
-          '/user-center',
           '/exchange/auth',
           '/auth',
           '/reset-password',

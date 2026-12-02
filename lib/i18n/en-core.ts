@@ -24,7 +24,6 @@ const enCore = {
   settings: 'Settings',
   mainNavigation: 'Main navigation',
   myHome: 'My Home',
-  userCenter: 'User Center',
   notifications: 'Notifications',
   about: 'About',
 

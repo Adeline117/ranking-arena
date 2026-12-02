@@ -134,7 +134,7 @@ export function getExpActionLabel(key: string, t: (k: string) => string): string
   // Action keys arrive snake_case (e.g. "login", "read_checkin") but the i18n
   // dictionaries define camelCase keys (expActionLogin, expActionReadCheckin).
   // The old `expAction_${key}` lookup never matched → the raw key leaked to the
-  // user on /user-center. Convert snake_case → PascalCase before lookup.
+  // user. Convert snake_case → PascalCase before lookup.
   const camel = key.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())
   const dictKey = `expAction${camel.charAt(0).toUpperCase()}${camel.slice(1)}`
   return t(dictKey) || key

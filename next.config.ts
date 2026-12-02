@@ -678,6 +678,8 @@ const nextConfig = {
       { source: '/tip/success', destination: '/', permanent: true },
       // 5 步新手引导删除：注册/登录后直接回到 returnUrl。
       { source: '/onboarding', destination: '/', permanent: true },
+      // 等级/经验值中心删除；会员状态与订阅管理并入 /settings。
+      { source: '/user-center', destination: '/settings', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },

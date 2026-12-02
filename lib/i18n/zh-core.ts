@@ -339,7 +339,6 @@ const zhCore = {
   upgrade: '升级',
   upgradeToPro: '升级到 Pro',
   upvote: '赞同',
-  userCenter: '用户中心',
   userMenu: '用户菜单',
   viewDetails: '查看详情',
   viewMyProfile: '查看我的主页',
