@@ -5268,7 +5268,6 @@ const zh = {
   exchangeRankingsColTopDecileRoi: '前 10% ROI',
   exchangeRankingsColProfitable: '盈利占比',
   exchangeRankingsColCopierPnl: '跟单盈亏',
-  exchangeRankingsColBotShare: '机器人占比',
   exchangeRankingsColAsOf: '数据时间',
   exchangeRankingsEmpty: '该周期暂无交易所数据，请稍后再来。',
   exchangeRankingsNote:

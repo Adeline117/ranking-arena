@@ -5404,7 +5404,6 @@ const en = {
   exchangeRankingsColTopDecileRoi: 'Top 10% ROI',
   exchangeRankingsColProfitable: 'Profitable',
   exchangeRankingsColCopierPnl: 'Copier PnL',
-  exchangeRankingsColBotShare: 'Bot share',
   exchangeRankingsColAsOf: 'As of',
   exchangeRankingsEmpty: 'No exchange data for this timeframe yet — check back soon.',
   exchangeRankingsNote:

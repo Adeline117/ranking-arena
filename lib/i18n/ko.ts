@@ -5251,7 +5251,6 @@ const ko = {
   exchangeRankingsColTopDecileRoi: '상위 10% ROI',
   exchangeRankingsColProfitable: '수익 비율',
   exchangeRankingsColCopierPnl: '카피 손익',
-  exchangeRankingsColBotShare: '봇 비율',
   exchangeRankingsColAsOf: '데이터 기준',
   exchangeRankingsEmpty: '이 기간의 거래소 데이터가 아직 없습니다. 잠시 후 다시 확인해 주세요.',
   exchangeRankingsNote:

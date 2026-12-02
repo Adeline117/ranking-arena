@@ -5005,7 +5005,6 @@ const ja = {
   exchangeRankingsColTopDecileRoi: '上位 10% ROI',
   exchangeRankingsColProfitable: '黒字率',
   exchangeRankingsColCopierPnl: 'コピー損益',
-  exchangeRankingsColBotShare: 'ボット比率',
   exchangeRankingsColAsOf: 'データ時点',
   exchangeRankingsEmpty: 'このタイムフレームの取引所データはまだありません。後ほどご確認ください。',
   exchangeRankingsNote:
