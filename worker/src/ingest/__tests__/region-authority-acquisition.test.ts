@@ -261,7 +261,7 @@ describe('region authority acquisition contention retry', () => {
     expect(jest.getTimerCount()).toBe(0)
   })
 
-  it('parks an in-flight acquire at the deadline and releases a late active result', async () => {
+  it('keeps an uncontended in-flight acquire pending past the deadline and releases it after abort', async () => {
     jest.useFakeTimers()
     const controller = new AbortController()
     const active = activeLifecycle()
@@ -299,6 +299,80 @@ describe('region authority acquisition contention retry', () => {
     await rejection
     expect(active.stopAfterDrain).toHaveBeenCalledTimes(1)
     expect(settled).toHaveBeenCalledTimes(1)
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  it('returns a late active lifecycle when the store recovers without any contention (#814)', async () => {
+    jest.useFakeTimers()
+    const active = activeLifecycle()
+    const log = jest.fn()
+    let resolveAcquire!: (result: AcquireRegionAuthorityLifecycleResult) => void
+    const acquireLifecycle = jest.fn(
+      () =>
+        new Promise<AcquireRegionAuthorityLifecycleResult>((resolve) => {
+          resolveAcquire = resolve
+        })
+    )
+    const acquisition = acquireRegionAuthorityLifecycleWithRetry(
+      options(acquireLifecycle, undefined, { contentionDeadlineMs: 10_000, log })
+    )
+    const settled = jest.fn()
+    void acquisition.then(settled, settled)
+
+    await flushAcquisition()
+    await jest.advanceTimersByTimeAsync(10_000 + REGION_AUTHORITY_ACQUISITION_PARK_KEEPALIVE_MS * 3)
+    await flushAcquisition()
+    expect(acquireLifecycle).toHaveBeenCalledTimes(1)
+    expect(settled).not.toHaveBeenCalled()
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log).toHaveBeenLastCalledWith(
+      '[ingest-worker] local authority acquisition still pending past contention deadline without contention; waiting for the authority store'
+    )
+
+    resolveAcquire({ lifecycle: active.lifecycle, status: 'active' })
+    await expect(acquisition).resolves.toBe(active.lifecycle)
+    expect(active.stopAfterDrain).not.toHaveBeenCalled()
+    expect(log).not.toHaveBeenCalledWith(
+      '[ingest-worker] local authority acquisition parked after contention deadline'
+    )
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  it('parks at once when contention is first observed after the deadline', async () => {
+    jest.useFakeTimers()
+    const controller = new AbortController()
+    const log = jest.fn()
+    let resolveAcquire!: (result: AcquireRegionAuthorityLifecycleResult) => void
+    const acquireLifecycle = jest.fn(
+      () =>
+        new Promise<AcquireRegionAuthorityLifecycleResult>((resolve) => {
+          resolveAcquire = resolve
+        })
+    )
+    const acquisition = acquireRegionAuthorityLifecycleWithRetry(
+      options(acquireLifecycle, controller.signal, {
+        contentionDeadlineMs: 10_000,
+        log,
+        retryAfterMs: 3_000,
+      })
+    )
+    const rejection = expect(acquisition).rejects.toMatchObject({ code: 'aborted' })
+    const settled = jest.fn()
+    void acquisition.then(settled, settled)
+
+    await flushAcquisition()
+    await jest.advanceTimersByTimeAsync(10_000)
+    resolveAcquire(contended())
+    await flushAcquisition()
+    await jest.advanceTimersByTimeAsync(30_000)
+    expect(acquireLifecycle).toHaveBeenCalledTimes(1)
+    expect(log).toHaveBeenLastCalledWith(
+      '[ingest-worker] local authority acquisition parked after contention deadline'
+    )
+    expect(settled).not.toHaveBeenCalled()
+
+    controller.abort(new Error('deployment cancelled'))
+    await rejection
     expect(jest.getTimerCount()).toBe(0)
   })
 
