@@ -20,8 +20,8 @@
  *
  * Gate (per derived window): the evidence rule applies only where a registered
  * profile capture contract covers the window and the sort metric
- * (profileContractTimeframes). Sources without one (mexc_futures,
- * hyperliquid today) keep the pre-#616 board exactly — fresh
+ * (profileContractTimeframes). Sources without one (hyperliquid today) keep
+ * the pre-#616 board exactly — fresh
  * stats, headlines as stored, no RPC call — and stay untrusted at
  * publication; they switch over automatically once a contract is registered.
  *
