@@ -16,6 +16,7 @@
 #   20261120235710 register_blofin_spot_profile_capture_contract
 #   20261121000026 register_bitget_cfd_profile_capture_contract
 #   20261128180606 register_btcc_okx_profile_capture_contracts
+#   20261201102006 register_mexc_profile_capture_contract
 #
 # Proves:
 #   order    - the registration refuses to run before the ledger, and does not
@@ -40,6 +41,7 @@ LEDGER=20261116215328_profile_acquisition_evidence_ledger.sql
 REGISTER_FIRST=20261117015119_register_profile_capture_contracts.sql
 REGISTER_BLOFIN_SPOT=20261120235710_register_blofin_spot_profile_capture_contract.sql
 REGISTER_BTCC_OKX=20261128180606_register_btcc_okx_profile_capture_contracts.sql
+REGISTER_MEXC=20261201102006_register_mexc_profile_capture_contract.sql
 REGISTER=20261121000026_register_bitget_cfd_profile_capture_contract.sql
 
 for executable in initdb pg_ctl psql; do
@@ -183,7 +185,8 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status) VALUES
   (7, 'bitget_spot', 'bitget', 'active'),
   (8, 'bitget_cfd', 'bitget', 'active'),
   (9, 'btcc_futures', 'btcc', 'active'),
-  (10, 'okx_futures', 'okx', 'active');
+  (10, 'okx_futures', 'okx', 'active'),
+  (12, 'mexc_futures', 'mexc', 'active');
 INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
   (11, 'okx_spot', 'okx', 'active', 'spot');
 INSERT INTO arena.traders (id, source_id, exchange_trader_id)
@@ -221,6 +224,7 @@ psql_in postgres -f "$MIGRATIONS/$REGISTER_FIRST"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_BLOFIN_SPOT"
 psql_in postgres -f "$MIGRATIONS/$REGISTER"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_BTCC_OKX"
+psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC"
 
 # ---------------------------------------------------------------------------
 # exact: the registered rows are the code registry, field by field.

@@ -28,6 +28,7 @@ import {
   BLOFIN_SPOT_PROFILE_CAPTURE,
 } from '../adapters/blofin/profile-capture-contract'
 import { BITGET_CFD_PROFILE_CAPTURE } from '../adapters/bitget/profile-capture-contract'
+import { MEXC_FUTURES_PROFILE_CAPTURE } from '../adapters/mexc/profile-capture-contract'
 import {
   OKX_FUTURES_PROFILE_CAPTURE,
   OKX_SPOT_PROFILE_CAPTURE,
@@ -302,6 +303,7 @@ export const PROFILE_CAPTURE_CONTRACTS: ReadonlyMap<string, ProfileCaptureContra
     OKX_SPOT_PROFILE_CAPTURE,
     TOOBIT_FUTURES_PROFILE_CAPTURE,
     BITGET_CFD_PROFILE_CAPTURE,
+    MEXC_FUTURES_PROFILE_CAPTURE,
   ].map((contract) => [contract.sourceSlug, contract])
 )
 
