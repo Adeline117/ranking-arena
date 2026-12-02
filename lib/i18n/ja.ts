@@ -183,9 +183,6 @@ const ja = {
   traderNotRegistered: '未登録トレーダー',
   traderNotRegisteredDesc: 'このトレーダーはこのアカウントを申請していません',
   unclaimedBadge: '未申請',
-  communityDiscoverTitle: 'コミュニティに参加',
-  communityDiscoverDesc:
-    '戦略を議論し、インサイトを共有し、他のトレーダーとグループに参加しましょう。',
   claimThisProfile: 'このプロフィールを申請する',
   claimYourProfile: 'あなたですか？プロフィールを申請しましょう',
   claimYourProfileShort: 'あなたのアカウントですか？申請してプロフィールをカスタマイズしましょう。',

@@ -185,8 +185,6 @@ const zh = {
   traderNotRegistered: '交易员未入驻',
   traderNotRegisteredDesc: '该交易员尚未认领此账号',
   unclaimedBadge: '未认领',
-  communityDiscoverTitle: '加入交易社区',
-  communityDiscoverDesc: '与其他交易员交流策略、分享观点、加入交易小组。',
   claimThisProfile: '认领此主页',
   claimYourProfile: '这是你吗？认领你的主页',
   claimYourProfileShort: '这是你的交易账号吗？认领后可以自定义主页。',

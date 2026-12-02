@@ -7,9 +7,8 @@
  */
 
 import React from 'react'
-import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { tokens, alpha, alpha as colorAlpha } from '@/lib/design-tokens'
+import { tokens, alpha } from '@/lib/design-tokens'
 import { SectionErrorBoundary } from '@/app/components/utils/ErrorBoundary'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { Box, Text } from '@/app/components/base'
@@ -17,7 +16,6 @@ import OverviewPerformanceCard, {
   type ExtendedPerformance,
 } from '@/app/components/trader/OverviewPerformanceCard'
 import { ChartSkeleton } from '@/app/components/ui/Skeleton'
-import { features } from '@/lib/features'
 import type { TraderProfile, TraderPerformance } from '@/lib/data/trader'
 import type { EquityCurveData } from '@/app/(app)/u/[handle]/components/types'
 import type { UnregisteredTraderData } from '@/app/(app)/trader/[handle]/TraderProfileClient'
@@ -164,14 +162,13 @@ export const OverviewTab = React.memo(function OverviewTab({
   const { t } = useLanguage()
   const isAggregateView = hasMultipleAccounts && activeAccount === 'all'
   const showSimilarTraders = !suppressAccountContent && traderSimilar.length > 0
-  const showSidebar = showSimilarTraders || features.social
 
   return (
     <Box
       className="profile-grid"
       style={{
         display: 'grid',
-        gridTemplateColumns: showSidebar ? '1fr 300px' : '1fr',
+        gridTemplateColumns: showSimilarTraders ? '1fr 300px' : '1fr',
         gap: tokens.spacing[6],
         maxWidth: '100%',
         overflow: 'hidden',
@@ -524,67 +521,12 @@ export const OverviewTab = React.memo(function OverviewTab({
         )}
       </Box>
 
-      {showSidebar && (
-        <Box
-          style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[6], minWidth: 0 }}
-        >
-          {showSimilarTraders && (
-            <SectionErrorBoundary>
-              <SimilarTraders traders={traderSimilar} />
-            </SectionErrorBoundary>
-          )}
-          {features.social && (
-            <Link href="/groups" prefetch={false} style={{ textDecoration: 'none' }}>
-              <Box
-                className="glass-card"
-                style={{
-                  padding: tokens.spacing[5],
-                  background: tokens.colors.bg.secondary,
-                  borderRadius: tokens.radius.xl,
-                  border: `1px solid ${alpha(tokens.colors.border.primary, 38)}`,
-                  transition: 'all 0.2s',
-                  cursor: 'pointer',
-                }}
-                onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
-                  e.currentTarget.style.borderColor = colorAlpha(tokens.colors.accent.primary, 38)
-                }}
-                onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
-                  e.currentTarget.style.borderColor = colorAlpha(tokens.colors.border.primary, 38)
-                }}
-              >
-                <Box
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    marginBottom: tokens.spacing[2],
-                  }}
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke={tokens.colors.accent.primary}
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M23 21v-2a4 4 0 00-3-3.87" />
-                    <path d="M16 3.13a4 4 0 010 7.75" />
-                  </svg>
-                  <Text size="sm" weight="bold" style={{ color: tokens.colors.text.primary }}>
-                    {t('communityDiscoverTitle')}
-                  </Text>
-                </Box>
-                <Text size="xs" style={{ color: tokens.colors.text.secondary, lineHeight: 1.5 }}>
-                  {t('communityDiscoverDesc')}
-                </Text>
-              </Box>
-            </Link>
-          )}
+      {/* #825: the sidebar holds similar traders only (no generic community card). */}
+      {showSimilarTraders && (
+        <Box style={{ minWidth: 0 }}>
+          <SectionErrorBoundary>
+            <SimilarTraders traders={traderSimilar} />
+          </SectionErrorBoundary>
         </Box>
       )}
     </Box>
