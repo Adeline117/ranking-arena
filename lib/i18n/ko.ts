@@ -41,10 +41,8 @@ const ko = {
   requestTimeout: '요청 시간이 초과되었습니다. 네트워크를 확인해 주세요',
   unknownErrorOccurred: '오류가 발생했습니다. 나중에 다시 시도해 주세요',
   checkNetworkAndRetry: '네트워크 연결을 확인하고 다시 시도해 주세요',
-  serverUnavailable: '서버가 일시적으로 사용할 수 없습니다. 나중에 다시 시도해 주세요',
   resourceNotFound: '찾으시는 리소스가 존재하지 않습니다',
   noAccessPermission: '이 콘텐츠에 접근할 권한이 없습니다',
-  requestTimeoutRetry: '요청 시간이 초과되었습니다. 나중에 다시 시도해 주세요',
   retry: '재시도',
   free: '무료',
   member: '멤버',
@@ -2148,13 +2146,6 @@ const ko = {
   globalErrorId: '오류 ID',
   globalErrorRetrying: '재시도 중...',
   globalErrorReload: '새로고침',
-
-  // Wrapped 랭크 카드 — 빈 상태 (이 핸들의 랭킹 데이터가 아직 없음)
-  wrappedEmptyTitle: '아직 랭크 카드가 없습니다',
-  wrappedEmptyDesc:
-    '이 계정의 랭킹 스냅샷이 아직 없습니다. 트레이더가 충분한 추적 성과 데이터를 쌓으면 랭크 카드가 표시됩니다. 잠시 후 다시 확인해 주세요.',
-  wrappedEmptyHome: '홈으로 돌아가기',
-  wrappedEmptyRankings: '랭킹 보기',
 
   // 거래소 랜딩 페이지 (/exchange/[slug])
   exchangePageTitle: '{name} 상위 트레이더 및 랭킹',

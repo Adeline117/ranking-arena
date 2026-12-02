@@ -191,7 +191,6 @@ const ANON_ROUTES = [
   '/s/BTC',
   '/hashtag/btc',
   '/exchange/binance',
-  '/wrapped/soul',
   '/u/arena_bot',
 ]
 

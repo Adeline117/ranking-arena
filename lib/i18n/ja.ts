@@ -41,10 +41,8 @@ const ja = {
   requestTimeout: 'リクエストがタイムアウトしました。ネットワークを確認してください',
   unknownErrorOccurred: 'エラーが発生しました。後ほどお試しください',
   checkNetworkAndRetry: 'ネットワーク接続を確認して、もう一度お試しください',
-  serverUnavailable: 'サーバーが一時的に利用できません。後ほどお試しください',
   resourceNotFound: 'お探しのリソースは存在しません',
   noAccessPermission: 'このコンテンツへのアクセス権限がありません',
-  requestTimeoutRetry: 'リクエストがタイムアウトしました。後ほどお試しください',
   retry: '再試行',
   free: '無料',
   member: 'メンバー',
@@ -2056,13 +2054,6 @@ const ja = {
   globalErrorId: 'エラーID',
   globalErrorRetrying: '再試行中...',
   globalErrorReload: '再読み込み',
-
-  // Wrapped ランクカード — 空の状態（このハンドルのランキングデータがまだない）
-  wrappedEmptyTitle: 'ランクカードはまだありません',
-  wrappedEmptyDesc:
-    'このアカウントのランキングスナップショットはまだありません。トレーダーに十分な追跡パフォーマンスデータが蓄積されると、ランクカードが表示されます。しばらくしてからもう一度ご確認ください。',
-  wrappedEmptyHome: 'ホームに戻る',
-  wrappedEmptyRankings: 'ランキングを見る',
 
   // 取引所ランディングページ (/exchange/[slug])
   exchangePageTitle: '{name} トップトレーダーとランキング',

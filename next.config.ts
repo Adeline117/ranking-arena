@@ -672,6 +672,8 @@ const nextConfig = {
       // #819 减法（2026-12）：低价值页面删除，旧链接永久重定向到最近的现存页面。
       { source: '/quiz', destination: '/learn', permanent: true },
       { source: '/quiz/:path*', destination: '/learn', permanent: true },
+      // 年度回顾卡 /wrapped 删除：交给 /share/rank 解析交易员后跳到详情页（?platform 原样透传）。
+      { source: '/wrapped/:handle', destination: '/share/rank/:handle', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },

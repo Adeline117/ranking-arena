@@ -41,10 +41,8 @@ const zh = {
   requestTimeout: '请求超时，请检查网络后重试',
   unknownErrorOccurred: '遇到了未知问题，请稍后重试或联系客服',
   checkNetworkAndRetry: '请检查网络连接后重试',
-  serverUnavailable: '服务器暂时不可用，请稍后重试',
   resourceNotFound: '您访问的资源不存在',
   noAccessPermission: '您没有权限访问此内容',
-  requestTimeoutRetry: '请求超时，请稍后重试',
   retry: '重试',
   free: '免费',
   member: '会员',
@@ -2227,13 +2225,6 @@ const zh = {
   globalErrorId: '错误 ID',
   globalErrorRetrying: '重试中...',
   globalErrorReload: '重新加载',
-
-  // Wrapped 排名卡 — 空态（该 handle 暂无榜单数据）
-  wrappedEmptyTitle: '暂无年度总结数据',
-  wrappedEmptyDesc:
-    '我们还没有这个账号的排名快照。当交易员积累足够的可追踪业绩数据后，排名卡就会生成——稍后再来看看。',
-  wrappedEmptyHome: '返回首页',
-  wrappedEmptyRankings: '浏览排行榜',
 
   // 交易所落地页 (/exchange/[slug])
   exchangePageTitle: '{name} 顶级交易员与排行榜',

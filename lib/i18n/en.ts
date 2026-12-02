@@ -41,10 +41,8 @@ const en = {
   requestTimeout: 'Request timed out, please check your network',
   unknownErrorOccurred: 'An error occurred, please try again later',
   checkNetworkAndRetry: 'Please check your network connection and try again',
-  serverUnavailable: 'Server temporarily unavailable, please try again later',
   resourceNotFound: 'The resource you are looking for does not exist',
   noAccessPermission: 'You do not have permission to access this content',
-  requestTimeoutRetry: 'Request timed out, please try again later',
   retry: 'Retry',
   free: 'Free',
   member: 'Member',
@@ -2230,13 +2228,6 @@ const en = {
   globalErrorId: 'Error ID',
   globalErrorRetrying: 'Retrying...',
   globalErrorReload: 'Reload',
-
-  // Wrapped rank card — empty state (no leaderboard data for this handle yet)
-  wrappedEmptyTitle: 'No Rank Card Yet',
-  wrappedEmptyDesc:
-    "We don't have a ranking snapshot for this account yet. Rank cards appear once the trader has enough tracked performance data — check back soon.",
-  wrappedEmptyHome: 'Back to Home',
-  wrappedEmptyRankings: 'Browse Rankings',
 
   // Exchange landing page (/exchange/[slug])
   exchangePageTitle: '{name} Top Traders & Rankings',

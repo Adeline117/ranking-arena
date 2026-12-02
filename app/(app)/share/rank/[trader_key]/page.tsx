@@ -1,8 +1,8 @@
 /**
- * /share/rank/[trader_key] -- redirect to /wrapped/[handle]
+ * /share/rank/[trader_key] -- share URL that redirects to the trader detail page
  *
- * Legacy share URL. Looks up trader_key -> handle mapping and redirects.
- * If handle can't be resolved, renders the wrapped card in place as fallback.
+ * Resolves trader_key to its source + source_trader_id and redirects to
+ * /trader/<source_trader_id>?platform=<source>. An unresolvable key is a 404.
  *
  * Bot crawlers (X/Twitter) see the OG meta tags in generateMetadata before
  * the redirect happens, so social cards still work even during redirect.
@@ -18,8 +18,6 @@ import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
-import WrappedCardClient from '@/app/(app)/wrapped/[handle]/WrappedCardClient'
-import type { WrappedTraderData } from '@/app/(app)/wrapped/[handle]/page'
 import { BASE_URL } from '@/lib/constants/urls'
 import { platformLabel } from '@/lib/constants/platform-labels'
 import { createLogger } from '@/lib/utils/logger'
@@ -114,16 +112,47 @@ function verifiedShareRank(
 // for 30+ seconds. Race against this timeout so users see a fast 404 instead.
 const SSR_TIMEOUT_MS = 3000
 
+interface ShareTraderData {
+  handle: string
+  displayName: string
+  platform: string
+  platformLabel: string
+  rank: number | null
+  /** Movement vs the previous ranking computation (+ = climbed). */
+  rankChange: number | null
+  /** Active read-only exchange authorization; source of the verified data mark. */
+  isVerifiedData: boolean
+  /** Short-lived HMAC proof; only consumed by the public OG image route. */
+  verifiedDataProof: string | null
+  verificationSource: string
+  verificationTraderId: string
+  /** Unknown: this route has no same-cohort global denominator authority. */
+  total: number | null
+  roi: number | null
+  winRate: number | null
+  score: number | null
+  maxDrawdown: number | null
+  /** Ranked in this window but no trading: the card says so instead of a score. */
+  idleWindow?: boolean
+  /** Rank board of rank/score (#728): a USDx rank is on the USDx board only. */
+  rankBoard?: RankBoard
+  window: string
+}
+
+function traderDetailPath(data: ShareTraderData): string {
+  return `/trader/${encodeURIComponent(data.verificationTraderId)}?platform=${encodeURIComponent(data.verificationSource)}`
+}
+
 interface Props {
   params: Promise<{ trader_key: string }>
   searchParams: Promise<{ platform?: string; window?: string }>
 }
 
-async function resolveTraderForWrapped(
+async function resolveTraderForShare(
   traderKey: string,
   platform?: string,
   windowParam = '7d'
-): Promise<{ handle: string | null; data: WrappedTraderData | null }> {
+): Promise<{ data: ShareTraderData | null }> {
   try {
     const supabase = getSupabaseAdmin()
     const seasonMap: Record<string, string> = {
@@ -143,7 +172,7 @@ async function resolveTraderForWrapped(
       new Promise<null>((resolve) => setTimeout(() => resolve(null), SSR_TIMEOUT_MS)),
     ])
 
-    if (!resolved) return { handle: null, data: null }
+    if (!resolved) return { data: null }
 
     const effectivePlatform = platform || resolved.platform
     const platLabel = platformLabel(effectivePlatform)
@@ -178,7 +207,7 @@ async function resolveTraderForWrapped(
     const isVerifiedData = verifiedKeys.has(
       verifiedTraderKey(resolved.platform, resolved.traderKey)
     )
-    const data: WrappedTraderData = {
+    const data: ShareTraderData = {
       handle: resolved.handle || traderKey,
       displayName: resolved.handle || traderKey,
       platform: effectivePlatform,
@@ -203,13 +232,13 @@ async function resolveTraderForWrapped(
       window: seasonId,
     }
 
-    return { handle: resolved.handle || null, data }
+    return { data }
   } catch (error) {
     logger.warn(
       '[share/rank] resolve failed:',
       error instanceof Error ? error.message : String(error)
     )
-    return { handle: null, data: null }
+    return { data: null }
   }
 }
 
@@ -219,7 +248,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { platform, window: windowParam = '7d' } = await searchParams
   const decoded = decodeURIComponent(trader_key)
 
-  const { data } = await resolveTraderForWrapped(decoded, platform, windowParam)
+  const { data } = await resolveTraderForShare(decoded, platform, windowParam)
 
   const name = data?.displayName || decoded
   const rank = positiveRankOrNull(data?.rank)
@@ -268,8 +297,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (data?.idleWindow) ogParams.set('idle', '1')
 
   const ogImageUrl = `${BASE_URL}/api/og/rank?${ogParams}`
-  const handle = data?.handle ?? decoded
-  const pageUrl = `${BASE_URL}/wrapped/${encodeURIComponent(handle)}${platform ? '?platform=' + platform : ''}`
+  const pageUrl = data
+    ? `${BASE_URL}${traderDetailPath(data)}`
+    : `${BASE_URL}/share/rank/${encodeURIComponent(decoded)}`
 
   return {
     title,
@@ -300,47 +330,8 @@ export default async function ShareRankPage({ params, searchParams }: Props) {
   const { platform, window: windowParam = '7d' } = await searchParams
   const decoded = decodeURIComponent(trader_key)
 
-  const { handle, data } = await resolveTraderForWrapped(decoded, platform, windowParam)
-
-  // If we found a handle, redirect to the canonical /wrapped/ URL
-  if (handle) {
-    const redirectParams = new URLSearchParams()
-    if (platform) redirectParams.set('platform', platform)
-    if (windowParam !== '7d') redirectParams.set('window', windowParam)
-    const qs = redirectParams.toString()
-    redirect(`/wrapped/${encodeURIComponent(handle)}${qs ? '?' + qs : ''}`)
-  }
-
-  // Fallback: render in place if no handle mapping found
+  const { data } = await resolveTraderForShare(decoded, platform, windowParam)
   if (!data) notFound()
 
-  const ogParams = new URLSearchParams({
-    name: data.displayName,
-    handle: data.handle,
-    platform: data.platform,
-    window: data.window,
-  })
-  const rank = positiveRankOrNull(data.rank)
-  const total = positiveRankOrNull(data.total)
-  const roi = finiteOrNull(data.roi)
-  const winRate = finiteOrNull(data.winRate)
-  const score = finiteOrNull(data.score)
-  const rankChange = finiteOrNull(data.rankChange)
-  if (rank != null) ogParams.set('rank', String(rank))
-  if (data?.rankBoard === 'usdx') ogParams.set('board', 'usdx')
-  if (rankChange != null) ogParams.set('rankChange', String(rankChange))
-  if (data.verifiedDataProof) {
-    ogParams.set('verification', data.verifiedDataProof)
-    ogParams.set('verificationSource', data.verificationSource)
-    ogParams.set('verificationTrader', data.verificationTraderId)
-  }
-  if (total != null) ogParams.set('total', String(total))
-  if (roi != null) ogParams.set('roi', String(roi))
-  if (winRate != null) ogParams.set('winRate', String(winRate))
-  if (score != null) ogParams.set('score', String(score))
-  if (data?.idleWindow) ogParams.set('idle', '1')
-
-  const ogImageUrl = `/api/og/rank?${ogParams}`
-
-  return <WrappedCardClient data={data} ogImageUrl={ogImageUrl} />
+  redirect(traderDetailPath(data))
 }

@@ -48,7 +48,6 @@ describe('public ranked-cohort reader contract', () => {
     'app/api/traders/[handle]/badges/route.ts',
     'app/(app)/compare/layout.tsx',
     'app/(app)/exchange/[slug]/page.tsx',
-    'app/(app)/wrapped/[handle]/page.tsx',
     'app/(app)/share/rank/[trader_key]/page.tsx',
     'app/api/og/exchange/route.tsx',
     'app/api/recommendations/content/route.ts',

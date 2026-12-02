@@ -94,7 +94,6 @@ const STATIC_ROUTES = [
   '/s/BTC', // /s/[token]
   '/hashtag/btc', // /hashtag/[tag]
   '/exchange/binance', // /exchange/[slug]
-  '/wrapped/soul', // /wrapped/[handle]
   '/u/arena_bot', // /u/[handle]
 ]
 

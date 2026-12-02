@@ -50,5 +50,5 @@
     "share",
     "u"
   ],
-  "hold": ["portfolio", "tip", "wrapped"]
+  "hold": ["portfolio", "tip"]
 }
