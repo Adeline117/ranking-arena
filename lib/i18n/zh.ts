@@ -2744,15 +2744,12 @@ const zh = {
   proBenefit4: '使用高级筛选功能',
   proBenefit5: '对比多位交易员',
   startExploring: '开始探索',
-  redirectingCountdown: '{seconds} 秒后自动返回首页...',
   activationInProgress: '激活处理中',
   paymentSuccessActivating: '您的付款已成功，会员正在激活中。这通常需要几秒钟，请稍后重试。',
   contactSupportIfFails: '如多次重试后仍未激活，请联系 adelinewen1107@outlook.com',
   paymentStatusUnconfirmed: '无法确认支付状态',
   paymentStatusUnconfirmedDesc:
     '我们暂时无法确认你的订阅状态。如果你已完成扣款，会员通常会在几分钟内自动激活。',
-  tipNoRecordTitle: '未找到打赏记录',
-  tipNoRecordDesc: '我们找不到与此页面关联的打赏记录。',
   retrying: '重试中...',
   retryActivation: '重新激活',
 
@@ -2764,8 +2761,6 @@ const zh = {
   loadNotificationsFailed: '加载通知失败',
 
   // 打赏成功页
-  tipSuccess: '打赏成功！',
-  tipSuccessMessage: '感谢你对创作者的支持，你的打赏已成功发送。',
   orderNumber: '订单号',
 
   // 评论弹窗
@@ -5907,14 +5902,6 @@ const zh = {
   inviteFriendsCta: '查看状态',
   receiptSentTo: '收据已发送至 {email}',
   receiptEmailed: '收据已通过邮件发送给你',
-  tipSentAmount: '你已打赏 {amount}',
-  tipSentAmountTo: '你已向 @{handle} 打赏 {amount}',
-  backToPost: '返回帖子',
-  backToFeed: '返回社区',
-  tipShareCta: '分享你的支持',
-  tipShareText: '我刚在 Arena 上支持了 @{handle} 🎉',
-  tipShareTextGeneric: '我刚在 Arena 上支持了一位创作者 🎉',
-  stayOnPage: '留在本页',
   pricingYearlySaveAmount: '每年省 ${amount}',
   pricingLifetimeAnchor: '终身版约 {months} 个月即回本（相比 ${price}/年）',
   pricingLifetimeAnchorMonthly: '终身版约 {months} 个月即回本（相比 ${price}/月）',

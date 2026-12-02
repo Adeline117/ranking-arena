@@ -2623,7 +2623,6 @@ const ja = {
   proBenefit4: '高度なフィルターの利用',
   proBenefit5: '複数のトレーダーの比較',
   startExploring: '探索を始める',
-  redirectingCountdown: '{seconds}秒後にホームにリダイレクトします...',
   activationInProgress: 'アクティベーション中',
   paymentSuccessActivating:
     'お支払いが完了しました。メンバーシップのアクティベーションが進行中です。通常数秒で完了します。再試行してください。',
@@ -2632,8 +2631,6 @@ const ja = {
   paymentStatusUnconfirmed: 'お支払いを確認できませんでした',
   paymentStatusUnconfirmedDesc:
     'サブスクリプションの状態を確認できませんでした。ご請求が発生している場合、メンバーシップは通常数分以内に有効になります。',
-  tipNoRecordTitle: 'チップが見つかりません',
-  tipNoRecordDesc: 'このページに関連するチップが見つかりませんでした。',
   retrying: '再試行中...',
   retryActivation: 'アクティベーションを再試行',
 
@@ -2643,8 +2640,6 @@ const ja = {
   timeDaysAgo: '{n}日前',
   loadNotificationsFailed: '通知の読み込みに失敗しました',
 
-  tipSuccess: 'チップに成功しました！',
-  tipSuccessMessage: 'クリエイターへのサポートありがとうございます。チップが送信されました。',
   orderNumber: '注文ID',
 
   beFirstToComment: '最初にコメントしましょう',
@@ -5760,14 +5755,6 @@ const ja = {
   inviteFriendsCta: '状況を見る',
   receiptSentTo: '領収書を {email} に送信しました',
   receiptEmailed: '領収書をメールでお送りしました',
-  tipSentAmount: '{amount} を送りました',
-  tipSentAmountTo: '@{handle} に {amount} を送りました',
-  backToPost: '投稿に戻る',
-  backToFeed: 'フィードに戻る',
-  tipShareCta: '応援をシェア',
-  tipShareText: 'Arenaで @{handle} を応援しました 🎉',
-  tipShareTextGeneric: 'Arenaでクリエイターを応援しました 🎉',
-  stayOnPage: 'このページに留まる',
   pricingYearlySaveAmount: '年間 ${amount} お得',
   pricingLifetimeAnchor: 'ライフタイムは約{months}ヶ月で元が取れます（${price}/年と比較）',
   pricingLifetimeAnchorMonthly: 'ライフタイムは約{months}ヶ月で元が取れます（${price}/月と比較）',

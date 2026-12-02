@@ -2837,7 +2837,6 @@ const en = {
   proBenefit4: 'Use advanced filters',
   proBenefit5: 'Compare multiple traders',
   startExploring: 'Start Exploring',
-  redirectingCountdown: 'Redirecting to home in {seconds} seconds...',
   activationInProgress: 'Activation In Progress',
   paymentSuccessActivating:
     'Your payment was successful. Membership activation is in progress. This usually takes a few seconds, please retry.',
@@ -2846,8 +2845,6 @@ const en = {
   paymentStatusUnconfirmed: "We couldn't confirm your payment",
   paymentStatusUnconfirmedDesc:
     "We couldn't confirm your subscription status. If you were charged, your membership usually activates within a few minutes.",
-  tipNoRecordTitle: 'No tip found',
-  tipNoRecordDesc: "We couldn't find a tip associated with this page.",
   retrying: 'Retrying...',
   retryActivation: 'Retry Activation',
 
@@ -2859,8 +2856,6 @@ const en = {
   loadNotificationsFailed: 'Failed to load notifications',
 
   // Tip success page
-  tipSuccess: 'Tip Successful!',
-  tipSuccessMessage: 'Thank you for supporting the creator. Your tip has been sent successfully.',
   orderNumber: 'Order ID',
 
   // CommentsModal
@@ -6065,14 +6060,6 @@ const en = {
   inviteFriendsCta: 'View status',
   receiptSentTo: 'Receipt sent to {email}',
   receiptEmailed: 'A receipt has been emailed to you',
-  tipSentAmount: 'You sent {amount}',
-  tipSentAmountTo: 'You sent {amount} to @{handle}',
-  backToPost: 'Back to post',
-  backToFeed: 'Back to feed',
-  tipShareCta: 'Share your support',
-  tipShareText: 'I just supported @{handle} on Arena 🎉',
-  tipShareTextGeneric: 'I just supported a creator on Arena 🎉',
-  stayOnPage: 'Stay on this page',
   pricingYearlySaveAmount: 'Save ${amount}/yr',
   pricingLifetimeAnchor: 'Lifetime pays for itself in ~{months} months vs ${price}/yr',
   pricingLifetimeAnchorMonthly: 'Lifetime pays for itself in ~{months} months vs ${price}/mo',

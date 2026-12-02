@@ -2734,7 +2734,6 @@ const ko = {
   proBenefit4: '고급 필터 사용',
   proBenefit5: '여러 트레이더 비교',
   startExploring: '탐색 시작',
-  redirectingCountdown: '{seconds}초 후 홈으로 이동합니다...',
   activationInProgress: '활성화 진행 중',
   paymentSuccessActivating:
     '결제가 완료되었습니다. 멤버십 활성화가 진행 중입니다. 보통 몇 초 정도 소요되며, 다시 시도해 주세요.',
@@ -2742,8 +2741,6 @@ const ko = {
   paymentStatusUnconfirmed: '결제를 확인할 수 없습니다',
   paymentStatusUnconfirmedDesc:
     '구독 상태를 확인할 수 없습니다. 결제가 완료되었다면 멤버십은 보통 몇 분 이내에 활성화됩니다.',
-  tipNoRecordTitle: '후원 내역을 찾을 수 없습니다',
-  tipNoRecordDesc: '이 페이지와 연결된 후원 내역을 찾을 수 없습니다.',
   retrying: '재시도 중...',
   retryActivation: '활성화 재시도',
 
@@ -2755,8 +2752,6 @@ const ko = {
   loadNotificationsFailed: '알림 로드 실패',
 
   // Tip success page
-  tipSuccess: '후원 완료!',
-  tipSuccessMessage: '크리에이터를 응원해 주셔서 감사합니다. 후원이 성공적으로 전송되었습니다.',
   orderNumber: '주문번호',
 
   // CommentsModal
@@ -5998,14 +5993,6 @@ const ko = {
   inviteFriendsCta: '상태 보기',
   receiptSentTo: '영수증을 {email}(으)로 보냈습니다',
   receiptEmailed: '영수증을 이메일로 보내드렸습니다',
-  tipSentAmount: '{amount}를 보냈습니다',
-  tipSentAmountTo: '@{handle}님에게 {amount}를 보냈습니다',
-  backToPost: '게시물로 돌아가기',
-  backToFeed: '피드로 돌아가기',
-  tipShareCta: '응원 공유하기',
-  tipShareText: '방금 Arena에서 @{handle}님을 응원했어요 🎉',
-  tipShareTextGeneric: '방금 Arena에서 크리에이터를 응원했어요 🎉',
-  stayOnPage: '이 페이지에 머무르기',
   pricingYearlySaveAmount: '연 ${amount} 절약',
   pricingLifetimeAnchor: '라이프타임은 약 {months}개월이면 본전 (${price}/년 대비)',
   pricingLifetimeAnchorMonthly: '라이프타임은 약 {months}개월이면 본전 (${price}/월 대비)',
