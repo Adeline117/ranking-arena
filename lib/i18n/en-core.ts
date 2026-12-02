@@ -222,7 +222,6 @@ const enCore = {
   traderLeaderboard: 'Trader Leaderboard',
   liveData: 'Live',
   autoRefresh: 'Auto-refresh every 30s',
-  notInvestmentAdvice: 'Data is for reference only. Not financial advice. DYOR.',
   searchTradersPlaceholder: 'Search traders...',
   searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
   noTraderData: 'No trader data yet, try refreshing',
@@ -359,7 +358,6 @@ const enCore = {
   foundingMemberBannerCta: 'Get it now',
 
   // ── Data disclaimer ─────────────────────────────────────────────────
-  dataDisclaimer: 'Data is for informational purposes only. Not financial advice.',
 
   // ── Number formatting ───────────────────────────────────────────────
   numberFormatThousand: 'K',

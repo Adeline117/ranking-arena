@@ -9,7 +9,6 @@ describe('trader first-paint contrast contract', () => {
     for (const selector of [
       '.trader-page-container .glass-card',
       '.trader-page-container .tab-pane-enter',
-      '.trader-page-container .trader-data-disclaimer',
       '.trader-page-container .metric-badges-grid',
     ]) {
       const rule = stylesheet.nodes.find(

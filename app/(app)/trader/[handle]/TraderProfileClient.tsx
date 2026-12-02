@@ -2007,16 +2007,6 @@ export default function TraderProfileClient({
         })
           ? serverSummary
           : null}
-
-        {/* Data disclaimer */}
-        <Text
-          className="trader-data-disclaimer"
-          size="xs"
-          color="tertiary"
-          style={{ textAlign: 'center', marginTop: tokens.spacing[6] }}
-        >
-          {t('dataDisclaimer')}
-        </Text>
       </Box>
     </Box>
   )

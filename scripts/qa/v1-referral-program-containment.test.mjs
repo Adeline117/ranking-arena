@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -15,8 +15,9 @@ function codeOnly(value) {
 }
 
 const publication = source('lib/referral/v1-publication.ts')
-const referralCard = codeOnly(source('app/components/profile/ReferralCard.tsx'))
-const referralPage = codeOnly(source('app/(app)/referral/ReferralClient.tsx'))
+const userMenu = codeOnly(source('app/components/layout/UserMenuDropdown.tsx'))
+const settingsPage = codeOnly(source('app/(app)/settings/page.tsx'))
+const nextConfig = codeOnly(source('next.config.ts'))
 const shareActions = codeOnly(source('app/components/trader/TraderShareActions.tsx'))
 const shareButtons = codeOnly(source('app/components/trader/ShareRankCardButtons.tsx'))
 const shareRedirect = codeOnly(source('app/(app)/share/rank/[trader_key]/page.tsx'))
@@ -36,18 +37,15 @@ test('V1 referral-program publication is fixed false and has no environment over
   }
 })
 
-test('referral UI is status-only and cannot acquire, copy, or promise a referral reward', () => {
-  for (const component of [referralCard, referralPage]) {
-    assert.match(component, /isV1ReferralProgramPublished\(\)/)
-    assert.match(component, /referralUnavailableTitle/)
-    assert.match(component, /referralUnavailableDescription/)
-    assert.match(component, /referralUnavailableHistoryNote/)
-    assert.doesNotMatch(
-      component,
-      /\/api\/referral|\bnavigator\.clipboard\b|referral_link|referral_count/
-    )
-    assert.doesNotMatch(component, /<button\b|<a\b|<Link\b/)
-  }
+test('referral UI is removed: no page, no settings card, no entry link (#820)', () => {
+  assert.equal(existsSync(resolve(ROOT, 'app/(app)/referral')), false)
+  assert.equal(existsSync(resolve(ROOT, 'app/components/profile/ReferralCard.tsx')), false)
+  assert.doesNotMatch(userMenu, /href=["'{`]*\/referral/)
+  assert.doesNotMatch(settingsPage, /ReferralCard|\/api\/referral/)
+  assert.match(
+    nextConfig,
+    /\{\s*source:\s*'\/referral',\s*destination:\s*'\/',\s*permanent:\s*true\s*\}/
+  )
 })
 
 test('rank sharing cannot generate or propagate referral parameters during the V1 hold', () => {
@@ -59,12 +57,9 @@ test('rank sharing cannot generate or propagate referral parameters during the V
   assert.match(rankCard, /const cta = 'arenafi\.org'/)
 })
 
-test('every locale has V1 unavailable copy instead of the retired invitation reward promise', () => {
+test('no locale carries the retired invitation reward promise', () => {
   const locales = ['en', 'zh', 'ja', 'ko'].map((locale) => source(`lib/i18n/${locale}.ts`))
   for (const locale of locales) {
-    assert.match(locale, /referralUnavailableTitle:/)
-    assert.match(locale, /referralUnavailableDescription:/)
-    assert.match(locale, /referralUnavailableHistoryNote:/)
     assert.doesNotMatch(locale, /Refer \{count\} friends, get \{days\} days of Pro free/)
     assert.doesNotMatch(locale, /邀请 \{count\} 位好友，免费获得 \{days\} 天 Pro/)
     assert.doesNotMatch(locale, /友達を\{count\}人招待して、Proを\{days\}日間無料でゲット/)

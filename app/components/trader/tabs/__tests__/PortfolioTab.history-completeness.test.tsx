@@ -47,8 +47,7 @@ describe('PortfolioTab history completeness', () => {
 
     expect(screen.queryByText('noPortfolioData')).not.toBeInTheDocument()
     expect(screen.getByText('historyVerificationTitle')).toBeInTheDocument()
-    // Positions copy, not the charts/statistics promise of the other tabs (#694).
-    expect(screen.getByText('historyVerificationDescPositions')).toBeInTheDocument()
+    // One-line marker only: no charts/statistics promise on the Positions tab (#694).
     expect(screen.queryByText('historyVerificationDesc')).not.toBeInTheDocument()
   })
 })

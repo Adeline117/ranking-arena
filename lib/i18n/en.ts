@@ -211,7 +211,6 @@ const en = {
   userReviews: 'reviews',
   // Claim trader
   claimTrader: 'Claim Account',
-  referral: 'Referral status',
   claiming: 'Claiming...',
   claimSubmitted: 'Claim Submitted',
   claimSuccess: 'Claim successful! Your account has been linked to this trader.',
@@ -536,8 +535,7 @@ const en = {
   pricingBetaFreeCta: 'Use every feature for free',
   pricingBetaIncludedTitle: 'Included free during beta',
   pricingPostLaunchTitle: 'Planned prices after launch',
-  pricingPostLaunchNote:
-    'For reference only. Nothing is charged during beta; paid plans will be announced on the site before they start.',
+  pricingPostLaunchNote: 'Paid plans will be announced on the site before they start.',
   pricingTrialBadge: '7-day free trial on Pro monthly & yearly. Cancel anytime.',
   pricingFoundingBanner: 'Founding Member Offer: Lifetime Pro for ${price} ({spots} spots only)',
   pricingTrustSecureCheckout: 'Secure checkout by Stripe',
@@ -1504,7 +1502,6 @@ const en = {
   freeUserLimit: 'Showing top {limit} of {total} traders. ',
   upgradeProFull: 'Upgrade to Pro for full access',
   sourcesLabel: 'Sources:',
-  notInvestmentAdvice: 'Data is for reference only. Not financial advice. DYOR.',
   liveData: 'Live',
   autoRefresh: 'Auto-refresh every 30s',
   u7mkt_delayed: 'Delayed',
@@ -2208,9 +2205,9 @@ const en = {
   exchangePageCta: 'View Full {name} Rankings',
   exchangePageAboutTitle: 'About {name} Trader Rankings',
   exchangePageAboutBody:
-    'The Arena 90D public ranking lists {count} traders from {name}, ranked by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. Each ranking shows when its source data was last updated.',
+    '{count} {name} ({type}) traders ranked by Arena Score, which combines ROI, PnL, risk and 7/30/90-day consistency.',
   exchangePageAboutBodyEmpty:
-    'Arena ranks {name} traders by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. A ranking is published only while its source data is fresh and verified; none is published for {name} right now.',
+    '{name} ({type}) traders are ranked by Arena Score; no ranking is published right now.',
   sourceScopeNonZeroRoi:
     'Only traders whose return (ROI) for the period is not 0 are included: {name} does not list its traders with a 0% return in a stable order, so they cannot be shown completely.',
   exchangePageTypeFutures: 'Futures',
@@ -4247,7 +4244,6 @@ const en = {
   feedbackScreenshot: 'Add screenshot (optional)',
 
   // Data disclaimer
-  dataDisclaimer: 'Data is for informational purposes only. Not financial advice.',
 
   // Search page
   searchPostBy: 'by',
@@ -4529,6 +4525,7 @@ const en = {
   statusDataFreshness: 'Data Freshness',
   statusSourceBoardCoverage: 'Ranking boards',
   statusBoardsAllVisible: 'All boards are showing',
+  statusBoardsVisibleDelayed: 'All boards are showing; some data is delayed',
   statusBoardsMissing: '{count} boards are not showing yet',
   statusRankingSourceFreshness: 'Source updates',
   statusSourcesFresh: '{fresh} of {total} sources up to date',
@@ -4537,13 +4534,8 @@ const en = {
   statusLatestPublication: 'Last ranking update',
   statusRankingAuthority: 'Ranking data status',
   statusAuthorityUnavailable: 'Temporarily unable to check',
-  statusKnownLimitations: 'Known Limitations',
   statusLimitationCadence:
-    'Leaderboards are computed from the latest available data from each source, and every trader shows when it was last updated; upstream source boards typically refresh every {sources}, and individual sources may differ.',
-  statusLimitationCoverage:
-    'Coverage and available metrics vary by source. A source that is late or cannot be verified is marked as such instead of being shown as normal.',
-  statusLimitationAvailability:
-    'This page shows the current snapshot. It is not a historical uptime record or a real-time data guarantee.',
+    'Sources typically refresh every {sources} and coverage varies by source; this page is a current snapshot, not an uptime history.',
   statusUnableToLoad: 'Unable to load status',
   statusLastChecked: 'Last checked {ago}',
   statusAutoRefresh: 'Auto-refreshes every 30 seconds',
@@ -4555,6 +4547,7 @@ const en = {
   statusServiceUnavailable: 'The status service is not responding right now.',
   statusFetchFailed: 'Failed to fetch status',
   statusDataAgo: 'Data {ago}',
+  statusOldestDataAgo: 'oldest data {ago}',
   newsMacroRegulation: 'Macro/Regulation',
   newsDeFi: 'DeFi',
   newsBtcEth: 'BTC & ETH',
@@ -5413,7 +5406,6 @@ const en = {
   exchangeRankingsColTopDecileRoi: 'Top 10% ROI',
   exchangeRankingsColProfitable: 'Profitable',
   exchangeRankingsColCopierPnl: 'Copier PnL',
-  exchangeRankingsColBotShare: 'Bot share',
   exchangeRankingsColAsOf: 'As of',
   exchangeRankingsEmpty: 'No exchange data for this timeframe yet — check back soon.',
   exchangeRankingsNote:
@@ -5475,8 +5467,6 @@ const en = {
   copyBackupCodes: 'Copy all codes',
   bioTooLong: 'Bio must be 200 characters or less',
   invalidEmailFormat: 'Invalid email format',
-  referralTitle: 'Referral status',
-  referralDesc: 'Referral invitations and rewards are currently unavailable.',
   copyText: 'Copy',
   auditLog: 'Audit Log',
   moderationQueue: 'Moderation Queue',
@@ -5700,11 +5690,9 @@ const en = {
   recordsLoadMore: 'Load more',
   recordsRefreshFailed: 'Refresh failed. Showing the records already loaded.',
   historyCompletenessPartialTitle: 'Partial history',
-  historyCompletenessPartialDescription:
-    'Only the captured preview is shown; full coverage is not verified. These records are not used in rankings.',
+  historyCompletenessPartialDescription: 'Preview only; not used in rankings.',
   historyCompletenessUnknownTitle: 'History completeness unknown',
-  historyCompletenessUnknownDescription:
-    'Full-history evidence is not linked to this page. These records are not used in rankings.',
+  historyCompletenessUnknownDescription: 'These records are not used in rankings.',
   assetPreference: 'Asset Preference',
   assetOther: 'Other',
   metaLastTrade: 'Last trade',
@@ -5798,8 +5786,7 @@ const en = {
   signalLabelsFromExchange: 'Labels by the exchange',
   rankingsSubNavWeekly: 'Weekly Arena',
   weeklyArenaTitle: 'Weekly Cross-Exchange ROI Arena',
-  weeklyArenaSubtitle:
-    'This week’s top 7-day ROI traders, ranked across every exchange Arena tracks',
+  weeklyArenaSubtitle: 'Top 7-day ROI across every exchange',
   weeklyArenaEmpty: 'No weekly data yet — check back after the next snapshot.',
   weeklyArenaColRank: 'Rank',
   tableSwipeHint: 'Swipe sideways for more columns',
@@ -5817,8 +5804,6 @@ const en = {
   weeklyArenaRoiContradictionRejected:
     'The exchange reported a 7-day ROI whose sign contradicts the same week’s PnL, so it is not used and the trader is ranked after the others',
   weeklyArenaBitmartTitle: 'BitMart Official Weekly Arena',
-  weeklyArenaBitmartNote:
-    'Official weekly ROI arena results published by BitMart — shown for reference.',
   weeklyArenaCategoryOpen: 'Open league',
   weeklyArenaCategoryLowLev: 'Low-leverage league',
   weeklyArenaCategoryProtected: 'Protected league',
@@ -5885,22 +5870,12 @@ const en = {
   passkeyRemoveConfirm: 'Are you sure you want to remove this passkey?',
   passkeyAdded: 'Passkey added',
   passkeyRemoved: 'Passkey removed',
-  // Pro free limited-time promo banner
-  proPromoBanner: 'All features are free during beta — no payment needed',
-  proPromoBannerDismiss: 'Dismiss',
-  // Site-wide closed-beta banner (server-rendered; localized pre-paint in BetaBanner)
-  betaBannerFull:
-    'Arena is in closed beta — data is being updated and some features are under development.',
-  betaBannerShort: 'Closed beta — data updating, features in progress.',
   tokenRankingsSortLabel: 'Sort by',
   tokenRankingsSortTraders: 'Traders',
   tokenRankingsSortTrades: 'Trades',
   tokenRankingsSortPnl: 'PnL',
   tokenRankingsNoActivity: 'No activity yet',
   // V1 referral-program publication hold
-  referralUnavailableTitle: 'Referral program unavailable',
-  referralUnavailableDescription: 'Referral invitations and rewards are currently unavailable.',
-  referralUnavailableHistoryNote: 'Existing referral history does not promise automatic rewards.',
   referralRewardBannerTitle: 'Referral program unavailable',
   referralRewardBannerSubtitle: 'New referral invitations and rewards are currently unavailable.',
   referralHowItWorks: 'Program status',
@@ -5987,17 +5962,9 @@ const en = {
   apiPlanStarterF4: 'Platforms metadata endpoint',
   apiPlanStarterF5: 'Email support',
   apiPlanStarterCta: 'Get Started',
-  apiPlanProDesc: 'For trading platforms and hedge funds.',
   apiPlanProLimits: 'Unlimited requests',
-  apiPlanProF1: 'Everything in Starter',
-  apiPlanProF2: 'Historical time series',
-  apiPlanProF3: 'Bulk export endpoint',
-  apiPlanProF4: 'Webhook notifications',
-  apiPlanProF5: 'Priority support + SLA',
-  apiPlanProCta: 'Get Pro',
   apiPlanStarterName: 'API Starter',
   apiPlanProName: 'API Pro',
-  apiPlanProComingSoonNote: 'Historical series and webhooks are not open yet.',
   apiDocsHeroSubtitle:
     'Crypto trader rankings across {boards}. Risk-adjusted scores, equity curves, and performance data — every trader shows when it was last updated.',
   apiDocsBoardsLive: 'live public source boards',
@@ -6340,10 +6307,6 @@ const en = {
   rankingsEmptyPeriodTitle: 'No ranked traders for this period yet',
   pricingLifetimeMemberLabel: 'You have Lifetime Pro',
   historyVerificationTitle: 'Historical data under verification',
-  historyVerificationDesc:
-    'Charts and detailed statistics for this trader will appear once their historical data passes verification.',
-  historyVerificationDescPositions:
-    'Current positions and position history for this trader will appear once their historical data passes verification.',
   historyVerificationCurrentRanking: 'Current ranking ({period})',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',

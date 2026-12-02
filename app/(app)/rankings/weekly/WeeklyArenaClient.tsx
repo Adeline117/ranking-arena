@@ -16,6 +16,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { tokens, rankColors } from '@/lib/design-tokens'
 import PageHeader from '@/app/components/ui/PageHeader'
+import InfoTooltip from '@/app/components/ui/InfoTooltip'
 import Metric from '@/app/components/ui/Metric'
 import { Box, Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
@@ -533,7 +534,15 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
         }}
       >
         <Box>
-          <PageHeader title={t('weeklyArenaTitle')} subtitle={t('weeklyArenaSubtitle')} compact />
+          <PageHeader
+            title={t('weeklyArenaTitle')}
+            subtitle={
+              <>
+                {t('weeklyArenaSubtitle')} <InfoTooltip text={t('weeklyArenaNote')} />
+              </>
+            }
+            compact
+          />
           {weekRange && (
             <Text
               size="xs"
@@ -803,14 +812,6 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
         </>
       )}
 
-      <Text
-        size="xs"
-        color="tertiary"
-        style={{ display: 'block', marginTop: tokens.spacing[3], opacity: 0.8 }}
-      >
-        {t('weeklyArenaNote')}
-      </Text>
-
       {/* ── BitMart official weekly arena — reference panel (spec §12.6) ── */}
       {bitmart && (
         <Box
@@ -892,13 +893,6 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
             ))}
           </Box>
 
-          <Text
-            size="xs"
-            color="tertiary"
-            style={{ display: 'block', marginTop: tokens.spacing[3], opacity: 0.8 }}
-          >
-            {t('weeklyArenaBitmartNote')}
-          </Text>
           {bitmart.fetchedAt && (
             <ProvenanceFooter
               provenance={{ source: 'bitmart_futures', asOf: bitmart.fetchedAt }}

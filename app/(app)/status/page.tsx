@@ -15,7 +15,14 @@ import EmptyState from '@/app/components/ui/EmptyState'
 import { useLanguage, type TranslationFunction } from '@/app/components/Providers/LanguageProvider'
 import { formatTimeAgo } from '@/lib/utils/date'
 import { PRODUCT_FACTS } from '@/lib/config/product-facts'
-import { SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
+import {
+  buildSourceRows,
+  componentLevel,
+  deriveFreshnessView,
+  levelFor,
+  worstLevel,
+  type Level,
+} from './status-view'
 
 interface RankingFreshnessDetails {
   checkedAt: string
@@ -61,22 +68,7 @@ interface HealthData {
   checks: Record<string, HealthCheck>
 }
 
-/** Semantic health level, decoupled from the various raw status strings. */
-type Level = 'operational' | 'degraded' | 'down'
-
 const STATUS_FETCH_TIMEOUT_MS = 12_000
-
-function levelFor(raw: string): Level {
-  if (raw === 'pass' || raw === 'healthy' || raw === 'ok') return 'operational'
-  if (raw === 'fail' || raw === 'unhealthy' || raw === 'down') return 'down'
-  return 'degraded'
-}
-
-function levelForSource(raw: RankingFreshnessDetails['sources'][number]['status']): Level {
-  if (raw === 'fresh') return 'operational'
-  if (raw === 'critical') return 'down'
-  return 'degraded'
-}
 
 // 面向用户的组件名(#695):/api/health 的检查键是工程名(api/database/redis/
 // freshness)。状态页只展示用户能感知的三项,并用本地化名称;Redis 等内部依赖
@@ -90,20 +82,6 @@ const PUBLIC_COMPONENT_INCIDENT_KEY: Record<string, string> = {
   api: 'statusIncidentWebsite',
   database: 'statusIncidentData',
   freshness: 'statusIncidentRankings',
-}
-
-const BOARD_TYPE_LABEL_KEY: Record<string, string> = {
-  futures: 'categoryFutures',
-  spot: 'categorySpot',
-  web3: 'categoryWeb3',
-}
-
-/** 交易所名 + 板块名(合约/现货/链上),区分同名交易所的不同来源板。 */
-function sourceBoardLabel(platform: string, displayName: string, t: TranslationFunction): string {
-  const type = SOURCE_TYPE_MAP[platform]
-  const key = type ? BOARD_TYPE_LABEL_KEY[type] : undefined
-  if (!key || new RegExp(type, 'i').test(displayName)) return displayName
-  return `${displayName} · ${t(key)}`
 }
 
 const LEVEL_COLOR: Record<Level, string> = {
@@ -231,8 +209,11 @@ export default function StatusPage() {
   // that ran, excluding skipped/unconfigured ones) that are
   // currently operational. This is a real, live figure derived from the health
   // API — NOT a fabricated historical uptime SLA.
-  const { operationalCount, monitoredCount, incidents } = useMemo(() => {
+  const freshnessDetails = health?.checks.freshness?.details
+
+  const { operationalCount, monitoredCount, incidents, componentLevels } = useMemo(() => {
     const inc: Incident[] = []
+    const levels: Record<string, Level> = {}
     let operational = 0
     let monitored = 0
 
@@ -241,7 +222,8 @@ export default function StatusPage() {
         if (check.status === 'skip') continue // not configured / not monitored
         if (!PUBLIC_COMPONENT_LABEL_KEY[name]) continue // internal dependency
         monitored++
-        const level = levelFor(check.status)
+        const level = componentLevel(name, check.status, freshnessDetails)
+        levels[name] = level
         if (level === 'operational') operational++
         else
           inc.push({
@@ -259,31 +241,36 @@ export default function StatusPage() {
       operationalCount: operational,
       monitoredCount: monitored,
       incidents: inc,
+      componentLevels: levels,
     }
-  }, [health, t])
+  }, [health, freshnessDetails, t])
 
-  const freshnessDetails = health?.checks.freshness?.details
+  // 来源计数与来源行取自同一份去重后的列表(#695/#824):分母只算在榜来源,
+  // 暂停的单列;列表行数 = 在榜数 + 暂停数。
+  const freshnessView = useMemo(
+    () => (freshnessDetails ? deriveFreshnessView(freshnessDetails) : null),
+    [freshnessDetails]
+  )
+  const sourceRows = useMemo(
+    () => (freshnessDetails ? buildSourceRows(freshnessDetails.sources, t) : []),
+    [freshnessDetails, t]
+  )
 
-  // 来源计数全部取自同一份来源列表(#695):此前「N/23 个来源新鲜」把暂停展示的
-  // 来源算进分母,与板块覆盖数对不上。这里分母只算在榜来源,暂停的单列。
-  const sourceCounts = useMemo(() => {
-    const sources = freshnessDetails?.sources ?? []
-    const active = sources.filter((s) => s.status !== 'quarantined')
-    return {
-      active: active.length,
-      fresh: active.filter((s) => s.status === 'fresh').length,
-      paused: sources.length - active.length,
-    }
-  }, [freshnessDetails])
-
-  // 2026-07-04 修 U12:此前总状态只看 health.status,忽略被监控平台的陈旧/退化,
-  // 导致顶部绿勾「所有系统正常」与下方 57.1%/4-of-7 组件退化自相矛盾(数据可信度打脸)。
-  // 改为取 health.status 与组件实况的较差者:任一组件退化(有 incident 或可用率<100%)
-  // 则总状态至少 degraded。
-  const baseLevel: Level = health ? levelFor(health.status) : 'degraded'
-  const componentsDegraded = incidents.length > 0 || operationalCount < monitoredCount
-  const overallLevel: Level =
-    baseLevel === 'down' ? 'down' : componentsDegraded ? 'degraded' : baseLevel
+  // 总体结论由页面上每一项推导,取最差(#824):此前顶部结论与「排行榜数据 中断」、
+  // 「所有板块均正常展示」各说各话。health.status 仍参与,但只能让结论更差。
+  const overallLevel: Level = health
+    ? worstLevel([
+        levelFor(health.status),
+        ...Object.values(componentLevels),
+        ...(freshnessView
+          ? [
+              freshnessView.coverageLevel,
+              freshnessView.freshnessLevel,
+              freshnessView.publicationLevel,
+            ]
+          : []),
+      ])
+    : 'degraded'
 
   const cardStyle: React.CSSProperties = {
     background: tokens.colors.bg.secondary,
@@ -462,8 +449,8 @@ export default function StatusPage() {
                   .filter(
                     ([name, check]) => check.status !== 'skip' && PUBLIC_COMPONENT_LABEL_KEY[name]
                   )
-                  .map(([name, check]) => {
-                    const level = levelFor(check.status)
+                  .map(([name]) => {
+                    const level = componentLevels[name] ?? 'degraded'
                     return (
                       <div key={name} style={rowStyle}>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -516,20 +503,11 @@ export default function StatusPage() {
             {health && (
               <div className="card-hover" style={cardStyle}>
                 <h2 style={sectionHeadingStyle}>{t('statusDataFreshness')}</h2>
-                {freshnessDetails ? (
+                {freshnessDetails && freshnessView ? (
                   <>
                     <div style={rowStyle}>
                       <div style={{ display: 'flex', alignItems: 'center' }}>
-                        <StatusIcon
-                          level={
-                            freshnessDetails.coverage.expectedSourceBoards > 0 &&
-                            freshnessDetails.coverage.visibleSourceBoards ===
-                              freshnessDetails.coverage.expectedSourceBoards
-                              ? 'operational'
-                              : 'degraded'
-                          }
-                          t={t}
-                        />
+                        <StatusIcon level={freshnessView.coverageLevel} t={t} />
                         <span>{t('statusSourceBoardCoverage')}</span>
                       </div>
                       <span
@@ -541,9 +519,10 @@ export default function StatusPage() {
                       >
                         {freshnessDetails.coverage.expectedSourceBoards <= 0
                           ? t('unknown')
-                          : freshnessDetails.coverage.visibleSourceBoards >=
-                              freshnessDetails.coverage.expectedSourceBoards
-                            ? t('statusBoardsAllVisible')
+                          : freshnessView.allBoardsVisible
+                            ? freshnessView.freshnessLevel === 'operational'
+                              ? t('statusBoardsAllVisible')
+                              : t('statusBoardsVisibleDelayed')
                             : t('statusBoardsMissing').replace(
                                 '{count}',
                                 String(
@@ -556,14 +535,7 @@ export default function StatusPage() {
 
                     <div style={rowStyle}>
                       <div style={{ display: 'flex', alignItems: 'center' }}>
-                        <StatusIcon
-                          level={
-                            sourceCounts.active > 0 && sourceCounts.fresh === sourceCounts.active
-                              ? 'operational'
-                              : 'degraded'
-                          }
-                          t={t}
-                        />
+                        <StatusIcon level={freshnessView.freshnessLevel} t={t} />
                         <span>{t('statusRankingSourceFreshness')}</span>
                       </div>
                       <span
@@ -574,23 +546,16 @@ export default function StatusPage() {
                         }}
                       >
                         {t('statusSourcesFresh')
-                          .replace('{fresh}', String(sourceCounts.fresh))
-                          .replace('{total}', String(sourceCounts.active))}
-                        {sourceCounts.paused > 0 &&
-                          ` · ${t('statusSourcesPaused').replace('{count}', String(sourceCounts.paused))}`}
+                          .replace('{fresh}', String(freshnessView.fresh))
+                          .replace('{total}', String(freshnessView.active))}
+                        {freshnessView.paused > 0 &&
+                          ` · ${t('statusSourcesPaused').replace('{count}', String(freshnessView.paused))}`}
                       </span>
                     </div>
 
                     <div style={rowStyle}>
                       <div style={{ display: 'flex', alignItems: 'center' }}>
-                        <StatusIcon
-                          level={
-                            freshnessDetails.latestSuccessfulPublicationAt
-                              ? 'operational'
-                              : 'degraded'
-                          }
-                          t={t}
-                        />
+                        <StatusIcon level={freshnessView.publicationLevel} t={t} />
                         <span>{t('statusLatestPublication')}</span>
                       </div>
                       <span
@@ -603,46 +568,44 @@ export default function StatusPage() {
                         {freshnessDetails.latestSuccessfulPublicationAt
                           ? formatTimeAgo(freshnessDetails.latestSuccessfulPublicationAt, language)
                           : t('unknown')}
+                        {/* 榜单刚重算不代表数据新:来源延迟时同时标出数据本身的时间(#824)。 */}
+                        {freshnessDetails.latestSuccessfulPublicationAt &&
+                          freshnessView.freshnessLevel !== 'operational' &&
+                          freshnessView.oldestDelayedSourceUpdate &&
+                          ` · ${t('statusOldestDataAgo').replace(
+                            '{ago}',
+                            formatTimeAgo(freshnessView.oldestDelayedSourceUpdate, language)
+                          )}`}
                       </span>
                     </div>
 
-                    {freshnessDetails.sources
-                      .slice()
-                      .sort(
-                        (a, b) =>
-                          a.displayName.localeCompare(b.displayName) ||
-                          a.platform.localeCompare(b.platform)
-                      )
-                      .map((source) => {
-                        const paused = source.status === 'quarantined'
-                        const level = levelForSource(source.status)
-                        return (
-                          <div key={source.platform} style={rowStyle}>
-                            <div style={{ display: 'flex', alignItems: 'center' }}>
-                              <StatusIcon level={level} t={t} />
-                              <span>
-                                {sourceBoardLabel(source.platform, source.displayName, t)}
-                              </span>
-                            </div>
-                            <span
-                              style={{
-                                fontSize: tokens.typography.fontSize.xs,
-                                color:
-                                  level === 'operational'
-                                    ? tokens.colors.text.tertiary
-                                    : LEVEL_COLOR[level],
-                                textAlign: 'right',
-                              }}
-                            >
-                              {paused
-                                ? t('statusSourcePaused')
-                                : source.lastUpdate
-                                  ? formatTimeAgo(source.lastUpdate, language)
-                                  : t('unknown')}
-                            </span>
+                    {sourceRows.map((source) => {
+                      const { paused, level } = source
+                      return (
+                        <div key={source.platform} style={rowStyle}>
+                          <div style={{ display: 'flex', alignItems: 'center' }}>
+                            <StatusIcon level={level} t={t} />
+                            <span>{source.label}</span>
                           </div>
-                        )
-                      })}
+                          <span
+                            style={{
+                              fontSize: tokens.typography.fontSize.xs,
+                              color:
+                                level === 'operational'
+                                  ? tokens.colors.text.tertiary
+                                  : LEVEL_COLOR[level],
+                              textAlign: 'right',
+                            }}
+                          >
+                            {paused
+                              ? t('statusSourcePaused')
+                              : source.lastUpdate
+                                ? formatTimeAgo(source.lastUpdate, language)
+                                : t('unknown')}
+                          </span>
+                        </div>
+                      )
+                    })}
                   </>
                 ) : (
                   <div style={rowStyle}>
@@ -668,27 +631,19 @@ export default function StatusPage() {
               </div>
             )}
 
-            <div className="card-hover" style={cardStyle}>
-              <h2 style={sectionHeadingStyle}>{t('statusKnownLimitations')}</h2>
-              <ul
-                style={{
-                  margin: 0,
-                  paddingLeft: tokens.spacing[5],
-                  color: tokens.colors.text.secondary,
-                  fontSize: tokens.typography.fontSize.sm,
-                  lineHeight: 1.7,
-                }}
-              >
-                <li>
-                  {t('statusLimitationCadence').replace(
-                    '{sources}',
-                    `${PRODUCT_FACTS.sourceRefreshHours.min}-${PRODUCT_FACTS.sourceRefreshHours.max}h`
-                  )}
-                </li>
-                <li>{t('statusLimitationCoverage')}</li>
-                <li>{t('statusLimitationAvailability')}</li>
-              </ul>
-            </div>
+            <p
+              style={{
+                margin: 0,
+                color: tokens.colors.text.tertiary,
+                fontSize: tokens.typography.fontSize.xs,
+                lineHeight: 1.6,
+              }}
+            >
+              {t('statusLimitationCadence').replace(
+                '{sources}',
+                `${PRODUCT_FACTS.sourceRefreshHours.min}-${PRODUCT_FACTS.sourceRefreshHours.max}h`
+              )}
+            </p>
           </>
         )}
 
