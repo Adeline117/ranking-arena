@@ -6,8 +6,11 @@
  * owner 洞察:用户脑中"我收藏的东西"是一个概念,不区分收的是交易员还是帖子;
  * 此前 /watchlist(交易员)与 /favorites(帖子+文件夹)是两个独立顶级入口 = 混淆源。
  * 但两者数据实体不同(trader_watchlist vs bookmark_folders),不能合并数据层。
- * 解法:UI 合一 + 数据分离——一个 hub 页,两个 tab 各自复用现有 client 组件,
+ * 解法:UI 合一 + 数据分离——一个 hub 页,各 tab 复用现有 client 组件,
  * 底层表/hook/API 原封不动。用户从此只有一个"收藏"目的地。
+ *
+ * #827:/following(关注的交易员与用户)并入为第四个 tab;未登录时由 hub
+ * 统一给出一个登录提示,不再由各 tab 各自渲染不同的登录卡片。
  */
 
 import { useEffect } from 'react'
@@ -16,21 +19,36 @@ import Link from 'next/link'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import TraderAlertsManager from '@/app/components/alerts/TraderAlertsManager'
+import EmptyState from '@/app/components/ui/EmptyState'
 import { ANALYTICS_EVENTS, trackEvent } from '@/lib/analytics/track'
+import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import WatchlistClient from '../watchlist/WatchlistClient'
 import FavoritesPageClient from '../favorites/FavoritesPageClient'
+import FollowingPageClient from '../following/FollowingPageClient'
 
-type SavedTab = 'traders' | 'posts' | 'alerts'
+type SavedTab = 'traders' | 'following' | 'posts' | 'alerts'
+
+const SAVED_TABS: readonly SavedTab[] = ['traders', 'following', 'posts', 'alerts']
+
+function parseSavedTab(value: string | null): SavedTab {
+  return SAVED_TABS.find((tab) => tab === value) ?? 'traders'
+}
+
+/** Login link that returns the viewer to the tab they were looking at. */
+export function savedLoginHref(tab: SavedTab): string {
+  return `/login?returnUrl=${encodeURIComponent(`/saved?tab=${tab}`)}`
+}
 
 export default function SavedHub() {
   const { t } = useLanguage()
   const params = useSearchParams()
-  const requestedTab = params.get('tab')
-  const tab: SavedTab =
-    requestedTab === 'posts' || requestedTab === 'alerts' ? requestedTab : 'traders'
+  const tab = parseSavedTab(params.get('tab'))
+  const { authChecked, loading, userId } = useAuthSession()
+  const signedOut = authChecked && !loading && !userId
 
   const TABS: Array<{ id: SavedTab; label: string }> = [
     { id: 'traders', label: t('savedTabTraders') },
+    { id: 'following', label: t('following') },
     { id: 'posts', label: t('savedTabPosts') },
     { id: 'alerts', label: t('savedTabAlerts') },
   ]
@@ -61,7 +79,7 @@ export default function SavedHub() {
         {t('savedHubSubtitle')}
       </p>
 
-      {/* Tab 栏 — 交易员 / 帖子。用 Link 切 ?tab,SSR 友好 */}
+      {/* Tab 栏 — 交易员 / 关注 / 帖子 / 提醒。用 Link 切 ?tab,SSR 友好 */}
       <nav
         aria-label={t('savedHubTitle')}
         style={{
@@ -99,7 +117,32 @@ export default function SavedHub() {
 
       {/* 内容 — 复用现成 client,数据层零改动。embedded 抑制各自的整页 chrome
           (100vh 包裹 / PageHeader / Breadcrumb / FAB),只渲染内容,避免堆叠标题。 */}
-      {tab === 'posts' ? (
+      {signedOut ? (
+        <EmptyState
+          variant="card"
+          title={t('loginRequired')}
+          description={t('savedSignInDesc')}
+          action={
+            <Link
+              href={savedLoginHref(tab)}
+              style={{
+                display: 'inline-block',
+                padding: `${tokens.spacing[2]} ${tokens.spacing[5]}`,
+                background: 'var(--color-accent-primary)',
+                color: 'var(--color-bg-primary)',
+                borderRadius: tokens.radius.md,
+                fontWeight: tokens.typography.fontWeight.semibold,
+                fontSize: tokens.typography.fontSize.base,
+                textDecoration: 'none',
+              }}
+            >
+              {t('login')}
+            </Link>
+          }
+        />
+      ) : tab === 'following' ? (
+        <FollowingPageClient embedded />
+      ) : tab === 'posts' ? (
         <FavoritesPageClient embedded />
       ) : tab === 'alerts' ? (
         <TraderAlertsManager />
