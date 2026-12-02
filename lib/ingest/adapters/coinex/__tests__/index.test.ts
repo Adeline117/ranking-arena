@@ -138,6 +138,12 @@ describe('CoinEx copier pagination', () => {
     await expect(copiers(fetchSession)).rejects.toThrow('coinex.data.data must be an array')
   })
 
+  it('yields a terminal empty first page as evidence of zero copiers (#835)', async () => {
+    const { fetchSession } = session([payload(0, false)])
+
+    expect((await copiers(fetchSession)).map((page) => page.pageIndex)).toEqual([1])
+  })
+
   it('rejects an empty page that still claims continuation', async () => {
     const { fetchSession } = session([payload(0, true)])
 

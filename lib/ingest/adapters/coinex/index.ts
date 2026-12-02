@@ -299,6 +299,9 @@ const coinexAdapter: SourceAdapter = {
       }
       if (candidateCount === 0) {
         if (hasNext) throw new Error('[coinex] empty copier page still claims continuation')
+        // A successful, terminal empty first page is the evidence that this
+        // trader has no copiers (#835); a later empty page adds nothing.
+        if (pageIndex === 1) yield { pageIndex, payload, url, fetchedAt: new Date().toISOString() }
         return
       }
       yield { pageIndex, payload, url, fetchedAt: new Date().toISOString() }

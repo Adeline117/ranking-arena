@@ -138,6 +138,12 @@ describe('KuCoin copier pagination', () => {
     await expect(copiers(fetchSession)).rejects.toThrow('kucoin returned a non-success envelope')
   })
 
+  it('yields a terminal empty first page as evidence of zero copiers (#835)', async () => {
+    const { fetchSession } = session([payload(0, 1)])
+
+    expect((await copiers(fetchSession)).map((page) => page.pageIndex)).toEqual([1])
+  })
+
   it('rejects an empty page that still claims continuation', async () => {
     const { fetchSession } = session([payload(0, 2)])
 
