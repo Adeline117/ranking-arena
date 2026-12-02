@@ -45,7 +45,7 @@ describe('RecordsTable asset quantities', () => {
     )
 
     expect(screen.getAllByText('—')).toHaveLength(2)
-    expect(screen.getByText('+$12 USDC')).toBeInTheDocument()
+    expect(screen.getByText('+$12.00 USDC')).toBeInTheDocument()
     expect(screen.queryByText(/USDT/)).not.toBeInTheDocument()
   })
 })

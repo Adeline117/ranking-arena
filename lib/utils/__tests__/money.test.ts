@@ -9,7 +9,14 @@ describe('money 构造器', () => {
 describe('formatMoney', () => {
   it('默认 compact + 带币种后缀', () => {
     expect(formatMoney(money(1500, 'USDT'))).toBe('$1.5K USDT')
-    expect(formatMoney(money(2_000_000, 'USDC'))).toBe('$2M USDC')
+    expect(formatMoney(money(2_000_000, 'USDC'))).toBe('$2.00M USDC')
+  })
+
+  it('compact 与全站盈亏同一数字规则（#826）', () => {
+    expect(formatMoney(money(350.94, 'USDT'), { signed: true })).toBe('+$350.94 USDT')
+    expect(formatMoney(money(1300, 'USDT'), { signed: true })).toBe('+$1.3K USDT')
+    expect(formatMoney(money(-2_710_000, 'USDT'), { signed: true })).toBe('-$2.71M USDT')
+    expect(formatMoney(money(-50, 'USDC'))).toBe('-$50.00 USDC')
   })
 
   it('compact=false → 完整数字', () => {
