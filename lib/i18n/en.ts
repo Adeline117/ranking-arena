@@ -6422,8 +6422,7 @@ const en = {
   signalLabelsFromExchange: 'Labels by the exchange',
   rankingsSubNavWeekly: 'Weekly Arena',
   weeklyArenaTitle: 'Weekly Cross-Exchange ROI Arena',
-  weeklyArenaSubtitle:
-    'This week’s top 7-day ROI traders, ranked across every exchange Arena tracks',
+  weeklyArenaSubtitle: 'Top 7-day ROI across every exchange',
   weeklyArenaEmpty: 'No weekly data yet — check back after the next snapshot.',
   weeklyArenaColRank: 'Rank',
   tableSwipeHint: 'Swipe sideways for more columns',
@@ -6439,8 +6438,6 @@ const en = {
     'The top 3 exclude traders whose ROI hit the 10,000% cap or whose PnL is under $1,000; they are ranked right after.',
   weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart Official Weekly Arena',
-  weeklyArenaBitmartNote:
-    'Official weekly ROI arena results published by BitMart — shown for reference.',
   weeklyArenaCategoryOpen: 'Open league',
   weeklyArenaCategoryLowLev: 'Low-leverage league',
   weeklyArenaCategoryProtected: 'Protected league',

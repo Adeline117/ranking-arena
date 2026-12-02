@@ -6068,8 +6068,7 @@ const ja = {
   signalLabelsFromExchange: 'ラベルは取引所提供',
   rankingsSubNavWeekly: '週間アリーナ',
   weeklyArenaTitle: '週間クロス取引所 ROI アリーナ',
-  weeklyArenaSubtitle:
-    '今週の 7 日間 ROI トップトレーダーを、Arena が追跡する全取引所横断でランキング',
+  weeklyArenaSubtitle: '全取引所横断の 7 日間 ROI ランキング',
   weeklyArenaEmpty: '今週のデータはまだありません。次回スナップショット後にご確認ください。',
   weeklyArenaColRank: '順位',
   tableSwipeHint: '横にスワイプすると他の列を表示します',
@@ -6085,7 +6084,6 @@ const ja = {
     'ROI が上限 10,000% に達したトレーダー、または損益が $1,000 未満のトレーダーはトップ 3 に入らず、その後に並びます。',
   weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaBitmartTitle: 'BitMart 公式週間アリーナ',
-  weeklyArenaBitmartNote: 'BitMart が公式発表した週間 ROI アリーナの結果（参考表示）。',
   weeklyArenaCategoryOpen: 'オープンリーグ',
   weeklyArenaCategoryLowLev: '低レバレッジリーグ',
   weeklyArenaCategoryProtected: 'プロテクトリーグ',
