@@ -372,6 +372,11 @@ const mexcAdapter: SourceAdapter = {
         if (Number.isSafeInteger(totalPage) && totalPage > pageIndex) {
           throw new Error('[mexc] empty copier page still claims continuation')
         }
+        // A successful, terminal first page with no candidates is the evidence
+        // that this trader has no copiers; without it the trader can never be
+        // marked crawled (#835). A later empty page adds nothing to the pages
+        // already yielded.
+        if (pageIndex === 1) yield { pageIndex, payload, url, fetchedAt: new Date().toISOString() }
         return
       }
       if (Number.isSafeInteger(totalPage) && totalPage > pageBudget) {
