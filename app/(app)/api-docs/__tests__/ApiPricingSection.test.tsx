@@ -11,23 +11,19 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
 import { ApiPricingSection } from '../ApiPricingSection'
 
 describe('ApiPricingSection', () => {
-  it('names paid tiers distinctly from consumer Pro and marks API Pro as coming soon', () => {
+  it('lists only Free and a purchasable API Starter — no coming-soon cards (#820)', () => {
     render(<ApiPricingSection starterCheckoutReady />)
     expect(screen.getByText('apiPlanStarterName')).toBeInTheDocument()
-    expect(screen.getByText('apiPlanProName')).toBeInTheDocument()
-    const soon = screen.getByRole('button', { name: 'comingSoon' })
-    expect(soon).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'apiPlanProCta' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'apiPlanStarterCta' })).toBeEnabled()
+    // API Pro is not open yet, so it is not listed at all.
+    expect(screen.queryByText('apiPlanProName')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'comingSoon' })).not.toBeInTheDocument()
   })
 
-  it('shows API Starter as coming soon when checkout is not ready (#776)', () => {
-    render(<ApiPricingSection starterCheckoutReady={false} />)
+  it('hides the whole pricing block when API Starter checkout is not ready (#776, #820)', () => {
+    const { container } = render(<ApiPricingSection starterCheckoutReady={false} />)
+    expect(container).toBeEmptyDOMElement()
     expect(screen.queryByRole('button', { name: 'apiPlanStarterCta' })).not.toBeInTheDocument()
-    const soon = screen.getAllByRole('button', { name: 'comingSoon' })
-    expect(soon).toHaveLength(2)
-    for (const b of soon) expect(b).toBeDisabled()
-    expect(screen.getByText('paymentSystemComingSoon')).toBeInTheDocument()
     expect(mockCheckout).not.toHaveBeenCalled()
   })
 })
