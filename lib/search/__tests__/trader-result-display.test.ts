@@ -42,8 +42,8 @@ describe('disambiguateSameNameTraders', () => {
     ])
 
     expect(results.map((result) => result.subtitle)).toEqual([
-      'Binance · #151 · +114.6% · Score 73 · ID …208320',
-      'Binance · #181 · +54.7% · Score 72 · ID …254401',
+      'Binance · ID …208320 · #151 · +114.6% · Score 73',
+      'Binance · ID …254401 · #181 · +54.7% · Score 72',
       'Binance · ID …355648',
       'Binance',
     ])
@@ -65,7 +65,29 @@ describe('disambiguateSameNameTraders', () => {
       { id: 'bybit:222222222', title: '@a', subtitle: 'Bybit · #2 · +1.0% · Score 60' },
     ])
     expect(localizeTraderSubtitle(first.subtitle ?? '', '评分')).toBe(
-      'Bybit · #1 · +1.0% · 评分 70 · ID …111111'
+      'Bybit · ID …111111 · #1 · +1.0% · 评分 70'
     )
+  })
+
+  it('keeps the id tail inside the visible start of a long subtitle', () => {
+    // Both search views ellipsize the subtitle on one line; ~28 characters is
+    // what survives on a narrow dropdown row.
+    const VISIBLE_CHARS = 28
+    const results = disambiguateSameNameTraders([
+      {
+        id: 'binance_futures:4794150057005208320',
+        title: '@Btc星辰',
+        subtitle: 'Binance · #2,283 · +12,345.6% · Score 73',
+      },
+      {
+        id: 'binance_futures:4751838302089254401',
+        title: '@Btc星辰',
+        subtitle: 'Binance · #2,284 · +10,000.0% · Score 72',
+      },
+    ])
+    for (const [index, tail] of ['…208320', '…254401'].entries()) {
+      const subtitle = results[index].subtitle ?? ''
+      expect(subtitle.indexOf(tail) + tail.length).toBeLessThanOrEqual(VISIBLE_CHARS)
+    }
   })
 })

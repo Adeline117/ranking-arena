@@ -18,6 +18,7 @@ export function exchangeLandingHref(platform: string): string {
 
 /** Length of the account-id tail shown to tell same-name traders apart. */
 const ID_TAIL_LENGTH = 6
+const SUBTITLE_SEPARATOR = ' · '
 
 function normalizedHandle(title: string): string {
   return title.replace(/^@/, '').replace(/\s+/g, '').toLowerCase()
@@ -26,8 +27,8 @@ function normalizedHandle(title: string): string {
 /**
  * Same-name traders (e.g. two distinct "@Btc星辰" accounts on one board) are
  * otherwise hard to tell apart in a result list. The subtitle already leads
- * with the source label; for every handle that appears more than once, also
- * append the tail of the source account id ("ID …208320").
+ * with the source label; for every handle that appears more than once, insert
+ * the tail of the source account id ("ID …208320") right after that label.
  */
 export function disambiguateSameNameTraders<
   T extends { id: string; title: string; subtitle?: string },
@@ -44,9 +45,10 @@ export function disambiguateSameNameTraders<
     const tail =
       traderKey.length > ID_TAIL_LENGTH ? `…${traderKey.slice(-ID_TAIL_LENGTH)}` : traderKey
     const idPart = `ID ${tail}`
-    return {
-      ...result,
-      subtitle: result.subtitle ? `${result.subtitle} · ${idPart}` : idPart,
-    }
+    // Both search views ellipsize a long subtitle, so the id goes right after
+    // the leading source label rather than at the end where it gets cut off.
+    if (!result.subtitle) return { ...result, subtitle: idPart }
+    const [source, ...rest] = result.subtitle.split(SUBTITLE_SEPARATOR)
+    return { ...result, subtitle: [source, idPart, ...rest].join(SUBTITLE_SEPARATOR) }
   })
 }
