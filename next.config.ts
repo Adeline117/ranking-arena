@@ -676,10 +676,12 @@ const nextConfig = {
       { source: '/wrapped/:handle', destination: '/share/rank/:handle', permanent: true },
       // 打赏功能已下线，残留的支付成功页一并删除。
       { source: '/tip/success', destination: '/', permanent: true },
+      // 5 步新手引导删除：注册/登录后直接回到 returnUrl。
+      { source: '/onboarding', destination: '/', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },
-      { source: '/welcome', destination: '/onboarding', permanent: true },
+      { source: '/welcome', destination: '/', permanent: true },
       // /pro and /account redirects (2026-03)
       { source: '/pro', destination: '/pricing', permanent: true },
       { source: '/account', destination: '/settings', permanent: true },

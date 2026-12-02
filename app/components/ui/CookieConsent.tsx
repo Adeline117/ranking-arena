@@ -9,7 +9,7 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 const LS_KEY = 'cookie_consent'
 
 /** Pages where the mobile bottom nav is hidden (must mirror MobileBottomNav.HIDDEN_PATHS) */
-const NAV_HIDDEN_PATHS = ['/login', '/onboarding', '/reset-password', '/auth/callback']
+const NAV_HIDDEN_PATHS = ['/login', '/reset-password', '/auth/callback']
 
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false)

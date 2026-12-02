@@ -46,7 +46,6 @@ const STATIC_ROUTES = [
   '/referral',
   // 账号 / 认证（未登录应跳登录墙而非崩）
   '/login',
-  '/onboarding',
   '/logout',
   '/reset-password',
   '/auth/callback',

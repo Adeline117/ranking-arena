@@ -231,7 +231,6 @@ function AuthCallbackContent() {
           id: string
           handle: string | null
           avatar_url: string | null
-          onboarding_completed: boolean | null
         }
       }) => {
         assertCallbackCurrent(identity.snapshot)
@@ -263,14 +262,7 @@ function AuthCallbackContent() {
         }
 
         sendWelcomeEmailIfNew(snapshot)
-        if (isAddAccount) {
-          replaceFromCallback('/')
-        } else if (profile.onboarding_completed !== true) {
-          const ru = safeReturnUrl || '/'
-          replaceFromCallback(`/onboarding?returnUrl=${encodeURIComponent(ru)}`)
-        } else {
-          replaceFromCallback(defaultRedirect)
-        }
+        replaceFromCallback(defaultRedirect)
       }
 
       const loadVerifiedIdentity = async (candidateSession: NonNullable<typeof session>) => {
@@ -297,7 +289,7 @@ function AuthCallbackContent() {
         try {
           const result = await supabase
             .from('user_profiles')
-            .select('id, handle, avatar_url, onboarding_completed')
+            .select('id, handle, avatar_url')
             .eq('id', snapshot.user.id)
             .maybeSingle()
           assertCallbackCurrent(snapshot)
