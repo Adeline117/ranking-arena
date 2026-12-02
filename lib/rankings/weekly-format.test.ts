@@ -1,21 +1,25 @@
 import {
-  formatWeeklyMoney,
   formatWeeklyRange,
-  formatWeeklyRoi,
   formatWeeklyWinRate,
   isWeeklyPodiumEligible,
   isWeeklyRoiCapped,
   isWeeklyRoiContradictory,
   weeklyTraderHref,
 } from './weekly-format'
+import { formatPnlWithUnit, formatROI } from '@/lib/utils/format'
 
 describe('weekly ranking display formatting', () => {
   it('uses deterministic number formatting instead of the host locale', () => {
-    expect(formatWeeklyRoi(9396.99)).toBe('+9,396.99%')
-    expect(formatWeeklyRoi(12_345)).toBe('+12.3K%')
     expect(formatWeeklyWinRate(60.52)).toBe('60.5%')
     expect(formatWeeklyWinRate(null)).toBe('—')
-    expect(formatWeeklyMoney(12_345, 'USDT')).toBe('+12.3K USDT')
+  })
+
+  it('shows weekly ROI and PnL with the site-wide rule (#826)', () => {
+    // Was "+2,241.86%" here while the homepage showed "+1178%" for the same scale.
+    expect(formatROI(2241.86)).toBe('+2,242%')
+    expect(formatROI(93.55)).toBe('+93.6%')
+    expect(formatPnlWithUnit(12_345, 'USDT')).toBe('+12.3K USDT')
+    expect(formatPnlWithUnit(350.94, 'USDT')).toBe('+350.94 USDT')
   })
 
   it('keeps the UTC week boundary stable across equivalent offsets', () => {

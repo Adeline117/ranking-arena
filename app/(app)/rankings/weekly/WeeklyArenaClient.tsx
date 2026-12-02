@@ -25,10 +25,9 @@ import { oldestDataTimestamp } from '@/lib/utils/data-time'
 import { getExchangeLogoUrl } from '@/lib/utils/avatar'
 import DerivedBoardBadge from '@/app/components/common/DerivedBoardBadge'
 import ProvenanceFooter from '@/app/components/common/ProvenanceFooter'
+import { formatPnlWithUnit, formatROI } from '@/lib/utils/format'
 import {
-  formatWeeklyMoney,
   formatWeeklyRange,
-  formatWeeklyRoi,
   formatWeeklyWinRate,
   isWeeklyPodiumEligible,
   isWeeklyRoiCapped,
@@ -376,7 +375,7 @@ function PodiumCard({
             className="weekly-podium-pnl"
             value={row.pnl.value}
             format="pnl"
-            display={formatWeeklyMoney(row.pnl.value, row.pnl.currency)}
+            display={formatPnlWithUnit(row.pnl.value, row.pnl.currency)}
             showArrow
             size="sm"
             as="span"
@@ -397,7 +396,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
   const { rows, bitmart } = data
   // #785: a ROI at the publication clamp reads "≥10,000%".
   const roiDisplay = (roi: number) =>
-    isWeeklyRoiCapped(roi) ? t('weeklyArenaRoiCapped') : formatWeeklyRoi(roi)
+    isWeeklyRoiCapped(roi) ? t('weeklyArenaRoiCapped') : formatROI(roi)
   // #821: the table opens in the official order (the podium rule included), so
   // it continues the podium at #4 instead of re-sorting by raw ROI.
   const [sortKey, setSortKey] = useState<SortKey>('rank')
@@ -781,7 +780,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                             <Metric
                               value={row.pnl.value}
                               format="pnl"
-                              display={formatWeeklyMoney(row.pnl.value, row.pnl.currency)}
+                              display={formatPnlWithUnit(row.pnl.value, row.pnl.currency)}
                               showArrow
                               size="sm"
                               as="span"
@@ -884,7 +883,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                           fontVariantNumeric: 'tabular-nums',
                         }}
                       >
-                        {formatWeeklyRoi(entry.roiPct)}
+                        {formatROI(entry.roiPct)}
                       </Text>
                     </Box>
                   ))}

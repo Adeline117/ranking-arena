@@ -26,11 +26,8 @@ import DerivedBoardBadge from '@/app/components/common/DerivedBoardBadge'
 import ProvenanceFooter from '@/app/components/common/ProvenanceFooter'
 import ErrorState from '@/app/components/ui/ErrorState'
 import { useTabsA11y } from '@/lib/hooks/useTabsA11y'
-import {
-  formatExchangeMoney,
-  formatExchangePercent,
-  formatExchangeTraderCount,
-} from '@/lib/rankings/exchange-format'
+import { formatExchangePercent, formatExchangeTraderCount } from '@/lib/rankings/exchange-format'
+import { formatPnlWithUnit, formatROI } from '@/lib/utils/format'
 import type {
   ExchangeRankingRow,
   ExchangeRankings,
@@ -503,7 +500,7 @@ export default function ExchangeRankingsClient({
                         <Metric
                           value={row.medianRoi}
                           format="roi"
-                          display={formatExchangePercent(row.medianRoi, true)}
+                          display={formatROI(row.medianRoi)}
                           showArrow
                           size="sm"
                           as="span"
@@ -513,7 +510,7 @@ export default function ExchangeRankingsClient({
                         <Metric
                           value={row.topDecileRoi}
                           format="roi"
-                          display={formatExchangePercent(row.topDecileRoi, true)}
+                          display={formatROI(row.topDecileRoi)}
                           showArrow
                           size="sm"
                           as="span"
@@ -525,10 +522,7 @@ export default function ExchangeRankingsClient({
                           <Metric
                             value={row.copierPnl.value}
                             format="pnl"
-                            display={formatExchangeMoney(
-                              row.copierPnl.value,
-                              row.copierPnl.currency
-                            )}
+                            display={formatPnlWithUnit(row.copierPnl.value, row.copierPnl.currency)}
                             showArrow
                             size="sm"
                             as="span"

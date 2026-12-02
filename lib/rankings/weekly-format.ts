@@ -51,27 +51,6 @@ export function weeklyTraderHref(exchangeTraderId: string, source: string): stri
   return `/trader/${encodeURIComponent(exchangeTraderId)}?platform=${encodeURIComponent(source)}`
 }
 
-export function formatWeeklyRoi(value: number): string {
-  const sign = value > 0 ? '+' : ''
-  if (Math.abs(value) >= 10_000) {
-    const compact = new Intl.NumberFormat('en-US', {
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    }).format(value)
-    return `${sign}${compact}%`
-  }
-  return `${sign}${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`
-}
-
-export function formatWeeklyMoney(value: number, currency: string): string {
-  const sign = value > 0 ? '+' : ''
-  const compact = new Intl.NumberFormat('en-US', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(value)
-  return `${sign}${compact} ${currency}`
-}
-
 export function formatWeeklyWinRate(value: number | null): string {
   if (value === null) return '—'
   return `${value.toLocaleString('en-US', { maximumFractionDigits: 1 })}%`
