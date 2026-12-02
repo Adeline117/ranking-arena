@@ -108,7 +108,6 @@ const PUBLIC_API_ROUTES = new Set([
   'og/compare',
   'og/exchange',
   'og/homepage',
-  'og/quiz',
   'og/rank',
   'og/trader',
   // 可嵌入排名徽章 SVG（A5 增长回路）— 设计即公开:交易员把 <img> 嵌到外站,

@@ -671,10 +671,24 @@ const nextConfig = {
       // /library removed (feature deprecated). 只把入口页导到 /learn；书目详情页
       // (/library/:id) 没有对应内容，保持 404 —— 批量重定向到无关页面会被判软 404。
       { source: '/library', destination: '/learn', permanent: true },
+      // #819 减法（2026-12）：低价值页面删除，旧链接永久重定向到最近的现存页面。
+      { source: '/quiz', destination: '/learn', permanent: true },
+      { source: '/quiz/:path*', destination: '/learn', permanent: true },
+      // 年度回顾卡 /wrapped 删除：交给 /share/rank 解析交易员后跳到详情页（?platform 原样透传）。
+      { source: '/wrapped/:handle', destination: '/share/rank/:handle', permanent: true },
+      // 打赏功能已下线，残留的支付成功页一并删除。
+      { source: '/tip/success', destination: '/', permanent: true },
+      // 5 步新手引导删除：注册/登录后直接回到 returnUrl。
+      { source: '/onboarding', destination: '/', permanent: true },
+      // 等级/经验值中心删除；会员状态与订阅管理并入 /settings。
+      { source: '/user-center', destination: '/settings', permanent: true },
+      // 代币榜占位页删除（从未发布数据），旧链接落到交易所榜。
+      { source: '/rankings/tokens', destination: '/rankings/exchanges', permanent: true },
+      { source: '/rankings/tokens/:path*', destination: '/rankings/exchanges', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },
-      { source: '/welcome', destination: '/onboarding', permanent: true },
+      { source: '/welcome', destination: '/', permanent: true },
       // /pro and /account redirects (2026-03)
       { source: '/pro', destination: '/pricing', permanent: true },
       { source: '/account', destination: '/settings', permanent: true },
@@ -698,7 +712,7 @@ const nextConfig = {
       // CRITICAL: the :exchange pattern must NOT match real routes under
       // /rankings/* (bots, tokens, traders). Previously this wildcard caught
       // /rankings/bots → /?exchange=bots, making the real /rankings/bots and
-      // /rankings/tokens pages unreachable. Negative lookahead fixes it.
+      // /rankings/tokens rules unreachable. Negative lookahead fixes it.
       {
         source: '/rankings/:exchange((?!bots|tokens|traders|exchanges|weekly)[^/]+)',
         destination: '/?ex=:exchange',

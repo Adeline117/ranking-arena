@@ -2,7 +2,7 @@ import NotFoundContent from '@/app/components/NotFoundContent'
 
 /**
  * (app)-segment 404 — catches notFound() thrown from pages inside the (app)
- * layout (e.g. /wrapped/[handle] with an unknown handle, data-gated rankings
+ * layout (e.g. /share/rank/[trader_key] with an unknown key, data-gated rankings
  * pages). Renders INSIDE the app shell, so TopNav / MobileBottomNav are
  * already present.
  *

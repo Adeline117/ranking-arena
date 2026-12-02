@@ -111,7 +111,7 @@ test.describe('Full-site health: zero errors across real user journey', () => {
     })
   })
 
-  test('homepage → trader → groups → search → market → quiz', async ({ page }) => {
+  test('homepage → trader → groups → search → market', async ({ page }) => {
     // ═══════════════════════════════════════════════
     // 1. HOMEPAGE — rankings, avatars, sidebar widgets
     // ═══════════════════════════════════════════════
@@ -170,29 +170,7 @@ test.describe('Full-site health: zero errors across real user journey', () => {
     pageHealthResults.push(marketHealth)
 
     // ═══════════════════════════════════════════════
-    // 6. QUIZ — start page + questions flow
-    // ═══════════════════════════════════════════════
-    const quizHealth = await checkPageHealth(page, '/quiz')
-    pageHealthResults.push(quizHealth)
-
-    // Start quiz
-    const startBtn = page
-      .locator(
-        'button:has-text("Start Test"), button:has-text("Continue Quiz"), a:has-text("Start Test")'
-      )
-      .first()
-    if (await startBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await startBtn.click()
-      await page.waitForLoadState('networkidle').catch(() => {})
-      await page.waitForTimeout(1000)
-
-      // Check quiz questions page health
-      const quizQHealth = await checkPageHealth(page, page.url())
-      pageHealthResults.push(quizQHealth)
-    }
-
-    // ═══════════════════════════════════════════════
-    // 7. LOGIN — auth page layout
+    // 6. LOGIN — auth page layout
     // ═══════════════════════════════════════════════
     const loginHealth = await checkPageHealth(page, '/login')
     pageHealthResults.push(loginHealth)

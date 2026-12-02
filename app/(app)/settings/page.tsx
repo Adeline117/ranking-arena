@@ -48,6 +48,7 @@ import {
   NotificationsSection,
   PrivacySection,
   AccountSection,
+  SubscriptionSection,
   DeleteAccountModal,
   TraderLinksSection,
   ExchangeBindingBanner,
@@ -584,6 +585,9 @@ export function SettingsContent() {
             unblockingId={h.unblockingId}
             onUnblock={h.handleUnblock}
           />
+
+          {/* Membership / Stripe portal (moved from the deleted /user-center, #819) */}
+          <SubscriptionSection />
 
           <AccountSection
             onLogout={h.handleLogout}

@@ -41,10 +41,8 @@ const zh = {
   requestTimeout: '请求超时，请检查网络后重试',
   unknownErrorOccurred: '遇到了未知问题，请稍后重试或联系客服',
   checkNetworkAndRetry: '请检查网络连接后重试',
-  serverUnavailable: '服务器暂时不可用，请稍后重试',
   resourceNotFound: '您访问的资源不存在',
   noAccessPermission: '您没有权限访问此内容',
-  requestTimeoutRetry: '请求超时，请稍后重试',
   retry: '重试',
   free: '免费',
   member: '会员',
@@ -55,7 +53,6 @@ const zh = {
   details: '详情',
   copy: '复制',
   myHome: '我的主页',
-  userCenter: '用户中心',
   multiChain: '多链资产',
   notifications: '通知',
   searchPlaceholder: '搜索交易员、交易所、用户、帖子和小组...',
@@ -516,8 +513,6 @@ const zh = {
   yearly: '年付',
   mostPopular: '最受欢迎',
   signUpForPro: '注册并升级 Pro',
-  monthlyPrice: '月付',
-  yearlyPrice: '年付',
   originalPrice: '原价',
   discountedPrice: '现价',
   subscribe: '订阅',
@@ -536,36 +531,21 @@ const zh = {
   pricingTrustSecureCheckout: 'Stripe 安全结账',
   pricingTrustMoneyBack: '7 天退款保证',
   pricingTrustCancelAnytime: '随时取消',
-  monthlyPlan: '月付会员',
-  yearlyPlan: '年付会员',
-  monthlySubscription: '按月订阅',
   bestValue: '最划算的选择',
-  savePercent: '省 {percent}%',
   perMonth: '/月',
   perYear: '/年',
-  approxPerMonth: '约 ${price}/月',
-  startSubscription: '开始订阅',
   paymentMethods: '支付方式',
   supportedPayments: '支持 Visa、Mastercard、Apple Pay、Google Pay',
-  securePayment: '安全支付由 Stripe 提供',
-  cancelAnytime: '随时取消，无隐藏费用',
   // Pro 功能列表
   featureCategoryRanking: '分类排行',
-  featureCategoryRankingDesc: '按合约/现货/链上分类查看排行榜',
   featureTraderAlerts: '交易员变动提醒',
   featureTraderAlertsDesc: '目前交易员提醒暂不可用',
   featureScoreBreakdown: 'Arena Score 详情',
-  featureScoreBreakdownDesc: '查看评分子分数和同类分位排名',
   featureProBadge: 'Pro 徽章',
-  featureProBadgeDesc: '主页头像显示专属会员徽章',
   featureAdvancedFilter: '高级筛选',
-  featureAdvancedFilterDesc: '多条件叠加筛选，保存配置一键复用',
   featureTraderCompare: '交易员对比',
   featureTraderCompareDesc: '最多 5 位交易员并排对比分析',
   featureProGroups: 'Pro 专属群组',
-  featureProGroupsDesc: '创建或加入会员专属群组，组长和组员均需为会员',
-  featureHistoricalData: '更多历史数据',
-  featureHistoricalDataDesc: '访问 90 天完整历史数据',
   // 隐私设置
   showProBadge: '显示 Pro 徽章',
   showProBadgeDesc: '在主页头像旁显示会员徽章',
@@ -838,23 +818,6 @@ const zh = {
   setupComplete: '设置完成！',
   welcomeToArena: '欢迎来到 Arena，开始你的探索之旅吧！',
   exploreRanking: '探索交易员排名',
-  onboardingFollowTitle: '关注推荐交易员',
-  onboardingFollowDesc: '关注表现优秀的交易员，追踪他们的最新动态',
-  onboardingFollowBtn: '关注',
-  onboardingFollowedBtn: '已关注',
-  onboardingGroupTitle: '加入热门小组',
-  onboardingGroupDesc: '加入感兴趣的小组，与社区交流讨论',
-  onboardingJoinBtn: '加入',
-  onboardingJoinedBtn: '已加入',
-  onboardingDoneTitle: '准备就绪',
-  onboardingDoneDesc: '你已完成所有设置，开始探索交易员排名吧',
-  onboardingGoRankings: '进入排行榜',
-  interestCex: 'CEX交易',
-  interestQuant: '量化交易',
-  interestLayer2: 'Layer2',
-  interestOnchain: '链上分析',
-  interestMacro: '宏观研究',
-  interestMeme: 'Meme币',
   viewMyProfile: '查看我的主页',
   userNotLoggedIn: '用户未登录，请重新登录',
   saveFailed: '保存失败，请稍后重试',
@@ -2226,13 +2189,6 @@ const zh = {
   globalErrorRetrying: '重试中...',
   globalErrorReload: '重新加载',
 
-  // Wrapped 排名卡 — 空态（该 handle 暂无榜单数据）
-  wrappedEmptyTitle: '暂无年度总结数据',
-  wrappedEmptyDesc:
-    '我们还没有这个账号的排名快照。当交易员积累足够的可追踪业绩数据后，排名卡就会生成——稍后再来看看。',
-  wrappedEmptyHome: '返回首页',
-  wrappedEmptyRankings: '浏览排行榜',
-
   // 交易所落地页 (/exchange/[slug])
   exchangePageTitle: '{name} 顶级交易员与排行榜',
   exchangePageSubtitle: 'Arena 90 天公开排行榜收录 {name}（{type}）交易员 {count} 名。',
@@ -2435,8 +2391,6 @@ const zh = {
   arenaTagline: 'Arena — 加密万物排行榜',
 
   // Onboarding page
-  onboardingTitle: '欢迎来到 Arena',
-  onboardingSubtitle: 'Arena — 加密世界的全面排行',
   selectLanguage: '选择语言',
   selectTheme: '选择主题',
   continueButton: '继续',
@@ -2447,8 +2401,6 @@ const zh = {
   btcTrading: 'BTC 交易',
   ethTrading: 'ETH 交易',
   altcoins: '山寨币',
-  futuresTrading: '合约/期货',
-  spotTrading: '现货交易',
   defi: 'DeFi',
   nft: 'NFT',
   technicalAnalysis: '技术分析',
@@ -2683,13 +2635,8 @@ const zh = {
   loginToComment: '请先登录后发表评论',
 
   // 定价页
-  pricingDescription: '专业的数据聚合与分析工具，全面了解交易员表现与风险',
-  proExclusiveFeatures: 'Pro 会员专属功能',
   limitedOffer: '限时优惠',
   loginToSubscribe: '登录后订阅',
-  createCheckoutFailed: '创建支付会话失败',
-  getPaymentLinkFailed: '无法获取支付链接，请稍后重试',
-  subscriptionFailed: '订阅失败，请稍后重试',
   exchangesCovered: '交易所覆盖',
   dataSources: '数据源',
   ninetyDays: '90天',
@@ -2702,41 +2649,15 @@ const zh = {
   testimonialContent1: '风险预警功能帮我避免了一次大亏损，物超所值！',
   testimonialContent2: 'Arena Score 评分系统非常专业，让筛选交易员变得简单',
   testimonialContent3: '对比功能很实用，省去了大量手动计算的时间',
-  freeVsProComparison: 'Free vs Pro 功能对比',
   feature: '功能',
-  compFeatureLeaderboard: '排行榜浏览',
   compFreeTop50: '前 100 名',
-  compProFullLeaderboard: '完整排行榜',
-  compFeatureBasicFilters: '基础筛选',
-  compFeatureTraderDetails: '交易员详情',
-  compFeatureAdvancedFilters: '高级筛选',
-  compProMultiFilter: '多条件叠加 + 保存复用',
   compFeatureCsvExport: 'CSV 数据导出',
   compProUnlimited: '无限制',
   compFeatureSmartMoney: 'Smart Money 信号',
   compProAnomalyDetection: '异常交易检测',
-  compFeatureTraderCompare: '交易员对比',
-  compProUpTo10Traders: '最多 10 个交易员',
   compFeatureTraderAlerts: '交易员提醒（暂不可用）',
   compProInAppEmailPush: '暂未开放',
-  compFeatureArenaScore: 'Arena Score 评分',
-  compFreeTotalScore: '总分',
-  compProBreakdownPercentile: '子分数 + 同类分位',
-  compFeatureHistoricalData: '历史数据',
-  compFree7Days: '7 天',
-  compPro1Year: '1 年',
-  compFeatureProBadgeGroups: 'Pro 徽章 & 专属群组',
-  faqCancelQ: '可以随时取消订阅吗？',
-  faqCancelA: '是的，您可以随时取消订阅。取消后，您仍可享受 Pro 权益直到当前计费周期结束。',
-  faqPaymentQ: '支持哪些支付方式？',
-  faqPaymentA: '我们支持 Visa、Mastercard、Apple Pay、Google Pay。付款由 Stripe 安全处理。',
-  faqRefundQ: '有退款政策吗？',
-  faqRefundA: '你可随时取消，Pro 权限保留到计费周期结束。退款逐案审核——联系我们即可。',
-  faqSwitchPlanQ: '年付可以切换为月付吗？',
-  faqSwitchPlanA: '当前订阅到期后，您可以选择不同的计费周期续订。',
   faq: '常见问题',
-  haveMoreQuestions: '还有其他问题？',
-  contactUs: '联系我们',
 
   // 定价成功页
   activatingMembership: '正在激活会员...',
@@ -2750,15 +2671,12 @@ const zh = {
   proBenefit4: '使用高级筛选功能',
   proBenefit5: '对比多位交易员',
   startExploring: '开始探索',
-  redirectingCountdown: '{seconds} 秒后自动返回首页...',
   activationInProgress: '激活处理中',
   paymentSuccessActivating: '您的付款已成功，会员正在激活中。这通常需要几秒钟，请稍后重试。',
   contactSupportIfFails: '如多次重试后仍未激活，请联系 adelinewen1107@outlook.com',
   paymentStatusUnconfirmed: '无法确认支付状态',
   paymentStatusUnconfirmedDesc:
     '我们暂时无法确认你的订阅状态。如果你已完成扣款，会员通常会在几分钟内自动激活。',
-  tipNoRecordTitle: '未找到打赏记录',
-  tipNoRecordDesc: '我们找不到与此页面关联的打赏记录。',
   retrying: '重试中...',
   retryActivation: '重新激活',
 
@@ -2770,8 +2688,6 @@ const zh = {
   loadNotificationsFailed: '加载通知失败',
 
   // 打赏成功页
-  tipSuccess: '打赏成功！',
-  tipSuccessMessage: '感谢你对创作者的支持，你的打赏已成功发送。',
   orderNumber: '订单号',
 
   // 评论弹窗
@@ -3011,11 +2927,9 @@ const zh = {
   subscriptionActive: '活跃',
   subscriptionCanceled: '已取消',
   subscriptionPastDue: '逾期',
-  billingCycle: '计费周期',
   billingYearly: '年付',
   billingMonthly: '月付',
   expirationDate: '到期日期',
-  nextRenewal: '下次续费',
   nftMembershipCard: 'NFT 链上徽章',
   nftValidUntil: '有效期至:',
   nftNotMintedPro: '您是 Pro 会员，但尚未铸造 NFT 徽章。',
@@ -3815,14 +3729,7 @@ const zh = {
 
   // Round 18 i18n - MembershipContent (unique keys only)
   upgradePro: '升级 Pro',
-  proExpiryWarning: 'Pro 会员将在 {days} 天后到期，届时将降级为 Free 方案。',
-  subscriptionStatusLabel: '订阅状态',
-  statusActive: '已激活',
-  statusCanceled: '已取消',
-  statusPastDue: '逾期',
-  expiresLabel: '到期日',
   validUntil: '有效期至',
-  proMintNft: 'Pro 会员可铸造专属 NFT 徽章',
   linkWallet: '绑定钱包',
   featureLabel: '功能',
   followTradersLabel: '关注交易员',
@@ -3840,8 +3747,6 @@ const zh = {
   basicLabel: '基础',
   unlimitedLabel: '无限制',
   nftMembershipLabel: 'NFT 徽章',
-  usageStatsTitle: '使用统计',
-  followedTradersUsage: '已关注交易员',
   apiCallsTodayLabel: '今日 API 调用',
   changePlan: '升级/降级方案',
   billingHistory: '账单历史',
@@ -4303,31 +4208,6 @@ const zh = {
   kolApplyErrorEnterHandle: '请填写平台账号',
   kolApplySubmissionFailed: '提交失败',
   kolApplyNetworkError: '网络错误，请稍后重试',
-
-  // User Center
-  userCenterMyLevel: '我的等级',
-  userCenterMembership: '会员管理',
-  userCenterBadges: '成就徽章',
-  userCenterBookmarksTab: '收藏夹',
-  userCenterLoginRequired: '请先登录',
-  userCenterLoginDescription: '登录后可查看等级进度、管理会员和个人数据',
-  userCenterSignIn: '去登录',
-  userCenterDefaultUser: '用户',
-  userCenterNextLevel: '下一级',
-  userCenterMaxLevel: '已满级',
-  userCenterLikes: '获赞',
-  userCenterReads: '阅读',
-  userCenterBadgesComingSoon: '成就徽章功能即将上线',
-  userCenterBookmarksDescription: '在收藏夹页面管理您收藏的内容',
-  userCenterOpenFavorites: '打开收藏夹',
-  userCenterSettingsDescription: '前往设置页面管理您的账户',
-  userCenterOpenSettings: '打开设置',
-  userCenterCurrentLevel: '当前等级',
-  userCenterToday: '今日',
-  userCenterWaysToEarnExp: '经验获取途径',
-  userCenterPerDay: '天',
-  userCenterLevelOverview: '等级一览',
-  userCenterCurrent: '当前',
 
   // EXP action labels
   expActionLogin: '每日登录',
@@ -4847,14 +4727,6 @@ const zh = {
   disclaimerLiabilityBody:
     'Arena 及其运营方不对因使用本平台信息而导致的任何直接或间接损失承担责任。用户应自行承担所有投资决策的风险和后果。',
 
-  // Membership page (lifetime plan)
-  membershipLifetimeSpots: '前{spots}名',
-  membershipFoundingLifetime: '创始会员终身',
-  membershipOneTimeForever: '一次付款 · 永久有效',
-  membershipOneTime: '一次性',
-  membershipGetFoundingAccess: '立即成为创始会员 - ${price}',
-  membershipLifetimeNote: '一次付款，终身有效，价格以后不会再有',
-
   // UserProfile page
   userProfileLeaderboard: '排行榜',
   userProfileSignUpViewHistory: '注册查看完整历史数据',
@@ -5361,10 +5233,6 @@ const zh = {
   writeFirstPostButton: '发第一条帖子',
 
   // Token Rankings
-  tokenRankingsContainmentLabel: '暂未开放',
-  tokenRankingsContainmentTitle: '币种排行暂时不对外发布',
-  tokenRankingsContainmentDescription: '我们正在核对币种排行数据，核对完成前暂不发布任何币种排名。',
-  tokenRankingsContainmentBack: '返回交易员排行',
   tokenRankingsTitle: '币种排行',
   tokenRankingsSubtitle: '发现每个币种的最佳交易员。谁交易 BTC 最厉害？',
   tokenRankingsSearchPlaceholder: '搜索币种（BTC、ETH、SOL...）',
@@ -5383,7 +5251,6 @@ const zh = {
   tokenRankingEmptyCohortTitle: '暂无符合证据标准的交易员',
   tokenRankingEmptyCohortDescription:
     '当前合格交易员集合为空。任何历史不完整、价格不可信、成本基础未知或汇率换算不完整的交易员都会标记为“部分/未知”，并排除在排名之外。',
-  tokenRankingBrowseAll: '浏览所有币种',
   tokenRankingTotalPnl: '总盈亏',
   tokenRankingTrades: '交易数',
   tokenRankingPrev: '上一页',
@@ -5507,475 +5374,7 @@ const zh = {
   welcomeMessage: '欢迎！浏览排行榜找到你感兴趣的交易员并关注他们。',
 
   // ─── 交易人格测试 ─────────────────────────────────────────────
-  quizTitle: '交易人格测试',
-  quizSubtitle:
-    '15道灵魂拷问，测出你的交易人格，匹配传奇交易大师，还能找到Arena上和你一样的交易员。',
-  quizStartBtn: '开始测试',
-  quizBadge15Q: '15 个问题',
-  quizBadge8Types: '8 种人格',
-  quizBadge2Min: '约 2 分钟',
-  quizBadge30Q: '15 个问题',
-  quizBadge12Types: '12 种人格',
-  quizBadge5Min: '约 2 分钟',
-  quizSeeResults: '查看我的结果',
-  quizBack: '返回',
-  quizCalculating: '正在分析你的交易人格...',
-  quizMatch: '匹配度',
-  quizShadowType: '副人格',
-  quizMasterTitle: '你的传奇大师匹配',
-  quizLegendaryMatch: '传奇匹配',
-  quizGroupInsight: '洞察者',
-  quizGroupLongTerm: '长期主义者',
-  quizGroupExecution: '执行者',
-  quizGroupContrarian: '逆势者',
-  quizFamousTrade: '经典战役',
-  quizStyleTitle: '交易风格分析',
-  quizRiskLevel: '风险等级',
-  quizTimeHorizon: '时间周期',
-  quizTimeShort: '短线',
-  quizTimeMedium: '中线',
-  quizTimeLong: '长线',
-  quizStrengths: '优势',
-  quizWeaknesses: '弱点',
-  quizRecommendTitle: 'Arena 上和你最像的交易员',
-  quizShareTitle: '分享你的结果',
-  quizShareText: '我是{type}，和{master}匹配度{match}%！你是哪位传奇大师？来测：{url}',
-  quizCopyLink: '复制链接',
-  quizCopied: '链接已复制！',
-  quizCopyFailed: '复制失败',
-  quizDownloadCard: '保存卡片',
   quizDownloadFailed: '下载失败',
-  quizShare: '分享',
-  quizRetake: '重新测试',
-  quizFindTraders: '找到和你一样的交易员',
-  quizBreakdownTitle: '类型分布',
-  quizCompatTitle: '类型兼容性',
-  quizCompatWith: '搭配良好',
-  quizIncompatWith: '容易冲突',
-
-  // 12 种交易人格
-  quizTypeSniper: '精准狙击手',
-  quizTypeSniperDesc:
-    '你潜伏在图表里，一等就是好几天，只为那个完美的入场点。一旦出手就是精准打击，出手少但刀刀见血，盈亏比拉满。',
-  quizTypeSniperStyle: '波段交易，4H/日线图',
-  quizTypeSniperStr1: '入场精准到可以写进教科书',
-  quizTypeSniperStr2: '钢铁意志，看着别人拉盘也不FOMO',
-  quizTypeSniperStr3: '盈亏比高到让量化党眼红',
-  quizTypeSniperWeak1: '有时候太挑了，完美主义是大敌',
-  quizTypeSniperWeak2: '横盘行情能把你逼疯',
-  quizTypeSniperWeak3: '连胜之后容易飘，一秒变赌狗',
-
-  quizTypeScalper: '闪电侠',
-  quizTypeScalperDesc:
-    '速度就是你的超能力。别人还在看K线的时候，你已经进出了一轮。一跳一跳地堆积利润，像机器一样稳定输出。',
-  quizTypeScalperStyle: '超短线，1-5分钟图',
-  quizTypeScalperStr1: '反应速度快到鼠标都跟不上',
-  quizTypeScalperStr2: '小赚积少成多，蚂蚁搬家式暴富',
-  quizTypeScalperStr3: '看订单流就像别人刷推特一样轻松',
-  quizTypeScalperWeak1: '手续费是你最大的敌人',
-  quizTypeScalperWeak2: '精神消耗巨大，小心身心倦怠',
-  quizTypeScalperWeak3: '太专注短线可能错过整个大趋势',
-
-  quizTypeWhale: '巨鲸',
-  quizTypeWhaleDesc:
-    '看到机会就梭哈，没有半仓这个概念。钱包比别人厚，信念比钱包更厚。你一动，市场都能感觉到。',
-  quizTypeWhaleStyle: '宏观交易，大仓位',
-  quizTypeWhaleStr1: '对的时候是真的对，直接财富自由',
-  quizTypeWhaleStr2: '信念来自深度研究，不是盲目自信',
-  quizTypeWhaleStr3: '你的仓位能影响市场。字面意义上的',
-  quizTypeWhaleWeak1: '一笔打错可能直接归零',
-  quizTypeWhaleWeak2: '自信是好事，但自大就危险了',
-  quizTypeWhaleWeak3: '大仓位出场？祝你不被滑点吃掉',
-
-  quizTypeAnalyst: '数据科学家',
-  quizTypeAnalystDesc:
-    '感情用事？在交易里？NGMI。你只看数据，回测一切，让数字说话。你的Excel表格里面还有Excel表格。',
-  quizTypeAnalystStyle: '量化交易，多指标系统',
-  quizTypeAnalystStr1: '零情绪，纯数据，绝对理性',
-  quizTypeAnalystStr2: '系统稳定可复制，不靠运气吃饭',
-  quizTypeAnalystStr3: '你能在数据矩阵中发现别人看不到的规律',
-  quizTypeAnalystWeak1: '过度优化到最后只对历史数据有效',
-  quizTypeAnalystWeak2: '信号打架的时候你会像愣住的小鹿',
-  quizTypeAnalystWeak3: '市场风格一变，你的模型需要时间追上',
-
-  quizTypeContrarian: '逆行者',
-  quizTypeContrarianDesc:
-    '所有人在冲？你在卖。时间线全是看涨？你已经开空了。你就是不一样。你的Alpha来自于敢想别人不敢想的东西。',
-  quizTypeContrarianStyle: '均值回归，情绪分析',
-  quizTypeContrarianStr1: '真正做到低买高卖，最纯粹的Alpha',
-  quizTypeContrarianStr2: '钻石心态，全世界反对你，你反而更坚定',
-  quizTypeContrarianStr3: '总能在别人之前发现顶部和底部',
-  quizTypeContrarianWeak1: '进场太早和做错了看起来一模一样',
-  quizTypeContrarianWeak2: '逆势交易可能让你被套很久很久',
-  quizTypeContrarianWeak3: '一个人站在对面会很孤独，自我怀疑会来敲门',
-
-  quizTypeHodler: '钻石手',
-  quizTypeHodlerDesc:
-    '千锤百炼的钻石手。FUD？你笑笑。熊市？你加倍定投。你的时间周期以减半周期计算，不以K线计算。',
-  quizTypeHodlerStyle: '买入持有，定投',
-  quizTypeHodlerStr1: '别人恐慌割肉的时候你在吃整个宏观大波段',
-  quizTypeHodlerStr2: '最少的盯盘时间，最大的内心平静',
-  quizTypeHodlerStr3: '复利是你最好的朋友，时间帮你打工',
-  quizTypeHodlerWeak1: '眼看着回撤80%不动手，心理素质要求极高',
-  quizTypeHodlerWeak2: '有时候"坚持持有"其实是在给自己灌迷魂汤',
-  quizTypeHodlerWeak3: '等待"长期"的过程中可能错过板块轮动',
-
-  quizTypeDegen: '赌神',
-  quizTypeDegenDesc:
-    '凌晨3点开100倍杠杆冲Meme币？说少了。你先冲为敬，DYOR是什么？每个群聊里最勇的那个人就是你。',
-  quizTypeDegenStyle: '高杠杆，Meme币，新上线',
-  quizTypeDegenStr1: '押中的时候直接改变人生，一夜暴富',
-  quizTypeDegenStr2: '永远第一个冲进新叙事',
-  quizTypeDegenStr3: '无畏程度：爆表',
-  quizTypeDegenWeak1: '你的账户归零速度比你说"被割了"还快',
-  quizTypeDegenWeak2: '"就再开最后一单"是最危险的咒语',
-  quizTypeDegenWeak3: '幸存者偏差是真的，每个百倍背后有99个归零',
-
-  quizTypeStrategist: '棋手',
-  quizTypeStrategistDesc:
-    '交易是下棋，不是轮盘赌。每个仓位精确计算，每个风险都对冲，组合永远平衡。你不需要百倍，靠的是永远不大亏。',
-  quizTypeStrategistStyle: '组合管理，风险平价',
-  quizTypeStrategistStr1: '别人坐过山车的时候你在稳稳吃收益',
-  quizTypeStrategistStr2: '牛市、熊市、螃蟹市，你的框架都能适应',
-  quizTypeStrategistStr3: '纪律性再平衡让复利替你打工',
-  quizTypeStrategistWeak1: '大牛市里你可能感觉被甩在后面',
-  quizTypeStrategistWeak2: '分散太多反而稀释了最好的想法',
-  quizTypeStrategistWeak3: '系统越复杂，出错的地方就越多',
-
-  quizTypeCopycat: '跟单达人',
-  quizTypeCopycatDesc:
-    '你的交易方式就是跟着最强的人走。你的仓位基本上就是大神们的精选合集。如果抄作业是一种职业，你早就当CEO了。',
-  quizTypeCopycatStyle: '社交跟单',
-  quizTypeCopycatStr1: '快速复制胜率策略',
-  quizTypeCopycatStr2: '学习曲线低，直接跳过试错阶段',
-  quizTypeCopycatStr3: '善于借力集体智慧，何必自己造轮子',
-  quizTypeCopycatWeak1: '过度依赖他人，你跟的大神退休了你也退休',
-  quizTypeCopycatWeak2: '永远比原始交易员慢半拍，你复制的时候人家已经获利了',
-  quizTypeCopycatWeak3: '缺少独立交易能力的培养，始终学不会自己钓鱼',
-
-  quizTypeTourist: '币圈游客',
-  quizTypeTouristDesc:
-    '你下载交易软件是因为同事买了辆保时捷。你不知道K线是什么，说实话你也不太想知道。你的投资策略是"名字好听的就买"。不过话说回来，谁不是从小白开始的呢。',
-  quizTypeTouristStyle: '凭感觉投资',
-  quizTypeTouristStr1: '全新视角，没有坏习惯需要改',
-  quizTypeTouristStr2: '不会过度分析，因为压根就没在分析',
-  quizTypeTouristStr3: '新手运气是真实存在的，你拥有它',
-  quizTypeTouristWeak1: '分不清牛市和斗牛犬',
-  quizTypeTouristWeak2: '你的研究就是看看币名然后说"听起来不错"',
-  quizTypeTouristWeak3: '可能会因为一个可爱的狗头logo买到空气币',
-
-  quizTypePaperhands: '纸手',
-  quizTypePaperhandsDesc:
-    '你在最高点买了BTC，跌了5%就慌了全卖了，然后眼睁睁看着它涨了10倍。这种事不止发生过一次。你的交易日记基本上就是一本后悔录和"当初要是不卖就好了"的截图合集。',
-  quizTypePaperhandsStyle: '恐慌驱动的退出策略',
-  quizTypePaperhandsStr1: '止损速度快，有时候确实救了你',
-  quizTypePaperhandsStr2: '卖出按钮运作完美，从不犹豫',
-  quizTypePaperhandsStr3: '擅长保住本金，因为压根没有本金在场内',
-  quizTypePaperhandsWeak1: '抄底逃顶的次数多到可以写进简历了（反着的）',
-  quizTypePaperhandsWeak2: '恐惧是你唯一的技术指标',
-  quizTypePaperhandsWeak3: '你的持仓历史看起来就是一份错过10倍机会的清单',
-
-  quizTypeNarrator: '叙事猎人',
-  quizTypeNarratorDesc:
-    '你交易的是故事，不是K线。当你看到一个主题在形成时，你会在市场反应过来之前全力押注。AI、DePIN、RWA，每个赛道你都是最早到的那批人。',
-  quizTypeNarratorStyle: '论点驱动 / 板块轮动',
-  quizTypeNarratorStr1: '早期捕获翻倍标的，浪头刚起你就在上面了',
-  quizTypeNarratorStr2: '大格局信仰坚定，穿越噪音的定力很强',
-  quizTypeNarratorStr3: '板块轮动有独到Alpha，知道什么时候该从一个故事跳到下一个',
-  quizTypeNarratorWeak1: '容易陷入论点确认偏差，爱上自己编的故事',
-  quizTypeNarratorWeak2: '忽视技术面信号，图表在尖叫卖出但你还在读白皮书',
-  quizTypeNarratorWeak3: '叙事消退时成为接盘侠，故事已经讲完了但你还在看',
-
-  // 12 位传奇交易大师
-  quizMasterSniperName: 'Jesse Livermore',
-  quizMasterSniperYears: '1877 - 1940',
-  quizMasterSniperTag: '少年投机王，精准把握市场转折点的大师',
-  quizMasterSniperBio1:
-    'Jesse Livermore 14岁开始在波士顿的投机店交易，练就了超凡的价格行为解读能力和等待完美时机出手的耐心。',
-  quizMasterSniperBio2:
-    '他在1907年恐慌和1929年大崩盘前都精准做空，赚取了超过1亿美元（相当于今天的数十亿美元），靠的就是耐心和精准择时。',
-  quizMasterSniperBio3:
-    'Livermore的交易方式以严格等待为核心。他会研究一只股票数周，识别关键价位，只在所有条件完美对齐时才入场。',
-  quizMasterSniperTrade:
-    '1929年做空整个股市，在崩盘展开的一天内赚取1亿美元。史上最伟大的交易之一。',
-  quizMasterSniperQuote:
-    '为我赚大钱的从来不是我的思考，而是我的静坐等待。听懂了吗？是我的坐等不动！',
-
-  quizMasterScalperName: 'Paul Rotter',
-  quizMasterScalperYears: '1970 - 至今',
-  quizMasterScalperTag: 'The Flipper，Eurex交易所最令人畏惧的日内交易者',
-  quizMasterScalperBio1:
-    'Paul Rotter，被称为"The Flipper"，是历史上最成功的短线交易者之一，在Eurex交易所交易德国国债期货，每年赚取6500-7800万美元。',
-  quizMasterScalperBio2: '他的策略是通过下单和撤单来解读市场深度，每天以极快的速度执行数千笔交易。',
-  quizMasterScalperBio3:
-    '在巅峰时期，Rotter的日交易量非常大，他个人就占了Eurex德国国债期货总交易量的很大比例。',
-  quizMasterScalperTrade:
-    '通过纯粹的德国国债期货超短线交易，持续每年创造5000-7800万美元收益，证明了小优势重复千万次能创造巨额财富。',
-  quizMasterScalperQuote: '速度和持续性就是一切。一笔大交易不算什么，一万笔小胜利才是一切。',
-
-  quizMasterWhaleName: 'George Soros',
-  quizMasterWhaleYears: '1930 - 至今',
-  quizMasterWhaleTag: '击垮英格兰银行的男人',
-  quizMasterWhaleBio1:
-    'George Soros被广泛认为是有史以来最伟大的交易者之一。通过他的量子基金，数十年来实现了超过30%的年均回报率。',
-  quizMasterWhaleBio2:
-    'Soros以在发现高确信度的宏观机会时建立巨大的集中头寸而闻名，他将自己的反身性理论应用于货币市场。',
-  quizMasterWhaleBio3:
-    '他的哲学核心是：当你看到机会时，就应该直击要害。当确信度高时，仓位大小至关重要。',
-  quizMasterWhaleTrade:
-    '1992年，Soros做空100亿美元的英镑，击垮英格兰银行，在"黑色星期三"一天内赚取10亿美元。',
-  quizMasterWhaleQuote: '重要的不是你对还是错，而是你对的时候赚多少钱，错的时候亏多少钱。',
-
-  quizMasterAnalystName: 'Jim Simons',
-  quizMasterAnalystYears: '1938 - 2024',
-  quizMasterAnalystTag: '量化之王，用数学解码市场的天才',
-  quizMasterAnalystBio1:
-    'Jim Simons，前NSA密码破解专家和获奖数学家，创立了文艺复兴科技公司，打造了史上最赚钱的对冲基金：大奖章基金。',
-  quizMasterAnalystBio2:
-    '大奖章基金在1988年至2018年间实现了惊人的66%年均回报率（扣费前），使用复杂的数学模型找到人类交易者看不到的规律。',
-  quizMasterAnalystBio3:
-    'Simons雇佣数学家、物理学家和计算机科学家而非华尔街交易员，建造处理海量数据以提取微小、可重复优势的系统。',
-  quizMasterAnalystTrade:
-    '大奖章基金在2020年新冠崩盘期间回报76%，证明量化模型在正确校准后能在任何市场环境中盈利。',
-  quizMasterAnalystQuote: '我们不会覆盖模型的决策。模型比我们更正确。',
-
-  quizMasterContrarianName: 'Michael Burry',
-  quizMasterContrarianYears: '1971 - 至今',
-  quizMasterContrarianTag: '大空头。当所有人都看不到2008年危机时，他看到了',
-  quizMasterContrarianBio1:
-    'Michael Burry，一位神经科医生转行的基金经理，因率先预测并从2008年次贷危机中获利而成名。',
-  quizMasterContrarianBio2:
-    '尽管面临投资者要求赎回的巨大压力，Burry坚守空头头寸超过两年，在被证明正确之前经历了追加保证金和人身攻击。',
-  quizMasterContrarianBio3:
-    '他的方法是深入、执着的基本面分析，找到被严重错误定价的资产，然后有勇气逆市下注。',
-  quizMasterContrarianTrade:
-    '2005年买入次贷抵押债券的信用违约互换（CDS），在2007-2008年房地产市场崩溃时为基金赚取7亿美元（个人赚1亿美元）。',
-  quizMasterContrarianQuote: '我可能进场太早了，但我没有错。',
-
-  quizMasterHodlerName: 'Warren Buffett',
-  quizMasterHodlerYears: '1930 - 至今',
-  quizMasterHodlerTag: '奥马哈先知。耐心的资本，世代的财富',
-  quizMasterHodlerBio1:
-    'Warren Buffett通过伯克希尔哈撒韦，自1965年以来以大约20%的年回报率复合增长，将一家濒临倒闭的纺织公司变成了9000亿美元的巨型企业集团。',
-  quizMasterHodlerBio2:
-    '他的方法看似简单：以合理价格买入优秀企业，永远持有。他曾说自己最喜欢的持有期是"永远"。',
-  quizMasterHodlerBio3:
-    'Buffett的优势来自耐心和情绪纪律。当其他人在市场崩盘时恐慌时，他将其视为以折扣价买入优质资产的机会。',
-  quizMasterHodlerTrade:
-    '2008年金融危机期间，当其他人纷纷逃离时，买入50亿美元的高盛优先股，在市场恢复后获得50%以上的回报。',
-  quizMasterHodlerQuote: '我们最喜欢的持有期是永远。在别人贪婪时恐惧，在别人恐惧时贪婪。',
-
-  quizMasterDegenName: 'Richard Dennis',
-  quizMasterDegenYears: '1949 - 至今',
-  quizMasterDegenTag: '交易坑之王。用1600美元变成2亿美元的纯粹进攻',
-  quizMasterDegenBio1:
-    'Richard Dennis 17岁开始在芝加哥商品交易所场内交易，借了1600美元起步，通过高杠杆的激进趋势跟踪，将其变成2亿美元。',
-  quizMasterDegenBio2:
-    '他因"海龟交易者"实验而闻名，证明了交易可以被教会：他训练的一群新手后来总共赚了超过1.75亿美元。',
-  quizMasterDegenBio3:
-    'Dennis像没有其他人一样拥抱风险，经常将资金的很大比例投入单笔交易。他的理念是大回报需要大风险。',
-  quizMasterDegenTrade:
-    '在大约10年内将借来的1600美元变成2亿美元，通过激进的商品期货交易，是交易史上最伟大的白手起家故事之一。',
-  quizMasterDegenQuote:
-    '我总是说你可以把我的交易规则发表在报纸上，也没有人会遵循。关键在于一致性和纪律。',
-
-  quizMasterStrategistName: 'Ray Dalio',
-  quizMasterStrategistYears: '1949 - 至今',
-  quizMasterStrategistTag: '全天候投资组合和风险平价的建筑师',
-  quizMasterStrategistBio1:
-    'Ray Dalio创立了桥水基金，全球最大的对冲基金，管理超过1500亿美元，建立在适当分散和风险平衡能产生持续回报的原则之上。',
-  quizMasterStrategistBio2:
-    '他的"全天候"策略旨在在任何经济环境中都表现良好，彻底改变了投资组合构建方式，激发了机构投资中的风险平价运动。',
-  quizMasterStrategistBio3:
-    'Dalio像机器一样对待市场，建立系统化流程将经济分解为各个组成部分，并独立对冲每个风险因素。',
-  quizMasterStrategistTrade:
-    '桥水的Pure Alpha基金在2018年回报14.6%，而大多数对冲基金亏损，展示了分散化、系统化风险管理的力量。',
-  quizMasterStrategistQuote: '靠水晶球生活的人最终会吃碎玻璃。分散你的风险，建立一个系统。',
-
-  quizMasterCopycatName: 'Mark Minervini',
-  quizMasterCopycatYears: '1960 - 至今',
-  quizMasterCopycatTag: '研究最强的人，复制最强的人，成为最强的人',
-  quizMasterCopycatBio1:
-    'Mark Minervini早年交易亏得一塌糊涂，一直在寻找可重复的交易优势。他没有试图从零开始发明什么新东西，而是选了一条不同的路：把能找到的每一位伟大交易者都研究个遍，拆解他们的方法、入场点、心理状态。他把交易传奇们当成开源代码来逆向工程，专门提炼真正管用的部分。',
-  quizMasterCopycatBio2:
-    "这种偏执的学习催生了SEPA，他的精确入场点分析法。这不是某个原创的灵光一现，而是数十年市场赢家最佳模式的综合体。William O'Neil的CANSLIM、Livermore的价格行为、Darvas的箱体理论。Minervini把这些精华提取出来，重新编排成适合自己性格的一套系统。结果是连续五年三位数回报，只有一个亏损季度。",
-  quizMasterCopycatBio3:
-    '他用最高调的方式证明了自己的理念：赢得美国投资冠军赛，年回报率155%。他的观点很直白。你不需要是天才，你需要找到已经解决了问题的人，然后精确地学会他们是怎么做的。原创被高估了，对已验证模式的执行力才是真功夫。',
-  quizMasterCopycatTrade:
-    '通过系统性地模仿历史上最伟大交易者的获胜模式，赢得美国投资冠军赛，年回报率155%。',
-  quizMasterCopycatQuote:
-    '最好的交易是风险最小、回报最大的交易。这一点我是通过研究那些大师们学到的。',
-
-  quizMasterTouristName: '你的同事',
-  quizMasterTouristYears: '"大概两个月前"开始炒币',
-  quizMasterTouristTag: '相信我兄弟，这个要上月球了',
-  quizMasterTouristBio1:
-    '你同事有一天在午饭时开始聊加密货币就再也停不下来。他给你看了手机上的账户，那些绿色的数字看起来确实很有说服力。他说的大部分你都没听懂，但是"被动收入"和"财务自由"这两个词留在了你脑子里。',
-  quizMasterTouristBio2:
-    '他午休的时候帮你注册了账号。你买了点比特币因为你听过这个名字，买了点以太坊因为他推荐的，还买了个叫SafeMoonRocket的东西因为名字听起来很有前途。你同事说这就是"正确的打开方式"，你只需要"拿住别动"。',
-  quizMasterTouristBio3:
-    '两周后你同事不再聊加密货币了。你不确定这是好兆头还是坏兆头。你的账户好像跌了12%但你也不太会看。应该没事吧。大概。',
-  quizMasterTouristTrade: '在历史最高点买了比特币，因为同事说"现在还早"。目前正在持有并祈祷。',
-  quizMasterTouristQuote: '我其实不太懂，但我朋友说这是未来，所以我来了。',
-
-  quizMasterPaperhandsName: '所有在$1,000以下卖出BTC的人',
-  quizMasterPaperhandsYears: '2009年至今一直在后悔',
-  quizMasterPaperhandsTag: '等它回调我就买回来...随时都会回调的',
-  quizMasterPaperhandsBio1:
-    '在比特币早期，成千上万的人用几毛钱挖到或买到了BTC。大多数人都卖得太早了。有人用一万个BTC买了两个披萨。还有人因为要交房租在0.3美元卖了55000个BTC。这些人是纸手名人堂的创始成员。',
-  quizMasterPaperhandsBio2:
-    '模式永远一样。买入有前途的标的。看着它涨一点。看着它跌一点。慌了。全卖了。然后看着它反弹涨了10倍。发誓下次一定拿住。在更高的价格买回来。又看着它跌了。又慌了。这个循环跟市场一样古老，纸手们从荷兰郁金香泡沫时代就在完善这项技能了。',
-  quizMasterPaperhandsBio3:
-    '最残忍的是，纸手们往往选对了标的。他们只是受不了那个过程。选的资产很好，入场价也合理，然后让恐惧完成剩下的工作。如果纸手的历史能教会我们什么，那就是：交易中最难的不是找到好的交易机会。是坐在那里什么都不做，而你的账户在对你尖叫。',
-  quizMasterPaperhandsTrade:
-    '集体在$1,000以下卖出了数百万个BTC，按今天的价格价值数千亿美元。人类历史上最贵的恐慌性抛售。',
-  quizMasterPaperhandsQuote: '我本来打算拿住的，但K线变红的时候我的手就...自己动了。',
-
-  quizMasterNarratorName: 'Cathie Wood',
-  quizMasterNarratorYears: '1955 - 至今',
-  quizMasterNarratorTag: '故事比K线更早写出价格',
-  quizMasterNarratorBio1:
-    'Cathie Wood在传统资产管理公司工作了数十年，直到她意识到这个行业在结构上就无法投资于颠覆性创新。2014年她创立了ARK Invest，核心论点是华尔街对我们这个时代最重大的技术变革判断错了。自动驾驶、基因组学、区块链、人工智能。别人看到的是炒作，她看到的是技术融合。',
-  quizMasterNarratorBio2:
-    '她最著名的一个判断是特斯拉。Wood在特斯拉拆股前股价大约30美元的时候就开始买入，发布了详细的看涨研究报告，而华尔街没人愿意听。股价跌了，她继续买。分析师嘲笑她的目标价，她反而上调。她扛住了足以把任何只看图表的交易者洗出去的回撤。当特斯拉达到峰值时，早期ARK投资者获得了大约40倍的回报。',
-  quizMasterNarratorBio3:
-    'Wood的方法是纯粹的信念驱动。她构建多年期的论点，关于技术将如何重塑整个行业，然后重仓押注她认为会引领这场变革的公司。当叙事兑现时效果惊人，当叙事不兑现时也很痛苦。她愿意扛住深度回撤这一点，既是她最大的优势也是她最明显的弱点。她不交易价格，她交易她相信的未来。',
-  quizMasterNarratorTrade:
-    '在特斯拉拆股前30美元时大举买入，在所有人都说它被高估时扛住了巨大波动，一路持有到大约40倍回报。',
-  quizMasterNarratorQuote: '最好的投资机会出现在创新和市场深度误解的交叉点上。',
-
-  // 15 道测试题
-  quizQ1: '一觉醒来BTC跌了15%，你的第一反应是？',
-  quizQ1A: '直接梭哈抄底，等的就是这一刻',
-  quizQ1B: '先打开图表看看RSI、MACD、资金费率，分析完再说',
-  quizQ1C: '翻个身继续睡。长期持有者不看这种噪音',
-  quizQ1D: '开空单。别人恐慌就是我赚钱的时候',
-
-  quizQ2: '说实话，你拿仓位能拿多久才开始手痒？',
-  quizQ2A: '几分钟到几小时。过夜的仓位说明出了问题',
-  quizQ2B: '几天到几周，我喜欢干净的波段行情',
-  quizQ2C: '几周到几个月，我跟的是趋势不是K线',
-  quizQ2D: '几个月到几年，我以减半周期思考',
-
-  quizQ3: '我在进场前一定会先看图表和指标',
-
-  quizQ4: '你的仓位浮亏30%了，账户在滴血，怎么办？',
-  quizQ4A: '钻石手启动。逻辑没变，这只是波动',
-  quizQ4B: '触发止损直接砍仓。没有感情，只有纪律',
-  quizQ4C: '加仓摊平。之前的价格我就喜欢，现在更爱了',
-  quizQ4D: '哈哈我早就跑了，从不让仓位亏到这个地步',
-
-  quizQ5: '进场之前你第一个看什么？',
-  quizQ5A: '链上数据、资金费率和量化指标',
-  quizQ5B: '价格行为、关键支撑阻力位和图表形态',
-  quizQ5C: '恐贪指数、社交情绪和大众持仓方向',
-  quizQ5D: 'CT时间线、热门代币、哪个群在喊单',
-
-  quizQ6: '比起自己研究策略，我更倾向跟单顶级交易员',
-
-  quizQ7: '你现在手里同时有几个仓位？',
-  quizQ7A: '1到2个。要么大赚要么不做',
-  quizQ7B: '3到5个活跃交易，盯得很紧',
-  quizQ7C: '8到15个分散在不同赛道，分散是信仰',
-  quizQ7D: '2到3个核心持仓，基本不动',
-
-  quizQ8: '我可以接受在交易中使用10倍以上杠杆',
-
-  quizQ9: '你多久看一次账户？说实话。',
-  quizQ9A: '每隔几分钟。我的屏幕使用时间不敢看',
-  quizQ9B: '每天几次，主要在开盘和收盘时段',
-  quizQ9C: '每天一次或者收到提醒的时候看',
-  quizQ9D: '每周一次或更少。看太勤会做傻事',
-
-  quizQ10: '市场大崩盘，清算满天飞，朋友圈全是哭脸表情。你...',
-  quizQ10A: '热血沸腾。世代财富就是这时候创造的',
-  quizQ10B: '打开模型跑数据。是买入信号吗？让数据说话',
-  quizQ10C: '蹲守精准入场点，严格控制风险',
-  quizQ10D: '稳如老狗。我的长期策略早就算到了这种情况',
-
-  quizQ11: '刚在一笔交易里赚了50%，绝了。下一步？',
-  quizQ11A: '止盈走人，关掉图表，找下一个机会',
-  quizQ11B: '继续拿着。赢家不能过早收割',
-  quizQ11C: '先卖一半锁定利润，剩下的挂移动止损',
-  quizQ11D: '加仓。趋势是我朋友，我们正在共振',
-
-  quizQ12: '描述一下你梦想中的交易桌面。',
-  quizQ12A: '6块屏幕，自定义仪表盘，实时数据流，零干扰',
-  quizQ12B: '一张干净的图表好关键位，一杯咖啡，安静',
-  quizQ12C: 'Bloomberg终端，宏观数据，新闻流，全套机构配置',
-  quizQ12D: '被窝里的手机，凌晨3点。巅峰状态',
-
-  quizQ13: '新代币上线，可能100倍也可能直接归零。你...',
-  quizQ13A: '全仓冲。这就是加密货币存在的意义',
-  quizQ13B: '等大家先FOMO进去，然后找逆向入场机会',
-  quizQ13C: '在风险预算内小仓位精准配置，不对称赌注',
-  quizQ13D: '不碰。我只投有历史验证的资产',
-
-  quizQ14: '你平时怎么获取市场信息的？',
-  quizQ14A: '自定义价格提醒和技术信号，手机一响我就动',
-  quizQ14B: '宏观研报和独立深度研究',
-  quizQ14C: 'CT、Discord、Telegram。Alpha在群聊里',
-  quizQ14D: '季度报告和长期趋势分析，不着急',
-
-  quizQ15: '交易里你最看重的一件事是什么？',
-  quizQ15A: '稳定。持续的收益和保护本金',
-  quizQ15B: '精准。分析要对，入场要准',
-  quizQ15C: '信念。看对的时候要赚大钱',
-  quizQ15D: '速度。在所有人之前抓住行情',
-
-  // Yes/No/Unsure 共用标签
-  quizYes: '是',
-  quizNo: '否',
-  quizUnsure: '不确定',
-
-  // Q16-Q30（Yes/No 题为陈述句，标准题为提问句）
-  quizQ16: '我会坚持写交易日志，并定期回顾过往交易',
-  quizQ17: '一个全新代币刚上线，零历史纯炒作，你...',
-  quizQ17A: '先研究叙事，看看背后有没有真正的故事',
-  quizQ17B: '小仓位冲进去，先发优势最重要',
-  quizQ17C: '等尘埃落定，再找逆向入场的机会',
-  quizQ17D: '观察订单流，在关键位置狙击入场',
-  quizQ18: '朋友问你交易建议，你会...',
-  quizQ18A: '分享你关注的大佬们最近的操作',
-  quizQ18B: '从风险管理和策略基础开始教他们',
-  quizQ18C: '让他们定投BTC然后别看盘了',
-  quizQ18D: '告诉他们大多数人都在亏钱，要小心',
-  quizQ19: '我会主动寻找不同交易所之间的价差来获利',
-  quizQ20: '比起手动执行，我更喜欢用机器人/自动化交易',
-  quizQ21: '新叙事正在形成了，AI、RWA、DePIN什么的，你...',
-  quizQ21A: '深入研究论点，如果叙事是真的，我要持有最好的资产',
-  quizQ21B: '抄聪明钱的作业，他们已经做过研究了',
-  quizQ21C: '有行情就冲，叙事只是交易的借口',
-  quizQ21D: '保持怀疑。大多数叙事只是早期投资者的退出流动性',
-  quizQ22: '如果我的论点没变，回撤50%我也能扛住',
-  quizQ23: '你发现一个顶级交易员刚开了巨大仓位，你...',
-  quizQ23A: '立刻跟单。他觉得行那我也觉得行',
-  quizQ23B: '当做信号参考，但自己分析后再决定',
-  quizQ23C: '大仓位跟进。巨鲸在动，我要搭便车',
-  quizQ23D: '反着做。跟风大佬的散户总是被套',
-  quizQ24: '资金费率极高，多头在疯狂付费，你...',
-  quizQ24A: '收费率。建一个对冲仓位来吃费率',
-  quizQ24B: '做空。极端费率意味着回调要来了',
-  quizQ24C: '继续做多。费率只是做对方向的成本',
-  quizQ24D: '有趣的数据点，我会纳入整体市场分析',
-  quizQ25: '我做交易决策只需要几分钟，不需要几小时或几天',
-  quizQ26: '你持有的代币出了利空消息，但价格没动，你...',
-  quizQ26A: '紧盯图表等破位，准备做一波短线',
-  quizQ26B: '分析一下消息是否已经被市场消化了',
-  quizQ26C: '叙事还在就没事，消息不重要',
-  quizQ26D: '这是强势信号。聪明钱在吸收抛压',
-  quizQ27: '你的网格机器人这周赚了2%，BTC涨了15%，你...',
-  quizQ27A: '很好。稳定收益就是目标',
-  quizQ27B: '调整网格参数，多捕捉一些趋势',
-  quizQ27C: '切换到动量策略去追行情',
-  quizQ27D: '关掉它，回归手动。机器人错过了行情',
-  quizQ28: '一个代币背后的故事和叙事比它的图表更重要',
-  quizQ29: '比起直觉，我更相信系统化策略和回测',
-  quizQ30: '交易成功对你意味着什么？',
-  quizQ30A: '财务自由和传承财富，按自己的方式',
-  quizQ30B: '大赢和刺激。我要改变人生的回报，越快越好',
-  quizQ30C: '掌握这门手艺。持续判断对市场走势',
-  quizQ30D: '打败共识。看到别人没看到的，然后获利',
 
   // SSR ranking table empty state
   ssrLoadingRanking: '正在加载排名数据...',
@@ -6024,9 +5423,6 @@ const zh = {
   newPostsAvailable: '有新帖子',
   offlineSearchHint: '离线状态无法搜索',
   positions: '持仓',
-  quizLeft: '剩余',
-  quizNext: '下一题',
-  quizSkip: '跳过',
   refreshFailed: '刷新失败',
   shareFailed: '分享失败',
   startDate: '开始日期',
@@ -6062,8 +5458,6 @@ const zh = {
   profileUnavailable: '该个人资料不可用。',
   rankingTable: '排行榜',
   showingTopN: '显示前 {n} 名',
-  tokenNotFound: '代币未找到',
-  tokenNotFoundDesc: '您查找的代币排名不存在。',
   mdd: '最大回撤',
   apiCtaBanner: 'API 访问',
   winrate: '胜率',
@@ -6366,14 +5760,6 @@ const zh = {
   inviteFriendsCta: '查看状态',
   receiptSentTo: '收据已发送至 {email}',
   receiptEmailed: '收据已通过邮件发送给你',
-  tipSentAmount: '你已打赏 {amount}',
-  tipSentAmountTo: '你已向 @{handle} 打赏 {amount}',
-  backToPost: '返回帖子',
-  backToFeed: '返回社区',
-  tipShareCta: '分享你的支持',
-  tipShareText: '我刚在 Arena 上支持了 @{handle} 🎉',
-  tipShareTextGeneric: '我刚在 Arena 上支持了一位创作者 🎉',
-  stayOnPage: '留在本页',
   pricingYearlySaveAmount: '每年省 ${amount}',
   pricingLifetimeAnchor: '终身版约 {months} 个月即回本（相比 ${price}/年）',
   pricingLifetimeAnchorMonthly: '终身版约 {months} 个月即回本（相比 ${price}/月）',
@@ -6748,12 +6134,6 @@ const zh = {
   rankingsRefreshingDesc: '最新交易所数据通过校验后才会发布排名，请稍后再来查看。',
   rankingsEmptyPeriodTitle: '该周期暂无已发布的排名',
   pricingLifetimeMemberLabel: '您已是终身 Pro 会员',
-  quizBadgeMatchLegend: '匹配传奇大师',
-  quizNoTradersFound: '暂未找到匹配的交易员。去排行榜发现更多交易员吧。',
-  quizRoiExtreme: '极端值',
-  quizShareChallenge:
-    '我在 Arena 交易人格测试中是 {match}% 的{type}，交易灵魂伴侣是 {master}。不服来测，看你能不能超过我：{url}',
-  quizShareOnX: '分享到 X',
   historyVerificationTitle: '历史数据验证中',
   historyVerificationCurrentRanking: '当前排名（{period}）',
   rankingFilteredByExchange: '已按 {exchange} 筛选',

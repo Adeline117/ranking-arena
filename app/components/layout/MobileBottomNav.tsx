@@ -208,7 +208,7 @@ function isActivePath(href: string, pathname: string): boolean {
 }
 
 /** Pages where the bottom nav should be completely hidden */
-const HIDDEN_PATHS = ['/login', '/onboarding', '/reset-password', '/auth/callback', '/quiz']
+const HIDDEN_PATHS = ['/login', '/reset-password', '/auth/callback']
 
 /* ── Module-level style constants ──
    Extracted from render to avoid creating new objects every frame.
@@ -355,7 +355,7 @@ export default function MobileBottomNav(): React.ReactElement {
     return navItems.findIndex((item) => isActivePath(item.href, pathname))
   }, [navItems, pathname])
 
-  // Hide nav on auth / onboarding pages
+  // Hide nav on auth pages
   if (HIDDEN_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return <></>
   }
