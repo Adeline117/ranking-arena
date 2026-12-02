@@ -40,9 +40,6 @@ const STATIC_ROUTES = [
   '/groups',
   '/groups/apply',
   '/flash-news',
-  '/quiz',
-  '/quiz/questions',
-  '/quiz/result',
   // 营收 / 转化
   '/pricing',
   '/pricing/success',

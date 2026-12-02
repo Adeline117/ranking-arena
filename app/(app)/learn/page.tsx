@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { ARTICLES, pickLocalized } from './articles'
 import { readingMinutes } from './article-markdown'
 import PageHeader from '@/app/components/ui/PageHeader'
@@ -81,66 +80,6 @@ export default async function LearnPage() {
   return (
     <div style={{ maxWidth: 800, margin: '0 auto', padding: '40px 20px 80px' }}>
       <PageHeader title={t('learnPageTitle')} subtitle={t('learnPageSubtitle')} />
-
-      {/* Quiz promo — entry point to the otherwise-orphaned /quiz personality test */}
-      <Link
-        href="/quiz"
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 16,
-          padding: '20px 24px',
-          marginBottom: 24,
-          borderRadius: 16,
-          border: '1px solid var(--color-accent-primary, #8B6FA8)',
-          background:
-            'linear-gradient(135deg, var(--color-bg-secondary, #1a1a2e), rgba(139,111,168,0.12))',
-          textDecoration: 'none',
-        }}
-      >
-        <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: 18,
-              fontWeight: 700,
-              color: 'var(--color-text-primary, #fff)',
-              marginBottom: 4,
-            }}
-          >
-            <span aria-hidden>🎯</span>
-            {t('quizTitle')}
-          </div>
-          <p
-            style={{
-              fontSize: 14,
-              color: 'var(--color-text-secondary, #aaa)',
-              margin: 0,
-              lineHeight: 1.5,
-            }}
-          >
-            {t('quizSubtitle')}
-          </p>
-        </div>
-        <span
-          style={{
-            flexShrink: 0,
-            padding: '10px 20px',
-            borderRadius: 999,
-            background: 'var(--color-accent-primary, #8B6FA8)',
-            color: '#fff',
-            fontSize: 14,
-            fontWeight: 600,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {t('quizStartBtn')} →
-        </span>
-      </Link>
 
       <LearnFilter
         articles={cards}

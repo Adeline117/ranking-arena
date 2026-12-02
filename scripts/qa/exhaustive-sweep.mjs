@@ -172,7 +172,6 @@ const ANON_ROUTES = [
   '/groups',
   '/groups/apply',
   '/flash-news',
-  '/quiz',
   '/pricing',
   '/referral',
   '/login',

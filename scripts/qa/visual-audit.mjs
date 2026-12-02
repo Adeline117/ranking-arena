@@ -40,7 +40,6 @@ const SECONDARY_ROUTES = [
   '/market/open-interest',
   '/groups',
   '/flash-news',
-  '/quiz',
   '/learn',
   '/learn/how-arena-score-works',
   '/methodology',
