@@ -162,7 +162,6 @@ const ANON_ROUTES = [
   '/rankings/weekly',
   '/trader/soul',
   '/hot',
-  '/feed',
   '/search?q=btc',
   '/compare',
   '/market',
