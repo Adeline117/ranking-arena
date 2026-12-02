@@ -145,6 +145,18 @@ describe('spot-data panels successful empty states', () => {
     expect(screen.queryByText('Bitcoin')).toBeNull()
   })
 
+  it('compact favorite column leaves room for the 44px tap target after cell padding (#823)', async () => {
+    const view = render(<SpotMarket spotData={[coin()]} compact />)
+    await screen.findAllByText('BTC')
+    const headers = view.container.querySelectorAll('th')
+    const favWidth = parseFloat((headers[headers.length - 1] as HTMLElement).style.width)
+    const favButton = screen.getAllByRole('button', { pressed: false }).at(-1)!
+    const favCell = favButton.closest('td') as HTMLElement
+    const pad = parseFloat(favCell.style.paddingLeft) + parseFloat(favCell.style.paddingRight)
+    expect(parseFloat(favButton.style.minWidth)).toBe(44)
+    expect(favWidth - pad).toBeGreaterThanOrEqual(44)
+  })
+
   it('does not open its own realtime subscription; the parent passes merged rows (#823)', async () => {
     const { useRealtimePrices } = jest.requireMock('@/lib/hooks/useRealtimePrices') as {
       useRealtimePrices: jest.Mock

@@ -122,7 +122,8 @@ const COMPACT_COLUMN_WIDTHS: Record<string, string | undefined> = {
   symbol: undefined,
   price: '28%',
   change24h: '24%',
-  fav: '52px',
+  // 收藏按钮点击区 44px + MarketTable 单元格左右各 12px 内边距 = 68px,窄了会裁掉按钮。
+  fav: '68px',
 }
 
 export default function SpotMarket({
