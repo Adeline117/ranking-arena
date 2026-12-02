@@ -90,6 +90,57 @@ describe('status page user-facing copy (#695)', () => {
     expect(screen.getByText('Binance · Spot')).toBeInTheDocument()
     expect(screen.getByText(/2 of 3 sources up to date/)).toBeInTheDocument()
     expect(screen.getByText(/1 paused/)).toBeInTheDocument()
-    expect(screen.getByText('All boards are showing')).toBeInTheDocument()
+    // #824: okx_futures is stale, so the boards row must not claim everything is normal.
+    expect(screen.getByText('All boards are showing; some data is delayed')).toBeInTheDocument()
+    expect(screen.queryByText('All boards are showing')).toBeNull()
+  })
+
+  it('derives the headline from the rows: delayed rankings are degraded, never "all operational" (#824)', async () => {
+    render(<StatusPage />)
+    await screen.findAllByText('Ranking data')
+    expect(screen.queryByText('All Systems Operational')).toBeNull()
+    expect(screen.getByText('Some services are affected')).toBeInTheDocument()
+    // Boards are still visible, so the rankings component reads Degraded, not Down.
+    expect(screen.queryByText('Down')).toBeNull()
+  })
+
+  it('shows display names instead of internal slugs and keeps labels unique (#824)', async () => {
+    const sources = health.checks.freshness.details.sources
+    const original = [...sources]
+    sources.push(
+      {
+        platform: 'bybit',
+        displayName: 'Bybit',
+        lastUpdate: now,
+        ageHours: 0,
+        status: 'fresh',
+        recordCount: 1,
+      },
+      {
+        platform: 'bybit_mt5',
+        displayName: 'Bybit',
+        lastUpdate: now,
+        ageHours: 0,
+        status: 'fresh',
+        recordCount: 1,
+      },
+      {
+        platform: 'bitget_futures',
+        displayName: 'bitget_futures',
+        lastUpdate: now,
+        ageHours: 0,
+        status: 'quarantined',
+        recordCount: 0,
+      }
+    )
+    try {
+      const { container } = render(<StatusPage />)
+      expect(await screen.findByText('Bybit · Futures')).toBeInTheDocument()
+      expect(screen.getByText('Bybit MT5 · Futures')).toBeInTheDocument()
+      expect(screen.getByText('Bitget · Futures')).toBeInTheDocument()
+      expect(container.textContent).not.toMatch(/bitget_futures|bybit_mt5/)
+    } finally {
+      sources.splice(0, sources.length, ...original)
+    }
   })
 })
