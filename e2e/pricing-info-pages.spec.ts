@@ -166,18 +166,16 @@ test.describe('Info Pages', () => {
     await expect(helpHeading.first()).toBeVisible({ timeout: 30_000 })
 
     // FAQ sections should load — check for category titles
-    const faqItems = page.locator(
-      'text=/Getting Started|Subscription|Features|Account|Contact|入门|订阅|功能|账户|联系/'
-    )
+    const faqItems = page.locator('text=/Getting Started|Account|Contact|入门|账户|联系/')
     await expect(faqItems.first()).toBeVisible({ timeout: 15_000 })
 
     // Search input should exist
     const searchInput = page.locator('input[type="text"]')
     await expect(searchInput.first()).toBeVisible()
 
-    // Quick action cards (Upgrade to Pro, Account Settings, Contact Support)
-    const quickActions = page.locator('a[href="/pricing"], a[href="/settings"]')
-    expect(await quickActions.count()).toBeGreaterThanOrEqual(1)
+    // Quick action cards (Account Settings, Contact Support). The site is free
+    // during the beta, so help no longer carries a Pro upsell card (#827).
+    await expect(page.locator('a[href="/settings"]').first()).toBeVisible()
 
     await page.screenshot({ path: `${SCREENSHOT_DIR}/help.png`, fullPage: true })
   })

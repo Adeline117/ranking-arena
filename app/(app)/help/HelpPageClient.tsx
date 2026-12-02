@@ -16,7 +16,6 @@ import { Box, Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import ContactSupportButton from '@/app/components/ui/ContactSupportButton'
 import EmptyState from '@/app/components/ui/EmptyState'
-import { PRO_FREE_PROMO } from '@/lib/types/premium'
 
 // FAQ data using i18n
 const getFaqData = (t: (key: string) => string) => {
@@ -29,43 +28,17 @@ const getFaqData = (t: (key: string) => string) => {
         { q: t('helpArenaScoreQ'), a: t('helpArenaScoreA') },
         { q: t('helpFollowTraderQ'), a: t('helpFollowTraderA') },
         { q: t('helpJoinGroupQ'), a: t('helpJoinGroupA') },
-        PRO_FREE_PROMO
-          ? { q: t('helpFreeVsProQ'), a: t('helpBetaFreeVsProA') }
-          : { q: t('helpFreeVsProQ'), a: t('helpFreeVsProA') },
-      ],
-    },
-    // 促销期(PRO_FREE_PROMO)不收费:支付方式/退款/取消订阅等问题此刻不适用,
-    // 只保留一条 Beta 说明;开关关闭时恢复完整订阅 FAQ(#695)。
-    subscription: {
-      title: t('helpSubscriptionTitle'),
-      items: PRO_FREE_PROMO
-        ? [{ q: t('helpBetaFreeQ'), a: t('helpBetaFreeA') }]
-        : [
-            { q: t('helpUpgradeQ'), a: t('helpUpgradeA') },
-            { q: t('helpPaymentMethodsQ'), a: t('helpPaymentMethodsA') },
-            { q: t('helpRefundQ'), a: t('helpRefundA') },
-            { q: t('helpCancelSubQ'), a: t('helpCancelSubA') },
-            { q: t('helpYearlyVsMonthlyQ'), a: t('helpYearlyVsMonthlyA') },
-          ],
-    },
-    features: {
-      title: t('helpFeaturesTitle'),
-      items: [
-        { q: t('helpCategoryRankingQ'), a: t('helpCategoryRankingA') },
         { q: t('helpCompareQ'), a: t('helpCompareA') },
-        { q: t('helpScoreBreakdownQ'), a: t('helpScoreBreakdownA') },
-        { q: t('helpAdvancedFilterQ'), a: t('helpAdvancedFilterA') },
-        { q: t('helpProGroupsQ'), a: t('helpProGroupsA') },
-        { q: t('helpOfficialGroupQ'), a: t('helpOfficialGroupA') },
       ],
     },
+    // #827: Beta 期间全站免费,订阅/付款与 Pro 功能 FAQ、Pro 徽章问答和
+    // 「升级 Pro」快捷卡片一并删除;Pro 上线时再按实际套餐补回。
     account: {
       title: t('helpAccountTitle'),
       items: [
         { q: t('helpChangePasswordQ'), a: t('helpChangePasswordA') },
         { q: t('helpBindExchangeQ'), a: t('helpBindExchangeA') },
         { q: t('helpDataSecurityQ'), a: t('helpDataSecurityA') },
-        { q: t('helpProBadgeToggleQ'), a: t('helpProBadgeToggleA') },
       ],
     },
     contact: {
@@ -282,42 +255,6 @@ export default function HelpPageClient() {
             marginBottom: tokens.spacing[8],
           }}
         >
-          <Link href="/pricing" style={{ textDecoration: 'none' }}>
-            <Box
-              style={{
-                padding: tokens.spacing[4],
-                background: 'var(--color-pro-glow)',
-                borderRadius: tokens.radius.lg,
-                border: '1px solid var(--color-pro-gradient-start)',
-                textAlign: 'center',
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-2px)'
-                e.currentTarget.style.boxShadow = '0 8px 24px var(--color-pro-badge-shadow)'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)'
-                e.currentTarget.style.boxShadow = 'none'
-              }}
-            >
-              <Box style={{ marginBottom: tokens.spacing[2] }}>
-                <svg
-                  width={24}
-                  height={24}
-                  viewBox="0 0 24 24"
-                  fill="var(--color-pro-gradient-start)"
-                  aria-hidden="true"
-                >
-                  <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-                </svg>
-              </Box>
-              <Text size="sm" weight="bold" style={{ color: 'var(--color-pro-gradient-start)' }}>
-                {t('upgradeToPro')}
-              </Text>
-            </Box>
-          </Link>
-
           <Link href="/settings" style={{ textDecoration: 'none' }}>
             <Box
               style={{
