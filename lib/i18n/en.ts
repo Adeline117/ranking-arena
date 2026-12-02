@@ -4655,6 +4655,7 @@ const en = {
   statusDataFreshness: 'Data Freshness',
   statusSourceBoardCoverage: 'Ranking boards',
   statusBoardsAllVisible: 'All boards are showing',
+  statusBoardsVisibleDelayed: 'All boards are showing; some data is delayed',
   statusBoardsMissing: '{count} boards are not showing yet',
   statusRankingSourceFreshness: 'Source updates',
   statusSourcesFresh: '{fresh} of {total} sources up to date',

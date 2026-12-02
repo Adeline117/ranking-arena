@@ -4540,6 +4540,7 @@ const zh = {
   statusDataFreshness: '数据新鲜度',
   statusSourceBoardCoverage: '榜单板块',
   statusBoardsAllVisible: '所有板块均正常展示',
+  statusBoardsVisibleDelayed: '所有板块均在榜，部分数据更新延迟',
   statusBoardsMissing: '{count} 个板块暂未展示',
   statusRankingSourceFreshness: '来源更新',
   statusSourcesFresh: '{total} 个来源中 {fresh} 个按时更新',

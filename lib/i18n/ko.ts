@@ -4504,6 +4504,7 @@ const ko = {
   statusDataFreshness: '데이터 신선도',
   statusSourceBoardCoverage: '랭킹 보드',
   statusBoardsAllVisible: '모든 보드 표시 중',
+  statusBoardsVisibleDelayed: '모든 보드 표시 중(일부 데이터 업데이트 지연)',
   statusBoardsMissing: '{count}개 보드가 아직 표시되지 않습니다',
   statusRankingSourceFreshness: '소스 업데이트',
   statusSourcesFresh: '{total}개 소스 중 {fresh}개 최신',

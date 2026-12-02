@@ -4723,6 +4723,7 @@ const ja = {
   statusDataFreshness: 'データ鮮度',
   statusSourceBoardCoverage: 'ランキングボード',
   statusBoardsAllVisible: 'すべてのボードを表示中',
+  statusBoardsVisibleDelayed: 'すべてのボードを表示中（一部データの更新が遅延）',
   statusBoardsMissing: '{count} 件のボードが未表示です',
   statusRankingSourceFreshness: 'ソースの更新',
   statusSourcesFresh: '{total} ソース中 {fresh} が最新',
