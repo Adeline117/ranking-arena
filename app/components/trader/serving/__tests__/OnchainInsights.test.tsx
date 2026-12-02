@@ -102,7 +102,7 @@ describe('OnchainInsights quality disclosure', () => {
     )
 
     expect(screen.getByText('WIF')).toBeInTheDocument()
-    expect(screen.getByText('$1.23K USD')).toBeInTheDocument()
+    expect(screen.getByText('$1.2K USD')).toBeInTheDocument()
     expect(screen.queryByText('+999.0%')).not.toBeInTheDocument()
   })
 

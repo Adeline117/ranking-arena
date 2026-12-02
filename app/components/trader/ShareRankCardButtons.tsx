@@ -8,12 +8,12 @@
  * 2. Share on X button (opens X compose with rank card link + OG image)
  */
 
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { useState, useCallback } from 'react'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useToast } from '@/app/components/ui/Toast'
-import { platformLabel, formatRoiShort } from '@/lib/constants/platform-labels'
+import { platformLabel } from '@/lib/constants/platform-labels'
 
 interface ShareRankCardButtonsProps {
   handle: string
@@ -151,7 +151,7 @@ export default function ShareRankCardButtons({
     }
     if (roi != null) {
       lines.push(
-        `${formatRoiShort(roi)} ROI${arenaScore != null ? ` | Score: ${formatScoreWhole(arenaScore)}` : ''}`
+        `${formatROI(roi)} ROI${arenaScore != null ? ` | Score: ${formatScoreWhole(arenaScore)}` : ''}`
       )
     }
     lines.push('')

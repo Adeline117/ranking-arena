@@ -9,6 +9,7 @@ import { useToast } from '@/app/components/ui/Toast'
 import { getAvatarGradient, getAvatarInitial } from '@/lib/utils/avatar'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import { logger } from '@/lib/logger'
+import { formatPnL, formatROI } from '@/lib/utils/format'
 
 // Icons
 const ShareIcon = ({ size = 16 }: { size?: number }) => (
@@ -171,26 +172,6 @@ export default function SnapshotViewerClient({ snapshot, traders }: SnapshotView
         minute: '2-digit',
       }
     )
-  }
-
-  const formatROI = (roi: number) => {
-    const sign = roi >= 0 ? '+' : ''
-    if (Math.abs(roi) >= 10000) {
-      return `${sign}${(roi / 1000).toFixed(0)}K%`
-    } else if (Math.abs(roi) >= 1000) {
-      return `${sign}${roi.toFixed(0)}%`
-    }
-    return `${sign}${roi.toFixed(1)}%`
-  }
-
-  const formatPnL = (pnl: number): string => {
-    const absPnL = Math.abs(pnl)
-    if (absPnL >= 1000000) {
-      return `$${(pnl / 1000000).toFixed(2)}M`
-    } else if (absPnL >= 1000) {
-      return `$${(pnl / 1000).toFixed(2)}K`
-    }
-    return `$${pnl.toFixed(2)}`
   }
 
   const getTimeRangeLabel = (range: string) => {
@@ -608,7 +589,7 @@ export default function SnapshotViewerClient({ snapshot, traders }: SnapshotView
                           : tokens.colors.accent.error,
                     }}
                   >
-                    {trader.roi !== null ? formatROI(trader.roi) : '—'}
+                    {formatROI(trader.roi)}
                   </Text>
                   {trader.pnl !== null && trader.pnl !== undefined && (
                     <Text
@@ -621,7 +602,6 @@ export default function SnapshotViewerClient({ snapshot, traders }: SnapshotView
                         opacity: 0.8,
                       }}
                     >
-                      {trader.pnl >= 0 ? '+' : ''}
                       {formatPnL(trader.pnl)}
                     </Text>
                   )}

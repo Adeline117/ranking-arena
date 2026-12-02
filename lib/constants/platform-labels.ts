@@ -42,11 +42,3 @@ export function platformLabel(platform?: string | null): string {
     platform.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   )
 }
-
-/** Compact ROI formatter for share cards: +1.2K% / +34.5% / -8.0%. */
-export function formatRoiShort(roi: number): string {
-  const sign = roi >= 0 ? '+' : '-'
-  const abs = Math.abs(roi)
-  if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(1)}K%`
-  return `${sign}${abs.toFixed(1)}%`
-}

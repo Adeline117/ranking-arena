@@ -11,7 +11,7 @@ import type { CSSProperties } from 'react'
 import type { InitialTrader } from '@/lib/getInitialTraders'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import { getScoreColor } from '@/lib/utils/score-colors'
-import { formatDrawdown, formatScoreWhole } from '@/lib/utils/format'
+import { formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import Metric from '@/app/components/ui/Metric'
 import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
@@ -147,10 +147,7 @@ export default async function SSRRankingTable({ traders }: Props) {
                 .replace(
                   '{roi}',
                   roi != null
-                    ? t('roiValueAria').replace(
-                        '{value}',
-                        `${roi >= 0 ? '+' : ''}${roi.toFixed(2)}%`
-                      )
+                    ? t('roiValueAria').replace('{value}', formatROI(roi))
                     : t('roiUnknown')
                 )}
             >

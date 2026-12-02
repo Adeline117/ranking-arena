@@ -12,6 +12,7 @@ import { searchTraders } from '@/lib/data/unified'
 import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
 import { parseLimit } from '@/lib/utils/safe-parse'
 import { isMaliciousSearchQuery } from '@/lib/utils/search-sanitize'
+import { formatROI } from '@/lib/utils/format'
 import type { SearchSuggestion, SearchSuggestionsData } from '@/lib/contracts/search-suggestions'
 
 // Trader metrics are materialized from the live sealed cohort by searchTraders.
@@ -48,10 +49,7 @@ export const GET = withPublic(
           type: 'trader',
           value: t.handle || t.traderKey,
           label: `@${t.handle || t.traderKey}`,
-          subLabel:
-            roi != null
-              ? `${exchangeName} · ROI ${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`
-              : exchangeName,
+          subLabel: roi != null ? `${exchangeName} · ROI ${formatROI(roi)}` : exchangeName,
           source: t.platform,
           roi: roi ?? undefined,
           arenaScore: t.arenaScore ?? undefined,

@@ -48,7 +48,7 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     // Exchange name precedes the product tag (#694).
     expect(link.querySelector('.mrow-tag')).toHaveTextContent('Binance · Futures')
     expect(link.querySelector('.mrow-score')).toHaveTextContent('87')
-    expect(link.querySelector('.mrow-m-roi')).toHaveTextContent('+42.50%')
+    expect(link.querySelector('.mrow-m-roi')).toHaveTextContent('+42.5%')
     expect(link.querySelector('.mrow-m-win')).toHaveTextContent('61.2%')
     expect(link.querySelector('.mrow-m-mdd')).toHaveTextContent('-12.3%')
     // No card chrome or grey metric tiles inside the row.

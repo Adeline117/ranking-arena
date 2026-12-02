@@ -10,7 +10,7 @@ import ErrorState from '@/app/components/ui/ErrorState'
 import PageHeader from '@/app/components/ui/PageHeader'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase/client'
-import { formatPnL } from '@/lib/utils/format'
+import { formatPnL, formatROI } from '@/lib/utils/format'
 import LoadingSkeleton from '@/app/components/ui/LoadingSkeleton'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { getCsrfHeaders } from '@/lib/api/client'
@@ -60,10 +60,6 @@ const PLATFORM_LABELS: Record<string, string> = {
   toobit: 'Toobit',
 }
 
-function formatRoi(roi: number | null | undefined): string {
-  if (roi == null) return '--'
-  return `${roi >= 0 ? '+' : ''}${roi.toFixed(2)}%`
-}
 function formatScore(score: number | null | undefined): string {
   if (score == null) return '--'
   return score.toFixed(1)
@@ -555,7 +551,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                               fontWeight: tokens.typography.fontWeight.semibold,
                             }}
                           >
-                            {formatRoi(item.roi)}
+                            {formatROI(item.roi)}
                           </div>
                         </div>
                         <div>
@@ -705,7 +701,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                               fontVariantNumeric: 'tabular-nums',
                             }}
                           >
-                            {formatRoi(item.roi)}
+                            {formatROI(item.roi)}
                           </td>
                           <td
                             style={{

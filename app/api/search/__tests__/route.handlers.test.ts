@@ -461,7 +461,7 @@ describe('unified search', () => {
 
     const { body } = await call('q=k')
 
-    expect(body.results.traders[0].subtitle).toBe('Binance · #3 · +1.5K% · Score 72')
+    expect(body.results.traders[0].subtitle).toBe('Binance · #3 · +1,500% · Score 72')
     expect(body.results.posts).toEqual([
       expect.objectContaining({ title: 'Untitled', subtitle: '@amy', href: '/post/p' }),
     ])
