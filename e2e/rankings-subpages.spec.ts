@@ -197,7 +197,9 @@ test.describe('current rankings sub-pages', () => {
     const traderLinks = page.locator('table tbody a[href^="/trader/"]')
     await expect(traderLinks.first()).toBeVisible()
 
-    const sortButton = page.locator('table thead button').first()
+    // Column 1 is the official rank (the default, already ascending — #821);
+    // column 2 sorts by trader name.
+    const sortButton = page.locator('table thead th').nth(1).locator('button')
     await expect(sortButton).toBeVisible()
     const sortHeader = sortButton.locator('xpath=..')
     await clickUntilAttribute(sortButton, sortHeader, 'aria-sort', 'ascending')
