@@ -100,7 +100,6 @@ function profile(userId: string) {
     id: userId,
     handle: `handle-${userId}`,
     avatar_url: null,
-    onboarding_completed: true,
   }
 }
 
@@ -140,7 +139,7 @@ describe('OAuth callback identity ownership', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'))
     expect(mockGetUser).toHaveBeenCalledWith('access-user-a')
     expect(mockFrom).toHaveBeenCalledTimes(1)
-    expect(mockSelect).toHaveBeenCalledWith('id, handle, avatar_url, onboarding_completed')
+    expect(mockSelect).toHaveBeenCalledWith('id, handle, avatar_url')
     expect(mockEq).toHaveBeenCalledWith('id', 'user-a')
     expect(mockAddAccount).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -4,7 +4,7 @@
  * ReferralAutoApply — unified, best-effort referral applier.
  *
  * Mounted inside the (app) Providers tree so it runs on EVERY authenticated
- * page (email/OTP signup, OAuth callback landing, and Privy → /onboarding all
+ * page (email/OTP signup, OAuth callback landing, and Privy login all
  * live under app/(app)/). It bridges the gap where a `?ref` code was captured
  * on an earlier page (e.g. the Provider-less homepage) but the signup happened
  * elsewhere.

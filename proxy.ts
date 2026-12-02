@@ -21,7 +21,7 @@ import {
 import { shouldFreezeTipCheckout } from '@/lib/security/tip-checkout-cutover'
 
 // Page routes requiring Supabase auth redirect
-const _AUTH_PROTECTED_PAGES = ['/settings', '/favorites', '/user-center', '/inbox', '/my-posts']
+const _AUTH_PROTECTED_PAGES = ['/settings', '/favorites', '/inbox', '/my-posts']
 
 // CSRF 配置
 const CSRF_COOKIE_NAME = 'csrf-token'
@@ -658,9 +658,8 @@ export async function proxy(request: NextRequest) {
 
   // Redirect deleted scope-audit routes → /
   // 2026-04-09: /frame and /kol deleted (per docs/reviews/scope-audit-2026-04-09.md).
-  // /tip and /channels were NOT deleted — each has live consumers the audit missed:
-  //   - /tip/success is the Stripe success_url for tipping in groups
-  //   - /channels/[id] is linked from inbox + create-group flow
+  // /channels was NOT deleted — /channels/[id] is linked from inbox + create-group flow.
+  // /tip/success was deleted in #819 (its redirect lives in next.config.ts).
   if (
     pathname === '/frame' ||
     pathname.startsWith('/frame/') ||

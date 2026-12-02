@@ -22,15 +22,9 @@ ALLOWED_ORPHANS=(
   "app/(app)/admin/pipeline/page.tsx"
   "app/(app)/admin/pro-metrics/page.tsx"
   "app/(app)/admin/reports/page.tsx"
-  "app/(quiz)/quiz/page.tsx"                       # Quiz — external campaign entry
-  "app/(quiz)/quiz/questions/page.tsx"
-  "app/(quiz)/quiz/result/page.tsx"
-  "app/(app)/onboarding/page.tsx"                  # Post-signup redirect only
   "app/(app)/s/[token]/page.tsx"                   # Snapshot share URLs (generated)
   "app/(app)/share/rank/[trader_key]/page.tsx"     # Social share cards (generated)
-  "app/(app)/wrapped/[handle]/page.tsx"            # X/Twitter share pages (generated)
   "app/(app)/pricing/success/page.tsx"             # Stripe checkout redirect
-  "app/(app)/tip/success/page.tsx"                 # Tip payment redirect
   "app/(app)/trader/authorize/page.tsx"            # Legacy redirect to /claim
 )
 

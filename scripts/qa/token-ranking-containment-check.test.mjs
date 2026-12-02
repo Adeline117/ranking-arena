@@ -29,10 +29,7 @@ function responseFor(url) {
   }
 
   if (parsed.pathname.startsWith('/rankings/tokens')) {
-    return new Response(
-      `<html><head><meta name="robots" content="noindex, nofollow"></head><body><main data-token-ranking-containment="${CODE}"></main></body></html>`,
-      { status: 200, headers: { 'Content-Type': 'text/html' } }
-    )
+    return new Response(null, { status: 308, headers: { Location: '/rankings/exchanges' } })
   }
 
   return new Response(
@@ -85,18 +82,27 @@ test('checks every API shape, both pages, and the sitemap with read-only GETs', 
   )
 })
 
-test('fails when a token route is still discoverable', async () => {
+test('fails when a deleted token page still renders instead of redirecting', async () => {
   await assert.rejects(
     () =>
       checkTokenRankingContainment('https://preview.test/', async (url) => {
         const response = responseFor(url)
         if (new URL(url).pathname !== '/rankings/tokens') return response
-        return new Response(
-          `<meta name="robots" content="noindex"><main data-token-ranking-containment="${CODE}"></main><a href="/rankings/tokens/BTC">BTC</a>`,
-          { status: 200 }
-        )
+        return new Response('<main>Token rankings</main>', { status: 200 })
       }),
-    /still advertises token rankings/
+    /not a permanent redirect/
+  )
+})
+
+test('fails when a deleted token page redirects somewhere else', async () => {
+  await assert.rejects(
+    () =>
+      checkTokenRankingContainment('https://preview.test/', async (url) => {
+        const response = responseFor(url)
+        if (new URL(url).pathname !== '/rankings/tokens/BTC') return response
+        return new Response(null, { status: 308, headers: { Location: 'https://evil.test/' } })
+      }),
+    /not \/rankings\/exchanges/
   )
 })
 

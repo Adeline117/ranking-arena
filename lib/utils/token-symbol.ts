@@ -1,5 +1,5 @@
 /**
- * Shared token-symbol normalization for the /rankings/tokens surfaces.
+ * Shared token-symbol normalization for the token-ranking API surface.
  *
  * Previously `extractBaseToken` was copy-pasted into three files
  * (rankings/tokens/page.tsx, tokens/[token]/page.tsx, api/rankings/by-token)
