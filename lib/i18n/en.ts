@@ -541,8 +541,7 @@ const en = {
   pricingBetaFreeCta: 'Use every feature for free',
   pricingBetaIncludedTitle: 'Included free during beta',
   pricingPostLaunchTitle: 'Planned prices after launch',
-  pricingPostLaunchNote:
-    'For reference only. Nothing is charged during beta; paid plans will be announced on the site before they start.',
+  pricingPostLaunchNote: 'Paid plans will be announced on the site before they start.',
   pricingTrialBadge: '7-day free trial on Pro monthly & yearly. Cancel anytime.',
   pricingFoundingBanner: 'Founding Member Offer: Lifetime Pro for ${price} ({spots} spots only)',
   pricingTrustSecureCheckout: 'Secure checkout by Stripe',

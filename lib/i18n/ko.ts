@@ -496,8 +496,7 @@ const ko = {
   pricingBetaFreeCta: '모든 기능 무료로 사용하기',
   pricingBetaIncludedTitle: '베타 기간 무료 포함 기능',
   pricingPostLaunchTitle: '정식 출시 후 예정 가격',
-  pricingPostLaunchNote:
-    '참고용 가격입니다. 베타 기간에는 요금이 청구되지 않으며, 유료 플랜 시작 전에 사이트에서 공지합니다.',
+  pricingPostLaunchNote: '유료 플랜 시작 전에 사이트에서 공지합니다.',
   monthlyPlan: '월간 플랜',
   yearlyPlan: '연간 플랜',
   monthlySubscription: '월간 구독',

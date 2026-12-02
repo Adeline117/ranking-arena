@@ -475,8 +475,7 @@ const ja = {
   pricingBetaFreeCta: '全機能を無料で使う',
   pricingBetaIncludedTitle: 'ベータ期間中に無料で使える機能',
   pricingPostLaunchTitle: '正式リリース後の予定価格',
-  pricingPostLaunchNote:
-    '参考価格です。ベータ期間中は料金が発生しません。有料プラン開始前にサイト内でお知らせします。',
+  pricingPostLaunchNote: '有料プランの開始前にサイト内でお知らせします。',
   monthlyPlan: '月額プラン',
   yearlyPlan: '年額プラン',
   monthlySubscription: '月額サブスクリプション',

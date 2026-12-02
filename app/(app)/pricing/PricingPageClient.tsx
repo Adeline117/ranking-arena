@@ -426,7 +426,7 @@ function BetaFreePricingView({
             {resolved(
               t('pricingPostLaunchNote'),
               'pricingPostLaunchNote',
-              'For reference only. Nothing is charged during beta; paid plans will be announced on the site before they start.'
+              'Paid plans will be announced on the site before they start.'
             )}
           </p>
         </div>

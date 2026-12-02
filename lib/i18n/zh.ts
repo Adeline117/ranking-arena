@@ -531,7 +531,7 @@ const zh = {
   pricingBetaFreeCta: '免费使用全部功能',
   pricingBetaIncludedTitle: 'Beta 期间免费包含',
   pricingPostLaunchTitle: '正式上线后价格',
-  pricingPostLaunchNote: '仅供参考。Beta 期间不收取任何费用；正式收费前会在站内公告。',
+  pricingPostLaunchNote: '正式收费前会在站内公告。',
   pricingTrialBadge: 'Pro 月付和年付享 7 天免费试用，随时取消',
   pricingFoundingBanner: '创始会员优惠：终身 Pro 仅 ${price}（仅限 {spots} 个名额）',
   pricingTrustSecureCheckout: 'Stripe 安全结账',
