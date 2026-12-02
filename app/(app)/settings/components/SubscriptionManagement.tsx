@@ -4,7 +4,15 @@ import { useState } from 'react'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { useToast } from '@/app/components/ui/Toast'
 import { getCsrfHeaders } from '@/lib/api/client'
-import type { MembershipInfo } from './membership-config'
+
+/** A persisted subscription row, as shown by the settings membership section. */
+export interface SubscriptionInfo {
+  plan?: string
+  currentPeriodEnd?: string
+  cancelAtPeriodEnd: boolean
+}
+
+const PORTAL_RETURN_PATH = '/settings#subscription'
 
 /**
  * Only 503 means the payment system is not configured. Auth and server
@@ -17,15 +25,13 @@ export function portalErrorKey(status: number): string {
 }
 
 interface SubscriptionManagementProps {
-  info: MembershipInfo | null
-  cardStyle: React.CSSProperties
+  subscription: SubscriptionInfo
   getAuthHeadersAsync: () => Promise<Record<string, string>>
   t: (key: string) => string
 }
 
 export default function SubscriptionManagement({
-  info,
-  cardStyle,
+  subscription,
   getAuthHeadersAsync,
   t,
 }: SubscriptionManagementProps) {
@@ -39,7 +45,7 @@ export default function SubscriptionManagement({
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json', ...getCsrfHeaders() },
         body: JSON.stringify({
-          returnUrl: `${window.location.origin}/user-center?tab=membership`,
+          returnUrl: `${window.location.origin}${PORTAL_RETURN_PATH}`,
           ...(flow ? { flow_data: { type: flow } } : {}),
         }),
       })
@@ -67,17 +73,7 @@ export default function SubscriptionManagement({
   }
 
   return (
-    <div style={{ ...cardStyle, marginBottom: 0 }}>
-      <h3
-        style={{
-          fontSize: 16,
-          fontWeight: 700,
-          marginBottom: 16,
-          color: tokens.colors.text.primary,
-        }}
-      >
-        {t('manageSubscription')}
-      </h3>
+    <div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
         <button
           onClick={() => openPortal('subscription_update')}
@@ -109,7 +105,7 @@ export default function SubscriptionManagement({
         >
           {t('billingHistory')}
         </button>
-        {info?.subscription && !info.subscription.cancelAtPeriodEnd && !showCancelConfirm && (
+        {!subscription.cancelAtPeriodEnd && !showCancelConfirm && (
           <button
             onClick={() => setShowCancelConfirm(true)}
             style={{
@@ -165,7 +161,7 @@ export default function SubscriptionManagement({
                       ...getCsrfHeaders(),
                     },
                     body: JSON.stringify({
-                      returnUrl: `${window.location.origin}/user-center?tab=membership`,
+                      returnUrl: `${window.location.origin}${PORTAL_RETURN_PATH}`,
                       flow_data: { type: 'subscription_cancel' },
                     }),
                   })
@@ -209,7 +205,7 @@ export default function SubscriptionManagement({
             </div>
           </div>
         )}
-        {info?.subscription?.cancelAtPeriodEnd && (
+        {subscription.cancelAtPeriodEnd && (
           <div
             style={{
               padding: '10px 20px',

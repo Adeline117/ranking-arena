@@ -1,12 +1,11 @@
 /**
- * comparisonStore / quizStore / inboxStore / periodStore — 轻量状态机。
+ * comparisonStore / inboxStore / periodStore — 轻量状态机。
  */
 import {
   migrateComparisonPersistedState,
   useComparisonStore,
   type CompareTrader,
 } from '../comparisonStore'
-import { useQuizStore } from '../quizStore'
 import {
   selectScopedPanelOpen,
   selectScopedTotalUnread,
@@ -91,24 +90,6 @@ describe('comparisonStore — 对比选择(上限 10)', () => {
     useComparisonStore.getState().setBarExpanded(true)
     useComparisonStore.getState().toggleBar()
     expect(useComparisonStore.getState().isBarExpanded).toBe(false)
-  })
-})
-
-describe('quizStore — 测验进度', () => {
-  beforeEach(() => useQuizStore.getState().reset())
-
-  it('setAnswer 合并不覆盖其他题', () => {
-    useQuizStore.getState().setAnswer(1, 'a')
-    useQuizStore.getState().setAnswer(2, 'b')
-    useQuizStore.getState().setAnswer(1, 'c') // 改答案
-    expect(useQuizStore.getState().answers).toEqual({ 1: 'c', 2: 'b' })
-  })
-
-  it('goToQuestion / reset', () => {
-    useQuizStore.getState().goToQuestion(5)
-    expect(useQuizStore.getState().currentQuestion).toBe(5)
-    useQuizStore.getState().reset()
-    expect(useQuizStore.getState()).toMatchObject({ currentQuestion: 0, answers: {}, result: null })
   })
 })
 

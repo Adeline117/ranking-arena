@@ -83,7 +83,7 @@ function formatPnl(pnl: number): string {
 function getTopPercent(rank: number, total: number): string {
   // rank > total means the total is unreliable (stale/estimated) — never
   // render an absurd "Top 266%" badge. Beyond 25% show nothing, matching
-  // the wrapped page's generateMetadata gate.
+  // the share page's generateMetadata gate.
   if (!total || !rank || rank <= 0 || rank > total) return ''
   const pct = rank / total
   if (pct <= 0.001) return 'Top 0.1%'

@@ -996,11 +996,10 @@ export default function LoginPageClient() {
         'otp-signup-welcome-email'
       )
 
-      // Brand-new email signup → route through the full activation flow while
-      // preserving only a proven internal destination.
+      // Brand-new email signup → straight to a proven internal destination.
       const dest = addedAccount ? '/' : getRedirectUrl(normalizedHandle, identity.user.email)
       completionCommitted = true
-      router.push(`/onboarding?returnUrl=${encodeURIComponent(dest)}`)
+      router.push(dest)
     } catch (err: unknown) {
       const profileError = err as { code?: string; message?: string }
       const cancelled = isCancellation(err)
