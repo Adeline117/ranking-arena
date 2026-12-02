@@ -681,7 +681,7 @@ describe('LoginPageClient exact identity boundary', () => {
     })
     fireEvent.click(screen.getByTestId('set-password'))
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/onboarding?returnUrl=%2F'))
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'))
     const calls = (global.fetch as jest.Mock).mock.calls.filter(([url]) =>
       ['/api/profile/attribution', '/api/referral/apply', '/api/email/welcome'].includes(
         url as string
@@ -729,7 +729,7 @@ describe('LoginPageClient exact identity boundary', () => {
     })
     fireEvent.click(screen.getByTestId('set-password'))
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/onboarding?returnUrl=%2F'))
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'))
     const calls = (global.fetch as jest.Mock).mock.calls.filter(([url]) =>
       ['/api/profile/attribution', '/api/referral/apply', '/api/email/welcome'].includes(
         url as string

@@ -19,7 +19,7 @@ import {
   PRICING,
   getPricingFaqData,
   getPricingComparisonData,
-} from '@/app/(app)/user-center/membership-config'
+} from '@/app/(app)/pricing/membership-config'
 import { useDirectCheckout } from '@/lib/hooks/useDirectCheckout'
 import { useToast } from '@/app/components/ui/Toast'
 import { useProductFacts } from '@/lib/hooks/useProductFacts'

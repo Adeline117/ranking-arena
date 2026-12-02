@@ -35,12 +35,8 @@ jest.mock('@/lib/utils/logger', () => ({
   createLogger: () => ({ warn: jest.fn() }),
 }))
 
-jest.mock('@/app/(app)/wrapped/[handle]/WrappedCardClient', () => ({
-  __esModule: true,
-  default: 'wrapped-card-client',
-}))
-
-import { generateMetadata } from '../page'
+import { notFound, redirect } from 'next/navigation'
+import ShareRankPage, { generateMetadata } from '../page'
 
 function shareProps(trader_key: string) {
   return {
@@ -163,5 +159,37 @@ describe('/share/rank/[trader_key] public rank authority', () => {
 
     expect(metadata.description).not.toContain('Ranked')
     expect(JSON.stringify(metadata)).not.toMatch(/NaN|Infinity|total=/)
+  })
+
+  it('redirects a resolved share link to the trader detail page and sets it as canonical', async () => {
+    const query = publicRankedQuery({ data: publicRankedRow(), error: null })
+    mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => query) })
+    mockResolveTrader.mockResolvedValue({
+      platform: 'bybit',
+      traderKey: 'share-rank-authority-id',
+      handle: 'Verified Trader',
+      avatarUrl: null,
+    })
+
+    const metadata = await generateMetadata(shareProps('Verified Trader'))
+    await ShareRankPage(shareProps('Verified Trader'))
+
+    expect(metadata.alternates?.canonical).toBe(
+      'https://arena.test/trader/share-rank-authority-id?platform=bybit'
+    )
+    expect(redirect).toHaveBeenCalledWith('/trader/share-rank-authority-id?platform=bybit')
+    expect(notFound).not.toHaveBeenCalled()
+    mockResolveTrader.mockReset()
+  })
+
+  it('returns 404 when the share key cannot be resolved', async () => {
+    mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn() })
+    mockResolveTrader.mockResolvedValueOnce(null)
+    ;(notFound as unknown as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('NEXT_NOT_FOUND')
+    })
+
+    await expect(ShareRankPage(shareProps('missing-trader'))).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(redirect).not.toHaveBeenCalled()
   })
 })

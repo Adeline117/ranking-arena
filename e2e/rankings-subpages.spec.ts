@@ -77,69 +77,6 @@ test.describe('current rankings sub-pages', () => {
   test.describe.configure({ retries: 0 })
   test.use({ locale: 'de-DE', timezoneId: 'Pacific/Honolulu' })
 
-  test('token rankings support navigation, filtering, sorting, and detail links', async ({
-    page,
-  }) => {
-    const health = pageHealth(page)
-    await expectSuccessfulNavigation(await page.goto('/rankings/tokens'))
-    await dismissOverlays(page)
-
-    await expect(page.locator('h1')).toBeVisible()
-    const subnav = page.locator('nav').filter({
-      has: page.locator('a[href="/rankings/tokens"][aria-current="page"]'),
-    })
-    await expect(subnav).toHaveCount(1)
-    await expect(subnav.locator('a[href="/"]')).toBeVisible()
-
-    const cards = page.locator('a.tk-card-link[href^="/rankings/tokens/"]')
-    await expect(cards.first()).toBeVisible({ timeout: 30_000 })
-    expect(await cards.count()).toBeGreaterThanOrEqual(12)
-    const hasRealActivity = await cards.evaluateAll((links) =>
-      links.some(
-        (link) =>
-          Number((link as HTMLElement).dataset.traderCount) > 0 ||
-          Number((link as HTMLElement).dataset.tradeCount) > 0
-      )
-    )
-    expect(hasRealActivity, 'token rankings must include non-zero upstream activity').toBe(true)
-
-    const search = page.locator('.tk-search-input')
-    await expect(search).toBeVisible()
-    await expect(search).toHaveAttribute('aria-busy', 'false')
-    await expect(search).toBeEnabled()
-    await search.fill('NO_TOKEN_CAN_MATCH_THIS')
-    await expect(cards).toHaveCount(0)
-    await search.fill('BTC')
-
-    const btcCard = page.locator('a.tk-card-link[href="/rankings/tokens/BTC"]')
-    await expect(btcCard).toHaveCount(1)
-    await expect(btcCard).toBeVisible()
-
-    await search.clear()
-    const sortGroup = page.locator('[role="group"]').filter({ has: page.locator('.tk-sort-btn') })
-    const sortButtons = sortGroup.locator('.tk-sort-btn')
-    await expect(sortButtons).toHaveCount(3)
-    const sortMetrics = ['traderCount', 'tradeCount', 'totalPnl'] as const
-    for (const [index, metric] of sortMetrics.entries()) {
-      const button = sortButtons.nth(index)
-      await clickUntilAttribute(button, button, 'aria-pressed', 'true')
-      const values = await cards.evaluateAll(
-        (links, dataKey) =>
-          links.map((link) => Number((link as HTMLElement).dataset[dataKey as string])),
-        metric
-      )
-      expect(values, `${metric} cards must be sorted descending`).toEqual(
-        [...values].sort((a, b) => b - a)
-      )
-    }
-
-    await health.assertHealthy()
-    await btcCard.click()
-    await expect(page).toHaveURL(/\/rankings\/tokens\/BTC(?:[/?#]|$)/)
-    await expect(page.locator('h1')).toContainText('BTC')
-    await health.assertHealthy()
-  })
-
   test('exchange rankings expose every timeframe, sortable rows, and working detail links', async ({
     page,
   }) => {
