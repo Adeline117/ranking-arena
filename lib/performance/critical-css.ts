@@ -49,12 +49,6 @@ body{margin:0;font-family:var(--font-inter),system-ui,sans-serif;line-height:1.5
 @media(max-width:360px){.top-nav-logo-word{display:none!important}}
 main{min-height:100vh;background:var(--bg-primary,#0B0A10)}
 
-/* Root promo banner — present in the server HTML, localized and dismissed
-   before paint without waiting for hydration. */
-.pro-promo-lang{display:none}
-.pro-promo-lang[data-pro-promo-lang="en"],html[lang="ja"] .pro-promo-lang[data-pro-promo-lang="ja"],html[lang="ko"] .pro-promo-lang[data-pro-promo-lang="ko"],html[lang="zh-CN"] .pro-promo-lang[data-pro-promo-lang="zh"]{display:inline}
-html[lang="ja"] .pro-promo-lang[data-pro-promo-lang="en"],html[lang="ko"] .pro-promo-lang[data-pro-promo-lang="en"],html[lang="zh-CN"] .pro-promo-lang[data-pro-promo-lang="en"],html[data-pro-promo-hidden="true"] .pro-promo-banner{display:none}
-
 /* 字体变量 */
 :root{
   --font-inter:'Inter',system-ui,sans-serif;

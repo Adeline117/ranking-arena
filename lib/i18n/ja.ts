@@ -6158,12 +6158,6 @@ const ja = {
   passkeyRemoveConfirm: 'このパスキーを削除してもよろしいですか？',
   passkeyAdded: 'パスキーを追加しました',
   passkeyRemoved: 'パスキーを削除しました',
-  // Pro 機能 期間限定無料キャンペーンバナー
-  proPromoBanner: 'ベータ期間中は全機能が無料・支払い不要',
-  proPromoBannerDismiss: '閉じる',
-  // サイト全体のクローズドベータバナー（サーバーレンダリング、BetaBanner で描画前にローカライズ）
-  betaBannerFull: 'Arena はクローズドベータ中です —— データを更新中で、一部の機能は開発中です。',
-  betaBannerShort: 'クローズドベータ —— データ更新中、機能は開発中です。',
   tokenRankingsSortLabel: '並び替え',
   tokenRankingsSortTraders: 'トレーダー数',
   tokenRankingsSortTrades: '取引数',

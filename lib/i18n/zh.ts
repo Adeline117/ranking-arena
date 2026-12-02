@@ -6339,12 +6339,6 @@ const zh = {
   passkeyRemoveConfirm: '确定要移除此通行密钥吗？',
   passkeyAdded: '通行密钥已添加',
   passkeyRemoved: '通行密钥已移除',
-  // Pro 限时免费促销横幅
-  proPromoBanner: 'Beta 期间全部功能免费，无需付款',
-  proPromoBannerDismiss: '关闭',
-  // 全站封闭测试横幅（服务端渲染，BetaBanner 在绘制前本地化）
-  betaBannerFull: 'Arena 正处于封闭测试阶段 —— 数据正在更新，部分功能仍在开发中。',
-  betaBannerShort: '封闭测试 —— 数据更新中，功能开发中。',
   tokenRankingsSortLabel: '排序方式',
   tokenRankingsSortTraders: '交易员数',
   tokenRankingsSortTrades: '交易数',

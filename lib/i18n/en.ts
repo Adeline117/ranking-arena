@@ -6511,13 +6511,6 @@ const en = {
   passkeyRemoveConfirm: 'Are you sure you want to remove this passkey?',
   passkeyAdded: 'Passkey added',
   passkeyRemoved: 'Passkey removed',
-  // Pro free limited-time promo banner
-  proPromoBanner: 'All features are free during beta — no payment needed',
-  proPromoBannerDismiss: 'Dismiss',
-  // Site-wide closed-beta banner (server-rendered; localized pre-paint in BetaBanner)
-  betaBannerFull:
-    'Arena is in closed beta — data is being updated and some features are under development.',
-  betaBannerShort: 'Closed beta — data updating, features in progress.',
   tokenRankingsSortLabel: 'Sort by',
   tokenRankingsSortTraders: 'Traders',
   tokenRankingsSortTrades: 'Trades',

@@ -4,8 +4,6 @@ import './globals.css'
 import { JsonLd } from './components/Providers/JsonLd'
 import { BASE_URL } from '@/lib/constants/urls'
 import { getCriticalCss, getResourceHints } from '@/lib/performance/critical-css'
-import BetaBanner from './components/layout/BetaBanner'
-import ProPromoBanner from './components/layout/ProPromoBanner'
 import { Analytics } from '@vercel/analytics/next'
 import { getAccountRecoveryBootstrapScript } from '@/lib/auth/account-recovery-bootstrap'
 import { MOBILE_METRIC_BOOTSTRAP_SCRIPT } from './components/ranking/mobile-metric'
@@ -279,8 +277,6 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <SentryInit />
-        <BetaBanner />
-        <ProPromoBanner />
         {children}
         {/* Root-level so the provider-light homepage records landing and
             ranking funnel events too. The nested app layout must not mount a
