@@ -3350,7 +3350,7 @@ const zh = {
   thresholdHeader: '阈值',
   winRateCapHeader: '胜率上限',
   // Arena Score v4 —— 评分说明（methodology 页 + ScoreRulesModal）。
-  // 单一事实来源：learn 文章 'how-arena-score-works'。
+  // 单一事实来源：/methodology（重复的 learn 文章已在 #827 删除）。
   scoreV4Formula: 'Arena 评分 = 100 × 质量 × 置信度',
   scoreV4Intro:
     '质量融合五个表现维度。置信度在数据不足以信任时下调分数。最终结果被映射为一个百分位——大致就是你超过了多少比例的交易员。',

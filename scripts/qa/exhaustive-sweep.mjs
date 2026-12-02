@@ -175,7 +175,6 @@ const ANON_ROUTES = [
   '/login',
   '/reset-password',
   '/learn',
-  '/learn/how-arena-score-works',
   '/methodology',
   '/help',
   '/status',
