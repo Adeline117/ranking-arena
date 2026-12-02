@@ -158,7 +158,6 @@ const NETWORK_WHITELIST = [
 const ANON_ROUTES = [
   '/',
   '/rankings',
-  '/rankings/tokens',
   '/rankings/exchanges',
   '/rankings/weekly',
   '/trader/soul',
@@ -186,7 +185,6 @@ const ANON_ROUTES = [
   '/terms',
   '/disclaimer',
   '/dmca',
-  '/rankings/tokens/BTC',
   '/s/BTC',
   '/hashtag/btc',
   '/exchange/binance',

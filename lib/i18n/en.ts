@@ -5376,11 +5376,6 @@ const en = {
   snapshotViewLive: 'View Current Leaderboard',
 
   // Token Rankings
-  tokenRankingsContainmentLabel: 'Not available yet',
-  tokenRankingsContainmentTitle: 'Token rankings are temporarily withheld',
-  tokenRankingsContainmentDescription:
-    'We are double-checking the token ranking data. No token ranking is published until that check is complete.',
-  tokenRankingsContainmentBack: 'Return to trader rankings',
   tokenRankingsTitle: 'Token Rankings',
   tokenRankingsSubtitle: 'Discover the best traders for every token. Who trades BTC best?',
   tokenRankingsSearchPlaceholder: 'Search tokens (BTC, ETH, SOL...)',
@@ -5400,7 +5395,6 @@ const en = {
   tokenRankingEmptyCohortTitle: 'No traders meet the evidence standard',
   tokenRankingEmptyCohortDescription:
     'The eligible cohort is empty. Any trader with incomplete history, an untrusted price, unknown cost basis, or incomplete FX conversion is marked partial/unknown and excluded from rankings.',
-  tokenRankingBrowseAll: 'Browse All Tokens',
   tokenRankingTotalPnl: 'Total PnL',
   tokenRankingTrades: 'Trades',
   tokenRankingPrev: 'Previous',
@@ -5618,8 +5612,6 @@ const en = {
   profileUnavailable: 'This profile is not available.',
   rankingTable: 'Ranking Table',
   showingTopN: 'Showing top {n}',
-  tokenNotFound: 'Token Not Found',
-  tokenNotFoundDesc: 'The token ranking you are looking for does not exist.',
   mdd: 'MDD',
   apiCtaBanner: 'API Access',
   winrate: 'Win Rate',

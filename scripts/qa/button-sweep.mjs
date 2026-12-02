@@ -24,7 +24,6 @@ const STATIC_ROUTES = [
   // 核心路径
   '/',
   '/rankings',
-  '/rankings/tokens',
   '/rankings/exchanges',
   '/rankings/weekly',
   '/trader/soul', // 已知公开交易员（/trader/[handle]）
@@ -87,7 +86,6 @@ const STATIC_ROUTES = [
   '/admin/pro-metrics',
   '/admin/reports',
   // 硬编码 token/tag 动态路由
-  '/rankings/tokens/BTC', // /rankings/tokens/[token]
   '/s/BTC', // /s/[token]
   '/hashtag/btc', // /hashtag/[tag]
   '/exchange/binance', // /exchange/[slug]

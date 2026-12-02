@@ -680,6 +680,9 @@ const nextConfig = {
       { source: '/onboarding', destination: '/', permanent: true },
       // 等级/经验值中心删除；会员状态与订阅管理并入 /settings。
       { source: '/user-center', destination: '/settings', permanent: true },
+      // 代币榜占位页删除（从未发布数据），旧链接落到交易所榜。
+      { source: '/rankings/tokens', destination: '/rankings/exchanges', permanent: true },
+      { source: '/rankings/tokens/:path*', destination: '/rankings/exchanges', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },
@@ -707,7 +710,7 @@ const nextConfig = {
       // CRITICAL: the :exchange pattern must NOT match real routes under
       // /rankings/* (bots, tokens, traders). Previously this wildcard caught
       // /rankings/bots → /?exchange=bots, making the real /rankings/bots and
-      // /rankings/tokens pages unreachable. Negative lookahead fixes it.
+      // /rankings/tokens rules unreachable. Negative lookahead fixes it.
       {
         source: '/rankings/:exchange((?!bots|tokens|traders|exchanges|weekly)[^/]+)',
         destination: '/?ex=:exchange',

@@ -56,8 +56,6 @@ describe('ranking coverage trust copy', () => {
       'app/(app)/(legal)/about/layout.tsx',
       'app/(app)/search/page.tsx',
       'app/(app)/rankings/layout.tsx',
-      'app/(app)/rankings/tokens/page.tsx',
-      'app/(app)/rankings/tokens/[token]/page.tsx',
       'app/(app)/rankings/exchanges/page.tsx',
       'app/(app)/methodology/page.tsx',
       'app/api/email/welcome/route.ts',

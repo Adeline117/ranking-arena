@@ -22,7 +22,6 @@ const PAGE_DELAY_MS = BASE.includes('localhost') ? 300 : 1000
 const CORE_ROUTES = [
   '/',
   '/rankings',
-  '/rankings/tokens',
   '/rankings/exchanges',
   '/rankings/weekly',
   '/trader/soul',
@@ -52,7 +51,6 @@ const SECONDARY_ROUTES = [
   '/login',
   '/referral',
   '/exchange/binance',
-  '/rankings/tokens/BTC',
   '/s/BTC',
   '/hashtag/btc',
   '/u/arena_bot',

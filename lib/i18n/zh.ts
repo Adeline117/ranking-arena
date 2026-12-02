@@ -5241,10 +5241,6 @@ const zh = {
   writeFirstPostButton: '发第一条帖子',
 
   // Token Rankings
-  tokenRankingsContainmentLabel: '暂未开放',
-  tokenRankingsContainmentTitle: '币种排行暂时不对外发布',
-  tokenRankingsContainmentDescription: '我们正在核对币种排行数据，核对完成前暂不发布任何币种排名。',
-  tokenRankingsContainmentBack: '返回交易员排行',
   tokenRankingsTitle: '币种排行',
   tokenRankingsSubtitle: '发现每个币种的最佳交易员。谁交易 BTC 最厉害？',
   tokenRankingsSearchPlaceholder: '搜索币种（BTC、ETH、SOL...）',
@@ -5263,7 +5259,6 @@ const zh = {
   tokenRankingEmptyCohortTitle: '暂无符合证据标准的交易员',
   tokenRankingEmptyCohortDescription:
     '当前合格交易员集合为空。任何历史不完整、价格不可信、成本基础未知或汇率换算不完整的交易员都会标记为“部分/未知”，并排除在排名之外。',
-  tokenRankingBrowseAll: '浏览所有币种',
   tokenRankingTotalPnl: '总盈亏',
   tokenRankingTrades: '交易数',
   tokenRankingPrev: '上一页',
@@ -5473,8 +5468,6 @@ const zh = {
   profileUnavailable: '该个人资料不可用。',
   rankingTable: '排行榜',
   showingTopN: '显示前 {n} 名',
-  tokenNotFound: '代币未找到',
-  tokenNotFoundDesc: '您查找的代币排名不存在。',
   mdd: '最大回撤',
   apiCtaBanner: 'API 访问',
   winrate: '胜率',

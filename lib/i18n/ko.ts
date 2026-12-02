@@ -5224,11 +5224,6 @@ const ko = {
   writeFirstPostButton: '첫 번째 게시물 작성하기',
 
   // Token Rankings
-  tokenRankingsContainmentLabel: '준비 중',
-  tokenRankingsContainmentTitle: '토큰 랭킹을 일시적으로 공개하지 않습니다',
-  tokenRankingsContainmentDescription:
-    '토큰 랭킹 데이터를 확인하고 있습니다. 확인이 끝날 때까지 토큰 랭킹은 공개되지 않습니다.',
-  tokenRankingsContainmentBack: '트레이더 랭킹으로 돌아가기',
   tokenRankingsTitle: '토큰 랭킹',
   tokenRankingsSubtitle: '각 토큰의 최고 트레이더를 발견하세요. 누가 BTC를 가장 잘 거래할까요?',
   tokenRankingsSearchPlaceholder: '토큰 검색 (BTC, ETH, SOL...)',
@@ -5248,7 +5243,6 @@ const ko = {
   tokenRankingEmptyCohortTitle: '증거 기준을 충족하는 트레이더가 없습니다',
   tokenRankingEmptyCohortDescription:
     '현재 적격 트레이더 집합은 비어 있습니다. 거래 내역이 불완전하거나, 가격을 신뢰할 수 없거나, 취득 원가를 알 수 없거나, FX 환산이 불완전하면 “일부/알 수 없음”으로 표시하고 랭킹에서 제외합니다.',
-  tokenRankingBrowseAll: '모든 토큰 보기',
   tokenRankingTotalPnl: '총 손익',
   tokenRankingTrades: '거래 수',
   tokenRankingPrev: '이전',
@@ -5448,8 +5442,6 @@ const ko = {
   profileUnavailable: '이 프로필을 사용할 수 없습니다.',
   rankingTable: '랭킹 테이블',
   showingTopN: '상위 {n}명 표시',
-  tokenNotFound: '토큰을 찾을 수 없습니다',
-  tokenNotFoundDesc: '찾으시는 토큰 랭킹이 존재하지 않습니다.',
   mdd: '최대 낙폭',
   apiCtaBanner: 'API 액세스',
   winrate: '승률',

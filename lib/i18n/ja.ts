@@ -4977,11 +4977,6 @@ const ja = {
   writeFirstPostButton: '最初の投稿を書く',
 
   // Token Rankings
-  tokenRankingsContainmentLabel: '準備中',
-  tokenRankingsContainmentTitle: 'トークンランキングは一時的に非公開です',
-  tokenRankingsContainmentDescription:
-    'トークンランキングのデータを確認しています。確認が完了するまで、トークンランキングは公開されません。',
-  tokenRankingsContainmentBack: 'トレーダーランキングに戻る',
   tokenRankingsTitle: 'トークンランキング',
   tokenRankingsSubtitle:
     '各トークンのベストトレーダーを発見。誰がBTCを最もうまくトレードしているか？',
@@ -5002,7 +4997,6 @@ const ja = {
   tokenRankingEmptyCohortTitle: '証拠基準を満たすトレーダーはいません',
   tokenRankingEmptyCohortDescription:
     '現在、対象となるトレーダー集団は空です。取引履歴が不完全、価格が信頼できない、取得原価が不明、または FX 換算が不完全なトレーダーは「一部／不明」と表示され、ランキングから除外されます。',
-  tokenRankingBrowseAll: 'すべてのトークンを見る',
   tokenRankingTotalPnl: '合計損益',
   tokenRankingTrades: '取引数',
   tokenRankingPrev: '前へ',
@@ -5206,8 +5200,6 @@ const ja = {
   profileUnavailable: 'このプロフィールは利用できません。',
   rankingTable: 'ランキング表',
   showingTopN: 'トップ{n}を表示',
-  tokenNotFound: 'トークンが見つかりません',
-  tokenNotFoundDesc: 'お探しのトークンランキングは存在しません。',
   mdd: '最大ドローダウン',
   apiCtaBanner: 'APIアクセス',
   winrate: '勝率',
