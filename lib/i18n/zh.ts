@@ -185,8 +185,6 @@ const zh = {
   traderNotRegistered: '交易员未入驻',
   traderNotRegisteredDesc: '该交易员尚未认领此账号',
   unclaimedBadge: '未认领',
-  communityDiscoverTitle: '加入交易社区',
-  communityDiscoverDesc: '与其他交易员交流策略、分享观点、加入交易小组。',
   claimThisProfile: '认领此主页',
   claimYourProfile: '这是你吗？认领你的主页',
   claimYourProfileShort: '这是你的交易账号吗？认领后可以自定义主页。',
@@ -3349,7 +3347,7 @@ const zh = {
   thresholdHeader: '阈值',
   winRateCapHeader: '胜率上限',
   // Arena Score v4 —— 评分说明（methodology 页 + ScoreRulesModal）。
-  // 单一事实来源：learn 文章 'how-arena-score-works'。
+  // 单一事实来源：/methodology（重复的 learn 文章已在 #827 删除）。
   scoreV4Formula: 'Arena 评分 = 100 × 质量 × 置信度',
   scoreV4Intro:
     '质量融合五个表现维度。置信度在数据不足以信任时下调分数。最终结果被映射为一个百分位——大致就是你超过了多少比例的交易员。',
@@ -5571,7 +5569,7 @@ const zh = {
   colUnrealizedPnl: '未实现盈亏',
   colRealizedPnl: '已实现盈亏',
   recentActivityTitle: '最近成交',
-  recentActivityViewAll: '更多记录见 统计 → 交易记录',
+  recentActivityViewAll: '在数据统计中查看更多记录',
   colNotional: '名义价值',
   colMargin: '保证金',
   colMarginMode: '模式',
@@ -5654,6 +5652,8 @@ const zh = {
     '汇总自各交易所最新通过校验的 7 日榜单。收益率以交易所公布为准；盈亏按结算币种分列，绝不跨交易所相加。',
   weeklyArenaPodiumRule: '收益率达到 10,000% 封顶或盈亏不足 $1,000 的交易员不进入前三，排在其后。',
   weeklyArenaRoiCapped: '≥10,000%',
+  weeklyArenaRoiContradictionRejected:
+    '交易所报告的 7 日收益率与同期盈亏正负相反，数值自相矛盾，未采用，排在其他交易员之后',
   weeklyArenaBitmartTitle: 'BitMart 官方周赛',
   weeklyArenaCategoryOpen: '公开组',
   weeklyArenaCategoryLowLev: '低杠杆组',
@@ -6134,7 +6134,6 @@ const zh = {
   rankingsEmptyPeriodTitle: '该周期暂无已发布的排名',
   pricingLifetimeMemberLabel: '您已是终身 Pro 会员',
   historyVerificationTitle: '历史数据验证中',
-  historyVerificationCurrentRanking: '当前排名（{period}）',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',
   rankingSearchElsewhereTitle: '当前页没有匹配，以下是全站匹配的交易员：',

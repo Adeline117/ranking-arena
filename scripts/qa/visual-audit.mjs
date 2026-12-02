@@ -40,7 +40,6 @@ const SECONDARY_ROUTES = [
   '/groups',
   '/flash-news',
   '/learn',
-  '/learn/how-arena-score-works',
   '/methodology',
   '/help',
   '/api-docs',

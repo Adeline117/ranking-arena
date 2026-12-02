@@ -183,9 +183,6 @@ const ja = {
   traderNotRegistered: '未登録トレーダー',
   traderNotRegisteredDesc: 'このトレーダーはこのアカウントを申請していません',
   unclaimedBadge: '未申請',
-  communityDiscoverTitle: 'コミュニティに参加',
-  communityDiscoverDesc:
-    '戦略を議論し、インサイトを共有し、他のトレーダーとグループに参加しましょう。',
   claimThisProfile: 'このプロフィールを申請する',
   claimYourProfile: 'あなたですか？プロフィールを申請しましょう',
   claimYourProfileShort: 'あなたのアカウントですか？申請してプロフィールをカスタマイズしましょう。',
@@ -3185,7 +3182,7 @@ const ja = {
   thresholdHeader: 'θ（閾値）',
   winRateCapHeader: 'γ（勝率キャップ）',
   // Arena Score v4 —— スコア説明（methodology ページ + ScoreRulesModal）。
-  // 単一の情報源：learn 記事 'how-arena-score-works'。
+  // 単一の情報源：/methodology（重複していた learn 記事は #827 で削除）。
   scoreV4Formula: 'Arena スコア = 100 × Quality × Confidence',
   scoreV4Intro:
     'Quality は 5 つのパフォーマンス指標を統合します。Confidence は信頼に足るデータが不足しているときにスコアを引き下げます。結果はパーセンタイルに変換され、おおよそあなたが上回ったトレーダーの割合を表します。',
@@ -5413,7 +5410,7 @@ const ja = {
   colUnrealizedPnl: '未実現損益',
   colRealizedPnl: '実現損益',
   recentActivityTitle: '最近の取引',
-  recentActivityViewAll: 'その他の記録は 統計 → 取引記録 へ',
+  recentActivityViewAll: '統計でその他の記録を見る',
   colNotional: '想定元本',
   colMargin: '証拠金',
   colMarginMode: 'モード',
@@ -5497,6 +5494,8 @@ const ja = {
   weeklyArenaPodiumRule:
     'ROI が上限 10,000% に達したトレーダー、または損益が $1,000 未満のトレーダーはトップ 3 に入らず、その後に並びます。',
   weeklyArenaRoiCapped: '≥10,000%',
+  weeklyArenaRoiContradictionRejected:
+    '取引所が報告した 7 日間 ROI と同期間の損益の符号が逆で矛盾しているため採用せず、他のトレーダーの後に並べています',
   weeklyArenaBitmartTitle: 'BitMart 公式週間アリーナ',
   weeklyArenaCategoryOpen: 'オープンリーグ',
   weeklyArenaCategoryLowLev: '低レバレッジリーグ',
@@ -6003,7 +6002,6 @@ const ja = {
   rankingsEmptyPeriodTitle: 'この期間のランキングはまだありません',
   pricingLifetimeMemberLabel: 'ライフタイム Pro 会員です',
   historyVerificationTitle: '履歴データを検証中',
-  historyVerificationCurrentRanking: '現在のランキング（{period}）',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',
   rankingSearchElsewhereTitle: 'このページに一致なし。Arena 全体で一致したトレーダー：',

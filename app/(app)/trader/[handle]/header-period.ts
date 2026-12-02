@@ -11,6 +11,7 @@ import type { ExtendedPerformance } from '@/lib/data/trader-view-contracts'
 import type { Money, TraderFirstScreen } from '@/lib/data/serving/types'
 import type { TraderHeaderAccountMetrics } from '@/app/components/trader/linked-account-view'
 import type { HeadlineWindow } from '@/lib/data/serving/headline-window'
+import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
 import {
   applyServingScoresToPerformance,
   type ServingScoreRowLike,
@@ -209,4 +210,41 @@ export function headerPublishedPnl(
   const money: Money | null =
     input.entries?.find((entry) => entry.timeframe === timeframe)?.headlinePnl ?? null
   return { pnl: money?.value ?? null, currency: money?.currency ?? null }
+}
+
+/**
+ * Basis of the win rate on the first-screen win-rate card (#630, #825). The
+ * server summary labelled a non-per-trade win rate (OKX: share of profitable
+ * days); once it gives way to the metric cards after hydration, the card has
+ * to carry the same label. The basis belongs to the window the card's win
+ * rate is taken from: the headline window under the 90D selection (see
+ * `headerSupportingMetrics`), otherwise the selected period. Read from the
+ * published score rows first, then the first-screen entry of that window.
+ * Absent or unknown = per trade (null).
+ */
+export function headerWinRateBasis(
+  period: HeaderPeriod,
+  input: {
+    headlineWindow: HeadlineWindow | undefined
+    performance: Pick<ExtendedPerformance, 'winRateBases'> | null
+    entries: TraderFirstScreen['entries'] | null | undefined
+    accountDetailReady: boolean
+  }
+): WinRateBasis | null {
+  if (!input.accountDetailReady) return null
+  const season: HeaderPeriod =
+    period !== '90D'
+      ? period
+      : input.headlineWindow === '7d'
+        ? '7D'
+        : input.headlineWindow === '30d'
+          ? '30D'
+          : '90D'
+  const timeframe = season === '7D' ? 7 : season === '30D' ? 30 : 90
+  return (
+    parseWinRateBasis(input.performance?.winRateBases?.[season]) ??
+    parseWinRateBasis(
+      input.entries?.find((entry) => entry.timeframe === timeframe)?.extras.win_rate_basis
+    )
+  )
 }

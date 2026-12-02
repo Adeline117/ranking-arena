@@ -164,16 +164,15 @@ describe('OverviewTab account scope', () => {
         aggregatedData={null}
         suppressAccountContent={false}
         historyUnderVerification
-        sealedRankingPeriod="90D"
-        sealedRank={12}
-        sealedRoi={34.5}
       />
     )
 
     expect(screen.queryByTestId('primary-performance')).not.toBeInTheDocument()
     expect(screen.queryByText('noChartDataAvailable')).not.toBeInTheDocument()
     expect(screen.getByText('historyVerificationTitle')).toBeInTheDocument()
-    expect(screen.getByText('#12')).toBeInTheDocument()
-    expect(screen.getByText('+34.50%')).toBeInTheDocument()
+    // #825: rank and ROI live in the header and metric cards, not repeated here.
+    expect(screen.getByTestId('history-verification-notice').textContent).toBe(
+      'historyVerificationTitle'
+    )
   })
 })

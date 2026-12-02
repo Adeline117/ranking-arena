@@ -190,9 +190,6 @@ const en = {
   traderNotRegistered: 'Trader Not Registered',
   traderNotRegisteredDesc: 'This trader has not claimed this account',
   unclaimedBadge: 'Unclaimed',
-  communityDiscoverTitle: 'Join the Community',
-  communityDiscoverDesc:
-    'Discuss strategies, share insights, and join trading groups with other traders.',
   claimThisProfile: 'Claim this profile',
   claimYourProfile: 'Is this you? Claim your profile',
   claimYourProfileShort: 'Is this your account? Claim to customize your profile.',
@@ -3450,7 +3447,7 @@ const en = {
   thresholdHeader: 'θ (threshold)',
   winRateCapHeader: 'γ (win rate cap)',
   // Arena Score v4 — scoring explanation (methodology page + ScoreRulesModal).
-  // Single source of truth: learn article 'how-arena-score-works'.
+  // Single source of truth: /methodology (the duplicate learn article was removed in #827).
   scoreV4Formula: 'Arena Score = 100 × Quality × Confidence',
   scoreV4Intro:
     'Quality blends five performance dimensions. Confidence scales the score down when there is not enough data to trust it. The result maps to a percentile — roughly the percentage of traders you beat.',
@@ -5716,7 +5713,7 @@ const en = {
   colUnrealizedPnl: 'Unrealized PnL',
   colRealizedPnl: 'Realized PnL',
   recentActivityTitle: 'Recent Trades',
-  recentActivityViewAll: 'More records in Stats → Records',
+  recentActivityViewAll: 'View more records in Stats',
   colNotional: 'Notional',
   colMargin: 'Margin',
   colMarginMode: 'Mode',
@@ -5800,6 +5797,8 @@ const en = {
   weeklyArenaPodiumRule:
     'The top 3 exclude traders whose ROI hit the 10,000% cap or whose PnL is under $1,000; they are ranked right after.',
   weeklyArenaRoiCapped: '≥10,000%',
+  weeklyArenaRoiContradictionRejected:
+    'The exchange reported a 7-day ROI whose sign contradicts the same week’s PnL, so it is not used and the trader is ranked after the others',
   weeklyArenaBitmartTitle: 'BitMart Official Weekly Arena',
   weeklyArenaCategoryOpen: 'Open league',
   weeklyArenaCategoryLowLev: 'Low-leverage league',
@@ -6303,7 +6302,6 @@ const en = {
   rankingsEmptyPeriodTitle: 'No ranked traders for this period yet',
   pricingLifetimeMemberLabel: 'You have Lifetime Pro',
   historyVerificationTitle: 'Historical data under verification',
-  historyVerificationCurrentRanking: 'Current ranking ({period})',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
   rankingSearchElsewhereTitle: 'No match on this page. Matching traders across Arena:',

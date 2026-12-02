@@ -36,7 +36,6 @@ export const metadata: Metadata = {
 
 // Lightweight topic taxonomy for client-side filtering chips.
 const TOPIC_BY_SLUG: Record<string, string> = {
-  'how-arena-score-works': 'scoring',
   'understanding-trader-rankings': 'rankings',
   'cex-vs-dex': 'exchanges',
   'reading-risk-metrics': 'risk',
@@ -47,10 +46,9 @@ const TOPIC_BY_SLUG: Record<string, string> = {
   'how-to-read-equity-curves': 'risk',
 }
 
-const TOPIC_ORDER = ['scoring', 'rankings', 'exchanges', 'risk', 'basics']
+const TOPIC_ORDER = ['rankings', 'exchanges', 'risk', 'basics']
 
 const TOPIC_LABEL_KEY: Record<string, string> = {
-  scoring: 'learnTopicScoring',
   rankings: 'learnTopicRankings',
   exchanges: 'learnTopicExchanges',
   risk: 'learnTopicRisk',

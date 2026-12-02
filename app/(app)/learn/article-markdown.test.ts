@@ -32,7 +32,7 @@ describe('learn article markdown', () => {
   it('estimates CJK reading time by characters, not spaces', () => {
     expect(readingMinutes('字'.repeat(2000))).toBe(5)
     expect(readingMinutes(Array(600).fill('word').join(' '))).toBe(3)
-    const article = ARTICLES.find((a) => a.slug === 'how-arena-score-works')!
-    expect(readingMinutes(article.content.zh)).toBeGreaterThan(1)
+    const longestZh = ARTICLES.map((a) => a.content.zh).sort((a, b) => b.length - a.length)[0]
+    expect(readingMinutes(longestZh)).toBeGreaterThan(1)
   })
 })

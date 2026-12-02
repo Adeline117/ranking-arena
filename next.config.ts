@@ -658,9 +658,18 @@ const nextConfig = {
       },
       { source: '/legal/terms', destination: '/terms', permanent: true },
       { source: '/legal/privacy', destination: '/privacy', permanent: true },
-      { source: '/legal/disclaimer', destination: '/disclaimer', permanent: true },
+      { source: '/legal/disclaimer', destination: '/terms#disclaimer', permanent: true },
       { source: '/legal/dmca', destination: '/dmca', permanent: true },
       { source: '/community', destination: '/groups', permanent: true },
+      // #827 合并重复页面（2026-12）：
+      // learn 文章「Arena 评分如何运作」与 /methodology 内容重复，以方法论页为准。
+      {
+        source: '/learn/how-arena-score-works',
+        destination: '/methodology',
+        permanent: true,
+      },
+      // 独立免责声明页并入服务条款的 #disclaimer 一节，页脚链接同步指向该锚点。
+      { source: '/disclaimer', destination: '/terms#disclaimer', permanent: true },
       // /referral only said the program is unavailable (#820) — page removed.
       { source: '/referral', destination: '/', permanent: true },
       // Bot-ranking feature removed 2026-07-06 (owner call): the /rankings/bots +

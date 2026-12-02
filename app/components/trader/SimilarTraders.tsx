@@ -295,7 +295,8 @@ function SimilarTradersInner({ traders }: SimilarTradersProps) {
                         fontFamily: tokens.typography.fontFamily.mono.join(', '),
                       }}
                     >
-                      {formatScoreWhole(trader.arena_score)}
+                      {/* #825: a bare "42" next to the ROI read as nothing. */}
+                      {`${t('arenaScore')} ${formatScoreWhole(trader.arena_score)}`}
                     </Text>
                   )}
                 </Box>

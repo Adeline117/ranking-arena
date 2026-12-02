@@ -190,9 +190,6 @@ const ko = {
   traderNotRegistered: '미등록 트레이더',
   traderNotRegisteredDesc: '이 트레이더는 아직 이 계정을 인증하지 않았습니다',
   unclaimedBadge: '미인증',
-  communityDiscoverTitle: '커뮤니티 참여하기',
-  communityDiscoverDesc:
-    '전략을 논의하고, 인사이트를 공유하며, 다른 트레이더들과 그룹에 참여하세요.',
   claimThisProfile: '이 프로필 인증하기',
   claimYourProfile: '본인이신가요? 프로필을 인증하세요',
   claimYourProfileShort: '본인의 계정인가요? 인증하여 프로필을 커스터마이즈하세요.',
@@ -3337,7 +3334,7 @@ const ko = {
   thresholdHeader: 'θ (임계값)',
   winRateCapHeader: 'γ (승률 상한)',
   // Arena Score v4 —— 점수 설명 (methodology 페이지 + ScoreRulesModal).
-  // 단일 정보 출처: learn 문서 'how-arena-score-works'.
+  // 단일 정보 출처: /methodology (중복 learn 문서는 #827에서 삭제).
   scoreV4Formula: 'Arena 점수 = 100 × Quality × Confidence',
   scoreV4Intro:
     'Quality는 다섯 가지 성과 차원을 결합합니다. Confidence는 신뢰하기에 데이터가 부족할 때 점수를 낮춥니다. 그 결과는 백분위로 변환되며, 대략 당신이 이긴 트레이더의 비율을 나타냅니다.',
@@ -5653,7 +5650,7 @@ const ko = {
   colUnrealizedPnl: '미실현 손익',
   colRealizedPnl: '실현 손익',
   recentActivityTitle: '최근 거래',
-  recentActivityViewAll: '더 많은 기록은 통계 → 거래 기록에서',
+  recentActivityViewAll: '통계에서 더 많은 기록 보기',
   colNotional: '명목 가치',
   colMargin: '증거금',
   colMarginMode: '모드',
@@ -5737,6 +5734,8 @@ const ko = {
   weeklyArenaPodiumRule:
     'ROI가 상한 10,000%에 도달했거나 손익이 $1,000 미만인 트레이더는 상위 3위에 들지 않고 그 뒤에 표시됩니다.',
   weeklyArenaRoiCapped: '≥10,000%',
+  weeklyArenaRoiContradictionRejected:
+    '거래소가 보고한 7일 ROI와 같은 기간 손익의 부호가 반대라 서로 모순되므로 사용하지 않으며, 다른 트레이더 뒤에 표시합니다',
   weeklyArenaBitmartTitle: 'BitMart 공식 주간 아레나',
   weeklyArenaCategoryOpen: '오픈 리그',
   weeklyArenaCategoryLowLev: '저레버리지 리그',
@@ -6237,7 +6236,6 @@ const ko = {
   rankingsEmptyPeriodTitle: '이 기간에 게시된 랭킹이 아직 없습니다',
   pricingLifetimeMemberLabel: '평생 Pro 회원입니다',
   historyVerificationTitle: '과거 데이터 검증 중',
-  historyVerificationCurrentRanking: '현재 랭킹 ({period})',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',
   rankingSearchElsewhereTitle:

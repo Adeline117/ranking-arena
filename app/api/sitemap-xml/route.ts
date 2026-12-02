@@ -168,7 +168,6 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
       { url: '/help', priority: 0.5, freq: 'monthly' },
       { url: '/privacy', priority: 0.2, freq: 'yearly' },
       { url: '/terms', priority: 0.2, freq: 'yearly' },
-      { url: '/disclaimer', priority: 0.2, freq: 'yearly' },
       // Rankings subpages that were previously missing from the sitemap.
       // '/rankings' is a 308 → '/' (next.config.ts); list only canonical URLs.
       { url: '/rankings/exchanges', priority: 0.7, freq: 'daily' },

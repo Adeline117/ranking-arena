@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase/client'
 import { Box, Text } from '../base'
-import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
+import { knownExchangeName } from '@/app/components/trader/exchange-display-name'
 import { formatDisplayName } from '@/app/components/ranking/utils'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useToast } from '@/app/components/ui/Toast'
@@ -225,13 +225,9 @@ export default function TraderHeader({
   // copiers removed — only show platform internal followers
   if (aum !== undefined && aum > 0) subtitleParts.push(`${t('aumLabel')} ${formatAum(aum)}`)
   if (activeDays !== null && activeDays >= 7) subtitleParts.push(formatActiveDays(activeDays, t))
-  if (
-    !isAggregateView &&
-    rank != null &&
-    rank > 0 &&
-    source &&
-    EXCHANGE_NAMES[source.toLowerCase()]
-  ) {
+  // #825: serving slugs (`blofin_futures`) resolve to their exchange too.
+  const rankExchangeName = knownExchangeName(source)
+  if (!isAggregateView && rank != null && rank > 0 && rankExchangeName) {
     subtitleParts.push(
       t('rankedOnExchange')
         // A USDx-board rank restarts at 1 (#728): name the board.
@@ -241,7 +237,7 @@ export default function TraderHeader({
             ? `USDx ${rank.toLocaleString('en-US')}`
             : rank.toLocaleString('en-US')
         )
-        .replace('{exchange}', EXCHANGE_NAMES[source.toLowerCase()] || source)
+        .replace('{exchange}', rankExchangeName)
     )
   }
 

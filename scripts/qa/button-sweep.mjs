@@ -67,7 +67,7 @@ const STATIC_ROUTES = [
   '/saved',
   // 内容 / 帮助 / 法务
   '/learn',
-  '/learn/how-arena-score-works', // /learn/[slug]
+  '/learn/understanding-trader-rankings', // /learn/[slug]
   '/methodology',
   '/help',
   '/api-docs',
@@ -76,7 +76,6 @@ const STATIC_ROUTES = [
   '/about',
   '/privacy',
   '/terms',
-  '/disclaimer',
   '/dmca',
   // 管理后台（未登录应 403/redirect，不崩）
   '/admin',
