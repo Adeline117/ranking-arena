@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react'
-import SectorTreemap from '../SectorTreemap'
+import { fireEvent, render, screen } from '@testing-library/react'
 import SpotMarket from '../SpotMarket'
 
+// SpotMarket 不再自己订阅实时价(#823,由父组件合并后传入);保留 mock 以证明
+// 即使被调用也不会影响这些用例。
 jest.mock('@/lib/hooks/useRealtimePrices', () => ({
-  useRealtimePrices: () => ({ prices: {}, flashes: {} }),
+  useRealtimePrices: jest.fn(() => ({ prices: {}, flashes: {} })),
 }))
 
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
@@ -84,13 +85,6 @@ describe('spot-data panels successful empty states', () => {
     }
   })
 
-  it('renders an empty sector state without claiming it is still loading', () => {
-    render(<SectorTreemap spotData={[]} />)
-
-    expect(screen.getByText('No data available')).toBeInTheDocument()
-    expect(screen.queryByText('Loading market data')).not.toBeInTheDocument()
-  })
-
   it('formats trillion-dollar market caps with a T suffix (#695)', async () => {
     render(
       <SpotMarket
@@ -112,5 +106,52 @@ describe('spot-data panels successful empty states', () => {
       />
     )
     expect(await screen.findByText('$1.19T')).toBeInTheDocument()
+  })
+
+  const coin = (over: Partial<Record<string, unknown>> = {}) => ({
+    id: 'bitcoin',
+    symbol: 'BTC',
+    name: 'Bitcoin',
+    image: '',
+    price: 100,
+    change24h: 1,
+    high24h: 101,
+    low24h: 99,
+    volume24h: 1000,
+    marketCap: 2000,
+    rank: 1,
+    ...over,
+  })
+
+  it('falls back to the shared initials icon when a coin has no logo (#823)', async () => {
+    render(<SpotMarket spotData={[coin({ symbol: 'ZZQX', id: 'zzqx', name: 'Unknown' })]} />)
+    await screen.findAllByText('ZZQX')
+    // No coingecko image: the shared CryptoIcon takes over; once its CDN image
+    // also fails it renders the initials label instead of an empty grey circle.
+    const icon = screen.getByAltText('ZZQX')
+    fireEvent.error(icon)
+    expect(screen.getByLabelText(/^ZZ/)).toBeInTheDocument()
+  })
+
+  it('compact mode keeps price and change but drops volume and market cap (#823)', async () => {
+    render(
+      <SpotMarket spotData={[coin({ volume24h: 5_000_000, marketCap: 9_000_000_000 })]} compact />
+    )
+    await screen.findAllByText('BTC')
+    expect(screen.getByText('$100.00')).toBeInTheDocument()
+    expect(screen.getByText(/\+1\.00%/)).toBeInTheDocument()
+    expect(screen.queryByText('$5.00M')).toBeNull()
+    expect(screen.queryByText('$9.00B')).toBeNull()
+    expect(screen.queryByText('Bitcoin')).toBeNull()
+  })
+
+  it('does not open its own realtime subscription; the parent passes merged rows (#823)', async () => {
+    const { useRealtimePrices } = jest.requireMock('@/lib/hooks/useRealtimePrices') as {
+      useRealtimePrices: jest.Mock
+    }
+    useRealtimePrices.mockClear()
+    render(<SpotMarket spotData={[coin()]} />)
+    await screen.findAllByText('BTC')
+    expect(useRealtimePrices).not.toHaveBeenCalled()
   })
 })

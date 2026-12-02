@@ -4,7 +4,8 @@ import { useEffect, useState, useMemo, useCallback } from 'react'
 import Image from 'next/image'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
-import { useRealtimePrices, type PriceFlashInfo } from '@/lib/hooks/useRealtimePrices'
+import type { FlashMap, PriceFlashInfo } from '@/lib/hooks/useRealtimePrices'
+import CryptoIcon from '@/app/components/common/CryptoIcon'
 import MarketTable, { Column } from './MarketTable'
 import { formatTokenPrice } from '@/lib/utils/format'
 import type { SpotCoin as SharedSpotCoin } from '@/lib/hooks/useMarketSpot'
@@ -63,65 +64,6 @@ function ChangeCell({ value }: { value: number | null }) {
   )
 }
 
-const CATEGORY_MAP: Record<string, string> = {
-  BTC: 'L1',
-  ETH: 'L1',
-  SOL: 'L1',
-  BNB: 'L1',
-  ADA: 'L1',
-  AVAX: 'L1',
-  DOT: 'L1',
-  NEAR: 'L1',
-  ATOM: 'L1',
-  SUI: 'L1',
-  APT: 'L1',
-  TRX: 'L1',
-  TON: 'L1',
-  XRP: 'L1',
-  LINK: 'DeFi',
-  UNI: 'DeFi',
-  AAVE: 'DeFi',
-  MKR: 'DeFi',
-  CRV: 'DeFi',
-  SNX: 'DeFi',
-  COMP: 'DeFi',
-  SUSHI: 'DeFi',
-  DYDX: 'DeFi',
-  LDO: 'DeFi',
-  ARB: 'L2',
-  OP: 'L2',
-  MATIC: 'L2',
-  STRK: 'L2',
-  IMX: 'L2',
-  MANTA: 'L2',
-  DOGE: 'Meme',
-  SHIB: 'Meme',
-  PEPE: 'Meme',
-  WIF: 'Meme',
-  FLOKI: 'Meme',
-  BONK: 'Meme',
-  RNDR: 'AI',
-  FET: 'AI',
-  TAO: 'AI',
-  AGIX: 'AI',
-  WLD: 'AI',
-  AXS: 'GameFi',
-  GALA: 'GameFi',
-  SAND: 'GameFi',
-  MANA: 'GameFi',
-  BLUR: 'NFT',
-  APE: 'NFT',
-  USDT: 'Stable',
-  USDC: 'Stable',
-  DAI: 'Stable',
-  XLM: 'L1',
-  ALGO: 'L1',
-  ICP: 'L1',
-  FIL: 'Infra',
-  AR: 'Infra',
-  THETA: 'Infra',
-}
-
 function FlashPrice({ value, flash }: { value: string; flash?: PriceFlashInfo }) {
   const bg =
     flash?.direction === 'up'
@@ -152,16 +94,51 @@ function FlashPrice({ value, flash }: { value: string; flash?: PriceFlashInfo })
   )
 }
 
+/**
+ * 币种图标:有 CoinGecko 图就用,缺图或加载失败回退到共用 CryptoIcon
+ * (本地 SVG → 首字母兜底),不再留一个空灰圈(#823)。
+ */
+function CoinLogo({ symbol, image }: { symbol: string; image?: string }) {
+  const [failed, setFailed] = useState(false)
+  if (!image || failed) return <CryptoIcon symbol={symbol} size={22} />
+  return (
+    <Image
+      src={image}
+      alt={`${symbol} icon`}
+      width={22}
+      height={22}
+      style={{ borderRadius: '50%', flexShrink: 0 }}
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
+const EMPTY_FLASHES: FlashMap = {}
+
+const COMPACT_HIDDEN_COLUMNS = new Set(['volume24h', 'marketCap'])
+// symbol 不设宽度:固定布局下它吃掉剩余空间。
+const COMPACT_COLUMN_WIDTHS: Record<string, string | undefined> = {
+  rank: '40px',
+  symbol: undefined,
+  price: '28%',
+  change24h: '24%',
+  fav: '52px',
+}
+
 export default function SpotMarket({
   spotData,
   onTokenClick,
-  sectorFilter,
   initialData,
+  flashes = EMPTY_FLASHES,
+  compact = false,
 }: {
+  /** 父组件已合并实时价的行;涨跌 Top5 读的是同一批(#823)。 */
   spotData?: SharedSpotCoin[]
   onTokenClick?: (token: SpotCoin) => void
-  sectorFilter?: string | null
   initialData?: SpotCoin[]
+  flashes?: FlashMap
+  /** 手机窄屏:只保留 # / 交易对 / 价格 / 涨跌 / 收藏,价格与涨跌列不被挤出(#823)。 */
+  compact?: boolean
 } = {}) {
   const { t } = useLanguage()
   const [data, setData] = useState<SpotCoin[]>(initialData ?? [])
@@ -169,7 +146,6 @@ export default function SpotMarket({
   const [search, setSearch] = useState('')
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
   const [showFavOnly, setShowFavOnly] = useState(false)
-  const { prices: realtimePrices, flashes } = useRealtimePrices({ enabled: true })
 
   // Use shared spotData from parent when available
   useEffect(() => {
@@ -200,21 +176,9 @@ export default function SpotMarket({
     })
   }, [])
 
-  const merged = useMemo(
-    () =>
-      data.map((coin) => {
-        const rt = realtimePrices[coin.symbol.toUpperCase()]
-        if (!rt) return coin
-        return { ...coin, price: rt.price ?? coin.price, change24h: rt.change24h ?? coin.change24h }
-      }),
-    [data, realtimePrices]
-  )
-
   const filtered = useMemo(() => {
-    let list = merged
+    let list = data
     if (showFavOnly) list = list.filter((c) => favorites.has(c.id))
-    if (sectorFilter)
-      list = list.filter((c) => (CATEGORY_MAP[c.symbol.toUpperCase()] || 'Other') === sectorFilter)
     if (search) {
       const q = search.toLowerCase()
       list = list.filter(
@@ -222,12 +186,12 @@ export default function SpotMarket({
       )
     }
     return list
-  }, [merged, search, showFavOnly, favorites, sectorFilter])
+  }, [data, search, showFavOnly, favorites])
 
   // Memoize columns so MarketTable's memo() actually holds when unrelated state
   // changes. Previously every keystroke / realtime tick created a new columns
   // array + new render closures, forcing the entire memoized table to re-render.
-  const columns: Column<SpotCoin>[] = useMemo(
+  const allColumns: Column<SpotCoin>[] = useMemo(
     () => [
       {
         key: 'rank',
@@ -256,27 +220,7 @@ export default function SpotMarket({
           <span
             style={{ display: 'inline-flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}
           >
-            {r.image ? (
-              <Image
-                src={r.image}
-                alt={`${r.symbol} icon`}
-                width={22}
-                height={22}
-                style={{ borderRadius: '50%', flexShrink: 0 }}
-                unoptimized={false}
-              />
-            ) : (
-              <span
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: '50%',
-                  background: tokens.colors.bg.tertiary,
-                  flexShrink: 0,
-                  display: 'inline-block',
-                }}
-              />
-            )}
+            <CoinLogo symbol={r.symbol} image={r.image} />
             <span
               style={{
                 fontWeight: tokens.typography.fontWeight.bold,
@@ -287,17 +231,19 @@ export default function SpotMarket({
             >
               {r.symbol}
             </span>
-            <span
-              style={{
-                fontSize: tokens.typography.fontSize.xs,
-                color: tokens.colors.text.tertiary,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {r.name}
-            </span>
+            {!compact && (
+              <span
+                style={{
+                  fontSize: tokens.typography.fontSize.xs,
+                  color: tokens.colors.text.tertiary,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {r.name}
+              </span>
+            )}
           </span>
         ),
         getValue: (r) => r.symbol,
@@ -389,7 +335,18 @@ export default function SpotMarket({
         },
       },
     ],
-    [t, flashes, favorites, toggleFav]
+    [t, flashes, favorites, toggleFav, compact]
+  )
+
+  // 手机窄屏去掉成交量/市值两列并收窄列宽,保证价格与涨跌列始终可见(#823)。
+  const columns = useMemo(
+    () =>
+      compact
+        ? allColumns
+            .filter((c) => !COMPACT_HIDDEN_COLUMNS.has(c.key))
+            .map((c) => ({ ...c, width: COMPACT_COLUMN_WIDTHS[c.key] }))
+        : allColumns,
+    [allColumns, compact]
   )
 
   return (
@@ -493,6 +450,7 @@ export default function SpotMarket({
         defaultSortDir="asc"
         rowKey={(r) => r.id}
         onRowClick={onTokenClick}
+        minWidth={compact ? 340 : 720}
       />
     </div>
   )
