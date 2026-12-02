@@ -4446,6 +4446,7 @@ const zh = {
   statusServiceUnavailable: '状态服务当前无响应。',
   statusFetchFailed: '无法获取状态',
   statusDataAgo: '数据更新于 {ago}',
+  statusOldestDataAgo: '最久的数据更新于 {ago}',
   newsMacroRegulation: '宏观/监管',
   newsDeFi: 'DeFi',
   newsBtcEth: 'BTC & ETH',

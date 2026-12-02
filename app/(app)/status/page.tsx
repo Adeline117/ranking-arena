@@ -571,10 +571,10 @@ export default function StatusPage() {
                         {/* 榜单刚重算不代表数据新:来源延迟时同时标出数据本身的时间(#824)。 */}
                         {freshnessDetails.latestSuccessfulPublicationAt &&
                           freshnessView.freshnessLevel !== 'operational' &&
-                          freshnessView.newestActiveSourceUpdate &&
-                          ` · ${t('statusDataAgo').replace(
+                          freshnessView.oldestDelayedSourceUpdate &&
+                          ` · ${t('statusOldestDataAgo').replace(
                             '{ago}',
-                            formatTimeAgo(freshnessView.newestActiveSourceUpdate, language)
+                            formatTimeAgo(freshnessView.oldestDelayedSourceUpdate, language)
                           )}`}
                       </span>
                     </div>

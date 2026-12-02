@@ -155,8 +155,11 @@ export interface FreshnessView {
   coverageLevel: Level
   freshnessLevel: Level
   publicationLevel: Level
-  /** 在榜来源里最新一次数据更新时间;用于说明「榜单刚发布,但数据本身较旧」。 */
-  newestActiveSourceUpdate: string | null
+  /**
+   * 延迟(非 fresh)在榜来源里最旧的一次数据更新时间;用于说明「榜单刚发布,
+   * 但部分数据最久已是 X 前」。取最旧而不是最新,否则一个新鲜来源会掩盖延迟。
+   */
+  oldestDelayedSourceUpdate: string | null
 }
 
 export function deriveFreshnessView(details: FreshnessDetailsLike): FreshnessView {
@@ -167,10 +170,11 @@ export function deriveFreshnessView(details: FreshnessDetailsLike): FreshnessVie
   const { expectedSourceBoards: expected, visibleSourceBoards: visible } = details.coverage
   const allBoardsVisible = expected > 0 && visible >= expected
 
-  const newest = active
+  const oldestDelayed = active
+    .filter((s) => s.status !== 'fresh')
     .map((s) => (s.lastUpdate ? Date.parse(s.lastUpdate) : NaN))
     .filter((n) => Number.isFinite(n))
-    .reduce<number | null>((m, n) => (m == null || n > m ? n : m), null)
+    .reduce<number | null>((m, n) => (m == null || n < m ? n : m), null)
 
   return {
     active: active.length,
@@ -182,6 +186,6 @@ export function deriveFreshnessView(details: FreshnessDetailsLike): FreshnessVie
     freshnessLevel: allFresh ? 'operational' : 'degraded',
     publicationLevel:
       details.latestSuccessfulPublicationAt && allFresh ? 'operational' : 'degraded',
-    newestActiveSourceUpdate: newest == null ? null : new Date(newest).toISOString(),
+    oldestDelayedSourceUpdate: oldestDelayed == null ? null : new Date(oldestDelayed).toISOString(),
   }
 }

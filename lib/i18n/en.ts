@@ -4556,6 +4556,7 @@ const en = {
   statusServiceUnavailable: 'The status service is not responding right now.',
   statusFetchFailed: 'Failed to fetch status',
   statusDataAgo: 'Data {ago}',
+  statusOldestDataAgo: 'oldest data {ago}',
   newsMacroRegulation: 'Macro/Regulation',
   newsDeFi: 'DeFi',
   newsBtcEth: 'BTC & ETH',

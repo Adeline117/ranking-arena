@@ -78,7 +78,7 @@ describe('verdict derivation (#824)', () => {
     expect(view.coverageLevel).toBe('degraded')
     expect(view.freshnessLevel).toBe('degraded')
     expect(view.publicationLevel).toBe('degraded')
-    expect(view.newestActiveSourceUpdate).toBe('2026-12-01T17:00:00.000Z')
+    expect(view.oldestDelayedSourceUpdate).toBe('2026-12-01T17:00:00.000Z')
     expect(view).toMatchObject({ active: 8, fresh: 1, paused: 3 })
   })
 
@@ -92,6 +92,27 @@ describe('verdict derivation (#824)', () => {
     expect(worstLevel(['operational', 'degraded'])).toBe('degraded')
     expect(worstLevel(['operational', 'down', 'degraded'])).toBe('down')
     expect(worstLevel([])).toBe('operational')
+  })
+
+  it('annotates the oldest delayed source, not the newest active one', () => {
+    const view = deriveFreshnessView({
+      ...details,
+      sources: [
+        src('gmx', 'GMX', 'fresh', '2026-12-02T19:00:00.000Z'),
+        src('bybit', 'Bybit', 'critical', '2026-11-30T10:00:00.000Z'),
+        src('okx_futures', 'OKX', 'stale', '2026-12-02T08:00:00.000Z'),
+        src('mexc', 'mexc', 'quarantined', '2026-08-01T00:00:00.000Z'),
+      ],
+    })
+    expect(view.oldestDelayedSourceUpdate).toBe('2026-11-30T10:00:00.000Z')
+  })
+
+  it('has no delayed-source annotation when everything active is fresh', () => {
+    const view = deriveFreshnessView({
+      ...details,
+      sources: [src('gmx', 'GMX', 'fresh', '2026-12-02T19:00:00.000Z')],
+    })
+    expect(view.oldestDelayedSourceUpdate).toBeNull()
   })
 
   it('is fully operational only when every active source is fresh', () => {

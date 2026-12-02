@@ -4407,6 +4407,7 @@ const ko = {
   statusServiceUnavailable: '상태 서비스가 현재 응답하지 않습니다.',
   statusFetchFailed: '상태를 가져오지 못했습니다',
   statusDataAgo: '데이터 {ago}',
+  statusOldestDataAgo: '가장 오래된 데이터 {ago}',
   newsMacroRegulation: '매크로/규제',
   newsDeFi: 'DeFi',
   newsBtcEth: 'BTC & ETH',

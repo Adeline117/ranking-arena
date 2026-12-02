@@ -4618,6 +4618,7 @@ const ja = {
   statusServiceUnavailable: 'ステータスサービスが現在応答していません。',
   statusFetchFailed: 'ステータスを取得できませんでした',
   statusDataAgo: 'データ {ago}',
+  statusOldestDataAgo: '最も古いデータ {ago}',
   newsMacroRegulation: 'マクロ/規制',
   newsDeFi: 'DeFi',
   newsBtcEth: 'BTC & ETH',
