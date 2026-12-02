@@ -35,6 +35,8 @@ import type { UnifiedTrader } from '@/lib/data/trader/types'
 import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
 import { searchTradersMeili, isMeilisearchAvailable } from '@/lib/search/meilisearch'
 import { dedupeSearchTraders } from '@/lib/search/dedupe-search-traders'
+import { disambiguateSameNameTraders } from '@/lib/search/trader-result-display'
+import { parseVisibleLeaderboardSources } from '@/lib/data/visible-leaderboard-sources'
 import { isMaliciousSearchQuery } from '@/lib/utils/search-sanitize'
 import { escapeLikePattern } from '@/lib/sanitize'
 import { filterServiceReadablePostRows } from '@/lib/data/service-post-audience'
@@ -103,7 +105,7 @@ function searchExchangeName(platform: string): string {
 function materializeSearchTraderResults(
   traders: readonly UnifiedTrader[]
 ): UnifiedSearchResultOf<'trader'>[] {
-  return dedupeSearchTraders(traders, searchExchangeName).map((trader) => {
+  const results = dedupeSearchTraders(traders, searchExchangeName).map((trader) => {
     const exchangeName = searchExchangeName(trader.platform)
     const isBot = trader.traderType === 'bot' || trader.platform === 'web3_bot'
     const roiStr =
@@ -140,6 +142,7 @@ function materializeSearchTraderResults(
       },
     }
   })
+  return disambiguateSameNameTraders(results)
 }
 
 function sortCurrentPublicSearchTraders(
@@ -399,6 +402,38 @@ interface TrendingSearchResponse {
   lastUpdated: string
 }
 
+const MAX_FALLBACK_SEARCH_TERMS = 6
+
+/**
+ * Exchange names worth offering as search pills: one per published source
+ * board whose name the exchange matcher resolves to that same published
+ * board (so the pill opens a ranked result list), largest boards first.
+ * On a read failure, offer none rather than guess.
+ */
+async function publishedExchangeSearchTerms(supabase: PublicSearchSupabase): Promise<string[]> {
+  try {
+    const { data, error } = await supabase.rpc('arena_visible_sources', { p_season_id: '90D' })
+    if (error) throw new Error(error.message)
+    const sources = parseVisibleLeaderboardSources(data)
+    const published = new Set(sources.map((source) => source.filterSource))
+    const terms: string[] = []
+    for (const source of [...sources].sort((a, b) => b.traderCount - a.traderCount)) {
+      const name = source.exchangeName
+      if (terms.includes(name)) continue
+      const resolved = matchExchangeName(name)
+      if (!resolved || !published.has(resolved)) continue
+      terms.push(name)
+      if (terms.length >= MAX_FALLBACK_SEARCH_TERMS) break
+    }
+    return terms
+  } catch (err) {
+    logger.warn('Published source lookup for search pills failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return []
+  }
+}
+
 async function handleTrendingSearch(
   supabase: Parameters<Parameters<typeof withPublic>[0]>[0]['supabase']
 ) {
@@ -456,9 +491,11 @@ async function handleTrendingSearch(
 
       // Fallback pills must lead somewhere reachable. Token tickers (BTC/PEPE…)
       // matched only incidental trader handles while the token ranking is
-      // unpublished; exchange names resolve to that exchange's top traders and
-      // its /exchange/[slug] page.
-      const fallbackQueries = ['Binance', 'Bybit', 'OKX', 'Bitget', 'Hyperliquid', 'MEXC']
+      // unpublished; exchange names resolve to that exchange's top traders —
+      // but only for boards the leaderboard actually publishes, so the pills
+      // come from arena_visible_sources rather than a hard-coded list (which
+      // once offered Hyperliquid and MEXC while neither was published).
+      const fallbackQueries = await publishedExchangeSearchTerms(supabase)
 
       return {
         trending: trendingItems.length >= 5 ? trendingItems : [],
@@ -865,9 +902,12 @@ export const GET = withPublic(
             .map(toNomination)
             .filter((candidate): candidate is SearchTraderNomination => candidate !== null)
 
-    // An exchange query is a ranking intent. If text/index nomination found no
-    // identities, begin from the sealed leaderboard, not an index metric.
-    if (matchedExchange && !platformFilter && traderNominations.length === 0) {
+    // An exchange query is a ranking intent: begin from the sealed leaderboard,
+    // not an index metric. Index hits for an exchange name are text matches
+    // (often unranked accounts) that the ranked sort below drops, so they must
+    // not suppress the leaderboard nomination — that left "Binance" with no
+    // trader results at all.
+    if (matchedExchange && !platformFilter) {
       try {
         const { getLeaderboard } = await import('@/lib/data/unified')
         const { traders: topTraders } = await getLeaderboard(supabase, {
@@ -875,12 +915,17 @@ export const GET = withPublic(
           limit: effectiveLimit,
           period: '90D',
         })
-        traderNominations = topTraders
+        const leaderboardNominations = topTraders
           .map(toNomination)
           .filter((candidate): candidate is SearchTraderNomination => candidate !== null)
-      } catch {
+        traderNominations = [...leaderboardNominations, ...traderNominations]
+      } catch (err) {
         // Leaderboard fetch failed; a live public-cohort materialization below
         // will still keep only identity candidates with unknown metrics.
+        logger.warn('Exchange search leaderboard nomination failed', {
+          error: err instanceof Error ? err.message : String(err),
+          platform: matchedExchange,
+        })
       }
     }
 
@@ -928,7 +973,7 @@ export const GET = withPublic(
           ? 'roi'
           : 'identity'
     const minimumRoi = statsFilter?.minRoi
-    const scoredTraders =
+    const sortedTraders =
       traderSort === 'identity'
         ? currentTraders
             .map((trader) => {
@@ -951,6 +996,9 @@ export const GET = withPublic(
             )
             .map(({ trader }) => trader)
         : sortCurrentPublicSearchTraders(currentTraders, traderSort, minimumRoi)
+    // An exchange search merges leaderboard and index nominations, which can
+    // exceed the result limit; keep the top of the ranked order only.
+    const scoredTraders = isExchangeSearch ? sortedTraders.slice(0, effectiveLimit) : sortedTraders
     const traders = materializeSearchTraderResults(scoredTraders)
     const traderCandidates = dedupeSearchTraders(scoredTraders, searchExchangeName)
       .map(toPublicSearchTraderCandidate)

@@ -192,7 +192,7 @@ Examples: Binance, Bybit, OKX, Bitget, MEXC
 
 ## Decentralized Exchanges (DEX)
 
-Current Arena examples: Hyperliquid, GMX, gTrade
+Examples: Hyperliquid, GMX, gTrade
 
 - **Data source**: Official public files/APIs, protocol indexers, and chain events or state
 - **Account model**: Wallet-based self-custody and publicly auditable activity; smart-contract, oracle, bridge, and transaction-cost risks vary by protocol and chain
@@ -221,7 +221,7 @@ Arena 同时为来自 **中心化交易所（CEX）** 和 **去中心化交易�
 
 ## 去中心化交易所（DEX）
 
-Arena 当前示例：Hyperliquid、GMX、gTrade
+例如：Hyperliquid、GMX、gTrade
 
 - **数据来源**：官方公开文件/API、协议索引器，以及链上事件或状态
 - **账户模式**：钱包自托管且活动可公开审计；智能合约、预言机、跨链桥与交易成本风险因协议和链而异
@@ -250,7 +250,7 @@ Arena は **中央集権型取引所（CEX）** と **分散型取引所（DEX�
 
 ## 分散型取引所（DEX）
 
-Arena の現在の例：Hyperliquid、GMX、gTrade
+例：Hyperliquid、GMX、gTrade
 
 - **データソース**：公式の公開ファイル/API、プロトコル・インデクサー、チェーン上のイベントまたは状態
 - **口座モデル**：ウォレットによる自己管理で活動を公開検証できる一方、スマートコントラクト、オラクル、ブリッジ、取引コストのリスクはプロトコルとチェーンごとに異なる
@@ -279,7 +279,7 @@ Arena는 **중앙화 거래소(CEX)** 와 **탈중앙화 거래소(DEX)** 양쪽
 
 ## 탈중앙화 거래소(DEX)
 
-현재 Arena 예시: Hyperliquid, GMX, gTrade
+예: Hyperliquid, GMX, gTrade
 
 - **데이터 출처**: 공식 공개 파일/API, 프로토콜 인덱서, 체인 이벤트 또는 상태
 - **계정 모델**: 지갑 기반 자체 보관과 공개 검증이 가능하지만 스마트 컨트랙트, 오라클, 브리지, 거래 비용 위험은 프로토콜과 체인마다 다름
@@ -1174,159 +1174,6 @@ Arena의 모든 트레이더 프로필에는 여러 차트가 표시됩니다. �
 1. 7D, 30D, 90D 곡선을 비교하세요——단기 성과는 장기와 크게 다를 수 있습니다
 2. ROI는 낮지만 드로다운이 작은 트레이더가 카피 트레이딩에 더 나을 수 있습니다(정서적 스트레스가 적음)
 3. 승률과 평균 보유 시간을 함께 확인하세요——1분 보유에 승률 90%라면 봇일 수 있습니다
-    `.trim(),
-    },
-  },
-  {
-    slug: 'arena-pro-features',
-    title: {
-      en: 'Arena Pro: What You Get with a Subscription',
-      zh: 'Arena Pro：订阅能获得什么',
-      ja: 'Arena Pro：サブスクリプションで得られるもの',
-      ko: 'Arena Pro: 구독으로 얻는 것',
-    },
-    excerpt: {
-      en: 'Detailed overview of Pro features including advanced analytics, trader comparison, and more.',
-      zh: '详细介绍 Pro 功能，包括高级分析、交易员对比等等。',
-      ja: '高度な分析、トレーダー比較など、Pro 機能の詳細な概要。',
-      ko: '고급 분석, 트레이더 비교 등 Pro 기능에 대한 상세 개요.',
-    },
-    content: {
-      en: `
-# Arena Pro Features
-
-Arena Pro unlocks powerful tools for serious traders and analysts. Here's what's included:
-
-## Advanced Analytics
-- **Score Breakdown**: See exactly how a trader's Arena Score is built — the PnL, ROI, drawdown, Sharpe, and consistency dimensions, plus the confidence multiplier
-- **Risk Metrics**: Sharpe ratio, Sortino ratio, Calmar ratio, and profit factor for every trader
-- **Market Correlation**: Beta to BTC/ETH and alpha generation metrics
-
-## Trader Comparison
-- Compare up to 5 traders side-by-side
-- Overlay equity curves on a single chart
-- Correlation analysis between traders
-- Style compatibility matrix
-
-## Advanced Filters
-- Filter by trading style (Scalper, Swing, Trend, Position)
-- Minimum score, ROI, PnL thresholds
-- Maximum drawdown filter
-- Win rate range filter
-
-## Pro Badge
-- Purple Pro badge on your profile
-- Priority in community features
-- Access to Pro-only groups
-
-## Pricing
-- **Monthly**: $4.99/month
-- **Yearly**: $29.99/year (save 50%)
-- **Lifetime**: $49.99 one-time payment
-
-[Upgrade to Pro →](/pricing)
-    `.trim(),
-      zh: `
-# Arena Pro 功能
-
-Arena Pro 为严肃的交易员和分析师解锁强大工具。以下是包含的内容：
-
-## 高级分析
-- **评分构成**：精确查看一位交易员的 Arena 评分如何构建——PnL、ROI、回撤、夏普和一致性各维度，以及置信度乘数
-- **风险指标**：为每位交易员提供夏普比率、索提诺比率、卡玛比率和盈利因子
-- **市场相关性**：相对 BTC/ETH 的 Beta 值及 Alpha 生成指标
-
-## 交易员对比
-- 最多可并排对比 5 位交易员
-- 在同一张图上叠加资金曲线
-- 交易员之间的相关性分析
-- 风格兼容性矩阵
-
-## 高级筛选
-- 按交易风格筛选（剥头皮、波段、趋势、头寸）
-- 最低分数、ROI、PnL 阈值
-- 最大回撤筛选
-- 胜率区间筛选
-
-## Pro 徽章
-- 个人资料上的紫色 Pro 徽章
-- 社区功能中的优先权
-- 可访问仅限 Pro 的群组
-
-## 定价
-- **月付**：$4.99/月
-- **年付**：$29.99/年（省 50%）
-- **终身**：$49.99 一次性付款
-
-[升级到 Pro →](/pricing)
-    `.trim(),
-      ja: `
-# Arena Pro の機能
-
-Arena Pro は、本格的なトレーダーやアナリスト向けの強力なツールを解放します。含まれる内容は次のとおりです：
-
-## 高度な分析
-- **スコアの内訳**：トレーダーの Arena スコアがどのように構成されているかを正確に確認——PnL、ROI、ドローダウン、シャープ、一貫性の各指標と、信頼度係数
-- **リスク指標**：各トレーダーのシャープレシオ、ソルティノレシオ、カルマーレシオ、損益比
-- **市場相関**：BTC/ETH に対するベータと、アルファ生成の指標
-
-## トレーダー比較
-- 最大 5 人のトレーダーを並べて比較
-- 1 つのチャートにエクイティカーブを重ねて表示
-- トレーダー間の相関分析
-- スタイル相性マトリクス
-
-## 高度なフィルター
-- トレードスタイルで絞り込み（スキャルピング、スイング、トレンド、ポジション）
-- 最低スコア、ROI、PnL のしきい値
-- 最大ドローダウンのフィルター
-- 勝率レンジのフィルター
-
-## Pro バッジ
-- プロフィールに紫色の Pro バッジ
-- コミュニティ機能での優先権
-- Pro 限定グループへのアクセス
-
-## 料金
-- **月額**：$4.99/月
-- **年額**：$29.99/年（50% お得）
-- **買い切り**：$49.99 の一度きりの支払い
-
-[Pro にアップグレード →](/pricing)
-    `.trim(),
-      ko: `
-# Arena Pro 기능
-
-Arena Pro는 진지한 트레이더와 분석가를 위한 강력한 도구를 잠금 해제합니다. 포함된 내용은 다음과 같습니다:
-
-## 고급 분석
-- **점수 구성**: 트레이더의 Arena 점수가 어떻게 구성되는지 정확히 확인——PnL, ROI, 드로다운, 샤프, 일관성 차원과 신뢰도 배수
-- **리스크 지표**: 모든 트레이더에 대한 샤프 지수, 소르티노 지수, 칼마 지수, 손익비
-- **시장 상관관계**: BTC/ETH에 대한 베타와 알파 생성 지표
-
-## 트레이더 비교
-- 최대 5명의 트레이더를 나란히 비교
-- 하나의 차트에 자산 곡선을 겹쳐 표시
-- 트레이더 간 상관관계 분석
-- 스타일 호환성 매트릭스
-
-## 고급 필터
-- 트레이딩 스타일로 필터링(스캘핑, 스윙, 트렌드, 포지션)
-- 최소 점수, ROI, PnL 임계값
-- 최대 드로다운 필터
-- 승률 범위 필터
-
-## Pro 배지
-- 프로필의 보라색 Pro 배지
-- 커뮤니티 기능에서의 우선권
-- Pro 전용 그룹 접근
-
-## 요금
-- **월간**: $4.99/월
-- **연간**: $29.99/년(50% 절약)
-- **평생**: $49.99 일회성 결제
-
-[Pro로 업그레이드 →](/pricing)
     `.trim(),
     },
   },

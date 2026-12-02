@@ -50,6 +50,24 @@ describe('ranking coverage trust copy', () => {
     }
   )
 
+  it.each(Object.entries(dictionaries))(
+    '%s source-coverage copy does not hard-code exchange names (published set changes)',
+    (_locale, dictionary) => {
+      // Which boards are live comes from arena_visible_sources (/api/sources/visible);
+      // static copy that names exchanges drifts (it once listed MEXC, Hyperliquid,
+      // BingX, BitMart and OKX Wallet while none of them was published).
+      const coverageCopy = [
+        dictionary.aboutFeature2Desc,
+        dictionary.aboutDataCEX,
+        dictionary.aboutDataDEX,
+        dictionary.methodologySec1List,
+      ].join('\n')
+      expect(coverageCopy).not.toMatch(
+        /\b(?:Binance|Bybit|OKX|Bitget|Gate|MEXC|HTX|BingX|BTCC|BitMart|Bitunix|Blofin|Phemex|Toobit|XT|Hyperliquid|GMX)\b/
+      )
+    }
+  )
+
   it('keeps static metadata, email, OG, and social copy free of stale coverage claims', () => {
     const files = [
       'app/layout.tsx',

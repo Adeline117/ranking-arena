@@ -3011,7 +3011,7 @@ const zh = {
     '排行榜基于各来源最新可用的盈亏、ROI、胜率和风险指标计算，每位交易员都标注最近更新时间；不同来源可提供的字段并不完全相同。',
   aboutFeature2Title: '当前来源板覆盖',
   aboutFeature2Desc:
-    '当前榜单包括 Binance、Bybit、OKX、Bitget、Gate、MEXC、Hyperliquid、GMX 等 CEX、DEX、现货、衍生品与链上来源。',
+    '当前榜单覆盖 CEX 合约、现货、CFD 与链上来源板；具体来源以榜单来源筛选中实际展示的为准。',
   aboutFeature3Title: '交易员对比',
   aboutFeature3Desc: '最多 4 位交易员并排对比，提供详细的指标分解和绩效图表。',
   aboutFeature4Title: '组合追踪',
@@ -3021,9 +3021,8 @@ const zh = {
   aboutDataTitle: '数据来源',
   aboutDataDesc:
     '我们只展示当前通过新鲜度与质量门、并正在提供数据的公开来源板；来源状态变化时，覆盖范围也会变化。',
-  aboutDataCEX:
-    'CEX 与衍生品：Binance、Bybit、OKX、Bitget、Gate、MEXC、BingX、HTX、BTCC、BitMart、Bitunix、Blofin、Phemex、Toobit、XT 等',
-  aboutDataDEX: '链上：Hyperliquid、GMX、Binance Wallet、OKX Wallet',
+  aboutDataCEX: 'CEX：合约、现货与 CFD 来源板',
+  aboutDataDEX: '链上：DEX 与链上钱包来源板',
   aboutDataOnChain: '来源数据取自公开 API、公开榜单与链上索引器',
   aboutVisionTitle: '我们的愿景',
   aboutVisionDesc:
@@ -5794,7 +5793,6 @@ const zh = {
   learnTopicExchanges: '交易所',
   learnTopicRisk: '风险',
   learnTopicBasics: '基础',
-  learnTopicPro: 'Pro',
   learnMinRead: '分钟阅读',
   apiDocsOnThisPage: '本页内容',
   apiPricingTitle: '定价',
@@ -5985,7 +5983,7 @@ const zh = {
   methodologySec1Title: '数据来源',
   methodologySec1Intro: 'Arena 聚合当前进入排行榜的公开来源板数据，包括：',
   methodologySec1List:
-    'CEX 与衍生品：Binance、Bybit、OKX、Bitget、MEXC、HTX、Gate、BingX、BTCC、BitMart、Bitunix、Blofin、Phemex、Toobit、XT 等\n链上：Hyperliquid、GMX、Binance Wallet、OKX Wallet',
+    'CEX：合约、现货与 CFD 排行榜\n链上：DEX 与链上钱包排行榜\n具体来源以榜单来源筛选中实际展示的为准；未通过新鲜度与质量门的来源不会出现在排行榜中',
   methodologySec1Outro: '数据来自各交易所的官方公开接口和公开排行榜页面。',
   methodologySec2Title: '更新频率',
   methodologySec2List:

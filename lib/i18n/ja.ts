@@ -2860,7 +2860,7 @@ const ja = {
     '各ソースの最新の利用可能な PnL、ROI、勝率、リスク指標から計算し、各トレーダーに最終更新時刻を表示します。項目の有無はソースごとに異なります。',
   aboutFeature2Title: '稼働中ソースボード',
   aboutFeature2Desc:
-    '現在のボードには Binance、Bybit、OKX、Bitget、Gate、MEXC、Hyperliquid、GMX などの CEX・DEX・現物・デリバティブ・オンチェーンソースが含まれます。',
+    '現在のボードは CEX の先物・現物・CFD とオンチェーンのソースボードをカバーします。実際に公開中のソースはランキングのソースフィルターで確認できます。',
   aboutFeature3Title: 'トレーダー比較',
   aboutFeature3Desc:
     '最大4人のトレーダーを並べて比較、詳細な指標の内訳とパフォーマンスチャート付き。',
@@ -2872,9 +2872,8 @@ const ja = {
   aboutDataTitle: 'データソース',
   aboutDataDesc:
     '鮮度と品質ゲートを通過し、現在データを提供している公開ソースボードだけを表示します。ソース状態に応じて対象範囲は変わります。',
-  aboutDataCEX:
-    'CEX・デリバティブ：Binance、Bybit、OKX、Bitget、Gate、MEXC、BingX、HTX、BTCC、BitMart、Bitunix、Blofin、Phemex、Toobit、XTなど',
-  aboutDataDEX: 'オンチェーン：Hyperliquid、GMX、Binance Wallet、OKX Wallet',
+  aboutDataCEX: 'CEX：先物・現物・CFD のソースボード',
+  aboutDataDEX: 'オンチェーン：DEX とオンチェーンウォレットのソースボード',
   aboutDataOnChain: 'ソースデータは公開 API、公開ボード、チェーンインデクサーから取得します',
   aboutVisionTitle: 'ビジョン',
   aboutVisionDesc:
@@ -5640,7 +5639,6 @@ const ja = {
   learnTopicExchanges: '取引所',
   learnTopicRisk: 'リスク',
   learnTopicBasics: '基礎',
-  learnTopicPro: 'Pro',
   learnMinRead: '分で読了',
   apiDocsOnThisPage: 'このページの内容',
   apiPricingTitle: '料金',
@@ -5847,7 +5845,7 @@ const ja = {
   methodologySec1Intro:
     'Arena は、現在ランキングに表示される公開ソースボードのデータを集約します。対象には以下が含まれます:',
   methodologySec1List:
-    'CEX・デリバティブ: Binance、Bybit、OKX、Bitget、MEXC、HTX、Gate、BingX、BTCC、BitMart、Bitunix、Blofin、Phemex、Toobit、XT など\nオンチェーン: Hyperliquid、GMX、Binance Wallet、OKX Wallet',
+    'CEX: 先物・現物・CFD のリーダーボード\nオンチェーン: DEX とオンチェーンウォレットのリーダーボード\n実際に公開中のソースはランキングのソースフィルターで確認できます。鮮度・品質ゲートを通過しないソースはランキングに表示されません',
   methodologySec1Outro: 'データは各取引所の公式公開 API と公開ランキングページから収集しています。',
   methodologySec2Title: '更新頻度',
   methodologySec2List:

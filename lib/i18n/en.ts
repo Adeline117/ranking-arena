@@ -3107,7 +3107,7 @@ const en = {
     'Rankings are computed from the latest available PnL, ROI, win-rate, and risk metrics from each source, and every trader shows when it was last updated; field availability varies by source.',
   aboutFeature2Title: 'Live Source-Board Coverage',
   aboutFeature2Desc:
-    'Current boards include Binance, Bybit, OKX, Bitget, Gate, MEXC, Hyperliquid, GMX, and other CEX, DEX, spot, derivatives, and on-chain sources.',
+    'Current boards cover CEX futures, spot, CFD, and on-chain sources; the source filter on the rankings shows exactly which boards are live.',
   aboutFeature3Title: 'Trader Comparison',
   aboutFeature3Desc:
     'Compare up to 4 traders side by side with detailed metric breakdowns and performance charts.',
@@ -3119,9 +3119,8 @@ const en = {
   aboutDataTitle: 'Data Sources',
   aboutDataDesc:
     'We rank public records from the source boards currently serving data. Coverage changes when a source passes or fails freshness and quality gates.',
-  aboutDataCEX:
-    'CEX and derivatives: Binance, Bybit, OKX, Bitget, Gate, MEXC, BingX, HTX, BTCC, BitMart, Bitunix, Blofin, Phemex, Toobit, XT, and more',
-  aboutDataDEX: 'On-chain: Hyperliquid, GMX, Binance Wallet, and OKX Wallet',
+  aboutDataCEX: 'CEX: futures, spot, and CFD source boards',
+  aboutDataDEX: 'On-chain: DEX and on-chain wallet source boards',
   aboutDataOnChain: 'Source data comes from public APIs, public boards, and chain indexers',
   aboutVisionTitle: 'Our Vision',
   aboutVisionDesc:
@@ -5941,7 +5940,6 @@ const en = {
   learnTopicExchanges: 'Exchanges',
   learnTopicRisk: 'Risk',
   learnTopicBasics: 'Basics',
-  learnTopicPro: 'Pro',
   learnMinRead: 'min read',
   apiDocsOnThisPage: 'On this page',
   apiPricingTitle: 'Pricing',
@@ -6145,7 +6143,7 @@ const en = {
   methodologySec1Intro:
     'Arena aggregates publicly available trading data from the source boards currently represented in the rankings, including:',
   methodologySec1List:
-    'CEX and derivatives: Binance, Bybit, OKX, Bitget, MEXC, HTX, Gate, BingX, BTCC, BitMart, Bitunix, Blofin, Phemex, Toobit, XT, and more\nOn-chain: Hyperliquid, GMX, Binance Wallet, and OKX Wallet',
+    'CEX: futures, spot, and CFD leaderboards\nOn-chain: DEX and on-chain wallet leaderboards\nThe source filter on the rankings shows exactly which boards are live; sources that fail the freshness and quality gates are left out of the rankings',
   methodologySec1Outro:
     "Data is collected from each exchange's official public APIs and public leaderboard pages.",
   methodologySec2Title: 'Update Frequency',
