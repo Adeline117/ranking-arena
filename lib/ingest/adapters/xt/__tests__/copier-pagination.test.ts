@@ -66,6 +66,26 @@ describe('xt copier pagination', () => {
     expect(pages).toHaveLength(2)
   })
 
+  it('yields a terminal empty first page as evidence of zero copiers (#835)', async () => {
+    const { pages, error } = await copiers(session((p) => followers(p, 0, false)))
+    expect(error).toBeNull()
+    expect(pages.map((page) => page.pageIndex)).toEqual([1])
+  })
+
+  it('rejects an empty first page that still claims continuation', async () => {
+    const { pages, error } = await copiers(session((p) => followers(p, 0, true)))
+    expect(pages).toHaveLength(0)
+    expect(String(error)).toMatch(/empty copier page still claims continuation/)
+  })
+
+  it('rejects a success envelope without a follower list', async () => {
+    const { pages, error } = await copiers(
+      session(() => ({ returnCode: 0, msgInfo: 'success', error: null, result: {} }))
+    )
+    expect(pages).toHaveLength(0)
+    expect(String(error)).toMatch(/no follower list/)
+  })
+
   it('fails on a business error instead of treating it as an empty follower list', async () => {
     const { pages, error } = await copiers(
       session(() => ({ returnCode: 1, msgInfo: 'busy', error: { code: 'x' }, result: null }))
