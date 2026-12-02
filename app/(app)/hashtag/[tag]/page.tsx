@@ -1,6 +1,16 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { BASE_URL } from '@/lib/constants/urls'
+import { getSupabaseAdmin } from '@/lib/supabase/server'
+import { getPostsByHashtag } from '@/lib/data/hashtags'
 import HashtagClient from './HashtagClient'
+
+// Whether a topic has any publicly readable post can change at any time
+// (new posts, audience changes); never cache the existence decision.
+export const dynamic = 'force-dynamic'
+
+// How many of the newest tagged posts to inspect for a publicly readable one.
+const EXISTENCE_PROBE_LIMIT = 50
 
 interface HashtagPageProps {
   params: Promise<{ tag: string }>
@@ -51,6 +61,14 @@ export async function generateMetadata({ params }: HashtagPageProps): Promise<Me
 export default async function HashtagPage({ params }: HashtagPageProps) {
   const { tag } = await params
   const decodedTag = safeDecode(tag)
+
+  // #827: the page used to open for any string, so a topic nobody posted
+  // under rendered an empty 200 page. A topic with no publicly readable post
+  // is a real 404. The data layer re-applies the public post audience.
+  const { posts } = await getPostsByHashtag(getSupabaseAdmin(), decodedTag, {
+    limit: EXISTENCE_PROBE_LIMIT,
+  })
+  if (posts.length === 0) notFound()
 
   return <HashtagClient tag={decodedTag} />
 }
