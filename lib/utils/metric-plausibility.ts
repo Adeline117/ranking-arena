@@ -43,3 +43,15 @@ export function isContradictoryDrawdown(
   const r = toFinite(roi)
   return (p != null && p < 0) || (r != null && r < 0)
 }
+
+/**
+ * ROI and PnL of the same window with opposite signs (#821): a positive return
+ * cannot come with a loss, nor a negative return with a profit, so at least one
+ * of the two is wrong. A zero or missing side is never a contradiction.
+ */
+export function isContradictoryRoiPnl(roi: MaybeNumber, pnl: MaybeNumber): boolean {
+  const r = toFinite(roi)
+  const p = toFinite(pnl)
+  if (r == null || p == null) return false
+  return (r > 0 && p < 0) || (r < 0 && p > 0)
+}
