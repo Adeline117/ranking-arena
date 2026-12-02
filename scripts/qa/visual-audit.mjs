@@ -37,7 +37,6 @@ const SECONDARY_ROUTES = [
   '/market/funding-rates',
   '/market/open-interest',
   '/groups',
-  '/flash-news',
   '/learn',
   '/learn/how-arena-score-works',
   '/methodology',

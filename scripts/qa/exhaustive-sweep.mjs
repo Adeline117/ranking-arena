@@ -169,7 +169,6 @@ const ANON_ROUTES = [
   '/market/open-interest',
   '/groups',
   '/groups/apply',
-  '/flash-news',
   '/pricing',
   '/login',
   '/reset-password',

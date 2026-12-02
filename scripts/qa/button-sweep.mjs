@@ -37,7 +37,6 @@ const STATIC_ROUTES = [
   // 社交 / 内容
   '/groups',
   '/groups/apply',
-  '/flash-news',
   // 营收 / 转化
   '/pricing',
   '/pricing/success',

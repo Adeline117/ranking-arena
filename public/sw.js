@@ -110,7 +110,7 @@ self.addEventListener('push', (event) => {
 
   const typeUrlMap = {
     rank_change: '/rankings',
-    flash_news: '/flash-news',
+    flash_news: '/',
     new_follower: '/notifications',
     post_reply: '/notifications',
   }

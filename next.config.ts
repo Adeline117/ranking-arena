@@ -689,6 +689,8 @@ const nextConfig = {
       // /feed 交易员动态流对用户永远为空（公开活动类型为空集），连同分享页一起删除。
       { source: '/feed', destination: '/', permanent: true },
       { source: '/feed/:path*', destination: '/', permanent: true },
+      // /flash-news 独立页停更（RSS 残留）。首页右栏新闻卡片保留，数据源 /api/flash-news 不动。
+      { source: '/flash-news', destination: '/', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },
