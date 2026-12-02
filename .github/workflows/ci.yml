@@ -733,6 +733,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:win-rate-basis-pg17
 
+      - name: Prove pnl_currency reaches the public view, and its rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:pnl-currency-pg17
+
       - name: Prove retention keeps metric-trust evidence
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin

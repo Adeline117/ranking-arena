@@ -646,6 +646,20 @@ describe('getTraderDetail public profile cohort', () => {
     expect(result?.periods['90D']).toMatchObject({ rank: 1, roi: 12.5, arenaScore: 90 })
   })
 
+  it('#802: carries the verified PnL currency of the same row, and null without one', async () => {
+    const verified = await getTraderDetail(
+      traderDetailSupabase([publicRankRow({ pnl_currency: 'USDT' })]) as never,
+      { platform: 'binance_futures', traderKey: 'trader-1' }
+    )
+    expect(verified?.trader).toMatchObject({ pnl: 5000, pnlCurrency: 'USDT' })
+
+    const unverified = await getTraderDetail(traderDetailSupabase([publicRankRow()]) as never, {
+      platform: 'binance_futures',
+      traderKey: 'trader-1',
+    })
+    expect(unverified?.trader.pnlCurrency).toBeNull()
+  })
+
   it('does not read retained history, price, PnL, or raw-stat tables for a public profile', async () => {
     const supabase = traderDetailSupabase([publicRankRow()])
 

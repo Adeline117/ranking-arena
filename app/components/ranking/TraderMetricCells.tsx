@@ -10,7 +10,7 @@ import { AllTime90dBadge } from './AllTime90dBadge'
 import { getPlatformNote } from '@/lib/constants/platform-metrics'
 import { useCountUp } from '@/lib/hooks/useCountUp'
 import { formatROI } from './utils'
-import Metric from '../ui/Metric'
+import VerifiedPnlMetric from './VerifiedPnlMetric'
 import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
 import { formatDrawdown, NULL_DISPLAY } from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
@@ -157,9 +157,11 @@ export const TraderMetricCells = memo(function TraderMetricCells({
 
       {/* PnL — shared Metric with colorblind-safe arrow (audit 1.2) */}
       <Box className="col-pnl" style={PNL_CELL_STYLE}>
-        <Metric
-          value={hasPnl ? pnl : null}
-          format="pnl"
+        {/* #802: the verified settlement currency, or "—" + why (never "$"). */}
+        <VerifiedPnlMetric
+          pnl={hasPnl ? pnl : null}
+          currency={trader.pnl_currency}
+          unverifiedLabel={t('pnlCurrencyUnverified')}
           size="sm"
           align="right"
           showArrow

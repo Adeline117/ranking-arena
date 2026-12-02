@@ -179,6 +179,7 @@
     "qa:derived-board-worker-evidence-pg17": "bash supabase/migrations/__tests__/derived-board-worker-evidence.pg17.sh",
     "qa:derived-board-publication-read-side-pg17": "bash supabase/migrations/__tests__/derived-board-publication-read-side.pg17.sh",
     "qa:win-rate-basis-pg17": "bash supabase/migrations/__tests__/win-rate-basis.pg17.sh",
+    "qa:pnl-currency-pg17": "bash supabase/migrations/__tests__/pnl-currency.pg17.sh",
     "qa:codec-rebuild-slot-guard-pg17": "bash supabase/migrations/__tests__/leaderboard-ranks-codec-layout-rebuild-slot-guard.pg17.sh",
     "qa:retention-trust-evidence-pg17": "bash supabase/migrations/__tests__/retention-preserves-metric-trust-evidence.pg17.sh",
     "qa:retention-delete-switches-pg17": "bash scripts/maintenance/retention-delete-switches.pg17.sh",
@@ -294,6 +295,7 @@
     "viem": "^2.47.17",
     "wagmi": "^3.6.0",
     "web-push": "^3.6.7",
+    "ws": "^8.23.0",
     "zod": "^4.6.7",
     "zustand": "^5.0.16"
   },
@@ -306,12 +308,22 @@
     "@walletconnect/utils": "2.23.6",
     "viem": {
       ".": "$viem",
-      "ws": "^8.21.0"
+      "ws": "^8.23.0"
     },
     "sharp": "$sharp",
     "postcss": "8.5.23",
     "tmp": "0.2.7",
-    "brace-expansion": "$brace-expansion"
+    "brace-expansion": "$brace-expansion",
+    "ccxt": {
+      ".": "$ccxt",
+      "ws": "^8.23.0"
+    },
+    "ethers": {
+      ".": "$ethers",
+      "ws": "^8.23.0"
+    },
+    "ws@7": "^7.5.14",
+    "ws@8": "^8.23.0"
   },
   "pnpm": {
     "overrides": {

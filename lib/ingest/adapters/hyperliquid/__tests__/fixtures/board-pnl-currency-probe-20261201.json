@@ -1,0 +1,100 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "hyperliquid",
+        "method": "GET",
+        "url": "https://stats-data.hyperliquid.xyz/Mainnet/leaderboard",
+        "fetched_at_utc": "2026-12-01T07:23:27.888Z",
+        "http_status": 200
+      },
+      "rows_path": ["leaderboardRows"],
+      "pnl_key": "windowPerformances",
+      "payload": {
+        "leaderboardRows": [
+          {
+            "ethAddress": "0x85ecf584f25db6f146718b86d493e33c5af72052",
+            "accountValue": "61191539.5821610168",
+            "windowPerformances": [
+              [
+                "day",
+                {
+                  "pnl": "103750.849465",
+                  "roi": "0.0016031359",
+                  "vlm": "1612670322.0599997044"
+                }
+              ],
+              [
+                "week",
+                {
+                  "pnl": "550971.0563460001",
+                  "roi": "0.0080215341",
+                  "vlm": "8844986424.1899986267"
+                }
+              ],
+              [
+                "month",
+                {
+                  "pnl": "3000105.4963289998",
+                  "roi": "0.0463153708",
+                  "vlm": "52419026403.4100189209"
+                }
+              ],
+              [
+                "allTime",
+                {
+                  "pnl": "4118289.3643769994",
+                  "roi": "0.031484926",
+                  "vlm": "305059097272.0298461914"
+                }
+              ]
+            ],
+            "prize": 0,
+            "displayName": null
+          },
+          {
+            "ethAddress": "0xf5d81a135f756ca16544e53c20fc20643ec3ad53",
+            "accountValue": "89357832.091583997",
+            "windowPerformances": [
+              [
+                "day",
+                {
+                  "pnl": "-3334352.9420759999",
+                  "roi": "-0.0354902143",
+                  "vlm": "1333507171.7099997997"
+                }
+              ],
+              [
+                "week",
+                {
+                  "pnl": "-5923588.9264219999",
+                  "roi": "-0.0613585458",
+                  "vlm": "7214926119.8899993896"
+                }
+              ],
+              [
+                "month",
+                {
+                  "pnl": "15180328.4960609991",
+                  "roi": "0.141288369",
+                  "vlm": "45548451036.1900100708"
+                }
+              ],
+              [
+                "allTime",
+                {
+                  "pnl": "23409993.1715839952",
+                  "roi": "0.1852569265",
+                  "vlm": "249107475931.0200195312"
+                }
+              ]
+            ],
+            "prize": 0,
+            "displayName": null
+          }
+        ]
+      }
+    }
+  ]
+}

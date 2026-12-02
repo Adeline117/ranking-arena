@@ -612,6 +612,9 @@ text = open(os.environ['PUBLISHER']).read()
 match = re.search(r'const WRITE_SQL = \x60(.*?)\x60', text, re.S)
 print(match.group(1))")"
 grep -q 'win_rate_basis' <<<"$WRITE_SQL"
+# The publisher also writes the column 20261130224628 adds (#802); this proof
+# stops before that migration, so only the table column is added here.
+psql_as postgres -q -c 'ALTER TABLE public.leaderboard_ranks ADD COLUMN pnl_currency text' >/dev/null
 psql_as postgres -q <<SQL
 CREATE FUNCTION fixture.seal_written(p_season text, p_cohort uuid)
 RETURNS void LANGUAGE plpgsql AS \$\$
