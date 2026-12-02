@@ -1,7 +1,6 @@
 'use client'
 
 import { lazy, Suspense, useState, useCallback, useEffect, useMemo, memo } from 'react'
-import Link from 'next/link'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import FloatingActionButton from '@/app/components/layout/FloatingActionButton'
 // MobileBottomNav is rendered by root layout — do not duplicate here
@@ -342,7 +341,7 @@ function MarketPageContent({
       }}
     >
       {/* Compact page header — gives the page identity without pushing the
-          dense market data down; the sub-page links live in the actions slot. */}
+          dense market data down. */}
       <div
         style={{
           maxWidth: 1400,
@@ -350,42 +349,7 @@ function MarketPageContent({
           padding: `${tokens.spacing[2]} ${tokens.spacing[6]} 0`,
         }}
       >
-        <PageHeader
-          title={t('market')}
-          compact
-          actions={
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Link
-                href="/market/funding-rates"
-                style={{
-                  fontSize: 13,
-                  color: tokens.colors.text.secondary,
-                  textDecoration: 'none',
-                  padding: '4px 10px',
-                  borderRadius: tokens.radius.sm,
-                  background: tokens.colors.bg.secondary,
-                  fontWeight: 600,
-                }}
-              >
-                {t('fundingRates')}
-              </Link>
-              <Link
-                href="/market/open-interest"
-                style={{
-                  fontSize: 13,
-                  color: tokens.colors.text.secondary,
-                  textDecoration: 'none',
-                  padding: '4px 10px',
-                  borderRadius: tokens.radius.sm,
-                  background: tokens.colors.bg.secondary,
-                  fontWeight: 600,
-                }}
-              >
-                {t('openInterest')}
-              </Link>
-            </div>
-          }
-        />
+        <PageHeader title={t('market')} compact />
       </div>
 
       {/* L0: Scrolling Price Ticker */}

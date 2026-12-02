@@ -32,8 +32,6 @@ const STATIC_ROUTES = [
   '/compare',
   // 市场
   '/market',
-  '/market/funding-rates',
-  '/market/open-interest',
   // 社交 / 内容
   '/groups',
   '/groups/apply',

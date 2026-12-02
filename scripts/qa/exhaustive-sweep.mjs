@@ -165,8 +165,6 @@ const ANON_ROUTES = [
   '/search?q=btc',
   '/compare',
   '/market',
-  '/market/funding-rates',
-  '/market/open-interest',
   '/groups',
   '/groups/apply',
   '/pricing',

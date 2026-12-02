@@ -34,8 +34,6 @@ const CORE_ROUTES = [
 // 次要路径（单张审阅即可）
 const SECONDARY_ROUTES = [
   '/market',
-  '/market/funding-rates',
-  '/market/open-interest',
   '/groups',
   '/learn',
   '/learn/how-arena-score-works',

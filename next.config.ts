@@ -691,6 +691,9 @@ const nextConfig = {
       { source: '/feed/:path*', destination: '/', permanent: true },
       // /flash-news 独立页停更（RSS 残留）。首页右栏新闻卡片保留，数据源 /api/flash-news 不动。
       { source: '/flash-news', destination: '/', permanent: true },
+      // 资金费率 / 持仓量子页数据停在 11-17 且无过期提示，删除后落到 /market。
+      { source: '/market/funding-rates', destination: '/market', permanent: true },
+      { source: '/market/open-interest', destination: '/market', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },
