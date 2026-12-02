@@ -158,7 +158,6 @@ const NETWORK_WHITELIST = [
 const ANON_ROUTES = [
   '/',
   '/rankings',
-  '/rankings/tokens',
   '/rankings/exchanges',
   '/rankings/weekly',
   '/trader/soul',
@@ -172,11 +171,9 @@ const ANON_ROUTES = [
   '/groups',
   '/groups/apply',
   '/flash-news',
-  '/quiz',
   '/pricing',
   '/referral',
   '/login',
-  '/onboarding',
   '/reset-password',
   '/learn',
   '/learn/how-arena-score-works',
@@ -188,11 +185,9 @@ const ANON_ROUTES = [
   '/terms',
   '/disclaimer',
   '/dmca',
-  '/rankings/tokens/BTC',
   '/s/BTC',
   '/hashtag/btc',
   '/exchange/binance',
-  '/wrapped/soul',
   '/u/arena_bot',
 ]
 
@@ -223,7 +218,6 @@ const AUTH_EXTRA_ROUTES = [
   '/messages',
   '/inbox',
   '/my-posts',
-  '/user-center',
 ]
 
 function isWhitelisted(url) {

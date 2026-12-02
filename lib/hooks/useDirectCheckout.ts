@@ -81,7 +81,7 @@ export function useDirectCheckout() {
           if (data.code === 'ALREADY_SUBSCRIBED') {
             // Signal to caller so they can show feedback (toast, banner, etc.)
             setAlreadySubscribed(true)
-            router.push('/user-center?tab=membership')
+            router.push('/settings#subscription')
             return
           }
           setError(data.error || 'Checkout failed')

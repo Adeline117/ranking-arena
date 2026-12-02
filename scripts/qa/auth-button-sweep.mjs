@@ -334,7 +334,7 @@ async function main() {
 
   // ---------- Step 9: 账号管理 — 资料编辑 + 收藏增删 ----------
   newBucket('9-account-journey')
-  await renderCheck('/user-center', '个人中心')
+  await renderCheck('/settings', '设置')
   await renderCheck('/my-posts', '我的帖子')
   await renderCheck('/portfolio', '组合')
   // 收藏夹（/favorites）渲染检查

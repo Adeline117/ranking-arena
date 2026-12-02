@@ -96,22 +96,24 @@ async function checkApi(fetchImpl, baseUrl, path) {
   assertNoStoreHeader(response, 'vercel-cdn-cache-control', { mayBeConsumed: true })
 }
 
+// The token-ranking pages were deleted (#819); old links must permanently
+// redirect to the exchange rankings instead of rendering anything.
+const PAGE_REDIRECT_TARGET = '/rankings/exchanges'
+
 async function checkPage(fetchImpl, baseUrl, path) {
   const response = await fetchReadOnly(fetchImpl, `${baseUrl}${path}`)
-  if (response.status !== 200) throw new Error(`${path} returned HTTP ${response.status}, not 200`)
-  const html = await response.text()
-
-  if (!html.includes(`data-token-ranking-containment="${CODE}"`)) {
-    throw new Error(`${path} is missing the containment marker`)
+  if (response.status !== 308 && response.status !== 301) {
+    throw new Error(`${path} returned HTTP ${response.status}, not a permanent redirect`)
   }
-  const robotsMeta = (html.match(/<meta\b[^>]*>/gi) ?? []).find(
-    (tag) => /\bname=["']robots["']/i.test(tag) && /\bcontent=["'][^"']*noindex/i.test(tag)
-  )
-  if (!robotsMeta) {
-    throw new Error(`${path} is missing noindex metadata`)
+  const location = response.headers.get('location') ?? ''
+  let target
+  try {
+    target = new URL(location, baseUrl)
+  } catch {
+    throw new Error(`${path} redirect has an invalid Location`)
   }
-  if (/href=["']\/rankings\/tokens(?:["'/?#])/i.test(html)) {
-    throw new Error(`${path} still advertises token rankings in navigation`)
+  if (target.origin !== baseUrl || target.pathname !== PAGE_REDIRECT_TARGET) {
+    throw new Error(`${path} redirects to ${location || '(none)'}, not ${PAGE_REDIRECT_TARGET}`)
   }
 }
 

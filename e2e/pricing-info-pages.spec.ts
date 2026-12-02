@@ -83,19 +83,19 @@ test.describe('Pricing Page', () => {
   })
 
   test('3. CTA buttons exist and link correctly', async ({ page }) => {
-    // Free plan CTA — should link to /login or /user-center
-    const freeCta = page.locator('a[href="/login"], a[href*="/user-center"]').first()
+    // Free plan CTA — should link to /login or /settings
+    const freeCta = page.locator('a[href="/login"], a[href*="/settings"]').first()
     await expect(freeCta).toBeVisible()
 
-    // Pro plan CTA — should also link to /login or /user-center
-    const allCtas = page.locator('a[href="/login"], a[href*="/user-center"]')
+    // Pro plan CTA — should also link to /login or /settings
+    const allCtas = page.locator('a[href="/login"], a[href*="/settings"]')
     expect(await allCtas.count()).toBeGreaterThanOrEqual(2)
 
     // Lifetime CTA
     const lifetimeCta = page.locator('a:has-text("Founding Member"), a:has-text("创始会员")')
     await expect(lifetimeCta.first()).toBeVisible()
     const lifetimeHref = await lifetimeCta.first().getAttribute('href')
-    expect(lifetimeHref).toMatch(/\/(login|user-center)/)
+    expect(lifetimeHref).toMatch(/\/(login|settings)/)
   })
 
   test('4. FAQ section expands/collapses', async ({ page }) => {

@@ -37,8 +37,7 @@ missing dependency is healthy.
 ### Ranking subpages
 
 - Read `app/(app)/rankings/`.
-- Test only implemented routes such as `/rankings/exchanges`, `/rankings/tokens`,
-  and `/rankings/weekly`; do not invent a standalone `/rankings` page.
+- Test only implemented routes such as `/rankings/exchanges` and `/rankings/weekly`; do not invent a standalone `/rankings` page.
 
 ### Trader detail and search
 
