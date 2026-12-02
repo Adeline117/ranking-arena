@@ -18,7 +18,7 @@ describe('pnl-currency (#802)', () => {
     expect(formatVerifiedPnl(82_200, 'USDT')).toBe('+82.2K USDT')
     expect(formatVerifiedPnl(-1_250_000, 'USD')).toBe('-1.25M USD')
     expect(formatVerifiedPnl(950, 'USDC')).toBe('+950.00 USDC')
-    expect(formatVerifiedPnl(0, 'USDx')).toBe('+0.00 USDx')
+    expect(formatVerifiedPnl(0, 'USDx')).toBe('0.00 USDx')
     for (const value of [formatVerifiedPnl(82_200, 'USDT'), formatVerifiedPnl(-3, 'USD')]) {
       expect(value).not.toContain('$')
     }

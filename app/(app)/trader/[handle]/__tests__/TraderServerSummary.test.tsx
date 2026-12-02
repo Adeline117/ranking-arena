@@ -113,7 +113,7 @@ describe('TraderServerSummary', () => {
     })
     expect(out).toContain('<a href="/trader/Bob?platform=okx_futures"')
     expect(out).toContain('<a href="/trader/0xabc?platform=hyperliquid"')
-    expect(out).toContain('-4.50%')
+    expect(out).toContain('-4.5%')
     expect(out).toContain('Similar Traders')
     expect(out).not.toContain('performance on')
     expect(out).not.toContain('<dl')

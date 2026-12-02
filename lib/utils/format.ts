@@ -142,35 +142,94 @@ export function formatDateLocalized(
 }
 
 /**
- * Format ROI value (already a percentage, not a ratio).
- * Handles extreme values: 10000%+ → K%, 1000%+ → 0 decimals, 100%+ → 1 decimal.
+ * #826 — the single site-wide ROI / PnL display rule. Every surface that shows
+ * a trader's ROI or PnL (rankings, mobile rows, exchange pages, weekly board,
+ * trader header, similar traders, search, compare, share text) goes through
+ * these helpers so the same trader reads the same number everywhere.
+ *
+ * ROI (percentage points, not a ratio):
+ *   0                → "0%"            (a measured zero, no sign)
+ *   0 < |x| < 0.05   → "+0.02%"        (one significant digit, never "+0.0%")
+ *   |x| < 1000       → "+93.6%"        (one decimal)
+ *   1000 ≤ |x| < cap → "+1,178%"       (thousands-separated integer)
+ *   |x| ≥ 10,000     → ">10K%"/"<-10K%" (ingest clamp: "10,000% or more")
+ *
+ * PnL (number part only — the caller keeps its own unit, "$" or a verified
+ * settlement-currency suffix):
+ *   |x| < 1000       → "+350.94"       (two decimals)
+ *   |x| ≥ 1000       → "+1.3K", "+2.71M", "+1.05B" (K one decimal, M/B two)
+ *
+ * Rounding never crosses a step boundary silently: 999.95% shows "+1,000%",
+ * $999.995 shows "+1.0K", 999,950 shows "+1.00M".
  */
+
+/** ROI is clamped to ±10,000% at ingest/compute; at the clamp it is a floor, not a value. */
+export const ROI_DISPLAY_CAP_PCT = 10_000
+
+const ROI_INTEGER_FORMAT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+
+function roiMagnitude(abs: number): string {
+  if (abs < 0.05) {
+    return abs.toLocaleString('en-US', { maximumSignificantDigits: 1 })
+  }
+  const oneDecimal = Math.round(abs * 10) / 10
+  if (oneDecimal < 1000) return oneDecimal.toFixed(1)
+  // Below the cap an integer must not round up to the cap figure itself.
+  return ROI_INTEGER_FORMAT.format(Math.min(Math.round(abs), ROI_DISPLAY_CAP_PCT - 1))
+}
+
+/** Format ROI value (already a percentage, not a ratio). See the #826 rule above. */
 export function formatROI(roi: number | null | undefined): string {
   if (roi == null) return NULL_DISPLAY
   if (!Number.isFinite(roi)) return NULL_DISPLAY
-  const sign = roi >= 0 ? '+' : ''
+  if (roi === 0) return '0%'
   const abs = Math.abs(roi)
-  // ROI is clamped to ±10000% at ingest/compute, so any value at the cap is
-  // "≥10000%" — render it as a capped indicator (>10K% / <-10K%) rather than a
-  // fake-precise "+10.0K%". A board full of capped whales then reads as "off the
-  // charts" (differentiate by PnL) instead of "suspiciously identical values".
-  if (abs >= 10000) return roi >= 0 ? '>10K%' : '<-10K%'
-  if (abs >= 1000) return `${sign}${roi.toFixed(0)}%`
-  if (abs >= 100) return `${sign}${roi.toFixed(1)}%`
-  return `${sign}${roi.toFixed(2)}%`
+  // A board full of capped whales reads as "off the charts" (differentiate by
+  // PnL) instead of "suspiciously identical values".
+  if (abs >= ROI_DISPLAY_CAP_PCT) return roi > 0 ? '>10K%' : '<-10K%'
+  return `${roi > 0 ? '+' : '-'}${roiMagnitude(abs)}%`
+}
+
+const PNL_COMPACT_STEPS: ReadonlyArray<{ size: number; suffix: string; decimals: number }> = [
+  { size: 1e3, suffix: 'K', decimals: 1 },
+  { size: 1e6, suffix: 'M', decimals: 2 },
+  { size: 1e9, suffix: 'B', decimals: 2 },
+]
+
+/** Unsigned magnitude of a PnL amount under the #826 rule ("350.94", "1.3K", "2.71M"). */
+export function formatPnlMagnitude(abs: number): string {
+  const plain = abs.toFixed(2)
+  if (Number(plain) < 1000) return plain
+  for (let i = 0; i < PNL_COMPACT_STEPS.length; i++) {
+    const step = PNL_COMPACT_STEPS[i]
+    const scaled = (abs / step.size).toFixed(step.decimals)
+    // "1000.0K" belongs to the next step ("1.00M"); the last step has none.
+    if (Number(scaled) < 1000 || i === PNL_COMPACT_STEPS.length - 1) {
+      return `${scaled}${step.suffix}`
+    }
+  }
+  return plain
+}
+
+/** Sign for a PnL amount: "+" for a gain, "-" for a loss, none for zero. */
+function pnlSign(pnl: number): string {
+  return pnl > 0 ? '+' : pnl < 0 ? '-' : ''
 }
 
 /**
- * Format PnL value in USD with auto-compact notation.
+ * A PnL amount with a unit suffix ("+82.2K USDT", "-950.00 USDC"); "—" without
+ * a finite value. The caller decides which unit may be shown.
  */
+export function formatPnlWithUnit(pnl: number | null | undefined, unit: string): string {
+  if (pnl == null || !Number.isFinite(pnl)) return NULL_DISPLAY
+  return `${pnlSign(pnl)}${formatPnlMagnitude(Math.abs(pnl))} ${unit}`
+}
+
+/** Format PnL value in USD ("+$1.3K", "-$350.94"). See the #826 rule above. */
 export function formatPnL(pnl: number | null | undefined): string {
   if (pnl == null) return NULL_DISPLAY
   if (!Number.isFinite(pnl)) return NULL_DISPLAY
-  const sign = pnl >= 0 ? '+' : '-'
-  const abs = Math.abs(pnl)
-  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`
-  if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(1)}K`
-  return `${sign}$${abs.toFixed(2)}`
+  return `${pnlSign(pnl)}$${formatPnlMagnitude(Math.abs(pnl))}`
 }
 
 /**

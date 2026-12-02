@@ -8,7 +8,7 @@
  * guessed "$".
  */
 
-import { NULL_DISPLAY } from './format'
+import { NULL_DISPLAY, formatPnlWithUnit } from './format'
 
 export const PNL_SETTLEMENT_CURRENCIES = ['USDT', 'USDC', 'USDx', 'USD'] as const
 export type PnlSettlementCurrency = (typeof PNL_SETTLEMENT_CURRENCIES)[number]
@@ -37,15 +37,11 @@ export function publishedPnlCurrency(
 
 /**
  * "+82.2K USDT", "-1.25M USD", "+950.00 USDC"; "—" without a finite value or a
- * verified currency. Same magnitude steps as formatPnL, with the unit as a
+ * verified currency. Same number rule as formatPnL (#826), with the unit as a
  * suffix instead of "$".
  */
 export function formatVerifiedPnl(pnl: number | null | undefined, currency: unknown): string {
   const unit = parsePnlCurrency(currency)
-  if (pnl == null || !Number.isFinite(pnl) || unit === null) return NULL_DISPLAY
-  const sign = pnl >= 0 ? '+' : '-'
-  const abs = Math.abs(pnl)
-  if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(2)}M ${unit}`
-  if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(1)}K ${unit}`
-  return `${sign}${abs.toFixed(2)} ${unit}`
+  if (unit === null) return NULL_DISPLAY
+  return formatPnlWithUnit(pnl, unit)
 }
