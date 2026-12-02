@@ -71,7 +71,7 @@ function acquisitionError(
 }
 
 function fixedLogMessage(
-  event: 'aborted' | 'acquire_failed' | 'cleanup_failed' | 'contended' | 'parked',
+  event: 'aborted' | 'acquire_failed' | 'cleanup_failed' | 'contended' | 'parked' | 'unavailable',
   region: WorkerOwnershipRegion
 ): string {
   switch (event) {
@@ -85,6 +85,8 @@ function fixedLogMessage(
       return `[ingest-worker] ${region} authority is contended; retrying`
     case 'parked':
       return `[ingest-worker] ${region} authority acquisition parked after contention deadline`
+    case 'unavailable':
+      return `[ingest-worker] ${region} authority acquisition still pending past contention deadline; waiting for its result`
   }
 }
 
@@ -130,6 +132,9 @@ async function releaseLateAuthority(
  * deadline passes, retries stop and this promise remains parked until the
  * caller aborts it; a deployment handoff therefore cannot increment a process
  * restart counter merely because the old lease took the full TTL to expire.
+ * If an acquire is still unresolved when the deadline passes (for example
+ * the authority store is unavailable), its result decides: contention parks,
+ * an active lifecycle is returned once the store recovers (#814).
  * Abort closes admission immediately, but this promise observes the current
  * acquire and releases any late active lifecycle before it rejects.
  */
@@ -183,6 +188,13 @@ export async function acquireRegionAuthorityLifecycleWithRetry({
   signal.addEventListener('abort', abort, { once: true })
 
   let parkKeepaliveTimer: ReturnType<typeof setInterval> | undefined
+  let acquireInFlight = false
+  let deadlineElapsed = false
+  const enterPark = () => {
+    if (terminationState.current !== undefined || parkedState.current) return
+    emitFixedLog(log, fixedLogMessage('parked', region))
+    park({ kind: 'parked' })
+  }
   const deadlineTimer = setTimeout(() => {
     // A pending Promise does not keep Node's event loop alive. This referenced
     // interval deliberately preserves the same PID while admission is parked;
@@ -192,9 +204,13 @@ export async function acquireRegionAuthorityLifecycleWithRetry({
       () => undefined,
       REGION_AUTHORITY_ACQUISITION_PARK_KEEPALIVE_MS
     )
+    deadlineElapsed = true
     if (terminationState.current !== undefined) return
-    emitFixedLog(log, fixedLogMessage('parked', region))
-    park({ kind: 'parked' })
+    if (acquireInFlight) {
+      emitFixedLog(log, fixedLogMessage('unavailable', region))
+      return
+    }
+    enterPark()
   }, contentionDeadlineMs)
   // This deadline must stay referenced. Before parked mode creates its own
   // keepalive, a pending acquisition Promise alone cannot keep Node alive.
@@ -205,6 +221,7 @@ export async function acquireRegionAuthorityLifecycleWithRetry({
       if (beforeAcquisition !== undefined) throw beforeAcquisition.error
       if (parkedState.current) throw (await terminationPromise).error
 
+      acquireInFlight = true
       const acquisition = Promise.resolve()
         .then(() => {
           const beforeInvocation = currentTermination()
@@ -229,6 +246,7 @@ export async function acquireRegionAuthorityLifecycleWithRetry({
         terminationPromise,
         parkedPromise,
       ])
+      acquireInFlight = false
 
       if (outcome.kind === 'aborted') {
         const lateOutcome = await acquisition
@@ -269,6 +287,9 @@ export async function acquireRegionAuthorityLifecycleWithRetry({
       }
 
       emitFixedLog(log, fixedLogMessage('contended', region))
+      // An acquire that was in flight at the deadline and returned contention
+      // parks now: the retry race below observes it.
+      if (deadlineElapsed) enterPark()
       let retryTimer: ReturnType<typeof setTimeout> | undefined
       const retryReady = new Promise<{ readonly kind: 'retry' }>((resolve) => {
         retryTimer = setTimeout(() => resolve({ kind: 'retry' }), retryAfterMs)
