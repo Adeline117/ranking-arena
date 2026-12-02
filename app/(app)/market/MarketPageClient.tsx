@@ -12,6 +12,8 @@ import PageHeader from '@/app/components/ui/PageHeader'
 import ErrorState from '@/app/components/ui/ErrorState'
 import { supabase } from '@/lib/supabase/client'
 import { useMarketSpotData, type SpotCoin } from '@/lib/hooks/useMarketSpot'
+import { useRealtimePrices, type FlashMap } from '@/lib/hooks/useRealtimePrices'
+import { mergeRealtimePrices } from '@/lib/utils/market-movers'
 
 // Core above-fold components: direct import for faster LCP
 import CoreCards from '@/app/components/market/CoreCards'
@@ -20,11 +22,9 @@ import MarketWatchlistEntry from '@/app/components/market/MarketWatchlistEntry'
 import PriceTicker from '@/app/components/market/PriceTicker'
 
 // Below-fold components: lazy-loaded
-const SectorTreemap = lazy(() => import('@/app/components/market/SectorTreemap'))
 const SpotMarket = lazy(() => import('@/app/components/market/SpotMarket'))
 const TokenSidePanel = lazy(() => import('@/app/components/market/TokenSidePanel'))
 const MobileMarketTabs = lazy(() => import('@/app/components/market/MobileMarketTabs'))
-const LiveTradesFeed = lazy(() => import('@/app/components/market/LiveTradesFeed'))
 
 const LoadingCard = memo(function LoadingCard({
   height = 64,
@@ -76,10 +76,10 @@ const useIsMobile = () => {
 
 // Mobile-specific components
 function MobileOverviewTab({
-  spotData,
+  coreCards,
   coinTable,
 }: {
-  spotData?: SpotCoin[]
+  coreCards: React.ReactNode
   coinTable: React.ReactNode
 }) {
   // 手机端概览此前只有涨跌 Top5,币种表藏在第二个标签里(#695):概览直接带上
@@ -87,9 +87,7 @@ function MobileOverviewTab({
   return (
     <>
       <SectionErrorBoundary fallbackMessage="Failed to load core metrics">
-        <Suspense fallback={<LoadingCard height={200} />}>
-          <CoreCards spotData={spotData} />
-        </Suspense>
+        <Suspense fallback={<LoadingCard height={200} />}>{coreCards}</Suspense>
       </SectionErrorBoundary>
       <div style={{ marginTop: tokens.spacing[4] }}>{coinTable}</div>
     </>
@@ -99,14 +97,16 @@ function MobileOverviewTab({
 function MobileMoversTab({
   spotData,
   initialSpotData,
+  flashes,
 }: {
   spotData?: SpotCoin[]
   initialSpotData?: SpotCoinSSR[]
+  flashes?: FlashMap
 }) {
   return (
     <SectionErrorBoundary fallbackMessage="Market data failed to load">
       <Suspense fallback={<LoadingCard height={300} />}>
-        <SpotMarket spotData={spotData} initialData={initialSpotData} />
+        <SpotMarket spotData={spotData} initialData={initialSpotData} flashes={flashes} compact />
       </Suspense>
     </SectionErrorBoundary>
   )
@@ -272,28 +272,41 @@ function MarketPageContent({
     low24h: number
     rank: number
   } | null>(null)
-  const [sectorFilter, setSectorFilter] = useState<string | null>(null)
   const isMobile = useIsMobile()
 
   // Single shared fetch for /api/market/spot — data passed as props to all children.
   // Seed with the SSR-delivered spot data so the hook doesn't refetch the same
   // ~33KB/100-coin payload on mount (it was already in the document).
   const {
-    data: spotData,
+    data: rawSpotData,
+    dataUpdatedAt: spotUpdatedAt,
     isLoading: spotLoading,
     isError: spotError,
     refetch: refetchSpot,
   } = useMarketSpotData(initialSpotData, initialSpotDataUpdatedAt)
-  const hasUsableSpotData = !!spotData?.length || !!initialSpotData?.length
+  const hasUsableSpotData = !!rawSpotData?.length || !!initialSpotData?.length
   const spotPending = spotLoading && !hasUsableSpotData
   const spotFailed = spotError && !hasUsableSpotData
 
+  // 单一行情源(#823):实时价只在这里合并一次,涨跌 Top5 与币种大表读同一批行,
+  // 同一币种在两处的价格和涨跌幅必然一致。
+  const { prices: realtimePrices, flashes } = useRealtimePrices({ enabled: true })
+  const spotData = useMemo(
+    () => (rawSpotData ? mergeRealtimePrices(rawSpotData, realtimePrices) : rawSpotData),
+    [rawSpotData, realtimePrices]
+  )
+  const coreCards = (
+    <CoreCards
+      rows={spotData}
+      updatedAt={spotUpdatedAt}
+      pending={spotPending}
+      failed={spotFailed}
+      onRetry={() => void refetchSpot()}
+    />
+  )
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null))
-  }, [])
-
-  const handleSectorClick = useCallback((category: string) => {
-    setSectorFilter((prev) => (prev === category ? null : category))
   }, [])
 
   const handleTokenClick = useCallback(
@@ -392,7 +405,7 @@ function MarketPageContent({
             {{
               overview: (
                 <MobileOverviewTab
-                  spotData={spotData}
+                  coreCards={coreCards}
                   coinTable={
                     <MarketSpotDataGate
                       pending={spotPending}
@@ -400,7 +413,11 @@ function MarketPageContent({
                       retry={() => void refetchSpot()}
                       height={300}
                     >
-                      <MobileMoversTab spotData={spotData} initialSpotData={initialSpotData} />
+                      <MobileMoversTab
+                        spotData={spotData}
+                        initialSpotData={initialSpotData}
+                        flashes={flashes}
+                      />
                     </MarketSpotDataGate>
                   }
                 />
@@ -412,7 +429,11 @@ function MarketPageContent({
                   retry={() => void refetchSpot()}
                   height={300}
                 >
-                  <MobileMoversTab spotData={spotData} initialSpotData={initialSpotData} />
+                  <MobileMoversTab
+                    spotData={spotData}
+                    initialSpotData={initialSpotData}
+                    flashes={flashes}
+                  />
                 </MarketSpotDataGate>
               ),
               sectors: (
@@ -438,34 +459,16 @@ function MarketPageContent({
             padding: '20px 24px 40px',
           }}
         >
-          {/* L1: Core Cards */}
+          {/* L1: 涨跌 Top5 —— 与下方大表同一批行(#823) */}
           <section style={{ marginBottom: 24 }}>
             <SectionErrorBoundary fallbackMessage="Failed to load core metrics">
-              <Suspense fallback={<LoadingCard height={160} />}>
-                <CoreCards spotData={spotData} />
-              </Suspense>
+              <Suspense fallback={<LoadingCard height={160} />}>{coreCards}</Suspense>
             </SectionErrorBoundary>
           </section>
 
-          {/* Live Trades — real exchange trade feed */}
+          {/* L2: 币种大表,整宽。实时交易流与板块热力图已精简掉(#823):
+              热力图只占右栏约 300px,大表 100 行时右侧留下数千像素空白。 */}
           <section style={{ marginBottom: 24 }}>
-            <SectionErrorBoundary fallbackMessage="Failed to load live trades">
-              <Suspense fallback={<LoadingCard height={160} />}>
-                <LiveTradesFeed />
-              </Suspense>
-            </SectionErrorBoundary>
-          </section>
-
-          {/* L2: Data Table + Sector Heatmap — side by side */}
-          <section
-            style={{
-              marginBottom: 24,
-              display: 'grid',
-              gridTemplateColumns: '2fr 1fr',
-              gap: tokens.spacing[4],
-              alignItems: 'start',
-            }}
-          >
             <SectionErrorBoundary fallbackMessage="Market data failed to load">
               <Suspense fallback={<LoadingCard height={400} />}>
                 <MarketSpotDataGate
@@ -477,72 +480,12 @@ function MarketPageContent({
                   <SpotMarket
                     spotData={spotData}
                     onTokenClick={handleTokenClick}
-                    sectorFilter={sectorFilter}
                     initialData={initialSpotData}
+                    flashes={flashes}
                   />
                 </MarketSpotDataGate>
               </Suspense>
             </SectionErrorBoundary>
-            <div>
-              <SectionErrorBoundary fallbackMessage="Failed to load sector heatmap">
-                <Suspense fallback={<LoadingCard height={300} />}>
-                  <MarketSpotDataGate
-                    pending={spotPending}
-                    failed={spotFailed}
-                    retry={() => void refetchSpot()}
-                    height={300}
-                  >
-                    <SectorTreemap spotData={spotData} onSectorClick={handleSectorClick} />
-                  </MarketSpotDataGate>
-                </Suspense>
-              </SectionErrorBoundary>
-              {sectorFilter && (
-                <div
-                  style={{
-                    marginTop: 8,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '4px 12px',
-                    background: tokens.colors.bg.tertiary,
-                    borderRadius: tokens.radius.md,
-                    fontSize: 12,
-                    color: tokens.colors.text.secondary,
-                  }}
-                >
-                  {t('filter')}: {sectorFilter}
-                  <button
-                    onClick={() => setSectorFilter(null)}
-                    aria-label="Clear filter"
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      width: 44,
-                      height: 44,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: tokens.colors.text.tertiary,
-                      fontSize: 14,
-                      lineHeight: 1.2,
-                      margin: '-14px -16px -14px 0',
-                    }}
-                  >
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                    >
-                      <path d="M18 6L6 18M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
-              )}
-            </div>
           </section>
         </div>
       )}

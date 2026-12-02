@@ -283,7 +283,11 @@ test('CoreCards renders no Fund Flow card and no exchange-volume polling', () =>
   // #695: the always-unavailable Fund Flow card is no longer rendered; the
   // containment intent (no exchange-volume acquisition) is unchanged.
   assert.doesNotMatch(coreCards, /t\(['"]fundFlow['"]\)/)
-  assert.match(coreCards, /queryKey:\s*\[['"]market-core['"]\]/)
+  // #823: CoreCards no longer polls /api/market (a second, fixed 25-coin price
+  // source); it only ranks the shared spot rows passed in by the page. That is a
+  // strict tightening: the card now makes no acquisition request of its own.
+  assert.doesNotMatch(coreCards, /\b(?:useQuery|apiFetch|fetch)\s*[(<]/)
+  assert.doesNotMatch(coreCards, /['"]\/api\/market['"]/)
   assert.doesNotMatch(coreCards, /\/api\/market\/exchanges/)
   assert.doesNotMatch(
     coreCards,

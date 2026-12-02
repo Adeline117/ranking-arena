@@ -1,10 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { useQuery } from '@tanstack/react-query'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import CoreCards from '../CoreCards'
-
-jest.mock('@tanstack/react-query', () => ({
-  useQuery: jest.fn(),
-}))
+import type { SpotCoin } from '@/lib/hooks/useMarketSpot'
 
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   useLanguage: () => ({
@@ -25,81 +21,95 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   }),
 }))
 
-const mockedUseQuery = jest.mocked(useQuery)
-const refetchMarket = jest.fn()
+const coin = (symbol: string, change24h: number, price = 1): SpotCoin => ({
+  id: symbol.toLowerCase(),
+  symbol,
+  name: symbol,
+  image: '',
+  price,
+  change24h,
+  high24h: price,
+  low24h: price,
+  volume24h: 1,
+  marketCap: 1,
+  rank: 1,
+})
 
-type QueryState = {
-  data?: unknown
-  dataUpdatedAt?: number
-  isLoading: boolean
-  isError: boolean
-  refetch: jest.Mock
-}
-
-function mockMarket(market: QueryState) {
-  mockedUseQuery.mockImplementation(() => market as ReturnType<typeof useQuery>)
+function card(title: string) {
+  return screen.getByText(title).closest('div')!.parentElement as HTMLElement
 }
 
 describe('CoreCards terminal load states', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
-  it('hides the retired fund-flow card while market failures retain retry', () => {
-    mockMarket({
-      isLoading: false,
-      isError: true,
-      refetch: refetchMarket,
-    })
-
-    const view = render(<CoreCards />)
+  it('hides the retired fund-flow card while spot failures retain retry', () => {
+    const retry = jest.fn()
+    const view = render(<CoreCards failed onRetry={retry} />)
 
     expect(screen.getAllByRole('alert')).toHaveLength(2)
     expect(screen.queryByText('Unavailable')).toBeNull()
+    expect(screen.queryByText('Exchange volume')).toBeNull()
     expect(view.container.querySelector('.skeleton')).not.toBeInTheDocument()
 
-    const retries = screen.getAllByRole('button', { name: 'Retry' })
-    fireEvent.click(retries[0])
-    expect(refetchMarket).toHaveBeenCalledTimes(1)
-    expect(mockedUseQuery).toHaveBeenCalledTimes(1)
-    expect(mockedUseQuery).toHaveBeenCalledWith(
-      expect.objectContaining({ queryKey: ['market-core'], retry: false })
-    )
+    fireEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0])
+    expect(retry).toHaveBeenCalledTimes(1)
   })
 
   it('renders genuine successful empties as empty copy, not errors or loading', () => {
-    mockMarket({
-      data: { rows: [] },
-      dataUpdatedAt: 1,
-      isLoading: false,
-      isError: false,
-      refetch: refetchMarket,
-    })
-
-    const view = render(<CoreCards />)
+    const view = render(<CoreCards rows={[]} />)
 
     expect(screen.getByText('No gainers')).toBeInTheDocument()
     expect(screen.getByText('No losers')).toBeInTheDocument()
-    expect(screen.queryByText('Unavailable')).toBeNull()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(view.container.querySelector('.skeleton')).not.toBeInTheDocument()
-    expect(mockedUseQuery).toHaveBeenCalledTimes(1)
   })
 
-  it('limits skeletons to pending requests and disables automatic retry loops', () => {
-    mockMarket({
-      isLoading: true,
-      isError: false,
-      refetch: refetchMarket,
-    })
-
-    const view = render(<CoreCards />)
-
+  it('limits skeletons to pending requests', () => {
+    const view = render(<CoreCards pending />)
     expect(view.container.querySelectorAll('.skeleton')).toHaveLength(2)
-    expect(screen.queryByText('Unavailable')).toBeNull()
-    expect(mockedUseQuery).toHaveBeenCalledTimes(1)
-    expect(mockedUseQuery).toHaveBeenCalledWith(
-      expect.objectContaining({ queryKey: ['market-core'], retry: false })
+  })
+
+  it('never issues its own market request; it only reads the shared rows (#823)', () => {
+    const originalFetch = global.fetch
+    const fetchSpy = jest.fn()
+    global.fetch = fetchSpy as unknown as typeof fetch
+    try {
+      render(<CoreCards rows={[coin('BTC', 1, 60000)]} />)
+      expect(fetchSpy).not.toHaveBeenCalled()
+    } finally {
+      global.fetch = originalFetch
+    }
+  })
+})
+
+describe('CoreCards gainers/losers come from the table rows (#823)', () => {
+  it('sorts strictly by change %, excludes 0% and finds the largest drops', () => {
+    render(
+      <CoreCards
+        rows={[
+          coin('TRX', 0.81, 0.2913),
+          coin('BNB', 0.31, 564.82),
+          coin('WIF', 0.04),
+          coin('MATIC', 0),
+          coin('BTW', 5.47),
+          coin('RAIN', -10.01),
+          coin('NEAR', -5.36),
+          coin('ZEC', -8.67, 794.25),
+        ]}
+      />
     )
+
+    const gainers = within(card('Top gainers'))
+      .getAllByText(/^[A-Z]+$/)
+      .map((n) => n.textContent)
+    expect(gainers).toEqual(['BTW', 'TRX', 'BNB', 'WIF'])
+
+    const losers = within(card('Top losers'))
+      .getAllByText(/^[A-Z]+$/)
+      .map((n) => n.textContent)
+    expect(losers).toEqual(['RAIN', 'ZEC', 'NEAR'])
+  })
+
+  it('shows the same formatted price as the table row for the same coin', () => {
+    render(<CoreCards rows={[coin('ZEC', -8.67, 794.25)]} />)
+    expect(within(card('Top losers')).getByText('$794.25')).toBeInTheDocument()
   })
 })
