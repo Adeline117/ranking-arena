@@ -5877,7 +5877,6 @@ const ko = {
   learnTopicExchanges: '거래소',
   learnTopicRisk: '리스크',
   learnTopicBasics: '기초',
-  learnTopicPro: 'Pro',
   learnMinRead: '분 읽기',
   apiDocsOnThisPage: '이 페이지에서',
   apiPricingTitle: '가격',

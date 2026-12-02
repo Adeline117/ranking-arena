@@ -5638,7 +5638,6 @@ const ja = {
   learnTopicExchanges: '取引所',
   learnTopicRisk: 'リスク',
   learnTopicBasics: '基礎',
-  learnTopicPro: 'Pro',
   learnMinRead: '分で読了',
   apiDocsOnThisPage: 'このページの内容',
   apiPricingTitle: '料金',

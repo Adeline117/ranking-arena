@@ -15,6 +15,10 @@ function article(slug: string) {
 }
 
 describe('Learn article product contracts', () => {
+  it('does not list a Pro subscription article while the site is free during Beta', () => {
+    expect(ARTICLES.map((candidate) => candidate.slug)).not.toContain('arena-pro-features')
+  })
+
   it.each(['understanding-trader-rankings', 'top-traders-by-exchange'])(
     '%s describes live ranking boards without a stale numeric claim in every locale',
     (slug) => {

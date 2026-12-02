@@ -45,10 +45,9 @@ const TOPIC_BY_SLUG: Record<string, string> = {
   'what-is-copy-trading': 'basics',
   'trading-styles-explained': 'basics',
   'how-to-read-equity-curves': 'risk',
-  'arena-pro-features': 'pro',
 }
 
-const TOPIC_ORDER = ['scoring', 'rankings', 'exchanges', 'risk', 'basics', 'pro']
+const TOPIC_ORDER = ['scoring', 'rankings', 'exchanges', 'risk', 'basics']
 
 const TOPIC_LABEL_KEY: Record<string, string> = {
   scoring: 'learnTopicScoring',
@@ -56,7 +55,6 @@ const TOPIC_LABEL_KEY: Record<string, string> = {
   exchanges: 'learnTopicExchanges',
   risk: 'learnTopicRisk',
   basics: 'learnTopicBasics',
-  pro: 'learnTopicPro',
 }
 
 // ~200 words/min reading speed; floor of 1 minute.

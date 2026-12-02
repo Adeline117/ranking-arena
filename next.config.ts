@@ -671,6 +671,8 @@ const nextConfig = {
       // /library removed (feature deprecated). 只把入口页导到 /learn；书目详情页
       // (/library/:id) 没有对应内容，保持 404 —— 批量重定向到无关页面会被判软 404。
       { source: '/library', destination: '/learn', permanent: true },
+      // Beta 期间全站免费：Pro 订阅介绍文章下线（#828），旧链接回到 /learn。
+      { source: '/learn/arena-pro-features', destination: '/learn', permanent: true },
       // #819 减法（2026-12）：低价值页面删除，旧链接永久重定向到最近的现存页面。
       { source: '/quiz', destination: '/learn', permanent: true },
       { source: '/quiz/:path*', destination: '/learn', permanent: true },

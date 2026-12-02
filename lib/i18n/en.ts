@@ -5940,7 +5940,6 @@ const en = {
   learnTopicExchanges: 'Exchanges',
   learnTopicRisk: 'Risk',
   learnTopicBasics: 'Basics',
-  learnTopicPro: 'Pro',
   learnMinRead: 'min read',
   apiDocsOnThisPage: 'On this page',
   apiPricingTitle: 'Pricing',

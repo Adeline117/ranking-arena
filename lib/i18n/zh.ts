@@ -5792,7 +5792,6 @@ const zh = {
   learnTopicExchanges: '交易所',
   learnTopicRisk: '风险',
   learnTopicBasics: '基础',
-  learnTopicPro: 'Pro',
   learnMinRead: '分钟阅读',
   apiDocsOnThisPage: '本页内容',
   apiPricingTitle: '定价',
