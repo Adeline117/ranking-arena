@@ -6239,7 +6239,6 @@ const ko = {
   rankingsEmptyPeriodTitle: '이 기간에 게시된 랭킹이 아직 없습니다',
   pricingLifetimeMemberLabel: '평생 Pro 회원입니다',
   historyVerificationTitle: '과거 데이터 검증 중',
-  historyVerificationCurrentRanking: '현재 랭킹 ({period})',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',
   rankingSearchElsewhereTitle:

@@ -6136,7 +6136,6 @@ const zh = {
   rankingsEmptyPeriodTitle: '该周期暂无已发布的排名',
   pricingLifetimeMemberLabel: '您已是终身 Pro 会员',
   historyVerificationTitle: '历史数据验证中',
-  historyVerificationCurrentRanking: '当前排名（{period}）',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',
   rankingSearchElsewhereTitle: '当前页没有匹配，以下是全站匹配的交易员：',

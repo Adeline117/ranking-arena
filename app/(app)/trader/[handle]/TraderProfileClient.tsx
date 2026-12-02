@@ -1266,22 +1266,11 @@ export default function TraderProfileClient({
   // static projection without a request), so the tabs show one explicit
   // "under verification" state instead of blank charts.
   const historyUnderVerification = useThreeTab && !suppressAccountContent
-  // Only sealed public-cohort values (verified rank + ROI) may be shown here.
-  const verificationTf = ({ '7D': 7, '30D': 30 } as Record<string, number>)[selectedPeriod] ?? 90
-  const verificationEntry = historyUnderVerification
-    ? servingViewFirstScreen?.entries.find((e) => e.timeframe === verificationTf)
-    : undefined
+  const periodTf = ({ '7D': 7, '30D': 30 } as Record<string, number>)[selectedPeriod] ?? 90
   // The first-screen entry of the period on screen (serving accounts only).
   const rankedPeriodEntry = visibleIsServing
-    ? servingViewFirstScreen?.entries.find((e) => e.timeframe === verificationTf)
+    ? servingViewFirstScreen?.entries.find((e) => e.timeframe === periodTf)
     : undefined
-  const sealedRank =
-    verificationEntry?.rankingVisibility === 'verified' &&
-    typeof verificationEntry.rank === 'number' &&
-    typeof verificationEntry.headlineRoi === 'number'
-      ? verificationEntry.rank
-      : null
-  const sealedRoi = sealedRank !== null ? (verificationEntry?.headlineRoi ?? null) : null
   // #802: the header PnL card — published PnL + verified currency (serving
   // accounts only; any other account's PnL has no verified unit).
   const headerPnl = visibleIsServing
@@ -1813,9 +1802,6 @@ export default function TraderProfileClient({
                     verifiedTraderProfile={authorizationClaimSource?.profile ?? null}
                     claimedUser={visibleClaimedUser}
                     historyUnderVerification={historyUnderVerification}
-                    sealedRankingPeriod={`${verificationTf}D`}
-                    sealedRank={sealedRank}
-                    sealedRoi={sealedRoi}
                   />
                   {/* P2线 2026-07-09: order_records 此前只埋在 Stats 深处 —
                       Overview 加最近成交预览(共享 React Query 缓存,零重复网络;

@@ -6305,7 +6305,6 @@ const en = {
   rankingsEmptyPeriodTitle: 'No ranked traders for this period yet',
   pricingLifetimeMemberLabel: 'You have Lifetime Pro',
   historyVerificationTitle: 'Historical data under verification',
-  historyVerificationCurrentRanking: 'Current ranking ({period})',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
   rankingSearchElsewhereTitle: 'No match on this page. Matching traders across Arena:',

@@ -134,14 +134,10 @@ export interface OverviewTabProps {
   /**
    * Historical performance is quarantined (public /core projection). When
    * true, the performance card + history charts are replaced by a single
-   * "under verification" placeholder. `sealedRank`/`sealedRoi` carry only the
-   * sealed public leaderboard values for `sealedRankingPeriod`, if any.
-   * (Primitive props keep React.memo effective.)
+   * "under verification" line. Rank and ROI are not repeated in it: the
+   * header and the metric cards above already show them (#825).
    */
   historyUnderVerification?: boolean
-  sealedRankingPeriod?: string
-  sealedRank?: number | null
-  sealedRoi?: number | null
 }
 
 export const OverviewTab = React.memo(function OverviewTab({
@@ -164,19 +160,8 @@ export const OverviewTab = React.memo(function OverviewTab({
   verifiedTraderProfile,
   claimedUser,
   historyUnderVerification = false,
-  sealedRankingPeriod = '90D',
-  sealedRank = null,
-  sealedRoi = null,
 }: OverviewTabProps) {
   const { t } = useLanguage()
-  const historyVerification = historyUnderVerification
-    ? {
-        currentRanking:
-          sealedRank !== null && sealedRoi !== null
-            ? { period: sealedRankingPeriod, rank: sealedRank, roi: sealedRoi }
-            : null,
-      }
-    : null
   const isAggregateView = hasMultipleAccounts && activeAccount === 'all'
   const showSimilarTraders = !suppressAccountContent && traderSimilar.length > 0
   const showSidebar = showSimilarTraders || features.social
@@ -243,10 +228,10 @@ export const OverviewTab = React.memo(function OverviewTab({
 
         {!suppressAccountContent && (
           <>
-            {historyVerification ? (
+            {historyUnderVerification ? (
               // Quarantined history: one explicit placeholder instead of a
               // "--" performance card and empty equity/drawdown/returns charts.
-              <HistoryVerificationNotice currentRanking={historyVerification.currentRanking} />
+              <HistoryVerificationNotice />
             ) : traderPerformance ? (
               <OverviewPerformanceCard
                 performance={traderPerformance as ExtendedPerformance}
@@ -288,7 +273,7 @@ export const OverviewTab = React.memo(function OverviewTab({
             )}
 
             {/* Equity Curve Chart */}
-            {historyVerification ? null : traderEquityCurve ? (
+            {historyUnderVerification ? null : traderEquityCurve ? (
               <SectionErrorBoundary>
                 <EquityCurveSection
                   equityCurve={traderEquityCurve}
@@ -315,7 +300,7 @@ export const OverviewTab = React.memo(function OverviewTab({
 
             {/* Drawdown Chart */}
             {(() => {
-              if (historyVerification) return null
+              if (historyUnderVerification) return null
               const curve =
                 traderEquityCurve?.[selectedPeriod as EquityCurvePeriod] ??
                 traderEquityCurve?.['90D']
@@ -349,7 +334,7 @@ export const OverviewTab = React.memo(function OverviewTab({
 
             {/* Copy-Trade Simulator */}
             {(() => {
-              if (historyVerification) return null
+              if (historyUnderVerification) return null
               const simCurve =
                 traderEquityCurve?.[selectedPeriod as EquityCurvePeriod] ??
                 traderEquityCurve?.['90D']
@@ -363,7 +348,7 @@ export const OverviewTab = React.memo(function OverviewTab({
 
             {/* Daily Returns Distribution */}
             {(() => {
-              if (historyVerification) return null
+              if (historyUnderVerification) return null
               const curve =
                 traderEquityCurve?.[selectedPeriod as EquityCurvePeriod] ??
                 traderEquityCurve?.['90D']
