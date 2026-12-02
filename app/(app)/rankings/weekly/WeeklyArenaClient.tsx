@@ -89,7 +89,7 @@ const SORT_BTN_STYLE: React.CSSProperties = {
 }
 
 // ── Sorting ──────────────────────────────────────────────────────────────
-type SortKey = 'trader' | 'exchange' | 'roi' | 'pnl' | 'winRate' | 'asOf'
+type SortKey = 'rank' | 'trader' | 'exchange' | 'roi' | 'pnl' | 'winRate' | 'asOf'
 type SortDir = 'asc' | 'desc'
 
 type RankedWeeklyLeaderRow = WeeklyLeaderRow & {
@@ -143,11 +143,13 @@ export function rankWeeklyRows(rows: readonly WeeklyLeaderRow[]): RankedWeeklyLe
 }
 
 function defaultDir(key: SortKey): SortDir {
-  return key === 'trader' || key === 'exchange' ? 'asc' : 'desc'
+  return key === 'rank' || key === 'trader' || key === 'exchange' ? 'asc' : 'desc'
 }
 
 function sortValue(row: RankedWeeklyLeaderRow, key: SortKey): number | string | null {
   switch (key) {
+    case 'rank':
+      return row.pooledRank
     case 'trader':
       return (row.nickname ?? row.exchangeTraderId).toLowerCase()
     case 'exchange':
@@ -382,8 +384,10 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
   // #785: a ROI at the publication clamp reads "≥10,000%".
   const roiDisplay = (roi: number) =>
     isWeeklyRoiCapped(roi) ? t('weeklyArenaRoiCapped') : formatWeeklyRoi(roi)
-  const [sortKey, setSortKey] = useState<SortKey>('roi')
-  const [sortDir, setSortDir] = useState<SortDir>('desc')
+  // #821: the table opens in the official order (the podium rule included), so
+  // it continues the podium at #4 instead of re-sorting by raw ROI.
+  const [sortKey, setSortKey] = useState<SortKey>('rank')
+  const [sortDir, setSortDir] = useState<SortDir>('asc')
   const [copied, setCopied] = useState(false)
   const [copyFailed, setCopyFailed] = useState(false)
 
@@ -395,8 +399,10 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
     [rankedRows]
   )
 
+  // #821: podium traders are shown once, on the podium — the table lists the rest.
   const sortedRows = useMemo(() => {
-    const arr = [...rankedRows]
+    const onPodium = new Set(podium)
+    const arr = rankedRows.filter((row) => !onPodium.has(row))
     arr.sort((a, b) => {
       const av = sortValue(a, sortKey)
       const bv = sortValue(b, sortKey)
@@ -412,7 +418,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
       return a.pooledRank - b.pooledRank
     })
     return arr
-  }, [rankedRows, sortKey, sortDir])
+  }, [rankedRows, podium, sortKey, sortDir])
 
   const newestAsOf = rankedRows.reduce<string | null>(
     (acc, r) => (acc === null || r.provenance.asOf > acc ? r.provenance.asOf : acc),
@@ -588,194 +594,187 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
             </Box>
           )}
 
-          <Text
-            size="xs"
-            color="tertiary"
-            className="wka-scroll-hint"
-            style={{ marginBottom: tokens.spacing[1] }}
-          >
-            {t('tableSwipeHint')} →
-          </Text>
-          <Box
-            style={{
-              overflowX: 'auto',
-              border: '1px solid var(--color-border-primary)',
-              borderRadius: tokens.radius.lg,
-              background: 'var(--color-bg-secondary)',
-            }}
-          >
-            <table className="wka-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>
-                  {/* Official pooled ROI rank — not affected by browse sorting. */}
-                  <th
-                    style={{
-                      ...TH_STYLE,
-                      textAlign: 'left',
-                      width: RANK_COL_W,
-                      position: 'sticky',
-                      top: 0,
-                      left: 0,
-                      zIndex: 4,
-                      background: 'var(--color-bg-secondary)',
-                    }}
-                  >
-                    {t('weeklyArenaColRank')}
-                  </th>
-                  {renderTh('trader', t('weeklyArenaColTrader'), 'left', {
-                    frozen: true,
-                    left: RANK_COL_W,
-                  })}
-                  {renderTh('exchange', t('weeklyArenaColExchange'), 'left', {
-                    className: 'wka-col-exchange',
-                  })}
-                  {renderTh('roi', t('weeklyArenaColRoi'), 'right')}
-                  {renderTh('pnl', t('weeklyArenaColPnl'), 'right')}
-                  {renderTh('winRate', t('weeklyArenaColWinRate'), 'right')}
-                  {renderTh('asOf', t('weeklyArenaColAsOf'), 'right')}
-                </tr>
-              </thead>
-              <tbody>
-                {sortedRows.map((row) => (
-                  <tr key={`${row.source}:${row.exchangeTraderId}`} className="wka-row">
-                    <td
-                      className="wka-frozen"
-                      style={{
-                        ...TD_STYLE,
-                        textAlign: 'left',
-                        fontWeight: tokens.typography.fontWeight.bold,
-                        width: RANK_COL_W,
-                        position: 'sticky',
+          {/* #821: with every trader on the podium there is nothing left to list. */}
+          {sortedRows.length > 0 && (
+            <>
+              <Text
+                size="xs"
+                color="tertiary"
+                className="wka-scroll-hint"
+                style={{ marginBottom: tokens.spacing[1] }}
+              >
+                {t('tableSwipeHint')} →
+              </Text>
+              <Box
+                style={{
+                  overflowX: 'auto',
+                  border: '1px solid var(--color-border-primary)',
+                  borderRadius: tokens.radius.lg,
+                  background: 'var(--color-bg-secondary)',
+                }}
+              >
+                <table className="wka-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr>
+                      {/* Official pooled rank (the default order); browsing by
+                      another column moves rows but never relabels a rank. */}
+                      {renderTh('rank', t('weeklyArenaColRank'), 'left', {
+                        frozen: true,
                         left: 0,
-                        zIndex: 2,
-                      }}
-                    >
-                      {row.pooledRank <= 3 ? (
-                        <>
-                          <span aria-hidden="true">{MEDALS[row.pooledRank - 1]}</span>
-                          <span className="sr-only">{row.pooledRank}</span>
-                        </>
-                      ) : (
-                        // Plain number, same as the homepage ranking (#696).
-                        row.pooledRank
-                      )}
-                    </td>
-                    <td
-                      className="wka-frozen"
-                      style={{
-                        ...TD_STYLE,
-                        textAlign: 'left',
-                        position: 'sticky',
+                        width: RANK_COL_W,
+                      })}
+                      {renderTh('trader', t('weeklyArenaColTrader'), 'left', {
+                        frozen: true,
                         left: RANK_COL_W,
-                        zIndex: 2,
-                        boxShadow: '6px 0 8px -4px var(--color-overlay-medium)',
-                      }}
-                    >
-                      <Link
-                        href={weeklyTraderHref(row.exchangeTraderId, row.source)}
-                        data-trader-name={row.nickname ?? row.exchangeTraderId}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: tokens.spacing[2],
-                          textDecoration: 'none',
-                          color: 'var(--color-text-primary)',
-                        }}
-                      >
-                        <TraderAvatar row={row} size={24} />
-                        <Text
-                          size="sm"
-                          weight="bold"
+                      })}
+                      {renderTh('exchange', t('weeklyArenaColExchange'), 'left', {
+                        className: 'wka-col-exchange',
+                      })}
+                      {renderTh('roi', t('weeklyArenaColRoi'), 'right')}
+                      {renderTh('pnl', t('weeklyArenaColPnl'), 'right')}
+                      {renderTh('winRate', t('weeklyArenaColWinRate'), 'right')}
+                      {renderTh('asOf', t('weeklyArenaColAsOf'), 'right')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedRows.map((row) => (
+                      <tr key={`${row.source}:${row.exchangeTraderId}`} className="wka-row">
+                        <td
+                          className="wka-frozen"
                           style={{
-                            display: 'inline-block',
-                            maxWidth: 'var(--wka-name-max, 200px)',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            verticalAlign: 'middle',
+                            ...TD_STYLE,
+                            textAlign: 'left',
+                            fontWeight: tokens.typography.fontWeight.bold,
+                            width: RANK_COL_W,
+                            position: 'sticky',
+                            left: 0,
+                            zIndex: 2,
                           }}
                         >
-                          {row.nickname ?? row.exchangeTraderId}
-                        </Text>
-                        {row.traderKind === 'bot' && (
-                          <Text size="xs" color="tertiary">
-                            {t('traderKindBot')}
-                          </Text>
-                        )}
-                        {/* Phones hide the exchange column; its logo rides here. */}
-                        <span className="wka-exch-inline">
-                          <ExchangeLogo source={row.source} name={row.exchangeName} size={14} />
-                        </span>
-                      </Link>
-                    </td>
-                    <td className="wka-col-exchange" style={{ ...TD_STYLE, textAlign: 'left' }}>
-                      <Box
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: tokens.spacing[2],
-                        }}
-                      >
-                        <ExchangeLogo source={row.source} name={row.exchangeName} size={16} />
-                        <Text size="xs" color="secondary">
-                          {row.exchangeName}
-                        </Text>
-                        {row.provenance.derived && <DerivedBoardBadge />}
-                      </Box>
-                    </td>
-                    <td style={TD_STYLE}>
-                      {row.roiContradictory ? (
-                        // #821: ROI and PnL disagree in sign — "—" plus the
-                        // reason, as for other contradicted metrics (#774).
-                        <span
-                          className="wka-roi-contradiction"
-                          title={t('weeklyArenaRoiContradictionRejected')}
-                          role="img"
-                          aria-label={t('weeklyArenaRoiContradictionRejected')}
-                          style={{ color: 'var(--color-text-tertiary)', cursor: 'help' }}
+                          {/* Plain number, same as the homepage ranking (#696);
+                          the medals live on the podium only (#821). */}
+                          {row.pooledRank}
+                        </td>
+                        <td
+                          className="wka-frozen"
+                          style={{
+                            ...TD_STYLE,
+                            textAlign: 'left',
+                            position: 'sticky',
+                            left: RANK_COL_W,
+                            zIndex: 2,
+                            boxShadow: '6px 0 8px -4px var(--color-overlay-medium)',
+                          }}
                         >
-                          —
-                        </span>
-                      ) : (
-                        <Metric
-                          value={row.roi}
-                          format="roi"
-                          display={roiDisplay(row.roi)}
-                          showArrow
-                          size="sm"
-                          as="span"
-                        />
-                      )}
-                    </td>
-                    <td style={TD_STYLE}>
-                      {row.pnl && Number.isFinite(row.pnl.value) ? (
-                        <Metric
-                          value={row.pnl.value}
-                          format="pnl"
-                          display={formatWeeklyMoney(row.pnl.value, row.pnl.currency)}
-                          showArrow
-                          size="sm"
-                          as="span"
-                        />
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td style={TD_STYLE}>{formatWeeklyWinRate(finiteNumberOrNull(row.winRate))}</td>
-                    <td style={{ ...TD_STYLE, color: 'var(--color-text-tertiary)' }}>
-                      <time
-                        dateTime={row.provenance.asOf}
-                        title={new Date(row.provenance.asOf).toLocaleString()}
-                        suppressHydrationWarning
-                      >
-                        {formatTimeAgo(row.provenance.asOf, language)}
-                      </time>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Box>
+                          <Link
+                            href={weeklyTraderHref(row.exchangeTraderId, row.source)}
+                            data-trader-name={row.nickname ?? row.exchangeTraderId}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: tokens.spacing[2],
+                              textDecoration: 'none',
+                              color: 'var(--color-text-primary)',
+                            }}
+                          >
+                            <TraderAvatar row={row} size={24} />
+                            <Text
+                              size="sm"
+                              weight="bold"
+                              style={{
+                                display: 'inline-block',
+                                maxWidth: 'var(--wka-name-max, 200px)',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                verticalAlign: 'middle',
+                              }}
+                            >
+                              {row.nickname ?? row.exchangeTraderId}
+                            </Text>
+                            {row.traderKind === 'bot' && (
+                              <Text size="xs" color="tertiary">
+                                {t('traderKindBot')}
+                              </Text>
+                            )}
+                            {/* Phones hide the exchange column; its logo rides here. */}
+                            <span className="wka-exch-inline">
+                              <ExchangeLogo source={row.source} name={row.exchangeName} size={14} />
+                            </span>
+                          </Link>
+                        </td>
+                        <td className="wka-col-exchange" style={{ ...TD_STYLE, textAlign: 'left' }}>
+                          <Box
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: tokens.spacing[2],
+                            }}
+                          >
+                            <ExchangeLogo source={row.source} name={row.exchangeName} size={16} />
+                            <Text size="xs" color="secondary">
+                              {row.exchangeName}
+                            </Text>
+                            {row.provenance.derived && <DerivedBoardBadge />}
+                          </Box>
+                        </td>
+                        <td style={TD_STYLE}>
+                          {row.roiContradictory ? (
+                            // #821: ROI and PnL disagree in sign — "—" plus the
+                            // reason, as for other contradicted metrics (#774).
+                            <span
+                              className="wka-roi-contradiction"
+                              title={t('weeklyArenaRoiContradictionRejected')}
+                              role="img"
+                              aria-label={t('weeklyArenaRoiContradictionRejected')}
+                              style={{ color: 'var(--color-text-tertiary)', cursor: 'help' }}
+                            >
+                              —
+                            </span>
+                          ) : (
+                            <Metric
+                              value={row.roi}
+                              format="roi"
+                              display={roiDisplay(row.roi)}
+                              showArrow
+                              size="sm"
+                              as="span"
+                            />
+                          )}
+                        </td>
+                        <td style={TD_STYLE}>
+                          {row.pnl && Number.isFinite(row.pnl.value) ? (
+                            <Metric
+                              value={row.pnl.value}
+                              format="pnl"
+                              display={formatWeeklyMoney(row.pnl.value, row.pnl.currency)}
+                              showArrow
+                              size="sm"
+                              as="span"
+                            />
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td style={TD_STYLE}>
+                          {formatWeeklyWinRate(finiteNumberOrNull(row.winRate))}
+                        </td>
+                        <td style={{ ...TD_STYLE, color: 'var(--color-text-tertiary)' }}>
+                          <time
+                            dateTime={row.provenance.asOf}
+                            title={new Date(row.provenance.asOf).toLocaleString()}
+                            suppressHydrationWarning
+                          >
+                            {formatTimeAgo(row.provenance.asOf, language)}
+                          </time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Box>
+            </>
+          )}
         </>
       )}
 
