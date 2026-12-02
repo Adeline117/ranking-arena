@@ -5651,7 +5651,7 @@ const ko = {
   colUnrealizedPnl: '미실현 손익',
   colRealizedPnl: '실현 손익',
   recentActivityTitle: '최근 거래',
-  recentActivityViewAll: '더 많은 기록은 통계 → 거래 기록에서',
+  recentActivityViewAll: '통계에서 더 많은 기록 보기',
   colNotional: '명목 가치',
   colMargin: '증거금',
   colMarginMode: '모드',

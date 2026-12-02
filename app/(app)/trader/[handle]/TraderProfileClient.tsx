@@ -1826,6 +1826,7 @@ export default function TraderProfileClient({
                       source={visibleData.source}
                       exchangeTraderId={visibleData.source_trader_id}
                       enabled={useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)}
+                      onViewAll={() => handleTabChange('stats')}
                     />
                   )}
                 </Box>

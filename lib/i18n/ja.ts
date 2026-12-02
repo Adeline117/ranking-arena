@@ -5411,7 +5411,7 @@ const ja = {
   colUnrealizedPnl: '未実現損益',
   colRealizedPnl: '実現損益',
   recentActivityTitle: '最近の取引',
-  recentActivityViewAll: 'その他の記録は 統計 → 取引記録 へ',
+  recentActivityViewAll: '統計でその他の記録を見る',
   colNotional: '想定元本',
   colMargin: '証拠金',
   colMarginMode: 'モード',

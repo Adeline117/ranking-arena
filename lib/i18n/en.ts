@@ -5714,7 +5714,7 @@ const en = {
   colUnrealizedPnl: 'Unrealized PnL',
   colRealizedPnl: 'Realized PnL',
   recentActivityTitle: 'Recent Trades',
-  recentActivityViewAll: 'More records in Stats → Records',
+  recentActivityViewAll: 'View more records in Stats',
   colNotional: 'Notional',
   colMargin: 'Margin',
   colMarginMode: 'Mode',
