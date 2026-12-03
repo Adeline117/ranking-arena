@@ -1611,6 +1611,8 @@ const ja = {
     '連携サービスが一時的に利用できません。しばらくしてから再度お試しください。',
   loadAuthPageFailed: '認証ページの読み込みに失敗しました',
   loadFailedRetryShort: '読み込みに失敗しました。再試行してください',
+  settingsProfileLoadFailed:
+    'プロフィールを読み込めませんでした。プロフィール・セキュリティ・通知・プライバシー設定は読み込み後に表示されます。その他の設定はそのまま使えます。',
   bindExchangeAccountTitle: '{exchange}アカウントを連携',
   authSteps: '認証手順',
   openAuthPage: '{exchange}の認証ページを開く',

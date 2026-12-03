@@ -645,11 +645,12 @@ export function useSettingsHandlers({ auth, showToast, showConfirm, t }: UseSett
       profileLoadOutcomeRef.current = { ...scope, status: 'failed' }
       initialValuesRef.current = null
       setProfileReady(false)
-      showToast(t('saveFailedRetry'), 'error')
+      // No toast here: nothing was saved, and the page renders an inline,
+      // retryable error in the profile card (`profileLoadFailed`).
     } finally {
       if (loadIsCurrent()) setLoading(false)
     }
-  }, [captureViewer, showToast, t, viewerIsCurrent])
+  }, [captureViewer, viewerIsCurrent])
 
   useEffect(() => {
     const authPending = auth.loading || !auth.authChecked
