@@ -8,6 +8,7 @@ import type { FlashMap, PriceFlashInfo } from '@/lib/hooks/useRealtimePrices'
 import CryptoIcon from '@/app/components/common/CryptoIcon'
 import MarketTable, { Column } from './MarketTable'
 import { NULL_DISPLAY, formatTokenPrice } from '@/lib/utils/format'
+import { formatCompactTokenPrice } from '@/lib/utils/compact-token-price'
 import type { SpotCoin as SharedSpotCoin } from '@/lib/hooks/useMarketSpot'
 import { useImageLoadState } from '@/lib/hooks/useImageLoadState'
 import { getSymbolLabel } from '@/lib/utils/crypto-icons'
@@ -175,7 +176,9 @@ const COMPACT_COLUMNS = new Set(['symbol', 'price', 'change24h'])
 //   涨跌 104px:内容区 88px。胶囊 = 字符 + 左右各 8px:
 //     "-12.52%"(7 字符)70.6px,余 17.4px;"+115.67%"(8 字符)78.4px,余 9.6px。
 //   价格 116px:内容区 100px。闪烁底色左右各 2px:
-//     "$3,641.73"(9 字符)74.2px;最长的 "$0.000007200"(12 字符)97.6px,余 2.4px。
+//     "$3,641.73"(9 字符)74.2px;最长 12 字符("$0.000007200")97.6px,余 2.4px。
+//     formatCompactTokenPrice 保证任何价格都不超过 12 字符:更小的价格降有效数字
+//     ("$0.0000007200" → "$0.000000720"),不靠单元格裁切。
 //   币种:剩余宽度,过长省略号。扣掉星标(净占 26px)、图标 22px 和两个 6px 间距后:
 //     360px 屏(表格 334px)列宽 114px,名称可用 38px;
 //     390px 屏(表格 364px)列宽 144px,名称可用 68px。
@@ -360,7 +363,8 @@ export default function SpotMarket({
         sortable: true,
         render: (r) => (
           <FlashPrice
-            value={formatPrice(r.price)}
+            // 手机端价格列定宽:超长价格降精度,不被单元格切掉(#875)。
+            value={compact ? formatCompactTokenPrice(r.price) : formatPrice(r.price)}
             flash={flashes[r.symbol.toUpperCase()]}
             compact={compact}
           />

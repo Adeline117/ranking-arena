@@ -247,6 +247,41 @@ describe('spot-data panels successful empty states', () => {
     }
   })
 
+  it('compact price column holds every price tier at 360px without cutting it (#875)', async () => {
+    const tiers: Array<[number, string]> = [
+      [0.00000072, '$0.000000720'],
+      [0.0000072, '$0.000007200'],
+      [3641.73, '$3,641.73'],
+      [115000, '$115,000'],
+    ]
+    const view = render(
+      <SpotMarket
+        spotData={tiers.map(([price], i) => coin({ id: `c${i}`, symbol: `C${i}`, price }))}
+        compact
+      />
+    )
+    await screen.findAllByText('C0')
+    const table = view.container.querySelector('table') as HTMLElement
+    const priceTh = view.container.querySelectorAll('th')[1] as HTMLElement
+    const px = (value: string) => parseFloat(value)
+    const room =
+      px(priceTh.style.width) - px(priceTh.style.paddingLeft) - px(priceTh.style.paddingRight)
+    const charW = px(table.style.fontSize) * 0.6
+    // The table itself needs no horizontal scroll on a 360px screen.
+    expect(px(table.style.minWidth)).toBeLessThanOrEqual(360 - 24 - 2)
+    for (const [, text] of tiers) {
+      const node = screen.getByText(text)
+      const pad = px(node.style.paddingLeft) + px(node.style.paddingRight)
+      expect(text.length * charW + pad).toBeLessThanOrEqual(room)
+    }
+  })
+
+  it('desktop keeps the full-precision price for a sub-millionth coin (#875)', async () => {
+    render(<SpotMarket spotData={[coin({ price: 0.00000072 })]} />)
+    await screen.findAllByText('BTC')
+    expect(screen.getByText('$0.0000007200')).toBeInTheDocument()
+  })
+
   it('keeps the favorites filter on desktop', async () => {
     render(<SpotMarket spotData={[coin()]} />)
     await screen.findAllByText('BTC')
