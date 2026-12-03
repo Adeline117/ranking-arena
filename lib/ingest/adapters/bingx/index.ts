@@ -117,7 +117,12 @@ async function harvestSignedSearch(
   const capture = await session.capture(SEARCH_RE)
   // Trigger the SPA to issue a signed search (pagination → trader/search).
   const next = page
-    .locator('[class*=pagination] [class*=next], li[title="Next"], button:has-text("Next")')
+    // .page-cell / .jump-cell_next are the pager's classes as seen 2026-12-03;
+    // the others are earlier layouts.
+    .locator(
+      '.page-cell:not(.active), .jump-cell_next, [class*=pagination] [class*=next], ' +
+        'li[title="Next"], button:has-text("Next")'
+    )
     .first()
   await next.click({ timeout: 8_000 }).catch(() => {
     // Some layouts page via a "load more" / page-number control instead.
