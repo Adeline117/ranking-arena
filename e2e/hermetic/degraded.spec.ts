@@ -134,10 +134,9 @@ test.describe('degraded data', () => {
       page.getByTestId('trader-headline-metrics').locator('[data-metric="roi"]')
     ).toContainText('+145.0%')
     await expect(page.getByRole('button', { name: '90D period' })).toBeVisible()
-    const sharpe = overview.locator('[title]').filter({ hasText: /^Sharpe/ })
-    await expect(sharpe).toHaveCount(1)
-    await expect(sharpe).toContainText('--')
-    await expect(sharpe).not.toContainText(/\d/)
+    // #847: an unpublished secondary metric is left out — no "0", no "--" cell.
+    // (The period buttons above prove the performance card has rendered.)
+    await expect(overview.locator('[title]').filter({ hasText: /^Sharpe/ })).toHaveCount(0)
   })
 
   // Production has run with the cache down. The crawler-facing paths read the

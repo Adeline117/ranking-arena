@@ -55,13 +55,12 @@ describe('MetricBadgesGrid drawdown trust states', () => {
   })
 
   it.each([undefined, Number.NaN, Number.POSITIVE_INFINITY, 100.01])(
-    'renders invalid drawdown %p as unknown and neutral',
+    'draws no badge for invalid drawdown %p — never a number, never a "--" cell (#847)',
     (maxDrawdown) => {
-      render(grid(maxDrawdown))
+      const { container } = render(grid(maxDrawdown))
 
-      const badge = drawdownBadge()
-      expect(within(badge).getByText('--')).toHaveStyle({ color: 'var(--color-text-tertiary)' })
-      expect(badge).toHaveAttribute('title', 'drawdownNotAvailable')
+      expect(screen.queryByText('maxDrawdownShort')).not.toBeInTheDocument()
+      expect(container).not.toHaveTextContent(/\d|--|—/)
     }
   )
 

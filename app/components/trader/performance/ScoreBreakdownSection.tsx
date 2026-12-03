@@ -67,6 +67,9 @@ export function ScoreBreakdownSection({
           : t('confidenceUnknown')
 
   if (!hasScores) return null
+  // #847: with no dimension to show, the section only exists to carry the
+  // confidence warning of the period's score; otherwise it would be a bare title.
+  if (profitabilityScore == null && riskControlScore == null && !showConfidenceWarning) return null
 
   return (
     <Box
@@ -212,20 +215,25 @@ export function ScoreBreakdownSection({
           #847: the two-axis radar that sat beside these bars repeated the same two
           numbers in a ~60px drawing (and left ~450px blank on phones) — removed. */}
       <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[3] }}>
-        <ScoreBar
-          label={t('scoreProfit')}
-          score={profitabilityScore}
-          maxScore={100}
-          isVisible={isVisible}
-          delay={500}
-        />
-        <ScoreBar
-          label={t('scoreRisk')}
-          score={riskControlScore}
-          maxScore={100}
-          isVisible={isVisible}
-          delay={550}
-        />
+        {/* #847: a dimension without a value is left out, not drawn as an empty bar. */}
+        {profitabilityScore != null && (
+          <ScoreBar
+            label={t('scoreProfit')}
+            score={profitabilityScore}
+            maxScore={100}
+            isVisible={isVisible}
+            delay={500}
+          />
+        )}
+        {riskControlScore != null && (
+          <ScoreBar
+            label={t('scoreRisk')}
+            score={riskControlScore}
+            maxScore={100}
+            isVisible={isVisible}
+            delay={550}
+          />
+        )}
       </Box>
 
       {/* Confidence is period-specific; unknown inputs never masquerade as ranked data. */}

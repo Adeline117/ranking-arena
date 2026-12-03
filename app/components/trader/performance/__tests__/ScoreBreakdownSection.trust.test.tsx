@@ -27,9 +27,8 @@ describe('ScoreBreakdownSection trusted score states', () => {
       'aria-valuenow',
       '0'
     )
-    expect(screen.getByRole('progressbar', { name: 'scoreProfit' })).not.toHaveAttribute(
-      'aria-valuenow'
-    )
+    // #847: the unknown dimension is left out, not drawn as an empty bar.
+    expect(screen.queryByRole('progressbar', { name: 'scoreProfit' })).not.toBeInTheDocument()
   })
 
   it.each([Number.NaN, Number.POSITIVE_INFINITY, -0.01, 100.01])(
@@ -95,11 +94,17 @@ describe('ScoreBreakdownSection trusted score states', () => {
   })
 
   it('exposes the score guide to keyboard and assistive-technology users', () => {
-    render(section({ periodArenaScore: 50, scoreConfidence: 'full' }))
+    render(section({ periodArenaScore: 50, periodProfitabilityScore: 40, scoreConfidence: 'full' }))
 
     const trigger = screen.getByRole('button', { name: 'scoreGuide' })
     const tooltip = screen.getByRole('tooltip', { hidden: true })
     expect(trigger).toHaveAttribute('aria-describedby', tooltip.id)
     expect(tooltip).toHaveTextContent('scoreGuideDetail')
+  })
+
+  it('is not a bare title when there is neither a dimension nor a warning (#847)', () => {
+    const { container } = render(section({ periodArenaScore: 50, scoreConfidence: 'full' }))
+
+    expect(container).toBeEmptyDOMElement()
   })
 })
