@@ -63,6 +63,7 @@ const mockRecordRepublishReceipt = jest.fn()
 const mockHasRepublishReceipt = jest.fn()
 const mockFindLatestTierAWindowAttempt = jest.fn()
 const mockReadTrustRaw = jest.fn()
+const mockReadIdentityEvidenceRaw = jest.fn()
 const mockMaxFreshnessMs = jest.fn()
 
 jest.mock('@/lib/ingest/sources', () => ({
@@ -92,6 +93,15 @@ jest.mock('@/lib/ingest/raw', () => ({
       mockRawPointerTransaction('trust-read', transaction)
     })
     return mockReadTrustRaw(input)
+  },
+  readLeaderboardIdentityEvidenceRawPayload: async (
+    input: unknown,
+    runTransaction: (operation: (transaction: unknown) => Promise<unknown>) => Promise<unknown>
+  ) => {
+    await runTransaction(async (transaction: unknown) => {
+      mockRawPointerTransaction('identity-evidence-read', transaction)
+    })
+    return mockReadIdentityEvidenceRaw(input)
   },
   writeRawObject: async (
     input: unknown,
@@ -1577,8 +1587,10 @@ describe('Tier-A board-series publication guard', () => {
     expect(mockWriteRawObject.mock.invocationCallOrder[0]).toBeLessThan(
       mockPublishTrustedLeaderboardSnapshot.mock.invocationCallOrder[0]
     )
-    // Shadow stage: the parser is not handed the evidence.
-    expect(parseLeaderboard.mock.calls[0][1]).not.toHaveProperty('identityEvidence')
+    // The parser reads the same exact response the manifest bound by hash.
+    expect(parseLeaderboard.mock.calls[0][1]).toMatchObject({
+      identityEvidence: { kind: 'uid_roster', payload: roster },
+    })
   })
 
   it('anchors capture ranks to observed source rows when configured page size is unknown', async () => {
@@ -3910,6 +3922,35 @@ describe('Tier-A board-series publication guard', () => {
       expect(mockFindLatestTierAWindowAttempt).not.toHaveBeenCalled()
     })
 
+    const rosterPayload = { success: true, code: 0, data: { traders: [{ uid: '82064252' }] } }
+    const recordCaptureWithRoster = () =>
+      recordCaptureThatFailedToPublish({
+        capture: () =>
+          capturedLeaderboard({
+            identityEvidence: {
+              kind: 'uid_roster',
+              rawPage: {
+                pageIndex: 1,
+                payload: rosterPayload,
+                url: 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/ai',
+                fetchedAt: '2026-07-20T00:00:03.000Z',
+              },
+              requestSha256: 'c'.repeat(64),
+              httpStatus: 200,
+            },
+          }),
+      })
+
+    it('rescans when the recorded identity evidence cannot be read back (#772)', async () => {
+      const { captureLeaderboard, attempt } = await recordCaptureWithRoster()
+      mockReadIdentityEvidenceRaw.mockRejectedValueOnce(new Error('evidence object missing'))
+
+      await expect(processTierA(job)).resolves.toHaveLength(1)
+
+      expectSkipped('raw_unreadable', attempt.attemptSeq)
+      expectRescanned(captureLeaderboard)
+    })
+
     it('re-publishes a recorded capture that carries identity evidence (#772)', async () => {
       const { captureLeaderboard, storedManifest, projection } =
         await recordCaptureThatFailedToPublish({
@@ -3919,7 +3960,7 @@ describe('Tier-A board-series publication guard', () => {
                 kind: 'uid_roster',
                 rawPage: {
                   pageIndex: 1,
-                  payload: { success: true, code: 0, data: { traders: [{ uid: '82064252' }] } },
+                  payload: rosterPayload,
                   url: 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/ai',
                   fetchedAt: '2026-07-20T00:00:03.000Z',
                 },
@@ -3930,8 +3971,33 @@ describe('Tier-A board-series publication guard', () => {
         })
       expect(storedManifest).toHaveProperty('identity_evidence')
       mockWriteRawObject.mockClear()
+      mockReadIdentityEvidenceRaw.mockResolvedValueOnce(rosterPayload)
+      const adapter = mockGetAdapter.mock.results.at(-1)!.value as {
+        parseLeaderboard: (raw: unknown, ctx: Record<string, unknown>) => unknown
+      }
+      const parse = adapter.parseLeaderboard
+      const replayContexts: Record<string, unknown>[] = []
+      adapter.parseLeaderboard = (raw, ctx) => {
+        replayContexts.push(ctx)
+        return parse(raw, ctx)
+      }
 
       const results = await processTierA(job)
+
+      // The stored response is located by the attempt's source run and must
+      // hash to the value the manifest bound; the parser then gets it back.
+      expect(mockReadIdentityEvidenceRaw).toHaveBeenCalledWith({
+        sourceId: 1,
+        timeframe: 30,
+        sourceRunId: projection.sourceRunId,
+        expectedPayloadSha256: (
+          storedManifest as { identity_evidence: { payload: { sha256: string } } }
+        ).identity_evidence.payload.sha256,
+      })
+      expect(replayContexts.length).toBeGreaterThan(0)
+      for (const ctx of replayContexts) {
+        expect(ctx.identityEvidence).toEqual({ kind: 'uid_roster', payload: rosterPayload })
+      }
 
       // The rebuilt manifest reproduces the recorded block, so the stored
       // attempt is republished as it is: no rescan, no second RAW object.

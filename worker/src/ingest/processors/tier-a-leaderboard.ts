@@ -62,6 +62,7 @@ import {
 import {
   LeaderboardTrustRawReadError,
   readAttemptBoundLeaderboardTrustRawPayload,
+  readLeaderboardIdentityEvidenceRawPayload,
   writeAttemptBoundLeaderboardRawArtifactSet,
   TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE,
   writeRawObject,
@@ -463,6 +464,24 @@ function identityEvidenceManifestInput(
       http_status: evidence.httpStatus,
     },
   }
+}
+
+/**
+ * The same evidence as parser context (#772): the exact response, so the
+ * rows the parser derives from it are covered by the hash the manifest binds.
+ * Mirrors identityEvidenceManifestInput: no evidence in the manifest, none
+ * for the parser. A replay supplies the stored response itself.
+ */
+function identityEvidenceParseCtx(capture: LeaderboardCapture): Pick<ParseCtx, 'identityEvidence'> {
+  const evidence = capture.identityEvidence
+  if (
+    evidence === undefined ||
+    'recorded' in evidence ||
+    capture.terminationReason === 'upstream_error'
+  ) {
+    return {}
+  }
+  return { identityEvidence: { kind: evidence.kind, payload: evidence.rawPage.payload } }
 }
 
 /** Exported for tests. */
@@ -1653,6 +1672,31 @@ export async function processTierA(
     //    The window too: a board whose one response carries every window
     //    (hyperliquid, phemex, bingx) selects its fields by ctx.timeframe and
     //    refuses to parse without it.
+    //    Identity evidence the manifest bound is part of the parser's input
+    //    (#772): the stored response is read back and must hash to the bound
+    //    value, otherwise the rows could differ from the recorded ones.
+    let replayedIdentityEvidence: Pick<ParseCtx, 'identityEvidence'> = {}
+    if (storedManifest.identity_evidence) {
+      try {
+        const payload = await readLeaderboardIdentityEvidenceRawPayload(
+          {
+            sourceId: src.id,
+            timeframe,
+            sourceRunId: outcome.sourceRunId,
+            expectedPayloadSha256: storedManifest.identity_evidence.payload.sha256,
+          },
+          runClaimedTransaction
+        )
+        throwIfTierACancelled(executionSignal)
+        replayedIdentityEvidence = {
+          identityEvidence: { kind: storedManifest.identity_evidence.kind, payload },
+        }
+      } catch (cause) {
+        throwIfTierACancelled(executionSignal)
+        execution.assertActive()
+        return skip('raw_unreadable', cause)
+      }
+    }
     const ctx: ParseCtx = {
       sourceSlug: src.slug,
       currency: src.currency,
@@ -1660,6 +1704,7 @@ export async function processTierA(
       scrapedAt: attempt.recordedStartedAt,
       meta: src.meta,
       timeframe,
+      ...replayedIdentityEvidence,
     }
     const requiredFields = ((src.meta.required_fields as string[]) ?? []) as Array<
       keyof ParsedLeaderboardRow
@@ -1741,8 +1786,8 @@ export async function processTierA(
           ],
         },
         ...(storedManifest.completeness ? { completeness: storedManifest.completeness } : {}),
-        // The parser does not read identity evidence, so a replay carries the
-        // recorded block forward unchanged (#772).
+        // The manifest block is carried forward unchanged; the response it
+        // binds was re-read and hash-checked above for the parser (#772).
         ...(storedManifest.identity_evidence
           ? { identityEvidence: { recorded: storedManifest.identity_evidence } }
           : {}),
@@ -2031,6 +2076,9 @@ export async function processTierA(
           scrapedAt,
           meta: src.meta,
           timeframe,
+          ...(isPartitionedNumericLeaderboardCapture(capture)
+            ? {}
+            : identityEvidenceParseCtx(capture)),
         }
 
         const pageSize = src.page_size ?? 100
