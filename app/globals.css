@@ -4510,7 +4510,7 @@ td[data-numeric],
        wrapper (frozen columns) once the viewport is narrower than this, instead
        of being clipped. No effect when the viewport is wider (1.5fr absorbs the
        slack), so wide-screen layout is unchanged. */
-    min-width: var(--ranking-grid-min, 654px);
+    min-width: var(--ranking-grid-min, 694px);
   }
   .ranking-table-container[data-hide-score] .col-score {
     display: none !important;
