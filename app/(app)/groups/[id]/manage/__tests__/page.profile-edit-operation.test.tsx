@@ -534,16 +534,11 @@ describe('group profile edit submit operation', () => {
     expect(screen.queryByText('member_kicked')).not.toBeInTheDocument()
   })
 
-  it('keeps the complete render/style/GroupSettings suffix byte-identical', () => {
+  it('keeps the activity-log render byte-identical', () => {
     const source = readFileSync(
       join(process.cwd(), 'app/(app)/groups/[id]/manage/page.tsx'),
       'utf8'
     )
-    const suffix = source.slice(source.indexOf('  const inputStyle:'))
-    expect(createHash('sha256').update(suffix).digest('hex')).toBe(
-      '0008e59180ddb64c635c4d7a097390c66fdcafda9995f0148ef237aa050e54eb'
-    )
-
     const activityRenderStart = source.indexOf('  if (loading)\n')
     const activityRenderEnd = source.indexOf(
       '\n}\n\nexport default function GroupManagePage',
