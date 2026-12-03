@@ -1695,6 +1695,8 @@ const ko = {
   bindServerErrorRetry: '연동 서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   loadAuthPageFailed: '인증 페이지를 불러오지 못했습니다',
   loadFailedRetryShort: '불러오기 실패, 다시 시도해 주세요',
+  settingsProfileLoadFailed:
+    '프로필을 불러오지 못했습니다. 프로필·보안·알림·개인정보 설정은 불러온 뒤 다시 표시되며, 나머지 설정은 그대로 사용할 수 있습니다.',
   bindExchangeAccountTitle: '{exchange} 계정 연동',
   authSteps: '인증 단계',
   openAuthPage: '{exchange} 인증 페이지 열기',

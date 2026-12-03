@@ -19,6 +19,8 @@ import { useViewerOwnedState } from '@/lib/state/viewer-owned-state'
 interface AccountSectionProps {
   onLogout: () => void
   onDeleteAccount: () => void
+  /** Deletion needs the loaded profile state; disable it while that failed. */
+  deleteAccountDisabled?: boolean
 }
 
 type ExportOperation = {
@@ -39,6 +41,7 @@ function exportScopeKey(
 export const AccountSection = React.memo(function AccountSection({
   onLogout,
   onDeleteAccount,
+  deleteAccountDisabled = false,
 }: AccountSectionProps) {
   const { t } = useLanguage()
   const { showToast } = useToast()
@@ -259,6 +262,7 @@ export const AccountSection = React.memo(function AccountSection({
             variant="secondary"
             size="sm"
             onClick={onDeleteAccount}
+            disabled={deleteAccountDisabled}
             style={{
               color: tokens.colors.accent.error,
               borderColor: alpha(tokens.colors.accent.error, 25),

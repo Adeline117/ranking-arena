@@ -1766,6 +1766,8 @@ const zh = {
   bindServerErrorRetry: '绑定服务暂时不可用，请稍后重试。',
   loadAuthPageFailed: '加载授权页面失败',
   loadFailedRetryShort: '加载失败，请重试',
+  settingsProfileLoadFailed:
+    '个人资料暂时加载不出来。资料、安全、通知和隐私设置需要它，加载成功后会恢复；其余设置可以照常使用。',
   bindExchangeAccountTitle: '绑定 {exchange} 账号',
   authSteps: '授权步骤',
   openAuthPage: '打开 {exchange} 授权页面',

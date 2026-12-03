@@ -1771,6 +1771,8 @@ const en = {
   bindServerErrorRetry: 'The binding service is temporarily unavailable. Please try again later.',
   loadAuthPageFailed: 'Failed to load authorization page',
   loadFailedRetryShort: 'Failed to load, please retry',
+  settingsProfileLoadFailed:
+    'Your profile could not be loaded. Profile, security, notification and privacy settings need it and will return once it loads; everything else still works.',
   bindExchangeAccountTitle: 'Bind {exchange} Account',
   authSteps: 'Authorization Steps',
   openAuthPage: 'Open {exchange} Authorization Page',
