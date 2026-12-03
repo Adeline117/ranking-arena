@@ -3681,6 +3681,8 @@ const ko = {
   ruleInputEnPlaceholder: '규칙 입력 (영어)',
   adminRoleZhPlaceholder: '한국어 (예: 마스터)',
   memberRoleZhPlaceholder: '한국어 (예: 수련생)',
+  adminRoleEnPlaceholder: '영문 이름(예: Leader)',
+  memberRoleEnPlaceholder: '영문 이름(예: Member)',
 
   // Round 18 i18n - groups/apply (unique keys only)
   groupApplyLoginRequired: '그룹 생성 신청을 하려면 로그인해 주세요',

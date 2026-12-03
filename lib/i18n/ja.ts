@@ -3506,6 +3506,8 @@ const ja = {
   ruleInputEnPlaceholder: 'ルールを入力（英語）',
   adminRoleZhPlaceholder: '中国語（例：師匠）',
   memberRoleZhPlaceholder: '中国語（例：弟子）',
+  adminRoleEnPlaceholder: '英語名（例：Leader）',
+  memberRoleEnPlaceholder: '英語名（例：Member）',
 
   groupApplyLoginRequired: 'グループ作成を申請するにはログインしてください',
   groupApplyCreated: 'グループが作成されました',

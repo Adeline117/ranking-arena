@@ -3697,6 +3697,8 @@ const zh = {
   ruleInputEnPlaceholder: '输入规则内容（英文）',
   adminRoleZhPlaceholder: '中文（如：掌门）',
   memberRoleZhPlaceholder: '中文（如：弟子）',
+  adminRoleEnPlaceholder: '英文名称（如：Leader）',
+  memberRoleEnPlaceholder: '英文名称（如：Member）',
 
   // Round 18 i18n - groups/apply (unique keys only)
   groupApplyLoginRequired: '请先登录后再申请创办小组',

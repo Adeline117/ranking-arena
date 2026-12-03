@@ -3797,6 +3797,8 @@ const en = {
   ruleInputEnPlaceholder: 'Enter rule (English)',
   adminRoleZhPlaceholder: 'Chinese (e.g. Master)',
   memberRoleZhPlaceholder: 'Chinese (e.g. Disciple)',
+  adminRoleEnPlaceholder: 'English (e.g. Leader)',
+  memberRoleEnPlaceholder: 'English (e.g. Disciple)',
 
   // Round 18 i18n - groups/apply (unique keys only)
   groupApplyLoginRequired: 'Please login to apply for creating a group',
