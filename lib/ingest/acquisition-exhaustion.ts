@@ -746,7 +746,7 @@ export function exhaustionCompletenessFailureReasons(
             ? Math.min(share, declaration.max_duplicate_rows)
             : share
         reasons.push(
-          `reported total drift out of bounds: min=${totals.min}, max=${totals.max}, ` +
+          `reported_total_drift does not hold: min=${totals.min}, max=${totals.max}, ` +
             `last=${totals.last}, spread=${totals.max - totals.min}, distinct=${rows.distinct}, ` +
             `gap to last=${Math.abs(totals.last - rows.distinct)}, duplicate=${rows.duplicate}, ` +
             `allowance=${allowance}`

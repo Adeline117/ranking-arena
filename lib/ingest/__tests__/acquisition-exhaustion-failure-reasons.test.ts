@@ -106,14 +106,14 @@ describe('exhaustionCompletenessFailureReasons', () => {
     expect(reasons).toEqual([])
   })
 
-  it('names a reported total that drifted past the allowance', () => {
+  it('names a reported total that drifted past the allowance (spread)', () => {
     const { holds, reasons } = judge({
       observed: 32_600,
       totals: { min: 32_560, max: 32_610, last: 32_600 },
     })
     expect(holds).toBe(false)
     expect(reasons).toEqual([
-      'reported total drift out of bounds: min=32560, max=32610, last=32600, spread=50, ' +
+      'reported_total_drift does not hold: min=32560, max=32610, last=32600, spread=50, ' +
         'distinct=32600, gap to last=0, duplicate=0, allowance=32',
     ])
   })
