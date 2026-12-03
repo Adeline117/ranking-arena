@@ -179,9 +179,12 @@ const COMPACT_COLUMNS = new Set(['symbol', 'price', 'change24h'])
 //     "$3,641.73"(9 字符)74.2px;最长 12 字符("$0.000007200")97.6px,余 2.4px。
 //     formatCompactTokenPrice 保证任何价格都不超过 12 字符:更小的价格降有效数字
 //     ("$0.0000007200" → "$0.000000720"),不靠单元格裁切。
-//   币种:剩余宽度,过长省略号。扣掉星标(净占 26px)、图标 22px 和两个 6px 间距后:
-//     360px 屏(表格 334px)列宽 114px,名称可用 38px;
-//     390px 屏(表格 364px)列宽 144px,名称可用 68px。
+//   币种:剩余宽度,过长省略号。列宽扣掉内边距 16px、星标(净占 26px)后:
+//     390px 及以上带图标(22px + 两个 6px 间距):390px 屏列宽 144px,代码可用 68px;
+//     389px 及以下不显示图标(globals.css 的 .market-coin-logo,#897),只剩一个
+//     6px 间距:360px 屏列宽 114px,代码可用 66px(此前带图标只有 38px,
+//     四个字母就被省略)。13px 粗体大写字母按每字符 0.8em = 10.4px 估,5 个字母
+//     52px,两档都放得下。
 const COMPACT_COLUMN_WIDTHS: Record<string, string | undefined> = {
   symbol: undefined,
   price: '116px',
@@ -323,7 +326,14 @@ export default function SpotMarket({
                 {favorites.has(r.id) ? '\u2605' : '\u2606'}
               </button>
             )}
-            <CoinLogo symbol={r.symbol} image={r.image} />
+            {compact ? (
+              // 窄于 390px 的手机不显示图标,把宽度让给代码(#897);桌面端不包这一层。
+              <span className="market-coin-logo">
+                <CoinLogo symbol={r.symbol} image={r.image} />
+              </span>
+            ) : (
+              <CoinLogo symbol={r.symbol} image={r.image} />
+            )}
             <span
               style={{
                 fontWeight: tokens.typography.fontWeight.bold,
