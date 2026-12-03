@@ -3828,6 +3828,7 @@ describe('Tier-A board-series publication guard', () => {
             safetyLimited: projection.safetyLimited,
             exhaustionEvidencePresent: projection.exhaustionVerified,
             gatedSnapshotPresent: false,
+            gatedSnapshotPopulationProof: null,
           },
           databaseNow: new Date().toISOString(),
         }
@@ -4229,6 +4230,46 @@ describe('Tier-A board-series publication guard', () => {
       expect(mockReadTrustRaw).not.toHaveBeenCalled()
       expectRescanned(captureLeaderboard)
     })
+
+    it.each(['exhausted', 'reported_population_verified'] as const)(
+      'fails the window without replay or rescan when the GATED snapshot is proven %s (#804)',
+      async (proof) => {
+        const { captureLeaderboard, latest, attempt } = await recordCaptureThatFailedToPublish()
+        latest.outcome = {
+          ...latest.outcome,
+          gatedSnapshotPresent: true,
+          gatedSnapshotPopulationProof: proof,
+        }
+
+        const failure = await processTierA(job).then(
+          () => null,
+          (error: unknown) => error as AggregateError
+        )
+        expect(failure?.message).toContain('1/1 native windows failed (30d)')
+        expect(failure?.errors.map((error: Error) => error.message)).toEqual([
+          `[tier-a] binance_futures 30d failed: count check FAILED earlier in this cycle ` +
+            `on a capture with population proof (${proof}) — not rescanning, serving keeps last good`,
+        ])
+
+        expect(
+          warnLines().some((line) =>
+            line.includes(
+              `rescan skipped reason=count_check_gated_proven source=binance_futures tf=30d ` +
+                `attempt_seq=${attempt.attemptSeq} proof=${proof}`
+            )
+          )
+        ).toBe(true)
+        expect(warnLines().some((line) => line.includes('republish skipped'))).toBe(false)
+        expect(captureLeaderboard).not.toHaveBeenCalled()
+        expect(mockOpenSession).not.toHaveBeenCalled()
+        expect(mockStartLeaderboardAcquisitionAttempt).not.toHaveBeenCalled()
+        expect(mockReadTrustRaw).not.toHaveBeenCalled()
+        expect(mockPublishTrustedLeaderboardSnapshot).not.toHaveBeenCalled()
+        expect(mockRecordRepublishReceipt).not.toHaveBeenCalled()
+        expect(mockRecordExecutionWindowReceipt).not.toHaveBeenCalled()
+        expect(mockExecutionClose).toHaveBeenLastCalledWith('failed')
+      }
+    )
 
     it.each([
       [

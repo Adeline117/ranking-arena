@@ -1455,7 +1455,10 @@ export async function processTierA(
    * next BullMQ retry can republish again (the capture is still the window's
    * latest attempt). A deterministic one (stale, count_check_gated,
    * publish_rejected; unknown errors count as deterministic) would fail the
-   * same way on every retry, so it rescans now. This classification was
+   * same way on every retry, so it rescans now. The one exception is a
+   * capture whose GATED snapshot carries a population proof (gated_proven,
+   * #804): a rescan would reproduce the same count, so the window fails
+   * before any replay or rescan. This classification was
    * chosen over a per-attempt republish-failure counter: it needs no new
    * durable state, and a repeatedly transient failure is bounded by the
    * job's own attempt limit, exactly as it was for the rescan.
@@ -1495,6 +1498,27 @@ export async function processTierA(
     if (classification.kind === 'skip') {
       logRepublishSkipped(classification.reason, timeframe, classification.attemptSeq)
       return { kind: 'rescan' }
+    }
+    if (classification.kind === 'gated_proven') {
+      // #804: this cycle's capture already failed its count check and its
+      // snapshot carries a population proof, so the board really has that
+      // many rows. A rescan (gate_futures 7D: ~80 pages, three times in one
+      // cycle on 12-01) would read the same board, be GATED against the same
+      // baseline and could not advance the level-shift quorum either, which
+      // counts one observation per cycle. The window fails without touching
+      // the exchange; the job still fails, and the next cycle captures anew.
+      console.warn(
+        `[tier-a] rescan skipped reason=count_check_gated_proven source=${src.slug} ` +
+          `tf=${timeframe}d attempt_seq=${classification.attemptSeq} ` +
+          `proof=${classification.populationProof}`
+      )
+      const error = new Error(
+        `[tier-a] ${src.slug} ${timeframe}d failed: count check FAILED earlier in this cycle ` +
+          `on a capture with population proof (${classification.populationProof}) — ` +
+          `not rescanning, serving keeps last good`
+      )
+      console.error(error.message)
+      return { kind: 'failed', error }
     }
     const { attempt, outcome } = classification
     const skip = (reason: TierAWindowRepublishSkipReason, detail?: unknown): WindowRepublish => {
