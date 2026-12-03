@@ -768,6 +768,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:trust-requires-run-pg17
 
+      - name: Prove publication trust accepts a V4 attempt-bound board
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:trust-accepts-v4-pg17
+
       - name: Prove RAW retention census is count-only and switch-gated
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin

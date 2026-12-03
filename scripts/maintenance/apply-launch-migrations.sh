@@ -860,6 +860,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # serving head does not list it, so every season keeps serving. It inserts
 # rows and sets one meta key; it touches no table 192134 guards, so 192134
 # stays last.
+# 20261202182549 lets the native rank-publication trust rule grade a V4
+# (manifest@4) board on the attempt evidence its publication bound into the
+# snapshot (#856): a V4 publication writes no metric-trust run, so until this
+# file every PASSED bitget_futures board is isolated as "untrusted". It
+# replaces only arena.rank_publication_native_trust_evidence (its preflight
+# pins the 20261128214042 body) and changes no V3 grade, so it is listed
+# right after the 005542 registration it completes; no table 192134 guards
+# is touched, so 192134 stays last.
 # 20261201102006 registers the mexc_futures profile capture contract (#809;
 # pnl, roi at 30D only: the exchange's own 30D values the derived mexc 30D
 # board ranks on; 90D has no recorded NINETY_DAYS response and stays legacy)
@@ -964,6 +972,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130133327_bitmart_attempt_bound_capture_contract.sql
   20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql
   20261201005542_register_bitget_futures_signed_boundary_v4_capture_contract.sql
+  20261202182549_rank_publication_trust_accepts_v4_attempt_bound.sql
   20261201102006_register_mexc_profile_capture_contract.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261130114329_usdx_rank_board_columns.sql
