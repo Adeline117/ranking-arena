@@ -79,3 +79,31 @@ export function stripDuplicatedTitle(body?: string | null, title?: string | null
   if (firstLine === head) return newline === -1 ? '' : text.slice(newline + 1).trim()
   return text
 }
+
+/**
+ * Longest leftover of a body, after an excerpt title, that is folded back into
+ * the title instead of standing alone under it.
+ */
+const ORPHAN_REMAINDER_MAX_LEN = 24
+
+/**
+ * Title and body to show together. When the title is an excerpt of the body
+ * ("…in a whil…") and only a few characters of the body remain, the leftover
+ * used to be printed alone on the next line (a single "e", #874). In that case
+ * the whole body becomes the title and there is no body.
+ */
+export function resolvePostTitleAndBody(
+  title?: string | null,
+  body?: string | null
+): { title: string; body: string } {
+  const displayTitle = resolvePostDisplayTitle(title, body)
+  const text = (body ?? '').trim()
+  const rest = stripDuplicatedTitle(text, displayTitle)
+  const isOrphan =
+    displayTitle.endsWith('…') &&
+    rest.length > 0 &&
+    rest.length < text.length &&
+    rest.length <= ORPHAN_REMAINDER_MAX_LEN &&
+    !text.includes('\n')
+  return isOrphan ? { title: text, body: '' } : { title: displayTitle, body: rest }
+}

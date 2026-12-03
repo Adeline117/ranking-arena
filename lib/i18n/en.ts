@@ -5167,7 +5167,6 @@ const en = {
   rankingNoMatchCriteria: 'No traders match your criteria',
   rankingBroadenFilters: 'Try broadening your filters',
   rankingSignUpFree: 'Sign up to follow traders and keep a watchlist',
-  rankingInlineSignupNote: 'Free. The full leaderboard stays open without an account.',
   rankingShowingTop: 'Showing top {count} of {total} traders',
   scoreBreakdownLabel: 'Score Breakdown',
   scoreReturn: 'Return',

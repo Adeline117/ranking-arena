@@ -11,7 +11,11 @@ jest.mock('../../Providers/LanguageProvider', () => ({
 
 // Mock next/link
 jest.mock('next/link', () => {
-  const MockLink = ({ children, href, ...props }: any) => <a href={href} {...props}>{children}</a>
+  const MockLink = ({ children, href, ...props }: any) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  )
   MockLink.displayName = 'MockLink'
   return MockLink
 })
@@ -39,7 +43,24 @@ describe('Footer', () => {
   it('contains social links', () => {
     render(<Footer />)
     const links = screen.getAllByRole('link')
-    const socialHrefs = links.map(l => l.getAttribute('href')).filter(h => h?.includes('x.com') || h?.includes('mailto:'))
+    const socialHrefs = links
+      .map((l) => l.getAttribute('href'))
+      .filter((h) => h?.includes('x.com') || h?.includes('mailto:'))
     expect(socialHrefs.length).toBeGreaterThan(0)
+  })
+
+  // #874: the risk paragraph was rendered twice in a row.
+  it('shows the risk notice once', () => {
+    render(<Footer />)
+    expect(screen.getAllByText('footerDisclaimerText')).toHaveLength(1)
+  })
+
+  // /disclaimer was merged into the terms page; the footer links to the section.
+  it('links the disclaimer entry to the terms section', () => {
+    render(<Footer />)
+    expect(screen.getByRole('link', { name: 'footerDisclaimer' })).toHaveAttribute(
+      'href',
+      '/terms#disclaimer'
+    )
   })
 })

@@ -2996,28 +2996,6 @@ input[type='search']::-webkit-search-cancel-button:hover {
     max-width: 32vw;
   }
 }
-.ranking-inline-signup {
-  grid-column: 1 / -1;
-  width: 100%;
-  min-height: 72px;
-  padding: 14px 18px;
-  border: 1px solid var(--color-accent-primary-30);
-  border-radius: 12px;
-  background: var(--color-accent-primary-08);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  cursor: pointer;
-  text-align: center;
-}
-.ranking-inline-signup:hover,
-.ranking-inline-signup:focus-visible {
-  background: var(--color-accent-primary-15);
-  border-color: var(--color-accent-primary-60);
-}
-
 /* #847: the hero is a sign-up pitch — not shown to a signed-in visitor. The
    attribute is set before the hero paints (app/components/home/signed-in-hero.ts). */
 html[data-signed-in] #ssr-hero-shell {

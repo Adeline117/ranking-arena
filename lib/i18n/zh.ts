@@ -5082,7 +5082,6 @@ const zh = {
   rankingNoMatchCriteria: '没有符合条件的交易员',
   rankingBroadenFilters: '试试放宽筛选条件',
   rankingSignUpFree: '注册后可关注交易员、加入自选',
-  rankingInlineSignupNote: '免费注册；不登录也能浏览完整排行榜',
   rankingShowingTop: '当前显示前 {count} 名，共 {total} 名交易员',
   scoreBreakdownLabel: '分数构成',
   scoreReturn: '收益',

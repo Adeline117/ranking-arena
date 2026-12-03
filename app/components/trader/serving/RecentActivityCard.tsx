@@ -60,7 +60,6 @@ export const RecentActivityCard = memo(function RecentActivityCard({
   return (
     <Box
       style={{
-        marginTop: tokens.spacing[3],
         padding: tokens.spacing[3],
         borderRadius: tokens.radius.md,
         border: `1px solid var(--color-border-subtle)`,
