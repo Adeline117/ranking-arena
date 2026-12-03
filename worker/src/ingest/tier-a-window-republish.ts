@@ -24,6 +24,11 @@ import {
 } from '@/lib/ingest/acquisition-attempts'
 import type { RawObjectReceipt } from '@/lib/ingest/raw'
 import {
+  COUNT_POPULATION_PROOF_META_KEY,
+  isCountPopulationProof,
+  type CountPopulationProof,
+} from '@/lib/ingest/staging/count-check'
+import {
   WorkerDbFenceError,
   type WorkerDbFenceErrorCode,
 } from '@/lib/ingest/db-fenced-write-contract'
@@ -92,6 +97,12 @@ export interface TierAWindowRepublishOutcome {
    * baseline does not move, so it would be GATED again on every retry.
    */
   gatedSnapshotPresent: boolean
+  /**
+   * Population proof recorded on that gated snapshot (count-check.ts), or
+   * null. With a proof the capture read the whole board, so the count is the
+   * board's real size and a rescan in the same cycle would only reproduce it.
+   */
+  gatedSnapshotPopulationProof: CountPopulationProof | null
 }
 
 export interface LatestTierAWindowAttempt {
@@ -117,6 +128,12 @@ export interface TierAWindowRepublishCurrentExecution {
 export type TierAWindowRepublishClassification =
   | { kind: 'none' }
   | { kind: 'skip'; reason: TierAWindowRepublishSkipReason; attemptSeq: number }
+  /**
+   * The capture was already GATED in this cycle and its snapshot carries a
+   * population proof: neither a replay nor a rescan can pass before the next
+   * cycle, so the window fails without touching the exchange again (#804).
+   */
+  | { kind: 'gated_proven'; attemptSeq: number; populationProof: CountPopulationProof }
   | {
       kind: 'candidate'
       attempt: ClaimedLeaderboardAcquisitionAttempt
@@ -193,6 +210,16 @@ export const LATEST_TIER_A_WINDOW_ATTEMPT_SQL = `SELECT
          AND snapshot.raw_object_id = outcome.source_payload_raw_object_id
          AND NOT snapshot.count_check_passed
     ) AS gated_snapshot_present,
+    (
+      SELECT snapshot.meta ->> '${COUNT_POPULATION_PROOF_META_KEY}'
+        FROM arena.leaderboard_snapshots AS snapshot
+       WHERE snapshot.source_id = attempt.source_id
+         AND snapshot.timeframe = attempt.timeframe
+         AND snapshot.raw_object_id = outcome.source_payload_raw_object_id
+         AND NOT snapshot.count_check_passed
+       ORDER BY snapshot.id DESC
+       LIMIT 1
+    ) AS gated_snapshot_population_proof,
     pg_catalog.clock_timestamp()::text AS database_now
   FROM arena.leaderboard_acquisition_attempts AS attempt
   LEFT JOIN arena.leaderboard_acquisition_outcomes AS outcome
@@ -254,6 +281,7 @@ interface LatestAttemptRow {
   safety_limited: boolean | null
   exhaustion_evidence_present: boolean
   gated_snapshot_present: boolean
+  gated_snapshot_population_proof: string | null
   database_now: string
 }
 
@@ -381,6 +409,11 @@ function parseOutcome(row: LatestAttemptRow): TierAWindowRepublishOutcome | null
     safetyLimited: row.safety_limited === true,
     exhaustionEvidencePresent: row.exhaustion_evidence_present === true,
     gatedSnapshotPresent: row.gated_snapshot_present === true,
+    gatedSnapshotPopulationProof:
+      row.gated_snapshot_present === true &&
+      isCountPopulationProof(row.gated_snapshot_population_proof)
+        ? row.gated_snapshot_population_proof
+        : null,
   })
 }
 
@@ -459,7 +492,17 @@ export function classifyTierAWindowRepublishCandidate(
     return skip('contract_unsupported')
   }
   if (attempt.runnerGitSha !== current.gitSha) return skip('sha_mismatch')
-  if (outcome.gatedSnapshotPresent) return skip('count_check_gated')
+  if (outcome.gatedSnapshotPresent) {
+    // Unproven: this crawl may simply have read too few rows, so a rescan is
+    // worth its cost. Proven: the board really is this size (see the field).
+    return outcome.gatedSnapshotPopulationProof === null
+      ? skip('count_check_gated')
+      : {
+          kind: 'gated_proven',
+          attemptSeq: attempt.attemptSeq,
+          populationProof: outcome.gatedSnapshotPopulationProof,
+        }
+  }
   // The earliest page cannot be fetched before the attempt start, so judging
   // age from the start is never looser than publication's sourceAsOf check.
   // The margin keeps a replay from expiring while it is still running.

@@ -64,7 +64,8 @@ async function main(): Promise<void> {
         week.outcome.reasonCode === 'population_unknown' &&
         week.outcome.reportedPopulation === null &&
         week.outcome.exhaustionEvidencePresent === true &&
-        week.outcome.gatedSnapshotPresent === true,
+        week.outcome.gatedSnapshotPresent === true &&
+        week.outcome.gatedSnapshotPopulationProof === null,
       week?.outcome
     )
     const weekClass = classifyTierAWindowRepublishCandidate(week && { ...week, databaseNow: now }, {
@@ -76,6 +77,37 @@ async function main(): Promise<void> {
       weekClass.kind === 'skip' && weekClass.reason === 'count_check_gated',
       weekClass
     )
+
+    // #804: the same GATED snapshot, now carrying a population proof in the
+    // real meta column, fails the window instead of rescanning; a value that
+    // is not a known proof keeps the rescan.
+    const classifyWeekWithSnapshotMeta = async (meta: Record<string, unknown>) => {
+      await client.query('RESET ROLE')
+      await client.query('UPDATE arena.leaderboard_snapshots SET meta = $1::jsonb WHERE id = 501', [
+        JSON.stringify(meta),
+      ])
+      await client.query('SET ROLE service_role')
+      const latest = await findLatestTierAWindowAttempt(client, { sourceId: 1, timeframe: 7 })
+      return classifyTierAWindowRepublishCandidate(latest && { ...latest, databaseNow: now }, {
+        ...current,
+        timeframe: 7,
+      })
+    }
+    for (const proof of ['exhausted', 'reported_population_verified']) {
+      const proven = await classifyWeekWithSnapshotMeta({ count_population_proof: proof })
+      check(
+        `7D: a GATED snapshot proven ${proof} is gated_proven (no rescan)`,
+        proven.kind === 'gated_proven' && proven.populationProof === proof,
+        proven
+      )
+    }
+    const unknownProof = await classifyWeekWithSnapshotMeta({ count_population_proof: true })
+    check(
+      '7D: a meta value that is not a known proof still rescans as count_check_gated',
+      unknownProof.kind === 'skip' && unknownProof.reason === 'count_check_gated',
+      unknownProof
+    )
+    await classifyWeekWithSnapshotMeta({})
 
     const month = await findLatestTierAWindowAttempt(client, { sourceId: 1, timeframe: 30 })
     check(
