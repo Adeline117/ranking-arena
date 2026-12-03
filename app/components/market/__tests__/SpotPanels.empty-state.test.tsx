@@ -205,22 +205,46 @@ describe('spot-data panels successful empty states', () => {
     expect(onTokenClick).not.toHaveBeenCalled()
   })
 
-  it('compact columns fit a 390px phone without horizontal scroll (#875)', async () => {
-    const view = render(<SpotMarket spotData={[coin()]} compact />)
+  it('compact columns fit 360px and 390px phones with room to spare (#875)', async () => {
+    const view = render(
+      <SpotMarket spotData={[coin({ price: 0.0000072, change24h: -12.52 })]} compact />
+    )
     await screen.findAllByText('BTC')
     const table = view.container.querySelector('table') as HTMLElement
     const [, priceTh, changeTh] = [...view.container.querySelectorAll('th')] as HTMLElement[]
-    const fixed = parseFloat(priceTh.style.width) + parseFloat(changeTh.style.width)
-    const padX = parseFloat(priceTh.style.paddingLeft) + parseFloat(priceTh.style.paddingRight)
-    // 390px viewport minus the 12px page gutters on each side.
-    const available = 390 - 24
-    expect(parseFloat(table.style.minWidth)).toBeLessThanOrEqual(available)
-    // Longest values in a 14px monospace face (0.6em per character):
-    // "$0.000007200" plus the flash padding, and the "+115.67%" pill.
-    expect(parseFloat(priceTh.style.width) - padX).toBeGreaterThanOrEqual(12 * 8.4 + 8)
-    expect(parseFloat(changeTh.style.width) - padX).toBeGreaterThanOrEqual(8 * 8.4 + 16)
-    // The pair column keeps room for the 22px logo, its gap and a 6-letter ticker.
-    expect(available - fixed - padX).toBeGreaterThanOrEqual(22 + 8 + 60)
+    const px = (value: string) => parseFloat(value)
+    const padX = px(priceTh.style.paddingLeft) + px(priceTh.style.paddingRight)
+    // 13px table font in a monospace face: 0.6em per character.
+    const charW = px(table.style.fontSize) * 0.6
+    expect(charW).toBeCloseTo(7.8)
+
+    // Change pill: characters + its own horizontal padding, inside the cell padding.
+    const pill = screen.getByText(/12\.52%/)
+    const pillPad = px(pill.style.paddingLeft) + px(pill.style.paddingRight)
+    const changeRoom = px(changeTh.style.width) - padX
+    expect(changeRoom - ('-12.52%'.length * charW + pillPad)).toBeGreaterThanOrEqual(12)
+    expect(changeRoom - ('+115.67%'.length * charW + pillPad)).toBeGreaterThanOrEqual(8)
+
+    // Price: the longest sub-cent value still fits with its flash padding.
+    const price = screen.getByText('$0.000007200')
+    const pricePad = px(price.style.paddingLeft) + px(price.style.paddingRight)
+    const priceRoom = px(priceTh.style.width) - padX
+    expect(priceRoom).toBeGreaterThanOrEqual('$0.000007200'.length * charW + pricePad)
+
+    // Pair column = what is left of the screen: 12px page gutters, 1px borders.
+    const star = screen.getByRole('button', { name: 'favorite BTC' })
+    const starNet = px(star.style.width) + px(star.style.marginLeft)
+    for (const [screenWidth, minNameRoom] of [
+      [360, 36],
+      [390, 64],
+    ]) {
+      const tableWidth = screenWidth - 24 - 2
+      // No horizontal scroll at this width.
+      expect(px(table.style.minWidth)).toBeLessThanOrEqual(tableWidth)
+      const pairCol = tableWidth - px(priceTh.style.width) - px(changeTh.style.width)
+      const nameRoom = pairCol - padX - starNet - 22 - 2 * 6
+      expect(nameRoom).toBeGreaterThanOrEqual(minNameRoom)
+    }
   })
 
   it('keeps the favorites filter on desktop', async () => {

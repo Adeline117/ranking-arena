@@ -82,7 +82,16 @@ function ChangeCell({ value }: { value: number | null }) {
   )
 }
 
-function FlashPrice({ value, flash }: { value: string; flash?: PriceFlashInfo }) {
+function FlashPrice({
+  value,
+  flash,
+  compact = false,
+}: {
+  value: string
+  flash?: PriceFlashInfo
+  /** 手机窄屏:闪烁底色的左右内边距收到 2px,把宽度让给数字(#875)。 */
+  compact?: boolean
+}) {
   const bg =
     flash?.direction === 'up'
       ? 'var(--color-accent-success-20)'
@@ -103,7 +112,7 @@ function FlashPrice({ value, flash }: { value: string; flash?: PriceFlashInfo })
         backgroundColor: bg,
         color,
         borderRadius: tokens.radius.sm,
-        padding: '1px 4px',
+        padding: compact ? '1px 2px' : '1px 4px',
         fontWeight: tokens.typography.fontWeight.semibold,
       }}
     >
@@ -162,17 +171,23 @@ const EMPTY_FLASHES: FlashMap = {}
 // 手机窄屏只留三列:币种 / 价格 / 涨跌(#875)。序号、成交量、市值、收藏列都不渲染,
 // 不靠横向滚动去够屏外的列;收藏星标改放在币种单元格里。
 const COMPACT_COLUMNS = new Set(['symbol', 'price', 'change24h'])
-// 列宽按最长内容定:价格 "$0.000007200"(12 位等宽字符),涨跌胶囊 "+115.67%"。
-// symbol 不设宽度:固定布局下它吃掉剩余空间,过长时省略号。
+// 列宽预算(#875)。表格字号 13px,等宽字体每字符 0.6em = 7.8px;单元格左右内边距各 8px。
+//   涨跌 104px:内容区 88px。胶囊 = 字符 + 左右各 8px:
+//     "-12.52%"(7 字符)70.6px,余 17.4px;"+115.67%"(8 字符)78.4px,余 9.6px。
+//   价格 116px:内容区 100px。闪烁底色左右各 2px:
+//     "$3,641.73"(9 字符)74.2px;最长的 "$0.000007200"(12 字符)97.6px,余 2.4px。
+//   币种:剩余宽度,过长省略号。扣掉星标(净占 26px)、图标 22px 和两个 6px 间距后:
+//     360px 屏(表格 334px)列宽 114px,名称可用 38px;
+//     390px 屏(表格 364px)列宽 144px,名称可用 68px。
 const COMPACT_COLUMN_WIDTHS: Record<string, string | undefined> = {
   symbol: undefined,
-  price: '126px',
-  change24h: '100px',
+  price: '116px',
+  change24h: '104px',
 }
 // 手机端币种单元格内收藏星标的点击区(px)。
 const COMPACT_FAV_TAP_SIZE = 32
-// 三列的最小总宽;390px 屏(内容区 366px)下不会出现横向滚动。
-const COMPACT_MIN_WIDTH = 330
+// 三列的最小总宽;360px 屏(内容区 336px)及以上不会出现横向滚动。
+const COMPACT_MIN_WIDTH = 320
 
 export default function SpotMarket({
   spotData,
@@ -344,7 +359,11 @@ export default function SpotMarket({
         width: '16%',
         sortable: true,
         render: (r) => (
-          <FlashPrice value={formatPrice(r.price)} flash={flashes[r.symbol.toUpperCase()]} />
+          <FlashPrice
+            value={formatPrice(r.price)}
+            flash={flashes[r.symbol.toUpperCase()]}
+            compact={compact}
+          />
         ),
       },
       {
