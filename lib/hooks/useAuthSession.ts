@@ -12,7 +12,7 @@
  * 5. All write operations MUST check requireAuth() before sending
  */
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { useEffect, useCallback, useRef, useMemo, useSyncExternalStore } from 'react'
 import type { User, Session } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { t } from '@/lib/i18n'
@@ -92,7 +92,12 @@ export type AuthSessionReturn = AuthState & {
   signOut: () => Promise<void>
 }
 
-let globalAuthState: AuthState = {
+/**
+ * The state every server render produces: auth is never known on the server,
+ * so SSR HTML is always the "pending" branch. It is also the snapshot React
+ * must hydrate with (see `useAuthSession`).
+ */
+const PENDING_AUTH_STATE: AuthState = Object.freeze({
   user: null,
   userId: null,
   email: null,
@@ -102,6 +107,16 @@ let globalAuthState: AuthState = {
   authChecked: false,
   viewerKey: 'pending',
   sessionGeneration: 0,
+})
+
+let globalAuthState: AuthState = PENDING_AUTH_STATE
+
+function getAuthSnapshot(): AuthState {
+  return globalAuthState
+}
+
+function getServerAuthSnapshot(): AuthState {
+  return PENDING_AUTH_STATE
 }
 
 // Global listeners for state updates
@@ -413,8 +428,27 @@ function updateFromSession(session: Session | null) {
 }
 
 export function useAuthSession(): AuthSessionReturn {
-  const [state, setState] = useState<AuthState>(globalAuthState)
-  const stateRef = useRef(state)
+  // The auth store is module state shared by every consumer, and it resolves
+  // shortly after the first component mounts. A Suspense boundary (every route
+  // with a loading.tsx or streamed data) can hydrate AFTER that — reading the
+  // store directly in its first render would then produce the signed-in tree
+  // against server HTML that was rendered as "pending" (React #418, "HTML").
+  // useSyncExternalStore hydrates with the server snapshot and only then
+  // re-renders with the live store, so SSR and the first client render agree.
+  const stateRef = useRef<AuthState>(PENDING_AUTH_STATE)
+  const subscribe = useCallback((onStoreChange: () => void) => {
+    const listener = (newState: AuthState) => {
+      // Synchronous getters close over stateRef. Update it before scheduling a
+      // React render so an identity transition fails closed in the same tick.
+      stateRef.current = newState
+      onStoreChange()
+    }
+    listeners.add(listener)
+    return () => {
+      listeners.delete(listener)
+    }
+  }, [])
+  const state = useSyncExternalStore(subscribe, getAuthSnapshot, getServerAuthSnapshot)
 
   useEffect(() => {
     stateRef.current = state
@@ -423,23 +457,6 @@ export function useAuthSession(): AuthSessionReturn {
   useEffect(() => {
     // Initialize on first use
     initializeAuth()
-
-    // Subscribe to global state changes
-    const listener = (newState: AuthState) => {
-      // Synchronous getters close over stateRef. Update it before scheduling a
-      // React render so an identity transition fails closed in the same tick.
-      stateRef.current = newState
-      setState(newState)
-    }
-    listeners.add(listener)
-
-    // Sync with current global state
-    stateRef.current = globalAuthState
-    setState(globalAuthState)
-
-    return () => {
-      listeners.delete(listener)
-    }
   }, [])
 
   // Get a fresh token, refreshing if close to expiry (within 60s).
