@@ -4585,6 +4585,8 @@ const ja = {
   statusSourcesFresh: '{total} ソース中 {fresh} が最新',
   statusSourcesPaused: 'ほか {count} 件は表示停止中',
   statusSourcePaused: '表示停止中',
+  statusBoardsSomePaused: '{count} 件のソースが表示停止中です。下の一覧をご覧ください',
+  statusSourcePausedSeasons: '{seasons} で表示停止中',
   statusLatestPublication: '最新のランキング更新',
   statusRankingAuthority: 'ランキングデータの状態',
   statusAuthorityUnavailable: '一時的に確認できません',

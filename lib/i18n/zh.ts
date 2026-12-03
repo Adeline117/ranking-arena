@@ -4417,6 +4417,8 @@ const zh = {
   statusSourcesFresh: '{total} 个来源中 {fresh} 个按时更新',
   statusSourcesPaused: '另有 {count} 个暂停展示',
   statusSourcePaused: '暂停展示',
+  statusBoardsSomePaused: '{count} 个来源暂停展示，详见下方列表',
+  statusSourcePausedSeasons: '{seasons} 榜暂停展示',
   statusLatestPublication: '最近一次榜单更新',
   statusRankingAuthority: '排行榜数据状态',
   statusAuthorityUnavailable: '暂时无法检查',

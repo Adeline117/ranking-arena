@@ -91,7 +91,11 @@ describe('status page user-facing copy (#695)', () => {
     expect(screen.getByText(/2 of 3 sources up to date/)).toBeInTheDocument()
     expect(screen.getByText(/1 paused/)).toBeInTheDocument()
     // #824: okx_futures is stale, so the boards row must not claim everything is normal.
-    expect(screen.getByText('All boards are showing; some data is delayed')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'All boards are showing; some data is delayed · Paused sources: 1 — see the list below'
+      )
+    ).toBeInTheDocument()
     expect(screen.queryByText('All boards are showing')).toBeNull()
   })
 
@@ -142,5 +146,49 @@ describe('status page user-facing copy (#695)', () => {
     } finally {
       sources.splice(0, sources.length, ...original)
     }
+  })
+
+  // #873: every check passes, but one source is paused on the 30D board only.
+  it('never says "all operational" / "all boards showing" while a source is paused', async () => {
+    const pausedOnly = {
+      ...health,
+      status: 'healthy',
+      checks: {
+        ...health.checks,
+        freshness: {
+          ...health.checks.freshness,
+          status: 'pass',
+          details: {
+            ...health.checks.freshness.details,
+            sources: [
+              health.checks.freshness.details.sources[0],
+              {
+                platform: 'bitget_cfd',
+                displayName: 'Bitget',
+                lastUpdate: now,
+                ageHours: 0,
+                status: 'quarantined',
+                recordCount: 5,
+                quarantine: [{ season: '30D', reasons: ['x'], since: now, lastConfirmedAt: now }],
+              },
+            ],
+          },
+        },
+      },
+    }
+    global.fetch = jest.fn(async () => ({
+      status: 200,
+      json: async () => pausedOnly,
+    })) as unknown as typeof fetch
+
+    render(<StatusPage />)
+    expect(await screen.findByText('Bitget · Futures')).toBeInTheDocument()
+    expect(screen.queryByText('All Systems Operational')).toBeNull()
+    expect(screen.queryByText('All boards are showing')).toBeNull()
+    expect(screen.queryByText('No active incidents')).toBeNull()
+    expect(screen.getAllByText('Paused sources: 1 — see the list below').length).toBeGreaterThan(0)
+    // Still ranked on the other period boards: say which period is paused.
+    expect(screen.getByText('Paused on 30D')).toBeInTheDocument()
+    expect(screen.queryByText('Paused')).toBeNull()
   })
 })

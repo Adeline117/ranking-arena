@@ -4525,6 +4525,8 @@ const en = {
   statusSourcesFresh: '{fresh} of {total} sources up to date',
   statusSourcesPaused: '{count} paused',
   statusSourcePaused: 'Paused',
+  statusBoardsSomePaused: 'Paused sources: {count} — see the list below',
+  statusSourcePausedSeasons: 'Paused on {seasons}',
   statusLatestPublication: 'Last ranking update',
   statusRankingAuthority: 'Ranking data status',
   statusAuthorityUnavailable: 'Temporarily unable to check',

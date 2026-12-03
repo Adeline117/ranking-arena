@@ -4375,6 +4375,8 @@ const ko = {
   statusSourcesFresh: '{total}개 소스 중 {fresh}개 최신',
   statusSourcesPaused: '그 외 {count}개 표시 중단',
   statusSourcePaused: '표시 중단',
+  statusBoardsSomePaused: '{count}개 소스가 표시 중단 상태입니다. 아래 목록을 확인하세요',
+  statusSourcePausedSeasons: '{seasons} 표시 중단',
   statusLatestPublication: '최근 랭킹 업데이트',
   statusRankingAuthority: '랭킹 데이터 상태',
   statusAuthorityUnavailable: '일시적으로 확인할 수 없음',

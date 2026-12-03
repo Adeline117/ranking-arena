@@ -21,7 +21,12 @@ export interface FreshnessSource {
   ageHours: number | null
   status: SourceStatus
   recordCount: number
+  /** 逐周期的暂停记录(/api/health 透传);一个来源可以只在部分周期榜暂停。 */
+  quarantine?: ReadonlyArray<{ season: string }>
 }
+
+/** 榜单周期,与 lib/rankings/build-freshness-report.ts 的 RANKING_SEASONS 一致。 */
+export const STATUS_SEASONS = ['7D', '30D', '90D'] as const
 
 export interface FreshnessDetailsLike {
   coverage: { expectedSourceBoards: number; visibleSourceBoards: number }
@@ -92,7 +97,31 @@ export interface SourceRow {
   status: SourceStatus
   level: Level
   paused: boolean
+  /**
+   * 暂停只覆盖部分周期榜时,列出这些周期(如 ['30D']);该来源在其他周期榜仍然
+   * 在榜,行文不能写成整个来源「暂停展示」(#873)。全部周期暂停或接口没给
+   * 周期明细时为空数组。
+   */
+  pausedSeasons: string[]
   lastUpdate: string | null
+}
+
+/** 暂停只覆盖部分周期时返回这些周期;全部周期或未知时返回 []。 */
+export function partialPausedSeasons(source: FreshnessSource): string[] {
+  if (source.status !== 'quarantined' || !source.quarantine) return []
+  const seasons = STATUS_SEASONS.filter((season) =>
+    source.quarantine!.some((q) => q.season === season)
+  )
+  return seasons.length > 0 && seasons.length < STATUS_SEASONS.length ? [...seasons] : []
+}
+
+/**
+ * 同一交易所的两种写法(Gate / Gate.io、XT / XT.COM)视为撞名:接口对在榜来源给
+ * 交易所通称「Gate」,对暂停来源回退成 slug 后取配置名「Gate.io」,两行其实是
+ * gate_cfd 与 gateio 两个不同来源,却读成同一家的重复行(#873)。
+ */
+function collisionKey(label: string): string {
+  return label.toLowerCase().replace(/\.(io|com)(?=\s|$)/g, '')
 }
 
 const BOARD_TYPE_LABEL_KEY: Record<string, string> = {
@@ -122,9 +151,9 @@ export function buildSourceRows(
 
   // 同名消歧:标签撞车时,改用各自配置名(Bybit MT5 / Gate CFD …)。
   const counts = new Map<string, number>()
-  for (const l of labels) counts.set(l, (counts.get(l) ?? 0) + 1)
+  for (const l of labels) counts.set(collisionKey(l), (counts.get(collisionKey(l)) ?? 0) + 1)
   const resolved = unique.map((s, i) => {
-    if ((counts.get(labels[i]) ?? 0) < 2) return labels[i]
+    if ((counts.get(collisionKey(labels[i])) ?? 0) < 2) return labels[i]
     const alt = configName(s.platform)
     return alt && alt !== names[i] ? withBoardType(alt, s.platform, t) : labels[i]
   })
@@ -142,6 +171,7 @@ export function buildSourceRows(
       status: s.status,
       level: levelForSource(s.status),
       paused: s.status === 'quarantined',
+      pausedSeasons: partialPausedSeasons(s),
       lastUpdate: s.lastUpdate,
     }))
     .sort((a, b) => a.label.localeCompare(b.label) || a.platform.localeCompare(b.platform))
@@ -181,8 +211,10 @@ export function deriveFreshnessView(details: FreshnessDetailsLike): FreshnessVie
     fresh,
     paused: unique.length - active.length,
     allBoardsVisible,
-    // 板块都在榜但数据延迟时不再显示绿色「正常展示」。
-    coverageLevel: allBoardsVisible && allFresh ? 'operational' : 'degraded',
+    // 板块都在榜但数据延迟时不再显示绿色「正常展示」;有来源暂停展示时同样不能
+    // 写「所有板块均正常展示」(#873:结论曾与下方 6 行「暂停展示」并存)。
+    coverageLevel:
+      allBoardsVisible && allFresh && unique.length === active.length ? 'operational' : 'degraded',
     freshnessLevel: allFresh ? 'operational' : 'degraded',
     publicationLevel:
       details.latestSuccessfulPublicationAt && allFresh ? 'operational' : 'degraded',
