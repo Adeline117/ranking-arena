@@ -104,6 +104,20 @@ export const WORKER_DB_FENCE_RENEW_RETRY_MAX_RETRIES = 5
 export const WORKER_DB_FENCE_RENEW_RETRY_MIN_REMAINING_MS =
   INGEST_DB_CONNECTION_TIMEOUT_MS + WORKER_DB_FENCE_WRITE_FINALIZE_MARGIN_MS
 
+/**
+ * #811: a fenced write whose pool connect fails has applied nothing (no
+ * BEGIN was sent), so the connect alone is replayed, with bounded backoff,
+ * inside the write's own deadline. Before this, one connect timeout under a
+ * load spike (the even-hour scoring window) fenced the whole authority and
+ * restarted the worker, discarding a ~1h50 bybit_mt5 7D capture. Every
+ * failure after the connect, and a connect that runs the write out of
+ * budget, still fences at once.
+ */
+export const WORKER_DB_FENCE_WRITE_CONNECT_RETRY_BASE_DELAY_MS = 1_000
+export const WORKER_DB_FENCE_WRITE_CONNECT_RETRY_MAX_RETRIES = 3
+export const WORKER_DB_FENCE_WRITE_CONNECT_RETRY_MIN_REMAINING_MS =
+  INGEST_DB_CONNECTION_TIMEOUT_MS + WORKER_DB_FENCE_WRITE_FINALIZE_MARGIN_MS
+
 const MAX_SAFE_DATABASE_INTEGER = 9_007_199_254_740_000
 const DATABASE_RESULT_ALIAS = 'worker_db_fence'
 const CANONICAL_DECIMAL = /^[1-9][0-9]*$/
@@ -1416,15 +1430,56 @@ export async function acquireWorkerDbFenceAuthority({
     try {
       scheduleWriteDeadline()
       if (writeAbortController.signal.aborted) throw writeAbortError()
-      const connecting = connect().then((connectedClient) => {
-        if (writeAbortController.signal.aborted) {
-          destroyClient(connectedClient, true)
-          throw writeAbortError()
+      const connectOnce = (): Promise<WorkerDbFenceClient> => {
+        const connecting = connect().then((connectedClient) => {
+          if (writeAbortController.signal.aborted) {
+            destroyClient(connectedClient, true)
+            throw writeAbortError()
+          }
+          client = connectedClient
+          return connectedClient
+        })
+        return Promise.race([connecting, aborted])
+      }
+      let connectRetries = 0
+      let connectedClient: WorkerDbFenceClient
+      for (;;) {
+        try {
+          connectedClient = await connectOnce()
+          break
+        } catch (error) {
+          if (writeAbortController.signal.aborted || error instanceof WorkerDbFenceError) {
+            throw error
+          }
+          const delayMs = WORKER_DB_FENCE_WRITE_CONNECT_RETRY_BASE_DELAY_MS * 2 ** connectRetries
+          const remainingAfterDelayMs = writeDeadlineAt - monotonicNow() - delayMs
+          if (
+            connectRetries >= WORKER_DB_FENCE_WRITE_CONNECT_RETRY_MAX_RETRIES ||
+            remainingAfterDelayMs < WORKER_DB_FENCE_WRITE_CONNECT_RETRY_MIN_REMAINING_MS ||
+            !isActive()
+          ) {
+            throw error
+          }
+          connectRetries += 1
+          console.warn(
+            `[worker-db-fence] DB fence write connect failed before BEGIN; ` +
+              `retry ${connectRetries}/${WORKER_DB_FENCE_WRITE_CONNECT_RETRY_MAX_RETRIES} ` +
+              `in ${delayMs} ms, ${Math.floor(remainingAfterDelayMs)} ms of write budget left after it`
+          )
+          let delayTimer: NodeJS.Timeout | undefined
+          try {
+            await Promise.race([
+              new Promise<void>((resolve) => {
+                delayTimer = setTimeout(resolve, delayMs)
+                delayTimer.unref?.()
+              }),
+              aborted,
+            ])
+          } finally {
+            if (delayTimer !== undefined) clearTimeout(delayTimer)
+          }
         }
-        client = connectedClient
-        return connectedClient
-      })
-      const connectedClient = await Promise.race([connecting, aborted])
+      }
 
       controlStep = 'begin'
       const beginResult = await connectedClient.query<QueryResultRow, unknown[]>(
