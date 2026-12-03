@@ -1603,12 +1603,16 @@ export async function processTierA(
     }
 
     // 4. Re-parse exactly as the capture path did (scrapedAt = attempt start).
+    //    The window too: a board whose one response carries every window
+    //    (hyperliquid, phemex, bingx) selects its fields by ctx.timeframe and
+    //    refuses to parse without it.
     const ctx: ParseCtx = {
       sourceSlug: src.slug,
       currency: src.currency,
       tfLabelMap: src.tf_label_map,
       scrapedAt: attempt.recordedStartedAt,
       meta: src.meta,
+      timeframe,
     }
     const requiredFields = ((src.meta.required_fields as string[]) ?? []) as Array<
       keyof ParsedLeaderboardRow

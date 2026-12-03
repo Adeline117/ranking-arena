@@ -4031,6 +4031,30 @@ describe('Tier-A board-series publication guard', () => {
       expectRescanned(captureLeaderboard)
     })
 
+    it('re-parses with the window the capture was parsed with', async () => {
+      // A window-agnostic board (hyperliquid, phemex, bingx) selects its
+      // fields by ctx.timeframe and throws without it; the republish must
+      // hand the parser the same window as the capture did.
+      const { captureLeaderboard } = await recordCaptureThatFailedToPublish()
+      const adapter = mockGetAdapter.mock.results.at(-1)!.value as {
+        parseLeaderboard: (raw: unknown, ctx: { timeframe?: number }) => unknown
+      }
+      const parse = adapter.parseLeaderboard
+      const windows: Array<number | undefined> = []
+      adapter.parseLeaderboard = (raw, ctx) => {
+        windows.push(ctx.timeframe)
+        if (ctx.timeframe !== 30) throw new Error('parse needs the window')
+        return parse(raw, ctx)
+      }
+
+      await expect(processTierA(job)).resolves.toHaveLength(1)
+
+      expect(windows.length).toBeGreaterThan(0)
+      expect(new Set(windows)).toEqual(new Set([30]))
+      expect(captureLeaderboard).not.toHaveBeenCalled()
+      expect(warnLines().some((line) => line.includes('republish skipped'))).toBe(false)
+    })
+
     it('skips parse_mismatch when the adapter parser now throws', async () => {
       const { captureLeaderboard, attempt } = await recordCaptureThatFailedToPublish()
       const adapter = mockGetAdapter.mock.results.at(-1)!.value as {
