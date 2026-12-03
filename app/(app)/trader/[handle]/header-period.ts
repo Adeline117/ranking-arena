@@ -201,14 +201,20 @@ export function headerSupportingMetrics(
  */
 export function headerLegacyPnl(
   period: HeaderPeriod,
-  input: { visible: { pnl_currency?: string | null }; supportingPnl: number | null }
+  input: {
+    visible: { pnl_currency?: string | null }
+    supportingPnl: number | null
+    /** The account's performance record; `has_period_90d: false` = no 90D row. */
+    performance?: { has_period_90d?: boolean } | null
+  }
 ): { pnl: number | null; currency: string | null } {
+  if (period !== '90D') return { pnl: input.supportingPnl, currency: null }
+  // The reader falls back 90D → 30D → 7D, so without a 90D row the headline
+  // PnL belongs to a shorter period: never show it (or its unit) as 90D.
+  if (input.performance?.has_period_90d === false) return { pnl: null, currency: null }
   return {
     pnl: input.supportingPnl,
-    currency:
-      period === '90D'
-        ? publishedPnlCurrency(input.supportingPnl, input.visible.pnl_currency)
-        : null,
+    currency: publishedPnlCurrency(input.supportingPnl, input.visible.pnl_currency),
   }
 }
 

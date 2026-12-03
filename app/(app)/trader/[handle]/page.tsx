@@ -34,6 +34,7 @@ import {
 } from './profile-identity'
 import { traderCanonicalPath } from '@/lib/seo/trader-url'
 import { scoreDisplayState, withoutScores, type IdleWindows } from './idle-window'
+import { ninetyDayHeadline } from './header-period'
 import { BASE_URL } from '@/lib/constants/urls'
 import {
   generateTraderProfilePageSchema,
@@ -965,10 +966,12 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
           roi: ((serverTraderData.performance as Record<string, unknown>).roi_90d ?? null) as
             | number
             | null,
-          pnl: (serverTraderData.performance as Record<string, unknown>).pnl as number | null,
-          // #802: set together with pnl, only when the published row verified it.
-          pnl_currency: ((serverTraderData.performance as Record<string, unknown>).pnl_currency ??
-            null) as string | null,
+          // #847: `performance.pnl` is the primary period's row (90D → 30D → 7D
+          // fallback). Under the 90D label only a real 90D row may show its PnL
+          // and verified currency (#802); a 30D/7D-only trader shows "—".
+          pnl: ninetyDayHeadline(serverTraderData.performance as Record<string, unknown>).pnl,
+          pnl_currency: ninetyDayHeadline(serverTraderData.performance as Record<string, unknown>)
+            .pnl_currency,
           win_rate: (serverTraderData.performance as Record<string, unknown>).win_rate as
             | number
             | null,

@@ -364,6 +364,28 @@ describe('headerLegacyPnl (#847)', () => {
     expect(headerLegacyPnl('30D', input)).toEqual({ pnl: 12, currency: null })
   })
 
+  it('a trader with only a 30D row shows "—" under 90D, never the 30D PnL or its currency', () => {
+    // The reader fell back to the 30D row: pnl / pnl_currency are 30D values.
+    const thirtyOnlyRow = { has_period_90d: false, pnl: 300, pnl_currency: 'USDT', pnl_30d: 300 }
+    expect(
+      headerLegacyPnl('90D', {
+        visible: { pnl_currency: 'USDT' },
+        supportingPnl: 300,
+        performance: thirtyOnlyRow,
+      })
+    ).toEqual({ pnl: null, currency: null })
+    // The server-built 90D headline withholds both as well.
+    expect(ninetyDayHeadline(thirtyOnlyRow)).toMatchObject({ pnl: null, pnl_currency: null })
+    // A real 90D row still shows.
+    expect(
+      headerLegacyPnl('90D', {
+        visible: { pnl_currency: 'USDT' },
+        supportingPnl: 900,
+        performance: { has_period_90d: true },
+      })
+    ).toEqual({ pnl: 900, currency: 'USDT' })
+  })
+
   it('no currency without a value', () => {
     expect(
       headerLegacyPnl('90D', { visible: { pnl_currency: 'USDT' }, supportingPnl: null })

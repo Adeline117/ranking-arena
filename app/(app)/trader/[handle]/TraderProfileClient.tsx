@@ -1310,7 +1310,11 @@ export default function TraderProfileClient({
         entries: headerFirstScreen?.entries,
         accountDetailReady,
       })
-    : headerLegacyPnl(selectedPeriod, { visible: visibleData, supportingPnl: headerSupporting.pnl })
+    : headerLegacyPnl(selectedPeriod, {
+        visible: visibleData,
+        supportingPnl: headerSupporting.pnl,
+        performance: headerPerformance,
+      })
 
   // 即看即算: for a web3 wallet with no on-chain data yet, compute it on demand
   // (bounded) instead of waiting for the 12h rotation, then refetch.
