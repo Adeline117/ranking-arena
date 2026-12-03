@@ -28,6 +28,7 @@ import { validateLeaderboardRows } from '../../../staging/validate'
 import { attemptBoundEvidenceForCapture } from '../../../testing/attempt-bound-evidence'
 
 const SERVED = 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/v2'
+const ROSTER = 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/ai'
 
 type Row = Record<string, unknown>
 type Content = { total: number; content: Row[] }
@@ -40,6 +41,8 @@ function fixture(name: string): Record<string, unknown> {
 }
 
 const LIVE = fixture('traders-v2-p1.json') as { data: Content }
+/** traders/ai as served (10 enabled agents). */
+const LIVE_ROSTER = fixture('ai-list.json')
 const TEMPLATE = LIVE.data.content[0]
 
 /** A board of `count` distinct traders built from the live row shape. */
@@ -96,15 +99,27 @@ function source(pageSize: number, meta: Record<string, unknown> = {}): SourceRow
   } as unknown as SourceRow
 }
 
-/** Capture with `answer(page)` per request; parse, validate and bind as Tier-A does. */
-async function evidence(pageSize: number, answer: (page: number) => unknown) {
+const isRoster = (request: ReplayRequestTemplate) => request.url === ROSTER
+
+/**
+ * Capture with `answer(page)` per board request; parse, validate and bind as
+ * Tier-A does. `requests` holds the board requests; the one roster request of
+ * the attempt is answered with `roster` and returned as `rosterRequests`.
+ */
+async function evidence(
+  pageSize: number,
+  answer: (page: number) => unknown,
+  roster: unknown = LIVE_ROSTER
+) {
   const src = source(pageSize)
-  const requests: ReplayRequestTemplate[] = []
+  const all: ReplayRequestTemplate[] = []
   const capture = await mexcAdapter.captureLeaderboard!(
-    session(requests, (request) => answer(pageOf(request))),
+    session(all, (request) => (isRoster(request) ? roster : answer(pageOf(request)))),
     src,
     7
   )
+  const requests = all.filter((request) => !isRoster(request))
+  const rosterRequests = all.filter(isRoster)
   if (isPartitionedNumericLeaderboardCapture(capture)) throw new Error('identity capture')
   const rows = capture.parsePages.flatMap(
     (page) =>
@@ -119,6 +134,7 @@ async function evidence(pageSize: number, answer: (page: number) => unknown) {
   const validated = validateLeaderboardRows(rows)
   return {
     requests,
+    rosterRequests,
     capture,
     rows,
     validated,
@@ -306,6 +322,49 @@ describe('mexc captureLeaderboard', () => {
       /page_size must be 1\.\.100/
     )
     expect(requests).toHaveLength(0)
+  })
+
+  it('records the AI roster of the same attempt as identity evidence (#772)', async () => {
+    const board = traders(10)
+    const { requests, rosterRequests, capture, bound } = await evidence(100, (page) =>
+      servedPage(board, page, 100, 10)
+    )
+
+    // One roster request, after the board, with no query.
+    expect(requests).toHaveLength(1)
+    expect(rosterRequests.map((request) => request.url)).toEqual([ROSTER])
+    expect(capture.identityEvidence).toMatchObject({
+      kind: 'uid_roster',
+      httpStatus: 200,
+      rawPage: { pageIndex: 1, url: ROSTER, payload: LIVE_ROSTER },
+    })
+    // The board evidence is untouched: same pages, same completeness proof.
+    expect(capture.sourcePages).toHaveLength(1)
+    expect(bound).toMatchObject({ completenessMode: 'exhausted', trustBound: true })
+  })
+
+  it('shadow stage: an unreadable roster leaves the board capture as it is', async () => {
+    const board = traders(10)
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      for (const roster of [
+        { success: false, code: 510, message: 'Request frequently too fast!' },
+        { success: true, code: 0, data: {} },
+        { success: true, code: 0, data: { traders: [{ name: 'no-uid' }] } },
+      ]) {
+        const { capture, rows, bound } = await evidence(
+          100,
+          (page) => servedPage(board, page, 100, 10),
+          roster
+        )
+        expect(capture.identityEvidence).toBeUndefined()
+        expect(rows).toHaveLength(10)
+        expect(bound).toMatchObject({ completenessMode: 'exhausted', trustBound: true })
+      }
+      expect(warn).toHaveBeenCalledTimes(3)
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('persists no request headers in the RAW request evidence', async () => {

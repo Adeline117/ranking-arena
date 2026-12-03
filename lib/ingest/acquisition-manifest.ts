@@ -31,6 +31,14 @@ export const LEADERBOARD_PARTITIONED_NUMERIC_PARSER_PAGE_CONTRACT =
   'arena.ingest.partitioned-numeric-parser-page@1' as const
 
 /** Legacy builder/parser alias retained until the Tier-A @3 cutover. */
+/**
+ * One exact upstream response that identifies traders of the board but is not
+ * a board page (#772: MEXC's AI-agent roster, traders/ai). It is captured in
+ * the same attempt, hashed into the manifest, and handed to the parser, so the
+ * identities parsed from the board are replayable from RAW.
+ */
+export const LEADERBOARD_IDENTITY_EVIDENCE_CONTRACT = 'arena.leaderboard-identity-evidence@1'
+
 export const LEADERBOARD_ACQUISITION_MANIFEST_CONTRACT =
   LEADERBOARD_ACQUISITION_MANIFEST_V2_CONTRACT
 
@@ -390,6 +398,45 @@ const durableManifestStructuralSchema = z
   })
   .strict()
 
+const identityEvidenceHttpStatusSchema = safePositiveIntegerSchema.refine(
+  (value) => value >= 200 && value <= 299,
+  'identity evidence must be a successful HTTP answer'
+)
+
+const durableIdentityEvidenceSchema = z
+  .object({
+    data_contract: z.literal(LEADERBOARD_IDENTITY_EVIDENCE_CONTRACT),
+    kind: z.literal('uid_roster'),
+    url: canonicalHttpUrlSchema,
+    fetched_at: canonicalTimestampSchema,
+    payload: z
+      .object({
+        serialization_contract: z.literal(STRICT_CANONICAL_JSON_CONTRACT),
+        sha256: sha256Schema,
+      })
+      .strict(),
+    request_sha256: sha256Schema,
+    http_status: identityEvidenceHttpStatusSchema,
+  })
+  .strict()
+
+/**
+ * A capture hands over the exact response (`raw_page`). A replay of a stored
+ * attempt hands back the block its manifest recorded (`recorded`), which the
+ * rebuilt manifest must reproduce byte for byte.
+ */
+const identityEvidenceInputSchema = z.union([
+  z
+    .object({
+      kind: z.literal('uid_roster'),
+      raw_page: rawPageSchema,
+      request_sha256: sha256Schema,
+      http_status: identityEvidenceHttpStatusSchema,
+    })
+    .strict(),
+  z.object({ recorded: durableIdentityEvidenceSchema }).strict(),
+])
+
 const durableManifestV3StructuralSchema = durableManifestStructuralSchema
   .omit({ data_contract: true })
   .extend({
@@ -397,6 +444,8 @@ const durableManifestV3StructuralSchema = durableManifestStructuralSchema
     acquisition_attempt: acquisitionAttemptBindingSchema,
     /** Present only for an exhausted-mode capture (acquisition-exhaustion.ts). */
     completeness: leaderboardExhaustionCompletenessSchema.optional(),
+    /** Present only when the capture read identity evidence (#772). */
+    identity_evidence: durableIdentityEvidenceSchema.optional(),
   })
   .strict()
 
@@ -404,6 +453,7 @@ const buildV3InputSchema = buildInputSchema
   .extend({
     acquisition_attempt: acquisitionAttemptBindingSchema,
     completeness: leaderboardExhaustionCompletenessSchema.optional(),
+    identity_evidence: identityEvidenceInputSchema.optional(),
   })
   .strict()
 
@@ -562,6 +612,15 @@ export interface BuildLeaderboardAcquisitionManifestV3Input extends BuildLeaderb
   }
   /** Exhausted-mode completeness evidence from the capture (absent = reported-total mode). */
   completeness?: LeaderboardExhaustionCompleteness
+  /** The capture's identity evidence response, when it read one (#772). */
+  identity_evidence?:
+    | {
+        kind: 'uid_roster'
+        raw_page: RawPage
+        request_sha256: string
+        http_status: number
+      }
+    | { recorded: LeaderboardIdentityEvidence }
 }
 
 export type BuildLeaderboardAcquisitionManifestV4Input = Omit<
@@ -599,6 +658,7 @@ export type BuildLeaderboardAcquisitionManifestV4Input = Omit<
   completeness?: LeaderboardExhaustionCompleteness
 }
 
+export type LeaderboardIdentityEvidence = z.infer<typeof durableIdentityEvidenceSchema>
 export type LeaderboardAcquisitionManifest = z.infer<typeof durableManifestStructuralSchema>
 export type LeaderboardAcquisitionManifestV3 = z.infer<typeof durableManifestV3StructuralSchema>
 export type LeaderboardAcquisitionManifestV4 = z.infer<typeof durableManifestV4StructuralSchema>
@@ -2140,7 +2200,12 @@ export function buildLeaderboardAcquisitionManifestV3(
   rawInput: BuildLeaderboardAcquisitionManifestV3Input
 ): BuiltLeaderboardAcquisitionManifestV3 {
   const input = buildV3InputSchema.parse(rawInput)
-  const { acquisition_attempt: acquisitionAttempt, completeness, ...legacyInput } = input
+  const {
+    acquisition_attempt: acquisitionAttempt,
+    completeness,
+    identity_evidence: identityEvidence,
+    ...legacyInput
+  } = input
   const legacy = buildLeaderboardAcquisitionManifest(legacyInput)
   const { data_contract: _legacyContract, ...body } = legacy.manifest
   const structural: LeaderboardAcquisitionManifestV3 = {
@@ -2148,6 +2213,25 @@ export function buildLeaderboardAcquisitionManifestV3(
     data_contract: LEADERBOARD_ACQUISITION_MANIFEST_V3_CONTRACT,
     acquisition_attempt: acquisitionAttempt,
     ...(completeness ? { completeness } : {}),
+    ...(identityEvidence
+      ? {
+          identity_evidence:
+            'recorded' in identityEvidence
+              ? identityEvidence.recorded
+              : {
+                  data_contract: LEADERBOARD_IDENTITY_EVIDENCE_CONTRACT,
+                  kind: identityEvidence.kind,
+                  url: identityEvidence.raw_page.url,
+                  fetched_at: identityEvidence.raw_page.fetchedAt,
+                  payload: {
+                    serialization_contract: STRICT_CANONICAL_JSON_CONTRACT,
+                    sha256: strictCanonicalSha256(identityEvidence.raw_page.payload),
+                  },
+                  request_sha256: identityEvidence.request_sha256,
+                  http_status: identityEvidence.http_status,
+                },
+        }
+      : {}),
   }
   if (completeness) {
     // The legacy body cannot see exhaustion evidence; assess it on the V3 body.
