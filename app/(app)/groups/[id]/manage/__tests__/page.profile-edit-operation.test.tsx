@@ -17,7 +17,6 @@ const mockShowDangerConfirm = jest.fn()
 const mockUseAuthSession = jest.fn()
 const mockSupabaseFrom = jest.fn()
 const showToast = jest.fn()
-let mockIsPro = true
 let mockGroupPremium = false
 
 jest.mock('next/navigation', () => ({
@@ -36,9 +35,6 @@ jest.mock('@/lib/hooks/useAuthSession', () => ({
 }))
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   useLanguage: () => ({ language: 'en', t: (key: string) => key }),
-}))
-jest.mock('@/app/components/home/hooks/useSubscription', () => ({
-  useSubscription: () => ({ isPro: mockIsPro }),
 }))
 jest.mock('@/app/components/ui/Toast', () => ({ useToast: () => ({ showToast }) }))
 jest.mock('@/app/components/ui/Dialog', () => ({
@@ -277,7 +273,6 @@ describe('group profile edit submit operation', () => {
     window.localStorage.clear()
     __resetViewerScopeForTests()
     __resetGroupApplicationOperationsForTests()
-    mockIsPro = true
     mockGroupPremium = false
     mockShowDangerConfirm.mockResolvedValue(false)
     Object.defineProperty(globalThis, 'fetch', { configurable: true, value: mockFetch })
@@ -339,17 +334,19 @@ describe('group profile edit submit operation', () => {
     expect(operationBody(3).operation_id).not.toBe(operationBody(2).operation_id)
   })
 
-  it('preserves an existing premium flag when the owner is no longer Pro', async () => {
-    mockIsPro = false
-    mockGroupPremium = true
-    installSupabaseMock()
-    mockAuthedFetch.mockResolvedValue({ ok: false, status: 503, data: null })
-    render(<GroupManagePage params={Promise.resolve({ id: GROUP_ID })} />)
-    await openSettings()
-    fireEvent.click(screen.getByTestId('profile-edit-submit'))
-    await waitFor(() => expect(mockAuthedFetch).toHaveBeenCalledTimes(1))
-    expect(operationBody(0).is_premium_only).toBe(true)
-  })
+  it.each([true, false])(
+    'carries the stored premium flag (%p) through an edit unchanged',
+    async (storedFlag) => {
+      mockGroupPremium = storedFlag
+      installSupabaseMock()
+      mockAuthedFetch.mockResolvedValue({ ok: false, status: 503, data: null })
+      render(<GroupManagePage params={Promise.resolve({ id: GROUP_ID })} />)
+      await openSettings()
+      fireEvent.click(screen.getByTestId('profile-edit-submit'))
+      await waitFor(() => expect(mockAuthedFetch).toHaveBeenCalledTimes(1))
+      expect(operationBody(0).is_premium_only).toBe(storedFlag)
+    }
+  )
 
   it('keeps the existing primary name for an English-only edit', async () => {
     mockAuthedFetch.mockResolvedValue({ ok: false, status: 503, data: null })
@@ -544,7 +541,7 @@ describe('group profile edit submit operation', () => {
     )
     const suffix = source.slice(source.indexOf('  const inputStyle:'))
     expect(createHash('sha256').update(suffix).digest('hex')).toBe(
-      'b8d3f7b5b6c9db6b5c615ddac884e27830e5e912f8292e7dfa2618fca50a5a00'
+      '0008e59180ddb64c635c4d7a097390c66fdcafda9995f0148ef237aa050e54eb'
     )
 
     const activityRenderStart = source.indexOf('  if (loading)\n')
