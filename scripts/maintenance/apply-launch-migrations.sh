@@ -865,6 +865,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 96-row gap over the exhaustion allowance. One data row, refused unless the
 # current value is exactly 2500; no catalog change, no serving row, nothing
 # 192134 guards, so it can follow any entry above and 192134 stays last.
+# 20261202212025 lowers bingx_futures arena.sources.rate_budget_ms 2500 -> 1000
+# (#867): a pass of about 92 pages that straddles a board recompute is refused
+# by the exhaustion proof, and a shorter pass straddles fewer. One data row,
+# refused unless the current value is exactly 2500; no catalog change, no
+# serving row (bingx_futures is shadow), nothing 192134 guards, so it can
+# follow any entry above and 192134 stays last.
 # 20261202182549 lets the native rank-publication trust rule grade a V4
 # (manifest@4) board on the attempt evidence its publication bound into the
 # snapshot (#856): a V4 publication writes no metric-trust run, so until this
@@ -985,6 +991,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130114330_usdx_rank_board_split_on.sql
   20261130224628_leaderboard_ranks_pnl_currency.sql
   20261202191203_bybit_mt5_rate_budget_step1.sql
+  20261202212025_bingx_futures_rate_budget_step1.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
