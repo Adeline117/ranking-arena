@@ -30,7 +30,7 @@
 
 import type { Job } from 'bullmq'
 import { getConnection } from '../../connection'
-import { getIngestPool } from '@/lib/ingest/db'
+import { getIngestPool, ingestClientConnect } from '@/lib/ingest/db'
 import { cleanupRawObjects } from '@/lib/ingest/raw'
 import { runRawRetention } from '@/lib/ingest/raw-retention'
 import {
@@ -116,7 +116,16 @@ export async function processMaintenance(_job: Job): Promise<Record<string, unkn
         return r.rowCount ?? 0
       },
     ],
-    ['trader_lifecycle', () => refreshTraderLifecycle(getIngestPool())],
+    [
+      'trader_lifecycle',
+      // Checked-out clients go through ingestClientConnect so a dropped
+      // connection is logged and discarded instead of crashing the worker.
+      () =>
+        refreshTraderLifecycle({
+          query: (text, values) => getIngestPool().query(text, values),
+          connect: ingestClientConnect,
+        }),
+    ],
     [
       'profile_cache_expiry',
       async () => {
