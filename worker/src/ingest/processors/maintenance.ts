@@ -18,7 +18,9 @@
  *   9. RAW retention backlog (20261118134316): estimated census + bounded
  *      pointer/orphan pages (5,000 rows, 15s per statement, 60s per run; a
  *      page timeout ends the run, it is not a step failure), count only unless
- *      INGEST_RAW_RETENTION_DELETE=1 AND the DB switch is on;
+ *      INGEST_RAW_RETENTION_DELETE=1 AND the DB switch is on; in delete mode
+ *      the orphan drain + extra 500-pointer GC batches get their own 10min
+ *      budget after the scans (#750);
  *      INGEST_RAW_RETENTION=off skips the step
  *  10. trader lifecycle labels T1-T7 (20261130114537): bounded primary-key
  *      batches (2,000 rows, 15s per statement, 60s per run, resumable
