@@ -83,6 +83,7 @@ jest.mock('@/lib/ingest/raw', () => ({
       this.failure = failure
     }
   },
+  TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE: 'tier_a_identity_evidence',
   readAttemptBoundLeaderboardTrustRawPayload: async (
     input: unknown,
     runTransaction: (operation: (transaction: unknown) => Promise<unknown>) => Promise<unknown>
@@ -1513,6 +1514,71 @@ describe('Tier-A board-series publication guard', () => {
       }),
       expect.objectContaining({ consumedRegion: 'local' })
     )
+  })
+
+  it('binds identity evidence into the manifest and stores its exact response (#772)', async () => {
+    const roster = { success: true, code: 0, data: { traders: [{ uid: '82064252' }] } }
+    const identityEvidence = {
+      kind: 'uid_roster' as const,
+      rawPage: {
+        pageIndex: 1,
+        payload: roster,
+        url: 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/ai',
+        fetchedAt: '2026-07-20T00:00:03.000Z',
+      },
+      requestSha256: 'c'.repeat(64),
+      httpStatus: 200,
+    }
+    const parseLeaderboard = jest.fn(() => ({ rows: [row], reportedTotal: 1 }))
+    mockGetAdapter.mockReturnValue({
+      captureLeaderboard: async () => capturedLeaderboard({ identityEvidence }),
+      listLeaderboard: async function* () {
+        throw new Error('legacy stream must not run')
+      },
+      parseLeaderboard,
+      parseLeaderboardSeries: () => new Map(),
+    })
+
+    await expect(processTierA(job)).resolves.toHaveLength(1)
+
+    const artifactInput = attemptBoundRawWrites()[0]
+    expect(artifactInput.manifest.identity_evidence).toEqual({
+      data_contract: 'arena.leaderboard-identity-evidence@1',
+      kind: 'uid_roster',
+      url: identityEvidence.rawPage.url,
+      fetched_at: identityEvidence.rawPage.fetchedAt,
+      payload: {
+        serialization_contract: STRICT_CANONICAL_JSON_CONTRACT,
+        sha256: strictCanonicalSha256(roster),
+      },
+      request_sha256: identityEvidence.requestSha256,
+      http_status: 200,
+    })
+    expect(artifactInput.sourceRunId).toBe(strictCanonicalSha256(artifactInput.manifest))
+    // The exact response is one RAW object bound to the attempt's source run,
+    // written before the attempt is finished and before anything is published.
+    expect(mockWriteRawObject).toHaveBeenCalledTimes(1)
+    expect(mockWriteRawObject).toHaveBeenCalledWith({
+      sourceId: src.id,
+      sourceSlug: src.slug,
+      jobType: 'tier_a_identity_evidence',
+      timeframe: 30,
+      payload: roster,
+      serialization: STRICT_CANONICAL_JSON_CONTRACT,
+      meta: {
+        source_run_id: artifactInput.sourceRunId,
+        identity_evidence: artifactInput.manifest.identity_evidence,
+        acquisition_attempt: expect.objectContaining({
+          attempt_id: expect.any(String),
+          attempt_seq: expect.any(Number),
+        }),
+      },
+    })
+    expect(mockWriteRawObject.mock.invocationCallOrder[0]).toBeLessThan(
+      mockPublishTrustedLeaderboardSnapshot.mock.invocationCallOrder[0]
+    )
+    // Shadow stage: the parser is not handed the evidence.
+    expect(parseLeaderboard.mock.calls[0][1]).not.toHaveProperty('identityEvidence')
   })
 
   it('anchors capture ranks to observed source rows when configured page size is unknown', async () => {
@@ -3841,6 +3907,43 @@ describe('Tier-A board-series publication guard', () => {
       await expect(processTierA(job)).resolves.toHaveLength(1)
 
       expect(mockFindLatestTierAWindowAttempt).not.toHaveBeenCalled()
+    })
+
+    it('re-publishes a recorded capture that carries identity evidence (#772)', async () => {
+      const { captureLeaderboard, storedManifest, projection } =
+        await recordCaptureThatFailedToPublish({
+          capture: () =>
+            capturedLeaderboard({
+              identityEvidence: {
+                kind: 'uid_roster',
+                rawPage: {
+                  pageIndex: 1,
+                  payload: { success: true, code: 0, data: { traders: [{ uid: '82064252' }] } },
+                  url: 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/ai',
+                  fetchedAt: '2026-07-20T00:00:03.000Z',
+                },
+                requestSha256: 'c'.repeat(64),
+                httpStatus: 200,
+              },
+            }),
+        })
+      expect(storedManifest).toHaveProperty('identity_evidence')
+      mockWriteRawObject.mockClear()
+
+      const results = await processTierA(job)
+
+      // The rebuilt manifest reproduces the recorded block, so the stored
+      // attempt is republished as it is: no rescan, no second RAW object.
+      expect(results).toEqual([
+        expect.objectContaining({ timeframe: 30, actualCount: 1, snapshotId: 777 }),
+      ])
+      expect(captureLeaderboard).not.toHaveBeenCalled()
+      expect(mockWriteRawObject).not.toHaveBeenCalled()
+      expect(mockRecordRepublishReceipt).toHaveBeenCalledTimes(1)
+      expect(mockRecordRepublishReceipt.mock.calls[0][1]).toEqual(
+        expect.objectContaining({ sourceRunId: projection.sourceRunId })
+      )
+      expect(warnLines().some((line) => line.includes('republish skipped'))).toBe(false)
     })
 
     it('re-publishes the recorded capture without rescanning or starting an attempt', async () => {

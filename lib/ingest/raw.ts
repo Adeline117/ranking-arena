@@ -152,7 +152,14 @@ function getStorageClient(): SupabaseClient {
 }
 
 export type TierARawJobType = 'tier_a' | 'tier_a_manifest' | 'tier_a_failure'
+/**
+ * `tier_a_identity_evidence`: the exact identity-evidence response of one
+ * Tier-A attempt (#772). It is not one of the claim-guarded trust artifacts:
+ * the attempt's manifest binds it by payload hash.
+ */
+export const TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE = 'tier_a_identity_evidence' as const
 export type NonTierARawJobType =
+  | typeof TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE
   | 'tier_b'
   | 'tier_b_series'
   | 'tier_c'
