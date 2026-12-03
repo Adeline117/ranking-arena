@@ -888,6 +888,13 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # bingx_futures Tier-A run fails as it does now, so it follows that worker
 # release. bingx_futures is shadow (in no expected set), so it changes no
 # serving row, and it touches no table 192134 guards, so 192134 stays last.
+# 20261203110711 sets bitfinex arena.sources.pagination_kind NULL -> 'numeric'
+# (#881): 20261130120413 registered the bitfinex contracts but left the kind
+# NULL, so every Tier-A run fails before any request. One data value on one
+# row, refused unless the row and its three contracts are exactly as
+# production held them on 2026-12-03 (shadow included), so it follows
+# 20261130120413; no catalog change, no serving row (bitfinex is shadow),
+# nothing 192134 guards, so 192134 stays last.
 # 20261202182549 lets the native rank-publication trust rule grade a V4
 # (manifest@4) board on the attempt evidence its publication bound into the
 # snapshot (#856): a V4 publication writes no metric-trust run, so until this
@@ -1011,6 +1018,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261202191203_bybit_mt5_rate_budget_step1.sql
   20261202212025_bingx_futures_rate_budget_step1.sql
   20261202212443_bingx_futures_attempt_bound_capture_contract.sql
+  20261203110711_bitfinex_numeric_pagination_kind.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql
