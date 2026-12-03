@@ -133,10 +133,6 @@ const SignalChips = dynamic(() => import('@/app/components/trader/serving/Signal
 const AbilityRadar = dynamic(() => import('@/app/components/trader/serving/AbilityRadar'), {
   ssr: false,
 })
-const RecentActivityCard = dynamic(
-  () => import('@/app/components/trader/serving/RecentActivityCard'),
-  { ssr: false }
-)
 const HoldingDistribution = dynamic(
   () => import('@/app/components/trader/serving/HoldingDistribution'),
   { ssr: false }
@@ -1838,19 +1834,11 @@ export default function TraderProfileClient({
                     verifiedTraderProfile={authorizationClaimSource?.profile ?? null}
                     claimedUser={visibleClaimedUser}
                     historyUnderVerification={historyUnderVerification}
+                    recentTradesEnabled={
+                      useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)
+                    }
+                    onTabChange={handleTabChange}
                   />
-                  {/* P2线 2026-07-09: order_records 此前只埋在 Stats 深处 —
-                      Overview 加最近成交预览(共享 React Query 缓存,零重复网络;
-                      能力关/无数据整卡 NULL-collapse)。#694: 放在概览主体之后,
-                      首屏先给核心指标与业绩,不再以成交列表开场。 */}
-                  {useThreeTab && !suppressAccountContent && (
-                    <RecentActivityCard
-                      source={visibleData.source}
-                      exchangeTraderId={visibleData.source_trader_id}
-                      enabled={useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)}
-                      onViewAll={() => handleTabChange('stats')}
-                    />
-                  )}
                 </Box>
 
                 {/* Stats Tab — not mounted until first visit (prevents skeleton flash in SwipeableView) */}
