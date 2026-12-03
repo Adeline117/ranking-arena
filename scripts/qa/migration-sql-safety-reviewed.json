@@ -33,5 +33,12 @@
     "review": "Reviewed 2026-11-29 under owner authorization: drops only the old unique constraint metric_trust_observations_contract_id_trader_id_snapshot_id_key (449 MB index, idx_scan 0, largest source of publication index reads) after the prebuilt UNIQUE (snapshot_id, trader_id, contract_id) index has become the new constraint in the same transaction, so uniqueness of the same column set holds throughout. Refuses without the exact valid prebuild; postflight pins the constraints and the five indexes; lock_timeout 3 s; PG17 proof (qa:metric-trust-observations-snapshot-unique-key-pg17).",
     "rule": "drop",
     "sha256": "a042c2c621343283ab9b2ff001fc1846b0b504cd04c1ae86b46bc934f85b6fd4"
+  },
+  {
+    "count": 1,
+    "path": "supabase/migrations/20261130114537_trader_lifecycle_labels.sql",
+    "review": "Reviewed 2026-12-03 (#746): the only DROP is ON COMMIT DROP on the session temp table pg_temp.trader_lifecycle_batch created inside arena.refresh_trader_lifecycle_batch; it drops nothing persistent and no catalog object outside the transaction.",
+    "rule": "drop",
+    "sha256": "3aeab21ac21eed2530253c64562ffeda2ae26d8e8b30ad7e6af156f9e5b1ad5b"
   }
 ]
