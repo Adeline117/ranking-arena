@@ -20,8 +20,13 @@ interface LegacyPortfolioConnection {
   created_at: string
 }
 
+/**
+ * Legacy portfolio cleanup. Only viewers who still hold legacy connections see
+ * this page; everyone else is sent to Settings (#848) — there is nothing to
+ * clean up, and new read-only bindings live at /exchange/auth.
+ */
 export default function PortfolioPage() {
-  const { push } = useRouter()
+  const { push, replace } = useRouter()
   const { showConfirm } = useDialog()
   const { showToast } = useToast()
   const { t } = useLanguage()
@@ -80,6 +85,13 @@ export default function PortfolioPage() {
     }
   }, [loadConnections, push])
 
+  // Nothing left to clean up (never had a legacy connection, or just removed
+  // the last one): leave instead of rendering a dead-end notice.
+  const nothingToCleanUp = !loading && !loadFailed && token !== null && connections.length === 0
+  useEffect(() => {
+    if (nothingToCleanUp) replace('/settings')
+  }, [nothingToCleanUp, replace])
+
   const removeConnection = async (connection: LegacyPortfolioConnection) => {
     if (!token || deletingId) return
     const confirmed = await showConfirm(t('portfolioRemoveExchange'), t('portfolioRemoveConfirm'))
@@ -106,6 +118,18 @@ export default function PortfolioPage() {
     }
   }
 
+  if (loading || nothingToCleanUp) {
+    return (
+      <main style={styles.page}>
+        <div style={styles.container}>
+          <p role="status" style={styles.copy}>
+            {t('loading')}
+          </p>
+        </div>
+      </main>
+    )
+  }
+
   return (
     <main style={styles.page}>
       <div style={styles.container}>
@@ -128,14 +152,6 @@ export default function PortfolioPage() {
             retry={() => token && void loadConnections(token)}
             variant="compact"
           />
-        ) : loading ? (
-          <p role="status" style={styles.copy}>
-            {t('loading')}
-          </p>
-        ) : connections.length === 0 ? (
-          <p role="status" style={styles.empty}>
-            {t('portfolioLegacyEmpty')}
-          </p>
         ) : (
           <section aria-label={t('portfolioConnectedExchanges')} style={styles.list}>
             {connections.map((connection) => (
@@ -185,14 +201,6 @@ const styles: Record<string, CSSProperties> = {
   noticeTitle: { margin: '0 0 8px', fontSize: '18px' },
   copy: { margin: '0 0 12px', color: 'var(--color-text-secondary)', lineHeight: 1.6 },
   link: { color: 'var(--color-accent-primary)', fontWeight: 600 },
-  empty: {
-    margin: 0,
-    padding: '24px',
-    textAlign: 'center',
-    color: 'var(--color-text-secondary)',
-    border: '1px dashed var(--color-border-primary)',
-    borderRadius: '12px',
-  },
   list: { display: 'grid', gap: '10px' },
   row: {
     display: 'flex',

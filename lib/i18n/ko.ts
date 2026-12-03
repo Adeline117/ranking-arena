@@ -4554,12 +4554,11 @@ const ko = {
   // Portfolio page
   portfolioPageTitle: '포트폴리오',
   portfolioTitle: '포트폴리오',
-  portfolioLegacyCleanup: '레거시 연결 정리',
-  portfolioLegacyTitle: '레거시 포트폴리오 연결은 종료되었습니다',
+  portfolioLegacyCleanup: '레거시 거래소 연결 정리',
+  portfolioLegacyTitle: '레거시 거래소 연결은 종료되었습니다',
   portfolioLegacyDescription:
-    '새 연결과 동기화는 비활성화되었습니다. 기존 암호화 자격 증명은 Arena 사본을 삭제할 수 있도록 목록에만 표시되며 순위나 프로필 인증에 사용되지 않습니다. 각 거래소에서도 기존 키를 폐기하거나 교체하세요.',
-  portfolioLegacySuccessor: '새 비공개 연결 절차 열기',
-  portfolioLegacyEmpty: '남아 있는 레거시 포트폴리오 연결이 없습니다.',
+    '레거시 연결은 더 이상 추가하거나 동기화할 수 없습니다. 아래 암호화 자격 증명은 Arena 사본을 삭제할 수 있도록 표시될 뿐이며 순위나 프로필 인증에 사용되지 않습니다. 각 거래소에서도 기존 키를 폐기하거나 교체하세요. 계속 사용하려면 새 절차로 다시 연결하세요.',
+  portfolioLegacySuccessor: '거래소 계정 다시 연결',
   portfolioConnectExchange: '거래소 연결',
   portfolioEmptyTitle: '거래소를 연결하여 포트폴리오를 추적하세요',
   portfolioConnectedExchanges: '연결된 거래소',

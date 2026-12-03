@@ -4710,12 +4710,11 @@ const en = {
   // Portfolio page
   portfolioPageTitle: 'Portfolio',
   portfolioTitle: 'Portfolio',
-  portfolioLegacyCleanup: 'Legacy connection cleanup',
-  portfolioLegacyTitle: 'Legacy portfolio connections have been retired',
+  portfolioLegacyCleanup: 'Legacy exchange connection cleanup',
+  portfolioLegacyTitle: 'Legacy exchange connections have been retired',
   portfolioLegacyDescription:
-    'New connections and syncing are disabled. Existing encrypted credentials are listed only so you can remove the Arena copy; they are not used for ranking or profile verification. Also revoke or rotate each legacy key at its exchange.',
-  portfolioLegacySuccessor: 'Open the new private connection flow',
-  portfolioLegacyEmpty: 'No legacy portfolio connections remain.',
+    'Legacy connections can no longer be added or synced. The encrypted credentials below are listed only so you can remove the Arena copy; they are not used for ranking or profile claims. Also revoke or rotate each old key at the exchange. To keep using this feature, reconnect through the new flow.',
+  portfolioLegacySuccessor: 'Reconnect your exchange account',
   portfolioConnectExchange: 'Connect Exchange',
   portfolioEmptyTitle: 'Connect an exchange to track your portfolio',
   portfolioConnectedExchanges: 'Connected Exchanges',
