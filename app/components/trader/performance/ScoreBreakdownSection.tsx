@@ -5,8 +5,6 @@ import { useId } from 'react'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { Box, Text } from '../../base'
 import { useLanguage } from '../../Providers/LanguageProvider'
-import { ScoreRadar } from '@/app/components/ranking/ScoreRadar'
-import { CompactErrorBoundary } from '@/app/components/utils/ErrorBoundary'
 import { isValidScore, ScoreBar } from './ScoreBar'
 import type { NormalizedScoreConfidence } from '@/lib/data/trader/mappers'
 
@@ -209,60 +207,25 @@ export function ScoreBreakdownSection({
         </Text>
       )}
 
-      {/* 分数条 + 雷达图 */}
-      <Box
-        className="score-breakdown-layout"
-        style={{
-          display: 'flex',
-          gap: tokens.spacing[5],
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-        }}
-      >
-        <Box
-          style={{
-            flex: '1 1 200px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: tokens.spacing[3],
-          }}
-        >
-          {/* Current-period v4 dimensions (0-100 percentiles) are resolved by the caller.
-              This section never reaches back to a different period for a visual fallback. */}
-          <ScoreBar
-            label={t('scoreProfit')}
-            score={profitabilityScore}
-            maxScore={100}
-            isVisible={isVisible}
-            delay={500}
-          />
-          <ScoreBar
-            label={t('scoreRisk')}
-            score={riskControlScore}
-            maxScore={100}
-            isVisible={isVisible}
-            delay={550}
-          />
-        </Box>
-        {/* 雷达图：优先使用V3三维度分数，回退到4维映射 */}
-        <Box
-          style={{
-            flex: '0 0 auto',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
-          <CompactErrorBoundary>
-            <ScoreRadar
-              profitability={profitabilityScore}
-              riskControl={riskControlScore}
-              execution={null}
-              arenaScore={canonicalArenaScore}
-              size={130}
-            />
-          </CompactErrorBoundary>
-        </Box>
+      {/* Current-period v4 dimensions (0-100 percentiles) are resolved by the caller.
+          This section never reaches back to a different period for a visual fallback.
+          #847: the two-axis radar that sat beside these bars repeated the same two
+          numbers in a ~60px drawing (and left ~450px blank on phones) — removed. */}
+      <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[3] }}>
+        <ScoreBar
+          label={t('scoreProfit')}
+          score={profitabilityScore}
+          maxScore={100}
+          isVisible={isVisible}
+          delay={500}
+        />
+        <ScoreBar
+          label={t('scoreRisk')}
+          score={riskControlScore}
+          maxScore={100}
+          isVisible={isVisible}
+          delay={550}
+        />
       </Box>
 
       {/* Confidence is period-specific; unknown inputs never masquerade as ranked data. */}

@@ -5,25 +5,6 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   useLanguage: () => ({ t: (key: string) => key }),
 }))
 
-jest.mock('@/app/components/ranking/ScoreRadar', () => ({
-  ScoreRadar: ({
-    profitability,
-    riskControl,
-    arenaScore,
-  }: {
-    profitability: number | null
-    riskControl: number | null
-    arenaScore: number | null
-  }) => (
-    <div
-      data-testid="score-radar"
-      data-profitability={profitability == null ? 'unknown' : String(profitability)}
-      data-risk={riskControl == null ? 'unknown' : String(riskControl)}
-      data-arena={arenaScore == null ? 'unknown' : String(arenaScore)}
-    />
-  ),
-}))
-
 function section(overrides: Partial<React.ComponentProps<typeof ScoreBreakdownSection>> = {}) {
   return (
     <ScoreBreakdownSection
@@ -49,8 +30,6 @@ describe('ScoreBreakdownSection trusted score states', () => {
     expect(screen.getByRole('progressbar', { name: 'scoreProfit' })).not.toHaveAttribute(
       'aria-valuenow'
     )
-    expect(screen.getByTestId('score-radar')).toHaveAttribute('data-profitability', 'unknown')
-    expect(screen.getByTestId('score-radar')).toHaveAttribute('data-risk', '0')
   })
 
   it.each([Number.NaN, Number.POSITIVE_INFINITY, -0.01, 100.01])(
@@ -62,17 +41,27 @@ describe('ScoreBreakdownSection trusted score states', () => {
     }
   )
 
-  it('prefers the current-period Arena Score over the compatibility score', () => {
+  it('shows the section for a valid current-period total even when the compatibility score is 0', () => {
     render(section({ arenaScoreV3: 0, periodArenaScore: 55 }))
 
     expect(screen.queryByText('V3')).not.toBeInTheDocument()
-    expect(screen.getByTestId('score-radar')).toHaveAttribute('data-arena', '55')
+    expect(screen.getByText('scoreBreakdown')).toBeInTheDocument()
   })
 
   it('uses a trusted compatibility zero only when the current-period total is missing', () => {
     render(section({ arenaScoreV3: 0, periodArenaScore: undefined }))
 
-    expect(screen.getByTestId('score-radar')).toHaveAttribute('data-arena', '0')
+    expect(screen.getByText('scoreBreakdown')).toBeInTheDocument()
+  })
+
+  it('draws no two-axis radar next to the two bars (#847)', () => {
+    const { container } = render(
+      section({ periodArenaScore: 55, periodProfitabilityScore: 50, periodRiskControlScore: 30 })
+    )
+
+    expect(screen.getAllByRole('progressbar')).toHaveLength(2)
+    // Only the decorative section icon remains; the radar was an svg[role=img].
+    expect(container.querySelectorAll('svg[role="img"]')).toHaveLength(0)
   })
 
   it('does not repeat the Arena Score total the headline already shows (#847)', () => {

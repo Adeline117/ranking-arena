@@ -1300,10 +1300,6 @@ select:focus-visible {
   .metric-badges-grid {
     gap: 6px !important;
   }
-  .score-breakdown-layout {
-    flex-direction: column !important;
-    align-items: center !important;
-  }
   .stats-two-col {
     grid-template-columns: 1fr !important;
   }
@@ -2756,11 +2752,6 @@ input[type='search']::-webkit-search-cancel-button:hover {
     color: #000 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-  }
-
-  /* Score breakdown bars */
-  .score-breakdown-layout {
-    flex-direction: row !important;
   }
 
   /* Trader header */
