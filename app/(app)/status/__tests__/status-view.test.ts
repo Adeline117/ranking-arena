@@ -115,12 +115,66 @@ describe('verdict derivation (#824)', () => {
     expect(view.oldestDelayedSourceUpdate).toBeNull()
   })
 
-  it('is fully operational only when every active source is fresh', () => {
+  it('is fully operational only when every active source is fresh and none is paused', () => {
+    const view = deriveFreshnessView({
+      ...details,
+      sources: [src('gmx', 'GMX', 'fresh'), src('okx_futures', 'OKX', 'fresh')],
+    })
+    expect(view.coverageLevel).toBe('operational')
+    expect(view.publicationLevel).toBe('operational')
+  })
+
+  // #873: the page said "所有板块均正常展示" above six "暂停展示" rows.
+  it('does not call the boards all normal while a source is paused', () => {
     const view = deriveFreshnessView({
       ...details,
       sources: [src('gmx', 'GMX', 'fresh'), src('mexc', 'mexc', 'quarantined')],
     })
-    expect(view.coverageLevel).toBe('operational')
+    expect(view.paused).toBe(1)
+    expect(view.coverageLevel).toBe('degraded')
+    // The publication itself is current for everything it serves.
+    expect(view.freshnessLevel).toBe('operational')
     expect(view.publicationLevel).toBe('operational')
+  })
+})
+
+describe('paused sources (#873)', () => {
+  const paused = (platform: string, displayName: string, seasons: string[]): FreshnessSource => ({
+    ...src(platform, displayName, 'quarantined'),
+    quarantine: seasons.map((season) => ({ season })),
+  })
+
+  it('names the paused periods when a source is still listed on other period boards', () => {
+    const rows = buildSourceRows(
+      [
+        paused('bitget_cfd', 'Bitget', ['30D']),
+        paused('mexc', 'MEXC', ['90D', '30D']),
+        paused('btcc', 'btcc', ['7D', '30D', '90D']),
+        src('bitmart_futures', 'bitmart_futures', 'quarantined'),
+      ],
+      t
+    )
+    const byPlatform = Object.fromEntries(rows.map((r) => [r.platform, r]))
+    expect(byPlatform.bitget_cfd).toMatchObject({ paused: true, pausedSeasons: ['30D'] })
+    expect(byPlatform.mexc.pausedSeasons).toEqual(['30D', '90D'])
+    // Paused on every period, or no per-period detail: the whole source is paused.
+    expect(byPlatform.btcc.pausedSeasons).toEqual([])
+    expect(byPlatform.bitmart_futures.pausedSeasons).toEqual([])
+  })
+
+  it('does not list one exchange under two spellings (Gate / Gate.io)', () => {
+    // Live shape: gate_cfd is on the board (API gives the generic "Gate"),
+    // gateio is paused (API falls back to the slug → config name "Gate.io").
+    const labels = buildSourceRows(
+      [src('gate_cfd', 'Gate', 'fresh'), src('gateio', 'gateio', 'quarantined')],
+      t
+    ).map((r) => r.label)
+    expect(labels).toEqual(['Gate CFD · 合约', 'Gate.io · 合约'])
+    expect(labels).not.toContain('Gate · 合约')
+  })
+
+  it('keeps the plain exchange name when only one Gate source is listed', () => {
+    const labels = buildSourceRows([src('gate_cfd', 'Gate', 'fresh')], t).map((r) => r.label)
+    expect(labels).toEqual(['Gate · 合约'])
   })
 })

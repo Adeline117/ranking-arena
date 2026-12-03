@@ -4417,6 +4417,8 @@ const zh = {
   statusSourcesFresh: '{total} 个来源中 {fresh} 个按时更新',
   statusSourcesPaused: '另有 {count} 个暂停展示',
   statusSourcePaused: '暂停展示',
+  statusBoardsSomePaused: '{count} 个来源暂停展示，详见下方列表',
+  statusSourcePausedSeasons: '{seasons} 榜暂停展示',
   statusLatestPublication: '最近一次榜单更新',
   statusRankingAuthority: '排行榜数据状态',
   statusAuthorityUnavailable: '暂时无法检查',
@@ -5650,6 +5652,10 @@ const zh = {
   weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaRoiContradictionRejected:
     '交易所报告的 7 日收益率与同期盈亏正负相反，数值自相矛盾，未采用，排在其他交易员之后',
+  weeklyArenaSnapshotAt: '数据快照时间：{time} UTC。',
+  weeklyArenaSnapshotSpan: '各来源快照时间：{from} 至 {to} UTC（逐行时间见「更新于」列）。',
+  weeklyArenaSnapshotDiffers:
+    '本页取各来源最近一次通过校验的 7 日榜快照，首页 7 天榜取最近一次榜单发布；两者时间不同，同一交易员的数字可能不同。',
   weeklyArenaBitmartTitle: 'BitMart 官方周赛',
   weeklyArenaCategoryOpen: '公开组',
   weeklyArenaCategoryLowLev: '低杠杆组',

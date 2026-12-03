@@ -4375,6 +4375,8 @@ const ko = {
   statusSourcesFresh: '{total}개 소스 중 {fresh}개 최신',
   statusSourcesPaused: '그 외 {count}개 표시 중단',
   statusSourcePaused: '표시 중단',
+  statusBoardsSomePaused: '{count}개 소스가 표시 중단 상태입니다. 아래 목록을 확인하세요',
+  statusSourcePausedSeasons: '{seasons} 표시 중단',
   statusLatestPublication: '최근 랭킹 업데이트',
   statusRankingAuthority: '랭킹 데이터 상태',
   statusAuthorityUnavailable: '일시적으로 확인할 수 없음',
@@ -5731,6 +5733,10 @@ const ko = {
   weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaRoiContradictionRejected:
     '거래소가 보고한 7일 ROI와 같은 기간 손익의 부호가 반대라 서로 모순되므로 사용하지 않으며, 다른 트레이더 뒤에 표시합니다',
+  weeklyArenaSnapshotAt: '데이터 스냅샷: {time} UTC.',
+  weeklyArenaSnapshotSpan: '소스별 스냅샷: {from} ~ {to} UTC (행별 시각은 업데이트 열 참고).',
+  weeklyArenaSnapshotDiffers:
+    '이 페이지는 각 소스의 최신 검증된 7일 보드 스냅샷을 사용하고, 홈 7일 랭킹은 최신 랭킹 발행본을 사용합니다. 수집 시각이 달라 같은 트레이더의 수치가 다를 수 있습니다.',
   weeklyArenaBitmartTitle: 'BitMart 공식 주간 아레나',
   weeklyArenaCategoryOpen: '오픈 리그',
   weeklyArenaCategoryLowLev: '저레버리지 리그',

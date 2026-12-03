@@ -1,8 +1,10 @@
 import {
   formatWeeklyRange,
+  formatWeeklySnapshotSpan,
   formatWeeklyWinRate,
   isWeeklyPodiumEligible,
   isWeeklyRoiCapped,
+  isOfficialWeekCurrent,
   isWeeklyRoiContradictory,
   weeklyTraderHref,
 } from './weekly-format'
@@ -78,5 +80,56 @@ describe('weekly ROI/PnL contradiction (#821)', () => {
     expect(isWeeklyRoiContradictory({ roi: 10_000, pnl: { value: 3_400 } })).toBe(false)
     expect(isWeeklyRoiContradictory({ roi: 120, pnl: { value: 0 } })).toBe(false)
     expect(isWeeklyRoiContradictory({ roi: 120, pnl: null })).toBe(false)
+  })
+})
+
+describe('isOfficialWeekCurrent (#873)', () => {
+  const at = (iso: string) => Date.parse(iso)
+
+  it('is current during the contest week and through its last day', () => {
+    const week = { endDate: '2026-12-06' }
+    expect(isOfficialWeekCurrent(week, at('2026-12-03T12:00:00Z'))).toBe(true)
+    expect(isOfficialWeekCurrent(week, at('2026-12-06T23:59:59Z'))).toBe(true)
+  })
+
+  it('allows one day of timezone grace, then expires', () => {
+    const week = { endDate: '2026-12-06' }
+    expect(isOfficialWeekCurrent(week, at('2026-12-07T23:00:00Z'))).toBe(true)
+    expect(isOfficialWeekCurrent(week, at('2026-12-08T00:00:01Z'))).toBe(false)
+  })
+
+  it('expires the week the live page kept showing (2026 W27 on 2026-12-03)', () => {
+    expect(isOfficialWeekCurrent({ endDate: '2026-07-05' }, at('2026-12-03T00:00:00Z'))).toBe(false)
+  })
+
+  it('treats an unreadable end date as expired rather than current', () => {
+    const now = at('2026-12-03T00:00:00Z')
+    expect(isOfficialWeekCurrent({ endDate: '' }, now)).toBe(false)
+    expect(isOfficialWeekCurrent({ endDate: 'next week' }, now)).toBe(false)
+    expect(isOfficialWeekCurrent({ endDate: '2026-13-45' }, now)).toBe(false)
+    expect(isOfficialWeekCurrent({ endDate: '2026-12-06' }, Number.NaN)).toBe(false)
+  })
+})
+
+describe('formatWeeklySnapshotSpan (#873)', () => {
+  it('states the oldest and newest source snapshot in absolute UTC', () => {
+    expect(
+      formatWeeklySnapshotSpan([
+        '2026-12-02T08:57:13.000Z',
+        '2026-12-02T12:10:00+08:00',
+        '2026-12-02T10:01:59.000Z',
+      ])
+    ).toEqual({ oldest: '2026-12-02 04:10', newest: '2026-12-02 10:01', single: false })
+  })
+
+  it('collapses to one time when every source shares the same minute', () => {
+    expect(
+      formatWeeklySnapshotSpan(['2026-12-02T08:57:13.000Z', '2026-12-02T08:57:40.000Z'])
+    ).toEqual({ oldest: '2026-12-02 08:57', newest: '2026-12-02 08:57', single: true })
+  })
+
+  it('states nothing when no snapshot time is readable', () => {
+    expect(formatWeeklySnapshotSpan([])).toBeNull()
+    expect(formatWeeklySnapshotSpan([null, undefined, 'not a date'])).toBeNull()
   })
 })

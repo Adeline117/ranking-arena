@@ -4525,6 +4525,8 @@ const en = {
   statusSourcesFresh: '{fresh} of {total} sources up to date',
   statusSourcesPaused: '{count} paused',
   statusSourcePaused: 'Paused',
+  statusBoardsSomePaused: 'Paused sources: {count} — see the list below',
+  statusSourcePausedSeasons: 'Paused on {seasons}',
   statusLatestPublication: 'Last ranking update',
   statusRankingAuthority: 'Ranking data status',
   statusAuthorityUnavailable: 'Temporarily unable to check',
@@ -5795,6 +5797,11 @@ const en = {
   weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaRoiContradictionRejected:
     'The exchange reported a 7-day ROI whose sign contradicts the same week’s PnL, so it is not used and the trader is ranked after the others',
+  weeklyArenaSnapshotAt: 'Data snapshot: {time} UTC.',
+  weeklyArenaSnapshotSpan:
+    'Source snapshots: {from} to {to} UTC (per-row time in the Updated column).',
+  weeklyArenaSnapshotDiffers:
+    'This page uses each source’s latest verified 7-day board snapshot; the homepage 7D board uses the latest ranking publication. They are taken at different times, so the same trader can show different numbers.',
   weeklyArenaBitmartTitle: 'BitMart Official Weekly Arena',
   weeklyArenaCategoryOpen: 'Open league',
   weeklyArenaCategoryLowLev: 'Low-leverage league',
