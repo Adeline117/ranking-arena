@@ -11,6 +11,11 @@ import { formatPnlWithUnit, formatROI } from '@/lib/utils/format'
 describe('weekly ranking display formatting', () => {
   it('uses deterministic number formatting instead of the host locale', () => {
     expect(formatWeeklyWinRate(60.52)).toBe('60.5%')
+    // #875: whole win rates keep ".0" so "64%" never sits next to "58.3%".
+    expect(formatWeeklyWinRate(64)).toBe('64.0%')
+    expect(formatWeeklyWinRate(58.3)).toBe('58.3%')
+    expect(formatWeeklyWinRate(0)).toBe('0.0%')
+    expect(formatWeeklyWinRate(100)).toBe('100.0%')
     expect(formatWeeklyWinRate(null)).toBe('—')
   })
 

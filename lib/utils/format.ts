@@ -287,9 +287,37 @@ export function normalizeDrawdownMagnitude(value: number | null | undefined): nu
 export function formatDrawdown(value: number | null | undefined): string {
   const magnitude = normalizeDrawdownMagnitude(value)
   if (magnitude == null) return NULL_DISPLAY
-  if (magnitude === 0) return '0.0%'
-  if (magnitude < 0.1) return '< 0.1%'
-  return `-${magnitude.toFixed(1)}%`
+  // #875: one sign convention — every non-zero drawdown carries the minus,
+  // including the tiny form ("-<0.1%"); only a measured zero is unsigned.
+  return `${magnitude === 0 ? '' : '-'}${percentMagnitude(magnitude)}%`
+}
+
+// ---------------------------------------------------------------------------
+// #875 — the single rule for percentages that are NOT ROI (win rate, share of
+// profitable traders, drawdown). ROI keeps its own rule above (formatROI).
+//
+//   - always one decimal; whole values keep ".0" ("64.0%", "100.0%"), so a
+//     column never mixes "64%" with "58.3%"
+//   - a measured zero is "0.0%"
+//   - a non-zero value that would round to 0.0 is "<0.1%" (never a misleading
+//     "0.0%"); with a sign the sign comes first: "-<0.1%"
+//   - missing / non-finite is "—"
+// ---------------------------------------------------------------------------
+
+/** Unsigned magnitude under the #875 rule: "0.0", "<0.1", "58.3", "100.0". */
+function percentMagnitude(abs: number): string {
+  const fixed = abs.toFixed(1)
+  return abs !== 0 && Number(fixed) === 0 ? '<0.1' : fixed
+}
+
+/**
+ * A non-ROI percentage already in percentage points (win rate 58.3, share of
+ * profitable traders 2). No "+" for positive values: these are shares, not
+ * changes. A negative input keeps its minus.
+ */
+export function formatPercentOneDecimal(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return NULL_DISPLAY
+  return `${value < 0 ? '-' : ''}${percentMagnitude(Math.abs(value))}%`
 }
 
 export function truncate(text: string, maxLength: number, suffix = '...'): string {

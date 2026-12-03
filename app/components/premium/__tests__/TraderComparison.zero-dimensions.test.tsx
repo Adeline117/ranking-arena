@@ -193,7 +193,7 @@ describe('TraderComparison maximum drawdown', () => {
     expect(cells[0].firstElementChild).toHaveStyle({ color: tokens.colors.text.tertiary })
     expect(within(cells[0]).getByText('compareBestValue')).toBeInTheDocument()
 
-    expect(cells[1]).toHaveTextContent('< 0.1%')
+    expect(cells[1]).toHaveTextContent('-<0.1%')
     expect(cells[1].firstElementChild).toHaveStyle({ color: tokens.colors.accent.error })
     expect(within(cells[1]).queryByText('compareBestValue')).not.toBeInTheDocument()
 

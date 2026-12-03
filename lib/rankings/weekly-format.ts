@@ -1,4 +1,4 @@
-import { getLocaleFromLanguage } from '@/lib/utils/format'
+import { formatPercentOneDecimal, getLocaleFromLanguage } from '@/lib/utils/format'
 import { isContradictoryRoiPnl } from '@/lib/utils/metric-plausibility'
 
 const WEEK_WINDOW_DAYS = 7
@@ -51,9 +51,9 @@ export function weeklyTraderHref(exchangeTraderId: string, source: string): stri
   return `/trader/${encodeURIComponent(exchangeTraderId)}?platform=${encodeURIComponent(source)}`
 }
 
+/** #875: the site-wide non-ROI percentage rule ("64.0%" next to "58.3%"). */
 export function formatWeeklyWinRate(value: number | null): string {
-  if (value === null) return '—'
-  return `${value.toLocaleString('en-US', { maximumFractionDigits: 1 })}%`
+  return formatPercentOneDecimal(value)
 }
 
 /**

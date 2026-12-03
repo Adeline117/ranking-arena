@@ -58,7 +58,7 @@ describe('TraderMetricCells drawdown display', () => {
 
   it.each([
     [0, '0.0%'],
-    [0.01, '< 0.1%'],
+    [0.01, '-<0.1%'],
     [12.34, '-12.3%'],
     [100.01, '—'],
     [null, '—'],

@@ -12,7 +12,7 @@ import { useCountUp } from '@/lib/hooks/useCountUp'
 import { formatROI } from './utils'
 import VerifiedPnlMetric from './VerifiedPnlMetric'
 import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
-import { formatDrawdown, NULL_DISPLAY } from '@/lib/utils/format'
+import { formatDrawdown, formatPercentOneDecimal, NULL_DISPLAY } from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import type { Trader } from './RankingTable'
 import {
@@ -193,7 +193,7 @@ export const TraderMetricCells = memo(function TraderMetricCells({
             title={trader.metrics_estimated ? t('estimatedFromRoi') : undefined}
           >
             {trader.metrics_estimated ? '~' : ''}
-            {Number(trader.win_rate).toFixed(1)}%
+            {formatPercentOneDecimal(Number(trader.win_rate))}
             <WinRateBasisQualifier basis={trader.win_rate_basis} t={t} short />
           </Text>
         ) : trader.trades_count === 0 ? (

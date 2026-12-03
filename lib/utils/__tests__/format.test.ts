@@ -8,6 +8,7 @@ import {
   formatCurrency,
   formatCompact,
   formatDrawdown,
+  formatPercentOneDecimal,
   normalizeDrawdownMagnitude,
   truncate,
   capitalize,
@@ -126,6 +127,45 @@ describe('format utilities', () => {
     })
   })
 
+  describe('formatPercentOneDecimal (#875 non-ROI percentage rule)', () => {
+    it('always shows one decimal, including whole values', () => {
+      expect(formatPercentOneDecimal(2)).toBe('2.0%')
+      expect(formatPercentOneDecimal(23)).toBe('23.0%')
+      expect(formatPercentOneDecimal(64)).toBe('64.0%')
+      expect(formatPercentOneDecimal(2.1)).toBe('2.1%')
+      expect(formatPercentOneDecimal(58.3)).toBe('58.3%')
+      expect(formatPercentOneDecimal(58.349)).toBe('58.3%')
+    })
+
+    it('keeps a measured zero distinct from a tiny non-zero value', () => {
+      expect(formatPercentOneDecimal(0)).toBe('0.0%')
+      expect(formatPercentOneDecimal(-0)).toBe('0.0%')
+      expect(formatPercentOneDecimal(0.0001)).toBe('<0.1%')
+      expect(formatPercentOneDecimal(0.049)).toBe('<0.1%')
+    })
+
+    it('rounds at the 0.05 and 99.95 boundaries', () => {
+      expect(formatPercentOneDecimal(0.05)).toBe('0.1%')
+      expect(formatPercentOneDecimal(0.1)).toBe('0.1%')
+      expect(formatPercentOneDecimal(99.94)).toBe('99.9%')
+      expect(formatPercentOneDecimal(99.95)).toBe('100.0%')
+      expect(formatPercentOneDecimal(100)).toBe('100.0%')
+    })
+
+    it('keeps the minus of a negative value and never adds a plus', () => {
+      expect(formatPercentOneDecimal(-12.34)).toBe('-12.3%')
+      expect(formatPercentOneDecimal(-0.01)).toBe('-<0.1%')
+      expect(formatPercentOneDecimal(12.34)).toBe('12.3%')
+    })
+
+    it('shows missing and non-finite values as unknown', () => {
+      expect(formatPercentOneDecimal(null)).toBe('—')
+      expect(formatPercentOneDecimal(undefined)).toBe('—')
+      expect(formatPercentOneDecimal(Number.NaN)).toBe('—')
+      expect(formatPercentOneDecimal(Number.POSITIVE_INFINITY)).toBe('—')
+    })
+  })
+
   describe('formatDrawdown', () => {
     it('normalizes upstream signs into a bounded comparison magnitude', () => {
       expect(normalizeDrawdownMagnitude(0)).toBe(0)
@@ -140,8 +180,12 @@ describe('format utilities', () => {
     it('distinguishes measured zero, tiny non-zero risk, and unknown values', () => {
       expect(formatDrawdown(0)).toBe('0.0%')
       expect(formatDrawdown(-0)).toBe('0.0%')
-      expect(formatDrawdown(0.001)).toBe('< 0.1%')
-      expect(formatDrawdown(-0.099)).toBe('< 0.1%')
+      // #875: the tiny form carries the same minus as every other drawdown.
+      expect(formatDrawdown(0.001)).toBe('-<0.1%')
+      expect(formatDrawdown(-0.049)).toBe('-<0.1%')
+      // 0.05 and above round to a displayable 0.1.
+      expect(formatDrawdown(0.05)).toBe('-0.1%')
+      expect(formatDrawdown(-0.099)).toBe('-0.1%')
       expect(formatDrawdown(null)).toBe('—')
       expect(formatDrawdown(undefined)).toBe('—')
       expect(formatDrawdown(Number.NaN)).toBe('—')
