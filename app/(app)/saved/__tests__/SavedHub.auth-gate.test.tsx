@@ -3,6 +3,7 @@ import SavedHub, { savedLoginHref } from '../SavedHub'
 
 let mockTab: string | null = null
 let mockAuth = { authChecked: true, loading: false, userId: null as string | null }
+let mockHasSavedAlerts = false
 
 jest.mock('next/navigation', () => ({
   useSearchParams: () => ({ get: (key: string) => (key === 'tab' ? mockTab : null) }),
@@ -40,25 +41,47 @@ jest.mock('@/app/components/alerts/TraderAlertsManager', () => ({
   default: () => <div data-testid="alerts-tab" />,
 }))
 
+jest.mock('@/app/components/alerts/useHasSavedTraderAlerts', () => ({
+  useHasSavedTraderAlerts: () => mockHasSavedAlerts,
+}))
+
+function savedTabHrefs(): Array<string | null> {
+  return screen
+    .getAllByRole('link')
+    .map((link) => link.getAttribute('href'))
+    .filter((href) => href?.startsWith('/saved'))
+}
+
 describe('SavedHub (#827)', () => {
   beforeEach(() => {
     mockTab = null
+    mockHasSavedAlerts = false
     mockAuth = { authChecked: true, loading: false, userId: null }
   })
 
-  it('lists the four saved tabs including Following', () => {
+  it('lists watchlist, Following and posts; the paused alerts tab stays out of the nav (#848)', () => {
     mockAuth = { authChecked: true, loading: false, userId: 'u1' }
     render(<SavedHub />)
-    const hrefs = screen
-      .getAllByRole('link')
-      .map((link) => link.getAttribute('href'))
-      .filter((href) => href?.startsWith('/saved'))
-    expect(hrefs).toEqual([
+    expect(savedTabHrefs()).toEqual([
       '/saved?tab=traders',
       '/saved?tab=following',
       '/saved?tab=posts',
-      '/saved?tab=alerts',
     ])
+  })
+
+  it('keeps the alerts tab for viewers who still have saved alert configurations', () => {
+    mockAuth = { authChecked: true, loading: false, userId: 'u1' }
+    mockHasSavedAlerts = true
+    render(<SavedHub />)
+    expect(savedTabHrefs()).toContain('/saved?tab=alerts')
+  })
+
+  it('keeps the alerts tab reachable when opened directly', () => {
+    mockTab = 'alerts'
+    mockAuth = { authChecked: true, loading: false, userId: 'u1' }
+    render(<SavedHub />)
+    expect(savedTabHrefs()).toContain('/saved?tab=alerts')
+    expect(screen.getByTestId('alerts-tab')).toBeInTheDocument()
   })
 
   it('renders the embedded following list on ?tab=following', () => {

@@ -356,7 +356,7 @@ const zhCore = {
   arenaTagline: 'Arena — 加密万物排行榜',
   // /saved hub + 自选/收藏标题 — 首屏可见标题,放入 core 避免原始 key 闪烁。
   savedHubTitle: '我的收藏',
-  savedTabTraders: '关注的交易员',
+  savedTabTraders: '自选交易员',
   savedTabPosts: '帖子收藏夹',
   watchlistTitle: '自选列表',
   myFavorites: '我的收藏',
