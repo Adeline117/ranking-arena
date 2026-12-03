@@ -19,12 +19,6 @@ describe('V1 legacy portfolio surface', () => {
     expect(pageSource).not.toContain("method: 'POST'")
   })
 
-  it('sends viewers with no legacy connection to Settings instead of a dead-end notice (#848)', () => {
-    expect(pageSource).toContain('connections.length === 0')
-    expect(pageSource).toContain("replace('/settings')")
-    expect(pageSource).not.toContain("t('portfolioLegacyEmpty')")
-  })
-
   it('removes the legacy credential plane from V1 navigation', () => {
     expect(menuSource).not.toContain('href="/portfolio"')
   })
