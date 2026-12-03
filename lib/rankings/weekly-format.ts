@@ -1,5 +1,5 @@
 import { getLocaleFromLanguage } from '@/lib/utils/format'
-import { isContradictoryRoiPnl } from '@/lib/utils/metric-plausibility'
+import { isContradictoryRoiPnl, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 
 const WEEK_WINDOW_DAYS = 7
 
@@ -49,6 +49,19 @@ export function isWeeklyRoiContradictory(row: {
 /** Weekly rows pool many exchanges, so the trader id is never a complete route identity. */
 export function weeklyTraderHref(exchangeTraderId: string, source: string): string {
   return `/trader/${encodeURIComponent(exchangeTraderId)}?platform=${encodeURIComponent(source)}`
+}
+
+/**
+ * #873: a 0% win rate on a week that made money is the exchange passing a
+ * placeholder 0 through, not a measurement (the #774 rule the homepage already
+ * applies). It is shown as "—" with the reason and sorts as missing. A 0% win
+ * rate on a losing or flat week, or with no known PnL, is left alone.
+ */
+export function isWeeklyWinRateContradictory(row: {
+  winRate: number | null
+  pnl: { value: number } | null
+}): boolean {
+  return isContradictoryWinRate(row.winRate, row.pnl?.value)
 }
 
 export function formatWeeklyWinRate(value: number | null): string {

@@ -32,6 +32,7 @@ import {
   isWeeklyPodiumEligible,
   isWeeklyRoiCapped,
   isWeeklyRoiContradictory,
+  isWeeklyWinRateContradictory,
   weeklyTraderHref,
 } from '@/lib/rankings/weekly-format'
 import type {
@@ -160,7 +161,8 @@ function sortValue(row: RankedWeeklyLeaderRow, key: SortKey): number | string | 
     case 'pnl':
       return finiteNumberOrNull(row.pnl?.value)
     case 'winRate':
-      return finiteNumberOrNull(row.winRate)
+      // #873: a contradicted win rate renders "—", so it sorts as missing.
+      return isWeeklyWinRateContradictory(row) ? null : finiteNumberOrNull(row.winRate)
     case 'asOf':
       return row.provenance.asOf
   }
@@ -790,7 +792,21 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                           )}
                         </td>
                         <td style={TD_STYLE}>
-                          {formatWeeklyWinRate(finiteNumberOrNull(row.winRate))}
+                          {isWeeklyWinRateContradictory(row) ? (
+                            // #873: 0% win rate on a profitable week — "—" plus
+                            // the reason, same rule as the homepage (#774).
+                            <span
+                              className="wka-winrate-contradiction"
+                              title={t('winRateContradictionRejected')}
+                              role="img"
+                              aria-label={t('winRateContradictionRejected')}
+                              style={{ color: 'var(--color-text-tertiary)', cursor: 'help' }}
+                            >
+                              —
+                            </span>
+                          ) : (
+                            formatWeeklyWinRate(finiteNumberOrNull(row.winRate))
+                          )}
                         </td>
                         <td style={{ ...TD_STYLE, color: 'var(--color-text-tertiary)' }}>
                           <time
