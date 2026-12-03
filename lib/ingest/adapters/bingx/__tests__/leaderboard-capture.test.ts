@@ -280,12 +280,12 @@ describe('bingx_futures board completeness', () => {
     }
   )
 
-  it('asks for the All Traders board by copier count and replays the signed request as harvested', async () => {
+  it('asks for the All Traders board by 30-day PnL and replays the signed request as harvested', async () => {
     const { served } = await capture(30, boardAnswers(boardPages()))
     // No rankType (the harvested rankType=recommend is the 99-row curated list).
     expect(served.requests[0].url).toBe(
       'https://api-app.qq-os.com/api/copy-trade-facade/v1/trader/search' +
-        '?pageId=0&pageSize=12&sort=followerNum&order=desc'
+        '?pageId=0&pageSize=12&sort=accEarning&order=desc'
     )
     for (const request of served.requests) {
       expect(request.headers).toEqual(harvested().headers)
@@ -301,7 +301,7 @@ describe('bingx_futures board completeness', () => {
     // RAW records the public URL only (and the hash of the public request).
     expect(captured.sourcePages[0].rawPage.url).toBe(
       'https://api-app.qq-os.com/api/copy-trade-facade/v1/trader/search' +
-        '?pageId=0&pageSize=12&sort=followerNum&order=desc'
+        '?pageId=0&pageSize=12&sort=accEarning&order=desc'
     )
   })
 
