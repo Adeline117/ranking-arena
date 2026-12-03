@@ -183,12 +183,6 @@ export default function PostDetailView({
             ? openPost.title
             : translatedListPosts[openPost.id]?.title || openPost.title}
         </div>
-        <AvatarLink
-          handle={openPost.author_handle}
-          avatarUrl={openPost.author_avatar_url}
-          isPro={openPost.author_is_pro}
-          showProBadge={openPost.author_show_pro_badge}
-        />
       </div>
 
       <div
@@ -201,17 +195,15 @@ export default function PostDetailView({
           gap: 6,
         }}
       >
+        {/* #874: the author appears once — avatar and handle here, not also as
+            a second "@handle" link beside a separate avatar. */}
         {openPost.author_handle ? (
-          <Link
-            href={`/u/${encodeURIComponent(openPost.author_handle)}`}
-            style={{
-              color: tokens.colors.text.secondary,
-              textDecoration: 'none',
-              fontWeight: tokens.typography.fontWeight.bold,
-            }}
-          >
-            @{openPost.author_handle}
-          </Link>
+          <AvatarLink
+            handle={openPost.author_handle}
+            avatarUrl={openPost.author_avatar_url}
+            isPro={openPost.author_is_pro}
+            showProBadge={openPost.author_show_pro_badge}
+          />
         ) : (
           <span>user</span>
         )}
