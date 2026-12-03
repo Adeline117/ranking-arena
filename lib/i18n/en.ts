@@ -448,8 +448,8 @@ const en = {
   gateBenefitWatchlistFolders: 'Organize with folders',
   // ProGate upsell — price anchor + per-feature default benefits
   proPriceAnchor: 'From {price}/mo · 7-day free trial',
-  gateBenefitLinkedMultiAccount: 'Link unlimited exchange accounts',
-  gateBenefitLinkedUnifiedPnl: 'Linked-account switching with per-account evidence',
+  gateBenefitLinkedMultiAccount: 'Connect unlimited exchange accounts',
+  gateBenefitLinkedUnifiedPnl: 'Connected-account switching with per-account evidence',
   gateBenefitLinkedAutoSync: 'Auto-sync balances & positions',
   gateBenefitGroupExclusive: 'Access Pro-exclusive groups',
   gateBenefitGroupSignals: 'Real-time trade signals & calls',

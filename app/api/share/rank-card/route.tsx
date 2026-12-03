@@ -1,4 +1,4 @@
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { ImageResponse } from 'next/og'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
@@ -119,14 +119,6 @@ function verifiedRankCardRow(
   }
 }
 
-function fmtRoi(r: number) {
-  const a = Math.abs(r),
-    s = r >= 0 ? '+' : '-'
-  if (a >= 10000) return s + Math.round(a / 1000) + 'K%'
-  if (a >= 1000) return s + (a / 1000).toFixed(1) + 'K%'
-  return s + a.toFixed(1) + '%'
-}
-
 export async function GET(request: NextRequest) {
   const { searchParams: sp } = new URL(request.url)
   const handle = sp.get('handle'),
@@ -226,7 +218,7 @@ export async function GET(request: NextRequest) {
     sv = typeof score === 'number' && Number.isFinite(score),
     wv = typeof winRate === 'number' && Number.isFinite(winRate)
   const rc = rv && roi >= 0 ? C.success : C.error,
-    rs = rv ? fmtRoi(roi) : '--'
+    rs = rv ? formatROI(roi) : '--'
   const pl =
     PLAT_L[tr.source] ||
     tr.source.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())

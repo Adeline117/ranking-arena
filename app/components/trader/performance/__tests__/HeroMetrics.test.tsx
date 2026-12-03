@@ -60,4 +60,24 @@ describe('HeroMetrics PnL disclosure', () => {
     expect(screen.getByRole('button', { name: 'roiTooltip' })).toBeInTheDocument()
     expect(screen.queryByText('gmxMaxCapitalRoiLabel')).not.toBeInTheDocument()
   })
+
+  it('shows the PnL with its verified settlement currency and no "$" (#870)', () => {
+    render(<HeroMetrics roi={12} pnl={82_200} pnlCurrency="USDT" sparklineData={[]} isVisible />)
+
+    expect(screen.getByText('+82.2K USDT')).toBeInTheDocument()
+    expect(screen.queryByText(/\$/)).not.toBeInTheDocument()
+  })
+
+  it.each([undefined, null, 'BTC'])(
+    'withholds the amount and says why when the currency is %p',
+    (pnlCurrency) => {
+      render(
+        <HeroMetrics roi={12} pnl={345} pnlCurrency={pnlCurrency} sparklineData={[]} isVisible />
+      )
+
+      expect(screen.getByRole('img', { name: 'pnlCurrencyUnverified' })).toHaveTextContent('—')
+      expect(screen.queryByText(/345/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/\$/)).not.toBeInTheDocument()
+    }
+  )
 })

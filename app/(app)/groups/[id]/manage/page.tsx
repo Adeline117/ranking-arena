@@ -13,7 +13,6 @@ import { tokens, alpha } from '@/lib/design-tokens'
 import Card from '@/app/components/ui/Card'
 import { Box, Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
-import { useSubscription } from '@/app/components/home/hooks/useSubscription'
 import { useToast } from '@/app/components/ui/Toast'
 import { useDialog } from '@/app/components/ui/Dialog'
 import { authedFetch, getCsrfHeaders } from '@/lib/api/client'
@@ -289,7 +288,6 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
   const { showToast } = useToast()
   const { showDangerConfirm } = useDialog()
   const { accessToken, email, userId, viewerKey, sessionGeneration } = useAuthSession()
-  const { isPro } = useSubscription()
   const router = useRouter()
   const manageResourceScopeRef = useRef({
     paramsRevision: 0,
@@ -366,7 +364,6 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
     admin: { zh: '管理员', en: 'Admin' },
     member: { zh: '成员', en: 'Member' },
   })
-  const [isPremiumOnly, setIsPremiumOnly] = useViewerSlotState(manageStateOwnerKey, false)
   const [contentSearch, setContentSearch] = useViewerSlotState(manageStateOwnerKey, '')
   const [memberSearch, setMemberSearch] = useViewerSlotState(manageStateOwnerKey, '')
   const [debouncedMemberSearch, setDebouncedMemberSearch] = useViewerSlotState(
@@ -608,7 +605,6 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
             en: loadedRoleNames.member?.en || defaultRoleNames.member.en,
           },
         })
-        setIsPremiumOnly(Boolean(groupData?.is_premium_only))
         setShowMultiLang(Boolean(groupData?.name_en || groupData?.description_en))
       } catch (err) {
         if (requestIsCurrent()) {
@@ -630,7 +626,6 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
             admin: { zh: '管理员', en: 'Admin' },
             member: { zh: '成员', en: 'Member' },
           })
-          setIsPremiumOnly(false)
           setShowMultiLang(false)
           logger.error('Error loading data:', err)
         }
@@ -656,7 +651,6 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
     setEditRules,
     setGroup,
     setHasMorePosts,
-    setIsPremiumOnly,
     setLoading,
     setMembers,
     setPosts,
@@ -1106,9 +1100,9 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
       avatar_url: editAvatarUrl,
       role_names: editRoleNames,
       rules_json: editRules,
-      // A lapsed Pro owner may still edit ordinary fields on an existing
-      // premium group; preserve that flag instead of silently downgrading it.
-      is_premium_only: isPro ? isPremiumOnly : Boolean(group?.is_premium_only),
+      // The page no longer offers a Pro-only control (#870): an edit carries
+      // the group's stored flag through unchanged, never flipping it.
+      is_premium_only: Boolean(group?.is_premium_only),
     })
 
     let operation: GroupApplicationOperation | null = null
@@ -1255,7 +1249,6 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
           en: loadedRN.member?.en || defaultRN.member.en,
         },
       })
-      setIsPremiumOnly(group.is_premium_only || false)
       setShowMultiLang(!!(group.name_en || group.description_en))
       setLangTab('zh')
     }
@@ -1560,9 +1553,6 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
             setEditAvatarUrl={setEditAvatarUrl}
             editRoleNames={editRoleNames}
             setEditRoleNames={setEditRoleNames}
-            isPremiumOnly={isPremiumOnly}
-            setIsPremiumOnly={setIsPremiumOnly}
-            isPro={isPro}
             langTab={langTab}
             setLangTab={setLangTab}
             showMultiLang={showMultiLang}
