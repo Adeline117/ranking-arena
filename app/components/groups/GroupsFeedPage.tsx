@@ -214,6 +214,14 @@ export default function GroupsFeedPage({
   const myGroupIds = myGroups.map((g) => g.id)
   const showRecommendedGroups =
     !loadingRecommendedGroups && !recommendedGroupsError && recommendedGroups.length > 0
+  // Below the desktop breakpoint the left sidebar is hidden; when the popular
+  // grid has nothing to show, the sidebar card is rendered in the center column
+  // instead (#848) — and then left out of the collapsible widget bar.
+  const mobileGroupsFallback =
+    subTab === 'recommended' &&
+    !loadingRecommendedGroups &&
+    !recommendedGroupsError &&
+    recommendedGroups.length === 0
 
   const retryRecommendedGroups = async () => {
     setLoadingRecommendedGroups(true)
@@ -271,7 +279,22 @@ export default function GroupsFeedPage({
         />
       </Box>
       <ThreeColumnLayout
-        mobileWidgetsLabel={`${t('sidebarRecommendedGroups')} · ${t('sidebarNewsFlash')}`}
+        mobileWidgetsLabel={
+          mobileGroupsFallback
+            ? t('sidebarNewsFlash')
+            : `${t('sidebarRecommendedGroups')} · ${t('sidebarNewsFlash')}`
+        }
+        mobileWidgets={
+          mobileGroupsFallback ? (
+            <Suspense
+              fallback={
+                <div className="skeleton" style={{ height: 300, borderRadius: tokens.radius.lg }} />
+              }
+            >
+              <NewsFlash />
+            </Suspense>
+          ) : undefined
+        }
         leftSidebar={
           <Suspense
             fallback={
@@ -485,16 +508,11 @@ export default function GroupsFeedPage({
                 retry={() => void retryRecommendedGroups()}
               />
             )}
-            {/* #848: below the desktop breakpoint the left sidebar is hidden, so when
-                the popular grid has nothing to show the page would list no groups at
-                all — reuse the sidebar card (personalized list / honest empty state). */}
-            {!loadingRecommendedGroups &&
-              !recommendedGroupsError &&
-              recommendedGroups.length === 0 && (
-                <div className="show-below-lg" style={{ marginBottom: tokens.spacing[5] }}>
-                  <RecommendedGroups />
-                </div>
-              )}
+            {mobileGroupsFallback && (
+              <div className="show-below-lg" style={{ marginBottom: tokens.spacing[5] }}>
+                <RecommendedGroups />
+              </div>
+            )}
             {showRecommendedGroups && (
               <Box style={{ marginBottom: tokens.spacing[5] }}>
                 <Text

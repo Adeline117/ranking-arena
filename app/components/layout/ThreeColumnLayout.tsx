@@ -10,6 +10,12 @@ interface ThreeColumnLayoutProps {
   children: ReactNode
   /** Label of the collapsed mobile widget bar; defaults to the homepage widget names. */
   mobileWidgetsLabel?: string
+  /**
+   * Content of the collapsible mobile widget bar. Defaults to both sidebars;
+   * pass it when a sidebar card is already shown in the center column on
+   * small screens, so the same card is not rendered twice.
+   */
+  mobileWidgets?: ReactNode
 }
 
 /**
@@ -25,6 +31,7 @@ export default function ThreeColumnLayout({
   rightSidebar,
   children,
   mobileWidgetsLabel,
+  mobileWidgets,
 }: ThreeColumnLayoutProps) {
   const { t } = useLanguage()
   const expandLabel = mobileWidgetsLabel ?? t('expandWidgets')
@@ -141,8 +148,12 @@ export default function ThreeColumnLayout({
                   paddingBottom: tokens.spacing[2],
                 }}
               >
-                {leftSidebar}
-                {rightSidebar}
+                {mobileWidgets ?? (
+                  <>
+                    {leftSidebar}
+                    {rightSidebar}
+                  </>
+                )}
               </div>
             </div>
           </div>
