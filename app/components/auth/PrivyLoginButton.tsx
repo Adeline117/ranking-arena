@@ -36,19 +36,14 @@ export default function PrivyLoginButton({ redirectUrl, onError }: PrivyLoginBut
       try {
         const email = user.email?.address || user.google?.email || null
         const wallet = user.wallet?.address || null
-        const result = await syncPrivyUserToSupabase({
+        await syncPrivyUserToSupabase({
           privyId: user.id,
           email,
           walletAddress: wallet,
         })
 
-        if (result.isNew) {
-          // New users → full /onboarding activation flow, preserving destination
-          const dest = redirectUrl || '/'
-          router.push(`/onboarding?returnUrl=${encodeURIComponent(dest)}`)
-        } else {
-          router.push(redirectUrl || '/')
-        }
+        // New and returning users both go straight to the requested destination.
+        router.push(redirectUrl || '/')
       } catch (err) {
         logger.error('Privy sync error:', err)
         hasRedirected.current = false

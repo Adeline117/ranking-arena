@@ -26,8 +26,41 @@ const log = createLogger('trader-alerts')
  */
 export const SEALED_PUBLIC_RANKING_ALERT_BASELINE_VERSION = 1_000_000_000
 
+/**
+ * Rank boards (#728): once a season is published per rank board, rank is
+ * numbered within the board and Arena Score is a percentile of the board's
+ * cohort; after a rollback of the split they are season-global again. A rank
+ * or score baseline taken under the other mode measures a different thing, so
+ * the first observation after either transition re-seeds those two metrics
+ * silently instead of announcing a "change". ROI, PnL and drawdown do not
+ * depend on the board and keep their baselines.
+ *
+ * The mode is carried by the baseline version, in epochs of 1e9 (an epoch
+ * never sees 1e9 events): epoch 1 (the sealed baseline, 1e9) and every odd
+ * epoch are season-global, every even epoch (2e9, 4e9, ...) is per board. A
+ * transition moves to the next epoch, so versions only grow and delivery keys
+ * (alert, metric, version) are never reused.
+ */
+export const RANK_BOARD_ALERT_BASELINE_VERSION = 2_000_000_000
+const ALERT_BASELINE_EPOCH = 1_000_000_000
+const RANK_BOARD_DEPENDENT_METRICS = new Set<TraderAlertMetric>(['rank', 'score'])
+
+/**
+ * The version a rank/score baseline must be re-seeded at for an observation
+ * in `split` mode, or null when the stored baseline already belongs to it.
+ */
+export function rankBoardReseedVersion(
+  storedVersion: number | null,
+  split: boolean
+): number | null {
+  const epoch = Math.max(1, Math.floor((storedVersion ?? 0) / ALERT_BASELINE_EPOCH))
+  const storedSplit = epoch % 2 === 0
+  if (storedSplit === split) return null
+  return (epoch + 1) * ALERT_BASELINE_EPOCH
+}
+
 const PUBLIC_ALERT_RANKING_COLUMNS =
-  'season_id,source,source_trader_id,roi,pnl,max_drawdown,arena_score,rank,win_rate,score_completeness,metrics_estimated,is_outlier,computed_at,idle_window'
+  'season_id,source,source_trader_id,roi,pnl,max_drawdown,arena_score,rank,win_rate,score_completeness,metrics_estimated,is_outlier,computed_at,idle_window,rank_board'
 
 type AlertRow = Pick<
   Database['public']['Tables']['trader_alerts']['Row'],
@@ -61,6 +94,8 @@ interface TraderObservation extends TraderAlertObservation {
    * alert nor moves a baseline (see runTraderAlerts).
    */
   idleWindow: boolean
+  /** The row's rank board; null while the publication is not split (#728). */
+  rankBoard: string | null
 }
 
 export interface DeliveredTraderAlert {
@@ -193,6 +228,7 @@ function observationFromPublicRankingRow(row: unknown): TraderObservation | null
     rank: metrics.rank as number,
     drawdown: rawDrawdown ?? null,
     idleWindow: row.idle_window === true,
+    rankBoard: typeof row.rank_board === 'string' ? row.rank_board : null,
   }
 }
 
@@ -466,6 +502,17 @@ export async function runTraderAlerts(
     const alertStates: Partial<Record<TraderAlertMetric, TraderAlertMetricState>> = {}
     for (const metric of ['roi', 'pnl', 'score', 'rank', 'drawdown'] as const) {
       const stored = states.get(stateKey(alert.id, metric))
+      const reseedVersion = RANK_BOARD_DEPENDENT_METRICS.has(metric)
+        ? rankBoardReseedVersion(stored?.baselineVersion ?? null, observation.rankBoard !== null)
+        : null
+      if (reseedVersion !== null) {
+        alertStates[metric] = {
+          baselineValue: null,
+          lastValue: null,
+          baselineVersion: reseedVersion,
+        }
+        continue
+      }
       alertStates[metric] = stored ?? unseededSealedMetricState()
     }
 

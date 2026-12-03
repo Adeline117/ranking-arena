@@ -20,13 +20,13 @@ const MOCK_LINKED_KEY = 'mock-linked-fixture'
 const MOCK_CANONICAL_LINKED_PLATFORM = 'synthetic_serving'
 const MOCK_TOP_LEVEL_LEGACY_PLATFORM = 'mock_legacy_override'
 const MOCK_TOP_LEVEL_LEGACY_NAME = 'Legacy Override B'
-const MOCK_TOP_LEVEL_LEGACY_ROI_TEXT = '+42.42%'
+const MOCK_TOP_LEVEL_LEGACY_ROI_TEXT = '+42.4%'
 const MOCK_LINKED_LABEL = 'Synthetic Secondary'
 const MOCK_LINKED_NAME = 'Synthetic Secondary Profile'
 const MOCK_PRIMARY_ROI = 180.5
 const MOCK_LINKED_ROI = 95.2
 const MOCK_LINKED_RANK = 742
-const MOCK_LINKED_ROI_TEXT = '+95.20%'
+const MOCK_LINKED_ROI_TEXT = '+95.2%'
 
 interface LinkedSubject {
   platform: string
@@ -732,12 +732,13 @@ async function expectSyntheticServingView(
       () => requests.firstScreenCalls.filter((call) => subjectsMatch(call.request, subject)).length
     )
     .toBeGreaterThan(0)
-  // History is quarantined: one verification notice carrying only the sealed
-  // public rank/ROI of the exact linked subject, never a performance card.
+  // History is quarantined: one verification notice, never a performance
+  // card. Since #825 the notice carries no numbers (rank and ROI live in the
+  // profile header and metric cards only), so it must not repeat them.
   const notice = page.getByTestId('history-verification-notice').first()
   await expect(notice).toBeVisible()
-  await expect(notice.getByText(`#${MOCK_LINKED_RANK}`, { exact: true })).toBeVisible()
-  await expect(notice.getByText(MOCK_LINKED_ROI_TEXT, { exact: true })).toBeVisible()
+  await expect(notice.getByText(`#${MOCK_LINKED_RANK}`, { exact: true })).toHaveCount(0)
+  await expect(notice.getByText(MOCK_LINKED_ROI_TEXT, { exact: true })).toHaveCount(0)
   await expect(page.locator('.performance-card')).toHaveCount(0)
 
   for (const call of requests.firstScreenCalls) {
@@ -803,7 +804,9 @@ test.describe('交易员详情页 - 账号切换 (account switching)', () => {
       page.getByRole('heading', { level: 1, name: MOCK_TOP_LEVEL_LEGACY_NAME })
     ).toBeVisible()
     await expect(
-      page.locator('.performance-card').getByText(MOCK_TOP_LEVEL_LEGACY_ROI_TEXT, { exact: true })
+      page
+        .getByTestId('trader-headline-metrics')
+        .getByText(MOCK_TOP_LEVEL_LEGACY_ROI_TEXT, { exact: true })
     ).toBeVisible()
     expect(requests.firstScreenCalls).toHaveLength(1)
     expect(requests.legacyCalls).toHaveLength(1)
@@ -837,7 +840,9 @@ test.describe('交易员详情页 - 账号切换 (account switching)', () => {
       page.getByRole('heading', { level: 1, name: MOCK_TOP_LEVEL_LEGACY_NAME })
     ).toBeVisible()
     await expect(
-      page.locator('.performance-card').getByText(MOCK_TOP_LEVEL_LEGACY_ROI_TEXT, { exact: true })
+      page
+        .getByTestId('trader-headline-metrics')
+        .getByText(MOCK_TOP_LEVEL_LEGACY_ROI_TEXT, { exact: true })
     ).toBeVisible()
   })
 

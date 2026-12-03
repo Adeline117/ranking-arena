@@ -236,4 +236,19 @@ describe('OverviewPerformanceCard period switching', () => {
     expect(screen.getByTestId('period-scores')).toHaveAttribute('data-profitability', '30')
     expect(screen.getByTestId('period-scores')).toHaveAttribute('data-risk', 'unknown')
   })
+
+  it('does not repeat the headline figures when the page shows them above (#847)', () => {
+    render(<OverviewPerformanceCard performance={performance} headlineShownAbove />)
+
+    expect(screen.queryByTestId('period-pnl')).not.toBeInTheDocument()
+    // The formula disclosure of the 90D PnL is not a repeat and stays.
+    expect(screen.getByRole('note', { name: 'gmxRealizedNetPnlSummary' })).toBeInTheDocument()
+    expect(screen.getByTestId('period-scores')).toBeInTheDocument()
+  })
+
+  it('shows no disclosure block without a disclosed formula (#847)', () => {
+    render(<OverviewPerformanceCard performance={{ pnl: 900, roi_90d: 10 }} headlineShownAbove />)
+
+    expect(screen.queryByTestId('headline-disclosures')).not.toBeInTheDocument()
+  })
 })

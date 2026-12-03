@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import Image from 'next/image'
 import { tokens } from '@/lib/design-tokens'
 import NavLinks from './NavLinks'
+import TopNavLogoLink from './TopNavLogoLink'
 import TopNavClient from './TopNavClient'
 
 /**
@@ -22,9 +22,12 @@ export default function TopNav({
   const isHome = container === 'home'
   return (
     <header
-      className="top-nav glass top-nav-header"
+      className="top-nav top-nav-header"
       style={{
-        background: tokens.glass.bg.primary,
+        // #696: solid, theme-aware page background. The 95%-alpha glass fill
+        // (+ backdrop blur) let ranking text show through the sticky header
+        // once the promo banner scrolled away on phones.
+        background: tokens.colors.bg.primary,
         paddingTop: 'env(safe-area-inset-top, 0px)',
         boxShadow: 'var(--shadow-card), var(--shadow-border-glow), var(--shadow-inset-subtle)',
       }}
@@ -43,11 +46,7 @@ export default function TopNav({
       >
         {/* Left: Logo + Nav (server-rendered, zero JS) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[4] }}>
-          <Link
-            href="/"
-            className="top-nav-logo top-nav-logo-link touch-target"
-            aria-label="Back to Home"
-            tabIndex={0}
+          <TopNavLogoLink
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -87,7 +86,7 @@ export default function TopNav({
                 <span style={{ color: 'var(--color-brand)', fontWeight: 800 }}>a</span>rena
               </div>
             </div>
-          </Link>
+          </TopNavLogoLink>
 
           <NavLinks />
         </div>

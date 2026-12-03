@@ -22,6 +22,27 @@ const SECTIONS: { id: string; titleKey: string }[] = [
   { id: 'contact', titleKey: 'termsSec10Title' },
 ]
 
+// #827: the standalone /disclaimer page was merged into the #disclaimer section
+// below (/disclaimer redirects to /terms#disclaimer). Ids stay stable for links.
+const DISCLAIMER_SUBSECTIONS: { id: string; titleKey: string; bodyKey: string }[] = [
+  { id: 'disclaimer-general', titleKey: 'disclaimerGeneral', bodyKey: 'disclaimerGeneralBody' },
+  {
+    id: 'disclaimer-risk-warning',
+    titleKey: 'disclaimerRiskWarning',
+    bodyKey: 'disclaimerRiskWarningBody',
+  },
+  {
+    id: 'disclaimer-data-accuracy',
+    titleKey: 'disclaimerDataAccuracy',
+    bodyKey: 'disclaimerDataAccuracyBody',
+  },
+  {
+    id: 'disclaimer-liability',
+    titleKey: 'disclaimerLiability',
+    bodyKey: 'disclaimerLiabilityBody',
+  },
+]
+
 const KEY_POINT_KEYS = ['termsKeyPoint1', 'termsKeyPoint2', 'termsKeyPoint3', 'termsKeyPoint4']
 
 const PROFILE_HANDLE = SUPPORT_EMAIL
@@ -56,7 +77,20 @@ const bodyStyle: React.CSSProperties = {
   color: 'var(--color-text-secondary)',
 }
 
-const listStyle: React.CSSProperties = { paddingLeft: 20, marginTop: tokens.spacing[3] }
+// Tailwind preflight resets list-style to none — restore visible markers.
+const listStyle: React.CSSProperties = {
+  paddingLeft: 20,
+  marginTop: tokens.spacing[3],
+  listStyleType: 'disc',
+}
+// Mobile tap target: TOC / nav links get at least 28px of hit area.
+const tocLinkStyle: React.CSSProperties = {
+  display: 'inline-block',
+  minHeight: 28,
+  paddingBlock: 4,
+  color: 'var(--color-accent-primary)',
+  textDecoration: 'none',
+}
 const liStyle: React.CSSProperties = { marginBottom: tokens.spacing[2] }
 
 const warningBoxStyle: React.CSSProperties = {
@@ -92,6 +126,8 @@ const inTextLinkStyle: React.CSSProperties = {
   color: 'var(--color-accent-primary)',
   textDecoration: 'underline',
   textUnderlineOffset: 2,
+  // Inline padding widens the tap area on phones without shifting line layout.
+  paddingBlock: 6,
 }
 
 /* ---------- helpers ---------- */
@@ -171,14 +207,14 @@ export default function TermsOfServicePage() {
         >
           {t('legalOnThisPage')}
         </Text>
-        <ol style={{ ...listStyle, marginTop: 0, ...bodyStyle }}>
+        <ol style={{ ...listStyle, marginTop: 0, ...bodyStyle, listStyleType: 'decimal' }}>
           {SECTIONS.map((s) => (
             <li key={s.id} style={liStyle}>
               <a
                 href={`#${s.id}`}
                 onClick={(e) => jumpTo(e, s.id)}
                 className={anchorClass}
-                style={{ color: 'var(--color-accent-primary)', textDecoration: 'none' }}
+                style={tocLinkStyle}
               >
                 {t(s.titleKey)}
               </a>
@@ -211,7 +247,17 @@ export default function TermsOfServicePage() {
         <Text as="h2" id="disclaimer" size="xl" weight="semibold" style={headingStyle}>
           {t('termsSec2Title')}
         </Text>
-        <div style={bodyStyle}>{renderList(t('termsSec2List'))}</div>
+        <div style={bodyStyle}>
+          {renderList(t('termsSec2List'))}
+          {DISCLAIMER_SUBSECTIONS.map((sub) => (
+            <div key={sub.id} style={{ marginTop: tokens.spacing[5] }}>
+              <Text as="h3" id={sub.id} size="md" weight="semibold" style={headingStyle}>
+                {t(sub.titleKey)}
+              </Text>
+              <p>{t(sub.bodyKey)}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section style={sectionStyle}>
@@ -300,8 +346,7 @@ export default function TermsOfServicePage() {
           href="/"
           className={anchorClass}
           style={{
-            color: 'var(--color-accent-primary)',
-            textDecoration: 'none',
+            ...tocLinkStyle,
             fontSize: tokens.typography.fontSize.base,
             fontWeight: tokens.typography.fontWeight.medium,
           }}

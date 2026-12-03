@@ -1,15 +1,13 @@
 'use client'
 
 import { useEffect, useState, useMemo, memo } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { STALE_STANDARD } from '@/lib/hooks/cache-presets'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import CryptoIcon from '@/app/components/common/CryptoIcon'
 import ErrorState from '@/app/components/ui/ErrorState'
 import Link from 'next/link'
-import { apiFetch } from '@/lib/utils/api-fetch'
 import { formatTokenPrice } from '@/lib/utils/format'
+import { selectTopMovers } from '@/lib/utils/market-movers'
 import type { SpotCoin } from '@/lib/hooks/useMarketSpot'
 
 interface CoinRow {
@@ -141,7 +139,7 @@ function CoinItem({
   index: number
   image?: string
 }) {
-  const sym = symbol.replace('-USD', '').replace('USDT', '')
+  const sym = symbol
   // Prefer the coingecko icon URL (from spot data) — CryptoIcon's CoinCap CDN
   // fallback is ORB-blocked by browsers and spams the console on failure.
   const [imageFailed, setImageFailed] = useState(false)
@@ -294,87 +292,42 @@ const UpdatedAgoLabel = memo(function UpdatedAgoLabel({
   )
 })
 
-function spotRowsToCoins(spots: SpotCoin[]): CoinRow[] {
-  return spots
-    .filter((s) => s.change24h != null && s.price != null)
-    .map((s) => ({
-      symbol: `${s.symbol.toUpperCase()}-USD`,
-      // Keep full precision here; CoinItem formats via formatTokenPrice so
-      // sub-cent coins (PEPE/SHIB) don't collapse to "0" before display.
-      price: s.price != null ? String(s.price) : '0',
-      changePct: `${s.change24h >= 0 ? '+' : ''}${s.change24h.toFixed(2)}%`,
-      direction: s.change24h >= 0 ? ('up' as const) : ('down' as const),
-      image: s.image || undefined,
-    }))
+function toCoinRow(s: SpotCoin): CoinRow {
+  return {
+    symbol: s.symbol.toUpperCase(),
+    // Keep full precision; CoinItem formats via formatTokenPrice exactly like the table.
+    price: String(s.price),
+    changePct: `${s.change24h >= 0 ? '+' : ''}${s.change24h.toFixed(2)}%`,
+    direction: s.change24h >= 0 ? 'up' : 'down',
+    image: s.image || undefined,
+  }
 }
 
-export default function CoreCards({ spotData }: { spotData?: SpotCoin[] }) {
+export default function CoreCards({
+  rows,
+  updatedAt,
+  pending = false,
+  failed = false,
+  onRetry,
+}: {
+  /** 与币种大表同一批行(已合并实时价),Top5 只从这里选(#823)。 */
+  rows?: SpotCoin[]
+  updatedAt?: number | null
+  pending?: boolean
+  failed?: boolean
+  onRetry?: () => void
+}) {
   const { t } = useLanguage()
-  // Market data — auto-refreshes every 60s via React Query
-  const {
-    data: marketData,
-    dataUpdatedAt,
-    isLoading: marketLoading,
-    isError: marketError,
-    refetch: refetchMarket,
-  } = useQuery<{ rows: CoinRow[] }>({
-    queryKey: ['market-core'],
-    queryFn: () => apiFetch<{ rows: CoinRow[] }>('/api/market'),
-    refetchInterval: 60_000,
-    refetchIntervalInBackground: false,
-    staleTime: STALE_STANDARD,
-    refetchOnWindowFocus: false,
-    retry: false,
-  })
+  const lastFetchedAt = updatedAt || null
+  const hasRows = !!rows?.length
+  const marketLoading = pending && !hasRows
+  const marketError = failed && !hasRows
+  const refetchMarket = () => onRetry?.()
 
-  const lastFetchedAt = dataUpdatedAt || null
-  const hasSpotFallback = !!spotData?.length
-
-  // Derive gainers/losers from market data + spot fallback
   const { gainers, losers } = useMemo(() => {
-    const rows: CoinRow[] = marketData?.rows ?? []
-    if (rows.length === 0 && spotData && spotData.length > 0) {
-      const spotRows = spotRowsToCoins(spotData)
-      const sorted = [...spotRows].sort((a, b) => parseFloat(b.changePct) - parseFloat(a.changePct))
-      return {
-        gainers: sorted.filter((r) => r.direction === 'up').slice(0, 5),
-        losers: sorted
-          .filter((r) => r.direction === 'down')
-          .slice(-5)
-          .reverse(),
-      }
-    }
-    const sorted = [...rows].sort((a, b) => parseFloat(b.changePct) - parseFloat(a.changePct))
-    let g = sorted.filter((r) => r.direction === 'up').slice(0, 5)
-    let l = sorted
-      .filter((r) => r.direction === 'down')
-      .slice(-5)
-      .reverse()
-
-    // Fill from spot data if primary results are sparse
-    if ((g.length < 5 || l.length < 5) && spotData && spotData.length > 0) {
-      const spotRows = spotRowsToCoins(spotData)
-      const primarySymbols = new Set(rows.map((r) => r.symbol))
-      const spotSorted = [...spotRows].sort(
-        (a, b) => parseFloat(b.changePct) - parseFloat(a.changePct)
-      )
-      if (g.length < 5) {
-        g = [
-          ...g,
-          ...spotSorted.filter((r) => r.direction === 'up' && !primarySymbols.has(r.symbol)),
-        ].slice(0, 5)
-      }
-      if (l.length < 5) {
-        const spotLosers = spotSorted
-          .filter((r) => r.direction === 'down' && !primarySymbols.has(r.symbol))
-          .slice(-20)
-          .reverse()
-        l = [...l, ...spotLosers.slice(0, 5 - l.length)]
-        l.sort((a, b) => parseFloat(a.changePct) - parseFloat(b.changePct))
-      }
-    }
-    return { gainers: g, losers: l }
-  }, [marketData, spotData])
+    const top = selectTopMovers(rows, 5)
+    return { gainers: top.gainers.map(toCoinRow), losers: top.losers.map(toCoinRow) }
+  }, [rows])
 
   return (
     <div>
@@ -390,9 +343,9 @@ export default function CoreCards({ spotData }: { spotData?: SpotCoin[] }) {
       >
         <CardWrapper title={t('gainersTop5')} accentColor={tokens.gradient.success}>
           {gainers.length === 0 ? (
-            marketLoading && !hasSpotFallback ? (
+            marketLoading ? (
               <div style={{ height: 160 }} className="skeleton" />
-            ) : marketError && !hasSpotFallback ? (
+            ) : marketError ? (
               <ErrorState
                 title={t('marketDataError')}
                 description={t('loadFailedRetryShort')}
@@ -431,9 +384,9 @@ export default function CoreCards({ spotData }: { spotData?: SpotCoin[] }) {
         </CardWrapper>
         <CardWrapper title={t('losersTop5')} accentColor={tokens.gradient.error}>
           {losers.length === 0 ? (
-            marketLoading && !hasSpotFallback ? (
+            marketLoading ? (
               <div style={{ height: 160 }} className="skeleton" />
-            ) : marketError && !hasSpotFallback ? (
+            ) : marketError ? (
               <ErrorState
                 title={t('marketDataError')}
                 description={t('loadFailedRetryShort')}

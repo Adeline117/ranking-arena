@@ -11,7 +11,6 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { getAvatarGradient, getAvatarInitial } from '@/lib/utils/avatar'
 import { formatDateLocalized } from '@/lib/utils/format'
 import ProBadge, { ProBadgeOverlay } from '@/app/components/ui/ProBadge'
-import LevelBadge from '@/app/components/user/LevelBadge'
 
 import { features } from '@/lib/features'
 import { avatarSrc, isSvgAvatarSource } from '@/lib/utils/avatar-proxy'
@@ -237,8 +236,6 @@ export default function UserProfileHeader({
               {profile.handle}
             </Text>
 
-            <LevelBadge exp={profile.exp || 0} size="md" />
-
             {profile.isVerifiedTrader && (
               <Box
                 role="img"
@@ -382,7 +379,7 @@ export default function UserProfileHeader({
                       onClick={() => {
                         if (!followingInteractive) return
                         if (isOwnProfile) {
-                          router.push('/following')
+                          router.push('/saved?tab=following')
                           return
                         }
                         onFollowingClick()

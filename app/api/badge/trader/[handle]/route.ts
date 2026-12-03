@@ -30,11 +30,12 @@ import {
   publicRankingResponseRejectionHeaders,
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
+import { DEFAULT_RANK_BOARD, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 
 export const runtime = 'edge'
 
 const PUBLIC_RANKING_COLUMNS =
-  'season_id,source,source_trader_id,handle,rank,arena_score,roi,pnl,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,idle_window'
+  'season_id,source,source_trader_id,handle,rank,arena_score,roi,pnl,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,idle_window,rank_board'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -99,6 +100,8 @@ type PublishedBadgeRow = {
   /** Null for an idle-window row: it is ranked but was not scored. */
   score: number | null
   idle: boolean
+  /** Rank board of rank/score (#728); a USDx rank is labelled as such. */
+  rankBoard: RankBoard
 }
 
 /**
@@ -133,8 +136,9 @@ function verifiedBadgeRow(
   // An idle-window row (no ROI and no PnL in the period) carries a placeholder
   // score that means "not scored". Like every other surface, the badge says
   // "no trading" for it and shows neither a rank nor a score.
-  if (row.idle_window === true) return { rank: null, score: null, idle: true }
-  return { rank: row.rank, score: row.arena_score, idle: false }
+  const rankBoard = rankBoardOfRow(row)
+  if (row.idle_window === true) return { rank: null, score: null, idle: true, rankBoard }
+  return { rank: row.rank, score: row.arena_score, idle: false, rankBoard }
 }
 
 const SEASONS = ['90D', '30D', '7D'] as const
@@ -145,6 +149,7 @@ type BadgeData = {
   score: number | null
   idle?: boolean
   verified: boolean
+  rankBoard?: RankBoard
 }
 
 function unranked(handle: string): BadgeData {
@@ -156,7 +161,14 @@ function ranked(handle: string, published: PublishedBadgeRow): BadgeData {
   // authorization-derived rows remain quarantined during the 48-hour drain and
   // are deliberately ignored here.
   const verified = false
-  return { handle, rank: published.rank, score: published.score, idle: published.idle, verified }
+  return {
+    handle,
+    rank: published.rank,
+    score: published.score,
+    idle: published.idle,
+    verified,
+    rankBoard: published.rankBoard,
+  }
 }
 
 /** The account's first publishable row, longest period first. */
@@ -335,12 +347,16 @@ function buildSvg(opts: {
   score: number | null
   verified?: boolean
   idle?: boolean
+  rankBoard?: RankBoard
 }): string {
-  const { name, rank, score, verified, idle = false } = opts
+  const { name, rank, score, verified, idle = false, rankBoard = DEFAULT_RANK_BOARD } = opts
   const W = 268
   const H = 64
   const displayName = esc(truncate(name, 18))
   const rankText = rank != null ? `#${rank.toLocaleString('en-US')}` : '—'
+  // A USDx-board rank restarts at 1 (#728): the label says which board.
+  const rankLabel = rankBoard === 'usdx' ? 'USDX RANK' : 'RANK'
+  const rankAria = rankBoard === 'usdx' && rank != null ? `USDx ${rankText}` : rankText
   // Escaped where it is written: a small score formats as "<1", and a raw "<"
   // inside <text> makes the whole SVG invalid.
   const scoreText = score != null ? formatScoreWhole(score) : '—'
@@ -356,7 +372,7 @@ function buildSvg(opts: {
     <text x="14" y="8" font-family="${FONT}" font-size="9" font-weight="800" letter-spacing="1" fill="#2FE57D">VERIFIED</text>
   </g>`
     : ''
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${displayName} — ${idle ? 'Arena: no trading this period' : `Arena rank ${rankText}`}${verified ? ' (Verified)' : ''}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${displayName} — ${idle ? 'Arena: no trading this period' : `Arena rank ${rankAria}`}${verified ? ' (Verified)' : ''}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#14131A"/>
@@ -372,7 +388,7 @@ function buildSvg(opts: {
     idle
       ? `<text x="166" y="38" font-family="${FONT}" font-size="12" font-weight="700" fill="rgba(255,255,255,0.6)">No trading</text>
   <text x="166" y="52" font-family="${FONT}" font-size="10" font-weight="500" fill="rgba(255,255,255,0.45)">this period</text>`
-      : `<text x="166" y="24" font-family="${FONT}" font-size="9" font-weight="700" letter-spacing="1" fill="rgba(255,255,255,0.45)">RANK</text>
+      : `<text x="166" y="24" font-family="${FONT}" font-size="9" font-weight="700" letter-spacing="1" fill="rgba(255,255,255,0.45)">${rankLabel}</text>
   <text x="166" y="46" font-family="${FONT}" font-size="20" font-weight="800" fill="#F0D060">${rankText}</text>
   <text x="224" y="24" font-family="${FONT}" font-size="9" font-weight="700" letter-spacing="1" fill="rgba(255,255,255,0.45)">SCORE</text>
   <text x="224" y="46" font-family="${FONT}" font-size="20" font-weight="800" fill="#EDEDED">${esc(scoreText)}</text>`
@@ -395,6 +411,7 @@ export async function GET(
   let score: number | null = null
   let verified = false
   let idle = false
+  let rankBoard: RankBoard = DEFAULT_RANK_BOARD
   const platform =
     (new URL(_request.url).searchParams.get('platform') || '').slice(0, 50).trim().toLowerCase() ||
     null
@@ -405,9 +422,10 @@ export async function GET(
     score = data.score
     verified = !!data.verified
     idle = data.idle === true
+    rankBoard = data.rankBoard ?? DEFAULT_RANK_BOARD
   }
 
-  const svg = buildSvg({ name, rank, score, verified, idle })
+  const svg = buildSvg({ name, rank, score, verified, idle, rankBoard })
   return new Response(svg, {
     // A failed lookup is not "this trader has no rank". The body is still a
     // drawable image (an <img> shows it either way), but the status keeps a

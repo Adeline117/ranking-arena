@@ -67,7 +67,7 @@ function request(body: Record<string, unknown>) {
   } as never)
 }
 
-const RETURN_URL = 'https://app.test/user-center?tab=membership'
+const RETURN_URL = 'https://app.test/settings#subscription'
 
 describe('POST /api/stripe/portal', () => {
   beforeEach(() => {

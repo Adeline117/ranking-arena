@@ -31,6 +31,11 @@ export interface MetricBadgesGridProps {
   longPositions?: number | undefined
   shortPositions?: number | undefined
   isVisible: boolean
+  /**
+   * #847: the page's headline metric cards already show max drawdown and win
+   * rate for this period, so they are not repeated here.
+   */
+  hideHeadlineRepeats?: boolean
 }
 
 // Metrics beyond this threshold indicate data corruption (division by zero, numerical instability).
@@ -59,6 +64,7 @@ export function MetricBadgesGrid({
   longPositions,
   shortPositions,
   isVisible,
+  hideHeadlineRepeats = false,
 }: MetricBadgesGridProps) {
   const { t } = useLanguage()
   const maxDrawdownDisplay = formatDrawdown(maxDrawdown)
@@ -84,28 +90,34 @@ export function MetricBadgesGrid({
         highlight={isValidRatio(sharpeRatio) && sharpeRatio > 1}
         tooltip={!isValidRatio(sharpeRatio) ? t('sharpeNotAvailable') : t('sharpeTooltip')}
       />
-      <MetricBadge
-        label={t('maxDrawdownShort')}
-        value={maxDrawdownDisplay}
-        negative={hasNonZeroDrawdown}
-        tooltip={maxDrawdownDisplay === NULL_DISPLAY ? t('drawdownNotAvailable') : t('mddTooltip')}
-      />
-      <MetricBadge
-        label={
-          winRateBasisCopy
-            ? `${t('winRateShort')} ${t(winRateBasisCopy.shortLabel)}`
-            : t('winRateShort')
-        }
-        value={winRate != null ? `${winRate.toFixed(1)}%` : '—'}
-        highlight={winRate != null && winRate > 60}
-        tooltip={
-          winRate == null
-            ? t('winRateNotAvailable')
-            : winRateBasisCopy
-              ? t(winRateBasisCopy.tooltip)
-              : t('winRateTooltip')
-        }
-      />
+      {!hideHeadlineRepeats && (
+        <>
+          <MetricBadge
+            label={t('maxDrawdownShort')}
+            value={maxDrawdownDisplay}
+            negative={hasNonZeroDrawdown}
+            tooltip={
+              maxDrawdownDisplay === NULL_DISPLAY ? t('drawdownNotAvailable') : t('mddTooltip')
+            }
+          />
+          <MetricBadge
+            label={
+              winRateBasisCopy
+                ? `${t('winRateShort')} ${t(winRateBasisCopy.shortLabel)}`
+                : t('winRateShort')
+            }
+            value={winRate != null ? `${winRate.toFixed(1)}%` : '—'}
+            highlight={winRate != null && winRate > 60}
+            tooltip={
+              winRate == null
+                ? t('winRateNotAvailable')
+                : winRateBasisCopy
+                  ? t(winRateBasisCopy.tooltip)
+                  : t('winRateTooltip')
+            }
+          />
+        </>
+      )}
       {/* Trust-facing anti-gaming ⚠️ — statistically implausible win rate flagged
           right beside the number it's about (default three-tab Overview path). */}
       <AntiGamingBadge

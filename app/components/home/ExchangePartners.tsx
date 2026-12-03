@@ -1,26 +1,15 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
 import { tokens } from '@/lib/design-tokens'
-import { fetcher } from '@/lib/hooks/fetchers'
-import { REFETCH_RELAXED, STALE_RELAXED } from '@/lib/hooks/cache-presets'
-import type { ApiSuccessResponse } from '@/lib/types/index'
-import type {
-  LeaderboardTimeRange,
-  VisibleLeaderboardSource,
-} from '@/lib/data/visible-leaderboard-sources'
+import type { LeaderboardTimeRange } from '@/lib/data/visible-leaderboard-sources'
+import { useVisibleLeaderboardSources } from '@/lib/hooks/useVisibleLeaderboardSources'
 import { trackEvent } from '@/lib/analytics/track'
 import { useLanguage } from '../Providers/LanguageProvider'
 import ExchangeLogo from '../ui/ExchangeLogo'
-import { orderedVisiblePartners, sourceProductVariant } from './exchange-partners'
+import { orderedVisiblePartners, sourceProductLabel } from './exchange-partners'
 
 const TIME_RANGES: readonly LeaderboardTimeRange[] = ['7D', '30D', '90D']
-
-interface VisibleSourcesPayload {
-  timeRange: LeaderboardTimeRange
-  sources: VisibleLeaderboardSource[]
-}
 
 export default function ExchangePartners() {
   const searchParams = useSearchParams()
@@ -30,46 +19,18 @@ export default function ExchangePartners() {
     ? (rawTimeRange as LeaderboardTimeRange)
     : '90D'
 
-  const { data, isLoading, error, refetch } = useQuery<VisibleLeaderboardSource[]>({
-    queryKey: ['visible-leaderboard-sources', timeRange],
-    queryFn: async () => {
-      const response = await fetcher<ApiSuccessResponse<VisibleSourcesPayload>>(
-        `/api/sources/visible?timeRange=${timeRange}`
-      )
-      if (response.data.timeRange !== timeRange) {
-        throw new Error('visible leaderboard source timeRange mismatch')
-      }
-      return response.data.sources
-    },
-    staleTime: STALE_RELAXED,
-    refetchInterval: REFETCH_RELAXED,
-    refetchOnWindowFocus: true,
-  })
+  const { data, isLoading, error, refetch } = useVisibleLeaderboardSources(timeRange)
 
   const exchanges = orderedVisiblePartners(data ?? [])
   const doubledExchanges = [...exchanges, ...exchanges]
   const animationSeconds = Math.max(35, exchanges.length * 3)
 
-  const productLabel = (source: VisibleLeaderboardSource): string => {
-    switch (sourceProductVariant(source)) {
-      case 'bots-futures':
-        return `${t('botsBot')} · ${t('categoryFutures')}`
-      case 'bots-spot':
-        return `${t('botsBot')} · ${t('categorySpot')}`
-      case 'mt5':
-        return 'MT5'
-      case 'cfd':
-        return 'CFD'
-      case 'futures':
-        return t('categoryFutures')
-      case 'spot':
-        return t('categorySpot')
-      case 'onchain':
-        return t('categoryWeb3')
-      default:
-        return source.productType
-    }
-  }
+  const productLabel = (source: Parameters<typeof sourceProductLabel>[0]) =>
+    sourceProductLabel(source, t)
+
+  // #847: with no source to list the strip is not rendered — a lone "No data"
+  // line between the hero and the rankings read as "the rankings are empty".
+  if (!isLoading && !error && exchanges.length === 0) return null
 
   return (
     <div
@@ -139,10 +100,6 @@ export default function ExchangePartners() {
           >
             {t('loadFailed')}
           </button>
-        ) : !isLoading && exchanges.length === 0 ? (
-          <span className="exchange-item" role="status">
-            {t('noData')}
-          </span>
         ) : isLoading ? (
           Array.from({ length: 8 }, (_, index) => (
             <span

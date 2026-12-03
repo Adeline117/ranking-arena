@@ -149,9 +149,9 @@ export default function Button({
     ...(fullWidth && { width: '100%' }),
   }
 
-  // 自动生成aria-label（如果未提供）
-  const ariaLabel =
-    props['aria-label'] || (typeof children === 'string' ? children : undefined) || 'Button'
+  // 自动生成 aria-label（如果未提供）。children 不是纯文本时不再兜底成字面量
+  // 'Button'：那会盖掉按钮内的真实文字，读屏只听到 "Button"（#848）。
+  const ariaLabel = props['aria-label'] || (typeof children === 'string' ? children : undefined)
 
   // Error state styles
   const errorStyles: React.CSSProperties = hasError

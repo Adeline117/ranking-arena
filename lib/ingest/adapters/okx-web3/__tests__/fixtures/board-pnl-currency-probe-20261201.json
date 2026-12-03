@@ -1,0 +1,60 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "okx_web3_solana",
+        "method": "GET",
+        "url": "https://web3.okx.com/priapi/v1/dx/market/v2/smartmoney/ranking/content?rankStart=0&rankEnd=20&periodType=5&rankBy=1&label=&desc=true&chainId=501",
+        "fetched_at_utc": "2026-12-01T07:22:42.330Z",
+        "http_status": 200
+      },
+      "rows_path": ["data", "rankingInfos"],
+      "pnl_key": "pnl",
+      "payload": {
+        "code": 0,
+        "detailMsg": "",
+        "error_code": "0",
+        "error_message": "",
+        "msg": "",
+        "data": {
+          "rankEnd": 20,
+          "rankStart": 0,
+          "totalCount": 8717,
+          "rankingInfos": [
+            {
+              "addressAlias": "",
+              "avgBuySize": "1269.906603966149108789",
+              "chainId": 501,
+              "favorite": false,
+              "lastTime": 1796106006000,
+              "periodType": "5",
+              "pnl": "1349980.724260543729392468",
+              "roi": "66.680302400569358900",
+              "tx": 24915,
+              "volume": "5473568.493855187221085846",
+              "walletAddress": "gVDXhoGbePACvSqN7CZBtQXFW9eyJwsgudPEwSydAkx",
+              "walletName": "Esoteric",
+              "winRate": "90.3"
+            },
+            {
+              "addressAlias": "",
+              "avgBuySize": "451.791662499135906040",
+              "chainId": 501,
+              "favorite": false,
+              "lastTime": 1795979278000,
+              "periodType": "5",
+              "pnl": "1186187.287451717500000000",
+              "roi": "647.265849692788735400",
+              "tx": 8332,
+              "volume": "2446519.830024856600000000",
+              "walletAddress": "yHCxHBEaJW5tbndqC8JciSThr7U1cqLpdcsvHcx6PRe",
+              "walletName": "",
+              "winRate": "6.43"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

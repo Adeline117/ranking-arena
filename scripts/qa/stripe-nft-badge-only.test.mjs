@@ -78,33 +78,18 @@ test('subscription reconciliation crons contain no NFT fallback or preserve-acce
   }
 })
 
-test('membership center never counts an NFT badge as a real Pro subscription', () => {
-  const membership = source('app/(app)/user-center/MembershipContent.tsx')
+test('settings membership section never counts an NFT badge as a real Pro subscription', () => {
+  const membership = source('app/(app)/settings/components/SubscriptionSection.tsx')
 
   assertNoMatch(
     membership,
-    /\bhas(?:Genuine|Real)Pro\b[\s\S]{0,160}\b(?:nft|hasNft)\b/i,
-    'MembershipContent must not include NFT badge state in Pro authority'
+    /\b(?:nft|hasNft|membership\/nft)\b/i,
+    'SubscriptionSection must not read NFT badge state when deciding Pro or portal access'
   )
   assertNoMatch(
     membership,
-    /\bhasRealSubscription\b\s*\|\|[\s\S]{0,80}\b(?:nft|hasNft)\b/i,
+    /\bsubscription\b\s*\|\|[\s\S]{0,80}\b(?:nft|hasNft)\b/i,
     'A real subscription cannot be replaced by an NFT badge'
-  )
-})
-
-test('NFT membership card uses display-badge literals, not standalone Pro authority', () => {
-  const card = source('app/(app)/user-center/NftMembershipCard.tsx')
-
-  assertNoMatch(
-    card,
-    /Arena Pro NFT/,
-    'NftMembershipCard must label the collectible as Arena NFT Badge'
-  )
-  assertNoMatch(
-    card,
-    />\s*PRO\s*</,
-    'NftMembershipCard must not render a standalone PRO authority mark'
   )
 })
 

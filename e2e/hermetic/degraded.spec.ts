@@ -130,11 +130,13 @@ test.describe('degraded data', () => {
     await expect(page.getByRole('heading', { name: 'E2E Null Metrics Trader' })).toBeVisible()
     const overview = page.getByRole('tabpanel', { name: 'Overview' })
     // Published metrics still render, so the card itself is not just empty.
-    await expect(overview.getByRole('img', { name: 'ROI +145.0%' })).toBeVisible()
-    const sharpe = overview.locator('[title]').filter({ hasText: /^Sharpe/ })
-    await expect(sharpe).toHaveCount(1)
-    await expect(sharpe).toContainText('--')
-    await expect(sharpe).not.toContainText(/\d/)
+    await expect(
+      page.getByTestId('trader-headline-metrics').locator('[data-metric="roi"]')
+    ).toContainText('+145.0%')
+    await expect(page.getByRole('button', { name: '90D period' })).toBeVisible()
+    // #847: an unpublished secondary metric is left out — no "0", no "--" cell.
+    // (The period buttons above prove the performance card has rendered.)
+    await expect(overview.locator('[title]').filter({ hasText: /^Sharpe/ })).toHaveCount(0)
   })
 
   // Production has run with the cache down. The crawler-facing paths read the

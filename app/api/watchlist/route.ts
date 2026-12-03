@@ -20,7 +20,7 @@ import {
 const log = createLogger('api:watchlist')
 const WATCHLIST_RANKING_PERIOD = '90D'
 const PUBLIC_WATCHLIST_RANKING_COLUMNS =
-  'source,source_trader_id,roi,pnl,rank,arena_score,win_rate,avatar_url,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,season_id'
+  'source,source_trader_id,roi,pnl,rank,arena_score,win_rate,avatar_url,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
 
 type WatchlistRankingVisibility = 'verified' | 'partial' | 'unknown'
 
@@ -111,6 +111,7 @@ function unknownWatchlistRankingFields(
   return {
     ...item,
     rank: null,
+    rank_board: null,
     roi: null,
     pnl: null,
     arena_score: null,
@@ -195,6 +196,8 @@ async function enrichWatchlistWithPublicRankings(
     return {
       ...item,
       rank: row.rank,
+      // Rank board of rank / arena_score / pnl (#728); null = not split.
+      rank_board: typeof row.rank_board === 'string' ? row.rank_board : null,
       roi: finiteNumberOrNull(row.roi),
       pnl: finiteNumberOrNull(row.pnl),
       arena_score: finiteNumberOrNull(row.arena_score),

@@ -26,10 +26,6 @@ jest.mock('@/app/components/ui/ProBadge', () => ({
   default: () => null,
   ProBadgeOverlay: () => null,
 }))
-jest.mock('@/app/components/user/LevelBadge', () => ({
-  __esModule: true,
-  default: () => null,
-}))
 
 import UserProfileHeader from '../UserProfileHeader'
 
@@ -112,7 +108,7 @@ describe('UserProfileHeader following privacy', () => {
       expect(followingButton).toBeEnabled()
       fireEvent.click(followingButton)
 
-      expect(mockPush).toHaveBeenCalledWith('/following')
+      expect(mockPush).toHaveBeenCalledWith('/saved?tab=following')
       expect(onFollowingClick).not.toHaveBeenCalled()
     }
   )

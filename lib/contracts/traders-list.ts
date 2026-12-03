@@ -53,6 +53,8 @@ export interface PublicTradersListTrader {
   mdd_contradiction: boolean
   /** #630: basis of win_rate when it is not per trade (OKX: profitable days). */
   win_rate_basis?: string | null
+  /** #802: verified settlement currency of pnl (USDT/USDC/USDx/USD); null = not verified. */
+  pnl_currency?: string | null
   computed_at: string | null
   anti_gaming_flags: AntiGamingFlagCode[]
   is_verified_data: boolean

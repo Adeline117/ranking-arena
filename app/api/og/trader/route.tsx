@@ -21,6 +21,7 @@ import {
   publicRankingResponseRejectionHeaders,
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
+import { formatRankOnBoard, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 
 // 2026-07-11:改回 edge runtime。此前 runtime='nodejs'(为 getSupabaseAdmin)触发
 // next/og@16 在 nodejs runtime 的 pipe-time "u2 is not iterable" bug —— 惰性渲染
@@ -31,7 +32,7 @@ import {
 export const runtime = 'edge'
 
 const PUBLIC_RANKING_COLUMNS =
-  'season_id,source,source_trader_id,handle,avatar_url,rank,arena_score,roi,pnl,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,idle_window'
+  'season_id,source,source_trader_id,handle,avatar_url,rank,arena_score,roi,pnl,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,idle_window,rank_board'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -185,6 +186,8 @@ type PublishedTraderCard = {
   // Optional on a ranked row: null means the source did not provide it.
   winRate: number | null
   maxDrawdown: number | null
+  /** Rank board of rank/score (#728): a USDx rank is labelled as such. */
+  rankBoard: RankBoard
 }
 
 function optionalFiniteNumber(value: unknown): value is number | null {
@@ -227,6 +230,7 @@ function verifiedTraderCard(
     winRate: row.win_rate,
     maxDrawdown: row.max_drawdown,
     idle: row.idle_window === true,
+    rankBoard: rankBoardOfRow(row),
   }
 }
 
@@ -324,6 +328,7 @@ async function fetchTrader(handle: string, sourceHint: string | null) {
         win_rate: published.winRate,
         max_drawdown: published.maxDrawdown,
         idle_window: published.idle,
+        rank_board: published.rankBoard,
       }
     }
   }
@@ -376,6 +381,7 @@ export async function GET(request: NextRequest) {
     const roi = idle ? null : num(trader?.roi)
     const score = idle ? null : num(trader?.arena_score)
     const rank = idle ? null : num(trader?.rank)
+    const rankBoard = rankBoardOfRow({ rank_board: trader?.rank_board })
     const winRate = num(trader?.win_rate)
     const mdd = num(trader?.max_drawdown)
     // `source` is a lookup constraint, not a display override. The only source
@@ -604,7 +610,7 @@ export async function GET(request: NextRequest) {
                         letterSpacing: '0.5px',
                       }}
                     >
-                      #{rank}
+                      {formatRankOnBoard(rank, rankBoard)}
                     </span>
                   </div>
                 )}

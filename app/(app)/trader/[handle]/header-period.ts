@@ -8,9 +8,15 @@
  * cross-exchange percentile badge never pair a 7D rank with a 90D total.
  */
 import type { ExtendedPerformance } from '@/lib/data/trader-view-contracts'
-import type { TraderFirstScreen } from '@/lib/data/serving/types'
+import type { Money, TraderFirstScreen } from '@/lib/data/serving/types'
 import type { TraderHeaderAccountMetrics } from '@/app/components/trader/linked-account-view'
 import type { HeadlineWindow } from '@/lib/data/serving/headline-window'
+import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
+import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
+import {
+  applyServingScoresToPerformance,
+  type ServingScoreRowLike,
+} from '@/lib/data/serving/legacy-adapter'
 
 export type HeaderPeriod = '7D' | '30D' | '90D'
 
@@ -28,6 +34,7 @@ export function ninetyDayHeadline(
         arena_score_90d?: number | null
         roi_90d?: number | null
         pnl?: number | null
+        pnl_currency?: unknown
         win_rate?: number | null
         max_drawdown?: number | null
       }
@@ -37,17 +44,39 @@ export function ninetyDayHeadline(
   arena_score: number | null
   roi: number | null
   pnl: number | null
+  /** #802/#847: verified settlement currency of `pnl`; travels only with it. */
+  pnl_currency: string | null
   win_rate: number | null
   max_drawdown: number | null
 } {
   const has90 = perf?.has_period_90d !== false
+  const pnl = has90 ? (perf?.pnl ?? null) : null
   return {
     arena_score: perf?.arena_score_90d ?? null,
     roi: perf?.roi_90d ?? null,
-    pnl: has90 ? (perf?.pnl ?? null) : null,
+    pnl,
+    pnl_currency: publishedPnlCurrency(pnl, perf?.pnl_currency),
     win_rate: has90 ? (perf?.win_rate ?? null) : null,
     max_drawdown: has90 ? (perf?.max_drawdown ?? null) : null,
   }
+}
+
+/**
+ * Score fields for the header of a serving account (#799).
+ *
+ * A serving profile has no legacy performance payload: its scores come only
+ * from the published ranking rows (`servingScores`, the same rows the board and
+ * the server summary read). Without this the header and the first-screen
+ * "Arena Score" card showed "—" for every serving trader while the board row
+ * had a score. Each row lands on its own period's fields only (no 90D value
+ * under a 7D/30D label); an idle period's row carries null scores and is
+ * additionally withheld by the caller's idle-window state.
+ */
+export function servingHeaderPerformance(
+  scores: readonly ServingScoreRowLike[] | null | undefined
+): ExtendedPerformance | null {
+  if (!scores || scores.length === 0) return null
+  return applyServingScoresToPerformance({}, [...scores])
 }
 
 type HeadlineMetrics = Pick<
@@ -116,5 +145,137 @@ export function applyHeaderPeriod(
       (period === '7D' ? perf?.score_confidence_7d : perf?.score_confidence_30d) ?? null,
     tradesCount: (period === '7D' ? perf?.trades_count_7d : perf?.trades_count_30d) ?? null,
     rank: entry?.rank ?? null,
+    rankBoard: entry?.rankBoard ?? null,
   }
+}
+
+/**
+ * PnL / win rate / drawdown for the first-screen metric cards (#694), taken
+ * from the same window as the header's score and ROI:
+ * - 90D: the visible headline record (`visible` already obeys the 90D-or-own-
+ *   headline-window contract, see `ninetyDayHeadline`/`resolveHeadline`).
+ * - 7D / 30D: that period's suffixed performance fields only; a missing value
+ *   stays null (shown as "—"), never a 90D value under a 7D label.
+ */
+export function headerSupportingMetrics(
+  period: HeaderPeriod,
+  input: {
+    visible: {
+      pnl?: number | null
+      win_rate?: number | null
+      max_drawdown?: number | null
+    }
+    performance: {
+      pnl_7d?: number | null
+      pnl_30d?: number | null
+      win_rate_7d?: number | null
+      win_rate_30d?: number | null
+      max_drawdown_7d?: number | null
+      max_drawdown_30d?: number | null
+    } | null
+    accountDetailReady: boolean
+  }
+): { pnl: number | null; winRate: number | null; maxDrawdown: number | null } {
+  if (!input.accountDetailReady) return { pnl: null, winRate: null, maxDrawdown: null }
+  if (period === '90D') {
+    return {
+      pnl: input.visible.pnl ?? null,
+      winRate: input.visible.win_rate ?? null,
+      maxDrawdown: input.visible.max_drawdown ?? null,
+    }
+  }
+  const perf = input.performance
+  const is7 = period === '7D'
+  return {
+    pnl: (is7 ? perf?.pnl_7d : perf?.pnl_30d) ?? null,
+    winRate: (is7 ? perf?.win_rate_7d : perf?.win_rate_30d) ?? null,
+    maxDrawdown: (is7 ? perf?.max_drawdown_7d : perf?.max_drawdown_30d) ?? null,
+  }
+}
+
+/**
+ * #847: the PnL card of a non-serving (legacy) account. 90D is the published
+ * ranking row, so it keeps that row's verified settlement currency — the same
+ * value and unit the server summary shows. 7D / 30D come from period stats
+ * that carry no verified unit: the amount stays withheld ("—"), never "$".
+ */
+export function headerLegacyPnl(
+  period: HeaderPeriod,
+  input: {
+    visible: { pnl_currency?: string | null }
+    supportingPnl: number | null
+    /** The account's performance record; `has_period_90d: false` = no 90D row. */
+    performance?: { has_period_90d?: boolean } | null
+  }
+): { pnl: number | null; currency: string | null } {
+  if (period !== '90D') return { pnl: input.supportingPnl, currency: null }
+  // The reader falls back 90D → 30D → 7D, so without a 90D row the headline
+  // PnL belongs to a shorter period: never show it (or its unit) as 90D.
+  if (input.performance?.has_period_90d === false) return { pnl: null, currency: null }
+  return {
+    pnl: input.supportingPnl,
+    currency: publishedPnlCurrency(input.supportingPnl, input.visible.pnl_currency),
+  }
+}
+
+/**
+ * #802: the PnL card of a serving account is the PUBLISHED PnL of the period on
+ * screen with its verified settlement currency, or nothing. 90D follows the
+ * headline (same window as the header ROI); 7D / 30D take that period's public
+ * row only. A trader_stats PnL has no verified unit and is never shown here.
+ */
+export function headerPublishedPnl(
+  period: HeaderPeriod,
+  input: {
+    visible: { pnl?: number | null; pnl_currency?: string | null }
+    entries: TraderFirstScreen['entries'] | undefined
+    accountDetailReady: boolean
+  }
+): { pnl: number | null; currency: string | null } {
+  if (!input.accountDetailReady) return { pnl: null, currency: null }
+  if (period === '90D') {
+    const pnl = input.visible.pnl ?? null
+    return { pnl, currency: pnl === null ? null : (input.visible.pnl_currency ?? null) }
+  }
+  const timeframe = period === '7D' ? 7 : 30
+  const money: Money | null =
+    input.entries?.find((entry) => entry.timeframe === timeframe)?.headlinePnl ?? null
+  return { pnl: money?.value ?? null, currency: money?.currency ?? null }
+}
+
+/**
+ * Basis of the win rate on the first-screen win-rate card (#630, #825). The
+ * server summary labelled a non-per-trade win rate (OKX: share of profitable
+ * days); once it gives way to the metric cards after hydration, the card has
+ * to carry the same label. The basis belongs to the window the card's win
+ * rate is taken from: the headline window under the 90D selection (see
+ * `headerSupportingMetrics`), otherwise the selected period. Read from the
+ * published score rows first, then the first-screen entry of that window.
+ * Absent or unknown = per trade (null).
+ */
+export function headerWinRateBasis(
+  period: HeaderPeriod,
+  input: {
+    headlineWindow: HeadlineWindow | undefined
+    performance: Pick<ExtendedPerformance, 'winRateBases'> | null
+    entries: TraderFirstScreen['entries'] | null | undefined
+    accountDetailReady: boolean
+  }
+): WinRateBasis | null {
+  if (!input.accountDetailReady) return null
+  const season: HeaderPeriod =
+    period !== '90D'
+      ? period
+      : input.headlineWindow === '7d'
+        ? '7D'
+        : input.headlineWindow === '30d'
+          ? '30D'
+          : '90D'
+  const timeframe = season === '7D' ? 7 : season === '30D' ? 30 : 90
+  return (
+    parseWinRateBasis(input.performance?.winRateBases?.[season]) ??
+    parseWinRateBasis(
+      input.entries?.find((entry) => entry.timeframe === timeframe)?.extras.win_rate_basis
+    )
+  )
 }

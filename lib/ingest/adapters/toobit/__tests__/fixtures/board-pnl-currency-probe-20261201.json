@@ -1,0 +1,77 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "toobit_futures",
+        "method": "GET",
+        "url": "https://bapi.toobit.com/bapi/v1/copy-trading/leaders-new?page=1&size=20&dataType=90&hideFull=0",
+        "fetched_at_utc": "2026-12-01T07:22:27.974Z",
+        "http_status": 200
+      },
+      "rows_path": ["data", "list"],
+      "pnl_key": "pnl",
+      "payload": {
+        "code": 200,
+        "data": {
+          "pages": "135",
+          "total": "2682",
+          "list": [
+            {
+              "leaderUserId": "671001431",
+              "nickname": "hadi01",
+              "isFollow": false,
+              "isFull": false,
+              "startLeadTime": 1786384476026,
+              "profitSharingRate": "0.12",
+              "dataType": 90,
+              "leaderAvgProfitRatio": "10.3821",
+              "followTotalProfit": "-35562.4897",
+              "leaderOrderCount": 366,
+              "leaderProfitOrderRatio": "0.8115",
+              "currentFollowerCount": 74,
+              "totalFollowerCount": 662,
+              "maxLeadCount": 100,
+              "totalLeadAmount": "13855.95",
+              "isNeedInvite": 0,
+              "levelName": "Pilot",
+              "pnl": "2518.8363",
+              "unLeadType": 0,
+              "unLeadStartTime": 0,
+              "unLeadEndTime": 0,
+              "joinTime": 1786384476026,
+              "sharpeRatio": "-1.41",
+              "identityType": 1
+            },
+            {
+              "leaderUserId": "413340902",
+              "nickname": "@hotcopytrade",
+              "isFollow": false,
+              "isFull": false,
+              "startLeadTime": 1770176358362,
+              "profitSharingRate": "0.12",
+              "dataType": 90,
+              "leaderAvgProfitRatio": "6.4566",
+              "followTotalProfit": "-23368.2957",
+              "leaderOrderCount": 165,
+              "leaderProfitOrderRatio": "0.6667",
+              "currentFollowerCount": 59,
+              "totalFollowerCount": 1112,
+              "maxLeadCount": 500,
+              "totalLeadAmount": "14971.4",
+              "isNeedInvite": 0,
+              "levelName": "Pilot",
+              "pnl": "1360.5676",
+              "unLeadType": 0,
+              "unLeadStartTime": 0,
+              "unLeadEndTime": 0,
+              "joinTime": 1770176358362,
+              "sharpeRatio": "1.55",
+              "identityType": 1
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

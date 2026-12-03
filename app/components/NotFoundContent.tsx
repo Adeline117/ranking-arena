@@ -4,17 +4,15 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { tokens } from '@/lib/design-tokens'
+import { Search, Flame, Users, BarChart3, LogIn } from 'lucide-react'
 
 // Shared 404 content, rendered by BOTH:
-//   - app/not-found.tsx        (root — completely unmatched URLs, NO TopNav in tree)
-//   - app/(app)/not-found.tsx  (segment — notFound() thrown inside (app) pages,
-//                               which DO render inside the TopNav app shell)
+//   - app/not-found.tsx        (root — unmatched URLs, wrapped in the (app) shell)
+//   - app/(app)/not-found.tsx  (segment — notFound() thrown inside (app) pages)
 //
-// `inAppShell` controls the difference: the root version renders its own mini
-// fixed header (there is no other navigation on a bare 404), while the (app)
-// version must NOT — a second fixed header at zIndex.sticky (200) stacked on
-// top of TopNav intercepted clicks on the EN/theme/Login buttons (dead-click
-// bug, QA exhaustive-sweep 2026-07).
+// Both render inside the real TopNav app shell. Never add a second fixed header
+// here: one at zIndex.sticky (200) stacked on top of TopNav intercepted clicks
+// on the EN/theme/Login buttons (dead-click bug, QA exhaustive-sweep 2026-07).
 
 // CSS styles
 const injectStyles = () => {
@@ -144,7 +142,7 @@ const injectStyles = () => {
   document.head.appendChild(style)
 }
 
-export default function NotFoundContent({ inAppShell = false }: { inAppShell?: boolean }) {
+export default function NotFoundContent({ inAppShell = true }: { inAppShell?: boolean }) {
   const [mounted, setMounted] = useState(false)
   const { t } = useLanguage()
 
@@ -206,52 +204,6 @@ export default function NotFoundContent({ inAppShell = false }: { inAppShell?: b
 
   return (
     <>
-      {/* Mini header for navigation — ONLY on the bare root 404 (no TopNav there).
-          Inside the (app) shell TopNav already provides navigation, and a second
-          fixed header would sit on top of it and swallow its clicks. */}
-      {!inAppShell && (
-        <header
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 60,
-            background: tokens.glass.bg.primary,
-            backdropFilter: tokens.glass.blur.lg,
-            borderBottom: `1px solid ${tokens.colors.border.primary}`,
-            zIndex: tokens.zIndex.sticky,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 20px',
-          }}
-        >
-          <Link
-            href="/"
-            style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 8 }}
-          >
-            <span style={{ fontSize: 24, fontWeight: 800, color: tokens.colors.accent.brand }}>
-              Arena
-            </span>
-          </Link>
-          <Link
-            href="/search"
-            style={{
-              padding: '8px 16px',
-              background: tokens.colors.bg.secondary,
-              borderRadius: tokens.radius.md,
-              textDecoration: 'none',
-              color: tokens.colors.text.secondary,
-              fontSize: 14,
-              fontWeight: 500,
-            }}
-          >
-            {t('search')}
-          </Link>
-        </header>
-      )}
-
       <div
         style={{
           minHeight,
@@ -260,9 +212,8 @@ export default function NotFoundContent({ inAppShell = false }: { inAppShell?: b
           alignItems: 'center',
           justifyContent: 'center',
           padding: 24,
-          // Root version: account for its own fixed 60px mini header.
-          // (app) version: TopNav is sticky (in flow) — no offset needed.
-          paddingTop: inAppShell ? 24 : 84,
+          // TopNav is sticky (in flow) in both callers — no offset needed.
+          paddingTop: 24,
           paddingBottom: 100, // Account for mobile bottom nav
           color: tokens.colors.text.primary,
           fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -455,11 +406,11 @@ export default function NotFoundContent({ inAppShell = false }: { inAppShell?: b
               }}
             >
               {[
-                { href: '/search', label: t('search'), icon: '⌕' },
-                { href: '/hot', label: t('hot'), icon: '🔥' },
-                { href: '/groups', label: t('groups'), icon: '👥' },
-                { href: '/market', label: t('market'), icon: '◈' },
-                { href: '/login', label: t('login'), icon: '→' },
+                { href: '/search', label: t('search'), Icon: Search },
+                { href: '/hot', label: t('hot'), Icon: Flame },
+                { href: '/groups', label: t('groups'), Icon: Users },
+                { href: '/market', label: t('market'), Icon: BarChart3 },
+                { href: '/login', label: t('login'), Icon: LogIn },
               ].map((item) => (
                 <Link
                   key={item.href}
@@ -479,7 +430,7 @@ export default function NotFoundContent({ inAppShell = false }: { inAppShell?: b
                     gap: 8,
                   }}
                 >
-                  <span style={{ opacity: 0.6 }}>{item.icon}</span>
+                  <item.Icon size={16} strokeWidth={1.75} aria-hidden="true" />
                   {item.label}
                 </Link>
               ))}

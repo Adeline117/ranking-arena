@@ -45,9 +45,8 @@ describe('MetricBadgesGrid win-rate basis', () => {
     expect(badge).toHaveAttribute('title', 'winRateTooltip')
   })
 
-  it('does not qualify a missing win rate', () => {
+  it('draws nothing for a missing win rate, qualified or not (#847)', () => {
     render(grid(undefined, 'profitable_days'))
-    const badge = screen.getByText('winRateShort').parentElement!
-    expect(badge).toHaveAttribute('title', 'winRateNotAvailable')
+    expect(screen.queryByText(/winRateShort/)).not.toBeInTheDocument()
   })
 })

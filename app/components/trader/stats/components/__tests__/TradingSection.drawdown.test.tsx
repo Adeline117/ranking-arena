@@ -44,12 +44,12 @@ describe('TradingSection drawdown trust states', () => {
   })
 
   it.each([Number.NaN, Number.POSITIVE_INFINITY, 100.01])(
-    'renders invalid drawdown %p as unknown and neutral',
+    'draws no cell for invalid drawdown %p — never a number (#847)',
     (maxDrawdown) => {
       render(section(maxDrawdown))
 
-      const card = drawdownCard()
-      expect(within(card).getByText('—')).toHaveStyle({ color: 'var(--color-text-tertiary)' })
+      expect(screen.queryByText('maxDrawdown')).not.toBeInTheDocument()
+      expect(screen.queryByText(/\d+(\.\d+)?%/)).not.toBeInTheDocument()
     }
   )
 })

@@ -23,13 +23,19 @@
  * arena.* partition data.
  */
 
-export type AntiGamingFlagCode = 'implausible_win_rate'
+import { hasImplausibleRoiDrawdown } from '@/lib/utils/arena-score'
+
+export type AntiGamingFlagCode = 'implausible_win_rate' | 'implausible_roi_drawdown'
 
 export interface AntiGamingFlagInput {
   /** Win rate on a 0-100 scale (as stored on leaderboard_ranks). */
   winRate?: number | null
   /** Number of closed trades/positions backing the stats. */
   tradesCount?: number | null
+  /** Window ROI in percent (as stored on leaderboard_ranks). */
+  roi?: number | null
+  /** Window max drawdown in percent (as stored on leaderboard_ranks). */
+  maxDrawdown?: number | null
 }
 
 /**
@@ -56,6 +62,15 @@ export function computeAntiGamingFlags(input: AntiGamingFlagInput): AntiGamingFl
     tc >= 30
   ) {
     flags.push('implausible_win_rate')
+  }
+
+  // #785 implausible ROI/drawdown pair: ROI > 1000% with |max drawdown| < 2%.
+  // Returns that large do not come without a drawdown; the publication scorer
+  // already scores such a drawdown neutrally (score_factors.roi_mdd_implausible).
+  // Same rule, read from the same serving fields, so the badge and the score
+  // never disagree. A missing drawdown never matches.
+  if (hasImplausibleRoiDrawdown(input.roi ?? null, input.maxDrawdown ?? null)) {
+    flags.push('implausible_roi_drawdown')
   }
 
   return flags

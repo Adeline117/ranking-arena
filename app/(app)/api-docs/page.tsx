@@ -2,6 +2,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import type { Metadata } from 'next'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { ApiPricingSection } from './ApiPricingSection'
+import { isStripePaymentRuntimeReady, STRIPE_API_PRICE_IDS } from '@/lib/stripe'
 import { getServerTranslation } from '@/lib/i18n/server'
 import { getHeroStats } from '@/lib/data/hero-stats'
 import { buildProductFactsSnapshot } from '@/lib/config/product-facts'
@@ -15,6 +16,30 @@ function epId(name: string): string {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
   )
+}
+
+type Translate = (key: string) => string
+
+// Fill `{name}` placeholders in a translated string.
+function fill(t: Translate, desc: { key: string; vars?: Record<string, string> }): string {
+  let text = t(desc.key)
+  for (const [k, v] of Object.entries(desc.vars ?? {})) text = text.replace(`{${k}}`, v)
+  return text
+}
+
+// Render a translated sentence whose `{name}` placeholders are inline code tokens.
+function withCode(text: string, codes: Record<string, string>, style: React.CSSProperties) {
+  return text.split(/(\{\w+\})/).map((part, i) => {
+    const m = /^\{(\w+)\}$/.exec(part)
+    if (m && codes[m[1]] !== undefined) {
+      return (
+        <code key={i} style={style}>
+          {codes[m[1]]}
+        </code>
+      )
+    }
+    return part
+  })
 }
 
 export const metadata: Metadata = {
@@ -33,17 +58,20 @@ const ENDPOINTS = [
     name: 'Rankings',
     method: 'GET',
     path: '/api/v3?endpoint=rankings',
-    description:
-      'Get ranked traders from the leaderboard, optionally filtered by platform and period.',
+    descriptionKey: 'apiDocsEpRankingsDesc',
     params: [
       {
         name: 'platform',
         required: false,
-        description: 'Exchange key (e.g. binance_futures, bybit, hyperliquid)',
+        description: { key: 'apiDocsParamPlatformExample' },
       },
-      { name: 'period', required: false, description: '7D, 30D, or 90D (default: 90D)' },
-      { name: 'limit', required: false, description: '1-200 (default: 50)' },
-      { name: 'offset', required: false, description: 'Pagination offset (default: 0)' },
+      { name: 'period', required: false, description: { key: 'apiDocsParamPeriod' } },
+      {
+        name: 'limit',
+        required: false,
+        description: { key: 'apiDocsParamRange', vars: { range: '1-200', value: '50' } },
+      },
+      { name: 'offset', required: false, description: { key: 'apiDocsParamOffset' } },
     ],
     example: {
       curl: `curl "https://www.arenafi.org/api/v3?endpoint=rankings&platform=binance_futures&period=90D&limit=3"`,
@@ -75,11 +103,10 @@ const ENDPOINTS = [
     name: 'Trader Detail',
     method: 'GET',
     path: '/api/v3?endpoint=trader',
-    description:
-      'Get full details for a specific trader including performance across periods, equity curve, and positions.',
+    descriptionKey: 'apiDocsEpTraderDetailDesc',
     params: [
-      { name: 'platform', required: true, description: 'Exchange platform key' },
-      { name: 'trader_key', required: true, description: 'Trader identifier on the platform' },
+      { name: 'platform', required: true, description: { key: 'apiDocsParamPlatformKey' } },
+      { name: 'trader_key', required: true, description: { key: 'apiDocsParamTraderKey' } },
     ],
     example: {
       curl: `curl "https://www.arenafi.org/api/v3?endpoint=trader&platform=binance_futures&trader_key=abc123"`,
@@ -109,11 +136,15 @@ const ENDPOINTS = [
     name: 'Search',
     method: 'GET',
     path: '/api/v3?endpoint=search',
-    description: 'Search for traders by name or handle. Supports fuzzy matching.',
+    descriptionKey: 'apiDocsEpSearchDesc',
     params: [
-      { name: 'q', required: true, description: 'Search query (min 2 characters)' },
-      { name: 'limit', required: false, description: '1-100 (default: 20)' },
-      { name: 'platform', required: false, description: 'Filter by platform' },
+      { name: 'q', required: true, description: { key: 'apiDocsParamQuery' } },
+      {
+        name: 'limit',
+        required: false,
+        description: { key: 'apiDocsParamRange', vars: { range: '1-100', value: '20' } },
+      },
+      { name: 'platform', required: false, description: { key: 'apiDocsParamPlatformFilter' } },
     ],
     example: {
       curl: `curl "https://www.arenafi.org/api/v3?endpoint=search&q=whale&limit=5"`,
@@ -136,7 +167,7 @@ const ENDPOINTS = [
     name: 'Platforms',
     method: 'GET',
     path: '/api/v3?endpoint=platforms',
-    description: 'List all active exchanges with metadata including trader count.',
+    descriptionKey: 'apiDocsEpPlatformsDesc',
     params: [],
     example: {
       curl: `curl "https://www.arenafi.org/api/v3?endpoint=platforms"`,
@@ -147,16 +178,16 @@ const ENDPOINTS = [
       "key": "binance_futures",
       "name": "Binance",
       "type": "futures",
-      "traderCount": 4200
+      "traderCount": 1000
     },
     {
-      "key": "hyperliquid",
-      "name": "Hyperliquid",
+      "key": "gmx",
+      "name": "GMX",
       "type": "web3",
-      "traderCount": 3100
+      "traderCount": 1000
     }
   ],
-  "meta": { "total": 28, "endpoint": "platforms", "version": "v3" }
+  "meta": { "total": 2, "endpoint": "platforms", "version": "v3" }
 }`,
     },
   },
@@ -164,12 +195,15 @@ const ENDPOINTS = [
     name: 'History',
     method: 'GET',
     path: '/api/v3?endpoint=history',
-    description:
-      'Temporarily unavailable while daily-series provenance and atomic publication are being rebuilt. Requests do not consume API quota.',
+    descriptionKey: 'apiDocsEpHistoryDesc',
     params: [
-      { name: 'platform', required: true, description: 'Exchange platform key' },
-      { name: 'trader_key', required: true, description: 'Trader identifier on the platform' },
-      { name: 'days', required: false, description: '1-90 (default: 30)' },
+      { name: 'platform', required: true, description: { key: 'apiDocsParamPlatformKey' } },
+      { name: 'trader_key', required: true, description: { key: 'apiDocsParamTraderKey' } },
+      {
+        name: 'days',
+        required: false,
+        description: { key: 'apiDocsParamRange', vars: { range: '1-90', value: '30' } },
+      },
     ],
     example: {
       curl: `curl "https://www.arenafi.org/api/v3?endpoint=history&platform=binance_futures&trader_key=abc123&days=7"`,
@@ -186,11 +220,14 @@ const ENDPOINTS = [
     name: 'Bulk',
     method: 'GET',
     path: '/api/v3?endpoint=bulk',
-    description:
-      'Export top traders across all platforms in a single call. Useful for batch analysis.',
+    descriptionKey: 'apiDocsEpBulkDesc',
     params: [
-      { name: 'period', required: false, description: '7D, 30D, or 90D (default: 90D)' },
-      { name: 'limit', required: false, description: '1-500 (default: 100)' },
+      { name: 'period', required: false, description: { key: 'apiDocsParamPeriod' } },
+      {
+        name: 'limit',
+        required: false,
+        description: { key: 'apiDocsParamRange', vars: { range: '1-500', value: '100' } },
+      },
     ],
     example: {
       curl: `curl -H "X-API-Key: your_api_key" \\
@@ -256,6 +293,9 @@ const codeBadge = {
 
 const preBlock = {
   padding: tokens.spacing[4],
+  // Leave a top gutter for the absolutely-positioned copy button so it never
+  // covers the first line of code; long lines scroll horizontally instead.
+  paddingTop: 40,
   borderRadius: tokens.radius.md,
   background: 'var(--color-bg-tertiary)',
   fontFamily: mono,
@@ -337,17 +377,22 @@ export default async function ApiDocsPage() {
             margin: '0 auto',
           }}
         >
-          Crypto trader rankings across{' '}
-          {productFacts.sourceBoardCount === null
-            ? 'live public source boards'
-            : `${productFacts.sourceBoardCount}+ live source boards`}
-          . Risk-adjusted scores, equity curves, and performance data — leaderboard recomputed every{' '}
-          {productFacts.leaderboardRefreshLabel}.
+          {t('apiDocsHeroSubtitle').replace(
+            '{boards}',
+            productFacts.sourceBoardCount === null
+              ? t('apiDocsBoardsLive')
+              : t('apiDocsBoardsCount').replace('{count}', String(productFacts.sourceBoardCount))
+          )}
         </p>
       </div>
 
       {/* Pricing tiers (client component with Stripe checkout) */}
-      <ApiPricingSection />
+      {/* Server-only readiness: only a boolean crosses to the client (#776). */}
+      <ApiPricingSection
+        starterCheckoutReady={
+          isStripePaymentRuntimeReady() && Boolean(STRIPE_API_PRICE_IDS.starter)
+        }
+      />
 
       {/* Quick start */}
       <section style={{ marginBottom: tokens.spacing[10] }}>
@@ -358,7 +403,7 @@ export default async function ApiDocsPage() {
             marginBottom: tokens.spacing[5],
           }}
         >
-          Quick Start
+          {t('apiDocsQuickStart')}
         </h2>
 
         <div style={{ ...card, marginBottom: tokens.spacing[4] }}>
@@ -370,7 +415,7 @@ export default async function ApiDocsPage() {
               color: 'var(--color-text-secondary)',
             }}
           >
-            Authentication
+            {t('apiDocsAuthentication')}
           </h3>
           <p
             style={{
@@ -380,8 +425,7 @@ export default async function ApiDocsPage() {
               lineHeight: 1.6,
             }}
           >
-            Free tier requires no authentication — just call the endpoint. For higher limits, pass
-            your API key via the <code style={codeBadge}>X-API-Key</code> header.
+            {withCode(t('apiDocsAuthDesc'), { header: 'X-API-Key' }, codeBadge)}
           </p>
 
           {Object.entries(CODE_EXAMPLES).map(([lang, code]) => (
@@ -419,7 +463,7 @@ export default async function ApiDocsPage() {
               color: 'var(--color-text-secondary)',
             }}
           >
-            Base URL
+            {t('apiDocsBaseUrl')}
           </h3>
           <div data-copy-block style={{ position: 'relative' }}>
             <button type="button" data-copy-btn style={copyBtn}>
@@ -436,8 +480,7 @@ export default async function ApiDocsPage() {
               marginTop: tokens.spacing[2],
             }}
           >
-            All endpoints use the <code style={codeBadge}>endpoint</code> query parameter to select
-            the resource.
+            {withCode(t('apiDocsBaseUrlNote'), { param: 'endpoint' }, codeBadge)}
           </p>
         </div>
 
@@ -450,7 +493,7 @@ export default async function ApiDocsPage() {
               color: 'var(--color-text-secondary)',
             }}
           >
-            CSV export
+            {t('apiDocsCsvTitle')}
           </h3>
           <p
             style={{
@@ -460,9 +503,7 @@ export default async function ApiDocsPage() {
               lineHeight: 1.6,
             }}
           >
-            Append <code style={codeBadge}>format=csv</code> to a list endpoint (rankings, search,
-            platforms, history, or bulk) to download RFC-4180 CSV instead of JSON. Single-trader
-            detail remains JSON.
+            {withCode(t('apiDocsCsvDesc'), { param: 'format=csv' }, codeBadge)}
           </p>
           <div data-copy-block style={{ position: 'relative' }}>
             <button type="button" data-copy-btn style={copyBtn}>
@@ -484,7 +525,7 @@ export default async function ApiDocsPage() {
             marginBottom: tokens.spacing[5],
           }}
         >
-          Endpoints
+          {t('apiDocsEndpoints')}
         </h2>
 
         <div className="apiEndpointsLayout">
@@ -533,6 +574,7 @@ export default async function ApiDocsPage() {
                   style={{
                     display: 'flex',
                     alignItems: 'center',
+                    flexWrap: 'wrap',
                     gap: tokens.spacing[3],
                     marginBottom: tokens.spacing[3],
                   }}
@@ -550,7 +592,16 @@ export default async function ApiDocsPage() {
                   >
                     {ep.method}
                   </span>
-                  <code style={{ fontSize: 14, fontWeight: 600, fontFamily: mono }}>{ep.path}</code>
+                  <code
+                    style={{
+                      fontSize: tokens.typography.fontSize.base,
+                      fontWeight: tokens.typography.fontWeight.semibold,
+                      fontFamily: mono,
+                      wordBreak: 'break-all',
+                    }}
+                  >
+                    {ep.path}
+                  </code>
                 </div>
                 <p
                   style={{
@@ -560,7 +611,7 @@ export default async function ApiDocsPage() {
                     lineHeight: 1.6,
                   }}
                 >
-                  {ep.description}
+                  {t(ep.descriptionKey)}
                 </p>
 
                 {/* Parameters */}
@@ -572,7 +623,7 @@ export default async function ApiDocsPage() {
                     color: 'var(--color-text-secondary)',
                   }}
                 >
-                  Parameters
+                  {t('apiDocsParameters')}
                 </h4>
                 <div
                   style={{
@@ -587,7 +638,7 @@ export default async function ApiDocsPage() {
                       key={p.name}
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: '120px 70px 1fr',
+                        gridTemplateColumns: '120px 70px minmax(0, 1fr)',
                         gap: tokens.spacing[3],
                         padding: '8px 12px',
                         fontSize: 13,
@@ -600,9 +651,11 @@ export default async function ApiDocsPage() {
                     >
                       <code style={{ fontFamily: mono, fontWeight: 600 }}>{p.name}</code>
                       <span style={{ color: 'var(--color-text-tertiary)', fontSize: 12 }}>
-                        {p.required ? 'required' : 'optional'}
+                        {p.required ? t('apiDocsRequired') : t('apiDocsOptional')}
                       </span>
-                      <span style={{ color: 'var(--color-text-secondary)' }}>{p.description}</span>
+                      <span style={{ color: 'var(--color-text-secondary)' }}>
+                        {fill(t, p.description)}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -616,7 +669,7 @@ export default async function ApiDocsPage() {
                     color: 'var(--color-text-secondary)',
                   }}
                 >
-                  Example
+                  {t('apiDocsExample')}
                 </h4>
                 <div
                   data-copy-block
@@ -676,20 +729,29 @@ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.write
             marginBottom: tokens.spacing[5],
           }}
         >
-          Rate Limits
+          {t('apiDocsRateLimits')}
         </h2>
         <div style={card}>
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
+              // Phones stack the tiers instead of squeezing three columns.
+              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
               gap: tokens.spacing[4],
             }}
           >
             {[
-              { tier: 'Free', limit: '100 req/day', auth: 'None (IP-based)' },
-              { tier: 'Starter', limit: '10,000 req/day', auth: 'X-API-Key header' },
-              { tier: 'Pro', limit: 'Unlimited', auth: 'X-API-Key header' },
+              { tier: 'Free', limit: t('apiPlanFreeLimits'), auth: t('apiDocsRateAuthNone') },
+              {
+                tier: t('apiPlanStarterName'),
+                limit: t('apiPlanStarterLimits'),
+                auth: t('apiDocsRateAuthKey'),
+              },
+              {
+                tier: t('apiPlanProName'),
+                limit: t('apiPlanProLimits'),
+                auth: t('apiDocsRateAuthKey'),
+              },
             ].map((r) => (
               <div key={r.tier}>
                 <div
@@ -722,10 +784,11 @@ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.write
               lineHeight: 1.6,
             }}
           >
-            Rate limit status is included in every response under{' '}
-            <code style={codeBadge}>meta.rate_limit</code>. When exceeded, the API returns{' '}
-            <code style={codeBadge}>429</code> with a <code style={codeBadge}>Retry-After</code>{' '}
-            header.
+            {withCode(
+              t('apiDocsRateNote'),
+              { meta: 'meta.rate_limit', status: '429', retry: 'Retry-After' },
+              codeBadge
+            )}
           </p>
         </div>
       </section>
@@ -745,7 +808,7 @@ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.write
             marginBottom: tokens.spacing[2],
           }}
         >
-          Ready to get started?
+          {t('apiDocsCtaTitle')}
         </h2>
         <p
           style={{
@@ -754,9 +817,9 @@ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.write
             marginBottom: tokens.spacing[5],
           }}
         >
-          Start with 100 free requests/day — no sign-up required.
+          {t('apiDocsCtaLine1')}
           <br />
-          Create an API key in settings for higher limits.
+          {t('apiDocsCtaLine2')}
         </p>
         <div style={{ display: 'flex', justifyContent: 'center', gap: tokens.spacing[3] }}>
           <a
@@ -772,7 +835,7 @@ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.write
               textDecoration: 'none',
             }}
           >
-            Try the API
+            {t('apiDocsTryApi')}
           </a>
           <a
             href="/settings#api-keys"
@@ -788,7 +851,7 @@ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.write
               border: '1px solid var(--color-border-primary)',
             }}
           >
-            Get API Key
+            {t('apiDocsGetKey')}
           </a>
         </div>
       </div>

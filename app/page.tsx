@@ -3,6 +3,7 @@ import { getInitialTraders } from '@/lib/getInitialTraders'
 import { getHeroStats } from '@/lib/data/hero-stats'
 import SSRRankingTable from './components/home/SSRRankingTable'
 import HomeHeroSSR from './components/home/HomeHeroSSR'
+import { SIGNED_IN_HERO_BOOTSTRAP_SCRIPT } from './components/home/signed-in-hero'
 import RankingControls from './components/home/RankingControls'
 import HomeFirstPaintShell from './components/home/HomeFirstPaintShell'
 import TopNav from './components/layout/TopNav'
@@ -11,11 +12,7 @@ import { SkipLink } from './components/Providers/Accessibility'
 import { JsonLd } from './components/Providers/JsonLd'
 import { PageErrorBoundary } from './components/utils/ErrorBoundary'
 import { BASE_URL } from '@/lib/constants/urls'
-import {
-  HOMEPAGE_TRUST_COPY,
-  PRODUCT_FACTS,
-  formatLiveSourceBoardCoverage,
-} from '@/lib/config/product-facts'
+import { HOMEPAGE_TRUST_COPY, formatLiveSourceBoardCoverage } from '@/lib/config/product-facts'
 import { generateTraderItemListSchema } from '@/lib/seo/structured-data'
 import type { Period } from '@/lib/utils/arena-score'
 
@@ -66,7 +63,7 @@ function buildOrganizationJsonLd(sourceBoardCount?: number | null) {
     url: BASE_URL,
     logo: `${BASE_URL}/logo-symbol.png`,
     sameAs: ['https://twitter.com/arenafi'],
-    description: `Arena aggregates public trader rankings from ${sourceCoverage}. Rankings are recomputed every ${PRODUCT_FACTS.leaderboardRefreshHours} hours from the latest available source data.`,
+    description: `Arena aggregates public trader rankings from ${sourceCoverage}. Rankings use the latest available data from each source, and every trader shows when it was last updated.`,
   }
 }
 
@@ -102,6 +99,8 @@ const COHORT_QUERY_KEYS: ReadonlySet<string> = new Set([
   'min_wr',
   // Expands the idle-window tail the default board hides: a different row set.
   'idle',
+  // The USDx rank board (#728): the SSR snapshot is the dollar board.
+  'board',
 ])
 
 function isCohortQueryKey(key: string): boolean {
@@ -268,6 +267,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Hom
         {/* SSR Hero — stays visible permanently. Outside #ssr-ranking-table so
           Phase 2 hiding the table doesn't affect it. Shares .home-container
           with the nav, source strip and three-column grid (one left edge). */}
+        {/* #847: signed-in visitors do not get the sign-up hero. Decided in the
+          browser from the locally stored session before the hero paints (see
+          signed-in-hero.ts) — never with cookies(), which would make `/` dynamic. */}
+        <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_HERO_BOOTSTRAP_SCRIPT }} />
         <div id="ssr-hero-shell" className="home-container home-hero-shell">
           <HomeHeroSSR sourceBoardCount={liveSourceBoardCount} />
         </div>

@@ -192,27 +192,6 @@ export default function UserMenuDropdown({
             <UserIcon size={16} />
             <span>{t('myHome')}</span>
           </Link>
-          <Link
-            href="/user-center"
-            role="menuitem"
-            className="top-nav-menu-link"
-            style={MENU_LINK_STYLE}
-            onClick={() => setShowUserMenu(false)}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            <span>{t('userCenter')}</span>
-          </Link>
           {/* 持仓和多链资产已移到个人主页 tabs */}
           <Link
             href="/inbox"
@@ -270,30 +249,6 @@ export default function UserMenuDropdown({
               <polyline points="9 12 11 14 15 10" />
             </svg>
             <span>{t('claimTrader')}</span>
-          </Link>
-          <Link
-            href="/referral"
-            role="menuitem"
-            className="top-nav-menu-link"
-            style={MENU_LINK_STYLE}
-            onClick={() => setShowUserMenu(false)}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <span>{t('referral')}</span>
           </Link>
           {/* The legacy /portfolio credential plane is deliberately absent from
               V1 navigation. Its direct URL is retained only as an authenticated

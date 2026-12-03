@@ -63,6 +63,8 @@ export function toTraderPageData(
     roi_30d: p30?.roi ?? null,
     roi_7d: p7?.roi ?? null,
     pnl: t.pnl,
+    // #802: the verified settlement currency of `pnl` (same row); null = unverified.
+    pnl_currency: t.pnlCurrency ?? null,
     pnl_7d: p7?.pnl ?? null,
     pnl_30d: p30?.pnl ?? null,
     win_rate: t.winRate,
@@ -284,6 +286,7 @@ export function toTraderPageData(
     profile,
     performance,
     rank: t.rank ?? null,
+    rank_board: t.rankBoard ?? null,
     source_trader_id: t.traderKey,
     stats: legacyStats ? stats : null,
     portfolio,

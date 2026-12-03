@@ -81,6 +81,9 @@ export async function GET(request: NextRequest) {
       limit: 200,
       sortBy: 'roi',
       excludeOutliers: true,
+      // Explicit (#728): suggestions weigh arena_score and money across traders,
+      // so they come from one rank board, the dollar board (also the default).
+      board: 'usd',
     })
 
     // Filter to positive ROI traders only

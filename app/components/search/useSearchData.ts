@@ -18,9 +18,10 @@ import { mapHotPosts } from './hot-posts'
 // Module-level cache for trending searches (5-min TTL)
 let _trendingCache: { data: TrendingSearchItem[]; ts: number } | null = null
 const TRENDING_CACHE_TTL = 5 * 60 * 1000 // 5 minutes
-// Exchange names: reachable targets (top traders + /exchange/[slug]), unlike
-// token tickers whose ranking is not published.
-const FALLBACK_TRENDING = ['Binance', 'Bybit', 'OKX', 'Bitget', 'Hyperliquid']
+// The server derives fallback pills from the published source boards
+// (arena_visible_sources); the client never guesses exchange names that may
+// not be published, so a failed fetch shows no pills.
+const FALLBACK_TRENDING: string[] = []
 
 export interface TrendingSearchItem {
   query: string

@@ -7,9 +7,8 @@
  */
 
 import React from 'react'
-import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { tokens, alpha, alpha as colorAlpha } from '@/lib/design-tokens'
+import { tokens, alpha } from '@/lib/design-tokens'
 import { SectionErrorBoundary } from '@/app/components/utils/ErrorBoundary'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { Box, Text } from '@/app/components/base'
@@ -17,11 +16,11 @@ import OverviewPerformanceCard, {
   type ExtendedPerformance,
 } from '@/app/components/trader/OverviewPerformanceCard'
 import { ChartSkeleton } from '@/app/components/ui/Skeleton'
-import { features } from '@/lib/features'
 import type { TraderProfile, TraderPerformance } from '@/lib/data/trader'
 import type { EquityCurveData } from '@/app/(app)/u/[handle]/components/types'
 import type { UnregisteredTraderData } from '@/app/(app)/trader/[handle]/TraderProfileClient'
 import { buildTraderClaimLoginHref } from '@/lib/auth/trader-claim-login'
+import { claimMethodForSource } from '@/lib/constants/trader-claim-platforms'
 import type { VerifiedTraderProfileData } from '@/app/components/trader/VerifiedTraderEditor'
 import HistoryVerificationNotice from '@/app/components/trader/HistoryVerificationNotice'
 
@@ -134,14 +133,10 @@ export interface OverviewTabProps {
   /**
    * Historical performance is quarantined (public /core projection). When
    * true, the performance card + history charts are replaced by a single
-   * "under verification" placeholder. `sealedRank`/`sealedRoi` carry only the
-   * sealed public leaderboard values for `sealedRankingPeriod`, if any.
-   * (Primitive props keep React.memo effective.)
+   * "under verification" line. Rank and ROI are not repeated in it: the
+   * header and the metric cards above already show them (#825).
    */
   historyUnderVerification?: boolean
-  sealedRankingPeriod?: string
-  sealedRank?: number | null
-  sealedRoi?: number | null
 }
 
 export const OverviewTab = React.memo(function OverviewTab({
@@ -164,29 +159,17 @@ export const OverviewTab = React.memo(function OverviewTab({
   verifiedTraderProfile,
   claimedUser,
   historyUnderVerification = false,
-  sealedRankingPeriod = '90D',
-  sealedRank = null,
-  sealedRoi = null,
 }: OverviewTabProps) {
   const { t } = useLanguage()
-  const historyVerification = historyUnderVerification
-    ? {
-        currentRanking:
-          sealedRank !== null && sealedRoi !== null
-            ? { period: sealedRankingPeriod, rank: sealedRank, roi: sealedRoi }
-            : null,
-      }
-    : null
   const isAggregateView = hasMultipleAccounts && activeAccount === 'all'
   const showSimilarTraders = !suppressAccountContent && traderSimilar.length > 0
-  const showSidebar = showSimilarTraders || features.social
 
   return (
     <Box
       className="profile-grid"
       style={{
         display: 'grid',
-        gridTemplateColumns: showSidebar ? '1fr 300px' : '1fr',
+        gridTemplateColumns: showSimilarTraders ? '1fr 300px' : '1fr',
         gap: tokens.spacing[6],
         maxWidth: '100%',
         overflow: 'hidden',
@@ -243,10 +226,10 @@ export const OverviewTab = React.memo(function OverviewTab({
 
         {!suppressAccountContent && (
           <>
-            {historyVerification ? (
+            {historyUnderVerification ? (
               // Quarantined history: one explicit placeholder instead of a
               // "--" performance card and empty equity/drawdown/returns charts.
-              <HistoryVerificationNotice currentRanking={historyVerification.currentRanking} />
+              <HistoryVerificationNotice />
             ) : traderPerformance ? (
               <OverviewPerformanceCard
                 performance={traderPerformance as ExtendedPerformance}
@@ -254,6 +237,7 @@ export const OverviewTab = React.memo(function OverviewTab({
                 allEquityCurves={traderEquityCurve}
                 source={(traderProfile?.source as string) || data.source}
                 positionSummary={positionSummary}
+                headlineShownAbove
               />
             ) : (
               <Box
@@ -288,7 +272,7 @@ export const OverviewTab = React.memo(function OverviewTab({
             )}
 
             {/* Equity Curve Chart */}
-            {historyVerification ? null : traderEquityCurve ? (
+            {historyUnderVerification ? null : traderEquityCurve ? (
               <SectionErrorBoundary>
                 <EquityCurveSection
                   equityCurve={traderEquityCurve}
@@ -315,7 +299,7 @@ export const OverviewTab = React.memo(function OverviewTab({
 
             {/* Drawdown Chart */}
             {(() => {
-              if (historyVerification) return null
+              if (historyUnderVerification) return null
               const curve =
                 traderEquityCurve?.[selectedPeriod as EquityCurvePeriod] ??
                 traderEquityCurve?.['90D']
@@ -349,7 +333,7 @@ export const OverviewTab = React.memo(function OverviewTab({
 
             {/* Copy-Trade Simulator */}
             {(() => {
-              if (historyVerification) return null
+              if (historyUnderVerification) return null
               const simCurve =
                 traderEquityCurve?.[selectedPeriod as EquityCurvePeriod] ??
                 traderEquityCurve?.['90D']
@@ -363,7 +347,7 @@ export const OverviewTab = React.memo(function OverviewTab({
 
             {/* Daily Returns Distribution */}
             {(() => {
-              if (historyVerification) return null
+              if (historyUnderVerification) return null
               const curve =
                 traderEquityCurve?.[selectedPeriod as EquityCurvePeriod] ??
                 traderEquityCurve?.['90D']
@@ -488,7 +472,11 @@ export const OverviewTab = React.memo(function OverviewTab({
               />
             ) : (
               !isVerifiedTrader &&
-              !claimedUser && (
+              !claimedUser &&
+              // #847: no claim prompt for a source Arena cannot verify — it only
+              // led to a disabled "not supported" button.
+              claimMethodForSource((traderProfile?.source as string) || data.source) !==
+                'unsupported' && (
                 <div
                   style={{
                     display: 'flex',
@@ -539,67 +527,12 @@ export const OverviewTab = React.memo(function OverviewTab({
         )}
       </Box>
 
-      {showSidebar && (
-        <Box
-          style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[6], minWidth: 0 }}
-        >
-          {showSimilarTraders && (
-            <SectionErrorBoundary>
-              <SimilarTraders traders={traderSimilar} />
-            </SectionErrorBoundary>
-          )}
-          {features.social && (
-            <Link href="/groups" prefetch={false} style={{ textDecoration: 'none' }}>
-              <Box
-                className="glass-card"
-                style={{
-                  padding: tokens.spacing[5],
-                  background: tokens.colors.bg.secondary,
-                  borderRadius: tokens.radius.xl,
-                  border: `1px solid ${alpha(tokens.colors.border.primary, 38)}`,
-                  transition: 'all 0.2s',
-                  cursor: 'pointer',
-                }}
-                onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
-                  e.currentTarget.style.borderColor = colorAlpha(tokens.colors.accent.primary, 38)
-                }}
-                onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
-                  e.currentTarget.style.borderColor = colorAlpha(tokens.colors.border.primary, 38)
-                }}
-              >
-                <Box
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    marginBottom: tokens.spacing[2],
-                  }}
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke={tokens.colors.accent.primary}
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M23 21v-2a4 4 0 00-3-3.87" />
-                    <path d="M16 3.13a4 4 0 010 7.75" />
-                  </svg>
-                  <Text size="sm" weight="bold" style={{ color: tokens.colors.text.primary }}>
-                    {t('communityDiscoverTitle')}
-                  </Text>
-                </Box>
-                <Text size="xs" style={{ color: tokens.colors.text.secondary, lineHeight: 1.5 }}>
-                  {t('communityDiscoverDesc')}
-                </Text>
-              </Box>
-            </Link>
-          )}
+      {/* #825: the sidebar holds similar traders only (no generic community card). */}
+      {showSimilarTraders && (
+        <Box style={{ minWidth: 0 }}>
+          <SectionErrorBoundary>
+            <SimilarTraders traders={traderSimilar} />
+          </SectionErrorBoundary>
         </Box>
       )}
     </Box>

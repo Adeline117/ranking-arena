@@ -422,9 +422,14 @@ describe('derived-board deterministic eligibility, evidence and coverage gate', 
       ).toHaveLength(1)
     }
 
-    it('keeps the legacy board for a source with no code contract (mexc_futures)', async () => {
-      const mexc = { ...src, id: 19, slug: 'mexc_futures', adapter_slug: 'mexc' } as SourceRow
-      mockGetSourceBySlug.mockResolvedValue(mexc)
+    it('keeps the legacy board for a source with no code contract (hyperliquid)', async () => {
+      const hyperliquid = {
+        ...src,
+        id: 20,
+        slug: 'hyperliquid',
+        adapter_slug: 'hyperliquid',
+      } as SourceRow
+      mockGetSourceBySlug.mockResolvedValue(hyperliquid)
       mockPublishDerivedLeaderboardSnapshot.mockResolvedValue(legacyPublished)
       // Nothing is proven; the board still ranks every fresh row as today.
       arrange(
@@ -433,7 +438,7 @@ describe('derived-board deterministic eligibility, evidence and coverage gate', 
       )
 
       await expect(
-        processDeriveBoards({ ...job, data: { sourceSlug: 'mexc_futures' } } as never)
+        processDeriveBoards({ ...job, data: { sourceSlug: 'hyperliquid' } } as never)
       ).resolves.toEqual([
         {
           timeframe: 7,
@@ -443,7 +448,7 @@ describe('derived-board deterministic eligibility, evidence and coverage gate', 
           evidence: 'unproven_legacy',
         },
       ])
-      expectLegacyBoard('mexc_futures', '7d')
+      expectLegacyBoard('hyperliquid', '7d')
       // No registry lookup, no RPC probe, no missing-RPC report.
       expect(
         mockDbQuery.mock.calls.some(([sql]) => String(sql).includes('profile_capture_contracts'))

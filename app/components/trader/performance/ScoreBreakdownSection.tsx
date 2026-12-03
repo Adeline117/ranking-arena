@@ -1,18 +1,12 @@
 'use client'
 
-import { formatScoreWhole } from '@/lib/utils/format'
 import { useId } from 'react'
 
 import { tokens, alpha } from '@/lib/design-tokens'
 import { Box, Text } from '../../base'
 import { useLanguage } from '../../Providers/LanguageProvider'
-import { ScoreRadar } from '@/app/components/ranking/ScoreRadar'
-import { CompactErrorBoundary } from '@/app/components/utils/ErrorBoundary'
-import { getScoreColor as getArenaScoreColor } from '@/lib/utils/score-colors'
 import { isValidScore, ScoreBar } from './ScoreBar'
 import type { NormalizedScoreConfidence } from '@/lib/data/trader/mappers'
-
-const arenaScoreColor = (score: number) => getArenaScoreColor(score)
 
 export interface ScoreBreakdownSectionProps {
   periodArenaScore: number | undefined
@@ -73,6 +67,9 @@ export function ScoreBreakdownSection({
           : t('confidenceUnknown')
 
   if (!hasScores) return null
+  // #847: with no dimension to show, the section only exists to carry the
+  // confidence warning of the period's score; otherwise it would be a bare title.
+  if (profitabilityScore == null && riskControlScore == null && !showConfidenceWarning) return null
 
   return (
     <Box
@@ -188,54 +185,7 @@ export function ScoreBreakdownSection({
               visibility: visible !important;
               opacity: 1 !important;
             }
-            .score-label-short { display: none; }
-            @media (max-width: 480px) {
-              .score-badges-row { margin-left: 0 !important; }
-              .score-label-full { display: none !important; }
-              .score-label-short { display: inline !important; }
-            }
           `}</style>
-        </Box>
-        {/* Arena Score 总分 */}
-        <Box
-          className="score-badges-row"
-          style={{
-            marginLeft: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            gap: tokens.spacing[2],
-          }}
-        >
-          {canonicalArenaScore != null && (
-            <Box
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: tokens.spacing[2],
-                padding: `${tokens.spacing[1]} ${tokens.spacing[3]}`,
-                background: `${alpha(arenaScoreColor(canonicalArenaScore), 8)}`,
-                borderRadius: tokens.radius.full,
-                border: `1px solid ${alpha(arenaScoreColor(canonicalArenaScore), 19)}`,
-              }}
-            >
-              <Text className="score-label-full" size="xs" color="secondary" weight="bold">
-                {t('arenaScore')}
-              </Text>
-              <Text className="score-label-short" size="xs" color="secondary" weight="bold">
-                Score
-              </Text>
-              <Text
-                size="sm"
-                weight="black"
-                style={{
-                  color: arenaScoreColor(canonicalArenaScore),
-                  fontFamily: tokens.typography.fontFamily.mono.join(', '),
-                }}
-              >
-                {formatScoreWhole(canonicalArenaScore)}
-              </Text>
-            </Box>
-          )}
         </Box>
       </Box>
 
@@ -260,26 +210,13 @@ export function ScoreBreakdownSection({
         </Text>
       )}
 
-      {/* 分数条 + 雷达图 */}
-      <Box
-        className="score-breakdown-layout"
-        style={{
-          display: 'flex',
-          gap: tokens.spacing[5],
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-        }}
-      >
-        <Box
-          style={{
-            flex: '1 1 200px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: tokens.spacing[3],
-          }}
-        >
-          {/* Current-period v4 dimensions (0-100 percentiles) are resolved by the caller.
-              This section never reaches back to a different period for a visual fallback. */}
+      {/* Current-period v4 dimensions (0-100 percentiles) are resolved by the caller.
+          This section never reaches back to a different period for a visual fallback.
+          #847: the two-axis radar that sat beside these bars repeated the same two
+          numbers in a ~60px drawing (and left ~450px blank on phones) — removed. */}
+      <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[3] }}>
+        {/* #847: a dimension without a value is left out, not drawn as an empty bar. */}
+        {profitabilityScore != null && (
           <ScoreBar
             label={t('scoreProfit')}
             score={profitabilityScore}
@@ -287,6 +224,8 @@ export function ScoreBreakdownSection({
             isVisible={isVisible}
             delay={500}
           />
+        )}
+        {riskControlScore != null && (
           <ScoreBar
             label={t('scoreRisk')}
             score={riskControlScore}
@@ -294,26 +233,7 @@ export function ScoreBreakdownSection({
             isVisible={isVisible}
             delay={550}
           />
-        </Box>
-        {/* 雷达图：优先使用V3三维度分数，回退到4维映射 */}
-        <Box
-          style={{
-            flex: '0 0 auto',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
-          <CompactErrorBoundary>
-            <ScoreRadar
-              profitability={profitabilityScore}
-              riskControl={riskControlScore}
-              execution={null}
-              arenaScore={canonicalArenaScore}
-              size={130}
-            />
-          </CompactErrorBoundary>
-        </Box>
+        )}
       </Box>
 
       {/* Confidence is period-specific; unknown inputs never masquerade as ranked data. */}

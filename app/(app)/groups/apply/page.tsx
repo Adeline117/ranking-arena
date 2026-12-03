@@ -10,14 +10,12 @@ import { tokens, alpha } from '@/lib/design-tokens'
 import Card from '@/app/components/ui/Card'
 import { Box, Text, Button } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
-import { useSubscription } from '@/app/components/home/hooks/useSubscription'
 import { useToast } from '@/app/components/ui/Toast'
 import { authedFetch } from '@/lib/api/client'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard'
 import { logger } from '@/lib/logger'
 import { AvatarUploadSection } from './components/AvatarUploadSection'
-import { ProGroupOption } from './components/ProGroupOption'
 import { RoleNameSettings } from './components/RoleNameSettings'
 import type { RoleNames, Rule } from './types'
 import { tokenRefreshCoordinator } from '@/lib/auth/token-refresh'
@@ -37,7 +35,6 @@ export default function ApplyGroupPage() {
 
   const _router = useRouter()
   const { t, language } = useLanguage()
-  const { isPro } = useSubscription()
   const { showToast } = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const submitOperationIdRef = useRef<Record<string, string>>({})
@@ -86,9 +83,6 @@ export default function ApplyGroupPage() {
     admin: { zh: '管理员', en: 'Admin' },
     member: { zh: '成员', en: 'Member' },
   })
-
-  // Pro 专属小组选项
-  const [isPremiumOnly, setIsPremiumOnly] = useViewerSlotState(stateOwnerKey, false)
 
   // 用户已有的申请
   const [existingApplications, setExistingApplications] = useViewerSlotState<any[]>(
@@ -318,7 +312,7 @@ export default function ApplyGroupPage() {
             .map((r) => r.zh)
             .filter(Boolean)
             .join('\n') || null,
-        is_premium_only: isPro && isPremiumOnly,
+        is_premium_only: false,
       }
       const operation = await acquireGroupApplicationOperation(`submit:${userId}`, userId, intent)
       if (!isViewerScopeCurrent(requestScope)) return
@@ -492,6 +486,7 @@ export default function ApplyGroupPage() {
         }}
       >
         <Box as="main" style={{ maxWidth: 600, margin: '0 auto', padding: tokens.spacing[6] }}>
+          <h1 className="sr-only">{t('applyCreateGroup')}</h1>
           <Card title={t('applyCreateGroup')}>
             <Box style={{ textAlign: 'center', padding: tokens.spacing[8] }}>
               <Text size="lg" color="tertiary" style={{ marginBottom: tokens.spacing[4] }}>
@@ -517,6 +512,7 @@ export default function ApplyGroupPage() {
         }}
       >
         <Box as="main" style={{ maxWidth: 600, margin: '0 auto', padding: tokens.spacing[6] }}>
+          <h1 className="sr-only">{t('applyCreateGroup')}</h1>
           <Card title={t('groupApplySubmittedTitle')}>
             <Box style={{ textAlign: 'center', padding: tokens.spacing[8] }}>
               <Box
@@ -575,6 +571,7 @@ export default function ApplyGroupPage() {
       }}
     >
       <Box as="main" style={{ maxWidth: 700, margin: '0 auto', padding: tokens.spacing[6] }}>
+        <h1 className="sr-only">{t('applyCreateGroup')}</h1>
         {/* 返回链接 */}
         <Link
           href="/groups"
@@ -1046,13 +1043,6 @@ export default function ApplyGroupPage() {
                 uploading={uploading}
                 fileInputRef={fileInputRef}
                 onImageUpload={handleImageUpload}
-              />
-
-              {/* Pro 专属小组选项 */}
-              <ProGroupOption
-                isPro={isPro}
-                isPremiumOnly={isPremiumOnly}
-                setIsPremiumOnly={setIsPremiumOnly}
               />
 
               {/* 角色称呼设置 */}

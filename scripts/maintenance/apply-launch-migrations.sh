@@ -679,6 +679,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # the 20261114101605 one (or its own, replay); 20261114101605 and
 # 20261115013558 must not be re-applied after it. Reads the view of
 # 20261127104836 and the evidence columns of 20261116205144 (both earlier).
+# 20261130113530 adds public.purge_stale_leaderboard_rank_sources (#726,
+# lifecycle T3): inside a season publication, after cleanup and before seal,
+# it deletes at most 5,000 leaderboard_ranks rows of sources outside the
+# season authority whose computed_at is older than 7 days (never an authority
+# row or a row of the cohort, so the served season is unchanged). The
+# publisher calls it only when to_regprocedure finds it, under a savepoint,
+# so no release order is required. Function only: no table, trigger or
+# constraint; nothing the worker startup gate pins. lock_timeout 3 s.
 # 20261130110208 replaces the body of public.arena_bot_header (#691): the
 # strict meta.bot.direction check also accepts 'neutral' (Bitget futures
 # neutral grid, upstream direction 3), so those bots get a header instead of
@@ -687,6 +695,45 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 1b69906b, verified in production 2026-11-30) or its own (replay). No release
 # depends on it; the worker release that maps 3 -> 'neutral' may serve before
 # or after it (until both are live, neutral bots simply have no header).
+# 20261130113729 lets the score-input publish bundle be read in segments (by
+# platform, a large platform by rank window) inside one REPEATABLE READ
+# snapshot (#727): new segment, segment-columnar and plan functions; the three
+# 3-argument bundle functions keep their output (PG17 proof) and now call the
+# segment functions with every filter NULL. A partial read is refused outside
+# REPEATABLE READ. Refuses unless the replaced bodies are exactly @6
+# (20261129122803), 20261122154211 and 20261127103322 (or its own, replay), so
+# those must not be re-applied after it. The worker release that reads
+# segments probes for the plan function, so either may ship first.
+# 20261130122719 records, per sealed cohort and source, the published ranks
+# whose score_factors.idle_window is true (new owner-only table + recorder
+# arena.record_publication_source_idle_counts) and adds the public reader
+# public.arena_published_source_rank_counts (published / idle / active of the
+# sources the season serves, the arena_visible_sources gate). Additive; no
+# trigger, no change to an existing object. The worker records after the seal
+# when the recorder exists (inside a savepoint); the website reads the counts
+# only when the reader exists and the serving cohort has a record, otherwise it
+# counts the view. Either may ship first. Follows 20261130113729 (#727).
+# 20261130114329 (USDx rank board step 1, #728) adds the nullable
+# public.leaderboard_ranks.rank_board (catalog-only on PG17), appends it to
+# public.public_ranked_leaderboard as column 39, and replaces the rerank, seal
+# and publication-proof bodies so rank is numbered per (season, rank board)
+# with the board stamped by the rerank from arena.sources.currency. The split
+# function it installs returns false, so ranks stay season-global and nothing
+# a current serving head depends on changes. Refuses unless the three bodies
+# are the sha-pinned 20260724235000 / 20260725014000 ones (or its own) and the
+# view is the 20261129122802 one (or its own), so it follows 122802. It must
+# serve BEFORE the website release that filters on rank_board. lock_timeout
+# 3 s (brief ACCESS EXCLUSIVE on leaderboard_ranks; not during a publication).
+# 20261130142226 (#728) adds public.get_hero_stats_by_rank_board(), the per
+# rank board denominator of the profile badge; one new function only (no
+# table, view, head, fence or expected-set change). It needs the rank_board
+# column of 20261130114329 and refuses another body under the same name. The
+# website may serve before or after it (the badge stays hidden for board
+# ranks until it exists).
+# 20261130114330 (step 2) turns the split on; it is applied only after the
+# website and scoring worker releases of docs/USDX_RANK_BOARD_DESIGN_2026-11-30.md
+# section 4 serve. It writes no row and moves no head; each season switches at
+# its next publication.
 # 20261130114537 adds lifecycle labels T1-T7 for arena.traders (#736): two
 # new tables arena.trader_lifecycle / arena.trader_lifecycle_refresh_state
 # (no FK, no trigger), arena.refresh_trader_lifecycle_batch (bounded
@@ -757,6 +804,103 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # mode. The source is shadow, in no expected set, so it changes no serving
 # row. It refuses a replay or an earlier okx_web3_solana registration and
 # touches no table 192134 guards.
+# 20261130113155 registers attempt-bound V3 capture for the shadow source
+# gtrade (#724): its pnl metric contract, its exhaustion contract (the payload
+# is the row array, list_path []) and page_size 1000, and replaces
+# arena.leaderboard_exhaustion_declaration_valid so it admits list_path [].
+# It refuses unless the validator is the exact 20261127101312 body, so it
+# follows 101312; registered before the worker that ships the gtrade capture,
+# every gtrade Tier-A run fails as it does now, so it follows that worker
+# release. gtrade is shadow (in no expected set), so it changes no serving row,
+# and it touches no table 192134 guards, so 192134 stays last.
+# 20261130120413 adds the ranked-snapshot exhausted-completeness proof
+# (declaration_valid and completeness_holds accept ranked_snapshot: one
+# snapshot ranked 1..N, anonymous placeholder rows counted apart) and
+# registers attempt-bound V3 capture for the shadow source bitfinex (#731):
+# its pnl metric contract, its exhaustion contract and page_size 2500. It
+# refuses unless declaration_valid is the exact 20261130113155 body and
+# completeness_holds the exact 20261127101312 body, so it follows both;
+# registered before the worker that ships the bitfinex capture, every
+# bitfinex Tier-A run fails as it does now, so it follows that worker
+# release. bitfinex is shadow (in no expected set), so it changes no serving
+# row, and it touches no table 192134 guards, so 192134 stays last.
+# 20261130132622 adds the signed_boundary exhaustion proof (#715: the non-zero
+# population of a board read value-descending then value-ascending, each to
+# its first row of zero or the other sign). It replaces the 120413 bodies of
+# the two exhaustion functions (keeping the gtrade root-array and bitfinex
+# ranked_snapshot branches; refusing any other body), so it is listed after
+# 120413 (and after 113729 and 122719, which touch neither function). It registers no source, so nothing changes until
+# bitget_futures registers in a later migration. It touches no table 192134
+# guards, so 192134 stays last.
+# 20261130133327 adds the reported_total_pages exhausted-completeness end
+# signal (a page count derived from a reported total that counts rows hidden
+# after paging) and registers attempt-bound V3 capture for bitmart_futures
+# (#712): native 7D/30D/90D boards (90D no longer derived), expected_count
+# 85 -> 21 visible rows, its roi/pnl metric contracts and its exhaustion
+# contract. It refuses unless both exhaustion functions are the exact
+# 20261130132622 bodies (which keep the 120413 branches), so it follows
+# that file; registered before the
+# vps_sg worker that ships the bitmart capture, every bitmart_futures Tier-A
+# run fails as it does now, so it follows that worker release. bitmart_futures
+# is active and serving: in the same transaction it isolates the source,
+# awaiting its first capture, from every season whose serving head does not
+# list it, so every season keeps serving. It touches no table 192134 guards,
+# so 192134 stays last.
+# 20261130140429 lets arena.leaderboard_outcome_exhaustion_holds accept a V4
+# (partitioned) attempt whose completeness block is signed_boundary (#715:
+# bitget_futures' two segments are the two partitions). It relies on the
+# 132622 proof (its preflight refuses without it) and replaces only the
+# 20261115141050 body of that one function, so it is listed after 132622
+# (and after 133327, which does not touch that function). No source holds a V4 signed_boundary registration, so no result
+# changes until bitget_futures registers. It touches no table 192134 guards,
+# so 192134 stays last.
+# 20261201005542 registers bitget_futures (#805): its signed_boundary
+# exhaustion contract (BITGET_FUTURES_LEADERBOARD_EXHAUSTION) and its V4
+# (manifest@4) capture contract, and sets meta.count_shift_ack 7/30/90 to the
+# probed levels (V4 publication carries no population proof, so a downward
+# count shift needs an acknowledgement). It requires the 132622 proof, the
+# validator 133327 leaves and the exact 140429 outcome check (its preflight
+# pins that body), so it is listed right after 140429. It must follow the
+# worker release that captures bitget_futures in V4 and whose start gate
+# accepts a third manifest@4 row (#805); with an older worker a restart fails
+# closed. bitget_futures is active and serving: in the same transaction it
+# isolates the source, awaiting its first capture, from every season whose
+# serving head does not list it, so every season keeps serving. It inserts
+# rows and sets one meta key; it touches no table 192134 guards, so 192134
+# stays last.
+# 20261202182549 lets the native rank-publication trust rule grade a V4
+# (manifest@4) board on the attempt evidence its publication bound into the
+# snapshot (#856): a V4 publication writes no metric-trust run, so until this
+# file every PASSED bitget_futures board is isolated as "untrusted". It
+# replaces only arena.rank_publication_native_trust_evidence (its preflight
+# pins the 20261128214042 body) and changes no V3 grade, so it is listed
+# right after the 005542 registration it completes; no table 192134 guards
+# is touched, so 192134 stays last.
+# 20261201102006 registers the mexc_futures profile capture contract (#809;
+# pnl, roi at 30D only: the exchange's own 30D values the derived mexc 30D
+# board ranks on; 90D has no recorded NINETY_DAYS response and stays legacy)
+# in the registry of predeploy 20261116215328. Inert
+# before the worker release that carries the same contract document (that
+# worker opens no mexc_futures attempt without it); a worker carrying it before
+# it is applied has every start refused and publishes unattested as today.
+# Independent of 015119, 235710, 000026 and 180606; refuses a replay, an
+# earlier mexc_futures registration, an adapter or product-type mismatch. The
+# expected set and the serving readers do not read this registry, so every
+# season keeps serving (PG17 proof). It inserts one row and touches no table
+# 192134 guards, so 192134 stays last. lock_timeout 3 s.
+# 20261130182537 creates public.wallet_claim_challenges (#786, #794): wallet
+# claim challenges move from Upstash Redis to this service-role-only table. It
+# is a new, independent table (no trigger, no change to an existing object), so
+# it depends on nothing above; it is postdeploy so it can go through the
+# single-file channel, applied before the website release that reads it.
+# 20261130224628 adds public.leaderboard_ranks.pnl_currency (text, NULL, no
+# default; catalog-only on PG17) and appends it to public.public_ranked_leaderboard
+# as its last column (#802). It accepts the 20261129122802 view or #728's
+# 20261130114329 view (rank_board), so it follows 122802 and, when present,
+# 114329. It must be applied BEFORE the scoring worker and website release that
+# write and select the column by name. No trigger, constraint or index; no row
+# written; touches no table the worker startup gate or 192134 guards.
+# lock_timeout 3 s (retry outside a season publication).
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -822,12 +966,28 @@ POSTDEPLOY_MIGRATIONS=(
   20261129122803_publication_score_rows_win_rate_basis.sql
   20261118114212_gmx_attempt_bound_capture_contract.sql
   20261129221307_core_modules_board_backed_freshness.sql
+  20261130113530_purge_stale_leaderboard_rank_sources.sql
   20261130114537_trader_lifecycle_labels.sql
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
   20261130110208_bot_header_accept_neutral_direction.sql
   20261130111007_register_okx_web3_solana_live_board_exhaustion_contract.sql
+  20261130113155_gtrade_attempt_bound_capture_contract.sql
+  20261130120413_bitfinex_ranked_snapshot_capture_contract.sql
+  20261130113729_score_bundle_platform_segments.sql
+  20261130122719_publication_source_idle_counts.sql
+  20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
+  20261130133327_bitmart_attempt_bound_capture_contract.sql
+  20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql
+  20261201005542_register_bitget_futures_signed_boundary_v4_capture_contract.sql
+  20261202182549_rank_publication_trust_accepts_v4_attempt_bound.sql
+  20261201102006_register_mexc_profile_capture_contract.sql
+  20261130182537_wallet_claim_challenges_table.sql
+  20261130114329_usdx_rank_board_columns.sql
+  20261130142226_rank_board_hero_counts.sql
+  20261130114330_usdx_rank_board_split_on.sql
+  20261130224628_leaderboard_ranks_pnl_currency.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

@@ -20,7 +20,6 @@ const PAGES = [
   '/hot',
   '/login',
   '/pricing',
-  '/rankings/tokens',
   '/search?q=btc',
   '/methodology',
   '/help',
@@ -191,7 +190,7 @@ test.describe('Page Performance & Error Audit', () => {
     const failures: { href: string; status: number }[] = []
 
     // Collect internal links from a few pages
-    const sourcePaths = ['/', '/market', '/hot', '/rankings/tokens', '/groups']
+    const sourcePaths = ['/', '/market', '/hot', '/groups']
     const allLinks: string[] = []
 
     for (const sp of sourcePaths) {

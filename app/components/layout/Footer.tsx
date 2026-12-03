@@ -32,7 +32,7 @@ export default function Footer() {
       links: [
         { href: '/terms', label: t('footerTerms') },
         { href: '/privacy', label: t('footerPrivacy') },
-        { href: '/disclaimer', label: t('footerDisclaimer') },
+        { href: '/terms#disclaimer', label: t('footerDisclaimer') },
         { href: '/dmca', label: t('footerDmca') },
       ],
     },

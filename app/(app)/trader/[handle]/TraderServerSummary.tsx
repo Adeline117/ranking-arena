@@ -10,20 +10,28 @@
  * (sealed public-cohort rank / ROI / PnL / win rate / drawdown / Arena Score)
  * and the similar-trader links into the HTML as real, visible content. It adds
  * no query. page.tsx passes it to TraderProfileClient as a node, which places
- * it inside the profile container above the data disclaimer. When there is
- * nothing to show it renders nothing — never an empty
- * shell or placeholder dashes.
+ * it inside the profile container. It is the no-JS / crawler / pre-hydration
+ * view: once the client has hydrated, the header, metric cards and similar-
+ * trader list show the same values, so the client drops this block rather
+ * than showing every number twice (#825). When there is nothing to show it
+ * renders nothing — never an empty shell or placeholder dashes.
  */
 import { tokens } from '@/lib/design-tokens'
-import { formatDrawdown, formatPnL, formatROI } from '@/lib/utils/format'
+import { formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'
+import { formatVerifiedPnl, parsePnlCurrency } from '@/lib/utils/pnl-currency'
 import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
+import { formatRankOnBoard } from '@/lib/rankings/rank-board'
 
 export interface TraderSummaryMetrics {
   rank?: number | null
+  /** Rank board of `rank` (#728); null/absent = publication not split. */
+  rankBoard?: string | null
   arenaScore?: number | null
   roi?: number | null
   pnl?: number | null
+  /** #802: verified settlement currency of `pnl`; without one no PnL row. */
+  pnlCurrency?: string | null
   winRate?: number | null
   /** #630: recorded non-per-trade basis of `winRate` (OKX = profitable days). */
   winRateBasis?: WinRateBasis | null
@@ -58,10 +66,18 @@ export function buildTraderSummaryRows(
 ): TraderSummaryRow[] {
   const rows: TraderSummaryRow[] = []
   if (finite(metrics.rank) && metrics.rank > 0) {
-    rows.push({ key: 'rank', label: t('rank'), value: `#${Math.trunc(metrics.rank)}` })
+    rows.push({
+      key: 'rank',
+      label: t('rank'),
+      value: formatRankOnBoard(
+        Math.trunc(metrics.rank),
+        metrics.rankBoard === 'usdx' ? 'usdx' : null
+      ),
+    })
   }
   if (finite(metrics.arenaScore)) {
-    rows.push({ key: 'score', label: t('arenaScore'), value: metrics.arenaScore.toFixed(1) })
+    // Whole number, as on the leaderboard row and the header badge (#694).
+    rows.push({ key: 'score', label: t('arenaScore'), value: formatScoreWhole(metrics.arenaScore) })
   }
   if (finite(metrics.roi)) {
     rows.push({
@@ -71,11 +87,12 @@ export function buildTraderSummaryRows(
       tone: signTone(metrics.roi),
     })
   }
-  if (finite(metrics.pnl)) {
+  // #802: a PnL whose unit is not verified is absent, never labelled "$".
+  if (finite(metrics.pnl) && parsePnlCurrency(metrics.pnlCurrency) !== null) {
     rows.push({
       key: 'pnl',
       label: t('pnl'),
-      value: formatPnL(metrics.pnl),
+      value: formatVerifiedPnl(metrics.pnl, metrics.pnlCurrency),
       tone: signTone(metrics.pnl),
     })
   }

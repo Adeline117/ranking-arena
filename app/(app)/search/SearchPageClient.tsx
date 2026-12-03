@@ -62,7 +62,9 @@ interface MappedSearchResults {
   didYouMean: string[]
 }
 
-const FALLBACK_TRENDING = ['Binance', 'Bybit', 'OKX', 'Bitget', 'Hyperliquid']
+// The server derives fallback pills from the published source boards; the
+// client never guesses exchange names that may not be published.
+const FALLBACK_TRENDING: string[] = []
 
 function SearchContent() {
   const searchParams = useSearchParams()
@@ -1076,50 +1078,52 @@ function SearchContent() {
               </div>
             )}
 
-            {/* Hot searches */}
-            <div style={{ maxWidth: 480, margin: '0 auto', textAlign: 'left' }}>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: tokens.colors.text.secondary,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  marginBottom: 10,
-                }}
-              >
-                {t('searchPopularSearches')}
+            {/* Hot searches — only terms the server derived from published boards */}
+            {trendingSearches.length > 0 && (
+              <div style={{ maxWidth: 480, margin: '0 auto', textAlign: 'left' }}>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: tokens.colors.text.secondary,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    marginBottom: 10,
+                  }}
+                >
+                  {t('searchPopularSearches')}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {trendingSearches.map((term) => (
+                    <Link
+                      key={term}
+                      href={`/search?q=${encodeURIComponent(term)}`}
+                      style={{
+                        padding: '8px 18px',
+                        borderRadius: tokens.radius.md,
+                        background: tokens.colors.bg.secondary,
+                        border: `1px solid ${tokens.colors.border.primary}`,
+                        color: tokens.colors.text.secondary,
+                        fontSize: 13,
+                        fontWeight: 500,
+                        textDecoration: 'none',
+                        transition: 'all 0.15s',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = tokens.colors.accent.brand
+                        e.currentTarget.style.color = tokens.colors.text.primary
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = tokens.colors.border.primary
+                        e.currentTarget.style.color = tokens.colors.text.secondary
+                      }}
+                    >
+                      {term}
+                    </Link>
+                  ))}
+                </div>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {trendingSearches.map((term) => (
-                  <Link
-                    key={term}
-                    href={`/search?q=${encodeURIComponent(term)}`}
-                    style={{
-                      padding: '8px 18px',
-                      borderRadius: tokens.radius.md,
-                      background: tokens.colors.bg.secondary,
-                      border: `1px solid ${tokens.colors.border.primary}`,
-                      color: tokens.colors.text.secondary,
-                      fontSize: 13,
-                      fontWeight: 500,
-                      textDecoration: 'none',
-                      transition: 'all 0.15s',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = tokens.colors.accent.brand
-                      e.currentTarget.style.color = tokens.colors.text.primary
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = tokens.colors.border.primary
-                      e.currentTarget.style.color = tokens.colors.text.secondary
-                    }}
-                  >
-                    {term}
-                  </Link>
-                ))}
-              </div>
-            </div>
+            )}
           </div>
         ) : totalResults === 0 ? (
           <div style={{ textAlign: 'center', padding: '80px 24px' }}>

@@ -1,0 +1,84 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "xt_futures",
+        "method": "GET",
+        "url": "https://www.xt.com/fapi/user/v1/public/copy-trade/leader-list-v3?page=1&ps=20&sortType=INCOME&days=90&sortDirection=DESC&canFollow=false&nickName=&elite=false",
+        "fetched_at_utc": "2026-12-01T07:22:30.787Z",
+        "http_status": 200
+      },
+      "rows_path": ["result", "items"],
+      "pnl_key": "income",
+      "payload": {
+        "returnCode": 0,
+        "msgInfo": "success",
+        "error": null,
+        "result": {
+          "page": 1,
+          "ps": 20,
+          "total": 1974,
+          "items": [
+            {
+              "accountId": "4612442474598781734",
+              "nickName": "Thomas Tang",
+              "days": 90,
+              "income": "8654.65362944",
+              "incomeRate": "0.4851",
+              "followerProfit": "0",
+              "tradeDays": 652,
+              "totalFollowerProfit": "2740.65626",
+              "followerTrade": null,
+              "totalFollowerTrade": null,
+              "followerMargin": "270067.58937387",
+              "totalFollowerMargin": "270067.58937387",
+              "totalAssets": null,
+              "winRate": "0.583",
+              "followerCount": "1",
+              "maxFollowerSize": 100,
+              "level": 1,
+              "levelName": "Lvl 1",
+              "followNumber": 0,
+              "newFollowNumber": 0,
+              "maxRetraction": 0.2832,
+              "openPrivateDomain": false,
+              "dataSource": null,
+              "address": null,
+              "tradfi": false,
+              "favorite": false
+            },
+            {
+              "accountId": "4612248976979114374",
+              "nickName": "DeFiaBull",
+              "days": 90,
+              "income": "2385.30901692",
+              "incomeRate": "0.4692",
+              "followerProfit": "52.86375",
+              "tradeDays": 135,
+              "totalFollowerProfit": "44.41525",
+              "followerTrade": null,
+              "totalFollowerTrade": null,
+              "followerMargin": "21398.96472639",
+              "totalFollowerMargin": "21398.96472639",
+              "totalAssets": null,
+              "winRate": "0.8366",
+              "followerCount": "20",
+              "maxFollowerSize": 300,
+              "level": 2,
+              "levelName": "Lvl 2",
+              "followNumber": 77,
+              "newFollowNumber": 31,
+              "maxRetraction": 1,
+              "openPrivateDomain": false,
+              "dataSource": null,
+              "address": null,
+              "tradfi": false,
+              "favorite": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

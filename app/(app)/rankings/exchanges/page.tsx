@@ -35,7 +35,7 @@ const getCachedExchangeRankings = unstable_cache(
 export const metadata: Metadata = {
   title: 'Exchange Rankings — Copy Trading Leaderboards Compared',
   description:
-    "Which source board's ranked traders show the strongest historical results? Compare median and top-decile ROI, percent profitable, copier PnL, and bot share from the latest published leaderboard.",
+    "Which source board's ranked traders show the strongest historical results? Compare median and top-decile ROI, percent profitable, and copier PnL from the latest published leaderboard.",
   alternates: { canonical: `${BASE_URL}/rankings/exchanges` },
   keywords: [
     'exchange ranking',
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Exchange Rankings — Copy Trading Leaderboards Compared',
     description:
-      'Compare ranked traders, median ROI, % profitable, copier PnL and bot share across exchanges.',
+      'Compare ranked traders, median ROI, % profitable and copier PnL across exchanges.',
     url: `${BASE_URL}/rankings/exchanges`,
     siteName: 'Arena',
     type: 'website',
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Exchange Rankings — Copy Trading Compared',
     description:
-      'Compare ranked traders, median ROI, % profitable, copier PnL and bot share across exchanges.',
+      'Compare ranked traders, median ROI, % profitable and copier PnL across exchanges.',
     images: [`${BASE_URL}/og-image.png`],
     creator: '@arenafi',
   },

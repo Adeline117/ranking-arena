@@ -1,9 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import en from '@/lib/i18n/en'
-import ja from '@/lib/i18n/ja'
-import ko from '@/lib/i18n/ko'
-import zh from '@/lib/i18n/zh'
 import {
   TOKEN_RANKING_CONTAINMENT_BODY,
   TOKEN_RANKING_CONTAINMENT_HEADERS,
@@ -29,34 +25,11 @@ describe('token-ranking containment contract', () => {
     })
   })
 
-  it.each([
-    ['en', en],
-    ['zh', zh],
-    ['ja', ja],
-    ['ko', ko],
-  ])('ships complete %s containment copy', (_language, dictionary) => {
-    for (const key of [
-      'tokenRankingsContainmentLabel',
-      'tokenRankingsContainmentTitle',
-      'tokenRankingsContainmentDescription',
-      'tokenRankingsContainmentBack',
-    ]) {
-      expect(dictionary[key as keyof typeof dictionary]).toEqual(expect.any(String))
-      expect(dictionary[key as keyof typeof dictionary].length).toBeGreaterThan(0)
-    }
-  })
-
-  it('keeps token ranking pages disconnected from clients and data readers', () => {
-    const pageSources = [
-      source('app/(app)/rankings/tokens/page.tsx'),
-      source('app/(app)/rankings/tokens/[token]/page.tsx'),
-      source('app/(app)/rankings/tokens/TokenRankingContainment.tsx'),
-    ].join('\n')
-
-    expect(pageSources).not.toMatch(
-      /getSupabaseAdmin|tieredGetOrSet|checkRateLimit|unstable_cache|TokensIndexClient|TokenRankingClient|\bfetch\s*\(/
+  it('has no token ranking pages left to render (deleted in #819)', () => {
+    expect(existsSync(join(root, 'app/(app)/rankings/tokens'))).toBe(false)
+    expect(source('next.config.ts')).toContain(
+      "{ source: '/rankings/tokens/:path*', destination: '/rankings/exchanges', permanent: true }"
     )
-    expect(pageSources.match(/index:\s*false/g)).toHaveLength(2)
   })
 
   it('removes token rankings from navigation and the sitemap', () => {

@@ -257,7 +257,24 @@ const xtAdapter: SourceAdapter = {
       }
       const result = envelope?.result as Record<string, unknown> | undefined
       const rows = Array.isArray(result?.items) ? (result!.items as Record<string, unknown>[]) : []
-      if (rows.length === 0) break
+      if (rows.length === 0) {
+        // A successful, terminal empty first follower page is the evidence
+        // that this leader has no copiers (#835); a later empty page adds nothing.
+        if (kind === 'copiers' && pageNo === 1) {
+          if (!Array.isArray(result?.items)) {
+            throw new Error('[xt] copiers returned no follower list')
+          }
+          if (result?.hasNext === true) {
+            throw new Error('[xt] empty copier page still claims continuation')
+          }
+          const reportedTotal = Number(result?.total)
+          if (Number.isFinite(reportedTotal) && reportedTotal > 0) {
+            throw new Error('[xt] empty copier page still reports copiers')
+          }
+          yield { pageIndex: pageNo, payload, url, fetchedAt: new Date().toISOString() }
+        }
+        break
+      }
 
       yield { pageIndex: pageNo, payload, url, fetchedAt: new Date().toISOString() }
 

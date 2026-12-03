@@ -386,10 +386,8 @@ test.describe('F. Page Loading', () => {
     ['/privacy', '隐私'],
     ['/help', '帮助'],
     ['/search', '搜索'],
-    ['/flash-news', '快讯'],
     ['/hot', '热门'],
     ['/groups', '交易组'],
-    ['/rankings/tokens', 'Token排行'],
     ['/methodology', '方法论'],
   ]
 

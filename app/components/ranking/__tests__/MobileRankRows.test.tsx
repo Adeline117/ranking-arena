@@ -3,6 +3,8 @@ import { MobileRankHeader, TraderMobileRow } from '../MobileRankRows'
 import { LS_KEY_MOBILE_METRIC, MOBILE_METRIC_ATTR } from '../mobile-metric'
 import { TraderMetricCells } from '../TraderMetricCells'
 import type { Trader } from '../RankingTable'
+import { RankingPeriodContext } from '../RankingPeriodContext'
+import { getCriticalCss } from '@/lib/performance/critical-css'
 
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   useLanguage: () => ({ t: (key: string) => key, language: 'en' }),
@@ -25,7 +27,7 @@ const trader: Trader = {
   score_confidence: 'full',
 }
 
-const parseSourceInfo = () => ({ type: 'Futures', typeColor: '#888' }) as never
+const parseSourceInfo = () => ({ exchange: 'Binance', type: 'Futures', typeColor: '#888' }) as never
 
 describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
   beforeEach(() => {
@@ -45,9 +47,10 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     expect(link).toHaveAccessibleName('#2 Mobile Trader, arenaScoreAria, roiValueAria')
     expect(link.querySelector('.mrow-rank')).toHaveTextContent('2')
     expect(link.querySelector('.mrow-name')).toHaveTextContent('Mobile Trader')
-    expect(link.querySelector('.mrow-tag')).toHaveTextContent('Futures')
+    // Exchange name precedes the product tag (#694).
+    expect(link.querySelector('.mrow-tag')).toHaveTextContent('Binance · Futures')
     expect(link.querySelector('.mrow-score')).toHaveTextContent('87')
-    expect(link.querySelector('.mrow-m-roi')).toHaveTextContent('+42.50%')
+    expect(link.querySelector('.mrow-m-roi')).toHaveTextContent('+42.5%')
     expect(link.querySelector('.mrow-m-win')).toHaveTextContent('61.2%')
     expect(link.querySelector('.mrow-m-mdd')).toHaveTextContent('-12.3%')
     // No card chrome or grey metric tiles inside the row.
@@ -96,6 +99,25 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     )
     expect(cell()).toHaveTextContent('—')
     expect(cell()).toHaveAttribute('title', 'drawdownContradictionRejected')
+  })
+
+  it('shows contradictory exchange zeros as a dash with an explaining label (#774)', () => {
+    render(
+      <TraderMobileRow
+        trader={{ ...trader, win_rate: 0, pnl: 980, roi: -1.5, max_drawdown: 0 }}
+        rank={5}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    const link = screen.getByRole('link')
+    const win = link.querySelector('.mrow-m-win .rank-stat')!
+    const mdd = link.querySelector('.mrow-m-mdd .rank-stat')!
+    expect(win).toHaveTextContent('—')
+    expect(win).toHaveAttribute('title', 'winRateContradictionRejected')
+    expect(win).toHaveAttribute('aria-label', 'winRateContradictionRejected')
+    expect(mdd).toHaveTextContent('—')
+    expect(mdd).toHaveAttribute('title', 'drawdownContradictionRejected')
   })
 
   it('an idle-window row shows the no-trading label instead of a score', () => {
@@ -210,8 +232,76 @@ describe('Desktop metric cells — Score-primary hierarchy', () => {
     expect(screen.getByTestId('mobile-rank-header')).toHaveTextContent('trader')
   })
 
+  it('keeps column labels unique: the sort picker is a pill, not a column name (#696)', () => {
+    render(<MobileRankHeader sortColumn="score" sortDir="desc" onSortChange={jest.fn()} />)
+    const header = screen.getByTestId('mobile-rank-header')
+    const cells = Array.from(header.children).map((c) => c.firstChild?.textContent)
+    expect(cells[1]).toBe('trader')
+    expect(header.querySelector('.mrow-head-sort-pill')).toHaveTextContent('rankingMobileSortShort')
+    // Exactly one "score" label, carrying the active sort direction.
+    expect(header.querySelector('.mrow-head-score')).toHaveTextContent('score↓')
+    expect(cells.filter((label) => label === 'score')).toHaveLength(1)
+    expect(header.querySelector('.mrow-head-trader-label')).toHaveTextContent(/^trader$/)
+  })
+
+  it('sorting by a metric also shows that metric in the metric column (#696)', () => {
+    const onSortChange = jest.fn()
+    render(<MobileRankHeader sortColumn="score" sortDir="desc" onSortChange={onSortChange} />)
+    fireEvent.change(screen.getByTestId('mobile-rank-sort-select'), {
+      target: { value: 'pnl:desc' },
+    })
+    expect(onSortChange).toHaveBeenCalledWith('pnl', 'desc')
+    expect(document.documentElement.getAttribute(MOBILE_METRIC_ATTR)).toBe('pnl')
+    expect(localStorage.getItem(LS_KEY_MOBILE_METRIC)).toBe('pnl')
+  })
+
   it('keeps an off-list current sort (e.g. sortino from a URL) selectable', () => {
     render(<MobileRankHeader sortColumn="sortino" sortDir="asc" onSortChange={jest.fn()} />)
     expect(screen.getByTestId('mobile-rank-sort-select')).toHaveValue('sortino:asc')
+  })
+
+  describe('"All-time" chip (#847)', () => {
+    const hyperliquid: Trader = { ...trader, id: '0xabc', source: 'hyperliquid' }
+    const renderRow = (period: '90D' | '30D') =>
+      render(
+        <RankingPeriodContext.Provider value={period}>
+          <TraderMobileRow
+            trader={hyperliquid}
+            rank={2}
+            language="en"
+            parseSourceInfo={parseSourceInfo}
+          />
+        </RankingPeriodContext.Provider>
+      )
+
+    it('sits under the ROI it qualifies, not in the source-tag line next to the Score', () => {
+      renderRow('90D')
+      const link = screen.getByRole('link')
+      const badge = screen.getByTestId('alltime-90d-badge')
+
+      expect(link.querySelector('.mrow-m-roi')).toContainElement(badge)
+      expect(link.querySelector('.mrow-m-roi')).toHaveClass('mrow-m-stacked')
+      expect(link.querySelector('.mrow-tag')).not.toContainElement(badge)
+      expect(link.querySelector('.mrow-score-cell')).not.toContainElement(badge)
+    })
+
+    it('is absent, with a single-line metric cell, outside the 90D board', () => {
+      renderRow('30D')
+
+      expect(screen.queryByTestId('alltime-90d-badge')).not.toBeInTheDocument()
+      expect(screen.getByRole('link').querySelector('.mrow-m-roi')).not.toHaveClass(
+        'mrow-m-stacked'
+      )
+    })
+
+    it('clips a long source tag instead of letting it run over the Score column', () => {
+      const css = getCriticalCss().replace(/\s+/g, '')
+      const tagRule = css.match(/\.mrow-tag\{[^}]*\}/)?.[0] ?? ''
+
+      expect(tagRule).toContain('max-width:100%')
+      expect(tagRule).toContain('overflow:hidden')
+      expect(tagRule).toContain('text-overflow:ellipsis')
+      expect(css).toContain('.mrow.mrow-m-stacked{flex-direction:column;')
+    })
   })
 })

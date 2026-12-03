@@ -33,8 +33,34 @@ describe('public product fact wiring', () => {
     expect(status).toContain('STATUS_FETCH_TIMEOUT_MS = 12_000')
     expect(status).toContain('health?.checks.freshness?.details')
     expect(status).toContain('latestSuccessfulPublicationAt')
-    expect(status).toContain('PRODUCT_FACTS.leaderboardRefreshHours')
+    expect(status).toContain('PRODUCT_FACTS.sourceRefreshHours')
+    expect(status).not.toContain('leaderboardRefreshHours')
     expect(status).not.toContain('/api/platforms/health')
     expect(status).not.toContain('STALE_MS')
+  })
+
+  it('promises no fixed leaderboard recompute cadence in any locale or public metadata', () => {
+    const cadence =
+      /(每\s*(两|2)\s*小时|两小时重算|every\s*(two|2)\s*hours|recompute[ds]?\s+every|2時間ごと|2시간마다|2시간 단위|Two-Hour)/i
+    for (const path of [
+      'lib/i18n/zh.ts',
+      'lib/i18n/en.ts',
+      'lib/i18n/ja.ts',
+      'lib/i18n/ko.ts',
+      'lib/i18n/zh-core.ts',
+      'lib/i18n/en-core.ts',
+      'lib/config/product-facts.ts',
+      'app/page.tsx',
+      'app/(app)/rankings/layout.tsx',
+    ]) {
+      expect([path, cadence.test(source(path))]).toEqual([path, false])
+    }
+    for (const path of [
+      'app/(app)/pricing/PricingPageClient.tsx',
+      'app/(app)/api-docs/page.tsx',
+      'app/page.tsx',
+    ]) {
+      expect([path, source(path).includes('leaderboardRefresh')]).toEqual([path, false])
+    }
   })
 })

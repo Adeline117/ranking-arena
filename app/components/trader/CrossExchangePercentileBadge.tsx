@@ -38,6 +38,8 @@ import { Box, Text } from '../base'
 import { getBadgeStyle } from './RankPercentileBadge'
 
 interface HeroStatsResponse {
+  /** With `?by=rank_board` (#728): served 90D traders with performance per board. */
+  traderCountByRankBoard?: Record<string, number> | null
   sourceBoardCount?: number
   /** Deprecated compatibility field; not used by this component. */
   exchangeCount: number
@@ -48,6 +50,12 @@ interface HeroStatsResponse {
 interface CrossExchangePercentileBadgeProps {
   /** Overall cross-exchange rank (90D global rank from leaderboard_ranks). */
   rank: number | null | undefined
+  /**
+   * Rank board of `rank` (#728). Null/absent: a season-global rank over the
+   * hero total, as before. Set: a rank within that board, over the board's
+   * own count (get_hero_stats_by_rank_board); no count, no badge.
+   */
+  rankBoard?: string | null
 }
 
 const fetcher = (url: string): Promise<HeroStatsResponse> =>
@@ -56,14 +64,18 @@ const fetcher = (url: string): Promise<HeroStatsResponse> =>
     return r.json()
   })
 
-export default function CrossExchangePercentileBadge({ rank }: CrossExchangePercentileBadgeProps) {
+export default function CrossExchangePercentileBadge({
+  rank,
+  rankBoard = null,
+}: CrossExchangePercentileBadgeProps) {
   const { t } = useLanguage()
+  const boardRank = rankBoard === 'usd' || rankBoard === 'usdx' ? rankBoard : null
 
   // Total tracked traders — reuse the hero's count source (getHeroStats →
   // traderCount), never a hardcoded number.
   const { data: heroStats } = useQuery<HeroStatsResponse>({
-    queryKey: ['hero-stats'],
-    queryFn: () => fetcher('/api/hero-stats'),
+    queryKey: boardRank ? ['hero-stats', 'rank-board'] : ['hero-stats'],
+    queryFn: () => fetcher(boardRank ? '/api/hero-stats?by=rank_board' : '/api/hero-stats'),
     refetchOnWindowFocus: false,
     staleTime: STALE_STATIC,
     retry: 1,
@@ -76,7 +88,11 @@ export default function CrossExchangePercentileBadge({ rank }: CrossExchangePerc
   // fabricated claim — render nothing until the count is real.
   if (!heroStats || heroStats.isDefault === true) return null
 
-  const total = heroStats.traderCount
+  // A board rank is divided by its own board's count, never by both boards'.
+  const total = boardRank
+    ? (heroStats.traderCountByRankBoard?.[boardRank] ?? null)
+    : heroStats.traderCount
+  const boardLabel = boardRank === 'usdx' ? t('rankBoardUsdx') : t('rankBoardUsd')
   // Guard: need a valid denominator, and rank must sit inside the population
   // (rank is drawn from all leaderboard_ranks rows; total excludes outliers, so
   // a handful of ranks can exceed total — skip those rather than show garbage).
@@ -96,9 +112,10 @@ export default function CrossExchangePercentileBadge({ rank }: CrossExchangePerc
 
   const style = getBadgeStyle(percentile)
 
-  const tooltip = t('beatsTradersAcrossExchanges')
+  const tooltip = (boardRank ? t('beatsTradersOnRankBoard') : t('beatsTradersAcrossExchanges'))
     .replace('{pct}', String(beatPct))
     .replace('{total}', total.toLocaleString('en-US'))
+    .replace('{board}', boardLabel)
 
   return (
     <Box
@@ -142,7 +159,9 @@ export default function CrossExchangePercentileBadge({ rank }: CrossExchangePerc
           whiteSpace: 'nowrap',
         }}
       >
-        {t('topPercentOverall').replace('{pct}', String(topPct))}
+        {(boardRank ? t('topPercentOnRankBoard') : t('topPercentOverall'))
+          .replace('{pct}', String(topPct))
+          .replace('{board}', boardLabel)}
       </Text>
     </Box>
   )

@@ -13,6 +13,7 @@ import { NextRequest } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/api'
 import { createLogger } from '@/lib/utils/logger'
 import { withCron } from '@/lib/api/with-cron'
+import { DOLLAR_BOARD_FILTER } from '@/lib/rankings/rank-board'
 
 const log = createLogger('cron:snapshot-ranks')
 
@@ -37,13 +38,27 @@ export const GET = withCron(
     // Parallel fetch + upsert across all 3 periods (was serial)
     const periodResults = await Promise.all(
       PERIODS.map(async (period) => {
-        const { data: rows, error: fetchError } = await supabase
-          .from('public_ranked_leaderboard')
-          .select('source, source_trader_id, rank, arena_score')
-          .eq('season_id', period)
-          .not('rank', 'is', null)
-          .order('rank', { ascending: true })
-          .limit(TOP_N)
+        // Top N of EACH rank board (#728): rank restarts at 1 on every board,
+        // so one rank-ordered read across boards would interleave them. A
+        // trader belongs to one board (its source's), so rank_history needs
+        // no board column. Split off: the USDx read is empty and the dollar
+        // read is every row, exactly the previous snapshot.
+        const boardReads = await Promise.all(
+          (['usd', 'usdx'] as const).map((board) => {
+            const query = supabase
+              .from('public_ranked_leaderboard')
+              .select('source, source_trader_id, rank, arena_score')
+              .eq('season_id', period)
+              .not('rank', 'is', null)
+            return (
+              board === 'usdx' ? query.eq('rank_board', 'usdx') : query.or(DOLLAR_BOARD_FILTER)
+            )
+              .order('rank', { ascending: true })
+              .limit(TOP_N)
+          })
+        )
+        const fetchError = boardReads.find((read) => read.error)?.error ?? null
+        const rows = fetchError ? null : boardReads.flatMap((read) => read.data ?? [])
 
         if (fetchError) {
           log.error(`Failed to fetch public_ranked_leaderboard for ${period}`, {

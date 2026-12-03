@@ -68,7 +68,7 @@ const StatsTab = React.memo(function StatsTab({
     // and are structurally empty. Keep any published position history.
     return (
       <>
-        <HistoryVerificationNotice compact />
+        <HistoryVerificationNotice />
         {positionHistory.length > 0 && (
           <StatsPage
             stats={null}

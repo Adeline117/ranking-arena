@@ -359,3 +359,15 @@ describe('has_period_90d', () => {
     expect(perf(detail({ periods: { '90D': { roi: 50 } } })).has_period_90d).toBe(true)
   })
 })
+
+describe('#802 PnL 结算币种随 pnl 一起透传', () => {
+  it('已核验的币种与 pnl 同行透传', () => {
+    const p = perf(detail({ trader: { pnl: 200000, pnlCurrency: 'USDT' } }))
+    expect(p.pnl).toBe(200000)
+    expect(p.pnl_currency).toBe('USDT')
+  })
+
+  it('未核验(缺省)为 null，不猜 "$"', () => {
+    expect(perf(detail()).pnl_currency).toBeNull()
+  })
+})

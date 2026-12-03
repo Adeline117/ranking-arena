@@ -136,7 +136,9 @@ describe('ServingProfilePanel quarantined core', () => {
     expect(screen.getByTestId('records-section')).toBeInTheDocument()
   })
 
-  it('shows only a sealed (verified) current ranking for the selected timeframe', () => {
+  // #825: rank and ROI are shown by the header and metric cards; the notice
+  // repeats neither, sealed or not.
+  it('never repeats a rank or ROI in the under-verification notice', () => {
     const withEntries: TraderFirstScreen = {
       ...firstScreen,
       entries: [
@@ -166,7 +168,9 @@ describe('ServingProfilePanel quarantined core', () => {
     }
 
     render(<ServingProfilePanel firstScreen={withEntries} capability={capability} />)
-    expect(screen.getByText('#12')).toBeInTheDocument()
+    expect(screen.getByTestId('history-verification-notice')).toBeInTheDocument()
+    expect(screen.queryByText('#12')).not.toBeInTheDocument()
+    expect(screen.queryByText(/34\.5/)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'select-30D' }))
     expect(screen.getByTestId('history-verification-notice')).toBeInTheDocument()

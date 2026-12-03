@@ -12,6 +12,7 @@ import {
   publicRankingResponseRejectionHeaders,
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
+import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 
 export const runtime = 'edge'
 
@@ -63,7 +64,7 @@ const PLAT_L: Record<string, string> = {
 // max_drawdown is compared against score_completeness. Leaving either out makes
 // the check reject every row and the card renders no numbers at all.
 const PUBLIC_RANK_CARD_COLUMNS =
-  'rank,roi,pnl,win_rate,max_drawdown,arena_score,source,source_trader_id,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,idle_window'
+  'rank,roi,pnl,win_rate,max_drawdown,arena_score,source,source_trader_id,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,idle_window,rank_board'
 
 type VerifiedRankCardRow = {
   rank: number
@@ -72,6 +73,8 @@ type VerifiedRankCardRow = {
   arenaScore: number | null
   /** Ranked but no trading in the period: the card says so, with no rank or return. */
   idle: boolean
+  /** Rank board of rank/score (#728): a USDx rank is labelled as such. */
+  rankBoard: RankBoard
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -112,6 +115,7 @@ function verifiedRankCardRow(
         ? row.arena_score
         : null,
     idle: row.idle_window === true,
+    rankBoard: rankBoardOfRow(row),
   }
 }
 
@@ -517,7 +521,7 @@ export async function GET(request: NextRequest) {
               <span
                 style={{ fontSize: 13, fontWeight: 600, color: C.dimmer, letterSpacing: '1px' }}
               >
-                RANKED
+                {lr?.rankBoard === 'usdx' ? 'RANKED · USDx BOARD' : 'RANKED'}
               </span>
               <span
                 style={{ fontSize: 28, fontWeight: 900, color: C.white, letterSpacing: '-1px' }}

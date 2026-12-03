@@ -178,19 +178,6 @@ export default function ServingProfilePanel({ firstScreen, capability }: Serving
   // Rendered only once a non-quarantined (published) projection exists.
   const publishedCore = coreQuarantined ? null : coreModules
 
-  // Only sealed public-cohort values (verified rank + ROI) may accompany the
-  // under-verification notice — same rule as TraderProfileClient's tabs.
-  const verificationEntry =
-    coreQuarantined && typeof tf === 'number'
-      ? firstScreen.entries?.find((entry) => entry.timeframe === tf)
-      : undefined
-  const sealedCurrentRanking =
-    verificationEntry?.rankingVisibility === 'verified' &&
-    typeof verificationEntry.rank === 'number' &&
-    typeof verificationEntry.headlineRoi === 'number'
-      ? { period, rank: verificationEntry.rank, roi: verificationEntry.headlineRoi }
-      : null
-
   // Bot profile header (spec §1.3) — only fetched for bot traders.
   const isBot = firstScreen.traderKind === 'bot'
   const { bot } = useBotHeader({ source, exchangeTraderId, enabled: isBot })
@@ -304,7 +291,7 @@ export default function ServingProfilePanel({ firstScreen, capability }: Serving
           </Text>
         </Box>
       ) : !publishedCore ? (
-        <HistoryVerificationNotice currentRanking={sealedCurrentRanking} compact />
+        <HistoryVerificationNotice />
       ) : (
         <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[4] }}>
           {antiGamingFlags.length > 0 && (

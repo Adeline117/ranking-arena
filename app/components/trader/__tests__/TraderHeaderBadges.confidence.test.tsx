@@ -3,8 +3,12 @@ import { TraderHeaderBadges } from '../TraderHeaderBadges'
 
 jest.mock(
   'next/dynamic',
-  () => () => (props: { rank?: number }) =>
-    props.rank != null ? <span data-testid="percentile-badge">{props.rank}</span> : null
+  () => () => (props: { rank?: number; rankBoard?: string | null }) =>
+    props.rank != null ? (
+      <span data-testid="percentile-badge" data-rank-board={props.rankBoard ?? ''}>
+        {props.rank}
+      </span>
+    ) : null
 )
 
 const t = (key: string) => key
@@ -53,6 +57,22 @@ describe('TraderHeaderBadges cross-exchange percentile', () => {
     render(<TraderHeaderBadges rank={12} headlineWindow={headlineWindow} t={t} />)
     expect(screen.queryByTestId('percentile-badge')).toBeNull()
   })
+
+  // #728: a board rank is passed with its board, so the badge divides it by
+  // that board's count (get_hero_stats_by_rank_board), not by both boards.
+  it.each(['usd', 'usdx'])('passes a %s-board rank with its board', (rankBoard) => {
+    render(<TraderHeaderBadges rank={12} rankBoard={rankBoard} t={t} />)
+    expect(screen.getByTestId('percentile-badge')).toHaveAttribute('data-rank-board', rankBoard)
+  })
+
+  it('names the USDx board, and only the USDx board', () => {
+    const { rerender } = render(<TraderHeaderBadges rank={3} rankBoard="usdx" t={t} />)
+    expect(screen.getByText('rankBoardUsdx')).toBeInTheDocument()
+    rerender(<TraderHeaderBadges rank={3} rankBoard="usd" t={t} />)
+    expect(screen.queryByText('rankBoardUsdx')).toBeNull()
+    rerender(<TraderHeaderBadges rank={3} t={t} />)
+    expect(screen.queryByText('rankBoardUsdx')).toBeNull()
+  })
 })
 
 describe('TraderHeaderBadges idle window', () => {
@@ -67,5 +87,11 @@ describe('TraderHeaderBadges idle window', () => {
     render(<TraderHeaderBadges arenaScore={72} scoreConfidence="full" t={t} />)
     expect(screen.getByText('72')).toBeInTheDocument()
     expect(screen.queryByTestId('header-idle-window')).toBeNull()
+  })
+
+  it('leaves the score number to the headline cards but keeps the confidence warning (#847)', () => {
+    render(<TraderHeaderBadges arenaScore={72} hideScoreValue scoreConfidence="minimal" t={t} />)
+    expect(screen.queryByText('72')).toBeNull()
+    expect(screen.getByText('confidenceBadgeMinimal')).toBeInTheDocument()
   })
 })

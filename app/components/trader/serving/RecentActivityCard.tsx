@@ -22,6 +22,8 @@ interface RecentActivityCardProps {
   source: string
   exchangeTraderId: string
   enabled: boolean
+  /** Opens the Stats tab, where the full records list lives (#825). */
+  onViewAll?: () => void
 }
 
 interface OrderRow {
@@ -41,6 +43,7 @@ export const RecentActivityCard = memo(function RecentActivityCard({
   source,
   exchangeTraderId,
   enabled,
+  onViewAll,
 }: RecentActivityCardProps) {
   const { rows, completeness } = useTraderRecords({
     source,
@@ -120,16 +123,24 @@ export const RecentActivityCard = memo(function RecentActivityCard({
           )
         })}
       </div>
-      <Text
-        size="xs"
-        style={{
-          marginTop: tokens.spacing[2],
-          color: tokens.colors.text.tertiary,
-          display: 'block',
-        }}
-      >
-        {i18nT('recentActivityViewAll')}
-      </Text>
+      {/* #825: a real control, not a plain-text "see Stats → Records" hint. */}
+      {onViewAll && (
+        <button
+          type="button"
+          onClick={onViewAll}
+          style={{
+            marginTop: tokens.spacing[2],
+            padding: 0,
+            border: 'none',
+            background: 'none',
+            cursor: 'pointer',
+            color: tokens.colors.accent.primary,
+            fontSize: tokens.typography.fontSize.xs,
+          }}
+        >
+          {i18nT('recentActivityViewAll')}
+        </button>
+      )}
     </Box>
   )
 })

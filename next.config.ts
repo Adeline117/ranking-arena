@@ -432,6 +432,15 @@ const nextConfig = {
     // webpack-sources). The build runs on Vercel's 8 GB standard machine.
     webpackMemoryOptimizations: true,
 
+    // Compile each webpack target (server, edge-server, client) in its own
+    // child process that exits before the next starts. Next only turns this on
+    // by default when there is no custom `webpack()` hook; ours (below) silently
+    // switched it off, so all three compilations shared one long-lived heap and
+    // their peaks stacked up until the 8 GB Vercel build machine SIGKILLed the
+    // build (2026-12-01, #798). The children inherit NODE_OPTIONS, so CI's
+    // --max-old-space-size still applies per compilation.
+    webpackBuildWorker: true,
+
     // Tree-shaking optimization for large packages
     optimizePackageImports: [
       '@supabase/supabase-js',
@@ -649,9 +658,20 @@ const nextConfig = {
       },
       { source: '/legal/terms', destination: '/terms', permanent: true },
       { source: '/legal/privacy', destination: '/privacy', permanent: true },
-      { source: '/legal/disclaimer', destination: '/disclaimer', permanent: true },
+      { source: '/legal/disclaimer', destination: '/terms#disclaimer', permanent: true },
       { source: '/legal/dmca', destination: '/dmca', permanent: true },
       { source: '/community', destination: '/groups', permanent: true },
+      // #827 合并重复页面（2026-12）：
+      // learn 文章「Arena 评分如何运作」与 /methodology 内容重复，以方法论页为准。
+      {
+        source: '/learn/how-arena-score-works',
+        destination: '/methodology',
+        permanent: true,
+      },
+      // 独立免责声明页并入服务条款的 #disclaimer 一节，页脚链接同步指向该锚点。
+      { source: '/disclaimer', destination: '/terms#disclaimer', permanent: true },
+      // /referral only said the program is unavailable (#820) — page removed.
+      { source: '/referral', destination: '/', permanent: true },
       // Bot-ranking feature removed 2026-07-06 (owner call): the /rankings/bots +
       // /bot/[id] leaderboard was a one-time 2026-02-11 seed with no ingest
       // pipeline (frozen/garbage performance). Redirect old links/SEO to home.
@@ -660,10 +680,35 @@ const nextConfig = {
       // /library removed (feature deprecated). 只把入口页导到 /learn；书目详情页
       // (/library/:id) 没有对应内容，保持 404 —— 批量重定向到无关页面会被判软 404。
       { source: '/library', destination: '/learn', permanent: true },
+      // Beta 期间全站免费：Pro 订阅介绍文章下线（#828），旧链接回到 /learn。
+      { source: '/learn/arena-pro-features', destination: '/learn', permanent: true },
+      // #819 减法（2026-12）：低价值页面删除，旧链接永久重定向到最近的现存页面。
+      { source: '/quiz', destination: '/learn', permanent: true },
+      { source: '/quiz/:path*', destination: '/learn', permanent: true },
+      // 年度回顾卡 /wrapped 删除：交给 /share/rank 解析交易员后跳到详情页（?platform 原样透传）。
+      { source: '/wrapped/:handle', destination: '/share/rank/:handle', permanent: true },
+      // 打赏功能已下线，残留的支付成功页一并删除。
+      { source: '/tip/success', destination: '/', permanent: true },
+      // 5 步新手引导删除：注册/登录后直接回到 returnUrl。
+      { source: '/onboarding', destination: '/', permanent: true },
+      // 等级/经验值中心删除；会员状态与订阅管理并入 /settings。
+      { source: '/user-center', destination: '/settings', permanent: true },
+      // 代币榜占位页删除（从未发布数据），旧链接落到交易所榜。
+      { source: '/rankings/tokens', destination: '/rankings/exchanges', permanent: true },
+      { source: '/rankings/tokens/:path*', destination: '/rankings/exchanges', permanent: true },
+      // #827 减法第二批（2026-12）：停更/空壳页删除，旧链接永久重定向。
+      // /feed 交易员动态流对用户永远为空（公开活动类型为空集），连同分享页一起删除。
+      { source: '/feed', destination: '/', permanent: true },
+      { source: '/feed/:path*', destination: '/', permanent: true },
+      // /flash-news 独立页停更（RSS 残留）。首页右栏新闻卡片保留，数据源 /api/flash-news 不动。
+      { source: '/flash-news', destination: '/', permanent: true },
+      // 资金费率 / 持仓量子页数据停在 11-17 且无过期提示，删除后落到 /market。
+      { source: '/market/funding-rates', destination: '/market', permanent: true },
+      { source: '/market/open-interest', destination: '/market', permanent: true },
       // Dead pages removed in frontend simplification (2026-03)
       { source: '/pk/:a/:b', destination: '/compare', permanent: true },
       { source: '/membership', destination: '/pricing', permanent: true },
-      { source: '/welcome', destination: '/onboarding', permanent: true },
+      { source: '/welcome', destination: '/', permanent: true },
       // /pro and /account redirects (2026-03)
       { source: '/pro', destination: '/pricing', permanent: true },
       { source: '/account', destination: '/settings', permanent: true },
@@ -672,7 +717,7 @@ const nextConfig = {
       { source: '/register', destination: '/login', permanent: true },
       { source: '/sign-up', destination: '/login', permanent: true },
       // Renamed pages
-      { source: '/posts', destination: '/feed', permanent: true },
+      { source: '/posts', destination: '/', permanent: true },
       { source: '/profile', destination: '/settings', permanent: true },
       { source: '/events', destination: '/market', permanent: true },
       { source: '/market/events', destination: '/market', permanent: true },
@@ -687,7 +732,7 @@ const nextConfig = {
       // CRITICAL: the :exchange pattern must NOT match real routes under
       // /rankings/* (bots, tokens, traders). Previously this wildcard caught
       // /rankings/bots → /?exchange=bots, making the real /rankings/bots and
-      // /rankings/tokens pages unreachable. Negative lookahead fixes it.
+      // /rankings/tokens rules unreachable. Negative lookahead fixes it.
       {
         source: '/rankings/:exchange((?!bots|tokens|traders|exchanges|weekly)[^/]+)',
         destination: '/?ex=:exchange',

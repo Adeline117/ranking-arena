@@ -10,11 +10,17 @@ import ErrorState from '@/app/components/ui/ErrorState'
 import PageHeader from '@/app/components/ui/PageHeader'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase/client'
-import { formatPnL } from '@/lib/utils/format'
+import { formatPnL, formatROI } from '@/lib/utils/format'
 import LoadingSkeleton from '@/app/components/ui/LoadingSkeleton'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { getCsrfHeaders } from '@/lib/api/client'
 import { useToast } from '@/app/components/ui/Toast'
+import {
+  compareAcrossRankBoards,
+  formatPnlOnBoard,
+  formatRankOnBoard,
+  rankBoardOfRow,
+} from '@/lib/rankings/rank-board'
 
 interface WatchlistItem {
   source: string
@@ -25,6 +31,8 @@ interface WatchlistItem {
   pnl?: number | null
   rank?: number | null
   arena_score?: number | null
+  /** Rank board of rank / arena_score / pnl (#728); null = not split. */
+  rank_board?: string | null
   win_rate?: number | null
   avatar_url?: string | null
 }
@@ -52,10 +60,6 @@ const PLATFORM_LABELS: Record<string, string> = {
   toobit: 'Toobit',
 }
 
-function formatRoi(roi: number | null | undefined): string {
-  if (roi == null) return '--'
-  return `${roi >= 0 ? '+' : ''}${roi.toFixed(2)}%`
-}
 function formatScore(score: number | null | undefined): string {
   if (score == null) return '--'
   return score.toFixed(1)
@@ -199,15 +203,21 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
       platformFilter === 'all' ? watchlist : watchlist.filter((w) => w.source === platformFilter)
     return [...f].sort((a, b) => {
       const d = sortDir === 'asc' ? 1 : -1
+      // PnL (unit), score and rank are per rank board (#728): never compared
+      // across boards — the dollar board is listed first, then USDx.
+      const withinBoard = (compare: (x: WatchlistItem, y: WatchlistItem) => number) =>
+        compareAcrossRankBoards(a, b, rankBoardOfRow, compare)
       switch (sortBy) {
         case 'roi':
           return d * ((a.roi ?? -Infinity) - (b.roi ?? -Infinity))
         case 'pnl':
-          return d * ((a.pnl ?? -Infinity) - (b.pnl ?? -Infinity))
+          return withinBoard((x, y) => d * ((x.pnl ?? -Infinity) - (y.pnl ?? -Infinity)))
         case 'score':
-          return d * ((a.arena_score ?? -Infinity) - (b.arena_score ?? -Infinity))
+          return withinBoard(
+            (x, y) => d * ((x.arena_score ?? -Infinity) - (y.arena_score ?? -Infinity))
+          )
         case 'rank':
-          return d * ((a.rank ?? Infinity) - (b.rank ?? Infinity))
+          return withinBoard((x, y) => d * ((x.rank ?? Infinity) - (y.rank ?? Infinity)))
         default:
           return d * (new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
       }
@@ -518,7 +528,9 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                             }}
                           >
                             {PLATFORM_LABELS[item.source] || item.source}
-                            {item.rank != null ? ` · #${item.rank}` : ''}
+                            {item.rank != null
+                              ? ` · ${formatRankOnBoard(item.rank, rankBoardOfRow(item))}`
+                              : ''}
                           </div>
                         </div>
                         {renderRemoveControl(item)}
@@ -539,13 +551,15 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                               fontWeight: tokens.typography.fontWeight.semibold,
                             }}
                           >
-                            {formatRoi(item.roi)}
+                            {formatROI(item.roi)}
                           </div>
                         </div>
                         <div>
                           <div style={mobileStatLabel}>{t('pnl')}</div>
                           <div style={{ color: 'var(--color-text-secondary)' }}>
-                            {item.pnl != null ? formatPnL(item.pnl) : '--'}
+                            {item.pnl != null
+                              ? formatPnlOnBoard(formatPnL(item.pnl), rankBoardOfRow(item))
+                              : '--'}
                           </div>
                         </div>
                         <div>
@@ -687,7 +701,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                               fontVariantNumeric: 'tabular-nums',
                             }}
                           >
-                            {formatRoi(item.roi)}
+                            {formatROI(item.roi)}
                           </td>
                           <td
                             style={{
@@ -697,7 +711,9 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                               fontVariantNumeric: 'tabular-nums',
                             }}
                           >
-                            {item.pnl != null ? formatPnL(item.pnl) : '--'}
+                            {item.pnl != null
+                              ? formatPnlOnBoard(formatPnL(item.pnl), rankBoardOfRow(item))
+                              : '--'}
                           </td>
                           <td
                             style={{
@@ -707,7 +723,9 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                               fontVariantNumeric: 'tabular-nums',
                             }}
                           >
-                            {item.rank != null ? `#${item.rank}` : '--'}
+                            {item.rank != null
+                              ? formatRankOnBoard(item.rank, rankBoardOfRow(item))
+                              : '--'}
                           </td>
                           <td
                             style={{

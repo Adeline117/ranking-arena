@@ -6,9 +6,10 @@ import { test, expect } from './fixtures'
  * The trader profile's server-rendered summary (TraderServerSummary) exists so
  * that a crawler, which runs no script and cannot call /api/*, still receives
  * the trader's numbers and links to other traders. These tests read the raw
- * response the way a crawler does, then check the block survives hydration and
- * capture it for visual review when run locally (CI may not upload artifacts
- * from a pull request, so the screenshots stay on the machine that ran them).
+ * response the way a crawler does, then check that after hydration the block
+ * gives way to the client profile (#825) and capture the page for visual
+ * review when run locally (CI may not upload artifacts from a pull request,
+ * so the screenshots stay on the machine that ran them).
  */
 const PROFILE = '/trader/e2e-shared?platform=binance_futures'
 const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
@@ -36,29 +37,34 @@ test.describe('trader profile server summary', () => {
     expect(summary).toContain('E2E Shared Trader')
     expect(summary).toContain('#31') // fixture rank
     expect(summary).toContain('+333.0%') // 90D ROI
-    expect(summary).toContain('+$200.0K') // 90D PnL
+    expect(summary).toContain('+200.0K USDT') // 90D PnL, verified currency (#802)
     // Similar traders are real anchors to canonical account URLs.
     expect(summary).toMatch(/<a href="\/trader\/e2e-90d-\d+\?platform=binance_futures"/)
   })
 
+  // #825: after hydration the header, metric cards and similar-trader list
+  // carry these values, so the server summary gives way instead of showing
+  // every number a second time at the bottom of the page.
   for (const theme of ['dark', 'light'] as const) {
-    test(`the summary stays visible after hydration (${theme})`, async ({ page }, testInfo) => {
+    test(`the summary gives way to the hydrated profile (${theme})`, async ({ page }, testInfo) => {
       await page.addInitScript((value) => localStorage.setItem('theme', value), theme)
       await page.goto(PROFILE)
       // A client-rendered number proves the page hydrated before we look.
-      await expect(
-        page.getByRole('tabpanel', { name: 'Overview' }).getByRole('img', { name: 'ROI +333.0%' })
-      ).toBeVisible()
+      await expect(page.getByRole('button', { name: '90D period' })).toBeVisible()
 
-      const summary = page.getByRole('region', { name: 'At a glance' })
-      await summary.scrollIntoViewIfNeeded()
-      await expect(summary).toBeVisible()
-      await expect(summary.getByText('+333.0%')).toBeVisible()
-      await expect(summary.getByRole('link').first()).toBeVisible()
+      await expect(page.getByRole('region', { name: 'At a glance' })).toHaveCount(0)
+      // The values stay on the page once: in the first-screen metric cards
+      // (#847: the performance card below no longer repeats them).
+      const cards = page.getByTestId('trader-headline-metrics')
+      await expect(cards.locator('[data-metric="roi"]')).toContainText('+333.0%')
+      // Same value and verified unit as the server summary, never "$".
+      await expect(cards.locator('[data-metric="pnl"]')).toContainText('+200.0K USDT')
+      const overview = page.getByRole('tabpanel', { name: 'Overview' })
+      await expect(overview).not.toContainText('+333.0%')
+      await expect(overview).not.toContainText('$200.0K')
 
       mkdirSync(SCREENSHOT_DIR, { recursive: true })
       const name = `trader-summary-${testInfo.project.name}-${theme}`
-      await summary.screenshot({ path: path.join(SCREENSHOT_DIR, `${name}.png`) })
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${name}-viewport.png`) })
     })
   }
@@ -68,10 +74,18 @@ test.describe('trader profile server summary', () => {
 
     // The server picks the summary language from Accept-Language while the rest
     // of the page switches after hydration; both must land on the same language.
-    test('the summary and the hydrated page end up in the same language', async ({ page }) => {
+    test('the server summary and the hydrated page use the same language', async ({
+      page,
+      request,
+    }) => {
+      const response = await request.get(PROFILE, { headers: { 'accept-language': 'zh-CN' } })
+      const html = await response.text()
+      const start = html.indexOf('id="trader-summary-heading"')
+      expect(start, 'summary heading present in server HTML').toBeGreaterThan(-1)
+      expect(html.slice(start, html.indexOf('</h2>', start))).toContain('概览')
+
       await page.goto(PROFILE)
       await expect(page.getByRole('tab', { name: '概览' })).toBeVisible()
-      await expect(page.getByRole('region', { name: '概览' })).toBeVisible()
     })
   })
 

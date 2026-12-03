@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { STALE_RELAXED } from '@/lib/hooks/cache-presets'
 import { tokens, alpha } from '@/lib/design-tokens'
@@ -264,21 +263,6 @@ export default function NewsFlash() {
           })
         )}
       </div>
-      <Link
-        prefetch={false}
-        href="/flash-news"
-        style={{
-          display: 'block',
-          textAlign: 'center',
-          marginTop: tokens.spacing[2],
-          fontSize: tokens.typography.fontSize.xs,
-          color: tokens.colors.accent.primary,
-          textDecoration: 'none',
-          padding: `${tokens.spacing[1]} 0`,
-        }}
-      >
-        {t('viewAll')}
-      </Link>
     </SidebarCard>
   )
 }

@@ -225,12 +225,12 @@ describe('FollowingPageClient load errors', () => {
     const { container } = render(<FollowingPageClient />)
 
     expect((await screen.findAllByText('Measured Zero')).length).toBeGreaterThan(0)
-    expect(container).toHaveTextContent(/ROI:\s*\+0\.00%/)
+    expect(container).toHaveTextContent(/ROI:\s*0%/)
     expect(container).toHaveTextContent(/Score:\s*0\.0/)
     expect(container).toHaveTextContent(/winRate:\s*0\.0%/)
     expect(container).toHaveTextContent(/copiers:\s*0/)
-    expect(container).toHaveTextContent('-5.00%')
-    expect(container).not.toHaveTextContent('-3.33%')
+    expect(container).toHaveTextContent('-5.0%')
+    expect(container).not.toHaveTextContent('-3.3%')
 
     fireEvent.click(screen.getByRole('button', { name: 'sortByRoi' }))
     await waitFor(() => {

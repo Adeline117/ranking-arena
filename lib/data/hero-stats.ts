@@ -149,3 +149,51 @@ export async function getHeroStats(): Promise<HeroStats> {
     return { ...DEFAULT_STATS, isDefault: true }
   }
 }
+
+const RANK_BOARD_CACHE_KEY = 'hero-stats:by-rank-board:v1'
+
+/**
+ * Served 90D rows with performance per rank board (#728), from
+ * `get_hero_stats_by_rank_board` (20261130142226): the same population as
+ * `getHeroStats().traderCount`, grouped by `rank_board` (`null` = a season
+ * that is not split). The denominator of the profile percentile badge for a
+ * board rank. Null on any failure, a missing RPC (before the migration) or a
+ * malformed payload: the badge then shows nothing rather than a guess.
+ */
+export async function getRankBoardTraderCounts(): Promise<Record<string, number> | null> {
+  if (process.env.NEXT_PHASE === 'phase-production-build') return null
+  try {
+    const { data: cached } = await tieredGet<Record<string, number>>(RANK_BOARD_CACHE_KEY, 'cold')
+    if (cached) return cached
+
+    const supabase = getSupabaseAdmin()
+    const result = await ssrRace(
+      (signal) => supabase.rpc('get_hero_stats_by_rank_board').abortSignal(signal),
+      HERO_STATS_RPC_TIMEOUT_MS,
+      { data: null, error: { code: 'TIMEOUT', message: 'rank board counts timeout' } as const }
+    )
+    const { data, error } = result ?? {
+      data: null,
+      error: { code: 'TIMEOUT', message: 'rank board counts timeout' } as const,
+    }
+    if (error || !Array.isArray(data)) {
+      logger.warn(`[getRankBoardTraderCounts] RPC unavailable (${error?.code ?? 'malformed'})`)
+      return null
+    }
+    const counts: Record<string, number> = {}
+    for (const row of data as Array<{ rank_board?: unknown; trader_count?: unknown }>) {
+      const count = finiteCount(row.trader_count)
+      const board = row.rank_board === null ? 'none' : row.rank_board
+      if (count === null || typeof board !== 'string' || board in counts) {
+        logger.warn('[getRankBoardTraderCounts] RPC returned a malformed payload')
+        return null
+      }
+      counts[board] = count
+    }
+    await tieredSet(RANK_BOARD_CACHE_KEY, counts, 'cold', ['hero-stats'])
+    return counts
+  } catch (error) {
+    logger.error('[getRankBoardTraderCounts] Unexpected error', error)
+    return null
+  }
+}

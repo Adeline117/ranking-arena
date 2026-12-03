@@ -3,7 +3,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import type { Trader } from '../ranking/RankingTableTypes'
-import type { TimeRange } from './hooks/useTraderData'
+import { RANKING_PAGE_SIZE, type TimeRange } from './hooks/useTraderData'
 import type { CategoryCounts } from '@/lib/getInitialTraders'
 
 // Static import — RankingTable is LCP-critical. Dynamic import created a secondary
@@ -12,6 +12,8 @@ import type { CategoryCounts } from '@/lib/getInitialTraders'
 import { RankingTable } from '../ranking/RankingTable'
 
 import TimeRangeSelector from './TimeRangeSelector'
+import RankBoardSwitch from './RankBoardSwitch'
+import { RankBoardContext } from '../ranking/RankBoardContext'
 import { useRankingFilters } from './useRankingFilters'
 import CategoryRankingTabs, { type CategoryType } from '../ranking/CategoryRankingTabs'
 import { trackEvent } from '@/lib/analytics/track'
@@ -121,6 +123,8 @@ export default function RankingSection({
     handleFilterChange,
     showIdle,
     handleShowIdle,
+    rankBoard,
+    handleRankBoardChange,
     handleSortChange,
     handlePageChange,
     handleSearchChange,
@@ -212,6 +216,12 @@ export default function RankingSection({
         />
       </div>
 
+      <RankBoardSwitch
+        board={rankBoard}
+        onChange={handleRankBoardChange}
+        usdxEmpty={!loading && !error && rowsWithDataTime.length === 0}
+      />
+
       <ExchangeScopeNotice exchange={selectedExchange} onClear={clearExchange} />
 
       <AdvancedFilterPanel
@@ -256,36 +266,41 @@ export default function RankingSection({
       {/* Error + empty states are rendered once, by RankingTable (it was
           previously duplicated here, producing two messages / two retry
           buttons and contradictory stale copy). */}
-      <RankingTable
-        traders={rowsWithDataTime}
-        loading={loading || premiumLoading}
-        isRefreshing={isRefreshing}
-        loggedIn={isLoggedIn}
-        source={source}
-        timeRange={activeTimeRange}
-        isPro={isPro}
-        category={category}
-        onCategoryChange={handleCategoryChange}
-        onProRequired={onProRequired}
-        onFilterToggle={handleFilterToggle}
-        hasActiveFilters={hasCohortFilters}
-        error={error}
-        onRetry={onRetry}
-        controlledSortColumn={sortColumn}
-        controlledSortDir={sortDir}
-        controlledPage={currentPage}
-        controlledSearchQuery={searchQuery}
-        onSortChange={handleSortChange}
-        onPageChange={handlePageChange}
-        onSearchChange={handleSearchChange}
-        serverTotalCount={totalCount}
-        totalCountIsExact={totalCountIsExact}
-        hasMore={hasMore}
-        categoryCounts={categoryCounts}
-        categoryCountsAreExact={categoryCountsAreExact}
-        isStale={isStale}
-        onResetFilters={handleResetFilters}
-      />
+      <RankBoardContext.Provider value={rankBoard}>
+        <RankingTable
+          traders={rowsWithDataTime}
+          loading={loading || premiumLoading}
+          isRefreshing={isRefreshing}
+          loggedIn={isLoggedIn}
+          source={source}
+          timeRange={activeTimeRange}
+          isPro={isPro}
+          category={category}
+          onCategoryChange={handleCategoryChange}
+          onProRequired={onProRequired}
+          onFilterToggle={handleFilterToggle}
+          hasActiveFilters={hasCohortFilters}
+          error={error}
+          onRetry={onRetry}
+          controlledSortColumn={sortColumn}
+          controlledSortDir={sortDir}
+          controlledPage={currentPage}
+          controlledSearchQuery={searchQuery}
+          onSortChange={handleSortChange}
+          onPageChange={handlePageChange}
+          onSearchChange={handleSearchChange}
+          serverTotalCount={totalCount}
+          totalCountIsExact={totalCountIsExact}
+          hasMore={hasMore}
+          categoryCounts={categoryCounts}
+          categoryCountsAreExact={categoryCountsAreExact}
+          isStale={isStale}
+          onResetFilters={handleResetFilters}
+          exchangeRankOffset={
+            selectedExchange ? Math.max(0, currentPage - 1) * RANKING_PAGE_SIZE : null
+          }
+        />
+      </RankBoardContext.Provider>
 
       {/* End of the list: the idle-window tail is hidden by default. Shown once
           the reader has reached the last page of the board (or has expanded it),

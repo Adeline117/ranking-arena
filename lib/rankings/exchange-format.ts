@@ -1,18 +1,17 @@
 const DISPLAY_LOCALE = 'en-US'
 
-export function formatExchangePercent(value: number | null, signed = false): string {
-  if (value === null) return '—'
-  const sign = signed && value > 0 ? '+' : ''
-  return `${sign}${value.toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 1 })}%`
-}
-
-export function formatExchangeMoney(value: number, currency: string): string {
-  const sign = value > 0 ? '+' : ''
-  const compact = new Intl.NumberFormat(DISPLAY_LOCALE, {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(value)
-  return `${sign}${compact} ${currency}`
+/**
+ * An unsigned share (e.g. % of profitable traders). Exchange ROI and copier
+ * PnL use the site-wide formatROI / formatPnlWithUnit (#826).
+ */
+export function formatExchangePercent(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return '—'
+  // #822: a non-zero value below 0.05% keeps its first significant digit.
+  const options: Intl.NumberFormatOptions =
+    value !== 0 && Math.abs(value) < 0.05
+      ? { maximumSignificantDigits: 1 }
+      : { maximumFractionDigits: 1 }
+  return `${value.toLocaleString(DISPLAY_LOCALE, options)}%`
 }
 
 export function formatExchangeTraderCount(value: number): string {

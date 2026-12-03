@@ -21,6 +21,31 @@ export function sourceProductVariant(source: VisibleLeaderboardSource): SourcePr
   return 'other'
 }
 
+/** Localized product label for a source board ("Futures", "CFD", "MT5", …). */
+export function sourceProductLabel(
+  source: VisibleLeaderboardSource,
+  t: (key: string) => string
+): string {
+  switch (sourceProductVariant(source)) {
+    case 'bots-futures':
+      return `${t('botsBot')} · ${t('categoryFutures')}`
+    case 'bots-spot':
+      return `${t('botsBot')} · ${t('categorySpot')}`
+    case 'mt5':
+      return 'MT5'
+    case 'cfd':
+      return 'CFD'
+    case 'futures':
+      return t('categoryFutures')
+    case 'spot':
+      return t('categorySpot')
+    case 'onchain':
+      return t('categoryWeb3')
+    default:
+      return source.productType
+  }
+}
+
 /** Highest-coverage sources first; one clickable item per actual filter source. */
 export function orderedVisiblePartners(
   sources: readonly VisibleLeaderboardSource[]

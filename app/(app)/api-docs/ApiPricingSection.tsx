@@ -1,7 +1,9 @@
 'use client'
 
 // 2026-07-12 i18n:同 help/pricing 的 registerFullDict 模式(SSR 裸 key 防护),
-// PLANS 移入组件用 t() 构造。档名 Free/Starter/Pro 按产品惯例保留英文。
+// PLANS 移入组件用 t() 构造。付费档名用「API Starter / API Pro」，避免和 C 端 Pro 会员重名。
+// 不展示「即将推出」的价格卡（#820）：API Pro 尚未开放，不列出；API Starter 结账未就绪时
+// 同样不列出；只剩 Free 时整个价格区块隐藏。
 import enFull from '@/lib/i18n/en'
 import { registerFullDict } from '@/lib/i18n'
 registerFullDict('en', enFull as unknown as Record<string, string>)
@@ -17,9 +19,17 @@ const card = {
   border: '1px solid var(--color-border-primary)',
 } as const
 
-export function ApiPricingSection() {
+/**
+ * `starterCheckoutReady` is a server-computed boolean (Stripe runtime ready AND the
+ * API Starter price configured). When false, Starter is not listed at all rather
+ * than offering a button that only returns 503 (#776); with no purchasable paid
+ * tier the whole pricing block is hidden (#820).
+ */
+export function ApiPricingSection({ starterCheckoutReady }: { starterCheckoutReady: boolean }) {
   const { checkout, isLoading, error } = useApiCheckout()
   const { t } = useLanguage()
+
+  if (!starterCheckoutReady) return null
 
   const PLANS = [
     {
@@ -30,11 +40,11 @@ export function ApiPricingSection() {
       limits: t('apiPlanFreeLimits'),
       features: [t('apiPlanFreeF1'), t('apiPlanFreeF2'), t('apiPlanFreeF3'), t('apiPlanFreeF4')],
       cta: t('apiPlanFreeCta'),
-      plan: null as null | 'starter' | 'pro',
+      plan: null as null | 'starter',
       highlighted: false,
     },
     {
-      name: 'Starter',
+      name: t('apiPlanStarterName'),
       price: '$49',
       period: '/mo',
       description: t('apiPlanStarterDesc'),
@@ -47,25 +57,8 @@ export function ApiPricingSection() {
         t('apiPlanStarterF5'),
       ],
       cta: t('apiPlanStarterCta'),
-      plan: 'starter' as null | 'starter' | 'pro',
+      plan: 'starter' as null | 'starter',
       highlighted: true,
-    },
-    {
-      name: 'Pro',
-      price: '$199',
-      period: '/mo',
-      description: t('apiPlanProDesc'),
-      limits: t('apiPlanProLimits'),
-      features: [
-        t('apiPlanProF1'),
-        t('apiPlanProF2'),
-        t('apiPlanProF3'),
-        t('apiPlanProF4'),
-        t('apiPlanProF5'),
-      ],
-      cta: t('apiPlanProCta'),
-      plan: 'pro' as null | 'starter' | 'pro',
-      highlighted: false,
     },
   ]
 
@@ -84,7 +77,8 @@ export function ApiPricingSection() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
+          // 手机端单列堆叠；三列需要每卡至少 220px，避免中文一字一行竖排
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
           gap: tokens.spacing[4],
         }}
       >

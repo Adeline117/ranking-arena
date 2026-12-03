@@ -1,6 +1,7 @@
 'use client'
 
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
+import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import React, { useState, useRef, useEffect, useMemo, memo } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
@@ -34,6 +35,8 @@ export function areTraderPropsEqual(
     prev.trader.roi === next.trader.roi &&
     prev.trader.arena_score === next.trader.arena_score &&
     prev.trader.pnl === next.trader.pnl &&
+    // 结算币种(#802)：不比较会让 PnL 停在旧单位或旧的「—」。
+    prev.trader.pnl_currency === next.trader.pnl_currency &&
     prev.trader.win_rate === next.trader.win_rate &&
     // 胜率口径标注(#630)：不比较会让"按盈利天数"停在旧值。
     prev.trader.win_rate_basis === next.trader.win_rate_basis &&
@@ -493,10 +496,11 @@ export const ArenaScoreCircle = memo(
     // v4 (2026-07): show HONEST raw inputs (ROI% / PnL $) in the tooltip. The old
     // roi/500×60 and pnl/100k×40 pseudo-scores were arbitrary V3-era client-side
     // approximations that never matched the real formula — retired with v4.
-    const roiText = finiteRoi != null ? `${finiteRoi > 0 ? '+' : ''}${finiteRoi.toFixed(1)}%` : null
+    const roiText = finiteRoi != null ? formatROI(finiteRoi) : null
+    // #802: only with the verified settlement currency; never a guessed "$".
     const pnlText =
-      finitePnl != null
-        ? `${finitePnl < 0 ? '-' : ''}$${Math.abs(Math.round(finitePnl)).toLocaleString('en-US')}`
+      finitePnl != null && trader?.pnl_currency
+        ? formatVerifiedPnl(finitePnl, trader.pnl_currency)
         : null
     const hasBreakdown = roiText !== null || pnlText !== null
 
@@ -638,5 +642,6 @@ export const ArenaScoreCircle = memo(
     prev.pnl === next.pnl &&
     prev.showConfidence === next.showConfidence &&
     prev.trader?.id === next.trader?.id &&
+    prev.trader?.pnl_currency === next.trader?.pnl_currency &&
     prev.trader?.score_confidence === next.trader?.score_confidence
 )
