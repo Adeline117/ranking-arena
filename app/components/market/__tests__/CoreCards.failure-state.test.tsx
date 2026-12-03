@@ -112,4 +112,16 @@ describe('CoreCards gainers/losers come from the table rows (#823)', () => {
     render(<CoreCards rows={[coin('ZEC', -8.67, 794.25)]} />)
     expect(within(card('Top losers')).getByText('$794.25')).toBeInTheDocument()
   })
+
+  it('says "just now" for a fresh check instead of "0s ago" (#875)', () => {
+    render(<CoreCards rows={[coin('AAA', 1)]} updatedAt={Date.now()} />)
+    expect(screen.getByText('marketPriceFeedCheckedJustNow')).toBeInTheDocument()
+    expect(screen.queryByText(/timeSecondsAgo/)).toBeNull()
+  })
+
+  it('keeps the elapsed time once the check is older than ten seconds (#875)', () => {
+    render(<CoreCards rows={[coin('AAA', 1)]} updatedAt={Date.now() - 30_500} />)
+    expect(screen.getByText('marketPriceFeedChecked timeSecondsAgo')).toBeInTheDocument()
+    expect(screen.queryByText('marketPriceFeedCheckedJustNow')).toBeNull()
+  })
 })

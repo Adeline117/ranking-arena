@@ -3662,6 +3662,7 @@ const zh = {
   allTimeLow: '历史最低',
   gainersTop5: '涨幅榜 Top5',
   marketPriceFeedChecked: '价格源检查于',
+  marketPriceFeedCheckedJustNow: '价格源刚刚检查',
   losersTop5: '跌幅榜 Top5',
   fundFlow: '资金流向',
   noGainers: '市场全线下跌，暂无上涨',

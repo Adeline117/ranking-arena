@@ -20,8 +20,14 @@ describe('exchange ranking display formatting', () => {
 
   it('keeps unsigned shares locale-independent', () => {
     expect(formatExchangePercent(61.25)).toBe('61.3%')
-    expect(formatExchangePercent(0.02)).toBe('0.02%')
-    expect(formatExchangePercent(0)).toBe('0%')
+    // #875: one decimal everywhere, so "2%" / "23%" no longer sit next to "2.1%".
+    expect(formatExchangePercent(2)).toBe('2.0%')
+    expect(formatExchangePercent(23)).toBe('23.0%')
+    expect(formatExchangePercent(2.1)).toBe('2.1%')
+    expect(formatExchangePercent(100)).toBe('100.0%')
+    // #822: a non-zero share is never shown as zero.
+    expect(formatExchangePercent(0.02)).toBe('<0.1%')
+    expect(formatExchangePercent(0)).toBe('0.0%')
     expect(formatExchangePercent(null)).toBe('—')
   })
 

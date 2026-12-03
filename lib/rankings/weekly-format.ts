@@ -1,4 +1,4 @@
-import { getLocaleFromLanguage } from '@/lib/utils/format'
+import { formatPercentOneDecimal, getLocaleFromLanguage } from '@/lib/utils/format'
 import { isContradictoryRoiPnl, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 
 const WEEK_WINDOW_DAYS = 7
@@ -64,9 +64,9 @@ export function isWeeklyWinRateContradictory(row: {
   return isContradictoryWinRate(row.winRate, row.pnl?.value)
 }
 
+/** #875: the site-wide non-ROI percentage rule ("64.0%" next to "58.3%"). */
 export function formatWeeklyWinRate(value: number | null): string {
-  if (value === null) return '—'
-  return `${value.toLocaleString('en-US', { maximumFractionDigits: 1 })}%`
+  return formatPercentOneDecimal(value)
 }
 
 /**

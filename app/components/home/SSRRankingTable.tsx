@@ -11,7 +11,12 @@ import type { CSSProperties } from 'react'
 import type { InitialTrader } from '@/lib/getInitialTraders'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import { getScoreColor } from '@/lib/utils/score-colors'
-import { formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'
+import {
+  formatDrawdown,
+  formatPercentOneDecimal,
+  formatROI,
+  formatScoreWhole,
+} from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import Metric from '@/app/components/ui/Metric'
 import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
@@ -122,7 +127,7 @@ export default async function SSRRankingTable({ traders }: Props) {
           const winRate = winRateContradictory
             ? '—'
             : trader.win_rate != null && Number.isFinite(trader.win_rate)
-              ? `${Number(trader.win_rate).toFixed(1)}%`
+              ? formatPercentOneDecimal(Number(trader.win_rate))
               : trader.trades_count === 0
                 ? t('holderBadge')
                 : '—'

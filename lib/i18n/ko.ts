@@ -3645,6 +3645,7 @@ const ko = {
   allTimeLow: '역대 최저가',
   gainersTop5: '상승 상위 5',
   marketPriceFeedChecked: '가격 피드 확인',
+  marketPriceFeedCheckedJustNow: '가격 피드 방금 확인',
   losersTop5: '하락 상위 5',
   fundFlow: '자금 흐름',
   noGainers: '전체 시장 하락 중, 상승 종목 없음',

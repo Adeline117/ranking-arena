@@ -7,8 +7,13 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import type { FlashMap, PriceFlashInfo } from '@/lib/hooks/useRealtimePrices'
 import CryptoIcon from '@/app/components/common/CryptoIcon'
 import MarketTable, { Column } from './MarketTable'
-import { formatTokenPrice } from '@/lib/utils/format'
+import { NULL_DISPLAY, formatTokenPrice } from '@/lib/utils/format'
+import { formatCompactTokenPrice } from '@/lib/utils/compact-token-price'
 import type { SpotCoin as SharedSpotCoin } from '@/lib/hooks/useMarketSpot'
+import { useImageLoadState } from '@/lib/hooks/useImageLoadState'
+import { getSymbolLabel } from '@/lib/utils/crypto-icons'
+
+const COIN_LOGO_SIZE = 22
 
 interface SpotCoin {
   id: string
@@ -24,8 +29,11 @@ interface SpotCoin {
   rank: number
 }
 
+/**
+ * 成交量/市值:上游对没有成交数据的币种返回 0,显示「—」而不是「$0.00」(#875)。
+ */
 function formatNum(n: number | null, decimals = 2): string {
-  if (n == null) return '--'
+  if (n == null || !Number.isFinite(n) || n <= 0) return NULL_DISPLAY
   if (Math.abs(n) >= 1e12) return `$${(n / 1e12).toFixed(2)}T`
   if (Math.abs(n) >= 1e9) return `$${(n / 1e9).toFixed(2)}B`
   if (Math.abs(n) >= 1e6) return `$${(n / 1e6).toFixed(2)}M`
@@ -34,15 +42,26 @@ function formatNum(n: number | null, decimals = 2): string {
 }
 
 function formatPrice(n: number | null): string {
-  if (n == null) return '--'
+  if (n == null) return NULL_DISPLAY
   // Shared sub-cent formatter keeps significant digits for PEPE/SHIB-class coins.
   return formatTokenPrice(n)
 }
 
 function ChangeCell({ value }: { value: number | null }) {
-  if (value == null) return <span>--</span>
-  const color = value >= 0 ? tokens.colors.accent.success : tokens.colors.accent.error
-  const bg = value >= 0 ? 'var(--color-accent-success-10)' : 'var(--color-accent-error-10)'
+  if (value == null || !Number.isFinite(value)) return <span>{NULL_DISPLAY}</span>
+  // 四舍五入到两位后为 0 的涨跌(-0.004%)是持平:不带符号、不着红绿(#875)。
+  const rounded = Number(value.toFixed(2))
+  const flat = rounded === 0
+  const color = flat
+    ? tokens.colors.text.secondary
+    : rounded > 0
+      ? tokens.colors.accent.success
+      : tokens.colors.accent.error
+  const bg = flat
+    ? tokens.colors.bg.tertiary
+    : rounded > 0
+      ? 'var(--color-accent-success-10)'
+      : 'var(--color-accent-error-10)'
   return (
     <span
       style={
@@ -58,13 +77,22 @@ function ChangeCell({ value }: { value: number | null }) {
         } as React.CSSProperties
       }
     >
-      {value >= 0 ? '+' : ''}
-      {value.toFixed(2)}%
+      {rounded > 0 ? '+' : ''}
+      {flat ? '0.00' : value.toFixed(2)}%
     </span>
   )
 }
 
-function FlashPrice({ value, flash }: { value: string; flash?: PriceFlashInfo }) {
+function FlashPrice({
+  value,
+  flash,
+  compact = false,
+}: {
+  value: string
+  flash?: PriceFlashInfo
+  /** 手机窄屏:闪烁底色的左右内边距收到 2px,把宽度让给数字(#875)。 */
+  compact?: boolean
+}) {
   const bg =
     flash?.direction === 'up'
       ? 'var(--color-accent-success-20)'
@@ -85,7 +113,7 @@ function FlashPrice({ value, flash }: { value: string; flash?: PriceFlashInfo })
         backgroundColor: bg,
         color,
         borderRadius: tokens.radius.sm,
-        padding: '1px 4px',
+        padding: compact ? '1px 2px' : '1px 4px',
         fontWeight: tokens.typography.fontWeight.semibold,
       }}
     >
@@ -96,35 +124,73 @@ function FlashPrice({ value, flash }: { value: string; flash?: PriceFlashInfo })
 
 /**
  * 币种图标:有 CoinGecko 图就用,缺图或加载失败回退到共用 CryptoIcon
- * (本地 SVG → 首字母兜底),不再留一个空灰圈(#823)。
+ * (本地 SVG → 首字母兜底)(#823)。图片尚未加载完(屏幕下方的懒加载行)时,
+ * 底下先垫同一种首字母占位,不留空白(#875)。
  */
 function CoinLogo({ symbol, image }: { symbol: string; image?: string }) {
-  const [failed, setFailed] = useState(false)
-  if (!image || failed) return <CryptoIcon symbol={symbol} size={22} />
+  const { state, imgProps } = useImageLoadState()
+  if (!image || state === 'failed') return <CryptoIcon symbol={symbol} size={COIN_LOGO_SIZE} />
   return (
-    <Image
-      src={image}
-      alt={`${symbol} icon`}
-      width={22}
-      height={22}
-      style={{ borderRadius: '50%', flexShrink: 0 }}
-      onError={() => setFailed(true)}
-    />
+    <span
+      style={{
+        position: 'relative',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: COIN_LOGO_SIZE,
+        height: COIN_LOGO_SIZE,
+        flexShrink: 0,
+        borderRadius: '50%',
+        background: state === 'loaded' ? 'transparent' : 'var(--color-bg-tertiary)',
+        color: 'var(--color-text-tertiary)',
+        // eslint-disable-next-line no-restricted-syntax -- off-scale by design
+        fontSize: 8,
+        fontWeight: tokens.typography.fontWeight.semibold,
+        fontFamily: 'ui-monospace, monospace',
+        userSelect: 'none',
+      }}
+    >
+      {state !== 'loaded' && (
+        <span aria-hidden="true" data-testid="coin-logo-placeholder">
+          {getSymbolLabel(symbol)}
+        </span>
+      )}
+      <Image
+        {...imgProps}
+        src={image}
+        alt={`${symbol} icon`}
+        width={COIN_LOGO_SIZE}
+        height={COIN_LOGO_SIZE}
+        style={{ position: 'absolute', inset: 0, borderRadius: '50%' }}
+      />
+    </span>
   )
 }
 
 const EMPTY_FLASHES: FlashMap = {}
 
-const COMPACT_HIDDEN_COLUMNS = new Set(['volume24h', 'marketCap'])
-// symbol 不设宽度:固定布局下它吃掉剩余空间。
+// 手机窄屏只留三列:币种 / 价格 / 涨跌(#875)。序号、成交量、市值、收藏列都不渲染,
+// 不靠横向滚动去够屏外的列;收藏星标改放在币种单元格里。
+const COMPACT_COLUMNS = new Set(['symbol', 'price', 'change24h'])
+// 列宽预算(#875)。表格字号 13px,等宽字体每字符 0.6em = 7.8px;单元格左右内边距各 8px。
+//   涨跌 104px:内容区 88px。胶囊 = 字符 + 左右各 8px:
+//     "-12.52%"(7 字符)70.6px,余 17.4px;"+115.67%"(8 字符)78.4px,余 9.6px。
+//   价格 116px:内容区 100px。闪烁底色左右各 2px:
+//     "$3,641.73"(9 字符)74.2px;最长 12 字符("$0.000007200")97.6px,余 2.4px。
+//     formatCompactTokenPrice 保证任何价格都不超过 12 字符:更小的价格降有效数字
+//     ("$0.0000007200" → "$0.000000720"),不靠单元格裁切。
+//   币种:剩余宽度,过长省略号。扣掉星标(净占 26px)、图标 22px 和两个 6px 间距后:
+//     360px 屏(表格 334px)列宽 114px,名称可用 38px;
+//     390px 屏(表格 364px)列宽 144px,名称可用 68px。
 const COMPACT_COLUMN_WIDTHS: Record<string, string | undefined> = {
-  rank: '40px',
   symbol: undefined,
-  price: '28%',
-  change24h: '24%',
-  // 收藏按钮点击区 44px + MarketTable 单元格左右各 12px 内边距 = 68px,窄了会裁掉按钮。
-  fav: '68px',
+  price: '116px',
+  change24h: '104px',
 }
+// 手机端币种单元格内收藏星标的点击区(px)。
+const COMPACT_FAV_TAP_SIZE = 32
+// 三列的最小总宽;360px 屏(内容区 336px)及以上不会出现横向滚动。
+const COMPACT_MIN_WIDTH = 320
 
 export default function SpotMarket({
   spotData,
@@ -138,7 +204,7 @@ export default function SpotMarket({
   onTokenClick?: (token: SpotCoin) => void
   initialData?: SpotCoin[]
   flashes?: FlashMap
-  /** 手机窄屏:只保留 # / 交易对 / 价格 / 涨跌 / 收藏,价格与涨跌列不被挤出(#823)。 */
+  /** 手机窄屏:只保留 交易对 / 价格 / 涨跌 三列,收藏星标在交易对单元格内(#875)。 */
   compact?: boolean
 } = {}) {
   const { t } = useLanguage()
@@ -218,13 +284,52 @@ export default function SpotMarket({
         width: '20%',
         sortable: true,
         render: (r) => (
+          // flex + minWidth:0:名称在单元格宽度内收缩并显示省略号;此前 inline-flex
+          // 子项不收缩,长名称被单元格硬切(#875)。
           <span
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}
+            style={{ display: 'flex', alignItems: 'center', gap: compact ? 6 : 8, minWidth: 0 }}
           >
+            {/* 手机三列表没有单独的收藏列,星标放在币种单元格最左侧(#875)。 */}
+            {compact && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  toggleFav(r.id)
+                }}
+                aria-pressed={favorites.has(r.id)}
+                aria-label={`${t('favorite')} ${r.symbol}`}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: favorites.has(r.id)
+                    ? tokens.colors.accent.warning
+                    : tokens.colors.text.tertiary,
+                  fontSize: tokens.typography.fontSize.md,
+                  padding: 0,
+                  // 点击区 32px;左移 6px 借用单元格内边距,不挤占名称宽度。
+                  width: COMPACT_FAV_TAP_SIZE,
+                  height: COMPACT_FAV_TAP_SIZE,
+                  minWidth: COMPACT_FAV_TAP_SIZE,
+                  marginLeft: -6,
+                  flexShrink: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: tokens.radius.md,
+                }}
+              >
+                {favorites.has(r.id) ? '\u2605' : '\u2606'}
+              </button>
+            )}
             <CoinLogo symbol={r.symbol} image={r.image} />
             <span
               style={{
                 fontWeight: tokens.typography.fontWeight.bold,
+                // 桌面端代码不收缩,省略号留给名称;手机端只有代码,允许收缩。
+                flexShrink: compact ? 1 : 0,
+                minWidth: 0,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -234,9 +339,11 @@ export default function SpotMarket({
             </span>
             {!compact && (
               <span
+                title={r.name}
                 style={{
                   fontSize: tokens.typography.fontSize.xs,
                   color: tokens.colors.text.tertiary,
+                  minWidth: 0,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -255,7 +362,12 @@ export default function SpotMarket({
         width: '16%',
         sortable: true,
         render: (r) => (
-          <FlashPrice value={formatPrice(r.price)} flash={flashes[r.symbol.toUpperCase()]} />
+          <FlashPrice
+            // 手机端价格列定宽:超长价格降精度,不被单元格切掉(#875)。
+            value={compact ? formatCompactTokenPrice(r.price) : formatPrice(r.price)}
+            flash={flashes[r.symbol.toUpperCase()]}
+            compact={compact}
+          />
         ),
       },
       {
@@ -339,12 +451,12 @@ export default function SpotMarket({
     [t, flashes, favorites, toggleFav, compact]
   )
 
-  // 手机窄屏去掉成交量/市值两列并收窄列宽,保证价格与涨跌列始终可见(#823)。
+  // 手机窄屏只留三列并按内容定宽,保证价格与涨跌列完整可见(#875)。
   const columns = useMemo(
     () =>
       compact
         ? allColumns
-            .filter((c) => !COMPACT_HIDDEN_COLUMNS.has(c.key))
+            .filter((c) => COMPACT_COLUMNS.has(c.key))
             .map((c) => ({ ...c, width: COMPACT_COLUMN_WIDTHS[c.key] }))
         : allColumns,
     [allColumns, compact]
@@ -451,7 +563,8 @@ export default function SpotMarket({
         defaultSortDir="asc"
         rowKey={(r) => r.id}
         onRowClick={onTokenClick}
-        minWidth={compact ? 340 : 720}
+        minWidth={compact ? COMPACT_MIN_WIDTH : 720}
+        dense={compact}
       />
     </div>
   )

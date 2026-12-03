@@ -32,7 +32,13 @@ import { describeRowProvenance } from './row-provenance'
 import type { Trader } from './RankingTable'
 import { normalizeFiniteScore, type SortColumn, type SortDir } from './RankingTableTypes'
 import { getScoreColor } from '@/lib/utils/score-colors'
-import { formatDrawdown, formatROI, NULL_DISPLAY, formatScoreWhole } from '@/lib/utils/format'
+import {
+  formatDrawdown,
+  formatPercentOneDecimal,
+  formatROI,
+  NULL_DISPLAY,
+  formatScoreWhole,
+} from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import { useComparisonStore } from '@/lib/stores/comparisonStore'
 import type { CompareAccountRef } from '@/lib/compare/identity'
@@ -410,7 +416,7 @@ export const TraderMobileRow = memo(
               aria-label={winRateContradictory ? t('winRateContradictionRejected') : undefined}
             >
               {winRate != null
-                ? `${estimatedPrefix}${winRate.toFixed(1)}%`
+                ? `${estimatedPrefix}${formatPercentOneDecimal(winRate)}`
                 : winRateContradictory
                   ? NULL_DISPLAY
                   : trader.trades_count === 0
