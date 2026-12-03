@@ -196,7 +196,7 @@ BEGIN
     trader_id bigint PRIMARY KEY,
     lifecycle text NOT NULL
   ) ON COMMIT DROP;
-  TRUNCATE pg_temp.trader_lifecycle_batch;
+  DELETE FROM pg_temp.trader_lifecycle_batch;
 
   WITH batch AS MATERIALIZED (
     SELECT t.id, t.source_id, t.exchange_trader_id, t.last_seen_at, t.meta

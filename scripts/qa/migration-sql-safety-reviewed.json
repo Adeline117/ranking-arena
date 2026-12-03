@@ -39,13 +39,6 @@
     "path": "supabase/migrations/20261130114537_trader_lifecycle_labels.sql",
     "review": "Reviewed 2026-12-03 (#746): the only DROP is ON COMMIT DROP on the session temp table pg_temp.trader_lifecycle_batch created inside arena.refresh_trader_lifecycle_batch; it drops nothing persistent and no catalog object outside the transaction.",
     "rule": "drop",
-    "sha256": "017e9ed1ab094cd38543a22c12648d2fff3e2d4213f9230db5745e0c96bbeee8"
-  },
-  {
-    "count": 1,
-    "path": "supabase/migrations/20261130114537_trader_lifecycle_labels.sql",
-    "review": "Reviewed 2026-12-03 (#746): the only TRUNCATE empties the session temp table pg_temp.trader_lifecycle_batch at the start of each batch inside arena.refresh_trader_lifecycle_batch; no persistent table is truncated.",
-    "rule": "truncate",
-    "sha256": "017e9ed1ab094cd38543a22c12648d2fff3e2d4213f9230db5745e0c96bbeee8"
+    "sha256": "3aeab21ac21eed2530253c64562ffeda2ae26d8e8b30ad7e6af156f9e5b1ad5b"
   }
 ]
