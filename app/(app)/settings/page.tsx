@@ -510,11 +510,11 @@ export function SettingsContent() {
             </LazyWeb3Boundary>
           </SectionCard>
 
-          {/* Linked Accounts (social logins, OAuth connections) */}
+          {/* Claimed trader accounts (public leaderboard profiles) */}
           <SectionCard
             id="linked-accounts"
             title={t('linkedAccounts')}
-            description={t('linkedAccountsDesc')}
+            description={t('myTraderAccountsDesc')}
           >
             <Link
               href="/settings/linked-accounts"
