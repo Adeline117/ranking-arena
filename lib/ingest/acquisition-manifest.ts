@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { RankingTimeframe, RawPage, SourceRow } from './core/types'
 import {
   exhaustionBindingIssues,
+  exhaustionCompletenessFailureReasons,
   exhaustionCompletenessHolds,
   exhaustionEndSignalHolds,
   isSegmentedPage,
@@ -902,6 +903,30 @@ function deriveAssessment(
   return {
     acquisition_state: 'complete',
     population_state: populationVerified ? 'verified' : 'partial',
+  }
+}
+
+/**
+ * Why a manifest's completeness block does not prove the board complete (see
+ * exhaustionCompletenessFailureReasons). Empty when the manifest declares no
+ * completeness block, when the proof holds, or when the page reports cannot
+ * be derived. Diagnostic only: it never changes an assessment.
+ */
+export function leaderboardExhaustionFailureReasons(
+  manifest: LeaderboardAcquisitionManifestLike
+): string[] {
+  const completeness = manifestCompleteness(manifest)
+  if (completeness === null) return []
+  try {
+    const populationReport = isPartitionedNumericManifest(manifest)
+      ? derivePartitionedAggregateReport(manifest, 'population')
+      : deriveAggregateReport(manifest.source_pages, 'population')
+    return exhaustionCompletenessFailureReasons(
+      completeness,
+      exhaustionFacts(manifest, populationReport)
+    )
+  } catch {
+    return []
   }
 }
 
