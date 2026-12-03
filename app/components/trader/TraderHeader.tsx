@@ -45,6 +45,8 @@ interface TraderHeaderProps {
   headlineWindow?: string
   /** Arena Score for display in header */
   arenaScore?: number | null
+  /** #847: the page's headline metric cards show the score; skip the name-row badge. */
+  scoreShownBelow?: boolean
   /** Ranked but no trading in the period on screen: shown instead of a score. */
   idleWindow?: boolean
   /** Score confidence level — 'full', 'partial', or 'minimal' */
@@ -109,6 +111,7 @@ export default function TraderHeader({
   roi90d,
   headlineWindow,
   arenaScore,
+  scoreShownBelow = false,
   idleWindow = false,
   scoreConfidence,
   tradesCount,
@@ -369,6 +372,7 @@ export default function TraderHeader({
               isVerifiedTrader={isVerifiedTrader}
               isBot={isBot}
               arenaScore={arenaScore}
+              hideScoreValue={scoreShownBelow}
               idleWindow={idleWindow}
               scoreConfidence={scoreConfidence}
               tradesCount={tradesCount}

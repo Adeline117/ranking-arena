@@ -38,6 +38,11 @@ export interface TraderHeaderBadgesProps {
   isVerifiedTrader?: boolean
   isBot?: boolean
   arenaScore?: number | null
+  /**
+   * #847: the page shows the score in its headline metric cards, so the name
+   * row does not repeat the number (the confidence warning stays).
+   */
+  hideScoreValue?: boolean
   /** Ranked but no trading in the period on screen: say so, show no score. */
   idleWindow?: boolean
   scoreConfidence?: string | null
@@ -75,6 +80,7 @@ export function TraderHeaderBadges({
   isVerifiedTrader = false,
   isBot = false,
   arenaScore,
+  hideScoreValue = false,
   idleWindow = false,
   scoreConfidence,
   rank,
@@ -192,7 +198,7 @@ export function TraderHeaderBadges({
       )}
 
       {/* Arena score */}
-      {!idleWindow && hasArenaScore && (
+      {!idleWindow && hasArenaScore && !hideScoreValue && (
         <Badge
           key="score"
           color={getScoreColor(arenaScore)}

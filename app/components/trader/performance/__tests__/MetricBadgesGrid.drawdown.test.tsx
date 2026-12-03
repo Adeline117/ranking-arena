@@ -10,7 +10,7 @@ jest.mock('@/app/components/ranking/AntiGamingBadge', () => ({
   default: () => null,
 }))
 
-function grid(maxDrawdown: number | undefined) {
+function grid(maxDrawdown: number | undefined, hideHeadlineRepeats = false) {
   return (
     <MetricBadgesGrid
       sharpeRatio={undefined}
@@ -24,6 +24,7 @@ function grid(maxDrawdown: number | undefined) {
       tradesCount={undefined}
       avgHoldingTimeHours={undefined}
       isVisible
+      hideHeadlineRepeats={hideHeadlineRepeats}
     />
   )
 }
@@ -63,4 +64,11 @@ describe('MetricBadgesGrid drawdown trust states', () => {
       expect(badge).toHaveAttribute('title', 'drawdownNotAvailable')
     }
   )
+
+  it('leaves drawdown and win rate to the headline cards when they show them (#847)', () => {
+    render(grid(-12, true))
+
+    expect(screen.queryByText('maxDrawdownShort')).not.toBeInTheDocument()
+    expect(screen.queryByText('winRateShort')).not.toBeInTheDocument()
+  })
 })

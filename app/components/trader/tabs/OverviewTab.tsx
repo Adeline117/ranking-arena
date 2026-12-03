@@ -236,6 +236,7 @@ export const OverviewTab = React.memo(function OverviewTab({
                 allEquityCurves={traderEquityCurve}
                 source={(traderProfile?.source as string) || data.source}
                 positionSummary={positionSummary}
+                headlineShownAbove
               />
             ) : (
               <Box

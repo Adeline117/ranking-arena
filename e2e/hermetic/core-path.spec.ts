@@ -29,12 +29,13 @@ test.describe('core path', () => {
   test("switching period on a trader shows that period's numbers", async ({ page }) => {
     await page.goto('/trader/e2e-shared?platform=binance_futures')
     await expect(page.getByRole('heading', { name: 'E2E Shared Trader' })).toBeVisible()
-    const roi = page.getByRole('tabpanel', { name: 'Overview' })
-    await expect(roi.getByRole('img', { name: 'ROI +333.0%' })).toBeVisible()
+    // #847: the headline metric cards are the one place these values show.
+    const roi = page.getByTestId('trader-headline-metrics').locator('[data-metric="roi"]')
+    await expect(roi).toContainText('+333.0%')
     await page.getByRole('button', { name: '7D period' }).click()
-    await expect(roi.getByRole('img', { name: 'ROI +111.0%' })).toBeVisible()
+    await expect(roi).toContainText('+111.0%')
     await page.getByRole('button', { name: '30D period' }).click()
-    await expect(roi.getByRole('img', { name: 'ROI +222.0%' })).toBeVisible()
+    await expect(roi).toContainText('+222.0%')
   })
 
   test('an exchange ranking only lists that exchange', async ({ page }) => {

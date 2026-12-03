@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { ScoreBreakdownSection } from '../ScoreBreakdownSection'
 
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
@@ -65,20 +65,21 @@ describe('ScoreBreakdownSection trusted score states', () => {
   it('prefers the current-period Arena Score over the compatibility score', () => {
     render(section({ arenaScoreV3: 0, periodArenaScore: 55 }))
 
-    const badge = screen.getByText('arenaScore').parentElement
-    if (!badge) throw new Error('Arena Score badge missing')
     expect(screen.queryByText('V3')).not.toBeInTheDocument()
-    expect(within(badge).getByText('55')).toHaveStyle({ color: 'var(--color-score-average)' })
     expect(screen.getByTestId('score-radar')).toHaveAttribute('data-arena', '55')
   })
 
   it('uses a trusted compatibility zero only when the current-period total is missing', () => {
     render(section({ arenaScoreV3: 0, periodArenaScore: undefined }))
 
-    const badge = screen.getByText('arenaScore').parentElement
-    if (!badge) throw new Error('Arena Score badge missing')
-    expect(within(badge).getByText('0')).toHaveStyle({ color: 'var(--color-score-low)' })
     expect(screen.getByTestId('score-radar')).toHaveAttribute('data-arena', '0')
+  })
+
+  it('does not repeat the Arena Score total the headline already shows (#847)', () => {
+    render(section({ periodArenaScore: 55, periodProfitabilityScore: 40 }))
+
+    expect(screen.queryByText('arenaScore')).not.toBeInTheDocument()
+    expect(screen.queryByText('55')).not.toBeInTheDocument()
   })
 
   it('does not mask an invalid current-period total with the compatibility score', () => {

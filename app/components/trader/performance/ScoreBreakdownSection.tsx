@@ -1,6 +1,5 @@
 'use client'
 
-import { formatScoreWhole } from '@/lib/utils/format'
 import { useId } from 'react'
 
 import { tokens, alpha } from '@/lib/design-tokens'
@@ -8,11 +7,8 @@ import { Box, Text } from '../../base'
 import { useLanguage } from '../../Providers/LanguageProvider'
 import { ScoreRadar } from '@/app/components/ranking/ScoreRadar'
 import { CompactErrorBoundary } from '@/app/components/utils/ErrorBoundary'
-import { getScoreColor as getArenaScoreColor } from '@/lib/utils/score-colors'
 import { isValidScore, ScoreBar } from './ScoreBar'
 import type { NormalizedScoreConfidence } from '@/lib/data/trader/mappers'
-
-const arenaScoreColor = (score: number) => getArenaScoreColor(score)
 
 export interface ScoreBreakdownSectionProps {
   periodArenaScore: number | undefined
@@ -188,54 +184,7 @@ export function ScoreBreakdownSection({
               visibility: visible !important;
               opacity: 1 !important;
             }
-            .score-label-short { display: none; }
-            @media (max-width: 480px) {
-              .score-badges-row { margin-left: 0 !important; }
-              .score-label-full { display: none !important; }
-              .score-label-short { display: inline !important; }
-            }
           `}</style>
-        </Box>
-        {/* Arena Score 总分 */}
-        <Box
-          className="score-badges-row"
-          style={{
-            marginLeft: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            gap: tokens.spacing[2],
-          }}
-        >
-          {canonicalArenaScore != null && (
-            <Box
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: tokens.spacing[2],
-                padding: `${tokens.spacing[1]} ${tokens.spacing[3]}`,
-                background: `${alpha(arenaScoreColor(canonicalArenaScore), 8)}`,
-                borderRadius: tokens.radius.full,
-                border: `1px solid ${alpha(arenaScoreColor(canonicalArenaScore), 19)}`,
-              }}
-            >
-              <Text className="score-label-full" size="xs" color="secondary" weight="bold">
-                {t('arenaScore')}
-              </Text>
-              <Text className="score-label-short" size="xs" color="secondary" weight="bold">
-                Score
-              </Text>
-              <Text
-                size="sm"
-                weight="black"
-                style={{
-                  color: arenaScoreColor(canonicalArenaScore),
-                  fontFamily: tokens.typography.fontFamily.mono.join(', '),
-                }}
-              >
-                {formatScoreWhole(canonicalArenaScore)}
-              </Text>
-            </Box>
-          )}
         </Box>
       </Box>
 

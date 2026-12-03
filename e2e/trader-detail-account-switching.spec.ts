@@ -803,7 +803,9 @@ test.describe('交易员详情页 - 账号切换 (account switching)', () => {
       page.getByRole('heading', { level: 1, name: MOCK_TOP_LEVEL_LEGACY_NAME })
     ).toBeVisible()
     await expect(
-      page.locator('.performance-card').getByText(MOCK_TOP_LEVEL_LEGACY_ROI_TEXT, { exact: true })
+      page
+        .getByTestId('trader-headline-metrics')
+        .getByText(MOCK_TOP_LEVEL_LEGACY_ROI_TEXT, { exact: true })
     ).toBeVisible()
     expect(requests.firstScreenCalls).toHaveLength(1)
     expect(requests.legacyCalls).toHaveLength(1)
@@ -837,7 +839,9 @@ test.describe('交易员详情页 - 账号切换 (account switching)', () => {
       page.getByRole('heading', { level: 1, name: MOCK_TOP_LEVEL_LEGACY_NAME })
     ).toBeVisible()
     await expect(
-      page.locator('.performance-card').getByText(MOCK_TOP_LEVEL_LEGACY_ROI_TEXT, { exact: true })
+      page
+        .getByTestId('trader-headline-metrics')
+        .getByText(MOCK_TOP_LEVEL_LEGACY_ROI_TEXT, { exact: true })
     ).toBeVisible()
   })
 

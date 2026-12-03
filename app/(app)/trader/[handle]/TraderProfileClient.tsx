@@ -1579,6 +1579,8 @@ export default function TraderProfileClient({
             roi90d={headerAccountMetrics.roi90d}
             headlineWindow={headerAccountMetrics.headlineWindow}
             arenaScore={headerScoreState === 'scored' ? headerAccountMetrics.arenaScore : null}
+            // #847: the metric cards right below carry the score.
+            scoreShownBelow={!suppressAccountMetrics}
             idleWindow={headerIdleWindow}
             scoreConfidence={headerAccountMetrics.scoreConfidence}
             tradesCount={headerAccountMetrics.tradesCount}

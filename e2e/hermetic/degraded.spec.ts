@@ -130,7 +130,10 @@ test.describe('degraded data', () => {
     await expect(page.getByRole('heading', { name: 'E2E Null Metrics Trader' })).toBeVisible()
     const overview = page.getByRole('tabpanel', { name: 'Overview' })
     // Published metrics still render, so the card itself is not just empty.
-    await expect(overview.getByRole('img', { name: 'ROI +145.0%' })).toBeVisible()
+    await expect(
+      page.getByTestId('trader-headline-metrics').locator('[data-metric="roi"]')
+    ).toContainText('+145.0%')
+    await expect(page.getByRole('button', { name: '90D period' })).toBeVisible()
     const sharpe = overview.locator('[title]').filter({ hasText: /^Sharpe/ })
     await expect(sharpe).toHaveCount(1)
     await expect(sharpe).toContainText('--')
