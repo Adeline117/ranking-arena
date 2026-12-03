@@ -177,6 +177,41 @@ describe('parseMexcLeaderboardPage', () => {
     expect(page.rows[0].headlineMetricSources).toEqual(plain.headlineMetricSources)
   })
 
+  it('matches roster uids as exact strings, keeping a leading zero (live 2026-12-03: 07877722)', () => {
+    const board = fixture('traders-v2-p1.json') as { data: { content: Record<string, unknown>[] } }
+    board.data.content[0] = { ...board.data.content[0], uid: '07877722', traderType: 'NORMAL' }
+    board.data.content[1] = { ...board.data.content[1], uid: '7877722', traderType: 'NORMAL' }
+    // The live roster shape: enable=false agents are AI agents too.
+    const roster = {
+      code: 0,
+      message: '',
+      success: true,
+      data: {
+        traders: [
+          { uid: '07877722', name: 'Echo_Agent', enable: false, isReverse: false },
+          { uid: '49632186', name: 'Anchor_Sniper', enable: true, isReverse: false },
+        ],
+      },
+    }
+    const page = parseMexcLeaderboardPage(board, {
+      ...ctx,
+      identityEvidence: { kind: 'uid_roster', payload: roster },
+    })
+
+    expect(page.rows[0]).toMatchObject({
+      exchangeTraderId: '07877722',
+      traderKind: 'bot',
+      botStrategy: 'ai',
+      traderKindFromRoster: true,
+    })
+    // A different account whose digits match without the zero is not the agent.
+    expect(page.rows[1]).toMatchObject({
+      exchangeTraderId: '7877722',
+      traderKind: 'human',
+      traderKindDefaulted: true,
+    })
+  })
+
   it('treats evidence that is not a roster response as no roster', () => {
     const board = fixture('traders-v2-p1.json')
     for (const payload of [
