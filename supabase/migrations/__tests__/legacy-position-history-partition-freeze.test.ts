@@ -202,7 +202,12 @@ describe('legacy trader-position-history relation freeze', () => {
     for (const candidate of laterMigrations) {
       expect({
         migration: candidate.name,
-        reopensPartitionCreator: /\bcreate_next_tph_partition\b/i.test(candidate.sql),
+        // Recreating, altering or granting the creator reopens it; naming it in
+        // a reviewed keep-list (20261130131613) does not (#904).
+        reopensPartitionCreator:
+          /\b(?:CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION|ALTER\s+FUNCTION|GRANT\s+[\s\S]{0,120}?\bON\s+FUNCTION)\s+(?:public\.)?create_next_tph_partition\b/i.test(
+            candidate.sql
+          ),
         grantsLegacyRelation:
           /GRANT\s+[\s\S]{0,180}\b(?:trader_position_history(?:_partitioned|_old)?|tph_[a-zA-Z0-9_]+)\b/i.test(
             candidate.sql
