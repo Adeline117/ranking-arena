@@ -168,4 +168,44 @@ describe('latest PASSED native top-N cohort', () => {
       false,
     ])
   })
+
+  it('returns the profile marker time only when a profile cursor is requested (#894)', async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ snapshot_id: 700, timeframe: 7 }] })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 1,
+            exchange_trader_id: 'a',
+            meta: null,
+            timeframe: 7,
+            headline_roi: 1,
+            board_row: null,
+            profile_cursor_updated_at: '2026-12-01 08:00:00+00',
+          },
+          {
+            id: 2,
+            exchange_trader_id: 'b',
+            meta: null,
+            timeframe: 7,
+            headline_roi: 2,
+            board_row: null,
+            profile_cursor_updated_at: null,
+          },
+        ],
+      })
+
+    const cohort = await getLatestPassedNativeCohort(
+      { id: 19, timeframes_native: [7], deep_profile_topn: 300 },
+      { profileCursor: { kind: 'tierb_profiled', stalerThan: new Date('2026-12-03T00:00:00Z') } }
+    )
+
+    expect(String(mockQuery.mock.calls[1][0])).toContain(
+      'CASE WHEN $3::text IS NOT NULL THEN pc.updated_at::text END'
+    )
+    expect(cohort.traders.map((trader) => trader.profile_cursor_updated_at)).toEqual([
+      '2026-12-01 08:00:00+00',
+      null,
+    ])
+  })
 })
