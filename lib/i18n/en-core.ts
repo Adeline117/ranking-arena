@@ -493,6 +493,9 @@ const enCore = {
   rankTrendAria: 'Rank trend: {from} → {to}',
   traderActionsAria: '{name} actions',
   botLabel: 'Bot',
+  // /market 首屏加载失败的整页报错:首屏可见,放进 core 避免先闪 key(#897)。
+  marketDataUnavailableTitle: 'Market data temporarily unavailable',
+  marketDataUnavailableDesc: "We couldn't load market prices. Please try again in a moment.",
   allTime90dShort: 'All-time',
   allTime90dTooltip:
     'This exchange does not provide a native 90-day window. The 90D data shown is actually all-time (lifetime) performance data.',
