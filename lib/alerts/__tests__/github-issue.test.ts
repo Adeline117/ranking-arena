@@ -65,6 +65,12 @@ describe('postGithubIssueAlert failure logging (#900)', () => {
     expect(logged()).toContain('issue search failed: fetch failed')
   })
 
+  it('logs a refused search and still creates the issue', async () => {
+    fetchMock.mockResolvedValueOnce(response(503)).mockResolvedValueOnce(response(201))
+    await expect(postGithubIssueAlert('t', 'b', configured)).resolves.toBe(true)
+    expect(logged()).toContain('issue search returned HTTP 503')
+  })
+
   it('stays quiet on success', async () => {
     fetchMock
       .mockResolvedValueOnce(response(200, { items: [] }))
