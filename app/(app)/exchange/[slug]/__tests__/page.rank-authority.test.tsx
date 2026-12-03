@@ -128,7 +128,7 @@ describe('exchange landing page public rank authority', () => {
     expect(mockFrom).toHaveBeenNthCalledWith(1, 'public_ranked_leaderboard')
     expect(mockFrom).toHaveBeenNthCalledWith(2, 'public_ranked_leaderboard')
     expect(topQueryCalls.find(({ method }) => method === 'select')?.args[0]).toBe(
-      'source,source_trader_id,handle,arena_score,roi,pnl,win_rate,max_drawdown,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
+      'source,source_trader_id,handle,arena_score,roi,pnl,win_rate,max_drawdown,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board,pnl_currency'
     )
     expect(countQueryCalls.find(({ method }) => method === 'select')?.args).toEqual([
       '*',
@@ -303,5 +303,63 @@ describe('exchange landing page shows the rank within the exchange (#694)', () =
     const css = readFileSync(path.join(process.cwd(), 'app/globals.css'), 'utf8')
     expect(css).toMatch(/\.exch-top-table th,\s*\.exch-top-table td \{\s*white-space: nowrap;/)
     expect(css).toContain('.exch-top-name {')
+  })
+})
+
+describe('exchange landing page PnL follows the verified-currency rule (#875)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  type CellProps = ElementProps & { title?: string }
+
+  function text(node: React.ReactNode): string {
+    if (node === null || node === undefined || typeof node === 'boolean') return ''
+    if (typeof node === 'string' || typeof node === 'number') return String(node)
+    if (Array.isArray(node)) return node.map(text).join('')
+    if (!React.isValidElement(node)) return ''
+    return text((node.props as ElementProps).children)
+  }
+
+  function cells(node: React.ReactNode, found: React.ReactElement<CellProps>[] = []) {
+    if (Array.isArray(node)) node.forEach((child) => cells(child, found))
+    else if (React.isValidElement(node)) {
+      if (node.type === 'td') found.push(node as React.ReactElement<CellProps>)
+      cells((node.props as ElementProps).children, found)
+    }
+    return found
+  }
+
+  async function pnlCell(row: Record<string, unknown>) {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [publicRankedRow({ handle: 'First', source_trader_id: 'first', ...row })],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 42, error: null }))
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const row1 = cells(findElementByType(page, 'tbody'))
+    return row1[row1.length - 1]
+  }
+
+  it('shows the verified settlement currency as a suffix, like the homepage row', async () => {
+    const cell = await pnlCell({ pnl: 122_000, pnl_currency: 'USDT' })
+    expect(text(cell)).toBe('+122.0K USDT')
+    expect(text(cell)).not.toContain('$')
+  })
+
+  it('formats a loss and a small amount by the shared PnL rule', async () => {
+    expect(text(await pnlCell({ pnl: -950, pnl_currency: 'USDC' }))).toBe('-950.00 USDC')
+    expect(text(await pnlCell({ pnl: 3_760_000, pnl_currency: 'USDT' }))).toBe('+3.76M USDT')
+  })
+
+  it('withholds a PnL whose currency is not verified instead of guessing "$"', async () => {
+    for (const pnl_currency of [undefined, null, 'DOGE']) {
+      const cell = await pnlCell({ pnl: 122_000, pnl_currency })
+      expect(text(cell)).toBe('—')
+      expect(cell.props.title).toBe('pnlCurrencyUnverified')
+    }
   })
 })
