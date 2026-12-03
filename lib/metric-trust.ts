@@ -688,6 +688,37 @@ const SOURCE_CONTRACT_REGISTRY: Readonly<Record<string, MetricSourceContract>> =
       }))
     ),
   }),
+  // One "All Traders" board response (the 30-day board; #711) carries every
+  // window's figures in rankStat, so each window reads its own field. The 7D
+  // and 90D boards are that board's members in its order, not separately
+  // ranked boards; only the values are the window's. strRecent{N}DaysRate is
+  // a display string ("+1,052.28%") parsed to a number (normalized);
+  // cumulativeProfitLoss{N}d is copied. USDT: the board is the USDⓢ-M
+  // perpetual account (rankStat.exchangeVo.accountEnum BINGX_SWAP_FUTURES);
+  // the row has no explicit currency field.
+  bingx_futures: registeredSourceContract({
+    sourceId: 'bingx_futures',
+    version: '1',
+    fields: ([7, 30, 90] as const).flatMap((window) =>
+      (['roi', 'pnl'] as const).map((metric) => ({
+        metric,
+        fieldPath:
+          metric === 'roi'
+            ? `data.result[].rankStat.strRecent${window}DaysRate`
+            : `data.result[].rankStat.cumulativeProfitLoss${window}d`,
+        provenance: metric === 'roi' ? 'source_normalized' : 'source_reported',
+        methodologyVersion: `bingx-board-${metric}@1`,
+        metricSetId: 'bingx-board-roi-pnl@1',
+        windowKeys: [`${window}D`],
+        valueUnit: metric === 'roi' ? 'percent' : 'currency',
+        currencies: ['USDT'],
+        requiredRawRoles: DIRECT_RAW_ROLES,
+        sourcePayloadScope: 'population_snapshot',
+        maxFreshnessMs: 6 * 60 * 60 * 1000,
+        maxWindowEndLagMs: 5 * 60 * 1000,
+      }))
+    ),
+  }),
   // gTrade window boards (verbatim /api/leaderboard/{window} array) report
   // USD PnL only; no capital basis is exposed, so there is no ROI field.
   gtrade: boardHeadlineContract({

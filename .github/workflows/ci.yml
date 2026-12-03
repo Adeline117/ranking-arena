@@ -823,6 +823,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:bitmart-capture-contract-pg17
 
+      - name: Prove the bingx_futures capture registration against the probed boards
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bingx-capture-contract-pg17
+
       - name: Prove history retention deletes in bounded batches with unchanged semantics
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
