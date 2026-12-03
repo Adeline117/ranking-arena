@@ -43,7 +43,9 @@ export function useHasSavedTraderAlerts(enabled: boolean): boolean {
         )
         if (cancelled || result.stale || !result.ok) return
         const alerts = result.data?.data?.alerts ?? result.data?.alerts
-        if (Array.isArray(alerts) && alerts.length > 0) setFoundFor(scopeKey)
+        // A successful read is authoritative both ways: an empty list clears a
+        // previous `true` (e.g. the viewer just removed their last alert).
+        setFoundFor(Array.isArray(alerts) && alerts.length > 0 ? scopeKey : null)
       } catch (error) {
         if (!cancelled) logger.warn('Failed to check saved trader alerts:', error)
       }

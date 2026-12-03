@@ -48,6 +48,23 @@ describe('useHasSavedTraderAlerts (#848)', () => {
     )
   })
 
+  it('clears a previous true when a later read returns an empty list', async () => {
+    mockAuthedFetch.mockResolvedValueOnce({ ok: true, data: { alerts: [{ id: 'a1' }] } })
+    const { result, rerender } = renderHook(({ enabled }) => useHasSavedTraderAlerts(enabled), {
+      initialProps: { enabled: true },
+    })
+    await waitFor(() => expect(result.current).toBe(true))
+
+    // The viewer opens the alerts tab (check paused), removes the last alert,
+    // then returns to another tab (check re-enabled).
+    rerender({ enabled: false })
+    mockAuthedFetch.mockResolvedValueOnce({ ok: true, data: { alerts: [] } })
+    rerender({ enabled: true })
+
+    await waitFor(() => expect(result.current).toBe(false))
+    expect(mockAuthedFetch).toHaveBeenCalledTimes(2)
+  })
+
   it.each([
     ['an empty list', { ok: true, data: { data: { alerts: [] } } }],
     ['a failed read', { ok: false, status: 503, data: null }],
