@@ -98,15 +98,10 @@ export default function HotContent({ initialPosts }: HotContentProps) {
               </Suspense>
             }
             rightSidebar={
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 12,
-                  height: 'calc(100vh - 72px)',
-                }}
-              >
-                <div style={{ flexShrink: 0, maxHeight: '35%', overflow: 'auto' }}>
+              // The sticky <aside> already scrolls; cards size to their content
+              // (a 35% max-height used to clip the watchlist to two rows, #848).
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ flexShrink: 0 }}>
                   <Suspense
                     fallback={
                       <div
@@ -118,7 +113,7 @@ export default function HotContent({ initialPosts }: HotContentProps) {
                     <WatchlistMarket />
                   </Suspense>
                 </div>
-                <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+                <div style={{ flexShrink: 0 }}>
                   <Suspense
                     fallback={
                       <div
