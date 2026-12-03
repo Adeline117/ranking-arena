@@ -3257,6 +3257,55 @@ describe('fenced write connect retry (#811)', () => {
     }
   })
 
+  it('does not retry when the backoff would leave less than the required write budget', async () => {
+    const warns = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const clock = { now: 1_000 }
+      const database = databaseHarness(
+        [{ operation: 'activate' }, { operation: 'renew' }, { connectError: poolTimeout() }],
+        [],
+        true
+      )
+      let writeConnects = 0
+      const connect = jest.fn(async () => {
+        if (database.remainingBehaviors.length === 1) {
+          writeConnects += 1
+          // The pool timeout ate the budget: the write deadline (at most
+          // start + 120 s write cap) is now 15 s away, under the 20 s floor.
+          clock.now = 1_000 + WORKER_DB_FENCE_WRITE_QUERY_CAP_MS - 15_000
+        }
+        return database.connect()
+      })
+      const result = await acquireWorkerDbFenceAuthority({
+        connect,
+        heartbeat: heartbeat(),
+        monotonicNow: () => clock.now,
+        redis: redisHarness([
+          scriptResult(1, INITIAL_CONTROL_TIME),
+          scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME),
+          scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME, 0),
+        ]),
+      })
+      if (result.status !== 'active') throw new Error('expected active fence')
+
+      await expect(result.fence.withFencedWrite(async () => 'must-not-run')).rejects.toMatchObject({
+        code: 'control_plane_unavailable',
+        operation: 'write',
+      })
+
+      expect(writeConnects).toBe(1)
+      expect(fenceLines(warns).filter((line) => line.includes('write connect failed'))).toEqual([])
+      expect(fenceLines(errors).filter((line) => line.includes('DB fence lost'))).toEqual([
+        expect.stringMatching(/^\[ingest-worker\] DB fence lost on write at connect /),
+      ])
+      expect(database.remainingBehaviors).toHaveLength(0)
+    } finally {
+      warns.mockRestore()
+      errors.mockRestore()
+    }
+  })
+
   it('fences at connect once the bounded retries are spent', async () => {
     const warns = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
     const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
