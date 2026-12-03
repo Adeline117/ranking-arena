@@ -3,6 +3,7 @@ import {
   formatWeeklyWinRate,
   isWeeklyPodiumEligible,
   isWeeklyRoiCapped,
+  isOfficialWeekCurrent,
   isWeeklyRoiContradictory,
   weeklyTraderHref,
 } from './weekly-format'
@@ -78,5 +79,33 @@ describe('weekly ROI/PnL contradiction (#821)', () => {
     expect(isWeeklyRoiContradictory({ roi: 10_000, pnl: { value: 3_400 } })).toBe(false)
     expect(isWeeklyRoiContradictory({ roi: 120, pnl: { value: 0 } })).toBe(false)
     expect(isWeeklyRoiContradictory({ roi: 120, pnl: null })).toBe(false)
+  })
+})
+
+describe('isOfficialWeekCurrent (#873)', () => {
+  const at = (iso: string) => Date.parse(iso)
+
+  it('is current during the contest week and through its last day', () => {
+    const week = { endDate: '2026-12-06' }
+    expect(isOfficialWeekCurrent(week, at('2026-12-03T12:00:00Z'))).toBe(true)
+    expect(isOfficialWeekCurrent(week, at('2026-12-06T23:59:59Z'))).toBe(true)
+  })
+
+  it('allows one day of timezone grace, then expires', () => {
+    const week = { endDate: '2026-12-06' }
+    expect(isOfficialWeekCurrent(week, at('2026-12-07T23:00:00Z'))).toBe(true)
+    expect(isOfficialWeekCurrent(week, at('2026-12-08T00:00:01Z'))).toBe(false)
+  })
+
+  it('expires the week the live page kept showing (2026 W27 on 2026-12-03)', () => {
+    expect(isOfficialWeekCurrent({ endDate: '2026-07-05' }, at('2026-12-03T00:00:00Z'))).toBe(false)
+  })
+
+  it('treats an unreadable end date as expired rather than current', () => {
+    const now = at('2026-12-03T00:00:00Z')
+    expect(isOfficialWeekCurrent({ endDate: '' }, now)).toBe(false)
+    expect(isOfficialWeekCurrent({ endDate: 'next week' }, now)).toBe(false)
+    expect(isOfficialWeekCurrent({ endDate: '2026-13-45' }, now)).toBe(false)
+    expect(isOfficialWeekCurrent({ endDate: '2026-12-06' }, Number.NaN)).toBe(false)
   })
 })

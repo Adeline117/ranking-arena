@@ -86,3 +86,31 @@ export function formatWeeklyRange(asOf: string | null, language: string): string
   })
   return `${formatter.format(start)} – ${formatter.format(end)}`
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * #873: an official exchange contest is shown only while its week is still
+ * running. The reference panel kept "2026 W27" on the page for weeks after the
+ * source stopped refreshing it, next to this week's pooled ranking.
+ *
+ * `endDate` is the contest's last calendar day (YYYY-MM-DD, exchange-local).
+ * The week counts as current until the end of that day in UTC plus one day of
+ * grace for the exchange's own timezone. A date that cannot be read cannot be
+ * shown to be current, so it is treated as expired.
+ */
+export function isOfficialWeekCurrent(week: { endDate: string }, nowMs: number): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(week.endDate)
+  if (!match) return false
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const endDayStart = Date.UTC(year, month - 1, day)
+  const roundTrip = new Date(endDayStart)
+  if (
+    roundTrip.getUTCFullYear() !== year ||
+    roundTrip.getUTCMonth() !== month - 1 ||
+    roundTrip.getUTCDate() !== day
+  ) {
+    return false
+  }
+  return Number.isFinite(nowMs) && nowMs <= endDayStart + 2 * DAY_MS
+}
