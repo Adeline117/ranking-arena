@@ -849,9 +849,14 @@ function RankingTableInner(props: {
                 whiteSpace: 'nowrap',
                 fontSize: tokens.typography.fontSize.xs,
                 cursor: exchangeScoped ? 'help' : undefined,
+                textDecoration: exchangeScoped ? 'underline dotted' : undefined,
+                textUnderlineOffset: 3,
               }}
             >
-              {exchangeScoped ? t('rankWithinExchange') : t('rank')}
+              {/* #874: the 40px column fits the short label only; the longer
+                  "rank on exchange" ran into the Trader header beside it. The
+                  scoped meaning stays in the accessible name and the hint. */}
+              {t('rank')}
             </Text>
             <Box style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[2] }}>
               <Text
