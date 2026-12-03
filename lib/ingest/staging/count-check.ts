@@ -224,7 +224,7 @@ export type CountPopulationProof =
   | typeof COUNT_POPULATION_PROOF_EXHAUSTED
   | typeof COUNT_POPULATION_PROOF_REPORTED_TOTAL
 
-function isCountPopulationProof(value: unknown): value is CountPopulationProof {
+export function isCountPopulationProof(value: unknown): value is CountPopulationProof {
   return (
     value === COUNT_POPULATION_PROOF_EXHAUSTED || value === COUNT_POPULATION_PROOF_REPORTED_TOTAL
   )
