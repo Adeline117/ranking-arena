@@ -5969,7 +5969,7 @@ const en = {
   apiDocsBaseUrlNote: 'All endpoints use the {param} query parameter to select the resource.',
   apiDocsCsvTitle: 'CSV export',
   apiDocsCsvDesc:
-    'Append {param} to a list endpoint (rankings, search, platforms, history, or bulk) to download RFC-4180 CSV instead of JSON. Single-trader detail remains JSON.',
+    'Append {param} to a list endpoint (rankings, search, platforms, or bulk) to download RFC-4180 CSV instead of JSON. Single-trader detail remains JSON.',
   apiDocsEndpoints: 'Endpoints',
   apiDocsParameters: 'Parameters',
   apiDocsRequired: 'required',
@@ -5981,11 +5981,9 @@ const en = {
     'Get full details for a specific trader including performance across periods, equity curve, and positions.',
   apiDocsEpSearchDesc: 'Search for traders by name or handle. Supports fuzzy matching.',
   apiDocsEpPlatformsDesc: 'List all active exchanges with metadata including trader count.',
-  apiDocsEpHistoryDesc:
-    'Temporarily unavailable while daily-series provenance and atomic publication are being rebuilt. Requests do not consume API quota.',
   apiDocsEpBulkDesc:
     'Export top traders across all platforms in a single call. Useful for batch analysis.',
-  apiDocsParamPlatformExample: 'Exchange key (e.g. binance_futures, bybit, hyperliquid)',
+  apiDocsParamPlatformExample: 'Exchange key (e.g. binance_futures, bybit, gmx)',
   apiDocsParamPlatformKey: 'Exchange platform key',
   apiDocsParamPlatformFilter: 'Filter by platform',
   apiDocsParamTraderKey: 'Trader identifier on the platform',

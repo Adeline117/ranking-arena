@@ -5905,7 +5905,7 @@ const ko = {
   apiDocsBaseUrlNote: '모든 엔드포인트는 {param} 쿼리 매개변수로 리소스를 선택합니다.',
   apiDocsCsvTitle: 'CSV 내보내기',
   apiDocsCsvDesc:
-    '목록형 엔드포인트(rankings, search, platforms, history, bulk)에 {param}을 붙이면 JSON 대신 RFC-4180 CSV를 내려받습니다. 개별 트레이더 상세는 JSON으로 유지됩니다.',
+    '목록형 엔드포인트(rankings, search, platforms, bulk)에 {param}을 붙이면 JSON 대신 RFC-4180 CSV를 내려받습니다. 개별 트레이더 상세는 JSON으로 유지됩니다.',
   apiDocsEndpoints: '엔드포인트',
   apiDocsParameters: '매개변수',
   apiDocsRequired: '필수',
@@ -5917,11 +5917,9 @@ const ko = {
     '특정 트레이더의 기간별 성과, 자산 곡선, 포지션을 포함한 상세 정보를 가져옵니다.',
   apiDocsEpSearchDesc: '이름이나 핸들로 트레이더를 검색합니다. 유사 검색을 지원합니다.',
   apiDocsEpPlatformsDesc: '운영 중인 모든 거래소를 트레이더 수 등 메타데이터와 함께 나열합니다.',
-  apiDocsEpHistoryDesc:
-    '일별 시리즈의 출처 추적과 원자적 게시를 재구축하는 중이라 일시적으로 사용할 수 없습니다. 요청은 API 할당량을 소모하지 않습니다.',
   apiDocsEpBulkDesc:
     '한 번의 호출로 모든 플랫폼의 상위 트레이더를 내보냅니다. 일괄 분석에 유용합니다.',
-  apiDocsParamPlatformExample: '거래소 키 (예: binance_futures, bybit, hyperliquid)',
+  apiDocsParamPlatformExample: '거래소 키 (예: binance_futures, bybit, gmx)',
   apiDocsParamPlatformKey: '거래소 플랫폼 키',
   apiDocsParamPlatformFilter: '플랫폼으로 필터링',
   apiDocsParamTraderKey: '플랫폼의 트레이더 식별자',

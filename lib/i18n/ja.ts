@@ -5667,7 +5667,7 @@ const ja = {
   apiDocsBaseUrlNote: 'すべてのエンドポイントは {param} クエリパラメータでリソースを選択します。',
   apiDocsCsvTitle: 'CSVエクスポート',
   apiDocsCsvDesc:
-    '一覧系エンドポイント（rankings、search、platforms、history、bulk）に {param} を付けると、JSONの代わりにRFC-4180形式のCSVをダウンロードできます。個別トレーダー詳細はJSONのままです。',
+    '一覧系エンドポイント（rankings、search、platforms、bulk）に {param} を付けると、JSONの代わりにRFC-4180形式のCSVをダウンロードできます。個別トレーダー詳細はJSONのままです。',
   apiDocsEndpoints: 'エンドポイント',
   apiDocsParameters: 'パラメータ',
   apiDocsRequired: '必須',
@@ -5680,11 +5680,9 @@ const ja = {
   apiDocsEpSearchDesc: '名前またはハンドルでトレーダーを検索します。あいまい検索に対応。',
   apiDocsEpPlatformsDesc:
     '稼働中の全取引所をメタデータ（トレーダー数を含む）付きで一覧表示します。',
-  apiDocsEpHistoryDesc:
-    '日次シリーズの出所管理とアトミック公開を再構築中のため一時的に利用できません。リクエストはAPI枠を消費しません。',
   apiDocsEpBulkDesc:
     '1回の呼び出しで全プラットフォームの上位トレーダーをエクスポートします。一括分析に便利です。',
-  apiDocsParamPlatformExample: '取引所キー（例: binance_futures、bybit、hyperliquid）',
+  apiDocsParamPlatformExample: '取引所キー（例: binance_futures、bybit、gmx）',
   apiDocsParamPlatformKey: '取引所プラットフォームキー',
   apiDocsParamPlatformFilter: 'プラットフォームで絞り込み',
   apiDocsParamTraderKey: 'プラットフォーム上のトレーダー識別子',
