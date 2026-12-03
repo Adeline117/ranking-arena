@@ -602,6 +602,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:score-bundle-segments-pg17
 
+      - name: Prove a proven count-gated crawl keeps the board on its last passed snapshot
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:proven-count-gate-pg17
+
       - name: Prove the recorded per-source idle counts equal the public view counts
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
