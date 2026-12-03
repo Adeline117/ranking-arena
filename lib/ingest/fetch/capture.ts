@@ -205,6 +205,8 @@ export interface LeaderboardPublicRequestProjectionInput {
 
 export type LeaderboardNumericPageBinding =
   | { location: 'query'; key: string }
+  /** A query page number that starts at 0: evidence page N is requested as N - 1. */
+  | { location: 'query_zero_based'; key: string }
   | { location: 'query_offset'; key: string; page_size: number }
   | { location: 'body'; path: string[] }
 
@@ -735,6 +737,13 @@ function pageIndexFromPublicProjection(
 ): number {
   if (binding.location === 'query') {
     return canonicalPositivePageIndex(queryBindingValue(url, binding.key))
+  }
+
+  if (binding.location === 'query_zero_based') {
+    const zeroBased = canonicalNonNegativePageOffset(queryBindingValue(url, binding.key))
+    const pageIndex = zeroBased + 1
+    assertSafeInteger(pageIndex, 'public request zero-based page binding resolved page index', 1)
+    return pageIndex
   }
 
   if (binding.location === 'query_offset') {
