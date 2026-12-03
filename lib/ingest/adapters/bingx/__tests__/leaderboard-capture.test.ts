@@ -23,6 +23,8 @@ import {
 import type { FetchSession, ReplayRequestTemplate } from '../../../fetch/types'
 import { validateLeaderboardRows } from '../../../staging/validate'
 import { attemptBoundEvidenceForCapture } from '../../../testing/attempt-bound-evidence'
+import { getRegisteredMetricSourceContract } from '@/lib/metric-trust'
+import { hasRegisteredLeaderboardMetricTrust } from '../../../serving/metric-trust-publish'
 import {
   BINGX_FUTURES_LEADERBOARD_EXHAUSTION,
   BINGX_LEADERBOARD_PAGE_SIZE,
@@ -331,6 +333,25 @@ describe('bingx_futures board completeness', () => {
       roi: { fieldPath: 'data.result[].rankStat.strRecent90DaysRate' },
       pnl: { fieldPath: 'data.result[].rankStat.cumulativeProfitLoss90d' },
     })
+  })
+
+  it('claims ROI and PnL on the field paths registered for each window', async () => {
+    const contract = getRegisteredMetricSourceContract('bingx_futures')
+    expect(contract?.fields).toHaveLength(6)
+    for (const timeframe of [7, 30, 90] as const) {
+      const { parsed } = await capture(timeframe, boardAnswers(boardPages()))
+      // The window's registered field of each metric is exactly the parser's claim.
+      const registered = Object.fromEntries(
+        (contract?.fields ?? [])
+          .filter((field) => field.windowKeys.includes(`${timeframe}D`))
+          .map((field) => [field.metric, { fieldPath: field.fieldPath }])
+      )
+      expect(Object.keys(registered).sort()).toEqual(['pnl', 'roi'])
+      for (const parsedRow of parsed) {
+        expect(parsedRow.headlineMetricSources).toEqual(registered)
+      }
+      expect(hasRegisteredLeaderboardMetricTrust(source(), timeframe)).toBe(true)
+    }
   })
 
   it('keeps reading past a page with no visible row inside the derived page count', async () => {
