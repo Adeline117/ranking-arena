@@ -175,4 +175,34 @@ describe('OverviewTab account scope', () => {
       'historyVerificationTitle'
     )
   })
+
+  describe('claim prompt (#847)', () => {
+    const accountProps = {
+      ...baseProps,
+      hasMultipleAccounts: false,
+      aggregatedData: null,
+      suppressAccountContent: false,
+    }
+
+    it('is hidden for a source Arena cannot verify', () => {
+      render(<OverviewTab {...accountProps} activeAccount="bybit:primary" />)
+
+      expect(screen.queryByText('claimYourProfileShort')).not.toBeInTheDocument()
+      expect(screen.queryByText('loginToClaim')).not.toBeInTheDocument()
+    })
+
+    it('stays for a wallet source that can be claimed by signature', () => {
+      render(
+        <OverviewTab
+          {...accountProps}
+          activeAccount="hyperliquid:0xabc"
+          data={{ ...baseProps.data, source: 'hyperliquid', source_trader_id: '0xabc' }}
+          traderProfile={{ id: '0xabc', handle: '0xabc', source: 'hyperliquid' }}
+        />
+      )
+
+      expect(screen.getByText('claimYourProfileShort')).toBeInTheDocument()
+      expect(screen.getByText('loginToClaim')).toBeInTheDocument()
+    })
+  })
 })

@@ -20,6 +20,7 @@ import type { TraderProfile, TraderPerformance } from '@/lib/data/trader'
 import type { EquityCurveData } from '@/app/(app)/u/[handle]/components/types'
 import type { UnregisteredTraderData } from '@/app/(app)/trader/[handle]/TraderProfileClient'
 import { buildTraderClaimLoginHref } from '@/lib/auth/trader-claim-login'
+import { claimMethodForSource } from '@/lib/constants/trader-claim-platforms'
 import type { VerifiedTraderProfileData } from '@/app/components/trader/VerifiedTraderEditor'
 import HistoryVerificationNotice from '@/app/components/trader/HistoryVerificationNotice'
 
@@ -471,7 +472,11 @@ export const OverviewTab = React.memo(function OverviewTab({
               />
             ) : (
               !isVerifiedTrader &&
-              !claimedUser && (
+              !claimedUser &&
+              // #847: no claim prompt for a source Arena cannot verify — it only
+              // led to a disabled "not supported" button.
+              claimMethodForSource((traderProfile?.source as string) || data.source) !==
+                'unsupported' && (
                 <div
                   style={{
                     display: 'flex',
