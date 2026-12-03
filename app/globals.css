@@ -1221,6 +1221,14 @@ select:focus-visible {
   scrollbar-width: thin;
   flex-shrink: 0;
   overscroll-behavior: contain;
+  /* #875: these columns are viewport-high and scroll on their own, so a card
+     taller than the remaining space ended in a hard cut at the bottom edge
+     (homepage left column, ~1330px in a 900px-high window). Fade the last
+     24px instead of cutting it, and pad the end so the final card scrolls
+     fully clear of the fade. Column positions and widths are unchanged. */
+  padding-bottom: 24px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
 }
 
 .three-col-left::-webkit-scrollbar,
