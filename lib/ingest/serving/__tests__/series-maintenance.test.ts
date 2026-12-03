@@ -452,7 +452,7 @@ describe('trust evidence retention entrypoint', () => {
     })
 
     it('stops at the batch backstop when the clock does not move', async () => {
-      deleteBatches(Array(50).fill(100_000))
+      deleteBatches(Array(250).fill(100_000))
       const report = await retainTrustEvidence({
         env,
         rowCapStore: memoryStore(),
@@ -460,7 +460,7 @@ describe('trust evidence retention entrypoint', () => {
         sleep: async () => undefined,
       })
       expect(report).toMatchObject({
-        run: { batches: 40, deleted_rows: 4_000_000, stop_reason: 'max_batches' },
+        run: { batches: 200, deleted_rows: 20_000_000, stop_reason: 'max_batches' },
       })
     })
 
@@ -499,6 +499,35 @@ describe('trust evidence retention entrypoint', () => {
       const sql = clientQuery.mock.calls.map(([statement]) => String(statement))
       expect(sql.filter((s) => s === 'COMMIT')).toHaveLength(1)
       expect(sql.filter((s) => s === 'ROLLBACK')).toHaveLength(1)
+    })
+
+    it('keeps going through tiny batches that hit the 200-candidate scan, not the row cap', async () => {
+      // Eligible snapshots of one row each: a call starts 200 purges, deletes 200 rows.
+      const started = [200, 200, 37]
+      fakeClient(true, true, async () => {
+        const purges = started.shift() ?? 0
+        return {
+          rows: [
+            {
+              result: {
+                mode: 'delete',
+                eligible_snapshots_total: 437,
+                deleted: { rows: purges, snapshot_rows: purges, purges_started: purges },
+              },
+            },
+          ],
+        }
+      })
+      const report = await retainTrustEvidence({
+        env,
+        rowCapStore: memoryStore(),
+        now: () => OUTSIDE_WINDOW,
+        sleep: async () => undefined,
+      })
+      expect(retentionCalls()).toHaveLength(3)
+      expect(report).toMatchObject({
+        run: { batches: 3, deleted_rows: 437, stop_reason: 'drained' },
+      })
     })
 
     it('stops when another purge holds the database lock', async () => {

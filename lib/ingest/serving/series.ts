@@ -282,8 +282,15 @@ const processRowCapStore = memoryRowCapStore()
  * i.e. <= 2 min per batch inside a 20-minute budget.
  */
 export const TRUST_EVIDENCE_RETENTION_RUN_BUDGET_MS = 20 * 60 * 1000
-/** Backstop on batches per run (40 x 100k = 4M rows) should the clock not move. */
-export const TRUST_EVIDENCE_RETENTION_MAX_BATCHES = 40
+/**
+ * Backstop on batches per run should the clock not move; the run budget is
+ * what normally ends a run. Many eligible snapshots hold a single row (their
+ * entries were downsampled long ago), and one call starts at most 200 new
+ * purges, so such batches are tiny and need more than a 100k-row count.
+ */
+export const TRUST_EVIDENCE_RETENTION_MAX_BATCHES = 200
+/** arena.retain_trust_evidence's per-call candidate scan (c_candidate_scan, 20261118135918). */
+export const TRUST_EVIDENCE_RETENTION_CANDIDATES_PER_BATCH = 200
 /** Pause between batches so autovacuum, the checkpointer and ingest writers get room. */
 export const TRUST_EVIDENCE_RETENTION_BATCH_PAUSE_MS = 2_000
 
@@ -488,8 +495,11 @@ export async function retainTrustEvidence(
       if (rowCap !== batchCap) {
         await store.set(TRUST_EVIDENCE_RETENTION_ROW_CAP_KEY, String(rowCap))
       }
-      // A batch that did not use its whole row budget found nothing more in scope.
-      if (batchRows < batchCap) {
+      // A batch ends on its row budget or after starting
+      // TRUST_EVIDENCE_RETENTION_CANDIDATES_PER_BATCH new purges (the
+      // function's candidate scan). Below both, nothing more was in scope.
+      const purgesStarted = finiteOrNull(deleted.purges_started) ?? 0
+      if (batchRows < batchCap && purgesStarted < TRUST_EVIDENCE_RETENTION_CANDIDATES_PER_BATCH) {
         run.stop_reason = 'drained'
         break
       }
