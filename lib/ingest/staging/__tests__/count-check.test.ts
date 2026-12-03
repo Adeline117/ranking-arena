@@ -4,6 +4,7 @@ import { getIngestPool } from '../../db'
 import {
   COUNT_POPULATION_PROOF_META_KEY,
   COUNT_POPULATION_PROOF_REPORTED_TOTAL,
+  COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY,
   SHIFT_QUORUM_MAX_AGE_DAYS,
   median,
   evaluateCount,
@@ -353,6 +354,110 @@ describe('getCountBaseline — 独立观测周期', () => {
         shifted: true,
         shiftAcknowledged: true,
       })
+    })
+  })
+
+  describe('自报总数佐证的下行 level-shift：两轮确认 (#893)', () => {
+    const corroborated = (actual_count: number, cycle_id: string, overrides = {}) => ({
+      actual_count,
+      cycle_id,
+      explicit_cycle: true,
+      population_proof: 'exhausted',
+      reported_total_corroborated: true,
+      ...overrides,
+    })
+    const current = {
+      actualCount: 80,
+      cycleId: 'drop-b',
+      populationProof: 'exhausted' as const,
+      reportedTotalCorroborated: true,
+    }
+    const pending = {
+      baseline: 100,
+      isBootstrap: false,
+    }
+
+    it('当前轮与最近一个独立 cycle 都穷尽且有自报总数佐证：第二轮即采纳，不读运维确认', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: passingBaseline }).mockResolvedValueOnce({
+        // 再往前一轮还是旧水平：三轮 quorum 的离散度过不了。
+        rows: [corroborated(81, 'drop-a'), corroborated(100, 'old')],
+      })
+
+      const result = await getCountBaseline(19, 7, 100, current)
+
+      expect(result).toEqual({
+        baseline: 81,
+        isBootstrap: false,
+        shifted: true,
+        shiftProvenExhausted: true,
+        shiftCorroboratedQuorum: true,
+      })
+      expect(evaluateCount(80, result.baseline).passed).toBe(true)
+      expect(mockQuery).toHaveBeenCalledTimes(2)
+      expect(String(mockQuery.mock.calls[1][0])).toContain(
+        `(meta->'${COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY}' = 'true'::jsonb)`
+      )
+    })
+
+    it('只有当前这一轮（没有别的独立 cycle）：不采纳', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: passingBaseline }).mockResolvedValueOnce({ rows: [] })
+
+      await expect(getCountBaseline(19, 7, 100, current)).resolves.toEqual(pending)
+    })
+
+    it.each([
+      [
+        '上一轮没有佐证',
+        [corroborated(80, 'drop-a', { reported_total_corroborated: null })],
+        current,
+      ],
+      ['上一轮没有证明', [corroborated(80, 'drop-a', { population_proof: null })], current],
+      [
+        '上一轮是自报总数证明而非穷尽',
+        [corroborated(80, 'drop-a', { population_proof: 'reported_population_verified' })],
+        current,
+      ],
+      ['上一轮没有显式 cycle', [corroborated(80, 'drop-a', { explicit_cycle: false })], current],
+      [
+        '当前轮没有佐证',
+        [corroborated(80, 'drop-a')],
+        { ...current, reportedTotalCorroborated: false },
+      ],
+      ['当前轮没有证明', [corroborated(80, 'drop-a')], { ...current, populationProof: null }],
+      ['两轮相差超过离散度上限', [corroborated(60, 'drop-a')], current],
+      // 最近的独立 cycle 仍是旧水平，更早的一轮不能顶替它。
+      ['最近一轮仍是旧水平', [corroborated(100, 'old'), corroborated(80, 'drop-a')], current],
+    ])('%s：仍按三轮规则，不提前采纳', async (_label, rows, observation) => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: passingBaseline })
+        .mockResolvedValueOnce({ rows })
+        .mockResolvedValueOnce({ rows: [{ ack: null }] })
+
+      const result = await getCountBaseline(19, 7, 100, observation)
+
+      expect(result.shifted).toBeUndefined()
+      expect(result.baseline).toBe(100)
+      expect(evaluateCount(observation.actualCount, result.baseline).passed).toBe(false)
+    })
+
+    it('上行不走两轮规则', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: passingBaseline })
+        .mockResolvedValueOnce({ rows: [corroborated(121, 'up-a')] })
+
+      await expect(getCountBaseline(19, 7, 100, { ...current, actualCount: 120 })).resolves.toEqual(
+        pending
+      )
+    })
+
+    it('偏差没超过容差时不动基线', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: passingBaseline })
+        .mockResolvedValueOnce({ rows: [corroborated(95, 'a')] })
+
+      await expect(getCountBaseline(19, 7, 100, { ...current, actualCount: 95 })).resolves.toEqual(
+        pending
+      )
     })
   })
 

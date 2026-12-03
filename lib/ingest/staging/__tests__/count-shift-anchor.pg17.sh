@@ -168,6 +168,43 @@ next-2 292 base 293 PASS shift adopted proven exhausted
 next-3 293 base 293 PASS" \
   "$(replay "$PROVEN_SEQUENCE")"
 
+# #893: the same proven sequence where the exchange-reported total checked
+# every exhaustion proof. The drop is adopted on the second independent cycle
+# (G, with F before it) instead of the third; the retries of cycle F only ever
+# see cycle E before them, so a retry can never be the confirming crawl.
+CORROBORATED_SEQUENCE="$(echo "$PROVEN_SEQUENCE" | sed 's/"proof":"exhausted"}/"proof":"exhausted","corroborated":true}/')"
+G_UNCORROBORATED_SEQUENCE="$(echo "$CORROBORATED_SEQUENCE" | sed 's/"cycle":"G","count":293,"proof":"exhausted","corroborated":true}/"cycle":"G","count":293,"proof":"exhausted"}/')"
+
+reset_fixture '{}'
+assert_replay "a corroborated exhausted drop is adopted on the second independent cycle" \
+"11-26T17:11 341 base 237 fail
+11-26T17:16 341 base 237 fail
+11-26T21:58 342 base 341 PASS shift adopted
+11-27T02:58 333 base 341 PASS
+11-27T07:58 334 base 341 PASS
+11-27T12:58 294 base 334 fail
+11-27T13:11 293 base 334 fail
+11-27T13:14 293 base 334 fail
+next-1 293 base 293 PASS shift adopted proven exhausted corroborated quorum
+next-2 292 base 293 PASS
+next-3 293 base 293 PASS" \
+  "$(replay "$CORROBORATED_SEQUENCE")"
+
+reset_fixture '{}'
+assert_replay "an uncorroborated crawl waits for the full three-cycle quorum" \
+"11-26T17:11 341 base 237 fail
+11-26T17:16 341 base 237 fail
+11-26T21:58 342 base 341 PASS shift adopted
+11-27T02:58 333 base 341 PASS
+11-27T07:58 334 base 341 PASS
+11-27T12:58 294 base 334 fail
+11-27T13:11 293 base 334 fail
+11-27T13:14 293 base 334 fail
+next-1 293 base 334 fail
+next-2 292 base 293 PASS shift adopted proven exhausted
+next-3 293 base 293 PASS" \
+  "$(replay "$G_UNCORROBORATED_SEQUENCE")"
+
 reset_fixture '{}'
 assert_replay "one unproven crawl in the quorum keeps the drop pending" \
 "11-26T17:11 341 base 237 fail
