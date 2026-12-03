@@ -9,7 +9,6 @@ import { formatTimeAgo } from '@/lib/utils/date'
 import { renderContentWithLinks, ARENA_PURPLE } from '@/lib/utils/content'
 import { DynamicCommentsModal as CommentsModal } from '../../ui/Dynamic'
 import { AvatarLink, PostModal, CustomPollCard, PostDetailActions } from '.'
-import LevelBadge from '@/app/components/user/LevelBadge'
 import type { PostWithUserState } from '@/lib/types'
 import type { Comment } from '../hooks/usePostComments'
 import type { ReplyTarget, ReplyTargetSetter } from '../comments/reply-types'
@@ -216,7 +215,6 @@ export default function PostDetailView({
         ) : (
           <span>user</span>
         )}
-        <LevelBadge exp={openPost.author_exp || 0} size="sm" />
         <span>·</span>
         <span>{formatTimeAgo(openPost.created_at, language as 'zh' | 'en')}</span>
         <span>·</span>
