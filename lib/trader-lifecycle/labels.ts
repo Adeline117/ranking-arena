@@ -10,14 +10,14 @@
  *
  * Labels are soft: nothing is deleted. Each read surface may opt in to skip
  * archive candidates through TRADER_LIFECYCLE_FILTER, a comma list of
- * surfaces (`search`, `sitemap`, `crawl`). The default is empty: every
+ * surfaces (`sitemap`, `crawl`; search is not wired yet). The default is empty: every
  * surface behaves exactly as before and issues no lifecycle query.
  */
 
 export const TRADER_LIFECYCLE_LABELS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'] as const
 export type TraderLifecycle = (typeof TRADER_LIFECYCLE_LABELS)[number]
 
-export const TRADER_LIFECYCLE_SURFACES = ['search', 'sitemap', 'crawl'] as const
+export const TRADER_LIFECYCLE_SURFACES = ['sitemap', 'crawl'] as const
 export type TraderLifecycleSurface = (typeof TRADER_LIFECYCLE_SURFACES)[number]
 
 export const TRADER_LIFECYCLE_FILTER_ENV = 'TRADER_LIFECYCLE_FILTER'

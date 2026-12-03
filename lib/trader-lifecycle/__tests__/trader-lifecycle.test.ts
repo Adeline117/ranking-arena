@@ -9,13 +9,13 @@ import {
 describe('lifecycle filter switch', () => {
   it('is off for every surface by default', () => {
     expect(enabledLifecycleSurfaces({}).size).toBe(0)
-    expect(excludedLifecycles('search', {})).toEqual([])
+    expect(excludedLifecycles('sitemap', {})).toEqual([])
   })
 
   it('turns on only the named surfaces and never skips T1 or T2', () => {
-    const env = { TRADER_LIFECYCLE_FILTER: ' Sitemap, crawl ,bogus' }
+    // search is not wired to a production path yet, so it is not a surface.
+    const env = { TRADER_LIFECYCLE_FILTER: ' Sitemap, crawl ,bogus,search' }
     expect([...enabledLifecycleSurfaces(env)].sort()).toEqual(['crawl', 'sitemap'])
-    expect(excludedLifecycles('search', env)).toEqual([])
     expect(excludedLifecycles('sitemap', env)).toEqual(['T3', 'T6', 'T7'])
   })
 })
@@ -34,7 +34,7 @@ describe('filterByTraderLifecycle', () => {
   it('issues no query and keeps everything when off', async () => {
     const rpc = jest.fn()
     await expect(
-      filterByTraderLifecycle({ rpc } as never, 'search', items, keyOf, {})
+      filterByTraderLifecycle({ rpc } as never, 'sitemap', items, keyOf, {})
     ).resolves.toEqual(items)
     expect(rpc).not.toHaveBeenCalled()
   })
@@ -47,8 +47,8 @@ describe('filterByTraderLifecycle', () => {
       ],
       error: null,
     })
-    const kept = await filterByTraderLifecycle({ rpc } as never, 'search', items, keyOf, {
-      TRADER_LIFECYCLE_FILTER: 'search',
+    const kept = await filterByTraderLifecycle({ rpc } as never, 'sitemap', items, keyOf, {
+      TRADER_LIFECYCLE_FILTER: 'sitemap',
     })
     expect(kept.map((item) => item.id)).toEqual(['b', 'c'])
     expect(rpc).toHaveBeenCalledWith('arena_trader_lifecycle_lookup', {
