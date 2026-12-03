@@ -104,6 +104,24 @@ export const WORKER_DB_FENCE_RENEW_RETRY_MAX_RETRIES = 5
 export const WORKER_DB_FENCE_RENEW_RETRY_MIN_REMAINING_MS =
   INGEST_DB_CONNECTION_TIMEOUT_MS + WORKER_DB_FENCE_WRITE_FINALIZE_MARGIN_MS
 
+/**
+ * Bounded replay of a fenced write's pool checkout (#853).
+ *
+ * The first control step of a write only takes a client from the ingest pool
+ * (INGEST_DB_CONNECTION_TIMEOUT_MS). When that fails no SQL has been sent, so
+ * nothing took effect and nothing says the authority is gone: a busy pool or
+ * a slow moment of the database is enough. Fencing the whole regional
+ * authority for it restarted the worker about 25 times in one week and threw
+ * away every in-flight crawl each time.
+ *
+ * So the checkout alone is replayed, with exponential backoff, inside this
+ * write's own deadline: a retry is taken only while one more full checkout
+ * still fits before the write deadline after the backoff. Retrying never
+ * moves a deadline, and BEGIN and every later step still fence at once.
+ */
+export const WORKER_DB_FENCE_WRITE_CONNECT_RETRY_BASE_DELAY_MS = 1_000
+export const WORKER_DB_FENCE_WRITE_CONNECT_MAX_RETRIES = 2
+
 const MAX_SAFE_DATABASE_INTEGER = 9_007_199_254_740_000
 const DATABASE_RESULT_ALIAS = 'worker_db_fence'
 const CANONICAL_DECIMAL = /^[1-9][0-9]*$/
@@ -1416,7 +1434,44 @@ export async function acquireWorkerDbFenceAuthority({
     try {
       scheduleWriteDeadline()
       if (writeAbortController.signal.aborted) throw writeAbortError()
-      const connecting = connect().then((connectedClient) => {
+      const connectWithRetry = async (): Promise<WorkerDbFenceClient> => {
+        for (let retries = 0; ; retries += 1) {
+          try {
+            return await connect()
+          } catch (error) {
+            const delayMs = WORKER_DB_FENCE_WRITE_CONNECT_RETRY_BASE_DELAY_MS * 2 ** retries
+            const remainingAfterDelayMs = writeDeadlineAt - monotonicNow() - delayMs
+            if (
+              retries >= WORKER_DB_FENCE_WRITE_CONNECT_MAX_RETRIES ||
+              remainingAfterDelayMs < INGEST_DB_CONNECTION_TIMEOUT_MS ||
+              writeAbortController.signal.aborted ||
+              !isActive()
+            ) {
+              throw error
+            }
+            console.warn(
+              `[worker-db-fence] fenced write could not take a database connection; ` +
+                `retry ${retries + 1}/${WORKER_DB_FENCE_WRITE_CONNECT_MAX_RETRIES} in ${delayMs} ms`
+            )
+            await new Promise<void>((resolve) => {
+              const signal = writeAbortController.signal
+              const wake = () => {
+                clearTimeout(timer)
+                signal.removeEventListener('abort', wake)
+                resolve()
+              }
+              const timer = setTimeout(wake, delayMs)
+              timer.unref?.()
+              signal.addEventListener('abort', wake, { once: true })
+            })
+            // The authority or this write ended during the backoff: stop here
+            // with that reason instead of taking a client nobody will use.
+            if (writeAbortController.signal.aborted) throw writeAbortError()
+            if (!isActive()) throw dbFenceError('invalid_state', 'write', 'reacquire')
+          }
+        }
+      }
+      const connecting = connectWithRetry().then((connectedClient) => {
         if (writeAbortController.signal.aborted) {
           destroyClient(connectedClient, true)
           throw writeAbortError()
