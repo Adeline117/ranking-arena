@@ -5969,7 +5969,7 @@ const en = {
   apiDocsBaseUrlNote: 'All endpoints use the {param} query parameter to select the resource.',
   apiDocsCsvTitle: 'CSV export',
   apiDocsCsvDesc:
-    'Append {param} to a list endpoint (rankings, search, platforms, history, or bulk) to download RFC-4180 CSV instead of JSON. Single-trader detail remains JSON.',
+    'Append {param} to a list endpoint (rankings, search, platforms, or bulk) to download RFC-4180 CSV instead of JSON. Single-trader detail remains JSON.',
   apiDocsEndpoints: 'Endpoints',
   apiDocsParameters: 'Parameters',
   apiDocsRequired: 'required',
@@ -5981,11 +5981,9 @@ const en = {
     'Get full details for a specific trader including performance across periods, equity curve, and positions.',
   apiDocsEpSearchDesc: 'Search for traders by name or handle. Supports fuzzy matching.',
   apiDocsEpPlatformsDesc: 'List all active exchanges with metadata including trader count.',
-  apiDocsEpHistoryDesc:
-    'Temporarily unavailable while daily-series provenance and atomic publication are being rebuilt. Requests do not consume API quota.',
   apiDocsEpBulkDesc:
     'Export top traders across all platforms in a single call. Useful for batch analysis.',
-  apiDocsParamPlatformExample: 'Exchange key (e.g. binance_futures, bybit, hyperliquid)',
+  apiDocsParamPlatformExample: 'Exchange key (e.g. binance_futures, bybit, gmx)',
   apiDocsParamPlatformKey: 'Exchange platform key',
   apiDocsParamPlatformFilter: 'Filter by platform',
   apiDocsParamTraderKey: 'Trader identifier on the platform',
@@ -6065,9 +6063,9 @@ const en = {
   termsSec6Title: '6. Limitation of Liability',
   termsSec6Body:
     'To the maximum extent permitted by law, Arena and its operators shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to loss of profits, data, or trading capital, arising from your use of or inability to use the platform.\n\nOur total liability for any claim shall not exceed the amount you paid to Arena in the 12 months preceding the claim, or $100 USD, whichever is greater.',
-  termsSec7Title: '7. Pro Subscription',
+  termsSec7Title: '7. Fees and Pro Subscription',
   termsSec7Body:
-    'Pro subscriptions are billed monthly or annually via Stripe. Refunds are handled on a case-by-case basis. You may cancel your subscription at any time; access continues until the end of the billing period.',
+    'Arena is currently in Beta: every feature is free, and no payment or payment method is required.\n\nIf a paid Pro subscription is introduced later, we will announce it on the site before any charge begins. Subscriptions would then be billed monthly or annually via Stripe; you may cancel at any time, and access continues until the end of the billing period. Refunds are handled on a case-by-case basis.',
   termsSec8Title: '8. Governing Law',
   termsSec8Body:
     'These Terms shall be governed by and construed in accordance with the laws of the applicable jurisdiction. Any disputes arising from these Terms or your use of Arena shall be resolved through good-faith negotiation first, then binding arbitration if necessary.',

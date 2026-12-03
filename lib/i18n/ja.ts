@@ -5667,7 +5667,7 @@ const ja = {
   apiDocsBaseUrlNote: 'すべてのエンドポイントは {param} クエリパラメータでリソースを選択します。',
   apiDocsCsvTitle: 'CSVエクスポート',
   apiDocsCsvDesc:
-    '一覧系エンドポイント（rankings、search、platforms、history、bulk）に {param} を付けると、JSONの代わりにRFC-4180形式のCSVをダウンロードできます。個別トレーダー詳細はJSONのままです。',
+    '一覧系エンドポイント（rankings、search、platforms、bulk）に {param} を付けると、JSONの代わりにRFC-4180形式のCSVをダウンロードできます。個別トレーダー詳細はJSONのままです。',
   apiDocsEndpoints: 'エンドポイント',
   apiDocsParameters: 'パラメータ',
   apiDocsRequired: '必須',
@@ -5680,11 +5680,9 @@ const ja = {
   apiDocsEpSearchDesc: '名前またはハンドルでトレーダーを検索します。あいまい検索に対応。',
   apiDocsEpPlatformsDesc:
     '稼働中の全取引所をメタデータ（トレーダー数を含む）付きで一覧表示します。',
-  apiDocsEpHistoryDesc:
-    '日次シリーズの出所管理とアトミック公開を再構築中のため一時的に利用できません。リクエストはAPI枠を消費しません。',
   apiDocsEpBulkDesc:
     '1回の呼び出しで全プラットフォームの上位トレーダーをエクスポートします。一括分析に便利です。',
-  apiDocsParamPlatformExample: '取引所キー（例: binance_futures、bybit、hyperliquid）',
+  apiDocsParamPlatformExample: '取引所キー（例: binance_futures、bybit、gmx）',
   apiDocsParamPlatformKey: '取引所プラットフォームキー',
   apiDocsParamPlatformFilter: 'プラットフォームで絞り込み',
   apiDocsParamTraderKey: 'プラットフォーム上のトレーダー識別子',
@@ -5764,9 +5762,9 @@ const ja = {
   termsSec6Title: '6. 責任の制限',
   termsSec6Body:
     '法律で認められる最大限の範囲において、Arena およびその運営者は、本プラットフォームの利用または利用不能から生じる、利益・データ・取引資金の損失を含むがこれに限られない、間接的・付随的・特別・結果的または懲罰的損害について一切責任を負いません。\n\nいかなる請求に対する当社の総責任額も、請求発生前12か月間にお客様が Arena に支払った金額、または100米ドルのいずれか大きい方を超えないものとします。',
-  termsSec7Title: '7. Pro サブスクリプション',
+  termsSec7Title: '7. 料金と Pro サブスクリプション',
   termsSec7Body:
-    'Pro サブスクリプションは Stripe を通じて月額または年額で課金されます。返金は個別に対応します。サブスクリプションはいつでも解約でき、アクセスは課金期間の終了まで継続します。',
+    'Arena は現在ベータ期間中で、すべての機能を無料でご利用いただけます。お支払いや支払い方法の登録は不要です。\n\n今後、有料の Pro サブスクリプションを導入する場合は、課金開始前にサイト上でお知らせします。その場合、サブスクリプションは Stripe を通じて月額または年額で課金されます。いつでも解約でき、アクセスは課金期間の終了まで継続します。返金は個別に対応します。',
   termsSec8Title: '8. 準拠法',
   termsSec8Body:
     '本規約は、適用される法域の法律に準拠し、これに従って解釈されます。本規約またはお客様による Arena の利用から生じる紛争は、まず誠実な交渉によって解決し、必要に応じて拘束力のある仲裁によって解決するものとします。',

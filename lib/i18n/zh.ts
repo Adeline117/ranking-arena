@@ -5822,7 +5822,7 @@ const zh = {
   apiDocsBaseUrlNote: '所有接口都通过 {param} 查询参数选择资源。',
   apiDocsCsvTitle: 'CSV 导出',
   apiDocsCsvDesc:
-    '在列表类接口（rankings、search、platforms、history、bulk）后加上 {param}，即可下载 RFC-4180 CSV 而非 JSON。单个交易员详情仍为 JSON。',
+    '在列表类接口（rankings、search、platforms、bulk）后加上 {param}，即可下载 RFC-4180 CSV 而非 JSON。单个交易员详情仍为 JSON。',
   apiDocsEndpoints: '接口',
   apiDocsParameters: '参数',
   apiDocsRequired: '必填',
@@ -5832,9 +5832,8 @@ const zh = {
   apiDocsEpTraderDetailDesc: '获取单个交易员的完整详情，包括各周期绩效、权益曲线与持仓。',
   apiDocsEpSearchDesc: '按名称或用户名搜索交易员，支持模糊匹配。',
   apiDocsEpPlatformsDesc: '列出所有在用交易所及其元数据（含交易员数量）。',
-  apiDocsEpHistoryDesc: '每日序列的来源追溯与原子发布正在重建，暂不可用。请求不消耗 API 额度。',
   apiDocsEpBulkDesc: '一次调用导出所有平台的头部交易员，适合批量分析。',
-  apiDocsParamPlatformExample: '交易所键（如 binance_futures、bybit、hyperliquid）',
+  apiDocsParamPlatformExample: '交易所键（如 binance_futures、bybit、gmx）',
   apiDocsParamPlatformKey: '交易所平台键',
   apiDocsParamPlatformFilter: '按平台筛选',
   apiDocsParamTraderKey: '交易员在该平台上的标识',
@@ -5910,9 +5909,9 @@ const zh = {
   termsSec6Title: '6. 责任限制',
   termsSec6Body:
     '在法律允许的最大范围内，Arena 及其运营者不对任何间接、附带、特殊、后果性或惩罚性损害赔偿承担责任，包括但不限于利润损失、数据损失或交易资本损失，无论该等损害是因您使用或无法使用本平台而产生。\n\n我们对任何索赔的总责任不超过您在索赔前 12 个月内向 Arena 支付的金额或 100 美元（以较大者为准）。',
-  termsSec7Title: '7. Pro 订阅',
+  termsSec7Title: '7. 费用与 Pro 订阅',
   termsSec7Body:
-    'Pro 订阅通过 Stripe 按月或按年计费。退款根据具体情况处理。您可以随时取消订阅；访问权限持续到计费周期结束。',
+    'Arena 目前处于 Beta 阶段，全部功能免费，无需付款或绑定支付方式。\n\n如果将来推出付费的 Pro 订阅，我们会在开始收费前于站内公告。届时订阅通过 Stripe 按月或按年计费；您可以随时取消，访问权限持续到计费周期结束。退款根据具体情况处理。',
   termsSec8Title: '8. 适用法律',
   termsSec8Body:
     '本条款受适用管辖区法律管辖并按其解释。因本条款或您使用 Arena 而产生的任何争议应首先通过善意协商解决，必要时通过具有约束力的仲裁解决。',
