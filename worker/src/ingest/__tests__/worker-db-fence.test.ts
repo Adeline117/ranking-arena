@@ -7,6 +7,7 @@ import {
   WORKER_DB_FENCE_FULL_BUDGET_WAIT_MAX_MS,
   WORKER_DB_FENCE_WRITE_CAP_ENV,
   WORKER_DB_FENCE_WRITE_CAP_MAX_MS,
+  WORKER_DB_FENCE_WRITE_CONNECT_MAX_RETRIES,
   WORKER_DB_FENCE_WRITE_LOCK_TIMEOUT_MS,
   WORKER_DB_FENCE_WRITE_QUERY_CAP_MS,
   WORKER_DB_FENCE_WRITE_TRANSACTION_CAP_MS,
@@ -1641,6 +1642,144 @@ describe('periodic DB renewal retry after a not-applied failure (#806)', () => {
       expect(fence.state).toBe('active')
       await fence.release()
       expect(database.remainingBehaviors).toHaveLength(0)
+    })
+  })
+
+  describe('fenced write pool checkout retry (#853)', () => {
+    const connectRetryLines = (spy: jest.SpyInstance) =>
+      lines(spy).filter((line) => line.includes('could not take a database connection'))
+
+    it('keeps authority when one checkout fails and the retry succeeds', async () => {
+      await withRetryHarness(async ({ errors, warns }) => {
+        const clock = { now: 0 }
+        const database = databaseHarness(
+          [
+            { operation: 'activate' },
+            { operation: 'renew' },
+            { connectError: codelessError('timeout exceeded when trying to connect') },
+            { operation: 'write' },
+            { operation: 'release' },
+          ],
+          [],
+          true
+        )
+        const fence = await acquireAt(clock, database, retryRedis(0))
+
+        const write = fence.withFencedWrite(async () => 'saved')
+        await settleUntil(() => connectRetryLines(warns).length === 1)
+        expect(connectRetryLines(warns)[0]).toBe(
+          '[worker-db-fence] fenced write could not take a database connection; retry 1/2 in 1000 ms'
+        )
+        expect(fence.state).toBe('active')
+
+        clock.now = 1_000
+        await jest.advanceTimersByTimeAsync(1_000)
+        await expect(write).resolves.toBe('saved')
+
+        expect(fence.state).toBe('active')
+        expect(fence.signal.aborted).toBe(false)
+        expect(lines(errors).some((line) => line.includes('DB fence lost'))).toBe(false)
+        await fence.release()
+        expect(database.remainingBehaviors).toHaveLength(0)
+      })
+    })
+
+    it('still gives up the authority when every checkout fails', async () => {
+      await withRetryHarness(async ({ errors, warns }) => {
+        const clock = { now: 0 }
+        const database = databaseHarness(
+          [
+            { operation: 'activate' },
+            { operation: 'renew' },
+            { connectError: codelessError('connect timeout') },
+            { connectError: codelessError('connect timeout') },
+            { connectError: codelessError('connect timeout') },
+            { operation: 'release' },
+          ],
+          [],
+          true
+        )
+        const fence = await acquireAt(clock, database, retryRedis(0))
+
+        const write = fence.withFencedWrite(async () => 'must-not-run')
+        const failed = expect(write).rejects.toMatchObject({
+          code: 'control_plane_unavailable',
+          operation: 'write',
+          retryPolicy: 'reacquire',
+        })
+        await settleUntil(() => connectRetryLines(warns).length === 1)
+        clock.now = 1_000
+        await jest.advanceTimersByTimeAsync(1_000)
+        await settleUntil(() => connectRetryLines(warns).length === 2)
+        clock.now = 3_000
+        await jest.advanceTimersByTimeAsync(2_000)
+        await failed
+
+        expect(connectRetryLines(warns)).toHaveLength(WORKER_DB_FENCE_WRITE_CONNECT_MAX_RETRIES)
+        expect(lines(errors)).toContain(
+          '[ingest-worker] DB fence lost on write at connect (control_plane_unavailable) cause: Error'
+        )
+        expect(fence.state).not.toBe('active')
+      })
+    })
+
+    it('does not retry when another full checkout no longer fits the write deadline', async () => {
+      await withRetryHarness(async ({ errors, warns }) => {
+        const clock = { now: 0 }
+        const database = databaseHarness(
+          [
+            { operation: 'activate' },
+            { operation: 'renew' },
+            { connectError: codelessError('connect timeout') },
+            { operation: 'release' },
+          ],
+          [],
+          true
+        )
+        const fence = await acquireAt(clock, database, retryRedis(0))
+
+        // Old deadline 150 000 - finalize 10 000 = 140 000; 9 000 ms are left,
+        // less than the backoff plus one connection acquisition.
+        clock.now = 131_000
+        await expect(fence.withFencedWrite(async () => 'must-not-run')).rejects.toMatchObject({
+          code: 'control_plane_unavailable',
+          operation: 'write',
+        })
+
+        expect(connectRetryLines(warns)).toEqual([])
+        expect(
+          lines(errors).some((line) => line.includes('DB fence lost on write at connect'))
+        ).toBe(true)
+        expect(fence.state).not.toBe('active')
+      })
+    })
+
+    it('stops retrying when the authority is released during the backoff', async () => {
+      await withRetryHarness(async ({ warns }) => {
+        const clock = { now: 0 }
+        const database = databaseHarness(
+          [
+            { operation: 'activate' },
+            { operation: 'renew' },
+            { connectError: codelessError('connect timeout') },
+            { operation: 'release' },
+          ],
+          [],
+          true
+        )
+        const fence = await acquireAt(clock, database, retryRedis(0))
+
+        const write = fence.withFencedWrite(async () => 'must-not-run')
+        const failed = expect(write).rejects.toMatchObject({ operation: 'write' })
+        await settleUntil(() => connectRetryLines(warns).length === 1)
+
+        const released = fence.release()
+        await failed
+        await released
+        expect(connectRetryLines(warns)).toHaveLength(1)
+        expect(database.connect).toHaveBeenCalledTimes(4)
+        expect(database.remainingBehaviors).toHaveLength(0)
+      })
     })
   })
 })
