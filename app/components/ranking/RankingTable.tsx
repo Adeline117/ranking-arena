@@ -1234,7 +1234,7 @@ function RankingTableInner(props: {
                   onSortChange={handleSort}
                 />
                 <div className="mrow-list">
-                  {sortedTraders.slice(0, cardVisibleCount).map((trader, idx) => {
+                  {sortedTraders.slice(0, cardVisibleCount).map((trader) => {
                     const rank = displayRankFor(trader)
                     const presentationTrader = normalizeTraderArenaScoreForPresentation(trader)
                     return (
@@ -1249,20 +1249,6 @@ function RankingTableInner(props: {
                             parseSourceInfo={parseSourceInfoWithT}
                           />
                         </SectionErrorBoundary>
-                        {!props.loggedIn && idx === 7 && (
-                          <button
-                            type="button"
-                            className="ranking-inline-signup"
-                            onClick={() => useLoginModal.getState().openLoginModal()}
-                          >
-                            <Text size="sm" weight="semibold">
-                              {t('rankingSignUpFree')}
-                            </Text>
-                            <Text size="xs" color="secondary">
-                              {t('rankingInlineSignupNote')}
-                            </Text>
-                          </button>
-                        )}
                       </React.Fragment>
                     )
                   })}

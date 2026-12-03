@@ -5064,7 +5064,6 @@ const ko = {
   rankingNoMatchCriteria: '조건에 맞는 트레이더가 없습니다',
   rankingBroadenFilters: '필터 조건을 넓혀보세요',
   rankingSignUpFree: '가입하면 트레이더 팔로우와 관심 목록을 쓸 수 있어요',
-  rankingInlineSignupNote: '무료이며, 전체 랭킹은 로그인 없이도 볼 수 있어요',
   rankingShowingTop: '상위 {count}명 표시 중 (전체 {total}명)',
   scoreBreakdownLabel: '점수 구성',
   scoreReturn: '수익률',
