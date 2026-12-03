@@ -734,6 +734,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # website and scoring worker releases of docs/USDX_RANK_BOARD_DESIGN_2026-11-30.md
 # section 4 serve. It writes no row and moves no head; each season switches at
 # its next publication.
+# 20261130114537 adds lifecycle labels T1-T7 for arena.traders (#736): two
+# new tables arena.trader_lifecycle / arena.trader_lifecycle_refresh_state
+# (no FK, no trigger), arena.refresh_trader_lifecycle_batch (bounded
+# primary-key batches, writes only changed labels) and the service_role
+# lookup public.arena_trader_lifecycle_lookup. No column, trigger or
+# constraint on any existing table; nothing the worker startup gate pins.
+# The worker maintenance step and the opt-in filters skip until the
+# functions exist, so no release order is required. lock_timeout 3 s.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -871,6 +879,15 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # refused unless the current value is exactly 2500; no catalog change, no
 # serving row (bingx_futures is shadow), nothing 192134 guards, so it can
 # follow any entry above and 192134 stays last.
+# 20261202212443 registers attempt-bound V3 capture for the shadow source
+# bingx_futures (#711): six per-window metric contract rows, its exhaustion
+# contract (reported_total_pages, the account id as row key) and
+# expected_count 2511 -> 1012. It replaces no function and refuses unless the
+# validator admits reported_total_pages, so it follows 20261130133327;
+# registered before the worker that ships the bingx capture, every
+# bingx_futures Tier-A run fails as it does now, so it follows that worker
+# release. bingx_futures is shadow (in no expected set), so it changes no
+# serving row, and it touches no table 192134 guards, so 192134 stays last.
 # 20261202182549 lets the native rank-publication trust rule grade a V4
 # (manifest@4) board on the attempt evidence its publication bound into the
 # snapshot (#856): a V4 publication writes no metric-trust run, so until this
@@ -970,6 +987,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261118114212_gmx_attempt_bound_capture_contract.sql
   20261129221307_core_modules_board_backed_freshness.sql
   20261130113530_purge_stale_leaderboard_rank_sources.sql
+  20261130114537_trader_lifecycle_labels.sql
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
@@ -992,6 +1010,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130224628_leaderboard_ranks_pnl_currency.sql
   20261202191203_bybit_mt5_rate_budget_step1.sql
   20261202212025_bingx_futures_rate_budget_step1.sql
+  20261202212443_bingx_futures_attempt_bound_capture_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

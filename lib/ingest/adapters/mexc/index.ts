@@ -8,10 +8,11 @@
  * Endpoints (verified by live capture 2026-06-11; overridable per-source
  * via src.meta.endpoints), base /api/platform/futures/copyFutures/api/v1:
  *   list:      GET traders/v2?condition=[]&limit≤100&orderBy=COMPREHENSIVE&page=N
- *   aiRoster:  GET traders/ai                       (AI 交易员 tab roster)
+ *   aiRoster:  GET traders/ai                       (AI 交易员 tab roster;
+ *              recorded with each board attempt as identity evidence, #772)
  *   aiDetail:  GET traders/aiDetail?interval=...&uids=a,b,c
- *              (neither is crawled any more: the AI tab reports no
- *              population, so it cannot join the attempt-bound board)
+ *              (not crawled: the AI tab reports no population, so its rows
+ *              cannot join the attempt-bound board)
  *   profile:   GET trader?intervalType=...&uid=     (带单表现 stats block)
  *              GET trader/statAccumulate?dataType=ACCUMULATE_PNL_ROI|DAY_PNL
  *              GET trader/abilityRating / trader/holdStats / trader/contract/stat
@@ -37,7 +38,12 @@ import type {
 import { COPIER_PAGE_CEILING, CopierPageCapReachedError } from '../../core/history-page-cap'
 import { registerAdapter, type SourceAdapter } from '../../core/adapter'
 import type { FetchSession } from '../../fetch/types'
-import { pageFetcher, replayJson } from '../../fetch/capture'
+import {
+  captureLeaderboardIdentityEvidence,
+  pageFetcher,
+  replayJson,
+  type LeaderboardCapture,
+} from '../../fetch/capture'
 import {
   captureReplayLeaderboard,
   collectionMeta,
@@ -98,6 +104,60 @@ const mexcLeaderboardMeta = collectionMeta({
   list: ['data', 'content'],
   total: ['data', 'total'],
 })
+
+/**
+ * traders/ai success answer: `data.traders[]`, one entry per AI agent, each
+ * with a uid. Anything else (an error envelope, an anti-bot page) is not a
+ * roster and must never read as "no AI agents".
+ */
+export function assertMexcAiRoster(payload: unknown): void {
+  mexcEnvelopeCode(payload)
+  mexcEnvelopeSuccess(payload)
+  const traders = (payload as { data?: { traders?: unknown } } | null)?.data?.traders
+  if (!Array.isArray(traders)) {
+    throw new TypeError('[mexc] AI roster response must contain data.traders')
+  }
+  for (const entry of traders) {
+    const uid = (entry as { uid?: unknown } | null)?.uid
+    if ((typeof uid !== 'string' && typeof uid !== 'number') || String(uid) === '') {
+      throw new TypeError('[mexc] AI roster entry is missing its uid')
+    }
+  }
+}
+
+/**
+ * Read the AI 交易员 roster (traders/ai) in the same attempt as the board and
+ * attach it as identity evidence (#772). Shadow stage: the response is only
+ * recorded, the parser does not read it yet, so a roster that cannot be read
+ * leaves the board capture as it is rather than failing the attempt.
+ */
+async function withMexcAiRoster(
+  capture: LeaderboardCapture,
+  session: FetchSession,
+  src: SourceRow,
+  signal?: AbortSignal
+): Promise<LeaderboardCapture> {
+  try {
+    signal?.throwIfAborted()
+    const identityEvidence = await captureLeaderboardIdentityEvidence({
+      session,
+      fetcher: pageFetcher(session),
+      kind: 'uid_roster',
+      url: endpoint(src, 'aiRoster', `${BASE}/traders/ai`),
+      headers: HEADERS,
+      assertSuccess: assertMexcAiRoster,
+    })
+    return { ...capture, identityEvidence }
+  } catch (cause) {
+    signal?.throwIfAborted()
+    console.warn(
+      `[mexc] AI roster was not captured for this attempt: ${
+        cause instanceof Error ? cause.message : String(cause)
+      }`
+    )
+    return capture
+  }
+}
 
 /** traders/v2 rejects any limit above 100 with code 600 ("invalid limit"). */
 const MAX_PAGE_SIZE = 100
@@ -169,7 +229,7 @@ const mexcAdapter: SourceAdapter = {
     const listUrl = endpoint(src, 'list', `${BASE}/traders/v2`)
     const orderBy =
       typeof src.meta.list_order_by === 'string' ? src.meta.list_order_by : 'COMPREHENSIVE'
-    return captureReplayLeaderboard(
+    const capture = await captureReplayLeaderboard(
       { session, fetcher: pageFetcher(session), src, label: 'mexc', signal: options?.signal },
       {
         buildRequest: (pageIndex) => ({
@@ -186,6 +246,7 @@ const mexcAdapter: SourceAdapter = {
         pageSize,
       }
     )
+    return withMexcAiRoster(capture, session, src, options?.signal)
   },
 
   async *listLeaderboard(

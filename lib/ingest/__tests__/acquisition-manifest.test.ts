@@ -5,6 +5,7 @@ import {
   LEADERBOARD_ACQUISITION_MANIFEST_CONTRACT,
   LEADERBOARD_ACQUISITION_MANIFEST_V3_CONTRACT,
   LEADERBOARD_ACQUISITION_MANIFEST_V4_CONTRACT,
+  LEADERBOARD_IDENTITY_EVIDENCE_CONTRACT,
   LEADERBOARD_PARTITIONED_NUMERIC_AGGREGATION_CONTRACT,
   LEADERBOARD_PARTITIONED_NUMERIC_PARSER_PAGE_CONTRACT,
   buildLeaderboardAcquisitionManifest,
@@ -955,6 +956,93 @@ describe('leaderboard acquisition manifest', () => {
     expect(buildLeaderboardAcquisitionManifest(input()).manifest).not.toHaveProperty(
       'acquisition_attempt'
     )
+  })
+
+  describe('identity evidence (#772)', () => {
+    const roster = { success: true, code: 0, data: { traders: [{ uid: '82064252' }] } }
+    const identityEvidence = (payload: unknown = roster) => ({
+      kind: 'uid_roster' as const,
+      raw_page: {
+        pageIndex: 1,
+        payload,
+        url: 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/ai',
+        fetchedAt: '2026-07-20T00:00:03.000Z',
+      },
+      request_sha256: REQUEST_SHA_3,
+      http_status: 200,
+    })
+
+    it('records the response by hash in the canonical body', () => {
+      const plain = buildLeaderboardAcquisitionManifestV3(v3Input())
+      const built = buildLeaderboardAcquisitionManifestV3(
+        v3Input({ identity_evidence: identityEvidence() })
+      )
+
+      expect(plain.manifest).not.toHaveProperty('identity_evidence')
+      expect(built.manifest.identity_evidence).toEqual({
+        data_contract: LEADERBOARD_IDENTITY_EVIDENCE_CONTRACT,
+        kind: 'uid_roster',
+        url: 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/ai',
+        fetched_at: '2026-07-20T00:00:03.000Z',
+        payload: {
+          serialization_contract: 'arena.strict-canonical-json@1',
+          sha256: strictCanonicalSha256(roster),
+        },
+        request_sha256: REQUEST_SHA_3,
+        http_status: 200,
+      })
+      // The evidence is part of the source-run identity, and so is its payload.
+      expect(built.sourceRunId).not.toBe(plain.sourceRunId)
+      const otherRoster = { ...roster, data: { traders: [] } }
+      expect(
+        buildLeaderboardAcquisitionManifestV3(
+          v3Input({ identity_evidence: identityEvidence(otherRoster) })
+        ).sourceRunId
+      ).not.toBe(built.sourceRunId)
+      // Everything the board evidence asserts is unchanged.
+      const { identity_evidence: _evidence, ...boardBody } = built.manifest
+      expect(boardBody).toEqual(plain.manifest)
+      expect(parseLeaderboardAcquisitionManifestV3(JSON.parse(built.canonicalJson))).toEqual(
+        built.manifest
+      )
+    })
+
+    it('a replay that hands back the recorded block rebuilds the same manifest', () => {
+      const built = buildLeaderboardAcquisitionManifestV3(
+        v3Input({ identity_evidence: identityEvidence() })
+      )
+      const replayed = buildLeaderboardAcquisitionManifestV3(
+        v3Input({ identity_evidence: { recorded: built.manifest.identity_evidence! } })
+      )
+      expect(replayed.canonicalJson).toBe(built.canonicalJson)
+      expect(replayed.sourceRunId).toBe(built.sourceRunId)
+    })
+
+    it('refuses an answer that is not a success response or carries unknown fields', () => {
+      for (const httpStatus of [199, 300, 403, 500]) {
+        expect(() =>
+          buildLeaderboardAcquisitionManifestV3(
+            v3Input({ identity_evidence: { ...identityEvidence(), http_status: httpStatus } })
+          )
+        ).toThrow()
+      }
+      const built = buildLeaderboardAcquisitionManifestV3(
+        v3Input({ identity_evidence: identityEvidence() })
+      )
+      expect(() =>
+        parseLeaderboardAcquisitionManifestV3({
+          ...built.manifest,
+          identity_evidence: { ...built.manifest.identity_evidence, uids: ['82064252'] },
+        })
+      ).toThrow()
+      // The older contracts have no such block.
+      expect(() =>
+        parseLeaderboardAcquisitionManifest({
+          ...buildLeaderboardAcquisitionManifest(input()).manifest,
+          identity_evidence: built.manifest.identity_evidence,
+        })
+      ).toThrow()
+    })
   })
 
   it('makes attempt id and sequence part of source-run identity while staying deterministic', () => {
