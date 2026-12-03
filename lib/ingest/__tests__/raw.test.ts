@@ -30,6 +30,7 @@ import {
   LeaderboardTrustRawReadError,
   cleanupRawObjects,
   readAttemptBoundLeaderboardTrustRawPayload,
+  readLeaderboardIdentityEvidenceRawPayload,
   readRawObject,
   writeRawObject,
 } from '@/lib/ingest/raw'
@@ -824,5 +825,70 @@ describe('readAttemptBoundLeaderboardTrustRawPayload', () => {
     await expect(
       readAttemptBoundLeaderboardTrustRawPayload(request, runTransaction)
     ).rejects.toMatchObject({ failure: 'unreadable' })
+  })
+})
+
+describe('readLeaderboardIdentityEvidenceRawPayload bound hash (#772)', () => {
+  const roster = { code: 0, data: { traders: [{ uid: '82064252' }] }, success: true }
+  const jsonBytes = Buffer.from(JSON.stringify(roster), 'utf8')
+  const gz = gzipSync(jsonBytes)
+  const boundSha256 = fullHash(jsonBytes)
+  const request = {
+    sourceId: 7,
+    timeframe: 7 as const,
+    sourceRunId: 'e'.repeat(64),
+    expectedPayloadSha256: boundSha256,
+  }
+
+  function runner() {
+    const executorQuery = jest.fn(async () => ({
+      rows: [
+        {
+          id: '901',
+          storage_path: `mexc_futures/tier_a_identity_evidence/2026/12/03/1_${boundSha256}.json.gz`,
+          bytes: gz.byteLength,
+          content_hash: boundSha256,
+          quarantined: false,
+          meta: {
+            raw_integrity: integrityMetadata(jsonBytes, gz, {
+              serialization_contract: STRICT_CANONICAL_JSON_CONTRACT,
+            }),
+          },
+        },
+      ],
+    }))
+    const transaction = { query: executorQuery } as unknown as IngestQueryExecutor
+    return (async <T>(operation: (executor: IngestQueryExecutor) => Promise<T>): Promise<T> =>
+      operation(transaction)) as IngestTransactionRunner
+  }
+
+  beforeAll(() => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key'
+  })
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('returns the stored response when its bytes hash to the value the manifest bound', async () => {
+    mockDownload.mockResolvedValueOnce({ data: asDownloadBody(gz), error: null })
+
+    await expect(readLeaderboardIdentityEvidenceRawPayload(request, runner())).resolves.toEqual(
+      roster
+    )
+  })
+
+  it('refuses an intact object whose bytes are not the response the manifest bound', async () => {
+    // The object passes its own checksum; only the manifest hash differs
+    // (another roster stored under the same source run).
+    mockDownload.mockResolvedValueOnce({ data: asDownloadBody(gz), error: null })
+
+    await expect(
+      readLeaderboardIdentityEvidenceRawPayload(
+        { ...request, expectedPayloadSha256: 'f'.repeat(64) },
+        runner()
+      )
+    ).rejects.toThrow('stored bytes differ from the response the manifest bound')
   })
 })

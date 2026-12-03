@@ -174,7 +174,11 @@ function snapshotTraderIdentities(
       (row.traderKindDefaulted !== undefined &&
         (row.traderKindDefaulted !== true ||
           row.traderKind !== 'human' ||
-          row.botStrategy !== null))
+          row.botStrategy !== null)) ||
+      (row.traderKindFromRoster !== undefined &&
+        (row.traderKindFromRoster !== true ||
+          row.traderKind !== 'bot' ||
+          row.traderKindDefaulted !== undefined))
     ) {
       throw publicationFenceError('source_registry_contract_violation')
     }
@@ -379,6 +383,13 @@ interface StoredTraderIdentityRow {
  * lockAndAssertExistingTraderIdentities, which re-reads the resolved
  * identities FOR SHARE after the source lock, so a concurrent insert fails
  * closed. The marker is stripped: downstream rows always carry an identity.
+ *
+ * A row whose bot identity was read from a roster (traderKindFromRoster,
+ * #772) is resolved the same way: a trader not yet stored is created with
+ * the roster identity, a stored trader keeps the stored one. The stored
+ * identity may be the wrong one there (an AI agent first seen without the
+ * roster was stored as human), so each such disagreement is logged with its
+ * trader ids for a reviewed correction instead of rejecting the board.
  */
 async function resolveDefaultedTraderIdentities(
   transaction: IngestQueryExecutor,
@@ -386,7 +397,7 @@ async function resolveDefaultedTraderIdentities(
   rows: readonly ParsedLeaderboardRow[]
 ): Promise<readonly ParsedLeaderboardRow[]> {
   const defaultedIds = rows
-    .filter((row) => row.traderKindDefaulted === true)
+    .filter((row) => row.traderKindDefaulted === true || row.traderKindFromRoster === true)
     .map((row) => row.exchangeTraderId)
   if (defaultedIds.length === 0) return rows
   const result = await transaction.query<StoredTraderIdentityRow>(
@@ -420,16 +431,29 @@ async function resolveDefaultedTraderIdentities(
     })
   }
   let adopted = 0
+  const rosterDisagreements: string[] = []
   const resolved = rows.map((row) => {
-    if (row.traderKindDefaulted !== true) return row
-    const { traderKindDefaulted: _defaulted, ...observed } = row
+    if (row.traderKindDefaulted !== true && row.traderKindFromRoster !== true) return row
+    const { traderKindDefaulted: _defaulted, traderKindFromRoster: fromRoster, ...observed } = row
     const identity = stored.get(row.exchangeTraderId)
     if (identity === undefined) return observed
     if (identity.traderKind !== row.traderKind || identity.botStrategy !== row.botStrategy) {
-      adopted += 1
+      if (fromRoster === true) rosterDisagreements.push(row.exchangeTraderId)
+      else adopted += 1
     }
     return { ...observed, traderKind: identity.traderKind, botStrategy: identity.botStrategy }
   })
+  if (rosterDisagreements.length > 0) {
+    try {
+      console.warn(
+        `[tier-a] ${src.slug}: ${rosterDisagreements.length} roster-identified row(s) kept a ` +
+          `different stored trader identity: ${rosterDisagreements.slice(0, 50).join(',')}` +
+          (rosterDisagreements.length > 50 ? ',…' : '')
+      )
+    } catch {
+      // Logging cannot change the publication outcome.
+    }
+  }
   if (adopted > 0) {
     try {
       console.log(
