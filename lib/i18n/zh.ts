@@ -539,11 +539,9 @@ const zh = {
   featureTraderAlerts: '交易员变动提醒',
   featureTraderAlertsDesc: '目前交易员提醒暂不可用',
   featureScoreBreakdown: 'Arena Score 详情',
-  featureProBadge: 'Pro 徽章',
   featureAdvancedFilter: '高级筛选',
   featureTraderCompare: '交易员对比',
   featureTraderCompareDesc: '最多 5 位交易员并排对比分析',
-  featureProGroups: 'Pro 专属群组',
   // 隐私设置
   showProBadge: '显示 Pro 徽章',
   showProBadgeDesc: '在主页头像旁显示会员徽章',

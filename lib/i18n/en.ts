@@ -548,11 +548,9 @@ const en = {
   featureTraderAlerts: 'Trader Alerts',
   featureTraderAlertsDesc: 'Temporarily unavailable',
   featureScoreBreakdown: 'Arena Score Details',
-  featureProBadge: 'Pro Badge',
   featureAdvancedFilter: 'Advanced Filter',
   featureTraderCompare: 'Trader Comparison',
   featureTraderCompareDesc: 'Compare up to 5 traders side by side',
-  featureProGroups: 'Pro Groups',
   // Privacy settings
   showProBadge: 'Show Pro Badge',
   showProBadgeDesc: 'Display Pro badge next to your avatar',

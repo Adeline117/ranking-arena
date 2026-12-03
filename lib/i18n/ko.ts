@@ -498,11 +498,9 @@ const ko = {
   featureTraderAlerts: '트레이더 알림',
   featureTraderAlertsDesc: '현재 일시적으로 사용할 수 없습니다',
   featureScoreBreakdown: 'Arena Score 상세',
-  featureProBadge: 'Pro 뱃지',
   featureAdvancedFilter: '고급 필터',
   featureTraderCompare: '트레이더 비교',
   featureTraderCompareDesc: '최대 5명의 트레이더를 나란히 비교',
-  featureProGroups: 'Pro 그룹',
   // Privacy settings
   showProBadge: 'Pro 뱃지 표시',
   showProBadgeDesc: '아바타 옆에 Pro 뱃지 표시',
