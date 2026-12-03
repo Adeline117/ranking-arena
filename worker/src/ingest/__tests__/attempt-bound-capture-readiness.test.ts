@@ -54,6 +54,30 @@ function registryRow(product: 'futures' | 'spot'): Record<string, unknown> {
   }
 }
 
+// bitget_futures after its V4 registration (20261201005542, #805).
+function bitgetFuturesRow(): Record<string, unknown> {
+  return {
+    source_slug: 'bitget_futures',
+    exchange_slug: 'bitget',
+    source_adapter_slug: 'bitget',
+    product_type: 'futures',
+    trader_kind_scope: 'human',
+    status: 'active',
+    serving_mode: 'serving',
+    currency: 'USDT',
+    timeframes_native: [7, 30, 90],
+    timeframes_derived: [],
+    page_size: 30,
+    pagination_kind: 'numeric',
+    boards: null,
+    cadence_contract_exact: true,
+    capture_contract: PARTITIONED_V4_CAPTURE_CONTRACT,
+    adapter_slug: 'bitget',
+    attempt_binding_contract: PARTITIONED_V4_ATTEMPT_BINDING_CONTRACT,
+    requires_runner_git_sha: true,
+  }
+}
+
 type EnforcementState = 'enforced' | 'expand'
 
 function rpcRow(state: EnforcementState = 'expand'): Record<string, unknown> {
@@ -170,6 +194,91 @@ describe('partitioned V4 worker startup readiness', () => {
     expect(() =>
       validatePartitionedV4WorkerReadiness(readyPayload({ registry: [registryRow('futures')] }))
     ).toThrow('capture registry cardinality is not exact')
+  })
+
+  it('accepts the bitget_futures V4 registration (#805) only when it is exact', () => {
+    const withFutures = [registryRow('futures'), registryRow('spot'), bitgetFuturesRow()]
+    expect(() =>
+      validatePartitionedV4WorkerReadiness(readyPayload({ registry: withFutures }))
+    ).not.toThrow()
+    // Pausing the board is operational: the worker still starts.
+    expect(() =>
+      validatePartitionedV4WorkerReadiness(
+        readyPayload({
+          registry: [
+            registryRow('futures'),
+            registryRow('spot'),
+            { ...bitgetFuturesRow(), status: 'inactive', serving_mode: 'shadow' },
+          ],
+        })
+      )
+    ).not.toThrow()
+
+    const driftCases: Array<[string, unknown]> = [
+      ['source_slug', 'bitget_spot'],
+      ['exchange_slug', 'binance'],
+      ['source_adapter_slug', 'bitget_bots'],
+      ['product_type', 'spot'],
+      ['trader_kind_scope', 'bot'],
+      ['status', null],
+      ['serving_mode', null],
+      ['currency', 'USD'],
+      ['timeframes_native', [30]],
+      ['timeframes_derived', [90]],
+      ['page_size', 20],
+      ['pagination_kind', 'cursor'],
+      ['boards', ['futures_grid']],
+      ['cadence_contract_exact', false],
+      ['capture_contract', 'arena.ingest.leaderboard-acquisition-manifest@3'],
+      ['adapter_slug', 'bitget_bots'],
+      ['attempt_binding_contract', 'wrong'],
+      ['requires_runner_git_sha', false],
+    ]
+    for (const [key, value] of driftCases) {
+      const registry = [registryRow('futures'), registryRow('spot'), bitgetFuturesRow()]
+      registry[2] = { ...registry[2], [key]: value }
+      expect(() => validatePartitionedV4WorkerReadiness(readyPayload({ registry }))).toThrow(
+        'capture registry is not exact'
+      )
+    }
+    const extraKey = [
+      registryRow('futures'),
+      registryRow('spot'),
+      { ...bitgetFuturesRow(), extra: true },
+    ]
+    expect(() =>
+      validatePartitionedV4WorkerReadiness(readyPayload({ registry: extraKey }))
+    ).toThrow('capture registry is not exact')
+    // The bot pair stays mandatory and exact; a fourth V4 row is refused.
+    expect(() =>
+      validatePartitionedV4WorkerReadiness(
+        readyPayload({ registry: [registryRow('futures'), bitgetFuturesRow()] })
+      )
+    ).toThrow('capture registry is not exact')
+    expect(() =>
+      validatePartitionedV4WorkerReadiness(
+        readyPayload({ registry: [...withFutures, bitgetFuturesRow()] })
+      )
+    ).toThrow('capture registry cardinality is not exact')
+  })
+
+  it('loads three registry rows once bitget_futures is registered', async () => {
+    const rows = [registryRow('futures'), registryRow('spot'), bitgetFuturesRow()]
+    const readiness = await loadPartitionedV4WorkerReadiness({
+      connect: async () => ({
+        query: async (sql: string) => {
+          if (sql.includes('WITH candidate_sources AS')) return { rowCount: rows.length, rows }
+          if (sql.includes('WITH marker_identity AS')) {
+            return { rowCount: 1, rows: [enforcementCatalog('expand')] }
+          }
+          if (sql.includes('WITH expected(')) return { rowCount: 1, rows: [rpcRow()] }
+          return { rowCount: null, rows: [] }
+        },
+        release: () => undefined,
+      }),
+    })
+    expect(readiness.registry).toEqual(rows)
+    expect(() => validatePartitionedV4WorkerReadiness(readiness)).not.toThrow()
   })
 
   it('accepts the exact expand → enforced transition without weakening either state', async () => {

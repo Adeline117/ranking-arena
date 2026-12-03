@@ -1,6 +1,14 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react'
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { useRouter, useParams, usePathname, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -35,6 +43,8 @@ import { Box, Text } from '@/app/components/base'
 // (was pulled into this client bundle unnecessarily before).
 import Breadcrumb from '@/app/components/ui/Breadcrumb'
 import TraderHeader from '@/app/components/trader/TraderHeader'
+import TraderHeadlineMetrics from '@/app/components/trader/TraderHeadlineMetrics'
+import { exchangeDisplayName } from '@/app/components/trader/exchange-display-name'
 import LinkedAccountStatus from '@/app/components/trader/LinkedAccountStatus'
 import {
   isExactSourceNotServingError,
@@ -181,9 +191,13 @@ export interface UnregisteredTraderData {
    */
   source_aliases?: string[]
   rank?: number | null
+  /** Rank board of `rank` (#728); null/absent = publication not split. */
+  rank_board?: string | null
   arena_score?: number | null
   roi?: number | null
   pnl?: number | null
+  /** #802: verified settlement currency of `pnl`; null = not verified. */
+  pnl_currency?: string | null
   win_rate?: number | null
   max_drawdown?: number | null
   sharpe_ratio?: number | null
@@ -204,7 +218,15 @@ export interface UnregisteredTraderData {
 
 // TraderTabKey moved to ./hooks/useTraderTabs
 import { useTraderPeriodSync } from './hooks/useTraderPeriodSync'
-import { applyHeaderPeriod, ninetyDayHeadline, resolveHeadline } from './header-period'
+import {
+  applyHeaderPeriod,
+  headerSupportingMetrics,
+  headerPublishedPnl,
+  headerWinRateBasis,
+  servingHeaderPerformance,
+  ninetyDayHeadline,
+  resolveHeadline,
+} from './header-period'
 import { scoreDisplayState, withoutScores } from './idle-window'
 import { useTraderActiveAccount } from './hooks/useTraderActiveAccount'
 import { useTraderTabs } from './hooks/useTraderTabs'
@@ -223,6 +245,10 @@ import {
 // NO_PORTFOLIO_PLATFORMS removed — Portfolio tab shown for ALL platforms
 // When no position data exists, the Portfolio component shows an empty state
 type TraderPageData = import('@/app/(app)/u/[handle]/components/types').TraderPageData
+const subscribeNever = () => () => {}
+const hydratedSnapshot = () => true
+const serverSnapshot = () => false
+
 const EMPTY_SIMILAR_TRADERS: NonNullable<TraderPageData['similarTraders']> = []
 const EMPTY_LEGACY_POSITION_HISTORY: NonNullable<TraderPageData['positionHistory']> = []
 
@@ -257,8 +283,10 @@ function firstScreenToTraderData(
     source: fs.source,
     source_trader_id: fs.exchangeTraderId,
     rank: best?.rank ?? null,
+    rank_board: best?.rankBoard ?? null,
     roi: best?.headlineRoi ?? null,
     pnl: best?.headlinePnl?.value ?? null,
+    pnl_currency: best?.headlinePnl?.currency ?? null,
     win_rate: bestWinRate,
     max_drawdown: typeof best?.extras.mdd === 'number' ? (best.extras.mdd as number) : null,
     is_verified_data: isVerifiedData,
@@ -324,6 +352,8 @@ export default function TraderProfileClient({
   servingScores,
   serverSummary,
 }: TraderProfileClientProps) {
+  // False while rendering on the server and during hydration, true after.
+  const hydrated = useSyncExternalStore(subscribeNever, hydratedSnapshot, serverSnapshot)
   // ROOT-CAUSE FIX (2026-06-11): key serving mode off dataMode ALONE, not the
   // presence of servingFirstScreen. A serving source must never fall back to the
   // legacy /api/traders endpoint (which 404s for arena.* sources and renders a
@@ -1109,6 +1139,13 @@ export default function TraderProfileClient({
       ? undefined
       : traderProfile?.avatar_url || data.avatar_url || undefined
   const exactPerformance = traderPerformance as ExtendedPerformance | null
+  // The server-resolved serving account has no legacy performance payload; its
+  // header score comes from the published ranking rows (#799).
+  const headerPerformance =
+    exactPerformance ??
+    (isServing && isPrimaryAccount && !override && !validatedActiveAccount
+      ? servingHeaderPerformance(servingScores)
+      : null)
   const exactPerformanceRecord = traderPerformance as Record<string, unknown> | null
   const visibleData: UnregisteredTraderData = isPrimaryAccount
     ? data
@@ -1144,12 +1181,13 @@ export default function TraderProfileClient({
       selectedPeriod,
       {
         ...resolveHeadline({
-          performance: exactPerformance,
+          performance: headerPerformance,
           headlineWindow,
           visible: visibleData,
           accountDetailReady,
         }),
         rank: accountDetailReady ? (visibleData.rank ?? null) : null,
+        rankBoard: accountDetailReady ? (visibleData.rank_board ?? null) : null,
         platform: accountDetailReady ? visibleSource : effectivePlatform || undefined,
         traderKey: accountDetailReady ? visibleTraderKey : undefined,
         tradingStyle:
@@ -1164,7 +1202,7 @@ export default function TraderProfileClient({
         isBot: visibleSource === 'web3_bot',
       },
       {
-        performance: exactPerformance,
+        performance: headerPerformance,
         entries: headerFirstScreen?.entries,
         accountDetailReady,
       }
@@ -1178,6 +1216,29 @@ export default function TraderProfileClient({
       ? scoreDisplayState(serverData.idle_windows, selectedPeriod)
       : 'scored'
   const headerIdleWindow = headerScoreState === 'idle'
+  // #825: the metric cards show a skeleton while the account's values are
+  // still being fetched — a selected linked account whose detail is pending,
+  // or a 7D/30D window whose performance payload has not arrived. "—" is
+  // reserved for values that are truly missing.
+  const headerMetricsLoading =
+    (!accountDetailReady && accountContentStatus === 'checking') ||
+    (traderLoading && selectedPeriod !== '90D' && !headerPerformance)
+  // First-screen metric cards (#694): same window as the header score/ROI.
+  const headerSupporting = headerSupportingMetrics(selectedPeriod, {
+    visible: visibleData,
+    performance: headerPerformance,
+    accountDetailReady,
+  })
+  // #825: the win-rate card labels a non-per-trade basis (OKX profitable days),
+  // as the server summary did before it gave way after hydration.
+  const headerWinRateBasisValue = headerWinRateBasis(selectedPeriod, {
+    headlineWindow,
+    performance: headerPerformance,
+    entries: headerFirstScreen?.entries,
+    accountDetailReady,
+  })
+  // #825: a serving slug (`blofin_futures`) shows as its exchange ("BloFin").
+  const headerExchangeName = exchangeDisplayName(visibleSource)
 
   // P4 three-tab unification (spec §4): every serving source renders the SAME
   // Overview/Stats/Portfolio tabs as legacy (fed via legacy-adapter), instead of
@@ -1235,22 +1296,20 @@ export default function TraderProfileClient({
   // static projection without a request), so the tabs show one explicit
   // "under verification" state instead of blank charts.
   const historyUnderVerification = useThreeTab && !suppressAccountContent
-  // Only sealed public-cohort values (verified rank + ROI) may be shown here.
-  const verificationTf = ({ '7D': 7, '30D': 30 } as Record<string, number>)[selectedPeriod] ?? 90
-  const verificationEntry = historyUnderVerification
-    ? servingViewFirstScreen?.entries.find((e) => e.timeframe === verificationTf)
-    : undefined
+  const periodTf = ({ '7D': 7, '30D': 30 } as Record<string, number>)[selectedPeriod] ?? 90
   // The first-screen entry of the period on screen (serving accounts only).
   const rankedPeriodEntry = visibleIsServing
-    ? servingViewFirstScreen?.entries.find((e) => e.timeframe === verificationTf)
+    ? servingViewFirstScreen?.entries.find((e) => e.timeframe === periodTf)
     : undefined
-  const sealedRank =
-    verificationEntry?.rankingVisibility === 'verified' &&
-    typeof verificationEntry.rank === 'number' &&
-    typeof verificationEntry.headlineRoi === 'number'
-      ? verificationEntry.rank
-      : null
-  const sealedRoi = sealedRank !== null ? (verificationEntry?.headlineRoi ?? null) : null
+  // #802: the header PnL card — published PnL + verified currency (serving
+  // accounts only; any other account's PnL has no verified unit).
+  const headerPnl = visibleIsServing
+    ? headerPublishedPnl(selectedPeriod, {
+        visible: visibleData,
+        entries: headerFirstScreen?.entries,
+        accountDetailReady,
+      })
+    : { pnl: headerSupporting.pnl, currency: null }
 
   // 即看即算: for a web3 wallet with no on-chain data yet, compute it on demand
   // (bounded) instead of waiting for the 12h rotation, then refetch.
@@ -1523,6 +1582,7 @@ export default function TraderProfileClient({
             scoreConfidence={headerAccountMetrics.scoreConfidence}
             tradesCount={headerAccountMetrics.tradesCount}
             rank={headerIdleWindow ? null : headerAccountMetrics.rank}
+            rankBoard={headerAccountMetrics.rankBoard ?? null}
             currentUserId={currentUserId}
             isVerifiedTrader={isVerifiedTrader}
             isBot={headerAccountMetrics.isBot}
@@ -1545,34 +1605,57 @@ export default function TraderProfileClient({
           />
         </div>
 
-        {/* Rank sparkline — 7-day rank trajectory.
-            CLS 修复(Lighthouse 2026-07-10, trader CLS 0.144 元凶):此条此前等
-            客户端 rank-history fetch 到达才渲染,出现瞬间把下方 ExchangeLinksBar/
-            tabs/profile-grid 整体下推 ~34px(两次 grid shift 合计 0.098)。
-            服务端已知 rank(data.rank)时首帧即预留固定高度,数据到了往里填——
-            无 rank 的交易员照旧不渲染,不留空洞。 */}
-        {!suppressAccountMetrics &&
-          (rankSparklineData.length >= 2 || headerAccountMetrics.rank != null) && (
-            <Box
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: tokens.spacing[2],
-                marginTop: tokens.spacing[2],
-                marginBottom: tokens.spacing[1],
-                minHeight: 24,
-              }}
-            >
-              {rankSparklineData.length >= 2 && (
-                <>
-                  <Text size="xs" color="tertiary">
-                    {t('rankTrend')}
-                  </Text>
-                  <RankSparkline data={rankSparklineData} width={80} height={24} />
-                </>
-              )}
-            </Box>
-          )}
+        {/* Rank sparkline — 7-day rank trajectory. Rendered only with real
+            points (#825). It used to reserve a 24px row for every ranked trader
+            (CLS fix 2026-07-10), but public rank history has no publication
+            proof and both /api/trader/rank-history and the bundled payload
+            return an empty history (lib/rankings/public-rank-history.ts), so
+            that row was a permanent blank gap between the header and the
+            metric cards. When a published history projection exists, bundle
+            it server-side so the row is present on the first frame. */}
+        {!suppressAccountMetrics && rankSparklineData.length >= 2 && (
+          <Box
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: tokens.spacing[2],
+              marginTop: tokens.spacing[2],
+              marginBottom: tokens.spacing[1],
+              minHeight: 24,
+            }}
+          >
+            <Text size="xs" color="tertiary">
+              {t('rankTrend')}
+            </Text>
+            <RankSparkline data={rankSparklineData} width={80} height={24} />
+          </Box>
+        )}
+
+        {/* Core metrics directly under the header (#694); they used to be
+            reachable only at the bottom of the page. Missing values show "—". */}
+        {!suppressAccountMetrics && (
+          <TraderHeadlineMetrics
+            exchange={headerExchangeName}
+            windowLabel={(headerAccountMetrics.headlineWindow ?? '90d').toUpperCase()}
+            arenaScore={
+              headerScoreState === 'scored' && !headerIdleWindow
+                ? headerAccountMetrics.arenaScore
+                : null
+            }
+            roi={headerIdleWindow ? null : (headerAccountMetrics.roi90d ?? null)}
+            // #802: a serving account shows its published PnL with the verified
+            // settlement currency; any other PnL has no verified unit and
+            // renders "—" with pnlCurrencyUnverified, never with "$".
+            pnl={headerIdleWindow ? null : headerPnl.pnl}
+            pnlCurrency={headerIdleWindow ? null : headerPnl.currency}
+            winRate={headerSupporting.winRate}
+            winRateBasis={headerWinRateBasisValue}
+            maxDrawdown={headerSupporting.maxDrawdown}
+            pnlNote={visibleIsServing && !headerIdleWindow ? t('pnlCurrencyUnverified') : undefined}
+            loading={headerMetricsLoading}
+            t={t}
+          />
+        )}
 
         <LinkedAccountStatus isLoading={linkedAccountsLoading} error={linkedAccountsError} />
 
@@ -1711,14 +1794,6 @@ export default function TraderProfileClient({
                         />
                       </Box>
                       <AbilityRadar extras={servingTab.metaExtras} />
-                      {/* P2线 2026-07-09: order_records 此前只埋在 Stats 深处 —
-                          Overview 加最近成交预览(共享 React Query 缓存,零重复网络;
-                          能力关/无数据整卡 NULL-collapse)。 */}
-                      <RecentActivityCard
-                        source={visibleData.source}
-                        exchangeTraderId={visibleData.source_trader_id}
-                        enabled={useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)}
-                      />
                     </Box>
                   )}
                   <OverviewTab
@@ -1756,10 +1831,19 @@ export default function TraderProfileClient({
                     verifiedTraderProfile={authorizationClaimSource?.profile ?? null}
                     claimedUser={visibleClaimedUser}
                     historyUnderVerification={historyUnderVerification}
-                    sealedRankingPeriod={`${verificationTf}D`}
-                    sealedRank={sealedRank}
-                    sealedRoi={sealedRoi}
                   />
+                  {/* P2线 2026-07-09: order_records 此前只埋在 Stats 深处 —
+                      Overview 加最近成交预览(共享 React Query 缓存,零重复网络;
+                      能力关/无数据整卡 NULL-collapse)。#694: 放在概览主体之后,
+                      首屏先给核心指标与业绩,不再以成交列表开场。 */}
+                  {useThreeTab && !suppressAccountContent && (
+                    <RecentActivityCard
+                      source={visibleData.source}
+                      exchangeTraderId={visibleData.source_trader_id}
+                      enabled={useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)}
+                      onViewAll={() => handleTabChange('stats')}
+                    />
+                  )}
                 </Box>
 
                 {/* Stats Tab — not mounted until first visit (prevents skeleton flash in SwipeableView) */}
@@ -1930,24 +2014,19 @@ export default function TraderProfileClient({
           }
         `}</style>
 
-        {/* Only while the view still shows the account the server summarized. */}
-        {serverSummaryMatchesView({
+        {/* #825: the server summary is the no-JS / crawler / pre-hydration view
+            of the numbers the header, metric cards and similar-trader list show
+            once the client runs. It stays in the server HTML but is not kept as
+            a second visible copy after hydration — and only ever for the
+            account the server summarized. */}
+        {!hydrated &&
+        serverSummaryMatchesView({
           mode: linkedAccountScope.mode,
           server: { source: serverData.source, traderKey: serverData.source_trader_id },
           visible: { source: visibleSource, traderKey: visibleTraderKey },
         })
           ? serverSummary
           : null}
-
-        {/* Data disclaimer */}
-        <Text
-          className="trader-data-disclaimer"
-          size="xs"
-          color="tertiary"
-          style={{ textAlign: 'center', marginTop: tokens.spacing[6] }}
-        >
-          {t('dataDisclaimer')}
-        </Text>
       </Box>
     </Box>
   )

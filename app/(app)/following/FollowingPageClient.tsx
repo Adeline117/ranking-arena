@@ -1,6 +1,6 @@
 'use client'
 
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -22,6 +22,7 @@ import { trackInteraction } from '@/lib/tracking'
 import { features } from '@/lib/features'
 import { traderCountLabel } from '@/lib/utils/trader-count'
 import { followItemHref, followItemIdentity, removeFollowItemByIdentity } from './identity'
+import { compareAcrossRankBoards, rankBoardOfRow } from '@/lib/rankings/rank-board'
 
 // 平台配置
 const sourceConfig: Record<string, { label: string; labelEn: string; color: string }> = {
@@ -83,6 +84,8 @@ type FollowItem = {
   source?: string | null
   platform?: string
   arena_score?: number | null
+  /** Rank board of arena_score (#728); null = publication not split. */
+  rank_board?: string | null
   followed_at?: string
 }
 
@@ -102,10 +105,6 @@ function compareMetricDesc(
   if (leftKnown) return -1
   if (rightKnown) return 1
   return 0
-}
-
-function formatSignedPercent(value: number | null | undefined): string {
-  return isFiniteMetric(value) ? `${value >= 0 ? '+' : ''}${value.toFixed(2)}%` : '—'
 }
 
 // ============================================
@@ -202,8 +201,7 @@ function RoiDisplay({ value, label }: { value?: number | null; label?: string })
           color: isPositive ? tokens.colors.accent.success : tokens.colors.accent.error,
         }}
       >
-        {isPositive ? '+' : ''}
-        {value.toFixed(2)}%
+        {formatROI(value)}
       </Text>
     </Box>
   )
@@ -213,7 +211,7 @@ function RoiDisplay({ value, label }: { value?: number | null; label?: string })
 // 主组件
 // ============================================
 
-export default function FollowingPageClient() {
+export default function FollowingPageClient({ embedded = false }: { embedded?: boolean } = {}) {
   const router = useRouter()
   const { showToast } = useToast()
   const { language, t } = useLanguage()
@@ -395,7 +393,13 @@ export default function FollowingPageClient() {
         sorted.sort((a, b) => compareMetricDesc(a.roi, b.roi))
         break
       case 'score':
-        sorted.sort((a, b) => compareMetricDesc(a.arena_score, b.arena_score))
+        // Scores of two rank boards are not comparable (#728): the dollar
+        // board first, then USDx, each by score.
+        sorted.sort((a, b) =>
+          compareAcrossRankBoards(a, b, rankBoardOfRow, (x, y) =>
+            compareMetricDesc(x.arena_score, y.arena_score)
+          )
+        )
         break
       case 'recent':
       default:
@@ -478,7 +482,7 @@ export default function FollowingPageClient() {
                 }}
               >
                 <Link
-                  href="/login?redirect=/following"
+                  href={`/login?returnUrl=${encodeURIComponent('/saved?tab=following')}`}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -521,13 +525,19 @@ export default function FollowingPageClient() {
     )
   }
 
+  // Embedded in the /saved hub (#827): the hub renders the h1 + tab bar, so
+  // drop this page's own 100vh wrapper, breadcrumb and title.
   return (
     <Box
-      style={{
-        minHeight: '100vh',
-        background: tokens.colors.bg.primary,
-        color: tokens.colors.text.primary,
-      }}
+      style={
+        embedded
+          ? { color: tokens.colors.text.primary }
+          : {
+              minHeight: '100vh',
+              background: tokens.colors.bg.primary,
+              color: tokens.colors.text.primary,
+            }
+      }
     >
       <PullToRefreshWrapper
         onRefresh={async () => {
@@ -539,13 +549,13 @@ export default function FollowingPageClient() {
           style={{
             maxWidth: 1200,
             margin: '0 auto',
-            padding: tokens.spacing[6],
-            paddingBottom: 100,
+            padding: embedded ? 0 : tokens.spacing[6],
+            paddingBottom: embedded ? 60 : 100,
           }}
         >
-          <Breadcrumb items={[{ label: t('myFollowing') }]} />
+          {!embedded && <Breadcrumb items={[{ label: t('myFollowing') }]} />}
           {/* 页面标题 */}
-          <PageHeader title={t('myFollowing')} compact />
+          {!embedded && <PageHeader title={t('myFollowing')} compact />}
 
           {loading ? (
             <ListSkeleton count={5} gap={12} />
@@ -618,7 +628,7 @@ export default function FollowingPageClient() {
                 />
                 <StatCard
                   label={t('avgRoi')}
-                  value={formatSignedPercent(stats.avgRoi)}
+                  value={formatROI(stats.avgRoi)}
                   color={
                     stats.avgRoi == null
                       ? undefined
@@ -629,13 +639,13 @@ export default function FollowingPageClient() {
                 />
                 <StatCard
                   label={t('bestPerformer')}
-                  value={formatSignedPercent(stats.bestPerformer?.roi)}
+                  value={formatROI(stats.bestPerformer?.roi)}
                   color={stats.bestPerformer ? tokens.colors.accent.success : undefined}
                   subText={stats.bestPerformer?.handle}
                 />
                 <StatCard
                   label={t('worstPerformer')}
-                  value={formatSignedPercent(stats.worstPerformer?.roi)}
+                  value={formatROI(stats.worstPerformer?.roi)}
                   color={stats.worstPerformer ? tokens.colors.accent.error : undefined}
                   subText={stats.worstPerformer?.handle}
                 />

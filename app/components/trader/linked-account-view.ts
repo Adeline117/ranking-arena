@@ -16,6 +16,8 @@ export interface TraderHeaderAccountMetrics {
   scoreConfidence: string | null
   tradesCount: number | null
   rank: number | null
+  /** Rank board of `rank` (#728); null/absent = publication not split. */
+  rankBoard?: string | null
   platform: string | undefined
   traderKey: string | undefined
   tradingStyle: string | null

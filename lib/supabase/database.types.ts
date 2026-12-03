@@ -2714,9 +2714,11 @@ export type Database = {
           max_drawdown: number | null
           metrics_estimated: boolean | null
           pnl: number | null
+          pnl_currency: string | null
           profit_factor: number | null
           profitability_score: number | null
           rank: number | null
+          rank_board: string | null
           rank_change: number | null
           rank_publication_id: string | null
           risk_control_score: number | null
@@ -2754,9 +2756,11 @@ export type Database = {
           max_drawdown?: number | null
           metrics_estimated?: boolean | null
           pnl?: number | null
+          pnl_currency?: string | null
           profit_factor?: number | null
           profitability_score?: number | null
           rank?: number | null
+          rank_board?: string | null
           rank_change?: number | null
           rank_publication_id?: string | null
           risk_control_score?: number | null
@@ -2794,9 +2798,11 @@ export type Database = {
           max_drawdown?: number | null
           metrics_estimated?: boolean | null
           pnl?: number | null
+          pnl_currency?: string | null
           profit_factor?: number | null
           profitability_score?: number | null
           rank?: number | null
+          rank_board?: string | null
           rank_change?: number | null
           rank_publication_id?: string | null
           risk_control_score?: number | null
@@ -9208,6 +9214,51 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_claim_challenges: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          domain: string
+          expires_at: string
+          id: string
+          issued_at: string
+          message: string
+          nonce: string
+          reservation_token: string | null
+          source: string
+          trader_key: string
+          user_id: string
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          domain: string
+          expires_at: string
+          id?: string
+          issued_at: string
+          message: string
+          nonce: string
+          reservation_token?: string | null
+          source: string
+          trader_key: string
+          user_id: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          domain?: string
+          expires_at?: string
+          id?: string
+          issued_at?: string
+          message?: string
+          nonce?: string
+          reservation_token?: string | null
+          source?: string
+          trader_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       group_member_directory: {
@@ -9325,9 +9376,11 @@ export type Database = {
           mdd_contradiction: boolean | null
           metrics_estimated: boolean | null
           pnl: number | null
+          pnl_currency: string | null
           profit_factor: number | null
           profitability_score: number | null
           rank: number | null
+          rank_board: string | null
           rank_change: number | null
           risk_control_score: number | null
           roi: number | null
@@ -9677,6 +9730,14 @@ export type Database = {
           season_id: string
         }[]
       }
+      arena_rank_board_state: {
+        Args: { p_season_id: string }
+        Returns: {
+          filter_source: string
+          rank_board: string
+          split_enabled: boolean
+        }[]
+      }
       arena_records_page: {
         Args: {
           p_cursor?: string
@@ -9767,6 +9828,17 @@ export type Database = {
           p_user_id: string
         }
         Returns: number
+      }
+      // 20261130122719 (generated, not yet applied): sealed per-source counts.
+      arena_published_source_rank_counts: {
+        Args: { p_season_id?: string }
+        Returns: {
+          source: string
+          published_rank_count: number
+          idle_rank_count: number | null
+          active_rank_count: number | null
+          recorded_at: string
+        }[]
       }
       arena_source_capabilities: { Args: never; Returns: Json }
       arena_trust_scorecard: { Args: never; Returns: Json }
@@ -10453,6 +10525,13 @@ export type Database = {
         Args: never
         Returns: {
           exchange_count: number
+          trader_count: number
+        }[]
+      }
+      get_hero_stats_by_rank_board: {
+        Args: never
+        Returns: {
+          rank_board: string | null
           trader_count: number
         }[]
       }

@@ -1,16 +1,10 @@
 /**
- * Server shell for /following (Wave-3 SSR conversion).
- * Metadata lives in layout.tsx; auth + list logic stay in the client leaf.
+ * #827: /following 并入统一"我的收藏"hub 的「关注」tab(FollowingPageClient
+ * 在 hub 里复用,数据层零改动)。旧链接/书签重定向到该 tab。
  */
 
-import { Suspense } from 'react'
-import { PostFeedPageSkeleton } from '@/app/components/ui/PageSkeleton'
-import FollowingPageClient from './FollowingPageClient'
+import { redirect } from 'next/navigation'
 
 export default function FollowingPage() {
-  return (
-    <Suspense fallback={<PostFeedPageSkeleton />}>
-      <FollowingPageClient />
-    </Suspense>
-  )
+  redirect('/saved?tab=following')
 }

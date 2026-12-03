@@ -29,7 +29,7 @@ const SpeedInsights = dynamic(() =>
 // instead of 10 separate ones — saves ~100-300ms of chunk negotiation on 4G.
 const DeferredLayoutWidgets = dynamic(() => import('../components/layout/DeferredLayoutWidgets'))
 // ReferralAutoApply — mounted inside Providers so it runs on every (app) page
-// (email/OAuth signup + Privy → /onboarding all live under (app)). Applies any
+// (email/OAuth signup + Privy login all land under (app)). Applies any
 // pending `?ref` captured on an earlier (Provider-less) page. Renders null.
 const ReferralAutoApply = dynamic(() => import('../components/referral/ReferralAutoApply'))
 // PresenceHeartbeat — fires POST /api/presence for every logged-in user so

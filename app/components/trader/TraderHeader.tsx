@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase/client'
 import { Box, Text } from '../base'
-import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
+import { knownExchangeName } from '@/app/components/trader/exchange-display-name'
 import { formatDisplayName } from '@/app/components/ranking/utils'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useToast } from '@/app/components/ui/Toast'
@@ -53,6 +53,8 @@ interface TraderHeaderProps {
   tradesCount?: number | null
   /** Leaderboard rank for the Share on X wrapped card */
   rank?: number | null
+  /** Rank board of `rank` (#728); null/absent = publication not split. */
+  rankBoard?: string | null
   /** Pre-fetched current user ID to avoid duplicate auth calls */
   currentUserId?: string | null
   /** Whether this trader has been claimed and verified */
@@ -111,6 +113,7 @@ export default function TraderHeader({
   scoreConfidence,
   tradesCount,
   rank,
+  rankBoard = null,
   currentUserId: externalUserId,
   isVerifiedTrader = false,
   isBot = false,
@@ -222,17 +225,19 @@ export default function TraderHeader({
   // copiers removed — only show platform internal followers
   if (aum !== undefined && aum > 0) subtitleParts.push(`${t('aumLabel')} ${formatAum(aum)}`)
   if (activeDays !== null && activeDays >= 7) subtitleParts.push(formatActiveDays(activeDays, t))
-  if (
-    !isAggregateView &&
-    rank != null &&
-    rank > 0 &&
-    source &&
-    EXCHANGE_NAMES[source.toLowerCase()]
-  ) {
+  // #825: serving slugs (`blofin_futures`) resolve to their exchange too.
+  const rankExchangeName = knownExchangeName(source)
+  if (!isAggregateView && rank != null && rank > 0 && rankExchangeName) {
     subtitleParts.push(
       t('rankedOnExchange')
-        .replace('{rank}', rank.toLocaleString('en-US'))
-        .replace('{exchange}', EXCHANGE_NAMES[source.toLowerCase()] || source)
+        // A USDx-board rank restarts at 1 (#728): name the board.
+        .replace(
+          '{rank}',
+          rankBoard === 'usdx'
+            ? `USDx ${rank.toLocaleString('en-US')}`
+            : rank.toLocaleString('en-US')
+        )
+        .replace('{exchange}', rankExchangeName)
     )
   }
 
@@ -368,6 +373,7 @@ export default function TraderHeader({
               scoreConfidence={scoreConfidence}
               tradesCount={tradesCount}
               rank={rank}
+              rankBoard={rankBoard}
               headlineWindow={headlineWindow}
               tradingStyle={tradingStyle}
               isAuthorized={isAuthorized}

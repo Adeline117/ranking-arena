@@ -8,7 +8,7 @@
  * 4. /pricing — FAQ section expands/collapses
  * 5. /methodology — content renders
  * 6. /help — content renders
- * 7. /terms, /privacy, /disclaimer, /dmca — each renders
+ * 7. /terms, /privacy, /dmca — each renders; /disclaimer lands on /terms#disclaimer
  * 8. /status — content renders
  * 9. /claim — claim form renders
  * 10. /pricing — mobile viewport
@@ -83,19 +83,19 @@ test.describe('Pricing Page', () => {
   })
 
   test('3. CTA buttons exist and link correctly', async ({ page }) => {
-    // Free plan CTA — should link to /login or /user-center
-    const freeCta = page.locator('a[href="/login"], a[href*="/user-center"]').first()
+    // Free plan CTA — should link to /login or /settings
+    const freeCta = page.locator('a[href="/login"], a[href*="/settings"]').first()
     await expect(freeCta).toBeVisible()
 
-    // Pro plan CTA — should also link to /login or /user-center
-    const allCtas = page.locator('a[href="/login"], a[href*="/user-center"]')
+    // Pro plan CTA — should also link to /login or /settings
+    const allCtas = page.locator('a[href="/login"], a[href*="/settings"]')
     expect(await allCtas.count()).toBeGreaterThanOrEqual(2)
 
     // Lifetime CTA
     const lifetimeCta = page.locator('a:has-text("Founding Member"), a:has-text("创始会员")')
     await expect(lifetimeCta.first()).toBeVisible()
     const lifetimeHref = await lifetimeCta.first().getAttribute('href')
-    expect(lifetimeHref).toMatch(/\/(login|user-center)/)
+    expect(lifetimeHref).toMatch(/\/(login|settings)/)
   })
 
   test('4. FAQ section expands/collapses', async ({ page }) => {
@@ -166,18 +166,16 @@ test.describe('Info Pages', () => {
     await expect(helpHeading.first()).toBeVisible({ timeout: 30_000 })
 
     // FAQ sections should load — check for category titles
-    const faqItems = page.locator(
-      'text=/Getting Started|Subscription|Features|Account|Contact|入门|订阅|功能|账户|联系/'
-    )
+    const faqItems = page.locator('text=/Getting Started|Account|Contact|入门|账户|联系/')
     await expect(faqItems.first()).toBeVisible({ timeout: 15_000 })
 
     // Search input should exist
     const searchInput = page.locator('input[type="text"]')
     await expect(searchInput.first()).toBeVisible()
 
-    // Quick action cards (Upgrade to Pro, Account Settings, Contact Support)
-    const quickActions = page.locator('a[href="/pricing"], a[href="/settings"]')
-    expect(await quickActions.count()).toBeGreaterThanOrEqual(1)
+    // Quick action cards (Account Settings, Contact Support). The site is free
+    // during the beta, so help no longer carries a Pro upsell card (#827).
+    await expect(page.locator('a[href="/settings"]').first()).toBeVisible()
 
     await page.screenshot({ path: `${SCREENSHOT_DIR}/help.png`, fullPage: true })
   })
@@ -212,21 +210,16 @@ test.describe('Info Pages', () => {
     await page.screenshot({ path: `${SCREENSHOT_DIR}/privacy.png`, fullPage: true })
   })
 
-  test('7c. /disclaimer — content renders', async ({ page }) => {
+  test('7c. /disclaimer — redirects to the disclaimer section of /terms', async ({ page }) => {
     await page.goto('/disclaimer', { timeout: 90_000 })
     await page.waitForLoadState('domcontentloaded')
     await dismissOverlays(page)
 
-    // Disclaimer heading — 'use client' page uses t() keys
-    const heading = page.locator('h1').first()
-    await expect(heading).toBeVisible({ timeout: 30_000 })
-
-    // Should have sections with content
-    const sections = page.locator('section, h2')
-    expect(await sections.count()).toBeGreaterThan(0)
-
-    const bodyText = await page.locator('body').textContent()
-    expect((bodyText || '').length).toBeGreaterThan(200)
+    // #827: the standalone page was merged into /terms#disclaimer.
+    await expect(page).toHaveURL(/\/terms#disclaimer$/)
+    await expect(page.locator('#disclaimer')).toBeVisible({ timeout: 30_000 })
+    // The merged risk-warning subsection carries the former page's content.
+    await expect(page.locator('#disclaimer-risk-warning')).toBeVisible()
 
     await page.screenshot({ path: `${SCREENSHOT_DIR}/disclaimer.png`, fullPage: true })
   })

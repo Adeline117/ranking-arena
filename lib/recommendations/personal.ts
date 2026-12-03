@@ -12,6 +12,7 @@ import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { DOLLAR_BOARD_FILTER } from '@/lib/rankings/rank-board'
 
 const logger = createLogger('personal-rec')
 
@@ -113,12 +114,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * since gone idle is dropped at materialization like any other stale one.
  */
 function publicPersonalCohortQuery(supabase: ReturnType<typeof getSupabase>) {
-  return supabase
-    .from('public_ranked_leaderboard')
-    .select(PERSONAL_RECOMMENDATION_SELECT)
-    .eq('season_id', PERSONAL_RECOMMENDATION_PERIOD)
-    .not('rank', 'is', null)
-    .eq('idle_window', false)
+  return (
+    supabase
+      .from('public_ranked_leaderboard')
+      .select(PERSONAL_RECOMMENDATION_SELECT)
+      .eq('season_id', PERSONAL_RECOMMENDATION_PERIOD)
+      .not('rank', 'is', null)
+      .eq('idle_window', false)
+      // Similarity and ordering use arena_score: one rank board only (#728).
+      .or(DOLLAR_BOARD_FILTER)
+  )
 }
 
 type PublicRankedLeaderboardQuery = ReturnType<typeof publicPersonalCohortQuery>

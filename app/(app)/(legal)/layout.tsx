@@ -1,6 +1,6 @@
 import React from 'react'
 /**
- * Route-group layout for legal pages (terms, privacy, disclaimer, about, dmca).
+ * Route-group layout for legal pages (terms, privacy, about, dmca).
  * It is a pass-through wrapper: the surrounding (app) layout already provides the
  * top navigation and chrome, so this only groups the legal routes together (e.g.
  * for shared metadata defaults). It intentionally renders children unchanged.

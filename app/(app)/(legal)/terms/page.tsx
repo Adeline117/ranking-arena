@@ -22,6 +22,27 @@ const SECTIONS: { id: string; titleKey: string }[] = [
   { id: 'contact', titleKey: 'termsSec10Title' },
 ]
 
+// #827: the standalone /disclaimer page was merged into the #disclaimer section
+// below (/disclaimer redirects to /terms#disclaimer). Ids stay stable for links.
+const DISCLAIMER_SUBSECTIONS: { id: string; titleKey: string; bodyKey: string }[] = [
+  { id: 'disclaimer-general', titleKey: 'disclaimerGeneral', bodyKey: 'disclaimerGeneralBody' },
+  {
+    id: 'disclaimer-risk-warning',
+    titleKey: 'disclaimerRiskWarning',
+    bodyKey: 'disclaimerRiskWarningBody',
+  },
+  {
+    id: 'disclaimer-data-accuracy',
+    titleKey: 'disclaimerDataAccuracy',
+    bodyKey: 'disclaimerDataAccuracyBody',
+  },
+  {
+    id: 'disclaimer-liability',
+    titleKey: 'disclaimerLiability',
+    bodyKey: 'disclaimerLiabilityBody',
+  },
+]
+
 const KEY_POINT_KEYS = ['termsKeyPoint1', 'termsKeyPoint2', 'termsKeyPoint3', 'termsKeyPoint4']
 
 const PROFILE_HANDLE = SUPPORT_EMAIL
@@ -226,7 +247,17 @@ export default function TermsOfServicePage() {
         <Text as="h2" id="disclaimer" size="xl" weight="semibold" style={headingStyle}>
           {t('termsSec2Title')}
         </Text>
-        <div style={bodyStyle}>{renderList(t('termsSec2List'))}</div>
+        <div style={bodyStyle}>
+          {renderList(t('termsSec2List'))}
+          {DISCLAIMER_SUBSECTIONS.map((sub) => (
+            <div key={sub.id} style={{ marginTop: tokens.spacing[5] }}>
+              <Text as="h3" id={sub.id} size="md" weight="semibold" style={headingStyle}>
+                {t(sub.titleKey)}
+              </Text>
+              <p>{t(sub.bodyKey)}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section style={sectionStyle}>

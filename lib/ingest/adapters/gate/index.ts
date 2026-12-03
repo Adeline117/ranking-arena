@@ -437,7 +437,27 @@ const gateAdapter: SourceAdapter = {
         : Array.isArray((data as Record<string, unknown>)?.list)
           ? ((data as Record<string, unknown>).list as Array<Record<string, unknown>>)
           : []
-      if (rows.length === 0) break
+      if (rows.length === 0) {
+        // A successful, terminal empty first follower page is the evidence
+        // that this leader has no copiers (#835); a later empty page adds nothing.
+        if (kind === 'copiers' && pageNo === 1) {
+          if (!Array.isArray(data) && !Array.isArray((data as Record<string, unknown>)?.list)) {
+            throw new Error('[gate] copiers returned no follower list')
+          }
+          // Futures reports paging beside `data`; CFD nests it inside `data`.
+          const paging = (board === 'cfd' ? data : payload) as Record<string, unknown> | null
+          const emptyPageCount = Number(paging?.pagecount)
+          if (Number.isSafeInteger(emptyPageCount) && emptyPageCount > pageNo) {
+            throw new Error('[gate] empty copier page still claims continuation')
+          }
+          const reportedTotal = Number(paging?.totalcount)
+          if (Number.isFinite(reportedTotal) && reportedTotal > 0) {
+            throw new Error('[gate] empty copier page still reports copiers')
+          }
+          yield { pageIndex: pageNo, payload, url, fetchedAt: new Date().toISOString() }
+        }
+        break
+      }
 
       yield { pageIndex: pageNo, payload, url, fetchedAt: new Date().toISOString() }
 

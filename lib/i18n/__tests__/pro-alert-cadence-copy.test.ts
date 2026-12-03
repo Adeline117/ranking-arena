@@ -37,7 +37,7 @@ describe('Pro alert availability copy', () => {
     })
 
     const comparison = readFileSync(
-      join(process.cwd(), 'app/(app)/user-center/membership-config.ts'),
+      join(process.cwd(), 'app/(app)/pricing/membership-config.ts'),
       'utf8'
     )
     expect(comparison).not.toContain("t('compFeatureRealtimeData')")

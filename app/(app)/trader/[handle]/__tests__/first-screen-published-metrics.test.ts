@@ -211,3 +211,54 @@ describe('win-rate basis (#630)', () => {
     expect('win_rate_basis' in perTrade.extras).toBe(false)
   })
 })
+
+describe('PnL settlement currency (#802)', () => {
+  const row = (pnl: unknown, pnlCurrency: unknown): PublicProfileRankingResult => ({
+    rows: [
+      {
+        source: 'okx_futures',
+        source_trader_id: 'trader-1',
+        season_id: '30D',
+        rank: 3,
+        roi: 40,
+        pnl,
+        pnl_currency: pnlCurrency,
+        win_rate: null,
+        max_drawdown: null,
+      },
+    ],
+    rankingVisibility: 'partial',
+    rankingVisibilityReason: 'public_period_not_published',
+  })
+  const headline = (result: PublicProfileRankingResult) =>
+    overlayPublicFirstScreenRanking(firstScreen('okx_futures', {}), result).entries[0].headlinePnl
+
+  it('serves the published PnL with the verified currency', () => {
+    expect(headline(row(82_200.5, 'USDT'))).toEqual({ value: 82_200.5, currency: 'USDT' })
+    expect(headline(row(-950, 'USDx'))).toEqual({ value: -950, currency: 'USDx' })
+  })
+
+  it('keeps the PnL unknown without a verified currency', () => {
+    expect(headline(row(82_200.5, null))).toBeNull()
+    expect(headline(row(82_200.5, undefined))).toBeNull()
+    expect(headline(row(82_200.5, 'usdt'))).toBeNull()
+    expect(headline(row(82_200.5, 'BTC'))).toBeNull()
+  })
+
+  it('never labels a missing or non-finite PnL', () => {
+    expect(headline(row(null, 'USDT'))).toBeNull()
+    expect(headline(row(Number.NaN, 'USDT'))).toBeNull()
+    expect(headline(row('82200', 'USDT'))).toBeNull()
+  })
+
+  it('never takes a currency from the raw board RPC', () => {
+    const fs = firstScreen('okx_futures', { currency: 'USDT', pnl: 1 })
+    expect(
+      overlayPublicFirstScreenRanking(fs, {
+        rows: [],
+        rankingVisibility: 'unknown',
+        rankingVisibilityReason: 'public_rank_unavailable',
+      }).entries[0].headlinePnl
+    ).toBeNull()
+  })
+})

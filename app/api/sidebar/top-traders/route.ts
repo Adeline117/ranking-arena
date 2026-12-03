@@ -13,6 +13,7 @@ import {
   publicRankingCacheKey,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { DOLLAR_BOARD_FILTER } from '@/lib/rankings/rank-board'
 
 export const runtime = 'edge'
 
@@ -96,7 +97,7 @@ export const GET = withPublic(
       // v4: rows are the rank-ordered head (v3 held the arena_score-ordered
       // top 50 for exchange diversification). Complete view rows are retained
       // so cache hits re-run the same proof checks as fresh reads.
-      publicRankingCacheKey('sidebar:top-traders:v4'),
+      publicRankingCacheKey('sidebar:top-traders:v5'),
       async () => {
         // The widget is "TOP 10": read the persisted-rank head in rank order.
         // The security-barrier view establishes row eligibility before every
@@ -109,6 +110,9 @@ export const GET = withPublic(
           .not('arena_score', 'is', null)
           .gt('arena_score', 50)
           .or('is_outlier.is.null,is_outlier.eq.false')
+          // v5: the dollar board only (#728) — two boards each have a rank 1
+          // and their scores are not comparable.
+          .or(DOLLAR_BOARD_FILTER)
           .order('rank', { ascending: true, nullsFirst: false })
           .limit(SIDEBAR_LIMIT)
 

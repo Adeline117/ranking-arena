@@ -24,7 +24,6 @@ const enCore = {
   settings: 'Settings',
   mainNavigation: 'Main navigation',
   myHome: 'My Home',
-  userCenter: 'User Center',
   notifications: 'Notifications',
   about: 'About',
 
@@ -143,10 +142,8 @@ const enCore = {
   unknownErrorOccurred: 'An error occurred, please try again later',
   checkNetworkAndRetry: 'Please check your network connection and try again',
   serviceTemporarilyUnavailable: 'Service temporarily unavailable',
-  serverUnavailable: 'Server temporarily unavailable, please try again later',
   resourceNotFound: 'The resource you are looking for does not exist',
   noAccessPermission: 'You do not have permission to access this content',
-  requestTimeoutRetry: 'Request timed out, please try again later',
   unknownError: 'Something unexpected happened, please try again',
   networkError: 'Network error, please try again',
   operationFailed: 'Operation failed, please try again',
@@ -201,6 +198,7 @@ const enCore = {
   mdd: 'MDD',
   rankingMobileMetricLabel: 'Second metric shown in each row',
   rankingMobileSortLabel: 'Sort rankings by',
+  rankingMobileSortShort: 'Sort',
   source: 'Source',
   allExchanges: 'All',
   exchange: 'Exchange',
@@ -210,6 +208,12 @@ const enCore = {
   labelAvgRoi: 'Avg ROI',
   labelAvgWinRate: 'Avg Win Rate',
   days90: '90D',
+  rankBoardLabel: 'Board',
+  rankBoardUsd: 'USD board',
+  rankBoardUsdx: 'USDx board',
+  rankBoardUsdxNote:
+    'Scores on the two boards are computed within each board and cannot be compared. PnL on the USDx board is in USDx.',
+  rankBoardUsdxEmpty: 'The USDx board is not published yet, or has too little data this period.',
   days30: '30D',
   days7: '7D',
   copiers: 'Copiers',
@@ -218,7 +222,6 @@ const enCore = {
   traderLeaderboard: 'Trader Leaderboard',
   liveData: 'Live',
   autoRefresh: 'Auto-refresh every 30s',
-  notInvestmentAdvice: 'Data is for reference only. Not financial advice. DYOR.',
   searchTradersPlaceholder: 'Search traders...',
   searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
   noTraderData: 'No trader data yet, try refreshing',
@@ -312,9 +315,9 @@ const enCore = {
   // ── Hero Section ────────────────────────────────────────────────────
   heroHeadline: "Track the World's Best Crypto Traders",
   heroSubtitle:
-    'Rankings from {boards} live source boards, recomputed every 2 hours from the latest available data.',
+    'Rankings from {boards} live source boards, computed from the latest available data. Each row shows when its data was last updated.',
   heroSubtitleNoCount:
-    'Rankings from live public source boards, recomputed every 2 hours from the latest available data.',
+    'Rankings from live public source boards, computed from the latest available data. Each row shows when its data was last updated.',
   heroScoreExplainer:
     'Arena Score ranks traders across every live source board — see exactly where you stand.',
   heroNeutrality: 'No source can pay for placement — every live board follows the same rules.',
@@ -348,14 +351,13 @@ const enCore = {
   footerSlogan: 'All rankings in crypto',
   footerDisclaimerText:
     'Data provided is for informational purposes only and does not constitute investment advice. Cryptocurrency trading involves significant risk.',
-  footerLegalEntity: 'Arena Team · Contact: support@arenafi.org',
+  footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',
 
   // ── Founding member banner ──────────────────────────────────────────
   foundingMemberBannerText: 'Founding Member — Lifetime access at $49.99',
   foundingMemberBannerCta: 'Get it now',
 
   // ── Data disclaimer ─────────────────────────────────────────────────
-  dataDisclaimer: 'Data is for informational purposes only. Not financial advice.',
 
   // ── Number formatting ───────────────────────────────────────────────
   numberFormatThousand: 'K',
@@ -475,6 +477,9 @@ const enCore = {
   scoreConfidenceMinimal:
     'Win rate and drawdown are not provided by the exchange — they earn no points',
   noTradingThisPeriod: 'No trading this period',
+  winRateContradictionRejected:
+    'The exchange reported a 0% win rate despite a profit this period, so it is not shown',
+  pnlCurrencyUnverified: 'PnL is not shown until its settlement currency is verified at the source',
   drawdownContradictionRejected:
     'The exchange reported a 0% drawdown despite a loss this period, so it is not used',
   arenaScoreUnknownAria: 'Arena Score unknown',

@@ -2,6 +2,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import type { Metadata } from 'next'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { ApiPricingSection } from './ApiPricingSection'
+import { isStripePaymentRuntimeReady, STRIPE_API_PRICE_IDS } from '@/lib/stripe'
 import { getServerTranslation } from '@/lib/i18n/server'
 import { getHeroStats } from '@/lib/data/hero-stats'
 import { buildProductFactsSnapshot } from '@/lib/config/product-facts'
@@ -177,16 +178,16 @@ const ENDPOINTS = [
       "key": "binance_futures",
       "name": "Binance",
       "type": "futures",
-      "traderCount": 4200
+      "traderCount": 1000
     },
     {
-      "key": "hyperliquid",
-      "name": "Hyperliquid",
+      "key": "gmx",
+      "name": "GMX",
       "type": "web3",
-      "traderCount": 3100
+      "traderCount": 1000
     }
   ],
-  "meta": { "total": 28, "endpoint": "platforms", "version": "v3" }
+  "meta": { "total": 2, "endpoint": "platforms", "version": "v3" }
 }`,
     },
   },
@@ -376,19 +377,22 @@ export default async function ApiDocsPage() {
             margin: '0 auto',
           }}
         >
-          {t('apiDocsHeroSubtitle')
-            .replace(
-              '{boards}',
-              productFacts.sourceBoardCount === null
-                ? t('apiDocsBoardsLive')
-                : t('apiDocsBoardsCount').replace('{count}', String(productFacts.sourceBoardCount))
-            )
-            .replace('{refresh}', productFacts.leaderboardRefreshLabel)}
+          {t('apiDocsHeroSubtitle').replace(
+            '{boards}',
+            productFacts.sourceBoardCount === null
+              ? t('apiDocsBoardsLive')
+              : t('apiDocsBoardsCount').replace('{count}', String(productFacts.sourceBoardCount))
+          )}
         </p>
       </div>
 
       {/* Pricing tiers (client component with Stripe checkout) */}
-      <ApiPricingSection />
+      {/* Server-only readiness: only a boolean crosses to the client (#776). */}
+      <ApiPricingSection
+        starterCheckoutReady={
+          isStripePaymentRuntimeReady() && Boolean(STRIPE_API_PRICE_IDS.starter)
+        }
+      />
 
       {/* Quick start */}
       <section style={{ marginBottom: tokens.spacing[10] }}>

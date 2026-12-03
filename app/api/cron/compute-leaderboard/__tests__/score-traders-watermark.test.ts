@@ -3,6 +3,7 @@
  */
 
 jest.mock('@/lib/utils/arena-score', () => ({
+  ...jest.requireActual('@/lib/utils/arena-score'),
   calculateArenaScore: () => ({
     returnScore: 20,
     pnlScore: 20,

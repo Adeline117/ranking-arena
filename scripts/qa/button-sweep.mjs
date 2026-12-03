@@ -24,33 +24,22 @@ const STATIC_ROUTES = [
   // 核心路径
   '/',
   '/rankings',
-  '/rankings/tokens',
   '/rankings/exchanges',
   '/rankings/weekly',
   '/trader/soul', // 已知公开交易员（/trader/[handle]）
   '/hot',
-  '/feed',
   '/search?q=btc',
   '/compare',
   // 市场
   '/market',
-  '/market/funding-rates',
-  '/market/open-interest',
   // 社交 / 内容
   '/groups',
   '/groups/apply',
-  '/flash-news',
-  '/quiz',
-  '/quiz/questions',
-  '/quiz/result',
   // 营收 / 转化
   '/pricing',
   '/pricing/success',
-  '/referral',
-  '/tip/success',
   // 账号 / 认证（未登录应跳登录墙而非崩）
   '/login',
-  '/onboarding',
   '/logout',
   '/reset-password',
   '/auth/callback',
@@ -72,10 +61,9 @@ const STATIC_ROUTES = [
   '/inbox',
   '/my-posts',
   '/saved',
-  '/user-center',
   // 内容 / 帮助 / 法务
   '/learn',
-  '/learn/how-arena-score-works', // /learn/[slug]
+  '/learn/understanding-trader-rankings', // /learn/[slug]
   '/methodology',
   '/help',
   '/api-docs',
@@ -84,7 +72,6 @@ const STATIC_ROUTES = [
   '/about',
   '/privacy',
   '/terms',
-  '/disclaimer',
   '/dmca',
   // 管理后台（未登录应 403/redirect，不崩）
   '/admin',
@@ -93,11 +80,9 @@ const STATIC_ROUTES = [
   '/admin/pro-metrics',
   '/admin/reports',
   // 硬编码 token/tag 动态路由
-  '/rankings/tokens/BTC', // /rankings/tokens/[token]
   '/s/BTC', // /s/[token]
   '/hashtag/btc', // /hashtag/[tag]
   '/exchange/binance', // /exchange/[slug]
-  '/wrapped/soul', // /wrapped/[handle]
   '/u/arena_bot', // /u/[handle]
 ]
 
@@ -292,10 +277,6 @@ async function main() {
   await addDynamic('/groups/[id]', async () => {
     const id = (await jget('/api/groups?limit=1'))?.data?.groups?.[0]?.id
     return id && `/groups/${id}`
-  })
-  await addDynamic('/feed/[id]', async () => {
-    const id = (await jget('/api/feed?limit=1'))?.data?.activities?.[0]?.id
-    return id && `/feed/${id}`
   })
   await addDynamic('/share/rank/[trader_key]', async () => {
     const key = (await jget('/api/rankings?window=30d&limit=1'))?.data?.traders?.[0]?.trader_key

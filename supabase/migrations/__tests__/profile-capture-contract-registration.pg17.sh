@@ -12,6 +12,8 @@
 #   20261121000026 register_bitget_cfd_profile_capture_contract (its own proof
 #                  is register-bitget-cfd-profile-capture-contract.pg17.sh)
 #   20261128180606 register_btcc_okx_profile_capture_contracts
+#   20261201102006 register_mexc_profile_capture_contract (its own proof is
+#                  register-mexc-profile-capture-contract.pg17.sh)
 #
 # Proves:
 #   order    - the registration refuses to run before the ledger;
@@ -23,7 +25,8 @@
 #   ledger   - start accepts every registered contract at every registered
 #              timeframe with the code hash, and refuses a drifted hash and the
 #              sources without a contract (bitget_spot); before their own
-#              registrations blofin_spot and bitget_cfd are refused as well;
+#              registrations blofin_spot, bitget_cfd, okx_spot and mexc_futures
+#              are refused as well;
 #   refusal  - a replay, an earlier registration with a drifted hash, an
 #              adapter mismatch and a missing source each refuse the whole
 #              migration, and nothing lands.
@@ -39,6 +42,7 @@ REGISTER=20261117015119_register_profile_capture_contracts.sql
 REGISTER_BLOFIN_SPOT=20261120235710_register_blofin_spot_profile_capture_contract.sql
 REGISTER_BITGET_CFD=20261121000026_register_bitget_cfd_profile_capture_contract.sql
 REGISTER_BTCC_OKX=20261128180606_register_btcc_okx_profile_capture_contracts.sql
+REGISTER_MEXC=20261201102006_register_mexc_profile_capture_contract.sql
 
 for executable in initdb pg_ctl psql; do
   if [[ ! -x "$PG_BIN/$executable" ]]; then
@@ -163,7 +167,8 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status) VALUES
   (7, 'bitget_spot', 'bitget', 'active'),
   (8, 'bitget_cfd', 'bitget', 'active'),
   (9, 'btcc_futures', 'btcc', 'active'),
-  (10, 'okx_futures', 'okx', 'active');
+  (10, 'okx_futures', 'okx', 'active'),
+  (12, 'mexc_futures', 'mexc', 'active');
 INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
   (11, 'okx_spot', 'okx', 'active', 'spot');
 INSERT INTO arena.traders (id, source_id, exchange_trader_id)
@@ -211,6 +216,13 @@ expect_failure_in postgres 'okx_spot has no contract before its own registration
   "SELECT arena.start_profile_acquisition_attempt(gen_random_uuid(), 11, 1100, 7,
      'okx_spot-profile-capture@1', repeat('a', 64), NULL)"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_BTCC_OKX"
+# mexc_futures by 20261201102006 (proved in
+# register-mexc-profile-capture-contract.pg17.sh).
+expect_failure_in postgres 'mexc_futures has no contract before its own registration' \
+  'is not registered for source' \
+  "SELECT arena.start_profile_acquisition_attempt(gen_random_uuid(), 12, 1200, 30,
+     'mexc_futures-profile-capture@1', repeat('a', 64), NULL)"
+psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC"
 
 # ---------------------------------------------------------------------------
 # exact: the registered rows are the code registry, field by field.

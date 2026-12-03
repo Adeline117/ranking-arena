@@ -7,11 +7,8 @@
  */
 
 import type { Money, ServingCurrency } from '@/lib/data/serving/types'
+import { formatPnlMagnitude } from '@/lib/utils/format'
 
-const COMPACT = new Intl.NumberFormat('en-US', {
-  notation: 'compact',
-  maximumFractionDigits: 2,
-})
 const PLAIN = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 
 export interface FormatMoneyOptions {
@@ -23,9 +20,16 @@ export interface FormatMoneyOptions {
 
 export function formatMoney(m: Money, opts: FormatMoneyOptions = {}): string {
   const { compact = true, signed = false, hideUsdtSuffix = false } = opts
-  const nf = compact ? COMPACT : PLAIN
-  const sign = signed && m.value > 0 ? '+' : ''
-  const num = `${sign}$${nf.format(m.value)}`
+  let num: string
+  if (compact) {
+    // #826: the same number rule as every ranking/trader PnL ("1.3K", "2.71M",
+    // "350.94"), with the sign ahead of "$" ("-$1.3K", never "$-1.3K").
+    const sign = m.value < 0 ? '-' : signed && m.value > 0 ? '+' : ''
+    num = `${sign}$${formatPnlMagnitude(Math.abs(m.value))}`
+  } else {
+    const sign = signed && m.value > 0 ? '+' : ''
+    num = `${sign}$${PLAIN.format(m.value)}`
+  }
   if (m.currency === 'USDT' && hideUsdtSuffix) return num
   return `${num} ${m.currency}`
 }

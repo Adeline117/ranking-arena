@@ -5,7 +5,6 @@
     "auth",
     "claim",
     "compare",
-    "disclaimer",
     "dmca",
     "exchange",
     "favorites",
@@ -16,7 +15,6 @@
     "methodology",
     "notifications",
     "offline",
-    "onboarding",
     "pricing",
     "privacy",
     "rankings",
@@ -26,15 +24,12 @@
     "status",
     "terms",
     "trader",
-    "user-center",
     "watchlist"
   ],
   "maintained": [
     "admin",
     "api-docs",
     "channels",
-    "feed",
-    "flash-news",
     "groups",
     "hashtag",
     "hot",
@@ -44,12 +39,10 @@
     "messages",
     "my-posts",
     "post",
-    "quiz",
-    "referral",
     "s",
     "saved",
     "share",
     "u"
   ],
-  "hold": ["portfolio", "tip", "wrapped"]
+  "hold": ["portfolio"]
 }

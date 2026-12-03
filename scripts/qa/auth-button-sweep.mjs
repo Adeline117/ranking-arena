@@ -307,7 +307,7 @@ async function main() {
   const sText = await page.evaluate(() => document.body.innerText).catch(() => '')
   note(/Something went wrong/.test(sText) ? 'FAIL /settings 崩溃' : 'OK /settings 渲染')
 
-  // ---------- Step 8: 社交旅程 — 群组 + inbox + messages + feed ----------
+  // ---------- Step 8: 社交旅程 — 群组 + inbox + messages ----------
   newBucket('8-social-journey')
   const renderCheck = async (path, label) => {
     await goto(path)
@@ -329,12 +329,11 @@ async function main() {
   }
   await renderCheck('/inbox', 'inbox')
   await renderCheck('/messages', '私信列表')
-  await renderCheck('/feed', 'feed 动态')
   await renderCheck('/following', '关注列表')
 
   // ---------- Step 9: 账号管理 — 资料编辑 + 收藏增删 ----------
   newBucket('9-account-journey')
-  await renderCheck('/user-center', '个人中心')
+  await renderCheck('/settings', '设置')
   await renderCheck('/my-posts', '我的帖子')
   await renderCheck('/portfolio', '组合')
   // 收藏夹（/favorites）渲染检查

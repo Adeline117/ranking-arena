@@ -92,7 +92,7 @@ describe('useDirectCheckout checkout flow', () => {
       await hook.result.current.checkout({ plan: 'monthly' })
     })
 
-    expect(mockPush).toHaveBeenCalledWith('/user-center?tab=membership')
+    expect(mockPush).toHaveBeenCalledWith('/settings#subscription')
     expect(hook.result.current.alreadySubscribed).toBe(true)
     expect(assignedHref).toBeNull()
   })

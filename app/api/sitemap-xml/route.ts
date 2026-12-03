@@ -30,6 +30,7 @@ import { TOP_EXCHANGE_SLUGS } from '@/lib/constants/exchange-slugs'
 import { traderCanonicalPath } from '@/lib/seo/trader-url'
 import { ARTICLES } from '@/app/(app)/learn/articles'
 import { ARENA_BOT_AUTHOR_ID } from '@/lib/data/arena-bot-publication-policy'
+import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-counts'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -159,15 +160,12 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
       { url: '/pricing', priority: 0.7, freq: 'monthly' },
       { url: '/methodology', priority: 0.7, freq: 'monthly' },
       { url: '/learn', priority: 0.75, freq: 'weekly' },
-      { url: '/flash-news', priority: 0.7, freq: 'hourly' },
-      { url: '/feed', priority: 0.7, freq: 'hourly' },
       { url: '/compare', priority: 0.6, freq: 'weekly' },
       { url: '/claim', priority: 0.6, freq: 'monthly' },
       { url: '/about', priority: 0.4, freq: 'monthly' },
       { url: '/help', priority: 0.5, freq: 'monthly' },
       { url: '/privacy', priority: 0.2, freq: 'yearly' },
       { url: '/terms', priority: 0.2, freq: 'yearly' },
-      { url: '/disclaimer', priority: 0.2, freq: 'yearly' },
       // Rankings subpages that were previously missing from the sitemap.
       // '/rankings' is a 308 → '/' (next.config.ts); list only canonical URLs.
       { url: '/rankings/exchanges', priority: 0.7, freq: 'daily' },
@@ -441,6 +439,13 @@ async function fetchUserProfileCandidates(supabase: ReturnType<typeof getSupabas
 async function getTraderCount(): Promise<number> {
   try {
     const supabase = getSupabase()
+    // Sealed per-source counts (20261130122719): active = published - idle,
+    // the shards' own predicate, without counting the view row by row.
+    const sealed = await readPublishedActiveRankCounts(supabase, '90D')
+    if (sealed) {
+      const total = [...sealed.values()].reduce((sum, count) => sum + count, 0)
+      return Number.isSafeInteger(total) && total > 0 ? total : 0
+    }
     const { count, error } = (await supabase
       .from(PUBLIC_RANKED_LEADERBOARD as never)
       .select('id', { count: 'exact', head: true })

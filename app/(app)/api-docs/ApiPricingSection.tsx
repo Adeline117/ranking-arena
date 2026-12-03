@@ -2,7 +2,8 @@
 
 // 2026-07-12 i18n:同 help/pricing 的 registerFullDict 模式(SSR 裸 key 防护),
 // PLANS 移入组件用 t() 构造。付费档名用「API Starter / API Pro」，避免和 C 端 Pro 会员重名。
-// API Pro 宣传的历史序列（History 端点暂不可用）与 Webhook 尚未开放，按钮标「即将推出」且不可结账。
+// 不展示「即将推出」的价格卡（#820）：API Pro 尚未开放，不列出；API Starter 结账未就绪时
+// 同样不列出；只剩 Free 时整个价格区块隐藏。
 import enFull from '@/lib/i18n/en'
 import { registerFullDict } from '@/lib/i18n'
 registerFullDict('en', enFull as unknown as Record<string, string>)
@@ -18,9 +19,17 @@ const card = {
   border: '1px solid var(--color-border-primary)',
 } as const
 
-export function ApiPricingSection() {
+/**
+ * `starterCheckoutReady` is a server-computed boolean (Stripe runtime ready AND the
+ * API Starter price configured). When false, Starter is not listed at all rather
+ * than offering a button that only returns 503 (#776); with no purchasable paid
+ * tier the whole pricing block is hidden (#820).
+ */
+export function ApiPricingSection({ starterCheckoutReady }: { starterCheckoutReady: boolean }) {
   const { checkout, isLoading, error } = useApiCheckout()
   const { t } = useLanguage()
+
+  if (!starterCheckoutReady) return null
 
   const PLANS = [
     {
@@ -31,9 +40,8 @@ export function ApiPricingSection() {
       limits: t('apiPlanFreeLimits'),
       features: [t('apiPlanFreeF1'), t('apiPlanFreeF2'), t('apiPlanFreeF3'), t('apiPlanFreeF4')],
       cta: t('apiPlanFreeCta'),
-      plan: null as null | 'starter' | 'pro',
+      plan: null as null | 'starter',
       highlighted: false,
-      comingSoon: false,
     },
     {
       name: t('apiPlanStarterName'),
@@ -49,27 +57,8 @@ export function ApiPricingSection() {
         t('apiPlanStarterF5'),
       ],
       cta: t('apiPlanStarterCta'),
-      plan: 'starter' as null | 'starter' | 'pro',
+      plan: 'starter' as null | 'starter',
       highlighted: true,
-      comingSoon: false,
-    },
-    {
-      name: t('apiPlanProName'),
-      price: '$199',
-      period: '/mo',
-      description: t('apiPlanProDesc'),
-      limits: t('apiPlanProLimits'),
-      features: [
-        t('apiPlanProF1'),
-        t('apiPlanProF2'),
-        t('apiPlanProF3'),
-        t('apiPlanProF4'),
-        t('apiPlanProF5'),
-      ],
-      cta: t('apiPlanProCta'),
-      plan: 'pro' as null | 'starter' | 'pro',
-      highlighted: false,
-      comingSoon: true,
     },
   ]
 
@@ -184,40 +173,7 @@ export function ApiPricingSection() {
               ))}
             </ul>
 
-            {plan.comingSoon ? (
-              <div>
-                <button
-                  type="button"
-                  disabled
-                  aria-disabled="true"
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    textAlign: 'center',
-                    padding: '10px 0',
-                    borderRadius: tokens.radius.md,
-                    background: 'var(--color-bg-tertiary)',
-                    color: 'var(--color-text-tertiary)',
-                    fontSize: tokens.typography.fontSize.base,
-                    fontWeight: tokens.typography.fontWeight.semibold,
-                    border: '1px dashed var(--color-border-primary)',
-                    cursor: 'not-allowed',
-                  }}
-                >
-                  {t('comingSoon')}
-                </button>
-                <p
-                  style={{
-                    fontSize: tokens.typography.fontSize.xs,
-                    color: 'var(--color-text-tertiary)',
-                    marginTop: tokens.spacing[2],
-                    textAlign: 'center',
-                  }}
-                >
-                  {t('apiPlanProComingSoonNote')}
-                </p>
-              </div>
-            ) : plan.plan ? (
+            {plan.plan ? (
               <button
                 onClick={() => checkout(plan.plan!)}
                 disabled={isLoading}

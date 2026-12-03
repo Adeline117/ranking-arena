@@ -16,7 +16,7 @@ import { formatScoreWhole } from '@/lib/utils/format'
 import dynamic from 'next/dynamic'
 import { tokens } from '@/lib/design-tokens'
 import { Box, Text } from '../base'
-import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
+import { knownExchangeName } from '@/app/components/trader/exchange-display-name'
 import ExchangeLogo from '../ui/ExchangeLogo'
 import { Badge, getSourceCategory } from './TraderHeaderHelpers'
 import { getScoreColor } from '@/lib/utils/score-colors'
@@ -43,6 +43,8 @@ export interface TraderHeaderBadgesProps {
   scoreConfidence?: string | null
   tradesCount?: number | null
   rank?: number | null
+  /** Rank board of `rank` (#728); null/absent = publication not split. */
+  rankBoard?: string | null
   /** Board window of `rank`; undefined = 90D. */
   headlineWindow?: string
   tradingStyle?: string | null
@@ -76,6 +78,7 @@ export function TraderHeaderBadges({
   idleWindow = false,
   scoreConfidence,
   rank,
+  rankBoard = null,
   headlineWindow,
   tradingStyle,
   isAuthorized = false,
@@ -89,6 +92,7 @@ export function TraderHeaderBadges({
   const tradingStyleCfg =
     tradingStyle && tradingStyle !== 'unknown' ? TRADING_STYLE_CONFIG[tradingStyle] : undefined
   const hasArenaScore = isValidScore(arenaScore, 100)
+  const exchangeName = knownExchangeName(source)
   const confidenceState =
     scoreConfidence === 'full' ||
     scoreConfidence === 'partial' ||
@@ -153,8 +157,8 @@ export function TraderHeaderBadges({
         </Box>
       )}
 
-      {/* Exchange badge */}
-      {source && EXCHANGE_NAMES[source.toLowerCase()] && (
+      {/* Exchange badge (#825: serving slugs resolve to their exchange) */}
+      {exchangeName && (
         <Badge key="exchange" color={tokens.colors.accent.primary}>
           <Text
             size="xs"
@@ -165,7 +169,7 @@ export function TraderHeaderBadges({
               whiteSpace: 'nowrap',
             }}
           >
-            {EXCHANGE_NAMES[source.toLowerCase()]}
+            {exchangeName}
           </Text>
         </Badge>
       )}
@@ -193,7 +197,7 @@ export function TraderHeaderBadges({
           key="score"
           color={getScoreColor(arenaScore)}
           style={{ padding: '2px 8px', flexShrink: 0 }}
-          title={`Arena Score: ${arenaScore.toFixed(1)}`}
+          title={`Arena Score: ${formatScoreWhole(arenaScore)}`}
         >
           <svg
             width="10"
@@ -264,8 +268,19 @@ export function TraderHeaderBadges({
           derived from the overall 90D rank / total tracked count (NOT the
           blended display score). The flagship moat framing. */}
       {/* Denominator is the 90D tracked count, so a 7D/30D rank must not use it. */}
+      {/* A board rank (#728) is divided by its own board's count
+          (get_hero_stats_by_rank_board), never by both boards' total. */}
       {rank != null && rank > 0 && (headlineWindow == null || headlineWindow === '90d') && (
-        <CrossExchangePercentileBadge rank={rank} />
+        <CrossExchangePercentileBadge rank={rank} rankBoard={rankBoard} />
+      )}
+
+      {/* USDx board (#728): rank and score are within the USDx board, money is USDx. */}
+      {rankBoard === 'usdx' && (
+        <Badge key="rank-board" color={tokens.colors.text.secondary}>
+          <Text size="xs" weight="semibold" style={{ color: tokens.colors.text.secondary }}>
+            {t('rankBoardUsdx')}
+          </Text>
+        </Badge>
       )}
 
       {/* Trading Style Tag */}

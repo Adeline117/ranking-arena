@@ -11,11 +11,7 @@ import { SkipLink } from './components/Providers/Accessibility'
 import { JsonLd } from './components/Providers/JsonLd'
 import { PageErrorBoundary } from './components/utils/ErrorBoundary'
 import { BASE_URL } from '@/lib/constants/urls'
-import {
-  HOMEPAGE_TRUST_COPY,
-  PRODUCT_FACTS,
-  formatLiveSourceBoardCoverage,
-} from '@/lib/config/product-facts'
+import { HOMEPAGE_TRUST_COPY, formatLiveSourceBoardCoverage } from '@/lib/config/product-facts'
 import { generateTraderItemListSchema } from '@/lib/seo/structured-data'
 import type { Period } from '@/lib/utils/arena-score'
 
@@ -66,7 +62,7 @@ function buildOrganizationJsonLd(sourceBoardCount?: number | null) {
     url: BASE_URL,
     logo: `${BASE_URL}/logo-symbol.png`,
     sameAs: ['https://twitter.com/arenafi'],
-    description: `Arena aggregates public trader rankings from ${sourceCoverage}. Rankings are recomputed every ${PRODUCT_FACTS.leaderboardRefreshHours} hours from the latest available source data.`,
+    description: `Arena aggregates public trader rankings from ${sourceCoverage}. Rankings use the latest available data from each source, and every trader shows when it was last updated.`,
   }
 }
 
@@ -102,6 +98,8 @@ const COHORT_QUERY_KEYS: ReadonlySet<string> = new Set([
   'min_wr',
   // Expands the idle-window tail the default board hides: a different row set.
   'idle',
+  // The USDx rank board (#728): the SSR snapshot is the dollar board.
+  'board',
 ])
 
 function isCohortQueryKey(key: string): boolean {

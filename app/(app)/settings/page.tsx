@@ -13,7 +13,6 @@ const ExchangeConnectionManager = dynamic(
 )
 import { useToast } from '@/app/components/ui/Toast'
 import { useDialog } from '@/app/components/ui/Dialog'
-const ReferralCard = dynamic(() => import('@/app/components/profile/ReferralCard'), { ssr: false })
 const WalletSection = dynamic(
   () =>
     import('@/app/components/web3/wallet-components').then((m) => ({ default: m.WalletSection })),
@@ -49,6 +48,7 @@ import {
   NotificationsSection,
   PrivacySection,
   AccountSection,
+  SubscriptionSection,
   DeleteAccountModal,
   TraderLinksSection,
   ExchangeBindingBanner,
@@ -586,10 +586,8 @@ export function SettingsContent() {
             onUnblock={h.handleUnblock}
           />
 
-          {/* Referral Section */}
-          <SectionCard id="referral" title={t('referralTitle')} description={t('referralDesc')}>
-            <ReferralCard />
-          </SectionCard>
+          {/* Membership / Stripe portal (moved from the deleted /user-center, #819) */}
+          <SubscriptionSection />
 
           <AccountSection
             onLogout={h.handleLogout}

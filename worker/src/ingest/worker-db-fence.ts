@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 
 import type { PoolClient, QueryConfig, QueryResult, QueryResultRow } from 'pg'
 
-import { ingestClientConnect } from '@/lib/ingest/db'
+import { INGEST_DB_CONNECTION_TIMEOUT_MS, ingestClientConnect } from '@/lib/ingest/db'
 import { describeSafeCauseChain } from './safe-error-cause'
 import {
   validateWorkerDbFencedWriteStatement,
@@ -15,6 +15,7 @@ import {
 import {
   acquireWorkerOwnership,
   normalizeWorkerOwnershipHeartbeat,
+  WORKER_OWNER_LEASE_RENEW_MS,
   WORKER_OWNER_LEASE_TTL_MS,
   type WorkerAuthorityScope,
   type WorkerOwnershipHeartbeatInput,
@@ -66,6 +67,42 @@ export function resolveWorkerDbFenceWriteCapMs(
   return value
 }
 export const WORKER_DB_FENCE_XACT_STATUS_TIMEOUT_MS = 5_000
+
+/**
+ * Longest a full-budget write waits for the next authority renewal (#780).
+ *
+ * A write's deadline is min(start + write cap, DB authority deadline -
+ * finalize margin), and the DB authority deadline only moves when the region
+ * lifecycle renews (every WORKER_OWNER_LEASE_RENEW_MS after the previous
+ * renewal settles). A write that starts late in a renewal cycle therefore got
+ * up to ~35 s less than the cap: bybit_mt5's 7D board (32,786 rows) was
+ * aborted with write_deadline_exceeded at 2026-12-01 00:54:12Z, less than
+ * 125 s after its capture outcome was recorded (00:52:07Z) and so below the
+ * 135 s cap the deploy had set. Waiting for the next renewal before
+ * BEGIN gives the transaction the whole cap; nothing already armed is
+ * extended. If no renewal lands within this bound the write starts with the
+ * budget it has, exactly as before.
+ */
+export const WORKER_DB_FENCE_FULL_BUDGET_WAIT_MAX_MS = WORKER_OWNER_LEASE_RENEW_MS + 10_000
+
+/**
+ * Bounded retry of a periodic DB renewal that is known not to have taken
+ * effect (#806). executeRpc reports kind=unavailable with no uncertain COMMIT
+ * only when connect() failed or the RPC's explicit transaction failed before
+ * COMMIT was sent, so the authority row is unchanged and the renewal can be
+ * replayed (Redis first, then DB, exactly like a normal renewal).
+ *
+ * A retry starts only while the current DB authority deadline (from the last
+ * successful renewal, already WORKER_DB_FENCE_SAFETY_MARGIN_MS short of the
+ * database's own expiry) is still at least one connection acquisition
+ * (INGEST_DB_CONNECTION_TIMEOUT_MS) plus the write finalize margin away after
+ * the backoff. Retrying never moves that deadline: the watchdog and every
+ * write budget keep the old one until a renewal succeeds.
+ */
+export const WORKER_DB_FENCE_RENEW_RETRY_BASE_DELAY_MS = 1_000
+export const WORKER_DB_FENCE_RENEW_RETRY_MAX_RETRIES = 5
+export const WORKER_DB_FENCE_RENEW_RETRY_MIN_REMAINING_MS =
+  INGEST_DB_CONNECTION_TIMEOUT_MS + WORKER_DB_FENCE_WRITE_FINALIZE_MARGIN_MS
 
 const MAX_SAFE_DATABASE_INTEGER = 9_007_199_254_740_000
 const DATABASE_RESULT_ALIAS = 'worker_db_fence'
@@ -162,7 +199,19 @@ export interface WorkerDbFence {
    * filter prevents common mistakes; database-role privileges remain the
    * actual security boundary.
    */
-  withFencedWrite<T>(callback: (transaction: WorkerDbFencedWrite) => Promise<T>): Promise<T>
+  withFencedWrite<T>(
+    callback: (transaction: WorkerDbFencedWrite) => Promise<T>,
+    options?: WorkerDbFencedWriteOptions
+  ): Promise<T>
+}
+
+export interface WorkerDbFencedWriteOptions {
+  /**
+   * Board-sized writes: before BEGIN, wait (at most
+   * WORKER_DB_FENCE_FULL_BUDGET_WAIT_MAX_MS) for an authority renewal when
+   * the current DB authority deadline leaves less than the write cap.
+   */
+  readonly fullWriteBudget?: boolean
 }
 
 export interface WorkerDbFencedWrite {
@@ -241,6 +290,13 @@ class RpcAttemptFailure extends Error {
     this.sqlState = sqlState
   }
 }
+
+/**
+ * control_plane_unavailable errors whose RPC provably did not take effect
+ * (kind=unavailable, no COMMIT sent). Identity-keyed so the public error shape
+ * is unchanged and no other path can mint the marker.
+ */
+const controlRpcNotApplied = new WeakSet<WorkerDbFenceError>()
 
 function dbFenceError(
   code: WorkerDbFenceErrorCode,
@@ -881,11 +937,15 @@ async function executeRpc<T>({
   ) {
     throw dbFenceError('rpc_contract_violation', operation)
   }
-  throw dbFenceError(
+  const unavailable = dbFenceError(
     'control_plane_unavailable',
     operation,
     operation === 'release' ? 'exact_control_only' : 'reacquire'
   )
+  // The only attempt failed before COMMIT was sent (connect, BEGIN or the RPC
+  // statement) without a server SQLSTATE: the mutation cannot be durable.
+  if (lastFailure?.kind === 'unavailable') controlRpcNotApplied.add(unavailable)
+  throw unavailable
 }
 
 function authorityScopeFor(region: WorkerOwnershipRegion): WorkerAuthorityScope {
@@ -1147,8 +1207,15 @@ export async function acquireWorkerDbFenceAuthority({
     if (watchdog !== undefined) clearTimeout(watchdog)
     watchdog = undefined
   }
+  // Full-budget writes waiting for the next renewal (#780). Woken by every
+  // renewal that moves the DB deadline and by any abort of this authority.
+  const renewalWaiters = new Set<() => void>()
+  const wakeRenewalWaiters = () => {
+    for (const wake of [...renewalWaiters]) wake()
+  }
   const abort = (reason: WorkerDbFenceError) => {
     if (!abortController.signal.aborted) abortController.abort(reason)
+    wakeRenewalWaiters()
   }
   const fence = (reason: WorkerDbFenceError) => {
     if (state === 'released' || state === 'fenced') return
@@ -1160,6 +1227,7 @@ export async function acquireWorkerDbFenceAuthority({
     databaseDeadlineAt =
       rpcStartedAt + databaseProof.leaseRemainingMs - WORKER_DB_FENCE_SAFETY_MARGIN_MS
     clearWatchdog()
+    wakeRenewalWaiters()
     const remaining = databaseDeadlineAt - monotonicNow()
     if (remaining <= 0) {
       fence(dbFenceError('lease_deadline_exceeded', 'renew', 'reacquire'))
@@ -1224,6 +1292,40 @@ export async function acquireWorkerDbFenceAuthority({
     },
     { once: true }
   )
+
+  const writeBudgetMs = () =>
+    Math.min(
+      writeCapMs,
+      databaseDeadlineAt - WORKER_DB_FENCE_WRITE_FINALIZE_MARGIN_MS - monotonicNow()
+    )
+  // Waits outside any transaction: no connection, lock or timeout is held, so
+  // the wait cannot extend an armed deadline. One renewal is enough (it
+  // restores lease TTL - safety - finalize >= every allowed cap), so the wait
+  // never loops; a missed renewal falls back to the remaining budget.
+  const awaitFullWriteBudget = async (): Promise<void> => {
+    if (writeBudgetMs() >= writeCapMs) return
+    const waitStartedAt = monotonicNow()
+    const deadlineBefore = databaseDeadlineAt
+    const budgetBeforeMs = Math.max(0, Math.floor(writeBudgetMs()))
+    await new Promise<void>((resolve) => {
+      let timer: NodeJS.Timeout | undefined
+      const wake = () => {
+        if (timer !== undefined) clearTimeout(timer)
+        renewalWaiters.delete(wake)
+        resolve()
+      }
+      renewalWaiters.add(wake)
+      timer = setTimeout(wake, WORKER_DB_FENCE_FULL_BUDGET_WAIT_MAX_MS)
+      timer.unref?.()
+    })
+    if (databaseDeadlineAt === deadlineBefore && state === 'active') {
+      console.warn(
+        `[worker-db-fence] full write budget: no authority renewal within ` +
+          `${Math.round(monotonicNow() - waitStartedAt)} ms; starting with ` +
+          `${Math.max(0, Math.floor(writeBudgetMs()))} ms (was ${budgetBeforeMs} ms, cap ${writeCapMs} ms)`
+      )
+    }
+  }
 
   const runFencedWrite = async <T>(
     callback: (transaction: WorkerDbFencedWrite) => Promise<T>
@@ -1556,6 +1658,56 @@ export async function acquireWorkerDbFenceAuthority({
     state = 'released'
   }
 
+  // #806: decides whether a failed periodic DB renewal is replayed, and waits
+  // out the backoff. Only a provably not-applied control_plane_unavailable
+  // qualifies; fenced, invalid_state, outcome-unknown, contract and Redis
+  // failures go back to the caller unchanged and still give up at once.
+  // Nothing here touches databaseDeadlineAt: the watchdog stays armed on the
+  // last successful renewal and fences on time if the retries run long.
+  const retryNotAppliedRenewal = async (error: unknown, retries: number): Promise<boolean> => {
+    if (!(error instanceof WorkerDbFenceError) || !controlRpcNotApplied.has(error)) return false
+    if (state !== 'active' || !lease.isOwned() || abortController.signal.aborted) return false
+    const delayMs = WORKER_DB_FENCE_RENEW_RETRY_BASE_DELAY_MS * 2 ** retries
+    const remainingAfterDelayMs = databaseDeadlineAt - monotonicNow() - delayMs
+    if (
+      retries >= WORKER_DB_FENCE_RENEW_RETRY_MAX_RETRIES ||
+      remainingAfterDelayMs < WORKER_DB_FENCE_RENEW_RETRY_MIN_REMAINING_MS
+    ) {
+      console.warn(
+        `[worker-db-fence] DB fence renew not retried after ${retries} retries: ` +
+          `${Math.max(0, Math.floor(remainingAfterDelayMs))} ms would remain to the authority ` +
+          `deadline after backoff (need ${WORKER_DB_FENCE_RENEW_RETRY_MIN_REMAINING_MS} ms, ` +
+          `max ${WORKER_DB_FENCE_RENEW_RETRY_MAX_RETRIES} retries)`
+      )
+      return false
+    }
+    console.warn(
+      `[worker-db-fence] DB fence renew failed before taking effect (${error.code}); ` +
+        `retry ${retries + 1}/${WORKER_DB_FENCE_RENEW_RETRY_MAX_RETRIES} in ${delayMs} ms, ` +
+        `${Math.floor(databaseDeadlineAt - monotonicNow())} ms to the authority deadline`
+    )
+    await new Promise<void>((resolve) => {
+      const signal = abortController.signal
+      const wake = () => {
+        clearTimeout(timer)
+        signal.removeEventListener('abort', wake)
+        resolve()
+      }
+      const timer = setTimeout(wake, delayMs)
+      timer.unref?.()
+      signal.addEventListener('abort', wake, { once: true })
+    })
+    // A release, a lost Redis lease or the old deadline passing during the
+    // backoff ends this renewal as an ordinary loss.
+    if (!isActive()) {
+      const reason: unknown = abortController.signal.reason
+      throw reason instanceof WorkerDbFenceError
+        ? reason
+        : dbFenceError('invalid_state', 'renew', 'reacquire')
+    }
+    return true
+  }
+
   const handle: WorkerDbFence = {
     get proof() {
       return Object.freeze({ ...proof })
@@ -1567,14 +1719,31 @@ export async function acquireWorkerDbFenceAuthority({
       return state
     },
     isActive,
-    withFencedWrite: (callback) => {
+    withFencedWrite: (callback, options) => {
       if (typeof callback !== 'function') {
         return Promise.reject(dbFenceError('invalid_input', 'write'))
+      }
+      let fullWriteBudget = false
+      if (options !== undefined) {
+        if (
+          options === null ||
+          typeof options !== 'object' ||
+          Object.keys(options).some((key) => key !== 'fullWriteBudget') ||
+          (options.fullWriteBudget !== undefined && typeof options.fullWriteBudget !== 'boolean')
+        ) {
+          return Promise.reject(dbFenceError('invalid_input', 'write'))
+        }
+        fullWriteBudget = options.fullWriteBudget === true
       }
       if (!isActive()) {
         return Promise.reject(dbFenceError('invalid_state', 'write', 'reacquire'))
       }
-      const write = runFencedWrite(callback)
+      const write = fullWriteBudget
+        ? awaitFullWriteBudget().then(() => {
+            if (!isActive()) throw dbFenceError('invalid_state', 'write', 'reacquire')
+            return runFencedWrite(callback)
+          })
+        : runFencedWrite(callback)
       const settlement = write.then(
         () => undefined,
         () => undefined
@@ -1596,23 +1765,34 @@ export async function acquireWorkerDbFenceAuthority({
       return enqueue(async () => {
         if (!isActive()) throw dbFenceError('invalid_state', 'renew', 'reacquire')
         let renewStep: 'redis' | 'database' = 'redis'
+        let retries = 0
         try {
-          const redisRenewed = await lease.renewAndPublish(heartbeatSnapshot)
-          if (!redisRenewed || !lease.isOwned()) {
-            throw dbFenceError('fenced', 'renew', 'reacquire')
+          let databaseRenewed: { proof: ActiveDatabaseProof; startedAt: number }
+          for (;;) {
+            renewStep = 'redis'
+            const redisRenewed = await lease.renewAndPublish(heartbeatSnapshot)
+            if (!redisRenewed || !lease.isOwned()) {
+              throw dbFenceError('fenced', 'renew', 'reacquire')
+            }
+            if (state !== 'active') {
+              throw dbFenceError('invalid_state', 'renew', 'reacquire')
+            }
+            const redisProof = lease.proof
+            renewStep = 'database'
+            try {
+              databaseRenewed = await renewDatabase(
+                connect,
+                monotonicNow,
+                privateIdentity,
+                redisProof.controlServerTimeMs,
+                proof.databaseEpoch
+              )
+              break
+            } catch (error) {
+              if (!(await retryNotAppliedRenewal(error, retries))) throw error
+              retries += 1
+            }
           }
-          if (state !== 'active') {
-            throw dbFenceError('invalid_state', 'renew', 'reacquire')
-          }
-          const redisProof = lease.proof
-          renewStep = 'database'
-          const databaseRenewed = await renewDatabase(
-            connect,
-            monotonicNow,
-            privateIdentity,
-            redisProof.controlServerTimeMs,
-            proof.databaseEpoch
-          )
           if (state !== 'active') {
             throw dbFenceError('invalid_state', 'renew', 'reacquire')
           }
@@ -1622,6 +1802,9 @@ export async function acquireWorkerDbFenceAuthority({
           proof = compositeProof(lease, databaseRenewed.proof)
           scheduleDatabaseWatchdog(databaseRenewed.startedAt, databaseRenewed.proof)
           if (!isActive()) throw dbFenceError('lease_deadline_exceeded', 'renew', 'reacquire')
+          if (retries > 0) {
+            console.log(`[worker-db-fence] DB fence renew recovered after ${retries} retries`)
+          }
         } catch (error) {
           const sanitized =
             error instanceof WorkerDbFenceError

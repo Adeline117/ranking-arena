@@ -22,6 +22,7 @@ import {
   publicRankingResponseRejectionHeaders,
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
+import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 
 export const runtime = 'nodejs' // requires Node.js for getSupabaseAdmin()
 
@@ -108,7 +109,7 @@ const PLATFORM_NAMES: Record<string, string> = {
 
 const OG_TRADER_CARD_LIMIT = 3
 const PUBLIC_RANKED_OG_COLUMNS =
-  'source,source_trader_id,handle,avatar_url,roi,pnl,win_rate,max_drawdown,arena_score,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id'
+  'source,source_trader_id,handle,avatar_url,roi,pnl,win_rate,max_drawdown,arena_score,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
 
 function formatRoi(roi: number): string {
   const abs = Math.abs(roi)
@@ -125,6 +126,8 @@ interface TopTrader {
   roi: number | null
   arena_score: number | null
   rank: number
+  /** Rank board of `rank` (#728): a USDx rank restarts at 1. */
+  rankBoard: RankBoard
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -224,6 +227,7 @@ async function fetchExchangeData(
     roi: finiteOrNull(t.roi),
     arena_score: finiteOrNull(t.arena_score),
     rank: Number(t.rank),
+    rankBoard: rankBoardOfRow(t),
   }))
 
   return { traders, total: exactCountOrUnknown(countResult, traders.length) }
@@ -255,6 +259,9 @@ export async function GET(request: NextRequest) {
     const platformColor = PLATFORM_COLORS[exchange] || C.purpleLight
 
     const { traders, total } = await fetchExchangeData(exchange)
+    // One source = one rank board; a USDx board is named and gets no medals
+    // (its rank 1 is not the dollar board's rank 1).
+    const usdxBoard = traders.some((trader) => trader.rankBoard === 'usdx')
 
     // V1 permits only already-inline avatar data in OG output. Remote values
     // are omitted rather than triggering a self-request or upstream fetch.
@@ -354,7 +361,7 @@ export async function GET(request: NextRequest) {
               }}
             >
               <span style={{ fontSize: 14, fontWeight: 700, color: C.dim, letterSpacing: '1px' }}>
-                90D RANKINGS
+                {usdxBoard ? '90D RANKINGS · USDx BOARD' : '90D RANKINGS'}
               </span>
             </div>
           </div>
@@ -419,7 +426,7 @@ export async function GET(request: NextRequest) {
           {traders.length > 0 ? (
             <div style={{ display: 'flex', gap: 16, flex: 1, alignItems: 'stretch' }}>
               {traders.map((trader, i) => {
-                const isMedalRank = trader.rank <= MEDAL_COLORS.length
+                const isMedalRank = !usdxBoard && trader.rank <= MEDAL_COLORS.length
                 const rankColor = isMedalRank ? (MEDAL_COLORS[trader.rank - 1] ?? C.dim) : C.dim
                 const roiColor = trader.roi != null && trader.roi >= 0 ? C.success : C.error
                 const roiStr = trader.roi != null ? formatRoi(trader.roi) : '--'
@@ -438,9 +445,11 @@ export async function GET(request: NextRequest) {
                       borderRadius: 16,
                       gap: 16,
                       background:
-                        trader.rank === 1 ? 'rgba(212,175,55,0.08)' : 'rgba(255,255,255,0.03)',
+                        isMedalRank && trader.rank === 1
+                          ? 'rgba(212,175,55,0.08)'
+                          : 'rgba(255,255,255,0.03)',
                       border:
-                        trader.rank === 1
+                        isMedalRank && trader.rank === 1
                           ? '1px solid rgba(212,175,55,0.25)'
                           : '1px solid rgba(255,255,255,0.08)',
                     }}

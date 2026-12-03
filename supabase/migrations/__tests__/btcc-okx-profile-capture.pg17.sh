@@ -19,7 +19,8 @@
 #
 # Proves:
 #   order    - the registration refuses to run before the ledger (215328);
-#   exact    - after 015119, 235710 and this migration the registered rows are
+#   exact    - after 015119, 235710, 000026, this migration and 20261201102006
+#              (mexc_futures) the registered rows are
 #              the code registry field by field (name, sha256, timeframes,
 #              sorted metric keys); start accepts the three new contracts at
 #              7/30/90 and refuses a drifted hash;
@@ -46,6 +47,7 @@ REGISTER_FIRST=20261117015119_register_profile_capture_contracts.sql
 REGISTER_BLOFIN_SPOT=20261120235710_register_blofin_spot_profile_capture_contract.sql
 REGISTER_BITGET_CFD=20261121000026_register_bitget_cfd_profile_capture_contract.sql
 REGISTER=20261128180606_register_btcc_okx_profile_capture_contracts.sql
+REGISTER_MEXC=20261201102006_register_mexc_profile_capture_contract.sql
 ROLLBACK=20261128180606_register_btcc_okx_profile_capture_contracts.rollback.sql
 WRITER_MODULE="$ROOT_DIR/lib/ingest/serving/profile-stats-sql.ts"
 
@@ -209,6 +211,7 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
   (5, 'toobit_futures', 'toobit', 'active', 'futures'),
   (6, 'blofin_spot', 'blofin', 'active', 'spot'),
   (8, 'bitget_cfd', 'bitget', 'active', 'futures'),
+  (19, 'mexc_futures', 'mexc', 'active', 'futures'),
   (23, 'btcc_futures', 'btcc', 'active', 'futures'),
   (34, 'okx_futures', 'okx', 'active', 'futures'),
   (35, 'okx_spot', 'okx', 'active', 'spot');
@@ -240,6 +243,11 @@ psql_db -f "$MIGRATIONS/$REGISTER"
 expect_count 'registry after this migration' "$(registered_count postgres)" 10
 # Snapshot: registered, no attempt yet (rollback case).
 psql_in template1 -c 'CREATE DATABASE registered TEMPLATE postgres'
+# The later registration (20261201102006, mexc_futures; its own proof is
+# register-mexc-profile-capture-contract.pg17.sh), so the database holds the
+# whole code registry for the exact check.
+psql_db -f "$MIGRATIONS/$REGISTER_MEXC"
+expect_count 'registry with the later mexc_futures registration' "$(registered_count postgres)" 11
 
 # ---------------------------------------------------------------------------
 # exact: the registered rows are the code registry, field by field.
@@ -311,7 +319,7 @@ echo 'btcc-okx-profile-capture.pg17: order and exact registration ok'
 expect_failure_in postgres 'a replay is refused' \
   'source btcc_futures already has a registered profile capture contract' \
   "\\i $MIGRATIONS/$REGISTER"
-expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 10
+expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 11
 
 clone() {
   psql_in template1 -c "CREATE DATABASE $1 TEMPLATE pre_registration"
@@ -537,7 +545,7 @@ echo 'btcc-okx-profile-capture.pg17: complete captures attest pnl, roi for deriv
 expect_failure_in postgres 'the rollback refuses while attempts cite the contracts' \
   'profile attempts cite btcc_futures-profile-capture@1' \
   "\\i $ROLLBACKS/$ROLLBACK"
-expect_count 'a refused rollback changed the registry' "$(registered_count postgres)" 10
+expect_count 'a refused rollback changed the registry' "$(registered_count postgres)" 11
 
 psql_in registered -f "$ROLLBACKS/$ROLLBACK"
 expect_count 'rollback leaves the other contracts' "$(registered_count registered)" 7

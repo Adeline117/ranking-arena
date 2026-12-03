@@ -6,7 +6,7 @@
 import { Client } from 'pg'
 
 import { METRIC_TRUST_EVIDENCE_PRESENT_SQL, rawObjectRetentionCandidateSql } from '@/lib/ingest/raw'
-import { snapshotEntryDownsampleSql } from '@/lib/ingest/serving/series'
+import { runSnapshotEntryDownsample } from '@/lib/ingest/serving/series'
 
 const client = new Client({
   host: process.env.PGHOST,
@@ -23,12 +23,17 @@ try {
     '30',
   ])
   await client.query('COMMIT')
-  const deleted = await client.query(snapshotEntryDownsampleSql(present), ['7', '3'])
+  const entriesDeleted = await runSnapshotEntryDownsample(
+    (sql, params) => client.query(sql, params),
+    present,
+    7,
+    1
+  )
   process.stdout.write(
     `RESULT ${JSON.stringify({
       present,
       rawCandidates: candidates.rows.map((row) => Number(row.id)).sort((a, b) => a - b),
-      entriesDeleted: deleted.rowCount,
+      entriesDeleted,
     })}\n`
   )
 } finally {

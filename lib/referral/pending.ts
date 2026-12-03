@@ -5,7 +5,7 @@
  * - A visitor can land on the homepage `/` with `?ref=CODE`, but the homepage
  *   deliberately renders NO Providers (for LCP), so no React code runs to read
  *   the param. By the time they navigate to /login the `?ref` is gone.
- * - Privy/Web3 signup routes new users straight to /onboarding and never touched
+ * - Privy/Web3 signup routes new users straight to their destination and never touched
  *   the referral apply path at all.
  *
  * V1 deliberately suspends capture and application. The helpers remain so a

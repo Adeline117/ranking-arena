@@ -49,8 +49,5 @@ export {
   AdminPageSkeleton,
   HelpPageSkeleton,
   GovernancePageSkeleton,
-  OnboardingPageSkeleton,
-  FlashNewsPageSkeleton,
-  UserCenterPageSkeleton,
   UserProfilePageSkeleton,
 } from './skeletons/UtilitySkeletons'

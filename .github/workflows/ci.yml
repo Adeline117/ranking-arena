@@ -417,6 +417,8 @@ jobs:
         run: node --test scripts/maintenance/backup-to-r2.test.mjs
       - name: Critical-tier backup encryption and coverage contract
         run: npm run qa:backup-critical
+      - name: Entries downsample backfill bounds and keep rule
+        run: npm run qa:entries-downsample-backfill
       - name: Legacy table archive coverage and private-bucket contract
         run: npm run qa:archive-legacy-tables
       - name: Restore pipeline fail-closed contract
@@ -597,6 +599,16 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:score-bundle-columnar-pg17
 
+      - name: Prove score bundle segments read in one snapshot equal the one-call bundle
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:score-bundle-segments-pg17
+
+      - name: Prove the recorded per-source idle counts equal the public view counts
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:publication-idle-counts-pg17
+
       - name: Prove the public leaderboard evaluates the row policy inline with the same rows
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -635,6 +647,14 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:bot-header-neutral-direction-pg17
+      - name: Prove the USDx rank board keeps the public leaderboard serving through both steps and rollbacks
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:usdx-rank-board-pg17
+      - name: Prove the per-rank-board hero count matches get_hero_stats and changes no served row
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:rank-board-hero-counts-pg17
       - name: Prove dropping trader_stats tf_roi leaves the primary key as the only index and derive-boards on it
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -695,6 +715,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:btcc-okx-profile-capture-pg17
 
+      - name: Prove the mexc_futures profile contract registration keeps public serving, recorded captures and rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:mexc-profile-capture-contract-pg17
+
       - name: Prove the derived leaderboard evidence ledger, its recording RPC and rollback
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -715,11 +740,25 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:win-rate-basis-pg17
 
+      - name: Prove pnl_currency reaches the public view, and its rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:pnl-currency-pg17
+
       - name: Prove retention keeps metric-trust evidence
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:retention-trust-evidence-pg17
 
+      - name: Prove the owner retention switches script (status, enable, drain, disable)
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:retention-delete-switches-pg17
+
+      - name: Prove the entries downsample backfill keeps every pinned board
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:entries-downsample-backfill-pg17
       - name: Prove the legacy table archive and drop (export, verify, refusals, apply, replay)
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -775,6 +814,16 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:gtrade-capture-contract-pg17
 
+      - name: Prove the ranked-snapshot proof and the bitfinex capture registration
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bitfinex-ranked-snapshot-pg17
+
+      - name: Prove the reported-total-pages proof and the bitmart capture registration
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bitmart-capture-contract-pg17
+
       - name: Prove history retention deletes in bounded batches with unchanged semantics
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -794,6 +843,21 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:bitget-cfd-one-row-per-trader-pg17
+
+      - name: Prove the signed_boundary exhaustion proof (non-zero population, both directions) and other contracts are unchanged
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:signed-boundary-exhaustion-pg17
+
+      - name: Prove V4 exhausted outcomes hold only with a signed_boundary block and V3 outcomes are unchanged
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:outcome-exhaustion-v4-pg17
+
+      - name: Prove the bitget_futures V4 registration keeps every season serving and passes the worker start gate
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bitget-futures-v4-registration-pg17
 
       - name: Prove exhausted-completeness evidence (end signal, pages, dups, version)
         env:
@@ -893,6 +957,11 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:metric-contract-retirement-pg17
+
+      - name: Prove wallet claim challenges table (RLS, single-use consume)
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:wallet-claim-challenges-pg17
 
       - name: Upload coverage artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0

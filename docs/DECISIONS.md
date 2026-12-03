@@ -498,6 +498,78 @@ commands) once the launch migrations are exact in the ledger.
 
 ---
 
+## ADR-026：公开榜单 PnL 只用核验过的结算币种标注
+
+**Date:** 2026-12-01
+**Status:** Accepted（owner 2026-12-01 在 #802 选定；迁移 20261130224628 仅生成，待上线负责人排期）
+
+### 背景
+
+`public_ranked_leaderboard.pnl` 是来源原生数值，各来源结算币种不同（USDT、USDC、USDx、USD）。
+视图过去没有单位列：详情页首屏把 PnL 置空，首页一律加「$」。`arena.sources.currency` 是注册表声明，
+不是来源自己给出的证据；适配器注释里写的单位也不是证据。
+
+### 决策
+
+- `leaderboard_ranks.pnl_currency`（可空 text）由评分 worker 在写 pnl 的同一行写入，公开视图末列暴露。
+- 只有三方一致才写（`lib/rankings/publication/pnl-settlement-currency.ts`）：
+  1. 来源自证：PnL 所在的榜单行里有币种字段（夹具逐行核对），或榜单请求按币种取（适配器端点模板）；
+  2. `lib/metric-trust.ts` 评审合约里该来源所有 PnL 字段声明同一个币种；
+  3. 该行发布证据里的 `arena.sources.currency` 等于它。
+     一个公开 source 对应多个 registry slug 时须全部核验且一致。其余一律 NULL。
+  - **规则 1b**（owner 2026-12-01 追加）：来源自证缺失时，可以用该交易所官方域名下的产品文档
+    或帮助中心页面代替，但页面必须明确写出该榜单或产品用哪种币种结算盈亏。证据存成夹具
+    （URL、UTC 抓取时间、不超过 2 句的原文摘录），单测会重读夹具，并核对域名和引用里的币种。
+    第三方站点、博客、注释、UI 符号（如 bitget 的「$」）都不算。规则 2、3 照样必须满足。
+- 网站只按 `pnl_currency` 标注（「+82.2K USDT」）；NULL 显示「—」+ `pnlCurrencyUnverified`，
+  不再用「$」或注册表/原始 board 的币种补位。
+- 首批核验：kucoin_futures、mexc_futures、okx_futures、okx_spot（USDT）、bitfinex（USD）；2026-12-01 按规则 1b 加入 binance_futures（USDT）。
+  新增来源须带上同类证据并改评审表，测试会重读证据文件。
+- 2026-12-01 补证（owner 授权的只读取证）：对其余来源各向适配器实际使用的公开榜单接口发 1 次
+  未登录请求，结果写在各适配器 `__tests__/fixtures/board-pnl-currency-probe-20261201.json`。
+  **没有一个来源的 PnL 行带币种，请求也不按币种取。按规则 1 核验的仍是上面 5 个。**
+  - 无单位（binance_futures 后来按规则 1b 用文档核验）：binance_futures/spot、bybit_mt5、gate_futures/cfd、htx_futures/spot、blofin_futures/spot、
+    btcc、bitunix、lbank、toobit、xt、hyperliquid、okx_web3_solana、binance_web3_bsc。
+  - bitget_futures/spot/cfd：PnL 项只有 `quoteCoinSymbol: "$"`，是显示符号，不是结算币种代码，
+    且与合约声明的 USDT 对不上。
+  - phemex：`"USD"` 只出现在跟单者 PnL、分润等对象上，交易员 `pnl90d` 没有单位；跟单门槛同时列
+    USDT 和 USDC，合约的 USDT 也有疑问。
+  - 链上来源：gtrade 是多抵押品（USDC、WETH、GNS 等），`total_pnl` 与 `total_pnl_usd` 数值不同，
+    说明后者是折算后的 USD；GMX v2 的金额是 1e30 定点的 USD。两者合约都写 USDC，应为 USD。
+    Hyperliquid 永续以 USDC 作保证金，但榜单行没有单位字段。合约币种已登记在生产
+    metric-trust 合约表里，发布会核对代码与表一致，所以**不能只改代码**；要更正须另做迁移，
+    在那之前保持「—」。
+  - 无法取证：bybit_copytrade（直连 403，浏览器打开报 HTTP2 协议错误；合约本身也没有 PnL 字段）、
+    bitmart（直连和公开页面都是 403）、coinex（接口 200 但返回 0 行）。
+
+- 2026-12-01 规则 1b 文档取证。只读打开官方页面，每个来源不超过 3 次请求，不登录、不走代理：
+
+  | 来源                               | 官方文档                                                                                         | 原文摘录                                                                                     | 币种 | 三方一致                             |
+  | ---------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | ---- | ------------------------------------ |
+  | binance_futures                    | binance.com/en/support/faq/detail/30f1e3a2835345e0b8ffc87f261a8256（Binance Copy Trading Rules） | "Futures copy trading only supports USDT contracts, so all fees will be calculated in USDT." | USDT | 是（合约 USDT，种子 USDT）→ **核验** |
+  | binance_spot                       | 现货带单的 Rules 和 Performance Indicators 两页                                                  | 只有举例金额是 USDT，没有写结算币种                                                          | —    | 否                                   |
+  | gate_futures（gateio）             | gate.com/help 的 Lead Trader FAQ、Copiers Guide、Special Notes 三页                              | 只有举例金额是 USDT                                                                          | —    | 否                                   |
+  | blofin_futures/spot                | blofin.com/en/support/FAQ/Copy-Trading/12362092015887                                            | 本机 IP 所在地区被限制访问（403），不绕过                                                    | —    | 无法取证                             |
+  | bitget_futures                     | bitget.com/support/articles/12560603777069（Elite Trader FAQs）                                  | 只有门槛金额 USDT，没有写结算币种                                                            | —    | 否                                   |
+  | bitget_spot、bitget_cfd            | 未取                                                                                             | 合约里没有 PnL 字段，规则 2 不满足                                                           | —    | 否                                   |
+  | htx_futures/spot                   | htx.com/en-us/support/85017358290426                                                             | 只有可见门槛 10 USDT                                                                         | —    | 否                                   |
+  | lbank                              | lbank.com/support/articles/33934101803289                                                        | 只有举例交易对 BTC/USDT                                                                      | —    | 否                                   |
+  | coinex                             | coinex.com/help/sections/articles/35135304392473                                                 | 404                                                                                          | —    | 无法取证                             |
+  | btcc、bitunix、toobit、xt、bitmart | 未找到官方域名下的相关页面（xt 的帮助中心托管在 zendesk 子域名，不算官方域名）                   | —                                                                                            | —    | 否                                   |
+  | phemex                             | 未取                                                                                             | 跟单门槛同时列出 USDT 和 USDC，与合约 USDT 冲突                                              | —    | 否                                   |
+  | bybit_mt5、gate_cfd                | 未取                                                                                             | USDx 不是单一币种，文档不能证明                                                              | —    | 否                                   |
+  | gmx、gtrade                        | 未取                                                                                             | 合约 USDC 与实际 USD 不符，需要另做迁移更正                                                  | —    | 否                                   |
+
+  因此核验集合从 5 个增加到 6 个（新增 binance_futures）。
+
+### 后果
+
+- ✅ 公开 PnL 的单位与数值同行、同一次发布写入，可审计；未核验来源不会被错标。
+- ⚠️ 首批之外的来源（含 binance、bybit 等核心来源）PnL 显示「—」，直到其夹具/端点能证明单位。
+- ⚠️ 迁移、worker、网站有先后依赖（列按名读写），顺序见 #802 PR。
+
+---
+
 ## Pending Decisions
 
 ### Should we add WebSocket for real-time rankings?

@@ -11,16 +11,26 @@ import type { CSSProperties } from 'react'
 import type { InitialTrader } from '@/lib/getInitialTraders'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import { getScoreColor } from '@/lib/utils/score-colors'
-import { formatDrawdown, formatScoreWhole } from '@/lib/utils/format'
+import { formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'
+import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import Metric from '@/app/components/ui/Metric'
+import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
 import ScoreMiniBar from '@/app/components/ranking/ScoreMiniBar'
 import { getStaticTranslation } from '@/lib/i18n/server'
+import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
 
 function getInitial(name: string): string {
   if (!name) return '?'
   const clean = name.startsWith('@') ? name.slice(1) : name
   if (clean.startsWith('0x')) return clean.charAt(2).toUpperCase()
   return clean.charAt(0).toUpperCase()
+}
+
+/** Same exchange label as the client row (parseSourceInfo), so hydration does not jump. */
+function getExchangeLabel(source: string | null | undefined): string {
+  if (!source) return ''
+  const key = source.toLowerCase()
+  return EXCHANGE_NAMES[key] || source.split('_')[0].replace(/^\w/, (c) => c.toUpperCase())
 }
 
 function getSourceTypeLabel(sourceType: InitialTrader['source_type']): string {
@@ -102,13 +112,22 @@ export default async function SSRRankingTable({ traders }: Props) {
               ? Number(trader.arena_score)
               : null
           const scoreColor = score != null ? getScoreColor(score) : null
-          const winRate =
-            trader.win_rate != null && Number.isFinite(trader.win_rate)
+          // #774: exchange 0s that the window's PnL/ROI contradicts render as "—".
+          const winRateContradictory = isContradictoryWinRate(trader.win_rate, trader.pnl)
+          const drawdownContradictory = isContradictoryDrawdown(
+            trader.max_drawdown,
+            trader.pnl,
+            trader.roi
+          )
+          const winRate = winRateContradictory
+            ? '—'
+            : trader.win_rate != null && Number.isFinite(trader.win_rate)
               ? `${Number(trader.win_rate).toFixed(1)}%`
               : trader.trades_count === 0
                 ? t('holderBadge')
                 : '—'
-          const drawdownDisplay = formatDrawdown(trader.max_drawdown)
+          const drawdownDisplay = drawdownContradictory ? '—' : formatDrawdown(trader.max_drawdown)
+          const exchangeLabel = getExchangeLabel(trader.source)
           const href = `/trader/${encodeURIComponent(trader.id)}?platform=${encodeURIComponent(trader.source)}`
 
           return (
@@ -128,10 +147,7 @@ export default async function SSRRankingTable({ traders }: Props) {
                 .replace(
                   '{roi}',
                   roi != null
-                    ? t('roiValueAria').replace(
-                        '{value}',
-                        `${roi >= 0 ? '+' : ''}${roi.toFixed(2)}%`
-                      )
+                    ? t('roiValueAria').replace('{value}', formatROI(roi))
                     : t('roiUnknown')
                 )}
             >
@@ -157,6 +173,7 @@ export default async function SSRRankingTable({ traders }: Props) {
                 <span className="ssr-trader-copy mrow-copy">
                   <span className="ssr-trader-name mrow-name">{trader.handle}</span>
                   <span className="ssr-source-tag mrow-tag">
+                    {exchangeLabel ? `${exchangeLabel} · ` : ''}
                     {getSourceTypeLabel(trader.source_type)}
                     {isIdleWindow && (
                       <span className="rank-idle-window" data-testid="idle-window-label">
@@ -206,20 +223,41 @@ export default async function SSRRankingTable({ traders }: Props) {
                 {/* PnL keeps gain/loss color; Win% and MDD are neutral
                     supporting stats (owner 2026-11-13). */}
                 <div className="ssr-metric-cell ssr-pnl-cell mrow-m mrow-m-pnl">
-                  <Metric value={trader.pnl} format="pnl" size="sm" showArrow as="span" />
+                  <VerifiedPnlMetric
+                    pnl={trader.pnl}
+                    currency={trader.pnl_currency}
+                    unverifiedLabel={t('pnlCurrencyUnverified')}
+                    size="sm"
+                    showArrow
+                    as="span"
+                  />
                 </div>
 
                 <div className="ssr-metric-cell ssr-winrate-cell mrow-m mrow-m-win">
-                  <span className="ssr-metric-value rank-stat">{winRate}</span>
+                  <span
+                    className="ssr-metric-value rank-stat"
+                    title={winRateContradictory ? t('winRateContradictionRejected') : undefined}
+                    role={winRateContradictory ? 'img' : undefined}
+                    aria-label={
+                      winRateContradictory ? t('winRateContradictionRejected') : undefined
+                    }
+                  >
+                    {winRate}
+                  </span>
                 </div>
 
                 <div className="ssr-metric-cell ssr-mdd-cell mrow-m mrow-m-mdd">
                   <span
                     className="ssr-metric-value rank-stat"
                     title={
-                      trader.mdd_contradiction && trader.max_drawdown == null
+                      drawdownContradictory ||
+                      (trader.mdd_contradiction && trader.max_drawdown == null)
                         ? t('drawdownContradictionRejected')
                         : undefined
+                    }
+                    role={drawdownContradictory ? 'img' : undefined}
+                    aria-label={
+                      drawdownContradictory ? t('drawdownContradictionRejected') : undefined
                     }
                   >
                     {drawdownDisplay}

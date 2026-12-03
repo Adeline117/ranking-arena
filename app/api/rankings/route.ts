@@ -48,6 +48,13 @@ import type {
 } from '@/lib/contracts/rankings'
 import { applyPublicCohortFilters } from '@/lib/rankings/public-cohort'
 import { COMPOSITE_MAX_DEPTH, rankCompositeCohort } from '@/lib/rankings/composite-ranking'
+import {
+  DEFAULT_RANK_BOARD,
+  DOLLAR_BOARD_FILTER,
+  isRankBoard,
+  RANK_BOARDS,
+  type RankBoard,
+} from '@/lib/rankings/rank-board'
 
 const logger = createLogger('rankings-api')
 const PUBLIC_RANKING_RESPONSE_CACHE_CONTROL = 'private, no-store, max-age=0, must-revalidate'
@@ -79,6 +86,7 @@ const ALLOWED_QUERY_PARAMS = new Set([
   'min_pnl',
   'min_trades',
   'trader_type',
+  'board',
 ])
 
 type PublicRankingWindow = (typeof VALID_WINDOWS)[number]
@@ -324,6 +332,15 @@ export const GET = withPublic(
       }
     }
 
+    // Rank board (#728): omitted = the dollar board (every row while the
+    // publication is not split). Composite combines the three seasons of ONE
+    // board, whose scores share a cohort.
+    const rawBoard = singleQueryParam(searchParams, 'board')
+    if (rawBoard !== null && !isRankBoard(rawBoard)) {
+      throw ApiError.validation(`Invalid board. Must be one of: ${RANK_BOARDS.join(', ')}`)
+    }
+    const board: RankBoard = rawBoard ?? DEFAULT_RANK_BOARD
+
     const window = responseWindow(normalizedWindow)
     const seasonId = publicSeason(normalizedWindow)
 
@@ -360,8 +377,8 @@ export const GET = withPublic(
     // The security-barrier view enforces public rank membership before every
     // predicate below. Keep all additional filters and the finite range in the
     // database; mapping code must never repair a page assembled from raw rows.
-    const cohortQuery = (season: TradingPeriod) =>
-      applyPublicCohortFilters(
+    const cohortQuery = (season: TradingPeriod) => {
+      const query = applyPublicCohortFilters(
         supabase
           .from('public_ranked_leaderboard')
           .select(PUBLIC_RANKED_LEADERBOARD_COLUMNS)
@@ -370,6 +387,9 @@ export const GET = withPublic(
           // this endpoint boundary and protects a rolling migration.
           .not('rank', 'is', null)
       )
+      // One rank board (see lib/rankings/rank-board.ts).
+      return board === 'usdx' ? query.eq('rank_board', 'usdx') : query.or(DOLLAR_BOARD_FILTER)
+    }
     // Shared public cohort predicate (score floor, ROI bound, 48h window) —
     // identical to the homepage SSR page and /api/traders.
     const membershipQuery = () => {

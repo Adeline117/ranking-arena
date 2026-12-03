@@ -1,0 +1,190 @@
+{
+  "_comment": "#802 PnL settlement-currency probe: one public, unauthenticated board request per source (no cookies/keys/proxy), first two rows kept, avatar/URL/chart fields and nested arrays stripped. Evidence that the board PnL row does NOT name its unit; see lib/rankings/publication/__tests__/pnl-settlement-currency.test.ts.",
+  "boards": [
+    {
+      "capture": {
+        "source": "phemex_futures",
+        "method": "GET",
+        "url": "https://api10.phemex.com/phemex-lb/public/data/v3/user/recommend?hideFullyCopied=false&keyword=&pageNum=1&pageSize=12&showChart=true&sortBy=",
+        "fetched_at_utc": "2026-12-01T07:24:26.277Z",
+        "http_status": 200,
+        "via": "public board page https://phemex.com/copy-trading/list?t=r (headless Chrome, response intercepted, no login)"
+      },
+      "rows_path": ["data", "rows"],
+      "pnl_key": "pnl90d",
+      "payload": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 226,
+          "rows": [
+            {
+              "userId": 4941925,
+              "nickName": "MrDog",
+              "showPosition": true,
+              "showBalance": true,
+              "copierRestriction": false,
+              "syncMaster": false,
+              "status": null,
+              "starTrader": false,
+              "totalBalance": "599.32442279",
+              "totalPnl": "-5491.7728",
+              "totalPnlRate": "-5.9902",
+              "pnl30d": "405.4244",
+              "pnlRate30d": "1.0912",
+              "tradeWinRate30d": "0.6136",
+              "pnl90d": "-392.7434",
+              "pnlRate90d": "-0.7584",
+              "pnl180d": "-986.1583",
+              "pnlRate180d": "-0.9507",
+              "tradeWinRate90d": "0.49074074",
+              "tradeWinRate180d": "0.4734607218683652",
+              "mdd30d": "0",
+              "mdd90d": "0",
+              "mdd180d": "0.75",
+              "aum": "438.06327634",
+              "followerCount": 159,
+              "displayWeight": 29,
+              "followStatus": "Unfollowed",
+              "copyTradeData": {
+                "copyStatus": "Uncopied",
+                "copyStatusV2": "Copy",
+                "profitShareRateRr": "0.12",
+                "minCopyAmount": {
+                  "currency": "USD",
+                  "amount": "10"
+                },
+                "minCopyInvestments": [
+                  {
+                    "currency": "USDT",
+                    "amount": "0"
+                  }
+                ],
+                "copierCount": 9,
+                "maxCopierCount": 100,
+                "totalProfitShare": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "last4CycleProfitShare": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "lastCycleProfitShare": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "currentCycleProfitShare": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "copierRealizedPnl30d": {
+                  "currency": "USD",
+                  "amount": "74.759665969919"
+                },
+                "copierTotalRealizedPnl": {
+                  "currency": "USD",
+                  "amount": "7.79680582845"
+                },
+                "copierRealizedPnl90d": {
+                  "currency": "USD",
+                  "amount": "70.0175"
+                },
+                "copierRealizedPnl180d": {
+                  "currency": "USD",
+                  "amount": "70.0175"
+                }
+              },
+              "createdTime": 1699229655000,
+              "updatedTime": 1796109808000
+            },
+            {
+              "userId": 4596322,
+              "nickName": "PhemexXExWAfPSLZT",
+              "showPosition": true,
+              "showBalance": true,
+              "copierRestriction": false,
+              "syncMaster": false,
+              "status": null,
+              "starTrader": false,
+              "totalBalance": "3754.703955746998",
+              "totalPnl": "-2859.2948",
+              "totalPnlRate": "-0.4102",
+              "pnl30d": "17.53",
+              "pnlRate30d": "0.0067",
+              "tradeWinRate30d": "0.5385",
+              "pnl90d": "11.5444",
+              "pnlRate90d": "0.0032",
+              "pnl180d": "238.3579",
+              "pnlRate180d": "0.0348",
+              "tradeWinRate90d": "0.48484848",
+              "tradeWinRate180d": "0.5",
+              "mdd30d": "0.0659",
+              "mdd90d": "0.0679",
+              "mdd180d": "0.0742",
+              "aum": "0",
+              "followerCount": 1,
+              "displayWeight": 2,
+              "followStatus": "Unfollowed",
+              "copyTradeData": {
+                "copyStatus": "Uncopied",
+                "copyStatusV2": "Copy",
+                "profitShareRateRr": "0.12",
+                "minCopyAmount": {
+                  "currency": "USD",
+                  "amount": "10"
+                },
+                "minCopyInvestments": [
+                  {
+                    "currency": "USDT",
+                    "amount": "10"
+                  },
+                  {
+                    "currency": "USDC",
+                    "amount": "10"
+                  }
+                ],
+                "copierCount": 0,
+                "maxCopierCount": 100,
+                "totalProfitShare": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "last4CycleProfitShare": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "lastCycleProfitShare": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "currentCycleProfitShare": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "copierRealizedPnl30d": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "copierTotalRealizedPnl": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "copierRealizedPnl90d": {
+                  "currency": "USD",
+                  "amount": "0"
+                },
+                "copierRealizedPnl180d": {
+                  "currency": "USD",
+                  "amount": "0"
+                }
+              },
+              "createdTime": 1746162600000,
+              "updatedTime": 1796109793000
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

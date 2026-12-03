@@ -207,7 +207,6 @@ const eslintConfig = defineConfig([
       'app/components/sidebar/TrendingHashtags.tsx',
       'app/components/sidebar/RecommendedGroups.tsx',
       'app/components/auth/LoginModal.tsx',
-      'app/components/market/LiveTradesFeed.tsx',
       'app/components/market/TokenSidePanel.tsx',
       'app/components/post/PostDetailModal.tsx',
       'app/components/profile/MobileProfileMenu.tsx',

@@ -19,6 +19,9 @@
  *   4. claim one fenced generation (claim_leaderboard_rank_generation)
  *   5. upsert every row with rank_publication_id = score cohort
  *   6. cleanup_leaderboard_rank_publication  (delete every other authority row)
+ *      purge_stale_leaderboard_rank_sources  (delete rows of sources outside the
+ *      authority older than 7 days; bounded, under a savepoint, never refuses
+ *      the season; skipped until 20261130113530 is installed)
  *   7. rerank_leaderboard_publication        (season-global ROW_NUMBER)
  *   8. seal_leaderboard_rank_publication     (receipt + freshness proofs; the
  *      freshness trigger then advances the public serving head)
@@ -48,7 +51,36 @@ import {
 import { claimLeaderboardRankGeneration } from './claim-rank-generation'
 import { cleanupLeaderboardRankPublication } from './cleanup-rank-publication'
 import { createPgRpcClient, type RankPublicationSqlExecutor } from './pg-rpc-client'
-import { readSourcePublicationBundle } from './read-source-publication-bundle'
+import {
+  DEFAULT_RANK_BOARD,
+  partitionByRankBoard,
+  RANK_BOARD_BELOW_MINIMUM_REASON,
+  RANK_BOARD_MIN_ACTIVE_ROWS,
+  rankBoardOf,
+  rankBoardsBelowMinimum,
+  readRankBoardState,
+} from './rank-boards'
+import {
+  purgeStaleRankSources,
+  staleRankPurgeLine,
+  type StaleRankPurgeResult,
+} from './purge-stale-rank-sources'
+import {
+  DATABASE_MAX_ROWS_PER_GENERATION,
+  PublicationLimitsConfigError,
+  resolveMaxRowsPerGeneration,
+  resolveSourcePublicationRankLimits,
+  type SourcePublicationRankLimits,
+} from './publication-limits'
+import {
+  projectSourcePublicationBundle,
+  readSourcePublicationBundle,
+} from './read-source-publication-bundle'
+import {
+  readSegmentedPublicationBundle,
+  SOURCE_PUBLICATION_SEGMENT_STATEMENT_TIMEOUT,
+  type SegmentedPublicationBundleRead,
+} from './read-segmented-publication-bundle'
 import { rerankLeaderboardPublication } from './rerank-rank-publication'
 import { scoreTraders, type ScoredTrader } from './score-traders'
 import type { ArenaFollowerCountSource } from './scoring-helpers'
@@ -56,12 +88,14 @@ import { scoreInputSetSha256 } from './score-input-digest'
 import { sealLeaderboardRankPublication } from './seal-rank-publication'
 import {
   buildSourcePublicationRows,
+  DEFAULT_SOURCE_PUBLICATION_MAX_AGE_HOURS,
   lacksRequiredMetricEvidence,
   type ParsedSourcePublicationEvidence,
   type PublicationWindow,
   type SourcePublicationRow,
 } from './source-publication-evidence'
 import type { TraderRow } from './trader-row'
+import { type PnlSettlementCurrency, verifiedPnlCurrency } from './pnl-settlement-currency'
 
 /**
  * Claim lease (15s database minimum). Once the season is sealed and served,
@@ -82,7 +116,6 @@ export const RANK_PUBLICATION_CLAIM_STATEMENT_TIMEOUT = '4s'
 export const RANK_PUBLICATION_STEP_TIMEOUT_MS = 60_000
 export const RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT = '50s'
 export const RANK_PUBLICATION_WRITE_CHUNK = 1_000
-const MAX_ROWS_PER_GENERATION = 64_000
 
 export type RankPublicationErrorCode =
   | 'season_authority_empty'
@@ -90,6 +123,7 @@ export type RankPublicationErrorCode =
   | 'expected_source_not_fresh'
   | 'no_publishable_rows'
   | 'too_many_rows'
+  | 'invalid_publication_limits'
   | 'duplicate_identity'
   | 'write_incomplete'
   | 'not_serving_after_seal'
@@ -113,6 +147,13 @@ export interface RankPublicationDatabase {
    * Commit when it resolves, roll back when it throws.
    */
   transaction<T>(work: (tx: RankPublicationSqlExecutor) => Promise<T>): Promise<T>
+  /**
+   * Run `work` inside one REPEATABLE READ READ ONLY transaction on one
+   * connection: every statement reads the same snapshot. The score-input
+   * bundle is read in segments through it (#727). Without it (or without
+   * 20261130113729) the bundle is read in one call inside `transaction`.
+   */
+  readOnlySnapshot?<T>(work: (tx: RankPublicationSqlExecutor) => Promise<T>): Promise<T>
 }
 
 export interface RankPublicationScoringContext {
@@ -240,6 +281,18 @@ export interface PublishLeaderboardSeasonDependencies {
   coreSources?: readonly string[]
   /** Override RANK_PUBLICATION_MIN_EXPECTED_SOURCES (tests). */
   minExpectedSources?: number
+  /** Override RANK_BOARD_MIN_ACTIVE_ROWS (tests with small fixtures). */
+  minRankBoardActiveRows?: number
+  /**
+   * Rank limits of this season. Omitted in production: resolved from
+   * SOURCE_PUBLICATION_RANK_LIMITS (publication-limits.ts), default 1000.
+   */
+  rankLimits?: SourcePublicationRankLimits
+  /**
+   * Generation row bound. Omitted in production: resolved from
+   * RANK_PUBLICATION_MAX_ROWS_PER_GENERATION, default and maximum 64,000.
+   */
+  maxRowsPerGeneration?: number
   /**
    * Writer eligibility. Omitted in production: resolved from the
    * PUBLIC_RANKING_ROW_ELIGIBILITY environment variable, default
@@ -316,6 +369,11 @@ export interface PublishLeaderboardSeasonResult {
   publishedAt: string
   publishedRankCount: number
   deletedRankCount: number
+  /**
+   * Rows of sources outside the season authority older than 7 days removed in
+   * this publication (lifecycle T3, 20261130113530). Never affects served rows.
+   */
+  staleRankPurge: StaleRankPurgeResult
   sources: PublishedSourceSummary[]
   exclusions: RankRowExclusionSummary
   /** True when the claim lease was released inside the publishing transaction. */
@@ -324,6 +382,12 @@ export interface PublishLeaderboardSeasonResult {
   isolatedSources: IsolatedSourceSummary[]
   /** Previously isolated sources that rejoined with this cohort. */
   restoredSources: string[]
+  /**
+   * Rank boards (#728): whether the database split was on for this cohort and
+   * the published rows per board ({ usd: n } while it is off).
+   */
+  rankBoardSplit: boolean
+  rankBoards: Record<string, number>
   /**
    * Declared season sources left out of the expected set because no valid
    * attempt-bound capture contract is registered ("not yet supported").
@@ -358,6 +422,11 @@ interface PublishableRow {
   win_rate: number | null
   /** #630: written only next to a written win rate (20261129122802). */
   win_rate_basis: string | null
+  /**
+   * #802: settlement currency of pnl, verified per source
+   * (pnl-settlement-currency.ts); null = not verified (20261130224628).
+   */
+  pnl_currency: PnlSettlementCurrency | null
   max_drawdown: number | null
   followers: number | null
   copiers: number | null
@@ -526,6 +595,8 @@ export function classifyPublishableRow(
         winRate !== null && typeof trader.win_rate_basis === 'string'
           ? trader.win_rate_basis
           : null,
+      // Set by the publication from the row's source evidence (#802).
+      pnl_currency: null,
       max_drawdown: maxDrawdown,
       followers: fitInteger(trader.followers),
       copiers: fitInteger(trader.copiers),
@@ -600,6 +671,27 @@ function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0
 }
 
+/**
+ * #802: the verified settlement currency of each fresh score row's pnl, keyed
+ * by `${platform}\u0000${trader_key}`. Only verified rows are present.
+ */
+export function pnlCurrencyByIdentity(
+  evidence: Pick<ParsedSourcePublicationEvidence, 'aliases' | 'freshScoreRows'>
+): Map<string, PnlSettlementCurrency> {
+  const registrySlugsBySource = new Map(
+    evidence.aliases.map((alias) => [alias.source, alias.registry_slugs] as const)
+  )
+  const verified = new Map<string, PnlSettlementCurrency>()
+  for (const row of evidence.freshScoreRows) {
+    const currency = verifiedPnlCurrency({
+      registrySlugs: registrySlugsBySource.get(row.platform) ?? [],
+      rowCurrency: row.currency,
+    })
+    if (currency !== null) verified.set(`${row.platform}\u0000${row.trader_key}`, currency)
+  }
+  return verified
+}
+
 function restrictEvidence(
   evidence: ParsedSourcePublicationEvidence,
   expected: ReadonlySet<string>
@@ -624,7 +716,7 @@ INSERT INTO public.leaderboard_ranks (
   sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio,
   trader_type, is_outlier, metrics_estimated, rank_change, is_new,
   copiers, arena_score_v4, arena_score_v3, score_factors, rank_publication_id,
-  win_rate_basis
+  win_rate_basis, pnl_currency
 )
 SELECT
   $2::text, r.source, r.source_type, r.source_trader_id, NULL::integer,
@@ -635,7 +727,7 @@ SELECT
   r.sharpe_ratio, r.sortino_ratio, r.profit_factor, r.calmar_ratio,
   r.trader_type, r.is_outlier, r.metrics_estimated, NULL::integer, false,
   r.copiers, r.arena_score_v4, r.arena_score_v3, r.score_factors, $4::uuid,
-  r.win_rate_basis
+  r.win_rate_basis, r.pnl_currency
 FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS r(
   source text, source_type text, source_trader_id text,
   arena_score numeric, roi numeric, pnl numeric, win_rate numeric, max_drawdown numeric,
@@ -646,7 +738,7 @@ FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS r(
   profit_factor numeric, calmar_ratio numeric, trader_type text,
   is_outlier boolean, metrics_estimated boolean, copiers integer,
   arena_score_v4 numeric, arena_score_v3 numeric, score_factors jsonb,
-  win_rate_basis text
+  win_rate_basis text, pnl_currency text
 )
 ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   source_type = EXCLUDED.source_type,
@@ -682,7 +774,8 @@ ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   arena_score_v3 = EXCLUDED.arena_score_v3,
   score_factors = EXCLUDED.score_factors,
   rank_publication_id = EXCLUDED.rank_publication_id,
-  win_rate_basis = EXCLUDED.win_rate_basis
+  win_rate_basis = EXCLUDED.win_rate_basis,
+  pnl_currency = EXCLUDED.pnl_currency
 `
 
 /** The timed stages of one season publication, in execution order. */
@@ -925,6 +1018,82 @@ async function readUntrustedSources(
   )
 }
 
+/**
+ * Record the cohort's per-source idle-window counts when 20261130122719 is
+ * installed. Inside a savepoint: a failure rolls back only this record (the
+ * publication goes on and readers fall back to counting the view).
+ */
+export async function recordPublicationSourceIdleCounts(
+  tx: RankPublicationSqlExecutor,
+  season: PublicationWindow,
+  scoreCohortId: string,
+  log: (message: string) => void
+): Promise<void> {
+  const probe = await tx.query<{ available: boolean }>(
+    `SELECT pg_catalog.to_regprocedure(
+       'arena.record_publication_source_idle_counts(text,uuid)'
+     ) IS NOT NULL AS available`
+  )
+  if (probe.rows[0]?.available !== true) return
+  await tx.query('SAVEPOINT publication_source_idle_counts')
+  try {
+    const recorded = await tx.query<{ sources: number }>(
+      `SELECT arena.record_publication_source_idle_counts($1, $2::uuid) AS sources`,
+      [season, scoreCohortId]
+    )
+    await tx.query('RELEASE SAVEPOINT publication_source_idle_counts')
+    log(`[${season}] idle counts recorded for ${Number(recorded.rows[0]?.sources ?? 0)} source(s)`)
+  } catch (error) {
+    await tx.query('ROLLBACK TO SAVEPOINT publication_source_idle_counts')
+    log(
+      `[${season}] idle counts not recorded (readers count the view): ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    )
+  }
+}
+
+/** The segmented bundle read needs the plan and segment functions (20261130113729). */
+async function probeSegmentedBundleRead(tx: RankPublicationSqlExecutor): Promise<boolean> {
+  const probe = await tx.query<{ supported: boolean }>(
+    `SELECT pg_catalog.to_regprocedure(
+              'public.arena_score_inputs_publish_bundle_segment_plan_json(text)') IS NOT NULL
+        AND pg_catalog.to_regprocedure(
+              'public.arena_score_inputs_publish_bundle_segment_columnar_json(text,integer,integer,text[],text[],integer,integer)'
+            ) IS NOT NULL AS supported`
+  )
+  return probe.rows[0]?.supported === true
+}
+
+/**
+ * Read the season's score-input bundle in segments, all in one REPEATABLE READ
+ * READ ONLY snapshot, before the publication transaction (#727). null = read
+ * it in one call inside the transaction, as before (the database offers no
+ * snapshot transaction, or 20261130113729 is not installed yet).
+ */
+async function prefetchSegmentedBundle(
+  season: PublicationWindow,
+  deps: PublishLeaderboardSeasonDependencies,
+  log: (message: string) => void,
+  rankLimits: SourcePublicationRankLimits
+): Promise<SegmentedPublicationBundleRead | null> {
+  const readOnlySnapshot = deps.database.readOnlySnapshot?.bind(deps.database)
+  if (!readOnlySnapshot) return null
+  return readOnlySnapshot(async (tx) => {
+    if (!(await probeSegmentedBundleRead(tx))) {
+      log(`[${season}] segmented bundle read not installed (20261130113729); reading in one call`)
+      return null
+    }
+    const read = await readSegmentedPublicationBundle(tx, season, {
+      perAliasLimitFor: rankLimits.limitFor,
+    })
+    log(
+      `[${season}] stage=read_segments segments=${read.segments.length} calls=${read.calls} query_ms=${Math.max(0, Math.round(read.queryMs))}`
+    )
+    return read
+  })
+}
+
 async function publishInTransaction(
   season: PublicationWindow,
   deps: PublishLeaderboardSeasonDependencies,
@@ -940,6 +1109,40 @@ async function publishInTransaction(
     : resolvePublicRankingRowEligibility()
   const rowEligibility = resolvedEligibility.value
   log(`[${season}] ${resolvedEligibility.description}`)
+  // Size limits, resolved once (publication-limits.ts); a malformed
+  // configuration refuses the season instead of falling back.
+  let rankLimits: SourcePublicationRankLimits
+  let maxRowsPerGeneration: number
+  try {
+    rankLimits = deps.rankLimits ?? resolveSourcePublicationRankLimits(season)
+    maxRowsPerGeneration = deps.maxRowsPerGeneration ?? resolveMaxRowsPerGeneration()
+  } catch (error) {
+    if (error instanceof PublicationLimitsConfigError) {
+      throw new RankPublicationError('invalid_publication_limits', `[${season}] ${error.message}`)
+    }
+    throw error
+  }
+  if (
+    !Number.isSafeInteger(maxRowsPerGeneration) ||
+    maxRowsPerGeneration < 1 ||
+    maxRowsPerGeneration > DATABASE_MAX_ROWS_PER_GENERATION
+  ) {
+    throw new RankPublicationError(
+      'invalid_publication_limits',
+      `[${season}] the generation row bound must be 1..${DATABASE_MAX_ROWS_PER_GENERATION}`
+    )
+  }
+  log(`[${season}] ${rankLimits.description}; max rows per generation ${maxRowsPerGeneration}`)
+  // Step 1's bundle, read in segments from one snapshot before the
+  // transaction (no single call grows with the season); null = one call below.
+  const segmented = await prefetchSegmentedBundle(season, deps, log, rankLimits)
+  if (!segmented && rankLimits.bySource.size > 0) {
+    // The one-call bundle has a single limit for every source.
+    throw new RankPublicationError(
+      'invalid_publication_limits',
+      `[${season}] per-source rank limits need the segmented bundle read (20261130113729 and a snapshot-capable database)`
+    )
+  }
   return deps.database.transaction(async (tx) => {
     const rpc = createPgRpcClient(tx)
     await tx.query(`SET LOCAL statement_timeout = '${RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT}'`)
@@ -1007,9 +1210,41 @@ async function publishInTransaction(
         { expectedSources: allExpectedSources, unsupportedSources, floor: minExpectedSources }
       )
     }
+    // Rank boards (#728): the database decides whether rank and score are per
+    // (season, board); read it from the same function the rerank stamps with.
+    const rankBoardState = await readRankBoardState(tx, season)
+    log(
+      `[${season}] rank boards: ${
+        !rankBoardState.installed
+          ? 'not installed (one season-global cohort)'
+          : rankBoardState.splitEnabled
+            ? `split on (${[...rankBoardState.boards.entries()]
+                .map(([source, board]) => `${source}=${board}`)
+                .join(', ')})`
+            : 'split off (one season-global cohort)'
+      }`
+    )
     const readStartedAt = Date.now()
-    const bundle = await readSourcePublicationBundle(rpc, season, { now: new Date(computedAt) })
-    const readElapsedMs = Date.now() - readStartedAt
+    // Segmented: the same strict parse, with the snapshot's now() (the base of
+    // the score rows' own freshness cutoff) instead of computedAt.
+    const bundle = segmented
+      ? projectSourcePublicationBundle(
+          segmented.bundle,
+          season,
+          {
+            perAliasLimit: rankLimits.defaultLimit,
+            perAliasLimitBySource: rankLimits.bySource,
+            maxAgeHours: DEFAULT_SOURCE_PUBLICATION_MAX_AGE_HOURS,
+            now: segmented.snapshotNow,
+          },
+          {},
+          { queryMs: segmented.queryMs, parseStartedAt: readStartedAt }
+        )
+      : await readSourcePublicationBundle(rpc, season, {
+          now: new Date(computedAt),
+          perAliasLimit: rankLimits.defaultLimit,
+        })
+    const readElapsedMs = (segmented?.queryMs ?? 0) + (Date.now() - readStartedAt)
 
     // 2. Freshness + trust gate. A source without fresh PASSED evidence, or
     // whose PASSED boards lack attempt-bound trust evidence ('untrusted'), is
@@ -1048,7 +1283,34 @@ async function publishInTransaction(
     const allCoreDown =
       coreDeclared.length > 0 &&
       coreDeclared.every((source) => notFreshSet.has(source) || unsupportedSet.has(source))
-    if (notFresh.length > 0 || allCoreDown) {
+    // A non-default rank board with too few rows with performance is not
+    // published this round (11-26 ruling): its fresh sources are isolated in
+    // this transaction, never merged into the dollar board. Not counted in the
+    // freshness ratio below: that rule is about missing evidence.
+    const smallBoards = rankBoardsBelowMinimum(
+      rankBoardState,
+      bundle.traderRows,
+      allExpectedSources.filter((source) => freshSources.has(source)),
+      deps.minRankBoardActiveRows ?? RANK_BOARD_MIN_ACTIVE_ROWS
+    )
+    const smallBoardEntries = smallBoards.flatMap((entry) =>
+      entry.sources.map((source) => ({ source, reasons: [RANK_BOARD_BELOW_MINIMUM_REASON] }))
+    )
+    if (smallBoards.length > 0) {
+      log(
+        `[${season}] rank board(s) below ${deps.minRankBoardActiveRows ?? RANK_BOARD_MIN_ACTIVE_ROWS} active rows, not published this round: ${smallBoards
+          .map((entry) => `${entry.board}(${entry.activeRows}: ${entry.sources.join(', ')})`)
+          .join('; ')}`
+      )
+      if (!isolationSupported) {
+        throw new RankPublicationError(
+          'expected_source_not_fresh',
+          `[${season}] rank board(s) ${smallBoards.map((entry) => entry.board).join(', ')} are below the minimum and source isolation is not installed`,
+          { smallBoards }
+        )
+      }
+    }
+    if (notFresh.length > 0 || allCoreDown || smallBoardEntries.length > 0) {
       const tooMany =
         notFresh.length > allExpectedSources.length * RANK_PUBLICATION_MAX_ISOLATED_RATIO
       if ((notFresh.length > 0 && (!isolationSupported || tooMany)) || allCoreDown) {
@@ -1068,7 +1330,7 @@ async function publishInTransaction(
           { notFresh, tooMany, allCoreDown, isolationSupported, unsupportedSources }
         )
       }
-      for (const entry of notFresh) {
+      for (const entry of [...notFresh, ...smallBoardEntries]) {
         isolatedSources.push({
           source: entry.source,
           reasons: entry.reasons.length > 0 ? entry.reasons.slice(0, 32) : ['not_fresh'],
@@ -1172,6 +1434,7 @@ async function publishInTransaction(
     const scoredInputRows = evidence.freshScoreRows.filter(
       (row) => !unevidencedKeys.has(`${row.platform}\u0000${row.trader_key}`)
     )
+    const pnlCurrencyByKey = pnlCurrencyByIdentity(evidence)
     const handleMap = new Map<string, { handle: string | null; avatar_url: string | null }>()
     for (const row of evidence.freshScoreRows) {
       handleMap.set(`${row.platform}:${row.trader_key}`, {
@@ -1180,7 +1443,21 @@ async function publishInTransaction(
       })
     }
     const scoreStartedAt = Date.now()
-    const scored = await deps.scoreCohort(scorerRows, season, { tx, handleMap, rowEligibility })
+    // One Arena Score cohort per rank board: a percentile never spans two
+    // denominations. Split off (or not installed): one group, the same call
+    // with the same rows as before rank boards existed.
+    const scored: ScoredTrader[] = []
+    const scoreGroups = partitionByRankBoard(rankBoardState, scorerRows)
+    // No row at all: one (empty) call, exactly as before rank boards existed.
+    if (scoreGroups.length === 0) scoreGroups.push({ board: DEFAULT_RANK_BOARD, rows: scorerRows })
+    for (const group of scoreGroups) {
+      const groupScored = await deps.scoreCohort(group.rows, season, {
+        tx,
+        handleMap,
+        rowEligibility,
+      })
+      scored.push(...groupScored)
+    }
     log(
       rankPublicationStageTimingLine(
         season,
@@ -1231,7 +1508,12 @@ async function publishInTransaction(
         bump(exclusions.bySource[trader.source], verdict.reason)
         continue
       }
-      const row = verdict.row
+      const row: PublishableRow = {
+        ...verdict.row,
+        pnl_currency:
+          pnlCurrencyByKey.get(`${verdict.row.source}\u0000${verdict.row.source_trader_id}`) ??
+          null,
+      }
       for (const metric of verdict.emptied ?? []) {
         exclusions.emptiedMetrics ??= {}
         bump(exclusions.emptiedMetrics, metric)
@@ -1263,15 +1545,23 @@ async function publishInTransaction(
         { exclusions }
       )
     }
-    if (rows.length > MAX_ROWS_PER_GENERATION) {
+    if (rows.length > maxRowsPerGeneration) {
       throw new RankPublicationError(
         'too_many_rows',
-        `[${season}] ${rows.length} rows exceed the ${MAX_ROWS_PER_GENERATION}-row generation bound`
+        `[${season}] ${rows.length} rows exceed the ${maxRowsPerGeneration}-row generation bound`
       )
     }
     const completeness = { full: 0, partial: 0, minimal: 0 }
     for (const row of rows) completeness[row.score_completeness] += 1
     exclusions.completeness = completeness
+    const publishedRowsByBoard: Record<string, number> = {}
+    for (const row of rows) {
+      const board = rankBoardOf(rankBoardState, row.source)
+      publishedRowsByBoard[board] = (publishedRowsByBoard[board] ?? 0) + 1
+    }
+    if (rankBoardState.splitEnabled) {
+      log(`[${season}] publishable rows per rank board: ${JSON.stringify(publishedRowsByBoard)}`)
+    }
     log(
       `[${season}] ${rows.length} publishable rows across ${expectedSources.length} sources (${exclusions.excluded} excluded: ${JSON.stringify(exclusions.byReason)}; completeness: ${JSON.stringify(completeness)}; emptied metrics: ${JSON.stringify(exclusions.emptiedMetrics ?? {})})`
     )
@@ -1343,6 +1633,9 @@ async function publishInTransaction(
         Date.now() - cleanupStartedAt
       )
     )
+    // 6b. Remove stale rows of sources that left the authority (never served).
+    const staleRankPurge = await purgeStaleRankSources(tx, season, scoreCohortId)
+    log(staleRankPurgeLine(season, staleRankPurge))
     const rerankStartedAt = Date.now()
     await rerankLeaderboardPublication(rpc, { season, scoreCohortId }, stepOptions)
     log(rankPublicationStageTimingLine(season, 'rerank', rows.length, Date.now() - rerankStartedAt))
@@ -1402,6 +1695,12 @@ async function publishInTransaction(
       ]
     )
     const evidenceGrades = recorded.rows[0].result.grades
+
+    // 10b. Per-source idle-window counts of this cohort (20261130122719), so
+    // the sitemap and exchange pages read sealed counts instead of counting
+    // the view. A derived record: its failure is logged and undone alone
+    // (savepoint) and never refuses the season; readers then count the view.
+    await recordPublicationSourceIdleCounts(tx, season, scoreCohortId, log)
 
     // 11. Release the claim lease, bound to this cohort and this transaction
     // (the release RPC requires the seal receipt this transaction inserted).
@@ -1478,6 +1777,7 @@ async function publishInTransaction(
       publishedAt: seal.published_at,
       publishedRankCount: seal.trader_count,
       deletedRankCount: cleanup.deleted_count,
+      staleRankPurge,
       sources: seal.proofs.map((proof) => ({
         source: proof.source,
         source_as_of: proof.source_as_of,
@@ -1487,6 +1787,8 @@ async function publishInTransaction(
       leaseReleased,
       isolatedSources,
       restoredSources,
+      rankBoardSplit: rankBoardState.splitEnabled,
+      rankBoards: publishedRowsByBoard,
       unsupportedSources,
       evidenceGrades,
       scoreInputSha256,
@@ -1510,6 +1812,31 @@ export function pgRankPublicationDatabase(
       try {
         await client.query('BEGIN ISOLATION LEVEL READ COMMITTED')
         try {
+          const result = await work(client)
+          await client.query('COMMIT')
+          return result
+        } catch (error) {
+          try {
+            await client.query('ROLLBACK')
+          } catch {
+            destroy = true
+          }
+          throw error
+        }
+      } finally {
+        client.release(destroy)
+      }
+    },
+    async readOnlySnapshot(work) {
+      const client = await connect()
+      let destroy = false
+      try {
+        // One snapshot for every statement; read only, so it can never write.
+        await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        try {
+          await client.query(
+            `SET LOCAL statement_timeout = '${SOURCE_PUBLICATION_SEGMENT_STATEMENT_TIMEOUT}'`
+          )
           const result = await work(client)
           await client.query('COMMIT')
           return result

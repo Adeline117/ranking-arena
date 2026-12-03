@@ -37,6 +37,7 @@ import {
   PUBLIC_PROFILE_RANKING_PERIODS,
 } from './public-profile-ranking'
 import { summarizeSourceFreshness, type SourceFreshnessRow } from '@/lib/rankings/source-freshness'
+import { applyRankBoardFilter, DEFAULT_RANK_BOARD, type RankBoard } from '@/lib/rankings/rank-board'
 
 // Database types are generated after the migration is applied. Keep the one
 // ungenerated relation name isolated here rather than hand-editing generated
@@ -55,7 +56,7 @@ export const PUBLIC_LEADERBOARD_FRESH_COMPUTED_AGE_MS = PUBLIC_COHORT_MAX_COMPUT
  * rejects rows whose basis, freshness, or score proof is missing.
  */
 const PUBLIC_SEARCH_RANKING_COLUMNS =
-  'season_id,source,source_trader_id,handle,avatar_url,rank,arena_score,roi,pnl,win_rate,max_drawdown,trades_count,followers,copiers,profitability_score,risk_control_score,execution_score,score_completeness,metrics_estimated,is_outlier,computed_at,trading_style,avg_holding_hours,sharpe_ratio,sortino_ratio,profit_factor,calmar_ratio,trader_type,source_type,rank_change,is_new,idle_window,mdd_contradiction,win_rate_basis'
+  'season_id,source,source_trader_id,handle,avatar_url,rank,arena_score,roi,pnl,win_rate,max_drawdown,trades_count,followers,copiers,profitability_score,risk_control_score,execution_score,score_completeness,metrics_estimated,is_outlier,computed_at,trading_style,avg_holding_hours,sharpe_ratio,sortino_ratio,profit_factor,calmar_ratio,trader_type,source_type,rank_change,is_new,idle_window,mdd_contradiction,win_rate_basis,pnl_currency'
 
 const PUBLIC_SEARCH_PERIOD: TradingPeriod = '90D'
 const MAX_PUBLIC_SEARCH_CANDIDATES = 200
@@ -171,6 +172,12 @@ export async function getLeaderboard(
     allowStale?: boolean
     /** Share a caller-owned cancellation deadline across related Supabase queries. */
     signal?: AbortSignal
+    /**
+     * Rank board (#728). Default: the dollar board, which is every row while
+     * the serving publication is not split. Ranks and scores are never mixed
+     * across boards.
+     */
+    board?: RankBoard
   }
 ): Promise<{
   traders: UnifiedTrader[]
@@ -201,6 +208,7 @@ export async function getLeaderboard(
     allowedSources = [],
     excludeSources = [],
     signal,
+    board = DEFAULT_RANK_BOARD,
   } = params
   if (platform && !isPublicRankingSourceAllowed(platform)) {
     return { traders: [], totalCountIsExact: false, hasMore: false }
@@ -224,9 +232,11 @@ export async function getLeaderboard(
        trades_count, followers, copiers, ${LR.arena_score}, ${LR.avatar_url}, ${LR.rank}, rank_change, is_new, computed_at,
        profitability_score, risk_control_score, execution_score, score_completeness, metrics_estimated,
        trading_style, avg_holding_hours, sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio,
-       trader_type, is_outlier, idle_window, mdd_contradiction, win_rate_basis, ${LR.season_id}`
+       trader_type, is_outlier, idle_window, mdd_contradiction, win_rate_basis, rank_board, pnl_currency, ${LR.season_id}`
     )
     .eq(LR.season_id, period)
+  // One rank board per list: rank and arena_score are per (season, board).
+  query = applyRankBoardFilter(query, board)
 
   if (allowedSources.length > 0) {
     query = query.in(LR.source, [...new Set(allowedSources)])
@@ -457,6 +467,8 @@ export async function getTraderDetail(
     sourceType: SOURCE_TYPE_MAP[platform] || null,
     roi: primaryData.roi ?? null,
     pnl: primaryData.pnl ?? null,
+    // #802: the verified settlement currency of this same row's pnl.
+    pnlCurrency: primaryData.pnlCurrency ?? null,
     winRate: primaryData.winRate ?? null,
     maxDrawdown: primaryData.maxDrawdown ?? null,
     tradesCount: primaryData.tradesCount ?? null,
@@ -472,6 +484,7 @@ export async function getTraderDetail(
     executionScore: primaryData.executionScore ?? null,
     scoreConfidence: primaryData.scoreConfidence ?? null,
     rank: primaryData.rank ?? null,
+    rankBoard: primaryData.rankBoard ?? null,
     period: primaryPeriod,
     sharpeRatio: primaryData.sharpeRatio ?? null,
     sortinoRatio: primaryData.sortinoRatio ?? null,

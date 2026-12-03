@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { RecentActivityCard } from '../RecentActivityCard'
 import { useTraderRecords } from '@/lib/hooks/useTraderRecords'
 
@@ -38,7 +38,6 @@ describe('RecentActivityCard history completeness', () => {
       'data-history-completeness',
       'unknown'
     )
-    expect(screen.getByText('recentActivityViewAll')).toBeInTheDocument()
   })
 
   it('renders partial history and suppresses the notice only for complete history', () => {
@@ -63,5 +62,20 @@ describe('RecentActivityCard history completeness', () => {
     render(<RecentActivityCard {...props} />)
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+})
+
+describe('RecentActivityCard view-all control (#825)', () => {
+  it('opens the Stats tab from a real button, and shows no dead hint without one', () => {
+    ;(useTraderRecords as jest.Mock).mockReturnValue(recordsResult(null))
+    const onViewAll = jest.fn()
+    const view = render(<RecentActivityCard {...props} onViewAll={onViewAll} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'recentActivityViewAll' }))
+    expect(onViewAll).toHaveBeenCalledTimes(1)
+
+    view.unmount()
+    render(<RecentActivityCard {...props} />)
+    expect(screen.queryByText('recentActivityViewAll')).not.toBeInTheDocument()
   })
 })

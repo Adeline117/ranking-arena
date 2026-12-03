@@ -27,6 +27,7 @@ import { BETA_PRO_FEATURES_FREE } from '@/lib/premium/hooks'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import type { UnifiedSearchResult } from '@/lib/search/contracts'
 import ErrorMessage from '@/app/components/ui/ErrorMessage'
+import { formatROI } from '@/lib/utils/format'
 import {
   buildCompareApiUrl,
   buildCompareUrl,
@@ -902,9 +903,7 @@ function CompareContent() {
                                     : tokens.colors.accent.error,
                             }}
                           >
-                            {followedRoi == null
-                              ? '—'
-                              : `${followedRoi >= 0 ? '+' : ''}${followedRoi.toFixed(1)}%`}
+                            {formatROI(followedRoi)}
                           </Text>
                         </Box>
                       </Box>

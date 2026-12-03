@@ -133,7 +133,9 @@ export async function initSentry() {
       if (client) {
         client.addIntegration(
           Sentry.replayIntegration({
-            maskAllText: false,
+            // #775: error replays can capture DMs/profile text — mask all page text,
+            // matching the privacy policy (only error-time replays, text and inputs masked).
+            maskAllText: true,
             maskAllInputs: true,
             blockAllMedia: true,
             beforeAddRecordingEvent: sanitizeSentryReplayRecordingEvent,

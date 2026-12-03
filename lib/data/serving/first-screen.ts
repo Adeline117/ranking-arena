@@ -15,7 +15,8 @@ import {
   type PublicProfileRankingResult,
 } from '@/lib/data/trader/public-profile-ranking'
 import { fetchRankedPortfolioCounts, RANKED_PORTFOLIO_COUNT_KEY } from './ranked-portfolio'
-import type { TraderFirstScreen } from './types'
+import type { Money, TraderFirstScreen } from './types'
+import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
 
 function numOrNull(v: unknown): number | null {
   if (v === null || v === undefined) return null
@@ -38,6 +39,16 @@ function rankingPeriodFor(timeframe: 7 | 30 | 90): RankingPeriod {
 
 function finiteOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+/**
+ * #802: a published PnL as Money, only with a verified settlement currency
+ * (USDT/USDC/USDx/USD) next to a finite value; otherwise null (unknown).
+ */
+export function publishedPnlMoney(pnl: unknown, currency: unknown): Money | null {
+  const value = finiteOrNull(pnl)
+  const unit = publishedPnlCurrency(value, currency)
+  return value !== null && unit !== null ? { value, currency: unit } : null
 }
 
 /**
@@ -96,8 +107,8 @@ function unknownRankingEntry(
     rankingVisibility: visibility,
     rankingVisibilityReason: reason,
     headlineRoi: null,
-    // `public_ranked_leaderboard` deliberately has no settlement-currency
-    // column. A raw board currency cannot certify a public ranking PnL value.
+    // Without a public cohort row there is no verified settlement currency;
+    // a raw board currency cannot certify a public ranking PnL value.
     headlinePnl: null,
   }
 }
@@ -138,12 +149,14 @@ export function overlayPublicFirstScreenRanking(
           winRateBasis: typeof row.win_rate_basis === 'string' ? row.win_rate_basis : null,
         }),
         rank: row.rank,
+        rankBoard: typeof row.rank_board === 'string' ? row.rank_board : null,
         rankingVisibility: 'verified',
         rankingVisibilityReason: null,
         headlineRoi: roi,
-        // Keep PnL unknown until the public cohort exposes a currency-attested
-        // Money projection. Never relabel a public number with raw RPC currency.
-        headlinePnl: null,
+        // #802: the published PnL only with the settlement currency the scoring
+        // worker verified for it (public_ranked_leaderboard.pnl_currency).
+        // Without one it stays unknown; a raw RPC currency never labels it.
+        headlinePnl: publishedPnlMoney(row.pnl, row.pnl_currency),
       }
     }),
   }

@@ -40,8 +40,31 @@ describe('ranking coverage trust copy', () => {
       expect(copy).not.toMatch(/real[- ]?time|实时|リアルタイム|실시간/i)
       expect(copy).not.toMatch(/(?:18|22|25|26|27|30|44|45)\s*\+/)
       expect(copy).not.toMatch(/30\s*(?:minutes?|mins?|分钟|分|분)/i)
-      expect(dictionary.methodologyFaqA2).toContain('2')
+      // No fixed leaderboard recompute cadence: publication can pause, and each
+      // trader row carries its own update time instead.
+      expect(copy).not.toMatch(
+        /每\s*(?:两|2)\s*小时|两小时|every\s*(?:two|2)\s*hours?|two-hour|2時間ごと|2시간(?:마다| 단위)/i
+      )
+      expect(dictionary.methodologyFaqA2).not.toMatch(/\b2\b/)
       expect(dictionary.methodologySec1List).not.toMatch(/dYdX|Drift|Vertex|Aevo|Kwenta/)
+    }
+  )
+
+  it.each(Object.entries(dictionaries))(
+    '%s source-coverage copy does not hard-code exchange names (published set changes)',
+    (_locale, dictionary) => {
+      // Which boards are live comes from arena_visible_sources (/api/sources/visible);
+      // static copy that names exchanges drifts (it once listed MEXC, Hyperliquid,
+      // BingX, BitMart and OKX Wallet while none of them was published).
+      const coverageCopy = [
+        dictionary.aboutFeature2Desc,
+        dictionary.aboutDataCEX,
+        dictionary.aboutDataDEX,
+        dictionary.methodologySec1List,
+      ].join('\n')
+      expect(coverageCopy).not.toMatch(
+        /\b(?:Binance|Bybit|OKX|Bitget|Gate|MEXC|HTX|BingX|BTCC|BitMart|Bitunix|Blofin|Phemex|Toobit|XT|Hyperliquid|GMX)\b/
+      )
     }
   )
 
@@ -51,8 +74,6 @@ describe('ranking coverage trust copy', () => {
       'app/(app)/(legal)/about/layout.tsx',
       'app/(app)/search/page.tsx',
       'app/(app)/rankings/layout.tsx',
-      'app/(app)/rankings/tokens/page.tsx',
-      'app/(app)/rankings/tokens/[token]/page.tsx',
       'app/(app)/rankings/exchanges/page.tsx',
       'app/(app)/methodology/page.tsx',
       'app/api/email/welcome/route.ts',

@@ -41,10 +41,8 @@ const en = {
   requestTimeout: 'Request timed out, please check your network',
   unknownErrorOccurred: 'An error occurred, please try again later',
   checkNetworkAndRetry: 'Please check your network connection and try again',
-  serverUnavailable: 'Server temporarily unavailable, please try again later',
   resourceNotFound: 'The resource you are looking for does not exist',
   noAccessPermission: 'You do not have permission to access this content',
-  requestTimeoutRetry: 'Request timed out, please try again later',
   retry: 'Retry',
   free: 'Free',
   member: 'Member',
@@ -55,11 +53,13 @@ const en = {
   details: 'Details',
   copy: 'Copy',
   myHome: 'My Home',
-  userCenter: 'User Center',
   multiChain: 'Multi-Chain',
   notifications: 'Notifications',
   searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
   rank: 'Rank',
+  rankWithinExchange: 'Rank on exchange',
+  rankWithinExchangeHint:
+    "Position within this exchange's board in the current sort order. The cross-exchange rank is on the trader page.",
   trader: 'Trader',
   roi90d: 'ROI (90D)',
   winRate90d: 'Win Rate (90D)',
@@ -158,6 +158,12 @@ const en = {
   roiTrendTooltip: 'Based on public ROI snapshots, not net value curve',
   // Homepage related
   days90: '90D',
+  rankBoardLabel: 'Board',
+  rankBoardUsd: 'USD board',
+  rankBoardUsdx: 'USDx board',
+  rankBoardUsdxNote:
+    'Scores on the two boards are computed within each board and cannot be compared. PnL on the USDx board is in USDx.',
+  rankBoardUsdxEmpty: 'The USDx board is not published yet, or has too little data this period.',
   days30: '30D',
   days7: '7D',
   pnl: 'PnL',
@@ -184,9 +190,6 @@ const en = {
   traderNotRegistered: 'Trader Not Registered',
   traderNotRegisteredDesc: 'This trader has not claimed this account',
   unclaimedBadge: 'Unclaimed',
-  communityDiscoverTitle: 'Join the Community',
-  communityDiscoverDesc:
-    'Discuss strategies, share insights, and join trading groups with other traders.',
   claimThisProfile: 'Claim this profile',
   claimYourProfile: 'Is this you? Claim your profile',
   claimYourProfileShort: 'Is this your account? Claim to customize your profile.',
@@ -205,7 +208,6 @@ const en = {
   userReviews: 'reviews',
   // Claim trader
   claimTrader: 'Claim Account',
-  referral: 'Referral status',
   claiming: 'Claiming...',
   claimSubmitted: 'Claim Submitted',
   claimSuccess: 'Claim successful! Your account has been linked to this trader.',
@@ -226,6 +228,7 @@ const en = {
   avgHoldingTime: 'Avg Holding Time',
   maxHoldingTime: 'Max Holding Time',
   assetBreakdown: 'Asset Breakdown',
+  breakdownDataFreshnessNote: '*Data reflects the latest available data from each source',
   historyOrders: 'History Orders',
   currentPositions: 'Current Positions',
   noPositions: 'No open positions — trader may have closed all',
@@ -253,6 +256,7 @@ const en = {
   score: 'Score',
   rankingMobileMetricLabel: 'Second metric shown in each row',
   rankingMobileSortLabel: 'Sort rankings by',
+  rankingMobileSortShort: 'Sort',
   // Group application related
   applyCreateGroup: 'Apply to Create Group',
   groupName: 'Group Name',
@@ -515,8 +519,6 @@ const en = {
   yearly: 'Yearly',
   mostPopular: 'MOST POPULAR',
   signUpForPro: 'Sign Up for Pro',
-  monthlyPrice: 'Monthly',
-  yearlyPrice: 'Yearly',
   originalPrice: 'Original',
   discountedPrice: 'Now',
   subscribe: 'Subscribe',
@@ -530,43 +532,27 @@ const en = {
   pricingBetaFreeCta: 'Use every feature for free',
   pricingBetaIncludedTitle: 'Included free during beta',
   pricingPostLaunchTitle: 'Planned prices after launch',
-  pricingPostLaunchNote:
-    'For reference only. Nothing is charged during beta; paid plans will be announced on the site before they start.',
+  pricingPostLaunchNote: 'Paid plans will be announced on the site before they start.',
   pricingTrialBadge: '7-day free trial on Pro monthly & yearly. Cancel anytime.',
   pricingFoundingBanner: 'Founding Member Offer: Lifetime Pro for ${price} ({spots} spots only)',
   pricingTrustSecureCheckout: 'Secure checkout by Stripe',
   pricingTrustMoneyBack: '7-day money-back guarantee',
   pricingTrustCancelAnytime: 'Cancel anytime',
-  monthlyPlan: 'Monthly Plan',
-  yearlyPlan: 'Yearly Plan',
-  monthlySubscription: 'Monthly subscription',
   bestValue: 'Best value',
-  savePercent: 'Save {percent}%',
   perMonth: '/month',
   perYear: '/year',
-  approxPerMonth: '~${price}/month',
-  startSubscription: 'Start Subscription',
   paymentMethods: 'Payment Methods',
   supportedPayments: 'Visa, Mastercard, Apple Pay, Google Pay',
-  securePayment: 'Secure payment by Stripe',
-  cancelAnytime: 'Cancel anytime, no hidden fees',
   // Pro feature list
   featureCategoryRanking: 'Category Ranking',
-  featureCategoryRankingDesc: 'View rankings by Futures/Spot/On-chain',
   featureTraderAlerts: 'Trader Alerts',
   featureTraderAlertsDesc: 'Temporarily unavailable',
   featureScoreBreakdown: 'Arena Score Details',
-  featureScoreBreakdownDesc: 'View sub-scores and percentile rankings',
   featureProBadge: 'Pro Badge',
-  featureProBadgeDesc: 'Display exclusive badge on your profile',
   featureAdvancedFilter: 'Advanced Filter',
-  featureAdvancedFilterDesc: 'Multi-condition filtering with saved presets',
   featureTraderCompare: 'Trader Comparison',
   featureTraderCompareDesc: 'Compare up to 5 traders side by side',
   featureProGroups: 'Pro Groups',
-  featureProGroupsDesc: 'Create or join members-only groups',
-  featureHistoricalData: 'Extended History',
-  featureHistoricalDataDesc: 'Access 90 days of historical data',
   // Privacy settings
   showProBadge: 'Show Pro Badge',
   showProBadgeDesc: 'Display Pro badge next to your avatar',
@@ -843,23 +829,6 @@ const en = {
   setupComplete: 'Setup Complete!',
   welcomeToArena: 'Welcome to Arena, start exploring!',
   exploreRanking: 'Explore Rankings',
-  onboardingFollowTitle: 'Follow Top Traders',
-  onboardingFollowDesc: 'Follow top-performing traders to track their latest moves',
-  onboardingFollowBtn: 'Follow',
-  onboardingFollowedBtn: 'Following',
-  onboardingGroupTitle: 'Join Popular Groups',
-  onboardingGroupDesc: 'Join groups to discuss and share insights with the community',
-  onboardingJoinBtn: 'Join',
-  onboardingJoinedBtn: 'Joined',
-  onboardingDoneTitle: 'All Set',
-  onboardingDoneDesc: 'You are ready to explore trader rankings',
-  onboardingGoRankings: 'Go to Rankings',
-  interestCex: 'CEX Trading',
-  interestQuant: 'Quant Trading',
-  interestLayer2: 'Layer2',
-  interestOnchain: 'On-chain Analysis',
-  interestMacro: 'Macro Research',
-  interestMeme: 'Meme Coins',
   viewMyProfile: 'View My Profile',
   userNotLoggedIn: 'Not logged in, please login again',
   saveFailed: 'Save failed, please try again',
@@ -1530,7 +1499,6 @@ const en = {
   freeUserLimit: 'Showing top {limit} of {total} traders. ',
   upgradeProFull: 'Upgrade to Pro for full access',
   sourcesLabel: 'Sources:',
-  notInvestmentAdvice: 'Data is for reference only. Not financial advice. DYOR.',
   liveData: 'Live',
   autoRefresh: 'Auto-refresh every 30s',
   u7mkt_delayed: 'Delayed',
@@ -2220,21 +2188,13 @@ const en = {
   globalErrorRetrying: 'Retrying...',
   globalErrorReload: 'Reload',
 
-  // Wrapped rank card — empty state (no leaderboard data for this handle yet)
-  wrappedEmptyTitle: 'No Rank Card Yet',
-  wrappedEmptyDesc:
-    "We don't have a ranking snapshot for this account yet. Rank cards appear once the trader has enough tracked performance data — check back soon.",
-  wrappedEmptyHome: 'Back to Home',
-  wrappedEmptyRankings: 'Browse Rankings',
-
   // Exchange landing page (/exchange/[slug])
   exchangePageTitle: '{name} Top Traders & Rankings',
-  exchangePageSubtitle:
-    '{count} ranked traders on {name} ({type}). Leaderboard recomputed every 2 hours.',
+  exchangePageSubtitle: '{count} {name} ({type}) traders on the Arena 90D public ranking.',
   exchangePageSubtitleEmpty:
     '{name} ({type}) has no published ranking right now. It returns once fresh, verified data is available.',
   exchangePageTop10: 'Top 10 Traders by Arena Score',
-  exchangePageColRank: 'RANK',
+  exchangePageColRank: 'RANK ON EXCHANGE',
   exchangePageColTrader: 'TRADER',
   exchangePageColScore: 'ARENA SCORE',
   exchangePageColRoi: 'ROI (90D)',
@@ -2242,9 +2202,11 @@ const en = {
   exchangePageCta: 'View Full {name} Rankings',
   exchangePageAboutTitle: 'About {name} Trader Rankings',
   exchangePageAboutBody:
-    'Arena tracks {count} active traders on {name}, ranking them by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. Source data is refreshed every 3–6 hours and the leaderboard is recomputed every 2 hours.',
+    '{count} {name} ({type}) traders ranked by Arena Score, which combines ROI, PnL, risk and 7/30/90-day consistency.',
   exchangePageAboutBodyEmpty:
-    'Arena ranks {name} traders by Arena Score — a composite metric combining ROI, PnL, risk management, and consistency across 7-day, 30-day, and 90-day periods. {name} is a {type} trading platform. A ranking is published only while its source data is fresh and verified; none is published for {name} right now.',
+    '{name} ({type}) traders are ranked by Arena Score; no ranking is published right now.',
+  sourceScopeNonZeroRoi:
+    'Only traders whose return (ROI) for the period is not 0 are included: {name} does not list its traders with a 0% return in a stable order, so they cannot be shown completely.',
   exchangePageTypeFutures: 'Futures',
   exchangePageTypeSpot: 'Spot',
   exchangePageTypeDefi: 'DeFi / On-Chain',
@@ -2293,6 +2255,9 @@ const en = {
   verifiedCaptureData: 'Verified capture',
   rowDataAsOf: 'as of {time}',
   noTradingThisPeriod: 'No trading this period',
+  winRateContradictionRejected:
+    'The exchange reported a 0% win rate despite a profit this period, so it is not shown',
+  pnlCurrencyUnverified: 'PnL is not shown until its settlement currency is verified at the source',
   drawdownContradictionRejected:
     'The exchange reported a 0% drawdown despite a loss this period, so it is not used',
   holderBadge: 'Holder',
@@ -2485,8 +2450,6 @@ const en = {
   arenaTagline: 'Arena - Crypto Trader Leaderboard',
 
   // Onboarding page
-  onboardingTitle: 'Welcome to Arena',
-  onboardingSubtitle: 'Arena ranks everything in crypto',
   selectLanguage: 'Select Language',
   selectTheme: 'Select Theme',
   continueButton: 'Continue',
@@ -2497,8 +2460,6 @@ const en = {
   btcTrading: 'BTC Trading',
   ethTrading: 'ETH Trading',
   altcoins: 'Altcoins',
-  futuresTrading: 'Futures',
-  spotTrading: 'Spot',
   defi: 'DeFi',
   nft: 'NFT',
   technicalAnalysis: 'Analysis',
@@ -2759,14 +2720,8 @@ const en = {
   loginToComment: 'Please log in to comment',
 
   // Pricing page
-  pricingDescription:
-    'Professional data aggregation and analytics tools to understand trader performance and risks',
-  proExclusiveFeatures: 'Pro Member Exclusive Features',
   limitedOffer: 'Limited Offer',
   loginToSubscribe: 'Login to Subscribe',
-  createCheckoutFailed: 'Failed to create checkout session',
-  getPaymentLinkFailed: 'Failed to get payment link, please try again',
-  subscriptionFailed: 'Subscription failed, please try again',
   exchangesCovered: 'Exchanges Supported',
   dataSources: 'Data Sources',
   ninetyDays: '90D',
@@ -2779,45 +2734,15 @@ const en = {
   testimonialContent1: 'Risk alerts helped me avoid a major loss. Worth every penny!',
   testimonialContent2: 'Arena Score is very professional, makes screening traders easy',
   testimonialContent3: 'Comparison feature is very useful, saves a lot of manual calculation time',
-  freeVsProComparison: 'Free vs Pro Comparison',
   feature: 'Feature',
-  compFeatureLeaderboard: 'Leaderboard Access',
   compFreeTop50: 'Top 100',
-  compProFullLeaderboard: 'Full Leaderboard',
-  compFeatureBasicFilters: 'Basic Filters',
-  compFeatureTraderDetails: 'Trader Details',
-  compFeatureAdvancedFilters: 'Advanced Filters',
-  compProMultiFilter: 'Multi-filter + Save & Reuse',
   compFeatureCsvExport: 'CSV Data Export',
   compProUnlimited: 'Unlimited',
   compFeatureSmartMoney: 'Smart Money Signals',
   compProAnomalyDetection: 'Anomaly detection',
-  compFeatureTraderCompare: 'Trader Comparison',
-  compProUpTo10Traders: 'Up to 10 traders',
   compFeatureTraderAlerts: 'Trader Alerts (currently unavailable)',
   compProInAppEmailPush: 'Not available yet',
-  compFeatureArenaScore: 'Arena Score',
-  compFreeTotalScore: 'Total Score',
-  compProBreakdownPercentile: 'Breakdown + Percentile',
-  compFeatureHistoricalData: 'Historical Data',
-  compFree7Days: '7 days',
-  compPro1Year: '1 year',
-  compFeatureProBadgeGroups: 'Pro Badge & Groups',
-  faqCancelQ: 'Can I cancel anytime?',
-  faqCancelA:
-    'Yes, you can cancel anytime. After cancellation, you will still enjoy Pro benefits until the end of the current billing cycle.',
-  faqPaymentQ: 'What payment methods are supported?',
-  faqPaymentA:
-    'We support Visa, Mastercard, Apple Pay, and Google Pay. Payments are securely processed by Stripe.',
-  faqRefundQ: 'Is there a refund policy?',
-  faqRefundA:
-    "You can cancel anytime and keep Pro until the billing period ends. Refunds are reviewed case-by-case — reach out and we'll help.",
-  faqSwitchPlanQ: 'Can I switch from yearly to monthly?',
-  faqSwitchPlanA:
-    'After your current subscription expires, you can choose a different billing cycle to renew.',
   faq: 'Frequently Asked Questions',
-  haveMoreQuestions: 'Have more questions?',
-  contactUs: 'Contact Us',
 
   // Pricing success page
   activatingMembership: 'Activating membership...',
@@ -2831,16 +2756,14 @@ const en = {
   proBenefit4: 'Use advanced filters',
   proBenefit5: 'Compare multiple traders',
   startExploring: 'Start Exploring',
-  redirectingCountdown: 'Redirecting to home in {seconds} seconds...',
   activationInProgress: 'Activation In Progress',
   paymentSuccessActivating:
     'Your payment was successful. Membership activation is in progress. This usually takes a few seconds, please retry.',
-  contactSupportIfFails: 'If it still fails after retrying, please contact support@arenafi.org',
+  contactSupportIfFails:
+    'If it still fails after retrying, please contact adelinewen1107@outlook.com',
   paymentStatusUnconfirmed: "We couldn't confirm your payment",
   paymentStatusUnconfirmedDesc:
     "We couldn't confirm your subscription status. If you were charged, your membership usually activates within a few minutes.",
-  tipNoRecordTitle: 'No tip found',
-  tipNoRecordDesc: "We couldn't find a tip associated with this page.",
   retrying: 'Retrying...',
   retryActivation: 'Retry Activation',
 
@@ -2852,8 +2775,6 @@ const en = {
   loadNotificationsFailed: 'Failed to load notifications',
 
   // Tip success page
-  tipSuccess: 'Tip Successful!',
-  tipSuccessMessage: 'Thank you for supporting the creator. Your tip has been sent successfully.',
   orderNumber: 'Order ID',
 
   // CommentsModal
@@ -2884,6 +2805,7 @@ const en = {
   myWatchlist: 'My Watchlist',
   savedHubTitle: 'Saved',
   savedHubSubtitle: 'Keep your traders and posts together.',
+  savedSignInDesc: 'Log in to see the traders, people, posts, and alerts you saved.',
   savedTabTraders: 'Traders',
   savedTabPosts: 'Posts',
   savedTabAlerts: 'Alerts',
@@ -3098,11 +3020,9 @@ const en = {
   subscriptionActive: 'Active',
   subscriptionCanceled: 'Canceled',
   subscriptionPastDue: 'Past Due',
-  billingCycle: 'Billing Cycle',
   billingYearly: 'Yearly',
   billingMonthly: 'Monthly',
   expirationDate: 'Expiration Date',
-  nextRenewal: 'Next Renewal',
   nftMembershipCard: 'NFT Badge',
   nftValidUntil: 'Valid until:',
   nftNotMintedPro: 'You are a Pro member, but have not minted your NFT badge yet.',
@@ -3182,12 +3102,12 @@ const en = {
   aboutIntroP2:
     'Whether you are looking for top-performing traders to follow, comparing strategies across exchanges, or showcasing your own track record, Arena provides the tools and data you need.',
   aboutFeaturesTitle: 'Core Features',
-  aboutFeature1Title: 'Two-Hour Leaderboard',
+  aboutFeature1Title: 'Timestamped Leaderboard',
   aboutFeature1Desc:
-    'Rankings are recomputed every two hours from the latest available PnL, ROI, win-rate, and risk metrics; field availability varies by source.',
+    'Rankings are computed from the latest available PnL, ROI, win-rate, and risk metrics from each source, and every trader shows when it was last updated; field availability varies by source.',
   aboutFeature2Title: 'Live Source-Board Coverage',
   aboutFeature2Desc:
-    'Current boards include Binance, Bybit, OKX, Bitget, Gate, MEXC, Hyperliquid, GMX, and other CEX, DEX, spot, derivatives, and on-chain sources.',
+    'Current boards cover CEX futures, spot, CFD, and on-chain sources; the source filter on the rankings shows exactly which boards are live.',
   aboutFeature3Title: 'Trader Comparison',
   aboutFeature3Desc:
     'Compare up to 4 traders side by side with detailed metric breakdowns and performance charts.',
@@ -3199,9 +3119,8 @@ const en = {
   aboutDataTitle: 'Data Sources',
   aboutDataDesc:
     'We rank public records from the source boards currently serving data. Coverage changes when a source passes or fails freshness and quality gates.',
-  aboutDataCEX:
-    'CEX and derivatives: Binance, Bybit, OKX, Bitget, Gate, MEXC, BingX, HTX, BTCC, BitMart, Bitunix, Blofin, Phemex, Toobit, XT, and more',
-  aboutDataDEX: 'On-chain: Hyperliquid, GMX, Binance Wallet, and OKX Wallet',
+  aboutDataCEX: 'CEX: futures, spot, and CFD source boards',
+  aboutDataDEX: 'On-chain: DEX and on-chain wallet source boards',
   aboutDataOnChain: 'Source data comes from public APIs, public boards, and chain indexers',
   aboutVisionTitle: 'Our Vision',
   aboutVisionDesc:
@@ -3223,9 +3142,9 @@ const en = {
   // Hero section
   heroHeadline: "Track the World's Best Crypto Traders",
   heroSubtitle:
-    'Rankings from {boards} live source boards, recomputed every 2 hours from the latest available data.',
+    'Rankings from {boards} live source boards, computed from the latest available data. Each row shows when its data was last updated.',
   heroSubtitleNoCount:
-    'Rankings from live public source boards, recomputed every 2 hours from the latest available data.',
+    'Rankings from live public source boards, computed from the latest available data. Each row shows when its data was last updated.',
   heroScoreExplainer:
     'Arena Score ranks traders across every live source board — see exactly where you stand.',
   heroNeutrality: 'No source can pay for placement — every live board follows the same rules.',
@@ -3529,7 +3448,7 @@ const en = {
   thresholdHeader: 'θ (threshold)',
   winRateCapHeader: 'γ (win rate cap)',
   // Arena Score v4 — scoring explanation (methodology page + ScoreRulesModal).
-  // Single source of truth: learn article 'how-arena-score-works'.
+  // Single source of truth: /methodology (the duplicate learn article was removed in #827).
   scoreV4Formula: 'Arena Score = 100 × Quality × Confidence',
   scoreV4Intro:
     'Quality blends five performance dimensions. Confidence scales the score down when there is not enough data to trust it. The result maps to a percentile — roughly the percentage of traders you beat.',
@@ -3830,7 +3749,7 @@ const en = {
   dmcaContactTitle: '4. Contact',
   dmcaContactDesc: 'For copyright-related matters, please contact:',
   dmcaContactEmail:
-    'Please email support@arenafi.org with "Copyright Notice" or "DMCA Notice" in the subject. We will process valid notices as soon as possible (typically within 5 business days).',
+    'Please email adelinewen1107@outlook.com with "Copyright Notice" or "DMCA Notice" in the subject. We will process valid notices as soon as possible (typically within 5 business days).',
 
   // Market panel
   fundamentalData: 'Fundamentals',
@@ -3908,14 +3827,7 @@ const en = {
 
   // Round 18 i18n - MembershipContent (unique keys only)
   upgradePro: 'Upgrade to Pro',
-  proExpiryWarning: 'Your Pro membership expires in {days} days. You will be downgraded to Free.',
-  subscriptionStatusLabel: 'Status',
-  statusActive: 'Active',
-  statusCanceled: 'Canceled',
-  statusPastDue: 'Past Due',
-  expiresLabel: 'Expires',
   validUntil: 'Valid until',
-  proMintNft: 'Pro members can mint an exclusive NFT badge',
   linkWallet: 'Link Wallet',
   featureLabel: 'Feature',
   followTradersLabel: 'Follow Traders',
@@ -3933,8 +3845,6 @@ const en = {
   basicLabel: 'Basic',
   unlimitedLabel: 'Unlimited',
   nftMembershipLabel: 'NFT Badge',
-  usageStatsTitle: 'Usage Stats',
-  followedTradersUsage: 'Followed Traders',
   apiCallsTodayLabel: 'API Calls Today',
   changePlan: 'Change Plan',
   billingHistory: 'Billing History',
@@ -4331,7 +4241,6 @@ const en = {
   feedbackScreenshot: 'Add screenshot (optional)',
 
   // Data disclaimer
-  dataDisclaimer: 'Data is for informational purposes only. Not financial advice.',
 
   // Search page
   searchPostBy: 'by',
@@ -4406,32 +4315,6 @@ const en = {
   kolApplySubmissionFailed: 'Submission failed',
   kolApplyNetworkError: 'Network error, please try again later',
 
-  // User Center
-  userCenterMyLevel: 'My Level',
-  userCenterMembership: 'Membership',
-  userCenterBadges: 'Badges',
-  userCenterBookmarksTab: 'Bookmarks',
-  userCenterLoginRequired: 'Login Required',
-  userCenterLoginDescription:
-    'Sign in to view your level progress, manage membership and personal data',
-  userCenterSignIn: 'Sign In',
-  userCenterDefaultUser: 'User',
-  userCenterNextLevel: 'Next',
-  userCenterMaxLevel: 'Max Level',
-  userCenterLikes: 'Likes',
-  userCenterReads: 'Reads',
-  userCenterBadgesComingSoon: 'Achievement badges coming soon',
-  userCenterBookmarksDescription: 'Manage your bookmarked content in the Favorites page',
-  userCenterOpenFavorites: 'Open Favorites',
-  userCenterSettingsDescription: 'Go to Settings to manage your account',
-  userCenterOpenSettings: 'Open Settings',
-  userCenterCurrentLevel: 'Current Level',
-  userCenterToday: 'today',
-  userCenterWaysToEarnExp: 'Ways to Earn EXP',
-  userCenterPerDay: 'd',
-  userCenterLevelOverview: 'Level Overview',
-  userCenterCurrent: 'Current',
-
   // EXP action labels
   expActionLogin: 'Daily Login',
   expActionPost: 'Create Post',
@@ -4470,7 +4353,7 @@ const en = {
   footerSlogan: 'All rankings in crypto',
   footerDisclaimerText:
     'Risk Disclaimer: Cryptocurrency trading involves substantial risk of loss. Past performance does not guarantee future results. Arena provides data and rankings for informational purposes only — not financial advice. Always do your own research.',
-  footerLegalEntity: 'Arena Team · Contact: support@arenafi.org',
+  footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',
 
   // Score breakdown
   scoreNoDetails: 'No score details available',
@@ -4639,6 +4522,7 @@ const en = {
   statusDataFreshness: 'Data Freshness',
   statusSourceBoardCoverage: 'Ranking boards',
   statusBoardsAllVisible: 'All boards are showing',
+  statusBoardsVisibleDelayed: 'All boards are showing; some data is delayed',
   statusBoardsMissing: '{count} boards are not showing yet',
   statusRankingSourceFreshness: 'Source updates',
   statusSourcesFresh: '{fresh} of {total} sources up to date',
@@ -4647,13 +4531,8 @@ const en = {
   statusLatestPublication: 'Last ranking update',
   statusRankingAuthority: 'Ranking data status',
   statusAuthorityUnavailable: 'Temporarily unable to check',
-  statusKnownLimitations: 'Known Limitations',
   statusLimitationCadence:
-    'Leaderboards are recomputed every {leaderboard}; upstream source boards typically refresh every {sources}, and individual sources may differ.',
-  statusLimitationCoverage:
-    'Coverage and available metrics vary by source. A source that is late or cannot be verified is marked as such instead of being shown as normal.',
-  statusLimitationAvailability:
-    'This page shows the current snapshot. It is not a historical uptime record or a real-time data guarantee.',
+    'Sources typically refresh every {sources} and coverage varies by source; this page is a current snapshot, not an uptime history.',
   statusUnableToLoad: 'Unable to load status',
   statusLastChecked: 'Last checked {ago}',
   statusAutoRefresh: 'Auto-refreshes every 30 seconds',
@@ -4665,6 +4544,7 @@ const en = {
   statusServiceUnavailable: 'The status service is not responding right now.',
   statusFetchFailed: 'Failed to fetch status',
   statusDataAgo: 'Data {ago}',
+  statusOldestDataAgo: 'oldest data {ago}',
   newsMacroRegulation: 'Macro/Regulation',
   newsDeFi: 'DeFi',
   newsBtcEth: 'BTC & ETH',
@@ -4964,14 +4844,6 @@ const en = {
   disclaimerLiabilityBody:
     'Arena and its operators shall not be liable for any direct or indirect losses arising from the use of information provided on this platform. Users assume all risks and consequences of their own investment decisions.',
 
-  // Membership page (lifetime plan)
-  membershipLifetimeSpots: 'First {spots}',
-  membershipFoundingLifetime: 'Founding Member Lifetime',
-  membershipOneTimeForever: 'One-time · Forever',
-  membershipOneTime: 'one-time',
-  membershipGetFoundingAccess: 'Get Founding Access - ${price}',
-  membershipLifetimeNote: 'One-time payment. Lifetime access. Price will not return.',
-
   // UserProfile page
   userProfileLeaderboard: 'Leaderboard',
   userProfileSignUpViewHistory: 'Sign up to view full history',
@@ -5078,6 +4950,9 @@ const en = {
   antiGamingWinRateLabel: 'Win rate',
   antiGamingWinRateTip:
     'Unusually high win rate ({winRate}% over {trades} trades) — statistically implausible for directional trading and a common wash-/self-trade signal. Interpret with caution.',
+  antiGamingRoiDrawdownLabel: 'Return/drawdown',
+  antiGamingRoiDrawdownTip:
+    'ROI above 1,000% with a max drawdown under 2% — an unusual combination that the data cannot verify. The drawdown is not credited in the Arena Score. Interpret with caution.',
   humanLabel: 'Human',
   allTraderTypes: 'All',
   traderTypeFilter: 'Trader Type',
@@ -5259,7 +5134,6 @@ const en = {
   pricingLimitedTimeBanner: 'Limited Time: All Pro features are currently free!',
   pricingStatTradersRanked: 'Traders Ranked',
   pricingStatExchangesTracked: 'Live Ranking Boards',
-  pricingStatUpdateFrequency: 'Update Frequency',
   pricingAllFeaturesFree: 'All features are free for a limited time',
   startFreeTrial: 'Start 7-Day Free Trial',
   freeTrialDesc: 'Try all Pro features free for 7 days. Cancel anytime.',
@@ -5296,7 +5170,8 @@ const en = {
   // --- Core path i18n: ranking, trader, auth, score, filter ---
   rankingNoMatchCriteria: 'No traders match your criteria',
   rankingBroadenFilters: 'Try broadening your filters',
-  rankingSignUpFree: 'Sign up free to see the full leaderboard',
+  rankingSignUpFree: 'Sign up to follow traders and keep a watchlist',
+  rankingInlineSignupNote: 'Free. The full leaderboard stays open without an account.',
   rankingShowingTop: 'Showing top {count} of {total} traders',
   scoreBreakdownLabel: 'Score Breakdown',
   scoreReturn: 'Return',
@@ -5491,11 +5366,6 @@ const en = {
   snapshotViewLive: 'View Current Leaderboard',
 
   // Token Rankings
-  tokenRankingsContainmentLabel: 'Not available yet',
-  tokenRankingsContainmentTitle: 'Token rankings are temporarily withheld',
-  tokenRankingsContainmentDescription:
-    'We are double-checking the token ranking data. No token ranking is published until that check is complete.',
-  tokenRankingsContainmentBack: 'Return to trader rankings',
   tokenRankingsTitle: 'Token Rankings',
   tokenRankingsSubtitle: 'Discover the best traders for every token. Who trades BTC best?',
   tokenRankingsSearchPlaceholder: 'Search tokens (BTC, ETH, SOL...)',
@@ -5515,7 +5385,6 @@ const en = {
   tokenRankingEmptyCohortTitle: 'No traders meet the evidence standard',
   tokenRankingEmptyCohortDescription:
     'The eligible cohort is empty. Any trader with incomplete history, an untrusted price, unknown cost basis, or incomplete FX conversion is marked partial/unknown and excluded from rankings.',
-  tokenRankingBrowseAll: 'Browse All Tokens',
   tokenRankingTotalPnl: 'Total PnL',
   tokenRankingTrades: 'Trades',
   tokenRankingPrev: 'Previous',
@@ -5529,16 +5398,15 @@ const en = {
   exchangeRankingsSubtitle:
     "Which source board's ranked traders show the strongest historical results — computed from the latest published leaderboard",
   exchangeRankingsColExchange: 'Exchange',
-  exchangeRankingsColTraders: 'Ranked traders',
+  exchangeRankingsColTraders: 'Traders on source board',
   exchangeRankingsColMedianRoi: 'Median ROI',
   exchangeRankingsColTopDecileRoi: 'Top 10% ROI',
   exchangeRankingsColProfitable: 'Profitable',
   exchangeRankingsColCopierPnl: 'Copier PnL',
-  exchangeRankingsColBotShare: 'Bot share',
   exchangeRankingsColAsOf: 'As of',
   exchangeRankingsEmpty: 'No exchange data for this timeframe yet — check back soon.',
   exchangeRankingsNote:
-    'Computed from the latest verified leaderboard snapshot of each exchange. Copier PnL totals are per exchange currency and are never summed across currencies.',
+    "Computed from the latest verified leaderboard snapshot of each exchange. Trader counts cover every entry on the exchange's own board for the selected period, so they can exceed the Arena public ranking shown on each exchange page. Copier PnL totals are per exchange currency and are never summed across currencies.",
   exchangeRankingsProductSpot: 'Spot',
   exchangeRankingsProductFutures: 'Futures',
   exchangeRankingsProductCfd: 'CFD',
@@ -5567,6 +5435,8 @@ const en = {
   // Cross-exchange percentile — derived from overall rank / total tracked count
   topPercentOverall: 'Top {pct}% overall',
   beatsTradersAcrossExchanges: 'Beats {pct}% of {total} traders ranked across every exchange',
+  topPercentOnRankBoard: 'Top {pct}% · {board}',
+  beatsTradersOnRankBoard: 'Beats {pct}% of {total} traders on the {board}',
 
   // Risk/Reward Ratio
   riskReward: 'Risk/Reward',
@@ -5594,8 +5464,6 @@ const en = {
   copyBackupCodes: 'Copy all codes',
   bioTooLong: 'Bio must be 200 characters or less',
   invalidEmailFormat: 'Invalid email format',
-  referralTitle: 'Referral status',
-  referralDesc: 'Referral invitations and rewards are currently unavailable.',
   copyText: 'Copy',
   auditLog: 'Audit Log',
   moderationQueue: 'Moderation Queue',
@@ -5642,490 +5510,7 @@ const en = {
     "Welcome! Browse the leaderboard to find traders you're interested in and follow them.",
 
   // ─── Trading Personality Quiz ─────────────────────────────────
-  quizTitle: 'Trading Personality Test',
-  quizSubtitle:
-    'Answer 15 fun questions to discover your trading alter ego, get matched with a legendary trader, and find Arena traders who trade just like you.',
-  quizStartBtn: 'Start Test',
-  quizBadge15Q: '15 Questions',
-  quizBadge8Types: '8 Personalities',
-  quizBadge2Min: '~2 min',
-  quizBadge30Q: '15 Questions',
-  quizBadge12Types: '12 Personalities',
-  quizBadge5Min: '~2 min',
-  quizSeeResults: 'See My Results',
-  quizBack: 'Back',
-  quizCalculating: 'Analyzing your trading personality...',
-  quizMatch: 'Match',
-  quizShadowType: 'Shadow Type',
-  quizMasterTitle: 'Your Legendary Match',
-  quizLegendaryMatch: 'Legendary Match',
-  quizGroupInsight: 'Insight',
-  quizGroupLongTerm: 'Long-Term',
-  quizGroupExecution: 'Execution',
-  quizGroupContrarian: 'Contrarian',
-  quizFamousTrade: 'Signature Trade',
-  quizStyleTitle: 'Trading Style Analysis',
-  quizRiskLevel: 'Risk Level',
-  quizTimeHorizon: 'Time Horizon',
-  quizTimeShort: 'Short-term',
-  quizTimeMedium: 'Medium-term',
-  quizTimeLong: 'Long-term',
-  quizStrengths: 'Strengths',
-  quizWeaknesses: 'Weaknesses',
-  quizRecommendTitle: 'Arena Traders Like You',
-  quizShareTitle: 'Share Your Result',
-  quizShareText:
-    'I got {type}, matched {match}% with {master}. Which legendary trader are you? Take the quiz: {url}',
-  quizCopyLink: 'Copy Link',
-  quizCopied: 'Link copied!',
-  quizCopyFailed: 'Copy failed',
-  quizDownloadCard: 'Save Card',
   quizDownloadFailed: 'Download failed',
-  quizShare: 'Share',
-  quizRetake: 'Retake Quiz',
-  quizFindTraders: 'Find Traders Like You',
-  quizBreakdownTitle: 'Type Breakdown',
-  quizCompatTitle: 'Type Compatibility',
-  quizCompatWith: 'Works well with',
-  quizIncompatWith: 'Clashes with',
-
-  // 12 Personality Types
-  quizTypeSniper: 'The Sniper',
-  quizTypeSniperDesc:
-    'You sit in the shadows, stalking charts for days, waiting for that one perfect setup. When you finally pull the trigger, it hits. Few trades, fat gains, surgical precision.',
-  quizTypeSniperStyle: 'Swing Trading, 4H/Daily Charts',
-  quizTypeSniperStr1: 'Your entries are so clean they belong in a textbook',
-  quizTypeSniperStr2: 'Iron discipline. You can watch a pump and not FOMO',
-  quizTypeSniperStr3: 'Risk/reward ratios that make quants jealous',
-  quizTypeSniperWeak1: 'Sometimes too picky. Not every setup needs to be perfect',
-  quizTypeSniperWeak2: 'Sideways markets make you want to throw your keyboard',
-  quizTypeSniperWeak3: 'A hot streak can turn you into a degen real quick',
-
-  quizTypeScalper: 'The Scalper',
-  quizTypeScalperDesc:
-    'Speed is your superpower. While others are still reading the candle, you already entered and exited. Tick by tick, pip by pip, you stack wins like a machine.',
-  quizTypeScalperStyle: 'Scalping, 1-5min Charts',
-  quizTypeScalperStr1: 'Reflexes so fast your mouse can barely keep up',
-  quizTypeScalperStr2: 'Small wins add up. Death by a thousand cuts, but for profits',
-  quizTypeScalperStr3: 'You read order flow like others read tweets',
-  quizTypeScalperWeak1: 'Fees can eat your gains if you are not careful',
-  quizTypeScalperWeak2: 'Your brain needs a break. Burnout is real',
-  quizTypeScalperWeak3: 'Zooming in too much means you miss the forest for the trees',
-
-  quizTypeWhale: 'The Whale',
-  quizTypeWhaleDesc:
-    'When you see the play, you go ALL in. No half measures, no paper hands. Your wallet is heavy, your conviction is heavier, and the market feels it when you move.',
-  quizTypeWhaleStyle: 'Macro Trading, Large Positions',
-  quizTypeWhaleStr1: 'When you are right, you are REALLY right. Life changing gains',
-  quizTypeWhaleStr2: 'Conviction forged by deep research, not hopium',
-  quizTypeWhaleStr3: 'You move markets. Literally',
-  quizTypeWhaleWeak1: 'One bad trade can nuke your whole portfolio',
-  quizTypeWhaleWeak2: 'Confidence is great until it turns into arrogance',
-  quizTypeWhaleWeak3: 'Good luck exiting a massive position without slippage',
-
-  quizTypeAnalyst: 'The Analyst',
-  quizTypeAnalystDesc:
-    'Feelings? In trading? NGMI. You run the numbers, backtest everything, and let the data do the talking. Your spreadsheets have spreadsheets.',
-  quizTypeAnalystStyle: 'Quantitative, Multi-indicator Systems',
-  quizTypeAnalystStr1: 'Zero emotions. Pure data. Chad energy',
-  quizTypeAnalystStr2: 'Your system is consistent and reproducible',
-  quizTypeAnalystStr3: 'You see patterns in the matrix that nobody else can',
-  quizTypeAnalystWeak1: 'Over-optimizing until your model only works on past data',
-  quizTypeAnalystWeak2: 'Conflicting signals can leave you frozen like a deer',
-  quizTypeAnalystWeak3: 'When the market regime shifts, your models need time to catch up',
-
-  quizTypeContrarian: 'The Contrarian',
-  quizTypeContrarianDesc:
-    'Everyone is buying? You are selling. Timeline screaming bullish? You are already short. You built different. Your alpha comes from thinking what nobody else dares to think.',
-  quizTypeContrarianStyle: 'Mean Reversion, Sentiment Analysis',
-  quizTypeContrarianStr1: 'Actually buying low and selling high. The purest alpha',
-  quizTypeContrarianStr2: 'Diamond mental. The crowd hates you and you love it',
-  quizTypeContrarianStr3: 'You spot tops and bottoms before everyone else',
-  quizTypeContrarianWeak1: 'Being early and being wrong look exactly the same',
-  quizTypeContrarianWeak2: 'Fading a trend can get you rekt for a loooong time',
-  quizTypeContrarianWeak3: 'Standing alone gets lonely. Self doubt creeps in',
-
-  quizTypeHodler: 'The HODLer',
-  quizTypeHodlerDesc:
-    'Diamond hands forged in the fires of a thousand crashes. FUD? You laugh. Bear market? You DCA harder. Your time horizon is measured in halving cycles, not candles.',
-  quizTypeHodlerStyle: 'Buy & Hold, Dollar-Cost Averaging',
-  quizTypeHodlerStr1: 'You ride the full macro wave while others panic sell',
-  quizTypeHodlerStr2: 'Minimal screen time, maximum chill',
-  quizTypeHodlerStr3: 'Compounding is your best friend. Time does the work',
-  quizTypeHodlerWeak1: 'Watching 80% drawdowns without flinching takes a toll',
-  quizTypeHodlerWeak2: 'Sometimes holding is just copium in disguise',
-  quizTypeHodlerWeak3: 'You might miss the rotation while waiting for "the long term"',
-
-  quizTypeDegen: 'The Degen',
-  quizTypeDegenDesc:
-    '100x leverage on a meme coin at 3am? Say less. You ape first and DYOR never. Fortune favors the bold and you are the boldest person in every group chat.',
-  quizTypeDegenStyle: 'High Leverage, Meme Coins, New Listings',
-  quizTypeDegenStr1: 'When it hits, it HITS. Life changing money overnight',
-  quizTypeDegenStr2: 'First to every narrative. You are always early',
-  quizTypeDegenStr3: 'Fearlessness level: off the charts',
-  quizTypeDegenWeak1: 'Your portfolio can go to zero faster than you can say "rekt"',
-  quizTypeDegenWeak2: '"Just one more trade" is a dangerous mantra',
-  quizTypeDegenWeak3: 'Survivorship bias is real. For every 100x there are 99 zeros',
-
-  quizTypeStrategist: 'The Strategist',
-  quizTypeStrategistDesc:
-    'Trading is chess, not roulette. Every position calculated, every risk hedged, every portfolio balanced. You do not need moon shots. You win by never losing big.',
-  quizTypeStrategistStyle: 'Portfolio Management, Risk Parity',
-  quizTypeStrategistStr1: 'Steady gains while everyone else is on a rollercoaster',
-  quizTypeStrategistStr2: 'Bull market, bear market, crab market. Your framework adapts',
-  quizTypeStrategistStr3: 'Disciplined rebalancing lets compounding do its magic',
-  quizTypeStrategistWeak1: 'In a raging bull market, you might feel left behind',
-  quizTypeStrategistWeak2: 'Too much diversification can water down your best plays',
-  quizTypeStrategistWeak3: 'Complex systems mean more places for things to break',
-
-  quizTypeCopycat: 'The Copy Trader',
-  quizTypeCopycatDesc:
-    'You trade by following the best. Your portfolio is basically a mood board of top traders. If copying homework was a profession, you would be CEO.',
-  quizTypeCopycatStyle: 'Social / Mirror Trading',
-  quizTypeCopycatStr1: 'Fast adoption of winning strategies',
-  quizTypeCopycatStr2: 'Low learning curve. You skip the trial and error phase entirely',
-  quizTypeCopycatStr3: 'Leverages collective wisdom. Why reinvent the wheel?',
-  quizTypeCopycatWeak1: 'Over-reliance on others. If your favorite trader retires, so do you',
-  quizTypeCopycatWeak2: 'Always one step behind the original. By the time you copy, they profit',
-  quizTypeCopycatWeak3: 'No personal edge development. You never learn to fish',
-
-  quizTypeTourist: 'The Tourist',
-  quizTypeTouristDesc:
-    'You downloaded a trading app because your coworker bought a Porsche. You do not know what a candlestick chart is and you are not sure you want to know. Your investment strategy is "buy whatever has the coolest name." But hey, everyone starts somewhere.',
-  quizTypeTouristStyle: 'Vibes-Based Investing',
-  quizTypeTouristStr1: 'Fresh perspective, no bad habits to unlearn',
-  quizTypeTouristStr2: 'Immune to overthinking because you are not thinking at all',
-  quizTypeTouristStr3: 'Beginner luck is a real thing and you have it',
-  quizTypeTouristWeak1: 'Cannot tell a bull market from a bull terrier',
-  quizTypeTouristWeak2: 'Your research is reading the token name and going "sounds cool"',
-  quizTypeTouristWeak3: 'Might accidentally buy a scam token with a cute dog logo',
-
-  quizTypePaperhands: 'The Paper Hands',
-  quizTypePaperhandsDesc:
-    'You bought BTC at the top, panicked at minus 5%, sold everything, then watched it go 10x. This has happened more than once. Your trading journal is basically a list of regrets and screenshots of "what could have been."',
-  quizTypePaperhandsStyle: 'Panic-Driven Exit Strategy',
-  quizTypePaperhandsStr1: 'Quick to cut losses, which sometimes actually saves you',
-  quizTypePaperhandsStr2: 'Your sell button works perfectly, never any hesitation',
-  quizTypePaperhandsStr3: 'Excellent at preserving capital by not having any invested',
-  quizTypePaperhandsWeak1:
-    'You have sold the bottom so many times it should be a skill on your resume',
-  quizTypePaperhandsWeak2: 'Fear is your only technical indicator',
-  quizTypePaperhandsWeak3: 'Your portfolio history looks like a list of missed 10x opportunities',
-
-  quizTypeNarrator: 'The Narrative Trader',
-  quizTypeNarratorDesc:
-    'You trade stories, not charts. When you see a thesis forming, you go all in before the rest of the market catches on. AI, DePIN, RWA. You were there before it was cool.',
-  quizTypeNarratorStyle: 'Thesis-Driven / Sector Rotation',
-  quizTypeNarratorStr1: 'Early on multi-baggers. You ride the wave from the very first swell',
-  quizTypeNarratorStr2: 'Big picture conviction that carries you through the noise',
-  quizTypeNarratorStr3: 'Sector rotation alpha. You know when to hop from one story to the next',
-  quizTypeNarratorWeak1: 'Confirmation bias in thesis. You fall in love with your own story',
-  quizTypeNarratorWeak2:
-    'Ignores technicals. The chart is screaming sell but you are reading whitepapers',
-  quizTypeNarratorWeak3:
-    'Bag-holds dying narratives. Sometimes the story ends but you keep reading',
-
-  // 12 Trading Masters
-  quizMasterSniperName: 'Jesse Livermore',
-  quizMasterSniperYears: '1877 - 1940',
-  quizMasterSniperTag: "The Boy Plunger. Master of timing the market's turning points.",
-  quizMasterSniperBio1:
-    'Jesse Livermore started trading at age 14 in Boston bucket shops, developing an uncanny ability to read price action and wait for the perfect moment to strike.',
-  quizMasterSniperBio2:
-    'He famously shorted the market before both the 1907 Panic and the 1929 Crash, earning over $100 million (equivalent to billions today) through patience and precision timing.',
-  quizMasterSniperBio3:
-    "Livermore's approach was defined by rigorous waiting. He would study a stock for weeks, identify key price levels, and only enter when all conditions aligned perfectly.",
-  quizMasterSniperTrade:
-    'Shorted the entire stock market in 1929, making $100 million in a single day as the crash unfolded. One of the greatest trades in history.',
-  quizMasterSniperQuote:
-    'It was never my thinking that made the big money for me. It was always my sitting. Got that? My sitting tight!',
-
-  quizMasterScalperName: 'Paul Rotter',
-  quizMasterScalperYears: '1970 - present',
-  quizMasterScalperTag: 'The Flipper. The most feared day trader in the Eurex pit.',
-  quizMasterScalperBio1:
-    'Paul Rotter, known as "The Flipper", became one of the most successful short-term traders in history, making up to $65-78 million per year trading Bund futures on the Eurex exchange.',
-  quizMasterScalperBio2:
-    'His strategy involved placing and canceling massive orders to read market depth, executing thousands of trades per day with split-second precision.',
-  quizMasterScalperBio3:
-    "At his peak, Rotter's daily trading volume was so large that he personally accounted for a significant portion of Eurex's total volume in Bund futures.",
-  quizMasterScalperTrade:
-    'Consistently generated $50-78M annually through pure scalping of German Bund futures, proving that small edges repeated thousands of times create extraordinary wealth.',
-  quizMasterScalperQuote:
-    'Speed and consistency are everything. One big trade means nothing. Ten thousand small wins mean everything.',
-
-  quizMasterWhaleName: 'George Soros',
-  quizMasterWhaleYears: '1930 - present',
-  quizMasterWhaleTag: 'The Man Who Broke the Bank of England',
-  quizMasterWhaleBio1:
-    'George Soros is widely regarded as one of the greatest traders of all time. Through his Quantum Fund, he achieved average annual returns of over 30% for decades.',
-  quizMasterWhaleBio2:
-    'Soros is known for taking enormous, concentrated positions when he identifies a high-conviction macro opportunity, famously applying his theory of reflexivity to currency markets.',
-  quizMasterWhaleBio3:
-    'His philosophy centers on the idea that when you see an opportunity, you should go for the jugular. Size matters when conviction is high.',
-  quizMasterWhaleTrade:
-    'In 1992, Soros shorted $10 billion worth of British Pounds, breaking the Bank of England and earning $1 billion in a single day on Black Wednesday.',
-  quizMasterWhaleQuote:
-    "It's not whether you're right or wrong that's important, but how much money you make when you're right and how much you lose when you're wrong.",
-
-  quizMasterAnalystName: 'Jim Simons',
-  quizMasterAnalystYears: '1938 - 2024',
-  quizMasterAnalystTag: 'The Quant King who decoded the markets with mathematics.',
-  quizMasterAnalystBio1:
-    'Jim Simons, a former NSA codebreaker and award-winning mathematician, founded Renaissance Technologies and created the Medallion Fund, the most profitable hedge fund in history.',
-  quizMasterAnalystBio2:
-    'The Medallion Fund achieved an astounding 66% average annual return (before fees) from 1988 to 2018, using sophisticated mathematical models to find patterns invisible to human traders.',
-  quizMasterAnalystBio3:
-    'Simons hired mathematicians, physicists, and computer scientists instead of Wall Street traders, building systems that processed massive datasets to extract tiny, repeatable edges.',
-  quizMasterAnalystTrade:
-    'The Medallion Fund returned 76% in 2020 during the COVID crash, proving that quantitative models can thrive in any market environment when properly calibrated.',
-  quizMasterAnalystQuote:
-    "We don't override the models. The model is right more often than we are.",
-
-  quizMasterContrarianName: 'Michael Burry',
-  quizMasterContrarianYears: '1971 - present',
-  quizMasterContrarianTag: 'The Big Short. Saw the 2008 crisis when nobody else could.',
-  quizMasterContrarianBio1:
-    'Michael Burry, a former neurologist turned fund manager, gained fame for being one of the first investors to predict and profit from the 2008 subprime mortgage crisis.',
-  quizMasterContrarianBio2:
-    'Despite enormous pressure from investors who wanted to pull their money out, Burry held his short positions for over two years, facing margin calls and personal attacks before being vindicated.',
-  quizMasterContrarianBio3:
-    'His approach involves deep, obsessive fundamental analysis to find assets that are massively mispriced, then having the conviction to bet against the crowd.',
-  quizMasterContrarianTrade:
-    'Bought credit default swaps against subprime mortgage bonds in 2005, earning $700 million for his fund (and $100M for himself) when the housing market collapsed in 2007-2008.',
-  quizMasterContrarianQuote: 'I may have been early, but I am not wrong.',
-
-  quizMasterHodlerName: 'Warren Buffett',
-  quizMasterHodlerYears: '1930 - present',
-  quizMasterHodlerTag: 'The Oracle of Omaha. Patient capital, generational wealth.',
-  quizMasterHodlerBio1:
-    'Warren Buffett, through Berkshire Hathaway, has compounded wealth at roughly 20% annually since 1965, turning a struggling textile company into a $900 billion conglomerate.',
-  quizMasterHodlerBio2:
-    'His approach is deceptively simple: find great businesses at fair prices and hold them forever. He famously said his favorite holding period is "forever."',
-  quizMasterHodlerBio3:
-    "Buffett's edge comes from patience and emotional discipline. While others panic during market crashes, he sees them as opportunities to buy quality assets at discounted prices.",
-  quizMasterHodlerTrade:
-    'Bought $5 billion of Goldman Sachs preferred shares during the 2008 financial crisis when others were fleeing, earning a 50%+ return as the market recovered.',
-  quizMasterHodlerQuote:
-    'Our favorite holding period is forever. Be fearful when others are greedy, and greedy when others are fearful.',
-
-  quizMasterDegenName: 'Richard Dennis',
-  quizMasterDegenYears: '1949 - present',
-  quizMasterDegenTag:
-    'The Prince of the Pit. Turned $1,600 into $200 million with pure aggression.',
-  quizMasterDegenBio1:
-    'Richard Dennis began trading at age 17 on the floor of the Chicago Mercantile Exchange, borrowing $1,600 and turning it into $200 million through aggressive trend-following with high leverage.',
-  quizMasterDegenBio2:
-    'He is famous for the "Turtle Traders" experiment, where he proved that trading could be taught by training a group of novices who went on to earn over $175 million collectively.',
-  quizMasterDegenBio3:
-    'Dennis embraced risk like no one else, often putting huge percentages of his capital into single trades. His philosophy was that big returns require big risks.',
-  quizMasterDegenTrade:
-    'Turned a borrowed $1,600 into $200 million in about 10 years through aggressive commodity futures trading, one of the greatest rags-to-riches stories in trading history.',
-  quizMasterDegenQuote:
-    'I always say that you could publish my trading rules in the newspaper and no one would follow them. The key is consistency and discipline.',
-
-  quizMasterStrategistName: 'Ray Dalio',
-  quizMasterStrategistYears: '1949 - present',
-  quizMasterStrategistTag: 'The architect of the All Weather portfolio and risk parity',
-  quizMasterStrategistBio1:
-    "Ray Dalio founded Bridgewater Associates, the world's largest hedge fund managing over $150 billion, built on the principle that proper diversification and risk balancing can generate consistent returns.",
-  quizMasterStrategistBio2:
-    'His "All Weather" strategy, designed to perform well in any economic environment, revolutionized portfolio construction and inspired the risk parity movement across institutional investing.',
-  quizMasterStrategistBio3:
-    'Dalio approaches markets like a machine, building systematic processes that decompose the economy into components and hedge each risk factor independently.',
-  quizMasterStrategistTrade:
-    "Bridgewater's Pure Alpha fund returned 14.6% in 2018 when most hedge funds lost money, demonstrating the power of diversified, systematic risk management.",
-  quizMasterStrategistQuote:
-    'He who lives by the crystal ball will eat shattered glass. Diversify your risks and build a system.',
-
-  quizMasterCopycatName: 'Mark Minervini',
-  quizMasterCopycatYears: '1960 - present',
-  quizMasterCopycatTag: 'Study the best, copy the best, become the best',
-  quizMasterCopycatBio1:
-    'Mark Minervini spent his early trading years losing money and searching for a repeatable edge. Instead of inventing something from scratch, he chose a different path: he studied every great trader he could find, dissecting their methods, their entries, their psychology. He treated the trading legends like open-source code, reverse-engineering what actually worked.',
-  quizMasterCopycatBio2:
-    "From this obsessive study came SEPA, his Specific Entry Point Analysis methodology. It was not a single original idea but a synthesis of the best patterns from decades of market winners. William O'Neil's CANSLIM, Livermore's price action, Darvas's box theory. Minervini took the greatest hits and arranged them into a system that suited his own temperament. The result was a five-year streak of triple-digit returns with only one losing quarter.",
-  quizMasterCopycatBio3:
-    'He proved his point in the most public way possible: winning the U.S. Investing Championship with a 155% annual return. His message was straightforward. You do not need to be a genius. You need to find the people who already solved the problem and learn exactly how they did it. Originality is overrated. Execution of proven patterns is not.',
-  quizMasterCopycatTrade:
-    'Won the U.S. Investing Championship with 155% annual return by systematically modeling winning stock patterns from the greatest traders in history.',
-  quizMasterCopycatQuote:
-    'The best trades are the ones where the risk is smallest and the reward is greatest. I learned that by studying the greats.',
-
-  quizMasterTouristName: 'Your Coworker',
-  quizMasterTouristYears: 'Started trading "like two months ago"',
-  quizMasterTouristTag: 'Trust me bro, this one is going to the moon',
-  quizMasterTouristBio1:
-    'Your coworker started talking about crypto at lunch one day and would not stop. They showed you their portfolio on their phone, and the green numbers looked very convincing. You did not understand most of what they said, but the words "passive income" and "financial freedom" stuck with you.',
-  quizMasterTouristBio2:
-    'They helped you set up an account during your lunch break. You bought some Bitcoin because you had heard of it, some Ethereum because they recommended it, and something called SafeMoonRocket because the name sounded promising. Your coworker assured you this was "the way" and that you just need to "hold and chill."',
-  quizMasterTouristBio3:
-    'Two weeks later your coworker stopped talking about crypto. You are not sure if that is a good sign or a bad sign. Your portfolio is down 12% but you do not know how to check it anyway. You will probably be fine. Probably.',
-  quizMasterTouristTrade:
-    'Bought Bitcoin at an all-time high because a coworker said it was "still early." Currently holding and hoping.',
-  quizMasterTouristQuote:
-    'I do not really get it but my friend said this is the future so here I am.',
-
-  quizMasterPaperhandsName: 'Everyone Who Sold BTC Under $1,000',
-  quizMasterPaperhandsYears: '2009 - forever regretting',
-  quizMasterPaperhandsTag: 'I will buy back in when it dips... any day now',
-  quizMasterPaperhandsBio1:
-    'In the early days of Bitcoin, thousands of people mined or bought BTC for pennies. Most of them sold way too early. One person famously spent 10,000 BTC on two pizzas. Another sold 55,000 BTC at $0.30 because they needed rent money. These are the founding members of the Paper Hands Hall of Fame.',
-  quizMasterPaperhandsBio2:
-    'The pattern is always the same. Buy something promising. Watch it go up a little. Watch it dip. Panic. Sell everything. Watch it recover and go 10x. Swear you will hold next time. Buy back in at a higher price. Watch it dip again. Panic again. It is a cycle as old as markets themselves, and paper hands have been perfecting it since the Dutch tulip bubble.',
-  quizMasterPaperhandsBio3:
-    'The cruel irony is that paper hands are often right about what to buy. They just cannot handle the ride. They pick great assets, enter at reasonable prices, and then let fear do the rest. If there is one lesson from the Paper Hands legacy, it is this: the hardest part of trading is not finding the trade. It is sitting on your hands and doing absolutely nothing while your portfolio screams at you.',
-  quizMasterPaperhandsTrade:
-    'Collectively sold millions of BTC below $1,000 that would be worth hundreds of billions today. The most expensive panic sells in human history.',
-  quizMasterPaperhandsQuote:
-    'I was going to hold but then the chart went red and my hands just... moved on their own.',
-
-  quizMasterNarratorName: 'Cathie Wood',
-  quizMasterNarratorYears: '1955 - present',
-  quizMasterNarratorTag: 'The story writes the price before the chart does',
-  quizMasterNarratorBio1:
-    'Cathie Wood spent decades at traditional asset management firms before realizing that the industry was structurally incapable of investing in disruptive innovation. In 2014, she founded ARK Invest with a thesis that most of Wall Street was wrong about the biggest technological shifts of our time. Autonomous vehicles, genomics, blockchain, artificial intelligence. She saw convergence where others saw hype.',
-  quizMasterNarratorBio2:
-    'Her most famous call was Tesla. Wood started buying Tesla stock when it was trading around $30 pre-split, publishing research notes that laid out a detailed bull case nobody on Wall Street wanted to hear. As the stock fell, she bought more. As analysts mocked her price targets, she raised them. She held through drawdowns that would have shaken out any trader focused on charts alone. By the time Tesla hit its peak, early ARK investors had seen roughly 40x returns.',
-  quizMasterNarratorBio3:
-    "Wood's approach is pure conviction driven by narrative. She builds multi-year theses about how technology will reshape entire industries, then bets heavily on the companies she believes will lead that transformation. This works spectacularly when the narrative plays out and painfully when it does not. Her willingness to hold through deep drawdowns is both her greatest strength and her most obvious vulnerability. She does not trade price. She trades the future she believes in.",
-  quizMasterNarratorTrade:
-    'Loaded up on Tesla at $30 pre-split, held through massive volatility while everyone called it overvalued, and rode it to roughly 40x returns.',
-  quizMasterNarratorQuote:
-    'The best investment opportunities come from the intersection of innovation and deep market misunderstanding.',
-
-  // 15 Quiz Questions
-  quizQ1: 'You wake up and BTC just nuked 15%. Your first move?',
-  quizQ1A: 'Smash that buy button. This is what I have been waiting for',
-  quizQ1B: 'Pull up my charts, check RSI, MACD, funding rates. Then decide',
-  quizQ1C: 'Roll over and go back to sleep. I am a long term holder, this is noise',
-  quizQ1D: 'Open a short. Everyone is panicking and I am about to profit from it',
-
-  quizQ2: 'How long do you actually hold a position before getting antsy?',
-  quizQ2A: 'Minutes to hours. If I am in a trade overnight, something went wrong',
-  quizQ2B: 'Days to weeks. I like a nice clean swing setup',
-  quizQ2C: 'Weeks to months. I ride trends, not candles',
-  quizQ2D: 'Months to years. I think in halving cycles, not timeframes',
-
-  quizQ3: 'I always check the charts and indicators before entering any trade',
-
-  quizQ4: 'Your position is down 30%. Your portfolio is bleeding. What now?',
-  quizQ4A: 'Diamond hands activated. My thesis is intact, this is just noise',
-  quizQ4B: 'Stop loss hit. I am out. No feelings, just discipline',
-  quizQ4C: 'Time to average down. If I liked it then, I LOVE it now',
-  quizQ4D: 'Lol I was already out. I never let a position bleed that much',
-
-  quizQ5: 'What is the first thing you check before entering a trade?',
-  quizQ5A: 'On-chain data, funding rates, and quant indicators',
-  quizQ5B: 'Price action, key support/resistance levels, chart patterns',
-  quizQ5C: 'Fear & Greed Index, social sentiment, what the crowd is doing',
-  quizQ5D: 'CT timeline, trending tokens, and which group chats are popping',
-
-  quizQ6: 'I prefer following proven top traders over developing my own strategy',
-
-  quizQ7: 'How many positions are you juggling right now?',
-  quizQ7A: '1 or 2 max. I go big or I go home',
-  quizQ7B: '3 to 5 active trades I am watching like a hawk',
-  quizQ7C: '8 to 15 spread across sectors. Diversification is my religion',
-  quizQ7D: '2 to 3 core holdings I barely touch. Set it and forget it',
-
-  quizQ8: 'I am comfortable using 10x+ leverage on my trades',
-
-  quizQ9: 'How often are you checking your portfolio? Be honest.',
-  quizQ9A: 'Every few minutes. My screen time report is embarrassing',
-  quizQ9B: 'A few times a day, mainly at opens and closes',
-  quizQ9C: 'Once a day or when my alerts fire',
-  quizQ9D: 'Once a week or less. Checking too often makes me do dumb things',
-
-  quizQ10: 'Market blood bath. Liquidations everywhere. Your TL is full of crying emojis. You...',
-  quizQ10A: 'Get pumped. This is where generational wealth is made',
-  quizQ10B: 'Fire up my models. Is this a buy signal or not? Let the data decide',
-  quizQ10C: 'Stalk the chart for a sniper entry with tight risk',
-  quizQ10D: 'Stay calm. My long term strategy already accounts for days like this',
-
-  quizQ11: "You just bagged a 50% gain. Chef's kiss. What is next?",
-  quizQ11A: 'Take profit, close the chart, find the next play',
-  quizQ11B: 'Let it ride. Never cut your winners',
-  quizQ11C: 'Take half off the table, trail a stop on the rest',
-  quizQ11D: 'Add more. The trend is my friend and we are vibing',
-
-  quizQ12: 'Describe your dream trading setup.',
-  quizQ12A: '6 monitors, custom dashboards, real-time data streams, and no distractions',
-  quizQ12B: 'One clean chart with key levels marked, a cup of coffee, and silence',
-  quizQ12C: 'Bloomberg terminal, macro research, news feeds, the full institutional stack',
-  quizQ12D: 'My phone in bed at 3am. Peak performance',
-
-  quizQ13: 'New token just dropped. 100x potential but could also go to absolute zero. You...',
-  quizQ13A: 'Full send. This is what crypto was made for',
-  quizQ13B: 'Wait for the crowd to FOMO in, then look for a contrarian entry',
-  quizQ13C: 'Small calculated position within my risk budget. Asymmetric bet',
-  quizQ13D: 'Hard pass. I only invest in things with proven track records',
-
-  quizQ14: 'How do you actually stay informed about the market?',
-  quizQ14A: 'Custom alerts and technical signals. My phone buzzes, I act',
-  quizQ14B: 'Macro reports and deep independent research',
-  quizQ14C: 'CT, Discord, Telegram. The alpha is in the group chats',
-  quizQ14D: 'Quarterly reports and long term trend analysis. No rush',
-
-  quizQ15: 'What is the one thing you value most in trading?',
-  quizQ15A: 'Consistency. Steady returns and protecting my capital',
-  quizQ15B: 'Precision. Being right on analysis and nailing the entry',
-  quizQ15C: 'Conviction. Going big when my thesis plays out',
-  quizQ15D: 'Speed. Catching the move before everyone else does',
-
-  // Yes/No/Unsure shared labels
-  quizYes: 'Yes',
-  quizNo: 'No',
-  quizUnsure: 'Not Sure',
-
-  // Q16-Q30 (yes/no questions use statement format, standard questions use question format)
-  quizQ16: 'I keep a detailed trading journal and review my past trades regularly',
-  quizQ17: 'A brand-new token just got listed. Zero history, pure hype. You...',
-  quizQ17A: 'Research the narrative first. Is there a real story here?',
-  quizQ17B: 'Ape in small and ride the momentum. First mover advantage',
-  quizQ17C: 'Wait for the dust to settle, then look for a contrarian play',
-  quizQ17D: 'Watch the order flow and snipe an entry at a key level',
-  quizQ18: 'A friend asks you for trading advice. You...',
-  quizQ18A: 'Share the latest alpha from your favorite traders',
-  quizQ18B: 'Walk them through risk management and strategy basics',
-  quizQ18C: 'Tell them to just DCA into BTC and chill',
-  quizQ18D: 'Warn them that most people lose money and to be careful',
-  quizQ19: 'I actively look for price differences across exchanges to profit from',
-  quizQ20: 'I prefer automated/bot trading over manual execution',
-  quizQ21: 'A new narrative is forming. AI, RWA, DePIN, pick your flavor. You...',
-  quizQ21A: 'Go deep on the thesis. If the narrative is real, I want to own the best asset in it',
-  quizQ21B: 'Copy what the smart money is buying. They have already done the research',
-  quizQ21C: 'Ape into anything moving. Narratives are just excuses to trade',
-  quizQ21D: 'Skeptical. Most narratives are exit liquidity for early insiders',
-  quizQ22: 'I would hold through a 50% drawdown if my thesis has not changed',
-  quizQ23: 'You discover a top trader just opened a massive position. You...',
-  quizQ23A: 'Mirror the trade immediately. If it is good enough for them, it is good enough for me',
-  quizQ23B: 'Use it as a signal but do my own analysis before entering',
-  quizQ23C: 'Size in big. If a whale is moving, I want to ride the wave',
-  quizQ23D: 'Fade it. The crowd always gets trapped following big names',
-  quizQ24: 'Funding rates are extremely positive. Longs are paying through the nose. You...',
-  quizQ24A: 'Collect the funding. Set up a hedged position to earn the rate',
-  quizQ24B: 'Short the market. Extreme funding means a correction is coming',
-  quizQ24C: 'Keep riding the trend. Funding is just a cost of being right',
-  quizQ24D: 'Interesting data point. I will add it to my overall market analysis',
-  quizQ25: 'I make trading decisions within minutes, not hours or days',
-  quizQ26: 'Bad news drops for a token you hold, but the price has not moved. You...',
-  quizQ26A: 'Watch the chart closely for a breakdown and prepare to scalp',
-  quizQ26B: 'Analyze whether the news is already priced in',
-  quizQ26C: 'If the narrative is still intact, the news does not matter',
-  quizQ26D: 'This is a sign of strength. Smart money is absorbing the sell pressure',
-  quizQ27: 'Your grid bot made 2% this week while BTC pumped 15%. You...',
-  quizQ27A: 'Perfect. Consistent returns are the whole point',
-  quizQ27B: 'Adjust the grid parameters to capture more of the trend',
-  quizQ27C: 'Switch to a momentum strategy to catch the move',
-  quizQ27D: 'Turn it off and go full manual. Bots are leaving money on the table',
-  quizQ28: 'The story and narrative behind a token matters more than its chart',
-  quizQ29: 'I trust systematic strategies and backtests over gut feeling',
-  quizQ30: 'What does success in trading mean to you?',
-  quizQ30A: 'Financial freedom and generational wealth, on my own terms',
-  quizQ30B: 'Big wins and the thrill. I want life-changing returns, fast',
-  quizQ30C: 'Mastery of the craft. Being consistently right about the market',
-  quizQ30D: 'Beating the consensus. Seeing what others miss and profiting from it',
 
   // SSR ranking table empty state
   ssrLoadingRanking: 'Loading ranking data...',
@@ -6179,9 +5564,6 @@ const en = {
   newPostsAvailable: 'New posts available',
   offlineSearchHint: 'Search is unavailable offline',
   positions: 'Positions',
-  quizLeft: 'left',
-  quizNext: 'Next',
-  quizSkip: 'Skip',
   refreshFailed: 'Refresh failed',
   shareFailed: 'Share failed',
   startDate: 'Start Date',
@@ -6217,8 +5599,6 @@ const en = {
   profileUnavailable: 'This profile is not available.',
   rankingTable: 'Ranking Table',
   showingTopN: 'Showing top {n}',
-  tokenNotFound: 'Token Not Found',
-  tokenNotFoundDesc: 'The token ranking you are looking for does not exist.',
   mdd: 'MDD',
   apiCtaBanner: 'API Access',
   winrate: 'Win Rate',
@@ -6307,11 +5687,9 @@ const en = {
   recordsLoadMore: 'Load more',
   recordsRefreshFailed: 'Refresh failed. Showing the records already loaded.',
   historyCompletenessPartialTitle: 'Partial history',
-  historyCompletenessPartialDescription:
-    'Only the captured preview is shown; full coverage is not verified. These records are not used in rankings.',
+  historyCompletenessPartialDescription: 'Preview only; not used in rankings.',
   historyCompletenessUnknownTitle: 'History completeness unknown',
-  historyCompletenessUnknownDescription:
-    'Full-history evidence is not linked to this page. These records are not used in rankings.',
+  historyCompletenessUnknownDescription: 'These records are not used in rankings.',
   assetPreference: 'Asset Preference',
   assetOther: 'Other',
   metaLastTrade: 'Last trade',
@@ -6336,7 +5714,7 @@ const en = {
   colUnrealizedPnl: 'Unrealized PnL',
   colRealizedPnl: 'Realized PnL',
   recentActivityTitle: 'Recent Trades',
-  recentActivityViewAll: 'More records in Stats → Records',
+  recentActivityViewAll: 'View more records in Stats',
   colNotional: 'Notional',
   colMargin: 'Margin',
   colMarginMode: 'Mode',
@@ -6405,10 +5783,10 @@ const en = {
   signalLabelsFromExchange: 'Labels by the exchange',
   rankingsSubNavWeekly: 'Weekly Arena',
   weeklyArenaTitle: 'Weekly Cross-Exchange ROI Arena',
-  weeklyArenaSubtitle:
-    'This week’s top 7-day ROI traders, ranked across every exchange Arena tracks',
+  weeklyArenaSubtitle: 'Top 7-day ROI across every exchange',
   weeklyArenaEmpty: 'No weekly data yet — check back after the next snapshot.',
   weeklyArenaColRank: 'Rank',
+  tableSwipeHint: 'Swipe sideways for more columns',
   weeklyArenaColTrader: 'Trader',
   weeklyArenaColExchange: 'Exchange',
   weeklyArenaColRoi: '7D ROI',
@@ -6417,9 +5795,12 @@ const en = {
   weeklyArenaColAsOf: 'Updated',
   weeklyArenaNote:
     'Pooled from each exchange’s latest verified 7-day leaderboard. ROI is as published by the exchange; PnL is per settlement currency and never summed across exchanges.',
+  weeklyArenaPodiumRule:
+    'The top 3 exclude traders whose ROI hit the 10,000% cap or whose PnL is under $1,000; they are ranked right after.',
+  weeklyArenaRoiCapped: '≥10,000%',
+  weeklyArenaRoiContradictionRejected:
+    'The exchange reported a 7-day ROI whose sign contradicts the same week’s PnL, so it is not used and the trader is ranked after the others',
   weeklyArenaBitmartTitle: 'BitMart Official Weekly Arena',
-  weeklyArenaBitmartNote:
-    'Official weekly ROI arena results published by BitMart — shown for reference.',
   weeklyArenaCategoryOpen: 'Open league',
   weeklyArenaCategoryLowLev: 'Low-leverage league',
   weeklyArenaCategoryProtected: 'Protected league',
@@ -6486,22 +5867,12 @@ const en = {
   passkeyRemoveConfirm: 'Are you sure you want to remove this passkey?',
   passkeyAdded: 'Passkey added',
   passkeyRemoved: 'Passkey removed',
-  // Pro free limited-time promo banner
-  proPromoBanner: 'All features are free during beta — no payment needed',
-  proPromoBannerDismiss: 'Dismiss',
-  // Site-wide closed-beta banner (server-rendered; localized pre-paint in BetaBanner)
-  betaBannerFull:
-    'Arena is in closed beta — data is being updated and some features are under development.',
-  betaBannerShort: 'Closed beta — data updating, features in progress.',
   tokenRankingsSortLabel: 'Sort by',
   tokenRankingsSortTraders: 'Traders',
   tokenRankingsSortTrades: 'Trades',
   tokenRankingsSortPnl: 'PnL',
   tokenRankingsNoActivity: 'No activity yet',
   // V1 referral-program publication hold
-  referralUnavailableTitle: 'Referral program unavailable',
-  referralUnavailableDescription: 'Referral invitations and rewards are currently unavailable.',
-  referralUnavailableHistoryNote: 'Existing referral history does not promise automatic rewards.',
   referralRewardBannerTitle: 'Referral program unavailable',
   referralRewardBannerSubtitle: 'New referral invitations and rewards are currently unavailable.',
   referralHowItWorks: 'Program status',
@@ -6535,14 +5906,6 @@ const en = {
   inviteFriendsCta: 'View status',
   receiptSentTo: 'Receipt sent to {email}',
   receiptEmailed: 'A receipt has been emailed to you',
-  tipSentAmount: 'You sent {amount}',
-  tipSentAmountTo: 'You sent {amount} to @{handle}',
-  backToPost: 'Back to post',
-  backToFeed: 'Back to feed',
-  tipShareCta: 'Share your support',
-  tipShareText: 'I just supported @{handle} on Arena 🎉',
-  tipShareTextGeneric: 'I just supported a creator on Arena 🎉',
-  stayOnPage: 'Stay on this page',
   pricingYearlySaveAmount: 'Save ${amount}/yr',
   pricingLifetimeAnchor: 'Lifetime pays for itself in ~{months} months vs ${price}/yr',
   pricingLifetimeAnchorMonthly: 'Lifetime pays for itself in ~{months} months vs ${price}/mo',
@@ -6577,7 +5940,6 @@ const en = {
   learnTopicExchanges: 'Exchanges',
   learnTopicRisk: 'Risk',
   learnTopicBasics: 'Basics',
-  learnTopicPro: 'Pro',
   learnMinRead: 'min read',
   apiDocsOnThisPage: 'On this page',
   apiPricingTitle: 'Pricing',
@@ -6596,19 +5958,11 @@ const en = {
   apiPlanStarterF4: 'Platforms metadata endpoint',
   apiPlanStarterF5: 'Email support',
   apiPlanStarterCta: 'Get Started',
-  apiPlanProDesc: 'For trading platforms and hedge funds.',
   apiPlanProLimits: 'Unlimited requests',
-  apiPlanProF1: 'Everything in Starter',
-  apiPlanProF2: 'Historical time series',
-  apiPlanProF3: 'Bulk export endpoint',
-  apiPlanProF4: 'Webhook notifications',
-  apiPlanProF5: 'Priority support + SLA',
-  apiPlanProCta: 'Get Pro',
   apiPlanStarterName: 'API Starter',
   apiPlanProName: 'API Pro',
-  apiPlanProComingSoonNote: 'Historical series and webhooks are not open yet.',
   apiDocsHeroSubtitle:
-    'Crypto trader rankings across {boards}. Risk-adjusted scores, equity curves, and performance data — leaderboard recomputed every {refresh}.',
+    'Crypto trader rankings across {boards}. Risk-adjusted scores, equity curves, and performance data — every trader shows when it was last updated.',
   apiDocsBoardsLive: 'live public source boards',
   apiDocsBoardsCount: '{count}+ live source boards',
   apiDocsQuickStart: 'Quick Start',
@@ -6750,12 +6104,12 @@ const en = {
   privacySec4Title: '4. Third-Party Services',
   privacySec4Intro: 'We use the following third-party services to operate Arena:',
   privacySec4List:
-    'Supabase — Database and authentication\nVercel — Hosting and analytics\nStripe — Payment processing for Pro subscriptions\nPrivy — Web3 wallet authentication\nUpstash — Redis caching layer\nSentry — Error monitoring and diagnostics (may receive request context; IP/PII scrubbed before send)',
+    'Supabase — Database and authentication\nVercel — Hosting and analytics\nStripe — Payment processing for Pro subscriptions\nPrivy — Web3 wallet authentication\nUpstash — Redis caching layer\nSentry — Error monitoring and diagnostics (may receive request context; IP/PII scrubbed before send; session replays are captured only when an error occurs, with page text and inputs masked)',
   privacySec4Outro:
     'Each of these providers has their own privacy policy and data handling practices. We only share the minimum data necessary for each service to function.',
   privacyPublicDataTitle: 'Public Trader Data',
   privacyPublicDataBody:
-    'Arena aggregates publicly available performance data for tens of thousands of traders from exchange leaderboards and public on-chain activity, including display names, avatars and trading metrics. These traders are not necessarily Arena users. We process this public data under a legitimate-interest basis to operate the ranking service.\n\nIf you are a listed trader, you can claim your profile to control how it is displayed, or contact us at support@arenafi.org to request removal (delisting).',
+    'Arena aggregates publicly available performance data for tens of thousands of traders from exchange leaderboards and public on-chain activity, including display names, avatars and trading metrics. These traders are not necessarily Arena users. We process this public data under a legitimate-interest basis to operate the ranking service.\n\nIf you are a listed trader, you can claim your profile to control how it is displayed, or contact us at adelinewen1107@outlook.com to request removal (delisting).',
   privacySec5Title: '5. Cookies',
   privacySec5Body:
     'Arena uses essential cookies only for authentication and session management. We use Vercel Analytics for usage tracking, which does not use third-party cookies. We do not serve targeted advertising or use tracking cookies.',
@@ -6777,11 +6131,11 @@ const en = {
   privacySec10Body: 'For questions or concerns about this Privacy Policy, please send a message to',
   methodologyTitle: 'Methodology',
   methodologySubtitle:
-    'How Arena ranks crypto traders across live source boards — transparent, data-driven, recomputed every 2 hours',
+    'How Arena ranks crypto traders across live source boards — transparent, data-driven, with update times shown',
   methodologyBackRankings: 'Back to Rankings',
   methodologyKeyPoint1: 'Arena Score (0–100) measures risk-adjusted performance, not raw ROI.',
   methodologyKeyPoint2:
-    'We aggregate public data from live CEX, DEX, and on-chain source boards and recompute the leaderboard every 2 hours.',
+    'We aggregate public data from live CEX, DEX, and on-chain source boards. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
   methodologyKeyPoint3: 'Long-term consistency dominates: 90D is weighted 70%, 30D 25%, and 7D 5%.',
   methodologyKeyPoint4:
     'Tanh normalization, outlier checks, and server-side computation guard against gaming.',
@@ -6789,12 +6143,12 @@ const en = {
   methodologySec1Intro:
     'Arena aggregates publicly available trading data from the source boards currently represented in the rankings, including:',
   methodologySec1List:
-    'CEX and derivatives: Binance, Bybit, OKX, Bitget, MEXC, HTX, Gate, BingX, BTCC, BitMart, Bitunix, Blofin, Phemex, Toobit, XT, and more\nOn-chain: Hyperliquid, GMX, Binance Wallet, and OKX Wallet',
+    'CEX: futures, spot, and CFD leaderboards\nOn-chain: DEX and on-chain wallet leaderboards\nThe source filter on the rankings shows exactly which boards are live; sources that fail the freshness and quality gates are left out of the rankings',
   methodologySec1Outro:
     "Data is collected from each exchange's official public APIs and public leaderboard pages.",
   methodologySec2Title: 'Update Frequency',
   methodologySec2List:
-    'CEX data: Refreshed every 3-6 hours\nDEX data: Refreshed every 4 hours\nLeaderboard: Recomputed every 2 hours\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
+    'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
   methodologySec3Title: 'Arena Score Algorithm (0-100)',
   methodologySec3Intro:
     'The Arena Score is a composite rating designed to measure risk-adjusted performance across exchanges. It consists of two primary components:',
@@ -6829,7 +6183,7 @@ const en = {
     'A: Arena Score weighs long-term consistency (90D = 70%). A trader with spectacular short-term gains but inconsistent history may score lower than a steady performer. Data completeness also affects scores — missing metrics result in a confidence penalty.',
   methodologyFaqQ2: 'Q: How often are rankings updated?',
   methodologyFaqA2:
-    'A: Raw data is fetched every 3-6 hours. The leaderboard is recomputed every 2 hours using the latest available data.',
+    'A: Raw data is typically fetched every 3-6 hours. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
   methodologyFaqQ3: 'Q: Can I compare traders across different exchanges?',
   methodologyFaqA3:
     'A: Yes, that is the primary purpose of Arena Score. However, for the most accurate comparison, we recommend also checking the per-exchange rankings, as data reporting standards vary between platforms.',
@@ -6948,16 +6302,7 @@ const en = {
     'We only publish rankings after the latest exchange data passes verification. Please check back shortly.',
   rankingsEmptyPeriodTitle: 'No ranked traders for this period yet',
   pricingLifetimeMemberLabel: 'You have Lifetime Pro',
-  quizBadgeMatchLegend: 'Match a Legend',
-  quizNoTradersFound: 'No matching traders found yet. Check out our rankings to discover traders.',
-  quizRoiExtreme: 'Extreme',
-  quizShareChallenge:
-    "Just scored {match}% {type} on Arena's trader personality test. My trading soulmate: {master}. Bet you can't beat my match {url}",
-  quizShareOnX: 'Share on X',
   historyVerificationTitle: 'Historical data under verification',
-  historyVerificationDesc:
-    'Charts and detailed statistics for this trader will appear once their historical data passes verification.',
-  historyVerificationCurrentRanking: 'Current ranking ({period})',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
   rankingSearchElsewhereTitle: 'No match on this page. Matching traders across Arena:',
