@@ -96,9 +96,9 @@ describe('weekly win rate (#873)', () => {
   it('keeps a 0% win rate that the week does not contradict, and never invents one', () => {
     const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
     // loss-zero has ROI>0 with PnL<0, a ROI contradiction; its win rate 0% stands.
-    expect(winRateCell(container, 'loss-zero')).toHaveTextContent(/^0%$/)
-    expect(winRateCell(container, 'unknown-pnl-zero')).toHaveTextContent(/^0%$/)
-    expect(winRateCell(container, 'half')).toHaveTextContent(/^50%$/)
+    expect(winRateCell(container, 'loss-zero')).toHaveTextContent(/^0\.0%$/)
+    expect(winRateCell(container, 'unknown-pnl-zero')).toHaveTextContent(/^0\.0%$/)
+    expect(winRateCell(container, 'half')).toHaveTextContent(/^50\.0%$/)
     expect(winRateCell(container, 'missing')).toHaveTextContent(/^—$/)
     expect(winRateCell(container, 'missing').querySelector('[title]')).toBeNull()
   })
