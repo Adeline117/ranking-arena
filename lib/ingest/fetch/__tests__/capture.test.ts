@@ -306,6 +306,31 @@ describe('captureNumericLeaderboard', () => {
     ).toBe('https://example.com/board?x=1')
   })
 
+  it('binds a zero-based query page number to one-based evidence pages', () => {
+    const pageBinding = { location: 'query_zero_based' as const, key: 'pageId' }
+    const page = (pageId: string) => ({
+      url: `https://x.test/board?pageId=${pageId}&pageSize=12`,
+      method: 'POST' as const,
+      body: null,
+    })
+    expect(leaderboardPublicRequestProjection(page('0'), pageBinding).request_page_index).toBe(1)
+    expect(leaderboardPublicRequestProjection(page('91'), pageBinding).request_page_index).toBe(92)
+    expect(leaderboardPublicRequestProjection(page('0'), pageBinding).pagination_binding).toEqual({
+      key: 'pageId',
+      location: 'query_zero_based',
+    })
+    // Not a page number: refused, never read as page one.
+    for (const bad of ['-1', '1.5', '01', '', 'x']) {
+      expect(() => leaderboardPublicRequestProjection(page(bad), pageBinding)).toThrow()
+    }
+    expect(() =>
+      leaderboardPublicRequestProjection(
+        { url: 'https://x.test/board?pageSize=12', method: 'POST', body: null },
+        pageBinding
+      )
+    ).toThrow('must resolve exactly once')
+  })
+
   it('binds canonical zero-based query offsets to one-based evidence pages', () => {
     const pageBinding = {
       location: 'query_offset' as const,

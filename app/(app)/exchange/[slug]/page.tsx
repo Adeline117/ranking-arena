@@ -1,4 +1,9 @@
-import { formatPnL, formatROI, formatScoreWhole } from '@/lib/utils/format'
+import { NULL_DISPLAY, formatROI, formatScoreWhole } from '@/lib/utils/format'
+import {
+  formatVerifiedPnl,
+  publishedPnlCurrency,
+  type PnlSettlementCurrency,
+} from '@/lib/utils/pnl-currency'
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
@@ -23,7 +28,7 @@ import {
   generateBreadcrumbSchema,
   type ExchangeSchemaInput,
 } from '@/lib/seo/structured-data'
-import { formatPnlOnBoard, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 
 // Request-rendered so an in-flight pre-publication ISR render cannot repopulate
 // stale ranked traders after the publisher revalidates this path.
@@ -73,6 +78,11 @@ interface ExchangeData {
     arena_score: number | null
     roi: number | null
     pnl: number | null
+    /**
+     * Verified settlement currency of `pnl` (#802 / #875); null = not verified,
+     * and the PnL is then withheld rather than shown with a guessed "$".
+     */
+    pnlCurrency: PnlSettlementCurrency | null
     rank: number
     /** Rank board of rank / pnl (#728): a USDx rank restarts at 1, PnL is USDx. */
     rankBoard: RankBoard
@@ -80,7 +90,7 @@ interface ExchangeData {
 }
 
 const PUBLIC_RANKED_EXCHANGE_COLUMNS =
-  'source,source_trader_id,handle,arena_score,roi,pnl,win_rate,max_drawdown,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
+  'source,source_trader_id,handle,arena_score,roi,pnl,win_rate,max_drawdown,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board,pnl_currency'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -192,6 +202,7 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
       arena_score: finiteOrNull(t.arena_score),
       roi: finiteOrNull(t.roi),
       pnl: finiteOrNull(t.pnl),
+      pnlCurrency: publishedPnlCurrency(t.pnl, t.pnl_currency),
       rank: Number(t.rank),
       rankBoard: rankBoardOfRow(t),
     }
@@ -524,23 +535,32 @@ export default async function ExchangeLandingPage({
                       >
                         {formatROI(trader.roi)}
                       </td>
-                      <td
-                        style={{
-                          padding: '12px',
-                          textAlign: 'right',
-                          fontWeight: 600,
-                          color:
-                            trader.pnl != null
-                              ? trader.pnl >= 0
-                                ? 'var(--color-accent-success)'
-                                : 'var(--color-accent-error)'
-                              : 'var(--text-secondary, rgba(255,255,255,0.5))',
-                        }}
-                      >
-                        {trader.pnl != null
-                          ? formatPnlOnBoard(formatPnL(trader.pnl), trader.rankBoard)
-                          : '—'}
-                      </td>
+                      {/* #875: same rule as the homepage rows (#802) — the verified
+                          settlement currency as a suffix ("+122.0K USDT"), never a
+                          guessed "$"; an unverified unit withholds the value. */}
+                      {(() => {
+                        const pnlText = formatVerifiedPnl(trader.pnl, trader.pnlCurrency)
+                        const shown = pnlText !== NULL_DISPLAY && trader.pnl != null
+                        const withheld = !shown && trader.pnl != null
+                        return (
+                          <td
+                            title={withheld ? t('pnlCurrencyUnverified') : undefined}
+                            aria-label={withheld ? t('pnlCurrencyUnverified') : undefined}
+                            style={{
+                              padding: '12px',
+                              textAlign: 'right',
+                              fontWeight: 600,
+                              color: shown
+                                ? (trader.pnl as number) >= 0
+                                  ? 'var(--color-accent-success)'
+                                  : 'var(--color-accent-error)'
+                                : 'var(--text-secondary, rgba(255,255,255,0.5))',
+                            }}
+                          >
+                            {pnlText}
+                          </td>
+                        )
+                      })()}
                     </tr>
                   ))}
                 </tbody>

@@ -320,7 +320,9 @@ function RankingTableInner(props: {
     let template = '40px minmax(140px, 1.5fr)'
     if (visibleColumns.includes('score')) template += ' 58px'
     if (visibleColumns.includes('roi')) template += ' 96px'
-    if (visibleColumns.includes('pnl')) template += ' 80px'
+    // #847: 120px — "▲+200.0K USDT" / "▼-999.99M USDC" (value + verified
+    // currency) is ~105px in the 13px mono face; at 80px it ran into the ROI.
+    if (visibleColumns.includes('pnl')) template += ' 120px'
     if (visibleColumns.includes('winrate')) template += ' 64px'
     if (visibleColumns.includes('mdd')) template += ' 64px'
     if (visibleColumns.includes('sharpe')) template += ' 64px'
@@ -342,7 +344,7 @@ function RankingTableInner(props: {
     const widths: number[] = [40, 140] // rank, name (floor)
     if (visibleColumns.includes('score')) widths.push(58)
     if (visibleColumns.includes('roi')) widths.push(96)
-    if (visibleColumns.includes('pnl')) widths.push(80)
+    if (visibleColumns.includes('pnl')) widths.push(120)
     if (visibleColumns.includes('winrate')) widths.push(64)
     if (visibleColumns.includes('mdd')) widths.push(64)
     if (visibleColumns.includes('sharpe')) widths.push(64)
@@ -847,9 +849,14 @@ function RankingTableInner(props: {
                 whiteSpace: 'nowrap',
                 fontSize: tokens.typography.fontSize.xs,
                 cursor: exchangeScoped ? 'help' : undefined,
+                textDecoration: exchangeScoped ? 'underline dotted' : undefined,
+                textUnderlineOffset: 3,
               }}
             >
-              {exchangeScoped ? t('rankWithinExchange') : t('rank')}
+              {/* #874: the 40px column fits the short label only; the longer
+                  "rank on exchange" ran into the Trader header beside it. The
+                  scoped meaning stays in the accessible name and the hint. */}
+              {t('rank')}
             </Text>
             <Box style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[2] }}>
               <Text
@@ -1227,7 +1234,7 @@ function RankingTableInner(props: {
                   onSortChange={handleSort}
                 />
                 <div className="mrow-list">
-                  {sortedTraders.slice(0, cardVisibleCount).map((trader, idx) => {
+                  {sortedTraders.slice(0, cardVisibleCount).map((trader) => {
                     const rank = displayRankFor(trader)
                     const presentationTrader = normalizeTraderArenaScoreForPresentation(trader)
                     return (
@@ -1242,20 +1249,6 @@ function RankingTableInner(props: {
                             parseSourceInfo={parseSourceInfoWithT}
                           />
                         </SectionErrorBoundary>
-                        {!props.loggedIn && idx === 7 && (
-                          <button
-                            type="button"
-                            className="ranking-inline-signup"
-                            onClick={() => useLoginModal.getState().openLoginModal()}
-                          >
-                            <Text size="sm" weight="semibold">
-                              {t('rankingSignUpFree')}
-                            </Text>
-                            <Text size="xs" color="secondary">
-                              {t('rankingInlineSignupNote')}
-                            </Text>
-                          </button>
-                        )}
                       </React.Fragment>
                     )
                   })}

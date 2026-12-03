@@ -82,6 +82,7 @@ import {
 import { runHistoryTransaction } from '../history-transaction'
 import { isContinuableHistoryKind } from '@/lib/ingest/core/history-continuation'
 import { continueTruncatedHistory, recordHistoryTruncation } from './tier-b-history-continuation'
+import { oldestProfiledFirst } from './tier-b-order'
 
 /**
  * Staleness filter (deadline-chunking, 2026-07-03): only traders NOT
@@ -196,16 +197,6 @@ async function recordCopierTruncation(
  * self-requeue loop that never ends.
  */
 const MAX_CONT_DEPTH = 50
-
-/** Fisher–Yates — never crawl ranks 1→N in perfect order (spec §4). */
-function shuffle<T>(arr: T[]): T[] {
-  const out = [...arr]
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[out[i], out[j]] = [out[j], out[i]]
-  }
-  return out
-}
 
 export interface TierBResult {
   tradersCrawled: number
@@ -737,7 +728,7 @@ export async function processTierB(
     )
   }
 
-  const topTraders = shuffle(nativeCohort.traders)
+  const topTraders = oldestProfiledFirst(nativeCohort.traders)
   if (topTraders.length === 0) {
     if (nativeCohort.missingTimeframes.length === 0) {
       logger.info(`[tier-b] ${src.slug}: all top-${src.deep_profile_topn} fresh — nothing to crawl`)

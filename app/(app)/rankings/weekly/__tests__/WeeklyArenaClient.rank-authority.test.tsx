@@ -452,3 +452,64 @@ describe('WeeklyArenaClient on a phone (#696)', () => {
     expect(container.querySelector('style')?.textContent).toContain('--wka-rank-w: 44px')
   })
 })
+
+describe('WeeklyArenaClient avatar and exchange logo placeholders (#875)', () => {
+  const podiumRow = (id: string) =>
+    weeklyRow('podium', id, `Podium ${id}`, { roi: 500, pnl: { value: 5_000, currency: 'USDT' } })
+  const rows = [
+    podiumRow('p1'),
+    podiumRow('p2'),
+    podiumRow('p3'),
+    weeklyRow('mexc', 'm-id', 'Mexctrader-2C1NXc', {
+      roi: 12,
+      exchangeName: 'MEXC',
+      avatarSrc: 'https://example.test/avatar.png',
+    }),
+    weeklyRow('lbank', 'l-id', 'Vip Whale', { roi: 11, exchangeName: 'LBank' }),
+  ]
+  const slot = (cell: Element, kind: string) =>
+    cell.querySelector(`[data-image-slot="${kind}"]`) as HTMLElement
+  const initialOf = (el: HTMLElement) =>
+    el.querySelector('[data-image-initial]')?.textContent ?? null
+
+  it('shows the trader initial while an avatar is still loading and after it fails', () => {
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+    const avatar = slot(tableRow(container, 'Mexctrader-2C1NXc').cells[1], 'avatar')
+    expect(initialOf(avatar)).toBe('M')
+    expect(avatar.querySelector('img')).not.toBeNull()
+
+    fireEvent.error(avatar.querySelector('img')!)
+    expect(avatar.querySelector('img')).toBeNull()
+    expect(initialOf(avatar)).toBe('M')
+  })
+
+  it('hides the initial once the avatar has loaded', () => {
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+    const avatar = slot(tableRow(container, 'Mexctrader-2C1NXc').cells[1], 'avatar')
+    fireEvent.load(avatar.querySelector('img')!)
+    expect(initialOf(avatar)).toBeNull()
+    expect(avatar.querySelector('img')).not.toBeNull()
+  })
+
+  it('renders the initial without an image request for a row that has no avatar', () => {
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+    const avatar = slot(tableRow(container, 'Vip Whale').cells[1], 'avatar')
+    expect(initialOf(avatar)).toBe('V')
+    expect(avatar.querySelector('img')).toBeNull()
+  })
+
+  it('backs every exchange logo with the exchange initial until it loads, and keeps it on failure', () => {
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+    const row = tableRow(container, 'Vip Whale')
+    // Phone inline logo (trader cell) and the desktop exchange column.
+    for (const cell of [row.cells[1], row.cells[2]]) {
+      const logo = slot(cell, 'exchange-logo')
+      expect(initialOf(logo)).toBe('L')
+      fireEvent.error(logo.querySelector('img')!)
+      expect(logo.querySelector('img')).toBeNull()
+      expect(initialOf(logo)).toBe('L')
+    }
+    // The exchange name stays as text next to the desktop logo.
+    expect(row.cells[2]).toHaveTextContent('LBank')
+  })
+})

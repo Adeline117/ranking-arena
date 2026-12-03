@@ -604,6 +604,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:score-bundle-segments-pg17
 
+      - name: Prove a proven count-gated crawl keeps the board on its last passed snapshot
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:proven-count-gate-pg17
+
       - name: Prove the recorded per-source idle counts equal the public view counts
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -774,6 +779,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:trust-requires-run-pg17
 
+      - name: Prove publication trust accepts a V4 attempt-bound board
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:trust-accepts-v4-pg17
+
       - name: Prove RAW retention census is count-only and switch-gated
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -823,6 +833,16 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:bitmart-capture-contract-pg17
+
+      - name: Prove the bingx_futures capture registration against the probed boards
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bingx-capture-contract-pg17
+
+      - name: Prove the bitfinex pagination_kind migration pins production and refuses drift
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bitfinex-pagination-kind-pg17
 
       - name: Prove history retention deletes in bounded batches with unchanged semantics
         env:
@@ -897,6 +917,11 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:xt-spot-out-of-serving-pg17
+
+      - name: Prove trader lifecycle labels (T1-T7) refresh in bounded batches and add no trigger
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:trader-lifecycle-labels-pg17
 
       - name: Prove the worker startup trigger catalog accepts the launch catalog and only the exact name guard
         env:

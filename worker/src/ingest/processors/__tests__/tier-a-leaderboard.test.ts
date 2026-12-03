@@ -36,6 +36,7 @@ const mockSessionClose = jest.fn()
 const mockWriteRawObject = jest.fn()
 const mockWriteAttemptBoundLeaderboardRawArtifactSet = jest.fn()
 const mockFindRegisteredAttemptBoundContract = jest.fn()
+const mockFindRegisteredExhaustionDeclaration = jest.fn()
 const mockStartLeaderboardAcquisitionAttempt = jest.fn()
 const mockFinishLeaderboardAcquisitionAttempt = jest.fn()
 const mockRecordFieldInventory = jest.fn()
@@ -63,6 +64,7 @@ const mockRecordRepublishReceipt = jest.fn()
 const mockHasRepublishReceipt = jest.fn()
 const mockFindLatestTierAWindowAttempt = jest.fn()
 const mockReadTrustRaw = jest.fn()
+const mockReadIdentityEvidenceRaw = jest.fn()
 const mockMaxFreshnessMs = jest.fn()
 
 jest.mock('@/lib/ingest/sources', () => ({
@@ -83,6 +85,7 @@ jest.mock('@/lib/ingest/raw', () => ({
       this.failure = failure
     }
   },
+  TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE: 'tier_a_identity_evidence',
   readAttemptBoundLeaderboardTrustRawPayload: async (
     input: unknown,
     runTransaction: (operation: (transaction: unknown) => Promise<unknown>) => Promise<unknown>
@@ -91,6 +94,15 @@ jest.mock('@/lib/ingest/raw', () => ({
       mockRawPointerTransaction('trust-read', transaction)
     })
     return mockReadTrustRaw(input)
+  },
+  readLeaderboardIdentityEvidenceRawPayload: async (
+    input: unknown,
+    runTransaction: (operation: (transaction: unknown) => Promise<unknown>) => Promise<unknown>
+  ) => {
+    await runTransaction(async (transaction: unknown) => {
+      mockRawPointerTransaction('identity-evidence-read', transaction)
+    })
+    return mockReadIdentityEvidenceRaw(input)
   },
   writeRawObject: async (
     input: unknown,
@@ -121,6 +133,8 @@ jest.mock('@/lib/ingest/acquisition-attempts', () => {
   const actual = jest.requireActual('@/lib/ingest/acquisition-attempts')
   return {
     ...actual,
+    findRegisteredLeaderboardExhaustionDeclaration: (...args: unknown[]) =>
+      mockFindRegisteredExhaustionDeclaration(...args),
     findRegisteredAttemptBoundLeaderboardAcquisitionContract: (...args: unknown[]) =>
       mockFindRegisteredAttemptBoundContract(...args),
     startLeaderboardAcquisitionAttemptInTransaction: (
@@ -384,6 +398,16 @@ function capturedLeaderboard(overrides: Partial<LeaderboardCapture> = {}): Leade
   }
 }
 
+/** The exhausted fixture's declaration, registered for the source by default. */
+const EXHAUSTED_DECLARATION = Object.freeze({
+  completeness_mode: 'exhausted' as const,
+  list_path: ['result', 'items'],
+  row_key_path: ['accountId'],
+  end_signal: { kind: 'short_page' as const },
+  board_version: { kind: 'first_page_reread' as const },
+  max_duplicate_rows: 0,
+})
+
 function exhaustedLeaderboardCapture(): LeaderboardCapture {
   const fetchedAt = new Date().toISOString()
   const rawPage = { ...page, fetchedAt }
@@ -412,14 +436,7 @@ function exhaustedLeaderboardCapture(): LeaderboardCapture {
     parserTransformation: { kind: 'identity_projection', source_page_ordinals: [1] },
     completeness: {
       data_contract: LEADERBOARD_EXHAUSTION_COMPLETENESS_CONTRACT,
-      declaration: {
-        completeness_mode: 'exhausted',
-        list_path: ['result', 'items'],
-        row_key_path: ['accountId'],
-        end_signal: { kind: 'short_page' },
-        board_version: { kind: 'first_page_reread' },
-        max_duplicate_rows: 0,
-      },
+      declaration: { ...EXHAUSTED_DECLARATION },
       pages: [
         {
           ordinal: 1,
@@ -733,6 +750,9 @@ describe('Tier-A board-series publication guard', () => {
     expectedCycleId = `tier-a:${src.slug}:${job.id}:${job.timestamp}`
     mockFindRegisteredAttemptBoundContract.mockResolvedValue(
       ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_CONTRACT
+    )
+    mockFindRegisteredExhaustionDeclaration.mockResolvedValue(
+      JSON.parse(JSON.stringify(EXHAUSTED_DECLARATION))
     )
     let nextAttemptSequence = 41
     mockStartLeaderboardAcquisitionAttempt.mockImplementation(
@@ -1513,6 +1533,73 @@ describe('Tier-A board-series publication guard', () => {
       }),
       expect.objectContaining({ consumedRegion: 'local' })
     )
+  })
+
+  it('binds identity evidence into the manifest and stores its exact response (#772)', async () => {
+    const roster = { success: true, code: 0, data: { traders: [{ uid: '82064252' }] } }
+    const identityEvidence = {
+      kind: 'uid_roster' as const,
+      rawPage: {
+        pageIndex: 1,
+        payload: roster,
+        url: 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/ai',
+        fetchedAt: '2026-07-20T00:00:03.000Z',
+      },
+      requestSha256: 'c'.repeat(64),
+      httpStatus: 200,
+    }
+    const parseLeaderboard = jest.fn(() => ({ rows: [row], reportedTotal: 1 }))
+    mockGetAdapter.mockReturnValue({
+      captureLeaderboard: async () => capturedLeaderboard({ identityEvidence }),
+      listLeaderboard: async function* () {
+        throw new Error('legacy stream must not run')
+      },
+      parseLeaderboard,
+      parseLeaderboardSeries: () => new Map(),
+    })
+
+    await expect(processTierA(job)).resolves.toHaveLength(1)
+
+    const artifactInput = attemptBoundRawWrites()[0]
+    expect(artifactInput.manifest.identity_evidence).toEqual({
+      data_contract: 'arena.leaderboard-identity-evidence@1',
+      kind: 'uid_roster',
+      url: identityEvidence.rawPage.url,
+      fetched_at: identityEvidence.rawPage.fetchedAt,
+      payload: {
+        serialization_contract: STRICT_CANONICAL_JSON_CONTRACT,
+        sha256: strictCanonicalSha256(roster),
+      },
+      request_sha256: identityEvidence.requestSha256,
+      http_status: 200,
+    })
+    expect(artifactInput.sourceRunId).toBe(strictCanonicalSha256(artifactInput.manifest))
+    // The exact response is one RAW object bound to the attempt's source run,
+    // written before the attempt is finished and before anything is published.
+    expect(mockWriteRawObject).toHaveBeenCalledTimes(1)
+    expect(mockWriteRawObject).toHaveBeenCalledWith({
+      sourceId: src.id,
+      sourceSlug: src.slug,
+      jobType: 'tier_a_identity_evidence',
+      timeframe: 30,
+      payload: roster,
+      serialization: STRICT_CANONICAL_JSON_CONTRACT,
+      meta: {
+        source_run_id: artifactInput.sourceRunId,
+        identity_evidence: artifactInput.manifest.identity_evidence,
+        acquisition_attempt: expect.objectContaining({
+          attempt_id: expect.any(String),
+          attempt_seq: expect.any(Number),
+        }),
+      },
+    })
+    expect(mockWriteRawObject.mock.invocationCallOrder[0]).toBeLessThan(
+      mockPublishTrustedLeaderboardSnapshot.mock.invocationCallOrder[0]
+    )
+    // The parser reads the same exact response the manifest bound by hash.
+    expect(parseLeaderboard.mock.calls[0][1]).toMatchObject({
+      identityEvidence: { kind: 'uid_roster', payload: roster },
+    })
   })
 
   it('anchors capture ranks to observed source rows when configured page size is unknown', async () => {
@@ -3650,6 +3737,151 @@ describe('Tier-A board-series publication guard', () => {
     expect(mockSessionClose).not.toHaveBeenCalled()
   })
 
+  describe('exhausted capture finalization against the registered contract (#882)', () => {
+    const RECORD_EVIDENCE_SQL = 'SELECT 1 FROM arena.record_leaderboard_exhaustion_evidence($1)'
+    let logSpy: jest.SpyInstance
+    let errorSpy: jest.SpyInstance
+
+    beforeEach(() => {
+      logSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
+      errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+      configureAttemptBoundSource(
+        [30],
+        jest.fn(async () => exhaustedLeaderboardCapture())
+      )
+    })
+
+    afterEach(() => {
+      mockClaimedWriteClient.query.mockReset()
+      logSpy.mockRestore()
+      errorSpy.mockRestore()
+    })
+
+    function recordEvidenceCalls(): unknown[][] {
+      return mockClaimedWriteClient.query.mock.calls.filter(
+        (call) => call[0] === RECORD_EVIDENCE_SQL
+      )
+    }
+
+    it('records the proof with the outcome when the registered declaration is the adapter one', async () => {
+      await expect(processTierA(job)).resolves.toEqual([
+        expect.objectContaining({ timeframe: 30, snapshotId: 777 }),
+      ])
+
+      expect(mockFindRegisteredExhaustionDeclaration).toHaveBeenCalledWith(binanceSrc.id)
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledTimes(1)
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'manifest' })
+      )
+      expect(recordEvidenceCalls()).toHaveLength(1)
+    })
+
+    it('does not read the registry for a capture without an exhaustion proof', async () => {
+      configureAttemptBoundSource([30])
+
+      await expect(processTierA(job)).resolves.toHaveLength(1)
+
+      expect(mockFindRegisteredExhaustionDeclaration).not.toHaveBeenCalled()
+      expect(recordEvidenceCalls()).toHaveLength(0)
+    })
+
+    it.each([
+      [
+        'no registered contract (okx_web3_solana, 2026-12-03)',
+        null,
+        'no exhaustion contract is registered for the source',
+      ],
+      [
+        'a registered contract with another declaration',
+        { ...EXHAUSTED_DECLARATION, max_duplicate_rows: 1 },
+        'the registered exhaustion contract differs from the adapter declaration',
+      ],
+    ])(
+      'fails the attempt as processing_failed with the reason: %s',
+      async (_label, registered, reason) => {
+        mockFindRegisteredExhaustionDeclaration.mockResolvedValue(registered)
+
+        const failure = await processTierA(job).then(
+          () => null,
+          (error: unknown) => error as AggregateError
+        )
+
+        expect(failure?.message).toContain('1/1 native windows failed (30d)')
+        expect(failure?.errors.map((error: Error) => error.message)).toEqual([
+          `[tier-a] binance_futures 30d failed: [tier-a] binance_futures 30d exhaustion ` +
+            `proof cannot be recorded: ${reason}` +
+            (registered === null ? ' (arena.leaderboard_exhaustion_contracts)' : ''),
+        ])
+        // Terminal with the reason, never left open: one finish, processing_failed.
+        expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledTimes(1)
+        expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
+          expect.objectContaining({
+            kind: 'processing_failed',
+            failureStage: 'attempt_finalize',
+            reasonCode: 'attempt_finalize_failed',
+          })
+        )
+        expect(recordEvidenceCalls()).toHaveLength(0)
+        expect(mockPublishTrustedLeaderboardSnapshot).not.toHaveBeenCalled()
+        expect(mockRecordExecutionWindowReceipt).not.toHaveBeenCalled()
+      }
+    )
+
+    it('fails the attempt as processing_failed when the database refuses the proof (23514)', async () => {
+      const refusal = Object.assign(
+        new Error(
+          'acquisition 00000000-0000-4000-8000-000000000001 has no holding exhaustion evidence'
+        ),
+        { code: '23514' }
+      )
+      mockClaimedWriteClient.query.mockImplementation(async (sql: string) => {
+        if (sql === RECORD_EVIDENCE_SQL) throw refusal
+        return { rows: [] }
+      })
+
+      const failure = await processTierA(job).then(
+        () => null,
+        (error: unknown) => error as AggregateError
+      )
+
+      expect(failure?.message).toContain('1/1 native windows failed (30d)')
+      expect(failure?.errors.map((error: Error) => error.message)).toEqual([
+        `[tier-a] binance_futures 30d failed: [tier-a] binance_futures 30d exhaustion proof ` +
+          `refused by the database: ${refusal.message}`,
+      ])
+      // The manifest finish rolled back with the refusal (same transaction);
+      // the attempt is then finished once more, as processing_failed.
+      expect(
+        mockFinishLeaderboardAcquisitionAttempt.mock.calls.map((call) => call[0].kind)
+      ).toEqual(['manifest', 'processing_failed'])
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          failureStage: 'attempt_finalize',
+          reasonCode: 'attempt_finalize_failed',
+        })
+      )
+      expect(mockPublishTrustedLeaderboardSnapshot).not.toHaveBeenCalled()
+    })
+
+    it('keeps any other finalization failure terminal and ambiguous', async () => {
+      mockClaimedWriteClient.query.mockImplementation(async (sql: string) => {
+        if (sql === RECORD_EVIDENCE_SQL) {
+          throw Object.assign(new Error('connection terminated'), { code: 'ECONNRESET' })
+        }
+        return { rows: [] }
+      })
+
+      await expect(processTierA(job)).rejects.toThrow(
+        '[tier-a] binance_futures 30d acquisition finalization failed'
+      )
+
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledTimes(1)
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'manifest' })
+      )
+    })
+  })
+
   describe('republish of an earlier attempt that captured but failed to publish', () => {
     const CAPTURED_BY_CLAIM = '10000000-0000-4000-8000-000000000000'
     let warnSpy: jest.SpyInstance
@@ -3762,6 +3994,7 @@ describe('Tier-A board-series publication guard', () => {
             safetyLimited: projection.safetyLimited,
             exhaustionEvidencePresent: projection.exhaustionVerified,
             gatedSnapshotPresent: false,
+            gatedSnapshotPopulationProof: null,
           },
           databaseNow: new Date().toISOString(),
         }
@@ -3841,6 +4074,97 @@ describe('Tier-A board-series publication guard', () => {
       await expect(processTierA(job)).resolves.toHaveLength(1)
 
       expect(mockFindLatestTierAWindowAttempt).not.toHaveBeenCalled()
+    })
+
+    const rosterPayload = { success: true, code: 0, data: { traders: [{ uid: '82064252' }] } }
+    const recordCaptureWithRoster = () =>
+      recordCaptureThatFailedToPublish({
+        capture: () =>
+          capturedLeaderboard({
+            identityEvidence: {
+              kind: 'uid_roster',
+              rawPage: {
+                pageIndex: 1,
+                payload: rosterPayload,
+                url: 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/ai',
+                fetchedAt: '2026-07-20T00:00:03.000Z',
+              },
+              requestSha256: 'c'.repeat(64),
+              httpStatus: 200,
+            },
+          }),
+      })
+
+    it('rescans when the recorded identity evidence cannot be read back (#772)', async () => {
+      const { captureLeaderboard, attempt } = await recordCaptureWithRoster()
+      mockReadIdentityEvidenceRaw.mockRejectedValueOnce(new Error('evidence object missing'))
+
+      await expect(processTierA(job)).resolves.toHaveLength(1)
+
+      expectSkipped('raw_unreadable', attempt.attemptSeq)
+      expectRescanned(captureLeaderboard)
+    })
+
+    it('re-publishes a recorded capture that carries identity evidence (#772)', async () => {
+      const { captureLeaderboard, storedManifest, projection } =
+        await recordCaptureThatFailedToPublish({
+          capture: () =>
+            capturedLeaderboard({
+              identityEvidence: {
+                kind: 'uid_roster',
+                rawPage: {
+                  pageIndex: 1,
+                  payload: rosterPayload,
+                  url: 'https://www.mexc.com/api/platform/futures/copyFutures/api/v1/traders/ai',
+                  fetchedAt: '2026-07-20T00:00:03.000Z',
+                },
+                requestSha256: 'c'.repeat(64),
+                httpStatus: 200,
+              },
+            }),
+        })
+      expect(storedManifest).toHaveProperty('identity_evidence')
+      mockWriteRawObject.mockClear()
+      mockReadIdentityEvidenceRaw.mockResolvedValueOnce(rosterPayload)
+      const adapter = mockGetAdapter.mock.results.at(-1)!.value as {
+        parseLeaderboard: (raw: unknown, ctx: Record<string, unknown>) => unknown
+      }
+      const parse = adapter.parseLeaderboard
+      const replayContexts: Record<string, unknown>[] = []
+      adapter.parseLeaderboard = (raw, ctx) => {
+        replayContexts.push(ctx)
+        return parse(raw, ctx)
+      }
+
+      const results = await processTierA(job)
+
+      // The stored response is located by the attempt's source run and must
+      // hash to the value the manifest bound; the parser then gets it back.
+      expect(mockReadIdentityEvidenceRaw).toHaveBeenCalledWith({
+        sourceId: 1,
+        timeframe: 30,
+        sourceRunId: projection.sourceRunId,
+        expectedPayloadSha256: (
+          storedManifest as { identity_evidence: { payload: { sha256: string } } }
+        ).identity_evidence.payload.sha256,
+      })
+      expect(replayContexts.length).toBeGreaterThan(0)
+      for (const ctx of replayContexts) {
+        expect(ctx.identityEvidence).toEqual({ kind: 'uid_roster', payload: rosterPayload })
+      }
+
+      // The rebuilt manifest reproduces the recorded block, so the stored
+      // attempt is republished as it is: no rescan, no second RAW object.
+      expect(results).toEqual([
+        expect.objectContaining({ timeframe: 30, actualCount: 1, snapshotId: 777 }),
+      ])
+      expect(captureLeaderboard).not.toHaveBeenCalled()
+      expect(mockWriteRawObject).not.toHaveBeenCalled()
+      expect(mockRecordRepublishReceipt).toHaveBeenCalledTimes(1)
+      expect(mockRecordRepublishReceipt.mock.calls[0][1]).toEqual(
+        expect.objectContaining({ sourceRunId: projection.sourceRunId })
+      )
+      expect(warnLines().some((line) => line.includes('republish skipped'))).toBe(false)
     })
 
     it('re-publishes the recorded capture without rescanning or starting an attempt', async () => {
@@ -4031,6 +4355,30 @@ describe('Tier-A board-series publication guard', () => {
       expectRescanned(captureLeaderboard)
     })
 
+    it('re-parses with the window the capture was parsed with', async () => {
+      // A window-agnostic board (hyperliquid, phemex, bingx) selects its
+      // fields by ctx.timeframe and throws without it; the republish must
+      // hand the parser the same window as the capture did.
+      const { captureLeaderboard } = await recordCaptureThatFailedToPublish()
+      const adapter = mockGetAdapter.mock.results.at(-1)!.value as {
+        parseLeaderboard: (raw: unknown, ctx: { timeframe?: number }) => unknown
+      }
+      const parse = adapter.parseLeaderboard
+      const windows: Array<number | undefined> = []
+      adapter.parseLeaderboard = (raw, ctx) => {
+        windows.push(ctx.timeframe)
+        if (ctx.timeframe !== 30) throw new Error('parse needs the window')
+        return parse(raw, ctx)
+      }
+
+      await expect(processTierA(job)).resolves.toHaveLength(1)
+
+      expect(windows.length).toBeGreaterThan(0)
+      expect(new Set(windows)).toEqual(new Set([30]))
+      expect(captureLeaderboard).not.toHaveBeenCalled()
+      expect(warnLines().some((line) => line.includes('republish skipped'))).toBe(false)
+    })
+
     it('skips parse_mismatch when the adapter parser now throws', async () => {
       const { captureLeaderboard, attempt } = await recordCaptureThatFailedToPublish()
       const adapter = mockGetAdapter.mock.results.at(-1)!.value as {
@@ -4102,6 +4450,46 @@ describe('Tier-A board-series publication guard', () => {
       expect(mockReadTrustRaw).not.toHaveBeenCalled()
       expectRescanned(captureLeaderboard)
     })
+
+    it.each(['exhausted', 'reported_population_verified'] as const)(
+      'fails the window without replay or rescan when the GATED snapshot is proven %s (#804)',
+      async (proof) => {
+        const { captureLeaderboard, latest, attempt } = await recordCaptureThatFailedToPublish()
+        latest.outcome = {
+          ...latest.outcome,
+          gatedSnapshotPresent: true,
+          gatedSnapshotPopulationProof: proof,
+        }
+
+        const failure = await processTierA(job).then(
+          () => null,
+          (error: unknown) => error as AggregateError
+        )
+        expect(failure?.message).toContain('1/1 native windows failed (30d)')
+        expect(failure?.errors.map((error: Error) => error.message)).toEqual([
+          `[tier-a] binance_futures 30d failed: count check FAILED earlier in this cycle ` +
+            `on a capture with population proof (${proof}) — not rescanning, serving keeps last good`,
+        ])
+
+        expect(
+          warnLines().some((line) =>
+            line.includes(
+              `rescan skipped reason=count_check_gated_proven source=binance_futures tf=30d ` +
+                `attempt_seq=${attempt.attemptSeq} proof=${proof}`
+            )
+          )
+        ).toBe(true)
+        expect(warnLines().some((line) => line.includes('republish skipped'))).toBe(false)
+        expect(captureLeaderboard).not.toHaveBeenCalled()
+        expect(mockOpenSession).not.toHaveBeenCalled()
+        expect(mockStartLeaderboardAcquisitionAttempt).not.toHaveBeenCalled()
+        expect(mockReadTrustRaw).not.toHaveBeenCalled()
+        expect(mockPublishTrustedLeaderboardSnapshot).not.toHaveBeenCalled()
+        expect(mockRecordRepublishReceipt).not.toHaveBeenCalled()
+        expect(mockRecordExecutionWindowReceipt).not.toHaveBeenCalled()
+        expect(mockExecutionClose).toHaveBeenLastCalledWith('failed')
+      }
+    )
 
     it.each([
       [

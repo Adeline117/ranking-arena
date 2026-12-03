@@ -35,11 +35,13 @@ import {
 import {
   buildLeaderboardAcquisitionManifestV3,
   buildLeaderboardAcquisitionManifestV4,
+  leaderboardExhaustionFailureReasons,
   LEADERBOARD_PARTITIONED_NUMERIC_PARSER_PAGE_CONTRACT,
   parseLeaderboardAcquisitionManifestV3,
   projectPartitionedNumericParserPage,
   type BuiltLeaderboardAcquisitionManifestV3,
   type BuildLeaderboardAcquisitionManifestInput,
+  type BuildLeaderboardAcquisitionManifestV3Input,
   type LeaderboardAcquisitionManifestV3,
   type BuildLeaderboardAcquisitionManifestV4Input,
 } from '@/lib/ingest/acquisition-manifest'
@@ -47,6 +49,7 @@ import {
   ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_CONTRACT,
   ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_V4_CONTRACT,
   findRegisteredAttemptBoundLeaderboardAcquisitionContract,
+  findRegisteredLeaderboardExhaustionDeclaration,
   finishLeaderboardAcquisitionAttemptInTransaction,
   projectLeaderboardManifestV3Outcome,
   startLeaderboardAcquisitionAttemptInTransaction,
@@ -60,7 +63,9 @@ import {
 import {
   LeaderboardTrustRawReadError,
   readAttemptBoundLeaderboardTrustRawPayload,
+  readLeaderboardIdentityEvidenceRawPayload,
   writeAttemptBoundLeaderboardRawArtifactSet,
+  TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE,
   writeRawObject,
   type IngestTransactionRunner,
   type RawObjectReceipt,
@@ -71,6 +76,7 @@ import {
   strictCanonicalSha256,
 } from '@/lib/ingest/strict-canonical-json'
 import {
+  exhaustionRegistrationIssue,
   isSegmentedPage,
   type LeaderboardExhaustionCompleteness,
 } from '@/lib/ingest/acquisition-exhaustion'
@@ -279,6 +285,47 @@ function throwIfTierACancelled(signal?: AbortSignal): void {
   throw reason instanceof Error ? reason : new Error('[tier-a] execution cancelled')
 }
 
+/**
+ * The database refused to record the exhaustion proof of an outcome
+ * (arena.record_leaderboard_exhaustion_evidence, SQLSTATE 23514). Thrown from
+ * inside the finalization transaction, so that transaction rolled back.
+ */
+class TierAExhaustionEvidenceRefusedError extends Error {
+  constructor(sourceSlug: string, timeframe: RankingTimeframe, cause: unknown) {
+    super(
+      `[tier-a] ${sourceSlug} ${timeframe}d exhaustion proof refused by the database: ` +
+        (cause instanceof Error ? cause.message : String(cause)),
+      { cause }
+    )
+    this.name = 'TierAExhaustionEvidenceRefusedError'
+  }
+}
+
+function databaseSqlState(value: unknown): string {
+  if (typeof value !== 'object' || value === null || !('code' in value)) return ''
+  return String(value.code)
+}
+
+/**
+ * Why the database will not record the exhaustion proof of `manifest` for the
+ * source, or null when its declaration is the registered one. A manifest
+ * without a completeness block has no proof to record.
+ */
+async function exhaustionRegistrationIssueFor(
+  sourceId: number,
+  manifest: object
+): Promise<string | null> {
+  const completeness =
+    'completeness' in manifest
+      ? (manifest.completeness as LeaderboardExhaustionCompleteness | undefined)
+      : undefined
+  if (completeness === undefined) return 'the manifest carries no completeness block'
+  return exhaustionRegistrationIssue(
+    completeness.declaration,
+    await findRegisteredLeaderboardExhaustionDeclaration(sourceId)
+  )
+}
+
 function canonicalAttemptObservationCycleId(value: string | null, sourceSlug: string): string {
   if (
     value === null ||
@@ -442,6 +489,44 @@ function captureManifestInput(
   }
 }
 
+/**
+ * Identity evidence of a capture as manifest input (#772). An unavailable or
+ * failed capture records none: only a complete board carries it.
+ */
+function identityEvidenceManifestInput(
+  capture: LeaderboardCapture
+): Pick<BuildLeaderboardAcquisitionManifestV3Input, 'identity_evidence'> {
+  const evidence = capture.identityEvidence
+  if (evidence === undefined || capture.terminationReason === 'upstream_error') return {}
+  if ('recorded' in evidence) return { identity_evidence: { recorded: evidence.recorded } }
+  return {
+    identity_evidence: {
+      kind: evidence.kind,
+      raw_page: evidence.rawPage,
+      request_sha256: evidence.requestSha256,
+      http_status: evidence.httpStatus,
+    },
+  }
+}
+
+/**
+ * The same evidence as parser context (#772): the exact response, so the
+ * rows the parser derives from it are covered by the hash the manifest binds.
+ * Mirrors identityEvidenceManifestInput: no evidence in the manifest, none
+ * for the parser. A replay supplies the stored response itself.
+ */
+function identityEvidenceParseCtx(capture: LeaderboardCapture): Pick<ParseCtx, 'identityEvidence'> {
+  const evidence = capture.identityEvidence
+  if (
+    evidence === undefined ||
+    'recorded' in evidence ||
+    capture.terminationReason === 'upstream_error'
+  ) {
+    return {}
+  }
+  return { identityEvidence: { kind: evidence.kind, payload: evidence.rawPage.payload } }
+}
+
 /** Exported for tests. */
 export function buildAttemptBoundCaptureManifest(
   input: CaptureManifestInput & {
@@ -479,6 +564,7 @@ export function buildAttemptBoundCaptureManifest(
         ...captureManifestInput({ ...input, capture: input.capture }),
         acquisition_attempt: acquisitionAttempt,
         ...(input.capture.completeness ? { completeness: input.capture.completeness } : {}),
+        ...identityEvidenceManifestInput(input.capture),
       }),
     }
   }
@@ -1227,11 +1313,15 @@ export async function processTierA(
     const { timeframe, attemptId, pages, ctx, valid, rejects, projection, evidence, rawObjectId } =
       window
     if (projection.terminalState !== 'complete' && !projection.exhaustionVerified) {
+      // Name the unmet exhaustion condition (#858): a refused window costs up
+      // to two hours of paging, and the verdict alone does not say why.
+      const reasons = leaderboardExhaustionFailureReasons(evidence.bundle.manifest)
       throw new Error(
         `acquisition trust gate FAILED: acquisition=` +
           `${projection.acquisitionState}, population=` +
           `${projection.populationState}, source_run=` +
-          `${projection.sourceRunId}`
+          `${projection.sourceRunId}` +
+          (reasons.length > 0 ? `, exhaustion=[${reasons.join('; ')}]` : '')
       )
     }
 
@@ -1427,7 +1517,10 @@ export async function processTierA(
    * next BullMQ retry can republish again (the capture is still the window's
    * latest attempt). A deterministic one (stale, count_check_gated,
    * publish_rejected; unknown errors count as deterministic) would fail the
-   * same way on every retry, so it rescans now. This classification was
+   * same way on every retry, so it rescans now. The one exception is a
+   * capture whose GATED snapshot carries a population proof (gated_proven,
+   * #804): a rescan would reproduce the same count, so the window fails
+   * before any replay or rescan. This classification was
    * chosen over a per-attempt republish-failure counter: it needs no new
    * durable state, and a repeatedly transient failure is bounded by the
    * job's own attempt limit, exactly as it was for the rescan.
@@ -1467,6 +1560,27 @@ export async function processTierA(
     if (classification.kind === 'skip') {
       logRepublishSkipped(classification.reason, timeframe, classification.attemptSeq)
       return { kind: 'rescan' }
+    }
+    if (classification.kind === 'gated_proven') {
+      // #804: this cycle's capture already failed its count check and its
+      // snapshot carries a population proof, so the board really has that
+      // many rows. A rescan (gate_futures 7D: ~80 pages, three times in one
+      // cycle on 12-01) would read the same board, be GATED against the same
+      // baseline and could not advance the level-shift quorum either, which
+      // counts one observation per cycle. The window fails without touching
+      // the exchange; the job still fails, and the next cycle captures anew.
+      console.warn(
+        `[tier-a] rescan skipped reason=count_check_gated_proven source=${src.slug} ` +
+          `tf=${timeframe}d attempt_seq=${classification.attemptSeq} ` +
+          `proof=${classification.populationProof}`
+      )
+      const error = new Error(
+        `[tier-a] ${src.slug} ${timeframe}d failed: count check FAILED earlier in this cycle ` +
+          `on a capture with population proof (${classification.populationProof}) — ` +
+          `not rescanning, serving keeps last good`
+      )
+      console.error(error.message)
+      return { kind: 'failed', error }
     }
     const { attempt, outcome } = classification
     const skip = (reason: TierAWindowRepublishSkipReason, detail?: unknown): WindowRepublish => {
@@ -1598,12 +1712,42 @@ export async function processTierA(
     }
 
     // 4. Re-parse exactly as the capture path did (scrapedAt = attempt start).
+    //    The window too: a board whose one response carries every window
+    //    (hyperliquid, phemex, bingx) selects its fields by ctx.timeframe and
+    //    refuses to parse without it.
+    //    Identity evidence the manifest bound is part of the parser's input
+    //    (#772): the stored response is read back and must hash to the bound
+    //    value, otherwise the rows could differ from the recorded ones.
+    let replayedIdentityEvidence: Pick<ParseCtx, 'identityEvidence'> = {}
+    if (storedManifest.identity_evidence) {
+      try {
+        const payload = await readLeaderboardIdentityEvidenceRawPayload(
+          {
+            sourceId: src.id,
+            timeframe,
+            sourceRunId: outcome.sourceRunId,
+            expectedPayloadSha256: storedManifest.identity_evidence.payload.sha256,
+          },
+          runClaimedTransaction
+        )
+        throwIfTierACancelled(executionSignal)
+        replayedIdentityEvidence = {
+          identityEvidence: { kind: storedManifest.identity_evidence.kind, payload },
+        }
+      } catch (cause) {
+        throwIfTierACancelled(executionSignal)
+        execution.assertActive()
+        return skip('raw_unreadable', cause)
+      }
+    }
     const ctx: ParseCtx = {
       sourceSlug: src.slug,
       currency: src.currency,
       tfLabelMap: src.tf_label_map,
       scrapedAt: attempt.recordedStartedAt,
       meta: src.meta,
+      timeframe,
+      ...replayedIdentityEvidence,
     }
     const requiredFields = ((src.meta.required_fields as string[]) ?? []) as Array<
       keyof ParsedLeaderboardRow
@@ -1685,6 +1829,11 @@ export async function processTierA(
           ],
         },
         ...(storedManifest.completeness ? { completeness: storedManifest.completeness } : {}),
+        // The manifest block is carried forward unchanged; the response it
+        // binds was re-read and hash-checked above for the parser (#772).
+        ...(storedManifest.identity_evidence
+          ? { identityEvidence: { recorded: storedManifest.identity_evidence } }
+          : {}),
       }
       const built = buildAttemptBoundCaptureManifest({
         src,
@@ -1970,6 +2119,9 @@ export async function processTierA(
           scrapedAt,
           meta: src.meta,
           timeframe,
+          ...(isPartitionedNumericLeaderboardCapture(capture)
+            ? {}
+            : identityEvidenceParseCtx(capture)),
         }
 
         const pageSize = src.page_size ?? 100
@@ -2074,6 +2226,49 @@ export async function processTierA(
             persistenceCause
           )
         }
+        // The identity evidence response the manifest bound by hash (#772).
+        // Written before the attempt is finished, so a manifest that names it
+        // never outlives a missing object.
+        const identityEvidence = isPartitionedNumericLeaderboardCapture(capture)
+          ? undefined
+          : capture.identityEvidence
+        if (
+          attemptBoundBuilt.kind === 'v3' &&
+          attemptBoundBuilt.built.manifest.identity_evidence !== undefined &&
+          identityEvidence !== undefined &&
+          !('recorded' in identityEvidence)
+        ) {
+          failureStage = 'raw_persistence'
+          failureReason = 'raw_persistence_failed'
+          try {
+            throwIfTierACancelled(executionSignal)
+            await writeRawObject({
+              sourceId: src.id,
+              sourceSlug: src.slug,
+              jobType: TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE,
+              timeframe,
+              payload: identityEvidence.rawPage.payload,
+              serialization: STRICT_CANONICAL_JSON_CONTRACT,
+              meta: {
+                source_run_id: attemptBoundBuilt.built.sourceRunId,
+                identity_evidence: attemptBoundBuilt.built.manifest.identity_evidence,
+                acquisition_attempt: {
+                  binding_contract: attempt.attemptBindingContract,
+                  attempt_id: attempt.attemptId,
+                  attempt_seq: attempt.attemptSeq,
+                },
+              },
+            })
+            throwIfTierACancelled(executionSignal)
+          } catch (persistenceCause) {
+            throw new TierAEvidencePersistenceError(
+              src.slug,
+              timeframe,
+              capturedError ? [capturedError] : [],
+              persistenceCause
+            )
+          }
+        }
         const rawObjectId = artifactSet.sourcePayload.id
         const evidence:
           | { kind: 'v3'; bundle: LeaderboardMetricTrustBundle }
@@ -2097,33 +2292,69 @@ export async function processTierA(
               }
         await recordInventory()
 
+        failureStage = 'attempt_finalize'
+        failureReason = 'attempt_finalize_failed'
+        if (artifactSet.projection.exhaustionVerified) {
+          // The database records an exhaustion proof only under the source's
+          // registered declaration. Without it, finalizing as exhausted would
+          // abort the finalization transaction (23514) and leave the attempt
+          // open; fail the attempt here instead, with the reason (#882).
+          throwIfTierACancelled(executionSignal)
+          const issue = await exhaustionRegistrationIssueFor(
+            src.id,
+            attemptBoundBuilt.built.manifest
+          )
+          throwIfTierACancelled(executionSignal)
+          if (issue !== null) {
+            throw new Error(
+              `[tier-a] ${src.slug} ${timeframe}d exhaustion proof cannot be recorded: ${issue}`
+            )
+          }
+        }
+
         attemptLifecycle = 'finalizing'
         finalizationPriorFailures = capturedError ? [capturedError] : []
         failureStage = 'attempt_finalize'
         failureReason = 'attempt_finalize_failed'
         throwIfTierACancelled(executionSignal)
-        await execution.withClaimedWrite(async (transaction) => {
-          const outcome = await finishLeaderboardAcquisitionAttemptInTransaction(
-            transaction,
-            executionBinding,
-            {
-              kind: 'manifest',
-              attempt,
-              projection: artifactSet.projection,
-              sourcePayloadRawObjectId: artifactSet.sourcePayload.id,
-              manifestRawObjectId: artifactSet.populationManifest.id,
-            }
-          )
-          // Exhausted mode: the outcome records no reported total; its
-          // exhaustion proof is recorded atomically with it (the DB re-checks it).
-          if (artifactSet.projection.exhaustionVerified) {
-            await transaction.query(
-              'SELECT 1 FROM arena.record_leaderboard_exhaustion_evidence($1)',
-              [attempt.attemptId]
+        try {
+          await execution.withClaimedWrite(async (transaction) => {
+            const outcome = await finishLeaderboardAcquisitionAttemptInTransaction(
+              transaction,
+              executionBinding,
+              {
+                kind: 'manifest',
+                attempt,
+                projection: artifactSet.projection,
+                sourcePayloadRawObjectId: artifactSet.sourcePayload.id,
+                manifestRawObjectId: artifactSet.populationManifest.id,
+              }
             )
-          }
-          return outcome
-        })
+            // Exhausted mode: the outcome records no reported total; its
+            // exhaustion proof is recorded atomically with it (the DB re-checks it).
+            if (artifactSet.projection.exhaustionVerified) {
+              try {
+                await transaction.query(
+                  'SELECT 1 FROM arena.record_leaderboard_exhaustion_evidence($1)',
+                  [attempt.attemptId]
+                )
+              } catch (cause) {
+                if (databaseSqlState(cause) === '23514') {
+                  throw new TierAExhaustionEvidenceRefusedError(src.slug, timeframe, cause)
+                }
+                throw cause
+              }
+            }
+            return outcome
+          })
+        } catch (cause) {
+          // The refusal was raised inside the transaction, before COMMIT: the
+          // transaction rolled back, so no outcome was written and the
+          // attempt is still open. Fail it with the refusal as its reason
+          // rather than leave it started (#882).
+          if (cause instanceof TierAExhaustionEvidenceRefusedError) attemptLifecycle = 'open'
+          throw cause
+        }
         throwIfTierACancelled(executionSignal)
         attemptLifecycle = 'terminal'
 

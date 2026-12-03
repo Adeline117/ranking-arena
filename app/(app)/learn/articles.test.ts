@@ -19,6 +19,17 @@ describe('Learn article product contracts', () => {
     expect(ARTICLES.map((candidate) => candidate.slug)).not.toContain('arena-pro-features')
   })
 
+  // #874: the getting-started guide still ended its summary with "…and going Pro".
+  it('the getting-started guide does not pitch a Pro upgrade and numbers its steps in order', () => {
+    const target = article('getting-started')
+
+    for (const locale of LOCALES) {
+      expect(`${target.excerpt[locale]} ${target.content[locale]}`).not.toMatch(/\bPro\b/)
+      const steps = [...target.content[locale].matchAll(/^## (\d+)\. /gm)].map((m) => Number(m[1]))
+      expect(steps).toEqual([1, 2, 3, 4, 5])
+    }
+  })
+
   it.each(['understanding-trader-rankings', 'top-traders-by-exchange'])(
     '%s describes live ranking boards without a stale numeric claim in every locale',
     (slug) => {

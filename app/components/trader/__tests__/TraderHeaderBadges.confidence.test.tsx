@@ -88,4 +88,10 @@ describe('TraderHeaderBadges idle window', () => {
     expect(screen.getByText('72')).toBeInTheDocument()
     expect(screen.queryByTestId('header-idle-window')).toBeNull()
   })
+
+  it('leaves the score number to the headline cards but keeps the confidence warning (#847)', () => {
+    render(<TraderHeaderBadges arenaScore={72} hideScoreValue scoreConfidence="minimal" t={t} />)
+    expect(screen.queryByText('72')).toBeNull()
+    expect(screen.getByText('confidenceBadgeMinimal')).toBeInTheDocument()
+  })
 })

@@ -4,7 +4,6 @@ import Image from 'next/image'
 import { tokens } from '@/lib/design-tokens'
 // Language context available via parent
 import Card from '@/app/components/ui/Card'
-import ProGate from '@/app/components/ui/ProGate'
 import { Box, Text, Button } from '@/app/components/base'
 
 type Rule = { zh: string; en: string }
@@ -46,9 +45,6 @@ interface GroupSettingsProps {
     admin: { zh: string; en: string }
     member: { zh: string; en: string }
   }) => void
-  isPremiumOnly: boolean
-  setIsPremiumOnly: (v: boolean) => void
-  isPro: boolean
   langTab: 'zh' | 'en'
   setLangTab: (v: 'zh' | 'en') => void
   showMultiLang: boolean
@@ -83,9 +79,6 @@ export default function GroupSettings({
   setEditAvatarUrl,
   editRoleNames,
   setEditRoleNames,
-  isPremiumOnly,
-  setIsPremiumOnly,
-  isPro,
   langTab,
   setLangTab,
   showMultiLang,
@@ -466,85 +459,6 @@ export default function GroupSettings({
             )}
           </Box>
         )}
-
-        {/* Pro exclusive */}
-        {editMode && isPro && (
-          <Box
-            style={{
-              padding: tokens.spacing[4],
-              background: 'var(--color-pro-glow)',
-              borderRadius: tokens.radius.lg,
-              border: '1px solid var(--color-pro-gradient-start)',
-            }}
-          >
-            <Box style={{ display: 'flex', alignItems: 'flex-start', gap: tokens.spacing[3] }}>
-              <Box
-                onClick={() => setIsPremiumOnly(!isPremiumOnly)}
-                style={{
-                  width: 20,
-                  height: 20,
-                  borderRadius: tokens.radius.sm,
-                  border: isPremiumOnly
-                    ? '2px solid var(--color-pro-gradient-start)'
-                    : '2px solid var(--color-border-secondary)',
-                  background: isPremiumOnly ? 'var(--color-pro-gradient-start)' : 'transparent',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  marginTop: 2,
-                  transition: 'all 0.2s',
-                }}
-              >
-                {isPremiumOnly && (
-                  <svg
-                    width={12}
-                    height={12}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="var(--color-on-accent)"
-                    strokeWidth="3"
-                  >
-                    <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
-              </Box>
-              <Box style={{ flex: 1 }}>
-                <Box
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: tokens.spacing[2],
-                    marginBottom: 4,
-                  }}
-                >
-                  <Text weight="bold" style={{ color: 'var(--color-pro-gradient-start)' }}>
-                    {t('proExclusiveGroup')}
-                  </Text>
-                  <Box
-                    style={{
-                      padding: '2px 6px',
-                      borderRadius: tokens.radius.full,
-                      background: 'var(--color-pro-badge-bg)',
-                      fontSize: 10,
-                      fontWeight: 700,
-                      color: tokens.colors.white,
-                    }}
-                  >
-                    Pro
-                  </Box>
-                </Box>
-                <Text size="sm" color="secondary" style={{ lineHeight: 1.5 }}>
-                  {t('proExclusiveGroupDesc')}
-                </Text>
-              </Box>
-            </Box>
-          </Box>
-        )}
-
-        {/* Pro exclusive — upsell shown to free group owners instead of hiding the setting */}
-        {editMode && !isPro && <ProGate variant="inline" featureKey="proExclusiveGroupDesc" />}
 
         {/* Role names */}
         {editMode && (

@@ -22,6 +22,9 @@
 #   + 7D: the newest attempt wins over an older complete one; its exhausted
 #     outcome reports its exhaustion proof and the GATED snapshot carrying its
 #     source payload RAW; the classifier skips it as count_check_gated
+#   + 7D, #804: once that GATED snapshot's meta carries a population proof
+#     (exhausted / reported_population_verified) the classifier returns
+#     gated_proven; any other meta value keeps count_check_gated
 #   + 30D: a newer in-progress attempt is the latest; it has no outcome, so
 #     there is no candidate even though an older complete outcome exists
 #   + 90D: a complete, ungated outcome of an earlier queue attempt is a
@@ -139,7 +142,8 @@ CREATE TABLE arena.leaderboard_snapshots (
   actual_count int NOT NULL,
   count_check_passed boolean NOT NULL,
   is_derived boolean NOT NULL DEFAULT false,
-  raw_object_id bigint
+  raw_object_id bigint,
+  meta jsonb NOT NULL DEFAULT '{}'
 );
 CREATE TABLE arena.leaderboard_entries (
   scraped_at timestamptz NOT NULL,

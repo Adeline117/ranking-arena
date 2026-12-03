@@ -242,6 +242,8 @@ describe('useSettingsHandlers viewer ownership', () => {
     await waitFor(() => expect(hook.result.current.loading).toBe(false))
     expect(hook.result.current.profileLoadFailed).toBe(true)
     expect(hook.result.current.initialValuesRef.current).toBeNull()
+    // A failed load is not a failed save: the page shows it inline, no toast.
+    expect(showToast).not.toHaveBeenCalled()
     expect(hook.result.current.handle).toBe('')
 
     act(() => hook.result.current.handleEmailDigestChange('weekly'))

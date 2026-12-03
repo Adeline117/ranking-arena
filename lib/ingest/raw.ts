@@ -152,7 +152,14 @@ function getStorageClient(): SupabaseClient {
 }
 
 export type TierARawJobType = 'tier_a' | 'tier_a_manifest' | 'tier_a_failure'
+/**
+ * `tier_a_identity_evidence`: the exact identity-evidence response of one
+ * Tier-A attempt (#772). It is not one of the claim-guarded trust artifacts:
+ * the attempt's manifest binds it by payload hash.
+ */
+export const TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE = 'tier_a_identity_evidence' as const
 export type NonTierARawJobType =
+  | typeof TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE
   | 'tier_b'
   | 'tier_b_series'
   | 'tier_c'
@@ -2449,6 +2456,78 @@ export async function readAttemptBoundLeaderboardTrustRawPayload(
       detail
     )
   }
+}
+
+export interface ReadLeaderboardIdentityEvidenceRawInput {
+  sourceId: number
+  timeframe: RankingTimeframe
+  /** Source run of the attempt whose manifest binds the evidence. */
+  sourceRunId: string
+  /** manifest.identity_evidence.payload.sha256 (strict canonical JSON). */
+  expectedPayloadSha256: string
+}
+
+/** Newest identity-evidence RAW pointer one attempt wrote ($1 source, $2 timeframe, $3 source run). */
+export const LEADERBOARD_IDENTITY_EVIDENCE_RAW_POINTER_SQL = `SELECT id::text AS id, storage_path, bytes, content_hash, quarantined, meta
+   FROM arena.raw_objects
+  WHERE source_id = $1::smallint
+    AND job_type = '${TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE}'
+    AND timeframe = $2::smallint
+    AND trader_id IS NULL
+    AND meta ->> 'source_run_id' = $3::text
+  ORDER BY id DESC
+  LIMIT 1`
+
+/**
+ * Read back the identity-evidence response one Tier-A attempt recorded
+ * (#772), for a republish that must re-parse with the same roster. The
+ * object is not a pinned trust artifact, so it is located by the attempt's
+ * source run and accepted only when its bytes hash to the value the
+ * attempt's manifest bound: the manifest, not the pointer row, is the
+ * authority. Any miss (no row, quarantined, unreadable, different bytes)
+ * throws, and the caller falls back to a fresh capture.
+ */
+export async function readLeaderboardIdentityEvidenceRawPayload(
+  input: ReadLeaderboardIdentityEvidenceRawInput,
+  runTransaction: IngestTransactionRunner
+): Promise<unknown> {
+  assertTierARawTransactionRunner(runTransaction)
+  const fail = (detail: string) =>
+    new Error(`[ingest] leaderboard identity evidence RAW read failed: ${detail}`)
+  if (
+    !Number.isSafeInteger(input.sourceId) ||
+    input.sourceId <= 0 ||
+    ![7, 30, 90].includes(input.timeframe) ||
+    !/^[0-9a-f]{64}$/.test(input.sourceRunId) ||
+    !/^[0-9a-f]{64}$/.test(input.expectedPayloadSha256)
+  ) {
+    throw fail('invalid read request')
+  }
+  const rows = await runTransaction(async (transaction) => {
+    const result = await transaction.query<RawObjectPointer & { id: string; quarantined: boolean }>(
+      LEADERBOARD_IDENTITY_EVIDENCE_RAW_POINTER_SQL,
+      [input.sourceId, input.timeframe, input.sourceRunId]
+    )
+    return result.rows
+  })
+  if (rows.length !== 1) throw fail('no evidence object recorded for this source run')
+  const pointer = rows[0]
+  const rawObjectId = Number(pointer.id)
+  const integrity = isRecord(pointer.meta) ? pointer.meta.raw_integrity : undefined
+  if (
+    !Number.isSafeInteger(rawObjectId) ||
+    rawObjectId <= 0 ||
+    pointer.quarantined !== false ||
+    !isRecord(integrity) ||
+    integrity.serialization_contract !== STRICT_CANONICAL_JSON_CONTRACT
+  ) {
+    throw fail('pointer row is not a readable strict-canonical evidence object')
+  }
+  const { payload } = await readRawPayload(rawObjectId, pointer)
+  if (strictCanonicalSha256(payload) !== input.expectedPayloadSha256) {
+    throw fail('stored bytes differ from the response the manifest bound')
+  }
+  return payload
 }
 
 const VERIFIED_COPIER_SNAPSHOT_TRUST_RAW_INPUT_FIELDS = Object.freeze([

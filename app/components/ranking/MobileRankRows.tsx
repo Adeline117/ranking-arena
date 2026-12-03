@@ -32,7 +32,13 @@ import { describeRowProvenance } from './row-provenance'
 import type { Trader } from './RankingTable'
 import { normalizeFiniteScore, type SortColumn, type SortDir } from './RankingTableTypes'
 import { getScoreColor } from '@/lib/utils/score-colors'
-import { formatDrawdown, formatROI, NULL_DISPLAY, formatScoreWhole } from '@/lib/utils/format'
+import {
+  formatDrawdown,
+  formatPercentOneDecimal,
+  formatROI,
+  NULL_DISPLAY,
+  formatScoreWhole,
+} from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import { useComparisonStore } from '@/lib/stores/comparisonStore'
 import type { CompareAccountRef } from '@/lib/compare/identity'
@@ -302,6 +308,7 @@ export const TraderMobileRow = memo(
       })
     }
 
+    const showAllTime = rankingPeriod === '90D' && isAllTime90dSource(traderSource)
     const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}${href}` : href
     const roiAria =
       roi != null ? t('roiValueAria').replace('{value}', formatROI(roi)) : t('roiUnknown')
@@ -360,12 +367,6 @@ export const TraderMobileRow = memo(
                     </time>
                   </>
                 )}
-                {rankingPeriod === '90D' && isAllTime90dSource(traderSource) && (
-                  <>
-                    {' '}
-                    <AllTime90dBadge />
-                  </>
-                )}
               </span>
             </span>
           </span>
@@ -385,8 +386,11 @@ export const TraderMobileRow = memo(
           </span>
 
           {/* Secondary metric — all four rendered, html[data-rank-metric] shows one. */}
-          <span className="mrow-m mrow-m-roi">
+          {/* #847: the "All-time" chip sits under the ROI it qualifies (as on
+              desktop). In the source-tag line it overflowed onto the Score. */}
+          <span className={`mrow-m mrow-m-roi${showAllTime ? ' mrow-m-stacked' : ''}`}>
             <Metric value={roi} format="roi" size="md" showArrow as="span" />
+            {showAllTime && <AllTime90dBadge />}
           </span>
           <span className="mrow-m mrow-m-pnl">
             <VerifiedPnlMetric
@@ -412,7 +416,7 @@ export const TraderMobileRow = memo(
               aria-label={winRateContradictory ? t('winRateContradictionRejected') : undefined}
             >
               {winRate != null
-                ? `${estimatedPrefix}${winRate.toFixed(1)}%`
+                ? `${estimatedPrefix}${formatPercentOneDecimal(winRate)}`
                 : winRateContradictory
                   ? NULL_DISPLAY
                   : trader.trades_count === 0

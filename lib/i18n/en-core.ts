@@ -443,7 +443,7 @@ const enCore = {
   // they belong in core to avoid a raw-key flash (worse on ja/ko which seed
   // from en-core until the full dict loads).
   savedHubTitle: 'Saved',
-  savedTabTraders: 'Traders',
+  savedTabTraders: 'Watchlist',
   savedTabPosts: 'Posts',
   watchlistTitle: 'Watchlist',
   myFavorites: 'My Favorites',

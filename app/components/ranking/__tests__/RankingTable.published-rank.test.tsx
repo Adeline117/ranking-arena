@@ -175,6 +175,26 @@ describe('RankingTable persisted rank authority', () => {
     }
   )
 
+  // #874: "rank on exchange" does not fit the rank column and ran into the
+  // Trader header. The header shows the short label; the scope is in its name.
+  it('labels the exchange-scoped rank header with the short text and the scoped name', () => {
+    setViewport(false)
+    render(
+      <RankingTable
+        traders={rankedTraders}
+        loading={false}
+        loggedIn
+        controlledPage={2}
+        serverTotalCount={1_000}
+        exchangeRankOffset={50}
+      />
+    )
+
+    const header = screen.getByLabelText('rankWithinExchange')
+    expect(header).toHaveTextContent(/^rank$/)
+    expect(header).toHaveAttribute('title', 'rankWithinExchangeHint')
+  })
+
   it.each([
     ['desktop row', false, 'published-rank-row'],
     ['mobile card', true, 'published-rank-card'],

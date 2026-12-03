@@ -111,6 +111,14 @@ export interface ParseCtx {
    * from the RAW object's timeframe.
    */
   timeframe?: RankingTimeframe
+  /**
+   * Tier-A only: the identity evidence captured in the same attempt as the
+   * board (LeaderboardCapture.identityEvidence), handed over as the exact
+   * response. A re-parse takes it from the evidence RAW the attempt's
+   * manifest binds by hash. Absent when the attempt recorded none; a parser
+   * must then fall back to what the board rows alone say.
+   */
+  identityEvidence?: { kind: 'uid_roster'; payload: unknown }
 }
 
 // ── Parsed (canonical) rows ──
@@ -157,6 +165,17 @@ export interface ParsedLeaderboardRow {
    * identity signal never sets this, so a real conflict is still rejected.
    */
   traderKindDefaulted?: true
+  /**
+   * Set (always to true) only when the bot identity was read from a roster
+   * captured next to the board (ParseCtx.identityEvidence), not from the row
+   * itself. Example: an MEXC traders/v2 row reporting traderType='NORMAL'
+   * whose uid is in the AI-tab roster. A trader not yet stored is created
+   * with this identity. A trader already stored keeps the stored identity,
+   * because identities are immutable and rejecting the whole board over a
+   * roster entry would take it out of serving; publication logs every such
+   * disagreement. Never combined with traderKindDefaulted.
+   */
+  traderKindFromRoster?: true
   headlineRoi: number | null
   headlinePnl: number | null
   headlineWinRate: number | null

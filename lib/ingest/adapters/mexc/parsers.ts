@@ -71,6 +71,24 @@ function side(v: unknown): 'long' | 'short' | null {
   return null
 }
 
+/**
+ * uids of the AI-tab roster response (GET traders/ai: data.traders[].uid),
+ * empty without evidence. The adapter already rejected a malformed roster at
+ * capture (assertMexcAiRoster); a shape that is not that response is treated
+ * as no roster rather than guessed at.
+ */
+function mexcAiRosterUids(evidence: ParseCtx['identityEvidence']): ReadonlySet<string> {
+  const uids = new Set<string>()
+  if (evidence?.kind !== 'uid_roster') return uids
+  const traders = data(evidence.payload)?.traders
+  if (!Array.isArray(traders)) return uids
+  for (const trader of traders) {
+    const uid = (trader as Dict | null)?.uid
+    if (typeof uid === 'string' || typeof uid === 'number') uids.add(String(uid))
+  }
+  return uids
+}
+
 interface LeaderboardComposite {
   list?: unknown
   aiDetail?: unknown
@@ -118,9 +136,11 @@ function cardRow(
  * staging dedupe, which keeps the better-ranked row — both row shapes carry
  * the bot marking so neither direction loses it.
  */
-export function parseMexcLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLeaderboardPage {
+export function parseMexcLeaderboardPage(raw: unknown, ctx: ParseCtx): ParsedLeaderboardPage {
   const composite = (raw ?? {}) as LeaderboardComposite
   const aiUids = new Set((composite.aiUids ?? []).map(String))
+  // Attempt-bound capture: the AI-tab roster read in the same attempt (#772).
+  const rosterUids = mexcAiRosterUids(ctx.identityEvidence)
 
   let items: Dict[] = []
   let reportedTotal: number | null = null
@@ -144,14 +164,27 @@ export function parseMexcLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLe
 
   const rows: ParsedLeaderboardRow[] = []
   for (let i = 0; i < items.length; i++) {
-    const row = cardRow(items[i], i + 1, aiUids, forceAi)
+    let row = cardRow(items[i], i + 1, aiUids, forceAi)
     if (!row) continue
     if (bare) {
+      // A roster uid is an AI agent even when the row says traderType=NORMAL.
+      // The identity comes from the roster, not the row, so it is marked as
+      // such: publication keeps an already stored identity and logs it.
+      if (row.traderKind === 'human' && rosterUids.has(row.exchangeTraderId)) {
+        row = {
+          ...row,
+          traderKind: 'bot',
+          botStrategy: 'ai',
+          traderKindFromRoster: true,
+        }
+      }
       // The exact traders/v2 response carries no AI-tab roster, and the
       // roster is the authoritative AI signal: roster agents report
       // traderType='NORMAL' on this board (10 of the 675 bot/ai rows of the
       // last legacy snapshot, 2026-08-16). A non-AI row here is therefore an
-      // absence of signal, not proof of a human account (#770).
+      // absence of signal, not proof of a human account (#770). That still
+      // holds with a roster: it lists only the currently enabled agents, so
+      // a uid missing from it is not proven human either.
       if (row.traderKind === 'human') row.traderKindDefaulted = true
       row.headlineMetricSources = {
         ...(row.headlineRoi === null ? {} : { roi: { fieldPath: 'data.content[].roi' } }),

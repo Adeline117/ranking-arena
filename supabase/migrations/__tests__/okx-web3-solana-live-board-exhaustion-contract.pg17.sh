@@ -26,6 +26,10 @@
 #   - a replay, a re-adaptered source, a source without page_size or an
 #     earlier registration refuses with no write
 #   - a role without BYPASSRLS is refused by row-level security, with no write
+#   - without the registration (production 2026-12-03, #882) the database holds
+#     no proof for a board the worker proves under the adapter's declaration,
+#     so arena.record_leaderboard_exhaustion_evidence refuses it (23514); the
+#     same board holds once the registration is applied
 
 set -Eeuo pipefail
 
@@ -248,7 +252,7 @@ expect_failure before_proof "registration before the drift proof" \
   "requires the reported_total_drift proof (20261118114230)"
 
 psql_db postgres -q -f "$DRIFT_PROOF" >/dev/null
-for db in main readaptered no_page_size earlier no_bypassrls; do
+for db in main readaptered no_page_size earlier no_bypassrls unregistered; do
   clone_db postgres "$db"
 done
 
@@ -281,11 +285,14 @@ assert_equal "the seed table does not outlive the applying session" "0" "$(psql_
 # holds <source> <termination> <full pages> <last page rows> <distinct>
 #       <total min> <total max> <total last>
 # builds the completeness block the worker records for a board read in pages
-# of 20 and asks arena.leaderboard_exhaustion_completeness_holds.
-psql_db main -q <<'SQL'
+# of 20 and asks arena.leaderboard_exhaustion_completeness_holds. The block
+# carries the registered declaration, or p_declaration when given (the
+# adapter's own, as the worker writes it whether or not it is registered).
+BOARD_HOLDS_SQL="$(cat <<'SQL'
 CREATE FUNCTION public.okx_web3_board_holds(
   p_source text, p_termination text, p_full_pages integer, p_last_rows integer,
-  p_distinct integer, p_total_min integer, p_total_max integer, p_total_last integer
+  p_distinct integer, p_total_min integer, p_total_max integer, p_total_last integer,
+  p_declaration jsonb DEFAULT NULL
 ) RETURNS boolean
 LANGUAGE sql
 AS $function$
@@ -296,12 +303,12 @@ AS $function$
   ), block AS (
     SELECT pg_catalog.jsonb_build_object(
       'data_contract', 'arena.ingest.leaderboard-exhaustion-completeness@1',
-      'declaration', (
+      'declaration', COALESCE(p_declaration, (
         SELECT contract.declaration
           FROM arena.leaderboard_exhaustion_contracts AS contract
           JOIN arena.sources AS source_row ON source_row.id = contract.source_id
          WHERE source_row.slug = 'okx_web3_solana'
-      ),
+      )),
       'pages', (
         SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
                  'ordinal', page.ordinal,
@@ -341,9 +348,38 @@ AS $function$
   FROM block
 $function$;
 SQL
+)"
+psql_db main -q <<<"$BOARD_HOLDS_SQL"
+psql_db unregistered -q <<<"$BOARD_HOLDS_SQL"
 holds() {
   psql_db main -Atqc "SELECT public.okx_web3_board_holds('$1', '$2', $3, $4, $5, $6, $7, $8)"
 }
+# adapter_holds <db> <termination> <full pages> <last page rows> <distinct>
+#               <total min> <total max> <total last>
+# judges a block carrying the adapter's declaration, registered or not.
+adapter_holds() {
+  psql_db "$1" -Atq -v expected="$EXPECTED" <<SQL
+SELECT public.okx_web3_board_holds(
+  'okx_web3_solana', '$2', $3, $4, $5, $6, $7, $8, :'expected'::jsonb)
+SQL
+}
+
+# ── The registration is what the worker's proof needs (#882) ──
+#
+# 7D on 2026-12-03 (expected_note: 3,815 = 190 pages of 20 and a final page
+# of 15). Production had no okx_web3_solana registration: the worker proved
+# the board under the adapter's declaration, the database held no proof and
+# arena.record_leaderboard_exhaustion_evidence refused the outcome (23514).
+assert_equal "unregistered: the worker's 7D proof does not hold in the database" "f" \
+  "$(adapter_holds unregistered short_page 190 15 3815 3815 3815 3815)"
+assert_equal "unregistered: even a quiet one-page board does not hold" "f" \
+  "$(adapter_holds unregistered short_page 0 7 7 7 7 7)"
+assert_equal "registered: the same 7D proof holds" "t" \
+  "$(adapter_holds main short_page 190 15 3815 3815 3815 3815)"
+assert_equal "registered: 7D at its allowance (38 at 3,815) holds" "t" \
+  "$(adapter_holds main short_page 190 15 3777 3815 3815 3815)"
+assert_equal "registered: 7D above its allowance (39 at 3,815) does not hold" "f" \
+  "$(adapter_holds main short_page 190 15 3776 3815 3815 3815)"
 
 # 3,351 rows = 167 pages of 20 and a final page of 11 (7D, attempt 6303).
 assert_equal "quiet board holds" "t" "$(holds okx_web3_solana short_page 167 11 3351 3351 3351 3351)"

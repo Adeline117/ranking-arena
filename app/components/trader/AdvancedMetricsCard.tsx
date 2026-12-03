@@ -542,6 +542,8 @@ function MetricCard({
   icon?: React.ReactNode
 }) {
   const isNA = value === '—'
+  // #847: a cell without a value is not drawn.
+  if (isNA) return null
 
   return (
     <Box
@@ -603,6 +605,8 @@ function SecondaryBadge({
   negative?: boolean
 }) {
   const isNA = value === '—'
+  // #847: a cell without a value is not drawn.
+  if (isNA) return null
   const color = isNA
     ? tokens.colors.text.tertiary
     : highlight

@@ -133,10 +133,6 @@ const SignalChips = dynamic(() => import('@/app/components/trader/serving/Signal
 const AbilityRadar = dynamic(() => import('@/app/components/trader/serving/AbilityRadar'), {
   ssr: false,
 })
-const RecentActivityCard = dynamic(
-  () => import('@/app/components/trader/serving/RecentActivityCard'),
-  { ssr: false }
-)
 const HoldingDistribution = dynamic(
   () => import('@/app/components/trader/serving/HoldingDistribution'),
   { ssr: false }
@@ -221,6 +217,7 @@ import { useTraderPeriodSync } from './hooks/useTraderPeriodSync'
 import {
   applyHeaderPeriod,
   headerSupportingMetrics,
+  headerLegacyPnl,
   headerPublishedPnl,
   headerWinRateBasis,
   servingHeaderPerformance,
@@ -1309,7 +1306,11 @@ export default function TraderProfileClient({
         entries: headerFirstScreen?.entries,
         accountDetailReady,
       })
-    : { pnl: headerSupporting.pnl, currency: null }
+    : headerLegacyPnl(selectedPeriod, {
+        visible: visibleData,
+        supportingPnl: headerSupporting.pnl,
+        performance: headerPerformance,
+      })
 
   // 即看即算: for a web3 wallet with no on-chain data yet, compute it on demand
   // (bounded) instead of waiting for the 12h rotation, then refetch.
@@ -1578,6 +1579,8 @@ export default function TraderProfileClient({
             roi90d={headerAccountMetrics.roi90d}
             headlineWindow={headerAccountMetrics.headlineWindow}
             arenaScore={headerScoreState === 'scored' ? headerAccountMetrics.arenaScore : null}
+            // #847: the metric cards right below carry the score.
+            scoreShownBelow={!suppressAccountMetrics}
             idleWindow={headerIdleWindow}
             scoreConfidence={headerAccountMetrics.scoreConfidence}
             tradesCount={headerAccountMetrics.tradesCount}
@@ -1643,9 +1646,9 @@ export default function TraderProfileClient({
                 : null
             }
             roi={headerIdleWindow ? null : (headerAccountMetrics.roi90d ?? null)}
-            // #802: a serving account shows its published PnL with the verified
-            // settlement currency; any other PnL has no verified unit and
-            // renders "—" with pnlCurrencyUnverified, never with "$".
+            // #802/#847: a PnL is shown only with the verified settlement
+            // currency of its published row; without one it renders "—" with
+            // pnlCurrencyUnverified, never with "$".
             pnl={headerIdleWindow ? null : headerPnl.pnl}
             pnlCurrency={headerIdleWindow ? null : headerPnl.currency}
             winRate={headerSupporting.winRate}
@@ -1831,19 +1834,11 @@ export default function TraderProfileClient({
                     verifiedTraderProfile={authorizationClaimSource?.profile ?? null}
                     claimedUser={visibleClaimedUser}
                     historyUnderVerification={historyUnderVerification}
+                    recentTradesEnabled={
+                      useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)
+                    }
+                    onTabChange={handleTabChange}
                   />
-                  {/* P2线 2026-07-09: order_records 此前只埋在 Stats 深处 —
-                      Overview 加最近成交预览(共享 React Query 缓存,零重复网络;
-                      能力关/无数据整卡 NULL-collapse)。#694: 放在概览主体之后,
-                      首屏先给核心指标与业绩,不再以成交列表开场。 */}
-                  {useThreeTab && !suppressAccountContent && (
-                    <RecentActivityCard
-                      source={visibleData.source}
-                      exchangeTraderId={visibleData.source_trader_id}
-                      enabled={useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)}
-                      onViewAll={() => handleTabChange('stats')}
-                    />
-                  )}
                 </Box>
 
                 {/* Stats Tab — not mounted until first visit (prevents skeleton flash in SwipeableView) */}

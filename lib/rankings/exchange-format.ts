@@ -1,3 +1,5 @@
+import { formatPercentOneDecimal } from '@/lib/utils/format'
+
 const DISPLAY_LOCALE = 'en-US'
 
 /**
@@ -5,13 +7,10 @@ const DISPLAY_LOCALE = 'en-US'
  * PnL use the site-wide formatROI / formatPnlWithUnit (#826).
  */
 export function formatExchangePercent(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return '—'
-  // #822: a non-zero value below 0.05% keeps its first significant digit.
-  const options: Intl.NumberFormatOptions =
-    value !== 0 && Math.abs(value) < 0.05
-      ? { maximumSignificantDigits: 1 }
-      : { maximumFractionDigits: 1 }
-  return `${value.toLocaleString(DISPLAY_LOCALE, options)}%`
+  // #875: the site-wide non-ROI percentage rule — one decimal, whole values
+  // keep ".0" ("2.0%" next to "2.1%"), a non-zero share below 0.05% is "<0.1%"
+  // (#822: never shown as zero).
+  return formatPercentOneDecimal(value)
 }
 
 export function formatExchangeTraderCount(value: number): string {

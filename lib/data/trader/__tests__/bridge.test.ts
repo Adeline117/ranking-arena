@@ -370,4 +370,18 @@ describe('#802 PnL 结算币种随 pnl 一起透传', () => {
   it('未核验(缺省)为 null，不猜 "$"', () => {
     expect(perf(detail()).pnl_currency).toBeNull()
   })
+
+  it('7D/30D 的盈亏各带本周期榜单行核验的币种，不借用 90D 的', () => {
+    const p = perf(
+      detail({
+        trader: { pnl: 200000, pnlCurrency: 'USDT' },
+        periods: {
+          '30D': { pnl: 300, pnlCurrency: 'USDC' },
+          '7D': { pnl: 70, pnlCurrency: null },
+        },
+      })
+    )
+    expect(p.pnl_currency_30d).toBe('USDC')
+    expect(p.pnl_currency_7d).toBeNull()
+  })
 })

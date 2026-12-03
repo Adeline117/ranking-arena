@@ -3,6 +3,8 @@ import { MobileRankHeader, TraderMobileRow } from '../MobileRankRows'
 import { LS_KEY_MOBILE_METRIC, MOBILE_METRIC_ATTR } from '../mobile-metric'
 import { TraderMetricCells } from '../TraderMetricCells'
 import type { Trader } from '../RankingTable'
+import { RankingPeriodContext } from '../RankingPeriodContext'
+import { getCriticalCss } from '@/lib/performance/critical-css'
 
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   useLanguage: () => ({ t: (key: string) => key, language: 'en' }),
@@ -256,5 +258,50 @@ describe('Desktop metric cells — Score-primary hierarchy', () => {
   it('keeps an off-list current sort (e.g. sortino from a URL) selectable', () => {
     render(<MobileRankHeader sortColumn="sortino" sortDir="asc" onSortChange={jest.fn()} />)
     expect(screen.getByTestId('mobile-rank-sort-select')).toHaveValue('sortino:asc')
+  })
+
+  describe('"All-time" chip (#847)', () => {
+    const hyperliquid: Trader = { ...trader, id: '0xabc', source: 'hyperliquid' }
+    const renderRow = (period: '90D' | '30D') =>
+      render(
+        <RankingPeriodContext.Provider value={period}>
+          <TraderMobileRow
+            trader={hyperliquid}
+            rank={2}
+            language="en"
+            parseSourceInfo={parseSourceInfo}
+          />
+        </RankingPeriodContext.Provider>
+      )
+
+    it('sits under the ROI it qualifies, not in the source-tag line next to the Score', () => {
+      renderRow('90D')
+      const link = screen.getByRole('link')
+      const badge = screen.getByTestId('alltime-90d-badge')
+
+      expect(link.querySelector('.mrow-m-roi')).toContainElement(badge)
+      expect(link.querySelector('.mrow-m-roi')).toHaveClass('mrow-m-stacked')
+      expect(link.querySelector('.mrow-tag')).not.toContainElement(badge)
+      expect(link.querySelector('.mrow-score-cell')).not.toContainElement(badge)
+    })
+
+    it('is absent, with a single-line metric cell, outside the 90D board', () => {
+      renderRow('30D')
+
+      expect(screen.queryByTestId('alltime-90d-badge')).not.toBeInTheDocument()
+      expect(screen.getByRole('link').querySelector('.mrow-m-roi')).not.toHaveClass(
+        'mrow-m-stacked'
+      )
+    })
+
+    it('clips a long source tag instead of letting it run over the Score column', () => {
+      const css = getCriticalCss().replace(/\s+/g, '')
+      const tagRule = css.match(/\.mrow-tag\{[^}]*\}/)?.[0] ?? ''
+
+      expect(tagRule).toContain('max-width:100%')
+      expect(tagRule).toContain('overflow:hidden')
+      expect(tagRule).toContain('text-overflow:ellipsis')
+      expect(css).toContain('.mrow.mrow-m-stacked{flex-direction:column;')
+    })
   })
 })

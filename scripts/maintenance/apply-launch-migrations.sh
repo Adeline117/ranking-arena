@@ -704,6 +704,17 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # (20261129122803), 20261122154211 and 20261127103322 (or its own, replay), so
 # those must not be re-applied after it. The worker release that reads
 # segments probes for the plan function, so either may ship first.
+# 20261203111529 keeps a board judged on its last PASSED snapshot while a
+# crawl that read the whole board (snapshot meta count_population_proof) only
+# waits for the count gate to adopt the board's new size (#883): until this
+# file such a crawl is the board's failed latest attempt and the source leaves
+# the public ranking for the 10-15 hours the gate takes. It replaces only
+# public.arena_score_inputs_publish_bundle_segment_json (its preflight pins
+# the 20261130113729 body) and adds one WHERE clause to one CTE; the output
+# keys are unchanged, so no worker release is coupled to it. Listed right
+# after 20261130113729, which must not be re-applied after it: 113729 would
+# put its own body back. It touches no table 192134 guards, so 192134 stays
+# last.
 # 20261130122719 records, per sealed cohort and source, the published ranks
 # whose score_factors.idle_window is true (new owner-only table + recorder
 # arena.record_publication_source_idle_counts) and adds the public reader
@@ -734,6 +745,25 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # website and scoring worker releases of docs/USDX_RANK_BOARD_DESIGN_2026-11-30.md
 # section 4 serve. It writes no row and moves no head; each season switches at
 # its next publication.
+# 20261130114537 adds lifecycle labels T1-T7 for arena.traders (#736): two
+# new tables arena.trader_lifecycle / arena.trader_lifecycle_refresh_state
+# (no FK, no trigger), arena.refresh_trader_lifecycle_batch (bounded
+# primary-key batches, writes only changed labels) and the service_role
+# lookup public.arena_trader_lifecycle_lookup. No column, trigger or
+# constraint on any existing table; nothing the worker startup gate pins.
+# The worker maintenance step and the opt-in filters skip until the
+# functions exist, so no release order is required. lock_timeout 3 s.
+# 20261130131613 drops eight zero-reference legacy public relations
+# (trader_position_history with tph_2026_05/06, its two materialized views,
+# rank_history, public.leaderboard_snapshots, leaderboard_history,
+# refresh_jobs, score_backtest_snapshots) and five routines that only used
+# them (#735, owner decision D5). Apply it only after
+# scripts/maintenance/archive-legacy-tables.mjs export/verify/upload/
+# verify-remote proved every archive's sha256 in arena-backups-private, and
+# after the website release that retires the snapshot-ranks and
+# score-backtest crons. It follows 135144 (which froze the position history)
+# and refuses on any unreviewed dependent; no later entry references what it
+# drops, and it touches no table 192134 guards.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -860,6 +890,41 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # serving head does not list it, so every season keeps serving. It inserts
 # rows and sets one meta key; it touches no table 192134 guards, so 192134
 # stays last.
+# 20261202191203 lowers bybit_mt5 arena.sources.rate_budget_ms 2500 -> 1000
+# (#860): a 2,052-page board took 1h50 and ranks moving meanwhile left a
+# 96-row gap over the exhaustion allowance. One data row, refused unless the
+# current value is exactly 2500; no catalog change, no serving row, nothing
+# 192134 guards, so it can follow any entry above and 192134 stays last.
+# 20261202212025 lowers bingx_futures arena.sources.rate_budget_ms 2500 -> 1000
+# (#867): a pass of about 92 pages that straddles a board recompute is refused
+# by the exhaustion proof, and a shorter pass straddles fewer. One data row,
+# refused unless the current value is exactly 2500; no catalog change, no
+# serving row (bingx_futures is shadow), nothing 192134 guards, so it can
+# follow any entry above and 192134 stays last.
+# 20261202212443 registers attempt-bound V3 capture for the shadow source
+# bingx_futures (#711): six per-window metric contract rows, its exhaustion
+# contract (reported_total_pages, the account id as row key) and
+# expected_count 2511 -> 1012. It replaces no function and refuses unless the
+# validator admits reported_total_pages, so it follows 20261130133327;
+# registered before the worker that ships the bingx capture, every
+# bingx_futures Tier-A run fails as it does now, so it follows that worker
+# release. bingx_futures is shadow (in no expected set), so it changes no
+# serving row, and it touches no table 192134 guards, so 192134 stays last.
+# 20261203110711 sets bitfinex arena.sources.pagination_kind NULL -> 'numeric'
+# (#881): 20261130120413 registered the bitfinex contracts but left the kind
+# NULL, so every Tier-A run fails before any request. One data value on one
+# row, refused unless the row and its three contracts are exactly as
+# production held them on 2026-12-03 (shadow included), so it follows
+# 20261130120413; no catalog change, no serving row (bitfinex is shadow),
+# nothing 192134 guards, so 192134 stays last.
+# 20261202182549 lets the native rank-publication trust rule grade a V4
+# (manifest@4) board on the attempt evidence its publication bound into the
+# snapshot (#856): a V4 publication writes no metric-trust run, so until this
+# file every PASSED bitget_futures board is isolated as "untrusted". It
+# replaces only arena.rank_publication_native_trust_evidence (its preflight
+# pins the 20261128214042 body) and changes no V3 grade, so it is listed
+# right after the 005542 registration it completes; no table 192134 guards
+# is touched, so 192134 stays last.
 # 20261201102006 registers the mexc_futures profile capture contract (#809;
 # pnl, roi at 30D only: the exchange's own 30D values the derived mexc 30D
 # board ranks on; 90D has no recorded NINETY_DAYS response and stays legacy)
@@ -885,17 +950,6 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # write and select the column by name. No trigger, constraint or index; no row
 # written; touches no table the worker startup gate or 192134 guards.
 # lock_timeout 3 s (retry outside a season publication).
-# 20261130131613 drops eight zero-reference legacy public relations
-# (trader_position_history with tph_2026_05/06, its two materialized views,
-# rank_history, public.leaderboard_snapshots, leaderboard_history,
-# refresh_jobs, score_backtest_snapshots) and five routines that only used
-# them (#735, owner decision D5). Apply it only after
-# scripts/maintenance/archive-legacy-tables.mjs export/verify/upload/
-# verify-remote proved every archive's sha256 in arena-backups-private, and
-# after the website release that retires the snapshot-ranks and
-# score-backtest crons. It follows 135144 (which froze the position history)
-# and refuses on any unreviewed dependent; no later entry references what it
-# drops, and it touches no table 192134 guards.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -962,6 +1016,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261118114212_gmx_attempt_bound_capture_contract.sql
   20261129221307_core_modules_board_backed_freshness.sql
   20261130113530_purge_stale_leaderboard_rank_sources.sql
+  20261130114537_trader_lifecycle_labels.sql
   20261118115310_phemex_attempt_bound_capture_contract.sql
   20261118114254_mexc_futures_total_capture_contract.sql
   20261121000026_register_bitget_cfd_profile_capture_contract.sql
@@ -970,17 +1025,23 @@ POSTDEPLOY_MIGRATIONS=(
   20261130113155_gtrade_attempt_bound_capture_contract.sql
   20261130120413_bitfinex_ranked_snapshot_capture_contract.sql
   20261130113729_score_bundle_platform_segments.sql
+  20261203111529_rank_publication_proven_count_gate_keeps_last_passed.sql
   20261130122719_publication_source_idle_counts.sql
   20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
   20261130133327_bitmart_attempt_bound_capture_contract.sql
   20261130140429_leaderboard_outcome_exhaustion_holds_accepts_v4.sql
   20261201005542_register_bitget_futures_signed_boundary_v4_capture_contract.sql
+  20261202182549_rank_publication_trust_accepts_v4_attempt_bound.sql
   20261201102006_register_mexc_profile_capture_contract.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261130114329_usdx_rank_board_columns.sql
   20261130142226_rank_board_hero_counts.sql
   20261130114330_usdx_rank_board_split_on.sql
   20261130224628_leaderboard_ranks_pnl_currency.sql
+  20261202191203_bybit_mt5_rate_budget_step1.sql
+  20261202212025_bingx_futures_rate_budget_step1.sql
+  20261202212443_bingx_futures_attempt_bound_capture_contract.sql
+  20261203110711_bitfinex_numeric_pagination_kind.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql

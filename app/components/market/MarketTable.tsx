@@ -27,6 +27,8 @@ interface MarketTableProps<T> {
    * 而不是把固定布局的列压扁、裁掉价格/涨跌列(#823)。
    */
   minWidth?: number
+  /** 窄屏:单元格左右内边距收到 8px,给三列留出完整显示空间(#875)。 */
+  dense?: boolean
 }
 
 function MarketTableInner<T>({
@@ -38,6 +40,7 @@ function MarketTableInner<T>({
   rowKey,
   onRowClick,
   minWidth,
+  dense = false,
 }: MarketTableProps<T>) {
   const { t } = useLanguage()
   const [sortKey, setSortKey] = useState(defaultSortKey || '')
@@ -94,8 +97,10 @@ function MarketTableInner<T>({
     borderBottom: `1px solid ${tokens.colors.border.primary}`,
   }
 
+  const cellPadding = `${tokens.spacing[2]} ${dense ? tokens.spacing[2] : tokens.spacing[3]}`
+
   const thStyle = (col: Column<T>): CSSProperties => ({
-    padding: `${tokens.spacing[2]} ${tokens.spacing[3]}`,
+    padding: cellPadding,
     textAlign: col.align || 'right',
     fontSize: tokens.typography.fontSize.xs,
     fontWeight: tokens.typography.fontWeight.medium,
@@ -155,6 +160,8 @@ function MarketTableInner<T>({
         style={{ overflowX: 'auto', maxWidth: '100%' }}
       >
         <table
+          // market-table: 退出全局手机端 table{display:block} 规则,见 globals.css(#875)。
+          className="market-table"
           style={{
             width: '100%',
             minWidth,
@@ -265,7 +272,7 @@ function MarketTableInner<T>({
                     <td
                       key={col.key}
                       style={{
-                        padding: `${tokens.spacing[2]} ${tokens.spacing[3]}`,
+                        padding: cellPadding,
                         textAlign: col.align || 'right',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',

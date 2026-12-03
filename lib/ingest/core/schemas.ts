@@ -27,6 +27,7 @@ export const parsedLeaderboardRowSchema = z
     traderKind: z.enum(['human', 'bot']),
     botStrategy: z.enum(['martingale', 'grid', 'ai']).nullable(),
     traderKindDefaulted: z.literal(true).optional(),
+    traderKindFromRoster: z.literal(true).optional(),
     headlineRoi: nullableFinite,
     headlinePnl: nullableFinite,
     headlineWinRate: nullableFinite,
@@ -50,6 +51,13 @@ export const parsedLeaderboardRowSchema = z
         code: 'custom',
         path: ['traderKindDefaulted'],
         message: 'only the human default identity can be marked as defaulted',
+      })
+    }
+    if (row.traderKindFromRoster && (row.traderKind !== 'bot' || row.traderKindDefaulted)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['traderKindFromRoster'],
+        message: 'only an observed bot identity can be marked as read from a roster',
       })
     }
     const values = {

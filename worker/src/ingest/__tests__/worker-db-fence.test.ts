@@ -3207,3 +3207,185 @@ describe('worker database fenced writes', () => {
     await fence.release()
   })
 })
+
+describe('fenced write connect retry (#811)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  const poolTimeout = () => new Error('timeout exceeded when trying to connect')
+  const fenceLines = (spy: jest.SpyInstance) => spy.mock.calls.map(([line]) => String(line))
+
+  it('replays a pool connect failure before BEGIN and keeps the authority', async () => {
+    const warns = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { connectError: poolTimeout() },
+          { operation: 'write' },
+          { operation: 'release' },
+        ],
+        [],
+        true
+      )
+      const { fence } = await acquireActiveFence(database)
+
+      const write = fence.withFencedWrite(async () => 'saved')
+      await jest.advanceTimersByTimeAsync(1_000)
+      await expect(write).resolves.toBe('saved')
+
+      expect(fenceLines(warns)).toContainEqual(
+        expect.stringMatching(
+          /^\[worker-db-fence\] DB fence write connect failed before BEGIN; retry 1\/3 in 1000 ms, /
+        )
+      )
+      expect(fenceLines(errors).filter((line) => line.includes('DB fence lost'))).toEqual([])
+      expect(fence.state).toBe('active')
+      expect(fence.signal.aborted).toBe(false)
+
+      await fence.release()
+      expect(database.remainingBehaviors).toHaveLength(0)
+    } finally {
+      warns.mockRestore()
+      errors.mockRestore()
+    }
+  })
+
+  it('does not retry when the backoff would leave less than the required write budget', async () => {
+    const warns = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const clock = { now: 1_000 }
+      const database = databaseHarness(
+        [{ operation: 'activate' }, { operation: 'renew' }, { connectError: poolTimeout() }],
+        [],
+        true
+      )
+      let writeConnects = 0
+      const connect = jest.fn(async () => {
+        if (database.remainingBehaviors.length === 1) {
+          writeConnects += 1
+          // The pool timeout ate the budget: the write deadline (at most
+          // start + 120 s write cap) is now 15 s away, under the 20 s floor.
+          clock.now = 1_000 + WORKER_DB_FENCE_WRITE_QUERY_CAP_MS - 15_000
+        }
+        return database.connect()
+      })
+      const result = await acquireWorkerDbFenceAuthority({
+        connect,
+        heartbeat: heartbeat(),
+        monotonicNow: () => clock.now,
+        redis: redisHarness([
+          scriptResult(1, INITIAL_CONTROL_TIME),
+          scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME),
+          scriptResult(1, INITIAL_CONTROL_TIME + 1_000, INITIAL_CONTROL_TIME, 0),
+        ]),
+      })
+      if (result.status !== 'active') throw new Error('expected active fence')
+
+      await expect(result.fence.withFencedWrite(async () => 'must-not-run')).rejects.toMatchObject({
+        code: 'control_plane_unavailable',
+        operation: 'write',
+      })
+
+      expect(writeConnects).toBe(1)
+      expect(fenceLines(warns).filter((line) => line.includes('write connect failed'))).toEqual([])
+      expect(fenceLines(errors).filter((line) => line.includes('DB fence lost'))).toEqual([
+        expect.stringMatching(/^\[ingest-worker\] DB fence lost on write at connect /),
+      ])
+      expect(database.remainingBehaviors).toHaveLength(0)
+    } finally {
+      warns.mockRestore()
+      errors.mockRestore()
+    }
+  })
+
+  it('takes no further connection when the authority is released during the backoff', async () => {
+    const warns = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { connectError: poolTimeout() },
+          { operation: 'release' },
+        ],
+        [],
+        true
+      )
+      const { fence } = await acquireActiveFence(database)
+
+      const write = fence.withFencedWrite(async () => 'must-not-run')
+      const failed = expect(write).rejects.toMatchObject({
+        code: 'invalid_state',
+        operation: 'write',
+      })
+      await jest.advanceTimersByTimeAsync(0)
+      expect(
+        fenceLines(warns).filter((line) => line.includes('write connect failed before BEGIN'))
+      ).toHaveLength(1)
+
+      const released = fence.release()
+      await jest.advanceTimersByTimeAsync(1_000)
+      await failed
+      await released
+
+      expect(database.connect).toHaveBeenCalledTimes(4)
+      expect(fence.state).toBe('released')
+      expect(fenceLines(errors).filter((line) => line.includes('DB fence lost'))).toEqual([])
+      expect(database.remainingBehaviors).toHaveLength(0)
+    } finally {
+      warns.mockRestore()
+      errors.mockRestore()
+    }
+  })
+
+  it('fences at connect once the bounded retries are spent', async () => {
+    const warns = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { connectError: poolTimeout() },
+          { connectError: poolTimeout() },
+          { connectError: poolTimeout() },
+          { connectError: poolTimeout() },
+        ],
+        [],
+        true
+      )
+      const { fence } = await acquireActiveFence(database)
+
+      const write = fence.withFencedWrite(async () => 'must-not-run')
+      const settled = expect(write).rejects.toMatchObject({
+        code: 'control_plane_unavailable',
+        operation: 'write',
+      })
+      await jest.advanceTimersByTimeAsync(1_000 + 2_000 + 4_000)
+      await settled
+
+      expect(
+        fenceLines(warns).filter((line) => line.includes('write connect failed before BEGIN'))
+      ).toHaveLength(3)
+      expect(fenceLines(errors).filter((line) => line.includes('DB fence lost'))).toEqual([
+        expect.stringMatching(
+          /^\[ingest-worker\] DB fence lost on write at connect \(control_plane_unavailable\)/
+        ),
+      ])
+      expect(fence.state).not.toBe('active')
+      expect(database.remainingBehaviors).toHaveLength(0)
+    } finally {
+      warns.mockRestore()
+      errors.mockRestore()
+    }
+  })
+})

@@ -20,8 +20,10 @@ import type { TraderProfile, TraderPerformance } from '@/lib/data/trader'
 import type { EquityCurveData } from '@/app/(app)/u/[handle]/components/types'
 import type { UnregisteredTraderData } from '@/app/(app)/trader/[handle]/TraderProfileClient'
 import { buildTraderClaimLoginHref } from '@/lib/auth/trader-claim-login'
+import { claimMethodForSource } from '@/lib/constants/trader-claim-platforms'
 import type { VerifiedTraderProfileData } from '@/app/components/trader/VerifiedTraderEditor'
 import HistoryVerificationNotice from '@/app/components/trader/HistoryVerificationNotice'
+import RecentActivityCard from '@/app/components/trader/serving/RecentActivityCard'
 
 /** Valid equity curve period keys. */
 type EquityCurvePeriod = keyof EquityCurveData
@@ -131,11 +133,17 @@ export interface OverviewTabProps {
 
   /**
    * Historical performance is quarantined (public /core projection). When
-   * true, the performance card + history charts are replaced by a single
-   * "under verification" line. Rank and ROI are not repeated in it: the
-   * header and the metric cards above already show them (#825).
+   * true, the performance card + history charts are not rendered and the tab
+   * becomes one column: recent trades, similar traders as a grid, then a
+   * single "under verification" line (#874 — the sidebar next to a lone
+   * notice left ~500px blank). Rank and ROI are not repeated: the header and
+   * the metric cards above already show them (#825).
    */
   historyUnderVerification?: boolean
+  /** The source publishes order records: show the recent-trades preview. */
+  recentTradesEnabled?: boolean
+  /** Opens another tab (the recent-trades preview links to Stats). */
+  onTabChange?: (tab: 'stats') => void
 }
 
 export const OverviewTab = React.memo(function OverviewTab({
@@ -158,17 +166,24 @@ export const OverviewTab = React.memo(function OverviewTab({
   verifiedTraderProfile,
   claimedUser,
   historyUnderVerification = false,
+  recentTradesEnabled = false,
+  onTabChange,
 }: OverviewTabProps) {
   const { t } = useLanguage()
   const isAggregateView = hasMultipleAccounts && activeAccount === 'all'
   const showSimilarTraders = !suppressAccountContent && traderSimilar.length > 0
+  // With no charts the main column is short, so similar traders move into it
+  // as a grid instead of standing alone in a sidebar beside blank space.
+  const similarInMainColumn = showSimilarTraders && historyUnderVerification
+  const showSidebar = showSimilarTraders && !similarInMainColumn
+  const openStats = React.useCallback(() => onTabChange?.('stats'), [onTabChange])
 
   return (
     <Box
       className="profile-grid"
       style={{
         display: 'grid',
-        gridTemplateColumns: showSimilarTraders ? '1fr 300px' : '1fr',
+        gridTemplateColumns: showSidebar ? '1fr 300px' : '1fr',
         gap: tokens.spacing[6],
         maxWidth: '100%',
         overflow: 'hidden',
@@ -177,6 +192,7 @@ export const OverviewTab = React.memo(function OverviewTab({
     >
       <Box
         className="stagger-enter"
+        data-testid="overview-main-column"
         style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[6], minWidth: 0 }}
       >
         {/* Aggregated stats card (only when "All" tab is active and user has 2+ accounts) */}
@@ -226,9 +242,15 @@ export const OverviewTab = React.memo(function OverviewTab({
         {!suppressAccountContent && (
           <>
             {historyUnderVerification ? (
-              // Quarantined history: one explicit placeholder instead of a
-              // "--" performance card and empty equity/drawdown/returns charts.
-              <HistoryVerificationNotice />
+              // Quarantined history: no "--" performance card and no empty
+              // equity/drawdown/returns charts. The tab opens with what is
+              // published — the latest trades (NULL-collapses when none).
+              <RecentActivityCard
+                source={data.source}
+                exchangeTraderId={data.source_trader_id}
+                enabled={recentTradesEnabled}
+                onViewAll={onTabChange ? openStats : undefined}
+              />
             ) : traderPerformance ? (
               <OverviewPerformanceCard
                 performance={traderPerformance as ExtendedPerformance}
@@ -236,6 +258,7 @@ export const OverviewTab = React.memo(function OverviewTab({
                 allEquityCurves={traderEquityCurve}
                 source={(traderProfile?.source as string) || data.source}
                 positionSummary={positionSummary}
+                headlineShownAbove
               />
             ) : (
               <Box
@@ -460,6 +483,15 @@ export const OverviewTab = React.memo(function OverviewTab({
               </Box>
             )}
 
+            {similarInMainColumn && (
+              <SectionErrorBoundary>
+                <SimilarTraders traders={traderSimilar} layout="grid" />
+              </SectionErrorBoundary>
+            )}
+
+            {/* One line saying why this tab has no history charts. */}
+            {historyUnderVerification && <HistoryVerificationNotice />}
+
             {/* Verified trader edit OR Claim CTA */}
             {isVerifiedClaimOwner ? (
               <VerifiedTraderEditor
@@ -470,7 +502,11 @@ export const OverviewTab = React.memo(function OverviewTab({
               />
             ) : (
               !isVerifiedTrader &&
-              !claimedUser && (
+              !claimedUser &&
+              // #847: no claim prompt for a source Arena cannot verify — it only
+              // led to a disabled "not supported" button.
+              claimMethodForSource((traderProfile?.source as string) || data.source) !==
+                'unsupported' && (
                 <div
                   style={{
                     display: 'flex',
@@ -522,7 +558,7 @@ export const OverviewTab = React.memo(function OverviewTab({
       </Box>
 
       {/* #825: the sidebar holds similar traders only (no generic community card). */}
-      {showSimilarTraders && (
+      {showSidebar && (
         <Box style={{ minWidth: 0 }}>
           <SectionErrorBoundary>
             <SimilarTraders traders={traderSimilar} />

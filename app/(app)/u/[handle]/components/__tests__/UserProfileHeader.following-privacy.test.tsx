@@ -26,10 +26,6 @@ jest.mock('@/app/components/ui/ProBadge', () => ({
   default: () => null,
   ProBadgeOverlay: () => null,
 }))
-jest.mock('@/app/components/user/LevelBadge', () => ({
-  __esModule: true,
-  default: () => null,
-}))
 
 import UserProfileHeader from '../UserProfileHeader'
 

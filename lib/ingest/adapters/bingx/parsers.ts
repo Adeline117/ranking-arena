@@ -120,13 +120,110 @@ function results(search: unknown): Dict[] {
 }
 
 /**
+ * A BingX board row is one copy-trading ACCOUNT, not one user: a user (uid)
+ * can lead several accounts (apiIdentity), each its own card with its own
+ * figures and its own copy button (#711: 7 of 1,005 uids led two accounts on
+ * 2026-12-03). The ranked identity is therefore the account,
+ * "{uid}_{apiIdentity}", exactly the string the board reports at
+ * traderAccountGradeVO.uidAndApi.
+ *
+ * Both parts are snowflake ids of up to 19 digits, beyond Number's exact
+ * range: the bare JSON numbers trader.uid / rankStat.apiIdentity arrive
+ * rounded. The id is only ever handled as a string, never through Number.
+ */
+export interface BingxAccountId {
+  uid: string
+  apiIdentity: string
+}
+
+const BINGX_ACCOUNT_ID = /^([0-9]{1,20})_([0-9]{1,20})$/
+
+/** Split "{uid}_{apiIdentity}"; anything else is refused, never repaired. */
+export function parseBingxAccountId(value: unknown): BingxAccountId {
+  const match = typeof value === 'string' ? BINGX_ACCOUNT_ID.exec(value) : null
+  if (!match) {
+    throw new TypeError(
+      '[bingx] account id must be "{uid}_{apiIdentity}": two digit runs joined by one underscore'
+    )
+  }
+  return { uid: match[1], apiIdentity: match[2] }
+}
+
+/** True for an account id; false for a pre-#711 trader stored by bare uid. */
+export function isBingxAccountId(value: string): boolean {
+  return BINGX_ACCOUNT_ID.test(value)
+}
+
+/** Where the board reports each window's ranked metric (lib/metric-trust.ts). */
+export function bingxBoardFieldPath(metric: 'roi' | 'pnl', tf: RankingTimeframe): string {
+  return metric === 'roi'
+    ? `data.result[].rankStat.${RATE_KEY[tf]}`
+    : `data.result[].rankStat.${CUM_PNL_KEY[tf]}`
+}
+
+function boardWindow(value: unknown): RankingTimeframe {
+  if (value !== 7 && value !== 30 && value !== 90) {
+    throw new Error('[bingx] leaderboard parse needs the 7d, 30d or 90d window')
+  }
+  return value
+}
+
+/**
  * trader/search page → rows. headline metrics use the requested TF's fields;
  * the full rankStat (every period) + risk rating land on traderMeta/raw so
  * the per-TF profile-stats requirement is met from the board crawl alone.
- * apiIdentity is the profile routing key (kept on traderMeta). The TF comes
- * from the RAW {search, timeframe} envelope (the adapter stores it there).
+ * apiIdentity is the profile routing key (kept on traderMeta). Two RAW shapes:
+ * the verbatim attempt-bound response, and the legacy {search, timeframe}
+ * envelope.
  */
 export function parseBingxLeaderboardPage(payload: unknown, ctx: ParseCtx): ParsedLeaderboardPage {
+  const legacy = payload !== null && typeof payload === 'object' && 'search' in (payload as Dict)
+  return legacy ? parseLegacyBoardEnvelope(payload, ctx) : parseVerbatimBoardPage(payload, ctx)
+}
+
+/**
+ * Verbatim attempt-bound response { code, data: { result, total } } (#711).
+ * The board is window-agnostic (every row carries the 7/30/90-day variants),
+ * so the window is the Tier-A attempt's ctx.timeframe. 7D and 90D are the
+ * same members in the same order as the 30-day board the request asks for,
+ * with that window's figures: they are not separately ranked boards.
+ *
+ * Strict: a row without a well-formed traderAccountGradeVO.uidAndApi fails
+ * the page. Its identity cannot be read exactly from anything else.
+ */
+function parseVerbatimBoardPage(payload: unknown, ctx: ParseCtx): ParsedLeaderboardPage {
+  const root = (payload ?? {}) as Dict
+  if (root.code !== 0) {
+    throw new Error(`[bingx] leaderboard response code ${String(root.code)}`)
+  }
+  const data = root.data as Dict | null | undefined
+  if (!data || !Array.isArray(data.result)) {
+    throw new Error('[bingx] leaderboard response must contain data.result')
+  }
+  const tf = boardWindow(ctx.timeframe)
+  const list = data.result as Dict[]
+  const rows: ParsedLeaderboardRow[] = []
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i]
+    const gradeVO = (item?.traderAccountGradeVO ?? {}) as Dict
+    const account = parseBingxAccountId(gradeVO.uidAndApi)
+    const row = boardRow(item, i, tf, `${account.uid}_${account.apiIdentity}`, account.apiIdentity)
+    row.headlineMetricSources = {
+      ...(row.headlineRoi === null ? {} : { roi: { fieldPath: bingxBoardFieldPath('roi', tf) } }),
+      ...(row.headlinePnl === null ? {} : { pnl: { fieldPath: bingxBoardFieldPath('pnl', tf) } }),
+    }
+    rows.push(row)
+  }
+  return { rows, reportedTotal: int(data.total) }
+}
+
+/**
+ * Pre-#711 RAW: the {search, timeframe} envelope of the legacy stream, whose
+ * traders were stored by bare uid. Re-parsing it keeps that identity, so old
+ * RAW still reads as it was written; those rows are not migrated to account
+ * ids and age out on their own.
+ */
+function parseLegacyBoardEnvelope(payload: unknown, ctx: ParseCtx): ParsedLeaderboardPage {
   const { search, timeframe } = unwrap(payload)
   const tf = (timeframe ?? (Number(ctx.meta?.timeframe) || 30)) as RankingTimeframe
   const rows: ParsedLeaderboardRow[] = []
@@ -135,13 +232,8 @@ export function parseBingxLeaderboardPage(payload: unknown, ctx: ParseCtx): Pars
     const item = list[i]
     const trader = (item.trader ?? {}) as Dict
     const rankStat = (item.rankStat ?? {}) as Dict
-    // CRITICAL: uid + apiIdentity are 19-digit snowflake IDs > 2^53, so the bare
-    // JSON numbers `trader.uid` / `rankStat.apiIdentity` arrive already
-    // float-truncated (…299 → …300, …651 → …00). Recover the EXACT values from
-    // the string field `traderAccountGradeVO.uidAndApi` = "{uid}_{apiIdentity}"
-    // (verified live 2026-07-02 — it is on traderAccountGradeVO, NOT `trader`).
-    // Without this the stored identity is wrong → the detail page / record
-    // harvest 404s for ~every 19-digit trader. Some rows lack the VO → fallback.
+    // uid + apiIdentity are snowflake ids > 2^53: the bare JSON numbers arrive
+    // rounded, so the exact values come from traderAccountGradeVO.uidAndApi.
     const gradeVO = (item.traderAccountGradeVO ?? {}) as Dict
     const uidAndApi =
       typeof gradeVO.uidAndApi === 'string' && gradeVO.uidAndApi.includes('_')
@@ -149,51 +241,61 @@ export function parseBingxLeaderboardPage(payload: unknown, ctx: ParseCtx): Pars
         : null
     const uid = uidAndApi?.[0] ?? trader.uidStr ?? trader.uid
     if (uid === null || uid === undefined) continue
-
-    // Only TF-INDEPENDENT routing facts belong on traderMeta (it is one row
-    // per trader). apiIdentity routes the profile; the per-TF risk rating
-    // (riskLevel{7,30,90}Days, spec §11.12) is preserved in raw.rankStat and
-    // belongs in per-TF trader_stats.extras, NOT here (it would be clobbered
-    // by whichever TF wrote last).
-    const traderMeta: Record<string, unknown> = {}
     const apiIdentity =
       uidAndApi?.[1] ?? (rankStat.apiIdentity !== undefined ? String(rankStat.apiIdentity) : null)
-    if (apiIdentity) traderMeta.bingx_api_identity = apiIdentity
-
-    rows.push({
-      exchangeTraderId: String(uid),
-      rank: i + 1, // sorted list; re-anchored across pages by the caller
-      nickname: typeof trader.nickName === 'string' ? trader.nickName : null,
-      avatarUrlOrigin: typeof trader.avatar === 'string' ? trader.avatar : null,
-      walletAddress: null,
-      traderKind: 'human',
-      botStrategy: null,
-      headlineRoi: parseDisplayPct(rankStat[RATE_KEY[tf]]),
-      headlinePnl: num(rankStat[CUM_PNL_KEY[tf]]),
-      headlineWinRate: pct(rankStat[WIN_KEY[tf]]),
-      // Board IS the stats substrate (profile pass deferred) — the rankStat row
-      // carries the full superset. Backfill the per-TF risk/size columns into
-      // trader_stats (publish headline upsert), matching the blofin pattern:
-      // mdd/sharpe are per-TF; equity (AUM) + follower count are TF-independent.
-      headlineMdd: pct(rankStat[`maxDrawDown${tf}d`]),
-      headlineSharpe: num(rankStat[`sharpe${tf}d`]),
-      headlineAum: parseDisplayPct(rankStat.equity),
-      headlineCopierCount: int(parseDisplayPct(rankStat.strFollowerNum)),
-      // followerEarning = copier PnL, on every board row — was only in
-      // extras.copier_earnings, so the typed copier_pnl column read 0% (audit
-      // 2026-07-03). Lift to the typed column too so it surfaces uniformly.
-      headlineCopierPnl: parseDisplayPct(rankStat.followerEarning),
-      headlineWinPositions: int(rankStat.profitablePositionCount),
-      headlineTotalPositions: int(rankStat.totalPositionCount),
-      // Rich rankStat superset → trader_stats.extras (surfaced by the metric
-      // registry / meta strip with no UI changes). TF-independent overall stats.
-      headlineExtras: bingxBoardExtras(rankStat, tf),
-      traderMeta: Object.keys(traderMeta).length > 0 ? traderMeta : null,
-      raw: item,
-    })
+    rows.push(boardRow(item, i, tf, String(uid), apiIdentity))
   }
   const total = int(((search as Dict)?.data as Dict | undefined)?.total)
   return { rows, reportedTotal: total }
+}
+
+/** One board row's canonical fields for the window `tf`. */
+function boardRow(
+  item: Dict,
+  index: number,
+  tf: RankingTimeframe,
+  exchangeTraderId: string,
+  apiIdentity: string | null
+): ParsedLeaderboardRow {
+  const trader = (item.trader ?? {}) as Dict
+  const rankStat = (item.rankStat ?? {}) as Dict
+  // Only TF-INDEPENDENT routing facts belong on traderMeta (it is one row per
+  // trader). apiIdentity routes the detail page; the per-TF risk rating
+  // (riskLevel{7,30,90}Days, spec §11.12) is preserved in raw.rankStat and
+  // belongs in per-TF trader_stats.extras, NOT here.
+  const traderMeta: Record<string, unknown> = {}
+  if (apiIdentity) traderMeta.bingx_api_identity = apiIdentity
+  return {
+    exchangeTraderId,
+    rank: index + 1, // sorted list; re-anchored across pages by the caller
+    nickname: typeof trader.nickName === 'string' ? trader.nickName : null,
+    avatarUrlOrigin: typeof trader.avatar === 'string' ? trader.avatar : null,
+    walletAddress: null,
+    traderKind: 'human',
+    botStrategy: null,
+    headlineRoi: parseDisplayPct(rankStat[RATE_KEY[tf]]),
+    headlinePnl: num(rankStat[CUM_PNL_KEY[tf]]),
+    headlineWinRate: pct(rankStat[WIN_KEY[tf]]),
+    // Board IS the stats substrate (profile pass deferred) — the rankStat row
+    // carries the full superset. Backfill the per-TF risk/size columns into
+    // trader_stats (publish headline upsert), matching the blofin pattern:
+    // mdd/sharpe are per-TF; equity (AUM) + follower count are TF-independent.
+    headlineMdd: pct(rankStat[`maxDrawDown${tf}d`]),
+    headlineSharpe: num(rankStat[`sharpe${tf}d`]),
+    headlineAum: parseDisplayPct(rankStat.equity),
+    headlineCopierCount: int(parseDisplayPct(rankStat.strFollowerNum)),
+    // followerEarning = copier PnL, on every board row — was only in
+    // extras.copier_earnings, so the typed copier_pnl column read 0% (audit
+    // 2026-07-03). Lift to the typed column too so it surfaces uniformly.
+    headlineCopierPnl: parseDisplayPct(rankStat.followerEarning),
+    headlineWinPositions: int(rankStat.profitablePositionCount),
+    headlineTotalPositions: int(rankStat.totalPositionCount),
+    // Rich rankStat superset → trader_stats.extras (surfaced by the metric
+    // registry / meta strip with no UI changes). TF-independent overall stats.
+    headlineExtras: bingxBoardExtras(rankStat, tf),
+    traderMeta: Object.keys(traderMeta).length > 0 ? traderMeta : null,
+    raw: item,
+  }
 }
 
 /** Rich rankStat fields → trader_stats.extras (mapped to existing registry /

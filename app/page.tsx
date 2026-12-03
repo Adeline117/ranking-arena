@@ -3,6 +3,7 @@ import { getInitialTraders } from '@/lib/getInitialTraders'
 import { getHeroStats } from '@/lib/data/hero-stats'
 import SSRRankingTable from './components/home/SSRRankingTable'
 import HomeHeroSSR from './components/home/HomeHeroSSR'
+import { SIGNED_IN_HERO_BOOTSTRAP_SCRIPT } from './components/home/signed-in-hero'
 import RankingControls from './components/home/RankingControls'
 import HomeFirstPaintShell from './components/home/HomeFirstPaintShell'
 import TopNav from './components/layout/TopNav'
@@ -266,6 +267,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Hom
         {/* SSR Hero — stays visible permanently. Outside #ssr-ranking-table so
           Phase 2 hiding the table doesn't affect it. Shares .home-container
           with the nav, source strip and three-column grid (one left edge). */}
+        {/* #847: signed-in visitors do not get the sign-up hero. Decided in the
+          browser from the locally stored session before the hero paints (see
+          signed-in-hero.ts) — never with cookies(), which would make `/` dynamic. */}
+        <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_HERO_BOOTSTRAP_SCRIPT }} />
         <div id="ssr-hero-shell" className="home-container home-hero-shell">
           <HomeHeroSSR sourceBoardCount={liveSourceBoardCount} />
         </div>

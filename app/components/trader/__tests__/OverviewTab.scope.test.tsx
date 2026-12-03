@@ -1,13 +1,19 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { OverviewTabProps } from '../tabs/OverviewTab'
 
 jest.mock('next/dynamic', () => ({
   __esModule: true,
   default: () =>
-    function DynamicModule() {
-      return <div data-testid="dynamic-module" />
+    function DynamicModule({ layout }: { layout?: string }) {
+      return <div data-testid="dynamic-module" data-layout={layout} />
     },
+}))
+jest.mock('@/app/components/trader/serving/RecentActivityCard', () => ({
+  __esModule: true,
+  default: ({ enabled, onViewAll }: { enabled: boolean; onViewAll?: () => void }) => (
+    <button data-testid="recent-trades" data-enabled={String(enabled)} onClick={onViewAll} />
+  ),
 }))
 jest.mock('next/link', () => ({
   __esModule: true,
@@ -174,5 +180,86 @@ describe('OverviewTab account scope', () => {
     expect(screen.getByTestId('history-verification-notice').textContent).toBe(
       'historyVerificationTitle'
     )
+  })
+
+  // #874: beside a lone notice the similar-trader sidebar left the main column
+  // blank. Without charts the tab is one column that opens with recent trades.
+  it('fills the main column with recent trades and similar traders when history is quarantined', () => {
+    const onTabChange = jest.fn()
+    render(
+      <OverviewTab
+        {...baseProps}
+        hasMultipleAccounts={false}
+        activeAccount="bybit:primary"
+        aggregatedData={null}
+        suppressAccountContent={false}
+        historyUnderVerification
+        recentTradesEnabled
+        onTabChange={onTabChange}
+        traderSimilar={[{ id: 'peer', handle: 'Peer', source: 'bybit' }]}
+      />
+    )
+
+    const main = within(screen.getByTestId('overview-main-column'))
+    expect(main.getByTestId('recent-trades')).toHaveAttribute('data-enabled', 'true')
+    expect(main.getByTestId('history-verification-notice')).toBeInTheDocument()
+    // Every similar-trader module on the page sits in the main column, as a grid.
+    const grids = screen
+      .getAllByTestId('dynamic-module')
+      .filter((node) => node.getAttribute('data-layout') === 'grid')
+    expect(grids).toHaveLength(1)
+    expect(screen.getByTestId('overview-main-column')).toContainElement(grids[0])
+    expect(screen.getByTestId('overview-main-column').parentElement?.children).toHaveLength(1)
+
+    fireEvent.click(main.getByTestId('recent-trades'))
+    expect(onTabChange).toHaveBeenCalledWith('stats')
+  })
+
+  it('keeps similar traders in the sidebar while the charts are shown', () => {
+    render(
+      <OverviewTab
+        {...baseProps}
+        hasMultipleAccounts={false}
+        activeAccount="bybit:primary"
+        aggregatedData={null}
+        suppressAccountContent={false}
+        traderSimilar={[{ id: 'peer', handle: 'Peer', source: 'bybit' }]}
+      />
+    )
+
+    const mainColumn = screen.getByTestId('overview-main-column')
+    expect(mainColumn.parentElement?.children).toHaveLength(2)
+    expect(screen.queryByTestId('recent-trades')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('history-verification-notice')).not.toBeInTheDocument()
+  })
+
+  describe('claim prompt (#847)', () => {
+    const accountProps = {
+      ...baseProps,
+      hasMultipleAccounts: false,
+      aggregatedData: null,
+      suppressAccountContent: false,
+    }
+
+    it('is hidden for a source Arena cannot verify', () => {
+      render(<OverviewTab {...accountProps} activeAccount="bybit:primary" />)
+
+      expect(screen.queryByText('claimYourProfileShort')).not.toBeInTheDocument()
+      expect(screen.queryByText('loginToClaim')).not.toBeInTheDocument()
+    })
+
+    it('stays for a wallet source that can be claimed by signature', () => {
+      render(
+        <OverviewTab
+          {...accountProps}
+          activeAccount="hyperliquid:0xabc"
+          data={{ ...baseProps.data, source: 'hyperliquid', source_trader_id: '0xabc' }}
+          traderProfile={{ id: '0xabc', handle: '0xabc', source: 'hyperliquid' }}
+        />
+      )
+
+      expect(screen.getByText('claimYourProfileShort')).toBeInTheDocument()
+      expect(screen.getByText('loginToClaim')).toBeInTheDocument()
+    })
   })
 })

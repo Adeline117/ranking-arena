@@ -11,6 +11,8 @@ import { isValidScore } from './performance/ScoreBar'
 import type { Period } from './performance/PeriodSelector'
 import { usePeriodStore } from '@/lib/stores/periodStore'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
+import InfoTooltip from '@/app/components/ui/InfoTooltip'
+import PnlContractNotice from './serving/PnlContractNotice'
 import type { ExtendedPerformance } from '@/lib/data/trader-view-contracts'
 
 // Defined in lib so lib/data/serving can build it without importing app/.
@@ -31,6 +33,12 @@ export interface OverviewPerformanceCardProps {
     longPositions: number | null
     shortPositions: number | null
   } | null
+  /**
+   * #847: the page already shows Arena Score / ROI / PnL / win rate / max
+   * drawdown for this period in its headline metric cards, so the card does
+   * not repeat them. Formula disclosures of those values stay as notes.
+   */
+  headlineShownAbove?: boolean
 }
 
 function resolveValidScoreFallback(
@@ -53,6 +61,7 @@ export default function OverviewPerformanceCard({
   lastUpdated,
   source,
   positionSummary,
+  headlineShownAbove = false,
 }: OverviewPerformanceCardProps) {
   void profitableWeeksPct
   const { t } = useLanguage()
@@ -112,6 +121,7 @@ export default function OverviewPerformanceCard({
           roi: performance.roi_7d,
           roiDisclosure: performance.roiDisclosures?.['7D'],
           pnl: performance.pnl_7d,
+          pnlCurrency: performance.pnl_currency_7d,
           pnlDisclosure: performance.pnlDisclosures?.['7D'],
           winRate: performance.win_rate_7d,
           winRateBasis: performance.winRateBases?.['7D'],
@@ -137,6 +147,7 @@ export default function OverviewPerformanceCard({
           roi: performance.roi_30d,
           roiDisclosure: performance.roiDisclosures?.['30D'],
           pnl: performance.pnl_30d,
+          pnlCurrency: performance.pnl_currency_30d,
           pnlDisclosure: performance.pnlDisclosures?.['30D'],
           winRate: performance.win_rate_30d,
           winRateBasis: performance.winRateBases?.['30D'],
@@ -163,6 +174,7 @@ export default function OverviewPerformanceCard({
           roi: performance.roi_90d,
           roiDisclosure: performance.roiDisclosures?.['90D'],
           pnl: only90(performance.pnl),
+          pnlCurrency: only90(performance.pnl_currency),
           pnlDisclosure: only90(performance.pnlDisclosures?.['90D']),
           winRate: only90(performance.win_rate),
           winRateBasis: only90(performance.winRateBases?.['90D']),
@@ -204,6 +216,7 @@ export default function OverviewPerformanceCard({
     roi,
     roiDisclosure,
     pnl,
+    pnlCurrency,
     pnlDisclosure,
     winRate,
     winRateBasis,
@@ -292,15 +305,34 @@ export default function OverviewPerformanceCard({
             }}
           >
             {/* ROI & PnL - 主指标区 Hero Metrics */}
-            <HeroMetrics
-              arenaScore={periodArenaScore}
-              roi={roi}
-              roiDisclosure={roiDisclosure}
-              pnl={pnl}
-              pnlDisclosure={pnlDisclosure}
-              sparklineData={sparklineData}
-              isVisible={isVisible}
-            />
+            {headlineShownAbove ? (
+              (roiDisclosure || pnlDisclosure) && (
+                <Box data-testid="headline-disclosures" style={{ marginBottom: tokens.spacing[4] }}>
+                  {roiDisclosure && (
+                    <Text
+                      size="xs"
+                      color="tertiary"
+                      style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[1] }}
+                    >
+                      {t('gmxMaxCapitalRoiLabel')}
+                      <InfoTooltip text={t('gmxMaxCapitalRoiTooltip')} size={11} />
+                    </Text>
+                  )}
+                  {pnlDisclosure && <PnlContractNotice disclosure={pnlDisclosure} compact />}
+                </Box>
+              )
+            ) : (
+              <HeroMetrics
+                arenaScore={periodArenaScore}
+                roi={roi}
+                roiDisclosure={roiDisclosure}
+                pnl={pnl}
+                pnlCurrency={pnlCurrency}
+                pnlDisclosure={pnlDisclosure}
+                sparklineData={sparklineData}
+                isVisible={isVisible}
+              />
+            )}
 
             {/* 二级指标 - 紧凑徽章布局 */}
             <MetricBadgesGrid
@@ -319,6 +351,7 @@ export default function OverviewPerformanceCard({
               longPositions={positionSummary?.longPositions ?? undefined}
               shortPositions={positionSummary?.shortPositions ?? undefined}
               isVisible={isVisible}
+              hideHeadlineRepeats={headlineShownAbove}
             />
 
             {/* 评分详情 - 免费展示 (period-specific) */}

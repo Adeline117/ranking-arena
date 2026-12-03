@@ -23,6 +23,7 @@ interface NativeMembershipRow {
   timeframe: NativeTimeframe
   headline_roi: number | null
   board_row: Record<string, unknown> | null
+  profile_cursor_updated_at: string | null
 }
 
 export interface NativeCohortTrader {
@@ -36,6 +37,12 @@ export interface NativeCohortTrader {
    * board. Present only with `includeBoardRows`.
    */
   board_rows?: Record<string, Record<string, unknown> | null>
+  /**
+   * When the `profileCursor` marker of this trader was last written (ISO
+   * text), null when the trader has no marker. Present only with
+   * `profileCursor`; Tier-B crawls the oldest first (#894).
+   */
+  profile_cursor_updated_at?: string | null
 }
 
 export interface NativeCohortResult {
@@ -139,7 +146,9 @@ export async function getLatestPassedNativeCohort(
   const stalerThan = options.profileCursor?.stalerThan.toISOString() ?? null
   const { rows: membershipRows } = await getIngestPool().query<NativeMembershipRow>(
     `SELECT t.id, t.exchange_trader_id, t.meta, e.timeframe, e.headline_roi,
-            CASE WHEN $6::boolean THEN e.raw END AS board_row
+            CASE WHEN $6::boolean THEN e.raw END AS board_row,
+            CASE WHEN $3::text IS NOT NULL THEN pc.updated_at::text END
+              AS profile_cursor_updated_at
        FROM arena.leaderboard_entries e
        JOIN arena.traders t ON t.id = e.trader_id
        LEFT JOIN arena.ingest_cursors pc
@@ -167,6 +176,9 @@ export async function getLatestPassedNativeCohort(
       meta: row.meta,
       headline_rois: {},
       ...(options.includeBoardRows ? { board_rows: {} } : {}),
+      ...(cursorKind !== null
+        ? { profile_cursor_updated_at: row.profile_cursor_updated_at ?? null }
+        : {}),
     }
     trader.headline_rois[String(row.timeframe)] = row.headline_roi
     if (trader.board_rows) trader.board_rows[String(row.timeframe)] = row.board_row

@@ -9,7 +9,6 @@ import { formatTimeAgo } from '@/lib/utils/date'
 import { renderContentWithLinks, ARENA_PURPLE } from '@/lib/utils/content'
 import { DynamicCommentsModal as CommentsModal } from '../../ui/Dynamic'
 import { AvatarLink, PostModal, CustomPollCard, PostDetailActions } from '.'
-import LevelBadge from '@/app/components/user/LevelBadge'
 import type { PostWithUserState } from '@/lib/types'
 import type { Comment } from '../hooks/usePostComments'
 import type { ReplyTarget, ReplyTargetSetter } from '../comments/reply-types'
@@ -184,12 +183,6 @@ export default function PostDetailView({
             ? openPost.title
             : translatedListPosts[openPost.id]?.title || openPost.title}
         </div>
-        <AvatarLink
-          handle={openPost.author_handle}
-          avatarUrl={openPost.author_avatar_url}
-          isPro={openPost.author_is_pro}
-          showProBadge={openPost.author_show_pro_badge}
-        />
       </div>
 
       <div
@@ -202,21 +195,18 @@ export default function PostDetailView({
           gap: 6,
         }}
       >
+        {/* #874: the author appears once — avatar and handle here, not also as
+            a second "@handle" link beside a separate avatar. */}
         {openPost.author_handle ? (
-          <Link
-            href={`/u/${encodeURIComponent(openPost.author_handle)}`}
-            style={{
-              color: tokens.colors.text.secondary,
-              textDecoration: 'none',
-              fontWeight: tokens.typography.fontWeight.bold,
-            }}
-          >
-            @{openPost.author_handle}
-          </Link>
+          <AvatarLink
+            handle={openPost.author_handle}
+            avatarUrl={openPost.author_avatar_url}
+            isPro={openPost.author_is_pro}
+            showProBadge={openPost.author_show_pro_badge}
+          />
         ) : (
           <span>user</span>
         )}
-        <LevelBadge exp={openPost.author_exp || 0} size="sm" />
         <span>·</span>
         <span>{formatTimeAgo(openPost.created_at, language as 'zh' | 'en')}</span>
         <span>·</span>

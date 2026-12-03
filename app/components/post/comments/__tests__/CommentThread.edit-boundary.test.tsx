@@ -368,3 +368,21 @@ describe('CommentThread edit draft boundary', () => {
     expect(localStorage.getItem('comment-draft-v2:user:a:edit:post-a:comment-a')).toBeNull()
   })
 })
+
+// #874: the marker was inferred from updated_at, which bulk data operations
+// also move, so every comment on a post read "(edited)".
+describe('CommentThread edited marker', () => {
+  it('does not infer an edit from updated_at', () => {
+    render(
+      <CommentThread
+        {...threadProps({
+          item: { ...commentA, updated_at: '2026-07-16T03:00:00.000Z' },
+          target: null,
+        })}
+      />
+    )
+
+    expect(screen.getByText('canonical A')).toBeInTheDocument()
+    expect(screen.queryByText(/edited/)).not.toBeInTheDocument()
+  })
+})

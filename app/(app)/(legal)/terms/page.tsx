@@ -207,7 +207,17 @@ export default function TermsOfServicePage() {
         >
           {t('legalOnThisPage')}
         </Text>
-        <ol style={{ ...listStyle, marginTop: 0, ...bodyStyle, listStyleType: 'decimal' }}>
+        {/* Section titles carry their own number ("1. …"): no list markers,
+            or every entry reads "1. 1. …" (#874). */}
+        <ol
+          style={{
+            ...listStyle,
+            marginTop: 0,
+            ...bodyStyle,
+            listStyleType: 'none',
+            paddingLeft: 0,
+          }}
+        >
           {SECTIONS.map((s) => (
             <li key={s.id} style={liStyle}>
               <a

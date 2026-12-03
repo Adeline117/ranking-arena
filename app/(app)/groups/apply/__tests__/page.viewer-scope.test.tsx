@@ -16,9 +16,6 @@ jest.mock('@/lib/hooks/useAuthSession', () => ({ useAuthSession: jest.fn() }))
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   useLanguage: () => ({ language: 'en', t: (key: string) => key }),
 }))
-jest.mock('@/app/components/home/hooks/useSubscription', () => ({
-  useSubscription: () => ({ isPro: true }),
-}))
 jest.mock('@/app/components/ui/Toast', () => ({ useToast: jest.fn() }))
 jest.mock('@/lib/hooks/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: jest.fn() }))
 jest.mock('@/lib/api/client', () => ({ authedFetch: jest.fn() }))
@@ -51,23 +48,6 @@ jest.mock('../components/AvatarUploadSection', () => ({
       />
       <span data-testid="avatar-uploading">{uploading ? 'uploading' : 'idle'}</span>
     </div>
-  ),
-}))
-jest.mock('../components/ProGroupOption', () => ({
-  ProGroupOption: ({
-    isPremiumOnly,
-    setIsPremiumOnly,
-  }: {
-    isPremiumOnly: boolean
-    setIsPremiumOnly: (value: boolean) => void
-  }) => (
-    <button
-      data-testid="premium-choice"
-      type="button"
-      onClick={() => setIsPremiumOnly(!isPremiumOnly)}
-    >
-      {isPremiumOnly ? 'premium' : 'standard'}
-    </button>
   ),
 }))
 jest.mock('../components/RoleNameSettings', () => ({
@@ -188,7 +168,6 @@ describe('group application viewer ownership', () => {
     })
     fireEvent.change(screen.getByTestId('avatar-url'), { target: { value: 'https://a/avatar' } })
     fireEvent.change(screen.getByTestId('admin-role-zh'), { target: { value: 'A owner' } })
-    fireEvent.click(screen.getByTestId('premium-choice'))
 
     expect(screen.getByDisplayValue('A 中文名称')).toBeInTheDocument()
     expect(screen.getByDisplayValue('private draft for A')).toBeInTheDocument()
@@ -199,7 +178,6 @@ describe('group application viewer ownership', () => {
     expect(screen.getByDisplayValue('unfinished A English rule')).toBeInTheDocument()
     expect(screen.getByTestId('avatar-url')).toHaveValue('https://a/avatar')
     expect(screen.getByTestId('admin-role-zh')).toHaveValue('A owner')
-    expect(screen.getByTestId('premium-choice')).toHaveTextContent('premium')
 
     const scopeB = synchronizeViewerScope(true, 'user-b')
     currentAuth = authFor('user-b', scopeB.sessionGeneration)
@@ -213,7 +191,6 @@ describe('group application viewer ownership', () => {
     expect(screen.getByPlaceholderText('ruleInputZhPlaceholder')).toHaveValue('')
     expect(screen.getByTestId('avatar-url')).toHaveValue('')
     expect(screen.getByTestId('admin-role-zh')).toHaveValue('管理员')
-    expect(screen.getByTestId('premium-choice')).toHaveTextContent('standard')
     expect(screen.getByTestId('avatar-uploading')).toHaveTextContent('idle')
   })
 

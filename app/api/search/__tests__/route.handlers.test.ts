@@ -225,6 +225,59 @@ describe('trending searches', () => {
     expect(body.fallback).not.toContain('BTC')
   })
 
+  // #874: "hyperliquid" stayed among the pills after its board left the leaderboard.
+  it('drops a trending exchange name whose board is not published', async () => {
+    const repeated = (query: string, times: number) =>
+      Array.from({ length: times }, () => [query, 5] as [string, number])
+    rpcResults.set('arena_visible_sources', {
+      data: [visibleSource('binance_futures', 'Binance', 1000)],
+      error: null,
+    })
+    analytics([
+      ...repeated('btc', 9),
+      ...repeated('binance', 8),
+      ...repeated('hyperliquid', 7),
+      ...repeated('alpha', 6),
+      ...repeated('HL', 5),
+      ...repeated('eth', 4),
+      ...repeated('hyperliquid whale', 3),
+    ])
+
+    const { body } = await call('type=trending')
+
+    expect(body.trending.map((item: { query: string }) => item.query)).toEqual([
+      'btc',
+      'binance',
+      'alpha',
+      'eth',
+      // A longer query that merely mentions the exchange is a real search.
+      'hyperliquid whale',
+    ])
+  })
+
+  it('leaves exchange names out of trending when the published sources cannot be read', async () => {
+    const repeated = (query: string, times: number) =>
+      Array.from({ length: times }, () => [query, 5] as [string, number])
+    analytics([
+      ...repeated('btc', 9),
+      ...repeated('binance', 8),
+      ...repeated('alpha', 6),
+      ...repeated('eth', 5),
+      ...repeated('sol', 4),
+      ...repeated('doge', 3),
+    ])
+
+    const { body } = await call('type=trending')
+
+    expect(body.trending.map((item: { query: string }) => item.query)).toEqual([
+      'btc',
+      'alpha',
+      'eth',
+      'sol',
+      'doge',
+    ])
+  })
+
   it('derives fallback pills from published source boards that the exchange matcher resolves', async () => {
     rpcResults.set('arena_visible_sources', {
       data: [

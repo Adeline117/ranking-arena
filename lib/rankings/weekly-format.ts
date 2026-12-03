@@ -1,5 +1,5 @@
-import { getLocaleFromLanguage } from '@/lib/utils/format'
-import { isContradictoryRoiPnl } from '@/lib/utils/metric-plausibility'
+import { formatPercentOneDecimal, getLocaleFromLanguage } from '@/lib/utils/format'
+import { isContradictoryRoiPnl, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 
 const WEEK_WINDOW_DAYS = 7
 
@@ -51,9 +51,22 @@ export function weeklyTraderHref(exchangeTraderId: string, source: string): stri
   return `/trader/${encodeURIComponent(exchangeTraderId)}?platform=${encodeURIComponent(source)}`
 }
 
+/**
+ * #873: a 0% win rate on a week that made money is the exchange passing a
+ * placeholder 0 through, not a measurement (the #774 rule the homepage already
+ * applies). It is shown as "—" with the reason and sorts as missing. A 0% win
+ * rate on a losing or flat week, or with no known PnL, is left alone.
+ */
+export function isWeeklyWinRateContradictory(row: {
+  winRate: number | null
+  pnl: { value: number } | null
+}): boolean {
+  return isContradictoryWinRate(row.winRate, row.pnl?.value)
+}
+
+/** #875: the site-wide non-ROI percentage rule ("64.0%" next to "58.3%"). */
 export function formatWeeklyWinRate(value: number | null): string {
-  if (value === null) return '—'
-  return `${value.toLocaleString('en-US', { maximumFractionDigits: 1 })}%`
+  return formatPercentOneDecimal(value)
 }
 
 /**
@@ -72,4 +85,56 @@ export function formatWeeklyRange(asOf: string | null, language: string): string
     timeZone: 'UTC',
   })
   return `${formatter.format(start)} – ${formatter.format(end)}`
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * #873: an official exchange contest is shown only while its week is still
+ * running. The reference panel kept "2026 W27" on the page for weeks after the
+ * source stopped refreshing it, next to this week's pooled ranking.
+ *
+ * `endDate` is the contest's last calendar day (YYYY-MM-DD, exchange-local).
+ * The week counts as current until the end of that day in UTC plus one day of
+ * grace for the exchange's own timezone. A date that cannot be read cannot be
+ * shown to be current, so it is treated as expired.
+ */
+export function isOfficialWeekCurrent(week: { endDate: string }, nowMs: number): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(week.endDate)
+  if (!match) return false
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const endDayStart = Date.UTC(year, month - 1, day)
+  const roundTrip = new Date(endDayStart)
+  if (
+    roundTrip.getUTCFullYear() !== year ||
+    roundTrip.getUTCMonth() !== month - 1 ||
+    roundTrip.getUTCDate() !== day
+  ) {
+    return false
+  }
+  return Number.isFinite(nowMs) && nowMs <= endDayStart + 2 * DAY_MS
+}
+
+function formatUtcMinute(ms: number): string {
+  // 2026-12-02T08:57:13.000Z → "2026-12-02 08:57"
+  return new Date(ms).toISOString().slice(0, 16).replace('T', ' ')
+}
+
+/**
+ * #873: the weekly board pools each source's own latest weekly snapshot, so
+ * its numbers are as of those capture times — not "now", and not the time of
+ * the homepage 7D publication. The page states that span in absolute UTC
+ * (identical on server and browser). Unreadable timestamps are ignored; with
+ * none readable there is nothing to state.
+ */
+export function formatWeeklySnapshotSpan(
+  asOfs: readonly (string | null | undefined)[]
+): { oldest: string; newest: string; single: boolean } | null {
+  const times = asOfs
+    .map((value) => (typeof value === 'string' ? Date.parse(value) : Number.NaN))
+    .filter((ms) => Number.isFinite(ms))
+  if (times.length === 0) return null
+  const oldest = formatUtcMinute(Math.min(...times))
+  const newest = formatUtcMinute(Math.max(...times))
+  return { oldest, newest, single: oldest === newest }
 }

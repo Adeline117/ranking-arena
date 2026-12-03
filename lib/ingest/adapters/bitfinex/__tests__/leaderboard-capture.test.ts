@@ -15,6 +15,7 @@ import {
   type LeaderboardCapture,
 } from '../../../fetch/capture'
 import type { FetchSession } from '../../../fetch/types'
+import { BlockedUpstreamError } from '../../../fetch/rate-limiter'
 import { validateLeaderboardRows } from '../../../staging/validate'
 import { attemptBoundEvidenceForCapture } from '../../../testing/attempt-bound-evidence'
 import { resolveHeadlineLineage } from '../../../testing/headline-lineage'
@@ -315,5 +316,102 @@ describe('bitfinex latest ranked snapshot', () => {
       bitfinexAdapter.captureLeaderboard!(session, source({ meta: { board_key: 'plu' } }), 7)
     ).rejects.toThrow('plu_diff board only')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * #881: production held pagination_kind NULL, so every run refused before a
+ * request. These cases pin that refusal and run the capture against the
+ * public board as read on 2026-12-03 (plu_diff:1w, snapshot 2026-11-30:
+ * 193 rows, ranks 1..193, 21 anonymous "-").
+ */
+describe('bitfinex capture with the production source row (#881)', () => {
+  const PROBED = (
+    JSON.parse(readFileSync(join(__dirname, 'fixtures', 'board-1w-2026-12-03.json'), 'utf8')) as {
+      rows: Row[]
+    }
+  ).rows
+
+  /** Each request answers the next entry; anything past them is a bug. */
+  function serveSequence(answers: Array<{ status: number; json: unknown }>): jest.Mock {
+    let call = 0
+    const fetchMock = jest.fn(async () => {
+      const answer = answers[call++]
+      if (!answer) throw new Error('unexpected request')
+      return {
+        ok: answer.status >= 200 && answer.status <= 299,
+        status: answer.status,
+        json: async () => answer.json,
+      } as Response
+    })
+    global.fetch = fetchMock as unknown as typeof fetch
+    return fetchMock
+  }
+
+  it('refuses a NULL pagination_kind before any request', async () => {
+    const fetchMock = serve(BOARD)
+    await expect(
+      bitfinexAdapter.captureLeaderboard!(session, source({ pagination_kind: null }), 7)
+    ).rejects.toThrow('requires numeric sources.pagination_kind')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('binds the probed board: one short page, exhausted and trusted', async () => {
+    expect(PROBED[0][0]).toBe(TS)
+    const { fetchMock, captured, validated, bound } = await capture(7, PROBED)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(captured.terminationReason).toBe('short_page')
+    expect(captured.sourcePages).toHaveLength(1)
+    expect(captured.sourcePages[0].rawPage.payload).toEqual(PROBED)
+    expect(captured.completeness?.ranked_snapshot).toEqual({
+      placeholder_rows: 21,
+      snapshot_timestamps: 1,
+      latest_timestamp: TS,
+      rank_min: 1,
+      rank_max: 193,
+      distinct_ranks: 193,
+    })
+    expect(validated.valid).toHaveLength(172)
+    expect(validated.rejects).toHaveLength(0)
+    expect(bound.built.manifest.population).toMatchObject({
+      observed_row_count: 193,
+      accepted_population: 172,
+      rejected_row_count: 0,
+      deduplicated_row_count: 21,
+    })
+    expect(bound).toMatchObject({ completenessMode: 'exhausted', trustBound: true })
+  })
+
+  it('never trusts an empty board answer', async () => {
+    const { captured, bound } = await capture(7, [])
+    expect(captured.terminationReason).toBe('empty_page')
+    expect(bound.trustBound).toBe(false)
+  })
+
+  it('fails before the board request when discovery answers no snapshot', async () => {
+    // Public probe 2026-12-03: one newest-first discovery read answered [].
+    const fetchMock = serveSequence([{ status: 200, json: [] }])
+    await expect(bitfinexAdapter.captureLeaderboard!(session, source(), 30)).rejects.toThrow(
+      'no plu_diff:1M snapshot timestamp'
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('fails on an HTTP error at discovery, and reports a block to the gate', async () => {
+    serveSequence([{ status: 500, json: ['error', 10020, 'time_interval: invalid'] }])
+    await expect(bitfinexAdapter.captureLeaderboard!(session, source(), 7)).rejects.toThrow(
+      '[bitfinex] HTTP 500'
+    )
+    serveSequence([{ status: 429, json: null }])
+    await expect(bitfinexAdapter.captureLeaderboard!(session, source(), 7)).rejects.toBeInstanceOf(
+      BlockedUpstreamError
+    )
+  })
+
+  it('keeps a blocked board answer as evidence, never as a board', async () => {
+    serve(null, { boardStatus: 429 })
+    await expect(bitfinexAdapter.captureLeaderboard!(session, source(), 7)).rejects.toBeInstanceOf(
+      LeaderboardCaptureUpstreamError
+    )
   })
 })

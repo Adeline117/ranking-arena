@@ -407,7 +407,9 @@ const MAX_FALLBACK_SEARCH_TERMS = 6
  * board (so the pill opens a ranked result list), largest boards first.
  * On a read failure, offer none rather than guess.
  */
-async function publishedExchangeSearchTerms(supabase: PublicSearchSupabase): Promise<string[]> {
+async function publishedExchangeBoards(
+  supabase: PublicSearchSupabase
+): Promise<{ terms: string[]; published: Set<string> | null }> {
   try {
     const { data, error } = await supabase.rpc('arena_visible_sources', { p_season_id: '90D' })
     if (error) throw new Error(error.message)
@@ -422,13 +424,25 @@ async function publishedExchangeSearchTerms(supabase: PublicSearchSupabase): Pro
       terms.push(name)
       if (terms.length >= MAX_FALLBACK_SEARCH_TERMS) break
     }
-    return terms
+    return { terms, published }
   } catch (err) {
     logger.warn('Published source lookup for search pills failed', {
       error: err instanceof Error ? err.message : String(err),
     })
-    return []
+    return { terms: [], published: null }
   }
+}
+
+/**
+ * A trending query that is just an exchange name is offered as a pill only
+ * while that exchange has a published board; otherwise the pill opens a search
+ * for a source the leaderboard does not list (#874: "hyperliquid"). When the
+ * published set is unknown, exchange names are left out rather than guessed.
+ */
+function isUnpublishedExchangeQuery(query: string, published: Set<string> | null): boolean {
+  const platform = matchExchangeName(query)
+  if (!platform) return false
+  return !published || !published.has(platform)
 }
 
 async function handleTrendingSearch(
@@ -448,6 +462,7 @@ async function handleTrendingSearch(
         .limit(1000)
 
       let trendingItems: TrendingSearchItem[] = []
+      const boards = await publishedExchangeBoards(supabase)
 
       if (!error && analyticsData?.length) {
         const queryStats = new Map<string, { count: number; totalResults: number }>()
@@ -468,6 +483,7 @@ async function handleTrendingSearch(
 
         const sortedQueries = Array.from(queryStats.entries())
           .filter(([, stats]) => stats.count >= 3)
+          .filter(([q]) => !isUnpublishedExchangeQuery(q, boards.published))
           .sort(([, a], [, b]) => {
             const scoreA = a.count * 2 + (a.totalResults / a.count) * 0.1
             const scoreB = b.count * 2 + (b.totalResults / b.count) * 0.1
@@ -492,7 +508,7 @@ async function handleTrendingSearch(
       // but only for boards the leaderboard actually publishes, so the pills
       // come from arena_visible_sources rather than a hard-coded list (which
       // once offered Hyperliquid and MEXC while neither was published).
-      const fallbackQueries = await publishedExchangeSearchTerms(supabase)
+      const fallbackQueries = boards.terms
 
       return {
         trending: trendingItems.length >= 5 ? trendingItems : [],

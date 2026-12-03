@@ -54,13 +54,6 @@ const SETTINGS_ITEMS = [
       'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z',
     labelKey: 'settings',
   },
-  {
-    href: '/pricing',
-    iconPath:
-      'M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z',
-    labelKey: 'upgradeToPro',
-    highlight: true,
-  },
 ] as const
 
 /**
@@ -242,7 +235,6 @@ export default function MobileProfileMenu() {
             iconPath={item.iconPath}
             label={t(item.labelKey as TranslationKey)}
             showDivider={i < SETTINGS_ITEMS.length - 1}
-            highlight={'highlight' in item ? item.highlight : false}
           />
         ))}
       </div>
@@ -255,13 +247,11 @@ function MenuItem({
   iconPath,
   label,
   showDivider,
-  highlight = false,
 }: {
   href: string
   iconPath: string
   label: string
   showDivider: boolean
-  highlight?: boolean
 }) {
   return (
     <Link
@@ -275,15 +265,15 @@ function MenuItem({
         textDecoration: 'none',
         minHeight: 52,
         borderBottom: showDivider ? '1px solid var(--color-border-primary)' : 'none',
-        color: highlight ? tokens.colors.accent.primary : 'var(--color-text-primary)',
+        color: 'var(--color-text-primary)',
       }}
     >
       <svg
         width={20}
         height={20}
         viewBox="0 0 24 24"
-        fill={highlight ? tokens.colors.accent.primary : 'none'}
-        stroke={highlight ? tokens.colors.accent.primary : 'var(--color-text-secondary)'}
+        fill="none"
+        stroke="var(--color-text-secondary)"
         strokeWidth={1.5}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -294,7 +284,7 @@ function MenuItem({
         style={{
           flex: 1,
           fontSize: tokens.typography.fontSize.base,
-          fontWeight: highlight ? 600 : 400,
+          fontWeight: tokens.typography.fontWeight.normal,
         }}
       >
         {label}

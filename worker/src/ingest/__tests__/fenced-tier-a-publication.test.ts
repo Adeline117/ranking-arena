@@ -810,6 +810,68 @@ describe('Tier-A trader identity fence (#770)', () => {
     expect(mockPublicationWrite).toHaveBeenCalledTimes(1)
   })
 
+  it('creates a roster-identified trader as bot/ai but keeps a different stored identity and logs it (#772)', async () => {
+    const storedHuman = {
+      ...storedAgent,
+      exchange_trader_id: '11679356',
+      trader_kind: 'human',
+      bot_strategy: null,
+    }
+    const { context, execution } = claimedHarness({ liveTraderRows: [storedAgent, storedHuman] })
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const roster = { traderKind: 'bot', botStrategy: 'ai', traderKindFromRoster: true } as const
+    const input = trustedInput({
+      rows: [
+        boardRow('82064252', roster),
+        boardRow('11679356', { ...roster, rank: 2 }),
+        boardRow('55500001', { ...roster, rank: 3 }),
+      ],
+    })
+
+    try {
+      await expect(
+        publishClaimedTrustedLeaderboardSnapshot(input, context, execution)
+      ).resolves.toEqual({ snapshotId: 88 })
+
+      const published = mockPublishTrustedSnapshot.mock.calls[0][1] as PublishTrustedSnapshotInput
+      expect(published.rows).toEqual([
+        boardRow('82064252', { traderKind: 'bot', botStrategy: 'ai' }),
+        boardRow('11679356', { rank: 2 }),
+        boardRow('55500001', { traderKind: 'bot', botStrategy: 'ai', rank: 3 }),
+      ])
+      expect(published.rows.some((row) => 'traderKindFromRoster' in row)).toBe(false)
+      expect(warn.mock.calls.map(([line]) => String(line))).toEqual([
+        '[tier-a] xt_futures: 1 roster-identified row(s) kept a different stored trader identity: 11679356',
+      ])
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it.each([
+    ['a human identity', { traderKindFromRoster: true }],
+    [
+      'a defaulted row',
+      {
+        traderKind: 'bot',
+        botStrategy: 'ai',
+        traderKindFromRoster: true,
+        traderKindDefaulted: true,
+      },
+    ],
+  ] as const)('refuses a roster marker on %s', async (_label, overrides) => {
+    const { context, execution, withClaimedWrite } = claimedHarness()
+
+    await expect(
+      publishClaimedTrustedLeaderboardSnapshot(
+        trustedInput({ rows: [boardRow('82064252', overrides)] }),
+        context,
+        execution
+      )
+    ).rejects.toMatchObject({ code: 'source_registry_contract_violation' })
+    expect(withClaimedWrite).not.toHaveBeenCalled()
+  })
+
   it('refuses a defaulted marker on a non-default identity', async () => {
     const { context, execution, withClaimedWrite } = claimedHarness()
 
