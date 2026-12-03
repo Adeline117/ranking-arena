@@ -79,6 +79,7 @@ function row(overrides: Record<string, unknown> = {}) {
     safety_limited: false,
     exhaustion_evidence_present: true,
     gated_snapshot_present: false,
+    gated_snapshot_population_proof: null,
     database_now: '2026-11-27 12:30:00+00',
     ...overrides,
   }
@@ -236,6 +237,35 @@ describe('classifyTierAWindowRepublishCandidate', () => {
       reason: 'count_check_gated',
       attemptSeq: 901,
     })
+  })
+
+  it('fails a gated capture without a rescan when its snapshot proved the population (#804)', async () => {
+    for (const proof of ['exhausted', 'reported_population_verified']) {
+      await expect(
+        classify({ gated_snapshot_present: true, gated_snapshot_population_proof: proof })
+      ).resolves.toEqual({ kind: 'gated_proven', attemptSeq: 901, populationProof: proof })
+    }
+  })
+
+  it('still rescans a gated capture whose proof is absent or not a known value', async () => {
+    for (const proof of [null, '', 'true', 'partial']) {
+      await expect(
+        classify({ gated_snapshot_present: true, gated_snapshot_population_proof: proof })
+      ).resolves.toEqual({ kind: 'skip', reason: 'count_check_gated', attemptSeq: 901 })
+    }
+    // A proof without a gated snapshot row is ignored.
+    await expect(
+      classify({ gated_snapshot_present: false, gated_snapshot_population_proof: 'exhausted' })
+    ).resolves.toEqual(expect.objectContaining({ kind: 'candidate' }))
+  })
+
+  it('rescans a proven gated capture after a deploy changed the runner', async () => {
+    await expect(
+      classify(
+        { gated_snapshot_present: true, gated_snapshot_population_proof: 'exhausted' },
+        { gitSha: 'f'.repeat(40) }
+      )
+    ).resolves.toEqual({ kind: 'skip', reason: 'sha_mismatch', attemptSeq: 901 })
   })
 
   it('keeps a fifteen-minute margin below the freshness bound', async () => {
