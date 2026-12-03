@@ -154,8 +154,55 @@ describe('spot-data panels successful empty states', () => {
     expect(headers[1]).toContain('lastPrice')
     expect(headers[2]).toContain('change24h')
     expect(view.container.querySelectorAll('tbody tr:first-child td')).toHaveLength(3)
-    // No per-row favorite toggle and, with nothing saved, no dead filter switch.
-    expect(screen.queryByRole('button', { name: 'favorite' })).toBeNull()
+  })
+
+  it('compact mode keeps favorites: a star in the pair cell toggles and the filter works (#875)', async () => {
+    localStorage.removeItem('market_favorites')
+    const view = render(
+      <SpotMarket
+        spotData={[
+          coin({ id: 'bitcoin', symbol: 'BTC' }),
+          coin({ id: 'ethereum', symbol: 'ETH', rank: 2 }),
+        ]}
+        compact
+      />
+    )
+    await screen.findAllByText('BTC')
+
+    const star = screen.getByRole('button', { name: 'favorite ETH' })
+    // The star lives in the pair cell (first column), not in a column of its own.
+    const firstCells = [...view.container.querySelectorAll('tbody tr td:first-child')]
+    expect(firstCells.some((td) => td.contains(star))).toBe(true)
+    expect(star).toHaveAttribute('aria-pressed', 'false')
+    expect(parseFloat(star.style.width)).toBeGreaterThanOrEqual(32)
+    expect(parseFloat(star.style.height)).toBeGreaterThanOrEqual(32)
+
+    fireEvent.click(star)
+    expect(screen.getByRole('button', { name: 'favorite ETH' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    expect(JSON.parse(localStorage.getItem('market_favorites') ?? '[]')).toEqual(['ethereum'])
+
+    // The favorites filter is always available on phones and narrows the table.
+    const filter = screen.getByRole('button', { name: /^.?\s*favorite\s*1$/ })
+    fireEvent.click(filter)
+    expect(screen.queryByText('BTC')).toBeNull()
+    expect(screen.getByText('ETH')).toBeInTheDocument()
+
+    // Un-starring while filtered removes the row and persists the change.
+    fireEvent.click(screen.getByRole('button', { name: 'favorite ETH' }))
+    expect(screen.queryByText('ETH')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('market_favorites') ?? '[]')).toEqual([])
+  })
+
+  it('compact star does not trigger the row click (#875)', async () => {
+    localStorage.removeItem('market_favorites')
+    const onTokenClick = jest.fn()
+    render(<SpotMarket spotData={[coin()]} compact onTokenClick={onTokenClick} />)
+    await screen.findAllByText('BTC')
+    fireEvent.click(screen.getByRole('button', { name: 'favorite BTC' }))
+    expect(onTokenClick).not.toHaveBeenCalled()
   })
 
   it('compact columns fit a 390px phone without horizontal scroll (#875)', async () => {

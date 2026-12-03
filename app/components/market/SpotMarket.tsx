@@ -160,7 +160,7 @@ function CoinLogo({ symbol, image }: { symbol: string; image?: string }) {
 const EMPTY_FLASHES: FlashMap = {}
 
 // 手机窄屏只留三列:币种 / 价格 / 涨跌(#875)。序号、成交量、市值、收藏列都不渲染,
-// 不靠横向滚动去够屏外的列。
+// 不靠横向滚动去够屏外的列;收藏星标改放在币种单元格里。
 const COMPACT_COLUMNS = new Set(['symbol', 'price', 'change24h'])
 // 列宽按最长内容定:价格 "$0.000007200"(12 位等宽字符),涨跌胶囊 "+115.67%"。
 // symbol 不设宽度:固定布局下它吃掉剩余空间,过长时省略号。
@@ -169,6 +169,8 @@ const COMPACT_COLUMN_WIDTHS: Record<string, string | undefined> = {
   price: '126px',
   change24h: '100px',
 }
+// 手机端币种单元格内收藏星标的点击区(px)。
+const COMPACT_FAV_TAP_SIZE = 32
 // 三列的最小总宽;390px 屏(内容区 366px)下不会出现横向滚动。
 const COMPACT_MIN_WIDTH = 330
 
@@ -184,7 +186,7 @@ export default function SpotMarket({
   onTokenClick?: (token: SpotCoin) => void
   initialData?: SpotCoin[]
   flashes?: FlashMap
-  /** 手机窄屏:只保留 交易对 / 价格 / 涨跌 三列,任何一列都不被裁切(#875)。 */
+  /** 手机窄屏:只保留 交易对 / 价格 / 涨跌 三列,收藏星标在交易对单元格内(#875)。 */
   compact?: boolean
 } = {}) {
   const { t } = useLanguage()
@@ -266,7 +268,43 @@ export default function SpotMarket({
         render: (r) => (
           // flex + minWidth:0:名称在单元格宽度内收缩并显示省略号;此前 inline-flex
           // 子项不收缩,长名称被单元格硬切(#875)。
-          <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <span
+            style={{ display: 'flex', alignItems: 'center', gap: compact ? 6 : 8, minWidth: 0 }}
+          >
+            {/* 手机三列表没有单独的收藏列,星标放在币种单元格最左侧(#875)。 */}
+            {compact && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  toggleFav(r.id)
+                }}
+                aria-pressed={favorites.has(r.id)}
+                aria-label={`${t('favorite')} ${r.symbol}`}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: favorites.has(r.id)
+                    ? tokens.colors.accent.warning
+                    : tokens.colors.text.tertiary,
+                  fontSize: tokens.typography.fontSize.md,
+                  padding: 0,
+                  // 点击区 32px;左移 6px 借用单元格内边距,不挤占名称宽度。
+                  width: COMPACT_FAV_TAP_SIZE,
+                  height: COMPACT_FAV_TAP_SIZE,
+                  minWidth: COMPACT_FAV_TAP_SIZE,
+                  marginLeft: -6,
+                  flexShrink: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: tokens.radius.md,
+                }}
+              >
+                {favorites.has(r.id) ? '\u2605' : '\u2606'}
+              </button>
+            )}
             <CoinLogo symbol={r.symbol} image={r.image} />
             <span
               style={{
@@ -453,51 +491,46 @@ export default function SpotMarket({
             }}
           />
         </div>
-        {/* 手机三列表没有收藏列:只有已存在收藏时才保留这个筛选开关(#875)。 */}
-        {(!compact || favorites.size > 0) && (
-          <button
-            type="button"
-            onClick={() => setShowFavOnly((v) => !v)}
-            aria-pressed={showFavOnly}
-            style={{
-              padding: `${tokens.spacing[3]} ${tokens.spacing[5]}`,
-              background: showFavOnly ? tokens.colors.accent.warning : tokens.glass.bg.medium,
-              color: showFavOnly ? 'var(--color-text-primary)' : tokens.colors.text.secondary,
-              border: showFavOnly ? 'none' : tokens.glass.border.light,
-              borderRadius: tokens.radius.lg,
-              cursor: 'pointer',
-              fontSize: tokens.typography.fontSize.sm,
-              fontWeight: tokens.typography.fontWeight.semibold,
-              whiteSpace: 'nowrap',
-              transition: `all ${tokens.transition.fast}`,
-              minHeight: 44,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              backdropFilter: tokens.glass.blur.sm,
-            }}
-          >
-            <span aria-hidden="true" style={{ fontSize: tokens.typography.fontSize.md }}>
-              {showFavOnly ? '\u2605' : '\u2606'}
+        <button
+          type="button"
+          onClick={() => setShowFavOnly((v) => !v)}
+          aria-pressed={showFavOnly}
+          style={{
+            padding: `${tokens.spacing[3]} ${tokens.spacing[5]}`,
+            background: showFavOnly ? tokens.colors.accent.warning : tokens.glass.bg.medium,
+            color: showFavOnly ? 'var(--color-text-primary)' : tokens.colors.text.secondary,
+            border: showFavOnly ? 'none' : tokens.glass.border.light,
+            borderRadius: tokens.radius.lg,
+            cursor: 'pointer',
+            fontSize: tokens.typography.fontSize.sm,
+            fontWeight: tokens.typography.fontWeight.semibold,
+            whiteSpace: 'nowrap',
+            transition: `all ${tokens.transition.fast}`,
+            minHeight: 44,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            backdropFilter: tokens.glass.blur.sm,
+          }}
+        >
+          <span aria-hidden="true" style={{ fontSize: tokens.typography.fontSize.md }}>
+            {showFavOnly ? '\u2605' : '\u2606'}
+          </span>
+          {t('favorite')}
+          {favorites.size > 0 && (
+            <span
+              style={{
+                padding: '1px 6px',
+                borderRadius: tokens.radius.full,
+                background: showFavOnly ? 'var(--color-overlay-light)' : tokens.colors.bg.tertiary,
+                fontSize: tokens.typography.fontSize.xs,
+                fontWeight: tokens.typography.fontWeight.bold,
+              }}
+            >
+              {favorites.size}
             </span>
-            {t('favorite')}
-            {favorites.size > 0 && (
-              <span
-                style={{
-                  padding: '1px 6px',
-                  borderRadius: tokens.radius.full,
-                  background: showFavOnly
-                    ? 'var(--color-overlay-light)'
-                    : tokens.colors.bg.tertiary,
-                  fontSize: tokens.typography.fontSize.xs,
-                  fontWeight: tokens.typography.fontWeight.bold,
-                }}
-              >
-                {favorites.size}
-              </span>
-            )}
-          </button>
-        )}
+          )}
+        </button>
       </div>
       <MarketTable
         columns={columns}
