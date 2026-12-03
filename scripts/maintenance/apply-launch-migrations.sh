@@ -704,6 +704,17 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # (20261129122803), 20261122154211 and 20261127103322 (or its own, replay), so
 # those must not be re-applied after it. The worker release that reads
 # segments probes for the plan function, so either may ship first.
+# 20261203111529 keeps a board judged on its last PASSED snapshot while a
+# crawl that read the whole board (snapshot meta count_population_proof) only
+# waits for the count gate to adopt the board's new size (#883): until this
+# file such a crawl is the board's failed latest attempt and the source leaves
+# the public ranking for the 10-15 hours the gate takes. It replaces only
+# public.arena_score_inputs_publish_bundle_segment_json (its preflight pins
+# the 20261130113729 body) and adds one WHERE clause to one CTE; the output
+# keys are unchanged, so no worker release is coupled to it. Listed right
+# after 20261130113729, which must not be re-applied after it: 113729 would
+# put its own body back. It touches no table 192134 guards, so 192134 stays
+# last.
 # 20261130122719 records, per sealed cohort and source, the published ranks
 # whose score_factors.idle_window is true (new owner-only table + recorder
 # arena.record_publication_source_idle_counts) and adds the public reader
@@ -996,6 +1007,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130113155_gtrade_attempt_bound_capture_contract.sql
   20261130120413_bitfinex_ranked_snapshot_capture_contract.sql
   20261130113729_score_bundle_platform_segments.sql
+  20261203111529_rank_publication_proven_count_gate_keeps_last_passed.sql
   20261130122719_publication_source_idle_counts.sql
   20261130132622_leaderboard_exhaustion_signed_boundary_proof.sql
   20261130133327_bitmart_attempt_bound_capture_contract.sql
