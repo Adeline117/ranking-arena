@@ -121,6 +121,7 @@ export default function OverviewPerformanceCard({
           roi: performance.roi_7d,
           roiDisclosure: performance.roiDisclosures?.['7D'],
           pnl: performance.pnl_7d,
+          pnlCurrency: performance.pnl_currency_7d,
           pnlDisclosure: performance.pnlDisclosures?.['7D'],
           winRate: performance.win_rate_7d,
           winRateBasis: performance.winRateBases?.['7D'],
@@ -146,6 +147,7 @@ export default function OverviewPerformanceCard({
           roi: performance.roi_30d,
           roiDisclosure: performance.roiDisclosures?.['30D'],
           pnl: performance.pnl_30d,
+          pnlCurrency: performance.pnl_currency_30d,
           pnlDisclosure: performance.pnlDisclosures?.['30D'],
           winRate: performance.win_rate_30d,
           winRateBasis: performance.winRateBases?.['30D'],
@@ -172,6 +174,7 @@ export default function OverviewPerformanceCard({
           roi: performance.roi_90d,
           roiDisclosure: performance.roiDisclosures?.['90D'],
           pnl: only90(performance.pnl),
+          pnlCurrency: only90(performance.pnl_currency),
           pnlDisclosure: only90(performance.pnlDisclosures?.['90D']),
           winRate: only90(performance.win_rate),
           winRateBasis: only90(performance.winRateBases?.['90D']),
@@ -213,6 +216,7 @@ export default function OverviewPerformanceCard({
     roi,
     roiDisclosure,
     pnl,
+    pnlCurrency,
     pnlDisclosure,
     winRate,
     winRateBasis,
@@ -323,6 +327,7 @@ export default function OverviewPerformanceCard({
                 roi={roi}
                 roiDisclosure={roiDisclosure}
                 pnl={pnl}
+                pnlCurrency={pnlCurrency}
                 pnlDisclosure={pnlDisclosure}
                 sparklineData={sparklineData}
                 isVisible={isVisible}

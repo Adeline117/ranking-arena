@@ -67,6 +67,9 @@ export function toTraderPageData(
     pnl_currency: t.pnlCurrency ?? null,
     pnl_7d: p7?.pnl ?? null,
     pnl_30d: p30?.pnl ?? null,
+    // Each period's PnL keeps the currency verified for its own ranking row.
+    pnl_currency_7d: p7?.pnlCurrency ?? null,
+    pnl_currency_30d: p30?.pnlCurrency ?? null,
     win_rate: t.winRate,
     win_rate_7d: p7?.winRate ?? null,
     win_rate_30d: p30?.winRate ?? null,
