@@ -503,10 +503,8 @@ export default function PricingPageClient({
   const features = [
     resolved(t('featureCategoryRanking'), 'featureCategoryRanking', 'Category Rankings'),
     resolved(t('featureScoreBreakdown'), 'featureScoreBreakdown', 'Arena Score Details'),
-    resolved(t('featureProBadge'), 'featureProBadge', 'Pro Badge'),
     resolved(t('featureAdvancedFilter'), 'featureAdvancedFilter', 'Advanced Filters'),
     resolved(t('featureTraderCompare'), 'featureTraderCompare', 'Trader Comparison'),
-    resolved(t('featureProGroups'), 'featureProGroups', 'Pro Groups'),
   ]
 
   const freeFeatures = [

@@ -751,8 +751,8 @@ function CompareContent() {
           </Box>
         )}
 
-        {/* Followed traders */}
-        {isPro && (
+        {/* Followed traders — only when there is something to pick or an error to retry (#848) */}
+        {isPro && (followedTraders.length > 0 || (!!followedError && !followedLoading)) && (
           <Box
             style={{
               marginBottom: tokens.spacing[4],
@@ -772,19 +772,7 @@ function CompareContent() {
               </Box>
             )}
 
-            {!accessToken ? (
-              <Text size="sm" color="tertiary">
-                {t('compareLoginToSelect')}
-              </Text>
-            ) : followedLoading && followedTraders.length === 0 ? (
-              <Text size="sm" color="tertiary">
-                {t('loading')}
-              </Text>
-            ) : followedTraders.length === 0 && !followedError ? (
-              <Text size="sm" color="tertiary">
-                {t('compareNoFollowed')}
-              </Text>
-            ) : followedTraders.length > 0 ? (
+            {followedTraders.length > 0 ? (
               <Box
                 style={{
                   display: 'grid',

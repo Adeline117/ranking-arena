@@ -68,6 +68,8 @@ export default async function HashtagPage({ params }: HashtagPageProps) {
   const { posts } = await getPostsByHashtag(getSupabaseAdmin(), decodedTag, {
     limit: EXISTENCE_PROBE_LIMIT,
   })
+  // 流式渲染下（loading.tsx）此处状态码为 200，只显示未找到界面 + noindex；
+  // 已评估过在 proxy 里先探测以返回真实 404 的方案，成本不值（#846）。
   if (posts.length === 0) notFound()
 
   return <HashtagClient tag={decodedTag} />

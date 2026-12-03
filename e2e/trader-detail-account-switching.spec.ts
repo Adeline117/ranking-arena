@@ -732,12 +732,13 @@ async function expectSyntheticServingView(
       () => requests.firstScreenCalls.filter((call) => subjectsMatch(call.request, subject)).length
     )
     .toBeGreaterThan(0)
-  // History is quarantined: one verification notice carrying only the sealed
-  // public rank/ROI of the exact linked subject, never a performance card.
+  // History is quarantined: one verification notice, never a performance
+  // card. Since #825 the notice carries no numbers (rank and ROI live in the
+  // profile header and metric cards only), so it must not repeat them.
   const notice = page.getByTestId('history-verification-notice').first()
   await expect(notice).toBeVisible()
-  await expect(notice.getByText(`#${MOCK_LINKED_RANK}`, { exact: true })).toBeVisible()
-  await expect(notice.getByText(MOCK_LINKED_ROI_TEXT, { exact: true })).toBeVisible()
+  await expect(notice.getByText(`#${MOCK_LINKED_RANK}`, { exact: true })).toHaveCount(0)
+  await expect(notice.getByText(MOCK_LINKED_ROI_TEXT, { exact: true })).toHaveCount(0)
   await expect(page.locator('.performance-card')).toHaveCount(0)
 
   for (const call of requests.firstScreenCalls) {

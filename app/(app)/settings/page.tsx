@@ -32,7 +32,6 @@ const MobileProfileMenu = dynamic(() => import('@/app/components/profile/MobileP
 })
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import ErrorBoundary from '@/app/components/utils/ErrorBoundary'
-import ErrorState from '@/app/components/ui/ErrorState'
 import Breadcrumb from '@/app/components/ui/Breadcrumb'
 import PageHeader from '@/app/components/ui/PageHeader'
 import { useActiveSection } from './hooks/useActiveSection'
@@ -59,6 +58,14 @@ import { logger } from '@/lib/logger'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { captureSettingsViewer, isSettingsViewerCurrent } from './hooks/settings-viewer-scope'
 import { useBottomOverlayReservation } from '@/lib/hooks/useBottomOverlayReservation'
+
+// Sections whose state and handlers are bound to the loaded profile row.
+// (The profile card itself stays, showing the inline error and retry.)
+const PROFILE_BACKED_SECTION_IDS: ReadonlySet<string> = new Set([
+  'security',
+  'notifications',
+  'privacy',
+])
 
 export function SettingsContent() {
   const router = useRouter()
@@ -234,26 +241,15 @@ export function SettingsContent() {
     )
   }
 
-  if (h.profileLoadFailed) {
-    return (
-      <Box
-        style={{
-          minHeight: '100vh',
-          background: tokens.colors.bg.primary,
-          color: tokens.colors.text.primary,
-        }}
-      >
-        <Box style={{ maxWidth: 800, margin: '0 auto', padding: tokens.spacing[6] }}>
-          <PageHeader title={t('settingsTitle')} compact />
-          <ErrorState
-            description={t('loadFailedRetryShort')}
-            retry={() => void h.loadProfile()}
-            variant="compact"
-          />
-        </Box>
-      </Box>
-    )
-  }
+  // A failed profile load degrades only the sections that are backed by the
+  // profile row (their handlers refuse to act without a loaded profile, so
+  // rendering them would show writable defaults and dead buttons). Wallet,
+  // linked accounts, exchanges, API keys, alerts, membership, export and
+  // logout do not depend on it and stay usable.
+  const profileLoadFailed = h.profileLoadFailed
+  const visibleSectionIds = profileLoadFailed
+    ? SECTION_IDS.filter((sectionId) => !PROFILE_BACKED_SECTION_IDS.has(sectionId))
+    : SECTION_IDS
 
   return (
     <Box
@@ -306,7 +302,7 @@ export function SettingsContent() {
             gap: tokens.spacing[1],
           }}
         >
-          {SECTION_IDS.map((sectionId) => (
+          {visibleSectionIds.map((sectionId) => (
             <button
               key={sectionId}
               onClick={() => scrollToSection(sectionId)}
@@ -363,7 +359,7 @@ export function SettingsContent() {
               scrollbarWidth: 'none',
             }}
           >
-            {SECTION_IDS.map((sectionId) => (
+            {visibleSectionIds.map((sectionId) => (
               <button
                 key={sectionId}
                 onClick={() => scrollToSection(sectionId)}
@@ -409,77 +405,100 @@ export function SettingsContent() {
           {/* Exchange Binding Banner - only for users without bound exchanges */}
           <ExchangeBindingBanner userId={h.userId} />
 
-          <ProfileSection
-            userId={h.userId}
-            email={h.email}
-            handle={h.handle}
-            setHandle={h.setHandle}
-            bio={h.bio}
-            setBio={h.setBio}
-            previewUrl={h.previewUrl}
-            coverPreviewUrl={h.coverPreviewUrl}
-            coverUrl={h.coverUrl}
-            initialHandle={h.initialValuesRef.current?.handle || null}
-            handleAvailable={h.handleAvailable}
-            checkingHandle={h.checkingHandle}
-            touchedHandle={h.touchedFields.handle}
-            markTouched={() => h.markTouched('handle')}
-            onAvatarChange={h.handleAvatarChange}
-            onCoverChange={h.handleCoverChange}
-            onRemoveCover={h.handleRemoveCover}
-          />
+          {profileLoadFailed ? (
+            <SectionCard id="profile" title={t('profileSection')}>
+              <Box
+                role="alert"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                  gap: tokens.spacing[3],
+                }}
+              >
+                <Text size="sm" color="secondary" style={{ lineHeight: 1.6 }}>
+                  {t('settingsProfileLoadFailed')}
+                </Text>
+                <Button variant="secondary" size="sm" onClick={() => void h.loadProfile()}>
+                  {t('retry')}
+                </Button>
+              </Box>
+            </SectionCard>
+          ) : (
+            <ProfileSection
+              userId={h.userId}
+              email={h.email}
+              handle={h.handle}
+              setHandle={h.setHandle}
+              bio={h.bio}
+              setBio={h.setBio}
+              previewUrl={h.previewUrl}
+              coverPreviewUrl={h.coverPreviewUrl}
+              coverUrl={h.coverUrl}
+              initialHandle={h.initialValuesRef.current?.handle || null}
+              handleAvailable={h.handleAvailable}
+              checkingHandle={h.checkingHandle}
+              touchedHandle={h.touchedFields.handle}
+              markTouched={() => h.markTouched('handle')}
+              onAvatarChange={h.handleAvatarChange}
+              onCoverChange={h.handleCoverChange}
+              onRemoveCover={h.handleRemoveCover}
+            />
+          )}
 
-          <SecuritySection
-            email={h.email}
-            newEmail={h.newEmail}
-            setNewEmail={h.setNewEmail}
-            savingEmail={h.savingEmail}
-            onChangeEmail={h.handleChangeEmail}
-            currentPassword={h.currentPassword}
-            setCurrentPassword={h.setCurrentPassword}
-            newPassword={h.newPassword}
-            setNewPassword={h.setNewPassword}
-            confirmNewPassword={h.confirmNewPassword}
-            setConfirmNewPassword={h.setConfirmNewPassword}
-            savingPassword={h.savingPassword}
-            onChangePassword={h.handleChangePassword}
-            passwordResetMode={h.passwordResetMode}
-            setPasswordResetMode={h.setPasswordResetMode}
-            resetCodeSent={h.resetCodeSent}
-            sendingResetCode={h.sendingResetCode}
-            resetCountdown={h.resetCountdown}
-            onSendResetCode={h.handleSendResetCode}
-            twoFAEnabled={h.twoFAEnabled}
-            twoFASetupData={h.twoFASetupData}
-            twoFACode={h.twoFACode}
-            setTwoFACode={h.setTwoFACode}
-            backupCodes={h.backupCodes}
-            twoFALoading={h.twoFALoading}
-            showDisable2FA={h.showDisable2FA}
-            setShowDisable2FA={h.setShowDisable2FA}
-            disablePassword={h.disablePassword}
-            setDisablePassword={h.setDisablePassword}
-            onSetup2FA={h.handleSetup2FA}
-            onVerify2FA={h.handleVerify2FA}
-            onDisable2FA={h.handleDisable2FA}
-            passkeys={h.passkeys}
-            loadingPasskeys={h.loadingPasskeys}
-            passkeyBusy={h.passkeyBusy}
-            newPasskeyName={h.newPasskeyName}
-            setNewPasskeyName={h.setNewPasskeyName}
-            onAddPasskey={h.handleAddPasskey}
-            onRemovePasskey={h.handleRemovePasskey}
-            sessions={h.sessions}
-            loadingSessions={h.loadingSessions}
-            onRevokeSession={h.handleRevokeSession}
-            onRevokeAllSessions={h.handleRevokeAllSessions}
-            touchedFields={{
-              newPassword: h.touchedFields.newPassword,
-              confirmPassword: h.touchedFields.confirmPassword,
-              newEmail: h.touchedFields.newEmail,
-            }}
-            markTouched={h.markTouched}
-          />
+          {!profileLoadFailed && (
+            <SecuritySection
+              email={h.email}
+              newEmail={h.newEmail}
+              setNewEmail={h.setNewEmail}
+              savingEmail={h.savingEmail}
+              onChangeEmail={h.handleChangeEmail}
+              currentPassword={h.currentPassword}
+              setCurrentPassword={h.setCurrentPassword}
+              newPassword={h.newPassword}
+              setNewPassword={h.setNewPassword}
+              confirmNewPassword={h.confirmNewPassword}
+              setConfirmNewPassword={h.setConfirmNewPassword}
+              savingPassword={h.savingPassword}
+              onChangePassword={h.handleChangePassword}
+              passwordResetMode={h.passwordResetMode}
+              setPasswordResetMode={h.setPasswordResetMode}
+              resetCodeSent={h.resetCodeSent}
+              sendingResetCode={h.sendingResetCode}
+              resetCountdown={h.resetCountdown}
+              onSendResetCode={h.handleSendResetCode}
+              twoFAEnabled={h.twoFAEnabled}
+              twoFASetupData={h.twoFASetupData}
+              twoFACode={h.twoFACode}
+              setTwoFACode={h.setTwoFACode}
+              backupCodes={h.backupCodes}
+              twoFALoading={h.twoFALoading}
+              showDisable2FA={h.showDisable2FA}
+              setShowDisable2FA={h.setShowDisable2FA}
+              disablePassword={h.disablePassword}
+              setDisablePassword={h.setDisablePassword}
+              onSetup2FA={h.handleSetup2FA}
+              onVerify2FA={h.handleVerify2FA}
+              onDisable2FA={h.handleDisable2FA}
+              passkeys={h.passkeys}
+              loadingPasskeys={h.loadingPasskeys}
+              passkeyBusy={h.passkeyBusy}
+              newPasskeyName={h.newPasskeyName}
+              setNewPasskeyName={h.setNewPasskeyName}
+              onAddPasskey={h.handleAddPasskey}
+              onRemovePasskey={h.handleRemovePasskey}
+              sessions={h.sessions}
+              loadingSessions={h.loadingSessions}
+              onRevokeSession={h.handleRevokeSession}
+              onRevokeAllSessions={h.handleRevokeAllSessions}
+              touchedFields={{
+                newPassword: h.touchedFields.newPassword,
+                confirmPassword: h.touchedFields.confirmPassword,
+                newEmail: h.touchedFields.newEmail,
+              }}
+              markTouched={h.markTouched}
+            />
+          )}
 
           {/* Wallet Section */}
           <SectionCard id="wallet" title={t('walletSection')} description={t('walletDescription')}>
@@ -491,11 +510,11 @@ export function SettingsContent() {
             </LazyWeb3Boundary>
           </SectionCard>
 
-          {/* Linked Accounts (social logins, OAuth connections) */}
+          {/* Claimed trader accounts (public leaderboard profiles) */}
           <SectionCard
             id="linked-accounts"
             title={t('linkedAccounts')}
-            description={t('linkedAccountsDesc')}
+            description={t('myTraderAccountsDesc')}
           >
             <Link
               href="/settings/linked-accounts"
@@ -550,41 +569,45 @@ export function SettingsContent() {
             </Box>
           </SectionCard>
 
-          <NotificationsSection
-            notifyFollow={h.notifyFollow}
-            setNotifyFollow={h.setNotifyFollow}
-            notifyLike={h.notifyLike}
-            setNotifyLike={h.setNotifyLike}
-            notifyComment={h.notifyComment}
-            setNotifyComment={h.setNotifyComment}
-            notifyMention={h.notifyMention}
-            setNotifyMention={h.setNotifyMention}
-            notifyMessage={h.notifyMessage}
-            setNotifyMessage={h.setNotifyMessage}
-            notifyTraderEvents={h.notifyTraderEvents}
-            setNotifyTraderEvents={h.setNotifyTraderEvents}
-            hapticEnabled={h.hapticEnabled}
-            setHapticEnabled={h.setHapticEnabled}
-            emailDigest={h.emailDigest}
-            onEmailDigestChange={h.handleEmailDigestChange}
-            onToast={showToast}
-            onToggleSave={h.handleNotificationToggleSave}
-          />
+          {!profileLoadFailed && (
+            <NotificationsSection
+              notifyFollow={h.notifyFollow}
+              setNotifyFollow={h.setNotifyFollow}
+              notifyLike={h.notifyLike}
+              setNotifyLike={h.setNotifyLike}
+              notifyComment={h.notifyComment}
+              setNotifyComment={h.setNotifyComment}
+              notifyMention={h.notifyMention}
+              setNotifyMention={h.setNotifyMention}
+              notifyMessage={h.notifyMessage}
+              setNotifyMessage={h.setNotifyMessage}
+              notifyTraderEvents={h.notifyTraderEvents}
+              setNotifyTraderEvents={h.setNotifyTraderEvents}
+              hapticEnabled={h.hapticEnabled}
+              setHapticEnabled={h.setHapticEnabled}
+              emailDigest={h.emailDigest}
+              onEmailDigestChange={h.handleEmailDigestChange}
+              onToast={showToast}
+              onToggleSave={h.handleNotificationToggleSave}
+            />
+          )}
 
-          <PrivacySection
-            showFollowers={h.showFollowers}
-            setShowFollowers={h.setShowFollowers}
-            showFollowing={h.showFollowing}
-            setShowFollowing={h.setShowFollowing}
-            showProBadge={h.showProBadge}
-            setShowProBadge={h.setShowProBadge}
-            dmPermission={h.dmPermission}
-            setDmPermission={h.setDmPermission}
-            blockedUsers={h.blockedUsers}
-            loadingBlockedUsers={h.loadingBlockedUsers}
-            unblockingId={h.unblockingId}
-            onUnblock={h.handleUnblock}
-          />
+          {!profileLoadFailed && (
+            <PrivacySection
+              showFollowers={h.showFollowers}
+              setShowFollowers={h.setShowFollowers}
+              showFollowing={h.showFollowing}
+              setShowFollowing={h.setShowFollowing}
+              showProBadge={h.showProBadge}
+              setShowProBadge={h.setShowProBadge}
+              dmPermission={h.dmPermission}
+              setDmPermission={h.setDmPermission}
+              blockedUsers={h.blockedUsers}
+              loadingBlockedUsers={h.loadingBlockedUsers}
+              unblockingId={h.unblockingId}
+              onUnblock={h.handleUnblock}
+            />
+          )}
 
           {/* Membership / Stripe portal (moved from the deleted /user-center, #819) */}
           <SubscriptionSection />
@@ -592,6 +615,7 @@ export function SettingsContent() {
           <AccountSection
             onLogout={h.handleLogout}
             onDeleteAccount={() => h.setShowDeleteAccountModal(true)}
+            deleteAccountDisabled={profileLoadFailed}
           />
 
           <DeleteAccountModal
