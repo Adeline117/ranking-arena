@@ -3018,6 +3018,12 @@ input[type='search']::-webkit-search-cancel-button:hover {
   border-color: var(--color-accent-primary-60);
 }
 
+/* #847: the hero is a sign-up pitch — not shown to a signed-in visitor. The
+   attribute is set before the hero paints (app/components/home/signed-in-hero.ts). */
+html[data-signed-in] #ssr-hero-shell {
+  display: none;
+}
+
 /* Short neutrality pledge: mobile-only one-liner (see the mobile hero block). */
 .home-hero-neutrality-short {
   display: none;
