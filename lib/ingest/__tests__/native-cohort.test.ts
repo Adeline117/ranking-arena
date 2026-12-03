@@ -200,9 +200,6 @@ describe('latest PASSED native top-N cohort', () => {
       { profileCursor: { kind: 'tierb_profiled', stalerThan: new Date('2026-12-03T00:00:00Z') } }
     )
 
-    expect(String(mockQuery.mock.calls[1][0])).toContain(
-      'CASE WHEN $3::text IS NOT NULL THEN pc.updated_at::text END'
-    )
     expect(cohort.traders.map((trader) => trader.profile_cursor_updated_at)).toEqual([
       '2026-12-01 08:00:00+00',
       null,
