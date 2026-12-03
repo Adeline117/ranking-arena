@@ -136,14 +136,23 @@ export async function captureLeaderboardIdentityEvidence(opts: {
     throw new TypeError('[ingest] identity evidence request must not carry a query or fragment')
   }
   const publicUrl = `${requestUrl.origin}${requestUrl.pathname}`
-  const { status, json } = await opts.session.paced(() =>
-    opts.fetcher({ url: publicUrl, method: 'GET', headers: opts.headers ?? {} })
-  )
-  if (isBlockedStatus(status)) throw new BlockedUpstreamError(status, publicUrl)
-  if (status < 200 || status >= 300) {
-    throw new Error(`[ingest] identity evidence ${status} for ${publicUrl}`)
-  }
-  opts.assertSuccess(json)
+  // The checks run inside the paced callback (as in replayJson) so the
+  // source's circuit and backoff count a blocked or failed answer as one.
+  const { status, json } = await opts.session.paced(async () => {
+    const answered = await opts.fetcher({
+      url: publicUrl,
+      method: 'GET',
+      headers: opts.headers ?? {},
+    })
+    if (isBlockedStatus(answered.status)) {
+      throw new BlockedUpstreamError(answered.status, publicUrl)
+    }
+    if (answered.status < 200 || answered.status >= 300) {
+      throw new Error(`[ingest] identity evidence ${answered.status} for ${publicUrl}`)
+    }
+    opts.assertSuccess(answered.json)
+    return answered
+  })
   // Fails here, not at manifest time, when the answer is not canonical JSON.
   strictCanonicalSha256(json)
   return deepFreezeJson({

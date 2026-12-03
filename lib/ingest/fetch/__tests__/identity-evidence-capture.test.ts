@@ -69,6 +69,40 @@ describe('captureLeaderboardIdentityEvidence', () => {
     await expect(read({ status: 200, json: null }).result).rejects.toThrow(/not a roster/)
   })
 
+  it('counts a blocked or failed answer against the source: the checks run inside paced', async () => {
+    // A session that accounts like the real one: the outcome of the paced
+    // callback is what the circuit and backoff see.
+    const outcomes: string[] = []
+    const accounting = {
+      paced: async <T>(fn: () => Promise<T>) => {
+        try {
+          const result = await fn()
+          outcomes.push('success')
+          return result
+        } catch (error) {
+          outcomes.push(error instanceof BlockedUpstreamError ? 'blocked' : 'failure')
+          throw error
+        }
+      },
+    } as unknown as FetchSession
+
+    await expect(
+      read({ status: 403, json: null }, { session: accounting }).result
+    ).rejects.toBeInstanceOf(BlockedUpstreamError)
+    await expect(
+      read({ status: 429, json: null }, { session: accounting }).result
+    ).rejects.toBeInstanceOf(BlockedUpstreamError)
+    await expect(
+      read({ status: 500, json: roster }, { session: accounting }).result
+    ).rejects.toThrow(/identity evidence 500/)
+    await expect(
+      read({ status: 200, json: { code: 510 } }, { session: accounting }).result
+    ).rejects.toThrow(/not a roster/)
+    await read({ status: 200, json: roster }, { session: accounting }).result
+
+    expect(outcomes).toEqual(['blocked', 'blocked', 'failure', 'failure', 'success'])
+  })
+
   it('refuses a request that carries a query: the recorded request is the whole request', async () => {
     const { requests, result } = read(
       { status: 200, json: roster },
