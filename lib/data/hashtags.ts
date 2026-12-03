@@ -9,7 +9,6 @@ import { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { filterServiceReadablePostRows } from './service-post-audience'
 import { HASHTAG_REGEX_SOURCE, isTopicHashtag } from '@/lib/utils/hashtag'
-import type { PublicHashtagProbe } from '@/lib/hashtags/page-existence'
 
 // Unicode-aware: \w 是 ASCII-only,会把 #比特币 这类 CJK 标签静默丢掉
 // (2026-07-03 修复)。规则与 lib/utils/content.ts 共用 lib/utils/hashtag.ts;
@@ -147,67 +146,6 @@ export async function getTrendingHashtags(
   }
 
   return data || []
-}
-
-/**
- * Does the topic have at least one publicly readable post?
- *
- * Unlike getPostsByHashtag (which degrades query errors to an empty list for
- * the feed), this keeps "the lookup failed" apart from "nothing is there":
- * callers turn 'missing' into a 404, so a database hiccup must stay 'unknown'.
- * The public post audience is re-applied to the service-role rows.
- */
-export async function probePublicHashtag(
-  supabase: SupabaseClient,
-  tag: string,
-  options: { limit?: number } = {}
-): Promise<PublicHashtagProbe> {
-  const { limit = 50 } = options
-  try {
-    const { data: hashtag, error: hashtagError } = await supabase
-      .from('hashtags')
-      .select('id')
-      .eq('tag', tag.toLowerCase())
-      .maybeSingle()
-    if (hashtagError) {
-      logger.warn('[probePublicHashtag] hashtags query error:', hashtagError.message)
-      return 'unknown'
-    }
-    if (!hashtag) return 'missing'
-
-    const { data: joinRows, error: joinRowsError } = await supabase
-      .from('post_hashtags')
-      .select('post_id')
-      .eq('hashtag_id', hashtag.id)
-    if (joinRowsError) {
-      logger.warn('[probePublicHashtag] post_hashtags query error:', joinRowsError.message)
-      return 'unknown'
-    }
-    if (!joinRows || joinRows.length === 0) return 'missing'
-
-    const postIds = joinRows.map((r: { post_id: string }) => r.post_id)
-    const { data: posts, error: postsError } = await supabase
-      .from('posts')
-      .select('id, author_id, group_id')
-      .in('id', postIds)
-      .order('created_at', { ascending: false })
-      .limit(limit)
-    if (postsError) {
-      logger.warn('[probePublicHashtag] posts query error:', postsError.message)
-      return 'unknown'
-    }
-
-    const candidates = (posts || []).filter(
-      (post): post is { id: string; author_id: string | null; group_id: string | null } =>
-        typeof post.id === 'string'
-    )
-    if (candidates.length === 0) return 'missing'
-    const readable = await filterServiceReadablePostRows(supabase, candidates, null)
-    return readable.length > 0 ? 'exists' : 'missing'
-  } catch (err) {
-    logger.error('[probePublicHashtag] probe failed:', err)
-    return 'unknown'
-  }
 }
 
 /**

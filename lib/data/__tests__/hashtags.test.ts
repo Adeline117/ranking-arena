@@ -6,12 +6,7 @@
 
 jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn(), warn: jest.fn() } }))
 
-import {
-  extractHashtags,
-  getTrendingHashtags,
-  getPostsByHashtag,
-  probePublicHashtag,
-} from '../hashtags'
+import { extractHashtags, getTrendingHashtags, getPostsByHashtag } from '../hashtags'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 describe('extractHashtags', () => {
@@ -132,60 +127,5 @@ describe('getPostsByHashtag', () => {
       p_post_id: 'private-post',
       p_actor_id: null,
     })
-  })
-})
-
-describe('probePublicHashtag', () => {
-  it('没有这个话题 / 话题下没有帖子 → missing', async () => {
-    const noTag = queueClient({ hashtags: [{ data: null }] })
-    expect(await probePublicHashtag(noTag.client, 'ghost')).toBe('missing')
-
-    const noPosts = queueClient({
-      hashtags: [{ data: { id: 'h1' } }],
-      post_hashtags: [{ data: [] }],
-    })
-    expect(await probePublicHashtag(noPosts.client, 'btc')).toBe('missing')
-  })
-
-  it('至少一条公开可读帖子 → exists', async () => {
-    const { client } = queueClient({
-      hashtags: [{ data: { id: 'h1' } }],
-      post_hashtags: [{ data: [{ post_id: 'p1' }] }],
-      posts: [{ data: [{ id: 'p1', author_id: 'u1', group_id: null }] }],
-    })
-    expect(await probePublicHashtag(client, 'BTC')).toBe('exists')
-  })
-
-  it('帖子都不对公众可读 → missing(与不存在的话题同一结论,不泄露私有帖子的存在)', async () => {
-    const queued = queueClient({
-      hashtags: [{ data: { id: 'h1' } }],
-      post_hashtags: [{ data: [{ post_id: 'private-post' }] }],
-      posts: [{ data: [{ id: 'private-post', author_id: 'u1', group_id: 'g1' }] }],
-    })
-    queued.rpc.mockResolvedValue({ data: false, error: null })
-    expect(await probePublicHashtag(queued.client, 'btc')).toBe('missing')
-  })
-
-  it.each(['hashtags', 'post_hashtags', 'posts'])(
-    '%s 查询出错 → unknown,绝不当成 missing(否则数据库抖动会把真实话题 404)',
-    async (failingTable) => {
-      const queues: Record<string, Array<{ data?: unknown; error?: unknown }>> = {
-        hashtags: [{ data: { id: 'h1' } }],
-        post_hashtags: [{ data: [{ post_id: 'p1' }] }],
-        posts: [{ data: [{ id: 'p1', author_id: 'u1', group_id: null }] }],
-      }
-      queues[failingTable] = [{ data: null, error: { message: 'boom' } }]
-      const { client } = queueClient(queues)
-      expect(await probePublicHashtag(client, 'btc')).toBe('unknown')
-    }
-  )
-
-  it('客户端抛异常 → unknown', async () => {
-    const client = {
-      from: () => {
-        throw new Error('connection reset')
-      },
-    } as unknown as SupabaseClient
-    expect(await probePublicHashtag(client, 'btc')).toBe('unknown')
   })
 })

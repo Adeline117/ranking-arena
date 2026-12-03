@@ -19,7 +19,6 @@ import {
   type ProxyStrictRateLimitTier,
 } from '@/lib/security/proxy-rate-limit'
 import { shouldFreezeTipCheckout } from '@/lib/security/tip-checkout-cutover'
-import { gateHashtagPage } from '@/lib/hashtags/page-existence'
 
 // Page routes requiring Supabase auth redirect
 const _AUTH_PROTECTED_PAGES = ['/settings', '/favorites', '/inbox', '/my-posts']
@@ -769,23 +768,8 @@ export async function proxy(request: NextRequest) {
   // Server-side redirect disabled because auth uses localStorage (not cookies),
   // so proxy cannot validate session. Each protected page does its own client redirect.
 
-  // /hashtag/[tag]: pages render under loading.tsx, so the status is committed
-  // as 200 before the page can call notFound(). Decide existence here, where a
-  // real 404 is still possible (bounded, fail-open; null for every other path).
-  const hashtagGate = await gateHashtagPage(request)
-  let response: NextResponse
-  if (hashtagGate?.notFound) {
-    // Rewriting to /404 renders the app not-found page with HTTP 404.
-    const notFoundUrl = request.nextUrl.clone()
-    notFoundUrl.pathname = '/404'
-    notFoundUrl.search = ''
-    response = NextResponse.rewrite(notFoundUrl)
-  } else if (hashtagGate) {
-    response = NextResponse.next({ request: { headers: hashtagGate.requestHeaders } })
-  } else {
-    // 继续处理请求
-    response = NextResponse.next()
-  }
+  // 继续处理请求
+  const response = NextResponse.next()
 
   // 添加请求 ID
   response.headers.set('X-Request-ID', requestId)
