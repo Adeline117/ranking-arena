@@ -48,6 +48,7 @@ import {
   COUNT_POPULATION_PROOF_EXHAUSTED,
   COUNT_POPULATION_PROOF_META_KEY,
   COUNT_POPULATION_PROOF_REPORTED_TOTAL,
+  COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY,
   COUNT_SHIFT_ADOPTED_META_KEY,
   type CountPopulationProof,
   type CountVerdict,
@@ -440,6 +441,27 @@ function countPopulationProof(
     : null
 }
 
+/**
+ * Whether an exhaustion proof is corroborated by the exchange's own board
+ * total (count-check.ts COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY). True
+ * only for a proof of COUNT_POPULATION_PROOF_EXHAUSTED whose exhaustion block
+ * is of kind reported_total_drift: that proof was verified against the total
+ * reported on every page, within the declared drift and matching the distinct
+ * rows read. Every other exhaustion kind (token, re-read) proves the end of
+ * the board without an exchange-stated size.
+ */
+function countReportedTotalCorroborated(
+  preparedTrust: PreparedLeaderboardMetricTrust | null,
+  populationProof: CountPopulationProof | null
+): boolean {
+  if (preparedTrust === null || populationProof !== COUNT_POPULATION_PROOF_EXHAUSTED) return false
+  const manifest = preparedTrust.manifest
+  if (!('completeness' in manifest) || !manifest.completeness) return false
+  // Read defensively: anything but the exact kind is "not corroborated".
+  const version: { kind?: unknown } | undefined = manifest.completeness.board_version
+  return version?.kind === 'reported_total_drift'
+}
+
 function expectedLeaderboardCount(input: InternalPublishSnapshotInput): number | null {
   return input.expectedCountOverride !== undefined
     ? input.expectedCountOverride
@@ -511,11 +533,13 @@ async function publishLeaderboardSnapshotTransactionInternal(
   // on this same transaction client. Concurrent publishers can no longer
   // evaluate against a baseline that changed before their own commit.
   const populationProof = input.isDerived ? null : countPopulationProof(preparedTrust, rows.length)
+  const reportedTotalCorroborated = countReportedTotalCorroborated(preparedTrust, populationProof)
   const {
     baseline,
     isBootstrap,
     shifted,
     shiftProvenExhausted,
+    shiftCorroboratedQuorum,
     shiftProvenReportedPopulation,
     shiftPendingConfirmation,
   } = await getCountBaseline(
@@ -527,6 +551,7 @@ async function publishLeaderboardSnapshotTransactionInternal(
       cycleId: input.observationCycleId?.trim() || null,
       baselineGeneration: countBaselineGeneration,
       populationProof,
+      reportedTotalCorroborated,
     },
     client
   )
@@ -576,8 +601,17 @@ async function publishLeaderboardSnapshotTransactionInternal(
         // Every proven snapshot, passing or not: later crawls read it to know
         // which members of their confirming quorum were proven, and how.
         ...(populationProof ? { [COUNT_POPULATION_PROOF_META_KEY]: populationProof } : {}),
+        // Next to the proof, passing or not: lets a later crawl ratify a
+        // downward shift on the shorter corroborated quorum (#893).
+        ...(reportedTotalCorroborated
+          ? { [COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY]: true }
+          : {}),
         // Audit trail: this downward shift was adopted by proof, not an ack.
         ...(shiftProvenExhausted && verdict.passed ? { count_shift_proven_exhausted: true } : {}),
+        // Audit trail: adopted on two corroborated crawls instead of three.
+        ...(shiftCorroboratedQuorum && verdict.passed
+          ? { count_shift_corroborated_quorum: true }
+          : {}),
         ...(shiftProvenReportedPopulation && verdict.passed
           ? { count_shift_proven_reported_population: true }
           : {}),
