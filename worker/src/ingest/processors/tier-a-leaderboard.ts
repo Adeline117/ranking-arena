@@ -49,6 +49,7 @@ import {
   ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_CONTRACT,
   ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_V4_CONTRACT,
   findRegisteredAttemptBoundLeaderboardAcquisitionContract,
+  findRegisteredLeaderboardExhaustionDeclaration,
   finishLeaderboardAcquisitionAttemptInTransaction,
   projectLeaderboardManifestV3Outcome,
   startLeaderboardAcquisitionAttemptInTransaction,
@@ -74,6 +75,7 @@ import {
   strictCanonicalSha256,
 } from '@/lib/ingest/strict-canonical-json'
 import {
+  exhaustionRegistrationIssue,
   isSegmentedPage,
   type LeaderboardExhaustionCompleteness,
 } from '@/lib/ingest/acquisition-exhaustion'
@@ -280,6 +282,26 @@ function throwIfTierACancelled(signal?: AbortSignal): void {
   if (!signal?.aborted) return
   const reason = signal.reason
   throw reason instanceof Error ? reason : new Error('[tier-a] execution cancelled')
+}
+
+/**
+ * Why the database will not record the exhaustion proof of `manifest` for the
+ * source, or null when its declaration is the registered one. A manifest
+ * without a completeness block has no proof to record.
+ */
+async function exhaustionRegistrationIssueFor(
+  sourceId: number,
+  manifest: object
+): Promise<string | null> {
+  const completeness =
+    'completeness' in manifest
+      ? (manifest.completeness as LeaderboardExhaustionCompleteness | undefined)
+      : undefined
+  if (completeness === undefined) return 'the manifest carries no completeness block'
+  return exhaustionRegistrationIssue(
+    completeness.declaration,
+    await findRegisteredLeaderboardExhaustionDeclaration(sourceId)
+  )
 }
 
 function canonicalAttemptObservationCycleId(value: string | null, sourceSlug: string): string {
@@ -2200,6 +2222,26 @@ export async function processTierA(
                 },
               }
         await recordInventory()
+
+        failureStage = 'attempt_finalize'
+        failureReason = 'attempt_finalize_failed'
+        if (artifactSet.projection.exhaustionVerified) {
+          // The database records an exhaustion proof only under the source's
+          // registered declaration. Without it, finalizing as exhausted would
+          // abort the finalization transaction (23514) and leave the attempt
+          // open; fail the attempt here instead, with the reason (#882).
+          throwIfTierACancelled(executionSignal)
+          const issue = await exhaustionRegistrationIssueFor(
+            src.id,
+            attemptBoundBuilt.built.manifest
+          )
+          throwIfTierACancelled(executionSignal)
+          if (issue !== null) {
+            throw new Error(
+              `[tier-a] ${src.slug} ${timeframe}d exhaustion proof cannot be recorded: ${issue}`
+            )
+          }
+        }
 
         attemptLifecycle = 'finalizing'
         finalizationPriorFailures = capturedError ? [capturedError] : []

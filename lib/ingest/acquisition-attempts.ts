@@ -23,6 +23,7 @@ import {
   type LeaderboardAcquisitionManifestV3,
   type LeaderboardAcquisitionManifestV4,
 } from './acquisition-manifest'
+import { LEADERBOARD_EXHAUSTION_COMPLETENESS_CONTRACT } from './acquisition-exhaustion'
 import type { RankingTimeframe } from './core/types'
 import { ingestClientConnect, type IngestQueryExecutor } from './db'
 import { strictCanonicalJson, strictCanonicalSha256 } from './strict-canonical-json'
@@ -273,6 +274,11 @@ interface CaptureContractRow {
   requires_runner_git_sha: boolean
 }
 
+interface ExhaustionContractRow {
+  completeness_contract: string
+  declaration: unknown
+}
+
 interface TerminalProjection {
   terminalState: LeaderboardAcquisitionTerminalState
   acquisitionState: LeaderboardAcquisitionState
@@ -371,6 +377,12 @@ const CLAIMED_FINISH_SQL = `SELECT
     p_execution_claim_id => $26::uuid,
     p_execution_generation_seq => $27::bigint
   )`
+
+const LEADERBOARD_EXHAUSTION_CONTRACT_SQL = `SELECT
+    completeness_contract,
+    declaration
+  FROM arena.leaderboard_exhaustion_contracts
+  WHERE source_id = $1::smallint`
 
 const ATTEMPT_BOUND_CAPTURE_CONTRACT_SQL = `SELECT
     capture_contract,
@@ -697,6 +709,34 @@ export async function findRegisteredAttemptBoundLeaderboardAcquisitionContract(
     throw new Error('[ingest] attempt-bound leaderboard capture registry is inconsistent')
   }
   return input.captureContract
+}
+
+/**
+ * The source's registered exhausted-completeness declaration
+ * (arena.leaderboard_exhaustion_contracts), or null when it has none. The
+ * table is append-only with one row per source and has the same read grant
+ * and policy as arena.leaderboard_capture_contracts. The database records an
+ * exhaustion proof only under this exact declaration, so the worker reads it
+ * before finalizing an attempt as exhausted (exhaustionRegistrationIssue).
+ */
+export async function findRegisteredLeaderboardExhaustionDeclaration(
+  sourceId: number
+): Promise<unknown> {
+  assertSafeInteger(sourceId, 'source id', 1)
+  if (sourceId > 32_767) {
+    throw new TypeError('[ingest] leaderboard acquisition source id is invalid')
+  }
+  const rows = await queryOnce<ExhaustionContractRow>(LEADERBOARD_EXHAUSTION_CONTRACT_SQL, [
+    sourceId,
+  ])
+  if (rows.length === 0) return null
+  if (rows.length !== 1) {
+    throw new Error('[ingest] leaderboard exhaustion contract registry is ambiguous')
+  }
+  if (rows[0].completeness_contract !== LEADERBOARD_EXHAUSTION_COMPLETENESS_CONTRACT) {
+    throw new Error('[ingest] leaderboard exhaustion contract registry is inconsistent')
+  }
+  return rows[0].declaration
 }
 
 /**

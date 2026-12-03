@@ -37,6 +37,8 @@
 
 import { z } from 'zod'
 
+import { strictCanonicalJson } from './strict-canonical-json'
+
 export const LEADERBOARD_EXHAUSTION_COMPLETENESS_CONTRACT =
   'arena.ingest.leaderboard-exhaustion-completeness@1' as const
 
@@ -279,6 +281,33 @@ export const leaderboardExhaustionDeclarationSchema = z
 export type LeaderboardExhaustionDeclaration = z.infer<
   typeof leaderboardExhaustionDeclarationSchema
 >
+
+/**
+ * Why the database will not record an exhaustion proof made under
+ * `captured`, judged against the source's registered declaration
+ * (arena.leaderboard_exhaustion_contracts; null = no row). The database
+ * compares the two as jsonb (arena.leaderboard_exhaustion_completeness_holds),
+ * so equal strict-canonical JSON is the same test. null = registered exactly.
+ *
+ * The worker asks this before it finalizes an attempt as exhausted: a proof
+ * that only the adapter believes in must fail the attempt with this reason,
+ * not abort the finalization transaction and leave the attempt open.
+ */
+export function exhaustionRegistrationIssue(
+  captured: LeaderboardExhaustionDeclaration,
+  registered: unknown
+): string | null {
+  if (registered === null || registered === undefined) {
+    return 'no exhaustion contract is registered for the source (arena.leaderboard_exhaustion_contracts)'
+  }
+  let same: boolean
+  try {
+    same = strictCanonicalJson(registered) === strictCanonicalJson(captured)
+  } catch {
+    same = false
+  }
+  return same ? null : 'the registered exhaustion contract differs from the adapter declaration'
+}
 
 const exhaustionPageSchema = z
   .object({
