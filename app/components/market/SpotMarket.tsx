@@ -115,16 +115,18 @@ function CoinLogo({ symbol, image }: { symbol: string; image?: string }) {
 
 const EMPTY_FLASHES: FlashMap = {}
 
-const COMPACT_HIDDEN_COLUMNS = new Set(['volume24h', 'marketCap'])
-// symbol 不设宽度:固定布局下它吃掉剩余空间。
+// 手机窄屏只留三列:币种 / 价格 / 涨跌(#875)。序号、成交量、市值、收藏列都不渲染,
+// 不靠横向滚动去够屏外的列。
+const COMPACT_COLUMNS = new Set(['symbol', 'price', 'change24h'])
+// 列宽按最长内容定:价格 "$0.000007200"(12 位等宽字符),涨跌胶囊 "+115.67%"。
+// symbol 不设宽度:固定布局下它吃掉剩余空间,过长时省略号。
 const COMPACT_COLUMN_WIDTHS: Record<string, string | undefined> = {
-  rank: '40px',
   symbol: undefined,
-  price: '28%',
-  change24h: '24%',
-  // 收藏按钮点击区 44px + MarketTable 单元格左右各 12px 内边距 = 68px,窄了会裁掉按钮。
-  fav: '68px',
+  price: '126px',
+  change24h: '100px',
 }
+// 三列的最小总宽;390px 屏(内容区 366px)下不会出现横向滚动。
+const COMPACT_MIN_WIDTH = 330
 
 export default function SpotMarket({
   spotData,
@@ -138,7 +140,7 @@ export default function SpotMarket({
   onTokenClick?: (token: SpotCoin) => void
   initialData?: SpotCoin[]
   flashes?: FlashMap
-  /** 手机窄屏:只保留 # / 交易对 / 价格 / 涨跌 / 收藏,价格与涨跌列不被挤出(#823)。 */
+  /** 手机窄屏:只保留 交易对 / 价格 / 涨跌 三列,任何一列都不被裁切(#875)。 */
   compact?: boolean
 } = {}) {
   const { t } = useLanguage()
@@ -339,12 +341,12 @@ export default function SpotMarket({
     [t, flashes, favorites, toggleFav, compact]
   )
 
-  // 手机窄屏去掉成交量/市值两列并收窄列宽,保证价格与涨跌列始终可见(#823)。
+  // 手机窄屏只留三列并按内容定宽,保证价格与涨跌列完整可见(#875)。
   const columns = useMemo(
     () =>
       compact
         ? allColumns
-            .filter((c) => !COMPACT_HIDDEN_COLUMNS.has(c.key))
+            .filter((c) => COMPACT_COLUMNS.has(c.key))
             .map((c) => ({ ...c, width: COMPACT_COLUMN_WIDTHS[c.key] }))
         : allColumns,
     [allColumns, compact]
@@ -402,46 +404,51 @@ export default function SpotMarket({
             }}
           />
         </div>
-        <button
-          type="button"
-          onClick={() => setShowFavOnly((v) => !v)}
-          aria-pressed={showFavOnly}
-          style={{
-            padding: `${tokens.spacing[3]} ${tokens.spacing[5]}`,
-            background: showFavOnly ? tokens.colors.accent.warning : tokens.glass.bg.medium,
-            color: showFavOnly ? 'var(--color-text-primary)' : tokens.colors.text.secondary,
-            border: showFavOnly ? 'none' : tokens.glass.border.light,
-            borderRadius: tokens.radius.lg,
-            cursor: 'pointer',
-            fontSize: tokens.typography.fontSize.sm,
-            fontWeight: tokens.typography.fontWeight.semibold,
-            whiteSpace: 'nowrap',
-            transition: `all ${tokens.transition.fast}`,
-            minHeight: 44,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            backdropFilter: tokens.glass.blur.sm,
-          }}
-        >
-          <span aria-hidden="true" style={{ fontSize: tokens.typography.fontSize.md }}>
-            {showFavOnly ? '\u2605' : '\u2606'}
-          </span>
-          {t('favorite')}
-          {favorites.size > 0 && (
-            <span
-              style={{
-                padding: '1px 6px',
-                borderRadius: tokens.radius.full,
-                background: showFavOnly ? 'var(--color-overlay-light)' : tokens.colors.bg.tertiary,
-                fontSize: tokens.typography.fontSize.xs,
-                fontWeight: tokens.typography.fontWeight.bold,
-              }}
-            >
-              {favorites.size}
+        {/* 手机三列表没有收藏列:只有已存在收藏时才保留这个筛选开关(#875)。 */}
+        {(!compact || favorites.size > 0) && (
+          <button
+            type="button"
+            onClick={() => setShowFavOnly((v) => !v)}
+            aria-pressed={showFavOnly}
+            style={{
+              padding: `${tokens.spacing[3]} ${tokens.spacing[5]}`,
+              background: showFavOnly ? tokens.colors.accent.warning : tokens.glass.bg.medium,
+              color: showFavOnly ? 'var(--color-text-primary)' : tokens.colors.text.secondary,
+              border: showFavOnly ? 'none' : tokens.glass.border.light,
+              borderRadius: tokens.radius.lg,
+              cursor: 'pointer',
+              fontSize: tokens.typography.fontSize.sm,
+              fontWeight: tokens.typography.fontWeight.semibold,
+              whiteSpace: 'nowrap',
+              transition: `all ${tokens.transition.fast}`,
+              minHeight: 44,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              backdropFilter: tokens.glass.blur.sm,
+            }}
+          >
+            <span aria-hidden="true" style={{ fontSize: tokens.typography.fontSize.md }}>
+              {showFavOnly ? '\u2605' : '\u2606'}
             </span>
-          )}
-        </button>
+            {t('favorite')}
+            {favorites.size > 0 && (
+              <span
+                style={{
+                  padding: '1px 6px',
+                  borderRadius: tokens.radius.full,
+                  background: showFavOnly
+                    ? 'var(--color-overlay-light)'
+                    : tokens.colors.bg.tertiary,
+                  fontSize: tokens.typography.fontSize.xs,
+                  fontWeight: tokens.typography.fontWeight.bold,
+                }}
+              >
+                {favorites.size}
+              </span>
+            )}
+          </button>
+        )}
       </div>
       <MarketTable
         columns={columns}
@@ -451,7 +458,8 @@ export default function SpotMarket({
         defaultSortDir="asc"
         rowKey={(r) => r.id}
         onRowClick={onTokenClick}
-        minWidth={compact ? 340 : 720}
+        minWidth={compact ? COMPACT_MIN_WIDTH : 720}
+        dense={compact}
       />
     </div>
   )

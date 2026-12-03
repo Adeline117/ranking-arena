@@ -145,16 +145,41 @@ describe('spot-data panels successful empty states', () => {
     expect(screen.queryByText('Bitcoin')).toBeNull()
   })
 
-  it('compact favorite column leaves room for the 44px tap target after cell padding (#823)', async () => {
+  it('compact mode renders exactly three columns: pair, price, change (#875)', async () => {
     const view = render(<SpotMarket spotData={[coin()]} compact />)
     await screen.findAllByText('BTC')
-    const headers = view.container.querySelectorAll('th')
-    const favWidth = parseFloat((headers[headers.length - 1] as HTMLElement).style.width)
-    const favButton = screen.getAllByRole('button', { pressed: false }).at(-1)!
-    const favCell = favButton.closest('td') as HTMLElement
-    const pad = parseFloat(favCell.style.paddingLeft) + parseFloat(favCell.style.paddingRight)
-    expect(parseFloat(favButton.style.minWidth)).toBe(44)
-    expect(favWidth - pad).toBeGreaterThanOrEqual(44)
+    const headers = [...view.container.querySelectorAll('th')].map((th) => th.textContent)
+    expect(headers).toHaveLength(3)
+    expect(headers[0]).toContain('tradingPair')
+    expect(headers[1]).toContain('lastPrice')
+    expect(headers[2]).toContain('change24h')
+    expect(view.container.querySelectorAll('tbody tr:first-child td')).toHaveLength(3)
+    // No per-row favorite toggle and, with nothing saved, no dead filter switch.
+    expect(screen.queryByRole('button', { name: 'favorite' })).toBeNull()
+  })
+
+  it('compact columns fit a 390px phone without horizontal scroll (#875)', async () => {
+    const view = render(<SpotMarket spotData={[coin()]} compact />)
+    await screen.findAllByText('BTC')
+    const table = view.container.querySelector('table') as HTMLElement
+    const [, priceTh, changeTh] = [...view.container.querySelectorAll('th')] as HTMLElement[]
+    const fixed = parseFloat(priceTh.style.width) + parseFloat(changeTh.style.width)
+    const padX = parseFloat(priceTh.style.paddingLeft) + parseFloat(priceTh.style.paddingRight)
+    // 390px viewport minus the 12px page gutters on each side.
+    const available = 390 - 24
+    expect(parseFloat(table.style.minWidth)).toBeLessThanOrEqual(available)
+    // Longest values in a 14px monospace face (0.6em per character):
+    // "$0.000007200" plus the flash padding, and the "+115.67%" pill.
+    expect(parseFloat(priceTh.style.width) - padX).toBeGreaterThanOrEqual(12 * 8.4 + 8)
+    expect(parseFloat(changeTh.style.width) - padX).toBeGreaterThanOrEqual(8 * 8.4 + 16)
+    // The pair column keeps room for the 22px logo, its gap and a 6-letter ticker.
+    expect(available - fixed - padX).toBeGreaterThanOrEqual(22 + 8 + 60)
+  })
+
+  it('keeps the favorites filter on desktop', async () => {
+    render(<SpotMarket spotData={[coin()]} />)
+    await screen.findAllByText('BTC')
+    expect(screen.getAllByRole('button', { name: /favorite/ }).length).toBeGreaterThan(0)
   })
 
   it('does not open its own realtime subscription; the parent passes merged rows (#823)', async () => {

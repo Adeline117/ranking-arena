@@ -84,12 +84,13 @@ function MobileOverviewTab({
   // 手机端概览此前只有涨跌 Top5,币种表藏在第二个标签里(#695):概览直接带上
   // 与桌面同一个币种表组件(SpotMarket 本身是响应式的)。
   return (
-    <>
+    // 左右留 12px:此前内容贴屏幕边,「价格源检查于…」右侧被切(#875)。
+    <div style={{ padding: `0 ${tokens.spacing[3]}` }}>
       <SectionErrorBoundary fallbackMessage="Failed to load core metrics">
         <Suspense fallback={<LoadingCard height={200} />}>{coreCards}</Suspense>
       </SectionErrorBoundary>
       <div style={{ marginTop: tokens.spacing[4] }}>{coinTable}</div>
-    </>
+    </div>
   )
 }
 
@@ -387,18 +388,20 @@ function MarketPageContent({
                 />
               ),
               movers: (
-                <MarketSpotDataGate
-                  pending={spotPending}
-                  failed={spotFailed}
-                  retry={() => void refetchSpot()}
-                  height={300}
-                >
-                  <MobileMoversTab
-                    spotData={spotData}
-                    initialSpotData={initialSpotData}
-                    flashes={flashes}
-                  />
-                </MarketSpotDataGate>
+                <div style={{ padding: `0 ${tokens.spacing[3]}` }}>
+                  <MarketSpotDataGate
+                    pending={spotPending}
+                    failed={spotFailed}
+                    retry={() => void refetchSpot()}
+                    height={300}
+                  >
+                    <MobileMoversTab
+                      spotData={spotData}
+                      initialSpotData={initialSpotData}
+                      flashes={flashes}
+                    />
+                  </MarketSpotDataGate>
+                </div>
               ),
               sectors: (
                 <MarketSpotDataGate

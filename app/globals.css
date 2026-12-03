@@ -3481,6 +3481,25 @@ body {
     min-width: max-content;
   }
 
+  /* Market coin table opts out (#875): splitting thead/tbody into two
+     independent tables above drops table-layout: fixed, so header and body
+     columns drift apart and the body grows to max-content — the 24h change
+     pill was cut at the right edge at 390px. Its own wrapper scrolls. */
+  table.market-table {
+    display: table;
+    overflow-x: visible;
+  }
+  table.market-table > thead {
+    display: table-header-group;
+    width: auto;
+    min-width: 0;
+  }
+  table.market-table > tbody {
+    display: table-row-group;
+    width: auto;
+    min-width: 0;
+  }
+
   /* Comparison grid: scroll horizontally within its container */
   .compare-grid-scroll {
     overflow-x: auto !important;
