@@ -251,14 +251,19 @@ export default function HelpPageClient() {
             marginBottom: tokens.spacing[8],
           }}
         >
-          <Link href="/settings" style={{ textDecoration: 'none' }}>
+          {/* #874: same shape as the contact card beside it — icon tile on the
+              left, label next to it — instead of a stray icon above centered text. */}
+          <Link href="/settings" style={{ textDecoration: 'none', display: 'flex' }}>
             <Box
               style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                gap: tokens.spacing[3],
                 padding: tokens.spacing[4],
                 background: 'var(--color-bg-secondary)',
-                borderRadius: tokens.radius.lg,
+                borderRadius: tokens.radius.xl,
                 border: '1px solid var(--color-border-primary)',
-                textAlign: 'center',
                 transition: 'all 0.2s',
               }}
               onMouseEnter={(e) => {
@@ -270,10 +275,21 @@ export default function HelpPageClient() {
                 e.currentTarget.style.transform = 'translateY(0)'
               }}
             >
-              <Box style={{ marginBottom: tokens.spacing[2] }}>
+              <Box
+                style={{
+                  width: 48,
+                  height: 48,
+                  flexShrink: 0,
+                  borderRadius: tokens.radius.lg,
+                  background: 'var(--color-bg-tertiary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
                 <svg
-                  width={24}
-                  height={24}
+                  width={22}
+                  height={22}
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="var(--color-text-secondary)"
