@@ -28,6 +28,7 @@ import ProvenanceFooter from '@/app/components/common/ProvenanceFooter'
 import { formatPnlWithUnit, formatROI } from '@/lib/utils/format'
 import {
   formatWeeklyRange,
+  formatWeeklySnapshotSpan,
   formatWeeklyWinRate,
   isWeeklyPodiumEligible,
   isWeeklyRoiCapped,
@@ -447,6 +448,13 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
   // Pooled week window: the 7-day span ending at the freshest snapshot.
   const weekRange = useMemo(() => formatWeeklyRange(newestAsOf, language), [newestAsOf, language])
 
+  // #873: state the snapshot time outright — the same trader can read
+  // differently here and on the homepage 7D board, which is a later publication.
+  const snapshotSpan = useMemo(
+    () => formatWeeklySnapshotSpan(rankedRows.map((r) => r.provenance.asOf)),
+    [rankedRows]
+  )
+
   function onSort(key: SortKey) {
     if (key === sortKey) {
       setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
@@ -551,6 +559,21 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
               style={{ display: 'block', marginTop: tokens.spacing[1] }}
             >
               {weekRange}
+            </Text>
+          )}
+          {snapshotSpan && (
+            <Text
+              size="xs"
+              color="tertiary"
+              className="wka-snapshot-note"
+              style={{ display: 'block', marginTop: tokens.spacing[1] }}
+            >
+              {snapshotSpan.single
+                ? t('weeklyArenaSnapshotAt').replace('{time}', snapshotSpan.newest)
+                : t('weeklyArenaSnapshotSpan')
+                    .replace('{from}', snapshotSpan.oldest)
+                    .replace('{to}', snapshotSpan.newest)}{' '}
+              {t('weeklyArenaSnapshotDiffers')}
             </Text>
           )}
         </Box>

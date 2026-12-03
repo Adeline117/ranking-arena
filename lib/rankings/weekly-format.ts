@@ -114,3 +114,27 @@ export function isOfficialWeekCurrent(week: { endDate: string }, nowMs: number):
   }
   return Number.isFinite(nowMs) && nowMs <= endDayStart + 2 * DAY_MS
 }
+
+function formatUtcMinute(ms: number): string {
+  // 2026-12-02T08:57:13.000Z → "2026-12-02 08:57"
+  return new Date(ms).toISOString().slice(0, 16).replace('T', ' ')
+}
+
+/**
+ * #873: the weekly board pools each source's own latest weekly snapshot, so
+ * its numbers are as of those capture times — not "now", and not the time of
+ * the homepage 7D publication. The page states that span in absolute UTC
+ * (identical on server and browser). Unreadable timestamps are ignored; with
+ * none readable there is nothing to state.
+ */
+export function formatWeeklySnapshotSpan(
+  asOfs: readonly (string | null | undefined)[]
+): { oldest: string; newest: string; single: boolean } | null {
+  const times = asOfs
+    .map((value) => (typeof value === 'string' ? Date.parse(value) : Number.NaN))
+    .filter((ms) => Number.isFinite(ms))
+  if (times.length === 0) return null
+  const oldest = formatUtcMinute(Math.min(...times))
+  const newest = formatUtcMinute(Math.max(...times))
+  return { oldest, newest, single: oldest === newest }
+}

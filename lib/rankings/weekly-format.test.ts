@@ -1,5 +1,6 @@
 import {
   formatWeeklyRange,
+  formatWeeklySnapshotSpan,
   formatWeeklyWinRate,
   isWeeklyPodiumEligible,
   isWeeklyRoiCapped,
@@ -107,5 +108,28 @@ describe('isOfficialWeekCurrent (#873)', () => {
     expect(isOfficialWeekCurrent({ endDate: 'next week' }, now)).toBe(false)
     expect(isOfficialWeekCurrent({ endDate: '2026-13-45' }, now)).toBe(false)
     expect(isOfficialWeekCurrent({ endDate: '2026-12-06' }, Number.NaN)).toBe(false)
+  })
+})
+
+describe('formatWeeklySnapshotSpan (#873)', () => {
+  it('states the oldest and newest source snapshot in absolute UTC', () => {
+    expect(
+      formatWeeklySnapshotSpan([
+        '2026-12-02T08:57:13.000Z',
+        '2026-12-02T12:10:00+08:00',
+        '2026-12-02T10:01:59.000Z',
+      ])
+    ).toEqual({ oldest: '2026-12-02 04:10', newest: '2026-12-02 10:01', single: false })
+  })
+
+  it('collapses to one time when every source shares the same minute', () => {
+    expect(
+      formatWeeklySnapshotSpan(['2026-12-02T08:57:13.000Z', '2026-12-02T08:57:40.000Z'])
+    ).toEqual({ oldest: '2026-12-02 08:57', newest: '2026-12-02 08:57', single: true })
+  })
+
+  it('states nothing when no snapshot time is readable', () => {
+    expect(formatWeeklySnapshotSpan([])).toBeNull()
+    expect(formatWeeklySnapshotSpan([null, undefined, 'not a date'])).toBeNull()
   })
 })

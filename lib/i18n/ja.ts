@@ -5495,6 +5495,11 @@ const ja = {
   weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaRoiContradictionRejected:
     '取引所が報告した 7 日間 ROI と同期間の損益の符号が逆で矛盾しているため採用せず、他のトレーダーの後に並べています',
+  weeklyArenaSnapshotAt: 'データスナップショット：{time} UTC。',
+  weeklyArenaSnapshotSpan:
+    '各ソースのスナップショット：{from} ～ {to} UTC（行ごとの時刻は「更新」列）。',
+  weeklyArenaSnapshotDiffers:
+    'このページは各ソースの最新の検証済み7日ボードのスナップショットを使用し、ホームの7日ランキングは最新のランキング公開分を使用します。取得時刻が異なるため、同じトレーダーでも数値が異なる場合があります。',
   weeklyArenaBitmartTitle: 'BitMart 公式週間アリーナ',
   weeklyArenaCategoryOpen: 'オープンリーグ',
   weeklyArenaCategoryLowLev: '低レバレッジリーグ',

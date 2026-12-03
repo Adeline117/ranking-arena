@@ -113,3 +113,34 @@ describe('weekly win rate (#873)', () => {
     expect(order.slice(-2).sort()).toEqual(['missing', 'profit-zero'])
   })
 })
+
+describe('weekly snapshot time (#873)', () => {
+  it('states the span of source snapshot times and that it differs from the homepage 7D board', () => {
+    const { container } = render(
+      <WeeklyArenaClient
+        data={weeklyData([
+          weeklyRow('late', {
+            provenance: { source: 'mexc', asOf: '2026-12-02T11:30:00.000Z', derived: false },
+          }),
+          weeklyRow('early', {
+            provenance: { source: 'mexc', asOf: '2026-12-01T22:05:00.000Z', derived: false },
+          }),
+        ])}
+      />
+    )
+    const note = container.querySelector('.wka-snapshot-note')
+    expect(note).toHaveTextContent('weeklyArenaSnapshotSpan')
+    expect(note).toHaveTextContent('weeklyArenaSnapshotDiffers')
+    expect(note).not.toHaveTextContent('weeklyArenaSnapshotAt')
+  })
+
+  it('states a single snapshot time when all rows share it, and nothing on an empty board', () => {
+    const { container, unmount } = render(<WeeklyArenaClient data={weeklyData([])} />)
+    expect(container.querySelector('.wka-snapshot-note')).toHaveTextContent('weeklyArenaSnapshotAt')
+    unmount()
+    const empty = render(
+      <WeeklyArenaClient data={{ nonLegacyCount: 5, rows: [], bitmart: null }} />
+    )
+    expect(empty.container.querySelector('.wka-snapshot-note')).toBeNull()
+  })
+})
