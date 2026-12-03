@@ -35,6 +35,7 @@ import {
 import {
   buildLeaderboardAcquisitionManifestV3,
   buildLeaderboardAcquisitionManifestV4,
+  leaderboardExhaustionFailureReasons,
   LEADERBOARD_PARTITIONED_NUMERIC_PARSER_PAGE_CONTRACT,
   parseLeaderboardAcquisitionManifestV3,
   projectPartitionedNumericParserPage,
@@ -1227,11 +1228,15 @@ export async function processTierA(
     const { timeframe, attemptId, pages, ctx, valid, rejects, projection, evidence, rawObjectId } =
       window
     if (projection.terminalState !== 'complete' && !projection.exhaustionVerified) {
+      // Name the unmet exhaustion condition (#858): a refused window costs up
+      // to two hours of paging, and the verdict alone does not say why.
+      const reasons = leaderboardExhaustionFailureReasons(evidence.bundle.manifest)
       throw new Error(
         `acquisition trust gate FAILED: acquisition=` +
           `${projection.acquisitionState}, population=` +
           `${projection.populationState}, source_run=` +
-          `${projection.sourceRunId}`
+          `${projection.sourceRunId}` +
+          (reasons.length > 0 ? `, exhaustion=[${reasons.join('; ')}]` : '')
       )
     }
 
