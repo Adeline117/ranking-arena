@@ -143,6 +143,57 @@ describe('parseMexcLeaderboardPage', () => {
     expect(ai.rows.every((row) => row.traderKindDefaulted === undefined)).toBe(true)
   })
 
+  it('marks a roster uid reporting NORMAL as bot/ai read from the roster (#772)', () => {
+    const board = fixture('traders-v2-p1.json') as { data: { content: Record<string, unknown>[] } }
+    board.data.content[1] = { ...board.data.content[1], traderType: 'AI' }
+    const uid = (index: number) => String(board.data.content[index].uid)
+    const roster = {
+      success: true,
+      code: 0,
+      // A numeric uid, a uid also flagged AI by its row, and one not on the board.
+      data: { traders: [{ uid: Number(uid(0)) }, { uid: uid(1) }, { uid: '999000111' }] },
+    }
+    const page = parseMexcLeaderboardPage(board, {
+      ...ctx,
+      identityEvidence: { kind: 'uid_roster', payload: roster },
+    })
+
+    expect(page.rows[0]).toMatchObject({
+      exchangeTraderId: uid(0),
+      traderKind: 'bot',
+      botStrategy: 'ai',
+      traderKindFromRoster: true,
+    })
+    expect(page.rows[0].traderKindDefaulted).toBeUndefined()
+    // The row's own traderType=AI is an observation, not a roster claim.
+    expect(page.rows[1]).toMatchObject({ traderKind: 'bot', botStrategy: 'ai' })
+    expect(page.rows[1].traderKindFromRoster).toBeUndefined()
+    // The roster lists only enabled agents: a uid outside it is still unproven.
+    expect(page.rows[2]).toMatchObject({ traderKind: 'human', traderKindDefaulted: true })
+    expect(page.rows.filter((row) => row.traderKindDefaulted).length).toBe(8)
+    // Metrics and lineage of the roster row are untouched.
+    const plain = parseMexcLeaderboardPage(board, ctx).rows[0]
+    expect(page.rows[0].headlineRoi).toBe(plain.headlineRoi)
+    expect(page.rows[0].headlineMetricSources).toEqual(plain.headlineMetricSources)
+  })
+
+  it('treats evidence that is not a roster response as no roster', () => {
+    const board = fixture('traders-v2-p1.json')
+    for (const payload of [
+      null,
+      {},
+      { data: { traders: 'x' } },
+      { data: { traders: [{}, null] } },
+    ]) {
+      const page = parseMexcLeaderboardPage(board, {
+        ...ctx,
+        identityEvidence: { kind: 'uid_roster', payload },
+      })
+      expect(page.rows.some((row) => row.traderKindFromRoster)).toBe(false)
+      expect(page.rows.filter((row) => row.traderKindDefaulted).length).toBe(10)
+    }
+  })
+
   it('claims board lineage only for the exact traders/v2 response', () => {
     const legacy = parseMexcLeaderboardPage(
       { list: fixture('traders-v2-p1.json'), aiUids: [] },

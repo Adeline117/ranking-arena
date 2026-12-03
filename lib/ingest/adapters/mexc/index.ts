@@ -127,9 +127,10 @@ export function assertMexcAiRoster(payload: unknown): void {
 
 /**
  * Read the AI 交易员 roster (traders/ai) in the same attempt as the board and
- * attach it as identity evidence (#772). Shadow stage: the response is only
- * recorded, the parser does not read it yet, so a roster that cannot be read
- * leaves the board capture as it is rather than failing the attempt.
+ * attach it as identity evidence (#772). The parser marks its uids bot/ai on
+ * the board (parseMexcLeaderboardPage). A roster that cannot be read leaves
+ * the board capture as it is rather than failing the attempt: the rows then
+ * fall back to the stored identity, as they did before the roster was read.
  */
 async function withMexcAiRoster(
   capture: LeaderboardCapture,
