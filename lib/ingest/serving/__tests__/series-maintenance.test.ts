@@ -22,6 +22,7 @@ import {
   HISTORY_RETENTION_STATEMENT_TIMEOUT,
   historyRetentionBatchSql,
   historyRetentionCursorKey,
+  inTrustRetentionScoringWindow,
   nextHistoryRetentionBlockCap,
   pruneLongTailHistories,
   retainTrustEvidence,
@@ -275,7 +276,17 @@ describe('trust evidence retention entrypoint', () => {
       row_cap: TRUST_EVIDENCE_RETENTION_DEFAULT_ROW_CAP,
       next_row_cap: TRUST_EVIDENCE_RETENTION_DEFAULT_ROW_CAP,
       result: { mode: 'count', would_delete: { rows_in_scope: 2 } },
+      run: {
+        batches: 1,
+        deleted_rows: 0,
+        deleted: {},
+        elapsed_ms: expect.any(Number),
+        stop_reason: 'count_only',
+        backlog_eligible_snapshots: null,
+        backlog_in_progress_purges: null,
+      },
     })
+    expect(retentionCalls()).toHaveLength(1)
     expect(retentionCalls()[0][1]).toEqual([false, TRUST_EVIDENCE_RETENTION_DEFAULT_ROW_CAP])
     expect(store.values.size).toBe(0)
     const sql = clientQuery.mock.calls.map(([statement]) => String(statement))
@@ -329,9 +340,14 @@ describe('trust evidence retention entrypoint', () => {
       expect(sql).toContain('ROLLBACK')
       expect(sql).not.toContain('COMMIT')
     }
-    const report = await retainTrustEvidence({ env, rowCapStore: store })
+    const report = await retainTrustEvidence({ env, rowCapStore: store, maxBatches: 1 })
     expect(attempted).toEqual([100_000, 50_000, 25_000, 12_500])
-    expect(report).toMatchObject({ mode: 'delete', row_cap: 12_500, next_row_cap: 25_000 })
+    expect(report).toMatchObject({
+      mode: 'delete',
+      row_cap: 12_500,
+      next_row_cap: 25_000,
+      run: { batches: 1, deleted_rows: 12_500, stop_reason: 'max_batches' },
+    })
     expect(store.values.get(TRUST_EVIDENCE_RETENTION_ROW_CAP_KEY)).toBe('25000')
   })
 
@@ -353,5 +369,151 @@ describe('trust evidence retention entrypoint', () => {
       })
     ).rejects.toThrow('switch is off')
     expect(store.values.get(TRUST_EVIDENCE_RETENTION_ROW_CAP_KEY)).toBe('4000')
+  })
+
+  describe('several batches per run (#750)', () => {
+    const env = { [TRUST_EVIDENCE_RETENTION_DELETE_ENV]: '1' }
+    // 2026-12-03 03:30 UTC: outside the scoring window.
+    const OUTSIDE_WINDOW = Date.UTC(2026, 11, 3, 3, 30)
+
+    function deleteBatches(rowsPerBatch: Array<number | 'timeout'>) {
+      const attempted: number[] = []
+      fakeClient(true, true, async (params) => {
+        const cap = params[1] as number
+        attempted.push(cap)
+        const next = rowsPerBatch.shift() ?? 0
+        if (next === 'timeout') throw timeout()
+        return {
+          rows: [
+            {
+              result: {
+                mode: 'delete',
+                row_cap: cap,
+                eligible_snapshots_total: 900 - attempted.length,
+                in_progress_purges: 1,
+                deleted: {
+                  rows: Math.min(next, cap),
+                  metric_trust_observations: Math.min(next, cap) - 10,
+                  leaderboard_entries: 10,
+                },
+              },
+            },
+          ],
+        }
+      })
+      return attempted
+    }
+
+    it('repeats bounded batches until one deletes less than its cap, and sums the run', async () => {
+      const attempted = deleteBatches([100_000, 100_000, 100_000, 4_000])
+      const sleep = jest.fn(async () => undefined)
+      const report = await retainTrustEvidence({
+        env,
+        rowCapStore: memoryStore(),
+        now: () => OUTSIDE_WINDOW,
+        sleep,
+      })
+      expect(attempted).toEqual([100_000, 100_000, 100_000, 100_000])
+      expect(report).toMatchObject({
+        mode: 'delete',
+        run: {
+          batches: 4,
+          deleted_rows: 304_000,
+          deleted: { rows: 304_000, metric_trust_observations: 303_960, leaderboard_entries: 40 },
+          stop_reason: 'drained',
+          backlog_eligible_snapshots: 896,
+          backlog_in_progress_purges: 1,
+        },
+      })
+      // One transaction per batch, each with its own timeouts.
+      const sql = clientQuery.mock.calls.map(([statement]) => String(statement))
+      expect(sql.filter((s) => s === 'BEGIN')).toHaveLength(4)
+      expect(sql.filter((s) => s === 'COMMIT')).toHaveLength(4)
+      expect(sql.filter((s) => s === "SET LOCAL statement_timeout = '180s'")).toHaveLength(4)
+      expect(sql.filter((s) => s === "SET LOCAL lock_timeout = '5s'")).toHaveLength(4)
+      expect(sleep).toHaveBeenCalledTimes(3)
+    })
+
+    it('stops at the run budget', async () => {
+      deleteBatches(Array(50).fill(100_000))
+      let clock = OUTSIDE_WINDOW
+      const report = await retainTrustEvidence({
+        env,
+        rowCapStore: memoryStore(),
+        now: () => clock,
+        sleep: async () => {
+          clock += 5 * 60_000
+        },
+        budgetMs: 20 * 60_000,
+      })
+      expect(report).toMatchObject({
+        run: { batches: 5, deleted_rows: 500_000, stop_reason: 'run_budget' },
+      })
+    })
+
+    it('stops at the batch backstop when the clock does not move', async () => {
+      deleteBatches(Array(50).fill(100_000))
+      const report = await retainTrustEvidence({
+        env,
+        rowCapStore: memoryStore(),
+        now: () => OUTSIDE_WINDOW,
+        sleep: async () => undefined,
+      })
+      expect(report).toMatchObject({
+        run: { batches: 40, deleted_rows: 4_000_000, stop_reason: 'max_batches' },
+      })
+    })
+
+    it('always runs the first batch, but starts no extra batch inside the scoring window', async () => {
+      const attempted = deleteBatches([100_000, 100_000])
+      const report = await retainTrustEvidence({
+        env,
+        rowCapStore: memoryStore(),
+        now: () => Date.UTC(2026, 11, 3, 4, 5),
+        sleep: async () => undefined,
+      })
+      expect(attempted).toHaveLength(1)
+      expect(report).toMatchObject({ run: { batches: 1, stop_reason: 'scoring_window' } })
+      expect(inTrustRetentionScoringWindow(new Date(Date.UTC(2026, 11, 3, 4, 14)))).toBe(true)
+      expect(inTrustRetentionScoringWindow(new Date(Date.UTC(2026, 11, 3, 4, 15)))).toBe(false)
+      expect(inTrustRetentionScoringWindow(new Date(Date.UTC(2026, 11, 3, 5, 54)))).toBe(false)
+      expect(inTrustRetentionScoringWindow(new Date(Date.UTC(2026, 11, 3, 5, 55)))).toBe(true)
+    })
+
+    it('ends the run (without failing) when a later batch times out, and halves the cap', async () => {
+      const store = memoryStore()
+      deleteBatches([100_000, 'timeout'])
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const report = await retainTrustEvidence({
+        env,
+        rowCapStore: store,
+        now: () => OUTSIDE_WINDOW,
+        sleep: async () => undefined,
+      })
+      warn.mockRestore()
+      expect(report).toMatchObject({
+        next_row_cap: 50_000,
+        run: { batches: 1, deleted_rows: 100_000, stop_reason: 'batch_timeout' },
+      })
+      expect(store.values.get(TRUST_EVIDENCE_RETENTION_ROW_CAP_KEY)).toBe('50000')
+      const sql = clientQuery.mock.calls.map(([statement]) => String(statement))
+      expect(sql.filter((s) => s === 'COMMIT')).toHaveLength(1)
+      expect(sql.filter((s) => s === 'ROLLBACK')).toHaveLength(1)
+    })
+
+    it('stops when another purge holds the database lock', async () => {
+      fakeClient(true, true, async () => ({
+        rows: [{ result: { mode: 'delete', skipped: 'concurrent_purge' } }],
+      }))
+      const report = await retainTrustEvidence({
+        env,
+        rowCapStore: memoryStore(),
+        now: () => OUTSIDE_WINDOW,
+      })
+      expect(retentionCalls()).toHaveLength(1)
+      expect(report).toMatchObject({
+        run: { batches: 1, deleted_rows: 0, stop_reason: 'concurrent_purge' },
+      })
+    })
   })
 })

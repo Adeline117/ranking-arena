@@ -12,7 +12,9 @@
  *   7. open positions of traders that left the Tier-D cohort dropped
  *   8. trust evidence retention (20261118135918): superseded/failed snapshot
  *      evidence counted per table; deleted only with BOTH
- *      INGEST_TRUST_EVIDENCE_RETENTION_DELETE=1 and the owner DB switch
+ *      INGEST_TRUST_EVIDENCE_RETENTION_DELETE=1 and the owner DB switch;
+ *      delete mode repeats <=100k-row batches (one transaction each) for up
+ *      to 20 min per run and reports rows deleted + remaining backlog (#750)
  *   9. RAW retention backlog (20261118134316): estimated census + bounded
  *      pointer/orphan pages (5,000 rows, 15s per statement, 60s per run; a
  *      page timeout ends the run, it is not a step failure), count only unless
