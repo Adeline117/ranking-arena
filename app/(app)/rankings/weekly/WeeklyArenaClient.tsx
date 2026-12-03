@@ -23,6 +23,7 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { formatTimeAgo } from '@/lib/utils/date'
 import { oldestDataTimestamp } from '@/lib/utils/data-time'
 import { getExchangeLogoUrl } from '@/lib/utils/avatar'
+import { useImageLoadState } from '@/lib/hooks/useImageLoadState'
 import DerivedBoardBadge from '@/app/components/common/DerivedBoardBadge'
 import ProvenanceFooter from '@/app/components/common/ProvenanceFooter'
 import { formatPnlWithUnit, formatROI } from '@/lib/utils/format'
@@ -233,76 +234,86 @@ function SortableTh({
   )
 }
 
-function TraderAvatar({ row, size }: { row: WeeklyLeaderRow; size: number }) {
-  if (row.avatarSrc) {
-    return (
-      <img
-        src={row.avatarSrc}
-        alt=""
-        width={size}
-        height={size}
-        loading="lazy"
-        decoding="async"
-        style={{ borderRadius: '50%', flexShrink: 0, objectFit: 'cover' }}
-      />
-    )
-  }
+/**
+ * An image with its initial behind it (#875). The initial shows while the
+ * image is still pending (lazy rows below the fold) and when it fails, so a
+ * row never has an empty avatar or logo slot; it is hidden once the image has
+ * loaded so it cannot show through a transparent logo.
+ */
+function InitialBackedImage({
+  src,
+  initial,
+  size,
+  radius,
+  kind,
+}: {
+  src: string | null
+  initial: string
+  size: number
+  radius: string
+  kind: 'avatar' | 'exchange-logo'
+}) {
+  const { state, imgProps } = useImageLoadState()
+  const showImage = src !== null && state !== 'failed'
+  const showInitial = !showImage || state !== 'loaded'
   return (
     <span
       aria-hidden="true"
+      data-image-slot={kind}
       style={{
+        position: 'relative',
         width: size,
         height: size,
-        borderRadius: '50%',
+        borderRadius: radius,
         flexShrink: 0,
-        background: 'var(--color-bg-tertiary)',
+        overflow: 'hidden',
+        background: showInitial ? 'var(--color-bg-tertiary)' : 'transparent',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
         fontSize: tokens.typography.fontSize.xs,
         fontWeight: tokens.typography.fontWeight.bold,
+        lineHeight: 1,
         color: 'var(--color-text-tertiary)',
       }}
     >
-      {(row.nickname ?? row.exchangeTraderId).slice(0, 1).toUpperCase()}
+      {showInitial && <span data-image-initial="">{initial}</span>}
+      {showImage && (
+        <img
+          {...imgProps}
+          src={src}
+          alt=""
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
+          style={{ position: 'absolute', inset: 0, borderRadius: radius, objectFit: 'cover' }}
+        />
+      )}
     </span>
   )
 }
 
-function ExchangeLogo({ source, name, size }: { source: string; name: string; size: number }) {
-  const [errored, setErrored] = useState(false)
-  if (errored) {
-    return (
-      <span
-        aria-hidden="true"
-        style={{
-          width: size,
-          height: size,
-          flexShrink: 0,
-          borderRadius: tokens.radius.sm,
-          background: 'var(--color-bg-tertiary)',
-          color: 'var(--color-text-tertiary)',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: tokens.typography.fontSize.xs,
-          fontWeight: tokens.typography.fontWeight.bold,
-        }}
-      >
-        {name.slice(0, 1).toUpperCase()}
-      </span>
-    )
-  }
+function TraderAvatar({ row, size }: { row: WeeklyLeaderRow; size: number }) {
   return (
-    <img
+    <InitialBackedImage
+      kind="avatar"
+      src={row.avatarSrc || null}
+      initial={(row.nickname ?? row.exchangeTraderId).slice(0, 1).toUpperCase()}
+      size={size}
+      radius="50%"
+    />
+  )
+}
+
+function ExchangeLogo({ source, name, size }: { source: string; name: string; size: number }) {
+  return (
+    <InitialBackedImage
+      kind="exchange-logo"
       src={getExchangeLogoUrl(source)}
-      alt=""
-      width={size}
-      height={size}
-      loading="lazy"
-      decoding="async"
-      onError={() => setErrored(true)}
-      style={{ borderRadius: tokens.radius.sm, flexShrink: 0 }}
+      initial={name.slice(0, 1).toUpperCase()}
+      size={size}
+      radius={tokens.radius.sm}
     />
   )
 }
