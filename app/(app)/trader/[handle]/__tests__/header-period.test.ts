@@ -341,6 +341,59 @@ describe('servingHeaderPerformance — serving header score from the ranking row
   })
 })
 
+describe('first-screen 90D cards of a trader with only a 30D row (#847)', () => {
+  // What the reader returns after falling back to the 30D row.
+  const thirtyOnlyRow = {
+    has_period_90d: false,
+    arena_score: 70,
+    arena_score_90d: null,
+    roi_90d: null,
+    roi_30d: 30,
+    pnl: 300,
+    pnl_currency: 'USDT',
+    pnl_30d: 300,
+    win_rate: 55,
+    win_rate_30d: 55,
+    max_drawdown: 12,
+    max_drawdown_30d: 12,
+  }
+
+  it('the server headline carries no 30D win rate or drawdown under the 90D label', () => {
+    expect(ninetyDayHeadline(thirtyOnlyRow)).toEqual({
+      arena_score: null,
+      roi: null,
+      pnl: null,
+      pnl_currency: null,
+      win_rate: null,
+      max_drawdown: null,
+    })
+  })
+
+  it('the 90D cards show "—" (null) while the 30D cards show the 30D values', () => {
+    const input = {
+      visible: ninetyDayHeadline(thirtyOnlyRow),
+      performance: thirtyOnlyRow,
+      accountDetailReady: true,
+    }
+    expect(headerSupportingMetrics('90D', input)).toEqual({
+      pnl: null,
+      winRate: null,
+      maxDrawdown: null,
+    })
+    expect(headerSupportingMetrics('30D', input)).toEqual({
+      pnl: 300,
+      winRate: 55,
+      maxDrawdown: 12,
+    })
+  })
+
+  it('a real 90D row keeps its win rate and drawdown', () => {
+    expect(
+      ninetyDayHeadline({ has_period_90d: true, roi_90d: 90, win_rate: 61, max_drawdown: 9 })
+    ).toMatchObject({ win_rate: 61, max_drawdown: 9 })
+  })
+})
+
 describe('headerLegacyPnl (#847)', () => {
   it('90D keeps the verified currency of the published row', () => {
     expect(

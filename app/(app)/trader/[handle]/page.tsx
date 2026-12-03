@@ -959,25 +959,13 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
     // Pull basic scores from serverTraderData if available
     ...(serverTraderData?.performance
       ? {
-          // No headline_window = the header labels these 90D: 90D values only,
-          // never the primary-period arena_score or a 30D/7D ROI (P1-3).
-          arena_score: ((serverTraderData.performance as Record<string, unknown>).arena_score_90d ??
-            null) as number | null,
-          roi: ((serverTraderData.performance as Record<string, unknown>).roi_90d ?? null) as
-            | number
-            | null,
-          // #847: `performance.pnl` is the primary period's row (90D → 30D → 7D
-          // fallback). Under the 90D label only a real 90D row may show its PnL
-          // and verified currency (#802); a 30D/7D-only trader shows "—".
-          pnl: ninetyDayHeadline(serverTraderData.performance as Record<string, unknown>).pnl,
-          pnl_currency: ninetyDayHeadline(serverTraderData.performance as Record<string, unknown>)
-            .pnl_currency,
-          win_rate: (serverTraderData.performance as Record<string, unknown>).win_rate as
-            | number
-            | null,
-          max_drawdown: (serverTraderData.performance as Record<string, unknown>).max_drawdown as
-            | number
-            | null,
+          // No headline_window = the header labels these 90D: 90D values only.
+          // `performance.pnl / win_rate / max_drawdown` (and the unsuffixed
+          // score) are the primary period's row (90D → 30D → 7D fallback), so a
+          // 30D/7D-only trader shows "—" for all of them, never a shorter
+          // window's value under the 90D label (P1-3, #847). The PnL currency
+          // travels only with a real 90D PnL (#802).
+          ...ninetyDayHeadline(serverTraderData.performance as Record<string, unknown>),
           // toTraderPageData puts the sealed-cohort rank at the top level; the
           // performance object has no `rank` key, so reading it there left the
           // header rank badge permanently empty for these traders.
