@@ -330,13 +330,16 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
   .mrow-trader .ssr-trader-avatar{width:32px;height:32px;min-width:32px;font-size:12px}
   .mrow-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
   .mrow-name{max-width:100%;color:var(--color-text-primary);font-size:14px;font-weight:600;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mrow-tag{padding:0;border:0;border-radius:0;background:none;color:var(--color-text-tertiary);font-size:11px;font-weight:500;line-height:14px;white-space:nowrap}
+  /* #847: a long source tag is cut with an ellipsis, never drawn over the Score. */
+  .mrow-tag{max-width:100%;padding:0;border:0;border-radius:0;background:none;color:var(--color-text-tertiary);font-size:11px;font-weight:500;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mrow-score-cell{display:flex;align-items:center;justify-content:center;min-width:0}
   /* !important only to beat ScoreMiniBar's inline display:flex in the SSR cell. */
   .mrow-score-cell>:not(.mrow-score){display:none!important}
   .mrow-score{position:relative;display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:40px;height:28px;padding:0 5px;border:1px solid var(--mrow-score-ring,var(--color-border-primary));border-radius:999px;background:transparent;color:var(--color-text-primary);font-size:18px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
   .ssr-supporting-metrics{display:contents}
   .mrow .mrow-m{grid-column:4;grid-row:1;display:none;align-items:center;justify-content:flex-end;min-width:0;padding:0;background:none;border-radius:0;text-align:right;white-space:nowrap;overflow:hidden}
+  /* #847: ROI with its "All-time" chip underneath (two lines fit the 56px row). */
+  .mrow .mrow-m-stacked{flex-direction:column;align-items:flex-end;justify-content:center;gap:1px}
   html:not([data-rank-metric]) .mrow .mrow-m-roi,html[data-rank-metric="roi"] .mrow .mrow-m-roi,html[data-rank-metric="pnl"] .mrow .mrow-m-pnl,html[data-rank-metric="win"] .mrow .mrow-m-win,html[data-rank-metric="mdd"] .mrow .mrow-m-mdd{display:flex}
   .mrow-head .mrow-m{display:none}
   html:not([data-rank-metric]) .mrow-head .mrow-m-roi,html[data-rank-metric="roi"] .mrow-head .mrow-m-roi,html[data-rank-metric="pnl"] .mrow-head .mrow-m-pnl,html[data-rank-metric="win"] .mrow-head .mrow-m-win,html[data-rank-metric="mdd"] .mrow-head .mrow-m-mdd{display:inline}
