@@ -1,5 +1,6 @@
 import {
   applyHeaderPeriod,
+  headerLegacyPnl,
   headerPublishedPnl,
   headerSupportingMetrics,
   headerWinRateBasis,
@@ -117,20 +118,47 @@ describe('90D header — every 90D-labelled value comes from 90D (P1-3)', () => 
   }
 
   it('ninetyDayHeadline never borrows the primary-period score or a 30D/7D ROI', () => {
-    const none = { arena_score: null, roi: null, pnl: null, win_rate: null, max_drawdown: null }
-    expect(ninetyDayHeadline({ ...thirtyOnly, pnl: 300, win_rate: 55, max_drawdown: 12 })).toEqual(
-      none
-    )
+    const none = {
+      arena_score: null,
+      roi: null,
+      pnl: null,
+      pnl_currency: null,
+      win_rate: null,
+      max_drawdown: null,
+    }
+    // A 30D-only row's currency never travels to the (absent) 90D PnL either.
+    expect(
+      ninetyDayHeadline({
+        ...thirtyOnly,
+        pnl: 300,
+        pnl_currency: 'USDT',
+        win_rate: 55,
+        max_drawdown: 12,
+      })
+    ).toEqual(none)
     expect(
       ninetyDayHeadline({
         has_period_90d: true,
         arena_score_90d: 81,
         roi_90d: 90,
         pnl: 900,
+        pnl_currency: 'USDT',
         win_rate: 61,
         max_drawdown: 9,
       })
-    ).toEqual({ arena_score: 81, roi: 90, pnl: 900, win_rate: 61, max_drawdown: 9 })
+    ).toEqual({
+      arena_score: 81,
+      roi: 90,
+      pnl: 900,
+      pnl_currency: 'USDT',
+      win_rate: 61,
+      max_drawdown: 9,
+    })
+    // An unverified or malformed unit fails closed.
+    expect(
+      ninetyDayHeadline({ roi_90d: 90, pnl: 900, pnl_currency: 'BTC' }).pnl_currency
+    ).toBeNull()
+    expect(ninetyDayHeadline({ roi_90d: 90, pnl: 900 }).pnl_currency).toBeNull()
     expect(ninetyDayHeadline(null)).toEqual(none)
   })
 
@@ -310,6 +338,111 @@ describe('servingHeaderPerformance — serving header score from the ranking row
         accountDetailReady: true,
       }).arenaScore
     ).toBeNull()
+  })
+})
+
+describe('first-screen 90D cards of a trader with only a 30D row (#847)', () => {
+  // What the reader returns after falling back to the 30D row.
+  const thirtyOnlyRow = {
+    has_period_90d: false,
+    arena_score: 70,
+    arena_score_90d: null,
+    roi_90d: null,
+    roi_30d: 30,
+    pnl: 300,
+    pnl_currency: 'USDT',
+    pnl_30d: 300,
+    win_rate: 55,
+    win_rate_30d: 55,
+    max_drawdown: 12,
+    max_drawdown_30d: 12,
+  }
+
+  it('the server headline carries no 30D win rate or drawdown under the 90D label', () => {
+    expect(ninetyDayHeadline(thirtyOnlyRow)).toEqual({
+      arena_score: null,
+      roi: null,
+      pnl: null,
+      pnl_currency: null,
+      win_rate: null,
+      max_drawdown: null,
+    })
+  })
+
+  it('the 90D cards show "—" (null) while the 30D cards show the 30D values', () => {
+    const input = {
+      visible: ninetyDayHeadline(thirtyOnlyRow),
+      performance: thirtyOnlyRow,
+      accountDetailReady: true,
+    }
+    expect(headerSupportingMetrics('90D', input)).toEqual({
+      pnl: null,
+      winRate: null,
+      maxDrawdown: null,
+    })
+    expect(headerSupportingMetrics('30D', input)).toEqual({
+      pnl: 300,
+      winRate: 55,
+      maxDrawdown: 12,
+    })
+  })
+
+  it('a real 90D row keeps its win rate and drawdown', () => {
+    expect(
+      ninetyDayHeadline({ has_period_90d: true, roi_90d: 90, win_rate: 61, max_drawdown: 9 })
+    ).toMatchObject({ win_rate: 61, max_drawdown: 9 })
+  })
+})
+
+describe('headerLegacyPnl (#847)', () => {
+  it('90D keeps the verified currency of the published row', () => {
+    expect(
+      headerLegacyPnl('90D', { visible: { pnl_currency: 'USDT' }, supportingPnl: 200_000 })
+    ).toEqual({ pnl: 200_000, currency: 'USDT' })
+  })
+
+  it('an unverified 90D currency stays withheld', () => {
+    expect(
+      headerLegacyPnl('90D', { visible: { pnl_currency: null }, supportingPnl: 200_000 })
+    ).toEqual({ pnl: 200_000, currency: null })
+    expect(headerLegacyPnl('90D', { visible: { pnl_currency: 'BTC' }, supportingPnl: 5 })).toEqual({
+      pnl: 5,
+      currency: null,
+    })
+  })
+
+  it('7D / 30D period stats never borrow the 90D currency', () => {
+    const input = { visible: { pnl_currency: 'USDT' }, supportingPnl: 12 }
+    expect(headerLegacyPnl('7D', input)).toEqual({ pnl: 12, currency: null })
+    expect(headerLegacyPnl('30D', input)).toEqual({ pnl: 12, currency: null })
+  })
+
+  it('a trader with only a 30D row shows "—" under 90D, never the 30D PnL or its currency', () => {
+    // The reader fell back to the 30D row: pnl / pnl_currency are 30D values.
+    const thirtyOnlyRow = { has_period_90d: false, pnl: 300, pnl_currency: 'USDT', pnl_30d: 300 }
+    expect(
+      headerLegacyPnl('90D', {
+        visible: { pnl_currency: 'USDT' },
+        supportingPnl: 300,
+        performance: thirtyOnlyRow,
+      })
+    ).toEqual({ pnl: null, currency: null })
+    // The server-built 90D headline withholds both as well.
+    expect(ninetyDayHeadline(thirtyOnlyRow)).toMatchObject({ pnl: null, pnl_currency: null })
+    // A real 90D row still shows.
+    expect(
+      headerLegacyPnl('90D', {
+        visible: { pnl_currency: 'USDT' },
+        supportingPnl: 900,
+        performance: { has_period_90d: true },
+      })
+    ).toEqual({ pnl: 900, currency: 'USDT' })
+  })
+
+  it('no currency without a value', () => {
+    expect(
+      headerLegacyPnl('90D', { visible: { pnl_currency: 'USDT' }, supportingPnl: null })
+    ).toEqual({ pnl: null, currency: null })
   })
 })
 

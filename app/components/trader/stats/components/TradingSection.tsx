@@ -200,8 +200,12 @@ export function TradingSection({
   )
 }
 
-// Mini KPI Component
-function MiniKpi({
+// #847: a KPI without a value is not drawn (no "—" cell in the grid).
+function MiniKpi(props: Parameters<typeof MiniKpiCell>[0]) {
+  return props.value === NULL_DISPLAY ? null : <MiniKpiCell {...props} />
+}
+
+function MiniKpiCell({
   label,
   value,
   highlight,

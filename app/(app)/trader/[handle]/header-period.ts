@@ -12,6 +12,7 @@ import type { Money, TraderFirstScreen } from '@/lib/data/serving/types'
 import type { TraderHeaderAccountMetrics } from '@/app/components/trader/linked-account-view'
 import type { HeadlineWindow } from '@/lib/data/serving/headline-window'
 import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
+import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
 import {
   applyServingScoresToPerformance,
   type ServingScoreRowLike,
@@ -33,6 +34,7 @@ export function ninetyDayHeadline(
         arena_score_90d?: number | null
         roi_90d?: number | null
         pnl?: number | null
+        pnl_currency?: unknown
         win_rate?: number | null
         max_drawdown?: number | null
       }
@@ -42,14 +44,18 @@ export function ninetyDayHeadline(
   arena_score: number | null
   roi: number | null
   pnl: number | null
+  /** #802/#847: verified settlement currency of `pnl`; travels only with it. */
+  pnl_currency: string | null
   win_rate: number | null
   max_drawdown: number | null
 } {
   const has90 = perf?.has_period_90d !== false
+  const pnl = has90 ? (perf?.pnl ?? null) : null
   return {
     arena_score: perf?.arena_score_90d ?? null,
     roi: perf?.roi_90d ?? null,
-    pnl: has90 ? (perf?.pnl ?? null) : null,
+    pnl,
+    pnl_currency: publishedPnlCurrency(pnl, perf?.pnl_currency),
     win_rate: has90 ? (perf?.win_rate ?? null) : null,
     max_drawdown: has90 ? (perf?.max_drawdown ?? null) : null,
   }
@@ -184,6 +190,31 @@ export function headerSupportingMetrics(
     pnl: (is7 ? perf?.pnl_7d : perf?.pnl_30d) ?? null,
     winRate: (is7 ? perf?.win_rate_7d : perf?.win_rate_30d) ?? null,
     maxDrawdown: (is7 ? perf?.max_drawdown_7d : perf?.max_drawdown_30d) ?? null,
+  }
+}
+
+/**
+ * #847: the PnL card of a non-serving (legacy) account. 90D is the published
+ * ranking row, so it keeps that row's verified settlement currency — the same
+ * value and unit the server summary shows. 7D / 30D come from period stats
+ * that carry no verified unit: the amount stays withheld ("—"), never "$".
+ */
+export function headerLegacyPnl(
+  period: HeaderPeriod,
+  input: {
+    visible: { pnl_currency?: string | null }
+    supportingPnl: number | null
+    /** The account's performance record; `has_period_90d: false` = no 90D row. */
+    performance?: { has_period_90d?: boolean } | null
+  }
+): { pnl: number | null; currency: string | null } {
+  if (period !== '90D') return { pnl: input.supportingPnl, currency: null }
+  // The reader falls back 90D → 30D → 7D, so without a 90D row the headline
+  // PnL belongs to a shorter period: never show it (or its unit) as 90D.
+  if (input.performance?.has_period_90d === false) return { pnl: null, currency: null }
+  return {
+    pnl: input.supportingPnl,
+    currency: publishedPnlCurrency(input.supportingPnl, input.visible.pnl_currency),
   }
 }
 

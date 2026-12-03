@@ -320,7 +320,9 @@ function RankingTableInner(props: {
     let template = '40px minmax(140px, 1.5fr)'
     if (visibleColumns.includes('score')) template += ' 58px'
     if (visibleColumns.includes('roi')) template += ' 96px'
-    if (visibleColumns.includes('pnl')) template += ' 80px'
+    // #847: 120px — "▲+200.0K USDT" / "▼-999.99M USDC" (value + verified
+    // currency) is ~105px in the 13px mono face; at 80px it ran into the ROI.
+    if (visibleColumns.includes('pnl')) template += ' 120px'
     if (visibleColumns.includes('winrate')) template += ' 64px'
     if (visibleColumns.includes('mdd')) template += ' 64px'
     if (visibleColumns.includes('sharpe')) template += ' 64px'
@@ -342,7 +344,7 @@ function RankingTableInner(props: {
     const widths: number[] = [40, 140] // rank, name (floor)
     if (visibleColumns.includes('score')) widths.push(58)
     if (visibleColumns.includes('roi')) widths.push(96)
-    if (visibleColumns.includes('pnl')) widths.push(80)
+    if (visibleColumns.includes('pnl')) widths.push(120)
     if (visibleColumns.includes('winrate')) widths.push(64)
     if (visibleColumns.includes('mdd')) widths.push(64)
     if (visibleColumns.includes('sharpe')) widths.push(64)

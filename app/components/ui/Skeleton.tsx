@@ -281,7 +281,7 @@ export function RankingSkeleton({ rows = 10 }: { rows?: number } = {}) {
         className="ranking-skeleton-header"
         style={{
           display: 'grid',
-          gridTemplateColumns: '40px minmax(140px, 1.5fr) 58px 96px 80px 64px 64px',
+          gridTemplateColumns: '40px minmax(140px, 1.5fr) 58px 96px 120px 64px 64px',
           alignItems: 'center',
           gap: tokens.spacing[2],
           padding: `${tokens.spacing[3]} ${tokens.spacing[4]}`,
@@ -333,7 +333,7 @@ export function RankingSkeleton({ rows = 10 }: { rows?: number } = {}) {
             className="ranking-skeleton-row-desktop"
             style={{
               display: 'grid',
-              gridTemplateColumns: '40px minmax(140px, 1.5fr) 58px 96px 80px 64px 64px',
+              gridTemplateColumns: '40px minmax(140px, 1.5fr) 58px 96px 120px 64px 64px',
               alignItems: 'center',
               gap: tokens.spacing[2],
               padding: `10px ${tokens.spacing[4]}`,

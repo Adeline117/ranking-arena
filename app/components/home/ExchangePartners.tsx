@@ -28,6 +28,10 @@ export default function ExchangePartners() {
   const productLabel = (source: Parameters<typeof sourceProductLabel>[0]) =>
     sourceProductLabel(source, t)
 
+  // #847: with no source to list the strip is not rendered — a lone "No data"
+  // line between the hero and the rankings read as "the rankings are empty".
+  if (!isLoading && !error && exchanges.length === 0) return null
+
   return (
     <div
       style={{
@@ -96,10 +100,6 @@ export default function ExchangePartners() {
           >
             {t('loadFailed')}
           </button>
-        ) : !isLoading && exchanges.length === 0 ? (
-          <span className="exchange-item" role="status">
-            {t('noData')}
-          </span>
         ) : isLoading ? (
           Array.from({ length: 8 }, (_, index) => (
             <span

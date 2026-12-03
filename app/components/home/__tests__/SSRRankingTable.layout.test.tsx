@@ -102,7 +102,7 @@ describe('SSRRankingTable responsive layout', () => {
 
     expect(css).toContain(
       // Mirrors RankingTable's default desktop template (score/roi/pnl/win/mdd).
-      '.ssr-ranking-grid{display:grid;grid-template-columns:40pxminmax(0,1.5fr)58px96px80px64px64px;'
+      '.ssr-ranking-grid{display:grid;grid-template-columns:40pxminmax(0,1.5fr)58px96px120px64px64px;'
     )
     // Owner decision 2026-11-13: ~56px flat rows (rank | trader | score | one
     // metric) shared with the client MobileRankRows — no per-row cards/tiles.

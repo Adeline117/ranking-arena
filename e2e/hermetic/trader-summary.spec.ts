@@ -50,15 +50,18 @@ test.describe('trader profile server summary', () => {
       await page.addInitScript((value) => localStorage.setItem('theme', value), theme)
       await page.goto(PROFILE)
       // A client-rendered number proves the page hydrated before we look.
-      await expect(
-        page.getByRole('tabpanel', { name: 'Overview' }).getByRole('img', { name: 'ROI +333.0%' })
-      ).toBeVisible()
+      await expect(page.getByRole('button', { name: '90D period' })).toBeVisible()
 
       await expect(page.getByRole('region', { name: 'At a glance' })).toHaveCount(0)
-      // The values stay on the page once: in the first-screen metric cards.
-      await expect(
-        page.getByTestId('trader-headline-metrics').locator('[data-metric="roi"]')
-      ).toContainText('+333.0%')
+      // The values stay on the page once: in the first-screen metric cards
+      // (#847: the performance card below no longer repeats them).
+      const cards = page.getByTestId('trader-headline-metrics')
+      await expect(cards.locator('[data-metric="roi"]')).toContainText('+333.0%')
+      // Same value and verified unit as the server summary, never "$".
+      await expect(cards.locator('[data-metric="pnl"]')).toContainText('+200.0K USDT')
+      const overview = page.getByRole('tabpanel', { name: 'Overview' })
+      await expect(overview).not.toContainText('+333.0%')
+      await expect(overview).not.toContainText('$200.0K')
 
       mkdirSync(SCREENSHOT_DIR, { recursive: true })
       const name = `trader-summary-${testInfo.project.name}-${theme}`

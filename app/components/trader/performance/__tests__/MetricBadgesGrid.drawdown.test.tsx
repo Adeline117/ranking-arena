@@ -10,7 +10,7 @@ jest.mock('@/app/components/ranking/AntiGamingBadge', () => ({
   default: () => null,
 }))
 
-function grid(maxDrawdown: number | undefined) {
+function grid(maxDrawdown: number | undefined, hideHeadlineRepeats = false) {
   return (
     <MetricBadgesGrid
       sharpeRatio={undefined}
@@ -24,6 +24,7 @@ function grid(maxDrawdown: number | undefined) {
       tradesCount={undefined}
       avgHoldingTimeHours={undefined}
       isVisible
+      hideHeadlineRepeats={hideHeadlineRepeats}
     />
   )
 }
@@ -54,13 +55,19 @@ describe('MetricBadgesGrid drawdown trust states', () => {
   })
 
   it.each([undefined, Number.NaN, Number.POSITIVE_INFINITY, 100.01])(
-    'renders invalid drawdown %p as unknown and neutral',
+    'draws no badge for invalid drawdown %p — never a number, never a "--" cell (#847)',
     (maxDrawdown) => {
-      render(grid(maxDrawdown))
+      const { container } = render(grid(maxDrawdown))
 
-      const badge = drawdownBadge()
-      expect(within(badge).getByText('--')).toHaveStyle({ color: 'var(--color-text-tertiary)' })
-      expect(badge).toHaveAttribute('title', 'drawdownNotAvailable')
+      expect(screen.queryByText('maxDrawdownShort')).not.toBeInTheDocument()
+      expect(container).not.toHaveTextContent(/\d|--|—/)
     }
   )
+
+  it('leaves drawdown and win rate to the headline cards when they show them (#847)', () => {
+    render(grid(-12, true))
+
+    expect(screen.queryByText('maxDrawdownShort')).not.toBeInTheDocument()
+    expect(screen.queryByText('winRateShort')).not.toBeInTheDocument()
+  })
 })

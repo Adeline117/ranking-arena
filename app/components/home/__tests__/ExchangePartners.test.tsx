@@ -117,15 +117,24 @@ describe('ExchangePartners', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('centers the static empty state so the edge fade cannot clip it', () => {
+  it('renders nothing when there is no source to list (#847)', () => {
     mockUseQuery.mockReturnValue({ data: [], isLoading: false, error: null, refetch: mockRefetch })
 
-    render(<ExchangePartners />)
-    const status = screen.getByRole('status')
-    expect(status).toHaveTextContent('No data')
-    const track = status.closest('.exchange-scroll-track') as HTMLElement
-    expect(track.style.marginInline).toBe('auto')
-    expect(track.style.animation).toBe('none')
+    const { container } = render(<ExchangePartners />)
+    expect(container).toBeEmptyDOMElement()
+    expect(screen.queryByText('No data')).not.toBeInTheDocument()
+  })
+
+  it('keeps the placeholder row while sources are still loading', () => {
+    mockUseQuery.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      error: null,
+      refetch: mockRefetch,
+    })
+
+    const { container } = render(<ExchangePartners />)
+    expect(container.querySelector('.exchange-scroll-track')).toHaveAttribute('aria-busy', 'true')
   })
 
   it('keeps the scrolling track left-anchored when sources exist', () => {

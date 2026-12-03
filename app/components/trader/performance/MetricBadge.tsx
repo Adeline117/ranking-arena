@@ -19,23 +19,22 @@ export function MetricBadge({
   negative = false,
   tooltip,
 }: MetricBadgeProps) {
-  const isNA = value === '—'
-  const color = isNA
-    ? tokens.colors.text.tertiary
-    : highlight
-      ? tokens.colors.accent.success
-      : negative
-        ? tokens.colors.accent.error
-        : tokens.colors.text.primary
+  // #847: a secondary badge without a value is not drawn at all — a row of
+  // "Sortino —  Calmar —" told the reader nothing. Headline cards keep "—".
+  if (value === '—') return null
+
+  const color = highlight
+    ? tokens.colors.accent.success
+    : negative
+      ? tokens.colors.accent.error
+      : tokens.colors.text.primary
 
   // Sentiment-based background tint
-  const bgColor = isNA
-    ? tokens.colors.bg.tertiary
-    : highlight
-      ? `color-mix(in srgb, ${tokens.colors.accent.success} 6%, ${tokens.colors.bg.tertiary})`
-      : negative
-        ? `color-mix(in srgb, ${tokens.colors.accent.error} 6%, ${tokens.colors.bg.tertiary})`
-        : tokens.colors.bg.tertiary
+  const bgColor = highlight
+    ? `color-mix(in srgb, ${tokens.colors.accent.success} 6%, ${tokens.colors.bg.tertiary})`
+    : negative
+      ? `color-mix(in srgb, ${tokens.colors.accent.error} 6%, ${tokens.colors.bg.tertiary})`
+      : tokens.colors.bg.tertiary
 
   return (
     <Box
@@ -72,7 +71,7 @@ export function MetricBadge({
           whiteSpace: 'nowrap',
         }}
       >
-        {isNA ? '--' : value}
+        {value}
       </Text>
     </Box>
   )

@@ -13,6 +13,7 @@ import type { InitialTrader, CategoryCounts } from '@/lib/getInitialTraders'
 import type { Trader } from '../ranking/RankingTable'
 import { trackEvent } from '@/lib/analytics/track'
 import { toUiTrader } from '../ranking/toUiTrader'
+import { applySignedInHero } from './signed-in-hero'
 
 interface HomePageClientProps {
   initialTraders?: InitialTrader[]
@@ -50,7 +51,12 @@ export default function HomePageClient({
   initialPageIndex,
   initialClientCohortPending = false,
 }: HomePageClientProps) {
-  const { isLoggedIn } = useAuthSession()
+  const { isLoggedIn, authChecked } = useAuthSession()
+  // #847: hide the sign-up hero for signed-in visitors once auth is known
+  // (the inline bootstrap in app/page.tsx already applied the local hint).
+  useEffect(() => {
+    if (authChecked) applySignedInHero(isLoggedIn)
+  }, [authChecked, isLoggedIn])
   const { t } = useLanguage()
   const [requiresInitialClientCohort] = useState(() => initialClientCohortPending)
   const [initialCohortStatus, setInitialCohortStatus] = useState<'ready' | 'loading' | 'failed'>(

@@ -221,6 +221,7 @@ import { useTraderPeriodSync } from './hooks/useTraderPeriodSync'
 import {
   applyHeaderPeriod,
   headerSupportingMetrics,
+  headerLegacyPnl,
   headerPublishedPnl,
   headerWinRateBasis,
   servingHeaderPerformance,
@@ -1309,7 +1310,11 @@ export default function TraderProfileClient({
         entries: headerFirstScreen?.entries,
         accountDetailReady,
       })
-    : { pnl: headerSupporting.pnl, currency: null }
+    : headerLegacyPnl(selectedPeriod, {
+        visible: visibleData,
+        supportingPnl: headerSupporting.pnl,
+        performance: headerPerformance,
+      })
 
   // 即看即算: for a web3 wallet with no on-chain data yet, compute it on demand
   // (bounded) instead of waiting for the 12h rotation, then refetch.
@@ -1578,6 +1583,8 @@ export default function TraderProfileClient({
             roi90d={headerAccountMetrics.roi90d}
             headlineWindow={headerAccountMetrics.headlineWindow}
             arenaScore={headerScoreState === 'scored' ? headerAccountMetrics.arenaScore : null}
+            // #847: the metric cards right below carry the score.
+            scoreShownBelow={!suppressAccountMetrics}
             idleWindow={headerIdleWindow}
             scoreConfidence={headerAccountMetrics.scoreConfidence}
             tradesCount={headerAccountMetrics.tradesCount}
@@ -1643,9 +1650,9 @@ export default function TraderProfileClient({
                 : null
             }
             roi={headerIdleWindow ? null : (headerAccountMetrics.roi90d ?? null)}
-            // #802: a serving account shows its published PnL with the verified
-            // settlement currency; any other PnL has no verified unit and
-            // renders "—" with pnlCurrencyUnverified, never with "$".
+            // #802/#847: a PnL is shown only with the verified settlement
+            // currency of its published row; without one it renders "—" with
+            // pnlCurrencyUnverified, never with "$".
             pnl={headerIdleWindow ? null : headerPnl.pnl}
             pnlCurrency={headerIdleWindow ? null : headerPnl.currency}
             winRate={headerSupporting.winRate}

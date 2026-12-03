@@ -1300,10 +1300,6 @@ select:focus-visible {
   .metric-badges-grid {
     gap: 6px !important;
   }
-  .score-breakdown-layout {
-    flex-direction: column !important;
-    align-items: center !important;
-  }
   .stats-two-col {
     grid-template-columns: 1fr !important;
   }
@@ -2758,11 +2754,6 @@ input[type='search']::-webkit-search-cancel-button:hover {
     print-color-adjust: exact;
   }
 
-  /* Score breakdown bars */
-  .score-breakdown-layout {
-    flex-direction: row !important;
-  }
-
   /* Trader header */
   .profile-header {
     background: #fff !important;
@@ -3025,6 +3016,12 @@ input[type='search']::-webkit-search-cancel-button:hover {
 .ranking-inline-signup:focus-visible {
   background: var(--color-accent-primary-15);
   border-color: var(--color-accent-primary-60);
+}
+
+/* #847: the hero is a sign-up pitch — not shown to a signed-in visitor. The
+   attribute is set before the hero paints (app/components/home/signed-in-hero.ts). */
+html[data-signed-in] #ssr-hero-shell {
+  display: none;
 }
 
 /* Short neutrality pledge: mobile-only one-liner (see the mobile hero block). */
@@ -4513,7 +4510,7 @@ td[data-numeric],
        wrapper (frozen columns) once the viewport is narrower than this, instead
        of being clipped. No effect when the viewport is wider (1.5fr absorbs the
        slack), so wide-screen layout is unchanged. */
-    min-width: var(--ranking-grid-min, 654px);
+    min-width: var(--ranking-grid-min, 694px);
   }
   .ranking-table-container[data-hide-score] .col-score {
     display: none !important;
