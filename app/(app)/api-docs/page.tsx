@@ -192,31 +192,6 @@ const ENDPOINTS = [
     },
   },
   {
-    name: 'History',
-    method: 'GET',
-    path: '/api/v3?endpoint=history',
-    descriptionKey: 'apiDocsEpHistoryDesc',
-    params: [
-      { name: 'platform', required: true, description: { key: 'apiDocsParamPlatformKey' } },
-      { name: 'trader_key', required: true, description: { key: 'apiDocsParamTraderKey' } },
-      {
-        name: 'days',
-        required: false,
-        description: { key: 'apiDocsParamRange', vars: { range: '1-90', value: '30' } },
-      },
-    ],
-    example: {
-      curl: `curl "https://www.arenafi.org/api/v3?endpoint=history&platform=binance_futures&trader_key=abc123&days=7"`,
-      response: `{
-  "success": false,
-  "error": {
-    "code": "TRADER_HISTORY_NOT_PUBLISHED",
-    "message": "Trader history is not published: snapshot provenance is unverified"
-  }
-}`,
-    },
-  },
-  {
     name: 'Bulk',
     method: 'GET',
     path: '/api/v3?endpoint=bulk',
@@ -327,6 +302,8 @@ const copyBtn = {
 export default async function ApiDocsPage() {
   const productFacts = buildProductFactsSnapshot(await getHeroStats())
   const { t } = await getServerTranslation()
+  const starterCheckoutReady =
+    isStripePaymentRuntimeReady() && Boolean(STRIPE_API_PRICE_IDS.starter)
 
   return (
     <div
@@ -388,11 +365,7 @@ export default async function ApiDocsPage() {
 
       {/* Pricing tiers (client component with Stripe checkout) */}
       {/* Server-only readiness: only a boolean crosses to the client (#776). */}
-      <ApiPricingSection
-        starterCheckoutReady={
-          isStripePaymentRuntimeReady() && Boolean(STRIPE_API_PRICE_IDS.starter)
-        }
-      />
+      <ApiPricingSection starterCheckoutReady={starterCheckoutReady} />
 
       {/* Quick start */}
       <section style={{ marginBottom: tokens.spacing[10] }}>
@@ -614,51 +587,55 @@ export default async function ApiDocsPage() {
                   {t(ep.descriptionKey)}
                 </p>
 
-                {/* Parameters */}
-                <h4
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 600,
-                    marginBottom: tokens.spacing[2],
-                    color: 'var(--color-text-secondary)',
-                  }}
-                >
-                  {t('apiDocsParameters')}
-                </h4>
-                <div
-                  style={{
-                    borderRadius: tokens.radius.md,
-                    border: '1px solid var(--color-border-primary)',
-                    overflow: 'hidden',
-                    marginBottom: tokens.spacing[4],
-                  }}
-                >
-                  {ep.params.map((p, i) => (
-                    <div
-                      key={p.name}
+                {/* Parameters — left out for an endpoint that takes none */}
+                {ep.params.length > 0 && (
+                  <>
+                    <h4
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: '120px 70px minmax(0, 1fr)',
-                        gap: tokens.spacing[3],
-                        padding: '8px 12px',
                         fontSize: 13,
-                        borderBottom:
-                          i < ep.params.length - 1
-                            ? '1px solid var(--color-border-primary)'
-                            : undefined,
-                        background: i % 2 === 0 ? 'var(--color-bg-tertiary)' : 'transparent',
+                        fontWeight: 600,
+                        marginBottom: tokens.spacing[2],
+                        color: 'var(--color-text-secondary)',
                       }}
                     >
-                      <code style={{ fontFamily: mono, fontWeight: 600 }}>{p.name}</code>
-                      <span style={{ color: 'var(--color-text-tertiary)', fontSize: 12 }}>
-                        {p.required ? t('apiDocsRequired') : t('apiDocsOptional')}
-                      </span>
-                      <span style={{ color: 'var(--color-text-secondary)' }}>
-                        {fill(t, p.description)}
-                      </span>
+                      {t('apiDocsParameters')}
+                    </h4>
+                    <div
+                      style={{
+                        borderRadius: tokens.radius.md,
+                        border: '1px solid var(--color-border-primary)',
+                        overflow: 'hidden',
+                        marginBottom: tokens.spacing[4],
+                      }}
+                    >
+                      {ep.params.map((p, i) => (
+                        <div
+                          key={p.name}
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: '120px 70px minmax(0, 1fr)',
+                            gap: tokens.spacing[3],
+                            padding: '8px 12px',
+                            fontSize: 13,
+                            borderBottom:
+                              i < ep.params.length - 1
+                                ? '1px solid var(--color-border-primary)'
+                                : undefined,
+                            background: i % 2 === 0 ? 'var(--color-bg-tertiary)' : 'transparent',
+                          }}
+                        >
+                          <code style={{ fontFamily: mono, fontWeight: 600 }}>{p.name}</code>
+                          <span style={{ color: 'var(--color-text-tertiary)', fontSize: 12 }}>
+                            {p.required ? t('apiDocsRequired') : t('apiDocsOptional')}
+                          </span>
+                          <span style={{ color: 'var(--color-text-secondary)' }}>
+                            {fill(t, p.description)}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  </>
+                )}
 
                 {/* Example */}
                 <h4
@@ -684,6 +661,10 @@ export default async function ApiDocsPage() {
                       ...preBlock,
                       fontSize: 12,
                       color: 'var(--color-accent-success)',
+                      // A one-line curl is longer than the card: wrap it rather
+                      // than cut it at the edge behind a horizontal scroll.
+                      whiteSpace: 'pre-wrap',
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     {ep.example.curl}
@@ -742,16 +723,16 @@ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.write
           >
             {[
               { tier: 'Free', limit: t('apiPlanFreeLimits'), auth: t('apiDocsRateAuthNone') },
-              {
-                tier: t('apiPlanStarterName'),
-                limit: t('apiPlanStarterLimits'),
-                auth: t('apiDocsRateAuthKey'),
-              },
-              {
-                tier: t('apiPlanProName'),
-                limit: t('apiPlanProLimits'),
-                auth: t('apiDocsRateAuthKey'),
-              },
+              // A paid tier is listed only while it can actually be bought (#874).
+              ...(starterCheckoutReady
+                ? [
+                    {
+                      tier: t('apiPlanStarterName'),
+                      limit: t('apiPlanStarterLimits'),
+                      auth: t('apiDocsRateAuthKey'),
+                    },
+                  ]
+                : []),
             ].map((r) => (
               <div key={r.tier}>
                 <div

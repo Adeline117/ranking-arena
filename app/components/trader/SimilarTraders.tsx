@@ -27,6 +27,8 @@ interface SimilarTraderWithMetrics extends TraderProfile {
 
 interface SimilarTradersProps {
   traders: SimilarTraderWithMetrics[]
+  /** `list` fits a narrow sidebar; `grid` fills a full-width column. */
+  layout?: 'list' | 'grid'
 }
 
 /**
@@ -129,7 +131,7 @@ const AnimatedAvatar = memo(function AnimatedAvatar({
   )
 })
 
-function SimilarTradersInner({ traders }: SimilarTradersProps) {
+function SimilarTradersInner({ traders, layout = 'list' }: SimilarTradersProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const { t } = useLanguage()
 
@@ -218,7 +220,16 @@ function SimilarTradersInner({ traders }: SimilarTradersProps) {
 
       <Box
         className="similar-traders-grid"
-        style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[2] }}
+        data-layout={layout}
+        style={
+          layout === 'grid'
+            ? {
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
+                gap: tokens.spacing[2],
+              }
+            : { display: 'flex', flexDirection: 'column', gap: tokens.spacing[2] }
+        }
       >
         {visibleTraders.map((trader, index) => (
           <Link

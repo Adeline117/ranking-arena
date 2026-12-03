@@ -33,12 +33,18 @@ jest.mock('../performance/PeriodSelector', () => ({
 jest.mock('../performance/HeroMetrics', () => ({
   HeroMetrics: ({
     pnl,
+    pnlCurrency,
     pnlDisclosure,
   }: {
     pnl?: number
+    pnlCurrency?: string | null
     pnlDisclosure?: { windowDurationDays: number }
   }) => (
-    <output data-testid="period-pnl" data-window={pnlDisclosure?.windowDurationDays}>
+    <output
+      data-testid="period-pnl"
+      data-window={pnlDisclosure?.windowDurationDays}
+      data-currency={pnlCurrency ?? 'none'}
+    >
       {pnl}
     </output>
   ),
@@ -125,6 +131,41 @@ describe('OverviewPerformanceCard period switching', () => {
     fireEvent.click(screen.getByRole('button', { name: '30D period' }))
     act(() => jest.advanceTimersByTime(200))
     expect(screen.getByTestId('period-pnl')).toHaveTextContent('300')
+  })
+
+  it('labels each period PnL with the currency verified for that period only (#870)', () => {
+    render(
+      <OverviewPerformanceCard
+        performance={{
+          pnl: 900,
+          pnl_currency: 'USDT',
+          pnl_30d: 300,
+          pnl_currency_30d: null,
+          pnl_7d: 70,
+          pnl_currency_7d: 'USDC',
+        }}
+      />
+    )
+    expect(screen.getByTestId('period-pnl')).toHaveAttribute('data-currency', 'USDT')
+
+    fireEvent.click(screen.getByRole('button', { name: '30D period' }))
+    act(() => jest.advanceTimersByTime(200))
+    // The 90D currency never labels a 30D amount.
+    expect(screen.getByTestId('period-pnl')).toHaveTextContent('300')
+    expect(screen.getByTestId('period-pnl')).toHaveAttribute('data-currency', 'none')
+
+    fireEvent.click(screen.getByRole('button', { name: '7D period' }))
+    act(() => jest.advanceTimersByTime(200))
+    expect(screen.getByTestId('period-pnl')).toHaveAttribute('data-currency', 'USDC')
+  })
+
+  it('never carries the fallback row currency into a 90D tab without a 90D row', () => {
+    render(
+      <OverviewPerformanceCard
+        performance={{ pnl: 300, pnl_currency: 'USDT', pnl_30d: 300, has_period_90d: false }}
+      />
+    )
+    expect(screen.getByTestId('period-pnl')).toHaveAttribute('data-currency', 'none')
   })
 
   it('clears pending animation timers when the card unmounts', () => {

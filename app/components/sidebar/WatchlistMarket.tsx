@@ -8,13 +8,10 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import SidebarCard from './SidebarCard'
 import CryptoIcon from '@/app/components/common/CryptoIcon'
 import { useDeferredKey } from '@/lib/hooks/useDeferredKey'
-
-type CoinPrice = {
-  id: string
-  symbol: string
-  price: number
-  change24h: number
-}
+import { fetcher } from '@/lib/hooks/fetchers'
+import type { SpotCoin } from '@/lib/hooks/useMarketSpot'
+import { selectWatchlistQuotes, type WatchlistQuote } from '@/lib/utils/watchlist-quotes'
+import { resolveSpotRows } from '@/lib/utils/spot-rows'
 
 const DEFAULT_COINS = ['bitcoin', 'ethereum', 'solana', 'binancecoin', 'ripple']
 const STORAGE_KEY = 'arena_watchlist'
@@ -107,60 +104,22 @@ export default function WatchlistMarket() {
     setWatchIds(getWatchlist())
   }, [])
 
-  // Build pairs param for SWR key
-  const pairsParam = watchIds
-    .map((id) => {
-      const opt = FALLBACK_COIN_OPTIONS.find((c) => c.id === id)
-      return opt ? `${opt.symbol}-USD` : null
-    })
-    .filter(Boolean)
-    .join(',')
-
-  const marketFetcher = useCallback(
-    async (url: string): Promise<CoinPrice[]> => {
-      try {
-        const res = await fetch(url)
-        // On non-200, return empty array instead of throwing — stale data or "–" is
-        // better than a visible error state in the sidebar.
-        if (!res.ok) return []
-        const data = await res.json()
-        // Handle both { rows: [...] } envelope and plain error objects gracefully
-        if (!data || typeof data !== 'object') return []
-        const rows = Array.isArray(data.rows) ? data.rows : []
-        if (rows.length === 0) return []
-
-        return watchIds
-          .map((id) => {
-            const opt = FALLBACK_COIN_OPTIONS.find((c) => c.id === id)
-            if (!opt) return null
-            const row = rows.find((r: { symbol: string }) => r.symbol === `${opt.symbol}-USD`)
-            if (!row) return null
-            const price = parseFloat(String(row.price ?? '').replace(/,/g, '')) || 0
-            const change = parseFloat(String(row.changePct ?? '')) || 0
-            return { id, symbol: opt.symbol, price, change24h: change }
-          })
-          .filter((r): r is CoinPrice => r !== null)
-      } catch {
-        // Network error or parse failure — return empty array to avoid error state
-        return []
-      }
-    },
-    [watchIds]
-  )
-
   // Defer query activation until after LCP — prevents simultaneous sidebar fetches from blocking main thread
-  const marketUrl = pairsParam ? `/api/market?pairs=${encodeURIComponent(pairsParam)}` : null
-  const deferredReady = useDeferredKey(!!marketUrl, 1200)
+  const deferredReady = useDeferredKey(true, 1200)
 
+  // Same endpoint AND same query key as the /market page (useMarketSpotData):
+  // one coin must never show two different "current" prices on the site (#873).
+  // The widget used to read /api/market, a second provider chain with its own
+  // cache, so BTC could read $51,965 here and $55,888 on /market.
   const {
-    data: coins = [],
+    data: spotCoins,
     isLoading: loading,
     error: swrError,
     refetch: mutateMarket,
-  } = useQuery({
-    queryKey: ['watchlist-market', pairsParam],
-    queryFn: () => marketFetcher(marketUrl!),
-    enabled: !!deferredReady && !!marketUrl && typeof window !== 'undefined',
+  } = useQuery<SpotCoin[]>({
+    queryKey: ['market-spot'],
+    queryFn: () => fetcher<SpotCoin[]>('/api/market/spot'),
+    enabled: !!deferredReady && typeof window !== 'undefined',
     refetchOnWindowFocus: false,
     staleTime: STALE_STANDARD,
     refetchInterval: 60000,
@@ -168,6 +127,15 @@ export default function WatchlistMarket() {
     retry: 3,
     retryDelay: 5000,
   })
+
+  // Empty spot dataset = the shared source is unavailable → failure state,
+  // not a list of dashes. A watched coin the dataset does not carry renders "—".
+  // resolveSpotRows is the same step the /market page applies to this dataset.
+  const spotRows = resolveSpotRows(Array.isArray(spotCoins) ? spotCoins : undefined)
+  const coins: WatchlistQuote[] =
+    spotRows && spotRows.length > 0
+      ? selectWatchlistQuotes(watchIds, FALLBACK_COIN_OPTIONS, spotRows)
+      : []
 
   const toggleCoin = (coinId: string) => {
     setWatchIds((prev) => {
@@ -295,23 +263,27 @@ export default function WatchlistMarket() {
                       color: tokens.colors.text.primary,
                     }}
                   >
-                    $
-                    {coin.price.toLocaleString('en-US', {
-                      maximumFractionDigits: coin.price < 1 ? 4 : 2,
-                    })}
+                    {coin.price == null
+                      ? '—'
+                      : `$${coin.price.toLocaleString('en-US', {
+                          maximumFractionDigits: coin.price < 1 ? 4 : 2,
+                        })}`}
                   </div>
                   <div
                     style={{
                       fontSize: tokens.typography.fontSize.xs,
                       fontWeight: tokens.typography.fontWeight.semibold,
                       color:
-                        coin.change24h >= 0
-                          ? tokens.colors.accent.success
-                          : tokens.colors.accent.error,
+                        coin.change24h == null
+                          ? tokens.colors.text.tertiary
+                          : coin.change24h >= 0
+                            ? tokens.colors.accent.success
+                            : tokens.colors.accent.error,
                     }}
                   >
-                    {coin.change24h >= 0 ? '+' : ''}
-                    {coin.change24h.toFixed(2)}%
+                    {coin.change24h == null
+                      ? '—'
+                      : `${coin.change24h >= 0 ? '+' : ''}${coin.change24h.toFixed(2)}%`}
                   </div>
                 </div>
               </div>

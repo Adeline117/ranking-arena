@@ -5,6 +5,7 @@ import { Box, Text } from '../../base'
 import { useLanguage } from '../../Providers/LanguageProvider'
 import { Sparkline } from '@/app/components/ui/Sparkline'
 import Metric from '@/app/components/ui/Metric'
+import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
 import InfoTooltip from '../../ui/InfoTooltip'
 import PnlContractNotice from '../serving/PnlContractNotice'
 import { isValidScore } from './ScoreBar'
@@ -21,6 +22,11 @@ export interface HeroMetricsProps {
   roi: number | undefined
   roiDisclosure?: GmxMaxCapitalRoiDisclosure
   pnl: number | undefined
+  /**
+   * #802: verified settlement currency of `pnl`. Without one the amount is
+   * withheld ("—" + pnlCurrencyUnverified); the unit is never guessed as "$".
+   */
+  pnlCurrency?: string | null
   pnlDisclosure?: GmxRealizedNetDisclosure
   sparklineData: number[]
   isVisible: boolean
@@ -31,6 +37,7 @@ export function HeroMetrics({
   roi,
   roiDisclosure,
   pnl,
+  pnlCurrency,
   pnlDisclosure,
   sparklineData,
   isVisible,
@@ -240,7 +247,13 @@ export function HeroMetrics({
           />
         </Text>
         {/* Secondary supporting figure — demoted below the ROI hero. */}
-        <Metric value={pnl} format="pnl" size="lg" style={enterStyle(200)} />
+        <VerifiedPnlMetric
+          pnl={pnl}
+          currency={pnlCurrency}
+          unverifiedLabel={t('pnlCurrencyUnverified')}
+          size="lg"
+          style={enterStyle(200)}
+        />
         {pnlDisclosure && <PnlContractNotice disclosure={pnlDisclosure} compact />}
       </Box>
     </Box>

@@ -15,7 +15,7 @@ import { Box, Text } from '@/app/components/base'
 import { t as i18nT, getLanguage } from '@/lib/i18n'
 import { formatDateLocalized } from '@/lib/utils/format'
 import { useTraderRecords } from '@/lib/hooks/useTraderRecords'
-import Metric from '@/app/components/ui/Metric'
+import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
 import HistoryCompletenessNotice from './HistoryCompletenessNotice'
 
 interface RecentActivityCardProps {
@@ -31,6 +31,8 @@ interface OrderRow {
   symbol?: string
   side?: string
   realized_pnl?: number | string | null
+  /** Settlement currency recorded with the row; null/absent = unknown. */
+  currency?: string | null
 }
 
 const ROWS_SHOWN = 5
@@ -58,7 +60,6 @@ export const RecentActivityCard = memo(function RecentActivityCard({
   return (
     <Box
       style={{
-        marginTop: tokens.spacing[3],
         padding: tokens.spacing[3],
         borderRadius: tokens.radius.md,
         border: `1px solid var(--color-border-subtle)`,
@@ -103,10 +104,18 @@ export const RecentActivityCard = memo(function RecentActivityCard({
                 {r.side ?? '—'}
               </span>
               <span style={{ flex: 1, color: 'var(--color-text-primary)' }}>{r.symbol ?? '—'}</span>
-              {/* 开仓单 realized_pnl=0,整列 +$0.00 是纯噪音(走查 2026-07-10)——
-                  只在真有已实现盈亏时显示。 */}
+              {/* 开仓单 realized_pnl=0,整列 0 是纯噪音(走查 2026-07-10)——
+                  只在真有已实现盈亏时显示。金额只带这一行自己记录的结算币种
+                  (#802/#870);没有就显示「—」,不从交易对或「$」猜单位。 */}
               {pnl !== null && Number.isFinite(pnl) && pnl !== 0 && (
-                <Metric value={pnl} format="pnl" size="sm" align="right" showArrow />
+                <VerifiedPnlMetric
+                  pnl={pnl}
+                  currency={r.currency}
+                  unverifiedLabel={i18nT('pnlCurrencyUnverified')}
+                  size="sm"
+                  align="right"
+                  showArrow
+                />
               )}
               <span
                 style={{

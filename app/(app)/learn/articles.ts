@@ -477,10 +477,10 @@ ROI 200%이지만 최대 드로다운 80%인 트레이더는 ROI 50%에 드로�
       ko: 'Arena 시작하기',
     },
     excerpt: {
-      en: 'A quick guide to navigating Arena, finding top traders, following them, and going Pro.',
-      zh: '快速指南：如何浏览 Arena、发现顶级交易员、关注他们并升级 Pro。',
-      ja: 'Arena の使い方、トップトレーダーの見つけ方、フォロー方法、Pro へのアップグレードを解説するクイックガイド。',
-      ko: 'Arena 탐색, 상위 트레이더 찾기, 팔로우, Pro 업그레이드까지 안내하는 빠른 가이드.',
+      en: 'A quick guide to navigating Arena, finding top traders, and following them.',
+      zh: '快速指南：如何浏览 Arena、发现顶级交易员并关注他们。',
+      ja: 'Arena の使い方、トップトレーダーの見つけ方、フォロー方法を解説するクイックガイド。',
+      ko: 'Arena 탐색, 상위 트레이더 찾기, 팔로우까지 안내하는 빠른 가이드.',
     },
     content: {
       en: `
@@ -510,16 +510,7 @@ Create a free account and follow traders to:
 - Build a personalized watchlist
 - Track their performance over time
 
-## 5. Go Pro
-
-Arena Pro unlocks:
-- **Advanced analytics**: Deeper risk metrics and performance comparisons
-- **Trader comparison**: Compare up to 4 traders side by side
-- **Export data**: Download rankings and performance data
-
-Visit the pricing page to learn more about Pro membership.
-
-## 6. Join the Community
+## 5. Join the Community
 
 Arena has a built-in social layer. Join groups, post trade ideas, and discuss strategies with other traders.
     `.trim(),
@@ -550,16 +541,7 @@ Arena has a built-in social layer. Join groups, post trade ideas, and discuss st
 - 建立个性化的关注列表
 - 追踪他们随时间的表现
 
-## 5. 升级 Pro
-
-Arena Pro 解锁：
-- **高级分析**：更深入的风险指标与表现对比
-- **交易员对比**：最多可并排对比 4 位交易员
-- **数据导出**：下载排名与表现数据
-
-访问定价页面，了解更多关于 Pro 会员的信息。
-
-## 6. 加入社区
+## 5. 加入社区
 
 Arena 内置社交层。加入群组、发布交易想法，并与其他交易员讨论策略。
     `.trim(),
@@ -590,16 +572,7 @@ Arena へようこそ！プラットフォームを最大限に活用する方�
 - 自分専用のウォッチリストを作成できます
 - 時系列でパフォーマンスを追跡できます
 
-## 5. Pro にアップグレード
-
-Arena Pro で解放される機能：
-- **高度な分析**：より深いリスク指標とパフォーマンス比較
-- **トレーダー比較**：最大 4 人のトレーダーを並べて比較
-- **データエクスポート**：ランキングとパフォーマンスデータをダウンロード
-
-Pro メンバーシップの詳細は料金ページをご覧ください。
-
-## 6. コミュニティに参加する
+## 5. コミュニティに参加する
 
 Arena には組み込みのソーシャルレイヤーがあります。グループに参加し、トレードのアイデアを投稿し、他のトレーダーと戦略を議論しましょう。
     `.trim(),
@@ -630,16 +603,7 @@ Arena에 오신 것을 환영합니다! 플랫폼을 최대한 활용하는 방�
 - 개인화된 관심 목록을 만들 수 있습니다
 - 시간에 따른 성과를 추적할 수 있습니다
 
-## 5. Pro로 업그레이드
-
-Arena Pro가 잠금 해제하는 것:
-- **고급 분석**: 더 깊은 리스크 지표와 성과 비교
-- **트레이더 비교**: 최대 4명의 트레이더를 나란히 비교
-- **데이터 내보내기**: 랭킹과 성과 데이터 다운로드
-
-Pro 멤버십에 대한 자세한 내용은 요금 페이지를 참고하세요.
-
-## 6. 커뮤니티 참여
+## 5. 커뮤니티 참여
 
 Arena에는 내장 소셜 레이어가 있습니다. 그룹에 참여하고, 매매 아이디어를 올리고, 다른 트레이더와 전략을 논의해 보세요.
     `.trim(),

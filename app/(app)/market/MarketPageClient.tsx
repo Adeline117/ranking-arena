@@ -11,8 +11,7 @@ import PageHeader from '@/app/components/ui/PageHeader'
 import ErrorState from '@/app/components/ui/ErrorState'
 import { supabase } from '@/lib/supabase/client'
 import { useMarketSpotData, type SpotCoin } from '@/lib/hooks/useMarketSpot'
-import { useRealtimePrices, type FlashMap } from '@/lib/hooks/useRealtimePrices'
-import { mergeRealtimePrices } from '@/lib/utils/market-movers'
+import { resolveSpotRows } from '@/lib/utils/spot-rows'
 
 // Core above-fold components: direct import for faster LCP
 import CoreCards from '@/app/components/market/CoreCards'
@@ -97,16 +96,14 @@ function MobileOverviewTab({
 function MobileMoversTab({
   spotData,
   initialSpotData,
-  flashes,
 }: {
   spotData?: SpotCoin[]
   initialSpotData?: SpotCoinSSR[]
-  flashes?: FlashMap
 }) {
   return (
     <SectionErrorBoundary fallbackMessage="Market data failed to load">
       <Suspense fallback={<LoadingCard height={300} />}>
-        <SpotMarket spotData={spotData} initialData={initialSpotData} flashes={flashes} compact />
+        <SpotMarket spotData={spotData} initialData={initialSpotData} compact />
       </Suspense>
     </SectionErrorBoundary>
   )
@@ -288,13 +285,10 @@ function MarketPageContent({
   const spotPending = spotLoading && !hasUsableSpotData
   const spotFailed = spotError && !hasUsableSpotData
 
-  // 单一行情源(#823):实时价只在这里合并一次,涨跌 Top5 与币种大表读同一批行,
-  // 同一币种在两处的价格和涨跌幅必然一致。
-  const { prices: realtimePrices, flashes } = useRealtimePrices({ enabled: true })
-  const spotData = useMemo(
-    () => (rawSpotData ? mergeRealtimePrices(rawSpotData, realtimePrices) : rawSpotData),
-    [rawSpotData, realtimePrices]
-  )
+  // 单一行情源(#823 / #873):涨跌 Top5、币种大表和站内其他位置(首页/热榜右栏
+  // 自选行情)都经 resolveSpotRows 读同一份现货快照。此前这里还用实时推送
+  // (另一条数据链路)覆盖现价和日涨跌,右栏没有这条推送,同一币种两处就会不同。
+  const spotData = useMemo(() => resolveSpotRows(rawSpotData), [rawSpotData])
   const coreCards = (
     <CoreCards
       rows={spotData}
@@ -378,11 +372,7 @@ function MarketPageContent({
                       retry={() => void refetchSpot()}
                       height={300}
                     >
-                      <MobileMoversTab
-                        spotData={spotData}
-                        initialSpotData={initialSpotData}
-                        flashes={flashes}
-                      />
+                      <MobileMoversTab spotData={spotData} initialSpotData={initialSpotData} />
                     </MarketSpotDataGate>
                   }
                 />
@@ -395,11 +385,7 @@ function MarketPageContent({
                     retry={() => void refetchSpot()}
                     height={300}
                   >
-                    <MobileMoversTab
-                      spotData={spotData}
-                      initialSpotData={initialSpotData}
-                      flashes={flashes}
-                    />
+                    <MobileMoversTab spotData={spotData} initialSpotData={initialSpotData} />
                   </MarketSpotDataGate>
                 </div>
               ),
@@ -448,7 +434,6 @@ function MarketPageContent({
                     spotData={spotData}
                     onTokenClick={handleTokenClick}
                     initialData={initialSpotData}
-                    flashes={flashes}
                   />
                 </MarketSpotDataGate>
               </Suspense>

@@ -72,6 +72,13 @@ export interface TraderPerformance {
   max_drawdown?: number
   pnl_7d?: number
   pnl_30d?: number
+  /**
+   * #802: verified settlement currency of the same period's PnL (`pnl` is the
+   * primary/90D row). Null or absent = not verified: the amount is not shown.
+   */
+  pnl_currency?: string | null
+  pnl_currency_7d?: string | null
+  pnl_currency_30d?: string | null
   win_rate_7d?: number
   win_rate_30d?: number
   max_drawdown_7d?: number

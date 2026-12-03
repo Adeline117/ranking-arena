@@ -50,6 +50,7 @@ interface RankingFreshnessDetails {
     ageHours: number | null
     status: 'fresh' | 'stale' | 'critical' | 'unknown' | 'quarantined'
     recordCount: number
+    quarantine?: Array<{ season: string }>
   }>
 }
 
@@ -256,6 +257,23 @@ export default function StatusPage() {
     [freshnessDetails, t]
   )
 
+  // 有来源暂停展示时,「当前事件」不能写「所有数据源均正常运行」(#873)。
+  const displayIncidents = useMemo<Incident[]>(
+    () =>
+      freshnessView && freshnessView.paused > 0
+        ? [
+            ...incidents,
+            {
+              key: 'sources-paused',
+              name: t('statusComponentRankings'),
+              level: 'degraded' as const,
+              message: t('statusBoardsSomePaused').replace('{count}', String(freshnessView.paused)),
+            },
+          ]
+        : incidents,
+    [incidents, freshnessView, t]
+  )
+
   // 总体结论由页面上每一项推导,取最差(#824):此前顶部结论与「排行榜数据 中断」、
   // 「所有板块均正常展示」各说各话。health.status 仍参与,但只能让结论更差。
   const overallLevel: Level = health
@@ -398,7 +416,7 @@ export default function StatusPage() {
             {health && (
               <div className="card-hover" style={cardStyle}>
                 <h2 style={sectionHeadingStyle}>{t('statusActiveIncidents')}</h2>
-                {incidents.length === 0 ? (
+                {displayIncidents.length === 0 ? (
                   <EmptyState
                     variant="compact"
                     icon={
@@ -420,7 +438,7 @@ export default function StatusPage() {
                     description={t('statusNoIncidentsDesc')}
                   />
                 ) : (
-                  incidents.map((item) => (
+                  displayIncidents.map((item) => (
                     <div key={item.key} style={rowStyle}>
                       <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
                         <StatusIcon level={item.level} t={t} />
@@ -520,9 +538,21 @@ export default function StatusPage() {
                         {freshnessDetails.coverage.expectedSourceBoards <= 0
                           ? t('unknown')
                           : freshnessView.allBoardsVisible
-                            ? freshnessView.freshnessLevel === 'operational'
-                              ? t('statusBoardsAllVisible')
-                              : t('statusBoardsVisibleDelayed')
+                            ? [
+                                freshnessView.freshnessLevel === 'operational'
+                                  ? freshnessView.paused > 0
+                                    ? null
+                                    : t('statusBoardsAllVisible')
+                                  : t('statusBoardsVisibleDelayed'),
+                                freshnessView.paused > 0
+                                  ? t('statusBoardsSomePaused').replace(
+                                      '{count}',
+                                      String(freshnessView.paused)
+                                    )
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')
                             : t('statusBoardsMissing').replace(
                                 '{count}',
                                 String(
@@ -580,7 +610,7 @@ export default function StatusPage() {
                     </div>
 
                     {sourceRows.map((source) => {
-                      const { paused, level } = source
+                      const { paused, level, pausedSeasons } = source
                       return (
                         <div key={source.platform} style={rowStyle}>
                           <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -598,7 +628,12 @@ export default function StatusPage() {
                             }}
                           >
                             {paused
-                              ? t('statusSourcePaused')
+                              ? pausedSeasons.length > 0
+                                ? t('statusSourcePausedSeasons').replace(
+                                    '{seasons}',
+                                    pausedSeasons.join(' / ')
+                                  )
+                                : t('statusSourcePaused')
                               : source.lastUpdate
                                 ? formatTimeAgo(source.lastUpdate, language)
                                 : t('unknown')}

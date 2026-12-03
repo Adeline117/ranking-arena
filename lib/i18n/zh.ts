@@ -440,8 +440,8 @@ const zh = {
   gateBenefitWatchlistFolders: '文件夹分类整理',
   // ProGate 升级卡 —— 价格锚点 + 各功能默认权益
   proPriceAnchor: '低至 {price}/月 · 7 天免费试用',
-  gateBenefitLinkedMultiAccount: '关联无限个交易所账户',
-  gateBenefitLinkedUnifiedPnl: '关联账户切换与逐账户证据',
+  gateBenefitLinkedMultiAccount: '绑定无限个交易所账户',
+  gateBenefitLinkedUnifiedPnl: '已绑定账户切换与逐账户证据',
   gateBenefitLinkedAutoSync: '自动同步余额与持仓',
   gateBenefitGroupExclusive: '进入 Pro 专属群组',
   gateBenefitGroupSignals: '实时交易信号与喊单',
@@ -4418,6 +4418,8 @@ const zh = {
   statusSourcesFresh: '{total} 个来源中 {fresh} 个按时更新',
   statusSourcesPaused: '另有 {count} 个暂停展示',
   statusSourcePaused: '暂停展示',
+  statusBoardsSomePaused: '{count} 个来源暂停展示，详见下方列表',
+  statusSourcePausedSeasons: '{seasons} 榜暂停展示',
   statusLatestPublication: '最近一次榜单更新',
   statusRankingAuthority: '排行榜数据状态',
   statusAuthorityUnavailable: '暂时无法检查',
@@ -5083,7 +5085,6 @@ const zh = {
   rankingNoMatchCriteria: '没有符合条件的交易员',
   rankingBroadenFilters: '试试放宽筛选条件',
   rankingSignUpFree: '注册后可关注交易员、加入自选',
-  rankingInlineSignupNote: '免费注册；不登录也能浏览完整排行榜',
   rankingShowingTop: '当前显示前 {count} 名，共 {total} 名交易员',
   scoreBreakdownLabel: '分数构成',
   scoreReturn: '收益',
@@ -5652,6 +5653,10 @@ const zh = {
   weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaRoiContradictionRejected:
     '交易所报告的 7 日收益率与同期盈亏正负相反，数值自相矛盾，未采用，排在其他交易员之后',
+  weeklyArenaSnapshotAt: '数据快照时间：{time} UTC。',
+  weeklyArenaSnapshotSpan: '各来源快照时间：{from} 至 {to} UTC（逐行时间见「更新于」列）。',
+  weeklyArenaSnapshotDiffers:
+    '本页取各来源最近一次通过校验的 7 日榜快照，首页 7 天榜取最近一次榜单发布；两者时间不同，同一交易员的数字可能不同。',
   weeklyArenaBitmartTitle: 'BitMart 官方周赛',
   weeklyArenaCategoryOpen: '公开组',
   weeklyArenaCategoryLowLev: '低杠杆组',
@@ -5823,7 +5828,7 @@ const zh = {
   apiDocsBaseUrlNote: '所有接口都通过 {param} 查询参数选择资源。',
   apiDocsCsvTitle: 'CSV 导出',
   apiDocsCsvDesc:
-    '在列表类接口（rankings、search、platforms、history、bulk）后加上 {param}，即可下载 RFC-4180 CSV 而非 JSON。单个交易员详情仍为 JSON。',
+    '在列表类接口（rankings、search、platforms、bulk）后加上 {param}，即可下载 RFC-4180 CSV 而非 JSON。单个交易员详情仍为 JSON。',
   apiDocsEndpoints: '接口',
   apiDocsParameters: '参数',
   apiDocsRequired: '必填',
@@ -5833,9 +5838,8 @@ const zh = {
   apiDocsEpTraderDetailDesc: '获取单个交易员的完整详情，包括各周期绩效、权益曲线与持仓。',
   apiDocsEpSearchDesc: '按名称或用户名搜索交易员，支持模糊匹配。',
   apiDocsEpPlatformsDesc: '列出所有在用交易所及其元数据（含交易员数量）。',
-  apiDocsEpHistoryDesc: '每日序列的来源追溯与原子发布正在重建，暂不可用。请求不消耗 API 额度。',
   apiDocsEpBulkDesc: '一次调用导出所有平台的头部交易员，适合批量分析。',
-  apiDocsParamPlatformExample: '交易所键（如 binance_futures、bybit、hyperliquid）',
+  apiDocsParamPlatformExample: '交易所键（如 binance_futures、bybit、gmx）',
   apiDocsParamPlatformKey: '交易所平台键',
   apiDocsParamPlatformFilter: '按平台筛选',
   apiDocsParamTraderKey: '交易员在该平台上的标识',
@@ -5911,9 +5915,9 @@ const zh = {
   termsSec6Title: '6. 责任限制',
   termsSec6Body:
     '在法律允许的最大范围内，Arena 及其运营者不对任何间接、附带、特殊、后果性或惩罚性损害赔偿承担责任，包括但不限于利润损失、数据损失或交易资本损失，无论该等损害是因您使用或无法使用本平台而产生。\n\n我们对任何索赔的总责任不超过您在索赔前 12 个月内向 Arena 支付的金额或 100 美元（以较大者为准）。',
-  termsSec7Title: '7. Pro 订阅',
+  termsSec7Title: '7. 费用与 Pro 订阅',
   termsSec7Body:
-    'Pro 订阅通过 Stripe 按月或按年计费。退款根据具体情况处理。您可以随时取消订阅；访问权限持续到计费周期结束。',
+    'Arena 目前处于 Beta 阶段，全部功能免费，无需付款或绑定支付方式。\n\n如果将来推出付费的 Pro 订阅，我们会在开始收费前于站内公告。届时订阅通过 Stripe 按月或按年计费；您可以随时取消，访问权限持续到计费周期结束。退款根据具体情况处理。',
   termsSec8Title: '8. 适用法律',
   termsSec8Body:
     '本条款受适用管辖区法律管辖并按其解释。因本条款或您使用 Arena 而产生的任何争议应首先通过善意协商解决，必要时通过具有约束力的仲裁解决。',

@@ -12,6 +12,7 @@ import { unstable_cache } from 'next/cache'
 import { getReadReplica } from '@/lib/supabase/read-replica'
 import { BASE_URL } from '@/lib/constants/urls'
 import { getWeeklyLeaders } from '@/lib/data/serving/weekly-leaders'
+import { isOfficialWeekCurrent } from '@/lib/rankings/weekly-format'
 import WeeklyArenaClient from './WeeklyArenaClient'
 
 // The weekly RPC reads an external serving dataset and can transiently exceed
@@ -67,7 +68,14 @@ export const metadata: Metadata = {
 }
 
 export default async function WeeklyArenaPage() {
-  const data = await getCachedWeeklyLeaders()
+  const cached = await getCachedWeeklyLeaders()
+  // #873: BitMart's official weekly results are a reference only while that
+  // contest week is running. Checked per request (after the data cache) so an
+  // ended week is dropped as soon as it ends, not when the cache next refills.
+  const data =
+    cached.bitmart && !isOfficialWeekCurrent(cached.bitmart, Date.now())
+      ? { ...cached, bitmart: null }
+      : cached
 
   // Same gate as /rankings/exchanges: below 3 serving sources a
   // cross-exchange weekly competition is noise, not signal. A transient

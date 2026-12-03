@@ -4376,6 +4376,8 @@ const ko = {
   statusSourcesFresh: '{total}개 소스 중 {fresh}개 최신',
   statusSourcesPaused: '그 외 {count}개 표시 중단',
   statusSourcePaused: '표시 중단',
+  statusBoardsSomePaused: '{count}개 소스가 표시 중단 상태입니다. 아래 목록을 확인하세요',
+  statusSourcePausedSeasons: '{seasons} 표시 중단',
   statusLatestPublication: '최근 랭킹 업데이트',
   statusRankingAuthority: '랭킹 데이터 상태',
   statusAuthorityUnavailable: '일시적으로 확인할 수 없음',
@@ -5065,7 +5067,6 @@ const ko = {
   rankingNoMatchCriteria: '조건에 맞는 트레이더가 없습니다',
   rankingBroadenFilters: '필터 조건을 넓혀보세요',
   rankingSignUpFree: '가입하면 트레이더 팔로우와 관심 목록을 쓸 수 있어요',
-  rankingInlineSignupNote: '무료이며, 전체 랭킹은 로그인 없이도 볼 수 있어요',
   rankingShowingTop: '상위 {count}명 표시 중 (전체 {total}명)',
   scoreBreakdownLabel: '점수 구성',
   scoreReturn: '수익률',
@@ -5733,6 +5734,10 @@ const ko = {
   weeklyArenaRoiCapped: '≥10,000%',
   weeklyArenaRoiContradictionRejected:
     '거래소가 보고한 7일 ROI와 같은 기간 손익의 부호가 반대라 서로 모순되므로 사용하지 않으며, 다른 트레이더 뒤에 표시합니다',
+  weeklyArenaSnapshotAt: '데이터 스냅샷: {time} UTC.',
+  weeklyArenaSnapshotSpan: '소스별 스냅샷: {from} ~ {to} UTC (행별 시각은 업데이트 열 참고).',
+  weeklyArenaSnapshotDiffers:
+    '이 페이지는 각 소스의 최신 검증된 7일 보드 스냅샷을 사용하고, 홈 7일 랭킹은 최신 랭킹 발행본을 사용합니다. 수집 시각이 달라 같은 트레이더의 수치가 다를 수 있습니다.',
   weeklyArenaBitmartTitle: 'BitMart 공식 주간 아레나',
   weeklyArenaCategoryOpen: '오픈 리그',
   weeklyArenaCategoryLowLev: '저레버리지 리그',
@@ -5906,7 +5911,7 @@ const ko = {
   apiDocsBaseUrlNote: '모든 엔드포인트는 {param} 쿼리 매개변수로 리소스를 선택합니다.',
   apiDocsCsvTitle: 'CSV 내보내기',
   apiDocsCsvDesc:
-    '목록형 엔드포인트(rankings, search, platforms, history, bulk)에 {param}을 붙이면 JSON 대신 RFC-4180 CSV를 내려받습니다. 개별 트레이더 상세는 JSON으로 유지됩니다.',
+    '목록형 엔드포인트(rankings, search, platforms, bulk)에 {param}을 붙이면 JSON 대신 RFC-4180 CSV를 내려받습니다. 개별 트레이더 상세는 JSON으로 유지됩니다.',
   apiDocsEndpoints: '엔드포인트',
   apiDocsParameters: '매개변수',
   apiDocsRequired: '필수',
@@ -5918,11 +5923,9 @@ const ko = {
     '특정 트레이더의 기간별 성과, 자산 곡선, 포지션을 포함한 상세 정보를 가져옵니다.',
   apiDocsEpSearchDesc: '이름이나 핸들로 트레이더를 검색합니다. 유사 검색을 지원합니다.',
   apiDocsEpPlatformsDesc: '운영 중인 모든 거래소를 트레이더 수 등 메타데이터와 함께 나열합니다.',
-  apiDocsEpHistoryDesc:
-    '일별 시리즈의 출처 추적과 원자적 게시를 재구축하는 중이라 일시적으로 사용할 수 없습니다. 요청은 API 할당량을 소모하지 않습니다.',
   apiDocsEpBulkDesc:
     '한 번의 호출로 모든 플랫폼의 상위 트레이더를 내보냅니다. 일괄 분석에 유용합니다.',
-  apiDocsParamPlatformExample: '거래소 키 (예: binance_futures, bybit, hyperliquid)',
+  apiDocsParamPlatformExample: '거래소 키 (예: binance_futures, bybit, gmx)',
   apiDocsParamPlatformKey: '거래소 플랫폼 키',
   apiDocsParamPlatformFilter: '플랫폼으로 필터링',
   apiDocsParamTraderKey: '플랫폼의 트레이더 식별자',
@@ -6002,9 +6005,9 @@ const ko = {
   termsSec6Title: '6. 책임의 제한',
   termsSec6Body:
     '법이 허용하는 최대 범위에서, Arena와 그 운영자는 플랫폼의 이용 또는 이용 불능으로 인해 발생하는 이익, 데이터 또는 거래 자본의 손실을 포함하되 이에 국한되지 않는 간접적, 부수적, 특별, 결과적 또는 징벌적 손해에 대해 책임지지 않습니다.\n\n어떠한 청구에 대한 당사의 총 책임은 청구 발생 전 12개월 동안 귀하가 Arena에 지불한 금액 또는 미화 100달러 중 더 큰 금액을 초과하지 않습니다.',
-  termsSec7Title: '7. Pro 구독',
+  termsSec7Title: '7. 요금 및 Pro 구독',
   termsSec7Body:
-    'Pro 구독은 Stripe를 통해 월간 또는 연간으로 청구됩니다. 환불은 사안별로 처리됩니다. 언제든지 구독을 취소할 수 있으며, 이용 권한은 청구 기간이 끝날 때까지 유지됩니다.',
+    'Arena는 현재 베타 기간으로 모든 기능이 무료이며, 결제나 결제 수단 등록이 필요하지 않습니다.\n\n향후 유료 Pro 구독을 도입하는 경우 과금이 시작되기 전에 사이트에서 공지합니다. 그 경우 구독은 Stripe를 통해 월간 또는 연간으로 청구됩니다. 언제든지 구독을 취소할 수 있으며, 이용 권한은 청구 기간이 끝날 때까지 유지됩니다. 환불은 사안별로 처리됩니다.',
   termsSec8Title: '8. 준거법',
   termsSec8Body:
     '본 약관은 해당 관할권의 법률에 따라 규율되고 해석됩니다. 본 약관 또는 귀하의 Arena 이용에서 발생하는 모든 분쟁은 먼저 성실한 협상을 통해 해결하며, 필요한 경우 구속력 있는 중재로 해결합니다.',

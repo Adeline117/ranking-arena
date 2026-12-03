@@ -29,10 +29,12 @@ import ProvenanceFooter from '@/app/components/common/ProvenanceFooter'
 import { formatPnlWithUnit, formatROI } from '@/lib/utils/format'
 import {
   formatWeeklyRange,
+  formatWeeklySnapshotSpan,
   formatWeeklyWinRate,
   isWeeklyPodiumEligible,
   isWeeklyRoiCapped,
   isWeeklyRoiContradictory,
+  isWeeklyWinRateContradictory,
   weeklyTraderHref,
 } from '@/lib/rankings/weekly-format'
 import type {
@@ -161,7 +163,8 @@ function sortValue(row: RankedWeeklyLeaderRow, key: SortKey): number | string | 
     case 'pnl':
       return finiteNumberOrNull(row.pnl?.value)
     case 'winRate':
-      return finiteNumberOrNull(row.winRate)
+      // #873: a contradicted win rate renders "—", so it sorts as missing.
+      return isWeeklyWinRateContradictory(row) ? null : finiteNumberOrNull(row.winRate)
     case 'asOf':
       return row.provenance.asOf
   }
@@ -456,6 +459,13 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
   // Pooled week window: the 7-day span ending at the freshest snapshot.
   const weekRange = useMemo(() => formatWeeklyRange(newestAsOf, language), [newestAsOf, language])
 
+  // #873: state the snapshot time outright — the same trader can read
+  // differently here and on the homepage 7D board, which is a later publication.
+  const snapshotSpan = useMemo(
+    () => formatWeeklySnapshotSpan(rankedRows.map((r) => r.provenance.asOf)),
+    [rankedRows]
+  )
+
   function onSort(key: SortKey) {
     if (key === sortKey) {
       setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
@@ -560,6 +570,21 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
               style={{ display: 'block', marginTop: tokens.spacing[1] }}
             >
               {weekRange}
+            </Text>
+          )}
+          {snapshotSpan && (
+            <Text
+              size="xs"
+              color="tertiary"
+              className="wka-snapshot-note"
+              style={{ display: 'block', marginTop: tokens.spacing[1] }}
+            >
+              {snapshotSpan.single
+                ? t('weeklyArenaSnapshotAt').replace('{time}', snapshotSpan.newest)
+                : t('weeklyArenaSnapshotSpan')
+                    .replace('{from}', snapshotSpan.oldest)
+                    .replace('{to}', snapshotSpan.newest)}{' '}
+              {t('weeklyArenaSnapshotDiffers')}
             </Text>
           )}
         </Box>
@@ -801,7 +826,21 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                           )}
                         </td>
                         <td style={TD_STYLE}>
-                          {formatWeeklyWinRate(finiteNumberOrNull(row.winRate))}
+                          {isWeeklyWinRateContradictory(row) ? (
+                            // #873: 0% win rate on a profitable week — "—" plus
+                            // the reason, same rule as the homepage (#774).
+                            <span
+                              className="wka-winrate-contradiction"
+                              title={t('winRateContradictionRejected')}
+                              role="img"
+                              aria-label={t('winRateContradictionRejected')}
+                              style={{ color: 'var(--color-text-tertiary)', cursor: 'help' }}
+                            >
+                              —
+                            </span>
+                          ) : (
+                            formatWeeklyWinRate(finiteNumberOrNull(row.winRate))
+                          )}
                         </td>
                         <td style={{ ...TD_STYLE, color: 'var(--color-text-tertiary)' }}>
                           <time
