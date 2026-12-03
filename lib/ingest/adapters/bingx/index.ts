@@ -169,14 +169,24 @@ function assertFuturesSearchTemplate(template: ReplayRequestTemplate): void {
  * Page N (1-based) of the "All Traders" board on the harvested host: pageId
  * N - 1 (the board counts from 0; pageId 1 is the SECOND page), no rankType
  * (the page's default request carries rankType=recommend, a 99-row curated
- * list), ordered by copier count. The sign does not cover the query.
+ * list). The sign does not cover the query.
+ *
+ * Ordered by 30-day PnL (the page's "PnL" sort: accEarning desc, which is
+ * rankStat.cumulativeProfitLoss30d strictly descending). Probed 2026-12-03
+ * (#888): 980 rows carried 980 distinct values, and three full passes had no
+ * repeated row. The copier-count sort (followerNum) must not be used: 706 of
+ * 980 rows tied at 0 copiers, the order inside a tie changes between
+ * requests, and the first deployed capture repeated 43 rows and missed as
+ * many. `sort` is a whitelist (uid, id, createTime and multi-key values
+ * answer code 100500), so no unique key is on offer. The PnL values are live:
+ * a row can still change pages during a pass, and that pass is refused.
  */
 function boardPageUrl(templateUrl: string, pageIndex: number): string {
   const harvested = new URL(templateUrl)
   const url = new URL(`${harvested.origin}${harvested.pathname}`)
   url.searchParams.set('pageId', String(pageIndex - 1))
   url.searchParams.set('pageSize', String(BINGX_LEADERBOARD_PAGE_SIZE))
-  url.searchParams.set('sort', 'followerNum')
+  url.searchParams.set('sort', 'accEarning')
   url.searchParams.set('order', 'desc')
   return url.toString()
 }
