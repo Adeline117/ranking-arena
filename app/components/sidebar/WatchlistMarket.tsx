@@ -11,6 +11,7 @@ import { useDeferredKey } from '@/lib/hooks/useDeferredKey'
 import { fetcher } from '@/lib/hooks/fetchers'
 import type { SpotCoin } from '@/lib/hooks/useMarketSpot'
 import { selectWatchlistQuotes, type WatchlistQuote } from '@/lib/utils/watchlist-quotes'
+import { resolveSpotRows } from '@/lib/utils/spot-rows'
 
 const DEFAULT_COINS = ['bitcoin', 'ethereum', 'solana', 'binancecoin', 'ripple']
 const STORAGE_KEY = 'arena_watchlist'
@@ -129,9 +130,11 @@ export default function WatchlistMarket() {
 
   // Empty spot dataset = the shared source is unavailable → failure state,
   // not a list of dashes. A watched coin the dataset does not carry renders "—".
+  // resolveSpotRows is the same step the /market page applies to this dataset.
+  const spotRows = resolveSpotRows(Array.isArray(spotCoins) ? spotCoins : undefined)
   const coins: WatchlistQuote[] =
-    Array.isArray(spotCoins) && spotCoins.length > 0
-      ? selectWatchlistQuotes(watchIds, FALLBACK_COIN_OPTIONS, spotCoins)
+    spotRows && spotRows.length > 0
+      ? selectWatchlistQuotes(watchIds, FALLBACK_COIN_OPTIONS, spotRows)
       : []
 
   const toggleCoin = (coinId: string) => {
