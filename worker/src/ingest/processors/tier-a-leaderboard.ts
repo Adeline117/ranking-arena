@@ -285,6 +285,27 @@ function throwIfTierACancelled(signal?: AbortSignal): void {
 }
 
 /**
+ * The database refused to record the exhaustion proof of an outcome
+ * (arena.record_leaderboard_exhaustion_evidence, SQLSTATE 23514). Thrown from
+ * inside the finalization transaction, so that transaction rolled back.
+ */
+class TierAExhaustionEvidenceRefusedError extends Error {
+  constructor(sourceSlug: string, timeframe: RankingTimeframe, cause: unknown) {
+    super(
+      `[tier-a] ${sourceSlug} ${timeframe}d exhaustion proof refused by the database: ` +
+        (cause instanceof Error ? cause.message : String(cause)),
+      { cause }
+    )
+    this.name = 'TierAExhaustionEvidenceRefusedError'
+  }
+}
+
+function databaseSqlState(value: unknown): string {
+  if (typeof value !== 'object' || value === null || !('code' in value)) return ''
+  return String(value.code)
+}
+
+/**
  * Why the database will not record the exhaustion proof of `manifest` for the
  * source, or null when its declaration is the registered one. A manifest
  * without a completeness block has no proof to record.
@@ -2248,28 +2269,44 @@ export async function processTierA(
         failureStage = 'attempt_finalize'
         failureReason = 'attempt_finalize_failed'
         throwIfTierACancelled(executionSignal)
-        await execution.withClaimedWrite(async (transaction) => {
-          const outcome = await finishLeaderboardAcquisitionAttemptInTransaction(
-            transaction,
-            executionBinding,
-            {
-              kind: 'manifest',
-              attempt,
-              projection: artifactSet.projection,
-              sourcePayloadRawObjectId: artifactSet.sourcePayload.id,
-              manifestRawObjectId: artifactSet.populationManifest.id,
-            }
-          )
-          // Exhausted mode: the outcome records no reported total; its
-          // exhaustion proof is recorded atomically with it (the DB re-checks it).
-          if (artifactSet.projection.exhaustionVerified) {
-            await transaction.query(
-              'SELECT 1 FROM arena.record_leaderboard_exhaustion_evidence($1)',
-              [attempt.attemptId]
+        try {
+          await execution.withClaimedWrite(async (transaction) => {
+            const outcome = await finishLeaderboardAcquisitionAttemptInTransaction(
+              transaction,
+              executionBinding,
+              {
+                kind: 'manifest',
+                attempt,
+                projection: artifactSet.projection,
+                sourcePayloadRawObjectId: artifactSet.sourcePayload.id,
+                manifestRawObjectId: artifactSet.populationManifest.id,
+              }
             )
-          }
-          return outcome
-        })
+            // Exhausted mode: the outcome records no reported total; its
+            // exhaustion proof is recorded atomically with it (the DB re-checks it).
+            if (artifactSet.projection.exhaustionVerified) {
+              try {
+                await transaction.query(
+                  'SELECT 1 FROM arena.record_leaderboard_exhaustion_evidence($1)',
+                  [attempt.attemptId]
+                )
+              } catch (cause) {
+                if (databaseSqlState(cause) === '23514') {
+                  throw new TierAExhaustionEvidenceRefusedError(src.slug, timeframe, cause)
+                }
+                throw cause
+              }
+            }
+            return outcome
+          })
+        } catch (cause) {
+          // The refusal was raised inside the transaction, before COMMIT: the
+          // transaction rolled back, so no outcome was written and the
+          // attempt is still open. Fail it with the refusal as its reason
+          // rather than leave it started (#882).
+          if (cause instanceof TierAExhaustionEvidenceRefusedError) attemptLifecycle = 'open'
+          throw cause
+        }
         throwIfTierACancelled(executionSignal)
         attemptLifecycle = 'terminal'
 

@@ -3740,6 +3740,7 @@ describe('Tier-A board-series publication guard', () => {
     })
 
     afterEach(() => {
+      mockClaimedWriteClient.query.mockReset()
       logSpy.mockRestore()
       errorSpy.mockRestore()
     })
@@ -3813,6 +3814,60 @@ describe('Tier-A board-series publication guard', () => {
         expect(mockRecordExecutionWindowReceipt).not.toHaveBeenCalled()
       }
     )
+
+    it('fails the attempt as processing_failed when the database refuses the proof (23514)', async () => {
+      const refusal = Object.assign(
+        new Error(
+          'acquisition 00000000-0000-4000-8000-000000000001 has no holding exhaustion evidence'
+        ),
+        { code: '23514' }
+      )
+      mockClaimedWriteClient.query.mockImplementation(async (sql: string) => {
+        if (sql === RECORD_EVIDENCE_SQL) throw refusal
+        return { rows: [] }
+      })
+
+      const failure = await processTierA(job).then(
+        () => null,
+        (error: unknown) => error as AggregateError
+      )
+
+      expect(failure?.message).toContain('1/1 native windows failed (30d)')
+      expect(failure?.errors.map((error: Error) => error.message)).toEqual([
+        `[tier-a] binance_futures 30d failed: [tier-a] binance_futures 30d exhaustion proof ` +
+          `refused by the database: ${refusal.message}`,
+      ])
+      // The manifest finish rolled back with the refusal (same transaction);
+      // the attempt is then finished once more, as processing_failed.
+      expect(
+        mockFinishLeaderboardAcquisitionAttempt.mock.calls.map((call) => call[0].kind)
+      ).toEqual(['manifest', 'processing_failed'])
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          failureStage: 'attempt_finalize',
+          reasonCode: 'attempt_finalize_failed',
+        })
+      )
+      expect(mockPublishTrustedLeaderboardSnapshot).not.toHaveBeenCalled()
+    })
+
+    it('keeps any other finalization failure terminal and ambiguous', async () => {
+      mockClaimedWriteClient.query.mockImplementation(async (sql: string) => {
+        if (sql === RECORD_EVIDENCE_SQL) {
+          throw Object.assign(new Error('connection terminated'), { code: 'ECONNRESET' })
+        }
+        return { rows: [] }
+      })
+
+      await expect(processTierA(job)).rejects.toThrow(
+        '[tier-a] binance_futures 30d acquisition finalization failed'
+      )
+
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledTimes(1)
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'manifest' })
+      )
+    })
   })
 
   describe('republish of an earlier attempt that captured but failed to publish', () => {
