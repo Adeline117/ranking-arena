@@ -27,7 +27,7 @@ BEGIN
         pg_catalog.to_regprocedure('arena.rank_publication_native_trust_evidence(bigint[])');
   IF v_sha256 NOT IN (
     -- 20261202182549
-    'e60c88686f35b33927d1c47d1df742b2f6116f1e25374948ab68be608c5d319b',
+    '97cc43a8094547e04d77ed5e3260b220b1155e91951e117d713e7dacae69796a',
     -- 20261128214042 (already rolled back)
     'a2ab3a86ac64f10c86f0a2e6af640c97b7af1b7ebf0e668581270033dfe93ed5'
   ) THEN
