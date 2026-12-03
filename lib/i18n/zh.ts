@@ -440,8 +440,8 @@ const zh = {
   gateBenefitWatchlistFolders: '文件夹分类整理',
   // ProGate 升级卡 —— 价格锚点 + 各功能默认权益
   proPriceAnchor: '低至 {price}/月 · 7 天免费试用',
-  gateBenefitLinkedMultiAccount: '关联无限个交易所账户',
-  gateBenefitLinkedUnifiedPnl: '关联账户切换与逐账户证据',
+  gateBenefitLinkedMultiAccount: '绑定无限个交易所账户',
+  gateBenefitLinkedUnifiedPnl: '已绑定账户切换与逐账户证据',
   gateBenefitLinkedAutoSync: '自动同步余额与持仓',
   gateBenefitGroupExclusive: '进入 Pro 专属群组',
   gateBenefitGroupSignals: '实时交易信号与喊单',
