@@ -1199,7 +1199,7 @@ const zh = {
   // Phase 3 - Compare Enhancements
   compare: '对比',
   compareTraders: '交易员对比',
-  compareDesc: '最多可对比 10 位交易员，快速比较各项指标',
+  compareDesc: '并排比较交易员的各项指标',
   compareAddTrader: '添加交易员',
   compareSearchPlaceholder: '搜索交易员名称或 ID...',
   compareSearchBtn: '搜索',
@@ -1211,7 +1211,7 @@ const zh = {
   compareAlreadyAdded: '该交易员已在对比列表中',
   compareSomeUnavailable: '部分交易员当前不可用，已从本次对比中移除。',
   compareEmptyTitle: '请添加交易员进行对比',
-  compareEmptyDesc: '最多可对比 10 位交易员',
+  compareEmptyDesc: '搜索并添加交易员后，这里会并排显示各项指标。',
   compareMetrics: '指标对比',
   compareScoreBars: '评分条形图',
   compareTableCaption: '交易员指标对比表',

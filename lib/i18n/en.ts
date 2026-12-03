@@ -1224,7 +1224,7 @@ const en = {
   // Phase 3 - Compare Enhancements
   compare: 'Compare',
   compareTraders: 'Trader Comparison',
-  compareDesc: 'Compare up to 10 traders side by side',
+  compareDesc: 'Compare traders side by side',
   compareAddTrader: 'Add Trader',
   compareSearchPlaceholder: 'Search traders by name or ID...',
   compareSearchBtn: 'Search',
@@ -1237,7 +1237,7 @@ const en = {
   compareSomeUnavailable:
     'Some requested traders are unavailable and were removed from this comparison.',
   compareEmptyTitle: 'Add traders to compare',
-  compareEmptyDesc: 'Compare up to 10 traders',
+  compareEmptyDesc: 'Search and add traders to see their metrics side by side.',
   compareMetrics: 'Metrics',
   compareScoreBars: 'Score Bars',
   compareTableCaption: 'Trader metrics comparison table',

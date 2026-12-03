@@ -1160,7 +1160,7 @@ const ko = {
   // Phase 3 - Compare Enhancements
   compare: '비교',
   compareTraders: '트레이더 비교',
-  compareDesc: '최대 10명의 트레이더를 나란히 비교하세요',
+  compareDesc: '트레이더를 나란히 비교하세요',
   compareAddTrader: '트레이더 추가',
   compareSearchPlaceholder: '트레이더 이름 또는 ID 검색...',
   compareSearchBtn: '검색',
@@ -1172,7 +1172,7 @@ const ko = {
   compareAlreadyAdded: '이미 비교에 추가된 트레이더입니다',
   compareSomeUnavailable: '일부 트레이더를 현재 사용할 수 없어 이번 비교에서 제거했습니다.',
   compareEmptyTitle: '비교할 트레이더를 추가하세요',
-  compareEmptyDesc: '최대 10명의 트레이더를 비교하세요',
+  compareEmptyDesc: '트레이더를 검색해 추가하면 여기에 지표가 나란히 표시됩니다.',
   compareMetrics: '지표',
   compareScoreBars: '점수 바 차트',
   compareTableCaption: '트레이더 지표 비교표',
