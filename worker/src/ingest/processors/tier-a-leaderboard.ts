@@ -41,6 +41,7 @@ import {
   projectPartitionedNumericParserPage,
   type BuiltLeaderboardAcquisitionManifestV3,
   type BuildLeaderboardAcquisitionManifestInput,
+  type BuildLeaderboardAcquisitionManifestV3Input,
   type LeaderboardAcquisitionManifestV3,
   type BuildLeaderboardAcquisitionManifestV4Input,
 } from '@/lib/ingest/acquisition-manifest'
@@ -62,6 +63,7 @@ import {
   LeaderboardTrustRawReadError,
   readAttemptBoundLeaderboardTrustRawPayload,
   writeAttemptBoundLeaderboardRawArtifactSet,
+  TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE,
   writeRawObject,
   type IngestTransactionRunner,
   type RawObjectReceipt,
@@ -443,6 +445,26 @@ function captureManifestInput(
   }
 }
 
+/**
+ * Identity evidence of a capture as manifest input (#772). An unavailable or
+ * failed capture records none: only a complete board carries it.
+ */
+function identityEvidenceManifestInput(
+  capture: LeaderboardCapture
+): Pick<BuildLeaderboardAcquisitionManifestV3Input, 'identity_evidence'> {
+  const evidence = capture.identityEvidence
+  if (evidence === undefined || capture.terminationReason === 'upstream_error') return {}
+  if ('recorded' in evidence) return { identity_evidence: { recorded: evidence.recorded } }
+  return {
+    identity_evidence: {
+      kind: evidence.kind,
+      raw_page: evidence.rawPage,
+      request_sha256: evidence.requestSha256,
+      http_status: evidence.httpStatus,
+    },
+  }
+}
+
 /** Exported for tests. */
 export function buildAttemptBoundCaptureManifest(
   input: CaptureManifestInput & {
@@ -480,6 +502,7 @@ export function buildAttemptBoundCaptureManifest(
         ...captureManifestInput({ ...input, capture: input.capture }),
         acquisition_attempt: acquisitionAttempt,
         ...(input.capture.completeness ? { completeness: input.capture.completeness } : {}),
+        ...identityEvidenceManifestInput(input.capture),
       }),
     }
   }
@@ -1603,12 +1626,16 @@ export async function processTierA(
     }
 
     // 4. Re-parse exactly as the capture path did (scrapedAt = attempt start).
+    //    The window too: a board whose one response carries every window
+    //    (hyperliquid, phemex, bingx) selects its fields by ctx.timeframe and
+    //    refuses to parse without it.
     const ctx: ParseCtx = {
       sourceSlug: src.slug,
       currency: src.currency,
       tfLabelMap: src.tf_label_map,
       scrapedAt: attempt.recordedStartedAt,
       meta: src.meta,
+      timeframe,
     }
     const requiredFields = ((src.meta.required_fields as string[]) ?? []) as Array<
       keyof ParsedLeaderboardRow
@@ -1690,6 +1717,11 @@ export async function processTierA(
           ],
         },
         ...(storedManifest.completeness ? { completeness: storedManifest.completeness } : {}),
+        // The parser does not read identity evidence, so a replay carries the
+        // recorded block forward unchanged (#772).
+        ...(storedManifest.identity_evidence
+          ? { identityEvidence: { recorded: storedManifest.identity_evidence } }
+          : {}),
       }
       const built = buildAttemptBoundCaptureManifest({
         src,
@@ -2078,6 +2110,49 @@ export async function processTierA(
             capturedError ? [capturedError] : [],
             persistenceCause
           )
+        }
+        // The identity evidence response the manifest bound by hash (#772).
+        // Written before the attempt is finished, so a manifest that names it
+        // never outlives a missing object.
+        const identityEvidence = isPartitionedNumericLeaderboardCapture(capture)
+          ? undefined
+          : capture.identityEvidence
+        if (
+          attemptBoundBuilt.kind === 'v3' &&
+          attemptBoundBuilt.built.manifest.identity_evidence !== undefined &&
+          identityEvidence !== undefined &&
+          !('recorded' in identityEvidence)
+        ) {
+          failureStage = 'raw_persistence'
+          failureReason = 'raw_persistence_failed'
+          try {
+            throwIfTierACancelled(executionSignal)
+            await writeRawObject({
+              sourceId: src.id,
+              sourceSlug: src.slug,
+              jobType: TIER_A_IDENTITY_EVIDENCE_RAW_JOB_TYPE,
+              timeframe,
+              payload: identityEvidence.rawPage.payload,
+              serialization: STRICT_CANONICAL_JSON_CONTRACT,
+              meta: {
+                source_run_id: attemptBoundBuilt.built.sourceRunId,
+                identity_evidence: attemptBoundBuilt.built.manifest.identity_evidence,
+                acquisition_attempt: {
+                  binding_contract: attempt.attemptBindingContract,
+                  attempt_id: attempt.attemptId,
+                  attempt_seq: attempt.attemptSeq,
+                },
+              },
+            })
+            throwIfTierACancelled(executionSignal)
+          } catch (persistenceCause) {
+            throw new TierAEvidencePersistenceError(
+              src.slug,
+              timeframe,
+              capturedError ? [capturedError] : [],
+              persistenceCause
+            )
+          }
         }
         const rawObjectId = artifactSet.sourcePayload.id
         const evidence:

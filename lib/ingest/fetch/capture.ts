@@ -25,6 +25,7 @@ import {
   type LeaderboardAcquisitionPaginationPosition,
   type LeaderboardAcquisitionParserTransformation,
   type LeaderboardAcquisitionReportEvidence,
+  type LeaderboardIdentityEvidence,
   type LeaderboardPartitionedNumericPaginationPosition,
   type LeaderboardPartitionedNumericParserPageBinding,
   type LeaderboardPartitionedNumericParserTransformation,
@@ -113,6 +114,58 @@ export async function replayJson(
     }
     return json
   })
+}
+
+/**
+ * Read one identity-evidence response (a GET with no request parameters) and
+ * keep it exactly as answered. Throws when the answer is not a 2xx success
+ * that `assertSuccess` accepts: an error page is never identity evidence.
+ */
+export async function captureLeaderboardIdentityEvidence(opts: {
+  session: FetchSession
+  fetcher: JsonFetcher
+  kind: CapturedLeaderboardIdentityEvidence['kind']
+  url: string
+  headers?: Record<string, string>
+  /** Throws when the payload is not a success answer of the expected shape. */
+  assertSuccess: (payload: unknown) => void
+  now?: () => string
+}): Promise<CapturedLeaderboardIdentityEvidence> {
+  const requestUrl = new URL(opts.url)
+  if (requestUrl.search !== '' || requestUrl.hash !== '') {
+    throw new TypeError('[ingest] identity evidence request must not carry a query or fragment')
+  }
+  const publicUrl = `${requestUrl.origin}${requestUrl.pathname}`
+  // The checks run inside the paced callback (as in replayJson) so the
+  // source's circuit and backoff count a blocked or failed answer as one.
+  const { status, json } = await opts.session.paced(async () => {
+    const answered = await opts.fetcher({
+      url: publicUrl,
+      method: 'GET',
+      headers: opts.headers ?? {},
+    })
+    if (isBlockedStatus(answered.status)) {
+      throw new BlockedUpstreamError(answered.status, publicUrl)
+    }
+    if (answered.status < 200 || answered.status >= 300) {
+      throw new Error(`[ingest] identity evidence ${answered.status} for ${publicUrl}`)
+    }
+    opts.assertSuccess(answered.json)
+    return answered
+  })
+  // Fails here, not at manifest time, when the answer is not canonical JSON.
+  strictCanonicalSha256(json)
+  return deepFreezeJson({
+    kind: opts.kind,
+    rawPage: {
+      pageIndex: 1,
+      payload: json,
+      url: publicUrl,
+      fetchedAt: (opts.now ?? (() => new Date().toISOString()))(),
+    },
+    requestSha256: strictCanonicalSha256({ method: 'GET', url: publicUrl }),
+    httpStatus: status,
+  }) as CapturedLeaderboardIdentityEvidence
 }
 
 export class IncompleteCrawlError extends Error {
@@ -320,6 +373,19 @@ export interface CapturedPartitionedNumericLeaderboardSourcePage extends Capture
   paginationPosition: PartitionedNumericPaginationPosition
 }
 
+/**
+ * One exact upstream response that identifies traders of the board without
+ * being a board page (#772: MEXC's AI-agent roster). It is captured in the
+ * same attempt as the board and bound to the manifest by its payload hash.
+ */
+export interface CapturedLeaderboardIdentityEvidence {
+  kind: 'uid_roster'
+  rawPage: RawPage
+  /** sha256 of the canonical public request ({ method, url }, no query). */
+  requestSha256: string
+  httpStatus: number
+}
+
 export interface LeaderboardCapture {
   /** Exact parsed JSON response values, including terminal/error responses. */
   sourcePages: CapturedLeaderboardSourcePage[]
@@ -344,6 +410,11 @@ export interface LeaderboardCapture {
    * over both segments by capturePartitionedNumericLeaderboard.
    */
   signedBoundarySegment?: SignedBoundarySegmentCapture
+  /**
+   * Present only when the adapter read identity evidence in this attempt. A
+   * replay of a stored attempt carries the block its manifest recorded.
+   */
+  identityEvidence?: CapturedLeaderboardIdentityEvidence | { recorded: LeaderboardIdentityEvidence }
 }
 
 /** The facts of one page of a signed_boundary segment (see signedBoundaryPageFacts). */
