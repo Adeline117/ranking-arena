@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import GroupsFeedPage from '../GroupsFeedPage'
 
 const membershipQuery = jest.fn()
@@ -60,7 +60,33 @@ jest.mock('@/lib/supabase/client', () => ({
 
 jest.mock('@/app/components/layout/ThreeColumnLayout', () => ({
   __esModule: true,
-  default: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  // Mirrors the real layout below the desktop breakpoint: center column plus
+  // the collapsible widget bar (both sidebars unless `mobileWidgets` overrides).
+  default: ({
+    children,
+    leftSidebar,
+    rightSidebar,
+    mobileWidgets,
+    mobileWidgetsLabel,
+  }: {
+    children: React.ReactNode
+    leftSidebar?: React.ReactNode
+    rightSidebar?: React.ReactNode
+    mobileWidgets?: React.ReactNode
+    mobileWidgetsLabel?: string
+  }) => (
+    <main>
+      <div data-testid="center">{children}</div>
+      <div data-testid="mobile-widgets" data-label={mobileWidgetsLabel}>
+        {mobileWidgets ?? (
+          <>
+            {leftSidebar}
+            {rightSidebar}
+          </>
+        )}
+      </div>
+    </main>
+  ),
 }))
 
 jest.mock('@/app/components/layout/FloatingActionButton', () => ({
@@ -70,7 +96,7 @@ jest.mock('@/app/components/layout/FloatingActionButton', () => ({
 
 jest.mock('@/app/components/sidebar/RecommendedGroups', () => ({
   __esModule: true,
-  default: () => null,
+  default: () => <div data-testid="recommended-groups" />,
 }))
 
 jest.mock('@/app/components/sidebar/NewsFlash', () => ({
@@ -115,6 +141,40 @@ describe('GroupsFeedPage joined-groups failure state', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('lists groups once below the desktop breakpoint when the popular grid is empty (#848)', async () => {
+    membershipQuery.mockResolvedValue({ data: [], error: null })
+
+    render(<GroupsFeedPage initialPosts={[]} initialGroups={[]} />)
+
+    const center = await screen.findByTestId('center')
+    const list = within(center).getByTestId('recommended-groups')
+    expect(list.parentElement).toHaveClass('show-below-lg')
+    // The same card must not also sit in the collapsible widget bar.
+    expect(
+      within(screen.getByTestId('mobile-widgets')).queryByTestId('recommended-groups')
+    ).not.toBeInTheDocument()
+    expect(screen.getAllByTestId('recommended-groups')).toHaveLength(1)
+  })
+
+  it('keeps the group card only in the widget bar when the popular grid has groups', async () => {
+    membershipQuery.mockResolvedValue({ data: [], error: null })
+
+    render(
+      <GroupsFeedPage
+        initialPosts={[]}
+        initialGroups={[{ id: 'g1', name: 'Alpha group', member_count: 3 }]}
+      />
+    )
+
+    expect(await screen.findByText('Alpha group')).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('center')).queryByTestId('recommended-groups')
+    ).not.toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('mobile-widgets')).getAllByTestId('recommended-groups')
+    ).toHaveLength(1)
+  })
+
   it('keeps a failed recommended seed distinct from an empty recommendation list', async () => {
     membershipQuery.mockResolvedValue({ data: [], error: null })
     groupDirectoryQuery.mockResolvedValue({ data: [], error: null })
@@ -122,6 +182,9 @@ describe('GroupsFeedPage joined-groups failure state', () => {
     render(<GroupsFeedPage initialPosts={[]} initialGroups={[]} initialGroupsStatus="error" />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load, please retry')
+    expect(
+      within(screen.getByTestId('center')).queryByTestId('recommended-groups')
+    ).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 

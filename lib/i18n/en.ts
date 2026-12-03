@@ -112,11 +112,11 @@ const en = {
   // Comment related
   writeComment: 'Write a comment...',
   // Exchange binding related
-  bindExchangeAccount: 'Bind Exchange Account',
+  bindExchangeAccount: 'Connect Exchange Account',
   bindExchangeDescription: 'Save a private, read-only exchange account connection',
   bindExchangeAccountFull:
-    'Save a read-only exchange connection and manually verify or refresh its connection status.',
-  bindExchange: 'Bind',
+    'Connect a read-only exchange account, then manually verify or refresh its status.',
+  bindExchange: 'Connect',
   goToSettings: 'Go to Settings',
   connected: 'Connected',
   syncFailed: 'Sync Failed',
@@ -130,8 +130,8 @@ const en = {
   syncError: 'Sync failed',
   lastSync: 'Last sync: ',
   syncErrorMsg: 'Sync error: ',
-  clickToBind: "Open Arena's {exchange} API-key guide to save a read-only account connection.",
-  bindSuccess: 'Read-only account connection saved.',
+  clickToBind: "Open Arena's {exchange} API-key guide to connect a read-only account.",
+  bindSuccess: 'Read-only account connected.',
   bindSuccessSyncing: 'Read-only account connection saved.',
   completeBind: 'Complete',
   binding: 'Binding...',
@@ -349,7 +349,7 @@ const en = {
   languageKo: 'Korean',
   filterByLanguage: 'Filter by language',
   // API Key binding related
-  apiKeyBindTitle: 'Bind Exchange with API Key',
+  apiKeyBindTitle: 'Connect Exchange with API Key',
   apiKeyBindDesc:
     'Create a read-only API Key for your private account connection. It does not claim or publish a leaderboard profile.',
   selectExchange: 'Select Exchange',
@@ -372,7 +372,7 @@ const en = {
   paste: 'Paste',
   pasted: 'Pasted',
   verifying: 'Verifying...',
-  bindExchangeName: 'Bind {exchange}',
+  bindExchangeName: 'Connect {exchange}',
   changeExchange: 'Change',
   fillAllRequired: 'Please fill in all required fields',
   fillPassphrase: 'Please enter Passphrase',
@@ -548,11 +548,9 @@ const en = {
   featureTraderAlerts: 'Trader Alerts',
   featureTraderAlertsDesc: 'Temporarily unavailable',
   featureScoreBreakdown: 'Arena Score Details',
-  featureProBadge: 'Pro Badge',
   featureAdvancedFilter: 'Advanced Filter',
   featureTraderCompare: 'Trader Comparison',
   featureTraderCompareDesc: 'Compare up to 5 traders side by side',
-  featureProGroups: 'Pro Groups',
   // Privacy settings
   showProBadge: 'Show Pro Badge',
   showProBadgeDesc: 'Display Pro badge next to your avatar',
@@ -868,7 +866,7 @@ const en = {
   addBindExchange: '+ Bind Exchange',
   // Exchange auth page
   selectAuthMethod: 'Select authorization method:',
-  selectExchangeToBind: 'Select exchange to bind:',
+  selectExchangeToBind: 'Select an exchange to connect:',
   authorizing: 'Authorizing...',
   useOAuthAuthorize: 'Use OAuth to authorize {exchange}',
   oauthNotSupported: '{exchange} does not support OAuth yet',
@@ -880,7 +878,7 @@ const en = {
   securitySection: 'Account Security',
   walletSection: 'Wallet',
   walletDescription: 'Connect and manage your Web3 wallet. View your on-chain NFT badge.',
-  exchangesSection: 'Exchange Binding',
+  exchangesSection: 'Exchange Connections',
   apiKeysSection: 'API Keys',
   alertsSection: 'Trader Alerts',
   notificationsSection: 'Notifications',
@@ -1097,26 +1095,26 @@ const en = {
   revokeSession: 'Revoke',
   logoutOtherDevicesButton: 'Logout Other Devices',
   revokeAllSessionsConfirm: 'Log out all other devices? This cannot be undone.',
-  loadLinkedTradersFailed: 'Failed to load linked accounts',
+  loadLinkedTradersFailed: 'Failed to load claimed accounts',
   claimWalletTimeout: 'Wallet connection timed out. Please try again.',
   // Trader accounts (linked)
   myTraderAccounts: 'My Trader Accounts',
   myTraderAccountsDesc:
-    'Claim and manage your public trader identities on the leaderboard (different from connecting an exchange to sync your portfolio)',
-  linkedAccounts: 'Linked Accounts',
-  linkedAccountsSection: 'Linked Accounts',
-  linkNewAccount: 'Link New Account',
-  unlinkAccount: 'Unlink Account',
+    'Claim and manage your public trader profiles on the leaderboard. Connecting an exchange account is a separate, private read-only feature.',
+  linkedAccounts: 'Claimed Accounts',
+  linkedAccountsSection: 'Claimed Accounts',
+  linkNewAccount: 'Claim Another Account',
+  unlinkAccount: 'Remove Claim',
   setAsPrimary: 'Set as Primary',
   editLabel: 'Edit Label',
-  confirmUnlink: 'Unlink Trader Account',
+  confirmUnlink: 'Remove Trader Account Claim',
   unlinkWarning:
-    'This will remove the verified connection to this trader profile. You can re-verify later.',
+    'This will remove your claim on this trader profile. You can claim it again later.',
   unlinkPrimaryWarning:
-    'This is your primary account. Unlinking will promote the next account to primary.',
+    'This is your primary account. Removing the claim will promote the next account to primary.',
   unlinkLastWarning:
-    'This is your only linked account. Unlinking will remove your verified trader status.',
-  noLinkedAccounts: 'No linked accounts',
+    'This is your only claimed account. Removing the claim will remove your verified trader status.',
+  noLinkedAccounts: 'No claimed accounts',
   linkAccountDescription: 'Claim your first trader profile to get started.',
   verifiedOn: 'Verified on',
   verificationMethod: 'Verification Method',
@@ -1132,8 +1130,8 @@ const en = {
   labelPlaceholder: 'Custom label...',
   labelSaved: 'Label updated',
   primarySet: 'Primary account updated',
-  traderUnlinked: 'Trader account unlinked',
-  maxLinkedAccounts: 'Maximum 10 linked accounts reached',
+  traderUnlinked: 'Trader account claim removed',
+  maxLinkedAccounts: 'Maximum 10 claimed accounts reached',
   alreadyClaimed: 'This account has already been claimed by another user',
   linkedAccountCount: 'accounts',
   // Alerts
@@ -1226,7 +1224,7 @@ const en = {
   // Phase 3 - Compare Enhancements
   compare: 'Compare',
   compareTraders: 'Trader Comparison',
-  compareDesc: 'Compare up to 10 traders side by side',
+  compareDesc: 'Compare traders side by side',
   compareAddTrader: 'Add Trader',
   compareSearchPlaceholder: 'Search traders by name or ID...',
   compareSearchBtn: 'Search',
@@ -1239,7 +1237,7 @@ const en = {
   compareSomeUnavailable:
     'Some requested traders are unavailable and were removed from this comparison.',
   compareEmptyTitle: 'Add traders to compare',
-  compareEmptyDesc: 'Compare up to 10 traders',
+  compareEmptyDesc: 'Search and add traders to see their metrics side by side.',
   compareMetrics: 'Metrics',
   compareScoreBars: 'Score Bars',
   compareTableCaption: 'Trader metrics comparison table',
@@ -1768,7 +1766,8 @@ const en = {
   bindFailed: 'Binding failed',
   invalidApiKeyCredentials:
     'Invalid API Key or Secret. Please confirm the keys are correct, have read-only permission enabled, and are not restricted by an IP whitelist.',
-  bindServerErrorRetry: 'The binding service is temporarily unavailable. Please try again later.',
+  bindServerErrorRetry:
+    'The connection service is temporarily unavailable. Please try again later.',
   loadAuthPageFailed: 'Failed to load authorization page',
   loadFailedRetryShort: 'Failed to load, please retry',
   settingsProfileLoadFailed:
@@ -2097,8 +2096,6 @@ const en = {
   helpCenter: 'Help Center',
   helpSubtitle: 'Frequently asked questions to help you get started',
   helpAccountSettings: 'Account Settings',
-  helpNoAnswer: "Didn't find an answer?",
-  helpMessageUs: 'Message us',
   helpSubscriptionTitle: 'Subscription & Payment',
   helpBetaFreeQ: 'Do I need to pay during the beta?',
   helpBetaFreeA:
@@ -2146,7 +2143,7 @@ const en = {
     'Go to "Settings" and enter your current password and new password in the "Security" section.',
   helpBindExchangeQ: 'How do I connect my exchange account?',
   helpBindExchangeA:
-    "There's a quick connect option at the top of the homepage, or go to Settings and follow the prompts to connect your exchange API. Only read-only permission is needed, no trading permission required.",
+    'Go to Settings, choose "Connect your exchange account", pick an exchange and follow the prompts to save a read-only API key. Only read-only permission is needed, no trading permission.',
   helpDataSecurityQ: 'Is my data secure?',
   helpDataSecurityA:
     'Yes, we use industry-standard encryption to protect your data. Exchange APIs only require read-only permission and cannot perform any trading operations.',
@@ -2174,10 +2171,6 @@ const en = {
     'Free users can browse rankings, follow traders, and join groups. Pro unlocks advanced filters, detailed score breakdowns, category rankings, portfolio tracking, and priority support. Visit the Pricing page for details.',
   helpBetaFreeVsProA:
     'During the beta every feature — including advanced filters, score breakdowns, category rankings and trader comparison — is free for everyone. After launch, these advanced features will be part of Pro.',
-  helpContactTitle: 'Contact Us',
-  helpContactSupportQ: 'How do I contact support?',
-  helpContactSupportA:
-    'You can click the "Contact Support" button above to send us a private message. We typically respond within 24 hours.',
   helpFeedbackQ: 'How do I submit product feedback?',
   helpFeedbackA:
     'We welcome your suggestions! You can post in the community or send us a private message.',
@@ -2806,9 +2799,9 @@ const en = {
   pollDuration7d: '7 days',
   myWatchlist: 'My Watchlist',
   savedHubTitle: 'Saved',
-  savedHubSubtitle: 'Keep your traders and posts together.',
-  savedSignInDesc: 'Log in to see the traders, people, posts, and alerts you saved.',
-  savedTabTraders: 'Traders',
+  savedHubSubtitle: 'Your watchlist, follows, and saved posts in one place.',
+  savedSignInDesc: 'Log in to see your watchlist, follows, and saved posts.',
+  savedTabTraders: 'Watchlist',
   savedTabPosts: 'Posts',
   savedTabAlerts: 'Alerts',
   tradingStyleLabel: 'Style',
@@ -3172,7 +3165,7 @@ const en = {
   goToLibrary: 'Browse Library',
   goToGroups: 'Browse Community',
   writeFirstPost: 'Write Your First Update',
-  noFollowingCta: 'No traders followed yet. Check the rankings!',
+  noFollowingCta: 'Follow traders or people and they will appear here.',
   noFoldersCta: 'No folders yet. Create one above!',
   browsePublicFolders: 'Browse Public Folders',
   noPostsCta: 'No posts yet. Share your first trading insight!',
@@ -3514,7 +3507,7 @@ const en = {
   alpha: 'Alpha',
   clickToSort: 'click to sort',
   edited: 'edited',
-  manageLinkedAccounts: 'Manage linked accounts →',
+  manageLinkedAccounts: 'Manage claimed accounts →',
   defaultFolderName: 'Default Folder',
   predictedFunding: 'Predicted Funding',
   trending: 'Trending',
@@ -3801,6 +3794,8 @@ const en = {
   ruleInputEnPlaceholder: 'Enter rule (English)',
   adminRoleZhPlaceholder: 'Chinese (e.g. Master)',
   memberRoleZhPlaceholder: 'Chinese (e.g. Disciple)',
+  adminRoleEnPlaceholder: 'English (e.g. Leader)',
+  memberRoleEnPlaceholder: 'English (e.g. Disciple)',
 
   // Round 18 i18n - groups/apply (unique keys only)
   groupApplyLoginRequired: 'Please login to apply for creating a group',
@@ -4718,12 +4713,11 @@ const en = {
   // Portfolio page
   portfolioPageTitle: 'Portfolio',
   portfolioTitle: 'Portfolio',
-  portfolioLegacyCleanup: 'Legacy connection cleanup',
-  portfolioLegacyTitle: 'Legacy portfolio connections have been retired',
+  portfolioLegacyCleanup: 'Legacy exchange connection cleanup',
+  portfolioLegacyTitle: 'Legacy exchange connections have been retired',
   portfolioLegacyDescription:
-    'New connections and syncing are disabled. Existing encrypted credentials are listed only so you can remove the Arena copy; they are not used for ranking or profile verification. Also revoke or rotate each legacy key at its exchange.',
-  portfolioLegacySuccessor: 'Open the new private connection flow',
-  portfolioLegacyEmpty: 'No legacy portfolio connections remain.',
+    'Legacy connections can no longer be added or synced. The encrypted credentials below are listed only so you can remove the Arena copy; they are not used for ranking or profile claims. Also revoke or rotate each old key at the exchange. To keep using this feature, reconnect through the new flow.',
+  portfolioLegacySuccessor: 'Reconnect your exchange account',
   portfolioConnectExchange: 'Connect Exchange',
   portfolioEmptyTitle: 'Connect an exchange to track your portfolio',
   portfolioConnectedExchanges: 'Connected Exchanges',
@@ -4852,7 +4846,7 @@ const en = {
   userProfileCommunity: 'Community',
   userProfileDeveloper: 'Developer',
   userProfileLoginToFollow: 'Login to Follow',
-  userProfileNoStatsYet: 'No stats data yet. Link an exchange to view.',
+  userProfileNoStatsYet: 'No stats data yet. Connect an exchange to view.',
 
   // Tools page categories
   toolsCatAll: 'All',
@@ -5205,7 +5199,7 @@ const en = {
   traderTradingStyleLabel: 'Trading Style',
   traderAccumulatingData: 'Accumulating data...',
   traderFullscreen: 'Fullscreen',
-  traderLinkedAccountEvidence: 'Linked account evidence',
+  traderLinkedAccountEvidence: 'Claimed account evidence',
   traderCombinedPerformance: 'Combined Performance',
   traderAccountsCount: 'accounts',
   traderCombinedPnl: 'Combined PnL',
@@ -5219,8 +5213,8 @@ const en = {
     'Per-account values are partial 90D snapshots with unknown freshness/completeness. They are informational only and excluded from aggregate scores and ranks.',
   traderAccountPnlUnavailable:
     'Account PnL cannot be combined without a verified settlement currency and cost basis.',
-  linkedAccountsChecking: 'Verifying linked accounts…',
-  linkedAccountsUnavailable: 'Linked account status is temporarily unavailable',
+  linkedAccountsChecking: 'Verifying claimed accounts…',
+  linkedAccountsUnavailable: 'Claimed account status is temporarily unavailable',
   traderAccountDataChecking: 'Verifying this account’s detail…',
   traderAccountDataUnavailable: 'This account’s verified detail is temporarily unavailable.',
   traderCompareAccounts: 'Compare Accounts',
@@ -5552,8 +5546,8 @@ const en = {
   groupDissolved: 'Group dissolved',
   groupDissolvedBanner:
     'This group has been dissolved. You can view history but cannot post or interact.',
-  linkAdditionalAccount: 'Link Additional Account',
-  linkAdditionalAccountDesc: 'Connect another exchange account to your profile.',
+  linkAdditionalAccount: 'Claim Another Account',
+  linkAdditionalAccountDesc: 'Search for another trader account to claim on your profile.',
   authResendCode: 'Resend Code',
   calmar: 'Calmar',
   sortino: 'Sortino',
@@ -5593,7 +5587,7 @@ const en = {
   leaveGroupConfirm: 'Are you sure you want to leave this group?',
   linkNotFoundTitle: 'Link Not Found',
   linkNotFoundDesc: 'This link is invalid or has expired.',
-  linkToProfile: 'Link to Profile',
+  linkToProfile: 'Claim to Profile',
   mediaPreview: 'Media Preview',
   metricsInsufficientData: 'Insufficient trading history to compute these metrics.',
   noDrawdownRecorded: 'No drawdown recorded',

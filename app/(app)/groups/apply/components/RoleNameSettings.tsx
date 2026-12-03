@@ -24,45 +24,71 @@ export function RoleNameSettings({ roleNames, setRoleNames }: RoleNameSettingsPr
       </Text>
 
       <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[4] }}>
-        <Box style={{ display: 'grid', gridTemplateColumns: '100px 1fr 1fr', gap: tokens.spacing[2], alignItems: 'center' }}>
+        <Box
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '100px 1fr 1fr',
+            gap: tokens.spacing[2],
+            alignItems: 'center',
+          }}
+        >
           <Text size="sm" color="secondary">
             {t('adminRole')}
           </Text>
           <input
             type="text"
             value={roleNames.admin.zh}
-            onChange={(e) => setRoleNames({ ...roleNames, admin: { ...roleNames.admin, zh: e.target.value } })}
+            onChange={(e) =>
+              setRoleNames({ ...roleNames, admin: { ...roleNames.admin, zh: e.target.value } })
+            }
             placeholder={t('adminRoleZhPlaceholder')}
+            aria-label={`${t('adminRole')} · ${t('adminRoleZhPlaceholder')}`}
             style={{ ...inputStyle, padding: tokens.spacing[2] }}
             maxLength={20}
           />
           <input
             type="text"
             value={roleNames.admin.en}
-            onChange={(e) => setRoleNames({ ...roleNames, admin: { ...roleNames.admin, en: e.target.value } })}
-            placeholder="English (e.g., Leader)"
+            onChange={(e) =>
+              setRoleNames({ ...roleNames, admin: { ...roleNames.admin, en: e.target.value } })
+            }
+            placeholder={t('adminRoleEnPlaceholder')}
+            aria-label={`${t('adminRole')} · ${t('adminRoleEnPlaceholder')}`}
             style={{ ...inputStyle, padding: tokens.spacing[2] }}
             maxLength={20}
           />
         </Box>
 
-        <Box style={{ display: 'grid', gridTemplateColumns: '100px 1fr 1fr', gap: tokens.spacing[2], alignItems: 'center' }}>
+        <Box
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '100px 1fr 1fr',
+            gap: tokens.spacing[2],
+            alignItems: 'center',
+          }}
+        >
           <Text size="sm" color="secondary">
             {t('groupMember')}
           </Text>
           <input
             type="text"
             value={roleNames.member.zh}
-            onChange={(e) => setRoleNames({ ...roleNames, member: { ...roleNames.member, zh: e.target.value } })}
+            onChange={(e) =>
+              setRoleNames({ ...roleNames, member: { ...roleNames.member, zh: e.target.value } })
+            }
             placeholder={t('memberRoleZhPlaceholder')}
+            aria-label={`${t('groupMember')} · ${t('memberRoleZhPlaceholder')}`}
             style={{ ...inputStyle, padding: tokens.spacing[2] }}
             maxLength={20}
           />
           <input
             type="text"
             value={roleNames.member.en}
-            onChange={(e) => setRoleNames({ ...roleNames, member: { ...roleNames.member, en: e.target.value } })}
-            placeholder="English (e.g., Disciple)"
+            onChange={(e) =>
+              setRoleNames({ ...roleNames, member: { ...roleNames.member, en: e.target.value } })
+            }
+            placeholder={t('memberRoleEnPlaceholder')}
+            aria-label={`${t('groupMember')} · ${t('memberRoleEnPlaceholder')}`}
             style={{ ...inputStyle, padding: tokens.spacing[2] }}
             maxLength={20}
           />

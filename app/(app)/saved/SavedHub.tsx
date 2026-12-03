@@ -11,6 +11,10 @@
  *
  * #827:/following(关注的交易员与用户)并入为第四个 tab;未登录时由 hub
  * 统一给出一个登录提示,不再由各 tab 各自渲染不同的登录卡片。
+ *
+ * #848:第一个 tab 是星标自选(trader_watchlist),与「关注」(follows)是两份
+ * 数据,标签改叫「自选交易员」以示区分;提醒功能暂停期间,「提醒」tab 只在
+ * 用户仍有历史配置(或直接打开 ?tab=alerts)时出现。
  */
 
 import { useEffect } from 'react'
@@ -19,10 +23,12 @@ import Link from 'next/link'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import TraderAlertsManager from '@/app/components/alerts/TraderAlertsManager'
+import { useHasSavedTraderAlerts } from '@/app/components/alerts/useHasSavedTraderAlerts'
 import EmptyState from '@/app/components/ui/EmptyState'
 import LoadingSkeleton from '@/app/components/ui/LoadingSkeleton'
 import { ANALYTICS_EVENTS, trackEvent } from '@/lib/analytics/track'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
+import { TRADER_ALERTS_PUBLISHED } from '@/lib/alerts/trader-alert-publication'
 import WatchlistClient from '../watchlist/WatchlistClient'
 import FavoritesPageClient from '../favorites/FavoritesPageClient'
 import FollowingPageClient from '../following/FollowingPageClient'
@@ -51,11 +57,17 @@ export default function SavedHub() {
   const authPending = !authChecked || loading
   const signedOut = !authPending && !userId
 
+  // Alerts are paused in V1: the tab only earns a slot when there is something
+  // left to manage, or when the viewer opened it directly (bell-button link).
+  const alertsPaused: boolean = !TRADER_ALERTS_PUBLISHED
+  const hasSavedAlerts = useHasSavedTraderAlerts(alertsPaused && !signedOut && tab !== 'alerts')
+  const showAlertsTab = !alertsPaused || tab === 'alerts' || hasSavedAlerts
+
   const TABS: Array<{ id: SavedTab; label: string }> = [
     { id: 'traders', label: t('savedTabTraders') },
     { id: 'following', label: t('following') },
     { id: 'posts', label: t('savedTabPosts') },
-    { id: 'alerts', label: t('savedTabAlerts') },
+    ...(showAlertsTab ? [{ id: 'alerts' as const, label: t('savedTabAlerts') }] : []),
   ]
 
   useEffect(() => {
