@@ -23,6 +23,8 @@ import {
 import { scanBscInternalBnb } from '@/lib/ingest/onchain/dune-bsc-internal'
 import type { NormalizedTransfer } from '@/lib/ingest/onchain/bsc-swaps'
 import { logger } from '@/lib/logger'
+import { crawlLifecycleExclusionSql } from '@/lib/ingest/serving/trader-lifecycle-refresh'
+import { excludedLifecycles } from '@/lib/trader-lifecycle/labels'
 import {
   ONCHAIN_METHODOLOGY,
   ONCHAIN_METHODOLOGY_VERSION,
@@ -51,6 +53,13 @@ export async function processOnchainEnrich(
   _job: Job
 ): Promise<{ enriched: number; failed: number }> {
   const pool = getIngestPool()
+  // Opt-in (TRADER_LIFECYCLE_FILTER=crawl): skip stale-residue, long-dormant
+  // and stopped-source wallets. '' by default, so the queries are unchanged.
+  const lifecycleExclusion = await crawlLifecycleExclusionSql(
+    pool,
+    't',
+    excludedLifecycles('crawl')
+  )
   let enriched = 0
   let failed = 0
 
@@ -70,7 +79,7 @@ export async function processOnchainEnrich(
            FROM arena.trader_stats ts
            JOIN arena.traders t ON t.id = ts.trader_id
            JOIN arena.sources s ON s.id = t.source_id
-          WHERE s.slug = $1 AND ts.timeframe = 90 AND ts.pnl IS NOT NULL
+          WHERE s.slug = $1 AND ts.timeframe = 90 AND ts.pnl IS NOT NULL${lifecycleExclusion}
             AND (((ts.extras #>> '{onchain_quality,schema_version}') IS DISTINCT FROM $4
                   OR (ts.extras #>> '{onchain_quality,methodology}') IS DISTINCT FROM $5
                   OR (ts.extras #>> '{onchain_quality,methodology_version}') IS DISTINCT FROM $6)
@@ -95,7 +104,7 @@ export async function processOnchainEnrich(
            FROM arena.trader_stats ts
            JOIN arena.traders t ON t.id = ts.trader_id
           JOIN arena.sources s ON s.id = t.source_id
-          WHERE s.slug = $1 AND ts.timeframe = 90 AND ts.pnl IS NOT NULL
+          WHERE s.slug = $1 AND ts.timeframe = 90 AND ts.pnl IS NOT NULL${lifecycleExclusion}
           ORDER BY ((ts.extras #>> '{onchain_quality,schema_version}') IS DISTINCT FROM $3
                     OR (ts.extras #>> '{onchain_quality,methodology}') IS DISTINCT FROM $4
                     OR (ts.extras #>> '{onchain_quality,methodology_version}') IS DISTINCT FROM $5) DESC,

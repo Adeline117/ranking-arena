@@ -9841,6 +9841,14 @@ export type Database = {
         }[]
       }
       arena_source_capabilities: { Args: never; Returns: Json }
+      arena_trader_lifecycle_lookup: {
+        Args: { p_traders: Json }
+        Returns: {
+          lifecycle: string
+          source: string
+          source_trader_id: string
+        }[]
+      }
       arena_trust_scorecard: { Args: never; Returns: Json }
       arena_visible_sources: {
         Args: { p_season_id?: string }
