@@ -11,6 +11,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/supabase/database.types'
 
 import {
   excludedLifecycles,
@@ -32,18 +33,18 @@ const keyString = (key: TraderLifecycleKey) => JSON.stringify([key.source, key.s
 
 /** Labels for the given identities; identities without a label are absent. */
 export async function lookupTraderLifecycles(
-  supabase: Pick<SupabaseClient, 'rpc'>,
+  supabase: Pick<SupabaseClient<Database>, 'rpc'>,
   keys: readonly TraderLifecycleKey[]
 ): Promise<Map<string, TraderLifecycle>> {
   const labels = new Map<string, TraderLifecycle>()
   for (let offset = 0; offset < keys.length; offset += TRADER_LIFECYCLE_LOOKUP_MAX) {
     const chunk = keys.slice(offset, offset + TRADER_LIFECYCLE_LOOKUP_MAX)
-    const { data, error } = await supabase.rpc(
-      TRADER_LIFECYCLE_LOOKUP_RPC as never,
-      {
-        p_traders: chunk,
-      } as never
-    )
+    const { data, error } = await supabase.rpc(TRADER_LIFECYCLE_LOOKUP_RPC, {
+      p_traders: chunk.map((key) => ({
+        source: key.source,
+        source_trader_id: key.source_trader_id,
+      })),
+    })
     if (error) throw new Error(`${TRADER_LIFECYCLE_LOOKUP_RPC}: ${error.message}`)
     for (const row of (data ?? []) as unknown[]) {
       if (typeof row !== 'object' || row === null) continue
@@ -64,7 +65,7 @@ export async function lookupTraderLifecycles(
 }
 
 export async function filterByTraderLifecycle<T>(
-  supabase: Pick<SupabaseClient, 'rpc'>,
+  supabase: Pick<SupabaseClient<Database>, 'rpc'>,
   surface: TraderLifecycleSurface,
   items: readonly T[],
   keyOf: (item: T) => TraderLifecycleKey,
