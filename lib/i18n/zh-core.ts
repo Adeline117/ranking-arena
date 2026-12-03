@@ -426,6 +426,9 @@ const zhCore = {
   // /market 首屏加载失败的整页报错:首屏可见,放进 core 避免先闪 key(#897)。
   marketDataUnavailableTitle: '行情数据暂时无法显示',
   marketDataUnavailableDesc: '未能加载行情价格，请稍后再试。',
+  marketCoreMetricsLoadFailed: '核心指标加载失败',
+  marketDataLoadFailed: '行情数据加载失败',
+  marketPriceTickerLoadFailed: '价格滚动条加载失败',
   allTime90dShort: '全周期',
   allTime90dTooltip:
     '该交易所不提供原生 90 天窗口数据。显示的 90D 数据实际上是全部时间（历史）的表现数据。',

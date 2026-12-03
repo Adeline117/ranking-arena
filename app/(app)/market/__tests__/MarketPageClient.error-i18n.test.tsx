@@ -100,6 +100,18 @@ describe('market page error copy follows the UI language (#897)', () => {
     expect(alert).toHaveTextContent('未能加载行情价格，请稍后再试。')
   })
 
+  it('zh: section fallbacks are in the synchronous core dictionary too', async () => {
+    // A section can fail before the full dictionary has downloaded; with only
+    // the core dictionary loaded the visitor must still read copy, not a key.
+    mockDict = zhCore
+    render(<MarketPageClient initialSpotData={[]} initialSpotDataUpdatedAt={1} />)
+
+    expect(await screen.findByText('价格滚动条加载失败')).toBeInTheDocument()
+    expect(await screen.findByText('核心指标加载失败')).toBeInTheDocument()
+    expect(await screen.findByText('行情数据加载失败')).toBeInTheDocument()
+    expect(screen.queryByText(/LoadFailed/)).toBeNull()
+  })
+
   it('zh: each failing section shows its Chinese fallback', async () => {
     render(<MarketPageClient initialSpotData={[]} initialSpotDataUpdatedAt={1} />)
 
