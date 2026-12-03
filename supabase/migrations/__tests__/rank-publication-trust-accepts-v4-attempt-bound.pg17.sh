@@ -19,6 +19,9 @@
 #     manifest or another contract, with its manifest RAW gone, inside trust
 #     evidence retention, with an outcome that neither completed nor holds
 #     its exhaustion proof, or not PASSED: untrusted
+#   - V4 with a quarantined manifest or another run's manifest, with a second
+#     PASSED board bound to the same attempt, or with a non-object meta:
+#     untrusted
 #   - a V4 board with a metric-trust run but no snapshot binding: untrusted
 #   - a V3 board carrying the binding keys but no run: untrusted
 #   = every V3 grade is what it was before
@@ -63,7 +66,7 @@ graded() {
     SELECT string_agg(snapshot_id || ':' || CASE WHEN trust_bound THEN 't' ELSE 'f' END, ' '
                       ORDER BY snapshot_id)
     FROM public.rank_publication_trust_evidence(
-           (SELECT array_agg(id) FROM generate_series(1, 14) AS id)::bigint[])"
+           (SELECT array_agg(id) FROM generate_series(1, 19) AS id)::bigint[])"
 }
 native_sha() {
   psql_cmd -Atqc "
@@ -98,7 +101,10 @@ assert_equal "migrations run as a non-superuser postgres role" "f" \
 
 psql_cmd -q <<'SQL'
 CREATE SCHEMA arena;
-CREATE TABLE arena.raw_objects (id bigint PRIMARY KEY);
+CREATE TABLE arena.raw_objects (
+  id bigint PRIMARY KEY, content_hash text, source_run_id text, trust_artifact_role text,
+  quarantined boolean NOT NULL DEFAULT false, meta jsonb
+);
 CREATE TABLE arena.leaderboard_snapshots (
   id bigint PRIMARY KEY, source_id smallint NOT NULL, timeframe smallint NOT NULL,
   scraped_at timestamptz NOT NULL DEFAULT '2026-12-02T00:00:00Z',
@@ -163,39 +169,54 @@ CREATE TABLE arena.profile_acquisition_outcomes (
 --   12 V4, bound but names the V3 contract           -> untrusted
 --   13 V4, bound, snapshot did not pass              -> untrusted
 --   14 V4, bound to another manifest                 -> untrusted
-INSERT INTO arena.raw_objects
-SELECT 100 + id FROM generate_series(1, 14) AS id
-UNION ALL
-SELECT 200 + id FROM generate_series(1, 14) AS id WHERE id <> 6;
+--   15 V4, bound, manifest RAW quarantined           -> untrusted
+--   16 V4, bound, manifest RAW is another run's      -> untrusted
+--   17 V4, bound, and board 18 (same RAW) is bound
+--   18   to the same attempt 17                      -> both untrusted
+--   19 V4, meta is not an object                     -> untrusted
+INSERT INTO arena.raw_objects (id) SELECT 100 + id FROM generate_series(1, 19) AS id;
+INSERT INTO arena.raw_objects (id, content_hash, source_run_id, trust_artifact_role,
+                               quarantined, meta)
+SELECT 200 + id,
+       CASE WHEN id = 16 THEN 'run-other' ELSE 'run-' || id END,
+       'run-' || id, 'population_manifest', id = 15,
+       jsonb_build_object('data_contract',
+         'arena.ingest.leaderboard-acquisition-manifest@'
+           || CASE WHEN id IN (1, 2, 11) THEN '3' ELSE '4' END)
+FROM generate_series(1, 19) AS id WHERE id NOT IN (6, 18);
 
 INSERT INTO arena.leaderboard_acquisition_attempts
 SELECT id, 1, 90,
        'arena.ingest.leaderboard-acquisition-manifest@'
          || CASE WHEN id IN (1, 2, 11) THEN '3' ELSE '4' END
-FROM generate_series(1, 14) AS id;
+FROM generate_series(1, 19) AS id WHERE id <> 18;
+-- An exhausted outcome's terminal_state is 'unknown' (20261130140429).
 INSERT INTO arena.leaderboard_acquisition_outcomes
-SELECT id, CASE WHEN id IN (1, 2, 10, 11) THEN 'complete' ELSE 'cursor_exhausted' END,
+SELECT id, CASE WHEN id IN (1, 2, 10, 11) THEN 'complete' ELSE 'unknown' END,
        'run-' || id, 200 + id, 100 + id
-FROM generate_series(1, 14) AS id;
+FROM generate_series(1, 19) AS id WHERE id <> 18;
 INSERT INTO arena.exhaustion_proof_holds
-SELECT id FROM generate_series(1, 14) AS id WHERE id NOT IN (1, 2, 8, 10, 11);
+SELECT id FROM generate_series(1, 19) AS id WHERE id NOT IN (1, 2, 8, 10, 11, 18);
 
 INSERT INTO arena.leaderboard_snapshots (id, source_id, timeframe, count_check_passed,
                                          raw_object_id, meta)
-SELECT id, 1, 90, id <> 13, 100 + id,
+SELECT id, 1, 90, id <> 13, CASE WHEN id = 18 THEN 117 ELSE 100 + id END,
        CASE
          WHEN id IN (1, 2) THEN '{"observation_cycle_id":"cycle"}'::jsonb
          WHEN id IN (4, 9) THEN NULL
+         WHEN id = 19 THEN '["run-19"]'::jsonb
          ELSE jsonb_build_object(
            'observation_cycle_id', 'cycle',
-           'source_run_id', CASE WHEN id = 5 THEN 'run-other' ELSE 'run-' || id END,
-           'source_payload_raw_object_id', 100 + id,
-           'manifest_raw_object_id', CASE WHEN id = 14 THEN 201 ELSE 200 + id END,
+           'source_run_id', CASE WHEN id = 5 THEN 'run-other'
+                                 WHEN id = 18 THEN 'run-17' ELSE 'run-' || id END,
+           'source_payload_raw_object_id', CASE WHEN id = 18 THEN 117 ELSE 100 + id END,
+           'manifest_raw_object_id', CASE WHEN id = 14 THEN 201
+                                          WHEN id = 18 THEN 217 ELSE 200 + id END,
            'acquisition_contract',
              'arena.ingest.leaderboard-acquisition-manifest@'
                || CASE WHEN id IN (11, 12) THEN '3' ELSE '4' END)
        END
-FROM generate_series(1, 14) AS id;
+FROM generate_series(1, 19) AS id;
 INSERT INTO arena.metric_trust_runs VALUES ('run-1', 1), ('run-9', 9);
 INSERT INTO arena.trust_evidence_retention_purges VALUES (7, 'snapshot', 'in_progress');
 SQL
@@ -219,7 +240,7 @@ PUBLIC_SHA_BEFORE="$(psql_cmd -Atqc "
   WHERE oid = 'public.rank_publication_trust_evidence(bigint[])'::regprocedure")"
 CATALOG_BEFORE="$(catalog_state)"
 
-BEFORE="1:t 2:f 3:f 4:f 5:f 6:f 7:f 8:f 9:t 10:f 11:f 12:f 13:f 14:f"
+BEFORE="1:t 2:f 3:f 4:f 5:f 6:f 7:f 8:f 9:t 10:f 11:f 12:f 13:f 14:f 15:f 16:f 17:f 18:f 19:f"
 assert_equal "before: bound V4 boards 3 and 10 are untrusted (the bug); V4 board 9 rides a run" \
   "$BEFORE" "$(graded)"
 
@@ -228,7 +249,7 @@ AFTER_SHA="$(native_sha)"
 psql_cmd -q -f "$MIGRATION" >/dev/null # replay
 assert_equal "migration applies as a non-superuser and its replay changes nothing" "$AFTER_SHA" "$(native_sha)"
 
-AFTER="1:t 2:f 3:t 4:f 5:f 6:f 7:f 8:f 9:f 10:t 11:f 12:f 13:f 14:f"
+AFTER="1:t 2:f 3:t 4:f 5:f 6:f 7:f 8:f 9:f 10:t 11:f 12:f 13:f 14:f 15:f 16:f 17:f 18:f 19:f"
 assert_equal "after: only the V4 boards bound to their own complete / exhausted attempt are trusted" \
   "$AFTER" "$(graded)"
 assert_equal "the trusted V4 board returns its run, RAW and manifest" "t|run-3|103|203" "$(psql_cmd -Atqc "
@@ -242,10 +263,21 @@ assert_equal "an unknown snapshot id is still returned untrusted" "99:f" "$(psql
   FROM public.rank_publication_trust_evidence(ARRAY[99]::bigint[])")"
 
 # The V4 board loses trust the moment its evidence does.
-psql_cmd -q -c "DELETE FROM arena.raw_objects WHERE id = 203"
+psql_cmd -q -c "CREATE TABLE arena.kept_manifest AS SELECT * FROM arena.raw_objects WHERE id = 203" \
+  -c "DELETE FROM arena.raw_objects WHERE id = 203"
 assert_equal "retiring the manifest RAW retires the V4 board's trust" "f" "$(psql_cmd -Atqc "
   SELECT trust_bound FROM public.rank_publication_trust_evidence(ARRAY[3]::bigint[])")"
-psql_cmd -q -c "INSERT INTO arena.raw_objects VALUES (203)"
+psql_cmd -q -c "INSERT INTO arena.raw_objects SELECT * FROM arena.kept_manifest" \
+  -c "DROP TABLE arena.kept_manifest"
+psql_cmd -q -c "UPDATE arena.raw_objects SET quarantined = true WHERE id = 210"
+assert_equal "quarantining the manifest of a complete V4 board retires its trust" "f" "$(psql_cmd -Atqc "
+  SELECT trust_bound FROM public.rank_publication_trust_evidence(ARRAY[10]::bigint[])")"
+psql_cmd -q -c "UPDATE arena.raw_objects SET quarantined = false WHERE id = 210"
+psql_cmd -q -c "UPDATE arena.leaderboard_snapshots SET count_check_passed = false WHERE id = 18"
+assert_equal "with its twin no longer PASSED, board 17 alone is bound to attempt 17" "17:t 18:f" "$(psql_cmd -Atqc "
+  SELECT string_agg(snapshot_id || ':' || CASE WHEN trust_bound THEN 't' ELSE 'f' END, ' ' ORDER BY snapshot_id)
+  FROM public.rank_publication_trust_evidence(ARRAY[17, 18]::bigint[])")"
+psql_cmd -q -c "UPDATE arena.leaderboard_snapshots SET count_check_passed = true WHERE id = 18"
 psql_cmd -q -c "DELETE FROM arena.exhaustion_proof_holds WHERE attempt_seq = 3"
 assert_equal "a V4 board whose exhaustion proof no longer holds is untrusted" "f" "$(psql_cmd -Atqc "
   SELECT trust_bound FROM public.rank_publication_trust_evidence(ARRAY[3]::bigint[])")"
