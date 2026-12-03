@@ -9,7 +9,7 @@ import { CommentIcon, ThumbsUpIcon } from '@/app/components/ui/icons'
 import { renderContentWithLinks } from '@/lib/utils/content'
 import { t, type Language } from '@/lib/i18n'
 import { resolveUserDisplayName } from '@/lib/utils/user-display'
-import { resolvePostDisplayTitle, stripDuplicatedTitle } from '@/lib/utils/post-display'
+import { resolvePostTitleAndBody, stripDuplicatedTitle } from '@/lib/utils/post-display'
 import type { Post } from '../types'
 
 const ARENA_PURPLE = tokens.colors.accent.brand
@@ -42,14 +42,14 @@ export function PostCard({
   language,
 }: PostCardProps) {
   // Real title when present, body excerpt otherwise (shared with PostDetailModal).
-  const displayTitle = translatedTitle || resolvePostDisplayTitle(p.title, p.body)
   // Never print the title twice: drop a body prefix that repeats it
   // ("爆仓记录：" / "爆仓记录：$BTC…") and hide a body that is only the title.
+  const original = resolvePostTitleAndBody(p.title, p.body)
+  const displayTitle = translatedTitle || original.title
   // An untranslated body is compared with the original title, not its translation.
-  const displayBody = stripDuplicatedTitle(
-    translatedBody || p.body,
-    translatedTitle && !translatedBody ? resolvePostDisplayTitle(p.title, p.body) : displayTitle
-  )
+  const displayBody = translatedBody
+    ? stripDuplicatedTitle(translatedBody, displayTitle)
+    : original.body
   const bodyIsDuplicate = displayBody.length === 0
   const isLongContent = !bodyIsDuplicate && displayBody.length > 100
   const contentToShow = bodyIsDuplicate

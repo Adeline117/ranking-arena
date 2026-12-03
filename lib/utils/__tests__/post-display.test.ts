@@ -1,4 +1,9 @@
-import { normalizePostTitle, resolvePostDisplayTitle, stripDuplicatedTitle } from '../post-display'
+import {
+  normalizePostTitle,
+  resolvePostDisplayTitle,
+  resolvePostTitleAndBody,
+  stripDuplicatedTitle,
+} from '../post-display'
 
 describe('normalizePostTitle（锁住 "Untitled" 不一致历史 bug）', () => {
   it('null/空/纯空白 → 空字符串', () => {
@@ -80,5 +85,44 @@ describe('stripDuplicatedTitle', () => {
     expect(stripDuplicatedTitle('Something else', 'Title')).toBe('Something else')
     expect(stripDuplicatedTitle('Body', 'Untitled')).toBe('Body')
     expect(stripDuplicatedTitle('Body', null)).toBe('Body')
+  })
+})
+
+// #874: /hot printed "…in a whil…" and then a lone "e" on the next line.
+describe('resolvePostTitleAndBody', () => {
+  const sentence =
+    'btc 73k eth finally showing some life. 7% day. havent seen eth do that in a while'
+
+  it('folds a few leftover characters back into the title', () => {
+    expect(sentence.length).toBe(81)
+    // Untitled post: the title is an 80-character excerpt of the body.
+    expect(resolvePostTitleAndBody(null, sentence)).toEqual({ title: sentence, body: '' })
+    // Stored excerpt title written by an older client.
+    expect(resolvePostTitleAndBody(`${sentence.slice(0, 80)}…`, sentence)).toEqual({
+      title: sentence,
+      body: '',
+    })
+  })
+
+  it('keeps a real remainder under an excerpt title', () => {
+    const long = `${sentence} and then it kept going for the rest of the afternoon session`
+    const result = resolvePostTitleAndBody(null, long)
+    expect(result.title).toBe(`${long.slice(0, 80)}…`)
+    expect(result.body).toBe('e and then it kept going for the rest of the afternoon session')
+  })
+
+  it('leaves titled posts and label titles as they were', () => {
+    expect(resolvePostTitleAndBody('Weekly recap', 'BTC +5% this week')).toEqual({
+      title: 'Weekly recap',
+      body: 'BTC +5% this week',
+    })
+    expect(resolvePostTitleAndBody('爆仓记录：', '爆仓记录：$BTC')).toEqual({
+      title: '爆仓记录：',
+      body: '$BTC',
+    })
+    expect(resolvePostTitleAndBody('Weekly recap', 'Weekly recap')).toEqual({
+      title: 'Weekly recap',
+      body: '',
+    })
   })
 })
