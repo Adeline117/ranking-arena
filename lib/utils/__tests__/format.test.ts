@@ -154,7 +154,8 @@ describe('format utilities', () => {
 
     it('keeps the minus of a negative value and never adds a plus', () => {
       expect(formatPercentOneDecimal(-12.34)).toBe('-12.3%')
-      expect(formatPercentOneDecimal(-0.01)).toBe('-<0.1%')
+      // The tiny form bounds the magnitude and is never signed.
+      expect(formatPercentOneDecimal(-0.01)).toBe('<0.1%')
       expect(formatPercentOneDecimal(12.34)).toBe('12.3%')
     })
 
@@ -180,9 +181,10 @@ describe('format utilities', () => {
     it('distinguishes measured zero, tiny non-zero risk, and unknown values', () => {
       expect(formatDrawdown(0)).toBe('0.0%')
       expect(formatDrawdown(-0)).toBe('0.0%')
-      // #875: the tiny form carries the same minus as every other drawdown.
-      expect(formatDrawdown(0.001)).toBe('-<0.1%')
-      expect(formatDrawdown(-0.049)).toBe('-<0.1%')
+      // #875: the tiny form is a bound on the magnitude and is the one
+      // non-zero drawdown written without a minus.
+      expect(formatDrawdown(0.001)).toBe('< 0.1%')
+      expect(formatDrawdown(-0.049)).toBe('< 0.1%')
       // 0.05 and above round to a displayable 0.1.
       expect(formatDrawdown(0.05)).toBe('-0.1%')
       expect(formatDrawdown(-0.099)).toBe('-0.1%')

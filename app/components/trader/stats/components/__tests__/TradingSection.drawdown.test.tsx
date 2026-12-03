@@ -35,7 +35,7 @@ describe('TradingSection drawdown trust states', () => {
     rerender(section(0.01))
 
     card = drawdownCard()
-    expect(within(card).getByText('-<0.1%')).toHaveStyle({ color: 'var(--color-accent-error)' })
+    expect(within(card).getByText('< 0.1%')).toHaveStyle({ color: 'var(--color-accent-error)' })
 
     rerender(section(12.34))
 

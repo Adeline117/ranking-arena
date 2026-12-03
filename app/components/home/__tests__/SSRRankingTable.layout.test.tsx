@@ -171,7 +171,7 @@ describe('SSRRankingTable responsive layout', () => {
     expect(mddCells).toHaveLength(3)
     expect(mddCells[0]).toHaveTextContent('0.0%')
     expect(mddCells[0]).not.toHaveTextContent('▼')
-    expect(mddCells[1]).toHaveTextContent('-<0.1%')
+    expect(mddCells[1]).toHaveTextContent('< 0.1%')
     expect(mddCells[2]).toHaveTextContent('—')
     expect(mddCells[2]).not.toHaveTextContent('▼')
   })

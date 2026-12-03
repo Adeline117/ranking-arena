@@ -46,7 +46,7 @@ describe('MetricBadgesGrid drawdown trust states', () => {
     rerender(grid(0.01))
 
     badge = drawdownBadge()
-    expect(within(badge).getByText('-<0.1%')).toHaveStyle({ color: 'var(--color-accent-error)' })
+    expect(within(badge).getByText('< 0.1%')).toHaveStyle({ color: 'var(--color-accent-error)' })
 
     rerender(grid(12.34))
 
