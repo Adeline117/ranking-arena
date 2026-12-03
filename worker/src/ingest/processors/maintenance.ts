@@ -122,7 +122,9 @@ export async function processMaintenance(_job: Job): Promise<Record<string, unkn
       // connection is logged and discarded instead of crashing the worker.
       () =>
         refreshTraderLifecycle({
-          query: (text, values) => getIngestPool().query(text, values),
+          query: async <R>(text: string, values?: unknown[]) => ({
+            rows: (await getIngestPool().query(text, values)).rows as R[],
+          }),
           connect: ingestClientConnect,
         }),
     ],
