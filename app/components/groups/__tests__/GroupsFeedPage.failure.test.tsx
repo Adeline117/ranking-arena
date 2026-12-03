@@ -175,6 +175,25 @@ describe('GroupsFeedPage joined-groups failure state', () => {
     ).toHaveLength(1)
   })
 
+  // #874: desktop showed the same eight groups in the left sidebar and again
+  // in the center grid.
+  it('shows the popular grid only where the group sidebar is hidden', async () => {
+    membershipQuery.mockResolvedValue({ data: [], error: null })
+
+    render(
+      <GroupsFeedPage
+        initialPosts={[]}
+        initialGroups={[{ id: 'g1', name: 'Alpha group', member_count: 3 }]}
+      />
+    )
+
+    const grid = (await screen.findByText('Alpha group')).closest(
+      '[data-testid="popular-groups-grid"]'
+    )
+    expect(grid).toHaveClass('show-below-lg')
+    expect(screen.getByTestId('center')).toContainElement(grid as HTMLElement)
+  })
+
   it('keeps a failed recommended seed distinct from an empty recommendation list', async () => {
     membershipQuery.mockResolvedValue({ data: [], error: null })
     groupDirectoryQuery.mockResolvedValue({ data: [], error: null })

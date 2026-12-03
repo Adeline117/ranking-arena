@@ -513,8 +513,14 @@ export default function GroupsFeedPage({
                 <RecommendedGroups />
               </div>
             )}
+            {/* #874: on desktop the left sidebar already lists these same
+                groups, so the grid is for viewports where that sidebar is hidden. */}
             {showRecommendedGroups && (
-              <Box style={{ marginBottom: tokens.spacing[5] }}>
+              <Box
+                className="show-below-lg"
+                data-testid="popular-groups-grid"
+                style={{ marginBottom: tokens.spacing[5] }}
+              >
                 <Text
                   size="sm"
                   weight="bold"
