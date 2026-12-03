@@ -873,6 +873,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # 96-row gap over the exhaustion allowance. One data row, refused unless the
 # current value is exactly 2500; no catalog change, no serving row, nothing
 # 192134 guards, so it can follow any entry above and 192134 stays last.
+# 20261202212025 lowers bingx_futures arena.sources.rate_budget_ms 2500 -> 1000
+# (#867): a pass of about 92 pages that straddles a board recompute is refused
+# by the exhaustion proof, and a shorter pass straddles fewer. One data row,
+# refused unless the current value is exactly 2500; no catalog change, no
+# serving row (bingx_futures is shadow), nothing 192134 guards, so it can
+# follow any entry above and 192134 stays last.
 # 20261202212443 registers attempt-bound V3 capture for the shadow source
 # bingx_futures (#711): six per-window metric contract rows, its exhaustion
 # contract (reported_total_pages, the account id as row key) and
@@ -1003,6 +1009,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130114330_usdx_rank_board_split_on.sql
   20261130224628_leaderboard_ranks_pnl_currency.sql
   20261202191203_bybit_mt5_rate_budget_step1.sql
+  20261202212025_bingx_futures_rate_budget_step1.sql
   20261202212443_bingx_futures_attempt_bound_capture_contract.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
