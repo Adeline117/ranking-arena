@@ -675,6 +675,100 @@ export function exhaustionCompletenessHolds(
 }
 
 /**
+ * Why a completeness block does not prove its board complete, for the trust
+ * gate's failure message. Diagnostic only: exhaustionCompletenessHolds stays
+ * the single verdict, and this returns an empty list exactly when it holds.
+ * Each reason carries the numbers it was judged on, so a refused capture can
+ * be explained from the worker log without reading the stored manifest.
+ */
+export function exhaustionCompletenessFailureReasons(
+  completeness: LeaderboardExhaustionCompleteness,
+  facts: LeaderboardExhaustionManifestFacts
+): string[] {
+  if (exhaustionCompletenessHolds(completeness, facts)) return []
+
+  const declaration = completeness.declaration
+  const rows = completeness.row_keys
+  const version = completeness.board_version
+  const pages = completeness.pages
+  const last = pages[pages.length - 1]
+  const reasons = exhaustionBindingIssues(completeness, facts).map((issue) => `binding: ${issue}`)
+
+  if (facts.population_report_state !== 'unknown') {
+    reasons.push(`population report is ${facts.population_report_state}, not unknown`)
+  }
+  if (facts.rejected_row_count !== 0) reasons.push(`rejected rows ${facts.rejected_row_count}`)
+  if (facts.accepted_population < 1) reasons.push('no accepted rows')
+  if (rows.duplicate > declaration.max_duplicate_rows) {
+    reasons.push(`duplicate rows ${rows.duplicate} > declared ${declaration.max_duplicate_rows}`)
+  }
+
+  const proof =
+    declaration.end_signal.kind === 'signed_boundary'
+      ? 'signed_boundary'
+      : declaration.identity_merge !== undefined
+        ? 'identity_merge'
+        : declaration.ranked_snapshot !== undefined
+          ? 'ranked_snapshot'
+          : 'plain'
+
+  if (proof === 'plain') {
+    if (rows.distinct !== facts.accepted_population) {
+      reasons.push(
+        `distinct row keys ${rows.distinct} != accepted population ${facts.accepted_population}`
+      )
+    }
+    if (rows.duplicate !== facts.deduplicated_row_count) {
+      reasons.push(
+        `duplicate row keys ${rows.duplicate} != deduplicated rows ${facts.deduplicated_row_count}`
+      )
+    }
+  }
+
+  if (proof !== 'signed_boundary') {
+    if (!exhaustionEndSignalHolds(completeness, facts)) {
+      reasons.push(
+        `end signal ${declaration.end_signal.kind} does not hold: termination=` +
+          `${facts.termination_reason}, pages=${pages.length}, last page rows=${last.row_count}, ` +
+          `page size=${facts.configured_page_size ?? 'null'}`
+      )
+    }
+    if (!boardVersionHolds(completeness)) {
+      if (version.kind === 'reported_total_drift') {
+        const declared = declaration.board_version
+        const totals = version.reported_totals
+        const share =
+          declared.kind === 'reported_total_drift'
+            ? Math.floor((totals.last * declared.max_drift_bps) / 10_000)
+            : 0
+        const allowance =
+          declaration.identity_merge === undefined
+            ? Math.min(share, declaration.max_duplicate_rows)
+            : share
+        reasons.push(
+          `reported total drift out of bounds: min=${totals.min}, max=${totals.max}, ` +
+            `last=${totals.last}, spread=${totals.max - totals.min}, distinct=${rows.distinct}, ` +
+            `gap to last=${Math.abs(totals.last - rows.distinct)}, duplicate=${rows.duplicate}, ` +
+            `allowance=${allowance}`
+        )
+      } else if (version.kind === 'first_page_reread') {
+        reasons.push(
+          version.reread === null
+            ? 'first page re-read failed'
+            : `first page re-read differs (http ${version.reread.http_status})`
+        )
+      } else {
+        reasons.push(`board version ${version.kind} does not hold`)
+      }
+    }
+  }
+
+  // The specialised proofs check more than the shared conditions above.
+  if (reasons.length === 0) reasons.push(`the ${proof} proof does not hold`)
+  return reasons
+}
+
+/**
  * The identity_merge proof: every row (portfolio) read exactly once, as many
  * as the last reported total, and the only rows the capture drops are those
  * merged into a better-ranked row of the same identity. A portfolio read twice
