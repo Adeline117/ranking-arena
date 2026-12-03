@@ -19,7 +19,16 @@ export async function postGithubIssueAlert(
 ): Promise<boolean> {
   const token = env.ALERT_GITHUB_TOKEN || env.GITHUB_TOKEN || env.GH_TOKEN
   const repo = env.ALERT_GITHUB_REPO || env.GITHUB_REPOSITORY
-  if (!token || !repo) return false
+  if (!token || !repo) {
+    // Names only, never values. Without this line a missing configuration is
+    // indistinguishable from a failed request in the worker log (#900).
+    console.error(
+      `[github-issue-alert] not configured (${[!token && 'token', !repo && 'repo']
+        .filter(Boolean)
+        .join(' and ')} missing); alert not posted: ${title}`
+    )
+    return false
+  }
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
@@ -36,12 +45,18 @@ export async function postGithubIssueAlert(
         `https://api.github.com/search/issues?q=${encodeURIComponent(q)}`,
         { headers, signal: AbortSignal.timeout(5000) }
       )
-      if (searchRes.ok) {
+      if (!searchRes.ok) {
+        console.error(`[github-issue-alert] issue search returned HTTP ${searchRes.status}`)
+      } else {
         const sj = (await searchRes.json()) as { items?: Array<{ number: number; title: string }> }
         existingNumber = sj.items?.find((i) => i.title === title)?.number ?? null
       }
-    } catch {
+    } catch (err) {
       // search failed — fall through to create a fresh issue
+      console.error(
+        '[github-issue-alert] issue search failed:',
+        err instanceof Error ? err.message : String(err)
+      )
     }
 
     if (existingNumber) {
@@ -54,6 +69,11 @@ export async function postGithubIssueAlert(
           signal: AbortSignal.timeout(5000),
         }
       )
+      if (!commentRes.ok) {
+        console.error(
+          `[github-issue-alert] comment on #${existingNumber} returned HTTP ${commentRes.status}`
+        )
+      }
       return commentRes.ok
     }
 
@@ -64,6 +84,9 @@ export async function postGithubIssueAlert(
       body: JSON.stringify({ title, body }),
       signal: AbortSignal.timeout(5000),
     })
+    if (!createRes.ok) {
+      console.error(`[github-issue-alert] issue creation returned HTTP ${createRes.status}`)
+    }
     return createRes.ok
   } catch (err) {
     console.error(
