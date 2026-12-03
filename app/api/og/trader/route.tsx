@@ -7,7 +7,7 @@
  * Edge runtime compatible.
  */
 
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 import { BASE_URL } from '@/lib/constants/urls'
@@ -159,14 +159,6 @@ const PLATFORM_NAMES: Record<string, string> = {
   aevo: 'Aevo',
   web3_bot: 'Web3 Bot',
   kwenta: 'Kwenta',
-}
-
-function formatRoi(roi: number): string {
-  const abs = Math.abs(roi)
-  const sign = roi >= 0 ? '+' : '-'
-  if (abs >= 10000) return sign + Math.round(abs / 1000) + 'K%'
-  if (abs >= 1000) return sign + (abs / 1000).toFixed(1) + 'K%'
-  return sign + abs.toFixed(1) + '%'
 }
 
 type TraderIdentity = {
@@ -393,7 +385,7 @@ export async function GET(request: NextRequest) {
 
     const roiValid = roi != null
     const roiColor = roiValid && roi >= 0 ? C.success : C.error
-    const roiStr = roiValid ? formatRoi(roi) : '--'
+    const roiStr = roiValid ? formatROI(roi) : '--'
     const platformLabel = PLATFORM_NAMES[platform] || platform.replace(/_/g, ' ').toUpperCase()
     const platformColor = PLATFORM_COLORS[platform] || C.purpleLight
 

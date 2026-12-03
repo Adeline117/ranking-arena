@@ -7,7 +7,8 @@
  * Dimensions: 1200 x 630 (Twitter/X recommended).
  */
 
-import { formatScoreWhole } from '@/lib/utils/format'
+import { NULL_DISPLAY, formatROI, formatScoreWhole } from '@/lib/utils/format'
+import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 import { safeParseInt } from '@/lib/utils/safe-parse'
@@ -62,22 +63,6 @@ const PLATFORM_COLORS: Record<string, string> = {
   gateio: '#2354E6',
   htx_futures: '#2E7CF6',
   coinex: '#3FB68B',
-}
-
-function formatRoi(roi: number): string {
-  const abs = Math.abs(roi)
-  const sign = roi >= 0 ? '+' : '-'
-  if (abs >= 10000) return sign + Math.round(abs / 1000) + 'K%'
-  if (abs >= 1000) return sign + (abs / 1000).toFixed(1) + 'K%'
-  return sign + abs.toFixed(1) + '%'
-}
-
-function formatPnl(pnl: number): string {
-  const abs = Math.abs(pnl)
-  const sign = pnl >= 0 ? '+$' : '-$'
-  if (abs >= 1000000) return sign + (abs / 1000000).toFixed(1) + 'M'
-  if (abs >= 1000) return sign + (abs / 1000).toFixed(1) + 'K'
-  return sign + abs.toFixed(0)
 }
 
 function getTopPercent(rank: number, total: number): string {
@@ -177,12 +162,15 @@ export async function GET(request: NextRequest) {
     const roiValid = !isNaN(roi)
     const winRateValid = !isNaN(winRate)
     const scoreValid = !isNaN(score)
-    const pnlValid = !isNaN(pnl)
+    // #802: a PnL is drawn only with a recognised settlement currency
+    // ("+82.2K USDT"); without one the tile is omitted, never labelled "$".
+    const pnlStr = formatVerifiedPnl(pnl, searchParams.get('pnlCurrency'))
+    const pnlValid = pnlStr !== NULL_DISPLAY
     const rankValid = !idle && rank > 0
     const rankChangeValid = rankChange !== 0
     const rankChangeUp = rankChange > 0
     const roiColor = roiValid && roi >= 0 ? C.success : C.error
-    const roiStr = roiValid ? formatRoi(roi) : '--'
+    const roiStr = roiValid ? formatROI(roi) : '--'
     const topPct = rankValid && total > 0 ? getTopPercent(rank, total) : ''
     const platformLabel = platform ? formatPlatform(platform) : ''
     const windowLabel = formatWindow(windowParam)
@@ -501,7 +489,7 @@ export async function GET(request: NextRequest) {
                     display: 'flex',
                   }}
                 >
-                  {formatPnl(pnl)}
+                  {pnlStr}
                 </span>
               </div>
             )}

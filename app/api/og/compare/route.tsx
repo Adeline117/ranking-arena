@@ -8,7 +8,7 @@
  */
 
 import { ImageResponse } from 'next/og'
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { NextRequest } from 'next/server'
 import { isPublicRankingSourceAllowed } from '@/lib/rankings/publication-policy'
 import {
@@ -36,14 +36,6 @@ const C = {
   error: '#FF5555',
   border: 'rgba(139,92,246,0.25)',
   borderGold: 'rgba(212,175,55,0.35)',
-}
-
-function formatRoi(roi: number): string {
-  const abs = Math.abs(roi)
-  const sign = roi >= 0 ? '+' : '-'
-  if (abs >= 10000) return sign + Math.round(abs / 1000) + 'K%'
-  if (abs >= 1000) return sign + (abs / 1000).toFixed(1) + 'K%'
-  return sign + abs.toFixed(1) + '%'
 }
 
 interface TraderData {
@@ -281,7 +273,7 @@ export async function GET(request: NextRequest) {
                       display: 'flex',
                     }}
                   >
-                    {formatRoi(trader.roi)}
+                    {formatROI(trader.roi)}
                   </span>
                 </div>
               </div>

@@ -7,7 +7,7 @@
  * Edge runtime compatible.
  */
 
-import { formatScoreWhole } from '@/lib/utils/format'
+import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
@@ -110,14 +110,6 @@ const PLATFORM_NAMES: Record<string, string> = {
 const OG_TRADER_CARD_LIMIT = 3
 const PUBLIC_RANKED_OG_COLUMNS =
   'source,source_trader_id,handle,avatar_url,roi,pnl,win_rate,max_drawdown,arena_score,rank,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
-
-function formatRoi(roi: number): string {
-  const abs = Math.abs(roi)
-  const sign = roi >= 0 ? '+' : '-'
-  if (abs >= 10000) return sign + Math.round(abs / 1000) + 'K%'
-  if (abs >= 1000) return sign + (abs / 1000).toFixed(1) + 'K%'
-  return sign + abs.toFixed(1) + '%'
-}
 
 interface TopTrader {
   source_trader_id: string
@@ -429,7 +421,7 @@ export async function GET(request: NextRequest) {
                 const isMedalRank = !usdxBoard && trader.rank <= MEDAL_COLORS.length
                 const rankColor = isMedalRank ? (MEDAL_COLORS[trader.rank - 1] ?? C.dim) : C.dim
                 const roiColor = trader.roi != null && trader.roi >= 0 ? C.success : C.error
-                const roiStr = trader.roi != null ? formatRoi(trader.roi) : '--'
+                const roiStr = trader.roi != null ? formatROI(trader.roi) : '--'
                 const traderName = trader.handle?.trim() || trader.source_trader_id
                 // Only an already-inline source can be present at index i.
                 const avatarSrc = avatarDataUrls[i] ?? null
