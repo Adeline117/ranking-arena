@@ -40,5 +40,12 @@
     "review": "Reviewed 2026-12-03 (#746): the only DROP is ON COMMIT DROP on the session temp table pg_temp.trader_lifecycle_batch created inside arena.refresh_trader_lifecycle_batch; it drops nothing persistent and no catalog object outside the transaction.",
     "rule": "drop",
     "sha256": "3aeab21ac21eed2530253c64562ffeda2ae26d8e8b30ad7e6af156f9e5b1ad5b"
+  },
+  {
+    "count": 22,
+    "path": "supabase/migrations/20261130131613_drop_zero_reference_legacy_tables.sql",
+    "review": "Storage slimming #735, owner decision D5 (export first, then drop); proposed 2026-11-30 for owner review in the PR. Drops eight public relations with no runtime reader (prod read-only evidence 2026-11-30; the two crons that wrote rank_history and score_backtest_snapshots are retired in the same PR): trader_position_history with tph_2026_05/06 (~8 GB, write-frozen), its two materialized views, rank_history, public.leaderboard_snapshots, leaderboard_history, refresh_jobs, score_backtest_snapshots, and five routines that only use them. Other hits are error text. Keeps trader_daily_snapshots and trader_positions_live (the partition-convergence event trigger casts them). Apply only after archive-legacy-tables.mjs verify-remote proved every sha256 in arena-backups-private. Fail-closed preflight, no CASCADE, postflight, lock_timeout 3 s; PG17 proof qa:drop-zero-reference-legacy-tables-pg17.",
+    "rule": "drop",
+    "sha256": "8d5d8cc353c6d293cbd1ab781cbc60f4ae87dbb99db38425916cf8b156cf15a2"
   }
 ]
