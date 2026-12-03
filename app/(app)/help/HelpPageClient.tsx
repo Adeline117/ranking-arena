@@ -29,6 +29,7 @@ const getFaqData = (t: (key: string) => string) => {
         { q: t('helpFollowTraderQ'), a: t('helpFollowTraderA') },
         { q: t('helpJoinGroupQ'), a: t('helpJoinGroupA') },
         { q: t('helpCompareQ'), a: t('helpCompareA') },
+        { q: t('helpFeedbackQ'), a: t('helpFeedbackA') },
       ],
     },
     // #827: Beta 期间全站免费,订阅/付款与 Pro 功能 FAQ、Pro 徽章问答和
@@ -41,13 +42,8 @@ const getFaqData = (t: (key: string) => string) => {
         { q: t('helpDataSecurityQ'), a: t('helpDataSecurityA') },
       ],
     },
-    contact: {
-      title: t('helpContactTitle'),
-      items: [
-        { q: t('helpContactSupportQ'), a: t('helpContactSupportA') },
-        { q: t('helpFeedbackQ'), a: t('helpFeedbackA') },
-      ],
-    },
+    // #848: 联系入口只留页面上方的「联系客服」卡片一处;「联系我们」FAQ 分组和
+    // 页面底部的「发送私信给我们」链接删除。
   }
 }
 
@@ -341,23 +337,6 @@ export default function HelpPageClient() {
           ) : (
             <EmptyState variant="compact" title={t('faqNoResults')} />
           )}
-        </Box>
-
-        {/* 底部 */}
-        <Box
-          style={{
-            textAlign: 'center',
-            marginTop: tokens.spacing[8],
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: tokens.spacing[2],
-          }}
-        >
-          <Text size="sm" color="tertiary">
-            {t('helpNoAnswer')}
-          </Text>
-          <ContactSupportButton variant="link" label={t('helpMessageUs')} />
         </Box>
       </Box>
 

@@ -1920,8 +1920,6 @@ const ja = {
   helpCenter: 'ヘルプセンター',
   helpSubtitle: 'よくある質問をまとめました',
   helpAccountSettings: 'アカウント設定',
-  helpNoAnswer: '回答が見つかりませんでしたか？',
-  helpMessageUs: 'メッセージを送る',
   helpSubscriptionTitle: 'サブスクリプションとお支払い',
   helpBetaFreeQ: 'ベータ期間中は支払いが必要ですか？',
   helpBetaFreeA:
@@ -1997,10 +1995,6 @@ const ja = {
     '無料ユーザーはランキングの閲覧、トレーダーのフォロー、グループへの参加ができます。Proでは高度なフィルター、詳細なスコア内訳、カテゴリランキング、ポートフォリオトラッキング、優先サポートがロック解除されます。詳細は料金ページをご覧ください。',
   helpBetaFreeVsProA:
     'ベータ期間中は、高度なフィルター、スコア内訳、カテゴリー別ランキング、トレーダー比較を含むすべての機能を誰でも無料で使えます。正式リリース後、これらの高度な機能はProに含まれます。',
-  helpContactTitle: 'お問い合わせ',
-  helpContactSupportQ: 'サポートに連絡するには？',
-  helpContactSupportA:
-    '上記の「サポートに連絡」ボタンをクリックしてプライベートメッセージを送信できます。通常24時間以内に返信いたします。',
   helpFeedbackQ: 'プロダクトフィードバックを送るには？',
   helpFeedbackA:
     'ご提案をお待ちしています！コミュニティに投稿するか、プライベートメッセージを送信してください。',

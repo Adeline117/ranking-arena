@@ -2093,8 +2093,6 @@ const en = {
   helpCenter: 'Help Center',
   helpSubtitle: 'Frequently asked questions to help you get started',
   helpAccountSettings: 'Account Settings',
-  helpNoAnswer: "Didn't find an answer?",
-  helpMessageUs: 'Message us',
   helpSubscriptionTitle: 'Subscription & Payment',
   helpBetaFreeQ: 'Do I need to pay during the beta?',
   helpBetaFreeA:
@@ -2170,10 +2168,6 @@ const en = {
     'Free users can browse rankings, follow traders, and join groups. Pro unlocks advanced filters, detailed score breakdowns, category rankings, portfolio tracking, and priority support. Visit the Pricing page for details.',
   helpBetaFreeVsProA:
     'During the beta every feature — including advanced filters, score breakdowns, category rankings and trader comparison — is free for everyone. After launch, these advanced features will be part of Pro.',
-  helpContactTitle: 'Contact Us',
-  helpContactSupportQ: 'How do I contact support?',
-  helpContactSupportA:
-    'You can click the "Contact Support" button above to send us a private message. We typically respond within 24 hours.',
   helpFeedbackQ: 'How do I submit product feedback?',
   helpFeedbackA:
     'We welcome your suggestions! You can post in the community or send us a private message.',

@@ -2013,8 +2013,6 @@ const ko = {
   helpCenter: '도움말 센터',
   helpSubtitle: '시작하는 데 도움이 되는 자주 묻는 질문',
   helpAccountSettings: '계정 설정',
-  helpNoAnswer: '답변을 찾지 못하셨나요?',
-  helpMessageUs: '메시지 보내기',
   helpSubscriptionTitle: '구독 및 결제',
   helpBetaFreeQ: '베타 기간에 결제가 필요한가요?',
   helpBetaFreeA:
@@ -2089,10 +2087,6 @@ const ko = {
     '무료 사용자는 순위 탐색, 트레이더 팔로우, 그룹 가입이 가능합니다. Pro는 고급 필터, 상세 점수 분석, 카테고리 순위, 포트폴리오 추적, 우선 지원을 제공합니다. 자세한 내용은 요금제 페이지를 확인하세요.',
   helpBetaFreeVsProA:
     '베타 기간에는 고급 필터, 점수 상세, 카테고리 랭킹, 트레이더 비교를 포함한 모든 기능을 누구나 무료로 이용할 수 있습니다. 정식 출시 후 이러한 고급 기능은 Pro에 포함됩니다.',
-  helpContactTitle: '문의하기',
-  helpContactSupportQ: '고객 지원에 문의하는 방법은?',
-  helpContactSupportA:
-    '위의 "고객 지원 문의" 버튼을 클릭하여 쪽지를 보내주세요. 일반적으로 24시간 이내에 답변드립니다.',
   helpFeedbackQ: '제품 피드백은 어떻게 제출하나요?',
   helpFeedbackA: '여러분의 제안을 환영합니다! 커뮤니티에 게시하거나 쪽지를 보내주세요.',
 

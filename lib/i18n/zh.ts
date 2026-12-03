@@ -2096,8 +2096,6 @@ const zh = {
   helpCenter: '帮助中心',
   helpSubtitle: '常见问题解答，帮助你快速上手',
   helpAccountSettings: '账户设置',
-  helpNoAnswer: '没有找到答案？',
-  helpMessageUs: '发送私信给我们',
   helpSubscriptionTitle: '订阅与付款',
   helpBetaFreeQ: 'Beta 期间需要付费吗？',
   helpBetaFreeA:
@@ -2170,10 +2168,6 @@ const zh = {
     '免费用户可以浏览排行榜、关注交易员和加入小组。Pro 解锁高级筛选、详细分数拆解、分类排名、组合追踪和优先客服。访问定价页面了解详情。',
   helpBetaFreeVsProA:
     'Beta 期间所有功能（包括高级筛选、分数拆解、分类排名和交易员对比）对所有人免费开放。正式上线后，这些高级功能将归入 Pro。',
-  helpContactTitle: '联系我们',
-  helpContactSupportQ: '如何联系客服？',
-  helpContactSupportA:
-    '你可以点击本页上方的「联系客服」按钮，通过站内私信与我们联系。我们通常会在 24 小时内回复。',
   helpFeedbackQ: '如何反馈产品建议？',
   helpFeedbackA: '我们非常欢迎你的建议！可以在社区发帖或通过站内私信告诉我们。',
 
