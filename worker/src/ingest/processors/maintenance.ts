@@ -49,6 +49,41 @@ import { alert } from '@/lib/ingest/alerting'
 import { refreshTraderLifecycle } from '@/lib/ingest/serving/trader-lifecycle-refresh'
 import { NATIVE_COHORT_MAX_SNAPSHOT_AGE_SECONDS } from '@/lib/ingest/native-cohort'
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+
+/**
+ * One daily-digest line per maintenance run with the retention throughput
+ * and backlog (#750 acceptance): rows/pointers deleted this run, batches,
+ * why each loop stopped, and what is still waiting. Four runs a day: their
+ * sum against the daily growth says whether retention keeps up. Null when
+ * neither retention step ran in delete mode.
+ */
+export function retentionThroughputDigestLine(report: Record<string, unknown>): string | null {
+  const parts: string[] = []
+  const trust = report.trust_evidence_retention
+  if (isRecord(trust) && trust.mode === 'delete' && isRecord(trust.run)) {
+    const run = trust.run
+    parts.push(
+      `信任证据删 ${run.deleted_rows} 行 / ${run.batches} 批 / ` +
+        `${Math.round(Number(run.elapsed_ms) / 1000)} 秒，停止=${run.stop_reason}，` +
+        `待删快照 ${run.backlog_eligible_snapshots ?? '未知'}，` +
+        `进行中 ${run.backlog_in_progress_purges ?? '未知'}`
+    )
+  }
+  const raw = report.raw_retention
+  if (isRecord(raw) && raw.mode === 'delete') {
+    const census = isRecord(raw.census) ? raw.census : {}
+    parts.push(
+      `原始响应删 ${raw.pointer_gc_removed} 个指针 / ${raw.pointer_gc_batches} 批 / ` +
+        `${Math.round(Number(raw.gc_elapsed_ms) / 1000)} 秒，停止=${raw.gc_stopped_by}，` +
+        `孤儿删 ${raw.orphan_gc_removed}，指针表估计 ${census.pointer_rows_estimate ?? '未知'} 行，` +
+        `GC 队列 ${census.gc_queue_rows ?? '未知'}`
+    )
+  }
+  return parts.length === 0 ? null : `保留删除吞吐（本次维护）：${parts.join('；')}`
+}
+
 /** Off-cohort open positions are kept this long (on-demand Tier-C refreshes). */
 export const OFF_COHORT_POSITIONS_GRACE_SECONDS = 24 * 3600
 /** Rows deleted per maintenance run (runs every 6h). */
@@ -162,6 +197,24 @@ export async function processMaintenance(_job: Job): Promise<Record<string, unkn
         // Run the remaining steps, then fail the job so the miss is visible.
         undeliveredPage = alertError
       }
+    }
+  }
+
+  const throughput = retentionThroughputDigestLine(report)
+  if (throughput !== null) {
+    try {
+      await alert(redis, {
+        sourceSlug: 'framework:retention-throughput',
+        phase: 0,
+        tier: 'maint',
+        message: throughput,
+      })
+    } catch (alertError) {
+      // A digest line, not a page: losing it must not fail the housekeeping.
+      console.error(
+        '[maintenance] retention throughput digest line not queued:',
+        alertError instanceof Error ? alertError.message : String(alertError)
+      )
     }
   }
 
