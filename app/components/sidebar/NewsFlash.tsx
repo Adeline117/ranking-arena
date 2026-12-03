@@ -54,6 +54,20 @@ const CATEGORY_CONFIG: Record<string, { color: string; label: string; label_en: 
   market: { color: 'var(--color-chart-blue)', label: '山寨币', label_en: 'Altcoins' },
 }
 
+/**
+ * "Flash news" whose newest item is older than this is not news: the card is
+ * left out instead of showing a lone weeks-old headline (#874).
+ */
+export const NEWS_FLASH_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000
+
+/** True when at least one item was published within the freshness window. */
+export function hasFreshNews(items: { published_at: string }[], now: number): boolean {
+  return items.some((item) => {
+    const publishedAt = Date.parse(item.published_at)
+    return Number.isFinite(publishedAt) && now - publishedAt <= NEWS_FLASH_MAX_AGE_MS
+  })
+}
+
 const fetcher = async (url: string) => {
   const r = await fetch(url)
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
@@ -105,6 +119,10 @@ export default function NewsFlash() {
     return null
   }
 
+  // Nothing recent to show (feed empty or stalled): no card at all, rather
+  // than an empty box or a single stale headline.
+  if (!loading && !error && !hasFreshNews(news, Date.now())) return null
+
   return (
     <SidebarCard title={t('sidebarNewsFlash')}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
@@ -146,17 +164,6 @@ export default function NewsFlash() {
               {t('retry')}
             </button>
           </div>
-        ) : news.length === 0 ? (
-          <p
-            style={{
-              fontSize: tokens.typography.fontSize.sm,
-              color: tokens.colors.text.tertiary,
-              textAlign: 'center',
-              padding: `${tokens.spacing[3]} 0`,
-            }}
-          >
-            {t('sidebarNoNews')}
-          </p>
         ) : (
           news.map((item, idx) => {
             const impConfig =
