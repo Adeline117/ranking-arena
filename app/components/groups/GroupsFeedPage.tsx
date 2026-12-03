@@ -514,21 +514,21 @@ export default function GroupsFeedPage({
               </div>
             )}
             {/* #874: on desktop the left sidebar already lists these same
-                groups, so the grid is for viewports where that sidebar is hidden. */}
+                groups, so the unfiltered grid is for viewports where that
+                sidebar is hidden. The search box stays at every width (it is
+                the only group-name search), and its results show at every width. */}
             {showRecommendedGroups && (
-              <Box
-                className="show-below-lg"
-                data-testid="popular-groups-grid"
-                style={{ marginBottom: tokens.spacing[5] }}
-              >
-                <Text
-                  size="sm"
-                  weight="bold"
-                  color="secondary"
-                  style={{ marginBottom: tokens.spacing[3] }}
-                >
-                  {t('groupsPopularTitle')}
-                </Text>
+              <Box style={{ marginBottom: tokens.spacing[5] }}>
+                <div className={groupQuery.trim() ? undefined : 'show-below-lg'}>
+                  <Text
+                    size="sm"
+                    weight="bold"
+                    color="secondary"
+                    style={{ marginBottom: tokens.spacing[3] }}
+                  >
+                    {t('groupsPopularTitle')}
+                  </Text>
+                </div>
                 {/* Group-name search — the top navbar search only covers traders,
                     so groups had no discovery control (U9-7). Filters the loaded list. */}
                 <input
@@ -549,122 +549,127 @@ export default function GroupsFeedPage({
                     outline: 'none',
                   }}
                 />
-                {(() => {
-                  const q = groupQuery.trim().toLowerCase()
-                  const filteredGroups = q
-                    ? recommendedGroups.filter((g) =>
-                        [g.name, g.name_en]
-                          .filter(Boolean)
-                          .some((n) => (n as string).toLowerCase().includes(q))
-                      )
-                    : recommendedGroups
-                  if (filteredGroups.length === 0) {
-                    return (
-                      <Text
-                        size="sm"
-                        color="tertiary"
-                        style={{ padding: `${tokens.spacing[3]} 0` }}
-                      >
-                        {t('u9grp_noSearchResults')}
-                      </Text>
-                    )
-                  }
-                  return (
-                    <Box
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-                        gap: tokens.spacing[3],
-                      }}
-                    >
-                      {filteredGroups.map((g) => {
-                        const displayName = localizedLabel(g.name, g.name_en, language)
-                        return (
-                          <Link
-                            key={g.id}
-                            href={`/groups/${g.id}`}
-                            prefetch={false}
-                            className="card-hover"
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: tokens.spacing[3],
-                              padding: tokens.spacing[4],
-                              background: tokens.colors.bg.secondary,
-                              borderRadius: tokens.radius.lg,
-                              border: `1px solid ${tokens.colors.border.primary}`,
-                              textDecoration: 'none',
-                              transition: `border-color ${tokens.transition.fast}`,
-                            }}
-                            onMouseEnter={(e) =>
-                              (e.currentTarget.style.borderColor = tokens.colors.accent.primary)
-                            }
-                            onMouseLeave={(e) =>
-                              (e.currentTarget.style.borderColor = tokens.colors.border.primary)
-                            }
-                          >
-                            {g.avatar_url ? (
-                              <Image
-                                src={avatarSrc(g.avatar_url)}
-                                alt={displayName}
-                                width={40}
-                                height={40}
-                                unoptimized
-                                style={{
-                                  borderRadius: tokens.radius.full,
-                                  objectFit: 'cover',
-                                  minWidth: 40,
-                                }}
-                              />
-                            ) : (
-                              <div
-                                style={{
-                                  width: 40,
-                                  height: 40,
-                                  minWidth: 40,
-                                  borderRadius: tokens.radius.full,
-                                  background:
-                                    'linear-gradient(135deg, var(--color-accent-primary-30), var(--color-pro-gold-border))',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  fontSize: 16,
-                                  fontWeight: tokens.typography.fontWeight.semibold,
-                                  color: tokens.colors.text.primary,
-                                }}
-                              >
-                                {(displayName || '?').charAt(0).toUpperCase()}
-                              </div>
-                            )}
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div
-                                style={{
-                                  fontSize: tokens.typography.fontSize.sm,
-                                  fontWeight: tokens.typography.fontWeight.medium,
-                                  color: tokens.colors.text.primary,
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                }}
-                              >
-                                {displayName}
-                              </div>
-                              <div
-                                style={{
-                                  fontSize: tokens.typography.fontSize.xs,
-                                  color: tokens.colors.text.tertiary,
-                                  marginTop: 1,
-                                }}
-                              >
-                                {(g.member_count || 0).toLocaleString('en-US')} {t('members')}
-                              </div>
-                            </div>
-                          </Link>
+                <div
+                  data-testid="popular-groups-grid"
+                  className={groupQuery.trim() ? undefined : 'show-below-lg'}
+                >
+                  {(() => {
+                    const q = groupQuery.trim().toLowerCase()
+                    const filteredGroups = q
+                      ? recommendedGroups.filter((g) =>
+                          [g.name, g.name_en]
+                            .filter(Boolean)
+                            .some((n) => (n as string).toLowerCase().includes(q))
                         )
-                      })}
-                    </Box>
-                  )
-                })()}
+                      : recommendedGroups
+                    if (filteredGroups.length === 0) {
+                      return (
+                        <Text
+                          size="sm"
+                          color="tertiary"
+                          style={{ padding: `${tokens.spacing[3]} 0` }}
+                        >
+                          {t('u9grp_noSearchResults')}
+                        </Text>
+                      )
+                    }
+                    return (
+                      <Box
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                          gap: tokens.spacing[3],
+                        }}
+                      >
+                        {filteredGroups.map((g) => {
+                          const displayName = localizedLabel(g.name, g.name_en, language)
+                          return (
+                            <Link
+                              key={g.id}
+                              href={`/groups/${g.id}`}
+                              prefetch={false}
+                              className="card-hover"
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: tokens.spacing[3],
+                                padding: tokens.spacing[4],
+                                background: tokens.colors.bg.secondary,
+                                borderRadius: tokens.radius.lg,
+                                border: `1px solid ${tokens.colors.border.primary}`,
+                                textDecoration: 'none',
+                                transition: `border-color ${tokens.transition.fast}`,
+                              }}
+                              onMouseEnter={(e) =>
+                                (e.currentTarget.style.borderColor = tokens.colors.accent.primary)
+                              }
+                              onMouseLeave={(e) =>
+                                (e.currentTarget.style.borderColor = tokens.colors.border.primary)
+                              }
+                            >
+                              {g.avatar_url ? (
+                                <Image
+                                  src={avatarSrc(g.avatar_url)}
+                                  alt={displayName}
+                                  width={40}
+                                  height={40}
+                                  unoptimized
+                                  style={{
+                                    borderRadius: tokens.radius.full,
+                                    objectFit: 'cover',
+                                    minWidth: 40,
+                                  }}
+                                />
+                              ) : (
+                                <div
+                                  style={{
+                                    width: 40,
+                                    height: 40,
+                                    minWidth: 40,
+                                    borderRadius: tokens.radius.full,
+                                    background:
+                                      'linear-gradient(135deg, var(--color-accent-primary-30), var(--color-pro-gold-border))',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: 16,
+                                    fontWeight: tokens.typography.fontWeight.semibold,
+                                    color: tokens.colors.text.primary,
+                                  }}
+                                >
+                                  {(displayName || '?').charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div
+                                  style={{
+                                    fontSize: tokens.typography.fontSize.sm,
+                                    fontWeight: tokens.typography.fontWeight.medium,
+                                    color: tokens.colors.text.primary,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  {displayName}
+                                </div>
+                                <div
+                                  style={{
+                                    fontSize: tokens.typography.fontSize.xs,
+                                    color: tokens.colors.text.tertiary,
+                                    marginTop: 1,
+                                  }}
+                                >
+                                  {(g.member_count || 0).toLocaleString('en-US')} {t('members')}
+                                </div>
+                              </div>
+                            </Link>
+                          )
+                        })}
+                      </Box>
+                    )
+                  })()}
+                </div>
                 {anonymous && (
                   <Box style={{ textAlign: 'center', marginTop: tokens.spacing[4] }}>
                     <Text size="xs" color="tertiary">

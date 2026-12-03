@@ -177,7 +177,7 @@ describe('GroupsFeedPage joined-groups failure state', () => {
 
   // #874: desktop showed the same eight groups in the left sidebar and again
   // in the center grid.
-  it('shows the popular grid only where the group sidebar is hidden', async () => {
+  it('shows the unfiltered popular grid only where the group sidebar is hidden', async () => {
     membershipQuery.mockResolvedValue({ data: [], error: null })
 
     render(
@@ -192,6 +192,40 @@ describe('GroupsFeedPage joined-groups failure state', () => {
     )
     expect(grid).toHaveClass('show-below-lg')
     expect(screen.getByTestId('center')).toContainElement(grid as HTMLElement)
+  })
+
+  // The grid is hidden on desktop, but the group-name search must not be: it
+  // is the only one. Its results are shown at every width.
+  it('keeps the group search at desktop width and shows its matches there', async () => {
+    membershipQuery.mockResolvedValue({ data: [], error: null })
+
+    render(
+      <GroupsFeedPage
+        initialPosts={[]}
+        initialGroups={[
+          { id: 'g1', name: 'Alpha group', member_count: 3 },
+          { id: 'g2', name: 'Beta desk', member_count: 2 },
+        ]}
+      />
+    )
+
+    await screen.findByText('Alpha group')
+    const search = within(screen.getByTestId('center')).getByRole('textbox', {
+      name: 'u9grp_searchPlaceholder',
+    })
+    expect(search.closest('.show-below-lg')).toBeNull()
+
+    fireEvent.change(search, { target: { value: 'beta' } })
+
+    const results = screen.getByTestId('popular-groups-grid')
+    expect(results).not.toHaveClass('show-below-lg')
+    expect(within(results).getByText('Beta desk')).toBeInTheDocument()
+    expect(within(results).queryByText('Alpha group')).not.toBeInTheDocument()
+
+    // Clearing the query returns the desktop view to the sidebar-only list.
+    fireEvent.change(search, { target: { value: '' } })
+    expect(screen.getByTestId('popular-groups-grid')).toHaveClass('show-below-lg')
+    expect(search.closest('.show-below-lg')).toBeNull()
   })
 
   it('keeps a failed recommended seed distinct from an empty recommendation list', async () => {
