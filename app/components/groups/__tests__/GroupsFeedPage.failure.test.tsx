@@ -70,7 +70,7 @@ jest.mock('@/app/components/layout/FloatingActionButton', () => ({
 
 jest.mock('@/app/components/sidebar/RecommendedGroups', () => ({
   __esModule: true,
-  default: () => null,
+  default: () => <div data-testid="recommended-groups" />,
 }))
 
 jest.mock('@/app/components/sidebar/NewsFlash', () => ({
@@ -115,6 +115,29 @@ describe('GroupsFeedPage joined-groups failure state', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('lists groups below the desktop breakpoint when the popular grid is empty (#848)', async () => {
+    membershipQuery.mockResolvedValue({ data: [], error: null })
+
+    render(<GroupsFeedPage initialPosts={[]} initialGroups={[]} />)
+
+    const list = await screen.findByTestId('recommended-groups')
+    expect(list.parentElement).toHaveClass('show-below-lg')
+  })
+
+  it('does not duplicate the group list when the popular grid has groups', async () => {
+    membershipQuery.mockResolvedValue({ data: [], error: null })
+
+    render(
+      <GroupsFeedPage
+        initialPosts={[]}
+        initialGroups={[{ id: 'g1', name: 'Alpha group', member_count: 3 }]}
+      />
+    )
+
+    expect(await screen.findByText('Alpha group')).toBeInTheDocument()
+    expect(screen.queryByTestId('recommended-groups')).not.toBeInTheDocument()
+  })
+
   it('keeps a failed recommended seed distinct from an empty recommendation list', async () => {
     membershipQuery.mockResolvedValue({ data: [], error: null })
     groupDirectoryQuery.mockResolvedValue({ data: [], error: null })
@@ -122,6 +145,7 @@ describe('GroupsFeedPage joined-groups failure state', () => {
     render(<GroupsFeedPage initialPosts={[]} initialGroups={[]} initialGroupsStatus="error" />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load, please retry')
+    expect(screen.queryByTestId('recommended-groups')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 

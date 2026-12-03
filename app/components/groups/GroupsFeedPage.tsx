@@ -271,6 +271,7 @@ export default function GroupsFeedPage({
         />
       </Box>
       <ThreeColumnLayout
+        mobileWidgetsLabel={`${t('sidebarRecommendedGroups')} · ${t('sidebarNewsFlash')}`}
         leftSidebar={
           <Suspense
             fallback={
@@ -484,6 +485,16 @@ export default function GroupsFeedPage({
                 retry={() => void retryRecommendedGroups()}
               />
             )}
+            {/* #848: below the desktop breakpoint the left sidebar is hidden, so when
+                the popular grid has nothing to show the page would list no groups at
+                all — reuse the sidebar card (personalized list / honest empty state). */}
+            {!loadingRecommendedGroups &&
+              !recommendedGroupsError &&
+              recommendedGroups.length === 0 && (
+                <div className="show-below-lg" style={{ marginBottom: tokens.spacing[5] }}>
+                  <RecommendedGroups />
+                </div>
+              )}
             {showRecommendedGroups && (
               <Box style={{ marginBottom: tokens.spacing[5] }}>
                 <Text
