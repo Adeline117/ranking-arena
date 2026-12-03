@@ -3306,6 +3306,47 @@ describe('fenced write connect retry (#811)', () => {
     }
   })
 
+  it('takes no further connection when the authority is released during the backoff', async () => {
+    const warns = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const database = databaseHarness(
+        [
+          { operation: 'activate' },
+          { operation: 'renew' },
+          { connectError: poolTimeout() },
+          { operation: 'release' },
+        ],
+        [],
+        true
+      )
+      const { fence } = await acquireActiveFence(database)
+
+      const write = fence.withFencedWrite(async () => 'must-not-run')
+      const failed = expect(write).rejects.toMatchObject({
+        code: 'invalid_state',
+        operation: 'write',
+      })
+      await jest.advanceTimersByTimeAsync(0)
+      expect(
+        fenceLines(warns).filter((line) => line.includes('write connect failed before BEGIN'))
+      ).toHaveLength(1)
+
+      const released = fence.release()
+      await jest.advanceTimersByTimeAsync(1_000)
+      await failed
+      await released
+
+      expect(database.connect).toHaveBeenCalledTimes(4)
+      expect(fence.state).toBe('released')
+      expect(fenceLines(errors).filter((line) => line.includes('DB fence lost'))).toEqual([])
+      expect(database.remainingBehaviors).toHaveLength(0)
+    } finally {
+      warns.mockRestore()
+      errors.mockRestore()
+    }
+  })
+
   it('fences at connect once the bounded retries are spent', async () => {
     const warns = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
     const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)

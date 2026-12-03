@@ -1478,6 +1478,8 @@ export async function acquireWorkerDbFenceAuthority({
           } finally {
             if (delayTimer !== undefined) clearTimeout(delayTimer)
           }
+          // Released or fenced during the backoff: take no further client.
+          if (!isActive()) throw dbFenceError('invalid_state', 'write', 'reacquire')
         }
       }
 
