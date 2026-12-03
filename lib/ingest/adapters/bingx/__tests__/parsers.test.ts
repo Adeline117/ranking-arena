@@ -1,6 +1,11 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { bingxPerTfExtras, parseBingxLeaderboardPage } from '../parsers'
+import {
+  bingxPerTfExtras,
+  isBingxAccountId,
+  parseBingxAccountId,
+  parseBingxLeaderboardPage,
+} from '../parsers'
 import type { ParseCtx } from '../../../core/types'
 
 function fixture(name: string): unknown {
@@ -78,8 +83,8 @@ describe('parseBingxLeaderboardPage', () => {
     expect(p90.rows[0].headlineRoi).toBeCloseTo(1052.28, 2)
   })
 
-  it('returns empty on malformed payloads', () => {
-    expect(parseBingxLeaderboardPage({}, ctx).rows).toHaveLength(0)
+  it('returns empty on malformed legacy envelopes', () => {
+    expect(parseBingxLeaderboardPage({ search: {}, timeframe: 30 }, ctx).rows).toHaveLength(0)
     expect(
       parseBingxLeaderboardPage({ search: { data: { result: 'x' } }, timeframe: 30 }, ctx).rows
     ).toHaveLength(0)
@@ -122,6 +127,145 @@ describe('parseBingxLeaderboardPage', () => {
     const page = parseBingxLeaderboardPage({ search, timeframe: 30 }, ctx)
     expect(page.rows[0].exchangeTraderId).toBe('123')
     expect(page.rows[0].traderMeta).toMatchObject({ bingx_api_identity: '999' })
+  })
+})
+
+describe('parseBingxAccountId', () => {
+  it('splits an account id without going through Number', () => {
+    // 19-digit snowflakes: Number would round both parts.
+    expect(parseBingxAccountId('1316650541126967299_1413302534032539651')).toEqual({
+      uid: '1316650541126967299',
+      apiIdentity: '1413302534032539651',
+    })
+    // A short apiIdentity is a real value on the board, not a malformed id.
+    expect(parseBingxAccountId('1998800000134045_0')).toEqual({
+      uid: '1998800000134045',
+      apiIdentity: '0',
+    })
+    expect(isBingxAccountId('1998800000134045_0')).toBe(true)
+  })
+
+  it.each([
+    ['a bare uid', '1316650541126967299'],
+    ['two underscores', '1_2_3'],
+    ['a missing part', '1316650541126967299_'],
+    ['a leading underscore', '_1413302534032539651'],
+    ['a non-digit', '13166505411269672a9_1413302534032539651'],
+    ['a sign', '-1_2'],
+    ['a decimal', '1.5_2'],
+    ['surrounding space', ' 1_2 '],
+    ['an exponent', '1e3_2'],
+    ['an over-long part', `${'9'.repeat(21)}_1`],
+    ['the empty string', ''],
+  ])('refuses %s', (_label, value) => {
+    expect(() => parseBingxAccountId(value)).toThrow('account id must be')
+    expect(isBingxAccountId(value)).toBe(false)
+  })
+
+  it.each([[null], [undefined], [1316650541126967300], [{ uid: '1', apiIdentity: '2' }]])(
+    'refuses the non-string %p',
+    (value) => {
+      expect(() => parseBingxAccountId(value)).toThrow(TypeError)
+    }
+  )
+})
+
+describe('parseBingxLeaderboardPage (verbatim attempt-bound response)', () => {
+  const verbatim = (): {
+    code: number
+    data: { total: number; result: Array<Record<string, any>> }
+  } => JSON.parse(JSON.stringify(fixture('search.json')))
+  const tfCtx = (timeframe: 7 | 30 | 90): ParseCtx => ({ ...ctx, timeframe })
+
+  it('ranks the account: the id is uidAndApi, exactly as reported', () => {
+    const page = parseBingxLeaderboardPage(verbatim(), tfCtx(30))
+    expect(page.reportedTotal).toBe(2008)
+    expect(page.rows.map((row) => row.exchangeTraderId)).toEqual([
+      '1998800000134045_1579905006518878211',
+      '1008592982928216072_1515901125054083076',
+      '1290153421976338434_1485661018400702470',
+    ])
+    // Exact apiIdentity (…211), not the rounded bare number (…200).
+    expect(page.rows[0].traderMeta).toEqual({ bingx_api_identity: '1579905006518878211' })
+    expect(page.rows[0].headlineRoi).toBeCloseTo(1052.28, 2)
+    expect(page.rows[0].headlinePnl).toBeCloseTo(126.27, 2)
+  })
+
+  it('keeps two accounts of one user as two traders', () => {
+    const payload = verbatim()
+    const second = JSON.parse(JSON.stringify(payload.data.result[0]))
+    second.traderAccountGradeVO.uidAndApi = '1998800000134045_1579905006518878999'
+    payload.data.result.push(second)
+    const ids = parseBingxLeaderboardPage(payload, tfCtx(30)).rows.map((r) => r.exchangeTraderId)
+    expect(ids).toContain('1998800000134045_1579905006518878211')
+    expect(ids).toContain('1998800000134045_1579905006518878999')
+    expect(new Set(ids).size).toBe(4)
+  })
+
+  it('reads each window from its own fields and claims that field path', () => {
+    const p7 = parseBingxLeaderboardPage(verbatim(), tfCtx(7))
+    const p90 = parseBingxLeaderboardPage(verbatim(), tfCtx(90))
+    expect(p7.rows[0].headlineRoi).toBeCloseTo(31.08, 2)
+    expect(p90.rows[0].headlineRoi).toBeCloseTo(1052.28, 2)
+    expect(p7.rows[0].headlineMetricSources).toEqual({
+      roi: { fieldPath: 'data.result[].rankStat.strRecent7DaysRate' },
+      pnl: { fieldPath: 'data.result[].rankStat.cumulativeProfitLoss7d' },
+    })
+    expect(p90.rows[0].headlineMetricSources).toEqual({
+      roi: { fieldPath: 'data.result[].rankStat.strRecent90DaysRate' },
+      pnl: { fieldPath: 'data.result[].rankStat.cumulativeProfitLoss90d' },
+    })
+    // Same members in the same order: 7D/90D are not separately ranked boards.
+    expect(p7.rows.map((r) => r.exchangeTraderId)).toEqual(p90.rows.map((r) => r.exchangeTraderId))
+  })
+
+  it('claims no source for a metric the row does not carry', () => {
+    const payload = verbatim()
+    delete payload.data.result[0].rankStat.cumulativeProfitLoss30d
+    const row = parseBingxLeaderboardPage(payload, tfCtx(30)).rows[0]
+    expect(row.headlinePnl).toBeNull()
+    expect(row.headlineMetricSources).toEqual({
+      roi: { fieldPath: 'data.result[].rankStat.strRecent30DaysRate' },
+    })
+  })
+
+  it('accepts the empty page past the end', () => {
+    const page = parseBingxLeaderboardPage(
+      { code: 0, data: { result: [], total: 1091 } },
+      tfCtx(30)
+    )
+    expect(page.rows).toEqual([])
+    expect(page.reportedTotal).toBe(1091)
+  })
+
+  it.each([
+    [
+      'a missing traderAccountGradeVO',
+      (row: Record<string, any>) => delete row.traderAccountGradeVO,
+    ],
+    [
+      'a bare-uid uidAndApi',
+      (row: Record<string, any>) => (row.traderAccountGradeVO.uidAndApi = '1998800000134045'),
+    ],
+    [
+      'a numeric uidAndApi',
+      (row: Record<string, any>) => (row.traderAccountGradeVO.uidAndApi = 19988),
+    ],
+  ])('fails the page on %s instead of falling back to the rounded uid', (_label, corrupt) => {
+    const payload = verbatim()
+    corrupt(payload.data.result[1])
+    expect(() => parseBingxLeaderboardPage(payload, tfCtx(30))).toThrow('account id must be')
+  })
+
+  it('fails closed without a window, on a non-success envelope and without data.result', () => {
+    expect(() => parseBingxLeaderboardPage(verbatim(), ctx)).toThrow('needs the 7d, 30d or 90d')
+    expect(() => parseBingxLeaderboardPage({ code: 100003, data: null }, tfCtx(30))).toThrow(
+      'response code 100003'
+    )
+    expect(() => parseBingxLeaderboardPage({}, tfCtx(30))).toThrow('response code undefined')
+    expect(() => parseBingxLeaderboardPage({ code: 0, data: {} }, tfCtx(30))).toThrow(
+      'must contain data.result'
+    )
   })
 })
 

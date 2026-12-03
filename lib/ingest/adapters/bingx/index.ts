@@ -38,7 +38,13 @@ import type { HistoryContinuationCapability } from '../../core/history-continuat
 import { CopierPageCapReachedError, HistoryPageCapReachedError } from '../../core/history-page-cap'
 import type { FetchSession, ReplayRequestTemplate } from '../../fetch/types'
 import { apiFetcher, replayPaged } from '../../fetch/capture'
-import { parseBingxLeaderboardPage, parseBingxHistory, parseBingxPositions } from './parsers'
+import {
+  parseBingxAccountId,
+  parseBingxLeaderboardPage,
+  parseBingxHistory,
+  parseBingxPositions,
+  type BingxAccountId,
+} from './parsers'
 
 const SEARCH_RE = /copy-trade-facade\/v\d+\/trader\/search/
 
@@ -106,6 +112,30 @@ function detailUrl(src: SourceRow, uid: string, apiIdentity: string): string {
 }
 
 /**
+ * The (uid, apiIdentity) pair that routes a trader's detail page.
+ *
+ * A trader captured since #711 is an account: its id is "{uid}_{apiIdentity}"
+ * and both parts come from the id itself, so the route never depends on
+ * traderMeta. An id holding an underscore that is not a well-formed account
+ * id is refused (it throws): nothing is guessed from a damaged id.
+ *
+ * A trader stored before #711 has a bare uid; its apiIdentity is the one the
+ * board put on traderMeta. Without it there is no route (null).
+ */
+export function bingxDetailRoute(
+  exchangeTraderId: string,
+  traderMeta: Record<string, unknown> | null | undefined
+): BingxAccountId | null {
+  if (exchangeTraderId.includes('_')) return parseBingxAccountId(exchangeTraderId)
+  if (!/^[0-9]{1,20}$/.test(exchangeTraderId)) {
+    throw new TypeError('[bingx] trader id must be a uid or a "{uid}_{apiIdentity}" account id')
+  }
+  const apiIdentity = traderMeta?.bingx_api_identity
+  if (typeof apiIdentity !== 'string' || !/^[0-9]{1,20}$/.test(apiIdentity)) return null
+  return { uid: exchangeTraderId, apiIdentity }
+}
+
+/**
  * Harvest ONE record surface from the trader detail SPA: navigate (uid +
  * apiIdentity route the API account), then capture the browser's own signed
  * response — the sign covers the URL query so a plain replay 401s (code
@@ -120,12 +150,12 @@ async function harvestRecordSurface(
   matcher: RegExp,
   tabLabel: string | null
 ): Promise<unknown> {
-  const apiIdentity = traderMeta?.bingx_api_identity
-  if (typeof apiIdentity !== 'string' || apiIdentity === '') return null // can't route without it
+  const route = bingxDetailRoute(uid, traderMeta)
+  if (route === null) return null // can't route without an apiIdentity
   const page = await session.page()
   const capture = await session.capture(matcher)
   try {
-    await page.goto(detailUrl(src, uid, apiIdentity), {
+    await page.goto(detailUrl(src, route.uid, route.apiIdentity), {
       waitUntil: 'domcontentloaded',
       timeout: 60_000,
     })
@@ -183,6 +213,7 @@ const bingxAdapter: SourceAdapter = {
       tfLabelMap: src.tf_label_map,
       scrapedAt: new Date().toISOString(),
       meta: { ...src.meta, timeframe },
+      timeframe,
     })
 
     let pagesYielded = 0
