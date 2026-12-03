@@ -3762,6 +3762,7 @@ const en = {
   allTimeLow: 'All-Time Low',
   gainersTop5: 'Top 5 Gainers',
   marketPriceFeedChecked: 'Price feed checked',
+  marketPriceFeedCheckedJustNow: 'Price feed checked just now',
   losersTop5: 'Top 5 Losers',
   fundFlow: 'Fund Flow',
   noGainers: 'All markets down, no gainers',

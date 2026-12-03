@@ -248,6 +248,9 @@ function CoinItem({
   )
 }
 
+const JUST_NOW_SECONDS = 10
+const JUST_NOW = 'just-now'
+
 function useTimeSince(timestamp: number | null, t: (key: string) => string): string {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
@@ -261,6 +264,8 @@ function useTimeSince(timestamp: number | null, t: (key: string) => string): str
   if (!timestamp) return ''
   const seconds = Math.max(0, Math.floor((now - timestamp) / 1000))
   // i18n:zh 界面曾拼英文 "0s ago" 在 zh label 后。用本地化模板 {n}s/m ago。
+  // 刚检查过(不足 10 秒)时由调用方显示整句「刚刚」,不显示「0秒前」(#875)。
+  if (seconds < JUST_NOW_SECONDS) return JUST_NOW
   if (seconds < 60) return t('timeSecondsAgo').replace('{n}', String(seconds))
   return t('timeMinutesAgo').replace('{n}', String(Math.floor(seconds / 60)))
 }
@@ -287,7 +292,7 @@ const UpdatedAgoLabel = memo(function UpdatedAgoLabel({
       }}
       suppressHydrationWarning
     >
-      {label} {ago}
+      {ago === JUST_NOW ? t('marketPriceFeedCheckedJustNow') : `${label} ${ago}`}
     </div>
   )
 })

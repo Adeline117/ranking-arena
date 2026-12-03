@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import SpotMarket from '../SpotMarket'
 
 // SpotMarket 不再自己订阅实时价(#823,由父组件合并后传入);保留 mock 以证明
@@ -180,6 +180,75 @@ describe('spot-data panels successful empty states', () => {
     render(<SpotMarket spotData={[coin()]} />)
     await screen.findAllByText('BTC')
     expect(screen.getAllByRole('button', { name: /favorite/ }).length).toBeGreaterThan(0)
+  })
+
+  it('shows "—" for a zero volume or market cap instead of "$0.00" (#875)', async () => {
+    const view = render(<SpotMarket spotData={[coin({ volume24h: 0, marketCap: 0 })]} />)
+    await screen.findAllByText('BTC')
+    const cells = [...view.container.querySelectorAll('tbody tr:first-child td')].map(
+      (td) => td.textContent
+    )
+    // # / pair / price / change / volume / market cap / favorite
+    expect(cells[4]).toBe('—')
+    expect(cells[5]).toBe('—')
+    expect(screen.queryByText('$0.00')).toBeNull()
+  })
+
+  it('shows a change that rounds to zero as flat "0.00%", never "+0.00%" or "-0.00%" (#875)', async () => {
+    render(
+      <SpotMarket
+        spotData={[
+          coin({ id: 'a', symbol: 'AAA', change24h: -0.004 }),
+          coin({ id: 'b', symbol: 'BBB', change24h: 0.004 }),
+          coin({ id: 'c', symbol: 'CCC', change24h: -0.006 }),
+        ]}
+      />
+    )
+    await screen.findAllByText('AAA')
+    expect(screen.getAllByText('0.00%')).toHaveLength(2)
+    expect(screen.getByText('-0.01%')).toBeInTheDocument()
+    expect(screen.queryByText(/[+-]0\.00%/)).toBeNull()
+  })
+
+  it('shows the initials placeholder until the logo loads, and after it fails (#875)', async () => {
+    render(
+      <SpotMarket
+        spotData={[
+          coin({ id: 'a', symbol: 'AVAX', image: 'https://coin-images.coingecko.com/a.png' }),
+          coin({ id: 'u', symbol: 'UNI', image: 'https://coin-images.coingecko.com/u.png' }),
+        ]}
+      />
+    )
+    await screen.findAllByText('AVAX')
+    // Pending (lazy, below the fold): both rows already show initials.
+    expect(screen.getAllByTestId('coin-logo-placeholder').map((n) => n.textContent)).toEqual([
+      'AV',
+      'UN',
+    ])
+
+    // next/image reports the load after the decode promise settles.
+    fireEvent.load(screen.getByAltText('AVAX icon'))
+    await waitFor(() =>
+      expect(screen.getAllByTestId('coin-logo-placeholder').map((n) => n.textContent)).toEqual([
+        'UN',
+      ])
+    )
+
+    // A failed logo falls back to the shared icon chain, ending in the same initials.
+    fireEvent.error(screen.getByAltText('UNI icon'))
+    await waitFor(() => expect(screen.queryByAltText('UNI icon')).toBeNull())
+    const fallback = screen.queryByAltText('UNI')
+    if (fallback) fireEvent.error(fallback)
+    const next = screen.queryByAltText('UNI')
+    if (next) fireEvent.error(next)
+    expect(screen.getByLabelText('UN')).toBeInTheDocument()
+  })
+
+  it('gives the full coin name a tooltip so an ellipsized name stays readable (#875)', async () => {
+    const name = 'BlackRock USD Institutional Digital Liquidity Fund'
+    render(<SpotMarket spotData={[coin({ symbol: 'BUIDL', id: 'buidl', name })]} />)
+    await screen.findAllByText('BUIDL')
+    expect(screen.getByText(name)).toHaveAttribute('title', name)
   })
 
   it('does not open its own realtime subscription; the parent passes merged rows (#823)', async () => {

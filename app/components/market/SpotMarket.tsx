@@ -7,8 +7,12 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import type { FlashMap, PriceFlashInfo } from '@/lib/hooks/useRealtimePrices'
 import CryptoIcon from '@/app/components/common/CryptoIcon'
 import MarketTable, { Column } from './MarketTable'
-import { formatTokenPrice } from '@/lib/utils/format'
+import { NULL_DISPLAY, formatTokenPrice } from '@/lib/utils/format'
 import type { SpotCoin as SharedSpotCoin } from '@/lib/hooks/useMarketSpot'
+import { useImageLoadState } from '@/lib/hooks/useImageLoadState'
+import { getSymbolLabel } from '@/lib/utils/crypto-icons'
+
+const COIN_LOGO_SIZE = 22
 
 interface SpotCoin {
   id: string
@@ -24,8 +28,11 @@ interface SpotCoin {
   rank: number
 }
 
+/**
+ * 成交量/市值:上游对没有成交数据的币种返回 0,显示「—」而不是「$0.00」(#875)。
+ */
 function formatNum(n: number | null, decimals = 2): string {
-  if (n == null) return '--'
+  if (n == null || !Number.isFinite(n) || n <= 0) return NULL_DISPLAY
   if (Math.abs(n) >= 1e12) return `$${(n / 1e12).toFixed(2)}T`
   if (Math.abs(n) >= 1e9) return `$${(n / 1e9).toFixed(2)}B`
   if (Math.abs(n) >= 1e6) return `$${(n / 1e6).toFixed(2)}M`
@@ -34,15 +41,26 @@ function formatNum(n: number | null, decimals = 2): string {
 }
 
 function formatPrice(n: number | null): string {
-  if (n == null) return '--'
+  if (n == null) return NULL_DISPLAY
   // Shared sub-cent formatter keeps significant digits for PEPE/SHIB-class coins.
   return formatTokenPrice(n)
 }
 
 function ChangeCell({ value }: { value: number | null }) {
-  if (value == null) return <span>--</span>
-  const color = value >= 0 ? tokens.colors.accent.success : tokens.colors.accent.error
-  const bg = value >= 0 ? 'var(--color-accent-success-10)' : 'var(--color-accent-error-10)'
+  if (value == null || !Number.isFinite(value)) return <span>{NULL_DISPLAY}</span>
+  // 四舍五入到两位后为 0 的涨跌(-0.004%)是持平:不带符号、不着红绿(#875)。
+  const rounded = Number(value.toFixed(2))
+  const flat = rounded === 0
+  const color = flat
+    ? tokens.colors.text.secondary
+    : rounded > 0
+      ? tokens.colors.accent.success
+      : tokens.colors.accent.error
+  const bg = flat
+    ? tokens.colors.bg.tertiary
+    : rounded > 0
+      ? 'var(--color-accent-success-10)'
+      : 'var(--color-accent-error-10)'
   return (
     <span
       style={
@@ -58,8 +76,8 @@ function ChangeCell({ value }: { value: number | null }) {
         } as React.CSSProperties
       }
     >
-      {value >= 0 ? '+' : ''}
-      {value.toFixed(2)}%
+      {rounded > 0 ? '+' : ''}
+      {flat ? '0.00' : value.toFixed(2)}%
     </span>
   )
 }
@@ -96,20 +114,46 @@ function FlashPrice({ value, flash }: { value: string; flash?: PriceFlashInfo })
 
 /**
  * 币种图标:有 CoinGecko 图就用,缺图或加载失败回退到共用 CryptoIcon
- * (本地 SVG → 首字母兜底),不再留一个空灰圈(#823)。
+ * (本地 SVG → 首字母兜底)(#823)。图片尚未加载完(屏幕下方的懒加载行)时,
+ * 底下先垫同一种首字母占位,不留空白(#875)。
  */
 function CoinLogo({ symbol, image }: { symbol: string; image?: string }) {
-  const [failed, setFailed] = useState(false)
-  if (!image || failed) return <CryptoIcon symbol={symbol} size={22} />
+  const { state, imgProps } = useImageLoadState()
+  if (!image || state === 'failed') return <CryptoIcon symbol={symbol} size={COIN_LOGO_SIZE} />
   return (
-    <Image
-      src={image}
-      alt={`${symbol} icon`}
-      width={22}
-      height={22}
-      style={{ borderRadius: '50%', flexShrink: 0 }}
-      onError={() => setFailed(true)}
-    />
+    <span
+      style={{
+        position: 'relative',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: COIN_LOGO_SIZE,
+        height: COIN_LOGO_SIZE,
+        flexShrink: 0,
+        borderRadius: '50%',
+        background: state === 'loaded' ? 'transparent' : 'var(--color-bg-tertiary)',
+        color: 'var(--color-text-tertiary)',
+        // eslint-disable-next-line no-restricted-syntax -- off-scale by design
+        fontSize: 8,
+        fontWeight: tokens.typography.fontWeight.semibold,
+        fontFamily: 'ui-monospace, monospace',
+        userSelect: 'none',
+      }}
+    >
+      {state !== 'loaded' && (
+        <span aria-hidden="true" data-testid="coin-logo-placeholder">
+          {getSymbolLabel(symbol)}
+        </span>
+      )}
+      <Image
+        {...imgProps}
+        src={image}
+        alt={`${symbol} icon`}
+        width={COIN_LOGO_SIZE}
+        height={COIN_LOGO_SIZE}
+        style={{ position: 'absolute', inset: 0, borderRadius: '50%' }}
+      />
+    </span>
   )
 }
 
@@ -220,13 +264,16 @@ export default function SpotMarket({
         width: '20%',
         sortable: true,
         render: (r) => (
-          <span
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}
-          >
+          // flex + minWidth:0:名称在单元格宽度内收缩并显示省略号;此前 inline-flex
+          // 子项不收缩,长名称被单元格硬切(#875)。
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
             <CoinLogo symbol={r.symbol} image={r.image} />
             <span
               style={{
                 fontWeight: tokens.typography.fontWeight.bold,
+                // 桌面端代码不收缩,省略号留给名称;手机端只有代码,允许收缩。
+                flexShrink: compact ? 1 : 0,
+                minWidth: 0,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -236,9 +283,11 @@ export default function SpotMarket({
             </span>
             {!compact && (
               <span
+                title={r.name}
                 style={{
                   fontSize: tokens.typography.fontSize.xs,
                   color: tokens.colors.text.tertiary,
+                  minWidth: 0,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
