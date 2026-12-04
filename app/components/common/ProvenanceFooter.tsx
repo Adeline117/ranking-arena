@@ -26,6 +26,13 @@ export interface ProvenanceFooterProps {
    *  - 'verified' → trades confirmed via read-only API access.
    */
   verificationTier?: 'verified' | 'tracked'
+  /**
+   * #907: page-level footers pass the newest row time next to `provenance.asOf`
+   * (the oldest). When the two read differently the footer shows the span
+   * ("6 hours ago – 2 hours ago", oldest first), so it agrees with the per-row times instead
+   * of looking like a different clock. Staleness still follows the oldest.
+   */
+  newestAsOf?: string | null
   style?: React.CSSProperties
 }
 
@@ -33,6 +40,7 @@ export default function ProvenanceFooter({
   provenance,
   exchangeName,
   verificationTier,
+  newestAsOf,
   style,
 }: ProvenanceFooterProps) {
   const { t, language } = useLanguage()
@@ -41,6 +49,11 @@ export default function ProvenanceFooter({
   // The serving RPCs emit the Unix epoch for an unknown capture time; never
   // render that (or an invalid value) as a real "as of" age.
   const dataTime = describeDataTime(provenance.asOf)
+  const newestIso = describeDataTime(newestAsOf).iso
+  const showSpan =
+    dataTime.iso !== null &&
+    newestIso !== null &&
+    formatTimeAgo(newestIso, language) !== formatTimeAgo(dataTime.iso, language)
 
   return (
     <div
@@ -65,6 +78,18 @@ export default function ProvenanceFooter({
           </time>
         ) : (
           t('unknown')
+        )}
+        {showSpan && newestIso && (
+          <>
+            {' – '}
+            <time
+              dateTime={newestIso}
+              title={new Date(newestIso).toLocaleString()}
+              suppressHydrationWarning
+            >
+              {formatTimeAgo(newestIso, language)}
+            </time>
+          </>
         )}
         {dataTime.isStale && (
           <span

@@ -927,7 +927,11 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
       )}
 
       {oldestAsOf && (
-        <ProvenanceFooter provenance={{ source: 'arena', asOf: oldestAsOf }} exchangeName="Arena" />
+        <ProvenanceFooter
+          provenance={{ source: 'arena', asOf: oldestAsOf }}
+          exchangeName="Arena"
+          newestAsOf={newestAsOf}
+        />
       )}
     </Box>
   )
