@@ -108,8 +108,9 @@ function latestWatermark(rows: readonly PublicationFreshnessRow[], source: strin
 /**
  * One row of public.arena_count_gate_pending_windows() (20261204135757): a
  * registry board whose newest failed crawl read the whole board (population
- * proof) and failed only the count gate, with the time of the board's newest
- * PASSED crawl (null when none in the function's range).
+ * proof) and failed only the count gate, with the time of the FIRST PASSED
+ * crawl at or after it (null while the gate still waits). Later crawls do not
+ * move that time.
  */
 export interface CountGatePendingRow {
   season_id: string
@@ -117,14 +118,15 @@ export interface CountGatePendingRow {
   held_scraped_at: string
   held_actual_count: number
   held_baseline_used: number | null
-  last_passed_scraped_at: string | null
+  adopted_scraped_at: string | null
 }
 
 /**
  * How long a season the count gate has just adopted may wait for the rank
  * publication that moves its public watermark. The publication runs every 2
  * hours and takes about 10 minutes for all three seasons; past this bound the
- * publication itself is late and the source is reported stale.
+ * publication itself is late and the source is reported stale. Counted from
+ * the first PASSED crawl after the hold, so later crawls cannot restart it.
  */
 const COUNT_GATE_ADOPTED_HANDOFF_MS = 3 * 60 * 60 * 1000
 
@@ -149,10 +151,10 @@ function parseCountGatePendingRows(data: unknown): CountGatePendingRow[] {
           value.held_baseline_used >= 0)
       ) ||
       !(
-        value.last_passed_scraped_at === null ||
-        value.last_passed_scraped_at === undefined ||
-        (typeof value.last_passed_scraped_at === 'string' &&
-          Number.isFinite(Date.parse(value.last_passed_scraped_at)))
+        value.adopted_scraped_at === null ||
+        value.adopted_scraped_at === undefined ||
+        (typeof value.adopted_scraped_at === 'string' &&
+          Number.isFinite(Date.parse(value.adopted_scraped_at)))
       )
     ) {
       throw new TypeError(`count gate pending row ${index} is malformed`)
@@ -163,7 +165,7 @@ function parseCountGatePendingRows(data: unknown): CountGatePendingRow[] {
       held_scraped_at: value.held_scraped_at,
       held_actual_count: value.held_actual_count,
       held_baseline_used: value.held_baseline_used as number | null,
-      last_passed_scraped_at: (value.last_passed_scraped_at ?? null) as string | null,
+      adopted_scraped_at: (value.adopted_scraped_at ?? null) as string | null,
     }
   })
 }
@@ -236,7 +238,7 @@ export function applyCountGateHold(
       const gatedMs = Date.parse(pending.held_scraped_at)
       if (gatedMs <= lateWatermarkMs || gatedMs > now) return platform
       const passedMs =
-        pending.last_passed_scraped_at === null ? null : Date.parse(pending.last_passed_scraped_at)
+        pending.adopted_scraped_at === null ? null : Date.parse(pending.adopted_scraped_at)
       const adopted = passedMs !== null && passedMs >= gatedMs
       if (adopted) {
         if (passedMs > now || now - passedMs >= COUNT_GATE_ADOPTED_HANDOFF_MS) return platform
@@ -246,7 +248,7 @@ export function applyCountGateHold(
       hold.push({
         season,
         reason: adopted ? 'count_gate_adopted' : 'count_gate_pending',
-        lastCrawlAt: adopted ? (pending.last_passed_scraped_at as string) : pending.held_scraped_at,
+        lastCrawlAt: adopted ? (pending.adopted_scraped_at as string) : pending.held_scraped_at,
         actualCount: pending.held_actual_count,
         baselineUsed: pending.held_baseline_used,
       })

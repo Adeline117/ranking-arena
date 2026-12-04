@@ -192,6 +192,7 @@ describe('buildFreshnessReport abort propagation', () => {
       held_baseline_used: 157,
       population_proof: 'exhausted',
       last_passed_scraped_at: hoursAgo(11),
+      adopted_scraped_at: null,
     })
     const arrange = (pending: unknown) => {
       mockParseExpectedSourceWindows.mockReturnValue(

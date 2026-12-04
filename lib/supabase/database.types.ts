@@ -9693,6 +9693,7 @@ export type Database = {
       arena_count_gate_pending_windows: {
         Args: never
         Returns: {
+          adopted_scraped_at: string
           filter_source: string
           held_actual_count: number
           held_baseline_used: number

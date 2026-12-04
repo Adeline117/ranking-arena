@@ -58,7 +58,7 @@ function pending(
     held_scraped_at: scrapedAt,
     held_actual_count: 173,
     held_baseline_used: 157,
-    last_passed_scraped_at: '2026-12-04T06:00:04.000Z',
+    adopted_scraped_at: null,
     ...overrides,
   }
 }
@@ -192,7 +192,7 @@ describe('applyCountGateHold', () => {
         [platform('binance_web3', 'stale')],
         [
           pending('binance_web3', '7D', '2026-12-04T16:04:21.000Z', {
-            last_passed_scraped_at: passedAt,
+            adopted_scraped_at: passedAt,
           }),
         ],
         expected('binance_web3'),
@@ -230,7 +230,7 @@ describe('applyCountGateHold', () => {
         [platform('binance_web3', 'stale')],
         [
           pending('binance_web3', '7D', '2026-12-04T05:00:00.000Z', {
-            last_passed_scraped_at: '2026-12-04T21:04:06.000Z',
+            adopted_scraped_at: '2026-12-04T21:04:06.000Z',
           }),
         ],
         expected('binance_web3'),

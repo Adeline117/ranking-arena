@@ -167,13 +167,23 @@ assert_equal "the hold time is the newest proven crawl" "t" \
     SELECT held_scraped_at = (SELECT scraped_at FROM arena.leaderboard_snapshots WHERE id = 104)
     FROM public.arena_count_gate_pending_windows() WHERE registry_slug = 'a_proof_bsc'")"
 
-assert_equal "a PASSED crawl before the hold or after it is told apart by its time" "a_proof_bsc=before h_passed_after_proof=after" \
+# A later crawl of the adopted board: the adoption time must not move.
+psql_cmd -q -c "INSERT INTO arena.leaderboard_snapshots (id, source_id, timeframe, scraped_at, count_check_passed)
+                VALUES (803, 8, 7, now() - interval '10 minutes', true)"
+assert_equal "adoption is the first PASSED crawl after the hold; later crawls do not move it" \
+  "a_proof_bsc=waiting/101 h_passed_after_proof=802/803" \
   "$(psql_cmd -Atqc "
     SELECT string_agg(registry_slug || '=' ||
-             CASE WHEN last_passed_scraped_at > held_scraped_at THEN 'after' ELSE 'before' END,
+             coalesce((SELECT id::text FROM arena.leaderboard_snapshots
+                       WHERE source_id = s.id AND scraped_at = w.adopted_scraped_at), 'waiting')
+             || '/' ||
+             (SELECT id::text FROM arena.leaderboard_snapshots
+              WHERE source_id = s.id AND timeframe = 7 AND scraped_at = w.last_passed_scraped_at),
              ' ' ORDER BY registry_slug)
-    FROM public.arena_count_gate_pending_windows()
+    FROM public.arena_count_gate_pending_windows() AS w
+    JOIN arena.sources AS s ON s.slug = w.registry_slug
     WHERE registry_slug IN ('a_proof_bsc', 'h_passed_after_proof')")"
+psql_cmd -q -c "DELETE FROM arena.leaderboard_snapshots WHERE id = 803"
 
 assert_equal "both lookups use the baseline index" "0" \
   "$(psql_cmd -Atqc "SET enable_seqscan = off; EXPLAIN (FORMAT TEXT)

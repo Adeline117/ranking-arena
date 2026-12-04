@@ -26,15 +26,18 @@
 --   returned only when that newest failed snapshot carries a population proof
 --   (meta.count_population_proof 'exhausted' or 'reported_population_verified',
 --   the proven-count-gate@1 predicate of 20261203111529). The row also carries
---   the newest passed snapshot's time (NULL when none in range), so the reader
---   can tell the two states it treats as a hold:
+--   the newest passed snapshot's time (NULL when none in range) and the time
+--   of the FIRST passed snapshot at or after the proven one (adopted_scraped_at,
+--   NULL while the gate still waits), so the reader can tell the two states it
+--   treats as a hold:
 --     - the gate is still waiting: no passed snapshot after the proven one;
 --     - the gate has just adopted the new size: a passed snapshot follows the
 --       proven one, but the public watermark only moves at the next rank
 --       publication (every 2 hours). Without this the report would turn stale
 --       exactly when the board recovers (binance_web3 on 2026-12-04: adopted
---       21:04Z, published 22:01Z). The reader bounds this state in time so a
---       stalled rank publication is still reported.
+--       21:04Z, published 22:01Z). The reader bounds this state in time from
+--       adopted_scraped_at, which later crawls do not move, so a stalled rank
+--       publication is still reported.
 --   A newest failed crawl without the proof returns nothing: the report keeps
 --   calling that source stale.
 --   The 3-day bound keeps the read small whatever the snapshot retention is;
@@ -79,7 +82,8 @@ RETURNS TABLE (
   held_actual_count integer,
   held_baseline_used integer,
   population_proof text,
-  last_passed_scraped_at timestamptz
+  last_passed_scraped_at timestamptz,
+  adopted_scraped_at timestamptz
 )
 LANGUAGE sql
 STABLE
@@ -128,7 +132,8 @@ AS $function$
     held.actual_count AS held_actual_count,
     held.baseline_used AS held_baseline_used,
     held.meta->>'count_population_proof' AS population_proof,
-    passed.scraped_at AS last_passed_scraped_at
+    passed.scraped_at AS last_passed_scraped_at,
+    adopted.scraped_at AS adopted_scraped_at
   FROM registry_boards AS registry
   CROSS JOIN LATERAL (
     SELECT snapshot.id, snapshot.scraped_at, snapshot.actual_count,
@@ -151,6 +156,19 @@ AS $function$
     ORDER BY snapshot.scraped_at DESC
     LIMIT 1
   ) AS passed ON true
+  -- The FIRST passed crawl after the hold: the moment the gate adopted the
+  -- new size. Later crawls must not move it, or each one would restart the
+  -- reader's bounded wait for the rank publication.
+  LEFT JOIN LATERAL (
+    SELECT snapshot.scraped_at
+    FROM arena.leaderboard_snapshots AS snapshot
+    WHERE snapshot.source_id = registry.source_id
+      AND snapshot.timeframe = registry.timeframe
+      AND snapshot.count_check_passed = true
+      AND snapshot.scraped_at >= held.scraped_at
+    ORDER BY snapshot.scraped_at ASC
+    LIMIT 1
+  ) AS adopted ON true
   -- proven-count-gate@1 (20261203111529): the crawl read the whole board.
   WHERE COALESCE(
           pg_catalog.jsonb_typeof(held.meta) = 'object'
