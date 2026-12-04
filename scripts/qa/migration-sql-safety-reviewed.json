@@ -47,5 +47,12 @@
     "review": "Storage slimming #735, owner decision D5 (export first, then drop); proposed 2026-11-30 for owner review in the PR. Drops eight public relations with no runtime reader (prod read-only evidence 2026-11-30; the two crons that wrote rank_history and score_backtest_snapshots are retired in the same PR): trader_position_history with tph_2026_05/06 (~8 GB, write-frozen), its two materialized views, rank_history, public.leaderboard_snapshots, leaderboard_history, refresh_jobs, score_backtest_snapshots, and five routines that only use them. Other hits are error text. Keeps trader_daily_snapshots and trader_positions_live (the partition-convergence event trigger casts them). Apply only after archive-legacy-tables.mjs verify-remote proved every sha256 in arena-backups-private. Fail-closed preflight, no CASCADE, postflight, lock_timeout 3 s; PG17 proof qa:drop-zero-reference-legacy-tables-pg17.",
     "rule": "drop",
     "sha256": "8d5d8cc353c6d293cbd1ab781cbc60f4ae87dbb99db38425916cf8b156cf15a2"
+  },
+  {
+    "count": 5,
+    "path": "supabase/migrations/20261204140446_promote_bingx_futures_rank_serving.sql",
+    "review": "Reviewed 2026-12-04 (#926, owner-approved promotion of bingx_futures): four DROP CONSTRAINT statements each remove one 20260804045000 BingX quarantine CHECK guard that the same transaction immediately replaces with a narrower guard (bingx_spot still refused on arena.sources; bingx_futures and bingx_spot aliases still refused on leaderboard_ranks / leaderboard_source_freshness / leaderboard_count_cache, only the public alias bingx is released) and validates; the fifth is ON COMMIT DROP on a session temp table. Preflight pins the four original guards; rollback restores them verbatim; PG17 proof qa:bingx-rank-promotion-pg17.",
+    "rule": "drop",
+    "sha256": "cf581da1533209f56b7829bb5b0efe4a84605808de293c8c795da84a2101bedd"
   }
 ]
