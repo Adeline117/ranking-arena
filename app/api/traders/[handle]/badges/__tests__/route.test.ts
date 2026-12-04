@@ -159,7 +159,7 @@ describe('GET /api/traders/[handle]/badges', () => {
 
   it('does not use an unrankable source as a badge rank fallback', async () => {
     mockResolveTrader.mockResolvedValue({
-      platform: 'bingx',
+      platform: 'bingx_spot',
       traderKey: 'trader-1',
       handle: 'Trader One',
       avatarUrl: null,
