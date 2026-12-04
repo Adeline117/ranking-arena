@@ -17,13 +17,16 @@
 #   20261121000026 register_bitget_cfd_profile_capture_contract
 #   20261128180606 register_btcc_okx_profile_capture_contracts
 #   20261201102006 register_mexc_profile_capture_contract
+#   20261204140109 register_mexc_profile_capture_contract_v2
 #
 # Proves:
 #   order    - the registration refuses to run before the ledger, and does not
 #              depend on 20261117015119 (it registers its one row alone);
 #   exact    - after every registration the registered rows equal the worker's
 #              code registry (PROFILE_CAPTURE_CONTRACTS, read through tsx) field
-#              by field, and the bitget_cfd row is the code contract: name,
+#              by field, plus the superseded mexc_futures @1 row (literal
+#              reviewed values; the code registry holds @2 since #924), and
+#              the bitget_cfd row is the code contract: name,
 #              profileCaptureContractSha256, timeframes, sorted metric keys;
 #   ledger   - start accepts bitget_cfd at 7/30/90 with the code hash, and
 #              refuses a drifted hash and bitget_spot (no contract);
@@ -42,6 +45,7 @@ REGISTER_FIRST=20261117015119_register_profile_capture_contracts.sql
 REGISTER_BLOFIN_SPOT=20261120235710_register_blofin_spot_profile_capture_contract.sql
 REGISTER_BTCC_OKX=20261128180606_register_btcc_okx_profile_capture_contracts.sql
 REGISTER_MEXC=20261201102006_register_mexc_profile_capture_contract.sql
+REGISTER_MEXC_V2=20261204140109_register_mexc_profile_capture_contract_v2.sql
 REGISTER=20261121000026_register_bitget_cfd_profile_capture_contract.sql
 
 for executable in initdb pg_ctl psql; do
@@ -225,6 +229,7 @@ psql_in postgres -f "$MIGRATIONS/$REGISTER_BLOFIN_SPOT"
 psql_in postgres -f "$MIGRATIONS/$REGISTER"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_BTCC_OKX"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC"
+psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC_V2"
 
 # ---------------------------------------------------------------------------
 # exact: the registered rows are the code registry, field by field.
@@ -274,13 +279,21 @@ DECLARE
 BEGIN
   SELECT string_agg(format('%s', c), '; ') INTO v_missing
   FROM (SELECT * FROM code_registry EXCEPT SELECT * FROM registered) AS c;
+  -- The one registered row the code registry no longer holds: the superseded
+  -- mexc_futures @1 (20261201102006), which stays registered next to @2.
   SELECT string_agg(format('%s', r), '; ') INTO v_extra
-  FROM (SELECT * FROM registered EXCEPT SELECT * FROM code_registry) AS r;
+  FROM (
+    SELECT * FROM registered
+    EXCEPT SELECT * FROM code_registry
+    EXCEPT SELECT 'mexc_futures', 'mexc_futures-profile-capture@1',
+                  'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7',
+                  '{30}'::smallint[], '{pnl,roi}'::text[]
+  ) AS r;
   IF v_missing IS NOT NULL OR v_extra IS NOT NULL THEN
     RAISE EXCEPTION 'registry drift: code-only [%], database-only [%]', v_missing, v_extra;
   END IF;
-  IF (SELECT count(*) FROM registered) <> (SELECT count(*) FROM code_registry) THEN
-    RAISE EXCEPTION 'registered row count differs from the code registry';
+  IF (SELECT count(*) FROM registered) <> (SELECT count(*) FROM code_registry) + 1 THEN
+    RAISE EXCEPTION 'registered row count is not the code registry plus the superseded mexc_futures @1 row';
   END IF;
   -- The reviewed bitget_cfd row, spelled out: the drawdown is attestable.
   IF NOT EXISTS (

@@ -19,10 +19,12 @@
 #
 # Proves:
 #   order    - the registration refuses to run before the ledger (215328);
-#   exact    - after 015119, 235710, 000026, this migration and 20261201102006
-#              (mexc_futures) the registered rows are
-#              the code registry field by field (name, sha256, timeframes,
-#              sorted metric keys); start accepts the three new contracts at
+#   exact    - after 015119, 235710, 000026, this migration, 20261201102006
+#              (mexc_futures @1) and 20261204140109 (mexc_futures @2) the
+#              registered rows are the code registry field by field (name,
+#              sha256, timeframes, sorted metric keys) plus the superseded
+#              mexc_futures @1 row (literal reviewed values; the code registry
+#              holds @2 since #924); start accepts the three new contracts at
 #              7/30/90 and refuses a drifted hash;
 #   refusal  - a replay, an earlier registration with a drifted hash, an
 #              adapter mismatch, a product-type mismatch and a missing source
@@ -48,6 +50,7 @@ REGISTER_BLOFIN_SPOT=20261120235710_register_blofin_spot_profile_capture_contrac
 REGISTER_BITGET_CFD=20261121000026_register_bitget_cfd_profile_capture_contract.sql
 REGISTER=20261128180606_register_btcc_okx_profile_capture_contracts.sql
 REGISTER_MEXC=20261201102006_register_mexc_profile_capture_contract.sql
+REGISTER_MEXC_V2=20261204140109_register_mexc_profile_capture_contract_v2.sql
 ROLLBACK=20261128180606_register_btcc_okx_profile_capture_contracts.rollback.sql
 WRITER_MODULE="$ROOT_DIR/lib/ingest/serving/profile-stats-sql.ts"
 
@@ -243,11 +246,14 @@ psql_db -f "$MIGRATIONS/$REGISTER"
 expect_count 'registry after this migration' "$(registered_count postgres)" 10
 # Snapshot: registered, no attempt yet (rollback case).
 psql_in template1 -c 'CREATE DATABASE registered TEMPLATE postgres'
-# The later registration (20261201102006, mexc_futures; its own proof is
-# register-mexc-profile-capture-contract.pg17.sh), so the database holds the
+# The later registrations (20261201102006, mexc_futures @1, and 20261204140109,
+# mexc_futures @2; their own proofs are
+# register-mexc-profile-capture-contract.pg17.sh and
+# register-mexc-profile-capture-contract-v2.pg17.sh), so the database holds the
 # whole code registry for the exact check.
 psql_db -f "$MIGRATIONS/$REGISTER_MEXC"
-expect_count 'registry with the later mexc_futures registration' "$(registered_count postgres)" 11
+psql_db -f "$MIGRATIONS/$REGISTER_MEXC_V2"
+expect_count 'registry with the later mexc_futures registrations' "$(registered_count postgres)" 12
 
 # ---------------------------------------------------------------------------
 # exact: the registered rows are the code registry, field by field.
@@ -290,13 +296,21 @@ DECLARE
 BEGIN
   SELECT string_agg(format('%s', c), '; ') INTO v_missing
   FROM (SELECT * FROM code_registry EXCEPT SELECT * FROM registered) AS c;
+  -- The one registered row the code registry no longer holds: the superseded
+  -- mexc_futures @1 (20261201102006), which stays registered next to @2.
   SELECT string_agg(format('%s', r), '; ') INTO v_extra
-  FROM (SELECT * FROM registered EXCEPT SELECT * FROM code_registry) AS r;
+  FROM (
+    SELECT * FROM registered
+    EXCEPT SELECT * FROM code_registry
+    EXCEPT SELECT 'mexc_futures', 'mexc_futures-profile-capture@1',
+                  'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7',
+                  '{30}'::smallint[], '{pnl,roi}'::text[]
+  ) AS r;
   IF v_missing IS NOT NULL OR v_extra IS NOT NULL THEN
     RAISE EXCEPTION 'registry drift: code-only [%], database-only [%]', v_missing, v_extra;
   END IF;
-  IF (SELECT count(*) FROM registered) <> (SELECT count(*) FROM code_registry) THEN
-    RAISE EXCEPTION 'registered row count differs from the code registry';
+  IF (SELECT count(*) FROM registered) <> (SELECT count(*) FROM code_registry) + 1 THEN
+    RAISE EXCEPTION 'registered row count is not the code registry plus the superseded mexc_futures @1 row';
   END IF;
   IF (SELECT count(*) FROM registered
       WHERE source_slug IN ('btcc_futures', 'okx_futures', 'okx_spot')
@@ -319,7 +333,7 @@ echo 'btcc-okx-profile-capture.pg17: order and exact registration ok'
 expect_failure_in postgres 'a replay is refused' \
   'source btcc_futures already has a registered profile capture contract' \
   "\\i $MIGRATIONS/$REGISTER"
-expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 11
+expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 12
 
 clone() {
   psql_in template1 -c "CREATE DATABASE $1 TEMPLATE pre_registration"
@@ -545,7 +559,7 @@ echo 'btcc-okx-profile-capture.pg17: complete captures attest pnl, roi for deriv
 expect_failure_in postgres 'the rollback refuses while attempts cite the contracts' \
   'profile attempts cite btcc_futures-profile-capture@1' \
   "\\i $ROLLBACKS/$ROLLBACK"
-expect_count 'a refused rollback changed the registry' "$(registered_count postgres)" 11
+expect_count 'a refused rollback changed the registry' "$(registered_count postgres)" 12
 
 psql_in registered -f "$ROLLBACKS/$ROLLBACK"
 expect_count 'rollback leaves the other contracts' "$(registered_count registered)" 7
