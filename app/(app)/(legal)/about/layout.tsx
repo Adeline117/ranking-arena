@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { BASE_URL } from '@/lib/constants/urls'
 
-const coverage = 'live CEX, DEX, and on-chain ranking source boards'
+const coverage = 'live CEX, DEX, and on-chain leaderboards'
 
 export const metadata: Metadata = {
   title: 'About Arena — Crypto Trader Rankings & Community Platform',

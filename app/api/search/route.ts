@@ -125,7 +125,8 @@ function materializeSearchTraderResults(
     return {
       id: `${trader.platform}:${trader.traderKey}`,
       type: 'trader' as const,
-      title: `@${trader.handle || trader.traderKey}`,
+      // Traders are exchange accounts, not Arena users: no "@" (users keep it).
+      title: trader.handle || trader.traderKey,
       subtitle,
       href: `/trader/${encodeURIComponent(trader.traderKey || trader.handle || '')}?platform=${trader.platform}`,
       avatar: trader.avatarUrl || null,

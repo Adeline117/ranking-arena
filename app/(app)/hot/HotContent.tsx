@@ -30,7 +30,6 @@ export default function HotContent({ initialPosts }: HotContentProps) {
     t,
     language: _language,
     localizedName,
-    loggedIn,
     accessToken,
     loadingPosts,
     postsError,
@@ -139,16 +138,6 @@ export default function HotContent({ initialPosts }: HotContentProps) {
           >
             <Box as="section" style={{ minWidth: 0 }}>
               <Card title={t('hotList')}>
-                {!loggedIn && (
-                  <Text
-                    size="xs"
-                    color="tertiary"
-                    style={{ marginBottom: tokens.spacing[2], fontSize: '11px' }}
-                  >
-                    {t('loginToLikeCommentPost')}
-                  </Text>
-                )}
-
                 {/* Tabbed Sections */}
                 <Box
                   {...hotTabsA11y.getTabListProps()}

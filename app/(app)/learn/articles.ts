@@ -30,16 +30,16 @@ export const ARTICLES: Article[] = [
       ko: '암호화폐 트레이더 랭킹 이해하기',
     },
     excerpt: {
-      en: 'How Arena aggregates live CEX, DEX, and on-chain source boards into a unified leaderboard.',
-      zh: 'Arena 如何将当前有数据的 CEX、DEX 与链上来源板聚合为一个统一排行榜。',
-      ja: 'Arena が稼働中の CEX・DEX・オンチェーンのソースボードを統合ランキングにまとめる仕組み。',
-      ko: 'Arena가 운영 중인 CEX, DEX 및 온체인 소스 보드를 하나의 통합 리더보드로 집계하는 방법.',
+      en: 'How Arena aggregates live CEX, DEX, and on-chain leaderboards into a unified leaderboard.',
+      zh: 'Arena 如何将当前有数据的 CEX、DEX 与链上榜单聚合为一个统一排行榜。',
+      ja: 'Arena が稼働中の CEX・DEX・オンチェーンのランキングを統合ランキングにまとめる仕組み。',
+      ko: 'Arena가 운영 중인 CEX, DEX 및 온체인 리더보드를 하나의 통합 리더보드로 집계하는 방법.',
     },
     content: {
       en: `
 # Understanding Crypto Trader Rankings
 
-Arena aggregates trader performance data from **live CEX, DEX, and on-chain source boards** into a unified leaderboard.
+Arena aggregates trader performance data from **live CEX, DEX, and on-chain leaderboards** into a unified leaderboard.
 
 ## Data Collection
 
@@ -70,7 +70,7 @@ You can view rankings for different periods:
       zh: `
 # 读懂加密交易员排名
 
-Arena 将来自**当前有数据的 CEX、DEX 与链上来源板**的交易员表现数据聚合为一个统一排行榜。
+Arena 将来自**当前有数据的 CEX、DEX 与链上榜单**的交易员表现数据聚合为一个统一排行榜。
 
 ## 数据采集
 
@@ -101,7 +101,7 @@ Arena 将来自**当前有数据的 CEX、DEX 与链上来源板**的交易员�
       ja: `
 # 暗号資産トレーダーのランキングを理解する
 
-Arena は**稼働中の CEX・DEX・オンチェーンのソースボード**のパフォーマンスデータを、統合リーダーボードにまとめます。
+Arena は**稼働中の CEX・DEX・オンチェーンのランキング**のパフォーマンスデータを、統合リーダーボードにまとめます。
 
 ## データ収集
 
@@ -132,7 +132,7 @@ Arena は**稼働中の CEX・DEX・オンチェーンのソースボード**の
       ko: `
 # 암호화폐 트레이더 랭킹 이해하기
 
-Arena는 **운영 중인 CEX, DEX 및 온체인 소스 보드**의 성과 데이터를 통합 리더보드로 집계합니다.
+Arena는 **운영 중인 CEX, DEX 및 온체인 리더보드**의 성과 데이터를 통합 리더보드로 집계합니다.
 
 ## 데이터 수집
 
@@ -618,16 +618,16 @@ Arena에는 내장 소셜 레이어가 있습니다. 그룹에 참여하고, 매
       ko: '거래소별 상위 트레이더: 각 플랫폼의 선두는 누구인가?',
     },
     excerpt: {
-      en: 'A methodology-aware view across live CEX, DEX, and on-chain source boards.',
-      zh: '对当前有数据的 CEX、DEX 与链上来源板进行方法感知分析。',
-      ja: '稼働中の CEX・DEX・オンチェーンのソースボードを方法論込みで比較します。',
-      ko: '운영 중인 CEX, DEX 및 온체인 소스 보드를 방법론에 맞춰 비교합니다.',
+      en: 'A methodology-aware view across live CEX, DEX, and on-chain leaderboards.',
+      zh: '对当前有数据的 CEX、DEX 与链上榜单进行方法感知分析。',
+      ja: '稼働中の CEX・DEX・オンチェーンのランキングを方法論込みで比較します。',
+      ko: '운영 중인 CEX, DEX 및 온체인 리더보드를 방법론에 맞춰 비교합니다.',
     },
     content: {
       en: `
 # Top Traders by Exchange
 
-Arena tracks **live CEX, DEX, and on-chain source boards**. Rankings only compare metrics that pass source-specific methodology and quality gates.
+Arena tracks **live CEX, DEX, and on-chain leaderboards**. Rankings only compare metrics that pass source-specific methodology and quality gates.
 
 ## CEX Sources
 - **Binance Futures**: Arena records public leaderboard and profile evidence while preserving the exchange's native windows and source identifiers.
@@ -648,7 +648,7 @@ Do not infer performance from a CEX/DEX label. ROI capital bases, realized-versu
       zh: `
 # 各交易所顶级交易员
 
-Arena 追踪**当前有数据的 CEX、DEX 与链上来源板**。只有通过来源方法与质量门的指标才会进入对比。
+Arena 追踪**当前有数据的 CEX、DEX 与链上榜单**。只有通过来源方法与质量门的指标才会进入对比。
 
 ## CEX 来源
 - **Binance Futures**：Arena 记录公开排行榜与主页证据，同时保留交易所原生窗口和来源标识。
@@ -669,7 +669,7 @@ Arena 追踪**当前有数据的 CEX、DEX 与链上来源板**。只有通过�
       ja: `
 # 取引所別トップトレーダー
 
-Arena は**稼働中の CEX・DEX・オンチェーンのソースボード**を追跡しています。ソース固有の方法論と品質ゲートを通過した指標だけを比較します。
+Arena は**稼働中の CEX・DEX・オンチェーンのランキング**を追跡しています。ソース固有の方法論と品質ゲートを通過した指標だけを比較します。
 
 ## CEX ソース
 - **Binance Futures**：Arena は公開リーダーボードとプロフィールの証拠を記録し、取引所固有の期間とソース ID を保持します。
@@ -690,7 +690,7 @@ CEX/DEX というラベルだけで成績を推測してはいけません。ROI
       ko: `
 # 거래소별 상위 트레이더
 
-Arena는 **운영 중인 CEX, DEX 및 온체인 소스 보드**를 추적합니다. 소스별 방법론과 품질 게이트를 통과한 지표만 비교합니다.
+Arena는 **운영 중인 CEX, DEX 및 온체인 리더보드**를 추적합니다. 소스별 방법론과 품질 게이트를 통과한 지표만 비교합니다.
 
 ## CEX 소스
 - **Binance Futures**: Arena는 공개 리더보드와 프로필 근거를 기록하면서 거래소 고유 기간과 소스 식별자를 보존합니다.

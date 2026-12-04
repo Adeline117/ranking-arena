@@ -491,9 +491,9 @@ describe('unified search', () => {
     const { body } = await call('q=whale')
 
     expect(body.results.traders.map((t: { title: string }) => t.title)).toEqual([
-      '@whale',
-      '@whale-hunter',
-      '@the-whale',
+      'whale',
+      'whale-hunter',
+      'the-whale',
     ])
   })
 
@@ -518,7 +518,8 @@ describe('unified search', () => {
     expect(body.results.posts).toEqual([
       expect.objectContaining({ title: 'Untitled', subtitle: '@amy', href: '/post/p' }),
     ])
-    expect(body.results.users).toEqual([expect.objectContaining({ href: '/u/kay' })])
+    expect(body.results.traders[0].title).toBe('k')
+    expect(body.results.users).toEqual([expect.objectContaining({ title: '@kay', href: '/u/kay' })])
     expect(body.total).toBe(4)
     expect(inserts).toEqual([
       { table: 'search_analytics', row: { query: 'k', result_count: 4, source: 'unified' } },

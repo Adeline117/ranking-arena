@@ -754,7 +754,7 @@ const ko = {
   welcomeJoin: '환영합니다',
   welcomeDesc: '주요 거래소 최고 트레이더들의 홈',
   stepViewRanking: '트레이더 순위 보기',
-  stepViewRankingDesc: '현재 CEX, DEX 및 온체인 소스 보드의 순위 데이터',
+  stepViewRankingDesc: '현재 CEX, DEX 및 온체인 리더보드의 순위 데이터',
   stepFollowTraders: '최고 트레이더 팔로우',
   stepFollowTradersDesc: '업데이트와 전략을 추적하세요',
   stepJoinCommunity: '커뮤니티 참여',
@@ -1530,7 +1530,6 @@ const ko = {
   owner: '소유자',
   admin: '관리자',
   joinedGroups: '가입한 그룹',
-  groupsLoginCta: '로그인하여 그룹에 가입하고 커뮤니티 게시글을 확인하세요',
   groupsPopularTitle: '인기 그룹',
 
   // ChatSettingsDrawer
@@ -1942,11 +1941,11 @@ const ko = {
   loginContextNotifications: '로그인하면 알림을 확인할 수 있습니다',
   loginContextApi: '로그인하면 API 액세스를 관리할 수 있습니다',
   loginCreateAccount: '계정 만들기',
-  loginSubtitle: 'Arena는 암호화폐의 모든 것을 순위화합니다',
+  loginSubtitle: 'Arena - 암호화폐 트레이더 리더보드',
   loginValueProp1: '현재 90일 순위에 트레이더 {count}명',
   loginValueProp1NoCount: '현재 90일 순위에 오른 트레이더',
-  loginValueProp2: '현재 운영 중인 랭킹 소스 보드 {count}개의 성과 비교',
-  loginValueProp2NoCount: '현재 운영 중인 랭킹 소스 보드의 성과 비교',
+  loginValueProp2: '현재 운영 중인 거래소 리더보드 {count}개의 성과 비교',
+  loginValueProp2NoCount: '현재 운영 중인 거래소 리더보드의 성과 비교',
   loginValueProp3: '트레이딩 커뮤니티 참여',
   discoverMore: 'Arena 더 알아보기',
   loginConnectWallet: '지갑 연결',
@@ -2072,7 +2071,7 @@ const ko = {
   helpGettingStartedTitle: '시작하기',
   helpWhatIsArenaQ: 'Arena란 무엇인가요?',
   helpWhatIsArenaA:
-    'Arena는 암호화폐 트레이더 리더보드 및 커뮤니티 플랫폼입니다. 운영 중인 CEX, DEX 및 온체인 소스 보드의 수천 개 공개 트레이더 기록을 순위화합니다.',
+    'Arena는 암호화폐 트레이더 리더보드 및 커뮤니티 플랫폼입니다. 운영 중인 CEX, DEX 및 온체인 리더보드의 수천 개 공개 트레이더 기록을 순위화합니다.',
   helpHowToStartQ: '어떻게 시작하나요?',
   helpHowToStartA:
     'Google, 이메일 또는 암호화폐 지갑으로 가입하세요. 가입 후 관심사를 선택하고 최고의 트레이더를 팔로우하여 경험을 개인화할 수 있습니다. 그런 다음 순위 페이지에서 트레이더를 탐색해 보세요.',
@@ -2977,19 +2976,18 @@ const ko = {
 
   // About page
   aboutTitle: 'Arena 소개',
-  aboutSubtitle: '암호화폐 트레이더를 위한 오픈 순위 플랫폼',
+  aboutSubtitle: '암호화폐 트레이더 리더보드',
   aboutIntroTitle: 'Arena란?',
   aboutIntroP1:
-    'Arena는 데이터 기반 암호화폐 트레이더 순위 플랫폼입니다. 운영 중인 CEX, DEX 및 온체인 소스 보드의 수천 개 공개 트레이더 기록을 순위화합니다.',
+    'Arena는 데이터 기반 암호화폐 트레이더 순위 플랫폼입니다. 운영 중인 CEX, DEX 및 온체인 리더보드의 수천 개 공개 트레이더 기록을 순위화합니다.',
   aboutIntroP2:
     '팔로우할 최고 성과 트레이더를 찾거나, 거래소 간 전략을 비교하거나, 자신의 실적을 선보이려는 경우 Arena는 필요한 도구와 데이터를 제공합니다.',
   aboutFeaturesTitle: '핵심 기능',
   aboutFeature1Title: '업데이트 시각 표시 리더보드',
   aboutFeature1Desc:
-    '각 소스의 최신 가용 PnL, ROI, 승률 및 리스크 지표로 계산하고 트레이더마다 최근 업데이트 시각을 표시하며, 제공 필드는 소스마다 다릅니다.',
-  aboutFeature2Title: '운영 중 소스 보드',
-  aboutFeature2Desc:
-    '현재 보드는 CEX 선물·현물·CFD와 온체인 소스 보드를 포함합니다. 실제로 공개 중인 소스는 랭킹의 소스 필터에서 확인할 수 있습니다.',
+    '각 소스의 최신 가용 PnL, ROI, 승률 및 리스크 지표로 계산하고 트레이더마다 최근 업데이트 시각을 표시합니다.',
+  aboutFeature2Title: '운영 중 거래소 리더보드',
+  aboutFeature2Desc: '현재 보드는 CEX 선물·현물·CFD와 온체인 리더보드를 포함합니다.',
   aboutFeature3Title: '트레이더 비교',
   aboutFeature3Desc:
     '상세 지표 분석 및 성과 차트로 최대 4명의 트레이더를 나란히 비교할 수 있습니다.',
@@ -2999,9 +2997,9 @@ const ko = {
   aboutFeature6Desc: '트레이딩 전략, 리스크 관리 및 시장 분석에 관한 엄선된 교육 리소스입니다.',
   aboutDataTitle: '데이터 소스',
   aboutDataDesc:
-    '신선도 및 품질 게이트를 통과해 현재 데이터를 제공하는 공개 소스 보드만 표시합니다. 소스 상태에 따라 범위가 달라집니다.',
-  aboutDataCEX: 'CEX: 선물, 현물, CFD 소스 보드',
-  aboutDataDEX: '온체인: DEX 및 온체인 지갑 소스 보드',
+    '신선도 및 품질 게이트를 통과해 현재 데이터를 제공하는 공개 거래소 리더보드만 표시합니다. 소스 상태에 따라 범위가 달라집니다.',
+  aboutDataCEX: 'CEX: 선물, 현물, CFD 리더보드',
+  aboutDataDEX: '온체인: DEX 및 온체인 지갑 리더보드',
   aboutDataOnChain: '소스 데이터는 공개 API, 공개 보드 및 체인 인덱서에서 가져옵니다',
   aboutVisionTitle: '우리의 비전',
   aboutVisionDesc:
@@ -3023,11 +3021,11 @@ const ko = {
   // Hero section
   heroHeadline: '세계 최고의 암호화폐 트레이더를 추적하세요',
   heroSubtitle:
-    '현재 운영 중인 랭킹 소스 보드 {boards}개를 최신 가용 데이터로 집계하며, 각 행에 최근 업데이트 시각을 표시',
+    '현재 운영 중인 거래소 리더보드 {boards}개를 최신 가용 데이터로 집계하며, 각 행에 최근 업데이트 시각을 표시',
   heroSubtitleNoCount:
-    '현재 운영 중인 공개 랭킹 소스 보드를 최신 가용 데이터로 집계하며, 각 행에 최근 업데이트 시각을 표시',
+    '현재 운영 중인 공개 거래소 리더보드를 최신 가용 데이터로 집계하며, 각 행에 최근 업데이트 시각을 표시',
   heroScoreExplainer:
-    'Arena Score는 현재 운영 중인 모든 소스 보드의 트레이더를 같은 기준으로 순위화합니다.',
+    'Arena Score는 현재 운영 중인 모든 거래소 리더보드의 트레이더를 같은 기준으로 순위화합니다.',
   heroNeutrality:
     '어떤 소스도 순위를 돈으로 살 수 없습니다 — 운영 중인 모든 보드에 같은 규칙을 적용합니다.',
   heroNeutralityShort: '어떤 소스도 순위를 돈으로 살 수 없습니다.',
@@ -4203,7 +4201,7 @@ const ko = {
   footerContact: '문의',
   footerHelp: '도움말',
   footerStatus: '상태',
-  footerSlogan: '암호화폐의 모든 순위',
+  footerSlogan: '암호화폐 트레이더 리더보드',
   footerDisclaimerText:
     '제공되는 데이터는 정보 제공 목적으로만 사용되며 투자 조언을 구성하지 않습니다. 암호화폐 거래에는 상당한 위험이 수반됩니다.',
   footerLegalEntity: 'Arena Team · 연락처: adelinewen1107@outlook.com',
@@ -4368,13 +4366,11 @@ const ko = {
   statusIncidentWebsite: '웹사이트 응답이 느리거나 오류가 발생했습니다',
   statusIncidentData: '데이터 서비스를 일시적으로 사용할 수 없습니다',
   statusIncidentRankings: '일부 소스의 업데이트가 지연되고 있습니다. 아래 목록을 확인하세요',
-  statusCoreApiNote:
-    '랭킹과 트레이더 페이지는 이 서비스들에 의존합니다. 문제가 있으면 정상으로 표시하지 않고 그대로 보여줍니다.',
   statusDataFreshness: '데이터 신선도',
-  statusSourceBoardCoverage: '랭킹 보드',
-  statusBoardsAllVisible: '모든 보드 표시 중',
-  statusBoardsVisibleDelayed: '모든 보드 표시 중(일부 데이터 업데이트 지연)',
-  statusBoardsMissing: '{count}개 보드가 아직 표시되지 않습니다',
+  statusSourceBoardCoverage: '거래소 리더보드',
+  statusBoardsAllVisible: '모든 리더보드 표시 중',
+  statusBoardsVisibleDelayed: '모든 리더보드 표시 중(일부 데이터 업데이트 지연)',
+  statusBoardsMissing: '{count}개 리더보드가 아직 표시되지 않습니다',
   statusRankingSourceFreshness: '소스 업데이트',
   statusSourcesFresh: '{total}개 소스 중 {fresh}개 최신',
   statusSourcesPaused: '그 외 {count}개 표시 중단',
@@ -4385,7 +4381,7 @@ const ko = {
   statusRankingAuthority: '랭킹 데이터 상태',
   statusAuthorityUnavailable: '일시적으로 확인할 수 없음',
   statusLimitationCadence:
-    '소스는 보통 {sources}마다 갱신되며 커버리지는 소스마다 다릅니다. 이 페이지는 현재 스냅샷이며 가동률 기록이 아닙니다.',
+    '소스는 보통 {sources}마다 갱신되며, 이 페이지는 현재 상태를 보여줍니다.',
   statusUnableToLoad: '상태를 불러올 수 없습니다',
   statusLastChecked: '마지막 확인 {ago}',
   statusAutoRefresh: '30초마다 자동 새로고침',
@@ -5179,7 +5175,6 @@ const ko = {
   stickersButton: '스티커',
   deleteButton: '삭제',
   insertToContent: '내용에 삽입',
-  loginToLikeCommentPost: '로그인하여 좋아요, 댓글, 게시물을 작성하세요',
   noGroupsYet: '아직 그룹이 없습니다',
   noDataShort: '데이터 없음',
   scoreLabel: '점수',
@@ -5243,9 +5238,10 @@ const ko = {
 
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: '거래소 랭킹',
-  exchangeRankingsSubtitle: '어느 소스 보드의 과거 순위 성과가 강한가 — 최신 공개 리더보드로 계산',
+  exchangeRankingsSubtitle:
+    '어느 거래소 리더보드의 과거 순위 성과가 강한가 — 최신 공개 리더보드로 계산',
   exchangeRankingsColExchange: '거래소',
-  exchangeRankingsColTraders: '원천 보드 인원',
+  exchangeRankingsColTraders: '리더보드 인원',
   exchangeRankingsColMedianRoi: '중앙값 ROI',
   exchangeRankingsColTopDecileRoi: '상위 10% ROI',
   exchangeRankingsColProfitable: '수익 비율',
@@ -5253,7 +5249,7 @@ const ko = {
   exchangeRankingsColAsOf: '데이터 기준',
   exchangeRankingsEmpty: '이 기간의 거래소 데이터가 아직 없습니다. 잠시 후 다시 확인해 주세요.',
   exchangeRankingsNote:
-    '각 거래소의 최신 검증된 리더보드 스냅샷으로 계산합니다. 인원은 선택한 기간 동안 거래소 자체 보드의 전체 항목 수로, 각 거래소 페이지에 표시되는 Arena 공개 랭킹 인원보다 많을 수 있습니다. 카피 손익은 거래소 통화별로 집계하며, 통화 간 합산은 절대 하지 않습니다.',
+    '인원은 선택한 기간 동안 거래소 자체 보드의 전체 항목 수로, 각 거래소 페이지에 표시되는 Arena 랭킹 인원보다 많을 수 있습니다.',
   exchangeRankingsProductSpot: '현물',
   exchangeRankingsProductFutures: '선물',
   exchangeRankingsProductCfd: 'CFD',
@@ -5904,8 +5900,8 @@ const ko = {
   apiPlanProName: 'API Pro',
   apiDocsHeroSubtitle:
     '{boards}에 걸친 암호화폐 트레이더 순위. 위험 조정 점수, 자산 곡선, 성과 데이터 — 트레이더마다 최근 업데이트 시각을 표시합니다.',
-  apiDocsBoardsLive: '현재 운영 중인 공개 소스 보드',
-  apiDocsBoardsCount: '{count}개 이상의 운영 중인 소스 보드',
+  apiDocsBoardsLive: '현재 운영 중인 공개 거래소 리더보드',
+  apiDocsBoardsCount: '{count}개 이상의 운영 중인 거래소 리더보드',
   apiDocsQuickStart: '빠른 시작',
   apiDocsAuthentication: '인증',
   apiDocsAuthDesc:
@@ -5986,7 +5982,7 @@ const ko = {
     '언제든지 계정을 삭제할 수 있으며, 당사의 책임은 법이 허용하는 범위로 제한됩니다.',
   termsSec1Title: '1. 서비스 설명',
   termsSec1Body:
-    'Arena는 암호화폐 트레이더 순위 및 성과 분석 플랫폼입니다. 현재 CEX, DEX 및 온체인 소스 보드의 공개 데이터를 집계해 Arena Score 알고리즘으로 순위를 산출합니다.',
+    'Arena는 암호화폐 트레이더 순위 및 성과 분석 플랫폼입니다. 현재 CEX, DEX 및 온체인 리더보드의 공개 데이터를 집계해 Arena Score 알고리즘으로 순위를 산출합니다.',
   termsSec1Warning:
     '중요: Arena는 투자 자문 서비스가 아닙니다. 본 플랫폼에서 제공되는 순위와 데이터는 금융 자문, 거래 추천 또는 거래 권유를 구성하지 않습니다. 투자 결정을 내리기 전에 항상 직접 조사하십시오.',
   termsSec2Title: '2. 면책 조항',
@@ -6070,16 +6066,16 @@ const ko = {
     '본 개인정보 처리방침에 대한 질문이나 우려 사항은 다음으로 메시지를 보내주세요:',
   methodologyTitle: '산정 방법',
   methodologySubtitle:
-    'Arena가 운영 중인 소스 보드의 암호화폐 트레이더 순위를 매기는 방법 — 투명하고 데이터 기반이며 업데이트 시각 표시',
+    'Arena가 운영 중인 거래소 리더보드의 암호화폐 트레이더 순위를 매기는 방법 — 투명하고 데이터 기반이며 업데이트 시각 표시',
   methodologyBackRankings: '랭킹으로 돌아가기',
   methodologyKeyPoint1: 'Arena Score(0–100)는 단순 ROI가 아니라 위험 조정 성과를 측정합니다.',
   methodologyKeyPoint2:
-    '운영 중인 CEX, DEX 및 온체인 소스 보드의 공개 데이터를 집계합니다. 리더보드는 각 소스의 최신 가용 데이터로 계산하며 트레이더마다 최근 업데이트 시각을 표시합니다.',
+    '운영 중인 CEX, DEX 및 온체인 리더보드의 공개 데이터를 집계합니다. 리더보드는 각 소스의 최신 가용 데이터로 계산하며 트레이더마다 최근 업데이트 시각을 표시합니다.',
   methodologyKeyPoint3: '장기 일관성이 가장 중요합니다: 90일 70%, 30일 25%, 7일 5% 가중치.',
   methodologyKeyPoint4: 'tanh 정규화, 이상치 검사, 서버 측 계산으로 조작을 방지합니다.',
   methodologySec1Title: '데이터 출처',
   methodologySec1Intro:
-    'Arena는 현재 순위에 표시되는 공개 소스 보드 데이터를 집계하며, 여기에는 다음이 포함됩니다:',
+    'Arena는 현재 순위에 표시되는 공개 거래소 리더보드 데이터를 집계하며, 여기에는 다음이 포함됩니다:',
   methodologySec1List:
     'CEX: 선물, 현물, CFD 리더보드\n온체인: DEX 및 온체인 지갑 리더보드\n실제로 공개 중인 소스는 랭킹의 소스 필터에서 확인할 수 있으며, 신선도·품질 게이트를 통과하지 못한 소스는 랭킹에 표시되지 않습니다',
   methodologySec1Outro: '데이터는 각 거래소의 공식 공개 API와 공개 리더보드 페이지에서 수집합니다.',
@@ -6106,7 +6102,7 @@ const ko = {
   methodologySec5List:
     '일부는 트레이더 본인의 PnL을, 다른 일부는 팔로워의 카피 트레이딩 PnL을 보고합니다\nROI는 비율(0.25) 또는 백분율(25%)로 표시될 수 있습니다\n일부 거래소는 미실현 PnL을 포함하고, 다른 일부는 실현 PnL만 포함합니다',
   methodologySec5Outro:
-    'Arena는 데이터 수집 시 모든 값을 일관된 형식(ROI는 백분율, PnL은 미국 달러)으로 정규화합니다. 거래소별 trustWeight 계수가 데이터 품질과 보고 기준에 맞게 조정합니다.',
+    'Arena는 데이터 수집 시 모든 값을 일관된 형식(ROI는 백분율, PnL은 미국 달러)으로 정규화합니다. 또한 거래소별 데이터 품질과 보고 기준에 따라 점수에 가중치를 적용합니다.',
   methodologySec6Title: '조작 방지 조치',
   methodologySec6List:
     'tanh 정규화: 극단적인 ROI 값을 제한합니다 — 10,000% ROI는 1,000%보다 약간만 높은 점수를 받습니다\n이상치 탐지: 통계적 검사로 스냅샷 간 ROI 또는 PnL의 비정상적 급변을 표시합니다\n최소 요건: 트레이더는 최소 거래 횟수 및 데이터 가용성 임계값을 충족해야 합니다\n서버 측 계산: 점수는 당사 서버에서 계산되며 자가 보고할 수 없습니다\n데이터 신선도 필터: 신선도 임계값 이내의 데이터만 순위에 반영됩니다',
@@ -6114,7 +6110,7 @@ const ko = {
   methodologySec7Intro:
     '당사는 데이터로 알 수 있는 것과 알 수 없는 것에 대해 투명해야 한다고 믿습니다:',
   methodologySec7List:
-    '거래소 API는 플랫폼에 따라 1-6시간의 지연이 있을 수 있습니다\n일부 거래소는 모든 지표(예: 최대 낙폭, 샤프 비율)를 공개하지 않습니다\n지역 제한으로 인해 특정 거래소의 데이터가 일시적으로 누락될 수 있습니다\nDEX 데이터는 블록체인 인덱서에 의존하며 혼잡 시 지연될 수 있습니다\n순위는 과거 성과만 반영하며 미래 결과를 예측하지 않습니다',
+    '거래소 API는 플랫폼에 따라 1-6시간의 지연이 있을 수 있습니다\n일부 거래소는 모든 지표(예: 최대 낙폭, 샤프 비율)를 공개하지 않습니다\n지역 제한으로 인해 특정 거래소의 데이터가 일시적으로 누락될 수 있습니다\nDEX 데이터는 블록체인 인덱서에 의존하며 혼잡 시 지연될 수 있습니다\n순위는 과거 성과만 반영하며 미래 결과를 예측하지 않고 투자 조언도 아닙니다',
   methodologySec8Title: '자주 묻는 질문',
   methodologyFaqQ1: 'Q: 제가 좋아하는 트레이더의 점수가 예상보다 낮은 이유는 무엇인가요?',
   methodologyFaqA1:
@@ -6127,13 +6123,10 @@ const ko = {
     'A: 예, 그것이 Arena Score의 주요 목적입니다. 다만 가장 정확한 비교를 위해서는 플랫폼마다 데이터 보고 기준이 다르므로 거래소별 순위도 함께 확인하시길 권장합니다.',
   methodologyFaqQ4: 'Q: 거래소에서 팔로우하는 트레이더가 Arena에 표시되지 않는 이유는 무엇인가요?',
   methodologyFaqA4:
-    'A: 공개 소스 보드에서 상위 트레이더를 가져옵니다. 트레이더가 공개 순위에 없거나 데이터가 부족하면 표시되지 않을 수 있습니다.',
+    'A: 공개 거래소 리더보드에서 상위 트레이더를 가져옵니다. 트레이더가 공개 순위에 없거나 데이터가 부족하면 표시되지 않을 수 있습니다.',
   methodologyFaqQ5: 'Q: Arena Score는 ROI와 같은가요?',
   methodologyFaqA5:
     'A: 아니요. Arena Score는 ROI, 절대 PnL, 데이터 품질 요소를 결합한 종합 지표입니다. ROI는 보통이지만 꾸준히 큰 이익을 내는 트레이더가 ROI는 매우 높지만 PnL이 작은 트레이더보다 높은 점수를 받을 수 있습니다.',
-  methodologyFaqQ6: 'Q: Arena는 거래 신호나 조언을 제공하나요?',
-  methodologyFaqA6:
-    'A: 아니요. Arena는 데이터 플랫폼입니다. 당사는 과거 성과 데이터를 바탕으로 트레이더 순위를 매깁니다. 금융 조언, 거래 신호 또는 추천을 제공하지 않습니다. 항상 직접 조사하십시오.',
   disclaimerKeyPoint1:
     'Arena는 정보 제공 목적으로만 데이터와 순위를 제공합니다 — 금융 조언이 아닙니다.',
   disclaimerKeyPoint2:

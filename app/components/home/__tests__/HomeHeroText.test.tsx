@@ -28,7 +28,7 @@ describe('HomeHeroText', () => {
     await act(async () => {
       render(<HomeHeroText k="heroSubtitle" vars={{ boards: 28 }} />)
     })
-    const subtitle = await screen.findByText(/汇总 28 个当前有排名数据的来源板/)
+    const subtitle = await screen.findByText(/汇总 28 个当前有排名数据的交易所榜单/)
     expect(subtitle.textContent).not.toContain('{boards}')
   })
 

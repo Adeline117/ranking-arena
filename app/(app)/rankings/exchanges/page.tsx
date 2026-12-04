@@ -35,7 +35,7 @@ const getCachedExchangeRankings = unstable_cache(
 export const metadata: Metadata = {
   title: 'Exchange Rankings — Copy Trading Leaderboards Compared',
   description:
-    "Which source board's ranked traders show the strongest historical results? Compare median and top-decile ROI, percent profitable, and copier PnL from the latest published leaderboard.",
+    "Which exchange leaderboard's ranked traders show the strongest historical results? Compare median and top-decile ROI, percent profitable, and copier PnL from the latest published leaderboard.",
   alternates: { canonical: `${BASE_URL}/rankings/exchanges` },
   keywords: [
     'exchange ranking',

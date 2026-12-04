@@ -188,7 +188,8 @@ describe('GroupsFeedPage joined-groups viewer ownership', () => {
     rerender(<GroupsFeedPage initialPosts={[]} initialGroups={[]} />)
 
     expect(screen.queryByText('A private group')).not.toBeInTheDocument()
-    expect(screen.getByText('Log in to view your groups')).toBeInTheDocument()
+    // #906: the login button is the whole call to action; no extra hint line.
+    expect(screen.queryByText('Log in to view your groups')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute(
       'href',
       '/login?returnUrl=/groups'

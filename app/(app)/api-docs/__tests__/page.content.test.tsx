@@ -68,6 +68,18 @@ describe('API docs content', () => {
     expect(screen.queryByText('apiPlanProName')).not.toBeInTheDocument()
   })
 
+  // #906: a sample "total" read like the site's trader count. Page examples
+  // show has_more; only the platform list, whose total is its own length, keeps one.
+  it('shows no sample total that could be read as the number of traders on the site', async () => {
+    await renderPage()
+
+    for (const name of ['Rankings', 'Search', 'Bulk']) {
+      expect(endpointCard(name).textContent).not.toMatch(/"total"/)
+    }
+    expect(endpointCard('Rankings').textContent).toContain('"has_more": true')
+    expect(endpointCard('Platforms').textContent).toContain('"total": 2')
+  })
+
   it('wraps a long curl example instead of cutting it at the card edge', async () => {
     await renderPage()
 

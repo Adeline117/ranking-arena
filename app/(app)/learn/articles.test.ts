@@ -2,10 +2,10 @@ import { ARTICLES, type Localized } from './articles'
 
 const LOCALES: Array<keyof Localized> = ['en', 'zh', 'ja', 'ko']
 const SOURCE_COVERAGE: Localized = {
-  en: 'live CEX, DEX, and on-chain source boards',
-  zh: '当前有数据的 CEX、DEX 与链上来源板',
-  ja: '稼働中の CEX・DEX・オンチェーンのソースボード',
-  ko: '운영 중인 CEX, DEX 및 온체인 소스 보드',
+  en: 'live CEX, DEX, and on-chain leaderboards',
+  zh: '当前有数据的 CEX、DEX 与链上榜单',
+  ja: '稼働中の CEX・DEX・オンチェーンのランキング',
+  ko: '운영 중인 CEX, DEX 및 온체인 리더보드',
 }
 
 function article(slug: string) {

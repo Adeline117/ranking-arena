@@ -719,7 +719,7 @@ const ja = {
   welcomeJoin: 'ようこそ',
   welcomeDesc: '主要取引所のトップトレーダーが集まる場所',
   stepViewRanking: 'トレーダーランキングを見る',
-  stepViewRankingDesc: '現在の CEX・DEX・オンチェーンソースボードのランキングデータ',
+  stepViewRankingDesc: '現在の CEX・DEX・オンチェーンのランキングデータ',
   stepFollowTraders: 'トップトレーダーをフォロー',
   stepFollowTradersDesc: '彼らの更新と戦略をトラッキング',
   stepJoinCommunity: 'コミュニティに参加',
@@ -1458,7 +1458,6 @@ const ja = {
   owner: 'オーナー',
   admin: '管理者',
   joinedGroups: '参加中のグループ',
-  groupsLoginCta: 'ログインしてグループに参加し、コミュニティの投稿を見ましょう',
   groupsPopularTitle: '人気グループ',
 
   updateFailed: '更新に失敗しました',
@@ -1848,11 +1847,11 @@ const ja = {
   loginContextNotifications: 'ログインすると通知を確認できます',
   loginContextApi: 'ログインするとAPIアクセスを管理できます',
   loginCreateAccount: 'アカウントを作成',
-  loginSubtitle: 'Arenaは暗号資産のすべてをランキングします',
+  loginSubtitle: 'Arena - 暗号資産トレーダーランキング',
   loginValueProp1: '現在の90日ランキングに{count}人のトレーダー',
   loginValueProp1NoCount: '現在の90日ランキングに並ぶトレーダー',
-  loginValueProp2: '{count}の稼働中ランキングソースボードで実績を比較',
-  loginValueProp2NoCount: '稼働中のランキングソースボードで実績を比較',
+  loginValueProp2: '{count}の稼働中の取引所ランキングで実績を比較',
+  loginValueProp2NoCount: '稼働中の取引所ランキングで実績を比較',
   loginValueProp3: 'トレーディングコミュニティに参加',
   discoverMore: 'Arenaをもっと見る',
   loginConnectWallet: 'ウォレットを接続',
@@ -1981,7 +1980,7 @@ const ja = {
   helpGettingStartedTitle: '使い始め',
   helpWhatIsArenaQ: 'Arenaとは？',
   helpWhatIsArenaA:
-    'Arenaは暗号資産トレーダーのランキングとコミュニティプラットフォームです。稼働中の CEX・DEX・オンチェーンのソースボードにある数千件の公開トレーダー記録を順位付けします。',
+    'Arenaは暗号資産トレーダーのランキングとコミュニティプラットフォームです。稼働中の CEX・DEX・オンチェーンのランキングにある数千件の公開トレーダー記録を順位付けします。',
   helpHowToStartQ: '始め方は？',
   helpHowToStartA:
     'Google、メール、または暗号資産ウォレットで登録します。登録後、興味を選択してトップトレーダーをフォローすることで体験をパーソナライズできます。その後、ランキングページでトレーダーを探索しましょう。',
@@ -2843,19 +2842,19 @@ const ja = {
   backToGroups2: 'グループに戻る',
 
   aboutTitle: 'Arenaについて',
-  aboutSubtitle: '暗号資産トレーダーのためのオープンランキングプラットフォーム',
+  aboutSubtitle: '暗号資産トレーダーランキング',
   aboutIntroTitle: 'Arenaとは？',
   aboutIntroP1:
-    'Arenaはデータ駆動型の暗号資産トレーダーランキングプラットフォームです。稼働中の CEX・DEX・オンチェーンのソースボードにある数千件の公開トレーダー記録を順位付けします。',
+    'Arenaはデータ駆動型の暗号資産トレーダーランキングプラットフォームです。稼働中の CEX・DEX・オンチェーンのランキングにある数千件の公開トレーダー記録を順位付けします。',
   aboutIntroP2:
     'フォローするトップパフォーマーを探す場合も、取引所間の戦略を比較する場合も、自分のトラックレコードを紹介する場合も、Arenaは必要なツールとデータを提供します。',
   aboutFeaturesTitle: 'コア機能',
   aboutFeature1Title: '更新時刻つきリーダーボード',
   aboutFeature1Desc:
-    '各ソースの最新の利用可能な PnL、ROI、勝率、リスク指標から計算し、各トレーダーに最終更新時刻を表示します。項目の有無はソースごとに異なります。',
-  aboutFeature2Title: '稼働中ソースボード',
+    '各ソースの最新の利用可能な PnL、ROI、勝率、リスク指標から計算し、各トレーダーに最終更新時刻を表示します。',
+  aboutFeature2Title: '稼働中の取引所ランキング',
   aboutFeature2Desc:
-    '現在のボードは CEX の先物・現物・CFD とオンチェーンのソースボードをカバーします。実際に公開中のソースはランキングのソースフィルターで確認できます。',
+    '現在のボードは CEX の先物・現物・CFD とオンチェーンのランキングをカバーします。',
   aboutFeature3Title: 'トレーダー比較',
   aboutFeature3Desc:
     '最大4人のトレーダーを並べて比較、詳細な指標の内訳とパフォーマンスチャート付き。',
@@ -2866,9 +2865,9 @@ const ja = {
     'トレーディング戦略、リスク管理、マーケット分析に関する厳選された教育リソース。',
   aboutDataTitle: 'データソース',
   aboutDataDesc:
-    '鮮度と品質ゲートを通過し、現在データを提供している公開ソースボードだけを表示します。ソース状態に応じて対象範囲は変わります。',
-  aboutDataCEX: 'CEX：先物・現物・CFD のソースボード',
-  aboutDataDEX: 'オンチェーン：DEX とオンチェーンウォレットのソースボード',
+    '鮮度と品質ゲートを通過し、現在データを提供している公開取引所ランキングだけを表示します。ソース状態に応じて対象範囲は変わります。',
+  aboutDataCEX: 'CEX：先物・現物・CFD のランキング',
+  aboutDataDEX: 'オンチェーン：DEX とオンチェーンウォレットのランキング',
   aboutDataOnChain: 'ソースデータは公開 API、公開ボード、チェーンインデクサーから取得します',
   aboutVisionTitle: 'ビジョン',
   aboutVisionDesc:
@@ -2889,11 +2888,11 @@ const ja = {
 
   heroHeadline: '世界最高の暗号トレーダーを追跡',
   heroSubtitle:
-    '{boards}の稼働中ランキングソースボードを最新の利用可能なデータで集計。各行に最終更新時刻を表示',
+    '{boards}の稼働中の取引所ランキングを最新の利用可能なデータで集計。各行に最終更新時刻を表示',
   heroSubtitleNoCount:
-    '稼働中の公開ランキングソースボードを最新の利用可能なデータで集計。各行に最終更新時刻を表示',
+    '稼働中の公開取引所ランキングを最新の利用可能なデータで集計。各行に最終更新時刻を表示',
   heroScoreExplainer:
-    'Arena Score はすべての稼働中ソースボードのトレーダーを同じ基準で順位付けします。',
+    'Arena Score はすべての稼働中の取引所ランキングのトレーダーを同じ基準で順位付けします。',
   heroNeutrality:
     '掲載順位を購入できるソースはありません——すべての稼働中ボードに同じルールを適用します。',
   heroNeutralityShort: '掲載順位を購入できるソースはありません。',
@@ -4003,7 +4002,7 @@ const ja = {
   footerContact: 'お問い合わせ',
   footerHelp: 'ヘルプ',
   footerStatus: 'ステータス',
-  footerSlogan: '暗号資産のすべてのランキング',
+  footerSlogan: '暗号資産トレーダーランキング',
   footerDisclaimerText:
     '提供されるデータは情報提供のみを目的としており、投資助言を構成しません。暗号資産取引には重大なリスクが伴います。',
   footerLegalEntity: 'Arena Team · お問い合わせ: adelinewen1107@outlook.com',
@@ -4580,13 +4579,11 @@ const ja = {
   statusIncidentWebsite: 'ウェブサイトの応答が遅いかエラーが発生しています',
   statusIncidentData: 'データサービスが一時的に利用できません',
   statusIncidentRankings: '一部のソースの更新が遅れています。下の一覧をご覧ください',
-  statusCoreApiNote:
-    'ランキングとトレーダーページはこれらのサービスに依存しています。異常がある場合、このページはそのまま表示し、正常とは表示しません。',
   statusDataFreshness: 'データ鮮度',
-  statusSourceBoardCoverage: 'ランキングボード',
-  statusBoardsAllVisible: 'すべてのボードを表示中',
-  statusBoardsVisibleDelayed: 'すべてのボードを表示中（一部データの更新が遅延）',
-  statusBoardsMissing: '{count} 件のボードが未表示です',
+  statusSourceBoardCoverage: '取引所ランキング',
+  statusBoardsAllVisible: 'すべてのランキングを表示中',
+  statusBoardsVisibleDelayed: 'すべてのランキングを表示中（一部データの更新が遅延）',
+  statusBoardsMissing: '{count} 件のランキングが未表示です',
   statusRankingSourceFreshness: 'ソースの更新',
   statusSourcesFresh: '{total} ソース中 {fresh} が最新',
   statusSourcesPaused: 'ほか {count} 件は表示停止中',
@@ -4597,7 +4594,7 @@ const ja = {
   statusRankingAuthority: 'ランキングデータの状態',
   statusAuthorityUnavailable: '一時的に確認できません',
   statusLimitationCadence:
-    'ソースは通常 {sources} ごとに更新され、カバー範囲はソースにより異なります。このページは現在のスナップショットで、稼働率の履歴ではありません。',
+    'ソースは通常 {sources} ごとに更新されます。このページは現在の状態を表示します。',
   statusUnableToLoad: 'ステータスを読み込めません',
   statusLastChecked: '最終確認 {ago}',
   statusAutoRefresh: '30秒ごとに自動更新',
@@ -4933,7 +4930,6 @@ const ja = {
   stickersButton: 'スタンプ',
   deleteButton: '削除',
   insertToContent: 'コンテンツに挿入',
-  loginToLikeCommentPost: 'ログインしていいね、コメント、投稿ができます',
   noGroupsYet: 'グループはまだありません',
   noDataShort: 'データなし',
   scoreLabel: 'スコア',
@@ -5000,9 +4996,9 @@ const ja = {
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: '取引所ランキング',
   exchangeRankingsSubtitle:
-    'どのソースボードの過去ランキング成績が強いか——最新の公開リーダーボードから算出',
+    'どの取引所ランキングの過去成績が強いか——最新の公開リーダーボードから算出',
   exchangeRankingsColExchange: '取引所',
-  exchangeRankingsColTraders: 'ソースボード人数',
+  exchangeRankingsColTraders: 'ランキング掲載人数',
   exchangeRankingsColMedianRoi: '中央値 ROI',
   exchangeRankingsColTopDecileRoi: '上位 10% ROI',
   exchangeRankingsColProfitable: '黒字率',
@@ -5010,7 +5006,7 @@ const ja = {
   exchangeRankingsColAsOf: 'データ時点',
   exchangeRankingsEmpty: 'このタイムフレームの取引所データはまだありません。後ほどご確認ください。',
   exchangeRankingsNote:
-    '各取引所の最新の検証済みリーダーボードスナップショットから算出。人数は選択期間における取引所自身のボードの全掲載数で、各取引所ページに表示されるArena公開ランキングの人数より多い場合があります。コピー損益は取引所の通貨ごとに集計し、通貨をまたいで合算することはありません。',
+    '人数は選択期間における取引所自身のボードの全掲載数で、各取引所ページに表示されるArenaランキングの人数より多い場合があります。',
   exchangeRankingsProductSpot: '現物',
   exchangeRankingsProductFutures: '先物',
   exchangeRankingsProductCfd: 'CFD',
@@ -5669,8 +5665,8 @@ const ja = {
   apiPlanProName: 'API Pro',
   apiDocsHeroSubtitle:
     '{boards}にわたる暗号資産トレーダーランキング。リスク調整スコア、資産曲線、パフォーマンスデータ — 各トレーダーに最終更新時刻を表示します。',
-  apiDocsBoardsLive: '稼働中の公開ソースボード',
-  apiDocsBoardsCount: '{count}以上の稼働中ソースボード',
+  apiDocsBoardsLive: '稼働中の公開取引所ランキング',
+  apiDocsBoardsCount: '{count}以上の稼働中の取引所ランキング',
   apiDocsQuickStart: 'クイックスタート',
   apiDocsAuthentication: '認証',
   apiDocsAuthDesc:
@@ -5752,7 +5748,7 @@ const ja = {
   termsKeyPoint4: 'アカウントはいつでも削除でき、当社の責任は法律で認められる範囲に限定されます。',
   termsSec1Title: '1. サービスの説明',
   termsSec1Body:
-    'Arena は暗号資産トレーダーのランキングおよびパフォーマンス分析プラットフォームです。現在の CEX・DEX・オンチェーンのソースボードから公開データを集約し、Arena Score アルゴリズムでランキングを算出します。',
+    'Arena は暗号資産トレーダーのランキングおよびパフォーマンス分析プラットフォームです。現在の CEX・DEX・オンチェーンのランキングから公開データを集約し、Arena Score アルゴリズムでランキングを算出します。',
   termsSec1Warning:
     '重要: Arena は投資顧問サービスではありません。本プラットフォームで提供されるランキングおよびデータは、金融アドバイス、取引の推奨、または取引の勧誘を構成するものではありません。投資判断を行う前に、必ずご自身で調査してください。',
   termsSec2Title: '2. 免責事項',
@@ -5838,17 +5834,17 @@ const ja = {
     '本プライバシーポリシーに関するご質問やご懸念は、次の宛先までメッセージをお送りください:',
   methodologyTitle: '算定方法',
   methodologySubtitle:
-    'Arena が稼働中ソースボードの暗号資産トレーダーを順位付けする方法 — 透明・データ駆動・更新時刻を表示',
+    'Arena が稼働中の取引所ランキングの暗号資産トレーダーを順位付けする方法 — 透明・データ駆動・更新時刻を表示',
   methodologyBackRankings: 'ランキングに戻る',
   methodologyKeyPoint1:
     'Arena Score（0〜100）は、単純な ROI ではなくリスク調整後のパフォーマンスを測定します。',
   methodologyKeyPoint2:
-    '稼働中の CEX・DEX・オンチェーンのソースボードから公開データを集約します。リーダーボードは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。',
+    '稼働中の CEX・DEX・オンチェーンのランキングから公開データを集約します。リーダーボードは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。',
   methodologyKeyPoint3: '長期的な一貫性を重視: 90日が70%、30日が25%、7日が5%の重み付けです。',
   methodologyKeyPoint4: 'tanh 正規化、外れ値チェック、サーバー側計算により不正操作を防止します。',
   methodologySec1Title: 'データソース',
   methodologySec1Intro:
-    'Arena は、現在ランキングに表示される公開ソースボードのデータを集約します。対象には以下が含まれます:',
+    'Arena は、現在ランキングに表示される公開取引所ランキングのデータを集約します。対象には以下が含まれます:',
   methodologySec1List:
     'CEX: 先物・現物・CFD のリーダーボード\nオンチェーン: DEX とオンチェーンウォレットのリーダーボード\n実際に公開中のソースはランキングのソースフィルターで確認できます。鮮度・品質ゲートを通過しないソースはランキングに表示されません',
   methodologySec1Outro: 'データは各取引所の公式公開 API と公開ランキングページから収集しています。',
@@ -5875,7 +5871,7 @@ const ja = {
   methodologySec5List:
     'トレーダー自身の PnL を報告する取引所もあれば、フォロワーのコピートレード PnL を報告する取引所もあります\nROI は比率（0.25）または百分率（25%）で表される場合があります\n未実現 PnL を含む取引所もあれば、実現済みのみの取引所もあります',
   methodologySec5Outro:
-    'Arena はデータ取り込み時に、すべての値を一貫した形式（ROI は百分率、PnL は米ドル）に正規化します。取引所ごとの trustWeight 係数が、データ品質と報告基準に応じて調整を行います。',
+    'Arena はデータ取り込み時に、すべての値を一貫した形式（ROI は百分率、PnL は米ドル）に正規化します。さらに、取引所ごとのデータ品質と報告基準に応じてスコアに重みを付けます。',
   methodologySec6Title: '不正操作防止策',
   methodologySec6List:
     'tanh 正規化: 極端な ROI 値を抑制します。10,000% の ROI は 1,000% よりわずかに高いスコアにしかなりません\n外れ値検出: 統計的チェックにより、スナップショット間の ROI や PnL の異常な変動を検出します\n最低要件: トレーダーは最低取引回数およびデータ利用可能性のしきい値を満たす必要があります\nサーバー側計算: スコアは当社サーバー上で計算され、自己申告はできません\nデータ鮮度フィルター: 鮮度のしきい値内のデータのみがランキングに反映されます',
@@ -5883,7 +5879,7 @@ const ja = {
   methodologySec7Intro:
     '当社は、データで分かること・分からないことについて透明であるべきだと考えています:',
   methodologySec7List:
-    '取引所 API には、プラットフォームによって1〜6時間の遅延が生じる場合があります\n一部の取引所はすべての指標（最大ドローダウン、シャープレシオなど）を公開していません\n地域制限により、特定の取引所で一時的にデータが欠落する場合があります\nDEX データはブロックチェーンのインデクサーに依存しており、混雑時には遅延する場合があります\nランキングは過去の実績のみを反映し、将来の成果を予測するものではありません',
+    '取引所 API には、プラットフォームによって1〜6時間の遅延が生じる場合があります\n一部の取引所はすべての指標（最大ドローダウン、シャープレシオなど）を公開していません\n地域制限により、特定の取引所で一時的にデータが欠落する場合があります\nDEX データはブロックチェーンのインデクサーに依存しており、混雑時には遅延する場合があります\nランキングは過去の実績のみを反映し、将来の成果を予測するものでも投資助言でもありません',
   methodologySec8Title: 'よくある質問',
   methodologyFaqQ1: 'Q: お気に入りのトレーダーのスコアが予想より低いのはなぜですか？',
   methodologyFaqA1:
@@ -5896,13 +5892,10 @@ const ja = {
     'A: はい、それが Arena Score の主な目的です。ただし、最も正確に比較するには、データ報告基準がプラットフォームによって異なるため、取引所別のランキングも併せて確認することをお勧めします。',
   methodologyFaqQ4: 'Q: 取引所でフォローしているトレーダーが Arena に表示されないのはなぜですか？',
   methodologyFaqA4:
-    'A: 公開ソースボードから上位のトレーダーを取得します。トレーダーが公開ランキングに含まれていない場合やデータが不十分な場合は、表示されないことがあります。',
+    'A: 公開取引所ランキングから上位のトレーダーを取得します。トレーダーが公開ランキングに含まれていない場合やデータが不十分な場合は、表示されないことがあります。',
   methodologyFaqQ5: 'Q: Arena Score は ROI と同じですか？',
   methodologyFaqA5:
     'A: いいえ。Arena Score は ROI、絶対 PnL、データ品質の要素を組み合わせた総合指標です。ROI は中程度でも安定して大きな利益を上げるトレーダーは、ROI が極端に高くても PnL が小さいトレーダーより高いスコアになる場合があります。',
-  methodologyFaqQ6: 'Q: Arena は取引シグナルや助言を提供しますか？',
-  methodologyFaqA6:
-    'A: いいえ。Arena はデータプラットフォームです。当社は過去の実績データに基づいてトレーダーをランク付けします。金融アドバイス、取引シグナル、推奨は提供しません。必ずご自身で調査してください。',
   disclaimerKeyPoint1:
     'Arena はデータとランキングを情報提供のみを目的として提供します。金融アドバイスではありません。',
   disclaimerKeyPoint2: '暗号資産取引には重大なリスクが伴い、過去の実績は将来の成果を保証しません。',
