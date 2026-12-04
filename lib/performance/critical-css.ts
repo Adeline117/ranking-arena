@@ -307,7 +307,7 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
   .ssr-t .ssr-pagination{display:none}
   .ssr-filter-bar{display:block;height:57px}
   .ssr-ranking-body{display:block}
-  .mrow-head,.mrow{display:grid;grid-template-columns:24px minmax(0,1fr) 44px 84px;column-gap:10px;align-items:center;width:100%;max-width:100%;padding:0 12px}
+  .mrow-head,.mrow{display:grid;grid-template-columns:24px minmax(0,1fr) 44px 84px;column-gap:8px;align-items:center;width:100%;max-width:100%;padding:0 12px}
   .mrow-head{height:32px;border-bottom:1px solid var(--color-border-primary);color:var(--color-text-tertiary);font-size:11px;font-weight:600;letter-spacing:.04em;line-height:1;text-transform:uppercase;white-space:nowrap}
   .mrow-head>span:first-child,.mrow-head-score{text-align:center}
   .mrow-head-trader{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;height:100%}
@@ -326,12 +326,18 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
   .mrow-rank{display:flex;align-items:center;justify-content:center;min-width:0;color:var(--color-text-tertiary);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
   .mrow-top .mrow-rank{color:var(--color-text-primary)}
   .mrow-rank .ssr-rank-medal,.mrow-rank .ssr-rank-number{width:auto;height:auto;background:none;color:inherit;font-size:13px;font-weight:700}
-  .mrow-trader{display:flex;align-items:center;gap:10px;min-width:0}
+  .mrow-trader{display:flex;align-items:center;gap:8px;min-width:0}
   .mrow-trader .ssr-trader-avatar{width:32px;height:32px;min-width:32px;font-size:12px}
   .mrow-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
   .mrow-name{max-width:100%;color:var(--color-text-primary);font-size:14px;font-weight:600;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* #847: a long source tag is cut with an ellipsis, never drawn over the Score. */
   .mrow-tag{max-width:100%;padding:0;border:0;border-radius:0;background:none;color:var(--color-text-tertiary);font-size:11px;font-weight:500;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* #907: the update time is never cut ("3小…"). The exchange part gives way
+     first, and below 380px the product type is dropped to make room. */
+  .mrow-tag-split{display:flex}
+  .mrow-tag-src{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .mrow-tag-time{flex:0 0 auto;white-space:pre}
+  @media(max-width:379px){.mrow-tag-split .mrow-tag-type{display:none}}
   .mrow-score-cell{display:flex;align-items:center;justify-content:center;min-width:0}
   /* !important only to beat ScoreMiniBar's inline display:flex in the SSR cell. */
   .mrow-score-cell>:not(.mrow-score){display:none!important}

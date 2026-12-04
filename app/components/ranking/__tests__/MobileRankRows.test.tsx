@@ -57,6 +57,36 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     expect(link.querySelector('.glass-card, .trader-card-contained')).toBeNull()
   })
 
+  it('keeps the update time in its own part so only the source label can be cut (#907)', () => {
+    render(
+      <TraderMobileRow
+        trader={{ ...trader, source_as_of: '2026-12-03T08:00:00.000Z' }}
+        rank={2}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    const tag = screen.getByRole('link').querySelector('.mrow-tag')!
+    const time = tag.querySelector('time')!
+
+    expect(tag).toHaveClass('mrow-tag-split')
+    expect(tag.querySelector('.mrow-tag-src')).toHaveTextContent(/^Binance · Futures$/)
+    expect(tag.querySelector('.mrow-tag-type')).toHaveTextContent('· Futures')
+    expect(tag.querySelector('.mrow-tag-time')).toContainElement(time)
+    expect(tag.querySelector('.mrow-tag-src')).not.toContainElement(time)
+    expect(time).toHaveAttribute('datetime', '2026-12-03T08:00:00.000Z')
+    expect(time.textContent).not.toBe('')
+  })
+
+  it('renders a row without a capture time as one plain source label', () => {
+    render(
+      <TraderMobileRow trader={trader} rank={2} language="en" parseSourceInfo={parseSourceInfo} />
+    )
+    const tag = screen.getByRole('link').querySelector('.mrow-tag')!
+    expect(tag).not.toHaveClass('mrow-tag-split')
+    expect(tag.querySelector('time')).toBeNull()
+  })
+
   it('labels a profitable-days win rate (#630) and nothing for the per-trade default', () => {
     const { rerender } = render(
       <TraderMobileRow

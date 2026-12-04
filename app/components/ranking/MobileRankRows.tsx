@@ -352,16 +352,21 @@ export const TraderMobileRow = memo(
               <span className="mrow-name">
                 <HighlightedName text={displayName} query={searchQuery} />
               </span>
-              <span className="mrow-tag">
-                {sourceInfo.exchange} · {sourceInfo.type}
-                {isIdleWindow && (
-                  <span className="rank-idle-window" data-testid="idle-window-label">
-                    {' · '}
-                    {t('noTradingThisPeriod')}
-                  </span>
-                )}
+              <span className={`mrow-tag${provenance ? ' mrow-tag-split' : ''}`}>
+                <span className="mrow-tag-src">
+                  {sourceInfo.exchange}
+                  <span className="mrow-tag-type"> · {sourceInfo.type}</span>
+                  {isIdleWindow && (
+                    <span className="rank-idle-window" data-testid="idle-window-label">
+                      {' · '}
+                      {t('noTradingThisPeriod')}
+                    </span>
+                  )}
+                </span>
+                {/* #907: the time is its own non-shrinking part, so a long
+                    source label is what gets the ellipsis. */}
                 {provenance && (
-                  <>
+                  <span className="mrow-tag-time">
                     {' · '}
                     <time
                       className="row-data-as-of"
@@ -371,7 +376,7 @@ export const TraderMobileRow = memo(
                     >
                       {provenance.short}
                     </time>
-                  </>
+                  </span>
                 )}
               </span>
             </span>
