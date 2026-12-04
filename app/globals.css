@@ -3024,16 +3024,42 @@ input[type='search']::-webkit-search-cancel-button:hover {
     padding-left: 6px !important;
     padding-right: 6px !important;
   }
-  .exch-top-name {
-    max-width: 32vw;
+  /* #907: on a phone the table is exactly as wide as the page — rank, trader,
+     score and ROI; the PnL column and the chevron carry .hide-mobile. Fixed
+     layout: three fixed columns (64 + 86 + 86 = 236px), the trader column
+     takes the rest (92px at 360, 122px at 390) and its name truncates. */
+  .exch-top-table {
+    table-layout: fixed;
   }
-  /* The phone table has no width to spare for the placeholder. */
-  .exch-top-avatar {
-    display: none;
+  /* A long translated header wraps instead of spilling into the next column. */
+  .exch-top-table th {
+    white-space: normal;
+  }
+  .exch-top-col-rank {
+    width: 64px;
+  }
+  .exch-top-col-score,
+  .exch-top-col-roi {
+    width: 86px;
+  }
+  .exch-top-col-trader {
+    overflow: hidden;
+  }
+  .exch-top-trader {
+    display: flex;
+    min-width: 0;
   }
   /* The row height is the tap target; the name link need not be 44px wide. */
   .exch-top-link {
     min-width: 0;
+    max-width: 100%;
+  }
+  .exch-top-name {
+    max-width: 100%;
+  }
+  /* The phone table has no width to spare for the placeholder. */
+  .exch-top-avatar {
+    display: none;
   }
 }
 /* #847: the hero is a sign-up pitch — not shown to a signed-in visitor. The
