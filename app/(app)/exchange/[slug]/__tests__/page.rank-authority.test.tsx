@@ -191,7 +191,7 @@ describe('exchange landing page public rank authority', () => {
   })
 
   it('does not query raw retained observations for a quarantined exchange', async () => {
-    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'bingx' }) })
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'bingx_spot' }) })
 
     expect(mockFrom).not.toHaveBeenCalled()
     expect(metadata.description).not.toEqual(expect.stringContaining('ranked BingX traders'))

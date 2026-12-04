@@ -149,7 +149,7 @@ describe('GET /api/traders/idle-count', () => {
   })
 
   it('answers zero for a quarantined source without reading the database', async () => {
-    const { body } = await call('?exchange=bingx')
+    const { body } = await call('?exchange=bingx_spot')
     expect(body.data).toEqual({ count: 0 })
     expect(mockSupabaseQuery).not.toHaveBeenCalled()
   })
