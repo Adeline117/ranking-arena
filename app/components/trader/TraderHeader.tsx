@@ -265,7 +265,7 @@ export default function TraderHeader({
     >
       {/* Profile Info — compact single-row layout */}
       <Box
-        className="profile-header-info"
+        className="profile-header-info trader-header-info"
         style={{
           display: 'flex',
           alignItems: 'center',

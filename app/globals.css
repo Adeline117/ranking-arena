@@ -3298,10 +3298,32 @@ html[data-signed-in] #ssr-hero-shell {
     max-width: 100%;
   }
 
-  /* Trader name row: on mobile, let name take full width so badges wrap below */
+  /* Trader name row (#907): the name and its copy button share the first line.
+     The name gives up 50px (44px button + 6px gap) and truncates; badges wrap
+     below when they do not fit. Before, a full-width name pushed the copy
+     button onto a line of its own. */
   .trader-name-badges-row .trader-name-truncate {
-    flex: 0 0 100% !important;
-    max-width: 100% !important;
+    flex: 0 1 auto !important;
+    max-width: calc(100% - 50px) !important;
+  }
+  /* The avatar lines up with that first line (44px tall, set by the copy
+     button) instead of floating at the middle of name + badges + subtitle. */
+  .profile-header .trader-header-info {
+    align-items: flex-start !important;
+  }
+  /* Avatar centred on the 44px line: 40px avatar, 36px at <=480, 32px at <=400. */
+  .profile-header .trader-header-info > :first-child {
+    margin-top: 2px;
+  }
+  @media (max-width: 480px) {
+    .profile-header .trader-header-info > :first-child {
+      margin-top: 4px;
+    }
+  }
+  @media (max-width: 400px) {
+    .profile-header .trader-header-info > :first-child {
+      margin-top: 6px;
+    }
   }
 
   /* Market overview bar: ensure no page-level horizontal scroll */
