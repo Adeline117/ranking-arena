@@ -68,6 +68,8 @@ const LS_KEY_DENSITY = 'arena.ranking.density'
 
 import { useDebounce } from '@/lib/hooks/useDebounce'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
+import { NULL_DISPLAY } from '@/lib/utils/format'
+import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 
 // ExportRankingButton moved to RankingFilters.tsx
 
@@ -316,22 +318,33 @@ function RankingTableInner(props: {
     localStorage.setItem(LS_KEY_COLUMNS, JSON.stringify(DEFAULT_VISIBLE_COLUMNS))
   }
 
+  // #907: when no loaded row has a PnL that can be shown (no value, or a
+  // settlement currency that is not verified — a whole board can be like that),
+  // the desktop PnL column is dropped instead of printing "—" on every row.
+  // The user's own column choice (visibleColumns) is left untouched.
+  const shownColumns = React.useMemo(() => {
+    const pnlColumnEmpty =
+      traders.length > 0 &&
+      traders.every((trader) => formatVerifiedPnl(trader.pnl, trader.pnl_currency) === NULL_DISPLAY)
+    return pnlColumnEmpty ? visibleColumns.filter((col) => col !== 'pnl') : visibleColumns
+  }, [traders, visibleColumns])
+
   const desktopGridTemplate = React.useMemo(() => {
     let template = '40px minmax(140px, 1.5fr)'
-    if (visibleColumns.includes('score')) template += ' 58px'
-    if (visibleColumns.includes('roi')) template += ' 96px'
+    if (shownColumns.includes('score')) template += ' 58px'
+    if (shownColumns.includes('roi')) template += ' 96px'
     // #847: 120px — "▲+200.0K USDT" / "▼-999.99M USDC" (value + verified
     // currency) is ~105px in the 13px mono face; at 80px it ran into the ROI.
-    if (visibleColumns.includes('pnl')) template += ' 120px'
-    if (visibleColumns.includes('winrate')) template += ' 64px'
-    if (visibleColumns.includes('mdd')) template += ' 64px'
-    if (visibleColumns.includes('sharpe')) template += ' 64px'
-    if (visibleColumns.includes('sortino')) template += ' 70px'
-    if (visibleColumns.includes('style')) template += ' 80px'
-    if (visibleColumns.includes('followers')) template += ' 70px'
-    if (visibleColumns.includes('trades')) template += ' 70px'
+    if (shownColumns.includes('pnl')) template += ' 120px'
+    if (shownColumns.includes('winrate')) template += ' 64px'
+    if (shownColumns.includes('mdd')) template += ' 64px'
+    if (shownColumns.includes('sharpe')) template += ' 64px'
+    if (shownColumns.includes('sortino')) template += ' 70px'
+    if (shownColumns.includes('style')) template += ' 80px'
+    if (shownColumns.includes('followers')) template += ' 70px'
+    if (shownColumns.includes('trades')) template += ' 70px'
     return template
-  }, [visibleColumns])
+  }, [shownColumns])
 
   // Min-width for the desktop grid = sum of every column at its template size
   // (name column at its 140px floor) + gaps + horizontal padding. Drives the
@@ -342,21 +355,21 @@ function RankingTableInner(props: {
   // background + bottom border even in the overflow region.
   const desktopGridMinWidth = React.useMemo(() => {
     const widths: number[] = [40, 140] // rank, name (floor)
-    if (visibleColumns.includes('score')) widths.push(58)
-    if (visibleColumns.includes('roi')) widths.push(96)
-    if (visibleColumns.includes('pnl')) widths.push(120)
-    if (visibleColumns.includes('winrate')) widths.push(64)
-    if (visibleColumns.includes('mdd')) widths.push(64)
-    if (visibleColumns.includes('sharpe')) widths.push(64)
-    if (visibleColumns.includes('sortino')) widths.push(70)
-    if (visibleColumns.includes('style')) widths.push(80)
-    if (visibleColumns.includes('followers')) widths.push(70)
-    if (visibleColumns.includes('trades')) widths.push(70)
+    if (shownColumns.includes('score')) widths.push(58)
+    if (shownColumns.includes('roi')) widths.push(96)
+    if (shownColumns.includes('pnl')) widths.push(120)
+    if (shownColumns.includes('winrate')) widths.push(64)
+    if (shownColumns.includes('mdd')) widths.push(64)
+    if (shownColumns.includes('sharpe')) widths.push(64)
+    if (shownColumns.includes('sortino')) widths.push(70)
+    if (shownColumns.includes('style')) widths.push(80)
+    if (shownColumns.includes('followers')) widths.push(70)
+    if (shownColumns.includes('trades')) widths.push(70)
     const cols = widths.reduce((a, b) => a + b, 0)
     const gaps = (widths.length - 1) * parseInt(ROW_GAP, 10)
     const padding = 2 * parseInt(ROW_PADDING_X, 10)
     return cols + gaps + padding
-  }, [visibleColumns])
+  }, [shownColumns])
 
   // Grid template + hidden-column flags are driven by a CSS variable and
   // data-attributes on the .ranking-table-container element (see globals.css).
@@ -377,10 +390,10 @@ function RankingTableInner(props: {
       'trades',
     ] as const
     for (const col of cols) {
-      if (!visibleColumns.includes(col)) attrs[`data-hide-${col}`] = ''
+      if (!shownColumns.includes(col)) attrs[`data-hide-${col}`] = ''
     }
     return attrs
-  }, [visibleColumns])
+  }, [shownColumns])
 
   const handleSort = (col: SortColumn, dirOverride?: SortDir) => {
     const newDir =
