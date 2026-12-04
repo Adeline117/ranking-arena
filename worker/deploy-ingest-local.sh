@@ -361,13 +361,15 @@ pm2_snapshot() {
       if (apps.length !== 1) process.exit(41)
       const app = apps[0]
       // A stopped entry written by an older PM2 carries neither `pid` nor
-      // `instances`. A stopped process has no pid, and a fork-mode entry is a
-      // single instance, so those two absences have exactly one meaning. Any
-      // other state keeps the fields mandatory.
+      // `instances`, and an entry restored by `pm2 resurrect` after a host
+      // reboot carries no `instances` either, even while online (#929). A
+      // stopped process has no pid, and a fork-mode entry is always a single
+      // instance, so those absences have exactly one meaning. Cluster mode
+      // and every other field stay mandatory.
       const stopped = app.pm2_env?.status === "stopped"
       const legacyPid = stopped && app.pid === undefined ? 0 : app.pid
       const legacyInstances =
-        stopped && app.pm2_env?.instances === undefined && app.pm2_env?.exec_mode === "fork_mode"
+        app.pm2_env?.instances === undefined && app.pm2_env?.exec_mode === "fork_mode"
           ? 1
           : app.pm2_env?.instances
       const values = [
