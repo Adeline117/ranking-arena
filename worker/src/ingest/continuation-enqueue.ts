@@ -13,13 +13,16 @@
  * and enqueue the hop again.
  */
 
+import type { JobsOptions } from 'bullmq'
+import type { TierJobData } from './queues'
+
 interface ContinuationJob {
   getState(): Promise<string>
   remove(): Promise<unknown>
 }
 
-interface ContinuationQueue<Data, Options> {
-  add(name: string, data: Data, opts: Options): Promise<unknown>
+interface ContinuationQueue {
+  add(name: string, data: TierJobData, opts: JobsOptions): Promise<unknown>
 }
 
 const FINISHED_STATES = new Set(['failed', 'completed'])
@@ -33,11 +36,11 @@ function isContinuationJob(job: unknown): job is ContinuationJob {
   )
 }
 
-export async function enqueueContinuation<Data, Options extends { jobId: string }>(
-  queue: ContinuationQueue<Data, Options>,
+export async function enqueueContinuation(
+  queue: ContinuationQueue,
   name: string,
-  data: Data,
-  opts: Options
+  data: TierJobData,
+  opts: JobsOptions & { jobId: string }
 ): Promise<void> {
   const job = await queue.add(name, data, opts)
   if (!isContinuationJob(job)) return
