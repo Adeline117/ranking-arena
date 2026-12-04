@@ -299,17 +299,27 @@ export function PostCard({
                 onClick={(e) => e.stopPropagation()}
                 title={`@${name.label}`}
                 style={{
+                  // Mobile gives every link a 44px tap box. Centre the handle in
+                  // it, otherwise it sits half a line above time/comments/likes.
+                  display: 'inline-flex',
+                  alignItems: 'center',
                   fontSize: tokens.typography.fontSize.xs,
                   color: 'var(--color-text-secondary)',
                   textDecoration: 'none',
                   fontWeight: 700,
                   minWidth: 0,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
                 }}
               >
-                @{name.label}
+                <span
+                  style={{
+                    minWidth: 0,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  @{name.label}
+                </span>
               </Link>
             ) : (
               <Text

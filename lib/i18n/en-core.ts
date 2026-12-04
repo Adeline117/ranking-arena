@@ -79,6 +79,7 @@ const enCore = {
   followers: 'Followers',
   noData: 'No data yet, try refreshing later',
   noResults: 'No results found, try different keywords',
+  noTitle: 'Untitled',
   noMatchingResults: 'No matching results',
   loadFailed: 'Failed to load, tap to retry',
   loadMore: 'Load More',

@@ -204,6 +204,7 @@ const zhCore = {
   noMatchingResults: '没有匹配的结果',
   noPermission: '暂无权限访问此内容',
   noResults: '未找到匹配内容，换个关键词试试',
+  noTitle: '无标题',
   noTraderData: '暂无交易员数据，请稍后刷新',
   none: '暂无',
   notAvailable: 'N/A',
