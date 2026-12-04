@@ -266,8 +266,10 @@ export function bingxDetailRoute(
  * Harvest ONE record surface from the trader detail SPA: navigate (uid +
  * apiIdentity route the API account), then capture the browser's own signed
  * response — the sign covers the URL query so a plain replay 401s (code
- * 100005). `tabLabel` triggers tab-lazy surfaces (Trades/Copier Data);
- * positions load on the default tab. Returns the parsed JSON or null.
+ * 100005). `tabLabel` triggers tab-lazy surfaces. Every record surface is
+ * tab-lazy: since 2026-12 the page opens on "Overview" and only requests
+ * current-position after the "Positions" tab is clicked (live probe, #917).
+ * Returns the parsed JSON or null.
  */
 async function harvestRecordSurface(
   session: FetchSession,
@@ -401,7 +403,7 @@ const bingxAdapter: SourceAdapter = {
       exchangeTraderId,
       traderMeta,
       POSITION_RE,
-      null
+      'Positions'
     )
     if (payload === null) return { pages: [], fetchedAt }
     return { pages: [{ pageIndex: 1, payload, url, fetchedAt }], fetchedAt }

@@ -149,4 +149,33 @@ describe('bingxDetailRoute', () => {
       'https://bingx.com/en/CopyTrading/1316650541126967299?accountEnum=BINGX_SWAP_FUTURES&apiIdentity=1413302534032539651',
     ])
   })
+
+  it('clicks the Positions tab, which is where current-position is requested', async () => {
+    const clicked: string[] = []
+    const recording = {
+      sourceSlug: src.slug,
+      page: async () => ({
+        goto: async () => null,
+        evaluate: async () => undefined,
+        getByText: (label: string) => ({
+          first: () => ({
+            click: async () => {
+              clicked.push(label)
+            },
+          }),
+        }),
+      }),
+      capture: async () => ({
+        first: async () => ({ responseJson: fixture('records-positions.json') }),
+        dispose: () => undefined,
+      }),
+    } as unknown as FetchSession
+    const bundle = await bingxAdapter.getPositions!(
+      recording,
+      src,
+      '1316650541126967299_1413302534032539651'
+    )
+    expect(clicked).toEqual(['Positions'])
+    expect(bundle.pages).toHaveLength(1)
+  })
 })
