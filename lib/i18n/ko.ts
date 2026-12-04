@@ -4356,8 +4356,6 @@ const ko = {
   statusDisruption: '서비스 중단',
   statusComponentsOperational: '{m}개 중 {n}개 서비스 정상',
   statusActiveIncidents: '진행 중인 장애',
-  statusNoIncidents: '진행 중인 장애 없음',
-  statusNoIncidentsDesc: '모니터링 중인 모든 서비스와 데이터 피드가 정상 작동 중입니다.',
   statusServices: '서비스 상태',
   statusComponentWebsite: '웹사이트',
   statusComponentData: '데이터 서비스',

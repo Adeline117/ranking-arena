@@ -4506,8 +4506,6 @@ const en = {
   statusDisruption: 'Service Disruption',
   statusComponentsOperational: '{n} of {m} services operating normally',
   statusActiveIncidents: 'Active Incidents',
-  statusNoIncidents: 'No active incidents',
-  statusNoIncidentsDesc: 'All monitored services and data feeds are operating normally.',
   statusServices: 'Services',
   statusComponentWebsite: 'Website',
   statusComponentData: 'Data service',

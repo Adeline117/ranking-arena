@@ -4567,8 +4567,6 @@ const ja = {
   statusDisruption: 'サービス障害',
   statusComponentsOperational: '{m} 件中 {n} 件のサービスが正常',
   statusActiveIncidents: '発生中の障害',
-  statusNoIncidents: '発生中の障害はありません',
-  statusNoIncidentsDesc: '監視中のすべてのサービスとデータフィードは正常に稼働しています。',
   statusServices: 'サービス状況',
   statusComponentWebsite: 'ウェブサイト',
   statusComponentData: 'データサービス',

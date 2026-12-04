@@ -4398,8 +4398,6 @@ const zh = {
   statusDisruption: '服务中断',
   statusComponentsOperational: '{m} 项服务中 {n} 项正常',
   statusActiveIncidents: '当前事件',
-  statusNoIncidents: '无进行中的事件',
-  statusNoIncidentsDesc: '所有受监控的服务和数据源均正常运行。',
   statusServices: '服务状态',
   statusComponentWebsite: '网站服务',
   statusComponentData: '数据服务',
