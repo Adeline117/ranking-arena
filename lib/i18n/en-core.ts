@@ -348,7 +348,7 @@ const enCore = {
   footerContact: 'Contact',
   footerHelp: 'Help',
   footerStatus: 'Status',
-  footerSlogan: 'All rankings in crypto',
+  footerSlogan: 'Crypto Trader Leaderboard',
   footerDisclaimerText:
     'Data provided is for informational purposes only and does not constitute investment advice. Cryptocurrency trading involves significant risk.',
   footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',

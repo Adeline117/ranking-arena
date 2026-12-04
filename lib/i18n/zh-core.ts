@@ -113,7 +113,7 @@ const zhCore = {
   footerPrivacy: '隐私政策',
   footerProduct: '产品',
   footerRankings: '排行榜',
-  footerSlogan: '加密万物排行榜',
+  footerSlogan: '加密交易员排行榜',
   footerStatus: '系统状态',
   footerTerms: '服务条款',
   foundingMemberBannerCta: '立即获取',
@@ -353,7 +353,7 @@ const zhCore = {
   youAreOffline: '您已离线',
   checkNetworkAndRetryOffline: '请检查您的网络连接后重试。部分已缓存的内容可能仍可访问。',
   retryConnection: '重试连接',
-  arenaTagline: 'Arena — 加密万物排行榜',
+  arenaTagline: 'Arena — 加密交易员排行榜',
   // /saved hub + 自选/收藏标题 — 首屏可见标题,放入 core 避免原始 key 闪烁。
   savedHubTitle: '我的收藏',
   savedTabTraders: '自选交易员',

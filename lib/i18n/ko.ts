@@ -1941,7 +1941,7 @@ const ko = {
   loginContextNotifications: '로그인하면 알림을 확인할 수 있습니다',
   loginContextApi: '로그인하면 API 액세스를 관리할 수 있습니다',
   loginCreateAccount: '계정 만들기',
-  loginSubtitle: 'Arena는 암호화폐의 모든 것을 순위화합니다',
+  loginSubtitle: 'Arena - 암호화폐 트레이더 리더보드',
   loginValueProp1: '현재 90일 순위에 트레이더 {count}명',
   loginValueProp1NoCount: '현재 90일 순위에 오른 트레이더',
   loginValueProp2: '현재 운영 중인 랭킹 소스 보드 {count}개의 성과 비교',
@@ -2976,7 +2976,7 @@ const ko = {
 
   // About page
   aboutTitle: 'Arena 소개',
-  aboutSubtitle: '암호화폐 트레이더를 위한 오픈 순위 플랫폼',
+  aboutSubtitle: '암호화폐 트레이더 리더보드',
   aboutIntroTitle: 'Arena란?',
   aboutIntroP1:
     'Arena는 데이터 기반 암호화폐 트레이더 순위 플랫폼입니다. 운영 중인 CEX, DEX 및 온체인 소스 보드의 수천 개 공개 트레이더 기록을 순위화합니다.',
@@ -4198,7 +4198,7 @@ const ko = {
   footerContact: '문의',
   footerHelp: '도움말',
   footerStatus: '상태',
-  footerSlogan: '암호화폐의 모든 순위',
+  footerSlogan: '암호화폐 트레이더 리더보드',
   footerDisclaimerText:
     '제공되는 데이터는 정보 제공 목적으로만 사용되며 투자 조언을 구성하지 않습니다. 암호화폐 거래에는 상당한 위험이 수반됩니다.',
   footerLegalEntity: 'Arena Team · 연락처: adelinewen1107@outlook.com',

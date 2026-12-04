@@ -1976,7 +1976,7 @@ const zh = {
   loginContextNotifications: '登录后即可查看你的通知',
   loginContextApi: '登录后即可管理 API 访问',
   loginCreateAccount: '创建账号',
-  loginSubtitle: 'Arena — 加密世界的全面排行',
+  loginSubtitle: 'Arena — 加密交易员排行榜',
   loginValueProp1: '当前 90 天榜单覆盖 {count} 名交易员',
   loginValueProp1NoCount: '当前 90 天榜单上的交易员排名',
   loginValueProp2: '跨 {count} 个当前有数据的排名来源板对比绩效与风控',
@@ -2381,7 +2381,7 @@ const zh = {
   youAreOffline: '您已离线',
   checkNetworkAndRetryOffline: '请检查网络连接，恢复联网后重试。',
   retryConnection: '重试连接',
-  arenaTagline: 'Arena — 加密万物排行榜',
+  arenaTagline: 'Arena — 加密交易员排行榜',
 
   // Onboarding page
   selectLanguage: '选择语言',
@@ -2994,7 +2994,7 @@ const zh = {
 
   // About page
   aboutTitle: '关于 Arena',
-  aboutSubtitle: '开放的加密货币交易员排名平台',
+  aboutSubtitle: '加密交易员排行榜',
   aboutIntroTitle: '什么是 Arena？',
   aboutIntroP1:
     'Arena 是一个数据驱动的加密交易员排名平台，覆盖当前有数据的 CEX、DEX 与链上来源板中的数千条公开交易员记录。',
@@ -4240,7 +4240,7 @@ const zh = {
   footerContact: '联系我们',
   footerHelp: '帮助中心',
   footerStatus: '系统状态',
-  footerSlogan: '加密万物排行榜',
+  footerSlogan: '加密交易员排行榜',
   footerDisclaimerText:
     '风险提示：加密货币交易存在重大亏损风险。过往表现不代表未来收益。Arena 仅提供数据和排名供参考，不构成投资建议。请务必自行研究。',
   footerLegalEntity: 'Arena Team · 联系邮箱: adelinewen1107@outlook.com',

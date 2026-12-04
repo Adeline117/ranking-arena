@@ -39,10 +39,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'Arena | All Rankings in Crypto',
+    default: 'Arena | Crypto Trader Leaderboard',
     template: '%s | Arena',
   },
-  description: `All rankings in crypto. Arena tracks top traders across ${sourceCoverage} — ranked by ROI, Arena Score, and PnL.`,
+  description: `Crypto trader leaderboard. Arena tracks top traders across ${sourceCoverage} — ranked by ROI, Arena Score, and PnL.`,
   metadataBase: new URL(BASE_URL),
   verification: {
     google: 'nnTiBxpNMeCgo9rCLyUbZV9Z-OE8Nr-BLh7E-o2T1R8',
@@ -82,25 +82,25 @@ export const metadata: Metadata = {
   // app/page.tsx）。语言是客户端偏好、没有独立网址，所以也不输出 hreflang。
   openGraph: {
     type: 'website',
-    title: 'Arena ranks everything in crypto',
-    description: `All rankings in crypto. Arena tracks top traders across ${sourceCoverage} — ranked by ROI, Arena Score, and PnL.`,
+    title: 'Arena - Crypto Trader Leaderboard',
+    description: `Crypto trader leaderboard. Arena tracks top traders across ${sourceCoverage} — ranked by ROI, Arena Score, and PnL.`,
     url: BASE_URL,
     siteName: 'Arena',
     locale: 'en_US',
     images: [
       {
-        url: `${BASE_URL}/api/og?title=Arena&subtitle=All+rankings+in+crypto`,
+        url: `${BASE_URL}/api/og?title=Arena&subtitle=Crypto+Trader+Leaderboard`,
         width: 1200,
         height: 630,
-        alt: 'Arena — All Rankings in Crypto',
+        alt: 'Arena - Crypto Trader Leaderboard',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Arena ranks everything in crypto',
-    description: `All rankings in crypto. Arena tracks top traders across ${sourceCoverage} — ranked by ROI, Arena Score, and PnL.`,
-    images: [`${BASE_URL}/api/og?title=Arena&subtitle=All+rankings+in+crypto`],
+    title: 'Arena - Crypto Trader Leaderboard',
+    description: `Crypto trader leaderboard. Arena tracks top traders across ${sourceCoverage} — ranked by ROI, Arena Score, and PnL.`,
+    images: [`${BASE_URL}/api/og?title=Arena&subtitle=Crypto+Trader+Leaderboard`],
     creator: '@arenafi',
     site: '@arenafi',
   },

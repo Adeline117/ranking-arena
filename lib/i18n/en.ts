@@ -2021,7 +2021,7 @@ const en = {
   loginContextNotifications: 'Sign in to see your notifications',
   loginContextApi: 'Sign in to manage your API access',
   loginCreateAccount: 'Create Account',
-  loginSubtitle: 'Arena ranks everything in crypto',
+  loginSubtitle: 'Arena - Crypto Trader Leaderboard',
   loginValueProp1: '{count} traders in the current 90-day ranking',
   loginValueProp1NoCount: 'Traders ranked across the current 90-day leaderboard',
   loginValueProp2: 'Compare performance across {count} live ranking source boards',
@@ -3090,7 +3090,7 @@ const en = {
 
   // About page
   aboutTitle: 'About Arena',
-  aboutSubtitle: 'The open ranking platform for crypto traders',
+  aboutSubtitle: 'Crypto Trader Leaderboard',
   aboutIntroTitle: 'What is Arena?',
   aboutIntroP1:
     'Arena is a data-driven crypto trader ranking platform covering thousands of public trader records across live CEX, DEX, and on-chain source boards.',
@@ -4348,7 +4348,7 @@ const en = {
   footerContact: 'Contact',
   footerHelp: 'Help',
   footerStatus: 'Status',
-  footerSlogan: 'All rankings in crypto',
+  footerSlogan: 'Crypto Trader Leaderboard',
   footerDisclaimerText:
     'Risk Disclaimer: Cryptocurrency trading involves substantial risk of loss. Past performance does not guarantee future results. Arena provides data and rankings for informational purposes only — not financial advice. Always do your own research.',
   footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',

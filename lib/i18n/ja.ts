@@ -1847,7 +1847,7 @@ const ja = {
   loginContextNotifications: 'ログインすると通知を確認できます',
   loginContextApi: 'ログインするとAPIアクセスを管理できます',
   loginCreateAccount: 'アカウントを作成',
-  loginSubtitle: 'Arenaは暗号資産のすべてをランキングします',
+  loginSubtitle: 'Arena - 暗号資産トレーダーランキング',
   loginValueProp1: '現在の90日ランキングに{count}人のトレーダー',
   loginValueProp1NoCount: '現在の90日ランキングに並ぶトレーダー',
   loginValueProp2: '{count}の稼働中ランキングソースボードで実績を比較',
@@ -2842,7 +2842,7 @@ const ja = {
   backToGroups2: 'グループに戻る',
 
   aboutTitle: 'Arenaについて',
-  aboutSubtitle: '暗号資産トレーダーのためのオープンランキングプラットフォーム',
+  aboutSubtitle: '暗号資産トレーダーランキング',
   aboutIntroTitle: 'Arenaとは？',
   aboutIntroP1:
     'Arenaはデータ駆動型の暗号資産トレーダーランキングプラットフォームです。稼働中の CEX・DEX・オンチェーンのソースボードにある数千件の公開トレーダー記録を順位付けします。',
@@ -3996,7 +3996,7 @@ const ja = {
   footerContact: 'お問い合わせ',
   footerHelp: 'ヘルプ',
   footerStatus: 'ステータス',
-  footerSlogan: '暗号資産のすべてのランキング',
+  footerSlogan: '暗号資産トレーダーランキング',
   footerDisclaimerText:
     '提供されるデータは情報提供のみを目的としており、投資助言を構成しません。暗号資産取引には重大なリスクが伴います。',
   footerLegalEntity: 'Arena Team · お問い合わせ: adelinewen1107@outlook.com',
