@@ -56,6 +56,7 @@ const ja = {
   multiChain: 'マルチチェーン',
   notifications: '通知',
   searchPlaceholder: 'トレーダー、取引所、ユーザー、投稿、グループを検索...',
+  searchPagePlaceholder: 'トレーダー・投稿・グループを検索',
   rank: '順位',
   rankWithinExchange: '取引所内順位',
   rankWithinExchangeHint:
@@ -3912,7 +3913,6 @@ const ja = {
   searchTabPeople: 'ユーザー',
   searchErrorTitle: '検索に失敗しました',
   searchTryAgainLater: '後ほどお試しください',
-  searchPrompt: 'トレーダー、取引所、ユーザー、投稿、グループを検索...',
   searchRecentSearches: '最近の検索',
   searchClearHistory: 'クリア',
   searchPopularSearches: '人気の検索',

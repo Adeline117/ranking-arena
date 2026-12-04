@@ -224,6 +224,7 @@ const enCore = {
   autoRefresh: 'Auto-refresh every 30s',
   searchTradersPlaceholder: 'Search traders...',
   searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
+  searchPagePlaceholder: 'Search traders, posts, groups',
   noTraderData: 'No trader data yet, try refreshing',
   tableView: 'Table View',
   cardView: 'Card View',

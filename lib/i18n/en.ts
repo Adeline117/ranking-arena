@@ -56,6 +56,7 @@ const en = {
   multiChain: 'Multi-Chain',
   notifications: 'Notifications',
   searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
+  searchPagePlaceholder: 'Search traders, posts, groups',
   rank: 'Rank',
   rankWithinExchange: 'Rank on exchange',
   rankWithinExchangeHint:
@@ -4248,7 +4249,6 @@ const en = {
   searchTabPeople: 'People',
   searchErrorTitle: 'Search failed',
   searchTryAgainLater: 'Please try again later',
-  searchPrompt: 'Search traders, exchanges, people, posts, and groups...',
   searchRecentSearches: 'Recent searches',
   searchClearHistory: 'Clear',
   searchPopularSearches: 'Popular searches',

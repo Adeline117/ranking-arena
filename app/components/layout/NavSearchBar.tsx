@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import { tokens } from '@/lib/design-tokens'
 import { Box } from '../base'
 import { SearchIcon } from '../ui/icons'
@@ -30,6 +31,20 @@ export default function NavSearchBar({
   // Tracks the highlighted dropdown option's id so screen readers announce
   // arrow-key movement through results (reported by SearchDropdown).
   const [activeOptionId, setActiveOptionId] = useState<string | null>(null)
+  const pathname = usePathname()
+
+  // /search has its own full-width search box. Keep the slot (the nav's centre
+  // column must not collapse) but do not render a second box above it.
+  if (pathname === '/search') {
+    return (
+      <div
+        ref={searchRef}
+        className="top-nav-search hide-mobile"
+        aria-hidden="true"
+        style={{ flex: 1, maxWidth: 600, height: 44 }}
+      />
+    )
+  }
 
   return (
     <div

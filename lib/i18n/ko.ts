@@ -56,6 +56,7 @@ const ko = {
   multiChain: '멀티체인',
   notifications: '알림',
   searchPlaceholder: '트레이더, 거래소, 사용자, 게시물, 그룹 검색...',
+  searchPagePlaceholder: '트레이더, 게시물, 그룹 검색',
   rank: '순위',
   rankWithinExchange: '거래소 내 순위',
   rankWithinExchangeHint:
@@ -4112,7 +4113,6 @@ const ko = {
   searchTabPeople: '사용자',
   searchErrorTitle: '검색 실패',
   searchTryAgainLater: '나중에 다시 시도해 주세요',
-  searchPrompt: '트레이더, 거래소, 사용자, 게시물, 그룹 검색...',
   searchRecentSearches: '최근 검색',
   searchClearHistory: '삭제',
   searchPopularSearches: '인기 검색어',

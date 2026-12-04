@@ -283,6 +283,7 @@ const zhCore = {
   scrollToTop: '返回顶部',
   search: '搜索',
   searchPlaceholder: '搜索交易员、交易所、用户、帖子和小组...',
+  searchPagePlaceholder: '搜索交易员、帖子、小组',
   searchTradersPlaceholder: '搜索交易员...',
   secondsAgo: '秒前',
   sectionLoadFailed: '该区块加载失败',
