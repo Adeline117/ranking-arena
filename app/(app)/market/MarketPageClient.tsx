@@ -82,10 +82,11 @@ function MobileOverviewTab({
 }) {
   // 手机端概览此前只有涨跌 Top5,币种表藏在第二个标签里(#695):概览直接带上
   // 与桌面同一个币种表组件(SpotMarket 本身是响应式的)。
+  const { t } = useLanguage()
   return (
     // 左右留 12px:此前内容贴屏幕边,「价格源检查于…」右侧被切(#875)。
     <div style={{ padding: `0 ${tokens.spacing[3]}` }}>
-      <SectionErrorBoundary fallbackMessage="Failed to load core metrics">
+      <SectionErrorBoundary fallbackMessage={t('marketCoreMetricsLoadFailed')}>
         <Suspense fallback={<LoadingCard height={200} />}>{coreCards}</Suspense>
       </SectionErrorBoundary>
       <div style={{ marginTop: tokens.spacing[4] }}>{coinTable}</div>
@@ -100,8 +101,9 @@ function MobileMoversTab({
   spotData?: SpotCoin[]
   initialSpotData?: SpotCoinSSR[]
 }) {
+  const { t } = useLanguage()
   return (
-    <SectionErrorBoundary fallbackMessage="Market data failed to load">
+    <SectionErrorBoundary fallbackMessage={t('marketDataLoadFailed')}>
       <Suspense fallback={<LoadingCard height={300} />}>
         <SpotMarket spotData={spotData} initialData={initialSpotData} compact />
       </Suspense>
@@ -336,19 +338,20 @@ function MarketPageContent({
       }}
     >
       {/* Compact page header — gives the page identity without pushing the
-          dense market data down. */}
+          dense market data down. 24px on top keeps the title off the nav bar. */}
       <div
+        data-testid="market-page-header"
         style={{
           maxWidth: 1400,
           margin: '0 auto',
-          padding: `${tokens.spacing[2]} ${tokens.spacing[6]} 0`,
+          padding: `${tokens.spacing[6]} ${tokens.spacing[6]} 0`,
         }}
       >
         <PageHeader title={t('market')} compact />
       </div>
 
       {/* L0: Scrolling Price Ticker */}
-      <SectionErrorBoundary fallbackMessage="Failed to load price ticker">
+      <SectionErrorBoundary fallbackMessage={t('marketPriceTickerLoadFailed')}>
         <Suspense fallback={<div style={{ height: 48 }} />}>
           <PriceTicker />
         </Suspense>
@@ -414,7 +417,7 @@ function MarketPageContent({
         >
           {/* L1: 涨跌 Top5 —— 与下方大表同一批行(#823) */}
           <section style={{ marginBottom: 24 }}>
-            <SectionErrorBoundary fallbackMessage="Failed to load core metrics">
+            <SectionErrorBoundary fallbackMessage={t('marketCoreMetricsLoadFailed')}>
               <Suspense fallback={<LoadingCard height={160} />}>{coreCards}</Suspense>
             </SectionErrorBoundary>
           </section>
@@ -422,7 +425,7 @@ function MarketPageContent({
           {/* L2: 币种大表,整宽。实时交易流与板块热力图已精简掉(#823):
               热力图只占右栏约 300px,大表 100 行时右侧留下数千像素空白。 */}
           <section style={{ marginBottom: 24 }}>
-            <SectionErrorBoundary fallbackMessage="Market data failed to load">
+            <SectionErrorBoundary fallbackMessage={t('marketDataLoadFailed')}>
               <Suspense fallback={<LoadingCard height={400} />}>
                 <MarketSpotDataGate
                   pending={spotPending}
@@ -466,6 +469,20 @@ export interface SpotCoinSSR {
   rank: number
 }
 
+/** 首屏行情加载失败时的整页报错;单独成组件以便取当前语言的文案(#897)。 */
+function MarketLoadError() {
+  const { t } = useLanguage()
+  return (
+    <div style={{ padding: '48px 16px', textAlign: 'center' }}>
+      <ErrorState
+        title={t('marketDataUnavailableTitle')}
+        description={t('marketDataUnavailableDesc')}
+        retry={() => window.location.reload()}
+      />
+    </div>
+  )
+}
+
 export default function MarketPage({
   initialSpotData,
   initialSpotDataUpdatedAt,
@@ -483,13 +500,7 @@ export default function MarketPage({
       }}
     >
       {initialError && (!initialSpotData || initialSpotData.length === 0) ? (
-        <div style={{ padding: '48px 16px', textAlign: 'center' }}>
-          <ErrorState
-            title="Market data temporarily unavailable"
-            description="We couldn't load market prices. Please try again in a moment."
-            retry={() => window.location.reload()}
-          />
-        </div>
+        <MarketLoadError />
       ) : (
         <MarketPageContent
           initialSpotData={initialSpotData}

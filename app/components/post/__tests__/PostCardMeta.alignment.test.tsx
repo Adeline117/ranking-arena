@@ -61,6 +61,11 @@ describe('post card meta alignment', () => {
     expectSingleLine(meta)
     const author = within(meta).getByText(/^@a_really_long_trader/)
     expectTruncates(author)
+    // The link centres its text in the 44px mobile tap box, so the handle
+    // shares a line with the time and counters (#908).
+    const authorLink = within(meta).getByRole('link', { name: /^@a_really_long_trader/ })
+    expect(authorLink.style.display).toBe('inline-flex')
+    expect(authorLink.style.alignItems).toBe('center')
     expect(within(meta).getByText('8 months ago')).toBeInTheDocument()
     expect(meta).toHaveTextContent('3')
     expect(meta).toHaveTextContent('7')

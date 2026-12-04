@@ -30,7 +30,7 @@ import { useAuthSession, type AuthSessionReturn } from '@/lib/hooks/useAuthSessi
 import { logger } from '@/lib/logger'
 import { trackInteraction } from '@/lib/tracking'
 import { trackEvent } from '@/lib/analytics/track'
-import { avatarSrc } from '@/lib/utils/avatar-proxy'
+import Avatar from '@/app/components/ui/Avatar'
 import dynamic from 'next/dynamic'
 import {
   buildJoinMembershipBody,
@@ -1295,45 +1295,13 @@ function RelatedGroupsSidebar({
               }}
               className="hover-slide-right"
             >
-              <Box
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: tokens.radius.md,
-                  background:
-                    'linear-gradient(135deg, var(--color-accent-primary-20) 0%, var(--color-accent-primary-10) 100%)',
-                  border: `1px solid ${tokens.colors.border.primary}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden',
-                  flexShrink: 0,
-                  position: 'relative',
-                }}
-              >
-                <Text size="sm" weight="bold" style={{ color: 'var(--color-brand-accent)' }}>
-                  {relGroup.name.charAt(0).toUpperCase()}
-                </Text>
-                {relGroup.avatar_url && (
-                  <img
-                    src={avatarSrc(relGroup.avatar_url)}
-                    alt={relGroup.name}
-                    width={40}
-                    height={40}
-                    loading="lazy"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      position: 'absolute',
-                      inset: 0,
-                    }}
-                    onError={(e) => {
-                      ;(e.currentTarget as HTMLImageElement).style.display = 'none'
-                    }}
-                  />
-                )}
-              </Box>
+              <Avatar
+                userId={relGroup.id}
+                name={relGroup.name}
+                avatarUrl={relGroup.avatar_url ?? null}
+                size={36}
+                style={{ borderRadius: tokens.radius.md }}
+              />
               <Box style={{ flex: 1, minWidth: 0 }}>
                 <Text
                   size="sm"

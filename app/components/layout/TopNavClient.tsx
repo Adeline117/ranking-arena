@@ -176,7 +176,10 @@ export default function TopNavClient() {
           (target as HTMLElement).isContentEditable)
       // Allow Cmd+K to refocus the search input if it's already focused;
       // block when user is in any OTHER editable field.
-      const isSearchInput = target instanceof HTMLInputElement && target.type === 'search'
+      // /search renders its own search box instead of the nav one.
+      const pageSearchEl = document.querySelector<HTMLInputElement>('[data-page-search-input]')
+      const isSearchInput =
+        target instanceof HTMLInputElement && (target.type === 'search' || target === pageSearchEl)
       if (inEditableField && !isSearchInput) return
 
       e.preventDefault()
@@ -186,6 +189,12 @@ export default function TopNavClient() {
         searchEl.focus()
         searchEl.select()
         setShowSearchDropdown(true)
+        return
+      }
+      // On /search: focus the page's own search box, never a second search UI.
+      if (pageSearchEl) {
+        pageSearchEl.focus()
+        pageSearchEl.select()
         return
       }
       // Mobile: search input is hidden — open the mobile overlay instead.

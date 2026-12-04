@@ -184,6 +184,47 @@ test('PR events use the merge-base range against the checked-out merge commit', 
   })
 })
 
+function staleBaseRepo(repo, prMigration) {
+  writeRepoFile(repo, 'README.md', 'base\n')
+  const staleBaseSha = commitAll(repo, 'base')
+  git(repo, ['switch', '--quiet', '--create', 'feature'])
+  if (prMigration) {
+    writeRepoFile(repo, 'supabase/migrations/20260804020202_pr_own.sql', prMigration)
+  } else {
+    writeRepoFile(repo, 'app.txt', 'pr change\n')
+  }
+  commitAll(repo, 'feature')
+  git(repo, ['switch', '--quiet', 'main'])
+  // A dangerous migration lands on main after the PR's recorded base.sha.
+  writeRepoFile(
+    repo,
+    'supabase/migrations/20260804010101_already_on_main.sql',
+    'DROP TABLE public.main_target;\n'
+  )
+  commitAll(repo, 'main moved on')
+  // refs/pull/N/merge: first parent is the current base tip.
+  git(repo, ['merge', '--quiet', '--no-ff', 'feature', '-m', 'merge feature'])
+  return staleBaseSha
+}
+
+test('PR events with a stale base.sha do not attribute base-branch migrations to the PR (#902)', () => {
+  withRepo((repo) => {
+    const staleBaseSha = staleBaseRepo(repo, null)
+    const result = runScanner(repo, { pull_request: { base: { sha: staleBaseSha } } })
+    assert.equal(result.status, 0, result.stderr || result.stdout)
+  })
+})
+
+test('PR events with a stale base.sha still block the PR own dangerous DDL (#902)', () => {
+  withRepo((repo) => {
+    const staleBaseSha = staleBaseRepo(repo, 'DROP TABLE public.pr_target;\n')
+    const result = runScanner(repo, { pull_request: { base: { sha: staleBaseSha } } })
+    assert.equal(result.status, 1, result.stderr || result.stdout)
+    assert.match(result.stderr, /pr_own\.sql/)
+    assert.doesNotMatch(result.stderr, /already_on_main/)
+  })
+})
+
 test('push events scan every commit in the before-to-after state range', () => {
   withRepo((repo) => {
     writeRepoFile(repo, 'README.md', 'base\n')

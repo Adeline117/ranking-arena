@@ -191,4 +191,44 @@ describe('status page user-facing copy (#695)', () => {
     expect(screen.getByText('Paused on 30D')).toBeInTheDocument()
     expect(screen.queryByText('Paused')).toBeNull()
   })
+
+  // #908 group 7: nothing to report means no incidents card at all (it used to
+  // be a ~270px empty card), and fixed row labels never wrap on a phone.
+  it('renders no incidents card when every check passes and nothing is paused', async () => {
+    const allGood = {
+      ...health,
+      status: 'healthy',
+      checks: {
+        ...health.checks,
+        freshness: {
+          ...health.checks.freshness,
+          status: 'pass',
+          details: {
+            ...health.checks.freshness.details,
+            sourceSummary: { total: 1, fresh: 1, stale: 0, critical: 0, unknown: 0 },
+            coverage: { expectedSourceBoards: 1, visibleSourceBoards: 1 },
+            sources: [health.checks.freshness.details.sources[0]],
+          },
+        },
+      },
+    }
+    global.fetch = jest.fn(async () => ({
+      status: 200,
+      json: async () => allGood,
+    })) as unknown as typeof fetch
+
+    render(<StatusPage />)
+    expect(await screen.findByText('Binance · Futures')).toBeInTheDocument()
+    expect(screen.queryByText('Active Incidents')).toBeNull()
+    expect(screen.queryByText('No active incidents')).toBeNull()
+
+    const label = screen.getByText('Source updates').parentElement as HTMLElement
+    expect(label.style.whiteSpace).toBe('nowrap')
+    expect(label.style.flexShrink).toBe('0')
+  })
+
+  it('still lists incidents when something is affected', async () => {
+    render(<StatusPage />)
+    expect(await screen.findByText('Active Incidents')).toBeInTheDocument()
+  })
 })
