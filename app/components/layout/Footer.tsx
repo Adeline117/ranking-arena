@@ -25,7 +25,10 @@ export default function Footer() {
     },
     {
       title: t('footerCommunity'),
-      links: [{ href: '/hot', label: t('hot') }],
+      links: [
+        { href: '/hot', label: t('hot') },
+        { href: '/groups', label: t('footerGroups') },
+      ],
     },
     {
       title: t('footerLegal'),
