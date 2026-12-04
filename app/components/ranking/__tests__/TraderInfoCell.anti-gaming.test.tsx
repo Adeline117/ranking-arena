@@ -48,17 +48,12 @@ describe('ranking row anti-gaming warning (#907)', () => {
     expect(screen.queryByText('antiGamingWinRateLabel')).not.toBeInTheDocument()
   })
 
-  it('is keyboard reachable and shows the reason while focused', () => {
+  it('adds no tab stop and draws no tooltip of its own', () => {
     renderCell({ anti_gaming_flags: ['implausible_win_rate'] })
     const badge = screen.getByRole('img', { name: 'antiGamingWinRateTip' })
 
-    expect(badge).toHaveAttribute('tabindex', '0')
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
-
+    expect(badge).not.toHaveAttribute('tabindex')
     fireEvent.focus(badge)
-    expect(screen.getByRole('tooltip')).toHaveTextContent('antiGamingWinRateTip')
-
-    fireEvent.blur(badge)
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 

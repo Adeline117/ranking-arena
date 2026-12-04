@@ -217,8 +217,7 @@ export const TraderInfoCell = memo(function TraderInfoCell({
           )}
           <VerifiedDataBadge verified={trader.is_verified_data} compact />
           {/* #907: icon only, so a flagged row is exactly as tall as the others.
-              The reason is the chip's title (hover), accessible name, and a
-              tooltip while it has keyboard focus. */}
+              The reason is the chip's title (hover) and accessible name. */}
           <AntiGamingBadge
             flags={trader.anti_gaming_flags}
             winRate={trader.win_rate}
