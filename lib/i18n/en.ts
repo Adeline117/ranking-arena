@@ -6170,7 +6170,7 @@ const en = {
   methodologySec5List:
     "Some report the trader's own PnL, others report followers' copy-trading PnL\nROI may be expressed as a ratio (0.25) or percentage (25%)\nSome exchanges include unrealized PnL, others only realized",
   methodologySec5Outro:
-    'Arena normalizes all values to a consistent format (ROI as percentage, PnL in USD) during data ingestion. A per-exchange trustWeight factor adjusts for data quality and reporting standards.',
+    'Arena normalizes all values to a consistent format (ROI as percentage, PnL in USD) during data ingestion. Scores from each exchange are also weighted by its data quality and reporting standards.',
   methodologySec6Title: 'Anti-Gaming Measures',
   methodologySec6List:
     'Tanh normalization: Caps extreme ROI values — 10,000% ROI scores only marginally higher than 1,000%\nOutlier detection: Statistical checks flag abnormal jumps in ROI or PnL between snapshots\nMinimum requirements: Traders must meet minimum trade count and data availability thresholds\nServer-side computation: Scores are computed on our servers and cannot be self-reported\nData freshness filter: Only data within the freshness threshold contributes to rankings',
