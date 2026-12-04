@@ -211,7 +211,7 @@ okx 页 url 是 public-stats 请求（instType、uniqueCode、lastDays），publ
 录制样本只有 btcc 7D 和 okx 30D，其余周期的单测和 PG17 证明用同一份样本，只证明请求绑定和字段路径。
 PG17 证明：`npm run qa:btcc-okx-profile-capture-pg17`（含回滚）。
 
-mexc_futures（`mexc_futures-profile-capture@1`，`20261201102006` 注册，**只登记 30D**，认证 `pnl` `roi`，sha256
+mexc_futures（`mexc_futures-profile-capture@1`，`20261201102006` 注册，登记 30D；90D 见下文 `@2`。认证 `pnl` `roi`，sha256
 `e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7`，#809）：mexc 只有 7D 原生榜，30D/90D 由 profile 派生。
 ROI 取 `trader.data.roi`（小数，×100），PnL 取 `trader.data.pnl`，请求是
 `GET /api/platform/futures/copyFutures/api/v1/trader?intervalType=THIRTY_DAYS&uid=`；页 url 就是这个请求（带 intervalType、uid），
@@ -219,16 +219,29 @@ ROI 取 `trader.data.roi`（小数，×100），PnL 取 `trader.data.pnl`，请�
 `thirtyDaysPnl`，`roi` 0.5684 不等于 `sevenDaysRoi`（4.313）和终身 `totalRoi`（0.2732）；不管接口认不认 intervalType
 （不认时默认返回 30D），THIRTY_DAYS 请求拿到的都是 30D 值。
 
-**90D 暂不登记**：没有录到任何 NINETY_DAYS 响应；2026-12-01 18:55Z 生产只读证据里唯一一个样本（1 名交易员）
-7D/30D/90D 请求返回的 roi、pnl 逐位相同，“接口忽略 intervalType”排除不了。90D 继续走旧模式（unproven-legacy，
-不公开）。要扩到 90D，必须先录到真实的 NINETY_DAYS 响应，并证明 roi/pnl 随窗口变化（同一交易员 30D 与 90D
-不同，且与响应里的分周期字段一致），再发新版本契约（`@2`）和新的登记迁移。7D 是原生榜，不需要 profile 证据。
+**90D 由 `@2` 登记（#924）**：`mexc_futures-profile-capture@2`，`20261204140109` 注册，登记 30D 和 90D，认证
+`pnl` `roi`，sha256 `527b93274cc62f5e3cb547c81456bbdd9111ddd86cfe534d0b5d272584825c64`。证据是同一名交易员
+（uid 98113466）相隔 21 秒的两次生产采集，从 `arena.raw_objects` 6964716（THIRTY_DAYS）和 6964725（NINETY_DAYS）
+原样录入 `fixtures/recorded-98113466-30d.json`、`recorded-98113466-90d.json`：不属于请求窗口的字段两份完全相同，
+`roi`（0.1503 / 0.1346）和 `pnl`（1144.147… / 2486.630…）不同，30D 的 `pnl` 等于 `thirtyDaysPnl` 而 90D 的不等，
+接口确实按 intervalType 返回。生产只读的 7D 前 300 名里有 197 人 90D 与 30D 的值不同。`@1` 当时只登记 30D，
+是因为 12-01 唯一的样本三个窗口的值相同（这类短历史账户在 300 人里有 18 个），一个这样的样本说明不了问题。
+7D 是原生榜，不需要 profile 证据。
+
+`@1` 和 `@2` 两行并存：登记表主键是（来源，契约名）且只能追加，`@1` 不改不删，生产里引用 `@1` 的 attempt 和它
+认证过的 30D 数据继续有效；`@1` 开出的 attempt 在迁移之后照常能完成。**上线顺序：先应用迁移 `20261204140109`，
+再发带 `@2` 的 worker。** 迁移先到时不起作用（在跑的 `@1` worker 仍用 `@1` 那一行）；`@2` 的 worker 先到，每次
+start 都被拒、详情不带证据写入，`@1` 正在公开的 mexc 30D 榜会掉下公开榜单，直到迁移应用。回滚
+`scripts/maintenance/rollbacks/20261204140109_register_mexc_profile_capture_contract_v2.rollback.sql` 只删 `@2`
+这一行，已有 attempt 引用 `@2` 时拒绝。PG17 证明：`npm run qa:mexc-profile-capture-contract-v2-pg17`（serving
+连续性和 #508 对照组、两版契约的 start 接受与拒绝、迁移前开出的 `@1` attempt 迁移后完成、两份录制样本在 `@2` 下
+认证 `{pnl,roi}`、7D 和错窗口采集不被认证的反例、回滚）。
 
 解析器把 ROI 舍入到百分数 4 位小数；录制值最多 4 位小数，舍入不改变值，超过 6 位小数的原值会 projection_mismatch，
 整次采集不认证（失败即关闭）。不认证：胜率（30D 样本里等于 winTimes/openTimes，但只有一个周期的样本）、回撤、
 交易次数、跟单人数、sharpe（交易所不提供）。登记只写 `arena.profile_capture_contracts`，expected 集合和
 serving 读侧都不读它，登记前后各周期公开行数不变。PG17 证明：`npm run qa:mexc-profile-capture-contract-pg17`
-（含 serving 连续性、#508 形态对照组、7D/90D 不被认证的反例和回滚）。
+（`@1` 的证明：serving 连续性、#508 形态对照组、`@1` 下 7D/90D 不被认证的反例和回滚）。
 
 blofin_futures 的回撤同样不认证，原因按 2026-11-21 全榜实测（576 人 × 7/30/90 天）更正如下（此前契约注释写的
 "三个周期完全相同、是终身值"不成立）：
