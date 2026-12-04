@@ -216,11 +216,12 @@ export const TraderInfoCell = memo(function TraderInfoCell({
             </span>
           )}
           <VerifiedDataBadge verified={trader.is_verified_data} compact />
+          {/* #907: with its short label — the bare ⚠ icon said nothing without a
+              hover. The full reason stays in the title / accessible name. */}
           <AntiGamingBadge
             flags={trader.anti_gaming_flags}
             winRate={trader.win_rate}
             tradesCount={trader.trades_count}
-            compact
           />
           {/* Trading Style Chip */}
           {tradingStyleInfo && (
