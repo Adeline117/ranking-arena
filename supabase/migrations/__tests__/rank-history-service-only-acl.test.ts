@@ -149,11 +149,13 @@ describe('rank_history service-only ACL migration', () => {
     // fail-closed preamble pinned in supabase-managed-role-graph.test.ts.
   })
 
-  it('preserves snapshot-rank service CRUD while fencing unproven notification writers', () => {
-    expect(snapshotRanksRoute).toContain(".from('rank_history')")
-    expect(snapshotRanksRoute).toContain('getSupabaseAdmin()')
-    expect(snapshotRanksRoute).toContain('.upsert(batch')
-    expect(snapshotRanksRoute).toContain('.delete()')
+  it('keeps the retired snapshot-rank command off rank_history while fencing unproven notification writers', () => {
+    // #735/#749 retired the only writer; storage slimming archives and drops
+    // the table, so the command must not touch it at all (#904).
+    expect(snapshotRanksRoute).toContain('Retired rank-history snapshot command')
+    expect(snapshotRanksRoute).not.toContain(".from('rank_history')")
+    expect(snapshotRanksRoute).not.toContain('.upsert(')
+    expect(snapshotRanksRoute).not.toContain('.delete()')
 
     for (const route of [broadcastEventsRoute, rankingChangesRoute]) {
       expect(route).not.toContain(".from('rank_history')")

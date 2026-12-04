@@ -101,7 +101,9 @@ test('retired direct cron ingress commands are absent from checked-in liveness m
     'fetch-market-data',
     'fetch-open-interest',
     'qualify-referrals',
+    'score-backtest',
     'smoke-test',
+    'snapshot-ranks',
   ]
 
   for (const jobName of retiredJobNames) {
