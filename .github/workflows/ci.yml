@@ -725,6 +725,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:mexc-profile-capture-contract-pg17
 
+      - name: Prove the mexc_futures @2 profile contract (30D + 90D) registration next to @1 keeps public serving, recorded captures and rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:mexc-profile-capture-contract-v2-pg17
+
       - name: Prove the derived leaderboard evidence ledger, its recording RPC and rollback
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin

@@ -8,12 +8,28 @@
 # table owner), so a statement only a superuser may run fails here exactly as
 # it does in production.
 #
+# This proof covers migration 20261201102006 in isolation: the @1 contract it
+# registered (30D only). Since #924 the worker's code registry holds
+# mexc_futures-profile-capture@2 (30D and 90D), registered next to @1 by
+# 20261204140109 and proved in
+# register-mexc-profile-capture-contract-v2.pg17.sh. So this script no longer
+# reads the mexc_futures contract from the live code registry:
+#   - the registered row is compared with the literal reviewed @1 values
+#     (name, sha256 e4fe57da..., {30}, {pnl,roi});
+#   - the capture replay uses a frozen @1 contract object defined in the
+#     driver below (the code contract document with the @1 name and the
+#     30D-only window list), and the driver asserts that its computed sha256
+#     is exactly e4fe57da..., i.e. that it is the document this migration
+#     registered.
+# Every other source is still compared with the live code registry. No case
+# was removed or moved to the @2 proof.
+#
 # The capture is REAL: the recorded public 30D responses of one trader
 # (lib/ingest/adapters/mexc/__tests__/fixtures) replayed through the adapter's
 # own getProfile, parsed by its parser, judged by buildProfileAcquisition with
-# the code contract hash, and written with the exact PROFILE_STATS_UPSERT_SQL.
-# The contract covers 30D only (7D is the native board; 90D has no recorded
-# NINETY_DAYS response, see the contract header).
+# the frozen @1 contract and its hash, and written with the exact
+# PROFILE_STATS_UPSERT_SQL. @1 covers 30D only (7D is the native board; 90D
+# was registered later by @2).
 #
 # Registration state before this migration (the code registry is compared
 # with the database row by row, so every earlier registration is applied):
@@ -35,10 +51,11 @@
 #              registration of another source on the same state does change
 #              the expected set and empties every season, so the comparison
 #              detects the #508 failure mode;
-#   exact    - the registered rows are the code registry field by field (name,
-#              sha256, timeframes, sorted metric keys); start accepts the new
-#              contract at 30D, refuses it at 7D and 90D (not registered) and
-#              refuses a drifted hash;
+#   exact    - the mexc_futures row is the literal reviewed @1 row (name,
+#              sha256, timeframes, sorted metric keys) and every other
+#              registered row is the code registry field by field; start
+#              accepts the @1 contract at 30D, refuses it at 7D and 90D (not
+#              registered under @1) and refuses a drifted hash;
 #   refusal  - a replay, an earlier registration with a drifted hash, an
 #              adapter mismatch, a product-type mismatch and a missing source
 #              each refuse the whole migration, and nothing lands;
@@ -353,7 +370,9 @@ echo 'register-mexc-profile-capture-contract.pg17: control (leaderboard registra
 psql_in template1 -c 'CREATE DATABASE registered TEMPLATE postgres'
 
 # ---------------------------------------------------------------------------
-# exact: the registered rows are the code registry, field by field.
+# exact: the mexc_futures row is the literal reviewed @1 row; every other
+# registered row is the code registry, field by field. (The code registry's
+# mexc_futures entry is @2 since #924 and is proved in the @2 script.)
 # ---------------------------------------------------------------------------
 REGISTRY_JSON="$(cd "$ROOT_DIR" && npx --no-install tsx -e '
 const {
@@ -379,6 +398,12 @@ SELECT
   ARRAY(SELECT value::smallint FROM jsonb_array_elements_text(item->'timeframes') WITH ORDINALITY AS t(value, ord) ORDER BY ord) AS timeframes,
   ARRAY(SELECT value FROM jsonb_array_elements_text(item->'attestable_metrics') WITH ORDINALITY AS m(value, ord) ORDER BY ord) AS attestable_metrics
 FROM jsonb_array_elements(:'registry'::jsonb) AS item;
+-- This migration's row: the reviewed @1 values, not the live code contract.
+DELETE FROM code_registry WHERE source_slug = 'mexc_futures';
+INSERT INTO code_registry VALUES (
+  'mexc_futures', 'mexc_futures-profile-capture@1',
+  'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7',
+  '{30}', '{pnl,roi}');
 
 CREATE TEMPORARY TABLE registered AS
 SELECT source.slug AS source_slug, contract.capture_contract, contract.contract_sha256,
@@ -404,6 +429,8 @@ BEGIN
   IF (SELECT count(*) FROM registered
       WHERE source_slug = 'mexc_futures'
         AND capture_contract = 'mexc_futures-profile-capture@1'
+        AND contract_sha256 =
+            'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7'
         AND timeframes = '{30}' AND attestable_metrics = '{pnl,roi}') <> 1 THEN
     RAISE EXCEPTION 'the mexc_futures contract is not registered for pnl, roi at 30D';
   END IF;
@@ -484,6 +511,7 @@ import { buildProfileAcquisition, lastStatsBlock } from '$ROOT_DIR/lib/ingest/pr
 import {
   getProfileCaptureContract,
   profileCaptureContractSha256,
+  type ProfileCaptureContract,
 } from '$ROOT_DIR/lib/ingest/profile-capture/contract'
 import { validateStats } from '$ROOT_DIR/lib/ingest/staging/validate'
 import { PROFILE_PUBLICATION_EPOCH_KEY } from '$ROOT_DIR/lib/ingest/serving/profile-stats-sql'
@@ -494,8 +522,21 @@ const fixture = (name: string): unknown =>
 const [attemptId, trader, tfText] = process.argv.slice(2)
 const timeframe = Number(tfText) as 7 | 30 | 90
 const slug = 'mexc_futures'
-const contract = getProfileCaptureContract(slug)
-if (!contract) throw new Error(slug + ' has no registered profile capture contract')
+const live = getProfileCaptureContract(slug)
+if (!live) throw new Error(slug + ' has no profile capture contract in the code registry')
+// The @1 contract 20261201102006 registered: the code contract document with
+// the @1 name and the 30D-only window list. Its hash must be the reviewed one.
+const contract: ProfileCaptureContract = {
+  ...live,
+  captureContract: 'mexc_futures-profile-capture@1',
+  timeframes: [30],
+}
+if (
+  profileCaptureContractSha256(contract) !==
+  'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7'
+) {
+  throw new Error('the frozen @1 contract is not the document 20261201102006 registered')
+}
 
 async function pagesOf() {
   const answer = (url: string): unknown => {
@@ -629,7 +670,7 @@ SQL
 expect_count 'mexc 30D after an unattested ROI change' "$(evidence 1901 30)" '{pnl}'
 echo 'register-mexc-profile-capture-contract.pg17: a complete 30D capture attests pnl, roi'
 
-# negative: 7D and 90D are not contracted. Their profile writes carry no
+# negative: 7D and 90D are not contracted under @1. Their profile writes carry no
 # attempt (none can be started, see exact), so no metric is attested, and the
 # 30D attestation cannot be stamped onto them.
 psql_in postgres >/dev/null <<'SQL'
