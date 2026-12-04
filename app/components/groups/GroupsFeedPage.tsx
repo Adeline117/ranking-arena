@@ -458,9 +458,11 @@ export default function GroupsFeedPage({
               >
                 {t('noGroupsFollowedYet')}
               </Text>
-              <Text size="xs" color="tertiary" style={{ lineHeight: 1.6 }}>
-                {activeUserId ? t('joinGroupsToSeePosts') : t('groupsLoginCta')}
-              </Text>
+              {activeUserId && (
+                <Text size="xs" color="tertiary" style={{ lineHeight: 1.6 }}>
+                  {t('joinGroupsToSeePosts')}
+                </Text>
+              )}
               {!activeUserId && (
                 <Link
                   href="/login?returnUrl=/groups"
@@ -672,9 +674,6 @@ export default function GroupsFeedPage({
                 </div>
                 {anonymous && (
                   <Box style={{ textAlign: 'center', marginTop: tokens.spacing[4] }}>
-                    <Text size="xs" color="tertiary">
-                      {t('groupsLoginCta')}
-                    </Text>
                     <Link
                       href="/login?returnUrl=/groups"
                       style={{

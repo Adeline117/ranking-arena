@@ -1570,7 +1570,6 @@ const zh = {
   owner: '组长',
   admin: '管理员',
   joinedGroups: '加入的小组',
-  groupsLoginCta: '登录后加入小组，查看社区动态',
   groupsPopularTitle: '热门小组',
 
   // ChatSettingsDrawer
@@ -3003,10 +3002,9 @@ const zh = {
   aboutFeaturesTitle: '核心功能',
   aboutFeature1Title: '标注更新时间的榜单',
   aboutFeature1Desc:
-    '排行榜基于各来源最新可用的盈亏、ROI、胜率和风险指标计算，每位交易员都标注最近更新时间；不同来源可提供的字段并不完全相同。',
+    '排行榜基于各来源最新可用的盈亏、ROI、胜率和风险指标计算，每位交易员都标注最近更新时间。',
   aboutFeature2Title: '当前来源板覆盖',
-  aboutFeature2Desc:
-    '当前榜单覆盖 CEX 合约、现货、CFD 与链上来源板；具体来源以榜单来源筛选中实际展示的为准。',
+  aboutFeature2Desc: '当前榜单覆盖 CEX 合约、现货、CFD 与链上来源板。',
   aboutFeature3Title: '交易员对比',
   aboutFeature3Desc: '最多 4 位交易员并排对比，提供详细的指标分解和绩效图表。',
   aboutFeature4Title: '组合追踪',
@@ -4407,8 +4405,6 @@ const zh = {
   statusIncidentWebsite: '网站响应缓慢或出错',
   statusIncidentData: '数据服务暂时不可用',
   statusIncidentRankings: '部分来源数据更新延迟，详见下方列表',
-  statusCoreApiNote:
-    '排行榜与交易员页面依赖以上服务；任一服务异常时，本页会如实显示，不会默认显示为正常。',
   statusDataFreshness: '数据新鲜度',
   statusSourceBoardCoverage: '榜单板块',
   statusBoardsAllVisible: '所有板块均正常展示',
@@ -4423,8 +4419,7 @@ const zh = {
   statusLatestPublication: '最近一次榜单更新',
   statusRankingAuthority: '排行榜数据状态',
   statusAuthorityUnavailable: '暂时无法检查',
-  statusLimitationCadence:
-    '各来源通常每 {sources} 刷新，覆盖范围因来源而异；本页为当前快照，不代表历史在线率。',
+  statusLimitationCadence: '各来源通常每 {sources} 刷新一次，本页显示的是当前状态。',
   statusUnableToLoad: '无法加载状态',
   statusLastChecked: '上次检查 {ago}',
   statusAutoRefresh: '每 30 秒自动刷新',
@@ -5190,7 +5185,6 @@ const zh = {
   stickersButton: '贴纸',
   deleteButton: '删除',
   insertToContent: '插入到内容',
-  loginToLikeCommentPost: '登录后可点赞、评论和发帖',
   noGroupsYet: '暂无小组',
   noDataShort: '暂无数据',
   scoreLabel: '分数',
@@ -5269,7 +5263,7 @@ const zh = {
   exchangeRankingsColAsOf: '数据时间',
   exchangeRankingsEmpty: '该周期暂无交易所数据，请稍后再来。',
   exchangeRankingsNote:
-    '基于各交易所最新通过校验的榜单快照计算。人数为该交易所自身榜单在所选周期的全部条目，可能多于各交易所页展示的 Arena 公开排行榜人数。跟单盈亏按交易所币种分别统计，绝不跨币种相加。',
+    '人数为交易所自身榜单在所选周期的全部条目，可能多于交易所页展示的 Arena 排行榜人数。',
   exchangeRankingsProductSpot: '现货',
   exchangeRankingsProductFutures: '合约',
   exchangeRankingsProductCfd: 'CFD',
@@ -6015,7 +6009,7 @@ const zh = {
   methodologySec7Title: '数据局限性',
   methodologySec7Intro: '我们相信对数据能做什么和不能做什么保持透明：',
   methodologySec7List:
-    '交易所 API 可能有 1-6 小时的延迟，具体取决于平台\n部分交易所不公开所有指标（如最大回撤、夏普比率）\n地理限制可能导致某些交易所的数据暂时中断\nDEX 数据依赖区块链索引器，在链上拥堵时可能延迟\n排名仅反映历史表现，不预测未来收益',
+    '交易所 API 可能有 1-6 小时的延迟，具体取决于平台\n部分交易所不公开所有指标（如最大回撤、夏普比率）\n地理限制可能导致某些交易所的数据暂时中断\nDEX 数据依赖区块链索引器，在链上拥堵时可能延迟\n排名仅反映历史表现，不预测未来收益，也不构成投资建议',
   methodologySec8Title: '常见问题',
   methodologyFaqQ1: '问：为什么我关注的交易者评分比预期低？',
   methodologyFaqA1:
@@ -6032,9 +6026,6 @@ const zh = {
   methodologyFaqQ5: '问：Arena Score 和 ROI 一样吗？',
   methodologyFaqA5:
     '答：不一样。Arena Score 是结合 ROI、绝对 PnL 和数据质量因素的综合指标。ROI 适中但利润大且稳定的交易者可能得分高于 ROI 极高但 PnL 很小的交易者。',
-  methodologyFaqQ6: '问：Arena 提供交易信号或建议吗？',
-  methodologyFaqA6:
-    '答：不提供。Arena 是一个数据平台。我们根据历史绩效数据对交易者进行排名。我们不提供财务建议、交易信号或推荐。请始终进行自己的研究。',
   disclaimerKeyPoint1: 'Arena 仅提供数据和排名供参考 —— 不构成财务建议。',
   disclaimerKeyPoint2: '加密货币交易风险重大；过往表现不保证未来收益。',
   disclaimerKeyPoint3: '数据可能存在延迟或不完整，Arena 不对据此做出的决策负责。',

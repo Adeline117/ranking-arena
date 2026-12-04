@@ -1529,7 +1529,6 @@ const ko = {
   owner: '소유자',
   admin: '관리자',
   joinedGroups: '가입한 그룹',
-  groupsLoginCta: '로그인하여 그룹에 가입하고 커뮤니티 게시글을 확인하세요',
   groupsPopularTitle: '인기 그룹',
 
   // ChatSettingsDrawer
@@ -2985,10 +2984,9 @@ const ko = {
   aboutFeaturesTitle: '핵심 기능',
   aboutFeature1Title: '업데이트 시각 표시 리더보드',
   aboutFeature1Desc:
-    '각 소스의 최신 가용 PnL, ROI, 승률 및 리스크 지표로 계산하고 트레이더마다 최근 업데이트 시각을 표시하며, 제공 필드는 소스마다 다릅니다.',
+    '각 소스의 최신 가용 PnL, ROI, 승률 및 리스크 지표로 계산하고 트레이더마다 최근 업데이트 시각을 표시합니다.',
   aboutFeature2Title: '운영 중 소스 보드',
-  aboutFeature2Desc:
-    '현재 보드는 CEX 선물·현물·CFD와 온체인 소스 보드를 포함합니다. 실제로 공개 중인 소스는 랭킹의 소스 필터에서 확인할 수 있습니다.',
+  aboutFeature2Desc: '현재 보드는 CEX 선물·현물·CFD와 온체인 소스 보드를 포함합니다.',
   aboutFeature3Title: '트레이더 비교',
   aboutFeature3Desc:
     '상세 지표 분석 및 성과 차트로 최대 4명의 트레이더를 나란히 비교할 수 있습니다.',
@@ -4365,8 +4363,6 @@ const ko = {
   statusIncidentWebsite: '웹사이트 응답이 느리거나 오류가 발생했습니다',
   statusIncidentData: '데이터 서비스를 일시적으로 사용할 수 없습니다',
   statusIncidentRankings: '일부 소스의 업데이트가 지연되고 있습니다. 아래 목록을 확인하세요',
-  statusCoreApiNote:
-    '랭킹과 트레이더 페이지는 이 서비스들에 의존합니다. 문제가 있으면 정상으로 표시하지 않고 그대로 보여줍니다.',
   statusDataFreshness: '데이터 신선도',
   statusSourceBoardCoverage: '랭킹 보드',
   statusBoardsAllVisible: '모든 보드 표시 중',
@@ -4382,7 +4378,7 @@ const ko = {
   statusRankingAuthority: '랭킹 데이터 상태',
   statusAuthorityUnavailable: '일시적으로 확인할 수 없음',
   statusLimitationCadence:
-    '소스는 보통 {sources}마다 갱신되며 커버리지는 소스마다 다릅니다. 이 페이지는 현재 스냅샷이며 가동률 기록이 아닙니다.',
+    '소스는 보통 {sources}마다 갱신되며, 이 페이지는 현재 상태를 보여줍니다.',
   statusUnableToLoad: '상태를 불러올 수 없습니다',
   statusLastChecked: '마지막 확인 {ago}',
   statusAutoRefresh: '30초마다 자동 새로고침',
@@ -5176,7 +5172,6 @@ const ko = {
   stickersButton: '스티커',
   deleteButton: '삭제',
   insertToContent: '내용에 삽입',
-  loginToLikeCommentPost: '로그인하여 좋아요, 댓글, 게시물을 작성하세요',
   noGroupsYet: '아직 그룹이 없습니다',
   noDataShort: '데이터 없음',
   scoreLabel: '점수',
@@ -5250,7 +5245,7 @@ const ko = {
   exchangeRankingsColAsOf: '데이터 기준',
   exchangeRankingsEmpty: '이 기간의 거래소 데이터가 아직 없습니다. 잠시 후 다시 확인해 주세요.',
   exchangeRankingsNote:
-    '각 거래소의 최신 검증된 리더보드 스냅샷으로 계산합니다. 인원은 선택한 기간 동안 거래소 자체 보드의 전체 항목 수로, 각 거래소 페이지에 표시되는 Arena 공개 랭킹 인원보다 많을 수 있습니다. 카피 손익은 거래소 통화별로 집계하며, 통화 간 합산은 절대 하지 않습니다.',
+    '인원은 선택한 기간 동안 거래소 자체 보드의 전체 항목 수로, 각 거래소 페이지에 표시되는 Arena 랭킹 인원보다 많을 수 있습니다.',
   exchangeRankingsProductSpot: '현물',
   exchangeRankingsProductFutures: '선물',
   exchangeRankingsProductCfd: 'CFD',
@@ -6111,7 +6106,7 @@ const ko = {
   methodologySec7Intro:
     '당사는 데이터로 알 수 있는 것과 알 수 없는 것에 대해 투명해야 한다고 믿습니다:',
   methodologySec7List:
-    '거래소 API는 플랫폼에 따라 1-6시간의 지연이 있을 수 있습니다\n일부 거래소는 모든 지표(예: 최대 낙폭, 샤프 비율)를 공개하지 않습니다\n지역 제한으로 인해 특정 거래소의 데이터가 일시적으로 누락될 수 있습니다\nDEX 데이터는 블록체인 인덱서에 의존하며 혼잡 시 지연될 수 있습니다\n순위는 과거 성과만 반영하며 미래 결과를 예측하지 않습니다',
+    '거래소 API는 플랫폼에 따라 1-6시간의 지연이 있을 수 있습니다\n일부 거래소는 모든 지표(예: 최대 낙폭, 샤프 비율)를 공개하지 않습니다\n지역 제한으로 인해 특정 거래소의 데이터가 일시적으로 누락될 수 있습니다\nDEX 데이터는 블록체인 인덱서에 의존하며 혼잡 시 지연될 수 있습니다\n순위는 과거 성과만 반영하며 미래 결과를 예측하지 않고 투자 조언도 아닙니다',
   methodologySec8Title: '자주 묻는 질문',
   methodologyFaqQ1: 'Q: 제가 좋아하는 트레이더의 점수가 예상보다 낮은 이유는 무엇인가요?',
   methodologyFaqA1:
@@ -6128,9 +6123,6 @@ const ko = {
   methodologyFaqQ5: 'Q: Arena Score는 ROI와 같은가요?',
   methodologyFaqA5:
     'A: 아니요. Arena Score는 ROI, 절대 PnL, 데이터 품질 요소를 결합한 종합 지표입니다. ROI는 보통이지만 꾸준히 큰 이익을 내는 트레이더가 ROI는 매우 높지만 PnL이 작은 트레이더보다 높은 점수를 받을 수 있습니다.',
-  methodologyFaqQ6: 'Q: Arena는 거래 신호나 조언을 제공하나요?',
-  methodologyFaqA6:
-    'A: 아니요. Arena는 데이터 플랫폼입니다. 당사는 과거 성과 데이터를 바탕으로 트레이더 순위를 매깁니다. 금융 조언, 거래 신호 또는 추천을 제공하지 않습니다. 항상 직접 조사하십시오.',
   disclaimerKeyPoint1:
     'Arena는 정보 제공 목적으로만 데이터와 순위를 제공합니다 — 금융 조언이 아닙니다.',
   disclaimerKeyPoint2:

@@ -490,14 +490,6 @@ export default function StatusPage() {
                       </div>
                     )
                   })}
-                <Text
-                  as="p"
-                  size="xs"
-                  color="tertiary"
-                  style={{ marginTop: tokens.spacing[3], lineHeight: 1.6 }}
-                >
-                  {t('statusCoreApiNote')}
-                </Text>
                 <div
                   style={{
                     display: 'flex',

@@ -1457,7 +1457,6 @@ const ja = {
   owner: 'オーナー',
   admin: '管理者',
   joinedGroups: '参加中のグループ',
-  groupsLoginCta: 'ログインしてグループに参加し、コミュニティの投稿を見ましょう',
   groupsPopularTitle: '人気グループ',
 
   updateFailed: '更新に失敗しました',
@@ -2851,10 +2850,10 @@ const ja = {
   aboutFeaturesTitle: 'コア機能',
   aboutFeature1Title: '更新時刻つきリーダーボード',
   aboutFeature1Desc:
-    '各ソースの最新の利用可能な PnL、ROI、勝率、リスク指標から計算し、各トレーダーに最終更新時刻を表示します。項目の有無はソースごとに異なります。',
+    '各ソースの最新の利用可能な PnL、ROI、勝率、リスク指標から計算し、各トレーダーに最終更新時刻を表示します。',
   aboutFeature2Title: '稼働中ソースボード',
   aboutFeature2Desc:
-    '現在のボードは CEX の先物・現物・CFD とオンチェーンのソースボードをカバーします。実際に公開中のソースはランキングのソースフィルターで確認できます。',
+    '現在のボードは CEX の先物・現物・CFD とオンチェーンのソースボードをカバーします。',
   aboutFeature3Title: 'トレーダー比較',
   aboutFeature3Desc:
     '最大4人のトレーダーを並べて比較、詳細な指標の内訳とパフォーマンスチャート付き。',
@@ -4575,8 +4574,6 @@ const ja = {
   statusIncidentWebsite: 'ウェブサイトの応答が遅いかエラーが発生しています',
   statusIncidentData: 'データサービスが一時的に利用できません',
   statusIncidentRankings: '一部のソースの更新が遅れています。下の一覧をご覧ください',
-  statusCoreApiNote:
-    'ランキングとトレーダーページはこれらのサービスに依存しています。異常がある場合、このページはそのまま表示し、正常とは表示しません。',
   statusDataFreshness: 'データ鮮度',
   statusSourceBoardCoverage: 'ランキングボード',
   statusBoardsAllVisible: 'すべてのボードを表示中',
@@ -4592,7 +4589,7 @@ const ja = {
   statusRankingAuthority: 'ランキングデータの状態',
   statusAuthorityUnavailable: '一時的に確認できません',
   statusLimitationCadence:
-    'ソースは通常 {sources} ごとに更新され、カバー範囲はソースにより異なります。このページは現在のスナップショットで、稼働率の履歴ではありません。',
+    'ソースは通常 {sources} ごとに更新されます。このページは現在の状態を表示します。',
   statusUnableToLoad: 'ステータスを読み込めません',
   statusLastChecked: '最終確認 {ago}',
   statusAutoRefresh: '30秒ごとに自動更新',
@@ -4928,7 +4925,6 @@ const ja = {
   stickersButton: 'スタンプ',
   deleteButton: '削除',
   insertToContent: 'コンテンツに挿入',
-  loginToLikeCommentPost: 'ログインしていいね、コメント、投稿ができます',
   noGroupsYet: 'グループはまだありません',
   noDataShort: 'データなし',
   scoreLabel: 'スコア',
@@ -5005,7 +5001,7 @@ const ja = {
   exchangeRankingsColAsOf: 'データ時点',
   exchangeRankingsEmpty: 'このタイムフレームの取引所データはまだありません。後ほどご確認ください。',
   exchangeRankingsNote:
-    '各取引所の最新の検証済みリーダーボードスナップショットから算出。人数は選択期間における取引所自身のボードの全掲載数で、各取引所ページに表示されるArena公開ランキングの人数より多い場合があります。コピー損益は取引所の通貨ごとに集計し、通貨をまたいで合算することはありません。',
+    '人数は選択期間における取引所自身のボードの全掲載数で、各取引所ページに表示されるArenaランキングの人数より多い場合があります。',
   exchangeRankingsProductSpot: '現物',
   exchangeRankingsProductFutures: '先物',
   exchangeRankingsProductCfd: 'CFD',
@@ -5878,7 +5874,7 @@ const ja = {
   methodologySec7Intro:
     '当社は、データで分かること・分からないことについて透明であるべきだと考えています:',
   methodologySec7List:
-    '取引所 API には、プラットフォームによって1〜6時間の遅延が生じる場合があります\n一部の取引所はすべての指標（最大ドローダウン、シャープレシオなど）を公開していません\n地域制限により、特定の取引所で一時的にデータが欠落する場合があります\nDEX データはブロックチェーンのインデクサーに依存しており、混雑時には遅延する場合があります\nランキングは過去の実績のみを反映し、将来の成果を予測するものではありません',
+    '取引所 API には、プラットフォームによって1〜6時間の遅延が生じる場合があります\n一部の取引所はすべての指標（最大ドローダウン、シャープレシオなど）を公開していません\n地域制限により、特定の取引所で一時的にデータが欠落する場合があります\nDEX データはブロックチェーンのインデクサーに依存しており、混雑時には遅延する場合があります\nランキングは過去の実績のみを反映し、将来の成果を予測するものでも投資助言でもありません',
   methodologySec8Title: 'よくある質問',
   methodologyFaqQ1: 'Q: お気に入りのトレーダーのスコアが予想より低いのはなぜですか？',
   methodologyFaqA1:
@@ -5895,9 +5891,6 @@ const ja = {
   methodologyFaqQ5: 'Q: Arena Score は ROI と同じですか？',
   methodologyFaqA5:
     'A: いいえ。Arena Score は ROI、絶対 PnL、データ品質の要素を組み合わせた総合指標です。ROI は中程度でも安定して大きな利益を上げるトレーダーは、ROI が極端に高くても PnL が小さいトレーダーより高いスコアになる場合があります。',
-  methodologyFaqQ6: 'Q: Arena は取引シグナルや助言を提供しますか？',
-  methodologyFaqA6:
-    'A: いいえ。Arena はデータプラットフォームです。当社は過去の実績データに基づいてトレーダーをランク付けします。金融アドバイス、取引シグナル、推奨は提供しません。必ずご自身で調査してください。',
   disclaimerKeyPoint1:
     'Arena はデータとランキングを情報提供のみを目的として提供します。金融アドバイスではありません。',
   disclaimerKeyPoint2: '暗号資産取引には重大なリスクが伴い、過去の実績は将来の成果を保証しません。',

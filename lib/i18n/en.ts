@@ -1603,7 +1603,6 @@ const en = {
   owner: 'Owner',
   admin: 'Admin',
   joinedGroups: 'Joined Groups',
-  groupsLoginCta: 'Log in to join groups and see posts from your community',
   groupsPopularTitle: 'Popular Groups',
 
   // ChatSettingsDrawer
@@ -3099,10 +3098,9 @@ const en = {
   aboutFeaturesTitle: 'Core Features',
   aboutFeature1Title: 'Timestamped Leaderboard',
   aboutFeature1Desc:
-    'Rankings are computed from the latest available PnL, ROI, win-rate, and risk metrics from each source, and every trader shows when it was last updated; field availability varies by source.',
+    'Rankings are computed from the latest available PnL, ROI, win-rate, and risk metrics from each source, and every trader shows when it was last updated.',
   aboutFeature2Title: 'Live Source-Board Coverage',
-  aboutFeature2Desc:
-    'Current boards cover CEX futures, spot, CFD, and on-chain sources; the source filter on the rankings shows exactly which boards are live.',
+  aboutFeature2Desc: 'Current boards cover CEX futures, spot, CFD, and on-chain sources.',
   aboutFeature3Title: 'Trader Comparison',
   aboutFeature3Desc:
     'Compare up to 4 traders side by side with detailed metric breakdowns and performance charts.',
@@ -4515,8 +4513,6 @@ const en = {
   statusIncidentWebsite: 'The website is responding slowly or with errors',
   statusIncidentData: 'The data service is temporarily unavailable',
   statusIncidentRankings: 'Some sources are updating late — see the list below',
-  statusCoreApiNote:
-    'Rankings and trader pages rely on these services. If any of them has a problem, this page shows it as-is rather than reporting everything as normal.',
   statusDataFreshness: 'Data Freshness',
   statusSourceBoardCoverage: 'Ranking boards',
   statusBoardsAllVisible: 'All boards are showing',
@@ -4532,7 +4528,7 @@ const en = {
   statusRankingAuthority: 'Ranking data status',
   statusAuthorityUnavailable: 'Temporarily unable to check',
   statusLimitationCadence:
-    'Sources typically refresh every {sources} and coverage varies by source; this page is a current snapshot, not an uptime history.',
+    'Sources typically refresh every {sources}; this page shows the current state.',
   statusUnableToLoad: 'Unable to load status',
   statusLastChecked: 'Last checked {ago}',
   statusAutoRefresh: 'Auto-refreshes every 30 seconds',
@@ -5281,7 +5277,6 @@ const en = {
   stickersButton: 'Stickers',
   deleteButton: 'Delete',
   insertToContent: 'Insert to content',
-  loginToLikeCommentPost: 'Log in to like, comment and post',
   noGroupsYet: 'No groups yet',
   noDataShort: 'No data',
   scoreLabel: 'Score',
@@ -5404,7 +5399,7 @@ const en = {
   exchangeRankingsColAsOf: 'As of',
   exchangeRankingsEmpty: 'No exchange data for this timeframe yet — check back soon.',
   exchangeRankingsNote:
-    "Computed from the latest verified leaderboard snapshot of each exchange. Trader counts cover every entry on the exchange's own board for the selected period, so they can exceed the Arena public ranking shown on each exchange page. Copier PnL totals are per exchange currency and are never summed across currencies.",
+    "Trader counts cover every entry on the exchange's own board for the selected period, so they can exceed the Arena ranking shown on each exchange page.",
   exchangeRankingsProductSpot: 'Spot',
   exchangeRankingsProductFutures: 'Futures',
   exchangeRankingsProductCfd: 'CFD',
@@ -6177,7 +6172,7 @@ const en = {
   methodologySec7Title: 'Data Limitations',
   methodologySec7Intro: 'We believe in transparency about what our data can and cannot tell you:',
   methodologySec7List:
-    'Exchange APIs may have delays of 1-6 hours depending on the platform\nSome exchanges do not expose all metrics (e.g., max drawdown, Sharpe ratio)\nGeo-restrictions may cause temporary data gaps for certain exchanges\nDEX data depends on blockchain indexers which may lag during congestion\nRankings reflect historical performance only and do not predict future results',
+    'Exchange APIs may have delays of 1-6 hours depending on the platform\nSome exchanges do not expose all metrics (e.g., max drawdown, Sharpe ratio)\nGeo-restrictions may cause temporary data gaps for certain exchanges\nDEX data depends on blockchain indexers which may lag during congestion\nRankings reflect historical performance only; they do not predict future results and are not investment advice',
   methodologySec8Title: 'Frequently Asked Questions',
   methodologyFaqQ1: 'Q: Why does my favorite trader have a lower score than expected?',
   methodologyFaqA1:
@@ -6194,9 +6189,6 @@ const en = {
   methodologyFaqQ5: 'Q: Is Arena Score the same as ROI?',
   methodologyFaqA5:
     'A: No. Arena Score is a composite metric that combines ROI, absolute PnL, and data quality factors. A trader with moderate ROI but large consistent profits may score higher than one with extremely high ROI but tiny PnL.',
-  methodologyFaqQ6: 'Q: Does Arena provide trading signals or advice?',
-  methodologyFaqA6:
-    'A: No. Arena is a data platform. We rank traders based on historical performance data. We do not provide financial advice, trading signals, or recommendations. Always do your own research.',
   disclaimerKeyPoint1:
     'Arena provides data and rankings for information only — not financial advice.',
   disclaimerKeyPoint2:
