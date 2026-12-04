@@ -492,12 +492,16 @@ export default function SpotMarket({
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
+            data-testid="spot-search-icon"
             style={{
               position: 'absolute',
               left: 14,
               top: '50%',
               transform: 'translateY(-50%)',
               pointerEvents: 'none',
+              // The input's backdrop-filter makes it a stacking context that is
+              // painted after this icon, which left a blurred blank square here.
+              zIndex: 1,
             }}
           >
             <circle cx="11" cy="11" r="8" />

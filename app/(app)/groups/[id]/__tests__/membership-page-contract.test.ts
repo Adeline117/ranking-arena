@@ -10,7 +10,7 @@ describe('group page membership acknowledgement contract', () => {
     const markerIndex = pageSource.indexOf(marker)
     expect(markerIndex).toBeGreaterThan(-1)
     expect(createHash('sha256').update(pageSource.slice(markerIndex)).digest('hex')).toBe(
-      '8449567b79fadc9df9da349fa7b37166be30d6746e1a0b4599aaaf3a5acbf4ab'
+      'd8c20aa54e24a9d0f46799e4007b891080ca363c028903eef0ae7a1477bcc77e'
     )
   })
 

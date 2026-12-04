@@ -43,7 +43,12 @@ export default function MasonryPostCard({
   const isDeletedUser = authorName.isDeleted
 
   return (
-    <Link href={`/post/${post.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+    <Link
+      href={`/post/${post.id}`}
+      // Block-level: an inline <a> ignores the masonry grid's bottom margin, so
+      // stacked cards touched each other.
+      style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}
+    >
       <Box
         className="masonry-card glass-card-hover"
         style={{

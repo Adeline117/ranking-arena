@@ -56,6 +56,7 @@ const en = {
   multiChain: 'Multi-Chain',
   notifications: 'Notifications',
   searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
+  searchPagePlaceholder: 'Search traders, posts, groups',
   rank: 'Rank',
   rankWithinExchange: 'Rank on exchange',
   rankWithinExchangeHint:
@@ -3126,7 +3127,7 @@ const en = {
   aboutStatExchanges: '20+',
   aboutStatExchangesLabel: 'Exchanges Covered',
   aboutContactTitle: 'Contact',
-  aboutContactDesc: 'Have questions or feedback? Reach out via DM on Arena.',
+  aboutContactDesc: 'Have questions or feedback? Reach out via DM on Arena or by email.',
   aboutContactLink: 'Send a message',
   aboutLink: 'About',
 
@@ -4253,7 +4254,6 @@ const en = {
   searchTabPeople: 'People',
   searchErrorTitle: 'Search failed',
   searchTryAgainLater: 'Please try again later',
-  searchPrompt: 'Search traders, exchanges, people, posts, and groups...',
   searchRecentSearches: 'Recent searches',
   searchClearHistory: 'Clear',
   searchPopularSearches: 'Popular searches',
@@ -4511,8 +4511,6 @@ const en = {
   statusDisruption: 'Service Disruption',
   statusComponentsOperational: '{n} of {m} services operating normally',
   statusActiveIncidents: 'Active Incidents',
-  statusNoIncidents: 'No active incidents',
-  statusNoIncidentsDesc: 'All monitored services and data feeds are operating normally.',
   statusServices: 'Services',
   statusComponentWebsite: 'Website',
   statusComponentData: 'Data service',

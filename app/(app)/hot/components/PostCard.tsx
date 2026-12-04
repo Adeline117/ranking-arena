@@ -18,6 +18,8 @@ interface PostCardProps {
   post: Post
   rank: number
   hotTag: { label: string; color: string } | null
+  /** False when every post in the list carries the same group label. */
+  showGroup?: boolean
   translatedTitle?: string
   translatedBody?: string
   isExpanded: boolean
@@ -32,6 +34,7 @@ export function PostCard({
   post: p,
   rank,
   hotTag,
+  showGroup = true,
   translatedTitle,
   translatedBody,
   isExpanded,
@@ -57,6 +60,8 @@ export function PostCard({
     : isExpanded || !isLongContent
       ? displayBody
       : truncateGraphemes(displayBody, 100)
+
+  const groupLabel = localizedName(p.group, p.group_en)
 
   return (
     <Box
@@ -128,7 +133,7 @@ export function PostCard({
             {hotTag.label}
           </span>
         )}
-        {p.group_id ? (
+        {!showGroup || !groupLabel ? null : p.group_id ? (
           <Link
             href={`/groups/${p.group_id}`}
             onClick={(e) => e.stopPropagation()}
@@ -143,7 +148,7 @@ export function PostCard({
               transition: 'background 0.15s ease',
             }}
           >
-            {localizedName(p.group, p.group_en)}
+            {groupLabel}
           </Link>
         ) : (
           <Text
@@ -155,7 +160,7 @@ export function PostCard({
               borderRadius: 999,
             }}
           >
-            {localizedName(p.group, p.group_en)}
+            {groupLabel}
           </Text>
         )}
       </Box>
@@ -294,17 +299,27 @@ export function PostCard({
                 onClick={(e) => e.stopPropagation()}
                 title={`@${name.label}`}
                 style={{
+                  // Mobile gives every link a 44px tap box. Centre the handle in
+                  // it, otherwise it sits half a line above time/comments/likes.
+                  display: 'inline-flex',
+                  alignItems: 'center',
                   fontSize: tokens.typography.fontSize.xs,
                   color: 'var(--color-text-secondary)',
                   textDecoration: 'none',
                   fontWeight: 700,
                   minWidth: 0,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
                 }}
               >
-                @{name.label}
+                <span
+                  style={{
+                    minWidth: 0,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  @{name.label}
+                </span>
               </Link>
             ) : (
               <Text

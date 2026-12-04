@@ -338,12 +338,13 @@ function MarketPageContent({
       }}
     >
       {/* Compact page header — gives the page identity without pushing the
-          dense market data down. */}
+          dense market data down. 24px on top keeps the title off the nav bar. */}
       <div
+        data-testid="market-page-header"
         style={{
           maxWidth: 1400,
           margin: '0 auto',
-          padding: `${tokens.spacing[2]} ${tokens.spacing[6]} 0`,
+          padding: `${tokens.spacing[6]} ${tokens.spacing[6]} 0`,
         }}
       >
         <PageHeader title={t('market')} compact />

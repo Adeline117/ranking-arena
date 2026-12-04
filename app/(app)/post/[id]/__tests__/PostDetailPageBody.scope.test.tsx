@@ -40,7 +40,9 @@ jest.mock('@/app/components/post/components', () => ({
     return <div data-testid="post-state" data-comments={openPost.comment_count} />
   },
 }))
-jest.mock('@/app/components/ui/Breadcrumb', () => () => null)
+jest.mock('@/app/components/ui/Breadcrumb', () => ({ items }: { items: { label: string }[] }) => (
+  <nav aria-label="Breadcrumb">{items.map((item) => item.label).join(' / ')}</nav>
+))
 jest.mock('@/app/components/common/ShareButton', () => () => null)
 jest.mock('@/app/components/post/Modals', () => ({ RepostModal: () => null }))
 jest.mock('@/app/components/ui/Dynamic', () => ({ DynamicBookmarkModal: () => null }))
@@ -204,5 +206,19 @@ describe('PostDetailPageBody scoped hydration', () => {
     )
     bHydration.resolve({ ok: false, status: 404, data: null })
     await act(async () => Promise.resolve())
+  })
+
+  // #908 group 5: one way back, and no "..." crumb for an untitled post.
+  it('offers the breadcrumb as the only way back and names an untitled post by its body', async () => {
+    mockAuthedFetch.mockResolvedValue({ ok: false, status: 404, data: null })
+    render(
+      <PostDetailPageBody post={{ ...initialPost, title: '', content: 'Body text' } as never} />
+    )
+    await waitFor(() => expect(mockAuthedFetch).toHaveBeenCalled())
+
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(crumbs).toHaveTextContent('hotBreadcrumb / Body text')
+    expect(crumbs).not.toHaveTextContent('...')
+    expect(screen.queryByText(/back/)).not.toBeInTheDocument()
   })
 })

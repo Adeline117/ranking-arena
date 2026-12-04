@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useCallback } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { STALE_STATIC } from '@/lib/hooks/cache-presets'
@@ -9,8 +9,7 @@ import { formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { tokens, RANK_COLORS_ARRAY } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import SidebarCard from './SidebarCard'
-import { isWalletAddress, generateBlockieSvg } from '@/lib/utils/avatar'
-import { avatarSrc } from '@/lib/utils/avatar-proxy'
+import { TraderAvatar } from '@/app/components/ranking/shared/TraderDisplay'
 
 type Trader = {
   source: string
@@ -29,82 +28,6 @@ const _PLATFORM_LABELS: Record<string, string> = {
   okx: 'OKX',
   bitget: 'Bitget',
   bybit: 'Bybit',
-}
-
-function TraderAvatar({
-  name,
-  avatarUrl,
-  traderId,
-  size = 36,
-}: {
-  name: string
-  avatarUrl: string | null
-  traderId?: string
-  size?: number
-}) {
-  const [imgError, setImgError] = useState(false)
-  const initial = (name || '?').charAt(0).toUpperCase()
-
-  if (avatarUrl && !imgError) {
-    return (
-      <img
-        src={avatarSrc(avatarUrl)}
-        alt={name}
-        width={size}
-        height={size}
-        loading="lazy"
-        style={{
-          borderRadius: tokens.radius.full,
-          objectFit: 'cover',
-          minWidth: size,
-          width: size,
-          height: size,
-        }}
-        onError={() => setImgError(true)}
-      />
-    )
-  }
-
-  // Blockie fallback for DEX wallet addresses
-  if (traderId && isWalletAddress(traderId)) {
-    return (
-      <img
-        src={generateBlockieSvg(traderId, size * 2)}
-        alt={name}
-        width={size}
-        height={size}
-        style={{
-          borderRadius: tokens.radius.full,
-          objectFit: 'cover',
-          minWidth: size,
-          width: size,
-          height: size,
-          imageRendering: 'pixelated',
-        }}
-      />
-    )
-  }
-
-  return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        minWidth: size,
-        borderRadius: tokens.radius.full,
-        background:
-          'linear-gradient(135deg, var(--color-accent-primary-30), var(--color-pro-gold-border))',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: size * 0.4,
-        fontWeight: tokens.typography.fontWeight.semibold,
-        color: tokens.colors.text.primary,
-      }}
-    >
-      {initial}
-    </div>
-  )
 }
 
 const fetcher = async (url: string) => {
@@ -254,10 +177,13 @@ export default function TopTraders() {
                 </span>
 
                 {/* Avatar */}
+                {/* Same avatar component as the homepage leaderboard, so the same
+                    trader never shows a different picture here. */}
                 <TraderAvatar
-                  name={displayName}
-                  avatarUrl={trader.avatar_url}
                   traderId={trader.source_trader_id}
+                  displayName={displayName}
+                  avatarUrl={trader.avatar_url}
+                  rank={trader.rank}
                   size={32}
                 />
 
