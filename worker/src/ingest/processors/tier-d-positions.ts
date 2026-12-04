@@ -18,6 +18,7 @@ import { publishPositions } from '@/lib/ingest/serving/publish'
 import { parsePositionSnapshot } from '@/lib/ingest/core/position-snapshot'
 import { NATIVE_COHORT_MAX_SNAPSHOT_AGE_SECONDS } from '@/lib/ingest/native-cohort'
 import { getRegionQueue, INGEST_JOB, type TierJobData } from '../queues'
+import { enqueueContinuation } from '../continuation-enqueue'
 import { getConnection } from '../../connection'
 import { closeCircuitCycle } from '../circuit-cycle'
 import {
@@ -195,7 +196,8 @@ export async function processTierD(
     if (contDepth < MAX_TIER_D_CONT_DEPTH) {
       const nextDepth = contDepth + 1
       try {
-        await getRegionQueue(src.fetch_region).add(
+        await enqueueContinuation(
+          getRegionQueue(src.fetch_region),
           INGEST_JOB.TIER_D,
           {
             sourceSlug: src.slug,

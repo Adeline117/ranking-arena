@@ -73,6 +73,7 @@ import {
 import type { ProfileStatsEvidence } from '@/lib/ingest/serving/publish'
 import { fireAndForget, logger } from '@/lib/utils/logger'
 import { getRegionQueue, INGEST_JOB, type TierJobData } from '../queues'
+import { enqueueContinuation } from '../continuation-enqueue'
 import { getConnection } from '../../connection'
 import { closeCircuitCycle } from '../circuit-cycle'
 import {
@@ -1072,7 +1073,8 @@ export async function processTierB(
       // continuation chains silently stopped after their first hop.
       try {
         const nextDepth = contDepth + 1
-        await getRegionQueue(src.fetch_region).add(
+        await enqueueContinuation(
+          getRegionQueue(src.fetch_region),
           INGEST_JOB.TIER_B,
           { sourceSlug: src.slug, contDepth: nextDepth } satisfies TierJobData,
           {
