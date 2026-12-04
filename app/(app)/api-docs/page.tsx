@@ -91,7 +91,7 @@ const ENDPOINTS = [
     }
   ],
   "meta": {
-    "total": 500,
+    "has_more": true,
     "endpoint": "rankings",
     "version": "v3",
     "rate_limit": { "daily_limit": 100, "remaining": 99 }
@@ -159,7 +159,7 @@ const ENDPOINTS = [
       "arenaScore": 82.1
     }
   ],
-  "meta": { "total": 12, "endpoint": "search", "version": "v3" }
+  "meta": { "endpoint": "search", "version": "v3" }
 }`,
     },
   },
@@ -220,7 +220,7 @@ const ENDPOINTS = [
       "rank": 1
     }
   ],
-  "meta": { "total": 8493, "endpoint": "bulk", "version": "v3" }
+  "meta": { "has_more": true, "endpoint": "bulk", "version": "v3" }
 }`,
     },
   },
