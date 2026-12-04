@@ -480,7 +480,16 @@ export default function ExchangeRankingsClient({
                             <Link
                               href={href}
                               onClick={(e) => e.stopPropagation()}
-                              style={{ textDecoration: 'none', color: 'var(--color-text-primary)' }}
+                              style={{
+                                textDecoration: 'none',
+                                color: 'var(--color-text-primary)',
+                                // #907: the phone-wide 44px minimum for links made
+                                // this one 44px tall, pushing the product type far
+                                // below (≈85px rows). The whole row is the tap
+                                // target, so the name stays a normal text line.
+                                minHeight: 0,
+                                minWidth: 0,
+                              }}
                             >
                               <Text size="sm" weight="bold">
                                 {row.exchangeName}

@@ -50,4 +50,17 @@ describe('ExchangeRankingsClient on a phone (#696)', () => {
     expect(scroller.style.maxWidth).toBe('100%')
     expect(container.querySelector('.exr-scroll-hint')).toHaveTextContent('tableSwipeHint')
   })
+
+  it('keeps the name link a plain text line, opting out of the 44px phone link minimum (#907)', () => {
+    render(
+      <ExchangeRankingsClient
+        byTimeframe={{ 7: result(7), 30: result(30), 90: result(90, [row]) }}
+      />
+    )
+    const name = screen.getByRole('link', { name: 'Hyperliquid' })
+    expect(name.style.minHeight).toBe('0')
+    expect(name.style.minWidth).toBe('0')
+    // The row itself is the tap target.
+    expect(name.closest('tr')).toHaveClass('exr-row')
+  })
 })
