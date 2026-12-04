@@ -90,9 +90,9 @@ const VALUE_STYLE: CSSProperties = {
   fontSize: tokens.typography.fontSize.lg,
   fontWeight: tokens.typography.fontWeight.bold,
   fontVariantNumeric: 'tabular-nums',
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
+  // #921: a value is never cut. On a narrow phone card "+200.0K USDT" wraps
+  // between the figure and its currency instead of ending in "US…".
+  overflowWrap: 'anywhere',
 }
 
 function TraderHeadlineMetrics({
