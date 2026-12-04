@@ -22,6 +22,16 @@ function requireSha(value, label) {
   return value
 }
 
+function isAncestor(ancestor, descendant) {
+  try {
+    git(['merge-base', '--is-ancestor', ancestor, descendant])
+    return true
+  } catch (error) {
+    if (error?.status === 1) return false
+    throw error
+  }
+}
+
 function resolveCommit(revision) {
   const resolved = git(['rev-parse', '--verify', revision + '^{commit}'], {
     encoding: 'utf8',
@@ -222,9 +232,21 @@ export function comparisonFromEvent(event, checkoutRevision = 'HEAD') {
   if (event?.pull_request) {
     const baseSha = requireSha(event.pull_request?.base?.sha, 'pull request base SHA')
     resolveCommit(baseSha)
+    // The payload's base.sha can lag behind the base branch (#902). When the
+    // checkout is the synthetic merge commit (refs/pull/N/merge), its first
+    // parent is the current base tip; start there so migrations that landed on
+    // the base branch after base.sha are not attributed to this PR.
+    const parents = git(['rev-list', '--parents', '-n', '1', checkoutSha], { encoding: 'utf8' })
+      .trim()
+      .split(' ')
+      .slice(1)
+    let startSha = baseSha
+    if (parents.length === 2 && isAncestor(baseSha, parents[0])) {
+      startSha = requireSha(parents[0], 'merge commit first parent')
+    }
     return {
       kind: 'range',
-      range: baseSha + '...' + checkoutSha,
+      range: startSha + '...' + checkoutSha,
       headSha: checkoutSha,
     }
   }
