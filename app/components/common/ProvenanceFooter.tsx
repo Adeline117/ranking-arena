@@ -74,22 +74,16 @@ export default function ProvenanceFooter({
             title={new Date(dataTime.iso).toLocaleString()}
             suppressHydrationWarning
           >
-            {formatTimeAgo(dataTime.iso, language)}
+            {/* One text node inside one element: whether the span shows depends
+                on the clock, so server and client may disagree at a bucket
+                boundary. suppressHydrationWarning covers a text difference but
+                not a different element tree. */}
+            {showSpan && newestIso
+              ? `${formatTimeAgo(dataTime.iso, language)} – ${formatTimeAgo(newestIso, language)}`
+              : formatTimeAgo(dataTime.iso, language)}
           </time>
         ) : (
           t('unknown')
-        )}
-        {showSpan && newestIso && (
-          <>
-            {' – '}
-            <time
-              dateTime={newestIso}
-              title={new Date(newestIso).toLocaleString()}
-              suppressHydrationWarning
-            >
-              {formatTimeAgo(newestIso, language)}
-            </time>
-          </>
         )}
         {dataTime.isStale && (
           <span

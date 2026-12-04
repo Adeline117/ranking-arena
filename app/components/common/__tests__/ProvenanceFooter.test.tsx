@@ -43,7 +43,9 @@ describe('ProvenanceFooter data time', () => {
       />
     )
     const times = Array.from(container.querySelectorAll('time'))
-    expect(times.map((time) => time.getAttribute('dateTime'))).toEqual([oldest, newest])
+    // One element either way, so a clock-boundary disagreement between server
+    // and client is a text difference, never a different element tree.
+    expect(times.map((time) => time.getAttribute('dateTime'))).toEqual([oldest])
     expect(screen.getByText(/provenanceAsOf/)).toHaveTextContent(
       `provenanceAsOf ago:${oldest} – ago:${newest}`
     )

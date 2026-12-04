@@ -57,13 +57,13 @@ describe('exchange rankings footer time (#907)', () => {
     const rowTimes = Array.from(container.querySelectorAll('tbody time')).map((time) =>
       time.getAttribute('dateTime')
     )
-    const footerTimes = Array.from(container.querySelectorAll('time'))
-      .filter((time) => !time.closest('tbody'))
-      .map((time) => time.getAttribute('dateTime'))
+    const footerTimes = Array.from(container.querySelectorAll('time')).filter(
+      (time) => !time.closest('tbody')
+    )
 
     expect(rowTimes.sort()).toEqual([OLDEST, MIDDLE, NEWEST])
     // Same field as the rows: the footer is their oldest and newest value.
-    expect(footerTimes).toEqual([OLDEST, NEWEST])
+    expect(footerTimes.map((time) => time.textContent)).toEqual([`ago:${OLDEST} – ago:${NEWEST}`])
   })
 
   it('states a single time when every row shares it', () => {
