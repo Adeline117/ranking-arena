@@ -97,9 +97,6 @@ export default async function SSRRankingTable({ traders }: Props) {
             <span className="mrow-m mrow-m-pnl">PnL</span>
             <span className="mrow-m mrow-m-win">Win%</span>
             <span className="mrow-m mrow-m-mdd">MDD</span>
-            <svg width={8} height={8} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M4 8h16l-8 10z" />
-            </svg>
           </span>
         </span>
       </div>

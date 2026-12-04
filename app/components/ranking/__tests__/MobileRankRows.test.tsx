@@ -244,6 +244,24 @@ describe('Desktop metric cells — Score-primary hierarchy', () => {
     expect(header.querySelector('.mrow-head-trader-label')).toHaveTextContent(/^trader$/)
   })
 
+  it('offers a single picker: with a sort handler the metric label is plain text (#907)', () => {
+    render(<MobileRankHeader sortColumn="score" sortDir="desc" onSortChange={jest.fn()} />)
+    const header = screen.getByTestId('mobile-rank-header')
+
+    expect(screen.getAllByRole('combobox')).toHaveLength(1)
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('rankingMobileSortLabel')
+    expect(screen.queryByTestId('mobile-rank-metric-select')).toBeNull()
+    // The metric column keeps its label, without a dropdown caret.
+    expect(header.querySelector('.mrow-head-metric .mrow-m-roi')).toHaveTextContent('roi')
+    expect(header.querySelector('.mrow-head-metric svg')).toBeNull()
+  })
+
+  it('without a sort handler the metric picker is the single control (#907)', () => {
+    render(<MobileRankHeader />)
+    expect(screen.getAllByRole('combobox')).toHaveLength(1)
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('rankingMobileMetricLabel')
+  })
+
   it('sorting by a metric also shows that metric in the metric column (#696)', () => {
     const onSortChange = jest.fn()
     render(<MobileRankHeader sortColumn="score" sortDir="desc" onSortChange={onSortChange} />)
