@@ -149,6 +149,13 @@ describe('market page and watchlist widget show the same quote (#873)', () => {
     expect(mockEventSource).not.toHaveBeenCalled()
   })
 
+  // #908 group 8: the page title must not sit flush against the nav bar.
+  it('leaves 24px between the nav bar and the page header', () => {
+    render(<MarketPageClient initialSpotData={snapshot} initialSpotDataUpdatedAt={1} />)
+
+    expect(screen.getByTestId('market-page-header').style.paddingTop).toBe('24px')
+  })
+
   it('renders the same price and change in the widget, and opens no stream there either', () => {
     render(<WatchlistMarket />)
 

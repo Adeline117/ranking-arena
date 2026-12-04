@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, Suspense } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { supabase } from '@/lib/supabase/client'
 import { tokens } from '@/lib/design-tokens'
 import PageHeader from '@/app/components/ui/PageHeader'
@@ -17,8 +16,8 @@ import { Box, Text } from '@/app/components/base'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import type { AuthSessionReturn } from '@/lib/hooks/useAuthSession'
 import { logger } from '@/lib/logger'
-import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import ErrorState from '@/app/components/ui/ErrorState'
+import Avatar from '@/app/components/ui/Avatar'
 import { useViewerOwnedState } from '@/lib/state/viewer-owned-state'
 
 type Group = {
@@ -253,13 +252,22 @@ export default function GroupsFeedPage({
         color: tokens.colors.text.primary,
       }}
     >
-      <Box style={{ maxWidth: 1200, margin: '0 auto', padding: `0 ${tokens.spacing[4]}` }}>
+      {/* Top padding keeps the title and the create button clear of the nav bar. */}
+      <Box
+        style={{
+          maxWidth: 1200,
+          margin: '0 auto',
+          padding: `${tokens.spacing[6]} ${tokens.spacing[4]} 0`,
+        }}
+      >
         <PageHeader
           title={t('groups')}
           compact
           actions={
             <Link
-              href="/groups/apply"
+              // Creating a group needs an account: a signed-out visitor goes to
+              // login first and lands on the form afterwards.
+              href={anonymous ? '/login?returnUrl=/groups/apply' : '/groups/apply'}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -607,39 +615,15 @@ export default function GroupsFeedPage({
                                 (e.currentTarget.style.borderColor = tokens.colors.border.primary)
                               }
                             >
-                              {g.avatar_url ? (
-                                <Image
-                                  src={avatarSrc(g.avatar_url)}
-                                  alt={displayName}
-                                  width={40}
-                                  height={40}
-                                  unoptimized
-                                  style={{
-                                    borderRadius: tokens.radius.full,
-                                    objectFit: 'cover',
-                                    minWidth: 40,
-                                  }}
-                                />
-                              ) : (
-                                <div
-                                  style={{
-                                    width: 40,
-                                    height: 40,
-                                    minWidth: 40,
-                                    borderRadius: tokens.radius.full,
-                                    background:
-                                      'linear-gradient(135deg, var(--color-accent-primary-30), var(--color-pro-gold-border))',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: 16,
-                                    fontWeight: tokens.typography.fontWeight.semibold,
-                                    color: tokens.colors.text.primary,
-                                  }}
-                                >
-                                  {(displayName || '?').charAt(0).toUpperCase()}
-                                </div>
-                              )}
+                              {/* Shared avatar: falls back to the initial when the
+                                  group has no picture or the picture fails to load. */}
+                              <Avatar
+                                userId={g.id}
+                                name={displayName}
+                                avatarUrl={g.avatar_url ?? null}
+                                size={40}
+                                style={{ flexShrink: 0 }}
+                              />
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <div
                                   style={{

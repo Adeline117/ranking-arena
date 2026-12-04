@@ -3599,6 +3599,20 @@ body {
   }
 }
 
+/* Market coin table, phones narrower than 390px (#897): the coin logo is
+   dropped so the pair column can show a 5-letter symbol in full. At 360px
+   the pair column is 114px; without the logo the symbol gets 66px instead
+   of 38px. Price and change column widths are untouched. */
+.market-coin-logo {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+@media (max-width: 389px) {
+  .market-coin-logo {
+    display: none;
+  }
+}
+
 /* Tablet (768-1023px): trading grids 2 columns */
 @media (min-width: 768px) and (max-width: 1023px) {
   .trading-grid {

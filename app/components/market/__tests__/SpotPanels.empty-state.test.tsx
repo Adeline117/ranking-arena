@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import SpotMarket from '../SpotMarket'
 
 // SpotMarket 不再自己订阅实时价(#823,由父组件合并后传入);保留 mock 以证明
@@ -48,6 +48,18 @@ describe('spot-data panels successful empty states', () => {
 
     expect(screen.getByText('No data available')).toBeInTheDocument()
     expect(view.container.querySelector('.skeleton')).not.toBeInTheDocument()
+  })
+
+  // #908 group 8: the input's backdrop-filter painted over the icon, leaving a
+  // blank square. The icon now sits on a layer above the input.
+  it('keeps the search icon above the frosted search input', () => {
+    render(<SpotMarket spotData={[]} />)
+
+    const icon = screen.getByTestId('spot-search-icon')
+    const input = screen.getByRole('textbox', { name: 'searchCoin' })
+    expect(icon.parentElement).toBe(input.parentElement)
+    expect(icon.style.zIndex).toBe('1')
+    expect(icon.style.pointerEvents).toBe('none')
   })
 
   it('omits the unavailable 7D column and never requests sparklines (#695)', async () => {
@@ -245,6 +257,64 @@ describe('spot-data panels successful empty states', () => {
       const nameRoom = pairCol - padX - starNet - 22 - 2 * 6
       expect(nameRoom).toBeGreaterThanOrEqual(minNameRoom)
     }
+  })
+
+  it('compact pair cell shows a 5-letter symbol in full on phones from 360px up (#897)', async () => {
+    const view = render(<SpotMarket spotData={[coin({ id: 'moon', symbol: 'MOONS' })]} compact />)
+    await screen.findAllByText('MOONS')
+    const table = view.container.querySelector('table') as HTMLElement
+    const [, priceTh, changeTh] = [...view.container.querySelectorAll('th')] as HTMLElement[]
+    const px = (value: string) => parseFloat(value)
+    const padX = px(priceTh.style.paddingLeft) + px(priceTh.style.paddingRight)
+
+    // Price and change columns are unchanged.
+    expect(priceTh.style.width).toBe('116px')
+    expect(changeTh.style.width).toBe('104px')
+
+    // The star keeps its 32px hit area and its accessible state.
+    const star = screen.getByRole('button', { name: 'favorite MOONS' })
+    expect(px(star.style.width)).toBe(32)
+    expect(px(star.style.height)).toBe(32)
+    expect(star).toHaveAttribute('aria-pressed', 'false')
+    const starNet = px(star.style.width) + px(star.style.marginLeft)
+
+    // The logo sits in the wrapper that narrow phones hide; the symbol is outside it.
+    const symbol = within(view.container.querySelector('tbody') as HTMLElement).getByText('MOONS')
+    const cell = symbol.parentElement as HTMLElement
+    const logo = cell.querySelector('.market-coin-logo') as HTMLElement
+    expect(logo).not.toBeNull()
+    expect(logo.contains(symbol)).toBe(false)
+    const gap = px(cell.style.gap)
+
+    // A long symbol still ends in an ellipsis instead of pushing the columns.
+    expect(symbol.style.textOverflow).toBe('ellipsis')
+    expect(symbol.style.whiteSpace).toBe('nowrap')
+
+    // Bold uppercase letters in the 13px table font, estimated wide: 0.8em each.
+    const needed = 'MOONS'.length * px(table.style.fontSize) * 0.8
+    expect(needed).toBeCloseTo(52)
+
+    // [screen width, logo shown?] — the logo (22px) is shown from 390px up only.
+    for (const [screenWidth, logoShown] of [
+      [360, false],
+      [375, false],
+      [389, false],
+      [390, true],
+    ] as const) {
+      // 12px page gutters, 1px borders.
+      const tableWidth = screenWidth - 24 - 2
+      const pairCol = tableWidth - px(priceTh.style.width) - px(changeTh.style.width)
+      const nameRoom = pairCol - padX - starNet - (logoShown ? 22 + 2 * gap : gap)
+      expect(nameRoom).toBeGreaterThanOrEqual(needed)
+    }
+    // 360px: 114px column -> 66px for the symbol (38px before, which cut "MOON").
+    expect(360 - 24 - 2 - 116 - 104 - padX - starNet - gap).toBe(66)
+  })
+
+  it('desktop pair cell keeps its logo outside the narrow-phone wrapper (#897)', async () => {
+    const view = render(<SpotMarket spotData={[coin()]} />)
+    await screen.findAllByText('BTC')
+    expect(view.container.querySelector('.market-coin-logo')).toBeNull()
   })
 
   it('compact price column holds every price tier at 360px without cutting it (#875)', async () => {

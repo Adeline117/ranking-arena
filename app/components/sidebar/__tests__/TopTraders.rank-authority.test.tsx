@@ -76,4 +76,14 @@ describe('TopTraders rank authority', () => {
     expect(screen.getByText('#2').style.color).toBe('rgb(192, 192, 192)')
     expect(screen.getByText('#12').style.color).toBe(tokens.colors.text.tertiary)
   })
+
+  it('uses the leaderboard avatar component, with an initial when there is no picture', () => {
+    const { container } = render(<TopTraders />)
+
+    const avatars = container.querySelectorAll('.trader-avatar')
+    expect(avatars).toHaveLength(3)
+    expect(avatars[0]).toHaveTextContent('O')
+    expect(avatars[1]).toHaveTextContent('T')
+    expect(container.querySelector('img')).not.toBeInTheDocument()
+  })
 })

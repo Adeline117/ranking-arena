@@ -204,6 +204,7 @@ const zhCore = {
   noMatchingResults: '没有匹配的结果',
   noPermission: '暂无权限访问此内容',
   noResults: '未找到匹配内容，换个关键词试试',
+  noTitle: '无标题',
   noTraderData: '暂无交易员数据，请稍后刷新',
   none: '暂无',
   notAvailable: 'N/A',
@@ -283,6 +284,7 @@ const zhCore = {
   scrollToTop: '返回顶部',
   search: '搜索',
   searchPlaceholder: '搜索交易员、交易所、用户、帖子和小组...',
+  searchPagePlaceholder: '搜索交易员、帖子、小组',
   searchTradersPlaceholder: '搜索交易员...',
   secondsAgo: '秒前',
   sectionLoadFailed: '该区块加载失败',
@@ -425,6 +427,12 @@ const zhCore = {
   rankTrendAria: '排名走势：{from} → {to}',
   traderActionsAria: '{name} 的操作',
   botLabel: '机器人',
+  // /market 首屏加载失败的整页报错:首屏可见,放进 core 避免先闪 key(#897)。
+  marketDataUnavailableTitle: '行情数据暂时无法显示',
+  marketDataUnavailableDesc: '未能加载行情价格，请稍后再试。',
+  marketCoreMetricsLoadFailed: '核心指标加载失败',
+  marketDataLoadFailed: '行情数据加载失败',
+  marketPriceTickerLoadFailed: '价格滚动条加载失败',
   allTime90dShort: '全周期',
   allTime90dTooltip:
     '该交易所不提供原生 90 天窗口数据。显示的 90D 数据实际上是全部时间（历史）的表现数据。',

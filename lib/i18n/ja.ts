@@ -56,6 +56,7 @@ const ja = {
   multiChain: 'マルチチェーン',
   notifications: '通知',
   searchPlaceholder: 'トレーダー、取引所、ユーザー、投稿、グループを検索...',
+  searchPagePlaceholder: 'トレーダー・投稿・グループを検索',
   rank: '順位',
   rankWithinExchange: '取引所内順位',
   rankWithinExchangeHint:
@@ -2878,7 +2879,8 @@ const ja = {
   aboutStatExchanges: '20+',
   aboutStatExchangesLabel: '対応取引所',
   aboutContactTitle: 'お問い合わせ',
-  aboutContactDesc: 'ご質問やフィードバックがありましたら、ArenaのDMでお問い合わせください。',
+  aboutContactDesc:
+    'ご質問やフィードバックがありましたら、ArenaのDMまたはメールでお問い合わせください。',
   aboutContactLink: 'メッセージを送る',
   aboutLink: 'について',
 
@@ -3475,6 +3477,12 @@ const ja = {
   gainersTop5: '値上がりトップ5',
   marketPriceFeedChecked: '価格フィード確認',
   marketPriceFeedCheckedJustNow: '価格フィードをたった今確認',
+  marketDataUnavailableTitle: 'マーケットデータを一時的に表示できません',
+  marketDataUnavailableDesc:
+    'マーケット価格を読み込めませんでした。しばらくしてからもう一度お試しください。',
+  marketCoreMetricsLoadFailed: '主要指標の読み込みに失敗しました',
+  marketDataLoadFailed: 'マーケットデータの読み込みに失敗しました',
+  marketPriceTickerLoadFailed: '価格ティッカーの読み込みに失敗しました',
   losersTop5: '値下がりトップ5',
   fundFlow: '資金フロー',
   noGainers: '全市場下落、値上がりなし',
@@ -3912,7 +3920,6 @@ const ja = {
   searchTabPeople: 'ユーザー',
   searchErrorTitle: '検索に失敗しました',
   searchTryAgainLater: '後ほどお試しください',
-  searchPrompt: 'トレーダー、取引所、ユーザー、投稿、グループを検索...',
   searchRecentSearches: '最近の検索',
   searchClearHistory: 'クリア',
   searchPopularSearches: '人気の検索',
@@ -4566,8 +4573,6 @@ const ja = {
   statusDisruption: 'サービス障害',
   statusComponentsOperational: '{m} 件中 {n} 件のサービスが正常',
   statusActiveIncidents: '発生中の障害',
-  statusNoIncidents: '発生中の障害はありません',
-  statusNoIncidentsDesc: '監視中のすべてのサービスとデータフィードは正常に稼働しています。',
   statusServices: 'サービス状況',
   statusComponentWebsite: 'ウェブサイト',
   statusComponentData: 'データサービス',

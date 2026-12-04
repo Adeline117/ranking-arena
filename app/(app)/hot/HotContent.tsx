@@ -65,6 +65,15 @@ export default function HotContent({ initialPosts }: HotContentProps) {
     loadMoreComments,
   } = useHotPageData({ initialPosts })
 
+  // A label that every listed post shares ("综合讨论" on all of them) tells the
+  // reader nothing, so the cards drop it.
+  const allSameGroup =
+    visibleHot.length > 1 &&
+    visibleHot.every(
+      (p) =>
+        (p.group_id ?? null) === (visibleHot[0].group_id ?? null) && p.group === visibleHot[0].group
+    )
+
   // B2 tabs a11y: posts/groups share the single content region inside the card.
   const hotTabsA11y = useTabsA11y({
     tabs: ['posts', 'groups'] as const,
@@ -282,6 +291,7 @@ export default function HotContent({ initialPosts }: HotContentProps) {
                                 post={p}
                                 rank={rank}
                                 hotTag={getHotTag(p, rank)}
+                                showGroup={!allSameGroup}
                                 translatedTitle={translatedListPosts[p.id]?.title}
                                 translatedBody={translatedListPosts[p.id]?.body}
                                 isExpanded={!!expandedPosts[p.id]}

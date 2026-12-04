@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { SUPPORT_EMAIL } from '@/lib/constants/urls'
 import { tokens } from '@/lib/design-tokens'
 import Footer from '@/app/components/layout/Footer'
 import { Box, Text } from '@/app/components/base'
@@ -8,11 +9,21 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useProductFacts } from '@/lib/hooks/useProductFacts'
 import { formatRankedTraderCount } from '@/lib/config/product-facts'
 
-function FeatureCard({ title, description }: { title: string; description: string }) {
+function FeatureCard({
+  title,
+  description,
+  fullRow = false,
+}: {
+  title: string
+  description: string
+  fullRow?: boolean
+}) {
   return (
     <Box
       className="card-hover"
+      data-testid="about-feature-card"
       style={{
+        ...(fullRow ? { gridColumn: '1 / -1' } : {}),
         padding: tokens.spacing[5],
         background: 'var(--color-bg-secondary)',
         borderRadius: tokens.radius.lg,
@@ -141,7 +152,14 @@ export default function AboutPageClient() {
             }}
           >
             {features.map((f, i) => (
-              <FeatureCard key={i} title={f.title} description={f.desc} />
+              <FeatureCard
+                key={i}
+                title={f.title}
+                description={f.desc}
+                // An odd count leaves one card alone on the last row of the
+                // two-column grid; it takes the whole row instead.
+                fullRow={features.length % 2 === 1 && i === features.length - 1}
+              />
             ))}
           </Box>
         </Section>
@@ -271,16 +289,42 @@ export default function AboutPageClient() {
             >
               {t('aboutContactDesc')}
             </Text>
-            <Link
-              href="/u/adelinewen1107"
+            {/* The DM needs an account; the mailbox works for everyone. */}
+            <Box
               style={{
-                color: 'var(--color-pro-gradient-start)',
-                fontWeight: 600,
-                textDecoration: 'none',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                columnGap: tokens.spacing[5],
+                rowGap: tokens.spacing[2],
               }}
             >
-              {t('aboutContactLink')} →
-            </Link>
+              <Link
+                href="/u/adelinewen1107"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  color: 'var(--color-pro-gradient-start)',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                }}
+              >
+                {t('aboutContactLink')} →
+              </Link>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  color: 'var(--color-pro-gradient-start)',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  overflowWrap: 'anywhere',
+                }}
+              >
+                {SUPPORT_EMAIL}
+              </a>
+            </Box>
           </Box>
         </Section>
       </Box>
