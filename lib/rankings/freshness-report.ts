@@ -7,7 +7,9 @@
  * newest crawl read the whole board within that threshold and only waits for
  * the count gate to adopt the board's new size (#925). The public board keeps
  * the last PASSED snapshot meanwhile. Listed, not counted as stale; past the
- * critical threshold it is `critical` like any other source.
+ * critical threshold it is `critical` like any other source. A season the
+ * gate has just adopted stays held until the next rank publication moves its
+ * watermark, for a bounded time.
  */
 export const FRESHNESS_STATUSES = [
   'fresh',
@@ -34,9 +36,17 @@ export interface PlatformFreshnessStatus {
   hold?: SourceCountGateHold[]
 }
 
+export const COUNT_GATE_HOLD_REASONS = ['count_gate_pending', 'count_gate_adopted'] as const
+export type SourceCountGateHoldReason = (typeof COUNT_GATE_HOLD_REASONS)[number]
+
 export interface SourceCountGateHold {
   season: string
-  reason: 'count_gate_pending'
+  /**
+   * `count_gate_pending`: the gate still waits for its quorum.
+   * `count_gate_adopted`: the gate passed a later crawl; the public watermark
+   * moves at the next rank publication.
+   */
+  reason: SourceCountGateHoldReason
   /** When the newest complete crawl of this season was taken. */
   lastCrawlAt: string
   /** Rows that crawl read, and the baseline the count gate compared against. */
@@ -146,10 +156,12 @@ function holdList(value: unknown, index: number): SourceCountGateHold[] {
   return value.map((entry, entryIndex) => {
     const label = `freshness platform ${index} hold ${entryIndex}`
     const item = record(entry, label)
-    if (item.reason !== 'count_gate_pending') throw new TypeError(`${label} reason is invalid`)
+    if (!COUNT_GATE_HOLD_REASONS.includes(item.reason as SourceCountGateHoldReason)) {
+      throw new TypeError(`${label} reason is invalid`)
+    }
     return {
       season: nonEmptyString(item.season, `${label} season`),
-      reason: 'count_gate_pending',
+      reason: item.reason as SourceCountGateHoldReason,
       lastCrawlAt: timestamp(item.lastCrawlAt, `${label} lastCrawlAt`),
       actualCount: nonNegativeInteger(item.actualCount, `${label} actualCount`),
       baselineUsed:

@@ -257,7 +257,7 @@ async function checkFreshness(deadline: RequestDeadline): Promise<{
       }>
       hold?: Array<{
         season: string
-        reason: 'count_gate_pending'
+        reason: 'count_gate_pending' | 'count_gate_adopted'
         lastCrawlAt: string
         actualCount: number
         baselineUsed: number | null

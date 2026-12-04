@@ -107,8 +107,9 @@ function latestWatermark(rows: readonly PublicationFreshnessRow[], source: strin
 
 /**
  * One row of public.arena_count_gate_pending_windows() (20261204135757): a
- * registry board whose newest crawl read the whole board (population proof)
- * and failed only the count gate, later than the board's newest PASSED crawl.
+ * registry board whose newest failed crawl read the whole board (population
+ * proof) and failed only the count gate, with the time of the board's newest
+ * PASSED crawl (null when none in the function's range).
  */
 export interface CountGatePendingRow {
   season_id: string
@@ -116,7 +117,16 @@ export interface CountGatePendingRow {
   held_scraped_at: string
   held_actual_count: number
   held_baseline_used: number | null
+  last_passed_scraped_at: string | null
 }
+
+/**
+ * How long a season the count gate has just adopted may wait for the rank
+ * publication that moves its public watermark. The publication runs every 2
+ * hours and takes about 10 minutes for all three seasons; past this bound the
+ * publication itself is late and the source is reported stale.
+ */
+const COUNT_GATE_ADOPTED_HANDOFF_MS = 3 * 60 * 60 * 1000
 
 function parseCountGatePendingRows(data: unknown): CountGatePendingRow[] {
   if (!Array.isArray(data)) {
@@ -137,6 +147,12 @@ function parseCountGatePendingRows(data: unknown): CountGatePendingRow[] {
         (typeof value.held_baseline_used === 'number' &&
           Number.isSafeInteger(value.held_baseline_used) &&
           value.held_baseline_used >= 0)
+      ) ||
+      !(
+        value.last_passed_scraped_at === null ||
+        value.last_passed_scraped_at === undefined ||
+        (typeof value.last_passed_scraped_at === 'string' &&
+          Number.isFinite(Date.parse(value.last_passed_scraped_at)))
       )
     ) {
       throw new TypeError(`count gate pending row ${index} is malformed`)
@@ -147,6 +163,7 @@ function parseCountGatePendingRows(data: unknown): CountGatePendingRow[] {
       held_scraped_at: value.held_scraped_at,
       held_actual_count: value.held_actual_count,
       held_baseline_used: value.held_baseline_used as number | null,
+      last_passed_scraped_at: (value.last_passed_scraped_at ?? null) as string | null,
     }
   })
 }
@@ -165,11 +182,18 @@ function staleThresholdMs(source: string): number {
  *
  * A `stale` source becomes `held` only when the hold explains ALL of its
  * lateness: every expected season whose watermark is past the stale threshold
- * has a pending row, and that row's crawl is itself younger than the stale
- * threshold and newer than the watermark (the crawler is running and read the
- * whole board). A late season without such a row, a missing watermark, or a
- * crawl that has also gone quiet leaves the source `stale`. `critical` and
- * `unknown` are never changed.
+ * has a row whose proven count-gated crawl is newer than that watermark (the
+ * hold began after the published snapshot), and either
+ *   - no PASSED crawl follows it and it is younger than the stale threshold
+ *     (the crawler is running and the gate still waits), or
+ *   - a PASSED crawl follows it (the gate adopted the new size) and that
+ *     crawl is younger than COUNT_GATE_ADOPTED_HANDOFF_MS: the watermark moves
+ *     at the next rank publication. Without this the source would turn stale
+ *     at the moment it recovers; with the bound a stalled publication still
+ *     shows.
+ * A late season without such a row, a missing watermark, or a crawl that has
+ * also gone quiet leaves the source `stale`. `critical` and `unknown` are
+ * never changed.
  */
 export function applyCountGateHold(
   platforms: readonly PlatformFreshnessStatus[],
@@ -209,14 +233,20 @@ export function applyCountGateHold(
         .filter((row) => row.season_id === season && row.filter_source === platform.platform)
         .sort((a, b) => Date.parse(b.held_scraped_at) - Date.parse(a.held_scraped_at))[0]
       if (!pending) return platform
-      const crawlMs = Date.parse(pending.held_scraped_at)
-      if (crawlMs <= lateWatermarkMs || crawlMs > now || now - crawlMs >= threshold) {
+      const gatedMs = Date.parse(pending.held_scraped_at)
+      if (gatedMs <= lateWatermarkMs || gatedMs > now) return platform
+      const passedMs =
+        pending.last_passed_scraped_at === null ? null : Date.parse(pending.last_passed_scraped_at)
+      const adopted = passedMs !== null && passedMs >= gatedMs
+      if (adopted) {
+        if (passedMs > now || now - passedMs >= COUNT_GATE_ADOPTED_HANDOFF_MS) return platform
+      } else if (now - gatedMs >= threshold) {
         return platform
       }
       hold.push({
         season,
-        reason: 'count_gate_pending',
-        lastCrawlAt: pending.held_scraped_at,
+        reason: adopted ? 'count_gate_adopted' : 'count_gate_pending',
+        lastCrawlAt: adopted ? (pending.last_passed_scraped_at as string) : pending.held_scraped_at,
         actualCount: pending.held_actual_count,
         baselineUsed: pending.held_baseline_used,
       })

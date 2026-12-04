@@ -1,7 +1,8 @@
 -- Migration: 20261204135757_count_gate_pending_windows_for_freshness.sql
 -- Created: 2026-12-04T21:57:57Z
 -- Description: read-only monitoring function listing the registry boards whose
---   newest crawl read the whole board and only waits for the count gate (#925).
+--   newest failed crawl read the whole board and failed only the count gate
+--   (#925), with the time of the board's newest passed crawl.
 --
 -- Why: the count gate (lib/ingest/staging/count-check.ts) adopts a board's new
 --   size only after 2-3 independent crawl cycles. At the 5-hour Tier-A cadence
@@ -22,13 +23,20 @@
 --   count_check_passed = true snapshot of the last 3 days, one index probe
 --   each on idx_arena_lb_snapshots_baseline
 --   (source_id, timeframe, count_check_passed, scraped_at DESC). A row is
---   returned only when that newest failed snapshot
---     - carries a population proof (meta.count_population_proof 'exhausted'
---       or 'reported_population_verified', the proven-count-gate@1 predicate
---       of 20261203111529), and
---     - is newer than the newest passed snapshot (or there is none in range).
---   A failed crawl without the proof, or one followed by a PASSED crawl,
---   returns nothing: the report keeps calling that source stale.
+--   returned only when that newest failed snapshot carries a population proof
+--   (meta.count_population_proof 'exhausted' or 'reported_population_verified',
+--   the proven-count-gate@1 predicate of 20261203111529). The row also carries
+--   the newest passed snapshot's time (NULL when none in range), so the reader
+--   can tell the two states it treats as a hold:
+--     - the gate is still waiting: no passed snapshot after the proven one;
+--     - the gate has just adopted the new size: a passed snapshot follows the
+--       proven one, but the public watermark only moves at the next rank
+--       publication (every 2 hours). Without this the report would turn stale
+--       exactly when the board recovers (binance_web3 on 2026-12-04: adopted
+--       21:04Z, published 22:01Z). The reader bounds this state in time so a
+--       stalled rank publication is still reported.
+--   A newest failed crawl without the proof returns nothing: the report keeps
+--   calling that source stale.
 --   The 3-day bound keeps the read small whatever the snapshot retention is;
 --   the report only acts on holds younger than its 8-hour stale threshold and
 --   on sources below its 24-hour critical threshold.
@@ -150,7 +158,6 @@ AS $function$
               IN ('exhausted', 'reported_population_verified'),
           false
         )
-    AND (passed.scraped_at IS NULL OR passed.scraped_at < held.scraped_at)
   ORDER BY registry.filter_source, registry.timeframe, registry.registry_slug;
 $function$;
 
@@ -160,6 +167,6 @@ REVOKE ALL ON FUNCTION public.arena_count_gate_pending_windows()
 GRANT EXECUTE ON FUNCTION public.arena_count_gate_pending_windows() TO service_role;
 
 COMMENT ON FUNCTION public.arena_count_gate_pending_windows() IS
-  'Registry boards whose newest crawl failed only the count gate while carrying a population proof (#925). Monitoring read for the freshness report; service_role only.';
+  'Registry boards whose newest failed crawl failed only the count gate while carrying a population proof, with the newest passed crawl time (#925). Monitoring read for the freshness report; service_role only.';
 
 COMMIT;

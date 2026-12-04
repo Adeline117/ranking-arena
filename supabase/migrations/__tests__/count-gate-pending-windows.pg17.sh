@@ -2,16 +2,16 @@
 
 # PostgreSQL 17 proof for 20261204135757_count_gate_pending_windows_for_freshness
 # (#925): public.arena_count_gate_pending_windows() lists exactly the registry
-# boards whose newest crawl failed only the count gate while carrying a
-# population proof and is newer than the board's newest PASSED crawl.
+# boards whose newest failed crawl (last 3 days) failed only the count gate
+# while carrying a population proof, with the newest PASSED crawl's time.
 #
 # Like Supabase, the cluster superuser is supabase_admin and the fixture and
 # the migration run as a NOSUPERUSER postgres role.
 #
-#   + listed: proof (either value) after PASSED; proof with no PASSED in range
+#   + listed: proof (either value) after PASSED; proof with no PASSED in range;
+#     PASSED after the proof (the gate adopted; last_passed is the later time)
 #   = not listed: failed crawl without proof / other proof value / meta not an
-#     object; unproven failure after a proven one; PASSED after the proof;
-#     only PASSED; no snapshot; a hold older than 3 days; inactive or
+#     object; unproven failure after a proven one; only PASSED; no snapshot; a hold older than 3 days; inactive or
 #     non-serving source; bitget bot boards; legacy_platform 'null'
 #   = one row per (season, board); the public name is legacy_platform when set
 #   = service_role may execute; anon and authenticated may not; replay is a no-op
@@ -159,13 +159,21 @@ LISTED="$(psql_cmd -Atqc "
                     ORDER BY registry_slug, season_id)
   FROM public.arena_count_gate_pending_windows()")"
 assert_equal "exactly the proven count-gated boards are listed, newest hold each" \
-  "7D/a_public/a_proof_bsc/104/173/157/exhausted/t 7D/b_reported/b_reported/202/173/157/reported_population_verified/t 7D/g_fail_then_proof/g_fail_then_proof/703/173/157/exhausted/t 7D/i_only_proof/i_only_proof/901/173/157/exhausted/f 7D/r_old_passed/r_old_passed/1802/173/157/exhausted/f" \
+  "7D/a_public/a_proof_bsc/104/173/157/exhausted/t 7D/b_reported/b_reported/202/173/157/reported_population_verified/t 7D/g_fail_then_proof/g_fail_then_proof/703/173/157/exhausted/t 7D/h_passed_after_proof/h_passed_after_proof/801/173/157/exhausted/t 7D/i_only_proof/i_only_proof/901/173/157/exhausted/f 7D/r_old_passed/r_old_passed/1802/173/157/exhausted/f" \
   "$LISTED"
 
 assert_equal "the hold time is the newest proven crawl" "t" \
   "$(psql_cmd -Atqc "
     SELECT held_scraped_at = (SELECT scraped_at FROM arena.leaderboard_snapshots WHERE id = 104)
     FROM public.arena_count_gate_pending_windows() WHERE registry_slug = 'a_proof_bsc'")"
+
+assert_equal "a PASSED crawl before the hold or after it is told apart by its time" "a_proof_bsc=before h_passed_after_proof=after" \
+  "$(psql_cmd -Atqc "
+    SELECT string_agg(registry_slug || '=' ||
+             CASE WHEN last_passed_scraped_at > held_scraped_at THEN 'after' ELSE 'before' END,
+             ' ' ORDER BY registry_slug)
+    FROM public.arena_count_gate_pending_windows()
+    WHERE registry_slug IN ('a_proof_bsc', 'h_passed_after_proof')")"
 
 assert_equal "both lookups use the baseline index" "0" \
   "$(psql_cmd -Atqc "SET enable_seqscan = off; EXPLAIN (FORMAT TEXT)

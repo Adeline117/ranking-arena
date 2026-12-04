@@ -58,6 +58,7 @@ function pending(
     held_scraped_at: scrapedAt,
     held_actual_count: 173,
     held_baseline_used: 157,
+    last_passed_scraped_at: '2026-12-04T06:00:04.000Z',
     ...overrides,
   }
 }
@@ -174,6 +175,69 @@ describe('applyCountGateHold', () => {
     expect(result.hold?.[0]).toMatchObject({
       lastCrawlAt: '2026-12-04T16:04:21.000Z',
       actualCount: 174,
+    })
+  })
+
+  describe('after the gate adopts the new size', () => {
+    // 21:04Z the confirming crawl passed; the 7D watermark moves at the 22:00Z
+    // rank publication.
+    const now = Date.parse('2026-12-04T21:30:00.000Z')
+    const watermarks = [
+      watermark('binance_web3', '7D', '2026-12-04T06:00:04.000Z'),
+      watermark('binance_web3', '30D', '2026-12-04T16:04:55.000Z'),
+      watermark('binance_web3', '90D', '2026-12-04T16:06:11.000Z'),
+    ]
+    const adopted = (passedAt: string, at = now) =>
+      applyCountGateHold(
+        [platform('binance_web3', 'stale')],
+        [
+          pending('binance_web3', '7D', '2026-12-04T16:04:21.000Z', {
+            last_passed_scraped_at: passedAt,
+          }),
+        ],
+        expected('binance_web3'),
+        watermarks,
+        at
+      )[0]
+
+    it('keeps the source held until the next rank publication', () => {
+      const result = adopted('2026-12-04T21:04:06.000Z')
+      expect(result.status).toBe('held')
+      expect(result.hold).toEqual([
+        {
+          season: '7D',
+          reason: 'count_gate_adopted',
+          lastCrawlAt: '2026-12-04T21:04:06.000Z',
+          actualCount: 173,
+          baselineUsed: 157,
+        },
+      ])
+    })
+
+    it('reports stale once the rank publication is itself late', () => {
+      const threeHoursLater = Date.parse('2026-12-05T00:04:06.000Z')
+      expect(adopted('2026-12-04T21:04:06.000Z', threeHoursLater - 1).status).toBe('held')
+      expect(adopted('2026-12-04T21:04:06.000Z', threeHoursLater).status).toBe('stale')
+    })
+
+    it('refuses a passed crawl in the future', () => {
+      expect(adopted('2026-12-04T22:00:00.000Z').status).toBe('stale')
+    })
+
+    it('still needs the hold to have begun after the published snapshot', () => {
+      // The proven crawl predates the watermark: this lateness is not the gate's.
+      const [result] = applyCountGateHold(
+        [platform('binance_web3', 'stale')],
+        [
+          pending('binance_web3', '7D', '2026-12-04T05:00:00.000Z', {
+            last_passed_scraped_at: '2026-12-04T21:04:06.000Z',
+          }),
+        ],
+        expected('binance_web3'),
+        watermarks,
+        now
+      )
+      expect(result.status).toBe('stale')
     })
   })
 
