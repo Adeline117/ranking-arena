@@ -18,7 +18,7 @@ describe('homepage trust copy', () => {
   it('promises neither a fixed recompute cadence nor real-time rankings (#694)', () => {
     for (const subtitle of subtitles) {
       expect(subtitle).toContain('{boards}')
-      expect(subtitle).toMatch(/board|来源板|ソースボード|소스 보드/i)
+      expect(subtitle).toMatch(/exchange leaderboards|交易所榜单|取引所ランキング|거래소 리더보드/i)
       expect(subtitle).not.toMatch(/real[- ]?time|实时|リアルタイム|실시간/i)
       expect(subtitle).not.toMatch(
         /every\s*\d+\s*hours?|每\s*\d+\s*小时|\d+\s*時間ごと|\d+\s*시간마다/i

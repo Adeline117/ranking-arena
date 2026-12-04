@@ -33,7 +33,6 @@ const FAQ_KEYS = [
   { q: 'methodologyFaqQ3', a: 'methodologyFaqA3' },
   { q: 'methodologyFaqQ4', a: 'methodologyFaqA4' },
   { q: 'methodologyFaqQ5', a: 'methodologyFaqA5' },
-  { q: 'methodologyFaqQ6', a: 'methodologyFaqA6' },
 ]
 
 /* ---------- styles ---------- */

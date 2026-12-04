@@ -49,6 +49,13 @@ describe('Footer', () => {
     expect(socialHrefs.length).toBeGreaterThan(0)
   })
 
+  // #906: the community column used to hold a single link.
+  it('lists both community surfaces', () => {
+    render(<Footer />)
+    expect(screen.getByRole('link', { name: 'hot' })).toHaveAttribute('href', '/hot')
+    expect(screen.getByRole('link', { name: 'footerGroups' })).toHaveAttribute('href', '/groups')
+  })
+
   // #874: the risk paragraph was rendered twice in a row.
   it('shows the risk notice once', () => {
     render(<Footer />)

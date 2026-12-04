@@ -89,7 +89,7 @@ export function formatDailyTopMovers(movers: TopMover[], date: Date = new Date()
     '',
     ...lines,
     '',
-    `Ranked by Arena Score across current public source boards`,
+    `Ranked by Arena Score across current public exchange leaderboards`,
     `${BASE_URL}/rankings`,
   ].join('\n')
 

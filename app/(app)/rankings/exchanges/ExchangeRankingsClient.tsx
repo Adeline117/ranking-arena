@@ -35,6 +35,12 @@ import type {
 } from '@/lib/data/serving/exchange-rankings'
 
 const TIMEFRAMES: ExchangeRankingsTimeframe[] = [7, 30, 90]
+// Same period wording as the homepage selector (zh "7天", en "7D").
+const TIMEFRAME_LABEL_KEY = {
+  7: 'days7',
+  30: 'days30',
+  90: 'days90',
+} as const satisfies Record<ExchangeRankingsTimeframe, string>
 
 const PRODUCT_I18N = {
   spot: 'exchangeRankingsProductSpot',
@@ -343,7 +349,7 @@ export default function ExchangeRankingsClient({
                 cursor: 'pointer',
               }}
             >
-              {option}D
+              {t(TIMEFRAME_LABEL_KEY[option])}
             </button>
           ))}
         </Box>

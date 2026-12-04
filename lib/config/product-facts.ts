@@ -35,7 +35,7 @@ export const HOMEPAGE_TRUST_COPY = {
 
 export function formatLiveSourceBoardCoverage(count?: number | null): string {
   return typeof count === 'number' && Number.isInteger(count) && count > 0
-    ? `${count} live ranking source boards`
+    ? `${count} live exchange leaderboards`
     : 'live public ranking sources'
 }
 

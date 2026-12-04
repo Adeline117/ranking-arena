@@ -64,3 +64,18 @@ describe('ExchangeRankingsClient on a phone (#696)', () => {
     expect(name.closest('tr')).toHaveClass('exr-row')
   })
 })
+
+describe('ExchangeRankingsClient period tabs (#906)', () => {
+  it('labels the period tabs with the same translated wording as the homepage selector', () => {
+    render(
+      <ExchangeRankingsClient
+        byTimeframe={{ 7: result(7), 30: result(30), 90: result(90, [row]) }}
+      />
+    )
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'days7',
+      'days30',
+      'days90',
+    ])
+  })
+})

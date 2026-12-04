@@ -85,6 +85,5 @@ describe('ranking coverage trust copy', () => {
 
     expect(copy).not.toMatch(/(?:18|22|25|26|27|30|44|45)\s*\+\s*(?:exchange|source)/i)
     expect(copy).not.toMatch(/real[- ]?time crypto trader leaderboard|live leaderboard data/i)
-    expect(copy).toContain('source boards')
   })
 })

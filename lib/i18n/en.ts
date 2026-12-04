@@ -815,7 +815,7 @@ const en = {
   welcomeJoin: 'Welcome',
   welcomeDesc: 'Home to top traders from major exchanges',
   stepViewRanking: 'View Trader Rankings',
-  stepViewRankingDesc: 'Rankings from current CEX, DEX, and on-chain source boards',
+  stepViewRankingDesc: 'Rankings from current CEX, DEX, and on-chain leaderboards',
   stepFollowTraders: 'Follow Top Traders',
   stepFollowTradersDesc: 'Track their updates and strategies',
   stepJoinCommunity: 'Join Community',
@@ -1604,7 +1604,6 @@ const en = {
   owner: 'Owner',
   admin: 'Admin',
   joinedGroups: 'Joined Groups',
-  groupsLoginCta: 'Log in to join groups and see posts from your community',
   groupsPopularTitle: 'Popular Groups',
 
   // ChatSettingsDrawer
@@ -2022,11 +2021,11 @@ const en = {
   loginContextNotifications: 'Sign in to see your notifications',
   loginContextApi: 'Sign in to manage your API access',
   loginCreateAccount: 'Create Account',
-  loginSubtitle: 'Arena ranks everything in crypto',
+  loginSubtitle: 'Arena - Crypto Trader Leaderboard',
   loginValueProp1: '{count} traders in the current 90-day ranking',
   loginValueProp1NoCount: 'Traders ranked across the current 90-day leaderboard',
-  loginValueProp2: 'Compare performance across {count} live ranking source boards',
-  loginValueProp2NoCount: 'Compare performance across live ranking source boards',
+  loginValueProp2: 'Compare performance across {count} live exchange leaderboards',
+  loginValueProp2NoCount: 'Compare performance across live exchange leaderboards',
   loginValueProp3: 'Join trading communities',
   discoverMore: 'Discover more on Arena',
   loginConnectWallet: 'Connect Wallet',
@@ -2154,7 +2153,7 @@ const en = {
   helpGettingStartedTitle: 'Getting Started',
   helpWhatIsArenaQ: 'What is Arena?',
   helpWhatIsArenaA:
-    'Arena is a crypto trader leaderboard and community platform. We rank thousands of public trader records across live CEX, DEX, and on-chain source boards.',
+    'Arena is a crypto trader leaderboard and community platform. We rank thousands of public trader records across live CEX, DEX, and on-chain leaderboards.',
   helpHowToStartQ: 'How do I get started?',
   helpHowToStartA:
     'Sign up with Google, email, or a crypto wallet. After registration, you can personalize your experience by selecting interests and following top traders. Then explore the Rankings page to discover traders.',
@@ -3091,19 +3090,18 @@ const en = {
 
   // About page
   aboutTitle: 'About Arena',
-  aboutSubtitle: 'The open ranking platform for crypto traders',
+  aboutSubtitle: 'Crypto Trader Leaderboard',
   aboutIntroTitle: 'What is Arena?',
   aboutIntroP1:
-    'Arena is a data-driven crypto trader ranking platform covering thousands of public trader records across live CEX, DEX, and on-chain source boards.',
+    'Arena is a data-driven crypto trader ranking platform covering thousands of public trader records across live CEX, DEX, and on-chain leaderboards.',
   aboutIntroP2:
     'Whether you are looking for top-performing traders to follow, comparing strategies across exchanges, or showcasing your own track record, Arena provides the tools and data you need.',
   aboutFeaturesTitle: 'Core Features',
   aboutFeature1Title: 'Timestamped Leaderboard',
   aboutFeature1Desc:
-    'Rankings are computed from the latest available PnL, ROI, win-rate, and risk metrics from each source, and every trader shows when it was last updated; field availability varies by source.',
-  aboutFeature2Title: 'Live Source-Board Coverage',
-  aboutFeature2Desc:
-    'Current boards cover CEX futures, spot, CFD, and on-chain sources; the source filter on the rankings shows exactly which boards are live.',
+    'Rankings are computed from the latest available PnL, ROI, win-rate, and risk metrics from each source, and every trader shows when it was last updated.',
+  aboutFeature2Title: 'Live Exchange Leaderboards',
+  aboutFeature2Desc: 'Current boards cover CEX futures, spot, CFD, and on-chain sources.',
   aboutFeature3Title: 'Trader Comparison',
   aboutFeature3Desc:
     'Compare up to 4 traders side by side with detailed metric breakdowns and performance charts.',
@@ -3114,9 +3112,9 @@ const en = {
     'Curated educational resources on trading strategies, risk management, and market analysis.',
   aboutDataTitle: 'Data Sources',
   aboutDataDesc:
-    'We rank public records from the source boards currently serving data. Coverage changes when a source passes or fails freshness and quality gates.',
-  aboutDataCEX: 'CEX: futures, spot, and CFD source boards',
-  aboutDataDEX: 'On-chain: DEX and on-chain wallet source boards',
+    'We rank public records from the exchange leaderboards currently serving data. Coverage changes when a source passes or fails freshness and quality gates.',
+  aboutDataCEX: 'CEX: futures, spot, and CFD leaderboards',
+  aboutDataDEX: 'On-chain: DEX and on-chain wallet leaderboards',
   aboutDataOnChain: 'Source data comes from public APIs, public boards, and chain indexers',
   aboutVisionTitle: 'Our Vision',
   aboutVisionDesc:
@@ -3138,11 +3136,11 @@ const en = {
   // Hero section
   heroHeadline: "Track the World's Best Crypto Traders",
   heroSubtitle:
-    'Rankings from {boards} live source boards, computed from the latest available data. Each row shows when its data was last updated.',
+    'Rankings from {boards} live exchange leaderboards, computed from the latest available data. Each row shows when its data was last updated.',
   heroSubtitleNoCount:
-    'Rankings from live public source boards, computed from the latest available data. Each row shows when its data was last updated.',
+    'Rankings from live public exchange leaderboards, computed from the latest available data. Each row shows when its data was last updated.',
   heroScoreExplainer:
-    'Arena Score ranks traders across every live source board — see exactly where you stand.',
+    'Arena Score ranks traders across every live exchange leaderboard — see exactly where you stand.',
   heroNeutrality: 'No source can pay for placement — every live board follows the same rules.',
   heroNeutralityShort: 'No source can pay for placement.',
   heroHowRanked: 'How ranking works →',
@@ -4353,7 +4351,7 @@ const en = {
   footerContact: 'Contact',
   footerHelp: 'Help',
   footerStatus: 'Status',
-  footerSlogan: 'All rankings in crypto',
+  footerSlogan: 'Crypto Trader Leaderboard',
   footerDisclaimerText:
     'Risk Disclaimer: Cryptocurrency trading involves substantial risk of loss. Past performance does not guarantee future results. Arena provides data and rankings for informational purposes only — not financial advice. Always do your own research.',
   footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',
@@ -4518,13 +4516,11 @@ const en = {
   statusIncidentWebsite: 'The website is responding slowly or with errors',
   statusIncidentData: 'The data service is temporarily unavailable',
   statusIncidentRankings: 'Some sources are updating late — see the list below',
-  statusCoreApiNote:
-    'Rankings and trader pages rely on these services. If any of them has a problem, this page shows it as-is rather than reporting everything as normal.',
   statusDataFreshness: 'Data Freshness',
-  statusSourceBoardCoverage: 'Ranking boards',
-  statusBoardsAllVisible: 'All boards are showing',
-  statusBoardsVisibleDelayed: 'All boards are showing; some data is delayed',
-  statusBoardsMissing: '{count} boards are not showing yet',
+  statusSourceBoardCoverage: 'Exchange leaderboards',
+  statusBoardsAllVisible: 'All leaderboards are showing',
+  statusBoardsVisibleDelayed: 'All leaderboards are showing; some data is delayed',
+  statusBoardsMissing: '{count} leaderboards are not showing yet',
   statusRankingSourceFreshness: 'Source updates',
   statusSourcesFresh: '{fresh} of {total} sources up to date',
   statusSourcesPaused: '{count} paused',
@@ -4535,7 +4531,7 @@ const en = {
   statusRankingAuthority: 'Ranking data status',
   statusAuthorityUnavailable: 'Temporarily unable to check',
   statusLimitationCadence:
-    'Sources typically refresh every {sources} and coverage varies by source; this page is a current snapshot, not an uptime history.',
+    'Sources typically refresh every {sources}; this page shows the current state.',
   statusUnableToLoad: 'Unable to load status',
   statusLastChecked: 'Last checked {ago}',
   statusAutoRefresh: 'Auto-refreshes every 30 seconds',
@@ -5135,7 +5131,7 @@ const en = {
     'No. Data API plans are sold separately from Arena Pro. Pro is for trader discovery, comparison, and deeper analytics; trader alerts are temporarily unavailable.',
   pricingLimitedTimeBanner: 'Limited Time: All Pro features are currently free!',
   pricingStatTradersRanked: 'Traders Ranked',
-  pricingStatExchangesTracked: 'Live Ranking Boards',
+  pricingStatExchangesTracked: 'Live Exchange Leaderboards',
   pricingAllFeaturesFree: 'All features are free for a limited time',
   startFreeTrial: 'Start 7-Day Free Trial',
   freeTrialDesc: 'Try all Pro features free for 7 days. Cancel anytime.',
@@ -5286,7 +5282,6 @@ const en = {
   stickersButton: 'Stickers',
   deleteButton: 'Delete',
   insertToContent: 'Insert to content',
-  loginToLikeCommentPost: 'Log in to like, comment and post',
   noGroupsYet: 'No groups yet',
   noDataShort: 'No data',
   scoreLabel: 'Score',
@@ -5399,9 +5394,9 @@ const en = {
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: 'Exchange Rankings',
   exchangeRankingsSubtitle:
-    "Which source board's ranked traders show the strongest historical results — computed from the latest published leaderboard",
+    "Which exchange leaderboard's ranked traders show the strongest historical results — computed from the latest published leaderboard",
   exchangeRankingsColExchange: 'Exchange',
-  exchangeRankingsColTraders: 'Traders on source board',
+  exchangeRankingsColTraders: 'Traders on leaderboard',
   exchangeRankingsColMedianRoi: 'Median ROI',
   exchangeRankingsColTopDecileRoi: 'Top 10% ROI',
   exchangeRankingsColProfitable: 'Profitable',
@@ -5409,7 +5404,7 @@ const en = {
   exchangeRankingsColAsOf: 'As of',
   exchangeRankingsEmpty: 'No exchange data for this timeframe yet — check back soon.',
   exchangeRankingsNote:
-    "Computed from the latest verified leaderboard snapshot of each exchange. Trader counts cover every entry on the exchange's own board for the selected period, so they can exceed the Arena public ranking shown on each exchange page. Copier PnL totals are per exchange currency and are never summed across currencies.",
+    "Trader counts cover every entry on the exchange's own board for the selected period, so they can exceed the Arena ranking shown on each exchange page.",
   exchangeRankingsProductSpot: 'Spot',
   exchangeRankingsProductFutures: 'Futures',
   exchangeRankingsProductCfd: 'CFD',
@@ -5969,8 +5964,8 @@ const en = {
   apiPlanProName: 'API Pro',
   apiDocsHeroSubtitle:
     'Crypto trader rankings across {boards}. Risk-adjusted scores, equity curves, and performance data — every trader shows when it was last updated.',
-  apiDocsBoardsLive: 'live public source boards',
-  apiDocsBoardsCount: '{count}+ live source boards',
+  apiDocsBoardsLive: 'live public exchange leaderboards',
+  apiDocsBoardsCount: '{count}+ live exchange leaderboards',
   apiDocsQuickStart: 'Quick Start',
   apiDocsAuthentication: 'Authentication',
   apiDocsAuthDesc:
@@ -6051,7 +6046,7 @@ const en = {
     'You can delete your account at any time, and our liability is limited to the extent the law allows.',
   termsSec1Title: '1. Service Description',
   termsSec1Body:
-    'Arena is a cryptocurrency trader ranking and performance analytics platform. We aggregate publicly available data from current CEX, DEX, and on-chain source boards to compute trader rankings using the Arena Score algorithm.',
+    'Arena is a cryptocurrency trader ranking and performance analytics platform. We aggregate publicly available data from current CEX, DEX, and on-chain leaderboards to compute trader rankings using the Arena Score algorithm.',
   termsSec1Warning:
     'Important: Arena is NOT an investment advisory service. Rankings and data provided on this platform do not constitute financial advice, trading recommendations, or solicitation to trade. Always conduct your own research before making any investment decisions.',
   termsSec2Title: '2. Disclaimer',
@@ -6135,17 +6130,17 @@ const en = {
   privacySec10Body: 'For questions or concerns about this Privacy Policy, please send a message to',
   methodologyTitle: 'Methodology',
   methodologySubtitle:
-    'How Arena ranks crypto traders across live source boards — transparent, data-driven, with update times shown',
+    'How Arena ranks crypto traders across live exchange leaderboards — transparent, data-driven, with update times shown',
   methodologyBackRankings: 'Back to Rankings',
   methodologyKeyPoint1: 'Arena Score (0–100) measures risk-adjusted performance, not raw ROI.',
   methodologyKeyPoint2:
-    'We aggregate public data from live CEX, DEX, and on-chain source boards. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
+    'We aggregate public data from live CEX, DEX, and on-chain leaderboards. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
   methodologyKeyPoint3: 'Long-term consistency dominates: 90D is weighted 70%, 30D 25%, and 7D 5%.',
   methodologyKeyPoint4:
     'Tanh normalization, outlier checks, and server-side computation guard against gaming.',
   methodologySec1Title: 'Data Sources',
   methodologySec1Intro:
-    'Arena aggregates publicly available trading data from the source boards currently represented in the rankings, including:',
+    'Arena aggregates publicly available trading data from the exchange leaderboards currently represented in the rankings, including:',
   methodologySec1List:
     'CEX: futures, spot, and CFD leaderboards\nOn-chain: DEX and on-chain wallet leaderboards\nThe source filter on the rankings shows exactly which boards are live; sources that fail the freshness and quality gates are left out of the rankings',
   methodologySec1Outro:
@@ -6173,14 +6168,14 @@ const en = {
   methodologySec5List:
     "Some report the trader's own PnL, others report followers' copy-trading PnL\nROI may be expressed as a ratio (0.25) or percentage (25%)\nSome exchanges include unrealized PnL, others only realized",
   methodologySec5Outro:
-    'Arena normalizes all values to a consistent format (ROI as percentage, PnL in USD) during data ingestion. A per-exchange trustWeight factor adjusts for data quality and reporting standards.',
+    'Arena normalizes all values to a consistent format (ROI as percentage, PnL in USD) during data ingestion. Scores from each exchange are also weighted by its data quality and reporting standards.',
   methodologySec6Title: 'Anti-Gaming Measures',
   methodologySec6List:
     'Tanh normalization: Caps extreme ROI values — 10,000% ROI scores only marginally higher than 1,000%\nOutlier detection: Statistical checks flag abnormal jumps in ROI or PnL between snapshots\nMinimum requirements: Traders must meet minimum trade count and data availability thresholds\nServer-side computation: Scores are computed on our servers and cannot be self-reported\nData freshness filter: Only data within the freshness threshold contributes to rankings',
   methodologySec7Title: 'Data Limitations',
   methodologySec7Intro: 'We believe in transparency about what our data can and cannot tell you:',
   methodologySec7List:
-    'Exchange APIs may have delays of 1-6 hours depending on the platform\nSome exchanges do not expose all metrics (e.g., max drawdown, Sharpe ratio)\nGeo-restrictions may cause temporary data gaps for certain exchanges\nDEX data depends on blockchain indexers which may lag during congestion\nRankings reflect historical performance only and do not predict future results',
+    'Exchange APIs may have delays of 1-6 hours depending on the platform\nSome exchanges do not expose all metrics (e.g., max drawdown, Sharpe ratio)\nGeo-restrictions may cause temporary data gaps for certain exchanges\nDEX data depends on blockchain indexers which may lag during congestion\nRankings reflect historical performance only; they do not predict future results and are not investment advice',
   methodologySec8Title: 'Frequently Asked Questions',
   methodologyFaqQ1: 'Q: Why does my favorite trader have a lower score than expected?',
   methodologyFaqA1:
@@ -6197,9 +6192,6 @@ const en = {
   methodologyFaqQ5: 'Q: Is Arena Score the same as ROI?',
   methodologyFaqA5:
     'A: No. Arena Score is a composite metric that combines ROI, absolute PnL, and data quality factors. A trader with moderate ROI but large consistent profits may score higher than one with extremely high ROI but tiny PnL.',
-  methodologyFaqQ6: 'Q: Does Arena provide trading signals or advice?',
-  methodologyFaqA6:
-    'A: No. Arena is a data platform. We rank traders based on historical performance data. We do not provide financial advice, trading signals, or recommendations. Always do your own research.',
   disclaimerKeyPoint1:
     'Arena provides data and rankings for information only — not financial advice.',
   disclaimerKeyPoint2:

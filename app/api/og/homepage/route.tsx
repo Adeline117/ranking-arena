@@ -179,7 +179,7 @@ export async function GET() {
             display: 'flex',
           }}
         >
-          All rankings in crypto
+          Crypto Trader Leaderboard
         </div>
       </div>
     </div>,

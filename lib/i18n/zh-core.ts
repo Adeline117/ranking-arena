@@ -113,7 +113,7 @@ const zhCore = {
   footerPrivacy: '隐私政策',
   footerProduct: '产品',
   footerRankings: '排行榜',
-  footerSlogan: '加密万物排行榜',
+  footerSlogan: '加密交易员排行榜',
   footerStatus: '系统状态',
   footerTerms: '服务条款',
   foundingMemberBannerCta: '立即获取',
@@ -138,9 +138,12 @@ const zhCore = {
   heroStatUpdated: '更新频率',
   heroProBadge: '升级 Pro — 解锁全部交易员和高级筛选',
   heroNeutralityShort: '任何来源都不能付费买排名。',
-  heroScoreExplainer: 'Arena Score 按同一规则对所有当前来源板的交易员排名——一眼看清你的真实位置。',
-  heroSubtitle: '汇总 {boards} 个当前有排名数据的来源板，按最新可用数据计算，每行标注最近更新时间',
-  heroSubtitleNoCount: '汇总当前有排名数据的公开来源板，按最新可用数据计算，每行标注最近更新时间',
+  heroScoreExplainer:
+    'Arena Score 按同一规则对所有当前交易所榜单的交易员排名——一眼看清你的真实位置。',
+  heroSubtitle:
+    '汇总 {boards} 个当前有排名数据的交易所榜单，按最新可用数据计算，每行标注最近更新时间',
+  heroSubtitleNoCount:
+    '汇总当前有排名数据的公开交易所榜单，按最新可用数据计算，每行标注最近更新时间',
   home: '首页',
   hot: '热榜',
   hoursAgoShort: '{n}小时前',
@@ -355,7 +358,7 @@ const zhCore = {
   youAreOffline: '您已离线',
   checkNetworkAndRetryOffline: '请检查您的网络连接后重试。部分已缓存的内容可能仍可访问。',
   retryConnection: '重试连接',
-  arenaTagline: 'Arena — 加密万物排行榜',
+  arenaTagline: 'Arena — 加密交易员排行榜',
   // /saved hub + 自选/收藏标题 — 首屏可见标题,放入 core 避免原始 key 闪烁。
   savedHubTitle: '我的收藏',
   savedTabTraders: '自选交易员',

@@ -27,8 +27,8 @@ export async function generateMetadata({
   const ogTitle = `${title} | Arena`
 
   const description = query
-    ? `Search results for "${query}" — Find traders and resources across live ranking source boards.`
-    : 'Search for top crypto traders and trading resources across live ranking source boards.'
+    ? `Search results for "${query}" — Find traders and resources across live exchange leaderboards.`
+    : 'Search for top crypto traders and trading resources across live exchange leaderboards.'
 
   return {
     title,

@@ -317,11 +317,11 @@ const enCore = {
   // ── Hero Section ────────────────────────────────────────────────────
   heroHeadline: "Track the World's Best Crypto Traders",
   heroSubtitle:
-    'Rankings from {boards} live source boards, computed from the latest available data. Each row shows when its data was last updated.',
+    'Rankings from {boards} live exchange leaderboards, computed from the latest available data. Each row shows when its data was last updated.',
   heroSubtitleNoCount:
-    'Rankings from live public source boards, computed from the latest available data. Each row shows when its data was last updated.',
+    'Rankings from live public exchange leaderboards, computed from the latest available data. Each row shows when its data was last updated.',
   heroScoreExplainer:
-    'Arena Score ranks traders across every live source board — see exactly where you stand.',
+    'Arena Score ranks traders across every live exchange leaderboard — see exactly where you stand.',
   heroNeutrality: 'No source can pay for placement — every live board follows the same rules.',
   heroNeutralityShort: 'No source can pay for placement.',
   heroHowRanked: 'How ranking works →',
@@ -350,7 +350,7 @@ const enCore = {
   footerContact: 'Contact',
   footerHelp: 'Help',
   footerStatus: 'Status',
-  footerSlogan: 'All rankings in crypto',
+  footerSlogan: 'Crypto Trader Leaderboard',
   footerDisclaimerText:
     'Data provided is for informational purposes only and does not constitute investment advice. Cryptocurrency trading involves significant risk.',
   footerLegalEntity: 'Arena Team · Contact: adelinewen1107@outlook.com',
