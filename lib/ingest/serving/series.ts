@@ -272,12 +272,70 @@ function memoryRowCapStore(): TrustEvidenceRowCapStore {
 }
 const processRowCapStore = memoryRowCapStore()
 
+/**
+ * Per-run throughput (#750): evidence grows ~4M rows/day, and one 100k batch
+ * per 6-hour run deleted at most ~400k/day. A delete-mode run now repeats the
+ * same bounded batch (one transaction each, same row cap, same timeouts)
+ * until the in-scope backlog is drained or the run budget is spent. Each
+ * batch's memory/WAL footprint is unchanged; only the number per run grows.
+ * Keeping up needs ~1M rows per run (4 runs/day): 10 batches of <= 100k rows,
+ * i.e. <= 2 min per batch inside a 20-minute budget.
+ */
+export const TRUST_EVIDENCE_RETENTION_RUN_BUDGET_MS = 20 * 60 * 1000
+/**
+ * Backstop on batches per run should the clock not move; the run budget is
+ * what normally ends a run. Many eligible snapshots hold a single row (their
+ * entries were downsampled long ago), and one call starts at most 200 new
+ * purges, so such batches are tiny and need more than a 100k-row count.
+ */
+export const TRUST_EVIDENCE_RETENTION_MAX_BATCHES = 200
+/** arena.retain_trust_evidence's per-call candidate scan (c_candidate_scan, 20261118135918). */
+export const TRUST_EVIDENCE_RETENTION_CANDIDATES_PER_BATCH = 200
+/** Pause between batches so autovacuum, the checkpointer and ingest writers get room. */
+export const TRUST_EVIDENCE_RETENTION_BATCH_PAUSE_MS = 2_000
+
+/**
+ * The scoring window (even UTC hours :00-:14, odd hours :55-:59), the same
+ * rule as scripts/maintenance/retention-delete-switches.sh. The first batch of
+ * a run always runs (as before #750); extra batches are not started inside the
+ * window, so a scheduler phase that lands in the window cannot starve the step.
+ */
+export function inTrustRetentionScoringWindow(at: Date): boolean {
+  const hour = at.getUTCHours()
+  const minute = at.getUTCMinutes()
+  return hour % 2 === 0 ? minute < 15 : minute >= 55
+}
+
+export type TrustEvidenceRetentionStop =
+  | 'count_only'
+  | 'drained'
+  | 'concurrent_purge'
+  | 'run_budget'
+  | 'max_batches'
+  | 'scoring_window'
+  | 'batch_timeout'
+
+/** Run-level throughput and backlog: compare deleted_rows x 4 with daily growth. */
+export interface TrustEvidenceRetentionRunSummary {
+  batches: number
+  deleted_rows: number
+  /** Per-table sums of the batches' `deleted` counters. */
+  deleted: Record<string, number>
+  elapsed_ms: number
+  stop_reason: TrustEvidenceRetentionStop
+  /** Eligible snapshots still waiting after the last batch (null if unreported). */
+  backlog_eligible_snapshots: number | null
+  backlog_in_progress_purges: number | null
+}
+
 export interface TrustEvidenceRetentionReport {
   mode: 'count' | 'delete'
   delete_blocked_by: Array<'env' | 'db_switch'>
   row_cap: number
   next_row_cap: number
+  /** The last batch's database result. */
   result: Record<string, unknown>
+  run: TrustEvidenceRetentionRunSummary
 }
 
 /** statement_timeout (57014) or lock_timeout (55P03): the batch was too big or contended. */
@@ -301,27 +359,52 @@ async function readRowCap(store: TrustEvidenceRowCapStore): Promise<number> {
   )
 }
 
+function finiteOrNull(value: unknown): number | null {
+  if (value === null || value === undefined) return null
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
 /**
  * Trust evidence retention (20261118135918). Count-only unless BOTH the
  * worker env INGEST_TRUST_EVIDENCE_RETENTION_DELETE=1 and the owner-only
  * arena.trust_evidence_retention_settings.delete_enabled are on.
  *
- * One row-budgeted batch per call, inside one transaction with a 3-minute
- * statement_timeout and 5s lock_timeout. A batch that times out rolls back whole; the row cap is then
- * halved (floor 1,000) for the next run, and doubled back (ceiling 100,000)
- * after each success. The database resumes an unfinished snapshot purge from
- * its last committed batch and splits large snapshots, so a smaller cap
- * always makes progress instead of retrying the same oversized batch.
+ * Each batch is one row-budgeted call inside its own transaction with a
+ * 3-minute statement_timeout and 5s lock_timeout. A batch that times out
+ * rolls back whole; the row cap is then halved (floor 1,000), and doubled
+ * back (ceiling 100,000) after each success. The database resumes an
+ * unfinished snapshot purge from its last committed batch and splits large
+ * snapshots, so a smaller cap always makes progress instead of retrying the
+ * same oversized batch.
+ *
+ * Delete mode repeats batches (#750) until a batch deletes less than its cap
+ * (nothing left in scope), the database reports a concurrent purge, the run
+ * budget or the batch backstop is reached, the scoring window opens, or a
+ * batch times out. What may be deleted is decided only by the database
+ * function and is unchanged. A timeout on the first batch fails the step (as
+ * before); after a committed batch it ends the run with 'batch_timeout'.
+ * `run` reports rows deleted, batches, elapsed time and the remaining backlog.
  * Skips (returns a marker) until installed.
  */
 export async function retainTrustEvidence(
   options: {
     env?: Record<string, string | undefined>
     rowCapStore?: TrustEvidenceRowCapStore
+    now?: () => number
+    sleep?: (ms: number) => Promise<void>
+    budgetMs?: number
+    maxBatches?: number
   } = {}
 ): Promise<TrustEvidenceRetentionReport | 'not_installed'> {
   const env = options.env ?? process.env
   const store = options.rowCapStore ?? processRowCapStore
+  const now = options.now ?? Date.now
+  const sleep =
+    options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+  const budgetMs = options.budgetMs ?? TRUST_EVIDENCE_RETENTION_RUN_BUDGET_MS
+  const maxBatches = options.maxBatches ?? TRUST_EVIDENCE_RETENTION_MAX_BATCHES
+  const startedAt = now()
   const client = await ingestClientConnect()
   let destroyClient = false
   try {
@@ -339,50 +422,111 @@ export async function retainTrustEvidence(
     if (env[TRUST_EVIDENCE_RETENTION_DELETE_ENV] !== '1') blockedBy.push('env')
     if (settings[0]?.delete_enabled !== true) blockedBy.push('db_switch')
     const mode: 'count' | 'delete' = blockedBy.length === 0 ? 'delete' : 'count'
-    const rowCap = await readRowCap(store)
+    const firstRowCap = await readRowCap(store)
+    let rowCap = firstRowCap
 
-    await client.query('BEGIN')
-    try {
-      // 3 minutes per 100k-row batch. Never the migration's 30min (that is a
-      // SET LOCAL of the migration transaction only): a long purge transaction
-      // would hold back autovacuum and ingest writes. A timeout halves the cap.
-      await client.query(
-        `SET LOCAL statement_timeout = '${TRUST_EVIDENCE_RETENTION_STATEMENT_TIMEOUT}'`
-      )
-      await client.query(`SET LOCAL lock_timeout = '5s'`)
-      const { rows } = await client.query<{ result: Record<string, unknown> }>(
-        `SELECT arena.retain_trust_evidence($1::boolean, $2::integer) AS result`,
-        [mode === 'delete', rowCap]
-      )
-      await client.query('COMMIT')
-      const result = rows[0]?.result
-      if (!result) throw new Error('[retention] trust evidence retention returned no result')
-      const nextRowCap = mode === 'delete' ? nextTrustEvidenceRowCap(rowCap, false) : rowCap
-      if (nextRowCap !== rowCap) {
-        await store.set(TRUST_EVIDENCE_RETENTION_ROW_CAP_KEY, String(nextRowCap))
-      }
-      return {
-        mode,
-        delete_blocked_by: blockedBy,
-        row_cap: rowCap,
-        next_row_cap: nextRowCap,
-        result,
-      }
-    } catch (error) {
+    const run: TrustEvidenceRetentionRunSummary = {
+      batches: 0,
+      deleted_rows: 0,
+      deleted: {},
+      elapsed_ms: 0,
+      stop_reason: mode === 'count' ? 'count_only' : 'drained',
+      backlog_eligible_snapshots: null,
+      backlog_in_progress_purges: null,
+    }
+    let result: Record<string, unknown> = {}
+
+    for (;;) {
+      const batchCap = rowCap
+      let batchResult: Record<string, unknown>
+      await client.query('BEGIN')
       try {
-        await client.query('ROLLBACK')
-      } catch {
-        destroyClient = true
-      }
-      if (isBatchTimeout(error)) {
-        const nextRowCap = nextTrustEvidenceRowCap(rowCap, true)
-        await store.set(TRUST_EVIDENCE_RETENTION_ROW_CAP_KEY, String(nextRowCap))
-        throw new Error(
-          `[retention] trust evidence batch of ${rowCap} rows timed out and rolled back; ` +
-            `next run uses ${nextRowCap}: ${error instanceof Error ? error.message : String(error)}`
+        // 3 minutes per batch. Never the migration's 30min (that is a SET
+        // LOCAL of the migration transaction only): a long purge transaction
+        // would hold back autovacuum and ingest writes. A timeout halves the cap.
+        await client.query(
+          `SET LOCAL statement_timeout = '${TRUST_EVIDENCE_RETENTION_STATEMENT_TIMEOUT}'`
         )
+        await client.query(`SET LOCAL lock_timeout = '5s'`)
+        const { rows } = await client.query<{ result: Record<string, unknown> }>(
+          `SELECT arena.retain_trust_evidence($1::boolean, $2::integer) AS result`,
+          [mode === 'delete', batchCap]
+        )
+        await client.query('COMMIT')
+        const value = rows[0]?.result
+        if (!value) throw new Error('[retention] trust evidence retention returned no result')
+        batchResult = value
+      } catch (error) {
+        try {
+          await client.query('ROLLBACK')
+        } catch {
+          destroyClient = true
+        }
+        if (!isBatchTimeout(error)) throw error
+        rowCap = nextTrustEvidenceRowCap(batchCap, true)
+        await store.set(TRUST_EVIDENCE_RETENTION_ROW_CAP_KEY, String(rowCap))
+        const message =
+          `[retention] trust evidence batch of ${batchCap} rows timed out and rolled back; ` +
+          `next run uses ${rowCap}: ${error instanceof Error ? error.message : String(error)}`
+        if (run.batches === 0) throw new Error(message)
+        console.warn(message)
+        run.stop_reason = 'batch_timeout'
+        break
       }
-      throw error
+
+      run.batches += 1
+      result = batchResult
+      run.backlog_eligible_snapshots = finiteOrNull(batchResult.eligible_snapshots_total)
+      run.backlog_in_progress_purges = finiteOrNull(batchResult.in_progress_purges)
+      if (mode === 'count') break
+      if (batchResult.skipped === 'concurrent_purge') {
+        run.stop_reason = 'concurrent_purge'
+        break
+      }
+      const deleted = (batchResult.deleted ?? {}) as Record<string, unknown>
+      for (const [key, value] of Object.entries(deleted)) {
+        const amount = finiteOrNull(value)
+        if (amount !== null) run.deleted[key] = (run.deleted[key] ?? 0) + amount
+      }
+      const batchRows = finiteOrNull(deleted.rows) ?? 0
+      run.deleted_rows += batchRows
+
+      rowCap = nextTrustEvidenceRowCap(batchCap, false)
+      if (rowCap !== batchCap) {
+        await store.set(TRUST_EVIDENCE_RETENTION_ROW_CAP_KEY, String(rowCap))
+      }
+      // A batch ends on its row budget or after starting
+      // TRUST_EVIDENCE_RETENTION_CANDIDATES_PER_BATCH new purges (the
+      // function's candidate scan). Below both, nothing more was in scope.
+      const purgesStarted = finiteOrNull(deleted.purges_started) ?? 0
+      if (batchRows < batchCap && purgesStarted < TRUST_EVIDENCE_RETENTION_CANDIDATES_PER_BATCH) {
+        run.stop_reason = 'drained'
+        break
+      }
+      if (run.batches >= maxBatches) {
+        run.stop_reason = 'max_batches'
+        break
+      }
+      if (now() - startedAt >= budgetMs) {
+        run.stop_reason = 'run_budget'
+        break
+      }
+      if (inTrustRetentionScoringWindow(new Date(now()))) {
+        run.stop_reason = 'scoring_window'
+        break
+      }
+      await sleep(TRUST_EVIDENCE_RETENTION_BATCH_PAUSE_MS)
+    }
+
+    // The maintenance job logs the whole report ([maintenance] {...}) per run.
+    run.elapsed_ms = now() - startedAt
+    return {
+      mode,
+      delete_blocked_by: blockedBy,
+      row_cap: firstRowCap,
+      next_row_cap: rowCap,
+      result,
+      run,
     }
   } finally {
     client.release(destroyClient)
