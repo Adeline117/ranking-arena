@@ -33,6 +33,29 @@ describe('TraderHeadlineMetrics (#694)', () => {
     expect(screen.getByText('roi (90D)')).toBeInTheDocument()
   })
 
+  it('never clips a value: a long PnL may wrap on a narrow card (#921)', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="Binance"
+        windowLabel="90D"
+        arenaScore={65}
+        roi={333}
+        pnl={200_000}
+        pnlCurrency="USDT"
+        winRate={60}
+        maxDrawdown={12}
+        t={t}
+      />
+    )
+    const value = screen
+      .getByTestId('trader-headline-metrics')
+      .querySelector<HTMLElement>('[data-metric="pnl"] dd')
+    expect(value).toHaveTextContent('+200.0K USDT')
+    expect(value?.style.whiteSpace).not.toBe('nowrap')
+    expect(value?.style.textOverflow).not.toBe('ellipsis')
+    expect(value?.style.overflow).not.toBe('hidden')
+  })
+
   it('shows "—" for every missing value instead of 0', () => {
     render(
       <TraderHeadlineMetrics
