@@ -254,6 +254,58 @@ describe('GET /api/health', () => {
     expect(body.checks.freshness.details.sourceSummary.quarantined).toBe(5)
   })
 
+  it('stays healthy when the only non-fresh source is held by the count gate, and lists it', async () => {
+    const hold = [
+      {
+        season: '7D',
+        reason: 'count_gate_pending',
+        lastCrawlAt: '2026-12-04T16:04:21.000Z',
+        actualCount: 173,
+        baselineUsed: 157,
+      },
+    ]
+    mockBuildFreshnessAuthoritySnapshot.mockResolvedValueOnce(
+      freshnessSnapshot({
+        ok: false,
+        checked_at: '2026-12-04T17:25:00.000Z',
+        summary: {
+          total: 26,
+          fresh: 23,
+          stale: 0,
+          critical: 0,
+          unknown: 0,
+          quarantined: 2,
+          held: 1,
+        },
+        thresholds: { stale_hours: 8, critical_hours: 24 },
+        platforms: [
+          {
+            platform: 'binance_web3',
+            displayName: 'Binance Wallet',
+            lastUpdate: '2026-12-04T06:00:04.000Z',
+            ageMs: 41_096_000,
+            ageHours: 11.4,
+            status: 'held',
+            recordCount: 773,
+            hold,
+          },
+        ],
+      })
+    )
+
+    const { GET } = await import('../route')
+    const response = await GET()
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.checks.freshness.status).toBe('pass')
+    expect(body.checks.freshness.message).toBe(
+      '23/26 sources fresh; 0 stale; 0 critical; 0 unknown; 2 quarantined; 1 held by count gate'
+    )
+    expect(body.checks.freshness.details.sourceSummary.held).toBe(1)
+    expect(body.checks.freshness.details.sources[0]).toMatchObject({ status: 'held', hold })
+  })
+
   it('is still 503 when a source is stale alongside quarantined ones', async () => {
     mockBuildFreshnessAuthoritySnapshot.mockResolvedValueOnce(
       freshnessSnapshot({

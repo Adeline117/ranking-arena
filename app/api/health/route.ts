@@ -229,6 +229,8 @@ async function checkFreshness(deadline: RequestDeadline): Promise<{
       stale: number
       critical: number
       unknown: number
+      quarantined?: number
+      held?: number
     }
     coverage: {
       expectedSourceBoards: number
@@ -245,13 +247,20 @@ async function checkFreshness(deadline: RequestDeadline): Promise<{
       displayName: string
       lastUpdate: string | null
       ageHours: number | null
-      status: 'fresh' | 'stale' | 'critical' | 'unknown' | 'quarantined'
+      status: 'fresh' | 'stale' | 'critical' | 'unknown' | 'quarantined' | 'held'
       recordCount: number
       quarantine?: Array<{
         season: string
         reasons: string[]
         since: string
         lastConfirmedAt: string
+      }>
+      hold?: Array<{
+        season: string
+        reason: 'count_gate_pending'
+        lastCrawlAt: string
+        actualCount: number
+        baselineUsed: number | null
       }>
     }>
   }
@@ -270,7 +279,7 @@ async function checkFreshness(deadline: RequestDeadline): Promise<{
       return { status: 'fail', latency, message: 'Freshness authority timed out' }
     }
 
-    const { total, fresh, stale, critical, unknown, quarantined } = report.report.summary
+    const { total, fresh, stale, critical, unknown, quarantined, held } = report.report.summary
     const coverageComplete =
       report.coverage.expectedSourceBoards > 0 &&
       report.coverage.visibleSourceBoards === report.coverage.expectedSourceBoards
@@ -290,7 +299,8 @@ async function checkFreshness(deadline: RequestDeadline): Promise<{
 
     const message = [
       `${fresh}/${total} sources fresh; ${stale} stale; ${critical} critical; ${unknown} unknown` +
-        ((quarantined ?? 0) > 0 ? `; ${quarantined} quarantined` : ''),
+        ((quarantined ?? 0) > 0 ? `; ${quarantined} quarantined` : '') +
+        ((held ?? 0) > 0 ? `; ${held} held by count gate` : ''),
       ...authorityProblems,
     ].join('; ')
     // A quarantined source is one the publication deliberately left out, with
@@ -298,6 +308,10 @@ async function checkFreshness(deadline: RequestDeadline): Promise<{
     // serves. Counting that as "stale" kept this endpoint at 503 from 2026-11-19
     // on, so the external probe stayed red and could not report a real stall.
     // Quarantine stays visible in the message and per-source details.
+    // The same holds for a source the count gate is holding (#925): every
+    // late season was crawled in full within the stale threshold and only
+    // waits for the gate's quorum, which by design takes longer than that
+    // threshold. Past the critical threshold such a source is `critical`.
     const sourcesCurrent = stale === 0 && critical === 0 && unknown === 0
     const authorityComplete = sourcesCurrent && coverageComplete && publicationProven
 
@@ -323,6 +337,7 @@ async function checkFreshness(deadline: RequestDeadline): Promise<{
           status: source.status,
           recordCount: source.recordCount,
           ...(source.quarantine ? { quarantine: source.quarantine } : {}),
+          ...(source.hold ? { hold: source.hold } : {}),
         })),
       },
     }
