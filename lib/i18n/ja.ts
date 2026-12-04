@@ -3475,6 +3475,12 @@ const ja = {
   gainersTop5: '値上がりトップ5',
   marketPriceFeedChecked: '価格フィード確認',
   marketPriceFeedCheckedJustNow: '価格フィードをたった今確認',
+  marketDataUnavailableTitle: 'マーケットデータを一時的に表示できません',
+  marketDataUnavailableDesc:
+    'マーケット価格を読み込めませんでした。しばらくしてからもう一度お試しください。',
+  marketCoreMetricsLoadFailed: '主要指標の読み込みに失敗しました',
+  marketDataLoadFailed: 'マーケットデータの読み込みに失敗しました',
+  marketPriceTickerLoadFailed: '価格ティッカーの読み込みに失敗しました',
   losersTop5: '値下がりトップ5',
   fundFlow: '資金フロー',
   noGainers: '全市場下落、値上がりなし',
