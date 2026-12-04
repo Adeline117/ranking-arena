@@ -839,6 +839,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:bingx-capture-contract-pg17
 
+      - name: Prove the bingx_futures rank promotion keeps every season serving and rolls back
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bingx-rank-promotion-pg17
+
       - name: Prove the bitfinex pagination_kind migration pins production and refuses drift
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
