@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, type CSSProperties } from 'react'
+import { useState, useRef, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { useToast } from './Toast'
@@ -9,6 +9,7 @@ import { BUTTON_SIZE_STYLES, MessageIcon } from './button-styles'
 import { getCsrfHeaders } from '@/lib/api/client'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { logger } from '@/lib/logger'
+import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { SUPPORT_EMAIL } from '@/lib/constants/urls'
 
 const SUPPORT_HANDLE = 'Adeline'
@@ -32,20 +33,13 @@ export default function ContactSupportButton({
   const { showToast } = useToast()
   const { t } = useLanguage()
   const [loading, setLoading] = useState(false)
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+  // Shared auth store: it has an explicit "not known yet" state, so the card
+  // never shows the signed-out variant to a member (or the reverse) on first paint.
+  const auth = useAuthSession()
+  const authPending = !auth.authChecked || auth.loading
+  const currentUserId = authPending ? null : auth.userId
   const pendingRef = useRef(false)
   const supportUserIdRef = useRef<string | null>(null)
-
-  useEffect(() => {
-    const init = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-      setCurrentUserId(user?.id || null)
-    }
-
-    init()
-  }, [])
 
   // Resolved lazily on click (and cached) so anonymous visitors never
   // trigger a user_profiles query. ilike = case-insensitive handle match.
@@ -64,7 +58,8 @@ export default function ContactSupportButton({
 
   const handleClick = async () => {
     // Check pending state FIRST to prevent race conditions
-    if (pendingRef.current || loading) return
+    // No action while the viewer is unknown: neither the DM nor the login bounce.
+    if (pendingRef.current || loading || authPending) return
     pendingRef.current = true
 
     if (!currentUserId) {
@@ -213,6 +208,22 @@ export default function ContactSupportButton({
         </div>
       </>
     )
+
+    // Viewer not known yet: same card, same size, but no sub-label and no
+    // action — nothing to flash before the real variant is known. The
+    // non-breaking space keeps the sub-label's line height.
+    if (authPending) {
+      return (
+        <div
+          className={className}
+          aria-busy="true"
+          data-testid="contact-support-card-pending"
+          style={{ ...cardStyle, cursor: 'default' }}
+        >
+          {cardBody('\u00a0')}
+        </div>
+      )
+    }
 
     // The DM needs an account. A signed-out visitor gets the support mailbox,
     // which works without one, instead of a card that only bounces to login.
