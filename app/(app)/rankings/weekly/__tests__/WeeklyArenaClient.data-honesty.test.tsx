@@ -80,7 +80,7 @@ function tableOrder(container: HTMLElement): string[] {
 describe('weekly win rate (#873)', () => {
   const rows = [
     weeklyRow('profit-zero', { roi: 500, pnl: { value: 320, currency: 'USDT' }, winRate: 0 }),
-    weeklyRow('loss-zero', { roi: 40, pnl: { value: -12, currency: 'USDT' }, winRate: 0 }),
+    weeklyRow('loss-zero', { roi: -4, pnl: { value: -12, currency: 'USDT' }, winRate: 0 }),
     weeklyRow('unknown-pnl-zero', { roi: 30, pnl: null, winRate: 0 }),
     weeklyRow('half', { roi: 20, pnl: { value: 50, currency: 'USDT' }, winRate: 50 }),
     weeklyRow('missing', { roi: 10, pnl: { value: 50, currency: 'USDT' }, winRate: null }),
@@ -95,7 +95,7 @@ describe('weekly win rate (#873)', () => {
 
   it('keeps a 0% win rate that the week does not contradict, and never invents one', () => {
     const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
-    // loss-zero has ROI>0 with PnL<0, a ROI contradiction; its win rate 0% stands.
+    // loss-zero is a losing week (ROI<0, PnL<0): nothing contradicts its 0% win rate.
     expect(winRateCell(container, 'loss-zero')).toHaveTextContent(/^0\.0%$/)
     expect(winRateCell(container, 'unknown-pnl-zero')).toHaveTextContent(/^0\.0%$/)
     expect(winRateCell(container, 'half')).toHaveTextContent(/^50\.0%$/)

@@ -147,7 +147,7 @@ describe('WeeklyArenaClient pooled rank authority', () => {
         exchangeName: 'Charlie Exchange',
         roi: 20,
         // Same sign as the ROI: an opposite-sign PnL would make the ROI a
-        // contradiction that ranks last (#821), which is covered below.
+        // contradiction, which leaves the board (#821 / #907) — covered below.
         pnl: { value: 5, currency: 'USDT' },
         winRate: 55,
         provenance: { source: 'gamma', asOf: '2026-07-27T00:00:00.000Z' },
@@ -238,7 +238,8 @@ describe('WeeklyArenaClient pooled rank authority', () => {
       }),
       weeklyRow('delta', 'valid-low', 'Valid Low', {
         roi: 5,
-        pnl: { value: -10, currency: 'USDT' },
+        // Same sign as the ROI, so the row stays on the board (#907).
+        pnl: { value: 40, currency: 'USDT' },
         winRate: 10,
       }),
     ]
@@ -334,52 +335,43 @@ describe('WeeklyArenaClient ROI/PnL contradiction (#821)', () => {
     weeklyRow('h', 'small', 'Small', { roi: 50, pnl: usdt(20) }),
   ]
 
-  it('ranks rows whose ROI and PnL disagree in sign after every credible row', () => {
+  it('leaves rows whose ROI and PnL disagree in sign off the ROI board (#907)', () => {
     const ranked = rankWeeklyRows(rows)
-    expect(ranked.map((r) => r.nickname)).toEqual([
-      'One',
-      'Two',
-      'Three',
-      'Capped',
-      'Small',
-      'AI Trader',
-      'Vip Whale',
-      'Codex',
-    ])
-    expect(ranked.filter((r) => r.roiContradictory).map((r) => r.nickname)).toEqual([
-      'AI Trader',
-      'Vip Whale',
-      'Codex',
-    ])
+    expect(ranked.map((r) => r.nickname)).toEqual(['One', 'Two', 'Three', 'Capped', 'Small'])
+    // Ranks stay contiguous: the removed rows leave no gap.
+    expect(ranked.map((r) => r.pooledRank)).toEqual([1, 2, 3, 4, 5])
   })
 
   it('never puts a contradictory row on the podium, even when too few rows are eligible', () => {
     const ranked = rankWeeklyRows([rows[3], rows[7]])
-    expect(ranked.map((r) => r.nickname)).toEqual(['Small', 'AI Trader'])
+    expect(ranked.map((r) => r.nickname)).toEqual(['Small'])
     const { container } = render(<WeeklyArenaClient data={weeklyData([rows[3], rows[7]])} />)
     const podium = Array.from(container.querySelectorAll('.weekly-podium-card'))
     expect(podium).toHaveLength(1)
     expect(podium[0]).toHaveTextContent('Small')
+    expect(container).not.toHaveTextContent('AI Trader')
   })
 
-  it('shows "—" with the reason instead of a ROI that contradicts the PnL', () => {
+  it('renders no row, podium card or "—" ROI for a ROI that contradicts the PnL', () => {
     const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
     for (const name of ['AI Trader', 'Vip Whale', 'Codex']) {
-      const roiCell = within(tableRow(container, name)).getAllByRole('cell')[3]
-      expect(roiCell).toHaveTextContent(/^—$/)
-      expect(roiCell).not.toHaveTextContent('≥10,000%')
-      expect(within(roiCell).getByRole('img')).toHaveAttribute(
-        'title',
-        'weeklyArenaRoiContradictionRejected'
-      )
+      expect(container.querySelector(`[data-trader-name="${name}"]`)).toBeNull()
+      expect(container).not.toHaveTextContent(name)
     }
+    expect(tableOrder(container)).toEqual(['Capped', 'Small'])
+    expect(rankCell(container, 'Capped')).toHaveTextContent(/^4$/)
+    expect(rankCell(container, 'Small')).toHaveTextContent(/^5$/)
     expect(tableRow(container, 'Capped')).toHaveTextContent('≥10,000%')
+    // Every listed row has a ROI: no "—" in the ROI column.
+    for (const name of tableOrder(container)) {
+      expect(within(tableRow(container, name)).getAllByRole('cell')[3]).not.toHaveTextContent('—')
+    }
 
-    // Sorting by ROI keeps the contradicted rows with the missing values, last.
+    // Sorting by ROI works on the listed rows only.
     fireEvent.click(screen.getByRole('button', { name: 'Sort by ROI' }))
-    expect(tableOrder(container).slice(-3).sort()).toEqual(['AI Trader', 'Codex', 'Vip Whale'])
+    expect(tableOrder(container)).toEqual(['Capped', 'Small'])
     fireEvent.click(screen.getByRole('button', { name: 'Sort by ROI' }))
-    expect(tableOrder(container).slice(-3).sort()).toEqual(['AI Trader', 'Codex', 'Vip Whale'])
+    expect(tableOrder(container)).toEqual(['Small', 'Capped'])
   })
 })
 
