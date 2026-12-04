@@ -2986,6 +2986,38 @@ input[type='search']::-webkit-search-cancel-button:hover {
   text-overflow: ellipsis;
   vertical-align: bottom;
 }
+/* #907: avatar placeholder + "this name is a link" cues. */
+.exch-top-trader {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+}
+.exch-top-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.exch-top-avatar::before {
+  content: attr(data-initial);
+}
+.exch-top-chevron {
+  flex-shrink: 0;
+  margin-left: 4px;
+  color: var(--color-text-tertiary);
+}
+.exch-top-link:hover .exch-top-name,
+.exch-top-link:focus-visible .exch-top-name {
+  text-decoration: underline;
+}
 @media (max-width: 767px) {
   .exch-top-table th,
   .exch-top-table td {
@@ -2994,6 +3026,14 @@ input[type='search']::-webkit-search-cancel-button:hover {
   }
   .exch-top-name {
     max-width: 32vw;
+  }
+  /* The phone table has no width to spare for the placeholder. */
+  .exch-top-avatar {
+    display: none;
+  }
+  /* The row height is the tap target; the name link need not be 44px wide. */
+  .exch-top-link {
+    min-width: 0;
   }
 }
 /* #847: the hero is a sign-up pitch — not shown to a signed-in visitor. The

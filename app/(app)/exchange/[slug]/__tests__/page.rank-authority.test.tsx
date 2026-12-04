@@ -304,6 +304,55 @@ describe('exchange landing page shows the rank within the exchange (#694)', () =
     expect(css).toMatch(/\.exch-top-table th,\s*\.exch-top-table td \{\s*white-space: nowrap;/)
     expect(css).toContain('.exch-top-name {')
   })
+
+  it('gives each row an avatar placeholder and a truncating, visibly linked name (#907)', async () => {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [
+            publicRankedRow({ handle: 'Fixed-Explorer-Alpha', source_trader_id: 'fixed', rank: 1 }),
+          ],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 42, error: null }))
+
+    type ClassProps = ElementProps & {
+      className?: string
+      href?: string
+      'data-initial'?: string
+      'aria-hidden'?: string
+    }
+    const byClass = (
+      node: React.ReactNode,
+      cls: string,
+      found: React.ReactElement<ClassProps>[] = []
+    ) => {
+      if (Array.isArray(node)) node.forEach((child) => byClass(child, cls, found))
+      else if (React.isValidElement(node)) {
+        const el = node as React.ReactElement<ClassProps>
+        if (el.props.className === cls) found.push(el)
+        byClass(el.props.children, cls, found)
+      }
+      return found
+    }
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const tbody = findElementByType(page, 'tbody')
+
+    const [avatar] = byClass(tbody, 'exch-top-avatar')
+    expect(avatar.props['data-initial']).toBe('F')
+    expect(avatar.props['aria-hidden']).toBe('true')
+
+    // The name is its own element inside the link, so the ellipsis can apply.
+    const [link] = byClass(tbody, 'exch-top-link')
+    expect(link.type).toBe('a')
+    expect(link.props.href).toBe('/trader/Fixed-Explorer-Alpha?platform=binance_futures')
+    const [name] = byClass(link, 'exch-top-name')
+    expect(collectText(name)).toBe('Fixed-Explorer-Alpha')
+    const [chevron] = byClass(link, 'exch-top-chevron')
+    expect(chevron.props['aria-hidden']).toBe('true')
+  })
 })
 
 describe('exchange landing page PnL follows the verified-currency rule (#875)', () => {
