@@ -239,7 +239,7 @@ describe('GET /api/search', () => {
     expect(body.results.traders).toEqual([
       expect.objectContaining({
         id: 'binance_futures:verified-trader',
-        title: '@Current identity',
+        title: 'Current identity',
         meta: expect.objectContaining({ rank: 9, roi: 4.5, arena_score: 61 }),
       }),
     ])

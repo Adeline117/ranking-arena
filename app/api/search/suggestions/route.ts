@@ -48,7 +48,7 @@ export const GET = withPublic(
         suggestions.push({
           type: 'trader',
           value: t.handle || t.traderKey,
-          label: `@${t.handle || t.traderKey}`,
+          label: t.handle || t.traderKey,
           subLabel: roi != null ? `${exchangeName} · ROI ${formatROI(roi)}` : exchangeName,
           source: t.platform,
           roi: roi ?? undefined,
