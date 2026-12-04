@@ -699,7 +699,7 @@ export default function PricingPageClient({
                 label: resolved(
                   t('pricingStatExchangesTracked'),
                   'pricingStatExchangesTracked',
-                  'Live Ranking Boards'
+                  'Live Exchange Leaderboards'
                 ),
               },
             ].map((stat) => (

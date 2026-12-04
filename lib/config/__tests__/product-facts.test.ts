@@ -73,7 +73,7 @@ describe('product facts', () => {
     expect(HOMEPAGE_TRUST_COPY.metadataDescription).not.toMatch(/real[- ]?time/i)
     expect(HOMEPAGE_TRUST_COPY.ogCoverageLabel).toBe('Tracked Public Sources')
     expect(Object.values(HOMEPAGE_TRUST_COPY).join(' ')).not.toContain('32+')
-    expect(formatLiveSourceBoardCoverage(28)).toBe('28 live ranking source boards')
+    expect(formatLiveSourceBoardCoverage(28)).toBe('28 live exchange leaderboards')
     expect(formatLiveSourceBoardCoverage(Number.POSITIVE_INFINITY)).toBe(
       'live public ranking sources'
     )

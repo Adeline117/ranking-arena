@@ -93,10 +93,10 @@ describe('status page user-facing copy (#695)', () => {
     // #824: okx_futures is stale, so the boards row must not claim everything is normal.
     expect(
       screen.getByText(
-        'All boards are showing; some data is delayed · Paused sources: 1 — see the list below'
+        'All leaderboards are showing; some data is delayed · Paused sources: 1 — see the list below'
       )
     ).toBeInTheDocument()
-    expect(screen.queryByText('All boards are showing')).toBeNull()
+    expect(screen.queryByText('All leaderboards are showing')).toBeNull()
   })
 
   it('derives the headline from the rows: delayed rankings are degraded, never "all operational" (#824)', async () => {
@@ -184,7 +184,7 @@ describe('status page user-facing copy (#695)', () => {
     render(<StatusPage />)
     expect(await screen.findByText('Bitget · Futures')).toBeInTheDocument()
     expect(screen.queryByText('All Systems Operational')).toBeNull()
-    expect(screen.queryByText('All boards are showing')).toBeNull()
+    expect(screen.queryByText('All leaderboards are showing')).toBeNull()
     expect(screen.queryByText('No active incidents')).toBeNull()
     expect(screen.getAllByText('Paused sources: 1 — see the list below').length).toBeGreaterThan(0)
     // Still ranked on the other period boards: say which period is paused.

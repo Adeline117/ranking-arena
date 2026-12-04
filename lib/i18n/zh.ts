@@ -801,7 +801,7 @@ const zh = {
   welcomeJoin: '欢迎加入',
   welcomeDesc: '这里汇聚了各大交易所的顶级交易员',
   stepViewRanking: '查看交易员排名',
-  stepViewRankingDesc: '汇总当前 CEX、DEX 与链上来源板的排名数据',
+  stepViewRankingDesc: '汇总当前 CEX、DEX 与链上榜单的排名数据',
   stepFollowTraders: '关注优秀交易员',
   stepFollowTradersDesc: '追踪他们的动态和策略分享',
   stepJoinCommunity: '参与社区讨论',
@@ -1978,8 +1978,8 @@ const zh = {
   loginSubtitle: 'Arena — 加密交易员排行榜',
   loginValueProp1: '当前 90 天榜单覆盖 {count} 名交易员',
   loginValueProp1NoCount: '当前 90 天榜单上的交易员排名',
-  loginValueProp2: '跨 {count} 个当前有数据的排名来源板对比绩效与风控',
-  loginValueProp2NoCount: '跨当前有数据的排名来源板对比绩效与风控',
+  loginValueProp2: '跨 {count} 个当前有数据的交易所榜单对比绩效与风控',
+  loginValueProp2NoCount: '跨当前有数据的交易所榜单对比绩效与风控',
   loginValueProp3: '加入交易社区，交流市场观点',
   discoverMore: '探索 Arena 更多内容',
   loginConnectWallet: '连接钱包',
@@ -2152,7 +2152,7 @@ const zh = {
   helpGettingStartedTitle: '快速上手',
   helpWhatIsArenaQ: 'Arena 是什么？',
   helpWhatIsArenaA:
-    'Arena 是加密交易员排行榜与社区，覆盖当前有数据的 CEX、DEX 与链上来源板中的数千条公开交易员记录。',
+    'Arena 是加密交易员排行榜与社区，覆盖当前有数据的 CEX、DEX 与链上榜单中的数千条公开交易员记录。',
   helpHowToStartQ: '如何开始使用？',
   helpHowToStartA:
     '使用 Google、邮箱或加密钱包注册。注册后可以选择感兴趣的领域并关注顶级交易员。然后访问排行榜页面探索更多交易员。',
@@ -2996,15 +2996,15 @@ const zh = {
   aboutSubtitle: '加密交易员排行榜',
   aboutIntroTitle: '什么是 Arena？',
   aboutIntroP1:
-    'Arena 是一个数据驱动的加密交易员排名平台，覆盖当前有数据的 CEX、DEX 与链上来源板中的数千条公开交易员记录。',
+    'Arena 是一个数据驱动的加密交易员排名平台，覆盖当前有数据的 CEX、DEX 与链上榜单中的数千条公开交易员记录。',
   aboutIntroP2:
     '无论你是在寻找值得关注的优秀交易员、比较不同交易所的策略表现，还是展示自己的交易记录，Arena 都能提供所需的工具和数据。',
   aboutFeaturesTitle: '核心功能',
   aboutFeature1Title: '标注更新时间的榜单',
   aboutFeature1Desc:
     '排行榜基于各来源最新可用的盈亏、ROI、胜率和风险指标计算，每位交易员都标注最近更新时间。',
-  aboutFeature2Title: '当前来源板覆盖',
-  aboutFeature2Desc: '当前榜单覆盖 CEX 合约、现货、CFD 与链上来源板。',
+  aboutFeature2Title: '覆盖的交易所榜单',
+  aboutFeature2Desc: '覆盖 CEX 合约、现货、CFD 与链上榜单。',
   aboutFeature3Title: '交易员对比',
   aboutFeature3Desc: '最多 4 位交易员并排对比，提供详细的指标分解和绩效图表。',
   aboutFeature4Title: '组合追踪',
@@ -3013,9 +3013,9 @@ const zh = {
   aboutFeature6Desc: '精选的交易策略、风险管理和市场分析教育资源。',
   aboutDataTitle: '数据来源',
   aboutDataDesc:
-    '我们只展示当前通过新鲜度与质量门、并正在提供数据的公开来源板；来源状态变化时，覆盖范围也会变化。',
-  aboutDataCEX: 'CEX：合约、现货与 CFD 来源板',
-  aboutDataDEX: '链上：DEX 与链上钱包来源板',
+    '我们只展示当前通过新鲜度与质量门、并正在提供数据的公开交易所榜单；来源状态变化时，覆盖范围也会变化。',
+  aboutDataCEX: 'CEX：合约、现货与 CFD 榜单',
+  aboutDataDEX: '链上：DEX 与链上钱包榜单',
   aboutDataOnChain: '来源数据取自公开 API、公开榜单与链上索引器',
   aboutVisionTitle: '我们的愿景',
   aboutVisionDesc:
@@ -3036,9 +3036,12 @@ const zh = {
 
   // Hero section
   heroHeadline: '追踪全球最优秀的加密交易员',
-  heroSubtitle: '汇总 {boards} 个当前有排名数据的来源板，按最新可用数据计算，每行标注最近更新时间',
-  heroSubtitleNoCount: '汇总当前有排名数据的公开来源板，按最新可用数据计算，每行标注最近更新时间',
-  heroScoreExplainer: 'Arena Score 按同一规则对所有当前来源板的交易员排名——一眼看清你的真实位置。',
+  heroSubtitle:
+    '汇总 {boards} 个当前有排名数据的交易所榜单，按最新可用数据计算，每行标注最近更新时间',
+  heroSubtitleNoCount:
+    '汇总当前有排名数据的公开交易所榜单，按最新可用数据计算，每行标注最近更新时间',
+  heroScoreExplainer:
+    'Arena Score 按同一规则对所有当前交易所榜单的交易员排名——一眼看清你的真实位置。',
   heroNeutrality: '任何来源都不能付费买排名——所有当前榜单使用同一套规则。',
   heroNeutralityShort: '任何来源都不能付费买排名。',
   heroHowRanked: '排名是怎么算的 →',
@@ -4406,10 +4409,10 @@ const zh = {
   statusIncidentData: '数据服务暂时不可用',
   statusIncidentRankings: '部分来源数据更新延迟，详见下方列表',
   statusDataFreshness: '数据新鲜度',
-  statusSourceBoardCoverage: '榜单板块',
-  statusBoardsAllVisible: '所有板块均正常展示',
-  statusBoardsVisibleDelayed: '所有板块均在榜，部分数据更新延迟',
-  statusBoardsMissing: '{count} 个板块暂未展示',
+  statusSourceBoardCoverage: '交易所榜单',
+  statusBoardsAllVisible: '所有榜单均正常展示',
+  statusBoardsVisibleDelayed: '所有榜单均已展示，部分数据更新延迟',
+  statusBoardsMissing: '{count} 个榜单暂未展示',
   statusRankingSourceFreshness: '来源更新',
   statusSourcesFresh: '{total} 个来源中 {fresh} 个按时更新',
   statusSourcesPaused: '另有 {count} 个暂停展示',
@@ -5006,7 +5009,7 @@ const zh = {
     '不包含。数据 API 套餐与 Arena Pro 分开销售；Pro 面向交易员发现、对比和深度分析，交易员提醒目前暂不可用。',
   pricingLimitedTimeBanner: '限时优惠：所有 Pro 功能目前免费开放！',
   pricingStatTradersRanked: '交易员已排名',
-  pricingStatExchangesTracked: '当前排名来源板',
+  pricingStatExchangesTracked: '当前交易所榜单',
   pricingAllFeaturesFree: '所有功能限时免费',
   startFreeTrial: '开始 7 天免费试用',
   freeTrialDesc: '免费体验 Pro 全部功能 7 天，随时可取消。',
@@ -5253,9 +5256,9 @@ const zh = {
 
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: '交易所排行',
-  exchangeRankingsSubtitle: '哪个来源板的历史排名表现更强——基于最新已发布排行榜计算',
+  exchangeRankingsSubtitle: '哪个交易所榜单的历史排名表现更强——基于最新已发布排行榜计算',
   exchangeRankingsColExchange: '交易所',
-  exchangeRankingsColTraders: '来源榜单人数',
+  exchangeRankingsColTraders: '榜单人数',
   exchangeRankingsColMedianRoi: '中位 ROI',
   exchangeRankingsColTopDecileRoi: '前 10% ROI',
   exchangeRankingsColProfitable: '盈利占比',
@@ -5812,8 +5815,8 @@ const zh = {
   apiPlanProName: 'API 专业版',
   apiDocsHeroSubtitle:
     '覆盖{boards}的加密交易员排名。提供风险调整评分、权益曲线与绩效数据——每位交易员都标注最近更新时间。',
-  apiDocsBoardsLive: '当前有数据的公开来源板',
-  apiDocsBoardsCount: '{count}+ 个当前有数据的来源板',
+  apiDocsBoardsLive: '当前有数据的公开交易所榜单',
+  apiDocsBoardsCount: '{count}+ 个当前有数据的交易所榜单',
   apiDocsQuickStart: '快速开始',
   apiDocsAuthentication: '认证',
   apiDocsAuthDesc:
@@ -5888,7 +5891,7 @@ const zh = {
   termsKeyPoint4: '您可随时删除账户，我们的责任在法律允许的范围内受到限制。',
   termsSec1Title: '1. 服务说明',
   termsSec1Body:
-    'Arena 是一个加密交易员排名和绩效分析平台。我们聚合当前 CEX、DEX 与链上来源板的公开数据，并使用 Arena Score 算法计算排名。',
+    'Arena 是一个加密交易员排名和绩效分析平台。我们聚合当前 CEX、DEX 与链上榜单的公开数据，并使用 Arena Score 算法计算排名。',
   termsSec1Warning:
     '重要提示：Arena 不是投资咨询服务。本平台上提供的排名和数据不构成财务建议、交易推荐或交易招揽。在做出任何投资决定之前，请始终进行自己的研究。',
   termsSec2Title: '2. 免责声明',
@@ -5968,15 +5971,15 @@ const zh = {
   privacySec10Title: '10. 联系方式',
   privacySec10Body: '如对本隐私政策有任何疑问或顾虑，请私信联系：',
   methodologyTitle: '方法论',
-  methodologySubtitle: 'Arena 如何对当前来源板中的加密交易员排名——透明、数据驱动、标注更新时间',
+  methodologySubtitle: 'Arena 如何对当前交易所榜单中的加密交易员排名——透明、数据驱动、标注更新时间',
   methodologyBackRankings: '返回排行榜',
   methodologyKeyPoint1: 'Arena Score（0–100）衡量的是风险调整后的绩效，而非单纯的 ROI。',
   methodologyKeyPoint2:
-    '我们聚合当前有数据的 CEX、DEX 与链上来源板公开数据，排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间。',
+    '我们聚合当前有数据的 CEX、DEX 与链上榜单公开数据，排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间。',
   methodologyKeyPoint3: '长期一致性占主导：90 天权重 70%、30 天 25%、7 天 5%。',
   methodologyKeyPoint4: 'tanh 归一化、异常检测和服务端计算共同防止作弊。',
   methodologySec1Title: '数据来源',
-  methodologySec1Intro: 'Arena 聚合当前进入排行榜的公开来源板数据，包括：',
+  methodologySec1Intro: 'Arena 聚合当前进入排行榜的公开交易所榜单数据，包括：',
   methodologySec1List:
     'CEX：合约、现货与 CFD 排行榜\n链上：DEX 与链上钱包排行榜\n具体来源以榜单来源筛选中实际展示的为准；未通过新鲜度与质量门的来源不会出现在排行榜中',
   methodologySec1Outro: '数据来自各交易所的官方公开接口和公开排行榜页面。',
@@ -6022,7 +6025,7 @@ const zh = {
     '答：可以，这正是 Arena Score 的主要目的。但为了最准确的比较，我们建议同时查看各交易所的排名，因为数据报告标准因平台而异。',
   methodologyFaqQ4: '问：为什么我在某交易所关注的交易者没有出现在 Arena 上？',
   methodologyFaqA4:
-    '答：我们从公开来源板获取排名靠前的交易员。如果交易员不在来源的公开排行榜中或数据不足，可能不会出现。',
+    '答：我们从公开交易所榜单获取排名靠前的交易员。如果交易员不在来源的公开排行榜中或数据不足，可能不会出现。',
   methodologyFaqQ5: '问：Arena Score 和 ROI 一样吗？',
   methodologyFaqA5:
     '答：不一样。Arena Score 是结合 ROI、绝对 PnL 和数据质量因素的综合指标。ROI 适中但利润大且稳定的交易者可能得分高于 ROI 极高但 PnL 很小的交易者。',
