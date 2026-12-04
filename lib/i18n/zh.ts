@@ -1830,6 +1830,7 @@ const zh = {
   adminStatusCritical: '严重',
   adminStatusUnknown: '未知',
   adminStatusQuarantined: '已隔离',
+  adminStatusHeld: '人数校验等待中',
   adminNoDataLabel: '无数据',
   adminLastUpdate: '最老上游水位: {time}',
   adminAgeHours: '距今: {hours} 小时',
