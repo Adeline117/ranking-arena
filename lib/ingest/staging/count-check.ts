@@ -93,6 +93,12 @@ export interface CountBaseline {
    */
   shiftProvenExhausted?: boolean
   /**
+   * With shiftProvenExhausted: the shift was adopted on the shorter quorum of
+   * SHIFT_CONFIRM_CRAWLS_CORROBORATED crawls, each exhausted and corroborated
+   * by the exchange-reported total.
+   */
+  shiftCorroboratedQuorum?: boolean
+  /**
    * true when the adopted downward shift was accepted WITHOUT an operator
    * acknowledgement because every crawl of the confirming quorum carries a
    * population proof and at least one of them is the exchange-reported total
@@ -180,6 +186,13 @@ export interface CountObservation {
    * "no proof".
    */
   populationProof?: CountPopulationProof | null
+  /**
+   * true only when populationProof is COUNT_POPULATION_PROOF_EXHAUSTED AND
+   * the exhaustion proof was checked against the board total the exchange
+   * itself reports on every page (COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY).
+   * Anything else, including omission, is "not corroborated".
+   */
+  reportedTotalCorroborated?: boolean
 }
 
 /**
@@ -230,12 +243,43 @@ export function isCountPopulationProof(value: unknown): value is CountPopulation
   )
 }
 
+/**
+ * Snapshot meta key (value true) recording that the snapshot's exhaustion
+ * proof is corroborated by the exchange's own board total: the manifest's
+ * exhaustion block is of kind `reported_total_drift`, whose proof holds only
+ * when the total reported on every page stays within the declared drift and
+ * the last one matches the distinct rows read (acquisition-exhaustion.ts
+ * boardVersionHolds). Written by publish.ts next to the proof, passing or not.
+ *
+ * Two independent facts then agree on the board size: the crawl read to the
+ * declared end signal, and the exchange says the board has that many rows. A
+ * lost page or a capped cursor breaks the second (rows read < total), so the
+ * only remaining way for the count to be wrong is the exchange itself briefly
+ * reporting a smaller board (#893).
+ */
+export const COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY = 'count_reported_total_corroborated'
+
+/**
+ * Crawls required to ratify a DOWNWARD shift when every one of them is
+ * exhausted AND corroborated by the exchange-reported total (see the key
+ * above): the current crawl plus the newest other independent cycle. One is
+ * not enough: an upward shift back needs its own quorum, so a board the
+ * exchange under-reported for a moment would be adopted and then hold the
+ * recovery out of serving. Two cycles make the smaller level last at least
+ * one crawl interval. mexc_futures 7D shrinks by more than the tolerance
+ * about once a day (6659 -> 5943 -> 5600 -> 4877, 2026-12-01..03); with three
+ * crawls the board served a stale snapshot for about ten hours each time.
+ */
+export const SHIFT_CONFIRM_CRAWLS_CORROBORATED = 2
+
 interface StoredCountObservation {
   actual_count: number
   cycle_id: string
   explicit_cycle: boolean
   /** Snapshot meta COUNT_POPULATION_PROOF_META_KEY (null when absent). */
   population_proof?: string | null
+  /** Snapshot meta COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY is JSON true. */
+  reported_total_corroborated?: boolean | null
   /** Passing-baseline reads only: level of the newest adopted shift, if any. */
   anchor_level?: string | number | null
 }
@@ -301,6 +345,8 @@ async function getRecentDistinctObservations(
     `WITH observations AS (
        SELECT id, actual_count, scraped_at,
               meta->>'${COUNT_POPULATION_PROOF_META_KEY}' AS population_proof,
+              (meta->'${COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY}' = 'true'::jsonb)
+                AS reported_total_corroborated,
               NULLIF(meta->>'observation_cycle_id', '') AS explicit_cycle_id,
               COALESCE(
                 NULLIF(meta->>'observation_cycle_id', ''),
@@ -324,16 +370,19 @@ async function getRecentDistinctObservations(
      ),
      latest_per_cycle AS (
        SELECT DISTINCT ON (cycle_id)
-              id, actual_count, scraped_at, cycle_id, explicit_cycle_id, population_proof
+              id, actual_count, scraped_at, cycle_id, explicit_cycle_id, population_proof,
+              reported_total_corroborated
          FROM observations
         WHERE ($5::text IS NULL OR cycle_id <> $5)
         ORDER BY cycle_id, scraped_at DESC, id DESC
      )
      SELECT newest.actual_count, newest.cycle_id, newest.explicit_cycle,
-            newest.population_proof, anchor.level AS anchor_level
+            newest.population_proof, newest.reported_total_corroborated,
+            anchor.level AS anchor_level
        FROM (SELECT 1) AS one
        LEFT JOIN (
          SELECT actual_count, cycle_id, scraped_at, id, population_proof,
+                reported_total_corroborated,
                 (explicit_cycle_id IS NOT NULL) AS explicit_cycle
            FROM latest_per_cycle
           ORDER BY scraped_at DESC, id DESC
@@ -450,6 +499,37 @@ export async function getCountBaseline(
         executor
       )
     )
+    // Shorter quorum for a downward shift (#893): the current crawl and the
+    // newest other independent cycle, both exhausted and both corroborated by
+    // the exchange-reported total, agree on a level below the tolerance. The
+    // newest cycle is the one the read returns first, so no older observation
+    // can stand in for it; a retry of this cycle is excluded from the read.
+    const previous = recent[0]
+    if (
+      currentObservation.populationProof === COUNT_POPULATION_PROOF_EXHAUSTED &&
+      currentObservation.reportedTotalCorroborated === true &&
+      previous !== undefined &&
+      previous.explicit_cycle &&
+      previous.population_proof === COUNT_POPULATION_PROOF_EXHAUSTED &&
+      previous.reported_total_corroborated === true
+    ) {
+      const counts = [currentObservation.actualCount, previous.actual_count]
+      const pairMedian = median(counts)
+      if (pairMedian && pairMedian > 0 && pairMedian < baseline) {
+        const spreadPct = ((Math.max(...counts) - Math.min(...counts)) / pairMedian) * 100
+        const tolerance = isBootstrap ? BOOTSTRAP_DEVIATION_PCT : ROLLING_DEVIATION_PCT
+        const driftPct = ((baseline - pairMedian) / baseline) * 100
+        if (spreadPct <= SHIFT_MAX_SPREAD_PCT && driftPct > tolerance) {
+          return {
+            baseline: Math.round(pairMedian),
+            isBootstrap: false,
+            shifted: true,
+            shiftProvenExhausted: true,
+            shiftCorroboratedQuorum: true,
+          }
+        }
+      }
+    }
     // Pre-deploy/manual snapshots carry no trustworthy job-instance identity.
     // They stay visible in the newest-N sequence and break the quorum instead
     // of being filtered out to expose older rows that were not consecutive.

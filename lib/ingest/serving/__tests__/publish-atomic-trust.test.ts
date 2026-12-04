@@ -316,6 +316,84 @@ describe('count gate exhaustion proof', () => {
     }
   })
 
+  const corroboratedManifest = {
+    ...exhaustedManifest,
+    completeness: {
+      declaration: { completeness_mode: 'exhausted' },
+      board_version: { kind: 'reported_total_drift', reported_totals: { min: 1, max: 1, last: 1 } },
+    },
+  }
+
+  it('marks an exhausted capture as corroborated only when the exchange total checked it (#893)', async () => {
+    for (const [manifest, expected] of [
+      [corroboratedManifest, true],
+      // Exhausted by a re-read or without a version block: no exchange-stated size.
+      [
+        {
+          ...exhaustedManifest,
+          completeness: {
+            declaration: { completeness_mode: 'exhausted' },
+            board_version: { kind: 'first_page_reread', reread: null },
+          },
+        },
+        undefined,
+      ],
+      [exhaustedManifest, undefined],
+      [reportedTotalManifest, undefined],
+    ] as const) {
+      mockPrepareTrust.mockReturnValue(withManifest(manifest))
+      const harness = clientHarness()
+      await publishTrustedLeaderboardSnapshotInTransaction(harness.client, trustedInput(), guard)
+      expect(snapshotMeta(harness.query).count_reported_total_corroborated).toBe(expected)
+    }
+  })
+
+  it('adopts a corroborated drop on two crawls and records the shorter quorum (#893)', async () => {
+    mockPrepareTrust.mockReturnValue(withManifest(corroboratedManifest))
+    // Only ONE earlier cycle saw the smaller board; the one before it is the old level.
+    const pair = [
+      {
+        actual_count: 1,
+        cycle_id: 'q-a',
+        explicit_cycle: true,
+        population_proof: 'exhausted',
+        reported_total_corroborated: true,
+      },
+      {
+        actual_count: 2,
+        cycle_id: 'p-c',
+        explicit_cycle: true,
+        population_proof: 'exhausted',
+        reported_total_corroborated: true,
+      },
+    ]
+    const harness = clientHarness({ observationReads: [passingAtTwo, pair] })
+
+    const result = await publishTrustedLeaderboardSnapshotInTransaction(
+      harness.client,
+      trustedInput(),
+      guard
+    )
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        published: true,
+        baselineShifted: true,
+        baselineShiftProvenExhausted: true,
+      })
+    )
+    expect(result.verdict.baselineUsed).toBe(1)
+    expect(snapshotMeta(harness.query)).toEqual(
+      expect.objectContaining({
+        count_population_proof: 'exhausted',
+        count_reported_total_corroborated: true,
+        count_shift_adopted: 1,
+        count_shift_proven_exhausted: true,
+        count_shift_corroborated_quorum: true,
+      })
+    )
+  })
+
   it('adopts a sustained drop the whole quorum proved exhausted, and says so', async () => {
     mockPrepareTrust.mockReturnValue(withManifest(exhaustedManifest))
     const harness = clientHarness({ observationReads: [passingAtTwo, quorumAtOne('exhausted')] })

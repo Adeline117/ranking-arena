@@ -753,6 +753,17 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # constraint on any existing table; nothing the worker startup gate pins.
 # The worker maintenance step and the opt-in filters skip until the
 # functions exist, so no release order is required. lock_timeout 3 s.
+# 20261130131613 drops eight zero-reference legacy public relations
+# (trader_position_history with tph_2026_05/06, its two materialized views,
+# rank_history, public.leaderboard_snapshots, leaderboard_history,
+# refresh_jobs, score_backtest_snapshots) and five routines that only used
+# them (#735, owner decision D5). Apply it only after
+# scripts/maintenance/archive-legacy-tables.mjs export/verify/upload/
+# verify-remote proved every archive's sha256 in arena-backups-private, and
+# after the website release that retires the snapshot-ranks and
+# score-backtest crons. It follows 135144 (which froze the position history)
+# and refuses on any unreviewed dependent; no later entry references what it
+# drops, and it touches no table 192134 guards.
 # 20261122204058 makes public.arena_resolve_trader() also return the source's
 # public name (meta.legacy_platform when set, else the slug) and adds the
 # index and trigger that keep that name unambiguous among active serving
@@ -1031,6 +1042,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261202212025_bingx_futures_rate_budget_step1.sql
   20261202212443_bingx_futures_attempt_bound_capture_contract.sql
   20261203110711_bitfinex_numeric_pagination_kind.sql
+  20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
   20261111192134_tier_a_execution_claim_enforcement_later_raw_guards.sql

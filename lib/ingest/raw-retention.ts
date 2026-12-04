@@ -23,8 +23,11 @@
  *   - arena.raw_retention_settings.delete_enabled = true (owner-only).
  * With both on, the run additionally queues old orphans, drains the orphan
  * queue through the Storage API, and runs extra pointer GC batches so the
- * backlog can shrink faster than 500 objects per 6h — inside the same 60s budget. Objects are only ever
- * removed from a durable queue row; nothing here decides garbage on its own.
+ * backlog can shrink faster than 500 objects per 6h. The deletes get their own
+ * budget (RAW_RETENTION_GC_DEADLINE_MS, #750), started after the scans: they
+ * used to share the scans' 60s, which the orphan walk normally used up, so the
+ * extra batches almost never ran. Objects are only ever removed from a durable
+ * queue row; nothing here decides garbage on its own.
  */
 
 import type { PoolClient } from 'pg'
@@ -46,6 +49,16 @@ export const RAW_RETENTION_MAX_SCAN_PAGES = 40
 export const RAW_RETENTION_DEADLINE_MS = 60_000
 export const RAW_RETENTION_STATEMENT_TIMEOUT = '15s'
 /**
+ * Delete-mode budget for the orphan drain and the extra pointer GC batches,
+ * counted from the end of the scans (#750). Each pointer GC batch is one
+ * cleanupRawObjects call: at most 500 pointers moved to the outbox in one
+ * bounded statement, then one Storage remove of <= 500 paths. 10 minutes per
+ * 6-hour run lets the 5.5M-pointer backlog drain in weeks instead of years.
+ */
+export const RAW_RETENTION_GC_DEADLINE_MS = 10 * 60_000
+/** Backstop on extra pointer GC batches per run (x 500 = 600k pointers). */
+export const RAW_RETENTION_MAX_POINTER_BATCHES = 1_200
+/**
  * A scan page that hits the statement timeout (57014 query_canceled) or cannot
  * take the settings row lock (55P03 lock_not_available) ends the run instead of
  * failing the step. The page ran as one statement, so its cursor update rolled
@@ -62,6 +75,7 @@ export interface RawRetentionOptions {
   maxPointerBatches?: number
   maxOrphanBatches?: number
   deadlineMs?: number
+  gcDeadlineMs?: number
   env?: Record<string, string | undefined>
   now?: () => number
 }
@@ -102,6 +116,13 @@ export interface RawRetentionReport {
   last_completed_orphan_pass: Record<string, unknown> | null
   orphan_gc_removed: number
   pointer_gc_removed: number
+  /** Extra cleanupRawObjects calls this run (delete mode). */
+  pointer_gc_batches: number
+  /** Wall time of the delete phase (orphan drain + extra pointer GC). */
+  gc_elapsed_ms: number
+  /** Why the extra pointer GC stopped; null when it did not run. */
+  gc_stopped_by: 'drained' | 'deadline' | 'max_batches' | null
+  /** The scans stopped on their 60s budget (the delete phase has its own). */
   stopped_by_deadline: boolean
   /** A scan page timed out or could not take its lock; the cursor stayed put. */
   stopped_on_timeout: boolean
@@ -277,16 +298,20 @@ export async function runRawRetention(
     )
   )
   const maxScanPages = options.maxScanPages ?? RAW_RETENTION_MAX_SCAN_PAGES
-  const maxPointerBatches = options.maxPointerBatches ?? 40
+  const maxPointerBatches = options.maxPointerBatches ?? RAW_RETENTION_MAX_POINTER_BATCHES
   const maxOrphanBatches = options.maxOrphanBatches ?? 40
   const now = options.now ?? Date.now
   const startedAt = now()
   const deadlineMs = options.deadlineMs ?? RAW_RETENTION_DEADLINE_MS
   const deadline = startedAt + deadlineMs
   const pastDeadline = () => now() >= deadline
-  // The pointer scan may use at most half the budget so the orphan walk (and,
-  // in delete mode, the drains) are never starved by it.
+  // The pointer scan may use at most half the budget so the orphan walk is
+  // never starved by it.
   const pointerDeadline = startedAt + deadlineMs / 2
+  // The delete phase starts its own clock once the scans are done (#750).
+  const gcDeadlineMs = options.gcDeadlineMs ?? RAW_RETENTION_GC_DEADLINE_MS
+  let gcStartedAt = Number.POSITIVE_INFINITY
+  const pastGcDeadline = () => now() >= gcStartedAt + gcDeadlineMs
   const env = options.env ?? process.env
 
   if (env[RAW_RETENTION_SWITCH_ENV]?.trim().toLowerCase() === 'off') {
@@ -404,9 +429,11 @@ export async function runRawRetention(
       )
     }
 
+    const scansStoppedByDeadline = pastDeadline()
+    gcStartedAt = now()
     const orphanRemoved =
       mode === 'delete' && stoppedOn === null
-        ? await drainOrphanQueue(client, maxOrphanBatches, pastDeadline)
+        ? await drainOrphanQueue(client, maxOrphanBatches, pastGcDeadline)
         : 0
 
     const { rows: passRows } = await client.query<{
@@ -429,7 +456,10 @@ export async function runRawRetention(
       last_completed_orphan_pass: passRows[0]?.orphan_pass ?? null,
       orphan_gc_removed: orphanRemoved,
       pointer_gc_removed: 0,
-      stopped_by_deadline: false,
+      pointer_gc_batches: 0,
+      gc_elapsed_ms: 0,
+      gc_stopped_by: null,
+      stopped_by_deadline: scansStoppedByDeadline,
       stopped_on_timeout: stoppedOn !== null,
       stopped_on: stoppedOn,
     }
@@ -448,13 +478,26 @@ export async function runRawRetention(
   }
 
   // Extra pointer GC batches beyond the routine single batch: delete mode only.
+  // Each call is bounded on its own (500 pointers, one Storage remove); the
+  // loop stops on its own budget, its batch backstop, or the first empty call
+  // (nothing left in scope, or another node holds the GC advisory lock).
   if (report.mode === 'delete' && !report.stopped_on_timeout) {
-    for (let batch = 0; batch < maxPointerBatches && !pastDeadline(); batch += 1) {
+    report.gc_stopped_by = 'drained'
+    for (;;) {
+      if (report.pointer_gc_batches >= maxPointerBatches) {
+        report.gc_stopped_by = 'max_batches'
+        break
+      }
+      if (pastGcDeadline()) {
+        report.gc_stopped_by = 'deadline'
+        break
+      }
       const removed = await cleanupRawObjects(retentionDays)
+      report.pointer_gc_batches += 1
       report.pointer_gc_removed += removed
       if (removed === 0) break
     }
   }
-  report.stopped_by_deadline = pastDeadline()
+  if (Number.isFinite(gcStartedAt)) report.gc_elapsed_ms = now() - gcStartedAt
   return report
 }

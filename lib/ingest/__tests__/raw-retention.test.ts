@@ -384,8 +384,59 @@ describe('runRawRetention', () => {
     expect(scanModes).toEqual([true])
     expect(mockRemove).toHaveBeenCalledWith(['b/o1.json.gz', 'b/o3.json.gz'])
     expect(mockCleanup).toHaveBeenCalledTimes(2)
+    expect(report).toMatchObject({ pointer_gc_batches: 2, gc_stopped_by: 'drained' })
     const sqls = mockQuery.mock.calls.map(([sql]) => String(sql))
     expect(sqls.some((sql) => sql.startsWith('DELETE FROM arena.raw_orphan_gc_queue'))).toBe(true)
+  })
+
+  it('gives the deletes their own budget after scans that used the whole 60s (#750)', async () => {
+    // Endless passes: the scans spend the full 60s budget, as in production.
+    let clock = 0
+    fakeDb({
+      deleteEnabled: true,
+      pointerPage: { page_rows: 5000, pass_complete: false },
+      endlessOrphanPages: true,
+    })
+    mockQuery.mockImplementation(
+      ((inner) => async (sql: string, params?: unknown[]) => {
+        if (/SELECT arena\.scan_raw_(pointer_retention|storage_orphans)/.test(sql)) clock += 10_000
+        return inner(sql, params)
+      })(mockQuery.getMockImplementation() as (sql: string, params?: unknown[]) => Promise<unknown>)
+    )
+    // Every GC batch moves 500 pointers and costs 3s of fake time.
+    mockCleanup.mockImplementation(async () => {
+      clock += 3_000
+      return 500
+    })
+    const report = await runRawRetention({
+      env: { [RAW_RETENTION_DELETE_ENV]: '1' },
+      now: () => clock,
+    })
+    // Before #750 the extra batches shared the spent 60s and never ran.
+    expect(report).toMatchObject({
+      mode: 'delete',
+      stopped_by_deadline: true,
+      pointer_gc_batches: 200,
+      pointer_gc_removed: 100_000,
+      gc_elapsed_ms: 600_000,
+      gc_stopped_by: 'deadline',
+    })
+  })
+
+  it('stops the extra pointer GC at its batch backstop when the clock never moves', async () => {
+    fakeDb({ deleteEnabled: true })
+    mockCleanup.mockResolvedValue(500)
+    const report = await runRawRetention({
+      env: { [RAW_RETENTION_DELETE_ENV]: '1' },
+      now: () => 0,
+      maxPointerBatches: 7,
+    })
+    expect(mockCleanup).toHaveBeenCalledTimes(7)
+    expect(report).toMatchObject({
+      pointer_gc_batches: 7,
+      pointer_gc_removed: 3_500,
+      gc_stopped_by: 'max_batches',
+    })
   })
 
   it('keeps the queue rows and fails when Storage removal fails', async () => {

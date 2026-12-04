@@ -7,11 +7,14 @@
 // crawl whose manifest proved the board exhausted (publish.ts writes the same
 // meta key); an adopted drop it proves prints "proven exhausted". With
 // "proof":"reported_population_verified" (rows = the exchange-reported total)
-// an adopted drop prints "proven reported population".
+// an adopted drop prints "proven reported population". "corroborated":true
+// marks an exhausted crawl checked against the exchange-reported total; a drop
+// adopted on the shorter quorum of two such crawls prints "corroborated quorum".
 import pg from 'pg'
 import {
   BOOTSTRAP_DEVIATION_PCT,
   COUNT_POPULATION_PROOF_META_KEY,
+  COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY,
   COUNT_SHIFT_ADOPTED_META_KEY,
   ROLLING_DEVIATION_PCT,
   evaluateCount,
@@ -25,6 +28,7 @@ const sequence = JSON.parse(sequenceJson) as Array<{
   cycle: string
   count: number
   proof?: CountPopulationProof
+  corroborated?: true
 }>
 const client = new pg.Client({ connectionString: connection })
 await client.connect()
@@ -38,6 +42,7 @@ try {
         actualCount: observation.count,
         cycleId: observation.cycle,
         populationProof: observation.proof ?? null,
+        reportedTotalCorroborated: observation.corroborated === true,
       },
       client
     )
@@ -49,6 +54,9 @@ try {
     const meta: Record<string, unknown> = { observation_cycle_id: observation.cycle }
     if (observation.proof) {
       meta[COUNT_POPULATION_PROOF_META_KEY] = observation.proof
+    }
+    if (observation.corroborated === true) {
+      meta[COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY] = true
     }
     if (result.shifted && verdict.passed && result.baseline !== null) {
       meta[COUNT_SHIFT_ADOPTED_META_KEY] = result.baseline
@@ -69,6 +77,7 @@ try {
       `${observation.t} ${observation.count} base ${verdict.baselineUsed} ${verdict.passed ? 'PASS' : 'fail'}` +
         (result.shifted && verdict.passed ? ' shift adopted' : '') +
         (result.shiftProvenExhausted && verdict.passed ? ' proven exhausted' : '') +
+        (result.shiftCorroboratedQuorum && verdict.passed ? ' corroborated quorum' : '') +
         (result.shiftProvenReportedPopulation && verdict.passed
           ? ' proven reported population'
           : '') +

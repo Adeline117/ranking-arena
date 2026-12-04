@@ -123,7 +123,6 @@ export class PipelineLogger {
 
     // Snapshots & ranks
     'snapshot-positions',
-    'snapshot-ranks',
 
     // Search & cache
     'sync-meilisearch',
