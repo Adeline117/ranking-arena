@@ -917,6 +917,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # production held them on 2026-12-03 (shadow included), so it follows
 # 20261130120413; no catalog change, no serving row (bitfinex is shadow),
 # nothing 192134 guards, so 192134 stays last.
+# 20261204135757 adds the read-only monitoring function
+# public.arena_count_gate_pending_windows() (#925): the registry boards whose
+# newest crawl read the whole board and only waits for the count gate, so the
+# freshness report can list them as held instead of calling the source stale
+# (the gate takes 10-15 hours, the stale threshold is 8). One new function,
+# service_role only; no table, index or existing function changes. The reader
+# treats a missing function as "nothing is held", so it is coupled to no
+# release; nothing 192134 guards, so 192134 stays last.
 # 20261202182549 lets the native rank-publication trust rule grade a V4
 # (manifest@4) board on the attempt evidence its publication bound into the
 # snapshot (#856): a V4 publication writes no metric-trust run, so until this
@@ -1042,6 +1050,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261202212025_bingx_futures_rate_budget_step1.sql
   20261202212443_bingx_futures_attempt_bound_capture_contract.sql
   20261203110711_bitfinex_numeric_pagination_kind.sql
+  20261204135757_count_gate_pending_windows_for_freshness.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
