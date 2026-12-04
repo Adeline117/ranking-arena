@@ -50,6 +50,18 @@ describe('spot-data panels successful empty states', () => {
     expect(view.container.querySelector('.skeleton')).not.toBeInTheDocument()
   })
 
+  // #908 group 8: the input's backdrop-filter painted over the icon, leaving a
+  // blank square. The icon now sits on a layer above the input.
+  it('keeps the search icon above the frosted search input', () => {
+    render(<SpotMarket spotData={[]} />)
+
+    const icon = screen.getByTestId('spot-search-icon')
+    const input = screen.getByRole('textbox', { name: 'searchCoin' })
+    expect(icon.parentElement).toBe(input.parentElement)
+    expect(icon.style.zIndex).toBe('1')
+    expect(icon.style.pointerEvents).toBe('none')
+  })
+
   it('omits the unavailable 7D column and never requests sparklines (#695)', async () => {
     const originalFetch = global.fetch
     const fetchSpy = jest.fn()

@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { tokens } from '@/lib/design-tokens'
 import Breadcrumb from '@/app/components/ui/Breadcrumb'
+import { resolvePostDisplayTitle } from '@/lib/utils/post-display'
 import ShareButton from '@/app/components/common/ShareButton'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useToast } from '@/app/components/ui/Toast'
@@ -290,12 +290,23 @@ export default function PostDetailPageBody({ post: initialPost }: { post: PostWi
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: tokens.spacing[3],
+            marginBottom: tokens.spacing[4],
           }}
         >
+          {/* The breadcrumb is the one way back to /hot (a separate "← back"
+              link used to sit right under it). A post without a title shows a
+              body excerpt as the last crumb instead of "...". */}
           <Breadcrumb
             items={[
               { label: t('hotBreadcrumb'), href: '/hot' },
-              { label: post.title?.slice(0, 30) || '...' },
+              {
+                label:
+                  resolvePostDisplayTitle(
+                    post.title?.slice(0, 30),
+                    removeImagesFromContent(post.content || ''),
+                    30
+                  ) || t('noTitle'),
+              },
             ]}
           />
           <ShareButton
@@ -306,21 +317,6 @@ export default function PostDetailPageBody({ post: initialPost }: { post: PostWi
             }}
           />
         </div>
-
-        <Link
-          href="/hot"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: tokens.typography.fontSize.sm,
-            color: tokens.colors.text.tertiary,
-            textDecoration: 'none',
-            marginBottom: tokens.spacing[4],
-          }}
-        >
-          &larr; {t('back')}
-        </Link>
 
         <PostDetailView
           asPage

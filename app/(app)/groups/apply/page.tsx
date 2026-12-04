@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { getLocaleFromLanguage } from '@/lib/utils/format'
 import { tokens, alpha } from '@/lib/design-tokens'
 import Card from '@/app/components/ui/Card'
+import EmptyState from '@/app/components/ui/EmptyState'
 import { Box, Text, Button } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useToast } from '@/app/components/ui/Toast'
@@ -487,16 +488,29 @@ export default function ApplyGroupPage() {
       >
         <Box as="main" style={{ maxWidth: 600, margin: '0 auto', padding: tokens.spacing[6] }}>
           <h1 className="sr-only">{t('applyCreateGroup')}</h1>
-          <Card title={t('applyCreateGroup')}>
-            <Box style={{ textAlign: 'center', padding: tokens.spacing[8] }}>
-              <Text size="lg" color="tertiary" style={{ marginBottom: tokens.spacing[4] }}>
-                {t('groupApplyLoginRequired')}
-              </Text>
-              <Link href="/login?redirect=/groups/apply">
-                <Button variant="primary">{t('goToLogin')}</Button>
+          {/* Same login card as /saved and /watchlist. */}
+          <EmptyState
+            variant="card"
+            title={t('loginRequired')}
+            description={t('groupApplyLoginRequired')}
+            action={
+              <Link
+                href="/login?returnUrl=/groups/apply"
+                style={{
+                  display: 'inline-block',
+                  padding: `${tokens.spacing[2]} ${tokens.spacing[5]}`,
+                  background: 'var(--color-accent-primary)',
+                  color: 'var(--color-bg-primary)',
+                  borderRadius: tokens.radius.md,
+                  fontWeight: tokens.typography.fontWeight.semibold,
+                  fontSize: tokens.typography.fontSize.base,
+                  textDecoration: 'none',
+                }}
+              >
+                {t('login')}
               </Link>
-            </Box>
-          </Card>
+            }
+          />
         </Box>
       </Box>
     )

@@ -11,7 +11,6 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { Text, Button } from '@/app/components/base'
 import ErrorState from '@/app/components/ui/ErrorState'
-import EmptyState from '@/app/components/ui/EmptyState'
 import { useLanguage, type TranslationFunction } from '@/app/components/Providers/LanguageProvider'
 import { formatTimeAgo } from '@/lib/utils/date'
 import { PRODUCT_FACTS } from '@/lib/config/product-facts'
@@ -308,6 +307,15 @@ export default function StatusPage() {
     gap: tokens.spacing[3],
   }
 
+  // Fixed, short row labels ("来源更新") stay on one line on narrow screens;
+  // the longer value on the right is what wraps.
+  const rowLabelStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    flexShrink: 0,
+    whiteSpace: 'nowrap',
+  }
+
   const sectionHeadingStyle: React.CSSProperties = {
     fontSize: tokens.typography.fontSize.sm,
     fontWeight: tokens.typography.fontWeight.semibold,
@@ -412,50 +420,29 @@ export default function StatusPage() {
               </div>
             )}
 
-            {/* Active incidents / recent status */}
-            {health && (
+            {/* Active incidents — rendered only when there is one. With nothing
+                to report the headline above already says so; an empty card here
+                was ~270px of blank space. */}
+            {health && displayIncidents.length > 0 && (
               <div className="card-hover" style={cardStyle}>
                 <h2 style={sectionHeadingStyle}>{t('statusActiveIncidents')}</h2>
-                {displayIncidents.length === 0 ? (
-                  <EmptyState
-                    variant="compact"
-                    icon={
-                      <svg
-                        width="26"
-                        height="26"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke={tokens.colors.accent.success}
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M8.5 12.5l2.5 2.5 4.5-5" />
-                      </svg>
-                    }
-                    title={t('statusNoIncidents')}
-                    description={t('statusNoIncidentsDesc')}
-                  />
-                ) : (
-                  displayIncidents.map((item) => (
-                    <div key={item.key} style={rowStyle}>
-                      <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
-                        <StatusIcon level={item.level} t={t} />
-                        <span>{item.name}</span>
-                      </div>
-                      <span
-                        style={{
-                          fontSize: tokens.typography.fontSize.xs,
-                          color: LEVEL_COLOR[item.level],
-                          textAlign: 'right',
-                        }}
-                      >
-                        {item.message}
-                      </span>
+                {displayIncidents.map((item) => (
+                  <div key={item.key} style={rowStyle}>
+                    <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+                      <StatusIcon level={item.level} t={t} />
+                      <span>{item.name}</span>
                     </div>
-                  ))
-                )}
+                    <span
+                      style={{
+                        fontSize: tokens.typography.fontSize.xs,
+                        color: LEVEL_COLOR[item.level],
+                        textAlign: 'right',
+                      }}
+                    >
+                      {item.message}
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -471,7 +458,7 @@ export default function StatusPage() {
                     const level = componentLevels[name] ?? 'degraded'
                     return (
                       <div key={name} style={rowStyle}>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <div style={rowLabelStyle}>
                           <StatusIcon level={level} t={t} />
                           <span>{t(PUBLIC_COMPONENT_LABEL_KEY[name])}</span>
                         </div>
@@ -524,7 +511,7 @@ export default function StatusPage() {
                 {freshnessDetails && freshnessView ? (
                   <>
                     <div style={rowStyle}>
-                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <div style={rowLabelStyle}>
                         <StatusIcon level={freshnessView.coverageLevel} t={t} />
                         <span>{t('statusSourceBoardCoverage')}</span>
                       </div>
@@ -564,7 +551,7 @@ export default function StatusPage() {
                     </div>
 
                     <div style={rowStyle}>
-                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <div style={rowLabelStyle}>
                         <StatusIcon level={freshnessView.freshnessLevel} t={t} />
                         <span>{t('statusRankingSourceFreshness')}</span>
                       </div>
@@ -584,7 +571,7 @@ export default function StatusPage() {
                     </div>
 
                     <div style={rowStyle}>
-                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <div style={rowLabelStyle}>
                         <StatusIcon level={freshnessView.publicationLevel} t={t} />
                         <span>{t('statusLatestPublication')}</span>
                       </div>
@@ -644,7 +631,7 @@ export default function StatusPage() {
                   </>
                 ) : (
                   <div style={rowStyle}>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <div style={rowLabelStyle}>
                       <StatusIcon
                         level={health.checks.freshness?.status === 'fail' ? 'down' : 'degraded'}
                         t={t}
