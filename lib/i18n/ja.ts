@@ -4824,6 +4824,8 @@ const ja = {
   scoreDrawdown: 'ドローダウン',
   scoreStability: '安定性',
   scoreConfidenceUnknown: 'スコアのデータ完全性は不明',
+  scoreRingColorHint:
+    'リングの色はスコア帯を示します：90以上は紫、70〜89は緑、50〜69は琥珀、30〜49はオレンジ、30未満はグレー',
   scoreConfidencePartial: '取引所がリスク指標の一つを提供していません。その項目は加点されません',
   scoreConfidenceMinimal:
     '取引所が勝率とドローダウンを提供していません。この二項目は加点されません',

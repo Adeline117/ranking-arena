@@ -5074,6 +5074,8 @@ const ko = {
   scoreDrawdown: '최대 낙폭',
   scoreStability: '안정성',
   scoreConfidenceUnknown: '점수 데이터 완전성 알 수 없음',
+  scoreRingColorHint:
+    '링 색상은 점수 구간을 나타냅니다: 90 이상 보라, 70–89 초록, 50–69 호박, 30–49 주황, 30 미만 회색',
   scoreConfidencePartial:
     '거래소가 위험 지표 하나를 제공하지 않습니다. 해당 항목은 점수에 반영되지 않습니다',
   scoreConfidenceMinimal:

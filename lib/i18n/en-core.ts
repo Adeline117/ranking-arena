@@ -473,6 +473,8 @@ const enCore = {
   verifiedCaptureData: 'Verified capture',
   rowDataAsOf: 'as of {time}',
   scoreConfidenceUnknown: 'Score data completeness unknown',
+  scoreRingColorHint:
+    'Ring color shows the score band: 90+ purple, 70–89 green, 50–69 amber, 30–49 orange, under 30 grey',
   scoreConfidencePartial: 'One risk metric is not provided by the exchange — it earns no points',
   scoreConfidenceMinimal:
     'Win rate and drawdown are not provided by the exchange — they earn no points',

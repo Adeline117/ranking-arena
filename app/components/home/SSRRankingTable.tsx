@@ -201,7 +201,10 @@ export default async function SSRRankingTable({ traders }: Props) {
                     : undefined
                 }
               >
-                <span className="ssr-score-badge mrow-score">
+                <span
+                  className="ssr-score-badge mrow-score"
+                  title={score != null ? t('scoreRingColorHint') : undefined}
+                >
                   {score != null ? formatScoreWhole(score) : '—'}
                 </span>
                 {score != null && (

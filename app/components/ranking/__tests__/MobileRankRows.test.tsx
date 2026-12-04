@@ -190,6 +190,26 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     }
   )
 
+  it('says what the score ring color means, and not on a row without a score (#907)', () => {
+    const { rerender } = render(
+      <TraderMobileRow trader={trader} rank={7} language="en" parseSourceInfo={parseSourceInfo} />
+    )
+    expect(screen.getByRole('link').querySelector('.mrow-score')).toHaveAttribute(
+      'title',
+      'scoreRingColorHint'
+    )
+
+    rerender(
+      <TraderMobileRow
+        trader={{ ...trader, arena_score: null }}
+        rank={7}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    expect(screen.getByRole('link').querySelector('.mrow-score')).not.toHaveAttribute('title')
+  })
+
   it('shows no data note on a score with complete data', () => {
     render(
       <TraderMobileRow trader={trader} rank={7} language="en" parseSourceInfo={parseSourceInfo} />

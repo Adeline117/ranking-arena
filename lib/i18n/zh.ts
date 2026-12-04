@@ -5092,6 +5092,8 @@ const zh = {
   scoreDrawdown: '回撤',
   scoreStability: '稳定',
   scoreConfidenceUnknown: '评分数据完整度未知',
+  scoreRingColorHint:
+    '圆圈颜色表示评分档位：90 以上紫色，70–89 绿色，50–69 棕黄色，30–49 橙色，30 以下灰色',
   scoreConfidencePartial: '交易所未提供其中一项风险指标，该项不计分',
   scoreConfidenceMinimal: '交易所未提供胜率和回撤，这两项不计分',
   scoreConfidenceMissing: '缺失: ',

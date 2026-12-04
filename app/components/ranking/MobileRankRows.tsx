@@ -386,6 +386,7 @@ export const TraderMobileRow = memo(
             {score != null ? (
               <span
                 className="mrow-score"
+                title={t('scoreRingColorHint')}
                 style={{ '--mrow-score-ring': getScoreColor(score) } as React.CSSProperties}
               >
                 {formatScoreWhole(score)}
