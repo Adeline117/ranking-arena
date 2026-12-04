@@ -126,14 +126,6 @@ const injectStyles = () => {
       animation: successPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     }
     
-    .lang-btn {
-      transition: all 0.2s ease;
-    }
-    
-    .lang-btn:hover {
-      transform: translateY(-1px);
-    }
-    
     .floating-particle {
       position: absolute;
       border-radius: 50%;
@@ -209,7 +201,7 @@ const Spinner = () => (
 )
 
 function ResetPasswordContent() {
-  const { language: lang, setLanguage: setLang, t } = useLanguage()
+  const { t } = useLanguage()
   const [email, setEmail] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -431,55 +423,6 @@ function ResetPasswordContent() {
             '0 25px 50px -12px var(--color-overlay-dark), 0 0 80px var(--color-accent-primary-08)',
         }}
       >
-        {/* Language selector */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            marginBottom: 28,
-            gap: 8,
-          }}
-        >
-          <button
-            className="lang-btn"
-            onClick={() => setLang('zh')}
-            style={{
-              padding: '8px 14px',
-              borderRadius: 10,
-              border:
-                lang === 'zh'
-                  ? '1px solid var(--color-accent-primary-60)'
-                  : '1px solid var(--glass-border-light)',
-              background: lang === 'zh' ? 'var(--color-accent-primary-15)' : 'transparent',
-              color: lang === 'zh' ? 'var(--color-brand-text)' : 'var(--color-text-secondary)',
-              cursor: 'pointer',
-              fontWeight: lang === 'zh' ? 700 : 500,
-              fontSize: 13,
-            }}
-          >
-            {t('chinese')}
-          </button>
-          <button
-            className="lang-btn"
-            onClick={() => setLang('en')}
-            style={{
-              padding: '8px 14px',
-              borderRadius: 10,
-              border:
-                lang === 'en'
-                  ? '1px solid var(--color-accent-primary-60)'
-                  : '1px solid var(--glass-border-light)',
-              background: lang === 'en' ? 'var(--color-accent-primary-15)' : 'transparent',
-              color: lang === 'en' ? 'var(--color-brand-text)' : 'var(--color-text-secondary)',
-              cursor: 'pointer',
-              fontWeight: lang === 'en' ? 700 : 500,
-              fontSize: 13,
-            }}
-          >
-            EN
-          </button>
-        </div>
-
         {/* Icon */}
         <div
           style={{

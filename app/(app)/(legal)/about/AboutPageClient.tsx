@@ -9,11 +9,21 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useProductFacts } from '@/lib/hooks/useProductFacts'
 import { formatRankedTraderCount } from '@/lib/config/product-facts'
 
-function FeatureCard({ title, description }: { title: string; description: string }) {
+function FeatureCard({
+  title,
+  description,
+  fullRow = false,
+}: {
+  title: string
+  description: string
+  fullRow?: boolean
+}) {
   return (
     <Box
       className="card-hover"
+      data-testid="about-feature-card"
       style={{
+        ...(fullRow ? { gridColumn: '1 / -1' } : {}),
         padding: tokens.spacing[5],
         background: 'var(--color-bg-secondary)',
         borderRadius: tokens.radius.lg,
@@ -142,7 +152,14 @@ export default function AboutPageClient() {
             }}
           >
             {features.map((f, i) => (
-              <FeatureCard key={i} title={f.title} description={f.desc} />
+              <FeatureCard
+                key={i}
+                title={f.title}
+                description={f.desc}
+                // An odd count leaves one card alone on the last row of the
+                // two-column grid; it takes the whole row instead.
+                fullRow={features.length % 2 === 1 && i === features.length - 1}
+              />
             ))}
           </Box>
         </Section>
