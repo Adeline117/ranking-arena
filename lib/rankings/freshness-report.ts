@@ -2,8 +2,21 @@
  * `quarantined`: the publication isolated this source from at least one
  * season's cohort (not fresh / count-check failed), so it is NOT on the public
  * leaderboard for that season even though the registry still promises it.
+ *
+ * `held`: the source is past the stale threshold, but every late season's
+ * newest crawl read the whole board within that threshold and only waits for
+ * the count gate to adopt the board's new size (#925). The public board keeps
+ * the last PASSED snapshot meanwhile. Listed, not counted as stale; past the
+ * critical threshold it is `critical` like any other source.
  */
-export const FRESHNESS_STATUSES = ['fresh', 'stale', 'critical', 'unknown', 'quarantined'] as const
+export const FRESHNESS_STATUSES = [
+  'fresh',
+  'stale',
+  'critical',
+  'unknown',
+  'quarantined',
+  'held',
+] as const
 
 export type FreshnessStatus = (typeof FRESHNESS_STATUSES)[number]
 
@@ -17,6 +30,18 @@ export interface PlatformFreshnessStatus {
   recordCount: number
   /** Present when the publication isolated this source from a season. */
   quarantine?: SourceQuarantine[]
+  /** Present when status is `held`: the seasons waiting for the count gate. */
+  hold?: SourceCountGateHold[]
+}
+
+export interface SourceCountGateHold {
+  season: string
+  reason: 'count_gate_pending'
+  /** When the newest complete crawl of this season was taken. */
+  lastCrawlAt: string
+  /** Rows that crawl read, and the baseline the count gate compared against. */
+  actualCount: number
+  baselineUsed: number | null
 }
 
 export interface SourceQuarantine {
@@ -38,6 +63,7 @@ export interface FreshnessReport {
     critical: number
     unknown: number
     quarantined: number
+    held: number
   }
   thresholds: {
     stale_hours: number
@@ -113,6 +139,27 @@ function quarantineList(value: unknown, index: number): SourceQuarantine[] {
   })
 }
 
+function holdList(value: unknown, index: number): SourceCountGateHold[] {
+  if (!Array.isArray(value)) {
+    throw new TypeError(`freshness platform ${index} hold must be an array`)
+  }
+  return value.map((entry, entryIndex) => {
+    const label = `freshness platform ${index} hold ${entryIndex}`
+    const item = record(entry, label)
+    if (item.reason !== 'count_gate_pending') throw new TypeError(`${label} reason is invalid`)
+    return {
+      season: nonEmptyString(item.season, `${label} season`),
+      reason: 'count_gate_pending',
+      lastCrawlAt: timestamp(item.lastCrawlAt, `${label} lastCrawlAt`),
+      actualCount: nonNegativeInteger(item.actualCount, `${label} actualCount`),
+      baselineUsed:
+        item.baselineUsed === null
+          ? null
+          : nonNegativeInteger(item.baselineUsed, `${label} baselineUsed`),
+    }
+  })
+}
+
 /**
  * Validate the authenticated admin response before it can be rendered.
  *
@@ -135,6 +182,11 @@ export function parseFreshnessReport(value: unknown): FreshnessReport {
       summaryRecord.quarantined === undefined
         ? 0
         : nonNegativeInteger(summaryRecord.quarantined, 'freshness summary quarantined'),
+    // Older deployments did not report count-gate holds; absent means none.
+    held:
+      summaryRecord.held === undefined
+        ? 0
+        : nonNegativeInteger(summaryRecord.held, 'freshness summary held'),
   }
 
   const thresholdRecord = record(report.thresholds, 'freshness thresholds')
@@ -185,6 +237,7 @@ export function parseFreshnessReport(value: unknown): FreshnessReport {
       ...(platformRecord.quarantine === undefined
         ? {}
         : { quarantine: quarantineList(platformRecord.quarantine, index) }),
+      ...(platformRecord.hold === undefined ? {} : { hold: holdList(platformRecord.hold, index) }),
     }
   })
 
@@ -197,12 +250,18 @@ export function parseFreshnessReport(value: unknown): FreshnessReport {
   if (
     summary.total !== platforms.length ||
     summary.total !==
-      summary.fresh + summary.stale + summary.critical + summary.unknown + summary.quarantined ||
+      summary.fresh +
+        summary.stale +
+        summary.critical +
+        summary.unknown +
+        summary.quarantined +
+        summary.held ||
     summary.fresh !== statusCounts.fresh ||
     summary.stale !== statusCounts.stale ||
     summary.critical !== statusCounts.critical ||
     summary.unknown !== statusCounts.unknown ||
-    summary.quarantined !== statusCounts.quarantined
+    summary.quarantined !== statusCounts.quarantined ||
+    summary.held !== statusCounts.held
   ) {
     throw new TypeError('freshness summary does not match platform statuses')
   }
@@ -211,7 +270,8 @@ export function parseFreshnessReport(value: unknown): FreshnessReport {
     summary.stale === 0 &&
     summary.critical === 0 &&
     summary.unknown === 0 &&
-    summary.quarantined === 0
+    summary.quarantined === 0 &&
+    summary.held === 0
   if (report.ok !== expectedOk) throw new TypeError('freshness ok does not match summary')
 
   return {

@@ -12,6 +12,7 @@ import {
 import type {
   FreshnessReport,
   PlatformFreshnessStatus,
+  SourceCountGateHold,
   SourceQuarantine,
 } from '@/lib/rankings/freshness-report'
 
@@ -102,6 +103,127 @@ function latestWatermark(rows: readonly PublicationFreshnessRow[], source: strin
     }
   }
   return latest
+}
+
+/**
+ * One row of public.arena_count_gate_pending_windows() (20261204135757): a
+ * registry board whose newest crawl read the whole board (population proof)
+ * and failed only the count gate, later than the board's newest PASSED crawl.
+ */
+export interface CountGatePendingRow {
+  season_id: string
+  filter_source: string
+  held_scraped_at: string
+  held_actual_count: number
+  held_baseline_used: number | null
+}
+
+function parseCountGatePendingRows(data: unknown): CountGatePendingRow[] {
+  if (!Array.isArray(data)) {
+    throw new TypeError('count gate pending authority did not return rows')
+  }
+  return data.map((value, index) => {
+    if (
+      !isRuntimeRow(value) ||
+      typeof value.season_id !== 'string' ||
+      typeof value.filter_source !== 'string' ||
+      typeof value.held_scraped_at !== 'string' ||
+      !Number.isFinite(Date.parse(value.held_scraped_at)) ||
+      typeof value.held_actual_count !== 'number' ||
+      !Number.isSafeInteger(value.held_actual_count) ||
+      value.held_actual_count < 0 ||
+      !(
+        value.held_baseline_used === null ||
+        (typeof value.held_baseline_used === 'number' &&
+          Number.isSafeInteger(value.held_baseline_used) &&
+          value.held_baseline_used >= 0)
+      )
+    ) {
+      throw new TypeError(`count gate pending row ${index} is malformed`)
+    }
+    return {
+      season_id: value.season_id,
+      filter_source: value.filter_source,
+      held_scraped_at: value.held_scraped_at,
+      held_actual_count: value.held_actual_count,
+      held_baseline_used: value.held_baseline_used as number | null,
+    }
+  })
+}
+
+function staleThresholdMs(source: string): number {
+  return PLATFORM_THRESHOLD_OVERRIDES[source]?.stale ?? STALE_THRESHOLD_MS
+}
+
+/**
+ * The count gate adopts a board's new size only after 2-3 independent crawl
+ * cycles (lib/ingest/staging/count-check.ts): 10-15 hours at the 5-hour
+ * Tier-A cadence, longer than the stale threshold. Until then the public
+ * board keeps the last PASSED snapshot by design, and the rank publication
+ * keeps the source (20261203111529). Calling that source stale reported a
+ * stall whenever a board changed size (#923, #925).
+ *
+ * A `stale` source becomes `held` only when the hold explains ALL of its
+ * lateness: every expected season whose watermark is past the stale threshold
+ * has a pending row, and that row's crawl is itself younger than the stale
+ * threshold and newer than the watermark (the crawler is running and read the
+ * whole board). A late season without such a row, a missing watermark, or a
+ * crawl that has also gone quiet leaves the source `stale`. `critical` and
+ * `unknown` are never changed.
+ */
+export function applyCountGateHold(
+  platforms: readonly PlatformFreshnessStatus[],
+  pendingRows: readonly CountGatePendingRow[],
+  expectedWindows: readonly ExpectedSourceWindow[],
+  watermarkRows: readonly PublicationFreshnessRow[],
+  now = Date.now()
+): PlatformFreshnessStatus[] {
+  if (pendingRows.length === 0) return [...platforms]
+  return platforms.map((platform) => {
+    if (platform.status !== 'stale') return platform
+    const threshold = staleThresholdMs(platform.platform)
+    const seasons = new Set(
+      expectedWindows
+        .filter((window) => window.source === platform.platform)
+        .map((window) => window.season_id as string)
+    )
+    const hold: SourceCountGateHold[] = []
+    let lateSeasons = 0
+    for (const season of [...seasons].sort()) {
+      let watermarkMs: number | null = null
+      for (const row of watermarkRows) {
+        if (row.season_id !== season || row.source !== platform.platform) continue
+        if (typeof row.source_as_of !== 'string') continue
+        const parsed = Date.parse(row.source_as_of)
+        if (Number.isFinite(parsed) && (watermarkMs === null || parsed > watermarkMs)) {
+          watermarkMs = parsed
+        }
+      }
+      // Lateness that cannot be measured cannot be explained by a hold.
+      if (watermarkMs === null) return platform
+      if (now - watermarkMs < threshold) continue
+      lateSeasons += 1
+
+      const lateWatermarkMs = watermarkMs
+      const pending = pendingRows
+        .filter((row) => row.season_id === season && row.filter_source === platform.platform)
+        .sort((a, b) => Date.parse(b.held_scraped_at) - Date.parse(a.held_scraped_at))[0]
+      if (!pending) return platform
+      const crawlMs = Date.parse(pending.held_scraped_at)
+      if (crawlMs <= lateWatermarkMs || crawlMs > now || now - crawlMs >= threshold) {
+        return platform
+      }
+      hold.push({
+        season,
+        reason: 'count_gate_pending',
+        lastCrawlAt: pending.held_scraped_at,
+        actualCount: pending.held_actual_count,
+        baselineUsed: pending.held_baseline_used,
+      })
+    }
+    if (lateSeasons === 0 || hold.length !== lateSeasons) return platform
+    return { ...platform, status: 'held' as const, hold }
+  })
 }
 
 /**
@@ -312,8 +434,15 @@ export async function buildFreshnessAuthoritySnapshot(
     .in('season_id', [...RANKING_SEASONS])
 
   const isolationQuery = supabase.rpc('arena_publication_source_isolations')
+  const countGatePendingQuery = supabase.rpc('arena_count_gate_pending_windows')
 
-  const [expectedResult, visibleBySeason, watermarkResult, isolationResult] = await Promise.all([
+  const [
+    expectedResult,
+    visibleBySeason,
+    watermarkResult,
+    isolationResult,
+    countGatePendingResult,
+  ] = await Promise.all([
     signal ? expectedQuery.abortSignal(signal) : expectedQuery,
     Promise.all(
       RANKING_SEASONS.map(async (season) => {
@@ -328,6 +457,7 @@ export async function buildFreshnessAuthoritySnapshot(
     ),
     signal ? watermarkQuery.abortSignal(signal) : watermarkQuery,
     signal ? isolationQuery.abortSignal(signal) : isolationQuery,
+    signal ? countGatePendingQuery.abortSignal(signal) : countGatePendingQuery,
   ])
 
   if (expectedResult.error) {
@@ -364,6 +494,27 @@ export async function buildFreshnessAuthoritySnapshot(
     isolations = parseSourceIsolationRows(isolationResult.data)
   }
 
+  // The hold only ever downgrades `stale` to `held`. If its authority cannot
+  // be read, report without it: sources stay `stale`, which is the stricter
+  // answer, and the failure is logged.
+  let countGatePending: CountGatePendingRow[] = []
+  if (countGatePendingResult.error) {
+    if (MISSING_FUNCTION_CODES.has(countGatePendingResult.error.code ?? '')) {
+      console.warn('[freshness] count gate pending RPC not installed; reporting no holds')
+    } else {
+      console.error(
+        '[freshness] count gate pending authority failed:',
+        countGatePendingResult.error.message
+      )
+    }
+  } else {
+    try {
+      countGatePending = parseCountGatePendingRows(countGatePendingResult.data)
+    } catch (cause) {
+      console.error('[freshness] count gate pending authority returned malformed rows:', cause)
+    }
+  }
+
   const sourceStatuses = buildRegistrySourceFreshnessStatuses(
     expectedWindows,
     visibleWindows,
@@ -371,30 +522,22 @@ export async function buildFreshnessAuthoritySnapshot(
     now
   )
   const results: PlatformFreshnessStatus[] = []
-  const stalePlatforms: string[] = []
-  const criticalPlatforms: string[] = []
-  const unknownPlatforms: string[] = []
 
   for (const source of sourceStatuses) {
     let ageMs: number | null = null
     let ageHours: number | null = null
     let status: PlatformFreshnessStatus['status'] = 'unknown'
 
-    if (source.issues.length > 0 || source.updated_at === null) {
-      unknownPlatforms.push(source.source)
-    } else {
+    if (source.issues.length === 0 && source.updated_at !== null) {
       ageMs = Math.max(0, now - Date.parse(source.updated_at))
       ageHours = Math.round((ageMs / (1000 * 60 * 60)) * 10) / 10
-      const overrides = PLATFORM_THRESHOLD_OVERRIDES[source.source]
-      const criticalThreshold = overrides?.critical ?? CRITICAL_THRESHOLD_MS
-      const staleThreshold = overrides?.stale ?? STALE_THRESHOLD_MS
+      const criticalThreshold =
+        PLATFORM_THRESHOLD_OVERRIDES[source.source]?.critical ?? CRITICAL_THRESHOLD_MS
 
       if (ageMs >= criticalThreshold) {
         status = 'critical'
-        criticalPlatforms.push(source.source)
-      } else if (ageMs >= staleThreshold) {
+      } else if (ageMs >= staleThresholdMs(source.source)) {
         status = 'stale'
-        stalePlatforms.push(source.source)
       } else {
         status = 'fresh'
       }
@@ -411,25 +554,28 @@ export async function buildFreshnessAuthoritySnapshot(
     })
   }
 
-  const platforms = applySourceQuarantine(results, isolations, watermarkRows, now)
-  const freshCount = platforms.filter((result) => result.status === 'fresh').length
-  const quarantinedCount = platforms.filter((result) => result.status === 'quarantined').length
+  const platforms = applySourceQuarantine(
+    applyCountGateHold(results, countGatePending, expectedWindows, watermarkRows, now),
+    isolations,
+    watermarkRows,
+    now
+  )
+  const countOf = (status: PlatformFreshnessStatus['status']): number =>
+    platforms.filter((result) => result.status === status).length
+  const summary = {
+    total: platforms.length,
+    fresh: countOf('fresh'),
+    stale: countOf('stale'),
+    critical: countOf('critical'),
+    unknown: countOf('unknown'),
+    quarantined: countOf('quarantined'),
+    held: countOf('held'),
+  }
 
   const report: FreshnessReport = {
-    ok:
-      criticalPlatforms.length === 0 &&
-      stalePlatforms.length === 0 &&
-      unknownPlatforms.length === 0 &&
-      quarantinedCount === 0,
+    ok: summary.fresh === summary.total,
     checked_at: new Date(now).toISOString(),
-    summary: {
-      total: platforms.length,
-      fresh: freshCount,
-      stale: stalePlatforms.length,
-      critical: criticalPlatforms.length,
-      unknown: unknownPlatforms.length,
-      quarantined: quarantinedCount,
-    },
+    summary,
     thresholds: {
       stale_hours: STALE_THRESHOLD_MS / (1000 * 60 * 60),
       critical_hours: CRITICAL_THRESHOLD_MS / (1000 * 60 * 60),

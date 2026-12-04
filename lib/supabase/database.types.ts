@@ -9690,6 +9690,20 @@ export type Database = {
         Args: { p_source: string; p_timeframe: number; p_trader: string }
         Returns: Json
       }
+      arena_count_gate_pending_windows: {
+        Args: never
+        Returns: {
+          filter_source: string
+          held_actual_count: number
+          held_baseline_used: number
+          held_scraped_at: string
+          held_snapshot_id: number
+          last_passed_scraped_at: string
+          population_proof: string
+          registry_slug: string
+          season_id: string
+        }[]
+      }
       arena_exchange_rankings: { Args: { p_timeframe: number }; Returns: Json }
       arena_first_screen: {
         Args: { p_source: string; p_trader: string }
