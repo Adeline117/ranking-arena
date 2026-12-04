@@ -2879,7 +2879,8 @@ const ja = {
   aboutStatExchanges: '20+',
   aboutStatExchangesLabel: '対応取引所',
   aboutContactTitle: 'お問い合わせ',
-  aboutContactDesc: 'ご質問やフィードバックがありましたら、ArenaのDMでお問い合わせください。',
+  aboutContactDesc:
+    'ご質問やフィードバックがありましたら、ArenaのDMまたはメールでお問い合わせください。',
   aboutContactLink: 'メッセージを送る',
   aboutLink: 'について',
 

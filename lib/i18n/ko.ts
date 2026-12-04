@@ -3012,7 +3012,7 @@ const ko = {
   aboutStatExchanges: '20+',
   aboutStatExchangesLabel: '지원 거래소',
   aboutContactTitle: '문의하기',
-  aboutContactDesc: '질문이나 피드백이 있으시면 Arena DM으로 연락해 주세요.',
+  aboutContactDesc: '질문이나 피드백이 있으시면 Arena DM 또는 이메일로 연락해 주세요.',
   aboutContactLink: '메시지 보내기',
   aboutLink: '소개',
 

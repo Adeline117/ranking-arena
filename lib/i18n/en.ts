@@ -3127,7 +3127,7 @@ const en = {
   aboutStatExchanges: '20+',
   aboutStatExchangesLabel: 'Exchanges Covered',
   aboutContactTitle: 'Contact',
-  aboutContactDesc: 'Have questions or feedback? Reach out via DM on Arena.',
+  aboutContactDesc: 'Have questions or feedback? Reach out via DM on Arena or by email.',
   aboutContactLink: 'Send a message',
   aboutLink: 'About',
 

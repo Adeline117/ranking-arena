@@ -3029,7 +3029,7 @@ const zh = {
   aboutStatExchanges: '20+',
   aboutStatExchangesLabel: '覆盖交易所',
   aboutContactTitle: '联系我们',
-  aboutContactDesc: '有问题或反馈？请通过 Arena 站内私信联系。',
+  aboutContactDesc: '有问题或反馈？可以通过 Arena 站内私信或邮件联系我们。',
   aboutContactLink: '发送消息',
   aboutLink: '关于',
 

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { SUPPORT_EMAIL } from '@/lib/constants/urls'
 import { tokens } from '@/lib/design-tokens'
 import Footer from '@/app/components/layout/Footer'
 import { Box, Text } from '@/app/components/base'
@@ -271,16 +272,42 @@ export default function AboutPageClient() {
             >
               {t('aboutContactDesc')}
             </Text>
-            <Link
-              href="/u/adelinewen1107"
+            {/* The DM needs an account; the mailbox works for everyone. */}
+            <Box
               style={{
-                color: 'var(--color-pro-gradient-start)',
-                fontWeight: 600,
-                textDecoration: 'none',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                columnGap: tokens.spacing[5],
+                rowGap: tokens.spacing[2],
               }}
             >
-              {t('aboutContactLink')} →
-            </Link>
+              <Link
+                href="/u/adelinewen1107"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  color: 'var(--color-pro-gradient-start)',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                }}
+              >
+                {t('aboutContactLink')} →
+              </Link>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  color: 'var(--color-pro-gradient-start)',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  overflowWrap: 'anywhere',
+                }}
+              >
+                {SUPPORT_EMAIL}
+              </a>
+            </Box>
           </Box>
         </Section>
       </Box>

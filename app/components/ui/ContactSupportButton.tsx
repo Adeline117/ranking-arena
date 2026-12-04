@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { useToast } from './Toast'
@@ -9,6 +9,7 @@ import { BUTTON_SIZE_STYLES, MessageIcon } from './button-styles'
 import { getCsrfHeaders } from '@/lib/api/client'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { logger } from '@/lib/logger'
+import { SUPPORT_EMAIL } from '@/lib/constants/urls'
 
 const SUPPORT_HANDLE = 'Adeline'
 
@@ -157,36 +158,28 @@ export default function ContactSupportButton({
   }
 
   if (variant === 'card') {
-    return (
-      <button
-        onClick={handleClick}
-        disabled={loading}
-        className={className}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: tokens.spacing[3],
-          padding: tokens.spacing[4],
-          background: 'var(--color-bg-secondary)',
-          border: '1px solid var(--color-border-primary)',
-          borderRadius: tokens.radius.xl,
-          cursor: loading ? 'not-allowed' : 'pointer',
-          opacity: loading ? 0.6 : 1,
-          transition: 'all 0.2s',
-          width: fullWidth ? '100%' : 'auto',
-          textAlign: 'left',
-        }}
-        onMouseEnter={(e) => {
-          if (!loading) e.currentTarget.style.borderColor = 'var(--color-accent-primary)'
-        }}
-        onMouseLeave={(e) => {
-          if (!loading) e.currentTarget.style.borderColor = 'var(--color-border-primary)'
-        }}
-      >
+    const cardStyle: CSSProperties = {
+      display: 'flex',
+      alignItems: 'center',
+      gap: tokens.spacing[3],
+      padding: tokens.spacing[4],
+      background: 'var(--color-bg-secondary)',
+      border: '1px solid var(--color-border-primary)',
+      borderRadius: tokens.radius.xl,
+      cursor: loading ? 'not-allowed' : 'pointer',
+      opacity: loading ? 0.6 : 1,
+      transition: 'all 0.2s',
+      width: fullWidth ? '100%' : 'auto',
+      textAlign: 'left',
+      minWidth: 0,
+    }
+    const cardBody = (subLabel: string) => (
+      <>
         <div
           style={{
             width: 48,
             height: 48,
+            flexShrink: 0,
             borderRadius: tokens.radius.lg,
             background: 'var(--color-pro-glow)',
             display: 'flex',
@@ -197,7 +190,7 @@ export default function ContactSupportButton({
         >
           <MessageIcon size={22} />
         </div>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div
             style={{
               fontSize: tokens.typography.fontSize.sm,
@@ -212,11 +205,43 @@ export default function ContactSupportButton({
               fontSize: tokens.typography.fontSize.xs,
               color: 'var(--color-text-tertiary)',
               marginTop: 2,
+              overflowWrap: 'anywhere',
             }}
           >
-            {t('sendMessageToContactUs')}
+            {subLabel}
           </div>
         </div>
+      </>
+    )
+
+    // The DM needs an account. A signed-out visitor gets the support mailbox,
+    // which works without one, instead of a card that only bounces to login.
+    if (!currentUserId) {
+      return (
+        <a
+          href={`mailto:${SUPPORT_EMAIL}`}
+          className={className}
+          style={{ ...cardStyle, textDecoration: 'none' }}
+        >
+          {cardBody(SUPPORT_EMAIL)}
+        </a>
+      )
+    }
+
+    return (
+      <button
+        onClick={handleClick}
+        disabled={loading}
+        className={className}
+        style={cardStyle}
+        onMouseEnter={(e) => {
+          if (!loading) e.currentTarget.style.borderColor = 'var(--color-accent-primary)'
+        }}
+        onMouseLeave={(e) => {
+          if (!loading) e.currentTarget.style.borderColor = 'var(--color-border-primary)'
+        }}
+      >
+        {cardBody(t('sendMessageToContactUs'))}
       </button>
     )
   }

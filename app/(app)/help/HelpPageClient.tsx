@@ -253,7 +253,12 @@ export default function HelpPageClient() {
         >
           {/* #874: same shape as the contact card beside it — icon tile on the
               left, label next to it — instead of a stray icon above centered text. */}
-          <Link href="/settings" style={{ textDecoration: 'none', display: 'flex' }}>
+          {/* Settings need an account: a signed-out visitor logs in first and
+              lands on /settings afterwards. */}
+          <Link
+            href={email ? '/settings' : '/login?returnUrl=/settings'}
+            style={{ textDecoration: 'none', display: 'flex' }}
+          >
             <Box
               style={{
                 flex: 1,
