@@ -175,7 +175,8 @@ test.describe('Info Pages', () => {
 
     // Quick action cards (Account Settings, Contact Support). The site is free
     // during the beta, so help no longer carries a Pro upsell card (#827).
-    await expect(page.locator('a[href="/settings"]').first()).toBeVisible()
+    // Signed out, the settings card goes through login first (#908).
+    await expect(page.locator('a[href="/login?returnUrl=/settings"]').first()).toBeVisible()
 
     await page.screenshot({ path: `${SCREENSHOT_DIR}/help.png`, fullPage: true })
   })

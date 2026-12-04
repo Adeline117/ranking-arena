@@ -225,8 +225,8 @@ test.describe('Auth Pages - Login', () => {
     const backLink = page.locator('a[href="/login"]')
     await expect(backLink).toBeVisible()
 
-    // Language toggles exist
-    await expect(page.locator('button.lang-btn').first()).toBeVisible()
+    // #908: the card no longer repeats the nav bar's language switcher.
+    await expect(page.locator('.reset-card button.lang-btn')).toHaveCount(0)
 
     await page.screenshot({ path: `${SCREENSHOT_DIR}/08-reset-password-form.png`, fullPage: true })
   })

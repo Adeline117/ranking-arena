@@ -22,15 +22,24 @@ function ShortcutsHelpOverlay({ onClose }: { onClose: () => void }) {
     <div
       onClick={onClose}
       style={{
-        position: 'fixed', inset: 0, background: 'var(--color-backdrop-medium)',
-        display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16,
+        position: 'fixed',
+        inset: 0,
+        background: 'var(--color-backdrop-medium)',
+        display: 'grid',
+        placeItems: 'center',
+        zIndex: 9999,
+        padding: 16,
       }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: 'var(--color-bg-secondary)', borderRadius: 16, padding: 24,
-          border: '1px solid var(--color-border-primary)', maxWidth: 400, width: '100%',
+          background: 'var(--color-bg-secondary)',
+          borderRadius: 16,
+          padding: 24,
+          border: '1px solid var(--color-border-primary)',
+          maxWidth: 400,
+          width: '100%',
           boxShadow: '0 20px 60px var(--color-overlay-dark)',
         }}
       >
@@ -44,20 +53,43 @@ function ShortcutsHelpOverlay({ onClose }: { onClose: () => void }) {
           ['?', 'Show this help'],
           ['Cmd/Ctrl+K', 'Command palette'],
         ].map(([key, desc]) => (
-          <div key={key} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: 13 }}>
+          <div
+            key={key}
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              padding: '6px 0',
+              fontSize: 13,
+            }}
+          >
             <span style={{ color: 'var(--color-text-secondary)' }}>{desc}</span>
-            <kbd style={{
-              padding: '2px 8px', borderRadius: 6, background: 'var(--color-bg-tertiary)',
-              border: '1px solid var(--color-border-primary)', fontSize: 12, fontFamily: 'monospace',
-            }}>{key}</kbd>
+            <kbd
+              style={{
+                padding: '2px 8px',
+                borderRadius: 6,
+                background: 'var(--color-bg-tertiary)',
+                border: '1px solid var(--color-border-primary)',
+                fontSize: 12,
+                fontFamily: 'monospace',
+              }}
+            >
+              {key}
+            </kbd>
           </div>
         ))}
         <button
           onClick={onClose}
           style={{
-            marginTop: 16, width: '100%', padding: '10px 16px', border: '1px solid var(--color-border-primary)',
-            borderRadius: 8, background: 'transparent', color: 'var(--color-text-secondary)',
-            fontSize: 13, fontWeight: 600, cursor: 'pointer',
+            marginTop: 16,
+            width: '100%',
+            padding: '10px 16px',
+            border: '1px solid var(--color-border-primary)',
+            borderRadius: 8,
+            background: 'transparent',
+            color: 'var(--color-text-secondary)',
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
           }}
         >
           Close (Esc)
@@ -121,7 +153,9 @@ export default function KeyboardShortcuts() {
           case '/':
             e.preventDefault()
             // Focus search
-            const searchInput = document.querySelector('input[type="search"], input[placeholder*="搜索"], .top-nav-search-input') as HTMLInputElement
+            const searchInput = document.querySelector(
+              '[data-page-search-input], input[type="search"], input[placeholder*="搜索"], .top-nav-search-input'
+            ) as HTMLInputElement
             if (searchInput) {
               searchInput.focus()
               searchInput.select()
@@ -154,7 +188,9 @@ export default function KeyboardShortcuts() {
               // Navigate to new post page - user handle is needed
               // Use a well-known path pattern
               e.preventDefault()
-              const profileLink = document.querySelector('a[href^="/u/"][href$="/new"]') as HTMLAnchorElement
+              const profileLink = document.querySelector(
+                'a[href^="/u/"][href$="/new"]'
+              ) as HTMLAnchorElement
               if (profileLink) {
                 router.push(profileLink.href)
               }
@@ -162,7 +198,7 @@ export default function KeyboardShortcuts() {
             break
           case '?':
             e.preventDefault()
-            setShowHelp(prev => !prev)
+            setShowHelp((prev) => !prev)
             break
         }
       }

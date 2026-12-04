@@ -5,7 +5,8 @@ import { useLoginModal } from '@/lib/hooks/useLoginModal'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { Box, Text, Button } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
-import { avatarSrc } from '@/lib/utils/avatar-proxy'
+import Avatar from '@/app/components/ui/Avatar'
+import { formatDate, type Locale } from '@/lib/utils/date'
 import { localizedLabel } from '@/lib/utils/format'
 import GroupMemberPrefsControls from './GroupMemberPrefsControls'
 
@@ -86,47 +87,18 @@ export default function GroupHeader({
         className="group-header-layout"
         style={{ display: 'flex', gap: tokens.spacing[5], alignItems: 'flex-start' }}
       >
-        {/* Avatar */}
-        <Box
+        {/* Avatar — shared component: initial fallback when the picture is
+            missing, not directly servable, or fails to load. */}
+        <Avatar
+          userId={groupId}
+          name={group.name}
+          avatarUrl={group.avatar_url ?? null}
+          size={72}
           style={{
-            width: 72,
-            height: 72,
             borderRadius: tokens.radius.xl,
-            background: tokens.colors.bg.tertiary || tokens.colors.bg.primary,
             border: `2px solid ${tokens.colors.border.primary}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-            flexShrink: 0,
-            boxShadow: '0 2px 8px var(--color-overlay-subtle)',
-            position: 'relative',
           }}
-        >
-          <Text size="2xl" weight="bold" color="tertiary">
-            {group.name.charAt(0).toUpperCase()}
-          </Text>
-          {group.avatar_url && (
-            <img
-              src={avatarSrc(group.avatar_url)}
-              alt={group.name}
-              width={72}
-              height={72}
-              loading="lazy"
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                position: 'absolute',
-                inset: 0,
-              }}
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none'
-              }}
-            />
-          )}
-        </Box>
+        />
 
         {/* Info */}
         <Box className="group-header-info" style={{ flex: 1, minWidth: 0 }}>
@@ -220,42 +192,19 @@ export default function GroupHeader({
                     {memberPreviews.length > 0 ? (
                       <span style={{ display: 'inline-flex', marginRight: -2 }}>
                         {memberPreviews.slice(0, 4).map((m, i) => (
-                          <span
+                          <Avatar
                             key={i}
+                            userId={m.handle || String(i)}
+                            name={m.handle}
+                            avatarUrl={m.avatar_url ?? null}
+                            size={20}
                             style={{
-                              width: 20,
-                              height: 20,
-                              borderRadius: '50%',
                               border: `2px solid ${tokens.colors.bg.secondary}`,
                               marginLeft: i === 0 ? 0 : -8,
-                              overflow: 'hidden',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              background: tokens.colors.bg.tertiary,
-                              fontSize: 10,
-                              fontWeight: 700,
-                              color: tokens.colors.text.tertiary,
                               zIndex: 4 - i,
-                              position: 'relative',
+                              boxShadow: 'none',
                             }}
-                          >
-                            {m.avatar_url ? (
-                              <img
-                                src={avatarSrc(m.avatar_url)}
-                                alt=""
-                                width={20}
-                                height={20}
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                loading="lazy"
-                                onError={(e) => {
-                                  ;(e.target as HTMLImageElement).style.display = 'none'
-                                }}
-                              />
-                            ) : (
-                              (m.handle?.[0] || '?').toUpperCase()
-                            )}
-                          </span>
+                          />
                         ))}
                       </span>
                     ) : (
@@ -297,6 +246,10 @@ export default function GroupHeader({
                     <Link
                       href={`/u/${encodeURIComponent(group.owner_handle)}`}
                       style={{
+                        // Mobile gives every link a 44px tap box; centre the handle
+                        // in it so it lines up with the "群主:" label.
+                        display: 'inline-flex',
+                        alignItems: 'center',
                         color: tokens.colors.accent?.primary || tokens.colors.accent.brand,
                         textDecoration: 'none',
                         fontWeight: 600,
@@ -327,19 +280,18 @@ export default function GroupHeader({
                       <circle cx="12" cy="12" r="10" />
                       <polyline points="12 6 12 12 16 14" />
                     </svg>
-                    {new Date(group.created_at).toLocaleDateString(
-                      ({ zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR' } as Record<string, string>)[
-                        language
-                      ] || 'en-US',
-                      { year: 'numeric', month: 'short' }
-                    )}
+                    {formatDate(group.created_at, 'long', language as Locale)}
                   </Text>
                 )}
               </Box>
             </Box>
 
+            {/* Desktop only: on mobile the header stacks and this link landed
+                between the date and the description; the breadcrumb above
+                already leads back to /groups. */}
             <Link
               href="/groups"
+              className="hide-mobile"
               style={{
                 color: tokens.colors.text.tertiary,
                 textDecoration: 'none',

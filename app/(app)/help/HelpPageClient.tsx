@@ -7,9 +7,9 @@ import enFull from '@/lib/i18n/en'
 import { registerFullDict } from '@/lib/i18n'
 registerFullDict('en', enFull as unknown as Record<string, string>)
 
-import { useState, useEffect, useId } from 'react'
+import { useState, useId } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase/client'
+import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { tokens } from '@/lib/design-tokens'
 // MobileBottomNav is rendered by root layout — do not duplicate here
 import { Box, Text } from '@/app/components/base'
@@ -160,21 +160,14 @@ function FaqSection({ title, items }: { title: string; items: Array<{ q: string;
 
 export default function HelpPageClient() {
   const { t } = useLanguage()
-  const [email, setEmail] = useState<string | null>(null)
+  // Only a viewer known to be signed out gets the login detour; while auth is
+  // still resolving the card keeps /settings (which itself sends a signed-out
+  // visitor to login), so a member never sees the login link flash.
+  const auth = useAuthSession()
+  const signedOut = auth.authChecked && !auth.loading && !auth.userId
   const [searchQuery, setSearchQuery] = useState('')
 
   const faqData = getFaqData(t)
-
-  useEffect(() => {
-    supabase.auth
-      .getUser()
-      .then(({ data }) => {
-        setEmail(data.user?.email ?? null)
-      })
-      .catch(() => {
-        /* Intentionally swallowed: auth check non-critical for help page */
-      })
-  }, [])
 
   // Filter FAQ items by search query
   const filterItems = (items: Array<{ q: string; a: string }>) => {
@@ -253,7 +246,12 @@ export default function HelpPageClient() {
         >
           {/* #874: same shape as the contact card beside it — icon tile on the
               left, label next to it — instead of a stray icon above centered text. */}
-          <Link href="/settings" style={{ textDecoration: 'none', display: 'flex' }}>
+          {/* Settings need an account: a signed-out visitor logs in first and
+              lands on /settings afterwards. */}
+          <Link
+            href={signedOut ? '/login?returnUrl=/settings' : '/settings'}
+            style={{ textDecoration: 'none', display: 'flex' }}
+          >
             <Box
               style={{
                 flex: 1,

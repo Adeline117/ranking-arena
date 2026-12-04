@@ -66,6 +66,10 @@ interface MappedSearchResults {
 // client never guesses exchange names that may not be published.
 const FALLBACK_TRENDING: string[] = []
 
+// Pills centre their label on the box, not on the inherited line box (CJK glyphs
+// otherwise sit visibly high inside the padding).
+const PILL_CENTER = { display: 'inline-flex', alignItems: 'center', lineHeight: 1.2 } as const
+
 function SearchContent() {
   const searchParams = useSearchParams()
   const { t } = useLanguage()
@@ -697,9 +701,11 @@ function SearchContent() {
           <input
             type="text"
             inputMode="search"
+            // Target of the global search shortcuts (Cmd/Ctrl+K, "/") on this page.
+            data-page-search-input
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            placeholder={t('searchPlaceholder')}
+            placeholder={t('searchPagePlaceholder')}
             autoFocus={!query}
             enterKeyHint="search"
             style={{
@@ -714,6 +720,7 @@ function SearchContent() {
               outline: 'none',
               boxShadow: '0 1px 2px var(--color-overlay-subtle)',
               boxSizing: 'border-box',
+              textOverflow: 'ellipsis',
               transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
             }}
             onFocus={(e) => {
@@ -880,6 +887,7 @@ function SearchContent() {
                   color: !platformFilter ? 'var(--color-brand-text)' : tokens.colors.text.tertiary,
                   textDecoration: 'none',
                   transition: 'all 0.15s',
+                  ...PILL_CENTER,
                 }}
               >
                 {t('searchTabAll')}
@@ -903,6 +911,7 @@ function SearchContent() {
                       color: isActive ? 'var(--color-brand-text)' : tokens.colors.text.tertiary,
                       textDecoration: 'none',
                       transition: 'all 0.15s',
+                      ...PILL_CENTER,
                     }}
                   >
                     {name}
@@ -988,20 +997,10 @@ function SearchContent() {
                 fontSize: 20,
                 fontWeight: 700,
                 color: tokens.colors.text.primary,
-                marginBottom: 8,
+                marginBottom: 32,
               }}
             >
               {t('search')}
-            </div>
-            <div
-              style={{
-                fontSize: 14,
-                color: tokens.colors.text.tertiary,
-                maxWidth: 340,
-                margin: '0 auto 32px',
-              }}
-            >
-              {t('searchPrompt')}
             </div>
 
             {/* Search history */}
@@ -1061,6 +1060,7 @@ function SearchContent() {
                         fontWeight: 500,
                         textDecoration: 'none',
                         transition: 'all 0.15s',
+                        ...PILL_CENTER,
                       }}
                       onMouseEnter={(e) => {
                         e.currentTarget.style.borderColor = tokens.colors.accent.brand
@@ -1108,6 +1108,7 @@ function SearchContent() {
                         fontWeight: 500,
                         textDecoration: 'none',
                         transition: 'all 0.15s',
+                        ...PILL_CENTER,
                       }}
                       onMouseEnter={(e) => {
                         e.currentTarget.style.borderColor = tokens.colors.accent.brand
@@ -1176,6 +1177,7 @@ function SearchContent() {
                         fontWeight: 600,
                         textDecoration: 'none',
                         transition: 'all 0.15s',
+                        ...PILL_CENTER,
                       }}
                       onMouseEnter={(e) => {
                         e.currentTarget.style.borderColor = tokens.colors.accent.primary
