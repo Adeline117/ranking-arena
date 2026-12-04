@@ -63,6 +63,15 @@ describe('score presentation non-finite boundary', () => {
     expect(document.body).not.toHaveTextContent('Infinity')
   })
 
+  it('explains the ring color in the score tooltip (#907)', () => {
+    const { container } = render(<ArenaScoreCircle score={80} roi={12.5} />)
+    expect(screen.queryByTestId('score-ring-color-hint')).not.toBeInTheDocument()
+
+    fireEvent.mouseEnter(container.firstElementChild!)
+
+    expect(screen.getByTestId('score-ring-color-hint')).toHaveTextContent('scoreRingColorHint')
+  })
+
   it('does not open a breakdown trigger when every score field is non-finite', () => {
     const { container } = render(
       <ScoreBreakdownTooltip

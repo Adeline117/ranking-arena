@@ -5176,6 +5176,8 @@ const en = {
   scoreDrawdown: 'Drawdown',
   scoreStability: 'Stability',
   scoreConfidenceUnknown: 'Score data completeness unknown',
+  scoreRingColorHint:
+    'Ring color shows the score band: 90+ purple, 70–89 green, 50–69 amber, 30–49 orange, under 30 grey',
   scoreConfidencePartial: 'One risk metric is not provided by the exchange — it earns no points',
   scoreConfidenceMinimal:
     'Win rate and drawdown are not provided by the exchange — they earn no points',
@@ -5794,8 +5796,6 @@ const en = {
   weeklyArenaPodiumRule:
     'The top 3 exclude traders whose ROI hit the 10,000% cap or whose PnL is under $1,000; they are ranked right after.',
   weeklyArenaRoiCapped: '≥10,000%',
-  weeklyArenaRoiContradictionRejected:
-    'The exchange reported a 7-day ROI whose sign contradicts the same week’s PnL, so it is not used and the trader is ranked after the others',
   weeklyArenaSnapshotAt: 'Data snapshot: {time} UTC.',
   weeklyArenaSnapshotSpan:
     'Source snapshots: {from} to {to} UTC (per-row time in the Updated column).',

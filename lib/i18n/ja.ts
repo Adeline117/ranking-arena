@@ -4826,6 +4826,8 @@ const ja = {
   scoreDrawdown: 'ドローダウン',
   scoreStability: '安定性',
   scoreConfidenceUnknown: 'スコアのデータ完全性は不明',
+  scoreRingColorHint:
+    'リングの色はスコア帯を示します：90以上は紫、70〜89は緑、50〜69は琥珀、30〜49はオレンジ、30未満はグレー',
   scoreConfidencePartial: '取引所がリスク指標の一つを提供していません。その項目は加点されません',
   scoreConfidenceMinimal:
     '取引所が勝率とドローダウンを提供していません。この二項目は加点されません',
@@ -5494,8 +5496,6 @@ const ja = {
   weeklyArenaPodiumRule:
     'ROI が上限 10,000% に達したトレーダー、または損益が $1,000 未満のトレーダーはトップ 3 に入らず、その後に並びます。',
   weeklyArenaRoiCapped: '≥10,000%',
-  weeklyArenaRoiContradictionRejected:
-    '取引所が報告した 7 日間 ROI と同期間の損益の符号が逆で矛盾しているため採用せず、他のトレーダーの後に並べています',
   weeklyArenaSnapshotAt: 'データスナップショット：{time} UTC。',
   weeklyArenaSnapshotSpan:
     '各ソースのスナップショット：{from} ～ {to} UTC（行ごとの時刻は「更新」列）。',

@@ -13,7 +13,7 @@ import { memo } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { Box, Text } from '@/app/components/base'
 import { t as i18nT, getLanguage } from '@/lib/i18n'
-import { formatDateLocalized } from '@/lib/utils/format'
+import { formatDateLocalized, NULL_DISPLAY } from '@/lib/utils/format'
 import { useTraderRecords } from '@/lib/hooks/useTraderRecords'
 import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
 import HistoryCompletenessNotice from './HistoryCompletenessNotice'
@@ -56,6 +56,13 @@ export const RecentActivityCard = memo(function RecentActivityCard({
   })
   const recent = ((rows ?? []) as OrderRow[]).slice(0, ROWS_SHOWN)
   if (recent.length === 0) return null
+  const realizedPnl = (r: OrderRow): number | null => {
+    const pnl = r.realized_pnl != null ? Number(r.realized_pnl) : null
+    return pnl !== null && Number.isFinite(pnl) && pnl !== 0 ? pnl : null
+  }
+  // #907: next to rows that do show a PnL, a row without one reads "—" rather
+  // than a blank. A list with no PnL at all (opening orders) has no PnL column.
+  const anyPnl = recent.some((r) => realizedPnl(r) !== null)
 
   return (
     <Box
@@ -76,7 +83,7 @@ export const RecentActivityCard = memo(function RecentActivityCard({
       <HistoryCompletenessNotice completeness={completeness ?? UNBOUND_HISTORY} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[1] }}>
         {recent.map((r, i) => {
-          const pnl = r.realized_pnl != null ? Number(r.realized_pnl) : null
+          const pnl = realizedPnl(r)
           const side = (r.side ?? '').toLowerCase()
           return (
             <div
@@ -107,7 +114,7 @@ export const RecentActivityCard = memo(function RecentActivityCard({
               {/* 开仓单 realized_pnl=0,整列 0 是纯噪音(走查 2026-07-10)——
                   只在真有已实现盈亏时显示。金额只带这一行自己记录的结算币种
                   (#802/#870);没有就显示「—」,不从交易对或「$」猜单位。 */}
-              {pnl !== null && Number.isFinite(pnl) && pnl !== 0 && (
+              {pnl !== null ? (
                 <VerifiedPnlMetric
                   pnl={pnl}
                   currency={r.currency}
@@ -116,7 +123,14 @@ export const RecentActivityCard = memo(function RecentActivityCard({
                   align="right"
                   showArrow
                 />
-              )}
+              ) : anyPnl ? (
+                <span
+                  data-testid="recent-activity-no-pnl"
+                  style={{ color: tokens.colors.text.tertiary }}
+                >
+                  {NULL_DISPLAY}
+                </span>
+              ) : null}
               <span
                 style={{
                   color: tokens.colors.text.tertiary,

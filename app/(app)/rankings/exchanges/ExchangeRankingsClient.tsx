@@ -20,7 +20,7 @@ import Metric from '@/app/components/ui/Metric'
 import { Box, Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { formatTimeAgo } from '@/lib/utils/date'
-import { oldestDataTimestamp } from '@/lib/utils/data-time'
+import { newestDataTimestamp, oldestDataTimestamp } from '@/lib/utils/data-time'
 import { getExchangeLogoUrl } from '@/lib/utils/avatar'
 import DerivedBoardBadge from '@/app/components/common/DerivedBoardBadge'
 import ProvenanceFooter from '@/app/components/common/ProvenanceFooter'
@@ -261,6 +261,9 @@ export default function ExchangeRankingsClient({
   // Page-level "as of" is the OLDEST source time: the newest would hide a
   // stale exchange behind a fresh one (same rule as the homepage watermark).
   const oldestAsOf = oldestDataTimestamp(rows.map((r) => r.provenance.asOf))
+  // #907: the footer states the span of the row times (same field as the
+  // "updated" column), so it no longer reads as a different clock.
+  const newestRowAsOf = newestDataTimestamp(rows.map((r) => r.provenance.asOf))
 
   function onSort(key: SortKey) {
     if (key === sortKey) {
@@ -486,7 +489,16 @@ export default function ExchangeRankingsClient({
                             <Link
                               href={href}
                               onClick={(e) => e.stopPropagation()}
-                              style={{ textDecoration: 'none', color: 'var(--color-text-primary)' }}
+                              style={{
+                                textDecoration: 'none',
+                                color: 'var(--color-text-primary)',
+                                // #907: the phone-wide 44px minimum for links made
+                                // this one 44px tall, pushing the product type far
+                                // below (≈85px rows). The whole row is the tap
+                                // target, so the name stays a normal text line.
+                                minHeight: 0,
+                                minWidth: 0,
+                              }}
                             >
                               <Text size="sm" weight="bold">
                                 {row.exchangeName}
@@ -563,7 +575,11 @@ export default function ExchangeRankingsClient({
         {t('exchangeRankingsNote')}
       </Text>
       {oldestAsOf && (
-        <ProvenanceFooter provenance={{ source: 'arena', asOf: oldestAsOf }} exchangeName="Arena" />
+        <ProvenanceFooter
+          provenance={{ source: 'arena', asOf: oldestAsOf }}
+          exchangeName="Arena"
+          newestAsOf={newestRowAsOf}
+        />
       )}
     </Box>
   )

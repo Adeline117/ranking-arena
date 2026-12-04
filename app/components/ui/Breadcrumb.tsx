@@ -153,6 +153,9 @@ export default function Breadcrumb({ items, jsonLd = false }: BreadcrumbProps) {
                     display: 'inline-flex',
                     alignItems: 'center',
                     minHeight: 44,
+                    // #907: the phone-wide 44px minimum width for links padded a
+                    // short label ("首页") with blank space before the next "/".
+                    minWidth: 0,
                     padding: `${tokens.spacing[2]} ${tokens.spacing[1]}`,
                   }}
                   onMouseEnter={(e) => {

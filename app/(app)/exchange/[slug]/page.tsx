@@ -13,6 +13,7 @@ import { TOP_EXCHANGE_SLUGS } from '@/lib/constants/exchange-slugs'
 import { isRetiredSource } from '@/lib/constants/retired-sources'
 import { sourcePopulationScopeKey } from '@/lib/constants/source-scope'
 import { tokens } from '@/lib/design-tokens'
+import { getAvatarInitial } from '@/lib/utils/avatar'
 import { BASE_URL } from '@/lib/constants/urls'
 import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-counts'
 import { JsonLd } from '@/app/components/Providers/JsonLd'
@@ -390,7 +391,9 @@ export default async function ExchangeLandingPage({
             >
               {t('exchangePageTop10')}
             </h2>
-            {/* #696: phones truncate the name, never the ROI / PnL figures
+            {/* #696: phones truncate the name, never the figures. #907: a phone
+                shows rank, trader, score and ROI only (PnL is .hide-mobile), so
+                the table fits the page without sideways scrolling
                 (.exch-top-table in globals.css). */}
             <div style={{ overflowX: 'auto' }}>
               <table
@@ -400,6 +403,7 @@ export default async function ExchangeLandingPage({
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                     <th
+                      className="exch-top-col-rank"
                       style={{
                         textAlign: 'left',
                         padding: '10px 12px',
@@ -424,6 +428,7 @@ export default async function ExchangeLandingPage({
                       {t('exchangePageColTrader')}
                     </th>
                     <th
+                      className="exch-top-col-score"
                       style={{
                         textAlign: 'right',
                         padding: '10px 12px',
@@ -436,6 +441,7 @@ export default async function ExchangeLandingPage({
                       {t('exchangePageColScore')}
                     </th>
                     <th
+                      className="exch-top-col-roi"
                       style={{
                         textAlign: 'right',
                         padding: '10px 12px',
@@ -448,6 +454,7 @@ export default async function ExchangeLandingPage({
                       {t('exchangePageColRoi')}
                     </th>
                     <th
+                      className="hide-mobile"
                       style={{
                         textAlign: 'right',
                         padding: '10px 12px',
@@ -480,34 +487,50 @@ export default async function ExchangeLandingPage({
                             Plain number like the homepage ranking (#696). */}
                         {index + 1}
                       </td>
-                      <td style={{ padding: '4px 12px' }}>
-                        {trader.linkTarget ? (
-                          <a
-                            href={`/trader/${encodeURIComponent(trader.linkTarget)}?platform=${encodeURIComponent(sourceKey)}`}
-                            className="exch-top-name"
-                            title={trader.displayName}
-                            style={{
-                              // Mobile tap target ≥28px: the link fills the row height
-                              // the cell padding used to provide.
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              minHeight: 36,
-                              color: 'var(--text-primary, #fff)',
-                              fontWeight: 600,
-                              textDecoration: 'none',
-                            }}
-                          >
-                            {trader.displayName}
-                          </a>
-                        ) : (
+                      <td className="exch-top-col-trader" style={{ padding: '4px 12px' }}>
+                        {/* #907: an initial-letter avatar placeholder (the board
+                            carries no avatar; desktop only, drawn by CSS from
+                            data-initial) and a chevron marking the name as a link. */}
+                        <span className="exch-top-trader">
                           <span
-                            className="exch-top-name"
-                            title={trader.displayName}
-                            style={{ color: 'var(--text-primary, #fff)', fontWeight: 600 }}
-                          >
-                            {trader.displayName}
-                          </span>
-                        )}
+                            className="exch-top-avatar"
+                            data-initial={getAvatarInitial(trader.displayName)}
+                            aria-hidden="true"
+                          />
+                          {trader.linkTarget ? (
+                            <a
+                              href={`/trader/${encodeURIComponent(trader.linkTarget)}?platform=${encodeURIComponent(sourceKey)}`}
+                              className="exch-top-link"
+                              title={trader.displayName}
+                              style={{
+                                // Mobile tap target ≥28px: the link fills the row height
+                                // the cell padding used to provide.
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                minHeight: 36,
+                                color: 'var(--text-primary, #fff)',
+                                fontWeight: 600,
+                                textDecoration: 'none',
+                              }}
+                            >
+                              {/* The ellipsis lives on this inner span: on the
+                                  inline-flex link itself it never applied, so
+                                  phone names were cut mid-letter. */}
+                              <span className="exch-top-name">{trader.displayName}</span>
+                              <span className="exch-top-chevron hide-mobile" aria-hidden="true">
+                                ›
+                              </span>
+                            </a>
+                          ) : (
+                            <span
+                              className="exch-top-name"
+                              title={trader.displayName}
+                              style={{ color: 'var(--text-primary, #fff)', fontWeight: 600 }}
+                            >
+                              {trader.displayName}
+                            </span>
+                          )}
+                        </span>
                       </td>
                       <td
                         style={{
@@ -544,6 +567,7 @@ export default async function ExchangeLandingPage({
                         const withheld = !shown && trader.pnl != null
                         return (
                           <td
+                            className="hide-mobile"
                             title={withheld ? t('pnlCurrencyUnverified') : undefined}
                             aria-label={withheld ? t('pnlCurrencyUnverified') : undefined}
                             style={{

@@ -68,5 +68,25 @@ describe('RecentActivityCard per-trade PnL unit (#870)', () => {
 
     expect(screen.queryByRole('img', { name: 'pnlCurrencyUnverified' })).not.toBeInTheDocument()
     expect(screen.queryByText(/0\.00/)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('recent-activity-no-pnl')).not.toBeInTheDocument()
+  })
+
+  it('shows "—" for a row without a PnL when other rows have one (#907)', () => {
+    renderRows([
+      {
+        ts: '2026-11-30T00:00:00Z',
+        symbol: 'LITEUSDT',
+        side: 'short',
+        realized_pnl: 68.8,
+        currency: 'USDT',
+      },
+      { ts: '2026-11-29T00:00:00Z', symbol: 'GOOGLUSDT', side: 'long', realized_pnl: 0 },
+      { ts: '2026-11-29T00:00:00Z', symbol: 'AAPLUSDT', side: 'short', realized_pnl: null },
+    ])
+
+    expect(screen.getByText('+68.80 USDT')).toBeInTheDocument()
+    const dashes = screen.getAllByTestId('recent-activity-no-pnl')
+    expect(dashes).toHaveLength(2)
+    for (const dash of dashes) expect(dash).toHaveTextContent(/^—$/)
   })
 })

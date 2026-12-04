@@ -576,6 +576,19 @@ export const ArenaScoreCircle = memo(
           </span>
           <span style={{ color: tokens.colors.text.tertiary }}> / 100</span>
         </div>
+        {/* #907: what the ring color means, in one line. */}
+        <div
+          data-testid="score-ring-color-hint"
+          style={{
+            marginTop: 4,
+            maxWidth: 220,
+            whiteSpace: 'normal',
+            lineHeight: 1.4,
+            color: tokens.colors.text.tertiary,
+          }}
+        >
+          {t('scoreRingColorHint')}
+        </div>
       </div>
     ) : null
 

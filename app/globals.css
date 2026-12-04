@@ -2986,14 +2986,80 @@ input[type='search']::-webkit-search-cancel-button:hover {
   text-overflow: ellipsis;
   vertical-align: bottom;
 }
+/* #907: avatar placeholder + "this name is a link" cues. */
+.exch-top-trader {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+}
+.exch-top-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.exch-top-avatar::before {
+  content: attr(data-initial);
+}
+.exch-top-chevron {
+  flex-shrink: 0;
+  margin-left: 4px;
+  color: var(--color-text-tertiary);
+}
+.exch-top-link:hover .exch-top-name,
+.exch-top-link:focus-visible .exch-top-name {
+  text-decoration: underline;
+}
 @media (max-width: 767px) {
   .exch-top-table th,
   .exch-top-table td {
     padding-left: 6px !important;
     padding-right: 6px !important;
   }
+  /* #907: on a phone the table is exactly as wide as the page — rank, trader,
+     score and ROI; the PnL column and the chevron carry .hide-mobile. Fixed
+     layout: three fixed columns (64 + 86 + 86 = 236px), the trader column
+     takes the rest (92px at 360, 122px at 390) and its name truncates. */
+  .exch-top-table {
+    table-layout: fixed;
+  }
+  /* A long translated header wraps instead of spilling into the next column. */
+  .exch-top-table th {
+    white-space: normal;
+  }
+  .exch-top-col-rank {
+    width: 64px;
+  }
+  .exch-top-col-score,
+  .exch-top-col-roi {
+    width: 86px;
+  }
+  .exch-top-col-trader {
+    overflow: hidden;
+  }
+  .exch-top-trader {
+    display: flex;
+    min-width: 0;
+  }
+  /* The row height is the tap target; the name link need not be 44px wide. */
+  .exch-top-link {
+    min-width: 0;
+    max-width: 100%;
+  }
   .exch-top-name {
-    max-width: 32vw;
+    max-width: 100%;
+  }
+  /* The phone table has no width to spare for the placeholder. */
+  .exch-top-avatar {
+    display: none;
   }
 }
 /* #847: the hero is a sign-up pitch — not shown to a signed-in visitor. The
@@ -3298,10 +3364,32 @@ html[data-signed-in] #ssr-hero-shell {
     max-width: 100%;
   }
 
-  /* Trader name row: on mobile, let name take full width so badges wrap below */
+  /* Trader name row (#907): the name and its copy button share the first line.
+     The name gives up 50px (44px button + 6px gap) and truncates; badges wrap
+     below when they do not fit. Before, a full-width name pushed the copy
+     button onto a line of its own. */
   .trader-name-badges-row .trader-name-truncate {
-    flex: 0 0 100% !important;
-    max-width: 100% !important;
+    flex: 0 1 auto !important;
+    max-width: calc(100% - 50px) !important;
+  }
+  /* The avatar lines up with that first line (44px tall, set by the copy
+     button) instead of floating at the middle of name + badges + subtitle. */
+  .profile-header .trader-header-info {
+    align-items: flex-start !important;
+  }
+  /* Avatar centred on the 44px line: 40px avatar, 36px at <=480, 32px at <=400. */
+  .profile-header .trader-header-info > :first-child {
+    margin-top: 2px;
+  }
+  @media (max-width: 480px) {
+    .profile-header .trader-header-info > :first-child {
+      margin-top: 4px;
+    }
+  }
+  @media (max-width: 400px) {
+    .profile-header .trader-header-info > :first-child {
+      margin-top: 6px;
+    }
   }
 
   /* Market overview bar: ensure no page-level horizontal scroll */

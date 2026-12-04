@@ -304,6 +304,102 @@ describe('exchange landing page shows the rank within the exchange (#694)', () =
     expect(css).toMatch(/\.exch-top-table th,\s*\.exch-top-table td \{\s*white-space: nowrap;/)
     expect(css).toContain('.exch-top-name {')
   })
+
+  it('gives each row an avatar placeholder and a truncating, visibly linked name (#907)', async () => {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [
+            publicRankedRow({ handle: 'Fixed-Explorer-Alpha', source_trader_id: 'fixed', rank: 1 }),
+          ],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 42, error: null }))
+
+    type ClassProps = ElementProps & {
+      className?: string
+      href?: string
+      'data-initial'?: string
+      'aria-hidden'?: string
+    }
+    const byClass = (
+      node: React.ReactNode,
+      cls: string,
+      found: React.ReactElement<ClassProps>[] = []
+    ) => {
+      if (Array.isArray(node)) node.forEach((child) => byClass(child, cls, found))
+      else if (React.isValidElement(node)) {
+        const el = node as React.ReactElement<ClassProps>
+        if (el.props.className === cls) found.push(el)
+        byClass(el.props.children, cls, found)
+      }
+      return found
+    }
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const tbody = findElementByType(page, 'tbody')
+
+    const [avatar] = byClass(tbody, 'exch-top-avatar')
+    expect(avatar.props['data-initial']).toBe('F')
+    expect(avatar.props['aria-hidden']).toBe('true')
+
+    // The name is its own element inside the link, so the ellipsis can apply.
+    const [link] = byClass(tbody, 'exch-top-link')
+    expect(link.type).toBe('a')
+    expect(link.props.href).toBe('/trader/Fixed-Explorer-Alpha?platform=binance_futures')
+    const [name] = byClass(link, 'exch-top-name')
+    expect(collectText(name)).toBe('Fixed-Explorer-Alpha')
+    // The chevron is a desktop cue only.
+    const [chevron] = byClass(link, 'exch-top-chevron hide-mobile')
+    expect(chevron.props['aria-hidden']).toBe('true')
+  })
+
+  it('keeps rank, trader, score and ROI on a phone and hides only the PnL column (#907)', async () => {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [
+            publicRankedRow({ handle: 'First', source_trader_id: 'first', pnl_currency: 'USDT' }),
+          ],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 42, error: null }))
+
+    type CellProps = ElementProps & { className?: string }
+    const collect = (
+      node: React.ReactNode,
+      type: 'th' | 'td',
+      found: React.ReactElement<CellProps>[] = []
+    ) => {
+      if (Array.isArray(node)) node.forEach((child) => collect(child, type, found))
+      else if (React.isValidElement(node)) {
+        if (node.type === type) found.push(node as React.ReactElement<CellProps>)
+        else collect((node.props as ElementProps).children, type, found)
+      }
+      return found
+    }
+    const phoneHidden = (cell: React.ReactElement<CellProps>) =>
+      (cell.props.className ?? '').split(' ').includes('hide-mobile')
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const table = findElementByType(page, 'table')
+    const headers = collect(table, 'th')
+    const cells = collect(findElementByType(page, 'tbody'), 'td')
+
+    expect(headers.map((th) => collectText(th))).toEqual([
+      'exchangePageColRank',
+      'exchangePageColTrader',
+      'exchangePageColScore',
+      'exchangePageColRoi',
+      'exchangePageColPnl',
+    ])
+    // Header and body agree column by column: only the last (PnL) is hidden.
+    expect(headers.map(phoneHidden)).toEqual([false, false, false, false, true])
+    expect(cells.map(phoneHidden)).toEqual([false, false, false, false, true])
+    expect(collectText(cells[4])).toBe('+1.0K USDT')
+  })
 })
 
 describe('exchange landing page PnL follows the verified-currency rule (#875)', () => {

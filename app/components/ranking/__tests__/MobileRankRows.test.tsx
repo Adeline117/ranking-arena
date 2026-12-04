@@ -57,6 +57,36 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     expect(link.querySelector('.glass-card, .trader-card-contained')).toBeNull()
   })
 
+  it('keeps the update time in its own part so only the source label can be cut (#907)', () => {
+    render(
+      <TraderMobileRow
+        trader={{ ...trader, source_as_of: '2026-12-03T08:00:00.000Z' }}
+        rank={2}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    const tag = screen.getByRole('link').querySelector('.mrow-tag')!
+    const time = tag.querySelector('time')!
+
+    expect(tag).toHaveClass('mrow-tag-split')
+    expect(tag.querySelector('.mrow-tag-src')).toHaveTextContent(/^Binance · Futures$/)
+    expect(tag.querySelector('.mrow-tag-type')).toHaveTextContent('· Futures')
+    expect(tag.querySelector('.mrow-tag-time')).toContainElement(time)
+    expect(tag.querySelector('.mrow-tag-src')).not.toContainElement(time)
+    expect(time).toHaveAttribute('datetime', '2026-12-03T08:00:00.000Z')
+    expect(time.textContent).not.toBe('')
+  })
+
+  it('renders a row without a capture time as one plain source label', () => {
+    render(
+      <TraderMobileRow trader={trader} rank={2} language="en" parseSourceInfo={parseSourceInfo} />
+    )
+    const tag = screen.getByRole('link').querySelector('.mrow-tag')!
+    expect(tag).not.toHaveClass('mrow-tag-split')
+    expect(tag.querySelector('time')).toBeNull()
+  })
+
   it('labels a profitable-days win rate (#630) and nothing for the per-trade default', () => {
     const { rerender } = render(
       <TraderMobileRow
@@ -160,6 +190,26 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     }
   )
 
+  it('says what the score ring color means, and not on a row without a score (#907)', () => {
+    const { rerender } = render(
+      <TraderMobileRow trader={trader} rank={7} language="en" parseSourceInfo={parseSourceInfo} />
+    )
+    expect(screen.getByRole('link').querySelector('.mrow-score')).toHaveAttribute(
+      'title',
+      'scoreRingColorHint'
+    )
+
+    rerender(
+      <TraderMobileRow
+        trader={{ ...trader, arena_score: null }}
+        rank={7}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    expect(screen.getByRole('link').querySelector('.mrow-score')).not.toHaveAttribute('title')
+  })
+
   it('shows no data note on a score with complete data', () => {
     render(
       <TraderMobileRow trader={trader} rank={7} language="en" parseSourceInfo={parseSourceInfo} />
@@ -242,6 +292,24 @@ describe('Desktop metric cells — Score-primary hierarchy', () => {
     expect(header.querySelector('.mrow-head-score')).toHaveTextContent('score↓')
     expect(cells.filter((label) => label === 'score')).toHaveLength(1)
     expect(header.querySelector('.mrow-head-trader-label')).toHaveTextContent(/^trader$/)
+  })
+
+  it('offers a single picker: with a sort handler the metric label is plain text (#907)', () => {
+    render(<MobileRankHeader sortColumn="score" sortDir="desc" onSortChange={jest.fn()} />)
+    const header = screen.getByTestId('mobile-rank-header')
+
+    expect(screen.getAllByRole('combobox')).toHaveLength(1)
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('rankingMobileSortLabel')
+    expect(screen.queryByTestId('mobile-rank-metric-select')).toBeNull()
+    // The metric column keeps its label, without a dropdown caret.
+    expect(header.querySelector('.mrow-head-metric .mrow-m-roi')).toHaveTextContent('roi')
+    expect(header.querySelector('.mrow-head-metric svg')).toBeNull()
+  })
+
+  it('without a sort handler the metric picker is the single control (#907)', () => {
+    render(<MobileRankHeader />)
+    expect(screen.getAllByRole('combobox')).toHaveLength(1)
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('rankingMobileMetricLabel')
   })
 
   it('sorting by a metric also shows that metric in the metric column (#696)', () => {

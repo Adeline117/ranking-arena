@@ -5073,6 +5073,8 @@ const ko = {
   scoreDrawdown: '최대 낙폭',
   scoreStability: '안정성',
   scoreConfidenceUnknown: '점수 데이터 완전성 알 수 없음',
+  scoreRingColorHint:
+    '링 색상은 점수 구간을 나타냅니다: 90 이상 보라, 70–89 초록, 50–69 호박, 30–49 주황, 30 미만 회색',
   scoreConfidencePartial:
     '거래소가 위험 지표 하나를 제공하지 않습니다. 해당 항목은 점수에 반영되지 않습니다',
   scoreConfidenceMinimal:
@@ -5731,8 +5733,6 @@ const ko = {
   weeklyArenaPodiumRule:
     'ROI가 상한 10,000%에 도달했거나 손익이 $1,000 미만인 트레이더는 상위 3위에 들지 않고 그 뒤에 표시됩니다.',
   weeklyArenaRoiCapped: '≥10,000%',
-  weeklyArenaRoiContradictionRejected:
-    '거래소가 보고한 7일 ROI와 같은 기간 손익의 부호가 반대라 서로 모순되므로 사용하지 않으며, 다른 트레이더 뒤에 표시합니다',
   weeklyArenaSnapshotAt: '데이터 스냅샷: {time} UTC.',
   weeklyArenaSnapshotSpan: '소스별 스냅샷: {from} ~ {to} UTC (행별 시각은 업데이트 열 참고).',
   weeklyArenaSnapshotDiffers:

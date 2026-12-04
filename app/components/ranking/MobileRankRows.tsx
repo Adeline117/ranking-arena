@@ -202,33 +202,39 @@ export function MobileRankHeader({
         {arrowFor('score')}
       </span>
       <span className="mrow-head-metric">
-        {/* Visible label follows html[data-rank-metric] like the rows do; the
-            transparent native <select> on top is the actual control (16px so
-            iOS does not zoom on focus; native picker = accessible on touch). */}
-        <span className="mrow-head-metric-label" aria-hidden="true">
+        {/* Visible label follows html[data-rank-metric] like the rows do. */}
+        <span className="mrow-head-metric-label" aria-hidden={onSortChange ? undefined : true}>
           {MOBILE_METRICS.map((m) => (
             <span key={m} className={`mrow-m mrow-m-${m}`}>
               {t(METRIC_LABEL_KEYS[m])}
               {arrowFor(METRIC_TO_SORT[m])}
             </span>
           ))}
-          <svg width={8} height={8} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M4 8h16l-8 10z" />
-          </svg>
+          {!onSortChange && (
+            <svg width={8} height={8} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M4 8h16l-8 10z" />
+            </svg>
+          )}
         </span>
-        <select
-          className="mrow-head-select"
-          aria-label={t('rankingMobileMetricLabel')}
-          value={metric}
-          onChange={handleChange}
-          data-testid="mobile-rank-metric-select"
-        >
-          {MOBILE_METRICS.map((m) => (
-            <option key={m} value={m}>
-              {t(METRIC_LABEL_KEYS[m])}
-            </option>
-          ))}
-        </select>
+        {/* #907: one control per header. With a sort handler the "Sort" pill is
+            the only picker — it already switches this column to the sorted
+            metric — so the metric label is plain text. Without one (static
+            lists) this metric picker is the only control. */}
+        {!onSortChange && (
+          <select
+            className="mrow-head-select"
+            aria-label={t('rankingMobileMetricLabel')}
+            value={metric}
+            onChange={handleChange}
+            data-testid="mobile-rank-metric-select"
+          >
+            {MOBILE_METRICS.map((m) => (
+              <option key={m} value={m}>
+                {t(METRIC_LABEL_KEYS[m])}
+              </option>
+            ))}
+          </select>
+        )}
       </span>
     </div>
   )
@@ -346,16 +352,21 @@ export const TraderMobileRow = memo(
               <span className="mrow-name">
                 <HighlightedName text={displayName} query={searchQuery} />
               </span>
-              <span className="mrow-tag">
-                {sourceInfo.exchange} · {sourceInfo.type}
-                {isIdleWindow && (
-                  <span className="rank-idle-window" data-testid="idle-window-label">
-                    {' · '}
-                    {t('noTradingThisPeriod')}
-                  </span>
-                )}
+              <span className={`mrow-tag${provenance ? ' mrow-tag-split' : ''}`}>
+                <span className="mrow-tag-src">
+                  {sourceInfo.exchange}
+                  <span className="mrow-tag-type"> · {sourceInfo.type}</span>
+                  {isIdleWindow && (
+                    <span className="rank-idle-window" data-testid="idle-window-label">
+                      {' · '}
+                      {t('noTradingThisPeriod')}
+                    </span>
+                  )}
+                </span>
+                {/* #907: the time is its own non-shrinking part, so a long
+                    source label is what gets the ellipsis. */}
                 {provenance && (
-                  <>
+                  <span className="mrow-tag-time">
                     {' · '}
                     <time
                       className="row-data-as-of"
@@ -365,7 +376,7 @@ export const TraderMobileRow = memo(
                     >
                       {provenance.short}
                     </time>
-                  </>
+                  </span>
                 )}
               </span>
             </span>
@@ -375,6 +386,7 @@ export const TraderMobileRow = memo(
             {score != null ? (
               <span
                 className="mrow-score"
+                title={t('scoreRingColorHint')}
                 style={{ '--mrow-score-ring': getScoreColor(score) } as React.CSSProperties}
               >
                 {formatScoreWhole(score)}
