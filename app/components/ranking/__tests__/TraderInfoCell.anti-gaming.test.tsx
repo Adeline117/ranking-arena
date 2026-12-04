@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { TraderInfoCell } from '../TraderInfoCell'
 import type { Trader } from '../RankingTableTypes'
 
@@ -38,18 +38,33 @@ function renderCell(overrides: Partial<Trader> = {}) {
 }
 
 describe('ranking row anti-gaming warning (#907)', () => {
-  it('shows the warning with a visible label and the full reason as its name', () => {
+  it('stays icon-only, with the reason as its hover title and accessible name', () => {
     renderCell({ anti_gaming_flags: ['implausible_win_rate'] })
 
     const badge = screen.getByRole('img', { name: 'antiGamingWinRateTip' })
-    expect(badge).toHaveTextContent('antiGamingWinRateLabel')
     expect(badge).toHaveAttribute('title', 'antiGamingWinRateTip')
+    // No visible label: a flagged row must be as tall as every other row.
+    expect(badge).toHaveTextContent('')
+    expect(screen.queryByText('antiGamingWinRateLabel')).not.toBeInTheDocument()
+  })
+
+  it('is keyboard reachable and shows the reason while focused', () => {
+    renderCell({ anti_gaming_flags: ['implausible_win_rate'] })
+    const badge = screen.getByRole('img', { name: 'antiGamingWinRateTip' })
+
+    expect(badge).toHaveAttribute('tabindex', '0')
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    fireEvent.focus(badge)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('antiGamingWinRateTip')
+
+    fireEvent.blur(badge)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 
   it('shows no warning on an unflagged row', () => {
     renderCell()
 
-    expect(screen.queryByText('antiGamingWinRateLabel')).not.toBeInTheDocument()
     expect(screen.queryByRole('img', { name: 'antiGamingWinRateTip' })).not.toBeInTheDocument()
   })
 })
