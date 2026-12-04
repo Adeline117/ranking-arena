@@ -701,6 +701,8 @@ function SearchContent() {
           <input
             type="text"
             inputMode="search"
+            // Target of the global search shortcuts (Cmd/Ctrl+K, "/") on this page.
+            data-page-search-input
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={t('searchPagePlaceholder')}
