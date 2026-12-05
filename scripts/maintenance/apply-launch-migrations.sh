@@ -1008,6 +1008,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # write and select the column by name. No trigger, constraint or index; no row
 # written; touches no table the worker startup gate or 192134 guards.
 # lock_timeout 3 s (retry outside a season publication).
+# 20261204221302 adds public.leaderboard_ranks.roi_basis (text, NULL, no
+# default; catalog-only on PG17) and appends it to public.public_ranked_leaderboard
+# as column 41 (#1033): the label of an ROI that Arena computed (gtrade). It
+# accepts only the 40-column 20261130224628 view, so it follows 114329 and
+# 224628. It must be applied BEFORE the scoring worker and website release that
+# write and select the column by name. No trigger, constraint or index; no row
+# written; touches no table the worker startup gate or 192134 guards.
+# lock_timeout 3 s (retry outside a season publication).
 # 20261204174015 registers gate_futures and gate_cfd as live boards
 # (reported_total_drift, 1% of the board, at most 30 rows) in the append-only
 # exhaustion registry (#944). It needs the declaration 114230 makes valid, so
@@ -1116,6 +1124,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261130142226_rank_board_hero_counts.sql
   20261130114330_usdx_rank_board_split_on.sql
   20261130224628_leaderboard_ranks_pnl_currency.sql
+  20261204221302_leaderboard_ranks_roi_basis.sql
   20261202191203_bybit_mt5_rate_budget_step1.sql
   20261202212025_bingx_futures_rate_budget_step1.sql
   20261202212443_bingx_futures_attempt_bound_capture_contract.sql
