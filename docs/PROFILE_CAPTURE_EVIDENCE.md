@@ -271,6 +271,31 @@ projection_mismatch，整次采集不认证（失败即关闭）。`@1`、`@2` �
 serving 读侧都不读它，登记前后各周期公开行数不变。PG17 证明：`npm run qa:mexc-profile-capture-contract-pg17`
 （`@1` 的证明：serving 连续性、#508 形态对照组、`@1` 下 7D/90D 不被认证的反例和回滚）。
 
+gate_futures（`gate_futures-profile-capture@1`，`20261204200352` 注册，登记 7D / 30D / 90D，只认证 `total_positions`，sha256
+`0e570f2d8952a145d27483d7e93e5945cbbdd6c21be50dd94971db19d069b381`，#953）：发布只输出有证据的交易次数，gate 的榜单解析器
+不取交易次数，主页的周期交易次数入库了却因为没有契约而不公开。`trader/detail/{id}` 一次响应带回全部周期，分别在
+`data.seven_profit` / `month_profit` / `three_month_profit` 下，旁边是终身块 `data.profit`。录制样本 `detail-fut.json`
+（leader 16553，2026-06-11 实采）里 `trade_num` 是各块自己窗口的次数：23 / 59 / 178（终身 356），每块都等于本块的
+`win_num + loss_num`（17+6、33+26、110+68），响应自带的日均交易次数 `trading_frequency` 也正好是它除以窗口天数
+（3.28 = 23/7，1.96 = 59/30，1.97 = 178/90）。契约用 `byTimeframe` 按周期取对应块的 `trade_num`，原值、不换算。
+
+页 url 是同一次采集里按周期发出的 `GET /apiw/v2/copy/leader/profit_chart?sub_website_id=0&leader_id=&data_type=`
+（`seven` / `month` / `threemonth`），请求投影因此绑定交易员和周期；detail 的路径里带交易员 id、不带周期，所以不用它做页
+url。响应哈希覆盖整个采集包（含 detail）。为了让被认证的数据确实是在本次 attempt 内取的，适配器不再对 detail 做会话内缓存
+（同 bybit 的 leader-income），每个交易员每轮多 2 个请求（3 个周期各取一次 detail，原来共取一次）。
+
+不认证：夏普（样本里三个周期块和终身块都是 3.56，证明不了是周期值）、跟单人数（各块都是 80，是当前值）、胜率（解析器用
+`win_num / trade_num` 算出，不是交易所字段）、ROI / PnL / 回撤（各块不同，但榜单已经带榜单证据给出，列进来不增加任何公开
+内容，反而会让其中任何一项的舍入差异作废整次采集、连带交易次数）。gate_cfd 共用适配器但端点不同，没有契约。
+
+gate_futures 三个周期都是原生榜、没有派生周期，derive-boards 只在契约列了排序指标（roi 或 pnl）时才改走证据模式，所以登记
+不改变任何榜单的派生方式和可信等级。登记只写 `arena.profile_capture_contracts`，expected 集合和 serving 读侧都不读它，
+登记前后各周期公开行数不变。worker 与迁移先后都可以：迁移先到时在跑的 worker 没有 gate 契约、不开 attempt；worker 先到时
+每次 start 被拒（有日志）、照旧不带证据发布。回滚
+`scripts/maintenance/rollbacks/20261204200352_register_gate_futures_profile_capture_contract.rollback.sql`（已有 attempt 引用
+时拒绝）。PG17 证明：`npm run qa:gate-futures-profile-capture-contract-pg17`（serving 连续性和 #508 对照组、三个周期各自认证
+本窗口的次数 23 / 59 / 178、要求更多指标的写入被收窄到 `{total_positions}`、跨周期和跨交易员不能挪用 attempt、回滚）。
+
 blofin_futures 的回撤同样不认证，原因按 2026-11-21 全榜实测（576 人 × 7/30/90 天）更正如下（此前契约注释写的
 "三个周期完全相同、是终身值"不成立）：
 
