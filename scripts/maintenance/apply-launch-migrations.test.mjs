@@ -270,6 +270,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261203110711_bitfinex_numeric_pagination_kind.sql',
     '20261204135757_count_gate_pending_windows_for_freshness.sql',
     '20261204140446_promote_bingx_futures_rank_serving.sql',
+    '20261204174015_register_gate_live_board_exhaustion_contracts.sql',
     '20261130131613_drop_zero_reference_legacy_tables.sql',
     '20261122204058_resolve_trader_public_source.sql',
     '20261124225312_hero_stats_exclude_idle_window.sql',
@@ -335,7 +336,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261113151848_sync_user_profile_email_from_auth.sql',
     '20261113151849_auth_user_has_password_rpc.sql',
   ])
-  assert.equal(new Set(all).size, 294)
+  assert.equal(new Set(all).size, 295)
   assert.equal(predeploy[0], '20260716111600_atomic_group_application_review.sql')
   assert.deepEqual(predeploy.slice(-120), [
     '20260718120000_leaderboard_source_freshness.sql',

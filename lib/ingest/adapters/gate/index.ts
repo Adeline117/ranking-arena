@@ -39,6 +39,7 @@ import type {
   HistoryFetchOptions,
 } from '../../core/history-continuation'
 import { registerAdapter, type SourceAdapter } from '../../core/adapter'
+import type { LeaderboardExhaustionDeclaration } from '../../acquisition-exhaustion'
 import type { FetchSession } from '../../fetch/types'
 import { pageFetcher, replayJson } from '../../fetch/capture'
 import {
@@ -173,9 +174,49 @@ function gateLeaderboardMeta(collection: 'list' | 'lists') {
     assertSuccess: requireEnvelopeValue('gate', ['code'], [0]),
     list: ['data', collection],
     total: ['data', 'totalcount'],
-    pageCount: ['data', 'pagecount'],
+    // data.pagecount is not read: it is ceil(totalcount / pagesize), so it
+    // moves whenever the drifting total crosses a page boundary (five of the
+    // eight production manifests of #944 reported two page counts) and says
+    // nothing the total does not. The capture ends at its short final page.
   })
 }
+
+/**
+ * Exhausted-completeness contracts for gate_futures and gate_cfd (registered
+ * in arena.leaderboard_exhaustion_contracts, #944). Both boards are live and
+ * page 12 rows at a time (430-700 traders, 36-58 pages): traders enter and
+ * leave while the board is paged and data.totalcount moves with them, so the
+ * total mode (one total on every page) refused the capture as
+ * pagination_unknown. Production, 48 hours to 2026-12-05: gate_futures 13 of
+ * 47 captures, gate_cfd 7 of 34; in eight manifests read in full no page
+ * failed, the total moved by 1, 1, 2, 3, 3, 4, 6 and 16 rows, 0-3 rows were
+ * read twice, and the rows kept equalled the last reported total.
+ *
+ * The capture now reads to its short (or empty) final page and is proven
+ * complete by bounded drift: page totals, |last total - distinct rows| and
+ * duplicate rows each within 1% of the last reported total (the most a
+ * contract may declare) and never more than 30 rows (1% of a 3,000-trader
+ * board; the registered row is immutable). A board that moved further (the
+ * 6/511 and 16/546 samples) is still refused and read again.
+ *
+ * The two boards differ only in where the row array sits.
+ */
+function gateLeaderboardExhaustion(collection: 'list' | 'lists'): LeaderboardExhaustionDeclaration {
+  return Object.freeze({
+    completeness_mode: 'exhausted' as const,
+    list_path: ['data', collection],
+    row_key_path: ['leader_id'],
+    end_signal: { kind: 'short_page' as const },
+    board_version: {
+      kind: 'reported_total_drift' as const,
+      path: ['data', 'totalcount'],
+      max_drift_bps: 100,
+    },
+    max_duplicate_rows: 30,
+  })
+}
+export const GATE_FUTURES_LEADERBOARD_EXHAUSTION = gateLeaderboardExhaustion('list')
+export const GATE_CFD_LEADERBOARD_EXHAUSTION = gateLeaderboardExhaustion('lists')
 
 const gateAdapter: SourceAdapter = {
   slug: 'gate',
@@ -209,6 +250,8 @@ const gateAdapter: SourceAdapter = {
         publicRequest: GATE_LIST_PUBLIC_REQUEST,
         pageBinding: { location: 'query', key: 'page' },
         extractMeta: gateLeaderboardMeta(board === 'cfd' ? 'lists' : 'list'),
+        exhaustion:
+          board === 'cfd' ? GATE_CFD_LEADERBOARD_EXHAUSTION : GATE_FUTURES_LEADERBOARD_EXHAUSTION,
         pageSize,
       }
     )

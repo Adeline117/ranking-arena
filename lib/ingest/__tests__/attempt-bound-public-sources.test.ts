@@ -34,7 +34,6 @@ import { blofinAdapter } from '../adapters/blofin'
 import { btccAdapter } from '../adapters/btcc'
 import { bybitCopytradeAdapter } from '../adapters/bybit-copytrade'
 import { coinexAdapter } from '../adapters/coinex'
-import { gateAdapter } from '../adapters/gate'
 import { htxAdapter } from '../adapters/htx'
 import { kucoinAdapter } from '../adapters/kucoin'
 import { lbankAdapter } from '../adapters/lbank'
@@ -261,29 +260,9 @@ const CASES: SourceCase[] = [
     'totalCount',
     { asString: true, pageCountKey: 'totalPageCount' }
   ),
-  ...(
-    [
-      ['futures', 'fut', 'USDT', 'list'],
-      ['cfd', 'cfd', 'USDx', 'lists'],
-    ] as const
-  ).map(([board, file, currency, collection]) =>
-    fixtureCase(
-      {
-        slug: `gate_${board}`,
-        adapter: gateAdapter,
-        adapterSlug: 'gate',
-        currency,
-        timeframe: 30,
-        pageSize: 12,
-        meta: { boardKey: board },
-      },
-      fixture('gate', `leaderboard-${file}-p1.json`),
-      ['data', collection],
-      ['data'],
-      'totalcount',
-      { pageCountKey: 'pagecount' }
-    )
-  ),
+  // gate_futures and gate_cfd are live boards proven complete by bounded drift
+  // (exhausted mode, #944), not by their reported total:
+  // lib/ingest/adapters/gate/__tests__/capture.test.ts covers them.
   ...(
     [
       ['futures', 'fut'],
