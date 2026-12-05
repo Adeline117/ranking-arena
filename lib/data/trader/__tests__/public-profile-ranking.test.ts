@@ -99,7 +99,7 @@ describe('public trader-profile ranking cohort', () => {
     const from = jest.fn()
     const result = await fetchPublicProfileRankingRows(
       { from },
-      { ...SCOPE, source: 'okx_web3_solana', periods: ['90D'] }
+      { ...SCOPE, source: 'bingx_spot', periods: ['90D'] }
     )
 
     expect(from).not.toHaveBeenCalled()
