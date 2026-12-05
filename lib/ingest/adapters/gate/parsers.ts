@@ -124,6 +124,13 @@ export function parseGateLeaderboardPage(payload: unknown, _ctx: ParseCtx): Pars
       // trader. Capture it on the board → all traders get it (audit 2026-07-03).
       headlineSharpe: num(item.sharp_ratio),
       headlineAum: num(item.aum),
+      // curr_follow_num is the number of copiers right now (next to
+      // max_follow_num, the cap) on every row of both boards, and the same
+      // field the profile reports (CFD fixtures: board row and lead info of
+      // leader 144647 both say 1). It was kept only in raw, and publication
+      // reads a copier count only with evidence, so the public copiers column
+      // was empty for every Gate trader (#953). 0 is a real "no copiers".
+      headlineCopierCount: int(item.curr_follow_num),
       raw: item,
     })
   }

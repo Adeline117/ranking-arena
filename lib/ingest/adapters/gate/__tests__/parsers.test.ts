@@ -64,6 +64,39 @@ describe('parseGateLeaderboardPage', () => {
     expect(first.headlineWinRate).toBeCloseTo(73.33, 2)
   })
 
+  it('lifts the current copier count on both boards (#953)', () => {
+    const futures = parseGateLeaderboardPage(fixture('leaderboard-fut-p1.json'), ctx).rows
+    expect(futures.map((row) => row.headlineCopierCount)).toEqual([1, 90, 49])
+
+    const cfd = parseGateLeaderboardPage(fixture('leaderboard-cfd-p1.json'), cfdCtx).rows
+    expect(cfd.map((row) => row.headlineCopierCount)).toEqual([1, 29, 75])
+
+    // The board value is the profile's own copier count: the CFD fixtures
+    // hold the board row and the lead info of the same leader.
+    const profile = parseGateProfile(
+      {
+        tradeInfo: fixture('trade-info-cfd-30.json'),
+        leadInfo: fixture('lead-info-cfd.json'),
+        yieldData: fixture('yield-cfd-30.json'),
+        timeframe: 30,
+      },
+      cfdCtx
+    )
+    expect(cfd[0].exchangeTraderId).toBe('144647')
+    expect(profile.stats[0].copierCount).toBe(cfd[0].headlineCopierCount)
+  })
+
+  it('keeps a zero copier count and leaves a missing one empty', () => {
+    const payload = fixture('leaderboard-fut-p1.json') as {
+      data: { list: Array<Record<string, unknown>> }
+    }
+    payload.data.list[0].curr_follow_num = 0
+    payload.data.list[1].curr_follow_num = null
+    delete payload.data.list[2].curr_follow_num
+    const rows = parseGateLeaderboardPage(payload, ctx).rows
+    expect(rows.map((row) => row.headlineCopierCount)).toEqual([0, null, null])
+  })
+
   it('does not claim a drawdown from the tradfi list; the reported value stays an unverified extra', () => {
     const page = parseGateLeaderboardPage(fixture('leaderboard-cfd-p1.json'), cfdCtx)
     // The fixture reports max_drawdown "0" for a +38.6%, a -27.8% and a +47.8% window.
