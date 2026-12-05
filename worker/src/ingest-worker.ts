@@ -450,6 +450,21 @@ async function main(): Promise<void> {
         })
         bulkWorker.on('failed', (job, error) => {
           console.error(`[ingest-worker] ✗ ${job?.name} (${job?.id}) [${region}]:`, error.message)
+          // A chunk lost to a stall (worker restart) never enqueued its
+          // successor; without this the source waits for its next cadence.
+          void Promise.all([
+            import('./ingest/resume-stalled-continuation'),
+            import('./ingest/queues'),
+          ])
+            .then(([resume, queues]) =>
+              resume.resumeStalledContinuation(queues.getRegionQueue(region), job, error)
+            )
+            .catch((resumeError: unknown) => {
+              console.error(
+                `[ingest-worker] could not resume the chain after ${job?.id} stalled:`,
+                resumeError instanceof Error ? resumeError.message : resumeError
+              )
+            })
         })
 
         if (fastLane) {
