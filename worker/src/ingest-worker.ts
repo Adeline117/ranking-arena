@@ -346,6 +346,34 @@ async function routeTierC(
   return processTierC(job, context.consumedRegion)
 }
 
+/**
+ * Fire-and-forget: a failed Tier-A round may get one delayed re-run on the
+ * lane it ran on (tier-a-delayed-retry.ts). Never throws into the event
+ * handler; a scheduling failure is logged and the source keeps its cadence.
+ */
+function scheduleTierARetryAfterFailure(
+  job: Job | undefined,
+  error: Error,
+  region: string,
+  lane: 'bulk' | 'fast'
+): void {
+  if (job?.name !== INGEST_JOB.TIER_A) return
+  void Promise.all([import('./ingest/tier-a-delayed-retry'), import('./ingest/queues')])
+    .then(([retry, queues]) =>
+      retry.scheduleTierARetry(
+        lane === 'fast' ? queues.getFastQueue(region) : queues.getRegionQueue(region),
+        job,
+        error
+      )
+    )
+    .catch((retryError: unknown) => {
+      console.error(
+        `[ingest-worker] could not schedule a Tier-A re-run after ${job.id} failed:`,
+        retryError instanceof Error ? retryError.message : retryError
+      )
+    })
+}
+
 let processHandlersInstalled = false
 
 function installProcessHandlers(): void {
@@ -465,6 +493,9 @@ async function main(): Promise<void> {
                 resumeError instanceof Error ? resumeError.message : resumeError
               )
             })
+          // A Tier-A round that failed on a transient error or a board
+          // recompute re-runs once, delayed, on this lane (#1036).
+          scheduleTierARetryAfterFailure(job, error, region, 'bulk')
         })
 
         if (fastLane) {
@@ -490,6 +521,7 @@ async function main(): Promise<void> {
               `[ingest-worker] ✗ ${job?.name} (${job?.id}) [${region}/fast]:`,
               error.message
             )
+            scheduleTierARetryAfterFailure(job, error, region, 'fast')
           })
         }
 
