@@ -24,11 +24,17 @@ export type SourceFieldGapNote = 'not_provided' | 'not_per_window'
  * unknown field: those blanks stay unexplained rather than blame the exchange.
  */
 export function sourceFieldGapNote(
-  platform: string | null | undefined,
+  platform: string | readonly (string | null | undefined)[] | null | undefined,
   field: SourceAvailabilityField
 ): SourceFieldGapNote | null {
-  if (!platform || !isFieldNotProvidedBySource(platform, field)) return null
-  return LIFETIME_ONLY[platform]?.includes(field) ? 'not_per_window' : 'not_provided'
+  // A profile may know its source under a serving slug and a public alias;
+  // the matrix is keyed by the public name, so every given name is tried.
+  const names = typeof platform === 'string' ? [platform] : (platform ?? [])
+  for (const name of names) {
+    if (!name || !isFieldNotProvidedBySource(name, field)) continue
+    return LIFETIME_ONLY[name]?.includes(field) ? 'not_per_window' : 'not_provided'
+  }
+  return null
 }
 
 export const SOURCE_FIELD_GAP_NOTE_KEYS: Readonly<

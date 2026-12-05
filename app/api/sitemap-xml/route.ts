@@ -32,13 +32,13 @@ import { traderCanonicalPath } from '@/lib/seo/trader-url'
 import { ARTICLES } from '@/app/(app)/learn/articles'
 import { ARENA_BOT_AUTHOR_ID } from '@/lib/data/arena-bot-publication-policy'
 import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-counts'
+import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const BASE_URL = 'https://www.arenafi.org'
 const TRADERS_PER_SHARD = 5000
-const DISCOVERABLE_GROUP_VISIBILITIES = ['open', 'apply'] as const
 // This security-barrier view is the sole authority for search-engine-visible
 // ranked traders. Keep the ungenerated relation isolated here until database
 // types are regenerated; never fall back to the wider raw rank table.

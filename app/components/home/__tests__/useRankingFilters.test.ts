@@ -43,8 +43,9 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
 
 // 默认已登录；未登录用例内置为 null
 let mockAuthHeaders: Record<string, string> | null = { Authorization: 'Bearer test' }
+let mockUserId: string | null = 'user-a'
 jest.mock('@/lib/hooks/useAuthSession', () => ({
-  useAuthSession: () => ({ getAuthHeaders: () => mockAuthHeaders }),
+  useAuthSession: () => ({ getAuthHeaders: () => mockAuthHeaders, userId: mockUserId }),
 }))
 
 jest.mock('@/lib/api/client', () => ({ getCsrfHeaders: () => ({}) }))
@@ -104,6 +105,7 @@ beforeEach(() => {
   mockFetchPage.mockResolvedValue(true)
   mockIsPro = true
   mockAuthHeaders = { Authorization: 'Bearer test' }
+  mockUserId = 'user-a'
   global.fetch = mockFetch as never
   mockFetch.mockResolvedValue({ ok: true, json: async () => ({}) })
   // jsdom 的真实 localStorage（jest.setup 的 global mock 覆盖不了 window 上的 accessor）
@@ -895,7 +897,10 @@ describe('保存筛选器 API', () => {
 
   it('保存成功 → POST /api/saved-filters + 本地列表追加 + 成功 toast', async () => {
     const saved = { id: 'f1', name: 'my filter', filter_config: { roi_min: 60 } }
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ filter: saved }) })
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, data: { filter: saved, created: true } }),
+    })
     const { result } = setup()
     act(() => result.current.handleFilterChange({ roi_min: 60 }))
     await act(async () => {
@@ -930,7 +935,10 @@ describe('保存筛选器 API', () => {
 
   it('删除成功 → DELETE 带 id 查询参数 + 本地列表移除', async () => {
     const saved = { id: 'f1', name: 'n', filter_config: {} }
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ filter: saved }) })
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, data: { filter: saved, created: true } }),
+    })
     const { result } = setup()
     await act(async () => {
       await result.current.handleSaveFilter('n')
@@ -945,6 +953,138 @@ describe('保存筛选器 API', () => {
       '/api/saved-filters?id=f1',
       expect.objectContaining({ method: 'DELETE' })
     )
+    expect(result.current.savedFilters).toEqual([])
+  })
+
+  it('保存接口 2xx 但没带 filter → 不往列表里塞空值，弹失败 toast', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true, data: {} }) })
+    const { result } = setup()
+    await act(async () => {
+      await result.current.handleSaveFilter('my filter')
+    })
+    expect(result.current.savedFilters).toEqual([])
+    expect(mockShowToast).toHaveBeenCalledWith('saveFailed', 'error')
+  })
+
+  it('打开高级筛选面板 → GET /api/saved-filters 读回已保存的筛选', async () => {
+    const saved = { id: 'f1', name: 'kept', filter_config: { roi_min: 10 } }
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, data: { filters: [saved] } }),
+    })
+    const { result } = setup()
+    expect(mockFetch).not.toHaveBeenCalled()
+    await act(async () => {
+      result.current.handleFilterToggle()
+    })
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/saved-filters',
+      expect.objectContaining({ headers: { Authorization: 'Bearer test' } })
+    )
+    expect(result.current.savedFilters).toEqual([saved])
+  })
+
+  it('未登录打开面板 → 不发读取请求', async () => {
+    mockAuthHeaders = null
+    const { result } = setup()
+    await act(async () => {
+      result.current.handleFilterToggle()
+    })
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it('换账号 → 上一个账号的筛选立刻不可见，即使新账号的读取失败', async () => {
+    const saved = { id: 'f1', name: 'a-only', filter_config: { roi_min: 10 } }
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, data: { filters: [saved] } }),
+    })
+    const { result, rerender } = setup()
+    await act(async () => {
+      result.current.handleFilterToggle()
+    })
+    expect(result.current.savedFilters).toEqual([saved])
+
+    mockUserId = 'user-b'
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+    await act(async () => {
+      rerender({ traders: FIXTURES, activeTimeRange: '90D' as TimeRange })
+    })
+    expect(result.current.savedFilters).toEqual([])
+  })
+
+  it('删除先完成、较早发出的读取后返回 → 不把已删除的筛选加回来', async () => {
+    const saved = { id: 'f1', name: 'n', filter_config: {} }
+    let resolveList: (value: unknown) => void = () => {}
+    mockFetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveList = resolve
+      })
+    )
+    const { result } = setup()
+    await act(async () => {
+      result.current.handleFilterToggle()
+    })
+
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) })
+    await act(async () => {
+      await result.current.handleDeleteFilter('f1')
+    })
+    await act(async () => {
+      resolveList({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: true, data: { filters: [saved] } }),
+      })
+    })
+    expect(result.current.savedFilters).toEqual([])
+  })
+
+  it('A 账号发出的删除在换到 B 之后才完成 → 不动 B 的列表', async () => {
+    const bFilter = { id: 'b1', name: 'b-only', filter_config: { roi_min: 5 } }
+    let resolveDelete: (value: unknown) => void = () => {}
+    mockFetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveDelete = resolve
+      })
+    )
+    const { result, rerender } = setup()
+    let pendingDelete: Promise<void> = Promise.resolve()
+    act(() => {
+      pendingDelete = result.current.handleDeleteFilter('a1')
+    })
+
+    mockUserId = 'user-b'
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, data: { filters: [bFilter] } }),
+    })
+    await act(async () => {
+      rerender({ traders: FIXTURES, activeTimeRange: '90D' as TimeRange })
+    })
+    await act(async () => {
+      result.current.handleFilterToggle()
+    })
+    expect(result.current.savedFilters).toEqual([bFilter])
+
+    await act(async () => {
+      resolveDelete({ ok: true, json: async () => ({}) })
+      await pendingDelete
+    })
+    expect(result.current.savedFilters).toEqual([bFilter])
+  })
+
+  it('读取失败（5xx）→ 列表保持为空且不抛错', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+    const { result } = setup()
+    await act(async () => {
+      result.current.handleFilterToggle()
+    })
+    expect(mockFetch).toHaveBeenCalledTimes(1)
     expect(result.current.savedFilters).toEqual([])
   })
 })

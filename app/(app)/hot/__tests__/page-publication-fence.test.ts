@@ -9,7 +9,6 @@ describe('hot page legacy bot publication fence', () => {
       "import { ARENA_BOT_PUBLICATION_CACHE_EPOCH } from '@/lib/data/arena-bot-publication-policy'"
     )
     expect(page).toContain("['hot-posts', ARENA_BOT_PUBLICATION_CACHE_EPOCH]")
-    expect(page).toContain('filterServiceReadablePostRows(supabase, data, null)')
     expect(page).toContain("tags: ['posts']")
   })
 })

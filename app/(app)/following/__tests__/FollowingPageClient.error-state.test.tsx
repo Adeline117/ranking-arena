@@ -228,7 +228,10 @@ describe('FollowingPageClient load errors', () => {
     expect(container).toHaveTextContent(/ROI:\s*0%/)
     expect(container).toHaveTextContent(/Score:\s*0\.0/)
     expect(container).toHaveTextContent(/winRate:\s*0\.0%/)
-    expect(container).toHaveTextContent(/copiers:\s*0/)
+    // `followers` is Arena's own follow count, so it must not wear the
+    // exchange "copiers" label.
+    expect(container).toHaveTextContent(/arenaFollowers:\s*0/)
+    expect(container).not.toHaveTextContent(/copiers:/)
     expect(container).toHaveTextContent('-5.0%')
     expect(container).not.toHaveTextContent('-3.3%')
 

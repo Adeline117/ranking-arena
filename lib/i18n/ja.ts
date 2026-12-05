@@ -5303,9 +5303,9 @@ const ja = {
 
   // ── ARENA_DATA_SPEC v1.2 サービング層（spec §2.4/§6）──
   provenanceSource: 'データ提供元',
-  provenanceTracked: '追跡データ',
+  provenanceTracked: '取引所の公開データ',
   provenanceTrackedTip:
-    '指標は取引所の公開ランキングから取得しています。別の非公開 CEX 連携で、このプロフィールが認証・変更・公開されることはありません。',
+    'これらの数値は取引所の公開ランキングページから取得したもので、トレーダー本人のアカウントでは検証されていません。',
   provenanceVerified: '認証済み',
   provenanceVerifiedTip:
     '口座直結データは本人対応の審査後にのみ公開されます。鮮度は表示時刻に従います。',
@@ -5395,8 +5395,9 @@ const ja = {
   recordsRefreshFailed: '更新に失敗しました。読み込み済みの記録を表示しています。',
   historyCompletenessPartialTitle: '履歴は一部のみです',
   historyCompletenessPartialDescription: 'プレビューのみで、ランキングには使用されません。',
-  historyCompletenessUnknownTitle: '履歴の完全性は不明です',
-  historyCompletenessUnknownDescription: 'これらの記録はランキングには使用されません。',
+  historyCompletenessUnknownTitle: '全履歴ではない可能性があります',
+  historyCompletenessUnknownDescription:
+    'この一覧が完全かどうかは確認できていません。参考表示であり、ランキングには使用されません。',
   assetPreference: '資産選好',
   assetOther: 'その他',
   metaLastTrade: '最終取引',
@@ -5860,6 +5861,21 @@ const ja = {
   methodologySec2Title: '更新頻度',
   methodologySec2List:
     'CEX データ: 通常3〜6時間ごとに更新\nDEX データ: 通常4時間ごとに更新\nリーダーボード: 各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示\n鮮度のしきい値: 48時間（CEX）または72時間（DEX）を超えたデータは総合スコアの計算から除外されます',
+  methodologyAccuracyTitle: '正確性の抜き取り確認',
+  methodologyAccuracyIntro:
+    'ランキングの数値は各取引所の公開ランキングから取得し、数時間ごとに更新しています。そのため、いま取引所のページに表示されている値とは差が出ます。公開した数値と取引所の公開インターフェースの現在値を定期的に照合しており、以下が直近の結果です。',
+  methodologyAccuracyDate:
+    '確認日：{date}（UTC）。「トレーダー×期間」{sampled} 組を抽出し、{compared} 組を照合しました。',
+  methodologyAccuracyUnitNone: '単位の誤り（100 倍の差）は見つかりませんでした。',
+  methodologyAccuracyUnitSome: '{unitErrors} 件の値に 100 倍の差（単位の誤り）がありました。',
+  methodologyAccuracyList:
+    '符号が取引所と逆だったトレーダーは {signTraders} 名で、個別の事例でした。\n厳密な一致（差およそ 2% 以内）：ROI {roiMatch}%、損益 {pnlMatch}%。目標の {target}% に達した取引所はありません。\n主な原因は時間差です。抽出した行は取引所の読み取りより {ageMin}〜{ageMax} 時間古いものでした（中央値 {ageMedian} 時間）。\n取引所自身の直近の変動範囲内の差を含めると、ROI {roiNotMismatch}%、損益 {pnlNotMismatch}% は不一致と判定されませんでした。',
+  methodologyAccuracyVerified: '照合が完了した取引所（{count}）：{list}',
+  methodologyAccuracyPartial: '一部のみ照合（{count}）：{list}',
+  methodologyAccuracyUnverified:
+    '照合できなかった取引所（{count}）：{list}。照合できなかったことは合格を意味しません。',
+  methodologyAccuracyScope:
+    'この確認が示すのは、取引所からランキングまでの過程で数値が変わっていないことです。各指標の定義が想定どおりであることまでは示しません。たとえば OKX の勝率は取引単位ではなく、利益が出た日の割合です。',
   methodologySec3Title: 'Arena Score アルゴリズム (0-100)',
   methodologySec3Intro:
     'Arena Score は、取引所横断でリスク調整後のパフォーマンスを測定するために設計された総合評価です。主に2つの要素で構成されます:',
@@ -6010,7 +6026,7 @@ const ja = {
     '最新の取引所データが検証を通過した後にランキングを公開します。しばらくしてから再度ご確認ください。',
   rankingsEmptyPeriodTitle: 'この期間のランキングはまだありません',
   pricingLifetimeMemberLabel: 'ライフタイム Pro 会員です',
-  historyVerificationTitle: '履歴データを検証中',
+  historyVerificationTitle: '履歴データはまだ公開されていません。現在確認中です。',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',
   rankingSearchElsewhereTitle: 'このページに一致なし。Arena 全体で一致したトレーダー：',

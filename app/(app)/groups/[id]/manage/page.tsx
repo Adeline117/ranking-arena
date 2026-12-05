@@ -57,6 +57,13 @@ import {
   loadGroupAuditActivities,
   type GroupAuditActivity,
 } from './activity-log-client'
+import {
+  fetchCommentAuthorProfiles,
+  fetchVisibleGroupComments,
+  unresolvedCommentAuthorIds,
+  withCommentAuthors,
+  type StoredComment,
+} from './comment-authors'
 
 type GroupMember = {
   user_id: string
@@ -527,12 +534,7 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
                 .maybeSingle()
             : Promise.resolve({ data: null, error: null }),
           postIds.length > 0
-            ? supabase
-                .from('comments')
-                .select('id, content, author_handle, created_at, post_id')
-                .in('post_id', postIds)
-                .order('created_at', { ascending: false })
-                .limit(100)
+            ? fetchVisibleGroupComments(supabase, postIds)
             : Promise.resolve({ data: [], error: null }),
         ])
         if (!requestIsCurrent()) return
@@ -577,7 +579,22 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
           admin?: { zh?: string; en?: string }
           member?: { zh?: string; en?: string }
         }
-        const commentsData = (commentsResult.data || []) as Comment[]
+        const commentRows = (commentsResult.data || []) as StoredComment[]
+        // Commenters are not necessarily members: resolve the handles the
+        // member lookup above did not already return.
+        const unresolvedAuthorIds = unresolvedCommentAuthorIds(commentRows, profileMap)
+        if (unresolvedAuthorIds.length > 0) {
+          const commentAuthorsResult = await fetchCommentAuthorProfiles(
+            supabase,
+            unresolvedAuthorIds
+          )
+          if (!requestIsCurrent()) return
+          assertGroupManageQueriesSucceeded([commentAuthorsResult])
+          for (const profile of commentAuthorsResult.data || []) {
+            profileMap.set(profile.id, { handle: profile.handle, avatar_url: profile.avatar_url })
+          }
+        }
+        const commentsData: Comment[] = withCommentAuthors(commentRows, profileMap)
 
         // React batches this single guarded commit; no query can publish a
         // partial group snapshot before every dependent read has completed.

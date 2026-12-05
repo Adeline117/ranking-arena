@@ -28,6 +28,10 @@ import {
   BLOFIN_SPOT_PROFILE_CAPTURE,
 } from '../adapters/blofin/profile-capture-contract'
 import { BITGET_CFD_PROFILE_CAPTURE } from '../adapters/bitget/profile-capture-contract'
+import {
+  BITGET_BOTS_FUTURES_PROFILE_CAPTURE,
+  BITGET_BOTS_SPOT_PROFILE_CAPTURE,
+} from '../adapters/bitget/bots-profile-capture-contract'
 import { MEXC_FUTURES_PROFILE_CAPTURE } from '../adapters/mexc/profile-capture-contract'
 import {
   OKX_FUTURES_PROFILE_CAPTURE,
@@ -78,14 +82,33 @@ export type ProfileMetricTransform =
  * `last` is the final element of a non-empty array, for sources whose window
  * value is the end point of a per-window daily series whose length depends on
  * the trader (BTCC profit: the window's cumulative ROI is the last day's
- * dayTotalProfitRate). The manifest records the resolved, concrete path (the
- * array index the value was read at).
+ * dayTotalProfitRate). `matchTimeframe` is the one element of an array whose
+ * named key holds the contracted timeframe as a number, for sources whose one
+ * response lists every window as an array element tagged with its window
+ * (Bitget bots tradeStrategyInfo: performances[] with performanceType 7 / 30
+ * / 90, #956). No element or more than one is a path that does not exist.
+ * The manifest records the resolved, concrete path (the array index the value
+ * was read at).
  */
 export type ProfilePathSegment =
   | string
   | number
   | ProfileLastElementSegment
+  | ProfileMatchTimeframeSegment
   | { readonly byTimeframe: Readonly<Partial<Record<'7' | '30' | '90', string>>> }
+
+/**
+ * The array element whose `matchTimeframe` key equals the timeframe (see
+ * ProfilePathSegment).
+ */
+export interface ProfileMatchTimeframeSegment {
+  readonly matchTimeframe: string
+}
+
+/** A `matchTimeframe` step resolved for one timeframe (capture.ts finds the index). */
+export interface ResolvedProfileMatchSegment {
+  readonly match: { readonly key: string; readonly value: RankingTimeframe }
+}
 
 /** The final element of the array at this step (see ProfilePathSegment). */
 export interface ProfileLastElementSegment {
@@ -96,7 +119,31 @@ export interface ProfileLastElementSegment {
  * A metric path for one timeframe: concrete keys and indexes, plus `last`
  * steps that only the payload can resolve (capture.ts records the index).
  */
-export type ResolvedProfileMetricPath = Array<string | number | ProfileLastElementSegment>
+export type ResolvedProfileMetricPath = Array<
+  string | number | ProfileLastElementSegment | ResolvedProfileMatchSegment
+>
+
+export function isProfileMatchTimeframeSegment(
+  segment: unknown
+): segment is ProfileMatchTimeframeSegment {
+  return (
+    segment !== null &&
+    typeof segment === 'object' &&
+    !Array.isArray(segment) &&
+    Object.prototype.hasOwnProperty.call(segment, 'matchTimeframe')
+  )
+}
+
+export function isResolvedProfileMatchSegment(
+  segment: unknown
+): segment is ResolvedProfileMatchSegment {
+  return (
+    segment !== null &&
+    typeof segment === 'object' &&
+    !Array.isArray(segment) &&
+    Object.prototype.hasOwnProperty.call(segment, 'match')
+  )
+}
 
 export function isProfileLastElementSegment(
   segment: unknown
@@ -114,6 +161,12 @@ export interface ProfileEndpointContract {
   readonly id: string
   /** Public, credential-free origin, e.g. 'https://www.example.com'. */
   readonly origin: string
+  /**
+   * Exact pathname. For sources whose profile URL carries the trader in the
+   * path it holds `{trader}` exactly once, as a whole segment; the capture
+   * matches the attempt's own trader id there and the request projection
+   * records the concrete pathname.
+   */
   readonly pathname: string
   /**
    * Query parameters that belong to the request projection (identity of the
@@ -132,6 +185,62 @@ export interface ProfileMetricFieldContract {
   readonly transform: ProfileMetricTransform
 }
 
+/**
+ * A metric Arena computes from the capture's RAW payload (owner decision
+ * 2026-12-05, #708: a pure DEX whose upstream publishes no such value, e.g.
+ * gTrade ROI). `derivation` names a registered, versioned pure function
+ * (`<id>@<n>`, see PROFILE_METRIC_DERIVATIONS): the capture re-runs it over
+ * the endpoint's payload and attests the metric only when the parser's value
+ * equals its result. The name is part of the contract document, so changing
+ * the algorithm means a new version, a new contract hash and a new
+ * registration. Such a value is `derived`, never exchange-provided.
+ */
+export interface ProfileMetricDerivationContract {
+  readonly endpoint: string
+  readonly derivation: string
+}
+
+export type ProfileMetricContract = ProfileMetricFieldContract | ProfileMetricDerivationContract
+
+export function isProfileMetricDerivation(
+  metric: ProfileMetricContract
+): metric is ProfileMetricDerivationContract {
+  return Object.prototype.hasOwnProperty.call(metric, 'derivation')
+}
+
+/**
+ * A registered derivation: the window's value from one endpoint payload, or
+ * null when the payload does not determine it (honest absence). Must be pure:
+ * no clock, no I/O, the same payload and timeframe always give the same value.
+ */
+export type ProfileMetricDerivation = (
+  payload: unknown,
+  timeframe: RankingTimeframe
+) => number | null
+
+const DERIVATION_NAME = /^[a-z][a-z0-9_-]{0,62}@[1-9][0-9]*$/
+
+/**
+ * Registered derivations by `<id>@<n>`. Adding one is a reviewed change; a
+ * registered function is never edited in place (its golden test pins the
+ * outputs) — a new algorithm is a new version.
+ */
+export const PROFILE_METRIC_DERIVATIONS: ReadonlyMap<string, ProfileMetricDerivation> = new Map()
+
+/** Placeholder a templated endpoint pathname uses for the trader id. */
+export const PROFILE_ENDPOINT_TRADER_PLACEHOLDER = '{trader}'
+
+/**
+ * The concrete pathname of an endpoint for one trader. A pathname without the
+ * placeholder is returned as is.
+ */
+export function profileEndpointPathname(
+  endpoint: ProfileEndpointContract,
+  exchangeTraderId: string
+): string {
+  return endpoint.pathname.split(PROFILE_ENDPOINT_TRADER_PLACEHOLDER).join(exchangeTraderId)
+}
+
 export interface ProfileCaptureContract {
   readonly document: typeof PROFILE_CAPTURE_CONTRACT_DOCUMENT
   /** `<source_slug>-profile-capture@<version>`; bump the version on any change. */
@@ -139,7 +248,7 @@ export interface ProfileCaptureContract {
   readonly sourceSlug: string
   readonly timeframes: readonly RankingTimeframe[]
   readonly endpoints: readonly ProfileEndpointContract[]
-  readonly metrics: Readonly<Partial<Record<ProfileAttestableMetric, ProfileMetricFieldContract>>>
+  readonly metrics: Readonly<Partial<Record<ProfileAttestableMetric, ProfileMetricContract>>>
 }
 
 const CONTRACT_NAME = /^([a-z0-9_]+)-profile-capture@[1-9][0-9]*$/
@@ -150,7 +259,10 @@ function fail(contract: { captureContract?: unknown }, reason: string): never {
 }
 
 /** Structural validation; throws on the first violation. */
-export function assertProfileCaptureContract(contract: ProfileCaptureContract): void {
+export function assertProfileCaptureContract(
+  contract: ProfileCaptureContract,
+  derivations: ReadonlyMap<string, ProfileMetricDerivation> = PROFILE_METRIC_DERIVATIONS
+): void {
   if (contract.document !== PROFILE_CAPTURE_CONTRACT_DOCUMENT) fail(contract, 'unknown document')
   const name = CONTRACT_NAME.exec(contract.captureContract)
   if (!name) fail(contract, 'contract name must be <source_slug>-profile-capture@<n>')
@@ -180,6 +292,15 @@ export function assertProfileCaptureContract(contract: ProfileCaptureContract): 
       fail(contract, `endpoint ${endpoint.id} origin must be a bare https origin`)
     }
     if (!endpoint.pathname.startsWith('/')) fail(contract, `endpoint ${endpoint.id} pathname`)
+    const placeholders = endpoint.pathname.split(PROFILE_ENDPOINT_TRADER_PLACEHOLDER).length - 1
+    if (
+      placeholders > 1 ||
+      (placeholders === 1 &&
+        !endpoint.pathname.split('/').includes(PROFILE_ENDPOINT_TRADER_PLACEHOLDER)) ||
+      /[{}]/.test(endpoint.pathname.split(PROFILE_ENDPOINT_TRADER_PLACEHOLDER).join(''))
+    ) {
+      fail(contract, `endpoint ${endpoint.id} pathname placeholder is malformed`)
+    }
     const route = `${endpoint.origin}${endpoint.pathname}`
     if (routes.has(route)) fail(contract, `endpoint ${endpoint.id} route is duplicated`)
     routes.add(route)
@@ -188,7 +309,7 @@ export function assertProfileCaptureContract(contract: ProfileCaptureContract): 
     fail(contract, 'at least one endpoint must be required')
   }
   const declared = Object.entries(contract.metrics) as Array<
-    [string, ProfileMetricFieldContract | undefined]
+    [string, ProfileMetricContract | undefined]
   >
   if (declared.length === 0) fail(contract, 'at least one metric is required')
   for (const [metric, field] of declared) {
@@ -200,6 +321,18 @@ export function assertProfileCaptureContract(contract: ProfileCaptureContract): 
     // A metric from an optional endpoint would make attestation depend on
     // whether that page happened to be fetched; keep evidence deterministic.
     if (!endpoint.required) fail(contract, `metric ${metric} must come from a required endpoint`)
+    if (isProfileMetricDerivation(field)) {
+      if (Object.keys(field).sort().join(',') !== 'derivation,endpoint') {
+        fail(contract, `metric ${metric} mixes a derivation with a field path`)
+      }
+      if (typeof field.derivation !== 'string' || !DERIVATION_NAME.test(field.derivation)) {
+        fail(contract, `metric ${metric} derivation name must be <id>@<n>`)
+      }
+      if (!derivations.has(field.derivation)) {
+        fail(contract, `metric ${metric} derivation ${field.derivation} is not registered`)
+      }
+      continue
+    }
     if (field.path.length === 0) fail(contract, `metric ${metric} path is empty`)
     for (const timeframe of contract.timeframes) {
       if (resolveProfileMetricPath(field.path, timeframe) === null) {
@@ -211,8 +344,9 @@ export function assertProfileCaptureContract(contract: ProfileCaptureContract): 
 
 /**
  * The path of a metric for one timeframe, or null when a `byTimeframe` step
- * names no (or an empty) key for it or a `last` step is malformed. `last`
- * steps stay symbolic; the capture resolves them against the payload.
+ * names no (or an empty) key for it or a `last` / `matchTimeframe` step is
+ * malformed. `last` and `matchTimeframe` steps stay symbolic; the capture
+ * resolves them against the payload.
  */
 export function resolveProfileMetricPath(
   path: readonly ProfilePathSegment[],
@@ -230,6 +364,15 @@ export function resolveProfileMetricPath(
       resolved.push({ last: true })
       continue
     }
+    if (isProfileMatchTimeframeSegment(segment)) {
+      // Exactly { matchTimeframe: '<key>' }: anything else is a malformed step.
+      const key = segment.matchTimeframe
+      if (Object.keys(segment).length !== 1 || typeof key !== 'string' || key.length === 0) {
+        return null
+      }
+      resolved.push({ match: { key, value: timeframe } })
+      continue
+    }
     const keys = Object.keys(segment.byTimeframe)
     const key = segment.byTimeframe[String(timeframe) as '7' | '30' | '90']
     if (
@@ -245,8 +388,11 @@ export function resolveProfileMetricPath(
 }
 
 /** The sha256 the registration migration inserts as contract_sha256. */
-export function profileCaptureContractSha256(contract: ProfileCaptureContract): string {
-  assertProfileCaptureContract(contract)
+export function profileCaptureContractSha256(
+  contract: ProfileCaptureContract,
+  derivations: ReadonlyMap<string, ProfileMetricDerivation> = PROFILE_METRIC_DERIVATIONS
+): string {
+  assertProfileCaptureContract(contract, derivations)
   return strictCanonicalSha256(contract)
 }
 
@@ -303,6 +449,8 @@ export const PROFILE_CAPTURE_CONTRACTS: ReadonlyMap<string, ProfileCaptureContra
     OKX_SPOT_PROFILE_CAPTURE,
     TOOBIT_FUTURES_PROFILE_CAPTURE,
     BITGET_CFD_PROFILE_CAPTURE,
+    BITGET_BOTS_FUTURES_PROFILE_CAPTURE,
+    BITGET_BOTS_SPOT_PROFILE_CAPTURE,
     MEXC_FUTURES_PROFILE_CAPTURE,
   ].map((contract) => [contract.sourceSlug, contract])
 )

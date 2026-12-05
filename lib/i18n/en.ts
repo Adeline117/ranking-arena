@@ -5608,9 +5608,9 @@ const en = {
   recordProvenanceSourceAsOf: 'source data as of',
   recordProvenanceObservedAt: 'Arena captured',
   recordProvenanceUnknown: 'unknown',
-  provenanceTracked: 'Tracked',
+  provenanceTracked: 'Exchange public data',
   provenanceTrackedTip:
-    'Metrics come from the exchange’s public leaderboard. A separate private CEX connection does not verify, change, or publish this profile.',
+    'These numbers are taken from the exchange’s public leaderboard page. They have not been verified against the trader’s own account.',
   provenanceVerified: 'Verified',
   provenanceVerifiedTip:
     'Direct-account data published only after a reviewed identity mapping; the displayed as-of time governs freshness.',
@@ -5695,8 +5695,9 @@ const en = {
   recordsRefreshFailed: 'Refresh failed. Showing the records already loaded.',
   historyCompletenessPartialTitle: 'Partial history',
   historyCompletenessPartialDescription: 'Preview only; not used in rankings.',
-  historyCompletenessUnknownTitle: 'History completeness unknown',
-  historyCompletenessUnknownDescription: 'These records are not used in rankings.',
+  historyCompletenessUnknownTitle: 'May not be the full history',
+  historyCompletenessUnknownDescription:
+    'We cannot confirm this list is complete. Shown for reference; not used in rankings.',
   assetPreference: 'Asset Preference',
   assetOther: 'Other',
   metaLastTrade: 'Last trade',
@@ -6157,6 +6158,21 @@ const en = {
   methodologySec2Title: 'Update Frequency',
   methodologySec2List:
     'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
+  methodologyAccuracyTitle: 'Accuracy Spot Check',
+  methodologyAccuracyIntro:
+    'Ranking figures are taken from each exchange’s public leaderboard and refreshed every few hours, so they will differ from what the exchange page shows at this moment. We periodically compare published figures with the current values from the exchanges’ public interfaces. The latest result is below.',
+  methodologyAccuracyDate:
+    'Checked on {date} (UTC): {sampled} trader-and-period pairs sampled, {compared} compared.',
+  methodologyAccuracyUnitNone: 'No unit errors found (no value was 100 times off).',
+  methodologyAccuracyUnitSome: '{unitErrors} values were 100 times off (unit errors).',
+  methodologyAccuracyList:
+    '{signTraders} traders had a sign opposite to the exchange’s; these were isolated cases, not a pattern.\nStrict agreement (within about 2%): ROI {roiMatch}%, PnL {pnlMatch}%. No source reached our {target}% target.\nThe main cause is timing: the sampled rows were {ageMin}–{ageMax} hours older than the exchange reading (median {ageMedian} hours).\nCounting differences inside the exchange’s own recent range, ROI {roiNotMismatch}% and PnL {pnlNotMismatch}% were not judged a mismatch.',
+  methodologyAccuracyVerified: 'Fully checked ({count}): {list}',
+  methodologyAccuracyPartial: 'Partly checked ({count}): {list}',
+  methodologyAccuracyUnverified:
+    'Could not be checked ({count}): {list}. Not checked does not mean passed.',
+  methodologyAccuracyScope:
+    'This check shows that figures were not altered on the way from the exchange to the ranking. It does not show that every metric is defined the way you may expect. For example, OKX’s win rate is the share of profitable days, not of winning trades.',
   methodologySec3Title: 'Arena Score Algorithm (0-100)',
   methodologySec3Intro:
     'The Arena Score is a composite rating designed to measure risk-adjusted performance across exchanges. It consists of two primary components:',
@@ -6307,7 +6323,7 @@ const en = {
     'We only publish rankings after the latest exchange data passes verification. Please check back shortly.',
   rankingsEmptyPeriodTitle: 'No ranked traders for this period yet',
   pricingLifetimeMemberLabel: 'You have Lifetime Pro',
-  historyVerificationTitle: 'Historical data under verification',
+  historyVerificationTitle: 'Historical data is not published yet. It is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
   rankingSearchElsewhereTitle: 'No match on this page. Matching traders across Arena:',

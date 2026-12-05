@@ -15,7 +15,6 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { formatMoney } from '@/lib/utils/money'
 import { PnlCalendarHeatmap } from '@/app/components/trader/charts/PnlCalendarHeatmap'
 import type { ServingCurrency } from '@/lib/data/serving/types'
-import type { OnchainEnrichmentState } from '@/app/(app)/trader/[handle]/hooks/useOnchainEnrichTrigger'
 import {
   shapeTokenDistribution,
   shapeTopTokens,
@@ -64,6 +63,13 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
     </Box>
   )
 }
+
+/**
+ * State of an on-demand enrichment request, when a caller runs one. No caller
+ * does while the on-demand endpoint is retired; the section then renders from
+ * `extras` alone.
+ */
+export type OnchainEnrichmentState = 'idle' | 'loading' | 'unavailable' | 'failed'
 
 export interface OnchainInsightsProps {
   extras: Record<string, unknown>

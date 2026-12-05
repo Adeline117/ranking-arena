@@ -59,6 +59,40 @@ describe('parseBtccLeaderboardPage', () => {
     expect(raw.followNum).toBe(2861)
     expect(raw.maxBackRate).toBe(5676.0) // basis points on the BOARD only
   })
+
+  it('lifts the current copier count, zeros included (#953)', () => {
+    const rows = parseBtccLeaderboardPage(fixture('trader-page-p1.json'), ctx).rows
+    expect(rows.map((row) => row.headlineCopierCount)).toEqual([0, 2861, 32])
+
+    // The board value is the profile's own copier count, and the size of the
+    // follower list — not the 3000 cap, not the lifetime total (7193).
+    const profile = parseBtccProfile(
+      {
+        info: fixture('info.json'),
+        profitInfo: fixture('profit-info.json'),
+        gain: fixture('gain-7.json'),
+        timeframe: 7,
+      },
+      ctx
+    )
+    const followers = fixture('followers-p1.json') as { total: number }
+    expect(rows[1].exchangeTraderId).toBe('1941565')
+    expect(profile.stats[0].copierCount).toBe(rows[1].headlineCopierCount)
+    expect(followers.total).toBe(rows[1].headlineCopierCount)
+    expect(profile.stats[0].extras).toMatchObject({
+      copier_limit: 3000,
+      total_copiers_history: 7193,
+    })
+  })
+
+  it('leaves the copier count empty when the row does not report one', () => {
+    const payload = fixture('trader-page-p1.json') as { rows: Array<Record<string, unknown>> }
+    payload.rows[0].followNum = null
+    delete payload.rows[1].followNum
+    payload.rows[2].followNum = ''
+    const rows = parseBtccLeaderboardPage(payload, ctx).rows
+    expect(rows.map((row) => row.headlineCopierCount)).toEqual([null, null, null])
+  })
 })
 
 describe('parseBtccProfile', () => {
