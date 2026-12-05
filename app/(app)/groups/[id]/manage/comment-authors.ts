@@ -1,3 +1,5 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+
 /**
  * Comments store their author as `user_id`. These two steps turn stored rows
  * into the rows the manage page renders, with the author's handle attached.
@@ -36,4 +38,29 @@ export function withCommentAuthors(
     ...comment,
     author_handle: known.get(user_id)?.handle ?? null,
   }))
+}
+
+const MANAGE_COMMENTS_LIMIT = 100
+
+/**
+ * The newest comments under the given posts that a moderator should see:
+ * soft-deleted ones are excluded. Resolves like any PostgREST read
+ * (`{ data, error }`), so the caller's failure handling applies.
+ */
+export function fetchVisibleGroupComments(supabase: SupabaseClient, postIds: readonly string[]) {
+  return supabase
+    .from('comments')
+    .select('id, content, user_id, created_at, post_id')
+    .in('post_id', [...postIds])
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false })
+    .limit(MANAGE_COMMENTS_LIMIT)
+}
+
+/** Profiles of comment authors that are not group members. */
+export function fetchCommentAuthorProfiles(supabase: SupabaseClient, userIds: readonly string[]) {
+  return supabase
+    .from('user_profiles')
+    .select('id, handle, avatar_url')
+    .in('id', [...userIds])
 }

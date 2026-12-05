@@ -58,6 +58,8 @@ import {
   type GroupAuditActivity,
 } from './activity-log-client'
 import {
+  fetchCommentAuthorProfiles,
+  fetchVisibleGroupComments,
   unresolvedCommentAuthorIds,
   withCommentAuthors,
   type StoredComment,
@@ -532,15 +534,7 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
                 .maybeSingle()
             : Promise.resolve({ data: null, error: null }),
           postIds.length > 0
-            ? supabase
-                .from('comments')
-                // Comments store their author as user_id; author_handle is
-                // not written on insert. Soft-deleted comments stay hidden.
-                .select('id, content, user_id, created_at, post_id')
-                .in('post_id', postIds)
-                .is('deleted_at', null)
-                .order('created_at', { ascending: false })
-                .limit(100)
+            ? fetchVisibleGroupComments(supabase, postIds)
             : Promise.resolve({ data: [], error: null }),
         ])
         if (!requestIsCurrent()) return
@@ -590,10 +584,10 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
         // member lookup above did not already return.
         const unresolvedAuthorIds = unresolvedCommentAuthorIds(commentRows, profileMap)
         if (unresolvedAuthorIds.length > 0) {
-          const commentAuthorsResult = await supabase
-            .from('user_profiles')
-            .select('id, handle, avatar_url')
-            .in('id', unresolvedAuthorIds)
+          const commentAuthorsResult = await fetchCommentAuthorProfiles(
+            supabase,
+            unresolvedAuthorIds
+          )
           if (!requestIsCurrent()) return
           assertGroupManageQueriesSucceeded([commentAuthorsResult])
           for (const profile of commentAuthorsResult.data || []) {
