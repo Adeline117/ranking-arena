@@ -6149,6 +6149,19 @@ const en = {
   methodologySec2Title: 'Update Frequency',
   methodologySec2List:
     'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
+  methodologyAccuracyTitle: 'Accuracy Spot Check',
+  methodologyAccuracyIntro:
+    'Ranking figures are taken from each exchange’s public leaderboard and refreshed every few hours, so they will differ from what the exchange page shows at this moment. We periodically compare published figures with the current values from the exchanges’ public interfaces. The latest result is below.',
+  methodologyAccuracyDate:
+    'Checked on {date} (UTC): {sampled} trader-and-period pairs sampled, {compared} compared.',
+  methodologyAccuracyList:
+    'No unit errors found (no value was 100 times off).\n{signTraders} traders had a sign opposite to the exchange’s; these were isolated cases, not a pattern.\nStrict agreement (within about 2%): ROI {roiMatch}%, PnL {pnlMatch}%. No source reached our {target}% target.\nThe main cause is timing: the sampled rows were {ageMin}–{ageMax} hours older than the exchange reading (median {ageMedian} hours).\nCounting differences inside the exchange’s own recent range, ROI {roiNotMismatch}% and PnL {pnlNotMismatch}% were not judged a mismatch.',
+  methodologyAccuracyVerified: 'Fully checked ({count}): {list}',
+  methodologyAccuracyPartial: 'Partly checked ({count}): {list}',
+  methodologyAccuracyUnverified:
+    'Could not be checked ({count}): {list}. Not checked does not mean passed.',
+  methodologyAccuracyScope:
+    'This check shows that figures were not altered on the way from the exchange to the ranking. It does not show that every metric is defined the way you may expect. For example, OKX’s win rate is the share of profitable days, not of winning trades.',
   methodologySec3Title: 'Arena Score Algorithm (0-100)',
   methodologySec3Intro:
     'The Arena Score is a composite rating designed to measure risk-adjusted performance across exchanges. It consists of two primary components:',

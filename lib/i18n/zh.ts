@@ -5990,6 +5990,18 @@ const zh = {
   methodologySec2Title: '更新频率',
   methodologySec2List:
     'CEX 数据：通常每 3-6 小时刷新\nDEX 数据：通常每 4 小时刷新\n排行榜：基于各来源最新可用数据计算，每位交易员都标注最近更新时间\n过期阈值：超过 48 小时（CEX）或 72 小时（DEX）的数据将被排除在综合评分计算之外',
+  methodologyAccuracyTitle: '准确性抽查',
+  methodologyAccuracyIntro:
+    '榜单数字取自各交易所的公开榜单，每隔数小时更新一次，所以和你此刻在交易所页面上看到的数值会有差异。我们定期把榜单上的数字与交易所公开接口的当前值逐项对比，下面是最近一次的结果。',
+  methodologyAccuracyDate:
+    '抽查日期：{date}（UTC）。抽样 {sampled} 组“交易员×周期”，完成比对 {compared} 组。',
+  methodologyAccuracyList:
+    '没有发现单位错误（没有任何数值相差 100 倍）。\n正负号与交易所相反的有 {signTraders} 名交易员，属于个别情况，没有成片出现。\n严格一致（差异约在 2% 以内）：收益率 {roiMatch}%，盈亏 {pnlMatch}%。没有任何来源达到我们设定的 {target}% 目标。\n主要原因是时间差：被抽到的榜单数据比交易所读数早 {ageMin}–{ageMax} 小时（中位 {ageMedian} 小时）。\n算上差异在交易所自身近期波动范围内的，收益率 {roiNotMismatch}%、盈亏 {pnlNotMismatch}% 没有被判为不一致。',
+  methodologyAccuracyVerified: '完成核对的来源（{count} 个）：{list}',
+  methodologyAccuracyPartial: '只核对了一部分（{count} 个）：{list}',
+  methodologyAccuracyUnverified: '未能核对（{count} 个）：{list}。未能核对不代表通过。',
+  methodologyAccuracyScope:
+    '这项抽查说明的是数字从交易所到榜单的过程中没有被弄错，不代表每个指标的计算口径都和你理解的一样。例如 OKX 的胜率是盈利天数占比，而不是按单笔交易计算。',
   methodologySec3Title: 'Arena Score 算法 (0-100)',
   methodologySec3Intro:
     'Arena Score 是一个综合评分，旨在衡量跨交易所的风险调整绩效。它由两个主要部分组成：',

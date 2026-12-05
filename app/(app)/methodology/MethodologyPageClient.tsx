@@ -6,12 +6,15 @@ import { tokens } from '@/lib/design-tokens'
 import { Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { ARENA_CONFIG, ARENA_V4_CONFIG } from '@/lib/utils/arena-score'
+import { ACCURACY_SPOT_CHECK, spotCheckPercent } from '@/lib/rankings/accuracy-spot-check-summary'
+import { exchangeDisplayName } from '@/app/components/trader/exchange-display-name'
 
 /* ---------- shared section model (stable, language-independent ids) ---------- */
 
 const SECTIONS: { id: string; titleKey: string }[] = [
   { id: 'data-sources', titleKey: 'methodologySec1Title' },
   { id: 'update-frequency', titleKey: 'methodologySec2Title' },
+  { id: 'accuracy-check', titleKey: 'methodologyAccuracyTitle' },
   { id: 'arena-score', titleKey: 'methodologySec3Title' },
   { id: 'time-windows', titleKey: 'methodologySec4Title' },
   { id: 'normalization', titleKey: 'methodologySec5Title' },
@@ -143,6 +146,31 @@ function renderParagraphs(block: string): React.ReactNode {
   ))
 }
 
+/** Fill `{name}` placeholders of a dictionary template. */
+function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in values ? String(values[name]) : match
+  )
+}
+
+const SOURCE_SUFFIX_TYPE_KEY: Record<string, string> = {
+  futures: 'exchangePageTypeFutures',
+  spot: 'exchangePageTypeSpot',
+  web3: 'exchangePageTypeDefi',
+}
+
+/** "Binance (Futures)" for `binance_futures`; two boards of one exchange stay distinct. */
+function spotCheckSourceLabel(platform: string, t: (key: string) => string): string {
+  const name = exchangeDisplayName(platform) ?? platform
+  const suffix = platform.split('_').pop() ?? ''
+  const type = SOURCE_SUFFIX_TYPE_KEY[suffix]
+    ? t(SOURCE_SUFFIX_TYPE_KEY[suffix])
+    : suffix === 'cfd'
+      ? 'CFD'
+      : ''
+  return type ? `${name} (${type})` : name
+}
+
 function renderList(block: string, style?: React.CSSProperties): React.ReactNode {
   return (
     <ul style={{ ...listStyle, ...style }}>
@@ -263,6 +291,64 @@ export default function MethodologyPageClient() {
         </Text>
         <div style={bodyStyle}>
           <div style={calloutStyle}>{renderList(t('methodologySec2List'), { marginTop: 0 })}</div>
+        </div>
+      </section>
+
+      {/* Accuracy spot check (#954) — figures from docs/ACCURACY_SPOT_CHECK.md */}
+      <section style={sectionStyle}>
+        <Text as="h2" id="accuracy-check" size="2xl" weight="semibold" style={headingStyle}>
+          {t('methodologyAccuracyTitle')}
+        </Text>
+        <div style={bodyStyle} data-testid="methodology-accuracy">
+          <p>{t('methodologyAccuracyIntro')}</p>
+          <p style={{ marginTop: tokens.spacing[3] }}>
+            {fill(t('methodologyAccuracyDate'), {
+              date: ACCURACY_SPOT_CHECK.date,
+              sampled: ACCURACY_SPOT_CHECK.sampled,
+              compared: ACCURACY_SPOT_CHECK.compared,
+            })}
+          </p>
+          {renderList(
+            fill(t('methodologyAccuracyList'), {
+              signTraders: ACCURACY_SPOT_CHECK.oppositeSignTraders,
+              roiMatch: spotCheckPercent(
+                ACCURACY_SPOT_CHECK.roiMatched,
+                ACCURACY_SPOT_CHECK.compared
+              ),
+              pnlMatch: spotCheckPercent(
+                ACCURACY_SPOT_CHECK.pnlMatched,
+                ACCURACY_SPOT_CHECK.compared
+              ),
+              target: ACCURACY_SPOT_CHECK.targetPercent,
+              ageMin: ACCURACY_SPOT_CHECK.ageHours.min,
+              ageMax: ACCURACY_SPOT_CHECK.ageHours.max,
+              ageMedian: ACCURACY_SPOT_CHECK.ageHours.median,
+              roiNotMismatch: spotCheckPercent(
+                ACCURACY_SPOT_CHECK.roiNotMismatched,
+                ACCURACY_SPOT_CHECK.compared
+              ),
+              pnlNotMismatch: spotCheckPercent(
+                ACCURACY_SPOT_CHECK.pnlNotMismatched,
+                ACCURACY_SPOT_CHECK.compared
+              ),
+            })
+          )}
+          {/* Three separate lists: never one merged "sources checked" total. */}
+          {(
+            [
+              ['methodologyAccuracyVerified', ACCURACY_SPOT_CHECK.verified],
+              ['methodologyAccuracyPartial', ACCURACY_SPOT_CHECK.partial],
+              ['methodologyAccuracyUnverified', ACCURACY_SPOT_CHECK.unverified],
+            ] as const
+          ).map(([key, platforms]) => (
+            <p key={key} data-accuracy-group={key} style={{ marginTop: tokens.spacing[3] }}>
+              {fill(t(key), {
+                count: platforms.length,
+                list: platforms.map((platform) => spotCheckSourceLabel(platform, t)).join(', '),
+              })}
+            </p>
+          ))}
+          <p style={{ marginTop: tokens.spacing[3] }}>{t('methodologyAccuracyScope')}</p>
         </div>
       </section>
 
