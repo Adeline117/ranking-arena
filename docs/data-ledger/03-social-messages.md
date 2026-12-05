@@ -318,6 +318,7 @@
 
 - 现象：`loadRecommendedGroupsSSR` 用管理员客户端（绕过行级权限）直接按成员数取前 8，没有 `dissolved_at is null` 和可见性条件，结果缓存 600 秒。同样用途的 `/api/groups` 和详情页「相关群组」都显式加了这两个条件，并在注释里说明原因。
 - 证据：`app/(app)/groups/page.tsx:75-83,86-91`；对照 `app/api/groups/route.ts:52-63`、`app/(app)/groups/[id]/page.tsx:527-533`。
+- 复核补充（2026-12-04）：数据库枚举 `group_visibility` 目前只有 `open`、`apply` 两个值（`lib/supabase/database.types.ts`），所以今天实际会漏出的只有已解散的群；可见性条件是为将来新增私密类型预留的。修复见 #978。
 - 根源解法：抽一个「可发现群组」查询函数，7 处实现（见 C-16）全部改用它。
 - 改动大小：小。
 
