@@ -101,7 +101,7 @@ LEGACY_PROXY_IMPORT_NOT_PUBLISHED` 与同样三层 `no-store`，不做 upstream 
   browser、import 或 host 工作。
 
 这是 source-only containment，不停止、不检查也不证明已部署 Cloudflare Worker、VPS
-proxy/scraper、host process、queue 或 schedule。它不涵盖单独封存的 worker
+proxy/scraper、host process、queue 或 schedule。它不涵盖单独界定的 worker
 `avatar-mirror` 或下方单独封存的 avatar-proxy route；其他 avatar-related API path/helper、
 UI/read RPC、adapter 与未列 writer 仍须独立审查。
 
@@ -128,17 +128,19 @@ CRON_EXECUTION_NOT_PUBLISHED`。两条路径均带 `Cache-Control`、`CDN-Cache-
 `Vercel-CDN-Cache-Control` 三层 `no-store`，并在参数解析、数据库、logging 或 upstream fetch 前
 结束。该源码契约不停止、不检查也不证明已部署 host、external scheduler 或 healthcheck。
 此 handler 不涵盖单独的 avatar-proxy route、其他 avatar-related API path/helper、UI/read RPC、
-adapter 或未列 writer；单独的 worker `avatar-mirror` source hold 不扩大该 handler 的结论。
+adapter 或未列 writer；单独的 worker `avatar-mirror` boundary 不扩大该 handler 的结论。
 
-### V1 avatar-mirror worker source boundary
+### Avatar-mirror worker boundary
 
-checked-in `avatar-mirror` worker execution 已单独 source-only retired：processor 为 no-op，
-scheduler 不再生产 avatar-mirror job；legacy queued avatar-mirror job 在 `route()` 内以 no-op 返回，
-早于该 handler 调用 `getConnection()`、获取 per-job source lease 或加载 processor。这不声称外围
-worker 或 BullMQ 尚未建立或使用 shared Redis，或尚未获取 job lock。该源码边界不停止、不检查也不
-证明已运行的 worker、Redis、host process 或 schedule 已停止。
-它不扩大单独的 avatar-proxy boundary，也不涵盖其他 avatar-related API path/helper、UI/read RPC、
-adapter 或未列 writer。
+checked-in `avatar-mirror` worker job 已恢复为有界镜像任务（#951），不再是 no-op：每小时
+一次、仅主节点、由全局租约保证单实例；它只读取公开榜单视图 `public.public_ranked_leaderboard` 的
+7D/30D/90D 榜单，按最佳排名从前往后，每次最多 `AVATAR_MIRROR_BATCH` 个，把交易所头像写入
+`trader-avatars` Storage bucket，并写入 `arena.traders.avatar_url_mirror`。下载只走 https 与
+`lib/ingest/avatar-mirror-policy.ts` 的精确主机白名单，经 `lib/utils/safe-fetch.ts`；交易所默认头像
+不镜像，已有镜像的交易员不再选中。worker 环境未设置 `AVATAR_MIRROR_ENABLED=1` 时，processor 不读库、
+不下载、不写入。该源码契约不证明已部署 worker 运行的是本版本、已设置该开关或已注册该 schedule。
+单独的 avatar-proxy route 仍为 `410`，不因此重新开放；其他 avatar-related API path/helper、
+UI/read RPC、adapter 与未列 writer 不在此 worker boundary 内。
 
 ---
 

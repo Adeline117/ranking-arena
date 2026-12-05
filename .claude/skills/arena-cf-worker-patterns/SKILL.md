@@ -1,4 +1,4 @@
-# Arena CF Worker, Avatar-Proxy, Avatar-Backfill, and Avatar-Mirror Containment — V1 NO-GO
+# Arena CF Worker, Avatar-Proxy, Avatar-Backfill Containment and Avatar-Mirror Boundary — V1 NO-GO
 
 This skill is a report-only source-review aid during V1. It does not authorize a
 Cloudflare deployment, dashboard/API access, credential use, route invocation, proxy
@@ -32,16 +32,24 @@ preserves that anonymous response contract; it does not authorize upstream proxy
 Registered helpers and known UI/OG consumers no longer generate a proxy request: a
 proxy-required origin without a mirror falls back to local, inline, or default behavior.
 
-Treat the checked-in `avatar-mirror` worker execution as separately source-only retired:
-its processor is a no-op, its scheduler no longer produces avatar-mirror jobs, and a
-legacy queued avatar-mirror job returns as a no-op within `route()` before that handler
-calls `getConnection()`, acquires its per-job source lease, or loads a processor. Do
-not infer that the surrounding worker or BullMQ has not already established or used
-shared Redis, or acquired a job lock. Do not treat this as a worker-operation procedure.
+The checked-in `avatar-mirror` worker job is a bounded mirror again (#951), no longer a
+no-op. An hourly, local-only schedule behind a global lease copies exchange avatars of
+traders on the public 7D/30D/90D boards (`public.public_ranked_leaderboard`, best rank
+first, at most `AVATAR_MIRROR_BATCH` per run) into the `trader-avatars` Storage bucket
+and writes `arena.traders.avatar_url_mirror`. It downloads only over https from the
+exact-host allowlist in `lib/ingest/avatar-mirror-policy.ts` through
+`lib/utils/safe-fetch.ts`, skips exchange default avatars, and never selects a trader
+that already has a mirror. The processor reads, downloads, and writes nothing unless
+the worker environment sets `AVATAR_MIRROR_ENABLED=1`. This checked-in contract does
+not prove that a deployed worker runs this revision, has the flag set, or has the
+schedule registered. The separate avatar-proxy route stays a `410` and is not reopened
+by it; other avatar-related API paths/helpers, UI/read RPCs, adapters, and unlisted
+writers remain outside this worker boundary.
+Do not treat this as a worker-operation procedure or as permission to set the flag.
 
 These are checked-in source contracts, not evidence that an external Worker, route,
 proxy, host, queue, Redis, external scheduler, or healthcheck is deployed, stopped, or
-healthy. In particular, the avatar-mirror hold cannot stop, inspect, or prove an
+healthy. In particular, the avatar-mirror boundary cannot start, stop, inspect, or prove an
 already-running worker, Redis, host process, or schedule. The avatar-proxy hold cannot
 clear old CDN cache, stop older deployed code, or prove external state.
 
@@ -62,8 +70,8 @@ entries plus these historical script entrypoints:
 The scripts report `RETIRED` and exit `2` before proxy, browser, import, or host work.
 Do not generalize this list into a claim that all source writers have been closed. The
 separate avatar-backfill tombstone covers only its canonical/rewrite-alias handler, and
-the separately retired avatar-mirror worker covers only its processor, scheduler, and
-legacy queued-job behavior. The separate avatar-proxy hold covers only `GET
+the separately bounded avatar-mirror worker covers only its processor, schedule, and
+download policy. The separate avatar-proxy hold covers only `GET
 /api/avatar`, its `/api/v1/avatar` rewrite alias, and the documented helper/UI/OG
 fallback contract. It does not mean avatar browser/network activity is zero: existing
 Supabase mirrors and direct allowed raw-avatar URLs may still render; other

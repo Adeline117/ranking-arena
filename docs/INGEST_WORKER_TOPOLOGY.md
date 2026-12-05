@@ -57,7 +57,7 @@ Cloudflare Worker returns fixed `410 LEGACY_PROXY_IMPORT_NOT_PUBLISHED` with the
 headers and no upstream fetch. The named scripts report `RETIRED` and exit `2` before
 proxy, browser, import, or host work. This does not stop, inspect, or prove a deployed
 VPS proxy/scraper, Cloudflare Worker, host process, queue, or external schedule. It
-does not include the separately retired `avatar-mirror` worker or the separate
+does not include the separately bounded `avatar-mirror` worker or the separate
 avatar-proxy route below. Other avatar-related API paths/helpers, UI/read RPCs,
 adapters, and unlisted writers remain outside this proxy/import review.
 
@@ -82,18 +82,22 @@ responses carry three `no-store` headers and return before parameter parsing, da
 logging, or upstream fetch. This is not evidence that a host, external scheduler, or
 healthcheck is deployed, stopped, or healthy. The separate avatar-proxy route, other
 avatar-related API paths/helpers, UI/read RPCs, adapters, and unlisted writers remain
-outside this handler's bounded review; its separate `avatar-mirror` worker hold does
-not change that route scope.
+outside this handler's bounded review; the separate `avatar-mirror` worker boundary
+does not change that route scope.
 
-The checked-in `avatar-mirror` worker execution is separately source-only retired: the
-processor is a no-op, its scheduler no longer produces avatar-mirror jobs, and a legacy
-queued avatar-mirror job returns as a no-op within `route()` before that handler calls
-`getConnection()`, acquires its per-job source lease, or loads a processor. This makes
-no claim that the surrounding worker or BullMQ has not already established or used
-shared Redis, or acquired a job lock. It cannot stop, inspect, or prove an
-already-running worker, Redis, host process, or schedule. It does not classify
-the separate avatar-proxy route or other avatar-related API paths/helpers, UI/read
-RPCs, adapters, or unlisted writers.
+The checked-in `avatar-mirror` worker job is a bounded mirror again (#951), no longer a
+no-op. An hourly, local-only schedule behind a global lease copies exchange avatars of
+traders on the public 7D/30D/90D boards (`public.public_ranked_leaderboard`, best rank
+first, at most `AVATAR_MIRROR_BATCH` per run) into the `trader-avatars` Storage bucket
+and writes `arena.traders.avatar_url_mirror`. It downloads only over https from the
+exact-host allowlist in `lib/ingest/avatar-mirror-policy.ts` through
+`lib/utils/safe-fetch.ts`, skips exchange default avatars, and never selects a trader
+that already has a mirror. The processor reads, downloads, and writes nothing unless
+the worker environment sets `AVATAR_MIRROR_ENABLED=1`. This checked-in contract does
+not prove that a deployed worker runs this revision, has the flag set, or has the
+schedule registered. The separate avatar-proxy route stays a `410` and is not reopened
+by it; other avatar-related API paths/helpers, UI/read RPCs, adapters, and unlisted
+writers remain outside this worker boundary.
 
 Arena's ingest fleet is designed to serve customer-facing ranking freshness from two
 nodes sharing one Supabase database and Upstash Redis. A source's
