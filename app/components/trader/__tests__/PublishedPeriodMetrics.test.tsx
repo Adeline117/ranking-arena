@@ -82,6 +82,37 @@ describe('PublishedPeriodMetrics (#954)', () => {
     expect(cell('pnl', 90)).not.toHaveTextContent('$')
   })
 
+  it('shows no figures for a period the trader did not trade in, and says so', () => {
+    render(
+      <PublishedPeriodMetrics
+        t={t}
+        idleWindows={['7D']}
+        entries={[entry(7, { rank: 998, headlineRoi: 0 }), entry(90)]}
+      />
+    )
+
+    for (const metric of ['rank', 'roi', 'pnl', 'win', 'mdd']) {
+      expect(cell(metric, 7)).toHaveTextContent('—')
+    }
+    const table = screen.getByTestId('published-period-metrics')
+    expect(table).not.toHaveTextContent('#998')
+    expect(table.querySelector('[data-idle-period="7"]')).toHaveTextContent('No trades')
+    expect(table.querySelector('[data-idle-period="90"]')).toBeNull()
+    expect(cell('roi', 90)).toHaveTextContent('+25.5')
+  })
+
+  it('labels a profitable-days win rate per value and leaves a per-trade one plain', () => {
+    render(
+      <PublishedPeriodMetrics
+        t={t}
+        entries={[entry(30, { extras: { mdd: 5, win_rate_basis: 'profitable_days' } }), entry(90)]}
+      />
+    )
+
+    expect(cell('win', 30)?.querySelector('[data-win-rate-basis]')).not.toBeNull()
+    expect(cell('win', 90)?.querySelector('[data-win-rate-basis]')).toBeNull()
+  })
+
   it('renders nothing without a verified period or before the dictionary has loaded', () => {
     const none = render(
       <PublishedPeriodMetrics t={t} entries={[entry(90, { rankingVisibility: 'unknown' })]} />

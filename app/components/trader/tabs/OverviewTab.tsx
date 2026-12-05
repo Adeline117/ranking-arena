@@ -148,6 +148,8 @@ export interface OverviewTabProps {
    * just a notice (#954).
    */
   publishedEntries?: TraderFirstScreen['entries']
+  /** Windows ('7D'…) the trader did not trade in; those columns show no figures. */
+  publishedIdleWindows?: readonly string[] | null
   /** The source publishes order records: show the recent-trades preview. */
   recentTradesEnabled?: boolean
   /** Opens another tab (the recent-trades preview links to Stats). */
@@ -175,6 +177,7 @@ export const OverviewTab = React.memo(function OverviewTab({
   claimedUser,
   historyUnderVerification = false,
   publishedEntries,
+  publishedIdleWindows,
   recentTradesEnabled = false,
   onTabChange,
 }: OverviewTabProps) {
@@ -255,7 +258,11 @@ export const OverviewTab = React.memo(function OverviewTab({
               // equity/drawdown/returns charts. The tab opens with what is
               // published — the latest trades (NULL-collapses when none).
               <>
-                <PublishedPeriodMetrics entries={publishedEntries} t={t} />
+                <PublishedPeriodMetrics
+                  entries={publishedEntries}
+                  idleWindows={publishedIdleWindows}
+                  t={t}
+                />
                 <RecentActivityCard
                   source={data.source}
                   exchangeTraderId={data.source_trader_id}

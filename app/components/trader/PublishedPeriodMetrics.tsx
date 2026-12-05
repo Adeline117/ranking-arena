@@ -19,13 +19,15 @@ import { tokens } from '@/lib/design-tokens'
 import { NULL_DISPLAY, formatDrawdown, formatROI } from '@/lib/utils/format'
 import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
+import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
+import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
 
 type Entry = TraderFirstScreen['entries'][number]
 
 const PERIODS = [
-  { timeframe: 7, labelKey: 'days7' },
-  { timeframe: 30, labelKey: 'days30' },
-  { timeframe: 90, labelKey: 'days90' },
+  { timeframe: 7, labelKey: 'days7', window: '7D' },
+  { timeframe: 30, labelKey: 'days30', window: '30D' },
+  { timeframe: 90, labelKey: 'days90', window: '90D' },
 ] as const
 
 const finite = (value: unknown): value is number =>
@@ -63,14 +65,26 @@ const HEAD_STYLE: CSSProperties = {
 
 export default function PublishedPeriodMetrics({
   entries,
+  idleWindows,
   t,
 }: {
   entries: readonly Entry[] | null | undefined
+  /**
+   * Windows ('7D' / '30D' / '90D') in which the trader did not trade. The
+   * ranking still carries a tail rank and zero ROI/PnL for such a window; the
+   * header hides them and says so, and this table does the same.
+   */
+  idleWindows?: readonly string[] | null
   t: (key: string) => string
 }) {
   const byPeriod = PERIODS.map((period) => {
     const entry = entries?.find((candidate) => candidate.timeframe === period.timeframe)
-    return { ...period, entry: entry?.rankingVisibility === 'verified' ? entry : null }
+    const idle = Boolean(idleWindows?.includes(period.window))
+    return {
+      ...period,
+      idle,
+      entry: !idle && entry?.rankingVisibility === 'verified' ? entry : null,
+    }
   })
   if (!byPeriod.some((period) => period.entry)) return null
 
@@ -81,7 +95,7 @@ export default function PublishedPeriodMetrics({
   const rows: Array<{
     key: string
     label: string
-    cell: (entry: Entry) => { text: string; color?: string }
+    cell: (entry: Entry) => { text: string; color?: string; basis?: WinRateBasis | null }
   }> = [
     {
       key: 'rank',
@@ -113,6 +127,10 @@ export default function PublishedPeriodMetrics({
       label: t('winRate'),
       cell: (entry) => ({
         text: finite(entry.headlineWinRate) ? `${entry.headlineWinRate.toFixed(1)}%` : NULL_DISPLAY,
+        // OKX-style "profitable days" is not a per-trade rate; say so per value.
+        basis: finite(entry.headlineWinRate)
+          ? parseWinRateBasis(entry.extras.win_rate_basis)
+          : null,
       }),
     },
     {
@@ -152,6 +170,11 @@ export default function PublishedPeriodMetrics({
           {byPeriod.map((period) => (
             <span key={period.timeframe} role="columnheader" style={HEAD_STYLE}>
               {t(period.labelKey)}
+              {period.idle && (
+                <span data-idle-period={period.timeframe} style={{ display: 'block' }}>
+                  {t('publishedPeriodIdle')}
+                </span>
+              )}
             </span>
           ))}
         </div>
@@ -164,7 +187,9 @@ export default function PublishedPeriodMetrics({
               {row.label}
             </span>
             {byPeriod.map((period) => {
-              const value = period.entry ? row.cell(period.entry) : { text: NULL_DISPLAY }
+              const value: ReturnType<typeof row.cell> = period.entry
+                ? row.cell(period.entry)
+                : { text: NULL_DISPLAY }
               return (
                 <span
                   key={period.timeframe}
@@ -177,6 +202,7 @@ export default function PublishedPeriodMetrics({
                   }}
                 >
                   {value.text}
+                  <WinRateBasisQualifier basis={value.basis} t={t} short />
                 </span>
               )
             })}
