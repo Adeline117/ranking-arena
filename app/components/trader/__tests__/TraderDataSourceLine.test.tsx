@@ -66,6 +66,22 @@ describe('TraderDataSourceLine (#954)', () => {
     expect(line).not.toHaveTextContent('blofin_futures')
   })
 
+  it('finds the trader page of a serving slug through its public alias', () => {
+    render(
+      <TraderDataSourceLine
+        source="blofin_futures"
+        sourceAliases={['blofin']}
+        traderKey="77"
+        asOf={null}
+      />
+    )
+
+    expect(screen.getByRole('link', { name: /View on BloFin/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/copy-trade/details/77')
+    )
+  })
+
   it('renders nothing before the dictionary has loaded, never a bare key', () => {
     loaded = false
     const { container } = render(

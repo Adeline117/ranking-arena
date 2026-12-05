@@ -59,8 +59,14 @@ export default function TraderDataSourceLine({
   traderKey,
   handle,
   asOf,
+  sourceAliases,
 }: {
   source: string | null | undefined
+  /**
+   * Public names the page verified for the same account (a serving slug such
+   * as `blofin_futures` is `blofin` in the exchange URL map).
+   */
+  sourceAliases?: readonly string[] | null
   traderKey: string | null | undefined
   handle?: string | null
   asOf: string | null | undefined
@@ -83,7 +89,11 @@ export default function TraderDataSourceLine({
     .replace(/\s*[（(]\s*[）)]/, '')
 
   const dataTime = describeDataTime(asOf)
-  const url = traderOriginalPageUrl(source, traderKey ?? '', handle)
+  let url: string | null = null
+  for (const name of [source, ...(sourceAliases ?? [])]) {
+    url = traderOriginalPageUrl(name, traderKey ?? '', handle)
+    if (url) break
+  }
 
   return (
     <p

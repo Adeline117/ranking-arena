@@ -1730,6 +1730,7 @@ export default function TraderProfileClient({
                           exchange data time, and the trader's page there. */}
                       <TraderDataSourceLine
                         source={visibleSource}
+                        sourceAliases={visibleData.source_aliases}
                         traderKey={visibleTraderKey}
                         handle={visibleData.handle}
                         asOf={headerAccountMetrics.lastUpdated}
