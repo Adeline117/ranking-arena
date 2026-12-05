@@ -2,7 +2,8 @@
 
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
-import { EXCHANGE_NAMES, SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
+import { SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
+import { exchangeDisplayName, knownExchangeKey } from './exchange-display-name'
 import { getCopyTradeUrl, getDexUrl } from '@/lib/utils/copy-trade'
 import { describeDataTime } from '@/lib/utils/data-time'
 import { formatTimeAgo } from '@/lib/utils/date'
@@ -13,10 +14,13 @@ const TYPE_KEY = {
   web3: 'exchangePageTypeDefi',
 } as const
 
+const UNLIKELY_TRADER_KEY = '\u0000arena-no-such-trader\u0000'
+
 /**
  * The trader's own page on the exchange, or null. Some sources only have a
  * listing or home page in the URL map; that is not "the original page" for
- * this trader, so only a URL that names the trader qualifies.
+ * this trader. A URL qualifies only when it changes with the trader: the same
+ * lookup for a different trader must give a different address.
  */
 export function traderOriginalPageUrl(
   source: string,
@@ -24,11 +28,24 @@ export function traderOriginalPageUrl(
   handle?: string | null
 ): string | null {
   if (!traderKey) return null
-  const url =
-    getCopyTradeUrl(source, traderKey, handle ?? undefined) ?? getDexUrl(source, traderKey)
+  const build = (key: string, name?: string) =>
+    getCopyTradeUrl(source, key, name) ?? getDexUrl(source, key)
+  const url = build(traderKey, handle ?? undefined)
   if (!url) return null
-  const names = [traderKey, handle].filter((v): v is string => Boolean(v))
-  return names.some((name) => url.includes(name)) ? url : null
+  return url === build(UNLIKELY_TRADER_KEY, UNLIKELY_TRADER_KEY) ? null : url
+}
+
+/**
+ * Board type of a profile source. A serving slug states it in its suffix
+ * (`blofin_futures`, `okx_spot`); otherwise the configured exchange decides.
+ */
+function boardTypeOf(source: string): keyof typeof TYPE_KEY | null {
+  const slug = source.toLowerCase()
+  if (slug.endsWith('_futures')) return 'futures'
+  if (slug.endsWith('_spot')) return 'spot'
+  const key = knownExchangeKey(source)
+  const type = key ? SOURCE_TYPE_MAP[key] : undefined
+  return type && type in TYPE_KEY ? (type as keyof typeof TYPE_KEY) : null
 }
 
 /**
@@ -55,8 +72,10 @@ export default function TraderDataSourceLine({
   // The full dictionary loads after mount; never print a bare key meanwhile.
   if (boardTemplate === 'traderDataSourceBoard') return null
 
-  const name = EXCHANGE_NAMES[source] ?? source
-  const typeKey = TYPE_KEY[SOURCE_TYPE_MAP[source] as keyof typeof TYPE_KEY]
+  // A serving slug (`blofin_futures`) reads as its exchange, never the slug.
+  const name = exchangeDisplayName(source) ?? source
+  const boardType = boardTypeOf(source)
+  const typeKey = boardType ? TYPE_KEY[boardType] : null
   const board = boardTemplate
     .replace('{exchange}', name)
     .replace('{type}', typeKey ? t(typeKey) : '')

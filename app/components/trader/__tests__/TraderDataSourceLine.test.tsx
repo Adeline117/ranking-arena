@@ -58,6 +58,14 @@ describe('TraderDataSourceLine (#954)', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
+  it('shows a serving slug as its exchange and board type, never the internal name', () => {
+    render(<TraderDataSourceLine source="blofin_futures" traderKey="77" asOf={null} />)
+
+    const line = screen.getByTestId('trader-data-source')
+    expect(line).toHaveTextContent('Source: BloFin public leaderboard (Futures)')
+    expect(line).not.toHaveTextContent('blofin_futures')
+  })
+
   it('renders nothing before the dictionary has loaded, never a bare key', () => {
     loaded = false
     const { container } = render(
@@ -83,5 +91,14 @@ describe('traderOriginalPageUrl', () => {
     expect(traderOriginalPageUrl('bitunix', '4321')).toBeNull()
     expect(traderOriginalPageUrl('not_a_source', '4321')).toBeNull()
     expect(traderOriginalPageUrl('binance_futures', '')).toBeNull()
+  })
+
+  it('does not take a listing URL for the trader page because a handle matches its text', () => {
+    // "copy" occurs in BTCC's fixed ".../copy-trading" listing address.
+    expect(traderOriginalPageUrl('btcc', '4321', 'copy')).toBeNull()
+  })
+
+  it('uses the handle where the exchange addresses traders by handle', () => {
+    expect(traderOriginalPageUrl('etoro', '4321', 'alice')).toContain('/people/alice/')
   })
 })
