@@ -181,7 +181,9 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status) VALUES
   (9, 'btcc_futures', 'btcc', 'active'),
   (10, 'okx_futures', 'okx', 'active'),
   (12, 'mexc_futures', 'mexc', 'active'),
-  (13, 'gate_futures', 'gate', 'active');
+  (13, 'gate_futures', 'gate', 'active'),
+  (40, 'bitget_bots_futures', 'bitget_bots', 'active'),
+  (41, 'bitget_bots_spot', 'bitget_bots', 'active');
 INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
   (11, 'okx_spot', 'okx', 'active', 'spot');
 INSERT INTO arena.traders (id, source_id, exchange_trader_id)
@@ -253,6 +255,10 @@ psql_in postgres -f "$MIGRATIONS/$REGISTER_GATE"
 # ---------------------------------------------------------------------------
 # exact: the registered rows are the code registry, field by field.
 # ---------------------------------------------------------------------------
+# bitget_bots_futures / bitget_bots_spot @1 by 20261204201842 (proved in
+# register-bitget-bots-profile-capture-contracts.pg17.sh): the code registry
+# holds them, so the database holds the whole code registry only after it.
+psql_in postgres -f "$MIGRATIONS/20261204201842_register_bitget_bots_profile_capture_contracts.sql"
 REGISTRY_JSON="$(cd "$ROOT_DIR" && npx --no-install tsx -e '
 const {
   PROFILE_CAPTURE_CONTRACTS,

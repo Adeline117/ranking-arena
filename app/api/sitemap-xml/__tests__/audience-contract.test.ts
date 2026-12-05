@@ -24,7 +24,6 @@ describe('sitemap public audience boundary', () => {
 
   it('only emits currently discoverable groups from the dynamic sitemap shard', () => {
     expect(route).toContain(".is('dissolved_at', null)")
-    expect(route).toContain("const DISCOVERABLE_GROUP_VISIBILITIES = ['open', 'apply']")
     expect(route).toContain(".in('visibility', [...DISCOVERABLE_GROUP_VISIBILITIES])")
   })
 

@@ -228,6 +228,10 @@ function mapPublicRankedRow(
     win_rate: nullableFiniteNumber(row.win_rate),
     max_drawdown: nullableFiniteNumber(row.max_drawdown),
     sharpe_ratio: nullableFiniteNumber(row.sharpe_ratio),
+    // The view publishes the source's own Sortino and the query has always
+    // selected it, but the row mapper dropped it, so no client could show a
+    // value the exchange provides (#953). Output only; it is not a sort key.
+    sortino_ratio: nullableFiniteNumber(row.sortino_ratio),
     trades_count: nullableFiniteNumber(row.trades_count),
     followers: nullableFiniteNumber(row.followers),
     copiers: nullableFiniteNumber(row.copiers),

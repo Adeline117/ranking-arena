@@ -54,6 +54,7 @@ import {
   parseBitgetBotsCopiers,
   parseBitgetBotsProfile,
 } from './bots-parsers'
+import { BITGET_BOTS_STRATEGY_INFO_URL } from './bots-profile-capture-contract'
 
 const S_BASE = 'https://www.bitget.com/v1/strategyPlatform/public'
 
@@ -491,7 +492,7 @@ const bitgetBotsAdapter: SourceAdapter = {
   ): Promise<RawBundle> {
     await warmSession(session, src)
     const fetcher = pageFetcher(session)
-    const url = endpoint(src, 'strategyInfo', `${S_BASE}/tradeStrategyInfo`)
+    const url = endpoint(src, 'strategyInfo', BITGET_BOTS_STRATEGY_INFO_URL)
     // One payload carries all TFs (performances[]) + inception + chart, so
     // the per-TF calls Tier-B makes resolve from the session cache.
     const strategyInfo = await cachedStrategyInfo(session, exchangeTraderId, () =>
@@ -502,9 +503,25 @@ const bitgetBotsAdapter: SourceAdapter = {
         body: { strategyId: exchangeTraderId },
       })
     )
+    // The response must be the bot that was asked for: its figures become
+    // this trader's stats and evidence (./bots-profile-capture-contract.ts).
+    const answered =
+      isRecord(strategyInfo) && isRecord(strategyInfo.data)
+        ? strategyInfo.data.strategyId
+        : undefined
+    if (answered !== undefined && answered !== null && String(answered) !== exchangeTraderId) {
+      throw new Error(
+        `[bitget_bots] tradeStrategyInfo answered strategy ${String(answered)}, ` +
+          `not the requested ${exchangeTraderId}`
+      )
+    }
     const fetchedAt = new Date().toISOString()
+    // The page url carries the POST body's identity as its query, so the
+    // capture's request projection binds the bot (the request itself is a
+    // POST to `url` with a JSON body).
+    const pageUrl = `${url}?strategyId=${encodeURIComponent(exchangeTraderId)}`
     return {
-      pages: [{ pageIndex: 1, payload: { strategyInfo, timeframe }, url, fetchedAt }],
+      pages: [{ pageIndex: 1, payload: { strategyInfo, timeframe }, url: pageUrl, fetchedAt }],
       fetchedAt,
     }
   },

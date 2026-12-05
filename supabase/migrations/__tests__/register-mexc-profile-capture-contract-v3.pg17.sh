@@ -654,6 +654,11 @@ FROM jsonb_array_elements(:'registry'::jsonb) AS item;
 -- such source, so its code registry row is out of scope here.
 DELETE FROM code_registry WHERE source_slug = 'gate_futures';
 
+-- bitget_bots_futures / bitget_bots_spot are registered later (20261204201842,
+-- proved in register-bitget-bots-profile-capture-contracts.pg17.sh); this
+-- database stops at the mexc_futures @3 registration.
+DELETE FROM code_registry WHERE source_slug IN ('bitget_bots_futures', 'bitget_bots_spot');
+
 CREATE TEMPORARY TABLE registered AS
 SELECT source.slug AS source_slug, contract.capture_contract, contract.contract_sha256,
        contract.timeframes, contract.attestable_metrics

@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger'
 import { delByPattern } from '@/lib/cache'
 import { CachePattern } from '@/lib/cache/keys'
 import { filterServiceReadablePostRows } from '@/lib/data/service-post-audience'
+import { sortByHotRank } from '@/lib/posts/hot-rank'
 export {
   canServiceActorReadPost,
   filterServiceReadablePostRows,
@@ -21,34 +22,15 @@ async function invalidatePostListCache(): Promise<void> {
   await delByPattern(CachePattern.allPosts()).catch(() => {})
 }
 
-// --- Hot ranking with recency decay (U8-8) -------------------------------
-// The `hot_score` column is a frozen engagement number: once a post stops
-// gathering reactions its score never changes, so ordering the "hot" feed by
-// the raw column pins stale seed posts to the top forever. We instead pull a
-// recency-ordered candidate pool and re-rank it in JS with a Reddit-style hot
-// score: a log-scaled engagement term plus a linear time term. The time term
-// dominates so fresh posts surface, while `hot_score` still breaks ties and
-// lifts genuinely trending content. Additive (not multiplicative) form avoids
-// float underflow-to-zero for old posts, keeping the order total & stable.
+// --- Hot feed -------------------------------------------------------------
+// Ranking is defined once, in lib/posts/hot-rank.ts, from the live interaction
+// counters. We pull a recency-ordered candidate pool and rank it in JS: the
+// frozen `hot_score` column takes no part.
 const HOT_POOL_SIZE = 300
 // Authorize hot candidates progressively so the common first page does not
 // fan out into 300 service-role audience checks. We keep walking the ranked
 // pool until the requested page is full, preserving readable-row pagination.
 const HOT_AUDIENCE_CHUNK_SIZE = 40
-// Seconds of freshness worth one decade (10x) of engagement. One full unit of
-// log10(hot_score) ≈ 1 day of recency, so a hot_score-10 post ranks like a
-// day-newer hot_score-1 post.
-const HOT_DECAY_SECONDS = 86_400
-// Fixed reference epoch so the time term stays a small, well-conditioned float
-// (ordering is translation-invariant, so the exact value is irrelevant).
-const HOT_EPOCH_SECONDS = Date.UTC(2026, 0, 1) / 1000
-
-function hotRankScore(hotScore: number | null | undefined, createdAt: string | null): number {
-  const engagement = Math.log10(Math.max(hotScore ?? 0, 1)) // 0 for score<=1
-  const createdMs = createdAt ? Date.parse(createdAt) : NaN
-  const seconds = Number.isNaN(createdMs) ? 0 : createdMs / 1000 - HOT_EPOCH_SECONDS
-  return engagement + seconds / HOT_DECAY_SECONDS
-}
 
 /**
  * Simple language detection heuristic.
@@ -306,8 +288,8 @@ export async function getPosts(
   if (author_ids && author_ids.length === 0) return []
   if (post_ids && post_ids.length === 0) return []
 
-  // Hot feed gets a recency-ordered candidate pool + JS decay re-rank (see
-  // hotRankScore). Other sorts keep the direct column order + DB pagination.
+  // Hot feed gets a recency-ordered candidate pool + JS re-rank (see
+  // sortByHotRank). Other sorts keep the direct column order + DB pagination.
   const isHotSort = sort_by === 'hot_score'
   let query = supabase.from('posts').select(POST_SELECT_FIELDS)
   if (isHotSort) {
@@ -397,9 +379,7 @@ export async function getPosts(
     // Hot feed: re-rank the candidate pool, then authorize it in small chunks.
     // Pool is fetched from offset 0, so readable-row pagination stays stable
     // up to HOT_POOL_SIZE without issuing 300 RPCs for the usual first page.
-    const ranked = [...(rawData as PostRow[])].sort(
-      (a, b) => hotRankScore(b.hot_score, b.created_at) - hotRankScore(a.hot_score, a.created_at)
-    )
+    const ranked = sortByHotRank(rawData as PostRow[])
     if (sort_order === 'asc') ranked.reverse()
 
     const readableRanked: PostRow[] = []

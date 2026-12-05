@@ -46,8 +46,12 @@ jest.mock('@/lib/supabase/client', () => ({
       if (table === 'groups') {
         return {
           select: jest.fn(() => ({
-            order: jest.fn(() => ({
-              limit: (...args: unknown[]) => groupDirectoryQuery(...args),
+            is: jest.fn(() => ({
+              in: jest.fn(() => ({
+                order: jest.fn(() => ({
+                  limit: (...args: unknown[]) => groupDirectoryQuery(...args),
+                })),
+              })),
             })),
           })),
         }
