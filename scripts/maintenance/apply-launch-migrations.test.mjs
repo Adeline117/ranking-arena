@@ -173,6 +173,19 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
         '20261115013558_quarantine_bitget_bot_cumulative_rank_authority_join_order.sql'
       )
   )
+  // The list is not in timestamp order. 20261204221302 (roi_basis) accepts only
+  // the 40-column view that rank_board and pnl_currency leave behind, so it
+  // must come after both.
+  for (const prerequisite of [
+    '20261130114329_usdx_rank_board_columns.sql',
+    '20261130224628_leaderboard_ranks_pnl_currency.sql',
+  ]) {
+    assert.ok(
+      postdeploy.indexOf('20261204221302_leaderboard_ranks_roi_basis.sql') >
+        postdeploy.indexOf(prerequisite),
+      `roi_basis must follow ${prerequisite}`
+    )
+  }
   // 040440's forward replacement freezes legacy position history only after the
   // RAW-only release is deployed and legacy callers are drained (V1 contract).
   assert.deepEqual(postdeploy, [
@@ -260,12 +273,12 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261201102006_register_mexc_profile_capture_contract.sql',
     '20261204140109_register_mexc_profile_capture_contract_v2.sql',
     '20261204201842_register_bitget_bots_profile_capture_contracts.sql',
-    '20261204221302_leaderboard_ranks_roi_basis.sql',
     '20261130182537_wallet_claim_challenges_table.sql',
     '20261130114329_usdx_rank_board_columns.sql',
     '20261130142226_rank_board_hero_counts.sql',
     '20261130114330_usdx_rank_board_split_on.sql',
     '20261130224628_leaderboard_ranks_pnl_currency.sql',
+    '20261204221302_leaderboard_ranks_roi_basis.sql',
     '20261202191203_bybit_mt5_rate_budget_step1.sql',
     '20261202212025_bingx_futures_rate_budget_step1.sql',
     '20261202212443_bingx_futures_attempt_bound_capture_contract.sql',
