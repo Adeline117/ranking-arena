@@ -136,3 +136,69 @@ export function readGmxMaxCapitalRoiModuleDisclosure(
     windowDurationDays: pnlContract.windowDurationDays,
   }
 }
+
+/**
+ * gTrade ROI is computed by Arena, not published by gains.trade (owner
+ * decision 2026-12-05, #708 / #958): window realized net PnL divided by the
+ * peak open collateral inside the window. The copy is safe only when every
+ * persisted contract field says so; the source slug alone proves nothing.
+ */
+export interface GtradePeakCollateralRoiDisclosure {
+  kind: 'gtrade_realized_net_on_peak_open_collateral'
+  windowDurationDays: 7 | 30 | 90
+}
+
+export function readGtradePeakCollateralRoiModuleDisclosure(
+  source: string,
+  expectedTimeframe: 7 | 30 | 90,
+  modules:
+    | Pick<TraderCoreModules, 'timeframe' | 'stats' | 'extras' | 'provenance'>
+    | null
+    | undefined
+): GtradePeakCollateralRoiDisclosure | null {
+  if (
+    source !== 'gtrade' ||
+    !modules ||
+    modules.timeframe !== expectedTimeframe ||
+    modules.provenance.source !== source ||
+    modules.extras.roi_basis !== 'peak_open_collateral_usd' ||
+    modules.extras.roi_source !== 'derived_by_arena' ||
+    modules.extras.pnl_includes_unrealized !== false ||
+    modules.extras.profile_window_metrics_complete !== true ||
+    typeof modules.stats.roi !== 'number' ||
+    !Number.isFinite(modules.stats.roi)
+  ) {
+    return null
+  }
+  return {
+    kind: 'gtrade_realized_net_on_peak_open_collateral',
+    windowDurationDays: expectedTimeframe,
+  }
+}
+
+/** Any source-specific ROI basis the UI must spell out. */
+export type RoiDisclosure = GmxMaxCapitalRoiDisclosure | GtradePeakCollateralRoiDisclosure
+
+export function readRoiModuleDisclosure(
+  source: string,
+  expectedTimeframe: 7 | 30 | 90,
+  modules:
+    | Pick<TraderCoreModules, 'timeframe' | 'stats' | 'extras' | 'provenance'>
+    | null
+    | undefined
+): RoiDisclosure | null {
+  return (
+    readGmxMaxCapitalRoiModuleDisclosure(source, expectedTimeframe, modules) ??
+    readGtradePeakCollateralRoiModuleDisclosure(source, expectedTimeframe, modules)
+  )
+}
+
+/** i18n keys of the ROI label and tooltip a disclosure replaces the generic ones with. */
+export function roiDisclosureCopyKeys(disclosure: RoiDisclosure): {
+  label: 'gmxMaxCapitalRoiLabel' | 'gtradePeakCollateralRoiLabel'
+  tooltip: 'gmxMaxCapitalRoiTooltip' | 'gtradePeakCollateralRoiTooltip'
+} {
+  return disclosure.kind === 'gtrade_realized_net_on_peak_open_collateral'
+    ? { label: 'gtradePeakCollateralRoiLabel', tooltip: 'gtradePeakCollateralRoiTooltip' }
+    : { label: 'gmxMaxCapitalRoiLabel', tooltip: 'gmxMaxCapitalRoiTooltip' }
+}

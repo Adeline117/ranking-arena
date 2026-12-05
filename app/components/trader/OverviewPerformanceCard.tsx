@@ -13,6 +13,7 @@ import { usePeriodStore } from '@/lib/stores/periodStore'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import InfoTooltip from '@/app/components/ui/InfoTooltip'
 import PnlContractNotice from './serving/PnlContractNotice'
+import { roiDisclosureCopyKeys } from '@/lib/data/serving/pnl-contract'
 import type { ExtendedPerformance } from '@/lib/data/trader-view-contracts'
 
 // Defined in lib so lib/data/serving can build it without importing app/.
@@ -314,8 +315,11 @@ export default function OverviewPerformanceCard({
                       color="tertiary"
                       style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[1] }}
                     >
-                      {t('gmxMaxCapitalRoiLabel')}
-                      <InfoTooltip text={t('gmxMaxCapitalRoiTooltip')} size={11} />
+                      {t(roiDisclosureCopyKeys(roiDisclosure).label)}
+                      <InfoTooltip
+                        text={t(roiDisclosureCopyKeys(roiDisclosure).tooltip)}
+                        size={11}
+                      />
                     </Text>
                   )}
                   {pnlDisclosure && <PnlContractNotice disclosure={pnlDisclosure} compact />}

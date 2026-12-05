@@ -5573,6 +5573,9 @@ const ko = {
   gmxMaxCapitalRoiLabel: '실현 ROI · 기간 최대 자본',
   gmxMaxCapitalRoiTooltip:
     'GMX ROI는 실현 순손익을 선택 기간의 최대 자본으로 나눈 값입니다. 수수료와 가격 영향을 반영하고 현재 미실현 손익은 제외하며, 완료된 UTC 일 단위 기간을 사용하므로 현재 시점 기준보다 최대 24시간 늦습니다.',
+  gtradePeakCollateralRoiLabel: '실현 ROI · 최대 미결제 증거금',
+  gtradePeakCollateralRoiTooltip:
+    'gTrade는 ROI를 공개하지 않습니다. Arena가 실현 순손익을 선택 기간 중 미결제 포지션에 묶인 증거금 합계의 최댓값으로 나누어 계산합니다. 수수료를 반영하고 현재 미실현 손익은 제외합니다.',
   gmxRealizedNetPnlSummary: '수수료·가격 영향 포함 · 미실현 손익 제외',
   gmxRealizedNetPnlTooltip:
     'GMX 실현 순손익은 수수료와 가격 영향을 반영하며 현재 미실현 손익은 포함하지 않습니다. 완료된 UTC 일 단위 기간을 사용하므로 현재 시점 기준보다 최대 24시간 늦습니다.',

@@ -2,6 +2,9 @@ import {
   readGmxMaxCapitalRoiModuleDisclosure,
   readGmxRealizedNetDisclosure,
   readGmxRealizedNetModuleDisclosure,
+  readGtradePeakCollateralRoiModuleDisclosure,
+  readRoiModuleDisclosure,
+  roiDisclosureCopyKeys,
 } from '../pnl-contract'
 
 const DAY_SECONDS = 86_400
@@ -135,5 +138,80 @@ describe('readGmxMaxCapitalRoiModuleDisclosure', () => {
     ],
   ])('rejects %s', (_name, candidate) => {
     expect(readGmxMaxCapitalRoiModuleDisclosure('gmx', 30, candidate)).toBeNull()
+  })
+})
+
+describe('readGtradePeakCollateralRoiModuleDisclosure', () => {
+  const validModule = {
+    timeframe: 30 as const,
+    stats: { pnl: 100, roi: 20 },
+    extras: {
+      roi_basis: 'peak_open_collateral_usd',
+      roi_source: 'derived_by_arena',
+      pnl_includes_unrealized: false,
+      profile_window_metrics_complete: true,
+      gtrade_peak_open_collateral_usd: 500,
+    } as Record<string, unknown>,
+    provenance: { source: 'gtrade', asOf: '2026-12-05T01:00:00.000Z' },
+  }
+
+  it('accepts only the Arena-derived realized-net over peak-open-collateral formula', () => {
+    expect(readGtradePeakCollateralRoiModuleDisclosure('gtrade', 30, validModule)).toEqual({
+      kind: 'gtrade_realized_net_on_peak_open_collateral',
+      windowDurationDays: 30,
+    })
+  })
+
+  it.each([
+    ['another basis', { ...validModule, extras: { ...validModule.extras, roi_basis: 'roi' } }],
+    [
+      'a value not labelled as derived by Arena',
+      { ...validModule, extras: { ...validModule.extras, roi_source: undefined } },
+    ],
+    [
+      'a numerator that may include unrealized PnL',
+      { ...validModule, extras: { ...validModule.extras, pnl_includes_unrealized: true } },
+    ],
+    [
+      'incomplete window metrics',
+      { ...validModule, extras: { ...validModule.extras, profile_window_metrics_complete: false } },
+    ],
+    ['missing ROI value', { ...validModule, stats: { pnl: 100, roi: null } }],
+    ['wrong response timeframe', { ...validModule, timeframe: 7 as const }],
+    [
+      'wrong provenance',
+      { ...validModule, provenance: { ...validModule.provenance, source: 'gmx' } },
+    ],
+  ])('rejects %s', (_name, candidate) => {
+    expect(readGtradePeakCollateralRoiModuleDisclosure('gtrade', 30, candidate)).toBeNull()
+  })
+
+  it('never applies to another source carrying the same extras', () => {
+    expect(
+      readGtradePeakCollateralRoiModuleDisclosure('gmx', 30, {
+        ...validModule,
+        provenance: { ...validModule.provenance, source: 'gmx' },
+      })
+    ).toBeNull()
+  })
+
+  it('is what the generic reader returns for gtrade, with its own copy keys', () => {
+    const disclosure = readRoiModuleDisclosure('gtrade', 30, validModule)
+    expect(disclosure?.kind).toBe('gtrade_realized_net_on_peak_open_collateral')
+    expect(roiDisclosureCopyKeys(disclosure!)).toEqual({
+      label: 'gtradePeakCollateralRoiLabel',
+      tooltip: 'gtradePeakCollateralRoiTooltip',
+    })
+  })
+
+  it('leaves the GMX copy keys unchanged', () => {
+    expect(
+      roiDisclosureCopyKeys({
+        kind: 'gmx_realized_net_on_window_max_capital',
+        windowFrom: 1,
+        windowTo: 2,
+        windowDurationDays: 30,
+      })
+    ).toEqual({ label: 'gmxMaxCapitalRoiLabel', tooltip: 'gmxMaxCapitalRoiTooltip' })
   })
 })

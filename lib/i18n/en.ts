@@ -5636,6 +5636,9 @@ const en = {
   gmxMaxCapitalRoiLabel: 'Realized ROI · Window Max Capital',
   gmxMaxCapitalRoiTooltip:
     'GMX ROI is realized net PnL divided by maximum capital in the selected window. It includes fees and price impact, excludes current unrealized PnL, and uses complete UTC-day windows up to 24 hours behind rolling now.',
+  gtradePeakCollateralRoiLabel: 'Realized ROI · Peak Open Collateral',
+  gtradePeakCollateralRoiTooltip:
+    'gTrade does not publish ROI. Arena computes it as realized net PnL divided by the peak collateral held in open positions during the selected window. It includes fees and excludes current unrealized PnL.',
   gmxRealizedNetPnlSummary: 'Fees and price impact included · unrealized PnL excluded',
   gmxRealizedNetPnlTooltip:
     'GMX realized net PnL includes fees and price impact and excludes current unrealized PnL. It uses complete UTC-day windows, up to 24 hours behind rolling now.',
