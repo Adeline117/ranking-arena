@@ -5467,6 +5467,10 @@ const zh = {
   provenanceTracked: '追踪数据',
   provenanceTrackedTip:
     '指标来自交易所公开榜单。独立的私有 CEX 绑定不会验证、修改或发布该排行榜档案。',
+  traderDataSourceBoard: '{exchange}（{type}）公开榜单',
+  traderDataSourceTime: '交易所数据时间',
+  traderDataSourceTimeUnknown: '数据时间未知',
+  traderDataSourceOriginal: '在 {exchange} 查看原页面',
   provenanceVerified: '已验证',
   provenanceVerifiedTip: '账户直连数据仅在身份映射经审核后发布；新鲜度以显示时间为准。',
   rankedPortfolioNote: '该交易员有 {count} 个带单组合，这里展示的是排名最高的一个。',

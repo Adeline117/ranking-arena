@@ -5544,6 +5544,10 @@ const ko = {
   provenanceTracked: '추적 데이터',
   provenanceTrackedTip:
     '지표는 거래소 공개 리더보드에서 가져옵니다. 별도의 비공개 CEX 연결은 이 프로필을 인증, 변경 또는 게시하지 않습니다.',
+  traderDataSourceBoard: '{exchange}({type}) 공개 리더보드',
+  traderDataSourceTime: '거래소 데이터 시각',
+  traderDataSourceTimeUnknown: '데이터 시각 알 수 없음',
+  traderDataSourceOriginal: '{exchange}에서 원본 페이지 보기',
   provenanceVerified: '인증됨',
   provenanceVerifiedTip:
     '계정 직접 연결 데이터는 신원 매핑 검토 후에만 게시됩니다. 최신성은 표시된 기준 시각을 따릅니다.',

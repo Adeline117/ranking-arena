@@ -5306,6 +5306,10 @@ const ja = {
   provenanceTracked: '追跡データ',
   provenanceTrackedTip:
     '指標は取引所の公開ランキングから取得しています。別の非公開 CEX 連携で、このプロフィールが認証・変更・公開されることはありません。',
+  traderDataSourceBoard: '{exchange}（{type}）公開ランキング',
+  traderDataSourceTime: '取引所データの時刻',
+  traderDataSourceTimeUnknown: 'データ時刻不明',
+  traderDataSourceOriginal: '{exchange} で元のページを見る',
   provenanceVerified: '認証済み',
   provenanceVerifiedTip:
     '口座直結データは本人対応の審査後にのみ公開されます。鮮度は表示時刻に従います。',

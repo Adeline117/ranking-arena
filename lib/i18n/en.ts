@@ -5611,6 +5611,10 @@ const en = {
   provenanceTracked: 'Tracked',
   provenanceTrackedTip:
     'Metrics come from the exchange’s public leaderboard. A separate private CEX connection does not verify, change, or publish this profile.',
+  traderDataSourceBoard: '{exchange} public leaderboard ({type})',
+  traderDataSourceTime: 'exchange data as of',
+  traderDataSourceTimeUnknown: 'data time unknown',
+  traderDataSourceOriginal: 'View on {exchange}',
   provenanceVerified: 'Verified',
   provenanceVerifiedTip:
     'Direct-account data published only after a reviewed identity mapping; the displayed as-of time governs freshness.',

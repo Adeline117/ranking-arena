@@ -1,0 +1,110 @@
+'use client'
+
+import { tokens } from '@/lib/design-tokens'
+import { useLanguage } from '@/app/components/Providers/LanguageProvider'
+import { EXCHANGE_NAMES, SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
+import { getCopyTradeUrl, getDexUrl } from '@/lib/utils/copy-trade'
+import { describeDataTime } from '@/lib/utils/data-time'
+import { formatTimeAgo } from '@/lib/utils/date'
+
+const TYPE_KEY = {
+  futures: 'exchangePageTypeFutures',
+  spot: 'exchangePageTypeSpot',
+  web3: 'exchangePageTypeDefi',
+} as const
+
+/**
+ * The trader's own page on the exchange, or null. Some sources only have a
+ * listing or home page in the URL map; that is not "the original page" for
+ * this trader, so only a URL that names the trader qualifies.
+ */
+export function traderOriginalPageUrl(
+  source: string,
+  traderKey: string,
+  handle?: string | null
+): string | null {
+  if (!traderKey) return null
+  const url =
+    getCopyTradeUrl(source, traderKey, handle ?? undefined) ?? getDexUrl(source, traderKey)
+  if (!url) return null
+  const names = [traderKey, handle].filter((v): v is string => Boolean(v))
+  return names.some((name) => url.includes(name)) ? url : null
+}
+
+/**
+ * "Where do these numbers come from, and how old are they" (#954): which
+ * exchange leaderboard, the exchange data time, and a link to the trader's
+ * page there. `asOf` must be a source-capture time (see header-data-time.ts);
+ * an unusable value reads as unknown, never as "now".
+ */
+export default function TraderDataSourceLine({
+  source,
+  traderKey,
+  handle,
+  asOf,
+}: {
+  source: string | null | undefined
+  traderKey: string | null | undefined
+  handle?: string | null
+  asOf: string | null | undefined
+}) {
+  const { t, language } = useLanguage()
+  if (!source) return null
+
+  const boardTemplate = t('traderDataSourceBoard')
+  // The full dictionary loads after mount; never print a bare key meanwhile.
+  if (boardTemplate === 'traderDataSourceBoard') return null
+
+  const name = EXCHANGE_NAMES[source] ?? source
+  const typeKey = TYPE_KEY[SOURCE_TYPE_MAP[source] as keyof typeof TYPE_KEY]
+  const board = boardTemplate
+    .replace('{exchange}', name)
+    .replace('{type}', typeKey ? t(typeKey) : '')
+    // A source with no known board type leaves empty brackets behind.
+    .replace(/\s*[（(]\s*[）)]/, '')
+
+  const dataTime = describeDataTime(asOf)
+  const url = traderOriginalPageUrl(source, traderKey ?? '', handle)
+
+  return (
+    <p
+      data-testid="trader-data-source"
+      style={{
+        margin: `${tokens.spacing[2]} 0 0`,
+        color: tokens.colors.text.tertiary,
+        fontSize: tokens.typography.fontSize.xs,
+        lineHeight: 1.6,
+      }}
+    >
+      {t('provenanceSource')}: {board}
+      {' · '}
+      {dataTime.iso ? (
+        <>
+          {t('traderDataSourceTime')}{' '}
+          {/* One text node: the local clock and the relative age differ between
+              server and browser, which suppressHydrationWarning covers only for
+              text, not for a different element tree. */}
+          <time dateTime={dataTime.iso} suppressHydrationWarning>
+            {`${new Date(dataTime.iso).toLocaleString(language)} (${formatTimeAgo(dataTime.iso, language)})`}
+          </time>
+        </>
+      ) : (
+        t('traderDataSourceTimeUnknown')
+      )}
+      {url && (
+        <>
+          {' · '}
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            style={{ color: tokens.colors.accent.primary, textDecoration: 'underline' }}
+          >
+            {t('traderDataSourceOriginal').replace('{exchange}', name)}
+            <span aria-hidden="true"> ↗</span>
+          </a>
+        </>
+      )}
+    </p>
+  )
+}
