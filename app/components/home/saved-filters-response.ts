@@ -12,9 +12,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function asSavedFilter(value: unknown): SavedFilter | null {
   if (!isRecord(value)) return null
-  if (typeof value.id !== 'string' || typeof value.name !== 'string') return null
-  if (!isRecord(value.filter_config)) return null
-  return value as unknown as SavedFilter
+  const { id, name, description, filter_config, is_default, use_count, last_used_at } = value
+  if (typeof id !== 'string' || typeof name !== 'string') return null
+  if (!isRecord(filter_config)) return null
+  return {
+    id,
+    name,
+    // The stored config was validated by the API on write; its keys are all optional.
+    filter_config,
+    ...(typeof description === 'string' ? { description } : {}),
+    ...(typeof is_default === 'boolean' ? { is_default } : {}),
+    ...(typeof use_count === 'number' ? { use_count } : {}),
+    ...(typeof last_used_at === 'string' ? { last_used_at } : {}),
+  }
 }
 
 function payload(body: unknown): Record<string, unknown> | null {
