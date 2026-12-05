@@ -5306,6 +5306,10 @@ const ja = {
   provenanceTracked: '取引所の公開データ',
   provenanceTrackedTip:
     'これらの数値は取引所の公開ランキングページから取得したもので、トレーダー本人のアカウントでは検証されていません。',
+  traderDataSourceBoard: '{exchange}（{type}）公開ランキング',
+  traderDataSourceTime: '取引所データの時刻',
+  traderDataSourceTimeUnknown: 'データ時刻不明',
+  traderDataSourceOriginal: '{exchange} で元のページを見る',
   provenanceVerified: '認証済み',
   provenanceVerifiedTip:
     '口座直結データは本人対応の審査後にのみ公開されます。鮮度は表示時刻に従います。',
