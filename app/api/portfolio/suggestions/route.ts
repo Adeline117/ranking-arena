@@ -21,7 +21,8 @@ import {
   type RiskPreference,
   type TraderForPortfolio,
 } from '@/lib/utils/portfolio-builder'
-import { getFeatureLimits } from '@/lib/types/premium'
+import { getFeatureLimits, type SubscriptionTier } from '@/lib/types/premium'
+import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 import _logger from '@/lib/logger'
 
 export const dynamic = 'force-dynamic'
@@ -50,16 +51,16 @@ export async function GET(request: NextRequest) {
     const user = await getAuthUser(request)
 
     // 获取用户订阅信息
-    let userTier: 'free' | 'pro' = 'free'
+    let userTier: SubscriptionTier = 'free'
     if (user) {
-      const { data: subscription } = await supabase
-        .from('subscriptions')
-        .select('tier')
-        .eq('user_id', user.id)
-        .in('status', ['active', 'trialing'])
-        .maybeSingle()
-
-      userTier = (subscription?.tier as typeof userTier) || 'free'
+      const tierResult = await resolveServerTier(supabase, user.id)
+      if (!tierResult.ok) {
+        return NextResponse.json(
+          { ok: false, message: 'Subscription status temporarily unavailable' },
+          { status: 503 }
+        )
+      }
+      userTier = tierResult.tier
     }
 
     // 检查权限

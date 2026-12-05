@@ -66,6 +66,33 @@ export const BINANCE_FUTURES_PROFILE_CAPTURE: ProfileCaptureContract = {
 - `assertProfileCaptureContract` 会拒绝：名字和来源不符、周期不在 7/30/90、端点重复、非 https、
   不可认证的指标名、指标指向 optional 端点。
 
+### 自算指标：`derivation`（#1002）
+
+owner 2026-12-05 决定（#708）：纯 DEX 且上游不提供某个值时，可以由我们从原始数据算出（第一例是 gtrade 的收益率）。
+这类指标不指字段路径，而是指一个登记了名字和版本的纯函数：
+
+```ts
+metrics: {
+  roi: { endpoint: 'history', derivation: 'gtrade-peak-open-collateral-roi@1' },
+}
+```
+
+- 函数登记在 `PROFILE_METRIC_DERIVATIONS`（`contract.ts`），签名 `(payload, timeframe) => number | null`，
+  必须是纯函数：不读时钟、不做 I/O，同样的输入永远给同样的结果。
+- 采集判定用该端点这次的原始响应重跑函数，结果和解析器的值相等（相对误差 1e-9）才写进清单；
+  不等、函数抛错、或函数给不出解析器给了的值，都是 `projection_mismatch`。
+- 清单里这类指标记 `{ endpoint, derivation, value }`；原始响应的哈希在 `requests` 里，所以任何人都能复算。
+- 函数名带版本并且是契约文档的一部分：改算法必须新增一个版本（旧版本不改，由金样测试钉住输出），
+  契约哈希随之变化，需要重新登记。
+- 这类值的 provenance 是 `derived`，不是交易所提供的值，展示和登记时都要这样标注。
+- `assertProfileCaptureContract` 会拒绝：名字不是 `<id>@<n>`、函数未登记、同一指标既写 `derivation` 又写 `path`。
+
+### 路径里带交易员的端点：`{trader}`
+
+个人页地址把交易员放在路径里的来源（例如 `/api/personal-trading-history/{trader}/stats`），`pathname` 里写一次
+`{trader}`，必须是完整的一段。采集判定用本次 attempt 的交易员 id 代入后做精确匹配，请求投影记录代入后的实际路径，
+所以别的交易员的响应会被判为 `undeclared_endpoint`。不含占位符的端点行为和哈希都不变。
+
 ## 采集判定（`buildProfileAcquisition`）
 
 输入：契约、契约哈希、attempt id、交易员 id、周期、这次 attempt 的全部 RAW 页、解析器给出的该周期 stats 块
@@ -270,6 +297,21 @@ bitget_cfd（`bitget_cfd-profile-capture@1`，周期 7/30/90，sha256
 不抓 `cycleChartData`：它是自建仓以来的累计曲线截到窗口，不是窗口序列。
 请求哪个组合：一个交易员可以有两个组合，榜单每个窗口保留名次最好的那个（#586），Tier-B 用该窗口榜单行的 `portfolioId` 抓详情；`traders.meta.portfolio_id` 每人只有一个，只在交互和曲线路径（没有榜单行）上兜底。
 PG17 证明：`npm run qa:bitget-cfd-profile-capture-contract-pg17`（非超级用户执行迁移）。
+
+bitget_bots_futures / bitget_bots_spot（`<slug>-profile-capture@1`，周期 7/30，sha256
+`4883834bda03e33fb8992514ef1075d263ae4d1699b6b14409345e4b69bc9365` /
+`f9fd52a0ca32f86c7fcaf80fe2d450278ab3de9647049892a64e2c456b97552c`，注册迁移 `20261204201842`，#1001）：
+机器人详情读 `POST /v1/strategyPlatform/public/tradeStrategyInfo {strategyId}`，一个请求返回所有周期，
+`data.performances[]` 每项用数字 `performanceType` 标明周期。认证 `roi`（`profitRate`，已是百分数）和 `pnl`
+（`profitAmount`，USDT），路径用 `{ matchTimeframe: 'performanceType' }` 取标记等于周期的那一项（#956），不依赖数组顺序。
+**90 不登记**：标 90 的项是创建以来累计值，不是 90 天窗口（2026-12-05 生产取证，354 个机器人：创建超过 100 天的
+115/153 在 1% 内等于顶层累计值，不低于本应相等的年轻机器人 106/170；30 天值 1/179，7 天值 5/231）。owner 2026-12-05
+决定机器人只进 7D / 30D，90D 不登记、不推算（#719）；解析器也不再把它存成 90D（#972）。
+页面 url 带 `strategyId`（请求是 POST，身份在 body 里），响应的 `data.strategyId` 不是请求的机器人时拒绝。
+约 5% 的机器人 `performances` 是空数组：没有周期块，attempt 以 `stats_block_missing` 结束，不出凭证。
+不认证：投入本金（各周期同值，存 extras）、顶层累计块（timeframe 0，只做主页）、跟单数据、回撤 / 胜率 / 笔数（接口没有分周期值）。
+两个来源仍在公开榜隔离中，登记契约不改变隔离。
+PG17 证明：`npm run qa:bitget-bots-profile-capture-contracts-pg17`。
 
 bitget_spot 没有契约：现货详情页的"表现"区不显示最大回撤，`POST /v1/trace/spot/public/uta/performance`
 在 7/30/90 任一周期都没有回撤字段（2026-11-20 实测，样例 `spot-profile-capture-30.json`），板行也没有。

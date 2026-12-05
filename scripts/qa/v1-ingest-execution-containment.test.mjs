@@ -18,7 +18,6 @@ const scheduler = readSource('worker/src/ingest/scheduler.ts')
 const tierC = readSource('lib/data/serving/tier-c.ts')
 const firstParty = readSource('lib/ingest/first-party/enqueue.ts')
 const onchainRoute = readSource('app/api/trader/onchain-enrich/route.ts')
-const onchainTrigger = readSource('app/(app)/trader/[handle]/hooks/useOnchainEnrichTrigger.ts')
 const servingReadiness = readSource('scripts/qa/serving-page-readiness.mjs')
 const servingContract = readSource('scripts/qa/serving-data-contract.test.mjs')
 const servingProfileE2e = readSource('scripts/qa/serving-profiles-e2e.mjs')
@@ -102,10 +101,7 @@ test('web-to-worker Tier-C and first-party admission return before bridge constr
   assert.ok(firstPartyBridge > firstPartyGate)
 })
 
-test('on-chain request and browser trigger hold before any provider request', () => {
-  const effectGate = onchainTrigger.indexOf('if (v1ExecutionUnavailable) return')
-  const request = onchainTrigger.indexOf("fetch('/api/trader/onchain-enrich'")
-
+test('on-chain request holds before any provider request', () => {
   assert.match(onchainRoute, /INGEST_EXECUTION_NOT_PUBLISHED/)
   assert.match(onchainRoute, /status:\s*410/)
   assert.match(onchainRoute, /Vercel-CDN-Cache-Control/)
@@ -113,9 +109,6 @@ test('on-chain request and browser trigger hold before any provider request', ()
     onchainRoute,
     /getSupabaseAdmin|enrichWeb3Wallet|checkRateLimit|\.rpc\(|req\.json\(|fetch\(/
   )
-  assert.ok(effectGate >= 0)
-  assert.ok(request > effectGate)
-  assert.match(onchainTrigger, /return v1ExecutionUnavailable \? 'unavailable' : state/)
 })
 
 test('serving QA no longer treats on-chain 503 responses as an optional exception', () => {

@@ -25,6 +25,7 @@ import {
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
 import { DOLLAR_BOARD_FILTER } from '@/lib/rankings/rank-board'
+import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 
 // Candidate rows may be cached server-side, but the final audience decision is
 // evaluated on every request. A CDN-cached payload could outlive a group being
@@ -35,7 +36,6 @@ const NO_STORE_HEADERS = {
   'Vercel-CDN-Cache-Control': 'no-store',
 }
 
-const DISCOVERABLE_GROUP_VISIBILITIES = ['open', 'apply'] as const
 const GROUP_DISCOVERY_SELECT =
   'id, name, name_en, description, description_en, avatar_url, member_count'
 const TRADER_RECOMMENDATION_PERIOD = '90D'

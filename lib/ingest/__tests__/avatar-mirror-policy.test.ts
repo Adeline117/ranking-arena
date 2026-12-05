@@ -174,3 +174,31 @@ describe('bounded batch selection', () => {
     expect(selectAvatarMirrorBatch([], 10).batch).toEqual([])
   })
 })
+
+describe('hosts and defaults seen on the first production run (#951)', () => {
+  it('allows the five hosts the job reported as skipped for published traders', () => {
+    for (const url of [
+      'https://public-1306379396.file.myqcloud.com/image/avatar/202508/048c88ced75527ca8b5ec431a12bf05c.jpg',
+      'https://static.bscdnweb.com/static/images/profile/avatar_01.png',
+      'https://s2.blofin.com/static/user/img/profile/157d793aaef345f4acdad4e33a52f7af.png',
+      'https://www.lbank.com/static-old-backend/imageRepository/SystemProfilePhoto/avatar_252.png',
+      'https://img.gatenft.io/resized-image/7359fb38f57fc06d93152870d61179c3.jpg',
+    ]) {
+      expect(isAllowedAvatarMirrorUrl(new URL(url))).toBe(true)
+    }
+    // Still exact-host: neither a sibling subdomain nor a suffix trick passes.
+    expect(isAllowedAvatarMirrorUrl(new URL('https://lbank.com/a.png'))).toBe(false)
+    expect(isAllowedAvatarMirrorUrl(new URL('https://s2.blofin.com.evil.test/a.png'))).toBe(false)
+  })
+
+  it('treats the Blofin default portrait as a default, not a profile picture', () => {
+    expect(isExchangeDefaultAvatarUrl('https://s2.blofin.com/static/user/img/default3.png')).toBe(
+      true
+    )
+    expect(
+      isExchangeDefaultAvatarUrl(
+        'https://s2.blofin.com/static/user/img/profile/157d793aaef345f4acdad4e33a52f7af.png'
+      )
+    ).toBe(false)
+  })
+})

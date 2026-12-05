@@ -5559,6 +5559,12 @@ const ko = {
   recordProvenanceUnknown: '알 수 없음',
   derivedBoardBadge: '파생 데이터',
   derivedBoardTooltip: '프로필 데이터에서 파생 — 최근 랭크된 트레이더로 범위가 제한됩니다.',
+  fieldNotProvidedBySource: '이 거래소에서 제공하지 않음',
+  fieldNotProvidedBySourceTip:
+    '거래소가 이 수치를 공개하지 않아 비어 있습니다. Arena의 수집 누락이 아닙니다.',
+  fieldNotPerWindowBySource: '기간별 값은 제공하지 않음',
+  fieldNotPerWindowBySourceTip:
+    '거래소가 7·30·90일 기준이 아닌 누적 값 하나만 공개하므로 선택한 기간으로 표시할 수 없습니다.',
   tfNotProvided: '이 거래소에서는 제공되지 않습니다',
   tfInception: '생성 이후',
   moduleDataPending: '상세 데이터 로딩 중 — 잠시 후 새로고침하세요.',
@@ -6088,6 +6094,21 @@ const ko = {
   methodologySec2Title: '업데이트 빈도',
   methodologySec2List:
     'CEX 데이터: 보통 3-6시간마다 갱신\nDEX 데이터: 보통 4시간마다 갱신\n리더보드: 각 소스의 최신 가용 데이터로 계산, 트레이더마다 최근 업데이트 시각 표시\n신선도 임계값: 48시간(CEX) 또는 72시간(DEX)을 초과한 데이터는 종합 점수 계산에서 제외됩니다',
+  methodologyAccuracyTitle: '정확성 표본 점검',
+  methodologyAccuracyIntro:
+    '순위 수치는 각 거래소의 공개 리더보드에서 가져오며 몇 시간마다 갱신됩니다. 그래서 지금 거래소 페이지에 보이는 값과 차이가 납니다. 공개된 수치를 거래소 공개 인터페이스의 현재 값과 주기적으로 대조하며, 아래는 가장 최근 결과입니다.',
+  methodologyAccuracyDate:
+    '점검일: {date}(UTC). “트레이더×기간” {sampled}건을 표본으로 뽑아 {compared}건을 대조했습니다.',
+  methodologyAccuracyUnitNone: '단위 오류(100배 차이)는 발견되지 않았습니다.',
+  methodologyAccuracyUnitSome: '{unitErrors}개 값이 100배 차이(단위 오류)를 보였습니다.',
+  methodologyAccuracyList:
+    '부호가 거래소와 반대인 트레이더는 {signTraders}명으로, 개별 사례였습니다.\n엄격 일치(차이 약 2% 이내): ROI {roiMatch}%, 손익 {pnlMatch}%. 목표인 {target}%에 도달한 거래소는 없습니다.\n주된 원인은 시간 차이입니다. 표본 행은 거래소 조회 시점보다 {ageMin}~{ageMax}시간 오래된 것이었습니다(중앙값 {ageMedian}시간).\n거래소 자체의 최근 변동 범위 안의 차이를 포함하면 ROI {roiNotMismatch}%, 손익 {pnlNotMismatch}%는 불일치로 판정되지 않았습니다.',
+  methodologyAccuracyVerified: '대조를 마친 거래소({count}): {list}',
+  methodologyAccuracyPartial: '일부만 대조({count}): {list}',
+  methodologyAccuracyUnverified:
+    '대조하지 못한 거래소({count}): {list}. 대조하지 못했다는 것이 통과를 뜻하지는 않습니다.',
+  methodologyAccuracyScope:
+    '이 점검은 수치가 거래소에서 순위까지 오는 과정에서 바뀌지 않았음을 보여 줍니다. 모든 지표의 정의가 예상과 같다는 뜻은 아닙니다. 예를 들어 OKX의 승률은 거래 건수 기준이 아니라 수익이 난 날의 비율입니다.',
   methodologySec3Title: 'Arena Score 알고리즘 (0-100)',
   methodologySec3Intro:
     'Arena Score는 거래소 전반의 위험 조정 성과를 측정하도록 설계된 종합 평가입니다. 두 가지 주요 구성 요소로 이루어집니다:',

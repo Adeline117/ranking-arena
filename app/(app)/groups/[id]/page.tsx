@@ -46,6 +46,7 @@ import {
   isGroupDetailOwnerCurrent,
   type GroupDetailOwnerScope,
 } from './group-detail-viewer-scope'
+import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 
 const ProUpsellModal = dynamic(
   () => import('@/app/components/ui/ProGate').then((m) => ({ default: m.ProUpsellModal })),
@@ -528,7 +529,7 @@ function GroupDetailScopedPage({
           .select('id, name, name_en, avatar_url, member_count')
           .neq('id', requestGroupId)
           .is('dissolved_at', null)
-          .in('visibility', ['open', 'apply'])
+          .in('visibility', [...DISCOVERABLE_GROUP_VISIBILITIES])
           .order('member_count', { ascending: false, nullsFirst: false })
           .limit(5)
         if (!requestIsCurrent()) return
