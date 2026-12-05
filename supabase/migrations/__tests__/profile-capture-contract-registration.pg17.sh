@@ -16,6 +16,8 @@
 #                  register-mexc-profile-capture-contract.pg17.sh)
 #   20261204140109 register_mexc_profile_capture_contract_v2 (its own proof is
 #                  register-mexc-profile-capture-contract-v2.pg17.sh)
+#   20261204194819 register_mexc_profile_capture_contract_v3 (its own proof is
+#                  register-mexc-profile-capture-contract-v3.pg17.sh)
 #
 # Proves:
 #   order    - the registration refuses to run before the ledger;
@@ -24,8 +26,9 @@
 #              (PROFILE_CAPTURE_CONTRACTS, read through tsx) field by field:
 #              source, contract name, profileCaptureContractSha256, timeframes
 #              and the sorted metric keys; nothing else is registered except
-#              the superseded mexc_futures @1 row (literal reviewed values),
-#              which stays next to the @2 row the code registry holds (#924);
+#              the superseded mexc_futures @1 and @2 rows (literal reviewed
+#              values), which stay next to the @3 row the code registry holds
+#              (#953);
 #   ledger   - start accepts every registered contract at every registered
 #              timeframe with the code hash, and refuses a drifted hash and the
 #              sources without a contract (bitget_spot); before their own
@@ -48,6 +51,7 @@ REGISTER_BITGET_CFD=20261121000026_register_bitget_cfd_profile_capture_contract.
 REGISTER_BTCC_OKX=20261128180606_register_btcc_okx_profile_capture_contracts.sql
 REGISTER_MEXC=20261201102006_register_mexc_profile_capture_contract.sql
 REGISTER_MEXC_V2=20261204140109_register_mexc_profile_capture_contract_v2.sql
+REGISTER_MEXC_V3=20261204194819_register_mexc_profile_capture_contract_v3.sql
 
 for executable in initdb pg_ctl psql; do
   if [[ ! -x "$PG_BIN/$executable" ]]; then
@@ -228,10 +232,12 @@ expect_failure_in postgres 'mexc_futures has no contract before its own registra
   "SELECT arena.start_profile_acquisition_attempt(gen_random_uuid(), 12, 1200, 30,
      'mexc_futures-profile-capture@1', repeat('a', 64), NULL)"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC"
-# mexc_futures @2 by 20261204140109 (proved in
-# register-mexc-profile-capture-contract-v2.pg17.sh): the code registry holds
-# @2, so the database holds the whole code registry only after it.
+# mexc_futures @2 by 20261204140109 and @3 by 20261204194819 (proved in
+# register-mexc-profile-capture-contract-v2.pg17.sh and
+# register-mexc-profile-capture-contract-v3.pg17.sh): the code registry holds
+# @3, so the database holds the whole code registry only after both.
 psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC_V2"
+psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC_V3"
 
 # ---------------------------------------------------------------------------
 # exact: the registered rows are the code registry, field by field.
@@ -278,8 +284,9 @@ DECLARE
 BEGIN
   SELECT string_agg(format('%s', c), '; ') INTO v_missing
   FROM (SELECT * FROM code_registry EXCEPT SELECT * FROM registered) AS c;
-  -- The one registered row the code registry no longer holds: the superseded
-  -- mexc_futures @1 (20261201102006), which stays registered next to @2.
+  -- The registered rows the code registry no longer holds: the superseded
+  -- mexc_futures @1 (20261201102006) and @2 (20261204140109), which stay
+  -- registered next to @3.
   SELECT string_agg(format('%s', r), '; ') INTO v_extra
   FROM (
     SELECT * FROM registered
@@ -287,12 +294,15 @@ BEGIN
     EXCEPT SELECT 'mexc_futures', 'mexc_futures-profile-capture@1',
                   'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7',
                   '{30}'::smallint[], '{pnl,roi}'::text[]
+    EXCEPT SELECT 'mexc_futures', 'mexc_futures-profile-capture@2',
+                  '527b93274cc62f5e3cb547c81456bbdd9111ddd86cfe534d0b5d272584825c64',
+                  '{30,90}'::smallint[], '{pnl,roi}'::text[]
   ) AS r;
   IF v_missing IS NOT NULL OR v_extra IS NOT NULL THEN
     RAISE EXCEPTION 'registry drift: code-only [%], database-only [%]', v_missing, v_extra;
   END IF;
-  IF (SELECT count(*) FROM registered) <> (SELECT count(*) FROM code_registry) + 1 THEN
-    RAISE EXCEPTION 'registered row count is not the code registry plus the superseded mexc_futures @1 row';
+  IF (SELECT count(*) FROM registered) <> (SELECT count(*) FROM code_registry) + 2 THEN
+    RAISE EXCEPTION 'registered row count is not the code registry plus the superseded mexc_futures @1 and @2 rows';
   END IF;
 END
 $exact$;
