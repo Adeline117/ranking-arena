@@ -799,6 +799,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:raw-retention-census-pg17
 
+      - name: Prove RAW orphan scan uses the storage name index (#947)
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:raw-orphan-scan-collation-pg17
+
       - name: Prove public-source capture and metric contract registration
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin

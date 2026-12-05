@@ -114,6 +114,12 @@ SQL
 
 psql_db -q -f "$MIGRATION" >/dev/null
 psql_db -q -f "$MIGRATION" >/dev/null # idempotent replay
+# raw-orphan-scan-c-collation.pg17.sh re-runs this proof with the #947 body
+# (20261204181455) applied on top, to show the walk is unchanged.
+if [[ -n "${RAW_ORPHAN_SCAN_FOLLOWUP:-}" ]]; then
+  psql_db -q -f "$RAW_ORPHAN_SCAN_FOLLOWUP" >/dev/null
+  psql_db -q -f "$RAW_ORPHAN_SCAN_FOLLOWUP" >/dev/null # idempotent replay
+fi
 
 assert_equal "switch starts off" "f" "$(psql_db -Atqc "SELECT delete_enabled FROM arena.raw_retention_settings")"
 
