@@ -25,7 +25,7 @@ export const ACCURACY_SPOT_CHECK = Object.freeze({
   /** Traders whose sign was opposite to the exchange's. */
   oppositeSignTraders: 3,
   /** A value 100x off on either side. */
-  unitErrors: 0,
+  unitErrors: 0 as number,
   verified: [
     'binance_futures',
     'binance_spot',
@@ -60,4 +60,11 @@ export const ACCURACY_SPOT_CHECK = Object.freeze({
 /** Whole-percent share, rounded to nearest (74 / 152 → 49). */
 export function spotCheckPercent(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 100) : 0
+}
+
+/** Dictionary key of the unit-error line: "none found" only when the count is zero. */
+export function spotCheckUnitErrorKey(
+  unitErrors: number
+): 'methodologyAccuracyUnitNone' | 'methodologyAccuracyUnitSome' {
+  return unitErrors === 0 ? 'methodologyAccuracyUnitNone' : 'methodologyAccuracyUnitSome'
 }

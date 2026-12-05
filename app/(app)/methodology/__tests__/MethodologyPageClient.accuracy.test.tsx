@@ -1,7 +1,11 @@
 import { render, screen, within } from '@testing-library/react'
 import en from '@/lib/i18n/en'
 import zh from '@/lib/i18n/zh'
-import { ACCURACY_SPOT_CHECK, spotCheckPercent } from '@/lib/rankings/accuracy-spot-check-summary'
+import {
+  ACCURACY_SPOT_CHECK,
+  spotCheckPercent,
+  spotCheckUnitErrorKey,
+} from '@/lib/rankings/accuracy-spot-check-summary'
 import MethodologyPageClient from '../MethodologyPageClient'
 
 let dictionary: Record<string, string> = {}
@@ -72,6 +76,20 @@ describe('accuracy spot check summary', () => {
       ...ACCURACY_SPOT_CHECK.unverified,
     ]
     expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('says "no unit errors" only for a zero count, and the page shows that line', () => {
+    expect(spotCheckUnitErrorKey(0)).toBe('methodologyAccuracyUnitNone')
+    expect(spotCheckUnitErrorKey(2)).toBe('methodologyAccuracyUnitSome')
+    for (const dictionary of [en, zh] as unknown as Record<string, string>[]) {
+      expect(dictionary.methodologyAccuracyUnitSome).toContain('{unitErrors}')
+      expect(dictionary.methodologyAccuracyList).not.toMatch(/unit error|单位错误/i)
+    }
+
+    render(<MethodologyPageClient />)
+    expect(screen.getByTestId('methodology-accuracy')).toHaveTextContent(
+      ACCURACY_SPOT_CHECK.unitErrors === 0 ? 'No unit errors found' : '100 times off (unit errors)'
+    )
   })
 
   it('rounds a rate to the nearest whole percent', () => {

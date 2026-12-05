@@ -6,7 +6,11 @@ import { tokens } from '@/lib/design-tokens'
 import { Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { ARENA_CONFIG, ARENA_V4_CONFIG } from '@/lib/utils/arena-score'
-import { ACCURACY_SPOT_CHECK, spotCheckPercent } from '@/lib/rankings/accuracy-spot-check-summary'
+import {
+  ACCURACY_SPOT_CHECK,
+  spotCheckPercent,
+  spotCheckUnitErrorKey,
+} from '@/lib/rankings/accuracy-spot-check-summary'
 import { exchangeDisplayName } from '@/app/components/trader/exchange-display-name'
 
 /* ---------- shared section model (stable, language-independent ids) ---------- */
@@ -309,7 +313,11 @@ export default function MethodologyPageClient() {
             })}
           </p>
           {renderList(
-            fill(t('methodologyAccuracyList'), {
+            // The unit-error line follows the recorded count, so a later check
+            // that finds some cannot leave the page saying "none".
+            `${fill(t(spotCheckUnitErrorKey(ACCURACY_SPOT_CHECK.unitErrors)), {
+              unitErrors: ACCURACY_SPOT_CHECK.unitErrors,
+            })}\n${fill(t('methodologyAccuracyList'), {
               signTraders: ACCURACY_SPOT_CHECK.oppositeSignTraders,
               roiMatch: spotCheckPercent(
                 ACCURACY_SPOT_CHECK.roiMatched,
@@ -331,7 +339,7 @@ export default function MethodologyPageClient() {
                 ACCURACY_SPOT_CHECK.pnlNotMismatched,
                 ACCURACY_SPOT_CHECK.compared
               ),
-            })
+            })}`
           )}
           {/* Three separate lists: never one merged "sources checked" total. */}
           {(

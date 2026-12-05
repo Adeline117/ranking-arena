@@ -5858,8 +5858,10 @@ const ja = {
     'ランキングの数値は各取引所の公開ランキングから取得し、数時間ごとに更新しています。そのため、いま取引所のページに表示されている値とは差が出ます。公開した数値と取引所の公開インターフェースの現在値を定期的に照合しており、以下が直近の結果です。',
   methodologyAccuracyDate:
     '確認日：{date}（UTC）。「トレーダー×期間」{sampled} 組を抽出し、{compared} 組を照合しました。',
+  methodologyAccuracyUnitNone: '単位の誤り（100 倍の差）は見つかりませんでした。',
+  methodologyAccuracyUnitSome: '{unitErrors} 件の値に 100 倍の差（単位の誤り）がありました。',
   methodologyAccuracyList:
-    '単位の誤り（100 倍の差）は見つかりませんでした。\n符号が取引所と逆だったトレーダーは {signTraders} 名で、個別の事例でした。\n厳密な一致（差およそ 2% 以内）：ROI {roiMatch}%、損益 {pnlMatch}%。目標の {target}% に達した取引所はありません。\n主な原因は時間差です。抽出した行は取引所の読み取りより {ageMin}〜{ageMax} 時間古いものでした（中央値 {ageMedian} 時間）。\n取引所自身の直近の変動範囲内の差を含めると、ROI {roiNotMismatch}%、損益 {pnlNotMismatch}% は不一致と判定されませんでした。',
+    '符号が取引所と逆だったトレーダーは {signTraders} 名で、個別の事例でした。\n厳密な一致（差およそ 2% 以内）：ROI {roiMatch}%、損益 {pnlMatch}%。目標の {target}% に達した取引所はありません。\n主な原因は時間差です。抽出した行は取引所の読み取りより {ageMin}〜{ageMax} 時間古いものでした（中央値 {ageMedian} 時間）。\n取引所自身の直近の変動範囲内の差を含めると、ROI {roiNotMismatch}%、損益 {pnlNotMismatch}% は不一致と判定されませんでした。',
   methodologyAccuracyVerified: '照合が完了した取引所（{count}）：{list}',
   methodologyAccuracyPartial: '一部のみ照合（{count}）：{list}',
   methodologyAccuracyUnverified:

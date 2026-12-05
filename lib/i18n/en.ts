@@ -6155,8 +6155,10 @@ const en = {
     'Ranking figures are taken from each exchange’s public leaderboard and refreshed every few hours, so they will differ from what the exchange page shows at this moment. We periodically compare published figures with the current values from the exchanges’ public interfaces. The latest result is below.',
   methodologyAccuracyDate:
     'Checked on {date} (UTC): {sampled} trader-and-period pairs sampled, {compared} compared.',
+  methodologyAccuracyUnitNone: 'No unit errors found (no value was 100 times off).',
+  methodologyAccuracyUnitSome: '{unitErrors} values were 100 times off (unit errors).',
   methodologyAccuracyList:
-    'No unit errors found (no value was 100 times off).\n{signTraders} traders had a sign opposite to the exchange’s; these were isolated cases, not a pattern.\nStrict agreement (within about 2%): ROI {roiMatch}%, PnL {pnlMatch}%. No source reached our {target}% target.\nThe main cause is timing: the sampled rows were {ageMin}–{ageMax} hours older than the exchange reading (median {ageMedian} hours).\nCounting differences inside the exchange’s own recent range, ROI {roiNotMismatch}% and PnL {pnlNotMismatch}% were not judged a mismatch.',
+    '{signTraders} traders had a sign opposite to the exchange’s; these were isolated cases, not a pattern.\nStrict agreement (within about 2%): ROI {roiMatch}%, PnL {pnlMatch}%. No source reached our {target}% target.\nThe main cause is timing: the sampled rows were {ageMin}–{ageMax} hours older than the exchange reading (median {ageMedian} hours).\nCounting differences inside the exchange’s own recent range, ROI {roiNotMismatch}% and PnL {pnlNotMismatch}% were not judged a mismatch.',
   methodologyAccuracyVerified: 'Fully checked ({count}): {list}',
   methodologyAccuracyPartial: 'Partly checked ({count}): {list}',
   methodologyAccuracyUnverified:
