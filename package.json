@@ -209,6 +209,7 @@
     "qa:history-retention-batched-pg17": "bash supabase/migrations/__tests__/history-retention-batched.pg17.sh",
     "qa:bitget-spot-live-board-pg17": "bash supabase/migrations/__tests__/bitget-spot-live-board-exhaustion-contract.pg17.sh",
     "qa:okx-web3-solana-live-board-pg17": "bash supabase/migrations/__tests__/okx-web3-solana-live-board-exhaustion-contract.pg17.sh",
+    "qa:gate-live-board-pg17": "bash supabase/migrations/__tests__/gate-live-board-exhaustion-contracts.pg17.sh",
     "qa:hyperliquid-capture-contract-pg17": "bash supabase/migrations/__tests__/hyperliquid-board-capture-contract.pg17.sh",
     "qa:bitget-cfd-one-row-per-trader-pg17": "bash supabase/migrations/__tests__/bitget-cfd-one-row-per-trader-exhaustion.pg17.sh",
     "qa:signed-boundary-exhaustion-pg17": "bash supabase/migrations/__tests__/leaderboard-exhaustion-signed-boundary.pg17.sh",

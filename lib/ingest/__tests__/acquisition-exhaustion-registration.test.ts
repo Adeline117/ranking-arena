@@ -9,6 +9,10 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 
 import { exhaustionRegistrationIssue } from '../acquisition-exhaustion'
+import {
+  GATE_CFD_LEADERBOARD_EXHAUSTION,
+  GATE_FUTURES_LEADERBOARD_EXHAUSTION,
+} from '../adapters/gate'
 import { OKX_WEB3_LEADERBOARD_EXHAUSTION } from '../adapters/okx-web3'
 
 /** The declaration 20261130111007 registers for okx_web3_solana, as the database returns it. */
@@ -36,7 +40,35 @@ function jsonbKeyOrder(value: unknown): unknown {
   )
 }
 
+/** The declaration 20261204174015 registers for one gate source, as the database returns it. */
+function registeredGateDeclaration(slug: 'gate_futures' | 'gate_cfd'): unknown {
+  const sql = readFileSync(
+    join(
+      __dirname,
+      '../../../supabase/migrations/20261204174015_register_gate_live_board_exhaustion_contracts.sql'
+    ),
+    'utf8'
+  )
+  const match = new RegExp(`\\('${slug}',\\s*'(\\{[^']+\\})'\\)`).exec(sql)
+  if (match === null) throw new Error(`${slug} seed declaration not found`)
+  return JSON.parse(match[1])
+}
+
 describe('exhaustionRegistrationIssue', () => {
+  it.each([
+    ['gate_futures', GATE_FUTURES_LEADERBOARD_EXHAUSTION, GATE_CFD_LEADERBOARD_EXHAUSTION],
+    ['gate_cfd', GATE_CFD_LEADERBOARD_EXHAUSTION, GATE_FUTURES_LEADERBOARD_EXHAUSTION],
+  ] as const)(
+    'accepts the %s registration of 20261204174015 and refuses the other board (#944)',
+    (slug, own, other) => {
+      const registered = jsonbKeyOrder(registeredGateDeclaration(slug))
+      expect(exhaustionRegistrationIssue(own, registered)).toBeNull()
+      expect(exhaustionRegistrationIssue(other, registered)).toBe(
+        'the registered exhaustion contract differs from the adapter declaration'
+      )
+    }
+  )
+
   it('accepts the okx_web3_solana registration of 20261130111007 (same declaration, jsonb key order)', () => {
     const registered = jsonbKeyOrder(registeredOkxWeb3Declaration())
     expect(Object.keys(registered as object)).not.toEqual(

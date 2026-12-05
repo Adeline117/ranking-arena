@@ -986,6 +986,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # write and select the column by name. No trigger, constraint or index; no row
 # written; touches no table the worker startup gate or 192134 guards.
 # lock_timeout 3 s (retry outside a season publication).
+# 20261204174015 registers gate_futures and gate_cfd as live boards
+# (reported_total_drift, 1% of the board, at most 30 rows) in the append-only
+# exhaustion registry (#944). It needs the declaration 114230 makes valid, so
+# it follows it. Apply it BEFORE the worker release that captures gate in this
+# mode: that release cannot finalize a gate capture without the rows, while an
+# older release does not read them. It writes only the two registry rows: no
+# capture contract, expected set or serving row changes. It refuses a replay
+# or an earlier gate registration and touches no table 192134 guards.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1081,6 +1089,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261203110711_bitfinex_numeric_pagination_kind.sql
   20261204135757_count_gate_pending_windows_for_freshness.sql
   20261204140446_promote_bingx_futures_rank_serving.sql
+  20261204174015_register_gate_live_board_exhaustion_contracts.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
