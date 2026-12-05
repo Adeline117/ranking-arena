@@ -44,9 +44,9 @@ describe('SSR leaderboard source freshness', () => {
     const summary = summarizeInitialTraderFreshness({
       watermarkRows: [
         { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
-        { source: 'okx_web3_solana', source_as_of: '2026-07-01T00:00:00.000Z' },
+        { source: 'bingx_spot', source_as_of: '2026-07-01T00:00:00.000Z' },
       ],
-      observedSources: ['binance_futures', 'okx_web3_solana'],
+      observedSources: ['binance_futures', 'bingx_spot'],
       nowMs: NOW,
     })
 

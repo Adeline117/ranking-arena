@@ -107,7 +107,7 @@ const refusedFullRows: Row[] = [
   fullRow(315, { arena_score: 0 }),
   fullRow(316, { arena_score: 100.01 }),
   fullRow(317, { arena_score: null }),
-  fullRow(318, { source: 'okx_web3_solana' }),
+  fullRow(318, { source: 'bingx_spot' }),
   fullRow(319, { source_trader_id: ' padded' }),
   fullRow(320, { source_trader_id: '' }),
   fullRow(321, { computed_at: '2026-11-20T11:59:59.000Z' }),

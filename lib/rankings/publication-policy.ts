@@ -110,12 +110,11 @@ export function publicRankingRowEligibility(): PublicRankingRowEligibility {
 export const PUBLIC_RANKING_FUTURE_TOLERANCE_MS = 5 * 60 * 1000
 
 export const PUBLIC_RANKING_SOURCE_QUARANTINES = [
-  {
-    source: 'okx_web3_solana',
-    contract: 'okx-web3-ranking-quarantine@1',
-    reason: 'population_and_window_authority_unverified',
-    reviewedAt: '2026-07-24',
-  },
+  // okx_web3_solana left this list with #957: population (live-board
+  // exhaustion contract 20261130111007), native 7/30/90 windows and USD PnL
+  // were proved, and 20261204192852 promotes it to serving. Until that
+  // migration runs, the database guards still keep every okx_web3_solana row
+  // out of the public tables.
   {
     source: 'bitget_bots_futures',
     contract: 'bitget-bot-cumulative-rank-quarantine@1',

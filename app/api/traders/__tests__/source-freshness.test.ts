@@ -852,7 +852,7 @@ describe('GET /api/traders public ranked cohort', () => {
 
   it('returns an exact empty result for an explicitly quarantined source without DB access', async () => {
     const response = await GET({
-      nextUrl: new URL('http://localhost/api/traders?timeRange=90D&exchange=okx_web3_solana'),
+      nextUrl: new URL('http://localhost/api/traders?timeRange=90D&exchange=bingx_spot'),
     } as never)
     const body = await response.json()
 
