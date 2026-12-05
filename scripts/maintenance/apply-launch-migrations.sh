@@ -951,6 +951,20 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # expected set and the serving readers do not read this registry, so every
 # season keeps serving (PG17 proof). It inserts one row and touches no table
 # 192134 guards, so 192134 stays last. lock_timeout 3 s.
+# 20261204140109 registers mexc_futures-profile-capture@2 (#924; pnl, roi at
+# 30D and 90D, the recorded NINETY_DAYS evidence) as a second row next to the
+# @1 row of 20261201102006, which stays (append-only registry keyed by source
+# and contract name; attempts and 30D stats cite @1). Its preflight requires
+# exactly that @1 row, so it follows 20261201102006 directly. ORDER WITH THE
+# WORKER: apply it BEFORE the worker release that carries @2. Applied first it
+# is inert (the running @1 worker keeps resolving the @1 row). A @2 worker
+# before it has every mexc_futures attempt start refused, publishes its
+# profiles unattested, and the mexc 30D board that @1 serves leaves the public
+# leaderboard until this file is applied. Refuses a replay, a missing or
+# drifted @1 row, an adapter or product-type mismatch. The expected set and
+# the serving readers do not read this registry, so every season keeps serving
+# (PG17 proof). It inserts one row and touches no table 192134 guards, so
+# 192134 stays last. lock_timeout 3 s.
 # 20261130182537 creates public.wallet_claim_challenges (#786, #794): wallet
 # claim challenges move from Upstash Redis to this service-role-only table. It
 # is a new, independent table (no trigger, no change to an existing object), so
@@ -1047,6 +1061,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261201005542_register_bitget_futures_signed_boundary_v4_capture_contract.sql
   20261202182549_rank_publication_trust_accepts_v4_attempt_bound.sql
   20261201102006_register_mexc_profile_capture_contract.sql
+  20261204140109_register_mexc_profile_capture_contract_v2.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261130114329_usdx_rank_board_columns.sql
   20261130142226_rank_board_hero_counts.sql

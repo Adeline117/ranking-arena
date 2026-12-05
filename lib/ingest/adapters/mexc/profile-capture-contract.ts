@@ -7,31 +7,42 @@
  * the ROI and PnL it ranks on must be attested by the profile capture that
  * produced them. Without this contract derive-boards keeps mexc_futures 30D /
  * 90D on the unproven legacy board, which publication grades untrusted
- * (#809).
+ * (#809, #924).
  *
- * Window scope: 30D ONLY. Only a THIRTY_DAYS response is recorded, and in it
- * pnl equals the response's own thirtyDaysPnl while roi differs from
- * sevenDaysRoi. So whether the endpoint honours intervalType or ignores it
- * and serves its 30D default, a THIRTY_DAYS request returns the 30D figures:
- * 30D is provable. 90D is not: no NINETY_DAYS response is recorded, and
- * production read-only evidence (2026-12-01 18:55Z, one trader) showed
- * identical roi / pnl for the 7D, 30D and 90D requests, so "the endpoint
- * ignores intervalType" cannot be ruled out. 7D is the native board and
- * needs no profile evidence. 90D stays on the unproven legacy board until a
- * recorded NINETY_DAYS response shows the values move with the window; then
- * a new contract version adds it.
+ * Window scope: 30D and 90D (@2, #924). 7D is the native board and needs no
+ * profile evidence.
+ * - 30D: in a THIRTY_DAYS response pnl equals the response's own
+ *   thirtyDaysPnl while roi differs from sevenDaysRoi, so the response
+ *   carries the 30D figures.
+ * - 90D: the endpoint honours intervalType. Two production captures of one
+ *   trader (uid 98113466), 21 seconds apart, are recorded verbatim from
+ *   arena.raw_objects: fixtures/recorded-98113466-30d.json (raw object
+ *   6964716, THIRTY_DAYS, 2026-12-04T21:54:08.776Z) and
+ *   fixtures/recorded-98113466-90d.json (raw object 6964725, NINETY_DAYS,
+ *   2026-12-04T21:54:30.059Z). The fields that do not belong to the
+ *   requested window (sevenDaysRoi, sevenDaysPnl, thirtyDaysPnl, totalRoi,
+ *   totalPnl) are identical in both; roi (0.1503 / 0.1346) and pnl
+ *   (1144.147... / 2486.630...) differ, and the 30D pnl equals
+ *   thirtyDaysPnl while the 90D pnl does not. Cohort evidence (production
+ *   read-only, native 7D top 300 of 2026-12-04 16:00Z): 197 of 300 traders
+ *   have a 90D roi / pnl that differs from 30D.
+ *   @1 covered 30D only because a single trader observed on 2026-12-01
+ *   returned the same roi / pnl for all three windows; 18 of the 300 traders
+ *   above do so (short history), which is why one such sample proved nothing
+ *   either way.
  *
  * Surface: getProfile returns ONE bundle page per timeframe
  *   { trader, accumulate, dayPnl, ability, hold, holdByPosition,
  *     contractStat, timeframe }
  * (all public copyFutures/api/v1 GET responses, verbatim envelopes). Every
- * request of a bundle carries the same intervalType (THIRTY_DAYS for the
- * contracted window) and uid. The page url is the trader (stats block) request
+ * request of a bundle carries the same intervalType (THIRTY_DAYS or
+ * NINETY_DAYS, the contracted windows) and uid. The page url is the trader (stats block) request
  * with exactly that query, so the request projection binds the trader and
  * the window. The response hash covers the whole bundle.
  *
- * Attested metrics. Provenance of both: native — the exchange's own 30D value
- * (intervalType=THIRTY_DAYS). Nothing Arena computes is attested.
+ * Attested metrics. Provenance of both: native — the exchange's own value for
+ * the requested window (intervalType=THIRTY_DAYS / NINETY_DAYS). Nothing
+ * Arena computes is attested.
  *   roi  trader.data.roi  decimal fraction (x100 = percent)
  *   pnl  trader.data.pnl  USDT
  * Recorded 30D capture (fixtures/trader-30.json, intervalType=THIRTY_DAYS):
@@ -75,9 +86,9 @@ export const MEXC_PROFILE_TRADER_URL = `${ORIGIN}${TRADER_PATH}`
 
 export const MEXC_FUTURES_PROFILE_CAPTURE: ProfileCaptureContract = {
   document: 'arena.profile-capture-contract@1',
-  captureContract: 'mexc_futures-profile-capture@1',
+  captureContract: 'mexc_futures-profile-capture@2',
   sourceSlug: 'mexc_futures',
-  timeframes: [30],
+  timeframes: [30, 90],
   endpoints: [
     {
       id: 'profile_bundle',

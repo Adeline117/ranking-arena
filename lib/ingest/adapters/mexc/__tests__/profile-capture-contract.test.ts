@@ -5,12 +5,17 @@
  * builds the page; the real parser and the worker's capture path decide what
  * is attested.
  *
- * Scope: the contract covers 30D only (see the contract header). Only the
- * 30D window has a recorded capture (trader-30.json,
- * intervalType=THIRTY_DAYS); it is served for every request here. 7D / 90D
- * requests are used only as the negative case: their captures are never
- * attested. The other bundle responses (accumulate, dayPnl, ability, hold,
- * contractStat) are the recorded 30D ones; no attested metric reads them.
+ * Scope: the contract covers 30D and 90D (see the contract header).
+ * - trader-30.json (intervalType=THIRTY_DAYS, live capture 2026-06-11) is
+ *   served by the fake upstream for every request of the getProfile cases;
+ *   the other bundle responses are the recorded 30D ones, and no attested
+ *   metric reads them.
+ * - recorded-98113466-30d.json / recorded-98113466-90d.json are the worker's
+ *   own production captures of one trader, 21 seconds apart, verbatim
+ *   RawPage[] from arena.raw_objects 6964716 (THIRTY_DAYS) and 6964725
+ *   (NINETY_DAYS), 2026-12-04. They prove the endpoint honours
+ *   intervalType and are the 90D positive case (#924).
+ * 7D is the negative case: its capture is never attested.
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'
@@ -109,7 +114,7 @@ describe('mexc_futures profile capture contract', () => {
     expect(getProfileCaptureContract('mexc_futures')).toBe(MEXC_FUTURES_PROFILE_CAPTURE)
     // Pinned: any contract change must bump @n and register a new hash.
     expect(profileCaptureContractSha256(MEXC_FUTURES_PROFILE_CAPTURE)).toBe(
-      'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7'
+      '527b93274cc62f5e3cb547c81456bbdd9111ddd86cfe534d0b5d272584825c64'
     )
   })
 
@@ -160,29 +165,109 @@ describe('mexc_futures profile capture contract', () => {
     expect(result.attestedMetrics).toEqual(['pnl', 'roi'])
   })
 
-  it.each([7, 90] as const)(
-    '%sd: is not contracted, so its capture is never attested',
-    async (tf) => {
-      expect(MEXC_FUTURES_PROFILE_CAPTURE.timeframes).toEqual([30])
-      const { pages } = await capture(tf)
-      // The request still names its window (the page url binds it) ...
-      expect(pages[0].url).toBe(
-        `${MEXC_PROFILE_TRADER_URL}?intervalType=${INTERVAL[tf]}&uid=${TRADER}`
-      )
-      // ... but no attempt can be built for it: the worker opens none
-      // (tier-b contractTimeframe) and the capture path refuses the window.
-      expect(() =>
-        runProfileContractFixture({
-          contract: MEXC_FUTURES_PROFILE_CAPTURE,
-          timeframe: tf,
-          pages,
-          parseProfile: parseMexcProfile,
-          ctx,
-          exchangeTraderId: TRADER,
-        })
-      ).toThrow(`mexc_futures-profile-capture@1 does not cover ${tf}d`)
-    }
-  )
+  it('7d: is not contracted, so its capture is never attested', async () => {
+    expect(MEXC_FUTURES_PROFILE_CAPTURE.timeframes).toEqual([30, 90])
+    const { pages } = await capture(7)
+    // The request still names its window (the page url binds it) ...
+    expect(pages[0].url).toBe(
+      `${MEXC_PROFILE_TRADER_URL}?intervalType=${INTERVAL[7]}&uid=${TRADER}`
+    )
+    // ... but no attempt can be built for it: the worker opens none
+    // (tier-b contractTimeframe) and the capture path refuses the window.
+    expect(() =>
+      runProfileContractFixture({
+        contract: MEXC_FUTURES_PROFILE_CAPTURE,
+        timeframe: 7,
+        pages,
+        parseProfile: parseMexcProfile,
+        ctx,
+        exchangeTraderId: TRADER,
+      })
+    ).toThrow('mexc_futures-profile-capture@2 does not cover 7d')
+  })
+
+  describe('recorded production captures of one trader, 30D and 90D (#924)', () => {
+    const RECORDED_TRADER = '98113466'
+    const recorded = (tf: 30 | 90): RawPage[] =>
+      JSON.parse(
+        readFileSync(join(__dirname, 'fixtures', `recorded-${RECORDED_TRADER}-${tf}d.json`), 'utf8')
+      ) as RawPage[]
+    const traderData = (tf: 30 | 90): Json =>
+      ((recorded(tf)[0].payload as Json).trader as Json).data as Json
+
+    it('are the worker captures of the two windows of the same trader', () => {
+      for (const tf of [30, 90] as const) {
+        const pages = recorded(tf)
+        expect(pages).toHaveLength(1)
+        expect(pages[0].url).toBe(
+          `${MEXC_PROFILE_TRADER_URL}?intervalType=${INTERVAL[tf]}&uid=${RECORDED_TRADER}`
+        )
+        expect(traderData(tf).uid).toBe(RECORDED_TRADER)
+      }
+      expect(recorded(30)[0].fetchedAt).toBe('2026-12-04T21:54:08.776Z')
+      expect(recorded(90)[0].fetchedAt).toBe('2026-12-04T21:54:30.059Z')
+    })
+
+    it('the endpoint honours intervalType: only the window figures move', () => {
+      const d30 = traderData(30)
+      const d90 = traderData(90)
+      // Fields that do not belong to the requested window are identical.
+      for (const key of ['sevenDaysRoi', 'sevenDaysPnl', 'thirtyDaysPnl', 'totalRoi', 'totalPnl']) {
+        expect(d90[key]).toBe(d30[key])
+      }
+      // The requested window's figures differ between the two requests.
+      expect(d30.roi).toBe(0.1503)
+      expect(d90.roi).toBe(0.1346)
+      expect(d30.pnl).toBe(1144.1473542669953)
+      expect(d90.pnl).toBe(2486.6304495189365)
+      // 30D pnl is the response's own thirtyDaysPnl; 90D pnl is not.
+      expect(d30.pnl).toBe(d30.thirtyDaysPnl)
+      expect(d90.pnl).not.toBe(d90.thirtyDaysPnl)
+    })
+
+    it.each([
+      [30, 0.1503, 15.03, 1144.1473542669953],
+      [90, 0.1346, 13.46, 2486.6304495189365],
+    ] as const)('%sd: attests the window ROI and PnL', (tf, rawRoi, roi, pnl) => {
+      const result = expectProfileContractAttests({
+        contract: MEXC_FUTURES_PROFILE_CAPTURE,
+        timeframe: tf,
+        pages: recorded(tf),
+        parseProfile: parseMexcProfile,
+        ctx,
+        exchangeTraderId: RECORDED_TRADER,
+        metrics: ['pnl', 'roi'],
+      })
+      expect(result.manifest?.metrics).toEqual({
+        roi: {
+          endpoint: 'profile_bundle',
+          path: ['trader', 'data', 'roi'],
+          raw_value: rawRoi,
+          value: roi,
+        },
+        pnl: {
+          endpoint: 'profile_bundle',
+          path: ['trader', 'data', 'pnl'],
+          raw_value: pnl,
+          value: pnl,
+        },
+      })
+      expect(result.attestedMetrics).toEqual(['pnl', 'roi'])
+    })
+
+    it('a 30D capture offered as 90D evidence attests nothing', () => {
+      const result = runProfileContractFixture({
+        contract: MEXC_FUTURES_PROFILE_CAPTURE,
+        timeframe: 90,
+        pages: recorded(30),
+        parseProfile: parseMexcProfile,
+        ctx,
+        exchangeTraderId: RECORDED_TRADER,
+      })
+      expect(result.attestedMetrics).toEqual([])
+      expect(result.terminalState).not.toBe('complete')
+    })
+  })
 
   it('binds the trader into the request projection', async () => {
     const projection = async (uid: string) =>

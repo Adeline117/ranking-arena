@@ -178,6 +178,7 @@
     "qa:blofin-spot-profile-capture-pg17": "bash supabase/migrations/__tests__/blofin-spot-profile-capture.pg17.sh",
     "qa:btcc-okx-profile-capture-pg17": "bash supabase/migrations/__tests__/btcc-okx-profile-capture.pg17.sh",
     "qa:mexc-profile-capture-contract-pg17": "bash supabase/migrations/__tests__/register-mexc-profile-capture-contract.pg17.sh",
+    "qa:mexc-profile-capture-contract-v2-pg17": "bash supabase/migrations/__tests__/register-mexc-profile-capture-contract-v2.pg17.sh",
     "qa:derived-leaderboard-evidence-pg17": "bash supabase/migrations/__tests__/derived-leaderboard-evidence.pg17.sh",
     "qa:derived-board-worker-evidence-pg17": "bash supabase/migrations/__tests__/derived-board-worker-evidence.pg17.sh",
     "qa:derived-board-publication-read-side-pg17": "bash supabase/migrations/__tests__/derived-board-publication-read-side.pg17.sh",

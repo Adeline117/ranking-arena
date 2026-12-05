@@ -565,6 +565,10 @@ install_common_fake_functions() {
         elif [ -e "$ACTIVE_CWD_FILE.stopped" ]; then
           printf '[{"name":"arena-ingest-worker","pid":0,"pm2_env":{"status":"stopped","pm_cwd":"%s","exec_interpreter":"%s","pm_exec_path":"%s/worker/src/ingest-worker.ts","restart_time":%s,"args":[],"node_args":["--max-old-space-size=2560","--import","%s/node_modules/tsx/dist/loader.mjs"],"exec_mode":"fork_mode","instances":1}}]\n' \
             "$active" "$FAKE_NODE_PATH" "$active" "${FAKE_PM2_RESTARTS:-0}" "$active"
+        elif [ -e "$ACTIVE_CWD_FILE.resurrected" ] && [ "$active" = "${OLD_CWD:-}" ]; then
+          # `pm2 resurrect` after a host reboot: online fork-mode entry, no `instances`.
+          printf '[{"name":"arena-ingest-worker","pid":4242,"pm2_env":{"status":"online","pm_cwd":"%s","exec_interpreter":"%s","pm_exec_path":"%s/worker/src/ingest-worker.ts","restart_time":%s,"args":[],"node_args":["--max-old-space-size=2560","--import","%s/node_modules/tsx/dist/loader.mjs"],"exec_mode":"fork_mode"}}]\n' \
+            "$active" "$FAKE_NODE_PATH" "$active" "${FAKE_PM2_RESTARTS:-0}" "$active"
         else
           printf '[{"name":"arena-ingest-worker","pid":4242,"pm2_env":{"status":"online","pm_cwd":"%s","exec_interpreter":"%s","pm_exec_path":"%s/worker/src/ingest-worker.ts","restart_time":%s,"args":[],"node_args":["--max-old-space-size=2560","--import","%s/node_modules/tsx/dist/loader.mjs"],"exec_mode":"fork_mode","instances":1}}]\n' \
             "$active" "$FAKE_NODE_PATH" "$active" "${FAKE_PM2_RESTARTS:-0}" "$active"
@@ -2083,6 +2087,34 @@ test_online_without_pid_names_dead_process_and_recovery() {
   echo 'ok - online PM2 entry with empty or zero pid is reported as a dead process with recovery steps'
 }
 
+test_resurrected_online_fork_entry_without_instances_deploys() {
+  local tmp old_dir output status
+  tmp="$(mktemp -d)"
+  tmp="$(cd "$tmp" && pwd -P)"
+  old_dir="$tmp/releases/$OLD_SHA-$OLD_RELEASE"
+  export EVENT_LOG="$tmp/events" ACTIVE_CWD_FILE="$tmp/active-cwd"
+  export OLD_CWD="$old_dir" CANDIDATE_FAILED_FILE="$tmp/candidate-failed"
+  export FAIL_FIRST_CANDIDATE_READY=0 FAKE_MODULE_STATUS=0 FAKE_PREFLIGHT_STATUS=0
+  : > "$EVENT_LOG"
+  printf '%s\n' "$old_dir" > "$ACTIVE_CWD_FILE"
+  : > "$ACTIVE_CWD_FILE.resurrected"
+  make_old_release "$tmp/releases" "$tmp/shared" "$old_dir"
+  install_common_fake_functions
+  install_fake_command_wrappers "$tmp"
+
+  set +e
+  output="$(run_fake_deploy "$tmp" 2>&1)"
+  status=$?
+  set -e
+  unset FAIL_FIRST_CANDIDATE_READY FAKE_MODULE_STATUS FAKE_PREFLIGHT_STATUS
+
+  assert_not_contains "$output" 'instance count is malformed' \
+    'a resurrected fork-mode entry has exactly one instance'
+  [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; fail 'resurrected baseline must deploy'; }
+  rm -rf "$tmp"
+  echo 'ok - online fork-mode PM2 entry restored without instances deploys as one instance'
+}
+
 bash -n "$DEPLOY_SCRIPT" "$0"
 test_non_main_target_fails_before_local_mutation
 test_dirty_or_stale_orchestrator_fails_before_local_mutation
@@ -2112,3 +2144,4 @@ test_success_keeps_only_current_and_previous_immutable_releases
 test_pm2_registers_stable_interpreter_path
 test_versioned_cellar_interpreter_is_refused
 test_online_without_pid_names_dead_process_and_recovery
+test_resurrected_online_fork_entry_without_instances_deploys
