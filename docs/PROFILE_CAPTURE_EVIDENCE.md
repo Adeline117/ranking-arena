@@ -271,6 +271,21 @@ bitget_cfd（`bitget_cfd-profile-capture@1`，周期 7/30/90，sha256
 请求哪个组合：一个交易员可以有两个组合，榜单每个窗口保留名次最好的那个（#586），Tier-B 用该窗口榜单行的 `portfolioId` 抓详情；`traders.meta.portfolio_id` 每人只有一个，只在交互和曲线路径（没有榜单行）上兜底。
 PG17 证明：`npm run qa:bitget-cfd-profile-capture-contract-pg17`（非超级用户执行迁移）。
 
+bitget_bots_futures / bitget_bots_spot（`<slug>-profile-capture@1`，周期 7/30，sha256
+`4883834bda03e33fb8992514ef1075d263ae4d1699b6b14409345e4b69bc9365` /
+`f9fd52a0ca32f86c7fcaf80fe2d450278ab3de9647049892a64e2c456b97552c`，注册迁移 `20261204201842`，#1001）：
+机器人详情读 `POST /v1/strategyPlatform/public/tradeStrategyInfo {strategyId}`，一个请求返回所有周期，
+`data.performances[]` 每项用数字 `performanceType` 标明周期。认证 `roi`（`profitRate`，已是百分数）和 `pnl`
+（`profitAmount`，USDT），路径用 `{ matchTimeframe: 'performanceType' }` 取标记等于周期的那一项（#956），不依赖数组顺序。
+**90 不登记**：标 90 的项是创建以来累计值，不是 90 天窗口（2026-12-05 生产取证，354 个机器人：创建超过 100 天的
+115/153 在 1% 内等于顶层累计值，不低于本应相等的年轻机器人 106/170；30 天值 1/179，7 天值 5/231）。owner 2026-12-05
+决定机器人只进 7D / 30D，90D 不登记、不推算（#719）；解析器也不再把它存成 90D（#972）。
+页面 url 带 `strategyId`（请求是 POST，身份在 body 里），响应的 `data.strategyId` 不是请求的机器人时拒绝。
+约 5% 的机器人 `performances` 是空数组：没有周期块，attempt 以 `stats_block_missing` 结束，不出凭证。
+不认证：投入本金（各周期同值，存 extras）、顶层累计块（timeframe 0，只做主页）、跟单数据、回撤 / 胜率 / 笔数（接口没有分周期值）。
+两个来源仍在公开榜隔离中，登记契约不改变隔离。
+PG17 证明：`npm run qa:bitget-bots-profile-capture-contracts-pg17`。
+
 bitget_spot 没有契约：现货详情页的"表现"区不显示最大回撤，`POST /v1/trace/spot/public/uta/performance`
 在 7/30/90 任一周期都没有回撤字段（2026-11-20 实测，样例 `spot-profile-capture-30.json`），板行也没有。
 交易所不提供的值不自己推算，所以 bitget_spot 的回撤保持无证据。

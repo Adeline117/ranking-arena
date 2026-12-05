@@ -1016,6 +1016,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # older release does not read them. It writes only the two registry rows: no
 # capture contract, expected set or serving row changes. It refuses a replay
 # or an earlier gate registration and touches no table 192134 guards.
+# 20261204201842 registers bitget_bots_futures-profile-capture@1 and
+# bitget_bots_spot-profile-capture@1 (#1001; pnl, roi at 7D and 30D; the
+# exchange's "90" figure is cumulative and is not registered). It follows the
+# other profile capture registrations. Apply it BEFORE the worker release
+# that carries the two code contracts: applied first it is inert, while a
+# worker carrying them without the rows has every bots profile attempt start
+# refused and publishes unattested as today. Both sources stay under the
+# public ranking quarantine; no source or serving row changes. It refuses a
+# replay or an earlier registration on either source and touches no table the
+# worker startup gate or 192134 guards.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1100,6 +1110,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261202182549_rank_publication_trust_accepts_v4_attempt_bound.sql
   20261201102006_register_mexc_profile_capture_contract.sql
   20261204140109_register_mexc_profile_capture_contract_v2.sql
+  20261204201842_register_bitget_bots_profile_capture_contracts.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261130114329_usdx_rank_board_columns.sql
   20261130142226_rank_board_hero_counts.sql
