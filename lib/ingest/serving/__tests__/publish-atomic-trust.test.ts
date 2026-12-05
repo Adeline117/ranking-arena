@@ -556,7 +556,9 @@ describe('count gate exhaustion proof', () => {
       mockPrepareTrust.mockReturnValue(withManifest(verifiedReportedTotalManifest))
       const quorum = quorumAtOne('reported_population_verified')
       const harness = clientHarness({
-        observationReads: [passingAtTwo, [quorum[0], { ...quorum[1], population_proof: null }]],
+        // The newest other cycle is the unproven one, so neither the two-crawl
+        // quorum (#938) nor the three-crawl proof applies.
+        observationReads: [passingAtTwo, [{ ...quorum[0], population_proof: null }, quorum[1]]],
       })
 
       const result = await publishTrustedLeaderboardSnapshotInTransaction(
