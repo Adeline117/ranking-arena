@@ -6232,6 +6232,9 @@ const ko = {
     '최신 거래소 데이터가 검증을 통과한 후에만 랭킹을 게시합니다. 잠시 후 다시 확인해 주세요.',
   rankingsEmptyPeriodTitle: '이 기간에 게시된 랭킹이 아직 없습니다',
   pricingLifetimeMemberLabel: '평생 Pro 회원입니다',
+  publishedPeriodMetricsTitle: '기간별 공개 지표',
+  publishedPeriodMetricsNote:
+    '거래소 리더보드 순위와 함께 공개된 수치입니다. 해당 기간 순위에 없으면 “—”로 표시됩니다.',
   historyVerificationTitle: '과거 데이터 검증 중',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',

@@ -1834,6 +1834,7 @@ export default function TraderProfileClient({
                     verifiedTraderProfile={authorizationClaimSource?.profile ?? null}
                     claimedUser={visibleClaimedUser}
                     historyUnderVerification={historyUnderVerification}
+                    publishedEntries={servingViewFirstScreen?.entries}
                     recentTradesEnabled={
                       useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)
                     }

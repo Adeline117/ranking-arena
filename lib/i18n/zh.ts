@@ -6133,6 +6133,9 @@ const zh = {
   rankingsRefreshingDesc: '最新交易所数据通过校验后才会发布排名，请稍后再来查看。',
   rankingsEmptyPeriodTitle: '该周期暂无已发布的排名',
   pricingLifetimeMemberLabel: '您已是终身 Pro 会员',
+  publishedPeriodMetricsTitle: '各周期已发布的指标',
+  publishedPeriodMetricsNote:
+    '这些是随交易所榜单排名公开发布的数值；这位交易员没有进入某个周期的榜单时，该周期显示为横线。',
   historyVerificationTitle: '历史数据验证中',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',

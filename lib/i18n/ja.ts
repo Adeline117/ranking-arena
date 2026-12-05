@@ -6002,6 +6002,9 @@ const ja = {
     '最新の取引所データが検証を通過した後にランキングを公開します。しばらくしてから再度ご確認ください。',
   rankingsEmptyPeriodTitle: 'この期間のランキングはまだありません',
   pricingLifetimeMemberLabel: 'ライフタイム Pro 会員です',
+  publishedPeriodMetricsTitle: '期間別の公開済み指標',
+  publishedPeriodMetricsNote:
+    '取引所ランキングで公開されている数値です。その期間のランキングに入っていない場合は「—」と表示されます。',
   historyVerificationTitle: '履歴データを検証中',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',

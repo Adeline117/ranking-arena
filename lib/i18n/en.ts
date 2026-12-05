@@ -6299,6 +6299,9 @@ const en = {
     'We only publish rankings after the latest exchange data passes verification. Please check back shortly.',
   rankingsEmptyPeriodTitle: 'No ranked traders for this period yet',
   pricingLifetimeMemberLabel: 'You have Lifetime Pro',
+  publishedPeriodMetricsTitle: 'Published figures by period',
+  publishedPeriodMetricsNote:
+    'These are the figures published on the exchange leaderboard rankings. A period shows “—” when this trader is not on that period’s ranking.',
   historyVerificationTitle: 'Historical data under verification',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
