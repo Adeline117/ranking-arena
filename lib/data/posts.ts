@@ -123,6 +123,8 @@ export interface CreatePostInput {
   is_sensitive?: boolean
   content_warning?: string
   language?: string
+  /** Uploaded image URLs attached to the post (also embedded in content). */
+  images?: string[]
   /** Pre-fetched reputation — skips DB lookup when provided */
   authorReputation?: { score: number; verified: boolean }
 }
@@ -652,7 +654,9 @@ export async function createPost(
     .from('posts')
     .insert({
       title: input.title ? (await loadSanitize())(input.title) : input.title,
-      content: (await loadSanitize())(input.content),
+      // Keep the author's line breaks: without preserveNewlines the sanitizer
+      // collapses all whitespace, flattening paragraphs and image lines.
+      content: (await loadSanitize())(input.content, { preserveNewlines: true }),
       author_id: userId,
       author_handle: userHandle,
       group_id: input.group_id || null,
@@ -663,6 +667,7 @@ export async function createPost(
       is_sensitive: input.is_sensitive || false,
       content_warning: input.content_warning || null,
       language: detectedLanguage,
+      ...(input.images && input.images.length > 0 ? { images: input.images } : {}),
     })
     .select()
     .single()

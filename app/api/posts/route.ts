@@ -45,12 +45,19 @@ import { ARENA_BOT_PUBLICATION_CACHE_EPOCH } from '@/lib/data/arena-bot-publicat
 // cold-start (the GET handler doesn't need it).
 
 // Zod schema for POST /api/posts
+/** Same limit the composers enforce before upload. */
+const MAX_POST_IMAGES = 9
+
 const CreatePostSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200, 'Title must be at most 200 characters'),
-  content: z
-    .string()
-    .min(1, 'Content is required')
-    .max(10000, 'Content must be at most 10000 characters'),
+  // A title-only post is valid: the composers require a title, not a body.
+  content: z.string().max(10000, 'Content must be at most 10000 characters').optional().default(''),
+  // Uploaded image URLs (from /api/posts/upload-image). https only.
+  images: z
+    .array(z.string().url().max(2048).startsWith('https://', 'Image URL must be https'))
+    .max(MAX_POST_IMAGES, `At most ${MAX_POST_IMAGES} images`)
+    .optional()
+    .default([]),
   group_id: z.string().uuid().optional().nullable(),
   poll_enabled: z.boolean().optional().default(false),
   visibility: z.enum(['public', 'followers', 'group']).optional().default('public'),
@@ -502,7 +509,7 @@ export const POST = withAuth(
     const content_warning = parsed.data.content_warning
       ? sanitizeInput(parsed.data.content_warning, { maxLength: 200 })
       : undefined
-    const { poll_enabled, visibility, is_sensitive } = parsed.data
+    const { poll_enabled, visibility, is_sensitive, images } = parsed.data
     const group_id = parsed.data.group_id ?? undefined
 
     // 并行获取用户 handle + reputation data
@@ -570,6 +577,7 @@ export const POST = withAuth(
       visibility: group_id ? 'group' : visibility,
       is_sensitive,
       content_warning: content_warning ?? undefined,
+      images,
       authorReputation: reputationResult,
     })
 
