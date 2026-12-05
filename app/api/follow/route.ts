@@ -14,6 +14,7 @@ import { PRO_FREE_PROMO } from '@/lib/types/premium'
 import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 import { sendNotification } from '@/lib/data/notifications'
 import { invalidateFollowingCache } from '@/app/api/following/route'
+import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
 
 const logger = createLogger('follow-api')
 
@@ -55,13 +56,17 @@ export const GET = withAuth(
       return badRequest('Missing source parameter')
     }
 
-    const query = supabase
+    // The trader page sends the registry slug, list pages the public name;
+    // an edge written under either spelling is the same follow.
+    const { forms } = await resolveSourceNameForms(supabase, source)
+    const { data: rows, error } = await supabase
       .from('trader_follows')
       .select('id')
       .eq('user_id', user.id)
       .eq('trader_id', traderId)
-      .eq('source', source)
-    const { data, error } = await query.maybeSingle()
+      .in('source', forms)
+      .limit(1)
+    const data = rows?.[0] ?? null
 
     if (error) {
       // 如果表不存在，返回未关注状态
@@ -98,9 +103,19 @@ export const POST = withAuth(
     if (!parsed.success) {
       throw ApiError.validation('Invalid input', { errors: parsed.error.flatten() })
     }
-    const { traderId, source, action } = parsed.data
+    const { traderId, action } = parsed.data
+    // Store follows under the public source name: that is the name the
+    // leaderboard, the following page and the scorer's follower count match
+    // on. `forms` also covers edges written under the registry slug.
+    const sourceNames =
+      parsed.data.source === null
+        ? null
+        : await resolveSourceNameForms(supabase, parsed.data.source)
+    const source = sourceNames?.publicName ?? null
 
     if (action === 'follow') {
+      // The schema requires a source to follow; null is only a legacy unfollow.
+      if (source === null) return badRequest('source is required')
       // Enforce follow limit per tier (free=10, pro=100)
       const [{ count: followCount, error: countError }, tierResult] = await Promise.all([
         supabase
@@ -128,6 +143,27 @@ export const POST = withAuth(
           },
           { status: 429 }
         )
+      }
+
+      // Already followed under another spelling of the same board: do not
+      // add a second edge for one trader.
+      if (sourceNames && sourceNames.forms.length > 1) {
+        const { data: existing, error: existingError } = await supabase
+          .from('trader_follows')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('trader_id', traderId)
+          .in('source', sourceNames.forms)
+          .limit(1)
+        if (existingError) {
+          logger.error('Follow duplicate lookup failed', {
+            error: existingError.message,
+            traderId,
+            userId: user.id,
+          })
+          return serverError('Follow failed')
+        }
+        if (existing && existing.length > 0) return { following: true }
       }
 
       // 关注
@@ -203,7 +239,9 @@ export const POST = withAuth(
         .eq('user_id', user.id)
         .eq('trader_id', traderId)
       deleteQuery =
-        source === null ? deleteQuery.is('source', null) : deleteQuery.eq('source', source)
+        sourceNames === null
+          ? deleteQuery.is('source', null)
+          : deleteQuery.in('source', sourceNames.forms)
       const { error } = await deleteQuery
 
       if (error) {

@@ -33,7 +33,7 @@ describe('fetchGtradeTradesWindow', () => {
     const result = await fetchGtradeTradesWindow(
       fetcher([
         page([trade(10, 1), trade(9, 2), trade(8, 3)], true),
-        page([trade(7, 30), trade(6, 90)], false),
+        page([trade(7, 30), trade(6, 180)], false),
       ]),
       AS_OF,
       { maxPages: 5, pageLimit: 3 }
@@ -42,8 +42,8 @@ describe('fetchGtradeTradesWindow', () => {
     expect(result.trades.map((row) => row.id)).toEqual([10, 9, 8, 7, 6])
     expect(result.rawPages.map((raw) => raw.requestCursor)).toEqual([null, 8])
     expect(result.rawPages.map((raw) => raw.requestStartTimeMs)).toEqual([
-      AS_OF - 90 * DAY,
-      AS_OF - 90 * DAY,
+      AS_OF - 180 * DAY,
+      AS_OF - 180 * DAY,
     ])
     expect(result.rawPages.map((raw) => raw.requestEndTimeMs)).toEqual([AS_OF, AS_OF])
     expect(result.rawPages[1].url).toContain('cursor=8')
@@ -123,7 +123,7 @@ describe('fetchGtradeTradesWindow', () => {
 
   it('rejects a row outside the frozen startDate filter', async () => {
     await expect(
-      fetchGtradeTradesWindow(fetcher([page([trade(10, 91)], false)]), AS_OF, {
+      fetchGtradeTradesWindow(fetcher([page([trade(10, 181)], false)]), AS_OF, {
         maxPages: 1,
         pageLimit: 3,
       })
@@ -175,7 +175,7 @@ describe('fetchGtradeTradesWindow', () => {
 
   it('replays raw pages instead of trusting flattened rows or summary flags', async () => {
     const snapshot = await fetchGtradeTradesWindow(
-      fetcher([page([trade(10, 1), trade(9, 2)], true), page([trade(8, 89)], true)]),
+      fetcher([page([trade(10, 1), trade(9, 2)], true), page([trade(8, 179)], true)]),
       AS_OF,
       { maxPages: 2, pageLimit: 3 }
     )
@@ -202,7 +202,7 @@ describe('fetchGtradeTradesWindow', () => {
     snapshot.rawPages.push({
       pageIndex: 2,
       requestCursor: 999,
-      requestStartTimeMs: AS_OF - 90 * DAY,
+      requestStartTimeMs: AS_OF - 180 * DAY,
       requestEndTimeMs: AS_OF,
       url: 'https://gtrade.test/history?cursor=999',
       response: page([trade(8, 9)], false),

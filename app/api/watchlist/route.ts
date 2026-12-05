@@ -11,6 +11,7 @@ import { withAuth } from '@/lib/api/middleware'
 import { badRequest, serverError, error as errorResponse } from '@/lib/api/response'
 import { ErrorCode } from '@/lib/api/errors'
 import { createLogger } from '@/lib/utils/logger'
+import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
 import type { TypedSupabaseClient } from '@/lib/supabase/typed-client'
 import {
   isPublicRankingSourceAllowed,
@@ -211,16 +212,10 @@ async function enrichWatchlistWithPublicRankings(
 }
 
 /**
- * SCHEMA DRIFT GUARD: the `trader_watchlist` table does NOT exist in prod.
- * The migration `supabase/migrations/20260310000000_add_trader_watchlist.sql`
- * exists in the repo but was never applied to the production database
- * (PostgREST returns PGRST205 "Could not find the table").
- *
- * Until that migration is applied, every method returns 503. Returning an
- * empty GET would falsely tell clients that the user's persisted list is
- * authoritative and empty while writes are unavailable.
- * Restoration = apply the existing migration (table + RLS + indexes), no code
- * changes needed — these guards become dead paths automatically.
+ * `trader_watchlist` exists in production (read-only check 2026-12-05, #955).
+ * This guard only covers an environment where the migration
+ * `20260310000000_add_trader_watchlist.sql` has not been applied: every method
+ * then answers 503 instead of an empty list that would read as "nothing starred".
  */
 function isTableMissing(err: { code?: string; message?: string } | null): boolean {
   if (!err) return false
@@ -237,6 +232,31 @@ function watchlistUnavailable() {
     503,
     ErrorCode.SERVICE_UNAVAILABLE
   )
+}
+
+/**
+ * Rows as clients see them: `source` is the public name (so the published
+ * ranking lookup and every list page match), `source_names` lists every
+ * spelling so a page holding the registry slug still recognises its star.
+ * A trader starred under both spellings collapses to one row.
+ */
+async function presentWatchlistRows(
+  supabase: TypedSupabaseClient,
+  rows: unknown[]
+): Promise<Record<string, unknown>[]> {
+  const presented: Record<string, unknown>[] = []
+  const seen = new Set<string>()
+  for (const row of rows) {
+    if (!isRecord(row) || typeof row.source !== 'string') continue
+    const { publicName, forms } = await resolveSourceNameForms(supabase, row.source)
+    const identity = watchlistIdentity(publicName, row.source_trader_id)
+    if (identity) {
+      if (seen.has(identity)) continue
+      seen.add(identity)
+    }
+    presented.push({ ...row, source: publicName, source_names: forms })
+  }
+  return presented
 }
 
 export const GET = withAuth(
@@ -257,7 +277,10 @@ export const GET = withAuth(
       return serverError('Internal server error')
     }
 
-    const watchlist = await enrichWatchlistWithPublicRankings(supabase, data ?? [])
+    const watchlist = await enrichWatchlistWithPublicRankings(
+      supabase,
+      await presentWatchlistRows(supabase, data ?? [])
+    )
 
     // Return raw NextResponse to maintain backward-compatible shape { watchlist: [...] }
     // (frontend useWatchlist reads data.watchlist directly)
@@ -291,6 +314,8 @@ export const POST = withAuth(
     if (source.length > 50 || source_trader_id.length > 200) {
       return badRequest('Invalid input length')
     }
+    // Stored under the public source name; see lib/sources/public-source-name.
+    const { publicName } = await resolveSourceNameForms(supabase, source)
 
     // Enforce max watchlist size (200)
     // KEEP 'exact' — limit enforcement, scoped per-user via (user_id)
@@ -315,7 +340,7 @@ export const POST = withAuth(
     const { error } = await supabase.from('trader_watchlist').upsert(
       {
         user_id: user.id,
-        source,
+        source: publicName,
         source_trader_id,
         handle: handle || null,
       },
@@ -347,7 +372,7 @@ export const POST = withAuth(
     }
 
     // Return raw NextResponse to maintain backward-compatible shape { watchlist: [...] }
-    return NextResponse.json({ watchlist: updated ?? [] })
+    return NextResponse.json({ watchlist: await presentWatchlistRows(supabase, updated ?? []) })
   },
   { name: 'watchlist-add', rateLimit: 'write' }
 )
@@ -370,7 +395,7 @@ export const DELETE = withAuth(
       .from('trader_watchlist')
       .delete()
       .eq('user_id', user.id)
-      .eq('source', source)
+      .in('source', (await resolveSourceNameForms(supabase, source)).forms)
       .eq('source_trader_id', source_trader_id)
 
     if (error) {
@@ -396,7 +421,7 @@ export const DELETE = withAuth(
     }
 
     // Return raw NextResponse to maintain backward-compatible shape { watchlist: [...] }
-    return NextResponse.json({ watchlist: updated ?? [] })
+    return NextResponse.json({ watchlist: await presentWatchlistRows(supabase, updated ?? []) })
   },
   { name: 'watchlist-remove', rateLimit: 'write' }
 )

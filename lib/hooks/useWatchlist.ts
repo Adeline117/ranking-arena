@@ -9,7 +9,10 @@ import { authedFetch } from '@/lib/api/client'
 import { isViewerScopeCurrent, type ViewerScope } from '@/lib/auth/viewer-scope'
 
 interface WatchlistItem {
+  /** Public source name. */
   source: string
+  /** Every spelling of the board (public name + registry slugs). */
+  source_names?: string[]
   source_trader_id: string
   handle: string | null
   created_at: string
@@ -166,7 +169,16 @@ export function useWatchlist() {
   // is intentional: an empty star is safer than rendering A's private state to B.
   const watchlist = useMemo(() => (viewer ? query.data || [] : []), [query.data, viewer])
   const watchlistSet = useMemo(
-    () => new Set(watchlist.map((item) => `${item.source}:${item.source_trader_id}`)),
+    () =>
+      // The trader page asks with the registry slug, list pages with the public
+      // name; index the star under every spelling the server reports.
+      new Set(
+        watchlist.flatMap((item) =>
+          [item.source, ...(Array.isArray(item.source_names) ? item.source_names : [])].map(
+            (name) => `${name}:${item.source_trader_id}`
+          )
+        )
+      ),
     [watchlist]
   )
 
