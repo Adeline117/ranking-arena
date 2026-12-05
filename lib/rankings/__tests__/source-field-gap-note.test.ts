@@ -19,6 +19,14 @@ describe('sourceFieldGapNote (#954)', () => {
     expect(sourceFieldGapNote(null, 'win_rate')).toBeNull()
   })
 
+  it('matches a serving slug through its public alias', () => {
+    expect(sourceFieldGapNote(['binance_web3_bsc', 'binance_web3'], 'max_drawdown')).toBe(
+      'not_provided'
+    )
+    expect(sourceFieldGapNote(['binance_web3_bsc'], 'max_drawdown')).toBeNull()
+    expect(sourceFieldGapNote([], 'max_drawdown')).toBeNull()
+  })
+
   it('only calls a field lifetime-only when the matrix lists it as not provided', () => {
     // A lifetime-only entry that the matrix no longer lists must not surface.
     for (const [platform, fields] of Object.entries(SOURCE_FIELDS_NOT_PROVIDED)) {

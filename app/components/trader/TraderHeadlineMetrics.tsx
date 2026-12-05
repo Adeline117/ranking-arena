@@ -29,11 +29,12 @@ import {
 export interface TraderHeadlineMetricsProps {
   exchange: string | null
   /**
-   * Public platform key (e.g. `okx_futures`). With it a missing win rate or
+   * Platform key(s) of the account: the public name (e.g. `okx_futures`) and,
+   * for a serving slug, its public alias. With it a missing win rate or
    * drawdown that the exchange itself never publishes says so (#954) instead
    * of a bare "—". Absent = blanks stay unexplained.
    */
-  platform?: string | null
+  platform?: string | readonly string[] | null
   /** Already-localized window label, e.g. "90D". */
   windowLabel: string
   arenaScore: number | null

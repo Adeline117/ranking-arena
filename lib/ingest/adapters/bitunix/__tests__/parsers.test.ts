@@ -68,6 +68,40 @@ describe('parseBitunixLeaderboardPage', () => {
       headlineWinRate: 100,
     })
   })
+
+  it('lifts the current copier count on every window, zeros included (#953)', () => {
+    const rows30 = parseBitunixLeaderboardPage(fixture('trader-list-30d-p1.json'), ctx).rows
+    const rows7 = parseBitunixLeaderboardPage(fixture('trader-list-7d-p1.json'), ctx).rows
+    expect(rows30.map((row) => row.headlineCopierCount)).toEqual([5, 7, 34])
+    expect(rows7.map((row) => row.headlineCopierCount)).toEqual([0, 0, 1])
+
+    // The board value is the profile's own copier count, and the size of the
+    // current-follower list — not the 500 cap, not the lifetime total (8).
+    const profile = parseBitunixProfile(
+      {
+        statistic: fixture('statistic-30.json'),
+        detail: fixture('detail.json'),
+        timeframe: 30,
+      },
+      ctx
+    )
+    const followList = fixture('follow-list-p1.json') as { data: { total: number } }
+    expect(rows30[0].exchangeTraderId).toBe('348686197')
+    expect(profile.stats[0].copierCount).toBe(rows30[0].headlineCopierCount)
+    expect(followList.data.total).toBe(rows30[0].headlineCopierCount)
+    expect(profile.stats[0].extras).toMatchObject({ copier_limit: 500, total_copiers_history: 8 })
+  })
+
+  it('leaves the copier count empty when the row does not report one', () => {
+    const payload = fixture('trader-list-30d-p1.json') as {
+      data: { records: Array<Record<string, unknown>> }
+    }
+    payload.data.records[0].currentFollow = null
+    delete payload.data.records[1].currentFollow
+    payload.data.records[2].currentFollow = ''
+    const rows = parseBitunixLeaderboardPage(payload, ctx).rows
+    expect(rows.map((row) => row.headlineCopierCount)).toEqual([null, null, null])
+  })
 })
 
 describe('parseBitunixProfile', () => {

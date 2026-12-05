@@ -233,6 +233,7 @@ import { TraderProfileError } from './components/TraderProfileError'
 import { TraderStaleBanner, TraderPlatformDeadBanner } from './components/TraderStatusBanners'
 import { resolveTraderProfileOwnership } from './profile-ownership'
 import { resolveHeaderDataTime } from '@/app/components/trader/header-data-time'
+import { headlineWindowLabel } from '@/app/components/trader/headline-window-label'
 import {
   parseExactTraderClaimEnvelope,
   resolveTraderClaimSources,
@@ -1639,8 +1640,10 @@ export default function TraderProfileClient({
         {!suppressAccountMetrics && (
           <TraderHeadlineMetrics
             exchange={headerExchangeName}
-            platform={visibleSource}
-            windowLabel={(headerAccountMetrics.headlineWindow ?? '90d').toUpperCase()}
+            // The field table is keyed by public platform names; a serving slug
+            // (`binance_web3_bsc`) is matched through its verified public alias.
+            platform={[visibleSource, ...(visibleData.source_aliases ?? [])]}
+            windowLabel={headlineWindowLabel(headerAccountMetrics.headlineWindow, t)}
             arenaScore={
               headerScoreState === 'scored' && !headerIdleWindow
                 ? headerAccountMetrics.arenaScore

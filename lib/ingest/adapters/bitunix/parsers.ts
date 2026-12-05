@@ -144,6 +144,15 @@ export function parseBitunixLeaderboardPage(raw: unknown, _ctx: ParseCtx): Parse
       // The board also carries aum (資金規模) as an absolute USDT amount — extract
       // it so board-tier traders get AUM too (was raw-only → ~20% capture).
       headlineAum: num(item.aum),
+      // currentFollow is the number of copiers right now: it sits next to
+      // maxFollow (the 500 cap), and for the trader recorded on both
+      // surfaces the board row, the profile detail and the total of the
+      // current-follower list all say 5 while totalFollow (everyone who ever
+      // copied) says 8. It was kept only in raw, and publication reads a
+      // copier count only with evidence, so the public copiers column was
+      // empty for every Bitunix trader (#953). 0 is a real "no copiers",
+      // not a placeholder.
+      headlineCopierCount: int(item.currentFollow),
       // dailyWinRate sparkline, copier slots, symbolList, full,
       // privateMode... kept verbatim (spec §3 raw JSONB note).
       raw: item,

@@ -8,7 +8,8 @@
  *                          3 spot martingale · 4 futures martingale
  *            → data.data[] bot cards, data.totalRecord, nextFlag
  *   profile: POST /v1/strategyPlatform/public/tradeStrategyInfo {strategyId}
- *            → performances[] (performanceType 7/30/90) + cumulative
+ *            → performances[] (performanceType 7/30 are windows; 90 is
+ *              the cumulative value, not a window, #972) + cumulative
  *              (inception) top-level stats + 30d profit chart
  *   copiers: POST /v1/strategyPlatform/public/followRank {strategyId}
  *            → followers[] + lastUpdateTime (used as the true as_of, §5.7)
@@ -70,8 +71,19 @@ const HEADERS = {
   terminaltype: '1',
 }
 
-const REVIEWED_PROFILE_TIMEFRAMES = new Set<number>([7, 30, 90])
-const REQUESTABLE_PROFILE_TIMEFRAMES = new Set<number>([0, 7, 30, 90])
+/**
+ * performances[] entries that are real windows. performanceType 90 is NOT a
+ * 90-day window: it is the cumulative value since the bot was created
+ * (#972; production, 354 bots: for bots older than 100 days it equals the
+ * top-level cumulative value as often as it does for bots younger than 85
+ * days, 75% vs 62% within 1%, while the 30-day value does so in 1 of 179 and
+ * the 7-day value in 5 of 231). The cumulative value is stored once, as
+ * timeframe 0, from the top-level fields.
+ */
+const REVIEWED_PROFILE_TIMEFRAMES = new Set<number>([7, 30])
+/** A performanceType the payload is known to carry and the parser ignores. */
+const CUMULATIVE_PERFORMANCE_TYPE = 90
+const REQUESTABLE_PROFILE_TIMEFRAMES = new Set<number>([0, 7, 30])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -94,6 +106,7 @@ function validateBitgetBotsProfile(
   const blockingReasons: string[] = []
   const rawCounts = new Map<number, number>()
   const parsedCounts = new Map<number, number>()
+  let cumulativeEntries = 0
 
   if (!REQUESTABLE_PROFILE_TIMEFRAMES.has(requestedTimeframe)) {
     blockingReasons.push('profile_requested_timeframe_unreviewed')
@@ -128,6 +141,10 @@ function validateBitgetBotsProfile(
         blockingReasons.push('profile_performance_type_malformed')
         continue
       }
+      if (performanceType === CUMULATIVE_PERFORMANCE_TYPE) {
+        cumulativeEntries += 1
+        continue
+      }
       if (!REVIEWED_PROFILE_TIMEFRAMES.has(performanceType)) {
         blockingReasons.push('profile_performance_type_unreviewed')
         continue
@@ -139,6 +156,7 @@ function validateBitgetBotsProfile(
   for (const count of rawCounts.values()) {
     if (count > 1) blockingReasons.push('profile_performance_type_duplicate')
   }
+  if (cumulativeEntries > 1) blockingReasons.push('profile_performance_type_duplicate')
 
   for (const stat of profile.stats) {
     if (!REQUESTABLE_PROFILE_TIMEFRAMES.has(stat.timeframe)) {

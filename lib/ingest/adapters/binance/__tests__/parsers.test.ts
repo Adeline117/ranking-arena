@@ -99,6 +99,44 @@ describe('parseBinanceLeaderboardPage', () => {
     expect(rows[1].headlineMdd).toBeNull()
   })
 
+  it('lifts the current copier count on both boards, zeros included (#953)', () => {
+    const futures = parseBinanceLeaderboardPage(fixture('leaderboard-p1.json'), ctx).rows
+    expect(futures.slice(0, 10).map((row) => row.headlineCopierCount)).toEqual([
+      342, 32, 14, 275, 54, 4, 150, 53, 400, 0,
+    ])
+    expect(futures.every((row) => Number.isInteger(row.headlineCopierCount))).toBe(true)
+
+    // The board value is the profile's own copier count: the spot fixtures
+    // hold the board row and the detail of the same portfolio.
+    const spotCtx: ParseCtx = { ...ctx, sourceSlug: 'binance_spot', meta: { boardKey: 'spot' } }
+    const spot = parseBinanceLeaderboardPage(fixture('spot-leaderboard-p1.json'), spotCtx).rows
+    const profile = parseBinanceProfile(
+      {
+        detail: fixture('spot-detail.json'),
+        performance: fixture('spot-performance-7.json'),
+        chartRoi: fixture('spot-chart-roi-7.json'),
+        chartPnl: fixture('spot-chart-pnl-7.json'),
+        coinPreference: fixture('spot-coin-preference-7.json'),
+        timeframe: 7,
+      },
+      spotCtx
+    )
+    expect(spot[1].exchangeTraderId).toBe('4163883351504751104')
+    expect(spot[1].headlineCopierCount).toBe(160)
+    expect(profile.stats[0].copierCount).toBe(160)
+  })
+
+  it('leaves the copier count empty when the row does not report one', () => {
+    const payload = fixture('leaderboard-p1.json') as {
+      data: { list: Array<Record<string, unknown>> }
+    }
+    payload.data.list[0].currentCopyCount = null
+    delete payload.data.list[1].currentCopyCount
+    payload.data.list[2].currentCopyCount = ''
+    const rows = parseBinanceLeaderboardPage(payload, ctx).rows
+    expect(rows.slice(0, 3).map((row) => row.headlineCopierCount)).toEqual([null, null, null])
+  })
+
   it('returns empty rows for malformed payloads', () => {
     expect(parseBinanceLeaderboardPage(null, ctx).rows).toHaveLength(0)
     expect(parseBinanceLeaderboardPage({ data: {} }, ctx).rows).toHaveLength(0)

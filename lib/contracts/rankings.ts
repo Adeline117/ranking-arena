@@ -34,6 +34,7 @@ export interface PublicRankingsTrader {
   win_rate: number | null
   max_drawdown: number | null
   sharpe_ratio: number | null
+  sortino_ratio: number | null
   trades_count: number | null
   followers: number | null
   copiers: number | null
