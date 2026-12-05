@@ -101,7 +101,7 @@ it is intentionally not part of routine diagnostics.
 
 ```sql
 -- Traders (legacy serving / enrichment)
-trader_sources          # Legacy trader identities; no writer left in source (see docs/data-ledger T3)
+trader_sources          # Legacy trader identities; writer code has no callers, last row 2026-11-17 (docs/data-ledger T3)
 
 -- Social
 user_profiles           # User accounts
@@ -261,9 +261,15 @@ Published scores use **V4** (`ARENA_V4_CONFIG` in `lib/utils/arena-score.ts`, ap
 file as `arena_score_v3` for rollback only.
 
 ```
-quality     = 0.30·PnL + 0.20·ROI + 0.20·Drawdown + 0.20·Sharpe + 0.10·Consistency
+quality     = Σ(weight × factor) / Σ(weights that apply), over
+              PnL 0.30, ROI 0.20, Drawdown 0.20, Sharpe 0.20, Consistency 0.10
               PnL: log scale, $1K → 0, $10M → 1
-              ROI / Drawdown / Sharpe / Consistency: percentile within the scored cohort
+              ROI / Drawdown / Sharpe: percentile within the scored cohort
+              Consistency: win-rate percentile (0.6) + profit-factor percentile (0.4)
+              A missing factor leaves the numerator. Whether its weight also leaves
+              the denominator depends on the path: on `roi_pnl`, missing drawdown or
+              consistency keeps its weight (counts as 0); missing ROI or Sharpe, and
+              a drawdown marked neutral, drop out of both.
 confidence  = 0.35 + 0.65 · cbrt(sample × coverage), sample = trades / (trades + 50)
 composite   = quality × confidence
 Arena Score = 100 × (pct × percentile(composite) + (1 − pct) × relative(composite))
@@ -273,7 +279,8 @@ Arena Score = 100 × (pct × percentile(composite) + (1 − pct) × relative(com
 - Each period (7D/30D/90D) is scored and ranked on its own; the home leaderboard
   ranks by the selected period's score
 - `profitability_score` / `risk_control_score` / `execution_score` are 0–100
-  percentiles, not the old 0–60 / 0–40 point parts
+  scores derived from the V4 factors (not plain percentiles, and not the old
+  0–60 / 0–40 point parts); read `score-traders.ts` before explaining them to users
 - There is a TypeScript and a PG17 implementation with shared golden vectors;
   change both together
 - Higher score = better risk-adjusted performance
