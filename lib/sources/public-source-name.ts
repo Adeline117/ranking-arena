@@ -18,6 +18,7 @@ import { createLogger } from '@/lib/utils/logger'
 const log = createLogger('public-source-name')
 
 const CACHE_TTL_MS = 5 * 60_000
+const ALIAS_PERIODS = ['7D', '30D', '90D'] as const
 
 interface SourceNameIndex {
   /** registry slug → public name, only where they differ. */
@@ -39,30 +40,33 @@ export function buildSourceNameIndex(rows: unknown): SourceNameIndex {
     if (!registry || !publicName || registry === publicName) continue
     publicByRegistry.set(registry, publicName)
     const slugs = registryByPublic.get(publicName)
-    if (slugs) slugs.push(registry)
-    else registryByPublic.set(publicName, [registry])
+    if (!slugs) registryByPublic.set(publicName, [registry])
+    else if (!slugs.includes(registry)) slugs.push(registry)
   }
   return { publicByRegistry, registryByPublic }
 }
 
 async function loadIndex(supabase: SupabaseClient): Promise<SourceNameIndex | null> {
   if (cached && Date.now() < cached.expiresAt) return cached.index
-  let data: unknown
+  // A board can be on the 7D or 30D leaderboard without a current 90D one, so
+  // the aliases are collected across every published period.
+  const rows: unknown[] = []
   try {
-    const result = await supabase.rpc('arena_visible_sources', { p_season_id: '90D' })
-    if (result.error) throw new Error(result.error.message)
-    data = result.data
+    const results = await Promise.all(
+      ALIAS_PERIODS.map((period) => supabase.rpc('arena_visible_sources', { p_season_id: period }))
+    )
+    for (const result of results) {
+      if (result.error) throw new Error(result.error.message)
+      if (!Array.isArray(result.data)) throw new Error('response is not a list')
+      rows.push(...result.data)
+    }
   } catch (err) {
     log.error('arena_visible_sources failed; source names pass through unchanged', {
       error: err instanceof Error ? err.message : String(err),
     })
     return null
   }
-  if (!Array.isArray(data)) {
-    log.error('arena_visible_sources returned no list; source names pass through unchanged')
-    return null
-  }
-  const index = buildSourceNameIndex(data)
+  const index = buildSourceNameIndex(rows)
   cached = { index, expiresAt: Date.now() + CACHE_TTL_MS }
   return index
 }

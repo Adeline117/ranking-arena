@@ -63,8 +63,30 @@ describe('public source name', () => {
     const { supabase, rpc } = client({ data: rows, error: null })
     expect((await resolveSourceNameForms(supabase, 'gate_futures')).publicName).toBe('gateio')
     expect((await resolveSourceNameForms(supabase, 'blofin_futures')).publicName).toBe('blofin')
-    expect(rpc).toHaveBeenCalledTimes(1)
-    expect(rpc).toHaveBeenCalledWith('arena_visible_sources', { p_season_id: '90D' })
+    // One read per published period, then the cache answers.
+    expect(rpc.mock.calls).toEqual([
+      ['arena_visible_sources', { p_season_id: '7D' }],
+      ['arena_visible_sources', { p_season_id: '30D' }],
+      ['arena_visible_sources', { p_season_id: '90D' }],
+    ])
+  })
+
+  it('finds the alias of a board that is only on a shorter period', async () => {
+    const rpc = jest.fn(async (_name: string, args: { p_season_id: string }) => ({
+      data:
+        args.p_season_id === '7D' ? [{ registry_slug: 'xt_futures', filter_source: 'xt' }] : rows,
+      error: null,
+    }))
+    const supabase = { rpc } as unknown as SupabaseClient
+    expect(await resolveSourceNameForms(supabase, 'xt_futures')).toEqual({
+      publicName: 'xt',
+      forms: ['xt', 'xt_futures'],
+    })
+    // The same board listed in several periods is one spelling, not three.
+    expect((await resolveSourceNameForms(supabase, 'gateio')).forms).toEqual([
+      'gateio',
+      'gate_futures',
+    ])
   })
 
   it('passes the name through when the registry call throws', async () => {
