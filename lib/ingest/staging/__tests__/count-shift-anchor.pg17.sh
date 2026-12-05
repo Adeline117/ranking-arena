@@ -168,23 +168,24 @@ next-2 292 base 293 PASS shift adopted proven exhausted
 next-3 293 base 293 PASS" \
   "$(replay "$PROVEN_SEQUENCE")"
 
-# #893: the same proven sequence where the exchange-reported total checked
-# every exhaustion proof. The drop is adopted on the second independent cycle
-# (G, with F before it) instead of the third; the retries of cycle F only ever
-# see cycle E before them, so a retry can never be the confirming crawl.
+# #893, #938: the same proven sequence where the exchange-reported total
+# checked every exhaustion proof. Both shifts are adopted on the second
+# independent cycle instead of the third: the rise at B (with A before it) and
+# the drop at G (with F before it). The retries of cycle F only ever see cycle
+# E before them, so a retry can never be the confirming crawl.
 CORROBORATED_SEQUENCE="$(echo "$PROVEN_SEQUENCE" | sed 's/"proof":"exhausted"}/"proof":"exhausted","corroborated":true}/')"
 G_UNCORROBORATED_SEQUENCE="$(echo "$CORROBORATED_SEQUENCE" | sed 's/"cycle":"G","count":293,"proof":"exhausted","corroborated":true}/"cycle":"G","count":293,"proof":"exhausted"}/')"
 
 reset_fixture '{}'
-assert_replay "a corroborated exhausted drop is adopted on the second independent cycle" \
+assert_replay "corroborated exhausted shifts, up and down, are adopted on the second independent cycle" \
 "11-26T17:11 341 base 237 fail
-11-26T17:16 341 base 237 fail
-11-26T21:58 342 base 341 PASS shift adopted
+11-26T17:16 341 base 341 PASS shift adopted corroborated quorum
+11-26T21:58 342 base 341 PASS
 11-27T02:58 333 base 341 PASS
 11-27T07:58 334 base 341 PASS
-11-27T12:58 294 base 334 fail
-11-27T13:11 293 base 334 fail
-11-27T13:14 293 base 334 fail
+11-27T12:58 294 base 338 fail
+11-27T13:11 293 base 338 fail
+11-27T13:14 293 base 338 fail
 next-1 293 base 293 PASS shift adopted proven exhausted corroborated quorum
 next-2 292 base 293 PASS
 next-3 293 base 293 PASS" \
@@ -193,14 +194,14 @@ next-3 293 base 293 PASS" \
 reset_fixture '{}'
 assert_replay "an uncorroborated crawl waits for the full three-cycle quorum" \
 "11-26T17:11 341 base 237 fail
-11-26T17:16 341 base 237 fail
-11-26T21:58 342 base 341 PASS shift adopted
+11-26T17:16 341 base 341 PASS shift adopted corroborated quorum
+11-26T21:58 342 base 341 PASS
 11-27T02:58 333 base 341 PASS
 11-27T07:58 334 base 341 PASS
-11-27T12:58 294 base 334 fail
-11-27T13:11 293 base 334 fail
-11-27T13:14 293 base 334 fail
-next-1 293 base 334 fail
+11-27T12:58 294 base 338 fail
+11-27T13:11 293 base 338 fail
+11-27T13:14 293 base 338 fail
+next-1 293 base 338 fail
 next-2 292 base 293 PASS shift adopted proven exhausted
 next-3 293 base 293 PASS" \
   "$(replay "$G_UNCORROBORATED_SEQUENCE")"
@@ -245,9 +246,10 @@ fresh-3 204 base 205 PASS shift adopted proven exhausted" \
 
 # kucoin_futures 30D shape (2026-11-30): the exchange-reported total slid
 # 204 -> 93 -> 58 and then held. Every crawl read exactly the reported total
-# (reported_population_verified): the slide fails until three consecutive
-# cycles agree, then the drop is adopted without an acknowledgement. The same
-# shape with one pre-deploy (unproven) crawl in the quorum stays pending.
+# (reported_population_verified): the slide fails until two consecutive
+# cycles agree (#938), then the drop is adopted without an acknowledgement.
+# The same shape with one pre-deploy (unproven) crawl in between stays pending
+# until two proven cycles follow it.
 REPORTED_SEQUENCE='[
   {"t":"16:16","cycle":"K1","count":93,"proof":"reported_population_verified"},
   {"t":"18:20","cycle":"K2","count":58,"proof":"reported_population_verified"},
@@ -263,19 +265,19 @@ assert_replay "a drop the exchange-reported total proves on every quorum crawl i
 "16:16 93 base 237 fail
 18:20 58 base 237 fail
 18:23 58 base 237 fail
-next-1 58 base 237 fail
-next-2 58 base 58 PASS shift adopted proven reported population
+next-1 58 base 58 PASS shift adopted corroborated quorum proven reported population
+next-2 58 base 58 PASS
 next-3 59 base 58 PASS" \
   "$(replay "$REPORTED_SEQUENCE")"
 
 reset_fixture '{}'
-assert_replay "one crawl without a population proof keeps the reported drop pending" \
+assert_replay "a crawl without a population proof holds the reported drop until two proven cycles follow" \
 "16:16 93 base 237 fail
 18:20 58 base 237 fail
 18:23 58 base 237 fail
 next-1 58 base 237 fail
 next-2 58 base 237 fail down-shift 58 pending ack
-next-3 59 base 237 fail down-shift 58 pending ack" \
+next-3 59 base 59 PASS shift adopted corroborated quorum proven reported population" \
   "$(replay "$K2_UNPROVEN_SEQUENCE")"
 
 echo "count shift anchor PostgreSQL 17 proof passed"
