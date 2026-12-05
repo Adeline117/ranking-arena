@@ -66,6 +66,33 @@ export const BINANCE_FUTURES_PROFILE_CAPTURE: ProfileCaptureContract = {
 - `assertProfileCaptureContract` 会拒绝：名字和来源不符、周期不在 7/30/90、端点重复、非 https、
   不可认证的指标名、指标指向 optional 端点。
 
+### 自算指标：`derivation`（#1002）
+
+owner 2026-12-05 决定（#708）：纯 DEX 且上游不提供某个值时，可以由我们从原始数据算出（第一例是 gtrade 的收益率）。
+这类指标不指字段路径，而是指一个登记了名字和版本的纯函数：
+
+```ts
+metrics: {
+  roi: { endpoint: 'history', derivation: 'gtrade-peak-open-collateral-roi@1' },
+}
+```
+
+- 函数登记在 `PROFILE_METRIC_DERIVATIONS`（`contract.ts`），签名 `(payload, timeframe) => number | null`，
+  必须是纯函数：不读时钟、不做 I/O，同样的输入永远给同样的结果。
+- 采集判定用该端点这次的原始响应重跑函数，结果和解析器的值相等（相对误差 1e-9）才写进清单；
+  不等、函数抛错、或函数给不出解析器给了的值，都是 `projection_mismatch`。
+- 清单里这类指标记 `{ endpoint, derivation, value }`；原始响应的哈希在 `requests` 里，所以任何人都能复算。
+- 函数名带版本并且是契约文档的一部分：改算法必须新增一个版本（旧版本不改，由金样测试钉住输出），
+  契约哈希随之变化，需要重新登记。
+- 这类值的 provenance 是 `derived`，不是交易所提供的值，展示和登记时都要这样标注。
+- `assertProfileCaptureContract` 会拒绝：名字不是 `<id>@<n>`、函数未登记、同一指标既写 `derivation` 又写 `path`。
+
+### 路径里带交易员的端点：`{trader}`
+
+个人页地址把交易员放在路径里的来源（例如 `/api/personal-trading-history/{trader}/stats`），`pathname` 里写一次
+`{trader}`，必须是完整的一段。采集判定用本次 attempt 的交易员 id 代入后做精确匹配，请求投影记录代入后的实际路径，
+所以别的交易员的响应会被判为 `undeclared_endpoint`。不含占位符的端点行为和哈希都不变。
+
 ## 采集判定（`buildProfileAcquisition`）
 
 输入：契约、契约哈希、attempt id、交易员 id、周期、这次 attempt 的全部 RAW 页、解析器给出的该周期 stats 块
