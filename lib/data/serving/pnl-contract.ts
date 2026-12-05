@@ -170,6 +170,10 @@ export function readGtradePeakCollateralRoiModuleDisclosure(
   ) {
     return null
   }
+  // The denominator the copy names must be on the row too: a ROI without a
+  // positive persisted capital basis is not this formula.
+  const peak = modules.extras.gtrade_peak_open_collateral_usd
+  if (typeof peak !== 'number' || !Number.isFinite(peak) || peak <= 0) return null
   return {
     kind: 'gtrade_realized_net_on_peak_open_collateral',
     windowDurationDays: expectedTimeframe,

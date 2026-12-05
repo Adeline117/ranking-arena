@@ -176,6 +176,14 @@ describe('readGtradePeakCollateralRoiModuleDisclosure', () => {
       'incomplete window metrics',
       { ...validModule, extras: { ...validModule.extras, profile_window_metrics_complete: false } },
     ],
+    [
+      'a missing capital basis',
+      { ...validModule, extras: { ...validModule.extras, gtrade_peak_open_collateral_usd: null } },
+    ],
+    [
+      'a zero capital basis',
+      { ...validModule, extras: { ...validModule.extras, gtrade_peak_open_collateral_usd: 0 } },
+    ],
     ['missing ROI value', { ...validModule, stats: { pnl: 100, roi: null } }],
     ['wrong response timeframe', { ...validModule, timeframe: 7 as const }],
     [
