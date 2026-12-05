@@ -24,8 +24,8 @@ test('checked-in migration history matches the offline legacy fingerprint', () =
 
   assert.deepEqual(result.errors, [])
   assert.deepEqual(result.summary, {
-    migrationCount: 750,
-    modernCount: 559,
+    migrationCount: 751,
+    modernCount: 560,
     legacyCount: 191,
     legacyLetterVersionCount: 93,
     shortCollisionCount: 3,
