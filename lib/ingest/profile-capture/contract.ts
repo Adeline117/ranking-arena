@@ -78,14 +78,33 @@ export type ProfileMetricTransform =
  * `last` is the final element of a non-empty array, for sources whose window
  * value is the end point of a per-window daily series whose length depends on
  * the trader (BTCC profit: the window's cumulative ROI is the last day's
- * dayTotalProfitRate). The manifest records the resolved, concrete path (the
- * array index the value was read at).
+ * dayTotalProfitRate). `matchTimeframe` is the one element of an array whose
+ * named key holds the contracted timeframe as a number, for sources whose one
+ * response lists every window as an array element tagged with its window
+ * (Bitget bots tradeStrategyInfo: performances[] with performanceType 7 / 30
+ * / 90, #956). No element or more than one is a path that does not exist.
+ * The manifest records the resolved, concrete path (the array index the value
+ * was read at).
  */
 export type ProfilePathSegment =
   | string
   | number
   | ProfileLastElementSegment
+  | ProfileMatchTimeframeSegment
   | { readonly byTimeframe: Readonly<Partial<Record<'7' | '30' | '90', string>>> }
+
+/**
+ * The array element whose `matchTimeframe` key equals the timeframe (see
+ * ProfilePathSegment).
+ */
+export interface ProfileMatchTimeframeSegment {
+  readonly matchTimeframe: string
+}
+
+/** A `matchTimeframe` step resolved for one timeframe (capture.ts finds the index). */
+export interface ResolvedProfileMatchSegment {
+  readonly match: { readonly key: string; readonly value: RankingTimeframe }
+}
 
 /** The final element of the array at this step (see ProfilePathSegment). */
 export interface ProfileLastElementSegment {
@@ -96,7 +115,31 @@ export interface ProfileLastElementSegment {
  * A metric path for one timeframe: concrete keys and indexes, plus `last`
  * steps that only the payload can resolve (capture.ts records the index).
  */
-export type ResolvedProfileMetricPath = Array<string | number | ProfileLastElementSegment>
+export type ResolvedProfileMetricPath = Array<
+  string | number | ProfileLastElementSegment | ResolvedProfileMatchSegment
+>
+
+export function isProfileMatchTimeframeSegment(
+  segment: unknown
+): segment is ProfileMatchTimeframeSegment {
+  return (
+    segment !== null &&
+    typeof segment === 'object' &&
+    !Array.isArray(segment) &&
+    Object.prototype.hasOwnProperty.call(segment, 'matchTimeframe')
+  )
+}
+
+export function isResolvedProfileMatchSegment(
+  segment: unknown
+): segment is ResolvedProfileMatchSegment {
+  return (
+    segment !== null &&
+    typeof segment === 'object' &&
+    !Array.isArray(segment) &&
+    Object.prototype.hasOwnProperty.call(segment, 'match')
+  )
+}
 
 export function isProfileLastElementSegment(
   segment: unknown
@@ -211,8 +254,9 @@ export function assertProfileCaptureContract(contract: ProfileCaptureContract): 
 
 /**
  * The path of a metric for one timeframe, or null when a `byTimeframe` step
- * names no (or an empty) key for it or a `last` step is malformed. `last`
- * steps stay symbolic; the capture resolves them against the payload.
+ * names no (or an empty) key for it or a `last` / `matchTimeframe` step is
+ * malformed. `last` and `matchTimeframe` steps stay symbolic; the capture
+ * resolves them against the payload.
  */
 export function resolveProfileMetricPath(
   path: readonly ProfilePathSegment[],
@@ -228,6 +272,15 @@ export function resolveProfileMetricPath(
       // Exactly { last: true }: anything else is a malformed step.
       if (Object.keys(segment).length !== 1 || segment.last !== true) return null
       resolved.push({ last: true })
+      continue
+    }
+    if (isProfileMatchTimeframeSegment(segment)) {
+      // Exactly { matchTimeframe: '<key>' }: anything else is a malformed step.
+      const key = segment.matchTimeframe
+      if (Object.keys(segment).length !== 1 || typeof key !== 'string' || key.length === 0) {
+        return null
+      }
+      resolved.push({ match: { key, value: timeframe } })
       continue
     }
     const keys = Object.keys(segment.byTimeframe)

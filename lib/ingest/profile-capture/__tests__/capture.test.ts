@@ -201,6 +201,30 @@ describe('profile capture contract', () => {
         },
       },
     ],
+    [
+      'a match step with another key',
+      {
+        metrics: {
+          pnl: {
+            endpoint: 'detail',
+            path: ['data', 'windows', { matchTimeframe: 'type', index: 0 }, 'pnl'],
+            transform: 'identity',
+          },
+        },
+      },
+    ],
+    [
+      'a match step without a key name',
+      {
+        metrics: {
+          pnl: {
+            endpoint: 'detail',
+            path: ['data', 'windows', { matchTimeframe: '' }, 'pnl'],
+            transform: 'identity',
+          },
+        },
+      },
+    ],
   ])('rejects %s', (_label, change) => {
     expect(() =>
       assertProfileCaptureContract({ ...CONTRACT, ...change } as ProfileCaptureContract)
@@ -366,6 +390,87 @@ describe('buildProfileAcquisition', () => {
       expect(absent.terminalState).toBe('complete')
       expect(absent.attestedMetrics).toEqual([])
       expect(run([], 2).reasonCode).toBe('projection_mismatch')
+    })
+
+    describe('a match-timeframe step (#956)', () => {
+      // Bitget bots tradeStrategyInfo shape: every window is one array element
+      // tagged with its window.
+      const WINDOWS: ProfileCaptureContract = {
+        ...CONTRACT,
+        captureContract: 'alpha_futures-profile-capture@3',
+        timeframes: [7, 30, 90],
+        endpoints: [CONTRACT.endpoints[0]],
+        metrics: {
+          roi: {
+            endpoint: 'detail',
+            path: ['data', 'performances', { matchTimeframe: 'performanceType' }, 'profitRate'],
+            transform: 'identity',
+          },
+        },
+      }
+      const run = (performances: unknown, roi: number | null, timeframe: 7 | 30 | 90 = 30) =>
+        buildProfileAcquisition({
+          contract: WINDOWS,
+          contractSha256: profileCaptureContractSha256(WINDOWS),
+          attemptId: '00000000-0000-4000-8000-0000000000ac',
+          exchangeTraderId: 'T1',
+          timeframe,
+          pages: [{ ...pages()[0], payload: { code: 0, data: { performances } } }],
+          parsed: stats({ roi, timeframe }),
+          stored: stats({ roi, timeframe }),
+        })
+      const LIVE = [
+        { performanceType: 7, profitRate: '-56.92' },
+        { performanceType: 30, profitRate: '-287.89' },
+        { performanceType: 90, profitRate: '22869.74' },
+      ]
+
+      it('accepts the step in a contract', () => {
+        expect(() => assertProfileCaptureContract(WINDOWS)).not.toThrow()
+      })
+
+      it('reads the element tagged with the requested window and records its index', () => {
+        const result = run(LIVE, -287.89)
+        expect(result.terminalState).toBe('complete')
+        expect(result.manifest?.metrics.roi).toEqual({
+          endpoint: 'detail',
+          path: ['data', 'performances', 1, 'profitRate'],
+          raw_value: '-287.89',
+          value: -287.89,
+        })
+        expect(run(LIVE, 22869.74, 90).manifest?.metrics.roi?.path).toEqual([
+          'data',
+          'performances',
+          2,
+          'profitRate',
+        ])
+      })
+
+      it('follows the tag, not the position, when the exchange reorders the windows', () => {
+        const result = run([LIVE[2], LIVE[0], LIVE[1]], -287.89)
+        expect(result.manifest?.metrics.roi?.path).toEqual([
+          'data',
+          'performances',
+          2,
+          'profitRate',
+        ])
+        // The value of another window is never the requested one.
+        expect(run([LIVE[2], LIVE[0], LIVE[1]], 22869.74).reasonCode).toBe('projection_mismatch')
+      })
+
+      it.each([
+        ['no element carries the window', [LIVE[0], LIVE[2]]],
+        ['two elements carry the window', [...LIVE, { performanceType: 30, profitRate: '1' }]],
+        ['the tag is text, not the number', [{ performanceType: '30', profitRate: '-287.89' }]],
+        ['an element is not an object', [30, null, [LIVE[1]]]],
+        ['the value is not an array', { performanceType: 30, profitRate: '-287.89' }],
+      ])('%s: the path does not exist', (_label, performances) => {
+        // NULL from the parser is honest absence; a parser value is a mismatch.
+        const absent = run(performances, null)
+        expect(absent.terminalState).toBe('complete')
+        expect(absent.attestedMetrics).toEqual([])
+        expect(run(performances, -287.89).reasonCode).toBe('projection_mismatch')
+      })
     })
   })
 })

@@ -21,6 +21,7 @@ import { strictCanonicalSha256 } from '../strict-canonical-json'
 import {
   assertProfileCaptureContract,
   isProfileLastElementSegment,
+  isResolvedProfileMatchSegment,
   parsedStatsMetricValue,
   profileContractMetrics,
   resolveProfileMetricPath,
@@ -166,9 +167,36 @@ export function profileRequestProjection(
 }
 
 /**
+ * Index of the one element of `value` whose `key` is exactly the number
+ * `expected`; -1 when `value` is not an array or no element, or more than
+ * one, matches. A window listed twice names no value, and a text "30" is not
+ * the tag the contract reviewed.
+ */
+function matchedElementIndex(value: unknown, key: string, expected: number): number {
+  if (!Array.isArray(value)) return -1
+  let found = -1
+  for (let index = 0; index < value.length; index += 1) {
+    const element: unknown = value[index]
+    if (
+      element !== null &&
+      typeof element === 'object' &&
+      !Array.isArray(element) &&
+      Object.prototype.hasOwnProperty.call(element, key) &&
+      (element as Record<string, unknown>)[key] === expected
+    ) {
+      if (found !== -1) return -1
+      found = index
+    }
+  }
+  return found
+}
+
+/**
  * The value at `path` and the concrete path it was read at (a `last` step
- * becomes the index of the array's final element). Undefined value when the
- * path does not exist in the payload (an empty array has no last element).
+ * becomes the index of the array's final element, a `match` step the index of
+ * the element it matched). Undefined value when the path does not exist in
+ * the payload (an empty array has no last element; no or several elements
+ * match).
  */
 function fieldValue(
   payload: unknown,
@@ -182,7 +210,9 @@ function fieldValue(
       ? Array.isArray(value) && value.length > 0
         ? value.length - 1
         : -1
-      : step
+      : isResolvedProfileMatchSegment(step)
+        ? matchedElementIndex(value, step.match.key, step.match.value)
+        : step
     concrete.push(segment)
     if (typeof segment === 'number') {
       if (!Array.isArray(value) || segment < 0 || segment >= value.length) {
