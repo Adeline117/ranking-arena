@@ -121,6 +121,16 @@ function cardRow(
     // captures these ~99%, so this just broadens board-only/un-enriched coverage.
     headlineMdd: pct(item.maxDrawdown7),
     headlineAum: num(item.followCopyFunds),
+    // followers is the number of copiers right now, on the main board
+    // (data.content[].followers) and the AI tab (data.traders[].followers)
+    // alike: each row names the cap (followersLimit) and the lifetime total
+    // (historyFollowers) separately. For the trader recorded on every
+    // surface the board row, the profile and the total of the follower list
+    // all say 33 while the cap says 2000 and the lifetime total 157. It was
+    // kept only in raw, and publication reads a copier count only with
+    // evidence, so board-only MEXC traders had none (#953). 0 is a real
+    // "no copiers", not a placeholder.
+    headlineCopierCount: int(item.followers),
     traderMeta: isAi ? { trader_type: 'AI' } : null,
     // Style tags, sparkline arrays, contractRateList, matchRate, S-grade
     // inputs... kept verbatim (spec §12.2 Arena Score v2 features).

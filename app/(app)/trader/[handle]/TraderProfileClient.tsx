@@ -234,6 +234,7 @@ import { TraderProfileError } from './components/TraderProfileError'
 import { TraderStaleBanner, TraderPlatformDeadBanner } from './components/TraderStatusBanners'
 import { resolveTraderProfileOwnership } from './profile-ownership'
 import { resolveHeaderDataTime } from '@/app/components/trader/header-data-time'
+import { headlineWindowLabel } from '@/app/components/trader/headline-window-label'
 import {
   parseExactTraderClaimEnvelope,
   resolveTraderClaimSources,
@@ -1640,7 +1641,7 @@ export default function TraderProfileClient({
         {!suppressAccountMetrics && (
           <TraderHeadlineMetrics
             exchange={headerExchangeName}
-            windowLabel={(headerAccountMetrics.headlineWindow ?? '90d').toUpperCase()}
+            windowLabel={headlineWindowLabel(headerAccountMetrics.headlineWindow, t)}
             arenaScore={
               headerScoreState === 'scored' && !headerIdleWindow
                 ? headerAccountMetrics.arenaScore

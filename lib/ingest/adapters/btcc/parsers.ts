@@ -128,7 +128,16 @@ export function parseBtccLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLe
       // absolute USD) — were raw-only, so board-tier traders had no MDD/AUM.
       headlineMdd: mddBps === null ? null : mddBps / 100,
       headlineAum: num(item.totalTraderAtom),
-      // followNum/limitFollow, netProfitList sparkline, supportSyms... verbatim.
+      // rows[].followNum is the number of copiers right now: it sits next to
+      // limitFollow (the cap), and for the trader recorded on every surface
+      // the board row, the profile info and the total of the follower list
+      // all say 2861 while limitFollow says 3000 and totalFollowNum
+      // (everyone who ever copied) says 7193. It was kept only in raw, and
+      // publication reads a copier count only with evidence, so the public
+      // copiers column was empty for BTCC (#953). 0 is a real "no copiers",
+      // not a placeholder.
+      headlineCopierCount: int(item.followNum),
+      // limitFollow, netProfitList sparkline, supportSyms... verbatim.
       raw: item,
     })
   }
