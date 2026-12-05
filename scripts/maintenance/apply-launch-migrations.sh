@@ -1026,6 +1026,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # public ranking quarantine; no source or serving row changes. It refuses a
 # replay or an earlier registration on either source and touches no table the
 # worker startup gate or 192134 guards.
+# 20261204215228 registers gtrade-profile-capture@1 (#1000; roi at 7D, 30D and
+# 90D). The value is derived by Arena from the captured trades pages (window
+# realized net PnL / peak open collateral), declared as the versioned
+# derivation gtrade-peak-open-collateral-roi@1, never an exchange value. Apply
+# it BEFORE the worker release that carries the code contract: applied first
+# it is inert, while a worker carrying the contract without the row has every
+# gtrade profile attempt start refused and publishes unattested as today.
+# gtrade stays shadow; no source or serving row changes. It refuses a replay
+# or an earlier registration on the source and touches no table the worker
+# startup gate or 192134 guards.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1111,6 +1121,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261201102006_register_mexc_profile_capture_contract.sql
   20261204140109_register_mexc_profile_capture_contract_v2.sql
   20261204201842_register_bitget_bots_profile_capture_contracts.sql
+  20261204215228_register_gtrade_profile_capture_contract.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261130114329_usdx_rank_board_columns.sql
   20261130142226_rank_board_hero_counts.sql

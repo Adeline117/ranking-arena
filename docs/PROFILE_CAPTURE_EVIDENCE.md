@@ -16,6 +16,7 @@ PR #489 规定：`arena.trader_stats` 里的值只有被 attempt-bound 证据认
 | 发布读取   | 迁移 `20261116215329`（postdeploy）                                        | `publication_score_rows_json@3`：板认证或 profile 认证都可采用              |
 | 契约注册   | 迁移 `20261117015119`（postdeploy）                                        | 把代码注册表里的全部契约逐字段写进 `arena.profile_capture_contracts`        |
 | 契约注册   | 迁移 `20261121000026`（postdeploy）                                        | 之后新增的来源各自一个迁移：`bitget_cfd`                                    |
+| 契约注册   | 迁移 `20261204215228`（postdeploy）                                        | `gtrade`：收益率为自算值（`derivation`），周期 7 / 30 / 90                  |
 | 测试工具   | `lib/ingest/profile-capture/test-helper.ts`                                | 用录制的页面和真实解析器跑一遍 worker 的同一流程                            |
 
 ## 契约格式
