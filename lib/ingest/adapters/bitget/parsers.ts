@@ -217,6 +217,18 @@ export function parseBitgetLeaderboardPage(
       // Only the futures board has a max-drawdown column (already a percent);
       // spot and cfd never return one, whatever the sort.
       headlineMdd: cols.max_retracement ?? null,
+      // A UTA board row carries followCount, the portfolio's copiers right
+      // now (next to maxFollowCount, the cap), on the futures, cfd and spot
+      // boards. It is the profile's curFollowCount of the same portfolio
+      // (portfolio 1446487090121363456: 72 on a board row, 70 in the
+      // uta-details fixture read at another time), and the trader page
+      // already shows it as the copier count (lib/data/serving/board-extras.ts).
+      // It was kept only in raw, and publication reads a copier count only
+      // with evidence, so the public copiers column was empty for every
+      // bitget_futures and bitget_cfd trader (#953). The count is the ranked
+      // portfolio's, like the row's ROI and PnL. Legacy list shapes claim
+      // nothing.
+      ...(uta ? { headlineCopierCount: int(item.followCount) } : {}),
       // Without klineProfit: that daily PnL series ({ rows: [{ amount,
       // dataTime }] }) grows with the window (0.4 KB on a 7D row, 4.3 KB of
       // 5.5 KB on a 90D row; 31 MB for one bitget_spot 90D board) and inflates

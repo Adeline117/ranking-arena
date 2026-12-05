@@ -20,9 +20,9 @@
 > proxy/import hold, avatar-proxy route (`GET /api/avatar` plus its `/api/v1/avatar`
 > rewrite alias), and avatar-backfill handler (canonical `GET
 /api/cron/backfill-avatars` plus its `/api/v1/cron/backfill-avatars` rewrite alias),
-> together with the separately retired `avatar-mirror` worker, each apply only to their
-> explicitly listed handler/entrypoints; none claims every source writer or helper is
-> disabled.
+> each apply only to their explicitly listed handler/entrypoints; none claims every
+> source writer or helper is disabled. The `avatar-mirror` worker is no longer one of
+> these holds: it is a bounded, opt-in mirror job (#951, see below).
 > `V1_REFERRAL_PROGRAM_PUBLISHED=false` is a separate browser-safe source hold for
 > referral API ingress, presentation, and new referral-link propagation. It leaves a
 > V1 status view only and does not prove or alter deployed code, historical records, or
@@ -211,7 +211,7 @@ URL/query、upstream fetch 或 logging 前结束。checked-in Cloudflare Worker 
 `410 LEGACY_PROXY_IMPORT_NOT_PUBLISHED` 与三层 `no-store`、不 fetch；列出的脚本均在 proxy、
 browser、import 或 host 工作前报告 `RETIRED` 并 exit `2`。这些代码门禁不停止、不检查也不证明
 任何已部署 CF Worker、VPS proxy/scraper、host process、queue 或 external schedule。它们不涉及
-单独封存的 worker `avatar-mirror` 或下方单独封存的 avatar-proxy route；其他 avatar-related API
+单独界定的 worker `avatar-mirror` 或下方单独封存的 avatar-proxy route；其他 avatar-related API
 path/helper、UI/read RPC、adapter 与未列 writer 没有在本 PR 中被关闭或重新分类。
 
 独立的 V1 avatar-proxy source hold 覆盖匿名 `GET /api/avatar` 及其
@@ -231,14 +231,17 @@ service authentication，缺失或无效认证返回 `401`；有效认证返回 
 CRON_EXECUTION_NOT_PUBLISHED`。两条路径均有三层 `no-store`，并在参数解析、数据库、logging 或
 upstream fetch 前结束。该源码契约同样不停止、不检查也不证明已部署 host、external scheduler 或
 healthcheck；该 handler 不涵盖单独的 avatar-proxy route、其他 avatar-related API path/helper、
-UI/read RPC、adapter 或未列 writer，且单独的 worker `avatar-mirror` source hold 不扩大其范围。
+UI/read RPC、adapter 或未列 writer，且单独的 worker `avatar-mirror` boundary 不扩大其范围。
 
-独立的 checked-in `avatar-mirror` worker execution 已 source-only retired：processor 为 no-op，
-scheduler 不再生产 avatar-mirror job；legacy queued avatar-mirror job 在 `route()` 内以 no-op 返回，
-早于该 handler 调用 `getConnection()`、获取 per-job source lease 或加载 processor。这不声称外围
-worker 或 BullMQ 尚未建立或使用 shared Redis，或尚未获取 job lock。这不停止、不检查也不证明已运行
-worker、Redis、host process 或 schedule 已停止；它不扩大单独的 avatar-proxy boundary，也不涵盖
-其他 avatar-related API path/helper、UI/read RPC、adapter 或未列 writer。
+独立的 checked-in `avatar-mirror` worker job 已恢复为有界镜像任务（#951），不再是 no-op：每小时
+一次、仅主节点、由全局租约保证单实例；它只读取公开榜单视图 `public.public_ranked_leaderboard` 的
+7D/30D/90D 榜单，按最佳排名从前往后，每次最多 `AVATAR_MIRROR_BATCH` 个，把交易所头像写入
+`trader-avatars` Storage bucket，并写入 `arena.traders.avatar_url_mirror`。下载只走 https 与
+`lib/ingest/avatar-mirror-policy.ts` 的精确主机白名单，经 `lib/utils/safe-fetch.ts`；交易所默认头像
+不镜像，已有镜像的交易员不再选中。worker 环境未设置 `AVATAR_MIRROR_ENABLED=1` 时，processor 不读库、
+不下载、不写入。该源码契约不证明已部署 worker 运行的是本版本、已设置该开关或已注册该 schedule。
+单独的 avatar-proxy route 仍为 `410`，不因此重新开放；其他 avatar-related API path/helper、
+UI/read RPC、adapter 与未列 writer 不在此 worker boundary 内。
 
 未来的发布流程必须由 owner 重新定义并单独批准：精确 candidate SHA、隔离目标、受保护
 source/reviewer 边界、数据库兼容性、只读证据、可逆失败边界和保留的审计材料。具体操作

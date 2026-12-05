@@ -459,8 +459,31 @@ describe('Bitget bot V4 partitioned capture boundary', () => {
 })
 
 describe('Bitget bot profile publication boundary', () => {
-  it('accepts the reviewed 7D/30D/90D fixture for its exact requested window', () => {
+  it('accepts the reviewed fixture for the 7D and 30D windows it carries', () => {
     expect(validateProfile(profileFixture(), 30)).toEqual([])
+    expect(validateProfile(profileFixture(), 7)).toEqual([])
+  })
+
+  it('refuses a 90D request: the entry tagged 90 is the cumulative value, not a window (#972)', () => {
+    const [reject] = validateProfile(profileFixture(), 90)
+    expect(reject.payload.blocking_reasons).toContain('profile_requested_timeframe_unreviewed')
+    expect(reject.payload.parsed_stats_counts).toEqual({ '0': 1, '7': 1, '30': 1 })
+  })
+
+  it('tolerates the cumulative entry but not two of them', () => {
+    const raw = profileFixture()
+    const cumulative = performances(raw).find((row) => row.performanceType === 90)
+    if (!cumulative) throw new Error('fixture must contain the entry tagged 90')
+    performances(raw).push({ ...cumulative })
+    expect(validateProfile(raw, 30)[0].payload.blocking_reasons).toContain(
+      'profile_performance_type_duplicate'
+    )
+
+    const without = profileFixture()
+    profileData(without).performances = performances(without).filter(
+      (row) => row.performanceType !== 90
+    )
+    expect(validateProfile(without, 30)).toEqual([])
   })
 
   it('rejects a missing requested performance window', () => {
@@ -499,7 +522,7 @@ describe('Bitget bot profile publication boundary', () => {
   })
 
   it('rejects a payload captured for a different requested window', () => {
-    const [reject] = validateProfile(profileFixture(), 30, 90)
+    const [reject] = validateProfile(profileFixture(), 30, 7)
     expect(reject.payload.blocking_reasons).toContain('profile_requested_timeframe_mismatch')
   })
 })

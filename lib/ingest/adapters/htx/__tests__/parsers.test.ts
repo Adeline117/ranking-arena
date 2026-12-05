@@ -71,6 +71,57 @@ describe('parseHtxLeaderboardPage', () => {
     expect(page.rows[0].traderMeta).toEqual({ user_sign: 'NTQzNjQ4NDY' })
   })
 
+  it('lifts the current copier count on both boards, zeros included (#953)', () => {
+    const futures = parseHtxLeaderboardPage(fixture('rank-futures-p1.json'), ctx).rows
+    const spot = parseHtxLeaderboardPage(fixture('rank-spot-p1.json'), ctx).rows
+    expect(futures.map((row) => row.headlineCopierCount)).toEqual([83, 138, 61])
+    expect(spot.map((row) => row.headlineCopierCount)).toEqual([0, 0])
+
+    // Not the cap: every row names that separately, and the value moves
+    // between two captures of the same trader while the cap stays put.
+    const nov18 = parseHtxLeaderboardPage(fixture('rank-futures-www-20261118.json'), ctx).rows
+    const probe = fixture('board-pnl-currency-probe-20261201.json') as {
+      boards: Array<{ capture: { source: string }; payload: unknown }>
+    }
+    const dec01 = parseHtxLeaderboardPage(
+      probe.boards.find((board) => board.capture.source === 'htx_futures')?.payload,
+      ctx
+    ).rows
+    expect(nov18[1].exchangeTraderId).toBe('448250669')
+    expect(dec01[1].exchangeTraderId).toBe('448250669')
+    expect([nov18[1].headlineCopierCount, dec01[1].headlineCopierCount]).toEqual([203, 204])
+    expect((nov18[1].raw as Record<string, unknown>).fullUserNum).toBe(1000)
+    expect((dec01[1].raw as Record<string, unknown>).fullUserNum).toBe(1000)
+
+    // Not the lifetime total: the profile reports the same three names and
+    // keeps the lifetime figure in a fourth.
+    const profile = parseHtxProfile(
+      {
+        baseInfo: fixture('base-info.json'),
+        performance: fixture('performance.json'),
+        timeframe: 90,
+      },
+      ctx
+    )
+    expect(profile.stats[0].copierCount).toBe(50)
+    expect(profile.stats[0].extras).toMatchObject({ max_copier_slots: 1000 })
+    expect((fixture('performance.json') as { data: Record<string, unknown> }).data).toMatchObject({
+      copyUserNum: 50,
+      totalCopyUserNum: 420,
+    })
+  })
+
+  it('leaves the copier count empty when the row does not report one', () => {
+    const payload = fixture('rank-futures-p1.json') as {
+      data: { itemList: Array<Record<string, unknown>> }
+    }
+    payload.data.itemList[0].copyUserNum = null
+    delete payload.data.itemList[1].copyUserNum
+    payload.data.itemList[2].copyUserNum = ''
+    const rows = parseHtxLeaderboardPage(payload, ctx).rows
+    expect(rows.map((row) => row.headlineCopierCount)).toEqual([null, null, null])
+  })
+
   it('returns empty rows for an error payload', () => {
     const page = parseHtxLeaderboardPage({ code: 500 }, ctx)
     expect(page.rows).toHaveLength(0)

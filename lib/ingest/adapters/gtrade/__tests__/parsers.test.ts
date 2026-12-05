@@ -125,7 +125,9 @@ describe('parseGtradeProfile', () => {
     expect(s.totalPositions).toBe(42) // board count
     expect(s.winPositions).toBe(35) // board count_win
     expect(s.winRate).toBeCloseTo(83.333333, 5)
-    expect(s.roi).toBeNull()
+    // derived by us on peak open collateral (#958); cases in roi-basis.test.ts
+    expect(s.roi).toBeCloseTo(14.619711, 5)
+    expect(s.extras.roi_basis).toBe('peak_open_collateral_usd')
     expect(s.copierPnl).toBeNull() // DEX — no copy trading
     expect(s.extras.lifetime_volume as number).toBeCloseTo(900405265.67, 1)
     expect(s.extras.lifetime_trades).toBe(3164)
