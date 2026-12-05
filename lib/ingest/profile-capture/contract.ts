@@ -161,6 +161,12 @@ export interface ProfileEndpointContract {
   readonly id: string
   /** Public, credential-free origin, e.g. 'https://www.example.com'. */
   readonly origin: string
+  /**
+   * Exact pathname. For sources whose profile URL carries the trader in the
+   * path it holds `{trader}` exactly once, as a whole segment; the capture
+   * matches the attempt's own trader id there and the request projection
+   * records the concrete pathname.
+   */
   readonly pathname: string
   /**
    * Query parameters that belong to the request projection (identity of the
@@ -179,6 +185,62 @@ export interface ProfileMetricFieldContract {
   readonly transform: ProfileMetricTransform
 }
 
+/**
+ * A metric Arena computes from the capture's RAW payload (owner decision
+ * 2026-12-05, #708: a pure DEX whose upstream publishes no such value, e.g.
+ * gTrade ROI). `derivation` names a registered, versioned pure function
+ * (`<id>@<n>`, see PROFILE_METRIC_DERIVATIONS): the capture re-runs it over
+ * the endpoint's payload and attests the metric only when the parser's value
+ * equals its result. The name is part of the contract document, so changing
+ * the algorithm means a new version, a new contract hash and a new
+ * registration. Such a value is `derived`, never exchange-provided.
+ */
+export interface ProfileMetricDerivationContract {
+  readonly endpoint: string
+  readonly derivation: string
+}
+
+export type ProfileMetricContract = ProfileMetricFieldContract | ProfileMetricDerivationContract
+
+export function isProfileMetricDerivation(
+  metric: ProfileMetricContract
+): metric is ProfileMetricDerivationContract {
+  return Object.prototype.hasOwnProperty.call(metric, 'derivation')
+}
+
+/**
+ * A registered derivation: the window's value from one endpoint payload, or
+ * null when the payload does not determine it (honest absence). Must be pure:
+ * no clock, no I/O, the same payload and timeframe always give the same value.
+ */
+export type ProfileMetricDerivation = (
+  payload: unknown,
+  timeframe: RankingTimeframe
+) => number | null
+
+const DERIVATION_NAME = /^[a-z][a-z0-9_-]{0,62}@[1-9][0-9]*$/
+
+/**
+ * Registered derivations by `<id>@<n>`. Adding one is a reviewed change; a
+ * registered function is never edited in place (its golden test pins the
+ * outputs) — a new algorithm is a new version.
+ */
+export const PROFILE_METRIC_DERIVATIONS: ReadonlyMap<string, ProfileMetricDerivation> = new Map()
+
+/** Placeholder a templated endpoint pathname uses for the trader id. */
+export const PROFILE_ENDPOINT_TRADER_PLACEHOLDER = '{trader}'
+
+/**
+ * The concrete pathname of an endpoint for one trader. A pathname without the
+ * placeholder is returned as is.
+ */
+export function profileEndpointPathname(
+  endpoint: ProfileEndpointContract,
+  exchangeTraderId: string
+): string {
+  return endpoint.pathname.split(PROFILE_ENDPOINT_TRADER_PLACEHOLDER).join(exchangeTraderId)
+}
+
 export interface ProfileCaptureContract {
   readonly document: typeof PROFILE_CAPTURE_CONTRACT_DOCUMENT
   /** `<source_slug>-profile-capture@<version>`; bump the version on any change. */
@@ -186,7 +248,7 @@ export interface ProfileCaptureContract {
   readonly sourceSlug: string
   readonly timeframes: readonly RankingTimeframe[]
   readonly endpoints: readonly ProfileEndpointContract[]
-  readonly metrics: Readonly<Partial<Record<ProfileAttestableMetric, ProfileMetricFieldContract>>>
+  readonly metrics: Readonly<Partial<Record<ProfileAttestableMetric, ProfileMetricContract>>>
 }
 
 const CONTRACT_NAME = /^([a-z0-9_]+)-profile-capture@[1-9][0-9]*$/
@@ -197,7 +259,10 @@ function fail(contract: { captureContract?: unknown }, reason: string): never {
 }
 
 /** Structural validation; throws on the first violation. */
-export function assertProfileCaptureContract(contract: ProfileCaptureContract): void {
+export function assertProfileCaptureContract(
+  contract: ProfileCaptureContract,
+  derivations: ReadonlyMap<string, ProfileMetricDerivation> = PROFILE_METRIC_DERIVATIONS
+): void {
   if (contract.document !== PROFILE_CAPTURE_CONTRACT_DOCUMENT) fail(contract, 'unknown document')
   const name = CONTRACT_NAME.exec(contract.captureContract)
   if (!name) fail(contract, 'contract name must be <source_slug>-profile-capture@<n>')
@@ -227,6 +292,15 @@ export function assertProfileCaptureContract(contract: ProfileCaptureContract): 
       fail(contract, `endpoint ${endpoint.id} origin must be a bare https origin`)
     }
     if (!endpoint.pathname.startsWith('/')) fail(contract, `endpoint ${endpoint.id} pathname`)
+    const placeholders = endpoint.pathname.split(PROFILE_ENDPOINT_TRADER_PLACEHOLDER).length - 1
+    if (
+      placeholders > 1 ||
+      (placeholders === 1 &&
+        !endpoint.pathname.split('/').includes(PROFILE_ENDPOINT_TRADER_PLACEHOLDER)) ||
+      /[{}]/.test(endpoint.pathname.split(PROFILE_ENDPOINT_TRADER_PLACEHOLDER).join(''))
+    ) {
+      fail(contract, `endpoint ${endpoint.id} pathname placeholder is malformed`)
+    }
     const route = `${endpoint.origin}${endpoint.pathname}`
     if (routes.has(route)) fail(contract, `endpoint ${endpoint.id} route is duplicated`)
     routes.add(route)
@@ -235,7 +309,7 @@ export function assertProfileCaptureContract(contract: ProfileCaptureContract): 
     fail(contract, 'at least one endpoint must be required')
   }
   const declared = Object.entries(contract.metrics) as Array<
-    [string, ProfileMetricFieldContract | undefined]
+    [string, ProfileMetricContract | undefined]
   >
   if (declared.length === 0) fail(contract, 'at least one metric is required')
   for (const [metric, field] of declared) {
@@ -247,6 +321,18 @@ export function assertProfileCaptureContract(contract: ProfileCaptureContract): 
     // A metric from an optional endpoint would make attestation depend on
     // whether that page happened to be fetched; keep evidence deterministic.
     if (!endpoint.required) fail(contract, `metric ${metric} must come from a required endpoint`)
+    if (isProfileMetricDerivation(field)) {
+      if (Object.keys(field).sort().join(',') !== 'derivation,endpoint') {
+        fail(contract, `metric ${metric} mixes a derivation with a field path`)
+      }
+      if (typeof field.derivation !== 'string' || !DERIVATION_NAME.test(field.derivation)) {
+        fail(contract, `metric ${metric} derivation name must be <id>@<n>`)
+      }
+      if (!derivations.has(field.derivation)) {
+        fail(contract, `metric ${metric} derivation ${field.derivation} is not registered`)
+      }
+      continue
+    }
     if (field.path.length === 0) fail(contract, `metric ${metric} path is empty`)
     for (const timeframe of contract.timeframes) {
       if (resolveProfileMetricPath(field.path, timeframe) === null) {
@@ -302,8 +388,11 @@ export function resolveProfileMetricPath(
 }
 
 /** The sha256 the registration migration inserts as contract_sha256. */
-export function profileCaptureContractSha256(contract: ProfileCaptureContract): string {
-  assertProfileCaptureContract(contract)
+export function profileCaptureContractSha256(
+  contract: ProfileCaptureContract,
+  derivations: ReadonlyMap<string, ProfileMetricDerivation> = PROFILE_METRIC_DERIVATIONS
+): string {
+  assertProfileCaptureContract(contract, derivations)
   return strictCanonicalSha256(contract)
 }
 
