@@ -40,7 +40,7 @@ describe('publishLeaderboardSnapshot count baseline generation', () => {
     })
   })
 
-  it('resets to the new eligible-count bootstrap and persists its generation', async () => {
+  it('judges a derived board against its native cohort size and persists the generation (#1041)', async () => {
     const generation = 'derived-native-eligibility-v1'
 
     const result = await publishDerivedLeaderboardSnapshot({
@@ -55,13 +55,11 @@ describe('publishLeaderboardSnapshot count baseline generation', () => {
     expect(result.published).toBe(false)
     expect(result.verdict.baselineUsed).toBe(300)
 
-    const baselineCall = clientQuery.mock.calls.find(([sql]) =>
-      String(sql).includes('WITH observations AS')
-    )
-    expect(baselineCall).toBeDefined()
-    const [baselineSql, baselineParams] = baselineCall!
-    expect(String(baselineSql)).toContain("meta->>'count_baseline_generation'")
-    expect(baselineParams).toEqual([19, 30, 7, true, null, generation])
+    // The board's own earlier row counts are not read: its upper bound is
+    // the cohort it was derived from this cycle.
+    expect(
+      clientQuery.mock.calls.some(([sql]) => String(sql).includes('WITH observations AS'))
+    ).toBe(false)
     expect(baselineQuery).not.toHaveBeenCalled()
 
     const snapshotCall = clientQuery.mock.calls.find(([sql]) =>
@@ -74,6 +72,63 @@ describe('publishLeaderboardSnapshot count baseline generation', () => {
       count_baseline_generation: generation,
     })
     expect(release).toHaveBeenCalledTimes(1)
+  })
+
+  it('a derived board 10% short of its cohort passes the count check; 11% short does not', async () => {
+    // okx_futures 2026-12-05: native cohort 141, 132 rows (93.6%). The rolling
+    // tolerance (10%) applies from the first snapshot, never the bootstrap 30%.
+    const verdictFor = async (rowCount: number, cohort: number) => {
+      clientQuery.mockClear()
+      const result = await publishDerivedLeaderboardSnapshot({
+        src,
+        timeframe: 30,
+        rows: Array.from({ length: rowCount }, (_, index) => ({
+          exchangeTraderId: `t-${index}`,
+          rank: index + 1,
+        })) as never,
+        rejects: [],
+        expectedCountOverride: cohort,
+        countBaselineGeneration: 'derived-native-eligibility-v1',
+      }).catch((error: unknown) => error)
+      const snapshot = clientQuery.mock.calls.find(([sql]) =>
+        String(sql).includes('INSERT INTO arena.leaderboard_snapshots')
+      )
+      const params = snapshot?.[1] as unknown[]
+      return {
+        result,
+        baselineUsed: params[5],
+        passed: params[6],
+        meta: JSON.parse(String(params[9])),
+      }
+    }
+
+    const within = await verdictFor(132, 141)
+    expect([within.baselineUsed, within.passed]).toEqual([141, true])
+    expect(within.meta).not.toHaveProperty('count_shift_adopted')
+    expect(within.meta).not.toHaveProperty('count_shift_pending')
+
+    const edge = await verdictFor(90, 100)
+    expect([edge.baselineUsed, edge.passed]).toEqual([100, true])
+
+    const short = await verdictFor(89, 100)
+    expect([short.baselineUsed, short.passed]).toEqual([100, false])
+    expect(short.meta).not.toHaveProperty('count_shift_pending')
+  })
+
+  it('a derived publication without a cohort size keeps the rolling baseline', async () => {
+    await publishDerivedLeaderboardSnapshot({
+      src,
+      timeframe: 30,
+      rows: [],
+      rejects: [],
+      expectedCountOverride: null,
+      countBaselineGeneration: 'derived-native-eligibility-v1',
+    })
+
+    const baselineCall = clientQuery.mock.calls.find(([sql]) =>
+      String(sql).includes('WITH observations AS')
+    )
+    expect(baselineCall?.[1]).toEqual([19, 30, 7, true, null, 'derived-native-eligibility-v1'])
   })
 
   it('rejects direct publication for a native or undeclared timeframe before DB I/O', async () => {
@@ -114,7 +169,9 @@ describe('publishLeaderboardSnapshot count baseline generation', () => {
           rejects: [],
           rawObjectId: null,
           isDerived: true,
-          expectedCountOverride: 300,
+          // No cohort size: the rolling baseline is read (a cohort-sized
+          // derived board reads none, #1041), which is the ordering under test.
+          expectedCountOverride: null,
         },
         sourceGuard
       )
