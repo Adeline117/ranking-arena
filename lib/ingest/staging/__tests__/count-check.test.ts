@@ -357,7 +357,7 @@ describe('getCountBaseline — 独立观测周期', () => {
     })
   })
 
-  describe('自报总数佐证的下行 level-shift：两轮确认 (#893)', () => {
+  describe('交易所自报人数已核对的 level-shift：两轮确认 (#893, #938)', () => {
     const corroborated = (actual_count: number, cycle_id: string, overrides = {}) => ({
       actual_count,
       cycle_id,
@@ -413,8 +413,8 @@ describe('getCountBaseline — 独立观测周期', () => {
       ],
       ['上一轮没有证明', [corroborated(80, 'drop-a', { population_proof: null })], current],
       [
-        '上一轮是自报总数证明而非穷尽',
-        [corroborated(80, 'drop-a', { population_proof: 'reported_population_verified' })],
+        '上一轮只有穷尽、没有自报总数佐证',
+        [corroborated(80, 'drop-a', { reported_total_corroborated: false })],
         current,
       ],
       ['上一轮没有显式 cycle', [corroborated(80, 'drop-a', { explicit_cycle: false })], current],
@@ -440,14 +440,89 @@ describe('getCountBaseline — 独立观测周期', () => {
       expect(evaluateCount(observation.actualCount, result.baseline).passed).toBe(false)
     })
 
-    it('上行不走两轮规则', async () => {
+    it('上行：两轮都核对过自报人数，第二轮即采纳，不带下行标记', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: passingBaseline })
-        .mockResolvedValueOnce({ rows: [corroborated(121, 'up-a')] })
+        .mockResolvedValueOnce({ rows: [corroborated(121, 'up-a'), corroborated(100, 'old')] })
+
+      const result = await getCountBaseline(19, 7, 100, { ...current, actualCount: 120 })
+
+      expect(result).toEqual({
+        baseline: 121,
+        isBootstrap: false,
+        shifted: true,
+        shiftCorroboratedQuorum: true,
+      })
+      expect(evaluateCount(120, result.baseline).passed).toBe(true)
+      expect(mockQuery).toHaveBeenCalledTimes(2)
+    })
+
+    it('上行：上一轮没有佐证时仍等三轮', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: passingBaseline }).mockResolvedValueOnce({
+        rows: [corroborated(121, 'up-a', { reported_total_corroborated: null })],
+      })
 
       await expect(getCountBaseline(19, 7, 100, { ...current, actualCount: 120 })).resolves.toEqual(
         pending
       )
+    })
+
+    const reported = (actual_count: number, cycle_id: string) =>
+      corroborated(actual_count, cycle_id, {
+        population_proof: 'reported_population_verified',
+        reported_total_corroborated: null,
+      })
+    const currentReported = {
+      cycleId: 'now',
+      populationProof: 'reported_population_verified' as const,
+    }
+
+    it('自报总数证明（reported_population_verified）下行：两轮采纳，标记为自报人数证明', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: passingBaseline })
+        .mockResolvedValueOnce({ rows: [reported(81, 'drop-a'), reported(100, 'old')] })
+
+      await expect(
+        getCountBaseline(19, 7, 100, { ...currentReported, actualCount: 80 })
+      ).resolves.toEqual({
+        baseline: 81,
+        isBootstrap: false,
+        shifted: true,
+        shiftCorroboratedQuorum: true,
+        shiftProvenReportedPopulation: true,
+      })
+      expect(mockQuery).toHaveBeenCalledTimes(2)
+    })
+
+    it('自报总数证明上行：两轮采纳', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: passingBaseline })
+        .mockResolvedValueOnce({ rows: [reported(119, 'up-a')] })
+
+      await expect(
+        getCountBaseline(19, 7, 100, { ...currentReported, actualCount: 121 })
+      ).resolves.toEqual({
+        baseline: 120,
+        isBootstrap: false,
+        shifted: true,
+        shiftCorroboratedQuorum: true,
+      })
+    })
+
+    it('一轮穷尽带佐证、一轮自报总数证明：下行两轮采纳，不标记为全穷尽', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: passingBaseline })
+        .mockResolvedValueOnce({ rows: [reported(80, 'drop-a')] })
+
+      const result = await getCountBaseline(19, 7, 100, current)
+
+      expect(result.shiftProvenExhausted).toBeUndefined()
+      expect(result).toMatchObject({
+        baseline: 80,
+        shifted: true,
+        shiftCorroboratedQuorum: true,
+        shiftProvenReportedPopulation: true,
+      })
     })
 
     it('偏差没超过容差时不动基线', async () => {
@@ -629,7 +704,7 @@ describe('getCountBaseline — 独立观测周期', () => {
       expect(evaluateCount(224, result.baseline).passed).toBe(false)
     })
 
-    it('phemex 第三个一致周期且三次都有报总数证明：自动采纳 224，无需 ack', async () => {
+    it('phemex 当前与最近一个周期都有报总数证明且一致：自动采纳 224，无需 ack (#938)', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: phemexPassing })
         .mockResolvedValueOnce({
@@ -649,6 +724,7 @@ describe('getCountBaseline — 独立观测周期', () => {
         baseline: 224,
         isBootstrap: false,
         shifted: true,
+        shiftCorroboratedQuorum: true,
         shiftProvenReportedPopulation: true,
       })
       expect(evaluateCount(224, result.baseline).passed).toBe(true)
@@ -678,11 +754,10 @@ describe('getCountBaseline — 独立观测周期', () => {
       cycle_id: `kucoin-pass-${index}`,
     }))
 
-    it('kucoin 204 → 93 → 58 逐级下滑：quorum 不一致，判失败，不采纳', async () => {
+    it('kucoin 204 → 93 → 58 逐级下滑：水平不一致或上一轮无证明时判失败，不采纳', async () => {
       for (const [current, quorum] of [
         [93, [observation(204, 'k-11:07', null), observation(203, 'k-06:07', null)]],
         [58, [observation(93, 'k-16:16', REPORTED), observation(204, 'k-11:07', null)]],
-        [58, [observation(58, 'k-18:20', REPORTED), observation(93, 'k-16:16', REPORTED)]],
       ] as const) {
         mockQuery.mockReset()
         mockQuery
@@ -698,7 +773,7 @@ describe('getCountBaseline — 独立观测周期', () => {
       }
     })
 
-    it('kucoin 连续三个周期都是交易所报的 58：自动采纳 58', async () => {
+    it('kucoin 连续两个周期都是交易所报的 58：自动采纳 58 (#938)', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: kucoinPassing })
         .mockResolvedValueOnce({
@@ -715,18 +790,19 @@ describe('getCountBaseline — 独立观测周期', () => {
         baseline: 58,
         isBootstrap: false,
         shifted: true,
+        shiftCorroboratedQuorum: true,
         shiftProvenReportedPopulation: true,
       })
       expect(evaluateCount(58, result.baseline).passed).toBe(true)
     })
 
-    it('kucoin quorum 中有一条部署前快照（无证明）或未知证明值：仍待 ack', async () => {
+    it('kucoin 最近一个周期是部署前快照（无证明）或未知证明值：不走两轮，三轮 quorum 仍待 ack', async () => {
       for (const unproven of [null, undefined, 'reported_total', 'verified']) {
         mockQuery.mockReset()
         mockQuery
           .mockResolvedValueOnce({ rows: kucoinPassing })
           .mockResolvedValueOnce({
-            rows: [observation(58, 'k-c2', REPORTED), observation(58, 'k-c1', unproven)],
+            rows: [observation(58, 'k-c2', unproven), observation(58, 'k-c1', REPORTED)],
           })
           .mockResolvedValueOnce({ rows: [{ ack: null }] })
 
@@ -762,17 +838,20 @@ describe('getCountBaseline — 独立观测周期', () => {
       })
     })
 
-    it('有报总数证明也仍需 3 次独立 quorum 与 10% 离散度', async () => {
-      mockQuery
-        .mockResolvedValueOnce({ rows: kucoinPassing })
-        .mockResolvedValueOnce({ rows: [observation(58, 'k-c1', REPORTED)] })
-      await expect(
-        getCountBaseline(25, 30, 713, {
-          actualCount: 58,
-          cycleId: 'k-c2',
-          populationProof: REPORTED,
+    it('有报总数证明仍需两个独立周期与 10% 离散度', async () => {
+      for (const quorum of [[], [observation(93, 'k-c1', REPORTED)]]) {
+        mockQuery.mockReset()
+        mockQuery.mockResolvedValueOnce({ rows: kucoinPassing }).mockResolvedValueOnce({
+          rows: quorum,
         })
-      ).resolves.toEqual({ baseline: 203, isBootstrap: false })
+        await expect(
+          getCountBaseline(25, 30, 713, {
+            actualCount: 58,
+            cycleId: 'k-c2',
+            populationProof: REPORTED,
+          })
+        ).resolves.toEqual({ baseline: 203, isBootstrap: false })
+      }
     })
   })
 

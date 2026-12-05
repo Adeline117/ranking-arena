@@ -93,9 +93,10 @@ export interface CountBaseline {
    */
   shiftProvenExhausted?: boolean
   /**
-   * With shiftProvenExhausted: the shift was adopted on the shorter quorum of
-   * SHIFT_CONFIRM_CRAWLS_CORROBORATED crawls, each exhausted and corroborated
-   * by the exchange-reported total.
+   * The shift (either direction) was adopted on the shorter quorum of
+   * SHIFT_CONFIRM_CRAWLS_CORROBORATED crawls, each carrying a count the
+   * exchange reported and the crawl matched. A downward one also sets
+   * shiftProvenExhausted or shiftProvenReportedPopulation.
    */
   shiftCorroboratedQuorum?: boolean
   /**
@@ -237,6 +238,23 @@ export type CountPopulationProof =
   | typeof COUNT_POPULATION_PROOF_EXHAUSTED
   | typeof COUNT_POPULATION_PROOF_REPORTED_TOTAL
 
+/**
+ * The count of this crawl is a number the exchange reported and the crawl
+ * matched: an exhausted capture whose reported total corroborates the rows
+ * read (COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY), or the reported-population
+ * proof. Exhaustion alone does not qualify: nothing outside the crawl states
+ * how large the board is.
+ */
+function countPinnedByReportedTotal(
+  proof: string | null | undefined,
+  reportedTotalCorroborated: boolean | null | undefined
+): boolean {
+  return (
+    proof === COUNT_POPULATION_PROOF_REPORTED_TOTAL ||
+    (proof === COUNT_POPULATION_PROOF_EXHAUSTED && reportedTotalCorroborated === true)
+  )
+}
+
 export function isCountPopulationProof(value: unknown): value is CountPopulationProof {
   return (
     value === COUNT_POPULATION_PROOF_EXHAUSTED || value === COUNT_POPULATION_PROOF_REPORTED_TOTAL
@@ -260,15 +278,18 @@ export function isCountPopulationProof(value: unknown): value is CountPopulation
 export const COUNT_REPORTED_TOTAL_CORROBORATED_META_KEY = 'count_reported_total_corroborated'
 
 /**
- * Crawls required to ratify a DOWNWARD shift when every one of them is
- * exhausted AND corroborated by the exchange-reported total (see the key
- * above): the current crawl plus the newest other independent cycle. One is
- * not enough: an upward shift back needs its own quorum, so a board the
- * exchange under-reported for a moment would be adopted and then hold the
- * recovery out of serving. Two cycles make the smaller level last at least
- * one crawl interval. mexc_futures 7D shrinks by more than the tolerance
- * about once a day (6659 -> 5943 -> 5600 -> 4877, 2026-12-01..03); with three
- * crawls the board served a stale snapshot for about ten hours each time.
+ * Crawls required to ratify a shift, upward or downward, when every one of
+ * them carries a count the exchange reported and the crawl matched (exhausted
+ * and corroborated by the reported total, see the key above, or the
+ * reported-population proof): the current crawl plus the newest other
+ * independent cycle. One is not enough: a board the exchange misreported for
+ * a moment would be adopted and served until the next crawl. Two scheduled
+ * cycles are normally one crawl interval apart (a manual or recovery kick can
+ * bring them closer, as with the three-crawl quorum). These boards really move by
+ * more than the tolerance about once a day, in both directions (mexc_futures
+ * 7D 6659 -> 5943 -> 5600 -> 4877 -> 5704, 2026-12-01..04; gate_futures 7D
+ * 1089 -> 772 -> 830); with three crawls each move served a stale snapshot
+ * for about ten hours (#893, #938).
  */
 export const SHIFT_CONFIRM_CRAWLS_CORROBORATED = 2
 
@@ -499,34 +520,41 @@ export async function getCountBaseline(
         executor
       )
     )
-    // Shorter quorum for a downward shift (#893): the current crawl and the
-    // newest other independent cycle, both exhausted and both corroborated by
-    // the exchange-reported total, agree on a level below the tolerance. The
-    // newest cycle is the one the read returns first, so no older observation
-    // can stand in for it; a retry of this cycle is excluded from the read.
+    // Shorter quorum (#893, #938): the current crawl and the newest other
+    // independent cycle both carry a count the exchange itself reported and
+    // the crawl matched (exhausted with a corroborating reported total, or
+    // the reported-population proof), and agree on a level beyond the
+    // tolerance in either direction. The newest cycle is the one the read
+    // returns first, so no older observation can stand in for it; a retry of
+    // this cycle is excluded from the read.
     const previous = recent[0]
     if (
-      currentObservation.populationProof === COUNT_POPULATION_PROOF_EXHAUSTED &&
-      currentObservation.reportedTotalCorroborated === true &&
+      countPinnedByReportedTotal(
+        currentObservation.populationProof,
+        currentObservation.reportedTotalCorroborated
+      ) &&
       previous !== undefined &&
       previous.explicit_cycle &&
-      previous.population_proof === COUNT_POPULATION_PROOF_EXHAUSTED &&
-      previous.reported_total_corroborated === true
+      countPinnedByReportedTotal(previous.population_proof, previous.reported_total_corroborated)
     ) {
       const counts = [currentObservation.actualCount, previous.actual_count]
       const pairMedian = median(counts)
-      if (pairMedian && pairMedian > 0 && pairMedian < baseline) {
+      if (pairMedian && pairMedian > 0) {
         const spreadPct = ((Math.max(...counts) - Math.min(...counts)) / pairMedian) * 100
         const tolerance = isBootstrap ? BOOTSTRAP_DEVIATION_PCT : ROLLING_DEVIATION_PCT
-        const driftPct = ((baseline - pairMedian) / baseline) * 100
+        const driftPct = (Math.abs(pairMedian - baseline) / baseline) * 100
         if (spreadPct <= SHIFT_MAX_SPREAD_PCT && driftPct > tolerance) {
-          return {
+          const adopted = {
             baseline: Math.round(pairMedian),
             isBootstrap: false,
             shifted: true,
-            shiftProvenExhausted: true,
             shiftCorroboratedQuorum: true,
           }
+          if (pairMedian > baseline) return adopted
+          return currentObservation.populationProof === COUNT_POPULATION_PROOF_EXHAUSTED &&
+            previous.population_proof === COUNT_POPULATION_PROOF_EXHAUSTED
+            ? { ...adopted, shiftProvenExhausted: true }
+            : { ...adopted, shiftProvenReportedPopulation: true }
         }
       }
     }
