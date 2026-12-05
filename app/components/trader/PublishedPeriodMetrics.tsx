@@ -16,7 +16,12 @@
 
 import type { CSSProperties } from 'react'
 import { tokens } from '@/lib/design-tokens'
-import { NULL_DISPLAY, formatDrawdown, formatROI } from '@/lib/utils/format'
+import {
+  NULL_DISPLAY,
+  formatDrawdown,
+  formatPercentOneDecimal,
+  formatROI,
+} from '@/lib/utils/format'
 import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
@@ -126,7 +131,9 @@ export default function PublishedPeriodMetrics({
       key: 'win',
       label: t('winRate'),
       cell: (entry) => ({
-        text: finite(entry.headlineWinRate) ? `${entry.headlineWinRate.toFixed(1)}%` : NULL_DISPLAY,
+        text: finite(entry.headlineWinRate)
+          ? formatPercentOneDecimal(entry.headlineWinRate)
+          : NULL_DISPLAY,
         // OKX-style "profitable days" is not a per-trade rate; say so per value.
         basis: finite(entry.headlineWinRate)
           ? parseWinRateBasis(entry.extras.win_rate_basis)

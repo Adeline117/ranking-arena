@@ -113,6 +113,12 @@ describe('PublishedPeriodMetrics (#954)', () => {
     expect(cell('win', 90)?.querySelector('[data-win-rate-basis]')).toBeNull()
   })
 
+  it('keeps a tiny positive win rate distinct from zero', () => {
+    render(<PublishedPeriodMetrics t={t} entries={[entry(90, { headlineWinRate: 0.04 })]} />)
+
+    expect(cell('win', 90)).toHaveTextContent('<0.1%')
+  })
+
   it('renders nothing without a verified period or before the dictionary has loaded', () => {
     const none = render(
       <PublishedPeriodMetrics t={t} entries={[entry(90, { rankingVisibility: 'unknown' })]} />
