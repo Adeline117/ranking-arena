@@ -121,15 +121,15 @@
 
 ### 2.3 gateio（`gate_futures`）与 `gate_cfd`（适配器 `gate`）
 
-没有主页契约。
+主页契约：`gate_futures-profile-capture@1`（7 / 30 / 90，只列 `total_positions`，迁移 `20261204200352`）。`gate_cfd` 没有主页契约。
 
-| 字段         | (a) 交易所响应                                                                                                                                                                                | (b) 解析                                   | (d) 公开           | 结论                                       |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------ | ------------------------------------------ |
-| max_drawdown | 榜 `leaderboard-fut-p1.json` `data.list[].max_drawdown`；CFD 榜全为 `"0"`（含义未证实，见 `UNREACHABLE_FIELDS_LEDGER.md`）                                                                    | 合约 `headlineMdd`；CFD 不输出             | 合约有             | 合约通；CFD 含义未证实                     |
-| sharpe_ratio | 榜 `data.list[].sharp_ratio`                                                                                                                                                                  | `headlineSharpe`                           | 有                 | 通                                         |
-| sortino      | gate 夹具里没有 sortino 键                                                                                                                                                                    | 无                                         | 无                 | **A**                                      |
-| trades_count | 主页 `detail-fut.json` `data.{seven_profit,month_profit,three_month_profit}.trade_num`（周期块）；榜 `board-pnl-currency-probe-20261201.json` `boards[].payload.data.list[].trade_num` 也有值 | 主页 `totalPositions`；榜单未取            | 无（没有主页契约） | **C**；榜上 `trade_num` 是不是周期值 **U** |
-| copiers      | 榜 `leaderboard-fut-p1.json` `data.list[].curr_follow_num`、`leaderboard-cfd-p1.json` `data.lists[].curr_follow_num`；主页同名字段                                                            | 榜单**未取**；主页 `copierCount`（无证据） | 无                 | **B** → 第 3 节                            |
+| 字段         | (a) 交易所响应                                                                                                                                                                                                                                       | (b) 解析                                   | (d) 公开                                  | 结论                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------- |
+| max_drawdown | 榜 `leaderboard-fut-p1.json` `data.list[].max_drawdown`；CFD 榜全为 `"0"`（含义未证实，见 `UNREACHABLE_FIELDS_LEDGER.md`）                                                                                                                           | 合约 `headlineMdd`；CFD 不输出             | 合约有                                    | 合约通；CFD 含义未证实                                        |
+| sharpe_ratio | 榜 `data.list[].sharp_ratio`                                                                                                                                                                                                                         | `headlineSharpe`                           | 有                                        | 通                                                            |
+| sortino      | gate 夹具里没有 sortino 键                                                                                                                                                                                                                           | 无                                         | 无                                        | **A**                                                         |
+| trades_count | 主页 `detail-fut.json` `data.{seven_profit,month_profit,three_month_profit}.trade_num` = 23 / 59 / 178（终身块 356；各块等于本块 `win_num + loss_num`）；榜 `board-pnl-currency-probe-20261201.json` `boards[].payload.data.list[].trade_num` 也有值 | 主页 `totalPositions`；榜单未取            | 做过主页采集的交易员有（契约 @1，待应用） | 合约通（上线前为 **C**）；榜上 `trade_num` 是不是周期值 **U** |
+| copiers      | 榜 `leaderboard-fut-p1.json` `data.list[].curr_follow_num`、`leaderboard-cfd-p1.json` `data.lists[].curr_follow_num`；主页同名字段                                                                                                                   | 榜单**未取**；主页 `copierCount`（无证据） | 无                                        | **B** → 第 3 节                                               |
 
 ### 2.4 bitget_futures / bitget_cfd / bitget_spot（适配器 `bitget`）
 
@@ -292,21 +292,21 @@
 
 ## 4. 仍未修的缺口（按影响人数排序）和未知项
 
-| 序  | 缺口                                                 | 影响（90D 前 2000）        | 分类 | 需要什么                                                                                                              |
-| --- | ---------------------------------------------------- | -------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- |
-| 1   | 交易风格对全部来源为空                               | 2000                       | C    | 发布链路里没有赋值；需要先定风格的来源（交易所标签或 Arena 自己的分类）再接入                                         |
-| 2   | `sortino_ratio` 不在 `/api/rankings` 响应里          | bybit 344 + blofin 81      | C    | `route.ts` 输出该键；blofin 还需契约加 `sortino`（新版本 + 登记迁移）                                                 |
-| 3   | gateio 交易笔数                                      | 309                        | C    | gate_futures 主页契约（`{周期块}.trade_num`）+ 登记迁移；或先确认榜上 `trade_num` 的口径（未知项 U1）                 |
-| 4   | bitget_futures 交易笔数                              | 122                        | C    | bitget_futures 主页契约（`performance.data.totalTrades`）+ 登记迁移                                                   |
-| 5   | bitunix 跟单人数                                     | 80                         | B    | 榜单提升 `data.records[].currentFollow`（与第 3 节同法）                                                              |
-| 6   | bitunix / htx 交易笔数                               | 80 + 23                    | C    | 只有胜、负两个数，需先定求和值是否算交易所字段（bybit 的同类值已判定不算）                                            |
-| 7   | binance_web3 交易笔数                                | 52                         | U    | 未知项 U2                                                                                                             |
-| 8   | gmx 交易笔数                                         | 41                         | B    | 榜单提升 `wins + losses`（或 `closedCount`，两者关系待核对）为 `headlineTotalPositions`                               |
-| 9   | htx 跟单人数                                         | 23                         | B    | 榜单提升 `data.itemList[].copyUserNum`                                                                                |
-| 10  | phemex / xt 交易笔数                                 | 9 + 7                      | C    | 主页契约 + 登记迁移                                                                                                   |
-| 11  | btcc 回撤 / 笔数 / 跟单人数（派生周期）              | 1                          | C/B  | 契约加 `mdd`、`total_positions`；榜单提升 `followNum`                                                                 |
-| 12  | mexc 跟单人数                                        | 今天 0（mexc 不在 90D 榜） | B    | 榜单提升 `followers`。夏普、回撤、交易笔数已由 `mexc_futures-profile-capture@3` 解决（迁移 `20261204194819`，待应用） |
-| 13  | bybit_mt5 / lbank / coinex / gtrade 的榜单未提升字段 | 今天 0                     | B/C  | 见 2.16                                                                                                               |
+| 序  | 缺口                                                 | 影响（90D 前 2000）        | 分类 | 需要什么                                                                                                                                                                |
+| --- | ---------------------------------------------------- | -------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 交易风格对全部来源为空                               | 2000                       | C    | 发布链路里没有赋值；需要先定风格的来源（交易所标签或 Arena 自己的分类）再接入                                                                                           |
+| 2   | `sortino_ratio` 不在 `/api/rankings` 响应里          | bybit 344 + blofin 81      | C    | `route.ts` 输出该键；blofin 还需契约加 `sortino`（新版本 + 登记迁移）                                                                                                   |
+| 3   | gateio 交易笔数                                      | 309                        | C    | 已由 `gate_futures-profile-capture@1` 解决（迁移 `20261204200352`，待应用），覆盖做过主页采集的交易员；要覆盖榜上全部交易员需先确认榜上 `trade_num` 的口径（未知项 U1） |
+| 4   | bitget_futures 交易笔数                              | 122                        | C    | bitget_futures 主页契约（`performance.data.totalTrades`）+ 登记迁移                                                                                                     |
+| 5   | bitunix 跟单人数                                     | 80                         | B    | 榜单提升 `data.records[].currentFollow`（与第 3 节同法）                                                                                                                |
+| 6   | bitunix / htx 交易笔数                               | 80 + 23                    | C    | 只有胜、负两个数，需先定求和值是否算交易所字段（bybit 的同类值已判定不算）                                                                                              |
+| 7   | binance_web3 交易笔数                                | 52                         | U    | 未知项 U2                                                                                                                                                               |
+| 8   | gmx 交易笔数                                         | 41                         | B    | 榜单提升 `wins + losses`（或 `closedCount`，两者关系待核对）为 `headlineTotalPositions`                                                                                 |
+| 9   | htx 跟单人数                                         | 23                         | B    | 榜单提升 `data.itemList[].copyUserNum`                                                                                                                                  |
+| 10  | phemex / xt 交易笔数                                 | 9 + 7                      | C    | 主页契约 + 登记迁移                                                                                                                                                     |
+| 11  | btcc 回撤 / 笔数 / 跟单人数（派生周期）              | 1                          | C/B  | 契约加 `mdd`、`total_positions`；榜单提升 `followNum`                                                                                                                   |
+| 12  | mexc 跟单人数                                        | 今天 0（mexc 不在 90D 榜） | B    | 榜单提升 `followers`。夏普、回撤、交易笔数已由 `mexc_futures-profile-capture@3` 解决（迁移 `20261204194819`，待应用）                                                   |
+| 13  | bybit_mt5 / lbank / coinex / gtrade 的榜单未提升字段 | 今天 0                     | B/C  | 见 2.16                                                                                                                                                                 |
 
 未知项（需要一次线上抓取或数据库取证，本次没有做）：
 
