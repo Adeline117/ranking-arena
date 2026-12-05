@@ -16,6 +16,7 @@ type Trader = {
   source_trader_id: string
   handle: string | null
   avatar_url: string | null
+  avatar_url_mirror?: string | null
   roi: number | null
   arena_score: number | null
   rank: number
@@ -183,6 +184,7 @@ export default function TopTraders() {
                   traderId={trader.source_trader_id}
                   displayName={displayName}
                   avatarUrl={trader.avatar_url}
+                  avatarMirrorUrl={trader.avatar_url_mirror}
                   rank={trader.rank}
                   size={32}
                 />

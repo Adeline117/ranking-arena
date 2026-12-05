@@ -14,6 +14,7 @@ import {
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
 import { DOLLAR_BOARD_FILTER } from '@/lib/rankings/rank-board'
+import { attachAvatarMirrors } from '@/lib/data/avatar-mirrors'
 
 export const runtime = 'edge'
 
@@ -143,13 +144,27 @@ export const GET = withPublic(
     const ordered = [...cohort.rows].sort(
       (left, right) => left.rank - right.rank || right.arena_score - left.arena_score
     )
+    // Same saved-mirror lookup as the homepage leaderboard (#916), so a trader
+    // whose origin image is unusable shows the same picture in both places.
+    // Looked up after the cohort proof: mirrors are presentation only and the
+    // helper returns the rows unchanged on any error.
+    const head = await attachAvatarMirrors(
+      supabase,
+      ordered.slice(0, SIDEBAR_LIMIT).map((row) => ({
+        source: row.source,
+        id: row.source_trader_id,
+        avatar_url_mirror: null as string | null,
+        row,
+      }))
+    )
     const data = {
-      traders: ordered.slice(0, SIDEBAR_LIMIT).map((row) => ({
+      traders: head.map(({ row, avatar_url_mirror }) => ({
         source: row.source,
         source_trader_id: row.source_trader_id,
         handle: typeof row.handle === 'string' && row.handle.length > 0 ? row.handle : null,
         avatar_url:
           typeof row.avatar_url === 'string' && row.avatar_url.length > 0 ? row.avatar_url : null,
+        avatar_url_mirror: avatar_url_mirror || null,
         roi: row.roi,
         arena_score: row.arena_score,
         rank: row.rank,

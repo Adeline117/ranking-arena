@@ -28,10 +28,11 @@ jest.mock('@/lib/cache', () => ({
 }))
 
 const mockFrom = jest.fn()
+const mockRpc = jest.fn()
 
 jest.mock('@/lib/api/middleware', () => ({
   withPublic: (handler: (context: unknown) => unknown) => () =>
-    handler({ supabase: { from: mockFrom } }),
+    handler({ supabase: { from: mockFrom, rpc: mockRpc } }),
 }))
 
 function makeQuery(result: { data: unknown[] | null; error: unknown }) {
@@ -74,10 +75,13 @@ function rankedRow(overrides: Record<string, unknown> = {}) {
 }
 
 import { GET } from '../route'
+import { resetAvatarMirrorCacheForTests } from '@/lib/data/avatar-mirrors'
 
 describe('GET /api/sidebar/top-traders', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    resetAvatarMirrorCacheForTests()
+    mockRpc.mockResolvedValue({ data: [], error: null })
     mockGetOrSetWithLock.mockImplementation(async (_key: string, loader: () => Promise<unknown>) =>
       loader()
     )
@@ -142,6 +146,61 @@ describe('GET /api/sidebar/top-traders', () => {
     ])
     expect(mockFrom).toHaveBeenCalledWith('public_ranked_leaderboard')
     expect(mockFrom).not.toHaveBeenCalledWith('leaderboard_ranks')
+  })
+
+  it('returns the saved avatar mirror for a trader that has one, and null for one that does not (#916)', async () => {
+    mockFrom.mockReturnValue(
+      makeQuery({
+        data: [
+          rankedRow(),
+          rankedRow({ source_trader_id: 'binance-two', handle: 'Binance Two', rank: 2 }),
+        ],
+        error: null,
+      })
+    )
+    mockRpc.mockResolvedValue({
+      data: [
+        {
+          source: 'binance_futures',
+          exchange_trader_id: 'binance-two',
+          avatar_url_mirror: 'https://cdn.example/avatars/binance-two.webp',
+        },
+      ],
+      error: null,
+    })
+
+    const response = await GET()
+    const payload = (await response.json()) as {
+      traders: Array<{ source_trader_id: string; avatar_url_mirror: string | null }>
+    }
+
+    expect(
+      payload.traders.map(({ source_trader_id, avatar_url_mirror }) => [
+        source_trader_id,
+        avatar_url_mirror,
+      ])
+    ).toEqual([
+      ['binance-one', null],
+      ['binance-two', 'https://cdn.example/avatars/binance-two.webp'],
+    ])
+    expect(mockRpc).toHaveBeenCalledWith('arena_avatar_mirrors', {
+      p_sources: ['binance_futures', 'binance_futures'],
+      p_trader_ids: ['binance-one', 'binance-two'],
+    })
+  })
+
+  it('still lists the traders when the avatar mirror lookup fails', async () => {
+    mockFrom.mockReturnValue(makeQuery({ data: [rankedRow()], error: null }))
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } })
+
+    const response = await GET()
+    const payload = (await response.json()) as {
+      traders: Array<{ source_trader_id: string; avatar_url_mirror: string | null }>
+    }
+
+    expect(payload.traders).toEqual([
+      expect.objectContaining({ source_trader_id: 'binance-one', avatar_url_mirror: null }),
+    ])
   })
 
   it('caps the list at ten rows', async () => {
