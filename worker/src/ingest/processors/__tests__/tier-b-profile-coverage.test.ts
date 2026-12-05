@@ -795,8 +795,14 @@ describe('Tier-B profile coverage accounting', () => {
     expect(mockParseHistory.mock.invocationCallOrder[0]).toBeLessThan(
       mockPublishCopierSnapshot.mock.invocationCallOrder[0]
     )
+    // The freshness marker, not merely the first query: gtrade now declares a
+    // profile capture contract, so the evidence ledger queries come earlier.
+    const markerCall = mockDbQuery.mock.calls.findIndex(([sql]) =>
+      String(sql).includes('INSERT INTO arena.ingest_cursors')
+    )
+    expect(markerCall).toBeGreaterThanOrEqual(0)
     expect(mockPublishCopierSnapshot.mock.invocationCallOrder[0]).toBeLessThan(
-      mockDbQuery.mock.invocationCallOrder[0]
+      mockDbQuery.mock.invocationCallOrder[markerCall]
     )
   })
 
