@@ -597,7 +597,9 @@ function chartPoints(
 
 /**
  * Bot profile = tradeStrategyInfo payload. One payload covers everything:
- *   performances[]: per-TF stats (performanceType 7/30/90)
+ *   performances[]: per-TF stats (performanceType 7/30). The entry tagged
+ *              90 is the cumulative value since creation, not a 90-day
+ *              window (#972), and is not stored as one.
  *   top level: cumulative (inception) stats → stored as timeframe 0
  *              (profile only, NEVER ranked — spec §1.1/§11.5)
  *   strategySelfProfitChartDto: ~30d daily roi/pnl chart → timeframe 30
@@ -630,7 +632,7 @@ export function parseBitgetBotsProfile(raw: unknown, ctx: ParseCtx): ParsedProfi
   const perfs = Array.isArray(info.performances) ? (info.performances as Dict[]) : []
   for (const perf of perfs) {
     const tf = int(perf.performanceType)
-    if (tf !== 7 && tf !== 30 && tf !== 90) continue
+    if (tf !== 7 && tf !== 30) continue
     stats.push({
       ...base,
       timeframe: tf as Timeframe,
