@@ -18,7 +18,8 @@ const STATUS_ORDER: Record<string, number> = {
   critical: 1,
   quarantined: 2,
   stale: 3,
-  fresh: 4,
+  held: 4,
+  fresh: 5,
 }
 
 export default function ScraperStatusTab({
@@ -35,6 +36,7 @@ export default function ScraperStatusTab({
     critical: tokens.colors.accent.error,
     unknown: tokens.colors.accent.error,
     quarantined: tokens.colors.accent.warning,
+    held: tokens.colors.accent.warning,
   }
 
   const getStatusLabel = (status: string): string => {
@@ -44,6 +46,7 @@ export default function ScraperStatusTab({
       critical: t('adminStatusCritical'),
       unknown: t('adminStatusUnknown'),
       quarantined: t('adminStatusQuarantined'),
+      held: t('adminStatusHeld'),
     }
     return labels[status] || status
   }

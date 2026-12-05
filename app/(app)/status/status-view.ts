@@ -12,7 +12,11 @@ import { platformLabel } from '@/lib/constants/platform-labels'
 
 export type Level = 'operational' | 'degraded' | 'down'
 
-export type SourceStatus = 'fresh' | 'stale' | 'critical' | 'unknown' | 'quarantined'
+/**
+ * `held`:人数校验在等法定轮数,榜单暂用上一次通过的数据(#925)。对用户就是
+ * 「数据延迟」,与 stale 同级展示。
+ */
+export type SourceStatus = 'fresh' | 'stale' | 'critical' | 'unknown' | 'quarantined' | 'held'
 
 export interface FreshnessSource {
   platform: string

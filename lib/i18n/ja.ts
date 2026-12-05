@@ -1703,6 +1703,7 @@ const ja = {
   adminStatusCritical: '緊急',
   adminStatusUnknown: '不明',
   adminStatusQuarantined: '隔離中',
+  adminStatusHeld: '件数チェック待ち',
   adminNoDataLabel: 'データなし',
   adminLastUpdate: '最も古い上流ウォーターマーク：{time}',
   adminAgeHours: '経過時間：{hours}時間',

@@ -47,7 +47,7 @@ interface RankingFreshnessDetails {
     displayName: string
     lastUpdate: string | null
     ageHours: number | null
-    status: 'fresh' | 'stale' | 'critical' | 'unknown' | 'quarantined'
+    status: 'fresh' | 'stale' | 'critical' | 'unknown' | 'quarantined' | 'held'
     recordCount: number
     quarantine?: Array<{ season: string }>
   }>
