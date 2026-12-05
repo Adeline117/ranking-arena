@@ -46,6 +46,9 @@ import {
 const RANKINGS_URL = 'https://www.arenafi.org/api/rankings'
 const USER_AGENT = 'accuracy-spot-check/1.0'
 const HOST_GAP_MS = 1_100
+/** The public rankings API allows 30 requests a minute (x-ratelimit-limit). */
+const OWN_API_GAP_MS = 2_200
+const OWN_API_RETRIES = 2
 const REQUEST_TIMEOUT_MS = 20_000
 const TRADER_TIMEOUT_MS = 90_000
 const PAGE_LIMIT = 500
@@ -146,7 +149,7 @@ async function guardedFetch(input: RequestInfo | URL, init: RequestInit = {}): P
 
   const now = Date.now()
   const at = Math.max(now, nextAllowedAt.get(url.host) ?? 0)
-  nextAllowedAt.set(url.host, at + HOST_GAP_MS)
+  nextAllowedAt.set(url.host, at + (own ? OWN_API_GAP_MS : HOST_GAP_MS))
   if (at > now) await sleep(at - now)
   if (own) counters.own += 1
   else counters.exchange += 1
@@ -301,7 +304,15 @@ async function readPublishedBoard(
   for (let offset = 0; offset < depth; offset += PAGE_LIMIT) {
     const limit = Math.min(PAGE_LIMIT, depth - offset)
     const url = `${RANKINGS_URL}?window=${window}&platform=${platform}&limit=${limit}&offset=${offset}`
-    const response = await guardedFetch(url, { headers: { accept: 'application/json' } })
+    let response = await guardedFetch(url, { headers: { accept: 'application/json' } })
+    // Our own rate limit is a reason to wait, not a result. (An exchange's 429
+    // is never retried: that source is recorded as could-not-verify.)
+    for (let retry = 0; response.status === 429 && retry < OWN_API_RETRIES; retry += 1) {
+      const reset = Number(response.headers.get('x-ratelimit-reset'))
+      const wait = Number.isFinite(reset) && reset > Date.now() ? reset - Date.now() : 30_000
+      await sleep(Math.min(wait, 65_000) + 1_000)
+      response = await guardedFetch(url, { headers: { accept: 'application/json' } })
+    }
     if (!response.ok) throw new Error(`rankings API ${response.status} for ${platform} ${window}`)
     const body = (await response.json()) as {
       data?: { traders?: PublishedTrader[]; hasMore?: boolean }
