@@ -34,7 +34,8 @@ import {
   EXTRAS_PROMOTABLE_KEYS,
 } from '@/lib/constants/metric-registry'
 import {
-  readGmxMaxCapitalRoiModuleDisclosure,
+  readRoiModuleDisclosure,
+  roiDisclosureCopyKeys,
   readGmxRealizedNetModuleDisclosure,
 } from '@/lib/data/serving/pnl-contract'
 import MetricGrid from './MetricGrid'
@@ -209,7 +210,7 @@ export default function ServingProfilePanel({ firstScreen, capability }: Serving
   )
   const roiDisclosure =
     typeof tf === 'number' && roiActuallyVisible
-      ? readGmxMaxCapitalRoiModuleDisclosure(source, tf, publishedCore)
+      ? readRoiModuleDisclosure(source, tf, publishedCore)
       : null
 
   // Dormant trader (e.g. Bitget "*不活跃"): every core metric is 0 and the
@@ -320,7 +321,7 @@ export default function ServingProfilePanel({ firstScreen, capability }: Serving
               pnlDisclosure || roiDisclosure
                 ? {
                     ...(pnlDisclosure ? { pnl: 'gmxRealizedNetPnlLabel' } : {}),
-                    ...(roiDisclosure ? { roi: 'gmxMaxCapitalRoiLabel' } : {}),
+                    ...(roiDisclosure ? { roi: roiDisclosureCopyKeys(roiDisclosure).label } : {}),
                   }
                 : undefined
             }
@@ -328,7 +329,7 @@ export default function ServingProfilePanel({ firstScreen, capability }: Serving
               pnlDisclosure || roiDisclosure
                 ? {
                     ...(pnlDisclosure ? { pnl: 'gmxRealizedNetPnlTooltip' } : {}),
-                    ...(roiDisclosure ? { roi: 'gmxMaxCapitalRoiTooltip' } : {}),
+                    ...(roiDisclosure ? { roi: roiDisclosureCopyKeys(roiDisclosure).tooltip } : {}),
                   }
                 : undefined
             }
