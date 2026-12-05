@@ -71,6 +71,49 @@ describe('parseBitgetLeaderboardPage', () => {
     expect(cfd.map((row) => row.headlineMdd)).toEqual([null, null, null])
   })
 
+  it('lifts the current copier count of a UTA board row, zeros included (#953)', () => {
+    const futures = parseBitgetLeaderboardPage(fixture('uta-board-futures-7d-p1.json'), ctx).rows
+    expect(futures.map((row) => row.headlineCopierCount)).toEqual([82, 75, 1])
+
+    const cfd = parseBitgetLeaderboardPage(fixture('uta-board-cfd-30d-tail.json'), ctx).rows
+    expect(cfd.map((row) => row.headlineCopierCount)).toEqual([0, 1, 1])
+
+    // Never above the cap reported on the same row.
+    const rawRows = [
+      ...(
+        fixture('uta-board-futures-7d-p1.json') as { data: { rows: Array<Record<string, number>> } }
+      ).data.rows,
+      ...(
+        fixture('uta-board-cfd-30d-tail.json') as { data: { rows: Array<Record<string, number>> } }
+      ).data.rows,
+    ]
+    expect(rawRows.every((row) => row.followCount <= row.maxFollowCount)).toBe(true)
+  })
+
+  it('leaves the copier count empty when a UTA row does not report one', () => {
+    const payload = fixture('uta-board-futures-7d-p1.json') as {
+      data: { rows: Array<Record<string, unknown>> }
+    }
+    payload.data.rows[0].followCount = null
+    delete payload.data.rows[1].followCount
+    const rows = parseBitgetLeaderboardPage(payload, ctx).rows
+    expect(rows.map((row) => row.headlineCopierCount)).toEqual([null, null, 1])
+  })
+
+  it('claims no copier count from a legacy list row', () => {
+    const page = parseBitgetLeaderboardPage(
+      {
+        data: {
+          total: 1,
+          list: [{ traderId: '123', roi: 15.5, followCount: 9, copyTraderNum: 28 }],
+        },
+      },
+      ctx
+    )
+    expect(page.rows).toHaveLength(1)
+    expect(page.rows[0].headlineCopierCount).toBeUndefined()
+  })
+
   it('parses the currentTrader/list shape (percent values)', () => {
     const payload = {
       data: {
