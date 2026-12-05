@@ -438,7 +438,7 @@ const zhCore = {
   marketPriceTickerLoadFailed: '价格滚动条加载失败',
   allTime90dShort: '全周期',
   allTime90dTooltip:
-    '该交易所不提供原生 90 天窗口数据。显示的 90D 数据实际上是全部时间（历史）的表现数据。',
+    '该交易所不提供原生 90 天窗口数据。显示的 90 天数据实际上是全部时间（历史）的表现数据。',
 } as const
 
 export default zhCore
