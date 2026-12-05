@@ -1855,6 +1855,10 @@ describe('Tier-A board-series publication guard', () => {
     expect((failure as AggregateError).errors[0].message).toContain(
       'acquisition trust gate FAILED: acquisition=partial, population=partial'
     )
+    expect((failure as AggregateError).errors[0].message).toContain(
+      'capture=[termination=caller_limit; pages=1; reported total=2; reported page count=none; ' +
+        'rows observed=1, accepted=1, rejected=0, deduplicated=0]'
+    )
     expect(mockWriteRawObject).not.toHaveBeenCalled()
     expect(attemptBoundRawWrites()).toContainEqual(
       expect.objectContaining({
@@ -1913,6 +1917,10 @@ describe('Tier-A board-series publication guard', () => {
     expect(failure).toBeInstanceOf(AggregateError)
     expect((failure as AggregateError).errors[0].message).toContain(
       'acquisition trust gate FAILED: acquisition=unknown, population=unknown'
+    )
+    expect((failure as AggregateError).errors[0].message).toContain(
+      'capture=[termination=unknown; pages=1; reported total=none; reported page count=none; ' +
+        'rows observed=1, accepted=1, rejected=0, deduplicated=0]'
     )
     expect(mockWriteRawObject).not.toHaveBeenCalled()
     expect(attemptBoundRawWrites()).toContainEqual(

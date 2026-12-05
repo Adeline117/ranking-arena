@@ -990,6 +990,66 @@ export function leaderboardExhaustionFailureReasons(
   }
 }
 
+/**
+ * What a refused manifest recorded about its own capture (#940): how it
+ * ended, how many pages it read, whether the pages agreed on the totals the
+ * exchange reported, and how many rows it kept. For a source without a
+ * completeness block the assessment gives only the two states, which do not
+ * say whether the board moved while it was paged, the upstream failed, or the
+ * capture evidence is missing. Diagnostic only: it never changes an
+ * assessment.
+ */
+export function leaderboardAcquisitionFailureFacts(
+  manifest: LeaderboardAcquisitionManifestLike
+): string[] {
+  try {
+    const pages = manifest.source_pages
+    const facts: string[] = []
+    if (manifest.capture_evidence_state !== 'verified') {
+      facts.push(`capture evidence ${manifest.capture_evidence_state}`)
+    }
+    const termination = isPartitionedNumericManifest(manifest)
+      ? manifest.pagination_topology.partitions
+          .map((partition) => `${partition.partition_id}:${partition.termination_reason}`)
+          .join(',')
+      : manifest.termination_reason
+    facts.push(`termination=${termination}`, `pages=${pages.length}`)
+    const failedPages = pages.filter(
+      (page) => page.http_status === null || page.http_status < 200 || page.http_status > 299
+    ).length
+    if (failedPages > 0) facts.push(`pages without a 2xx status=${failedPages}`)
+    for (const [field, label] of [
+      ['population', 'reported total'],
+      ['page_count', 'reported page count'],
+    ] as const) {
+      const values = pages.flatMap((page) => {
+        const report = page.source_reports?.[field]
+        return report?.state === 'reported' ? [report.value] : []
+      })
+      if (values.length === 0) {
+        facts.push(`${label}=none`)
+        continue
+      }
+      const min = Math.min(...values)
+      const max = Math.max(...values)
+      facts.push(
+        (min === max ? `${label}=${min}` : `${label} varies ${min}..${max}`) +
+          (values.length < pages.length ? ` on ${values.length}/${pages.length} pages` : '')
+      )
+    }
+    const population = 'population' in manifest ? manifest.population : null
+    if (population) {
+      facts.push(
+        `rows observed=${population.observed_row_count}, accepted=${population.accepted_population}, ` +
+          `rejected=${population.rejected_row_count}, deduplicated=${population.deduplicated_row_count}`
+      )
+    }
+    return facts
+  } catch {
+    return []
+  }
+}
+
 type PartitionEvidence =
   LeaderboardAcquisitionManifestV4['pagination_topology']['partitions'][number]
 

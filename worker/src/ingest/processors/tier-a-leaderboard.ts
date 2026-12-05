@@ -35,6 +35,7 @@ import {
 import {
   buildLeaderboardAcquisitionManifestV3,
   buildLeaderboardAcquisitionManifestV4,
+  leaderboardAcquisitionFailureFacts,
   leaderboardExhaustionFailureReasons,
   LEADERBOARD_PARTITIONED_NUMERIC_PARSER_PAGE_CONTRACT,
   parseLeaderboardAcquisitionManifestV3,
@@ -1316,12 +1317,20 @@ export async function processTierA(
       // Name the unmet exhaustion condition (#858): a refused window costs up
       // to two hours of paging, and the verdict alone does not say why.
       const reasons = leaderboardExhaustionFailureReasons(evidence.bundle.manifest)
+      // A source without a completeness block has no exhaustion reasons;
+      // say what its manifest recorded instead (#940).
+      const facts =
+        reasons.length > 0 ? [] : leaderboardAcquisitionFailureFacts(evidence.bundle.manifest)
       throw new Error(
         `acquisition trust gate FAILED: acquisition=` +
           `${projection.acquisitionState}, population=` +
           `${projection.populationState}, source_run=` +
           `${projection.sourceRunId}` +
-          (reasons.length > 0 ? `, exhaustion=[${reasons.join('; ')}]` : '')
+          (reasons.length > 0
+            ? `, exhaustion=[${reasons.join('; ')}]`
+            : facts.length > 0
+              ? `, capture=[${facts.join('; ')}]`
+              : '')
       )
     }
 
