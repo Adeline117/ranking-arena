@@ -318,7 +318,10 @@ export function parseMexcProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
       asOf: ctx.scrapedAt,
       roi: pct(t.roi),
       pnl: num(t.pnl),
-      sharpe: null,
+      // 夏普比率 of the requested window (trader.data.sharpRatio, plain number;
+      // 3.6403 at 30D and 4.0587 at 90D for one trader, recorded 2026-12-04).
+      // Responses recorded before the exchange added the key parse to NULL.
+      sharpe: num(t.sharpRatio),
       mdd: pct(t.maxDrawdown),
       winRate: pct(t.winRate),
       winPositions: int(t.winTimes),
