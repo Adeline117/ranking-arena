@@ -195,6 +195,7 @@
     "qa:proven-count-gate-pg17": "bash supabase/migrations/__tests__/rank-publication-proven-count-gate.pg17.sh",
     "qa:count-gate-pending-windows-pg17": "bash supabase/migrations/__tests__/count-gate-pending-windows.pg17.sh",
     "qa:raw-retention-census-pg17": "bash supabase/migrations/__tests__/raw-retention-backlog-census.pg17.sh",
+    "qa:raw-orphan-scan-collation-pg17": "bash supabase/migrations/__tests__/raw-orphan-scan-c-collation.pg17.sh",
     "qa:public-source-capture-contracts-pg17": "bash supabase/migrations/__tests__/public-source-attempt-bound-capture.pg17.sh",
     "qa:public-source-exhaustion-capture-pg17": "bash supabase/migrations/__tests__/public-source-exhaustion-and-total-capture.pg17.sh",
     "qa:mexc-futures-capture-pg17": "bash supabase/migrations/__tests__/mexc-futures-total-capture.pg17.sh",

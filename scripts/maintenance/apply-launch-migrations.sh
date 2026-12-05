@@ -939,6 +939,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # arena.sources and the three public rank tables, no trigger, nothing 192134
 # guards, so 192134 stays last. lock_timeout 3 s (re-run outside a season
 # publication).
+# 20261204181455 redefines arena.scan_raw_storage_orphans with COLLATE "C" on
+# the storage.objects page comparison, ORDER BY and cursor max() (#947). The
+# storage.objects name indexes are COLLATE "C" and the database default is
+# en_US.UTF-8, so the old body seq-scanned and sorted the whole raw-snapshots
+# bucket for every page and hit the 15 s statement_timeout on page one of every
+# run. Body otherwise unchanged; owner, grants and SECURITY DEFINER settings
+# re-asserted. Touches no table, no serving reader, no 192134 guard; independent
+# of every other file. lock_timeout of the function stays 5 s.
 # 20261202182549 lets the native rank-publication trust rule grade a V4
 # (manifest@4) board on the attempt evidence its publication bound into the
 # snapshot (#856): a V4 publication writes no metric-trust run, so until this
@@ -1090,6 +1098,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261204135757_count_gate_pending_windows_for_freshness.sql
   20261204140446_promote_bingx_futures_rank_serving.sql
   20261204174015_register_gate_live_board_exhaustion_contracts.sql
+  20261204181455_raw_orphan_scan_c_collation.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
