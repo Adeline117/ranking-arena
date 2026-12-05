@@ -265,7 +265,8 @@ quality     = Σ(weight × factor) / Σ(weights that apply), over
               PnL 0.30, ROI 0.20, Drawdown 0.20, Sharpe 0.20, Consistency 0.10
               PnL: log scale, $1K → 0, $10M → 1
               ROI / Drawdown / Sharpe: percentile within the scored cohort
-              Consistency: win-rate percentile (0.6) + profit-factor percentile (0.4)
+              Consistency: weighted average of the available win-rate (0.6) and
+              profit-factor (0.4) percentiles, divided by the weights available
               A missing factor leaves the numerator. Whether its weight also leaves
               the denominator depends on the path: on `roi_pnl`, missing drawdown or
               consistency keeps its weight (counts as 0); missing ROI or Sharpe, and
