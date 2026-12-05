@@ -29,6 +29,7 @@ import { PollEditor } from './components/PollEditor'
 import { ImageUploader } from './components/ImageUploader'
 import { VideoUploader } from './components/VideoUploader'
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard'
+import { createPostViaApi } from '@/lib/posts/create-post-client'
 
 export default function NewGroupPostPage(): React.ReactElement {
   if (!features.social) redirect('/')
@@ -43,9 +44,7 @@ export default function NewGroupPostPage(): React.ReactElement {
   const submitRef = useRef(false)
 
   // User state
-  const [email, setEmail] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
-  const [userHandle, setUserHandle] = useState<string | null>(null)
 
   // Form state
   const [groupName, setGroupName] = useState<string>('')
@@ -85,7 +84,6 @@ export default function NewGroupPostPage(): React.ReactElement {
     if (!groupId) return
 
     supabase.auth.getUser().then(async ({ data }) => {
-      setEmail(data.user?.email ?? null)
       setUserId(data.user?.id ?? null)
 
       if (!data.user) {
@@ -93,8 +91,6 @@ export default function NewGroupPostPage(): React.ReactElement {
         router.push(`/login?returnUrl=${encodeURIComponent(currentPath)}`)
         return
       }
-
-      loadUserHandle(data.user.id)
 
       // Check membership and mute status
       const { data: membership, error: membershipError } = await supabase
@@ -122,7 +118,7 @@ export default function NewGroupPostPage(): React.ReactElement {
         return
       }
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- supabase/t/loadUserHandle are stable; auth check runs on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- supabase/t are stable; auth check runs on mount
   }, [router, groupId, showToast, language])
 
   // Load group name
@@ -139,28 +135,6 @@ export default function NewGroupPostPage(): React.ReactElement {
 
     loadGroupName()
   }, [groupId])
-
-  const loadUserHandle = async (uid: string) => {
-    try {
-      const { data: userProfile } = await supabase
-        .from('user_profiles')
-        .select('handle')
-        .eq('id', uid)
-        .maybeSingle()
-
-      if (userProfile?.handle) {
-        setUserHandle(userProfile.handle)
-        return
-      }
-
-      const { data: user } = await supabase.auth.getUser()
-      if (user?.user?.email) {
-        setUserHandle(user.user.email.split('@')[0])
-      }
-    } catch (error) {
-      logger.error('Error loading user handle:', error)
-    }
-  }
 
   // Load draft from localStorage
   useEffect(() => {
@@ -486,32 +460,32 @@ export default function NewGroupPostPage(): React.ReactElement {
       // post_id is a post authored by the caller, so a poll inserted before its
       // post (with no post_id) is always rejected. Same order as the profile
       // composer (u/[handle]/new).
-      const { data: postData, error } = await supabase
-        .from('posts')
-        .insert({
-          title,
-          content: finalContent,
-          author_handle: userHandle || email?.split('@')[0] || 'user',
-          group_id: groupId,
-          author_id: userId,
-          images: images.map((img) => img.url),
-          poll_enabled: pollEnabled,
-          visibility: 'group',
-          is_sensitive: isSensitive,
-          content_warning: isSensitive && contentWarning ? contentWarning : null,
-        })
-        .select('id')
-        .single()
+      //
+      // Through the API, not a direct table insert: the server enforces the
+      // group posting rules, resolves the author handle from the session (the
+      // page used to fall back to the email prefix), sanitises the content,
+      // syncs hashtags and notifies @mentions.
+      const created = await createPostViaApi({
+        title,
+        content: finalContent,
+        images: images.map((img) => img.url),
+        group_id: groupId,
+        poll_enabled: pollEnabled,
+        visibility: 'group',
+        is_sensitive: isSensitive,
+        content_warning: isSensitive && contentWarning ? contentWarning : null,
+      })
 
-      if (error || !postData) {
-        logger.error('Post creation error:', error)
+      if (!created.ok) {
+        logger.error('Post creation error:', { status: created.status, message: created.message })
         const errorMsg =
-          error?.code === '42501' ? t('permissionDeniedJoinGroup') : t('createPostFailed')
+          created.status === 403 ? t('permissionDeniedJoinGroup') : t('createPostFailed')
         showToast(errorMsg, 'error')
         setLoading(false)
         submitRef.current = false
         return
       }
+      const postData = { id: created.postId }
 
       if (pollEnabled) {
         const validOptions = pollOptions.filter((opt) => opt.text.trim())

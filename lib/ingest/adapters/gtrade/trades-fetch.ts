@@ -1,5 +1,12 @@
 export const GTRADE_TRADES_PAGE_LIMIT = 1_000
-export const GTRADE_TRADES_HORIZON_DAYS = 90
+/**
+ * Twice the longest ranking window (90D). The extra 90 days are not window
+ * statistics: they show the open rows of positions already held when a window
+ * starts, which the derived ROI's capital basis needs (#958: 14 of the 25
+ * wallets on the 90D board held such positions on 2026-12-05). Windows are
+ * still aggregated over 7/30/90 days only.
+ */
+export const GTRADE_TRADES_HORIZON_DAYS = 180
 
 export type GtradeTradesStopReason = 'exhausted' | 'page_cap' | 'request_failed' | 'invalid_page'
 
