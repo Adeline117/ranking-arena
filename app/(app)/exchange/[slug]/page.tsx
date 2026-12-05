@@ -404,6 +404,7 @@ export default async function ExchangeLandingPage({
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                     <th
                       className="exch-top-col-rank"
+                      aria-label={t('exchangePageColRank')}
                       style={{
                         textAlign: 'left',
                         padding: '10px 12px',
@@ -413,7 +414,12 @@ export default async function ExchangeLandingPage({
                         letterSpacing: '0.5px',
                       }}
                     >
-                      {t('exchangePageColRank')}
+                      {/* #933: a phone shows "#" — the full header set the column
+                          to 64px for a 1–10 number and starved the trader name. */}
+                      <span className="hide-mobile">{t('exchangePageColRank')}</span>
+                      <span className="exch-top-rank-short" aria-hidden="true">
+                        #
+                      </span>
                     </th>
                     <th
                       style={{
