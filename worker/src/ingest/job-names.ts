@@ -11,7 +11,7 @@ export const INGEST_JOB = {
   TIER_D: 'tierd:positions',
   /** Derived boards synthesis (MEXC/BTCC, spec §1.1-C). */
   DERIVE_BOARDS: 'derive:boards',
-  /** Retired V1 legacy queue identity, retained only to discard queued payloads safely. */
+  /** Bounded avatar mirror for traders on the published boards (#951). */
   AVATAR_MIRROR: 'maint:avatar-mirror',
   /** Partitions + RAW cleanup + downsample + retention. */
   MAINTENANCE: 'maint:housekeeping',

@@ -603,6 +603,9 @@ describe('reconcileSchedulers maintenance placement', () => {
     }
     expect(byKey.has('maint:onchain-enrich')).toBe(true)
     expect(byKey.has('maint:onchain-enrich:vps_sg')).toBe(false)
+    // Avatar mirror (#951): hourly, local-only.
+    expect(calls.find((c) => c[0] === 'maint:avatar-mirror')?.[1]).toEqual({ every: 3600_000 })
+    expect(byKey.has('maint:avatar-mirror:vps_sg')).toBe(false)
   })
 
   it('registers no standby when the SG region is not configured', async () => {

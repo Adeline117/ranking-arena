@@ -23,10 +23,12 @@ export const SOURCE_JOB_LEASE_LANES = {
  * Framework jobs that must be singleton even when one delayed scheduler
  * iteration starts close to the next scheduled iteration. On-chain enrich can
  * run for hours under provider throttling; without a shared lease, two runs
- * select and rewrite the same wallet batch concurrently.
+ * select and rewrite the same wallet batch concurrently. The avatar mirror
+ * is singleton for the same reason: two runs would download the same batch.
  */
 export const GLOBAL_JOB_LEASE_LANES = {
   [INGEST_JOB.ONCHAIN_ENRICH]: 'onchain-enrich',
+  [INGEST_JOB.AVATAR_MIRROR]: 'avatar-mirror',
 } as const
 
 /** User-owned jobs are isolated by authorization, not by exchange source. */
