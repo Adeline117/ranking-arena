@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin, success, handleError, checkRateLimit, RateLimitPresets } from '@/lib/api'
+import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
 
 function noStore(response: NextResponse): NextResponse {
   response.headers.set('Cache-Control', 'private, no-store, max-age=0')
@@ -31,16 +32,21 @@ export async function GET(request: NextRequest) {
 
     const supabase = getSupabaseAdmin()
 
-    const { data: verified, error: verifiedError } = await supabase
+    // The trader page asks with the registry slug (gate_futures); a claim made
+    // from search is stored under the public name (gateio). Match every
+    // spelling of the board, and fail closed if that is ambiguous.
+    const { forms } = await resolveSourceNameForms(supabase, source)
+    const { data: matches, error: verifiedError } = await supabase
       .from('verified_traders')
       .select(
         'id, user_id, display_name, bio, avatar_url, twitter_url, telegram_url, discord_url, website_url'
       )
       .eq('trader_id', traderId)
-      .eq('source', source)
-      .maybeSingle()
+      .in('source', forms)
+      .limit(2)
 
     if (verifiedError) throw verifiedError
+    const verified = matches?.length === 1 ? matches[0] : null
 
     if (!verified) {
       return noStore(success({ trader_id: traderId, source, is_verified: false }))

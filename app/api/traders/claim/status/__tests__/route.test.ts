@@ -30,7 +30,8 @@ const mockCheckRateLimit = jest.fn()
 const mockFrom = jest.fn()
 const mockSelect = jest.fn()
 const mockEq = jest.fn()
-const mockMaybeSingle = jest.fn()
+const mockIn = jest.fn()
+const mockLimit = jest.fn()
 
 jest.mock('@/lib/api', () => {
   const { NextResponse } = jest.requireMock<typeof import('next/server')>('next/server')
@@ -44,13 +45,23 @@ jest.mock('@/lib/api', () => {
   }
 })
 
+// gate_futures (registry slug) and gateio (public name) are one board.
+jest.mock('@/lib/sources/public-source-name', () => ({
+  resolveSourceNameForms: jest.fn(async (_supabase: unknown, source: string) =>
+    source === 'gate_futures' || source === 'gateio'
+      ? { publicName: 'gateio', forms: ['gateio', 'gate_futures'] }
+      : { publicName: source, forms: [source] }
+  ),
+}))
+
 import { NextRequest } from 'next/server'
 import { GET } from '../route'
 
 const query = {
   select: mockSelect,
   eq: mockEq,
-  maybeSingle: mockMaybeSingle,
+  in: mockIn,
+  limit: mockLimit,
 }
 
 function request(queryString = 'trader_id=account-42&source=binance_futures') {
@@ -70,22 +81,25 @@ describe('GET /api/traders/claim/status', () => {
     mockFrom.mockReturnValue(query)
     mockSelect.mockReturnValue(query)
     mockEq.mockReturnValue(query)
-    mockMaybeSingle.mockResolvedValue({ data: null, error: null })
+    mockIn.mockReturnValue(query)
+    mockLimit.mockResolvedValue({ data: [], error: null })
   })
 
   it('echoes exact identity and disables caching for a verified profile', async () => {
-    mockMaybeSingle.mockResolvedValue({
-      data: {
-        id: 'verified-id',
-        user_id: 'owner-id',
-        display_name: 'Exact profile',
-        bio: 'Exact bio',
-        avatar_url: null,
-        twitter_url: null,
-        telegram_url: null,
-        discord_url: null,
-        website_url: null,
-      },
+    mockLimit.mockResolvedValue({
+      data: [
+        {
+          id: 'verified-id',
+          user_id: 'owner-id',
+          display_name: 'Exact profile',
+          bio: 'Exact bio',
+          avatar_url: null,
+          twitter_url: null,
+          telegram_url: null,
+          discord_url: null,
+          website_url: null,
+        },
+      ],
       error: null,
     })
 
@@ -103,7 +117,7 @@ describe('GET /api/traders/claim/status', () => {
       },
     })
     expect(mockEq).toHaveBeenNthCalledWith(1, 'trader_id', 'account-42')
-    expect(mockEq).toHaveBeenNthCalledWith(2, 'source', 'binance_futures')
+    expect(mockIn).toHaveBeenCalledWith('source', ['binance_futures'])
   })
 
   it('echoes exact identity and disables caching for an unverified profile', async () => {
@@ -121,12 +135,43 @@ describe('GET /api/traders/claim/status', () => {
     expectNoStore(validationResponse)
     expect(mockGetSupabaseAdmin).not.toHaveBeenCalled()
 
-    mockMaybeSingle.mockResolvedValueOnce({
+    mockLimit.mockResolvedValueOnce({
       data: null,
       error: { code: 'PGRST000', message: 'database unavailable' },
     })
     const errorResponse = await GET(request())
     expectNoStore(errorResponse)
     expect(errorResponse.status).toBe(500)
+  })
+
+  it('finds a claim stored under the public name when asked with the registry slug', async () => {
+    mockLimit.mockResolvedValue({
+      data: [{ id: 'v1', user_id: 'owner-id', display_name: 'Gate trader' }],
+      error: null,
+    })
+
+    const response = await GET(request('trader_id=t1&source=gate_futures'))
+
+    expect(mockIn).toHaveBeenCalledWith('source', ['gateio', 'gate_futures'])
+    await expect(response.json()).resolves.toMatchObject({
+      data: { trader_id: 't1', source: 'gate_futures', is_verified: true, owner_id: 'owner-id' },
+    })
+  })
+
+  it('fails closed when both spellings hold a different claim', async () => {
+    mockLimit.mockResolvedValue({
+      data: [
+        { id: 'v1', user_id: 'owner-a' },
+        { id: 'v2', user_id: 'owner-b' },
+      ],
+      error: null,
+    })
+
+    const response = await GET(request('trader_id=t1&source=gateio'))
+
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      data: { trader_id: 't1', source: 'gateio', is_verified: false },
+    })
   })
 })
