@@ -113,6 +113,10 @@ describe('TraderMetricCells drawdown display', () => {
     (count) => {
       const corrupted = {
         ...trader(10),
+        // A source that publishes per-window trade counts, so a corrupt one is
+        // "unknown" (—) and not the "exchange has no per-period count" label
+        // bybit gets (#954).
+        source: 'binance_futures',
         followers: count,
         copiers: count,
         trades_count: count,
