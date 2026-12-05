@@ -1798,6 +1798,14 @@ export default function TraderProfileClient({
                     verifiedTraderProfile={authorizationClaimSource?.profile ?? null}
                     claimedUser={visibleClaimedUser}
                     historyUnderVerification={historyUnderVerification}
+                    publishedEntries={servingViewFirstScreen?.entries}
+                    // Same scope as the header's idle state: only the
+                    // server-resolved account carries idle windows.
+                    publishedIdleWindows={
+                      isPrimaryAccount && !override && !validatedActiveAccount
+                        ? serverData.idle_windows
+                        : undefined
+                    }
                     recentTradesEnabled={
                       useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)
                     }
