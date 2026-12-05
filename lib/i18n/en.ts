@@ -1871,6 +1871,7 @@ const en = {
   adminStatusCritical: 'Critical',
   adminStatusUnknown: 'Unknown',
   adminStatusQuarantined: 'Quarantined',
+  adminStatusHeld: 'Held by count check',
   adminNoDataLabel: 'No data',
   adminLastUpdate: 'Oldest upstream watermark: {time}',
   adminAgeHours: 'Age: {hours} hours',

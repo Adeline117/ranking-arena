@@ -1791,6 +1791,7 @@ const ko = {
   adminStatusCritical: '위험',
   adminStatusUnknown: '알 수 없음',
   adminStatusQuarantined: '격리됨',
+  adminStatusHeld: '인원 검증 대기 중',
   adminNoDataLabel: '데이터 없음',
   adminLastUpdate: '가장 오래된 상류 워터마크: {time}',
   adminAgeHours: '경과: {hours}시간',
