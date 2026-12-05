@@ -45,12 +45,31 @@ import { ARENA_BOT_PUBLICATION_CACHE_EPOCH } from '@/lib/data/arena-bot-publicat
 // cold-start (the GET handler doesn't need it).
 
 // Zod schema for POST /api/posts
+/** Same limit the composers enforce before upload. */
+const MAX_POST_IMAGES = 9
+/** What the author may type (the composers' editor limit). */
+const MAX_POST_TEXT = 10_000
+/**
+ * The composers append one `![image](url)` line per attached image AFTER the
+ * editor limit is enforced, so the stored content may exceed the typed limit
+ * by the attachments. Allow exactly that headroom, no more.
+ */
+const MAX_POST_CONTENT = MAX_POST_TEXT + MAX_POST_IMAGES * 2_100
+
 const CreatePostSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200, 'Title must be at most 200 characters'),
+  // A title-only post is valid: the composers require a title, not a body.
   content: z
     .string()
-    .min(1, 'Content is required')
-    .max(10000, 'Content must be at most 10000 characters'),
+    .max(MAX_POST_CONTENT, `Content must be at most ${MAX_POST_CONTENT} characters`)
+    .optional()
+    .default(''),
+  // Uploaded image URLs (from /api/posts/upload-image). https only.
+  images: z
+    .array(z.string().url().max(2048).startsWith('https://', 'Image URL must be https'))
+    .max(MAX_POST_IMAGES, `At most ${MAX_POST_IMAGES} images`)
+    .optional()
+    .default([]),
   group_id: z.string().uuid().optional().nullable(),
   poll_enabled: z.boolean().optional().default(false),
   visibility: z.enum(['public', 'followers', 'group']).optional().default('public'),
@@ -498,16 +517,21 @@ export const POST = withAuth(
     // Sanitize user content — strip HTML/scripts before DB storage (defense-in-depth)
     const { sanitizeInput, sanitizeText } = await import('@/lib/utils/sanitize')
     const title = sanitizeInput(parsed.data.title, { maxLength: 200 })
-    const content = sanitizeText(parsed.data.content, { preserveNewlines: true, maxLength: 10000 })
+    const content = sanitizeText(parsed.data.content, {
+      preserveNewlines: true,
+      maxLength: MAX_POST_CONTENT,
+    })
     const content_warning = parsed.data.content_warning
       ? sanitizeInput(parsed.data.content_warning, { maxLength: 200 })
       : undefined
-    const { poll_enabled, visibility, is_sensitive } = parsed.data
+    const { poll_enabled, visibility, is_sensitive, images } = parsed.data
     const group_id = parsed.data.group_id ?? undefined
 
     // 并行获取用户 handle + reputation data
     const [userHandle, reputationResult] = await Promise.all([
-      getUserHandle(user.id, user.email),
+      // No email fallback: an account without a handle posts under a short id,
+      // never under the local part of its email address.
+      getUserHandle(user.id),
       Promise.resolve(
         supabase
           .from('user_profiles')
@@ -570,6 +594,7 @@ export const POST = withAuth(
       visibility: group_id ? 'group' : visibility,
       is_sensitive,
       content_warning: content_warning ?? undefined,
+      images,
       authorReputation: reputationResult,
     })
 
