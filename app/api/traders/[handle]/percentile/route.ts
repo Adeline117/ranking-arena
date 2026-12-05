@@ -14,7 +14,8 @@ import {
   RateLimitPresets,
 } from '@/lib/api'
 import { resolveTrader } from '@/lib/data/unified'
-import { hasFeatureAccess, normalizeSubscriptionTier } from '@/lib/types/premium'
+import { hasFeatureAccess } from '@/lib/types/premium'
+import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 import { SOURCE_TYPE_MAP, type SourceType } from '@/lib/constants/exchanges'
 import { decodeRouteParam } from '@/lib/utils/decode-route-param'
 
@@ -49,14 +50,11 @@ export async function GET(
     const supabase = getSupabaseAdmin()
 
     // 获取用户订阅等级
-    const { data: subscription } = await supabase
-      .from('subscriptions')
-      .select('tier')
-      .eq('user_id', user.id)
-      .in('status', ['active', 'trialing'])
-      .maybeSingle()
-
-    const tier = normalizeSubscriptionTier(subscription?.tier)
+    const tierResult = await resolveServerTier(supabase, user.id)
+    if (!tierResult.ok) {
+      return error('Subscription status temporarily unavailable', 503)
+    }
+    const tier = tierResult.tier
 
     // 检查是否有权限
     if (!hasFeatureAccess(tier, 'score_breakdown')) {

@@ -11,6 +11,7 @@ import { ApiError, ErrorCode } from '@/lib/api/errors'
 import { success, badRequest, serverError } from '@/lib/api/response'
 import { createLogger, fireAndForget } from '@/lib/utils/logger'
 import { PRO_FREE_PROMO } from '@/lib/types/premium'
+import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 import { sendNotification } from '@/lib/data/notifications'
 import { invalidateFollowingCache } from '@/app/api/following/route'
 
@@ -101,31 +102,24 @@ export const POST = withAuth(
 
     if (action === 'follow') {
       // Enforce follow limit per tier (free=10, pro=100)
-      const [{ count: followCount, error: countError }, { data: sub, error: subError }] =
-        await Promise.all([
-          supabase
-            .from('trader_follows')
-            .select('id', { count: 'exact', head: true })
-            .eq('user_id', user.id),
-          supabase
-            .from('subscriptions')
-            .select('tier')
-            .eq('user_id', user.id)
-            .in('status', ['active', 'trialing'])
-            .maybeSingle(),
-        ])
+      const [{ count: followCount, error: countError }, tierResult] = await Promise.all([
+        supabase
+          .from('trader_follows')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', user.id),
+        resolveServerTier(supabase, user.id),
+      ])
       // A failed lookup must not read as "0 follows" (limit bypass) or as
       // "free tier" (a paying user wrongly blocked at 10).
-      if (countError || subError) {
+      if (countError || !tierResult.ok) {
         logger.error('Follow limit lookup failed', {
           userId: user.id,
           countError: countError?.message,
-          subError: subError?.message,
+          tierLookupFailed: !tierResult.ok,
         })
         return serverError('Follow failed')
       }
-      const tier = sub?.tier || 'free'
-      const limit = PRO_FREE_PROMO || tier === 'pro' || tier === 'elite' ? 100 : 10
+      const limit = PRO_FREE_PROMO || tierResult.tier === 'pro' ? 100 : 10
       if ((followCount ?? 0) >= limit) {
         return NextResponse.json(
           {
