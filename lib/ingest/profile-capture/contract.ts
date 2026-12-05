@@ -15,6 +15,11 @@
  */
 
 import { BTCC_FUTURES_PROFILE_CAPTURE } from '../adapters/btcc/profile-capture-contract'
+import { gtradePeakOpenCollateralRoiV1 } from '../adapters/gtrade/parsers'
+import {
+  GTRADE_PROFILE_CAPTURE,
+  GTRADE_ROI_DERIVATION,
+} from '../adapters/gtrade/profile-capture-contract'
 import { BYBIT_COPYTRADE_PROFILE_CAPTURE } from '../adapters/bybit-copytrade/profile-capture-contract'
 import { TOOBIT_FUTURES_PROFILE_CAPTURE } from '../adapters/toobit/profile-capture-contract'
 import type { ParsedStats, RankingTimeframe } from '../core/types'
@@ -225,7 +230,9 @@ const DERIVATION_NAME = /^[a-z][a-z0-9_-]{0,62}@[1-9][0-9]*$/
  * registered function is never edited in place (its golden test pins the
  * outputs) — a new algorithm is a new version.
  */
-export const PROFILE_METRIC_DERIVATIONS: ReadonlyMap<string, ProfileMetricDerivation> = new Map()
+export const PROFILE_METRIC_DERIVATIONS: ReadonlyMap<string, ProfileMetricDerivation> = new Map([
+  [GTRADE_ROI_DERIVATION, gtradePeakOpenCollateralRoiV1],
+])
 
 /** Placeholder a templated endpoint pathname uses for the trader id. */
 export const PROFILE_ENDPOINT_TRADER_PLACEHOLDER = '{trader}'
@@ -452,6 +459,7 @@ export const PROFILE_CAPTURE_CONTRACTS: ReadonlyMap<string, ProfileCaptureContra
     BITGET_BOTS_FUTURES_PROFILE_CAPTURE,
     BITGET_BOTS_SPOT_PROFILE_CAPTURE,
     MEXC_FUTURES_PROFILE_CAPTURE,
+    GTRADE_PROFILE_CAPTURE,
   ].map((contract) => [contract.sourceSlug, contract])
 )
 

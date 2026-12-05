@@ -231,11 +231,12 @@ describe('trader placeholder in an endpoint pathname', () => {
   )
 })
 
-describe('existing contracts are untouched', () => {
-  it('no production contract uses a derivation or a placeholder yet', () => {
-    expect(PROFILE_METRIC_DERIVATIONS.size).toBe(0)
+describe('registered derivations', () => {
+  it('only gtrade declares a derivation or a trader placeholder', () => {
+    expect([...PROFILE_METRIC_DERIVATIONS.keys()]).toEqual(['gtrade-peak-open-collateral-roi@1'])
     for (const contract of PROFILE_CAPTURE_CONTRACTS.values()) {
-      expect(JSON.stringify(contract)).not.toMatch(/derivation|\{trader\}/)
+      const uses = /derivation|\{trader\}/.test(JSON.stringify(contract))
+      expect(uses).toBe(contract.sourceSlug === 'gtrade')
     }
   })
 })

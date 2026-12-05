@@ -187,7 +187,8 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status) VALUES
   (10, 'okx_futures', 'okx', 'active'),
   (12, 'mexc_futures', 'mexc', 'active'),
   (40, 'bitget_bots_futures', 'bitget_bots', 'active'),
-  (41, 'bitget_bots_spot', 'bitget_bots', 'active');
+  (41, 'bitget_bots_spot', 'bitget_bots', 'active'),
+  (42, 'gtrade', 'gtrade', 'active');
 INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
   (11, 'okx_spot', 'okx', 'active', 'spot');
 INSERT INTO arena.traders (id, source_id, exchange_trader_id)
@@ -227,6 +228,10 @@ psql_in postgres -f "$MIGRATIONS/$REGISTER_BITGET_CFD"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_BTCC_OKX"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC_V2"
+# gtrade @1 by 20261204215228 (proved in
+# register-gtrade-profile-capture-contract.pg17.sh): the code registry holds
+# it, so the exact comparison below needs its row.
+psql_in postgres -f "$MIGRATIONS/20261204215228_register_gtrade_profile_capture_contract.sql"
 
 # ---------------------------------------------------------------------------
 # exact: the registered rows are the code registry, field by field.
