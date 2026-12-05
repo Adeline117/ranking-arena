@@ -5541,9 +5541,9 @@ const ko = {
 
   // ── ARENA_DATA_SPEC v1.2 서빙 레이어（spec §2.4/§6）──
   provenanceSource: '데이터 출처',
-  provenanceTracked: '추적 데이터',
+  provenanceTracked: '거래소 공개 데이터',
   provenanceTrackedTip:
-    '지표는 거래소 공개 리더보드에서 가져옵니다. 별도의 비공개 CEX 연결은 이 프로필을 인증, 변경 또는 게시하지 않습니다.',
+    '이 수치는 거래소의 공개 리더보드 페이지에서 가져온 것이며, 트레이더 본인 계정으로 검증되지 않았습니다.',
   provenanceVerified: '인증됨',
   provenanceVerifiedTip:
     '계정 직접 연결 데이터는 신원 매핑 검토 후에만 게시됩니다. 최신성은 표시된 기준 시각을 따릅니다.',
@@ -5624,8 +5624,9 @@ const ko = {
   recordsRefreshFailed: '새로고침에 실패했습니다. 이미 불러온 기록을 표시합니다.',
   historyCompletenessPartialTitle: '일부 거래 내역',
   historyCompletenessPartialDescription: '미리보기만 표시되며 순위에 사용되지 않습니다.',
-  historyCompletenessUnknownTitle: '거래 내역 완전성 알 수 없음',
-  historyCompletenessUnknownDescription: '이 기록은 순위에 사용되지 않습니다.',
+  historyCompletenessUnknownTitle: '전체 내역이 아닐 수 있습니다',
+  historyCompletenessUnknownDescription:
+    '이 목록이 전체인지 확인할 수 없습니다. 참고용이며 순위에 사용되지 않습니다.',
   assetPreference: '자산 선호도',
   assetOther: '기타',
   metaLastTrade: '최근 거래',
@@ -6232,7 +6233,7 @@ const ko = {
     '최신 거래소 데이터가 검증을 통과한 후에만 랭킹을 게시합니다. 잠시 후 다시 확인해 주세요.',
   rankingsEmptyPeriodTitle: '이 기간에 게시된 랭킹이 아직 없습니다',
   pricingLifetimeMemberLabel: '평생 Pro 회원입니다',
-  historyVerificationTitle: '과거 데이터 검증 중',
+  historyVerificationTitle: '과거 차트는 아직 공개되지 않았습니다. 데이터를 확인하는 중입니다.',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',
   rankingSearchElsewhereTitle:

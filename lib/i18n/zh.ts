@@ -5464,9 +5464,8 @@ const zh = {
 
   // ── ARENA_DATA_SPEC v1.2 serving 层（spec §2.4/§6）──
   provenanceSource: '数据来源',
-  provenanceTracked: '追踪数据',
-  provenanceTrackedTip:
-    '指标来自交易所公开榜单。独立的私有 CEX 绑定不会验证、修改或发布该排行榜档案。',
+  provenanceTracked: '交易所公开数据',
+  provenanceTrackedTip: '这些数字取自交易所的公开榜单页面，没有经过交易员本人账户的验证。',
   provenanceVerified: '已验证',
   provenanceVerifiedTip: '账户直连数据仅在身份映射经审核后发布；新鲜度以显示时间为准。',
   rankedPortfolioNote: '该交易员有 {count} 个带单组合，这里展示的是排名最高的一个。',
@@ -5545,8 +5544,8 @@ const zh = {
   recordsRefreshFailed: '刷新失败，当前仍显示已加载的记录。',
   historyCompletenessPartialTitle: '历史记录不完整',
   historyCompletenessPartialDescription: '仅为预览，不参与排名。',
-  historyCompletenessUnknownTitle: '历史完整度未知',
-  historyCompletenessUnknownDescription: '这些记录不参与排名。',
+  historyCompletenessUnknownTitle: '可能不是全部历史',
+  historyCompletenessUnknownDescription: '目前无法确认这份记录是否完整，仅供参考，不参与排名。',
   assetPreference: '资产偏好',
   assetOther: '其他',
   metaLastTrade: '最近交易',
@@ -6133,7 +6132,7 @@ const zh = {
   rankingsRefreshingDesc: '最新交易所数据通过校验后才会发布排名，请稍后再来查看。',
   rankingsEmptyPeriodTitle: '该周期暂无已发布的排名',
   pricingLifetimeMemberLabel: '您已是终身 Pro 会员',
-  historyVerificationTitle: '历史数据验证中',
+  historyVerificationTitle: '历史走势暂未公开，这部分数据还在核对中。',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',
   rankingSearchElsewhereTitle: '当前页没有匹配，以下是全站匹配的交易员：',

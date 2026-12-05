@@ -5303,9 +5303,9 @@ const ja = {
 
   // ── ARENA_DATA_SPEC v1.2 サービング層（spec §2.4/§6）──
   provenanceSource: 'データ提供元',
-  provenanceTracked: '追跡データ',
+  provenanceTracked: '取引所の公開データ',
   provenanceTrackedTip:
-    '指標は取引所の公開ランキングから取得しています。別の非公開 CEX 連携で、このプロフィールが認証・変更・公開されることはありません。',
+    'これらの数値は取引所の公開ランキングページから取得したもので、トレーダー本人のアカウントでは検証されていません。',
   provenanceVerified: '認証済み',
   provenanceVerifiedTip:
     '口座直結データは本人対応の審査後にのみ公開されます。鮮度は表示時刻に従います。',
@@ -5387,8 +5387,9 @@ const ja = {
   recordsRefreshFailed: '更新に失敗しました。読み込み済みの記録を表示しています。',
   historyCompletenessPartialTitle: '履歴は一部のみです',
   historyCompletenessPartialDescription: 'プレビューのみで、ランキングには使用されません。',
-  historyCompletenessUnknownTitle: '履歴の完全性は不明です',
-  historyCompletenessUnknownDescription: 'これらの記録はランキングには使用されません。',
+  historyCompletenessUnknownTitle: '全履歴ではない可能性があります',
+  historyCompletenessUnknownDescription:
+    'この一覧が完全かどうかは確認できていません。参考表示であり、ランキングには使用されません。',
   assetPreference: '資産選好',
   assetOther: 'その他',
   metaLastTrade: '最終取引',
@@ -6002,7 +6003,7 @@ const ja = {
     '最新の取引所データが検証を通過した後にランキングを公開します。しばらくしてから再度ご確認ください。',
   rankingsEmptyPeriodTitle: 'この期間のランキングはまだありません',
   pricingLifetimeMemberLabel: 'ライフタイム Pro 会員です',
-  historyVerificationTitle: '履歴データを検証中',
+  historyVerificationTitle: '履歴チャートはまだ公開されていません。データを確認中です。',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',
   rankingSearchElsewhereTitle: 'このページに一致なし。Arena 全体で一致したトレーダー：',

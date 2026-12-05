@@ -5608,9 +5608,9 @@ const en = {
   recordProvenanceSourceAsOf: 'source data as of',
   recordProvenanceObservedAt: 'Arena captured',
   recordProvenanceUnknown: 'unknown',
-  provenanceTracked: 'Tracked',
+  provenanceTracked: 'Exchange public data',
   provenanceTrackedTip:
-    'Metrics come from the exchange’s public leaderboard. A separate private CEX connection does not verify, change, or publish this profile.',
+    'These numbers are taken from the exchange’s public leaderboard page. They have not been verified against the trader’s own account.',
   provenanceVerified: 'Verified',
   provenanceVerifiedTip:
     'Direct-account data published only after a reviewed identity mapping; the displayed as-of time governs freshness.',
@@ -5687,8 +5687,9 @@ const en = {
   recordsRefreshFailed: 'Refresh failed. Showing the records already loaded.',
   historyCompletenessPartialTitle: 'Partial history',
   historyCompletenessPartialDescription: 'Preview only; not used in rankings.',
-  historyCompletenessUnknownTitle: 'History completeness unknown',
-  historyCompletenessUnknownDescription: 'These records are not used in rankings.',
+  historyCompletenessUnknownTitle: 'May not be the full history',
+  historyCompletenessUnknownDescription:
+    'We cannot confirm this list is complete. Shown for reference; not used in rankings.',
   assetPreference: 'Asset Preference',
   assetOther: 'Other',
   metaLastTrade: 'Last trade',
@@ -6299,7 +6300,8 @@ const en = {
     'We only publish rankings after the latest exchange data passes verification. Please check back shortly.',
   rankingsEmptyPeriodTitle: 'No ranked traders for this period yet',
   pricingLifetimeMemberLabel: 'You have Lifetime Pro',
-  historyVerificationTitle: 'Historical data under verification',
+  historyVerificationTitle:
+    'Historical charts are not published yet. This data is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
   rankingSearchElsewhereTitle: 'No match on this page. Matching traders across Arena:',
