@@ -5475,6 +5475,11 @@ const zh = {
   recordProvenanceUnknown: '未知',
   derivedBoardBadge: '派生数据',
   derivedBoardTooltip: '由交易员个人数据派生 — 覆盖范围仅限近期上榜交易员。',
+  fieldNotProvidedBySource: '该所不提供',
+  fieldNotProvidedBySourceTip: '交易所没有公布这项数据，所以这里为空，不是 Arena 漏抓。',
+  fieldNotPerWindowBySource: '该所不按周期提供',
+  fieldNotPerWindowBySourceTip:
+    '交易所只公布一个不分 7/30/90 天的累计数值，无法对应到所选周期，所以这里为空。',
   tfNotProvided: '该交易所不提供此时间段',
   tfInception: '创建以来',
   moduleDataPending: '详细数据加载中 — 请稍后刷新。',

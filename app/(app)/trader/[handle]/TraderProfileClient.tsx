@@ -1590,6 +1590,9 @@ export default function TraderProfileClient({
         {!suppressAccountMetrics && (
           <TraderHeadlineMetrics
             exchange={headerExchangeName}
+            // The field table is keyed by public platform names; a serving slug
+            // (`binance_web3_bsc`) is matched through its verified public alias.
+            platform={[visibleSource, ...(visibleData.source_aliases ?? [])]}
             windowLabel={headlineWindowLabel(headerAccountMetrics.headlineWindow, t)}
             arenaScore={
               headerScoreState === 'scored' && !headerIdleWindow

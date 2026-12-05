@@ -5318,6 +5318,12 @@ const ja = {
   derivedBoardBadge: '派生データ',
   derivedBoardTooltip:
     'プロフィールデータから派生 — 対象は最近ランクインしたトレーダーに限られます。',
+  fieldNotProvidedBySource: 'この取引所では非公開',
+  fieldNotProvidedBySourceTip:
+    '取引所がこの数値を公開していないため空欄です。Arena の取得漏れではありません。',
+  fieldNotPerWindowBySource: '期間別の値は非公開',
+  fieldNotPerWindowBySourceTip:
+    '取引所は 7・30・90 日ごとではなく通算の値のみを公開しているため、選択した期間では表示できません。',
   tfNotProvided: 'この取引所では提供されていません',
   tfInception: '作成以来',
   moduleDataPending: '詳細データを読み込み中 — しばらくしてから更新してください。',
