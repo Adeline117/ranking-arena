@@ -8,8 +8,9 @@
 // meta key); an adopted drop it proves prints "proven exhausted". With
 // "proof":"reported_population_verified" (rows = the exchange-reported total)
 // an adopted drop prints "proven reported population". "corroborated":true
-// marks an exhausted crawl checked against the exchange-reported total; a drop
-// adopted on the shorter quorum of two such crawls prints "corroborated quorum".
+// marks an exhausted crawl checked against the exchange-reported total; a
+// shift (either direction) adopted on the shorter quorum of two crawls whose
+// count the exchange reported prints "corroborated quorum".
 import pg from 'pg'
 import {
   BOOTSTRAP_DEVIATION_PCT,
