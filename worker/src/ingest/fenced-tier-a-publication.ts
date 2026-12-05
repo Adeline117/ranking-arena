@@ -4,7 +4,7 @@ import {
   PUBLISH_ROW_CHUNK,
   prepareBoardSeriesPublication,
   publishBoardSeriesInTransaction,
-  publishLeaderboardSnapshotInTransaction,
+  publishAttemptBoundV4LeaderboardSnapshotInTransaction,
   publishTrustedLeaderboardSnapshotInTransaction,
   type PublishBoardSeriesOptions,
   type PublishSnapshotInput,
@@ -748,11 +748,13 @@ export async function publishClaimedAttemptBoundLeaderboardSnapshot(
     context,
     execution,
     async (transaction, sourceAuthorityGuard, rows) => {
-      const published = await publishLeaderboardSnapshotInTransaction(
+      // The V4 manifest is the count gate's population proof (#946).
+      const published = await publishAttemptBoundV4LeaderboardSnapshotInTransaction(
         transaction,
         rows === publicationInput.rows
           ? publicationInput
           : { ...publicationInput, rows: [...rows] },
+        prepared,
         sourceAuthorityGuard
       )
       await bindSnapshotToAttemptEvidence(transaction, published, prepared)

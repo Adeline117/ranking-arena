@@ -16,6 +16,7 @@ import type { WorkerDbFencedWrite } from '../worker-db-fence'
 import { validateWorkerDbFencedWriteStatement } from '../worker-db-fence'
 
 const mockPublishSnapshot = jest.fn()
+const mockPublishV4Snapshot = jest.fn()
 const mockPublishTrustedSnapshot = jest.fn()
 const mockPrepareBoardSeries = jest.fn()
 const mockPublishBoardSeries = jest.fn()
@@ -35,6 +36,8 @@ jest.mock('@/lib/ingest/serving/publish', () => ({
   prepareBoardSeriesPublication: (...args: unknown[]) => mockPrepareBoardSeries(...args),
   publishBoardSeriesInTransaction: (...args: unknown[]) => mockPublishBoardSeries(...args),
   publishLeaderboardSnapshotInTransaction: (...args: unknown[]) => mockPublishSnapshot(...args),
+  publishAttemptBoundV4LeaderboardSnapshotInTransaction: (...args: unknown[]) =>
+    mockPublishV4Snapshot(...args),
   publishTrustedLeaderboardSnapshotInTransaction: (...args: unknown[]) =>
     mockPublishTrustedSnapshot(...args),
 }))
@@ -532,10 +535,11 @@ describe('execution-claimed Tier-A publication', () => {
   it('keeps V4 snapshot, evidence binding, and terminal fence on the claimed transaction', async () => {
     const prepared = preparedAttemptEvidence()
     mockPrepareAttemptEvidence.mockReturnValueOnce(prepared)
-    mockPublishSnapshot.mockImplementationOnce(
+    mockPublishV4Snapshot.mockImplementationOnce(
       async (
         transaction: WorkerDbFencedWrite,
         _input: PublishSnapshotInput,
+        _prepared: unknown,
         sourceAuthorityGuard: (candidate: WorkerDbFencedWrite) => Promise<void>
       ) => {
         await sourceAuthorityGuard(transaction)
@@ -556,11 +560,15 @@ describe('execution-claimed Tier-A publication', () => {
     ).resolves.toEqual(expect.objectContaining({ snapshotId: 99 }))
 
     expect(withFencedWrite).not.toHaveBeenCalled()
-    expect(mockPublishSnapshot).toHaveBeenCalledWith(
+    // The V4 manifest travels with the publication: it is the count gate's
+    // population proof (#946). The proof-less entry point is not used.
+    expect(mockPublishV4Snapshot).toHaveBeenCalledWith(
       transaction,
       expect.objectContaining({ rawObjectId: 201, isDerived: false }),
+      prepared,
       expect.any(Function)
     )
+    expect(mockPublishSnapshot).not.toHaveBeenCalled()
     expect(
       query.mock.calls.some(([sql]) => String(sql).includes('UPDATE arena.leaderboard_snapshots'))
     ).toBe(true)

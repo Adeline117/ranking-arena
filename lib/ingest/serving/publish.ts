@@ -26,7 +26,10 @@ import { PROFILE_PUBLICATION_EPOCH_KEY, PROFILE_STATS_UPSERT_SQL } from './profi
 import { deriveMissingRatios, deriveRiskFromBlocks } from '../core/series-risk'
 import { ensureHistoryPartitions } from './history-partitions'
 import { HEADLINE_STATS_UPSERT_SQL } from './headline-stats-sql'
-import { LEADERBOARD_ACQUISITION_MANIFEST_V3_CONTRACT } from '../acquisition-manifest'
+import {
+  LEADERBOARD_ACQUISITION_MANIFEST_V3_CONTRACT,
+  type LeaderboardAcquisitionManifestV4,
+} from '../acquisition-manifest'
 
 /** PURE-DEX sources the spec authorizes to self-compute risk from chain data
  *  (§31/32/34: "所有数据要靠我们链上算"). CEX gives real Sharpe on its page —
@@ -62,6 +65,7 @@ import {
   writeLeaderboardMetricTrust,
   type LeaderboardMetricTrustBundle,
   type MetricTrustWriteReceipt,
+  type PreparedLeaderboardAttemptBoundV4Evidence,
   type PreparedLeaderboardMetricTrust,
 } from './metric-trust-publish'
 
@@ -367,6 +371,12 @@ function verdictFromStored(
 
 interface InternalPublishSnapshotInput extends PublishSnapshotInput {
   preparedTrust: PreparedLeaderboardMetricTrust | null
+  /**
+   * The validated V4 (partitioned) manifest of an attempt-bound publication
+   * that carries no prepared metric trust (#946). Read only for the count
+   * gate's population proof; null on every other path.
+   */
+  countProofManifest?: LeaderboardAcquisitionManifestV4 | null
   /** Producer-chosen board time (derived boards only). */
   scrapedAt?: string
   /** Evidence chain to record in the transaction (derived boards only). */
@@ -387,6 +397,11 @@ interface LeaderboardAttemptFencePreparation {
  * richer profile-crawl data; roi/pnl/win_rate from the board are
  * authoritative for ranking (cross-checked against profiles per §5.3).
  */
+/** A manifest the count gate may read its population proof from. */
+type CountProofManifest =
+  | PreparedLeaderboardMetricTrust['manifest']
+  | LeaderboardAcquisitionManifestV4
+
 /**
  * Population proof for the count gate (count-check.ts CountPopulationProof).
  * Only a trusted capture with verified capture evidence and no caller or
@@ -399,15 +414,15 @@ interface LeaderboardAttemptFencePreparation {
  *   consistent across pages, and the reported value equals the accepted
  *   population and the published row count, with no rejected or
  *   deduplicated rows. A lost page or capped cursor cannot satisfy this.
- * Unknown/partial, untrusted and derived publications (no prepared trust)
- * never carry either.
+ * Unknown/partial, untrusted and derived publications (no validated
+ * manifest) never carry either. A partitioned (V4) manifest is judged by its
+ * board-level population block, which sums its partitions (#946).
  */
 function countPopulationProof(
-  preparedTrust: PreparedLeaderboardMetricTrust | null,
+  manifest: CountProofManifest | null,
   publishedRowCount: number
 ): CountPopulationProof | null {
-  if (preparedTrust === null) return null
-  const manifest = preparedTrust.manifest
+  if (manifest === null) return null
   if (
     manifest.capture_evidence_state !== 'verified' ||
     manifest.caller_limited ||
@@ -451,11 +466,10 @@ function countPopulationProof(
  * the board without an exchange-stated size.
  */
 function countReportedTotalCorroborated(
-  preparedTrust: PreparedLeaderboardMetricTrust | null,
+  manifest: CountProofManifest | null,
   populationProof: CountPopulationProof | null
 ): boolean {
-  if (preparedTrust === null || populationProof !== COUNT_POPULATION_PROOF_EXHAUSTED) return false
-  const manifest = preparedTrust.manifest
+  if (manifest === null || populationProof !== COUNT_POPULATION_PROOF_EXHAUSTED) return false
   if (!('completeness' in manifest) || !manifest.completeness) return false
   // Read defensively: anything but the exact kind is "not corroborated".
   const version: { kind?: unknown } | undefined = manifest.completeness.board_version
@@ -532,8 +546,14 @@ async function publishLeaderboardSnapshotTransactionInternal(
   // Count evidence must be read only after the source publication lock and
   // on this same transaction client. Concurrent publishers can no longer
   // evaluate against a baseline that changed before their own commit.
-  const populationProof = input.isDerived ? null : countPopulationProof(preparedTrust, rows.length)
-  const reportedTotalCorroborated = countReportedTotalCorroborated(preparedTrust, populationProof)
+  const countProofManifest = preparedTrust?.manifest ?? input.countProofManifest ?? null
+  const populationProof = input.isDerived
+    ? null
+    : countPopulationProof(countProofManifest, rows.length)
+  const reportedTotalCorroborated = countReportedTotalCorroborated(
+    countProofManifest,
+    populationProof
+  )
   const {
     baseline,
     isBootstrap,
@@ -1102,6 +1122,39 @@ export async function publishLeaderboardSnapshotInTransaction(
       ...input,
       preparedTrust: null,
     },
+    sourceAuthorityGuard
+  )
+}
+
+/**
+ * Claimed V4 (partitioned, attempt-bound) publication. Same transaction body
+ * as publishLeaderboardSnapshotInTransaction, plus the count gate's
+ * population proof read from the validated V4 manifest (#946): without it a
+ * complete, exchange-verified capture was gated and rescanned like an
+ * unproven one. `prepared` must be the evidence the caller binds to the
+ * snapshot in the same transaction.
+ */
+export async function publishAttemptBoundV4LeaderboardSnapshotInTransaction(
+  transaction: IngestQueryExecutor,
+  input: PublishSnapshotInput,
+  prepared: Pick<PreparedLeaderboardAttemptBoundV4Evidence, 'manifest' | 'src' | 'timeframe'>,
+  sourceAuthorityGuard: LeaderboardSourceAuthorityGuard
+): Promise<PublishSnapshotResult> {
+  if (typeof sourceAuthorityGuard !== 'function') {
+    throw new Error('[publish] fenced leaderboard publication requires a source authority guard')
+  }
+  if (
+    input.isDerived === true ||
+    input.src.id !== prepared.src.id ||
+    input.timeframe !== prepared.timeframe ||
+    prepared.manifest.source.id !== input.src.id ||
+    prepared.manifest.timeframe !== input.timeframe
+  ) {
+    throw new Error('[publish] V4 publication does not match its acquisition manifest')
+  }
+  return publishLeaderboardSnapshotTransactionInternal(
+    transaction,
+    { ...input, preparedTrust: null, countProofManifest: prepared.manifest },
     sourceAuthorityGuard
   )
 }
