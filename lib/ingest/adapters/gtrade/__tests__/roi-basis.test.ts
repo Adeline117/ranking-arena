@@ -121,6 +121,15 @@ describe('gtradePeakOpenCollateralUsd', () => {
     expect(gtradePeakOpenCollateralUsd(rows, WINDOW_7D)).toMatchObject({ ok: true, peakUsd: 6_000 })
   })
 
+  it('counts a closing position at the close price before removing it', () => {
+    // 1 unit of a non-stable collateral: $2,000 at open, $3,000 at close.
+    const rows = [
+      row('TradeOpenedMarket', 6, 1, 1, { collateralPriceUsd: 2_000 }),
+      row('TradeClosedMarket', 5, 1, 1, { collateralPriceUsd: 3_000, pnl_net: 0.1 }),
+    ]
+    expect(gtradePeakOpenCollateralUsd(rows, WINDOW_7D)).toMatchObject({ ok: true, peakUsd: 3_000 })
+  })
+
   it('uses rows older than the window only for the opening state', () => {
     const rows = [
       row('TradeOpenedMarket', 20, 1, 9_000), // opened and closed before the window

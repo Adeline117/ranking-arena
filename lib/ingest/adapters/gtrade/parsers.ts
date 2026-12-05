@@ -188,8 +188,9 @@ export type GtradeCapitalBasis =
  * Peak open collateral (USD) inside [windowStart, as-of]: the largest sum, at
  * any moment of the window, of the collateral of every open position.
  *
- * `size` is a position's collateral after the row's action, so the replay sets
- * it on every open/resize row and clears it on a close. Rows older than
+ * `size` is a position's collateral after the row's action (on a close row: the
+ * collateral held going into the close), so the replay revalues the position
+ * at every row's own USD price and clears it after a close. Rows older than
  * windowStart only establish the opening state. A position whose first fetched
  * row is not its open was opened before the fetched horizon: its collateral
  * before that row is `size` (close, or a collateral-neutral action) or
@@ -263,18 +264,24 @@ export function gtradePeakOpenCollateralUsd(
     for (const usd of open.values()) sum += usd
     return sum
   }
-  const apply = (event: Event) => {
+  // Every row revalues its position at the row's own USD price. A close row's
+  // `size` is the collateral still held going into the close, so it is counted
+  // at the close price before the position leaves the book.
+  const settle = (event: Event) => {
     if (isCloseAction(event.row.action)) open.delete(event.key)
-    else open.set(event.key, event.size * event.px)
   }
 
   let index = 0
-  for (; index < events.length && events[index].ts < windowStartMs; index += 1) apply(events[index])
+  for (; index < events.length && events[index].ts < windowStartMs; index += 1) {
+    open.set(events[index].key, events[index].size * events[index].px)
+    settle(events[index])
+  }
   const openingUsd = total()
   let peakUsd = openingUsd
   for (; index < events.length; index += 1) {
-    apply(events[index])
+    open.set(events[index].key, events[index].size * events[index].px)
     peakUsd = Math.max(peakUsd, total())
+    settle(events[index])
   }
   return { ok: true, peakUsd, openingUsd, inferredOpeningPositions }
 }
