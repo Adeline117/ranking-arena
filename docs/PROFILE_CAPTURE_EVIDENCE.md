@@ -264,9 +264,37 @@ start 都被拒、详情不带证据写入，`@1` 正在公开的 mexc 30D 榜�
 连续性和 #508 对照组、两版契约的 start 接受与拒绝、迁移前开出的 `@1` attempt 迁移后完成、两份录制样本在 `@2` 下
 认证 `{pnl,roi}`、7D 和错窗口采集不被认证的反例、回滚）。
 
-解析器把 ROI 舍入到百分数 4 位小数；录制值最多 4 位小数，舍入不改变值，超过 6 位小数的原值会 projection_mismatch，
-整次采集不认证（失败即关闭）。不认证：胜率（30D 样本里等于 winTimes/openTimes，但只有一个周期的样本）、回撤、
-交易次数、跟单人数、sharpe（交易所不提供）。登记只写 `arena.profile_capture_contracts`，expected 集合和
+**夏普、回撤、胜率、交易次数由 `@3` 登记（#953）**：`mexc_futures-profile-capture@3`，`20261204194819` 注册，登记
+30D 和 90D，认证 `mdd` `pnl` `roi` `sharpe` `total_positions` `win_rate`，sha256
+`95abd83e4da1a825493ce9f8e9dcbe636ffc3bb1c58689134f20627239706688`。发布只输出有证据的夏普、回撤、交易次数，`@1`、
+`@2` 只列 `roi` `pnl`，所以这几项虽然入库却从不公开。当时不列的理由是只有一个周期的样本、证明不了随周期变化；
+`@2` 录下的那两份样本（同一交易员 30D / 90D，相隔 21 秒）正好证明了：
+
+| 字段                      | 30D    | 90D    | 取值       |
+| ------------------------- | ------ | ------ | ---------- |
+| `trader.data.sharpRatio`  | 3.6403 | 4.0587 | 原值       |
+| `trader.data.maxDrawdown` | 0.0867 | 0.2413 | 小数，×100 |
+| `trader.data.winRate`     | 0.678  | 0.674  | 小数，×100 |
+| `trader.data.openTimes`   | 879    | 2350   | 整数       |
+
+两份里 `winRate` 都等于本窗口的 `winTimes / openTimes`（596/879、1584/2350），终身 `totalWinRate` 两份同为 0.6765；
+不属于请求窗口的字段两份完全相同。解析器此前不读夏普（存空），`@3` 的 worker 读 `trader.data.sharpRatio`；2026-06-11
+录的旧样本 `trader-30.json` 没有这个键，解析为空，按「如实缺失」处理，其余五项照常认证。六项都是交易所对请求窗口
+给出的原值，Arena 不推算。跟单人数仍不认证（不是窗口值）。7D 是原生榜，不需要 profile 证据。
+
+`@1`、`@2`、`@3` 三行并存，`@1`、`@2` 不改不删；`@2` 开出的 attempt 在迁移之后照常能完成，且只认证 `{pnl,roi}`
+（即使写入方要求六项，触发器也只留这两项）。**上线顺序：先应用迁移 `20261204194819`，再发带 `@3` 的 worker。**
+迁移先到时不起作用（在跑的 `@2` worker 仍用 `@2` 那一行）；`@3` 的 worker 先到，每次 start 都被拒、详情不带证据
+写入，`@2` 正在公开的 mexc 30D / 90D 榜会掉下公开榜单，直到迁移应用。回滚
+`scripts/maintenance/rollbacks/20261204194819_register_mexc_profile_capture_contract_v3.rollback.sql` 只删 `@3`
+这一行，已有 attempt 引用 `@3` 时拒绝（先把 worker 退回 `@2` 版本）。PG17 证明：
+`npm run qa:mexc-profile-capture-contract-v3-pg17`（serving 连续性和 #508 对照组、三版契约的 start 接受与拒绝、
+迁移前开出的 `@2` attempt 迁移后完成且只认证两项、两份录制样本在 `@3` 下认证六项且六项的 30D 与 90D 值各不相同、
+7D 和错窗口采集不被认证的反例、回滚）。
+
+解析器把 ROI、回撤、胜率舍入到百分数 4 位小数；录制值最多 4 位小数，舍入不改变值，超过 6 位小数的原值会
+projection_mismatch，整次采集不认证（失败即关闭）。`@1`、`@2` 不认证胜率、回撤、交易次数、夏普，三个版本都不认证
+跟单人数。登记只写 `arena.profile_capture_contracts`，expected 集合和
 serving 读侧都不读它，登记前后各周期公开行数不变。PG17 证明：`npm run qa:mexc-profile-capture-contract-pg17`
 （`@1` 的证明：serving 连续性、#508 形态对照组、`@1` 下 7D/90D 不被认证的反例和回滚）。
 

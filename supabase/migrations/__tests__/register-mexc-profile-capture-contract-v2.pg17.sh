@@ -16,11 +16,21 @@
 # buildProfileAcquisition with the contract hash, and written with the exact
 # PROFILE_STATS_UPSERT_SQL. No request is made.
 #
+# This proof covers migration 20261204140109 in isolation. Since #953 the
+# worker's code registry holds mexc_futures-profile-capture@3 (registered next
+# to @1 and @2 by 20261204194819 and proved in
+# register-mexc-profile-capture-contract-v3.pg17.sh), so this script no longer
+# reads the mexc_futures contract from the live code registry: the registered
+# @2 row is compared with the literal reviewed values, and the capture replay
+# uses frozen contract objects. No case was removed or moved to the @3 proof.
+#
 # Two contract versions are exercised:
-#   @2  the live code contract (MEXC_FUTURES_PROFILE_CAPTURE, {30,90});
-#   @1  a frozen copy of the document 20261201102006 registered ({30}); the
-#       driver asserts its computed sha256 is the reviewed e4fe57da... value,
-#       so it is that document and not an approximation.
+#   @2  a frozen copy of the document 20261204140109 registered ({30,90},
+#       pnl, roi): the code contract document with the @2 name and the roi /
+#       pnl metric declarations only;
+#   @1  a frozen copy of the document 20261201102006 registered ({30}).
+#   The driver asserts their computed sha256 are the reviewed 527b9327... and
+#   e4fe57da... values, so they are those documents and not approximations.
 #
 # Registration state before this migration (every earlier registration is
 # applied, so the code registry can be compared with the database):
@@ -43,10 +53,9 @@
 #              registration of another source on the same state does change
 #              the expected set and empties every season, so the comparison
 #              detects the #508 failure mode;
-#   exact    - every code registry row is registered field by field (name,
-#              sha256, timeframes, sorted metric keys), and the only database
-#              row the code registry does not hold is the reviewed @1 row,
-#              unchanged; start accepts @2 at 30D and 90D, refuses it at 7D and
+#   exact    - the mexc_futures rows are the literal reviewed @1 and @2 rows and
+#              every other registered row is the code registry field by field
+#              (name, sha256, timeframes, sorted metric keys); start accepts @2 at 30D and 90D, refuses it at 7D and
 #              with a drifted hash; start STILL accepts @1 at 30D and refuses
 #              @1 at 90D; the two versions' hashes are not interchangeable;
 #   refusal  - a replay, a drifted @1 row (hash, timeframes), an extra row for
@@ -338,21 +347,34 @@ const [attemptId, tfText, version, recorded] = process.argv.slice(2)
 const timeframe = Number(tfText) as 7 | 30 | 90
 const slug = 'mexc_futures'
 
-// @2 is whatever the worker's registry resolves for the source.
+// The worker's registry resolves the newest contract of the source (@3 since
+// #953); the two versions this proof exercises are frozen documents.
 const live = getProfileCaptureContract(slug)
 if (!live) throw new Error(slug + ' has no profile capture contract in the code registry')
 if (live !== MEXC_FUTURES_PROFILE_CAPTURE) throw new Error('the registry does not resolve the mexc contract')
-// @1 as 20261201102006 registered it: the same document with the @1 name and
-// the 30D-only window list. Its hash must be the reviewed one.
-const frozenV1: ProfileCaptureContract = {
+// @2 as 20261204140109 registered it: the code contract document with the @2
+// name and the roi / pnl metric declarations only. Its hash must be the
+// reviewed one.
+const frozenV2: ProfileCaptureContract = {
   ...live,
+  captureContract: '$V2_NAME',
+  timeframes: [30, 90],
+  metrics: { roi: live.metrics.roi, pnl: live.metrics.pnl },
+}
+if (profileCaptureContractSha256(frozenV2) !== '$V2_SHA') {
+  throw new Error('the frozen @2 contract is not the document 20261204140109 registered')
+}
+// @1 as 20261201102006 registered it: @2 with the @1 name and the 30D-only
+// window list. Its hash must be the reviewed one.
+const frozenV1: ProfileCaptureContract = {
+  ...frozenV2,
   captureContract: '$V1_NAME',
   timeframes: [30],
 }
 if (profileCaptureContractSha256(frozenV1) !== '$V1_SHA') {
   throw new Error('the frozen @1 contract is not the document 20261201102006 registered')
 }
-const contract = version === '1' ? frozenV1 : live
+const contract = version === '1' ? frozenV1 : frozenV2
 
 function main() {
   const pages = JSON.parse(
@@ -582,8 +604,9 @@ echo "$NAME: control (leaderboard registration) empties serving as in #508"
 psql_in template1 -c 'CREATE DATABASE registered TEMPLATE postgres'
 
 # ---------------------------------------------------------------------------
-# exact: every code registry row is registered, field by field; the only
-# database-only row is the reviewed @1 row.
+# exact: the mexc_futures rows are the literal reviewed @1 and @2 rows; every
+# other code registry row is registered, field by field. (The code registry's
+# mexc_futures entry is @3 since #953 and is proved in the @3 script.)
 # ---------------------------------------------------------------------------
 # bitget_bots_futures / bitget_bots_spot @1 by 20261204201842 (proved in
 # register-bitget-bots-profile-capture-contracts.pg17.sh): the code registry
@@ -614,6 +637,10 @@ SELECT
   ARRAY(SELECT value::smallint FROM jsonb_array_elements_text(item->'timeframes') WITH ORDINALITY AS t(value, ord) ORDER BY ord) AS timeframes,
   ARRAY(SELECT value FROM jsonb_array_elements_text(item->'attestable_metrics') WITH ORDINALITY AS m(value, ord) ORDER BY ord) AS attestable_metrics
 FROM jsonb_array_elements(:'registry'::jsonb) AS item;
+-- This migration's row: the reviewed @2 values, not the live code contract.
+DELETE FROM code_registry WHERE source_slug = 'mexc_futures';
+INSERT INTO code_registry VALUES (
+  'mexc_futures', :'v2_name', :'v2_sha', '{30,90}', '{pnl,roi}');
 
 CREATE TEMPORARY TABLE registered AS
 SELECT source.slug AS source_slug, contract.capture_contract, contract.contract_sha256,
@@ -653,7 +680,7 @@ BEGIN
         AND capture_contract = v_reviewed.v2_name
         AND contract_sha256 = v_reviewed.v2_sha
         AND timeframes = '{30,90}' AND attestable_metrics = '{pnl,roi}') <> 1 THEN
-    RAISE EXCEPTION 'the code registry does not hold the reviewed mexc_futures @2 contract';
+    RAISE EXCEPTION 'the reviewed mexc_futures @2 row is not the one compared';
   END IF;
   IF (SELECT count(*) FROM registered
       WHERE source_slug = 'mexc_futures'
@@ -790,6 +817,9 @@ echo "$NAME: refusals ok"
 OPEN_V1_JSON="$(gen "$OPEN_V1_ID" 30 1 30d)"
 expect_count 'the frozen @1 contract hashes to the registered @1 row' \
   "$(field "$OPEN_V1_JSON" contract) $(field "$OPEN_V1_JSON" sha)" "$V1_NAME $V1_SHA"
+FROZEN_V2_JSON="$(gen "$(new_uuid)" 30 2 30d)"
+expect_count 'the frozen @2 contract hashes to the registered @2 row' \
+  "$(field "$FROZEN_V2_JSON" contract) $(field "$FROZEN_V2_JSON" sha)" "$V2_NAME $V2_SHA"
 finish_and_publish "$OPEN_V1_ID" "$OPEN_V1_SEQ" 30 "$OPEN_V1_JSON"
 expect_count 'the @1 attempt opened before the migration completed after it' \
   "$(attempt_contract "$OPEN_V1_SEQ")" "$V1_NAME 30 complete {pnl,roi}"

@@ -9,20 +9,22 @@
 # it does in production.
 #
 # This proof covers migration 20261201102006 in isolation: the @1 contract it
-# registered (30D only). Since #924 the worker's code registry holds
-# mexc_futures-profile-capture@2 (30D and 90D), registered next to @1 by
-# 20261204140109 and proved in
-# register-mexc-profile-capture-contract-v2.pg17.sh. So this script no longer
-# reads the mexc_futures contract from the live code registry:
+# registered (30D only, pnl and roi). The worker's code registry has moved on:
+# @2 (30D and 90D, #924) was registered next to @1 by 20261204140109 and is
+# proved in register-mexc-profile-capture-contract-v2.pg17.sh; @3 (four more
+# metrics, #953) was registered by 20261204194819 and is proved in
+# register-mexc-profile-capture-contract-v3.pg17.sh. So this script does not
+# read the mexc_futures contract from the live code registry:
 #   - the registered row is compared with the literal reviewed @1 values
 #     (name, sha256 e4fe57da..., {30}, {pnl,roi});
 #   - the capture replay uses a frozen @1 contract object defined in the
-#     driver below (the code contract document with the @1 name and the
-#     30D-only window list), and the driver asserts that its computed sha256
+#     driver below (the code contract document with the @1 name, the 30D-only
+#     window list and the roi / pnl metric declarations only), and the driver
+#     asserts that its computed sha256
 #     is exactly e4fe57da..., i.e. that it is the document this migration
 #     registered.
 # Every other source is still compared with the live code registry. No case
-# was removed or moved to the @2 proof.
+# was removed or moved to the @2 or @3 proof.
 #
 # The capture is REAL: the recorded public 30D responses of one trader
 # (lib/ingest/adapters/mexc/__tests__/fixtures) replayed through the adapter's
@@ -374,7 +376,7 @@ psql_in template1 -c 'CREATE DATABASE registered TEMPLATE postgres'
 # ---------------------------------------------------------------------------
 # exact: the mexc_futures row is the literal reviewed @1 row; every other
 # registered row is the code registry, field by field. (The code registry's
-# mexc_futures entry is @2 since #924 and is proved in the @2 script.)
+# mexc_futures entry is @3 since #953; @2 and @3 are proved in their own scripts.)
 # ---------------------------------------------------------------------------
 # bitget_bots_futures / bitget_bots_spot @1 by 20261204201842 (proved in
 # register-bitget-bots-profile-capture-contracts.pg17.sh): the code registry
@@ -531,11 +533,14 @@ const slug = 'mexc_futures'
 const live = getProfileCaptureContract(slug)
 if (!live) throw new Error(slug + ' has no profile capture contract in the code registry')
 // The @1 contract 20261201102006 registered: the code contract document with
-// the @1 name and the 30D-only window list. Its hash must be the reviewed one.
+// the @1 name, the 30D-only window list and the roi / pnl metric declarations
+// only (the code contract lists more since @3). Its hash must be the reviewed
+// one.
 const contract: ProfileCaptureContract = {
   ...live,
   captureContract: 'mexc_futures-profile-capture@1',
   timeframes: [30],
+  metrics: { roi: live.metrics.roi, pnl: live.metrics.pnl },
 }
 if (
   profileCaptureContractSha256(contract) !==

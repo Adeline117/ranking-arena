@@ -14,7 +14,9 @@
  *   own production captures of one trader, 21 seconds apart, verbatim
  *   RawPage[] from arena.raw_objects 6964716 (THIRTY_DAYS) and 6964725
  *   (NINETY_DAYS), 2026-12-04. They prove the endpoint honours
- *   intervalType and are the 90D positive case (#924).
+ *   intervalType and are the 90D positive case (#924). They are also the
+ *   evidence that sharpRatio, maxDrawdown, winRate and openTimes are the
+ *   requested window's figures, which @3 attests (#953).
  * 7D is the negative case: its capture is never attested.
  */
 import { readFileSync } from 'fs'
@@ -114,11 +116,11 @@ describe('mexc_futures profile capture contract', () => {
     expect(getProfileCaptureContract('mexc_futures')).toBe(MEXC_FUTURES_PROFILE_CAPTURE)
     // Pinned: any contract change must bump @n and register a new hash.
     expect(profileCaptureContractSha256(MEXC_FUTURES_PROFILE_CAPTURE)).toBe(
-      '527b93274cc62f5e3cb547c81456bbdd9111ddd86cfe534d0b5d272584825c64'
+      '95abd83e4da1a825493ce9f8e9dcbe636ffc3bb1c58689134f20627239706688'
     )
   })
 
-  it('30d: attests the window ROI and PnL of the recorded capture', async () => {
+  it('30d: attests the window figures of the recorded capture', async () => {
     const { pages, requests } = await capture(30)
     expect(pages).toHaveLength(1)
     expect(pages[0].url).toBe(`${MEXC_PROFILE_TRADER_URL}?intervalType=THIRTY_DAYS&uid=${TRADER}`)
@@ -138,7 +140,8 @@ describe('mexc_futures profile capture contract', () => {
       parseProfile: parseMexcProfile,
       ctx,
       exchangeTraderId: TRADER,
-      metrics: ['pnl', 'roi'],
+      // This 2026-06-11 response has no sharpRatio key: an honest absence.
+      metrics: ['mdd', 'pnl', 'roi', 'total_positions', 'win_rate'],
     })
     expect(result.manifest?.metrics).toEqual({
       roi: {
@@ -153,16 +156,37 @@ describe('mexc_futures profile capture contract', () => {
         raw_value: 2431.95904,
         value: 2431.95904,
       },
+      mdd: {
+        endpoint: 'profile_bundle',
+        path: ['trader', 'data', 'maxDrawdown'],
+        raw_value: 0,
+        value: 0,
+      },
+      win_rate: {
+        endpoint: 'profile_bundle',
+        path: ['trader', 'data', 'winRate'],
+        raw_value: 0.887,
+        value: 88.7,
+      },
+      total_positions: {
+        endpoint: 'profile_bundle',
+        path: ['trader', 'data', 'openTimes'],
+        raw_value: 62,
+        value: 62,
+      },
     })
     // The window figures, not the 7D or lifetime ones of the same response.
     const data = traderBlock().data as Json
     expect(data.thirtyDaysPnl).toBe(2431.95904)
     expect(data.sevenDaysRoi).toBe(4.313)
     expect(data.totalRoi).toBe(0.2732)
-    // Written but not attested (one recorded window cannot prove them per window).
-    expect(result.parsed?.winRate).toBe(88.7)
-    expect(result.parsed?.mdd).toBe(0)
-    expect(result.attestedMetrics).toEqual(['pnl', 'roi'])
+    expect('sharpRatio' in data).toBe(false)
+    expect(result.parsed?.sharpe).toBeNull()
+    // The window win rate (winTimes / openTimes), not the lifetime one.
+    expect(data.winTimes).toBe(55)
+    expect(data.totalWinRate).toBe(0.8939)
+    // Written but not attested: the copier count is not a value of the window.
+    expect(result.parsed?.copierCount).toBe(33)
   })
 
   it('7d: is not contracted, so its capture is never attested', async () => {
@@ -183,7 +207,7 @@ describe('mexc_futures profile capture contract', () => {
         ctx,
         exchangeTraderId: TRADER,
       })
-    ).toThrow('mexc_futures-profile-capture@2 does not cover 7d')
+    ).toThrow('mexc_futures-profile-capture@3 does not cover 7d')
   })
 
   describe('recorded production captures of one trader, 30D and 90D (#924)', () => {
@@ -212,7 +236,14 @@ describe('mexc_futures profile capture contract', () => {
       const d30 = traderData(30)
       const d90 = traderData(90)
       // Fields that do not belong to the requested window are identical.
-      for (const key of ['sevenDaysRoi', 'sevenDaysPnl', 'thirtyDaysPnl', 'totalRoi', 'totalPnl']) {
+      for (const key of [
+        'sevenDaysRoi',
+        'sevenDaysPnl',
+        'thirtyDaysPnl',
+        'totalRoi',
+        'totalPnl',
+        'totalWinRate',
+      ]) {
         expect(d90[key]).toBe(d30[key])
       }
       // The requested window's figures differ between the two requests.
@@ -225,10 +256,30 @@ describe('mexc_futures profile capture contract', () => {
       expect(d90.pnl).not.toBe(d90.thirtyDaysPnl)
     })
 
+    it('Sharpe, drawdown, win rate and trade count are the requested window figures (#953)', () => {
+      const d30 = traderData(30)
+      const d90 = traderData(90)
+      expect([d30.sharpRatio, d90.sharpRatio]).toEqual([3.6403, 4.0587])
+      expect([d30.maxDrawdown, d90.maxDrawdown]).toEqual([0.0867, 0.2413])
+      expect([d30.openTimes, d90.openTimes]).toEqual([879, 2350])
+      expect([d30.winRate, d90.winRate]).toEqual([0.678, 0.674])
+      // winRate is the window's own winTimes / openTimes (three decimals),
+      // while the lifetime totalWinRate is one value in both responses.
+      expect([d30.winTimes, d90.winTimes]).toEqual([596, 1584])
+      for (const d of [d30, d90]) {
+        expect(Math.round(((d.winTimes as number) / (d.openTimes as number)) * 1000) / 1000).toBe(
+          d.winRate
+        )
+        expect(d.totalWinRate).toBe(0.6765)
+        expect(d.winRate).not.toBe(d.totalWinRate)
+      }
+    })
+
     it.each([
-      [30, 0.1503, 15.03, 1144.1473542669953],
-      [90, 0.1346, 13.46, 2486.6304495189365],
-    ] as const)('%sd: attests the window ROI and PnL', (tf, rawRoi, roi, pnl) => {
+      [30, 0.1503, 15.03, 1144.1473542669953, 3.6403, 0.0867, 8.67, 0.678, 67.8, 879],
+      [90, 0.1346, 13.46, 2486.6304495189365, 4.0587, 0.2413, 24.13, 0.674, 67.4, 2350],
+    ] as const)('%sd: attests the six window figures', (...row) => {
+      const [tf, rawRoi, roi, pnl, sharpe, rawMdd, mdd, rawWinRate, winRate, trades] = row
       const result = expectProfileContractAttests({
         contract: MEXC_FUTURES_PROFILE_CAPTURE,
         timeframe: tf,
@@ -236,7 +287,7 @@ describe('mexc_futures profile capture contract', () => {
         parseProfile: parseMexcProfile,
         ctx,
         exchangeTraderId: RECORDED_TRADER,
-        metrics: ['pnl', 'roi'],
+        metrics: ['mdd', 'pnl', 'roi', 'sharpe', 'total_positions', 'win_rate'],
       })
       expect(result.manifest?.metrics).toEqual({
         roi: {
@@ -251,8 +302,31 @@ describe('mexc_futures profile capture contract', () => {
           raw_value: pnl,
           value: pnl,
         },
+        sharpe: {
+          endpoint: 'profile_bundle',
+          path: ['trader', 'data', 'sharpRatio'],
+          raw_value: sharpe,
+          value: sharpe,
+        },
+        mdd: {
+          endpoint: 'profile_bundle',
+          path: ['trader', 'data', 'maxDrawdown'],
+          raw_value: rawMdd,
+          value: mdd,
+        },
+        win_rate: {
+          endpoint: 'profile_bundle',
+          path: ['trader', 'data', 'winRate'],
+          raw_value: rawWinRate,
+          value: winRate,
+        },
+        total_positions: {
+          endpoint: 'profile_bundle',
+          path: ['trader', 'data', 'openTimes'],
+          raw_value: trades,
+          value: trades,
+        },
       })
-      expect(result.attestedMetrics).toEqual(['pnl', 'roi'])
     })
 
     it('a 30D capture offered as 90D evidence attests nothing', () => {
@@ -304,7 +378,7 @@ describe('mexc_futures profile capture contract', () => {
     expect(run((await capture(7)).pages).reasonCode).toBe('stats_block_missing')
   })
 
-  it('a missing ROI is an honest absence; PnL is still attested', async () => {
+  it('a missing ROI is an honest absence; the other figures are still attested', async () => {
     const trader = traderBlock()
     const data = { ...(trader.data as Json) }
     delete data.roi
@@ -315,9 +389,28 @@ describe('mexc_futures profile capture contract', () => {
       pages,
       parseProfile: parseMexcProfile,
       ctx,
-      metrics: ['pnl'],
+      metrics: ['mdd', 'pnl', 'total_positions', 'win_rate'],
     })
     expect(result.parsed?.roi).toBeNull()
+  })
+
+  it('a Sharpe the parser did not read from trader.data.sharpRatio attests nothing', () => {
+    const pages = JSON.parse(
+      readFileSync(join(__dirname, 'fixtures', 'recorded-98113466-30d.json'), 'utf8')
+    ) as RawPage[]
+    const result = runProfileContractFixture({
+      contract: MEXC_FUTURES_PROFILE_CAPTURE,
+      timeframe: 30,
+      pages,
+      parseProfile: (payload, parseCtx) => {
+        const profile = parseMexcProfile(payload, parseCtx)
+        // The 90D Sharpe of the same trader instead of the 30D response's.
+        return { ...profile, stats: profile.stats.map((s) => ({ ...s, sharpe: 4.0587 })) }
+      },
+      ctx,
+    })
+    expect(result.reasonCode).toBe('projection_mismatch')
+    expect(result.attestedMetrics).toEqual([])
   })
 
   it('a ROI the parser rounds is not attested as the exchange value (fail closed)', async () => {
