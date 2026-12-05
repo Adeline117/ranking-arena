@@ -12,6 +12,7 @@
 
 import { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
+import { notificationPreferenceFieldForType } from '@/lib/profile/notification-preferences'
 import { fireAndForget } from '@/lib/utils/logger'
 import type { NotificationType as PersistedNotificationType } from '@/lib/types/notification'
 import {
@@ -294,6 +295,38 @@ export async function createNotification(
 }
 
 /**
+ * True only when the recipient has explicitly switched this type off.
+ * Unset (null) means enabled. A failed read is logged and treated as enabled:
+ * one bad lookup must not silently drop a notification.
+ */
+async function recipientHasDisabled(
+  supabase: SupabaseClient,
+  userId: string,
+  type: NotificationType
+): Promise<boolean> {
+  const field = notificationPreferenceFieldForType(type)
+  if (!field) return false
+
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select(field)
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (error) {
+    logger.error('[notifications] preference read failed; delivering anyway', {
+      type,
+      field,
+      error: error.message,
+    })
+    return false
+  }
+
+  const row: Record<string, unknown> | null = data
+  return row?.[field] === false
+}
+
+/**
  * 去重通知：同一 actor + type + reference 在 1 小时内不重复发送
  * 用于 like/comment/follow 等高频操作，防止通知轰炸
  */
@@ -310,6 +343,11 @@ export async function createNotificationDeduped(
     read?: boolean
   }
 ): Promise<void> {
+  // Honour the recipient's settings switch for this notification type.
+  if (await recipientHasDisabled(supabase, notification.user_id, notification.type)) {
+    return
+  }
+
   // Check for recent duplicate (same actor + type + reference within 1 hour)
   if (notification.actor_id && notification.reference_id) {
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
