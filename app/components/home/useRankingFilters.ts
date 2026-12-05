@@ -313,14 +313,23 @@ export function useRankingFilters({
   // Bumped by every completed save/delete. A list read that started before the
   // bump is stale and must not overwrite the newer local state.
   const savedFilterWritesRef = useRef(0)
-  const updateSavedFilters = useCallback(
-    (update: (current: SavedFilter[]) => SavedFilter[]) => {
+  // A request started under one viewer may finish after an account switch.
+  // Every result names the viewer it was requested for and is dropped unless
+  // that viewer is still the current one.
+  const viewerIdRef = useRef(viewerId)
+  useEffect(() => {
+    viewerIdRef.current = viewerId
+  }, [viewerId])
+  const applySavedFilters = useCallback(
+    (owner: string | null, update: (current: SavedFilter[]) => SavedFilter[]) => {
+      if (viewerIdRef.current !== owner) return false
       setSavedFilterState((prev) => ({
-        owner: viewerId,
-        filters: update(prev.owner === viewerId ? prev.filters : NO_SAVED_FILTERS),
+        owner,
+        filters: update(prev.owner === owner ? prev.filters : NO_SAVED_FILTERS),
       }))
+      return true
     },
-    [viewerId]
+    []
   )
   const [activePreset, setActivePreset] = useState<PresetId | null>(null)
   const [sortColumn, setSortColumn] = useState<SortColumn>('score')
@@ -904,6 +913,7 @@ export function useRankingFilters({
     const authHeaders = getAuthHeadersRef.current()
     if (!authHeaders) return
     let cancelled = false
+    const owner = viewerId
     const writesAtStart = savedFilterWritesRef.current
     fetch('/api/saved-filters', { headers: authHeaders })
       .then(async (res) => {
@@ -916,7 +926,7 @@ export function useRankingFilters({
         }
         const filters = readSavedFilterList(await res.json())
         if (cancelled || savedFilterWritesRef.current !== writesAtStart) return
-        updateSavedFilters(() => filters)
+        applySavedFilters(owner, () => filters)
       })
       .catch((error: unknown) => {
         if (!cancelled) logger.error('[saved-filters] list request failed', error)
@@ -924,10 +934,11 @@ export function useRankingFilters({
     return () => {
       cancelled = true
     }
-  }, [showAdvancedFilter, viewerId, updateSavedFilters])
+  }, [showAdvancedFilter, viewerId, applySavedFilters])
 
   // Saved filter handlers
   const handleSaveFilter = async (name: string, description?: string) => {
+    const owner = viewerIdRef.current
     const authHeaders = getAuthHeaders()
     if (!authHeaders) {
       showToast(t('pleaseLogin'), 'error')
@@ -951,8 +962,9 @@ export function useRankingFilters({
           showToast(t('saveFailed'), 'error')
           return
         }
-        savedFilterWritesRef.current += 1
-        updateSavedFilters((prev) => [...prev.filter((f) => f.id !== saved.id), saved])
+        if (applySavedFilters(owner, (prev) => [...prev.filter((f) => f.id !== saved.id), saved])) {
+          savedFilterWritesRef.current += 1
+        }
         showToast(t('filterSaved'), 'success')
       } else {
         const errorData = await res.json().catch(() => ({}))
@@ -968,6 +980,7 @@ export function useRankingFilters({
   }
 
   const handleDeleteFilter = async (filterId: string) => {
+    const owner = viewerIdRef.current
     const authHeaders = getAuthHeaders()
     if (!authHeaders) {
       showToast(t('pleaseLogin'), 'error')
@@ -982,8 +995,9 @@ export function useRankingFilters({
         },
       })
       if (res.ok) {
-        savedFilterWritesRef.current += 1
-        updateSavedFilters((prev) => prev.filter((f) => f.id !== filterId))
+        if (applySavedFilters(owner, (prev) => prev.filter((f) => f.id !== filterId))) {
+          savedFilterWritesRef.current += 1
+        }
         showToast(t('deleted'), 'success')
       } else {
         showToast(t('deleteFailed'), 'error')

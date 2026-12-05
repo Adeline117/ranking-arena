@@ -1043,6 +1043,41 @@ describe('保存筛选器 API', () => {
     expect(result.current.savedFilters).toEqual([])
   })
 
+  it('A 账号发出的删除在换到 B 之后才完成 → 不动 B 的列表', async () => {
+    const bFilter = { id: 'b1', name: 'b-only', filter_config: { roi_min: 5 } }
+    let resolveDelete: (value: unknown) => void = () => {}
+    mockFetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveDelete = resolve
+      })
+    )
+    const { result, rerender } = setup()
+    let pendingDelete: Promise<void> = Promise.resolve()
+    act(() => {
+      pendingDelete = result.current.handleDeleteFilter('a1')
+    })
+
+    mockUserId = 'user-b'
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, data: { filters: [bFilter] } }),
+    })
+    await act(async () => {
+      rerender({ traders: FIXTURES, activeTimeRange: '90D' as TimeRange })
+    })
+    await act(async () => {
+      result.current.handleFilterToggle()
+    })
+    expect(result.current.savedFilters).toEqual([bFilter])
+
+    await act(async () => {
+      resolveDelete({ ok: true, json: async () => ({}) })
+      await pendingDelete
+    })
+    expect(result.current.savedFilters).toEqual([bFilter])
+  })
+
   it('读取失败（5xx）→ 列表保持为空且不抛错', async () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
     const { result } = setup()
