@@ -128,13 +128,10 @@ export const PUBLIC_RANKING_SOURCE_QUARANTINES = [
     reason: 'inception_cumulative_metrics_are_not_window_rank_authority',
     reviewedAt: '2026-07-28',
   },
-  {
-    // Public alias for the ingest source bingx_futures.
-    source: 'bingx',
-    contract: 'bingx-ranking-quarantine@1',
-    reason: 'population_window_and_history_authority_unverified',
-    reviewedAt: '2026-08-03',
-  },
+  // 'bingx' (the public alias of bingx_futures) left this list with #926: it
+  // is promoted to serving by 20261204140446 once its attempt-bound capture
+  // (20261202212443) passes the count gate. Until that migration runs, the
+  // database guards still keep every bingx row out of the public tables.
   {
     source: 'bingx_spot',
     contract: 'bingx-ranking-quarantine@1',

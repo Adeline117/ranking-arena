@@ -517,7 +517,7 @@ describe('getLeaderboard public cohort view', () => {
     expect(leaderboardQuery.not).toHaveBeenCalledWith(
       'source',
       'in',
-      '(okx_web3_solana,bitget_bots_futures,bitget_bots_spot,bingx,bingx_spot)'
+      '(okx_web3_solana,bitget_bots_futures,bitget_bots_spot,bingx_spot)'
     )
     expect(leaderboardQuery.in).toHaveBeenCalledWith('source', ['binance_futures'])
     expect(leaderboardQuery.eq).toHaveBeenCalledWith('source', 'binance_futures')

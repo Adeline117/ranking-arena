@@ -61,12 +61,6 @@ describe('public ranking publication policy', () => {
         reviewedAt: '2026-07-28',
       },
       {
-        source: 'bingx',
-        contract: 'bingx-ranking-quarantine@1',
-        reason: 'population_window_and_history_authority_unverified',
-        reviewedAt: '2026-08-03',
-      },
-      {
         source: 'bingx_spot',
         contract: 'bingx-ranking-quarantine@1',
         reason: 'population_window_and_history_authority_unverified',
@@ -77,11 +71,10 @@ describe('public ranking publication policy', () => {
       'okx_web3_solana',
       'bitget_bots_futures',
       'bitget_bots_spot',
-      'bingx',
       'bingx_spot',
     ])
     expect(PUBLIC_RANKING_POSTGREST_EXCLUSION).toBe(
-      '(okx_web3_solana,bitget_bots_futures,bitget_bots_spot,bingx,bingx_spot)'
+      '(okx_web3_solana,bitget_bots_futures,bitget_bots_spot,bingx_spot)'
     )
     expect(hasActivePublicRankingQuarantine()).toBe(true)
   })
@@ -90,10 +83,11 @@ describe('public ranking publication policy', () => {
     expect(isPublicRankingSourceQuarantined(' OKX_WEB3_SOLANA ')).toBe(true)
     expect(isPublicRankingSourceQuarantined(' BITGET_BOTS_FUTURES ')).toBe(true)
     expect(isPublicRankingSourceQuarantined('bitget_bots_spot')).toBe(true)
-    expect(isPublicRankingSourceQuarantined(' BINGX ')).toBe(true)
+    // bingx (bingx_futures) was promoted to serving with #926.
+    expect(isPublicRankingSourceQuarantined(' BINGX ')).toBe(false)
     expect(isPublicRankingSourceQuarantined('bingx_spot')).toBe(true)
     expect(isPublicRankingSourceAllowed('okx_web3_solana')).toBe(false)
-    expect(isPublicRankingSourceAllowed('bingx')).toBe(false)
+    expect(isPublicRankingSourceAllowed('bingx')).toBe(true)
     expect(isPublicRankingSourceAllowed('bingx_spot')).toBe(false)
     expect(isPublicRankingSourceAllowed('binance_futures')).toBe(true)
     expect(isPublicRankingSourceAllowed(' BINANCE_FUTURES ')).toBe(false)
@@ -117,7 +111,7 @@ describe('public ranking publication policy', () => {
       ],
       (row) => row.source
     )
-    expect(safeRows.map(({ id }) => id)).toEqual([1, 3])
+    expect(safeRows.map(({ id }) => id)).toEqual([1, 3, 6])
     expect(
       filterPublicRankingSources([
         'okx_web3_solana',
@@ -133,7 +127,7 @@ describe('public ranking publication policy', () => {
         'okx',
         null,
       ])
-    ).toEqual(['binance_futures', 'hyperliquid'])
+    ).toEqual(['binance_futures', 'bingx', 'hyperliquid'])
   })
 
   it('source-only sanitation keeps every safe row in a finite page without requiring proof', () => {

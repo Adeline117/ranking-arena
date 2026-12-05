@@ -204,12 +204,12 @@ describe('fetchPhase1FromArena board watermark boundary', () => {
     expect(addToTraderMap.mock.calls.some(([row]) => row.source === 'gmx')).toBe(false)
   })
 
-  it('excludes quarantined BingX rows before source coverage and map mutation', async () => {
+  it('excludes quarantined BingX spot rows before source coverage and map mutation', async () => {
     const healthyRows = Array.from({ length: 3_000 }, (_, index) => rpcRow(index))
     const bingxRows = Array.from({ length: 300 }, (_, index) => ({
       ...rpcRow(3_000 + index),
-      platform: index % 2 === 0 ? 'bingx' : 'bingx_spot',
-      trader_key: `bingx_${index}`,
+      platform: 'bingx_spot',
+      trader_key: `bingx_spot_${index}`,
     }))
     const addToTraderMap = jest.fn()
 
@@ -222,11 +222,7 @@ describe('fetchPhase1FromArena board watermark boundary', () => {
     ).resolves.toEqual(new Map(TEST_SOURCES.map((source) => [source, 300])))
 
     expect(addToTraderMap).toHaveBeenCalledTimes(3_000)
-    expect(
-      addToTraderMap.mock.calls.some(
-        ([row]) => row.source === 'bingx' || row.source === 'bingx_spot'
-      )
-    ).toBe(false)
+    expect(addToTraderMap.mock.calls.some(([row]) => row.source === 'bingx_spot')).toBe(false)
   })
 
   it.each([

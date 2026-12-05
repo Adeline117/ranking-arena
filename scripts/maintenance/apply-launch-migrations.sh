@@ -925,6 +925,20 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # service_role only; no table, index or existing function changes. The reader
 # treats a missing function as "nothing is held", so it is coupled to no
 # release; nothing 192134 guards, so 192134 stays last.
+# 20261204140446 promotes bingx_futures (public alias bingx) from shadow to
+# serving (#926, owner approval): it replaces the four 20260804045000 BingX
+# guards with narrower ones (bingx_spot and the bingx_futures alias still
+# refused), flips serving_mode, and in the same REPEATABLE READ transaction
+# refuses unless the publisher's own score bundle (narrowed to bingx) grades
+# every window passed and trust_bound with matching score rows; every season
+# whose head does not list bingx gets an awaiting_first_publication isolation
+# row, and the postflight refuses if any season would stop serving. It needs
+# 20261202212443 (the capture registration) and 20261203111529 (the bundle),
+# so it follows them, and the website/worker release that drops bingx from
+# PUBLIC_RANKING_SOURCE_QUARANTINES must serve first. Constraints only on
+# arena.sources and the three public rank tables, no trigger, nothing 192134
+# guards, so 192134 stays last. lock_timeout 3 s (re-run outside a season
+# publication).
 # 20261202182549 lets the native rank-publication trust rule grade a V4
 # (manifest@4) board on the attempt evidence its publication bound into the
 # snapshot (#856): a V4 publication writes no metric-trust run, so until this
@@ -1066,6 +1080,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261202212443_bingx_futures_attempt_bound_capture_contract.sql
   20261203110711_bitfinex_numeric_pagination_kind.sql
   20261204135757_count_gate_pending_windows_for_freshness.sql
+  20261204140446_promote_bingx_futures_rank_serving.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
