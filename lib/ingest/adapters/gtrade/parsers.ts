@@ -16,8 +16,16 @@
  *     TradeClosedLIQ, partial TradePosSizeDecrease)
  *   - pnl_net is in COLLATERAL units → × collateralPriceUsd for USD
  *     (board total_pnl_usd applies the same conversion)
- *   - no capital basis exposed anywhere → ROI is NULL (spec §3 NULL
- *     semantics; board shows PnL only)
+ *   - the board itself exposes no capital basis (headline ROI stays NULL),
+ *     but gTrade is isolated-margin: every trades-table row carries `size`,
+ *     the position's collateral AFTER that action, in collateral units
+ *     (verified 2026-12-05 over 35,933 public rows of 58 board wallets:
+ *     size and collateralPriceUsd present on every row, size equal to
+ *     meta.newCollateralAmount on all 8,308 rows that carry it)
+ *   - profile ROI is therefore DERIVED BY US (owner decision 2026-12-05,
+ *     issue #958): window realized net PnL ÷ peak open collateral in the
+ *     window, roi_basis 'peak_open_collateral_usd' — the same meaning as
+ *     GMX's max_capital_usd. It is never an exchange-provided value.
  */
 
 import type {
@@ -145,6 +153,132 @@ function isTerminalClose(action: unknown): boolean {
   return action === 'TradeClosedMarket' || action === 'TradeClosedLIQ'
 }
 
+/** Lineage label of the ROI this parser derives (never exchange-provided). */
+export const GTRADE_ROI_BASIS = 'peak_open_collateral_usd'
+
+const ROI_PCT_CLAMP = 10_000
+
+/** Actions whose row never carries collateralDelta: collateral is unchanged by them. */
+const COLLATERAL_NEUTRAL_ACTIONS = new Set(['TradePosPnlRealized', 'TradeNegPnlRealized'])
+/** Actions that change a live position's collateral and report the change. */
+const COLLATERAL_DELTA_ACTIONS = new Set([
+  'TradePosSizeIncrease',
+  'TradePosSizeDecrease',
+  'TradeLeverageUpdate',
+])
+
+function isOpenAction(action: unknown): boolean {
+  return action === 'TradeOpenedMarket' || action === 'TradeOpenedLimit'
+}
+
+function isCloseAction(action: unknown): boolean {
+  return (
+    action === 'TradeClosedMarket' ||
+    action === 'TradeClosedLIQ' ||
+    action === 'TradeClosedTP' ||
+    action === 'TradeClosedSL'
+  )
+}
+
+export type GtradeCapitalBasis =
+  | { ok: true; peakUsd: number; openingUsd: number; inferredOpeningPositions: number }
+  | { ok: false; reason: string }
+
+/**
+ * Peak open collateral (USD) inside [windowStart, as-of]: the largest sum, at
+ * any moment of the window, of the collateral of every open position.
+ *
+ * `size` is a position's collateral after the row's action, so the replay sets
+ * it on every open/resize row and clears it on a close. Rows older than
+ * windowStart only establish the opening state. A position whose first fetched
+ * row is not its open was opened before the fetched horizon: its collateral
+ * before that row is `size` (close, or a collateral-neutral action) or
+ * `size − collateralDelta` (resize), and it is held from the start. Positions
+ * opened before the horizon with no row at all inside it are invisible and
+ * contribute nothing; they also realize no PnL in the window.
+ *
+ * Anything the replay cannot account for (unknown action, missing size, price
+ * or delta) fails the whole basis instead of guessing.
+ */
+export function gtradePeakOpenCollateralUsd(
+  rows: readonly unknown[],
+  windowStartMs: number
+): GtradeCapitalBasis {
+  type Event = { id: number; ts: number; key: string; row: Dict; px: number; size: number }
+  const events: Event[] = []
+  for (const candidate of rows) {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+      return { ok: false, reason: 'invalid_row' }
+    }
+    const row = candidate as Dict
+    const id = num(row.id)
+    const ts = typeof row.date === 'string' ? Date.parse(row.date) : Number.NaN
+    const pair = typeof row.pair === 'string' ? row.pair : null
+    const tradeIndex = num(row.tradeIndex)
+    const collateralIndex = num(row.collateralIndex)
+    if (id === null || !Number.isFinite(ts) || pair === null || tradeIndex === null) {
+      return { ok: false, reason: 'missing_position_identity' }
+    }
+    const action = row.action
+    if (
+      !isOpenAction(action) &&
+      !isCloseAction(action) &&
+      !(typeof action === 'string' && COLLATERAL_NEUTRAL_ACTIONS.has(action)) &&
+      !(typeof action === 'string' && COLLATERAL_DELTA_ACTIONS.has(action))
+    ) {
+      return { ok: false, reason: 'unknown_action' }
+    }
+    const size = num(row.size)
+    if (size === null || size < 0) return { ok: false, reason: 'missing_collateral_size' }
+    const px = num(row.collateralPriceUsd)
+    if (px === null || px <= 0) return { ok: false, reason: 'missing_collateral_price_usd' }
+    events.push({ id, ts, key: `${pair}#${collateralIndex ?? ''}#${tradeIndex}`, row, px, size })
+  }
+  events.sort((a, b) => a.id - b.id)
+
+  const open = new Map<string, number>()
+  const seen = new Set<string>()
+  let inferredOpeningPositions = 0
+  // Positions opened before the fetched horizon are held from its start.
+  for (const event of events) {
+    if (seen.has(event.key)) continue
+    seen.add(event.key)
+    const action = event.row.action as string
+    if (isOpenAction(action)) continue
+    let before: number
+    if (isCloseAction(action) || COLLATERAL_NEUTRAL_ACTIONS.has(action)) {
+      before = event.size
+    } else {
+      const delta = num(event.row.collateralDelta)
+      if (delta === null) return { ok: false, reason: 'missing_collateral_delta' }
+      before = event.size - delta
+    }
+    if (before < 0) return { ok: false, reason: 'negative_opening_collateral' }
+    open.set(event.key, before * event.px)
+    inferredOpeningPositions += 1
+  }
+
+  const total = () => {
+    let sum = 0
+    for (const usd of open.values()) sum += usd
+    return sum
+  }
+  const apply = (event: Event) => {
+    if (isCloseAction(event.row.action)) open.delete(event.key)
+    else open.set(event.key, event.size * event.px)
+  }
+
+  let index = 0
+  for (; index < events.length && events[index].ts < windowStartMs; index += 1) apply(events[index])
+  const openingUsd = total()
+  let peakUsd = openingUsd
+  for (; index < events.length; index += 1) {
+    apply(events[index])
+    peakUsd = Math.max(peakUsd, total())
+  }
+  return { ok: true, peakUsd, openingUsd, inferredOpeningPositions }
+}
+
 /** Closed positions newer than cursor whose opening event is not in the rows. */
 export function unmatchedGtradeCloseKeys(rows: unknown[], cursor: string | null): string[] {
   const cursorMs = cursor === null ? Number.NEGATIVE_INFINITY : Date.parse(cursor)
@@ -256,10 +390,39 @@ export function parseGtradeProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
     }
   }
 
-  // Tier-0 base-free risk: gTrade exposes NO capital base (ROI/AUM are NULL), so
-  // a percentage MDD isn't honestly derivable — but Sharpe/Sortino are, because
-  // the constant-capital base cancels out of mean/std (see series-risk.ts). MDD
-  // stays NULL. daily-approx provenance.
+  // ROI derived by us on peak open collateral (see header and #958). A basis
+  // the replay cannot fully account for, or a zero basis, leaves ROI NULL.
+  const basis: GtradeCapitalBasis =
+    metricsComplete && windowStart !== null
+      ? gtradePeakOpenCollateralUsd(replay.trades, windowStart)
+      : { ok: false, reason: incompleteReason ?? 'window_metrics_incomplete' }
+  let roi: number | null = null
+  let roiIncompleteReason: string | null = null
+  if (!basis.ok) roiIncompleteReason = basis.reason
+  else if (!(basis.peakUsd > 0)) roiIncompleteReason = 'zero_capital_basis'
+  else roi = Math.max(-ROI_PCT_CLAMP, Math.min(ROI_PCT_CLAMP, (pnl / basis.peakUsd) * 100))
+  const roiExtras: Record<string, unknown> = {
+    gtrade_roi_incomplete_reason: roiIncompleteReason,
+    ...(basis.ok
+      ? {
+          gtrade_peak_open_collateral_usd: basis.peakUsd,
+          gtrade_opening_collateral_usd: basis.openingUsd,
+          gtrade_inferred_opening_positions: basis.inferredOpeningPositions,
+        }
+      : {}),
+    ...(roi === null
+      ? {}
+      : {
+          roi_basis: GTRADE_ROI_BASIS,
+          roi_source: 'derived_by_arena',
+          pnl_includes_unrealized: false,
+        }),
+  }
+
+  // Tier-0 base-free risk: Sharpe/Sortino need no capital base, because a
+  // constant base cancels out of mean/std (see series-risk.ts). A percentage
+  // MDD needs an equity curve gTrade does not expose, so MDD stays NULL.
+  // daily-approx provenance.
   const ratios = metricsComplete
     ? ratiosFromCumulativePnl(cumPoints)
     : { sharpe: null, sortino: null, samples: 0 }
@@ -272,7 +435,7 @@ export function parseGtradeProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
     {
       timeframe: tf,
       asOf,
-      roi: null, // no capital basis exposed → NULL
+      roi, // derived by us: realized net PnL ÷ peak open collateral (#958)
       pnl: metricsComplete ? pnl : null,
       sharpe: metricsComplete ? ratios.sharpe : null,
       mdd: null, // needs a real equity base gTrade doesn't expose → honest NULL
@@ -304,6 +467,7 @@ export function parseGtradeProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
         gtrade_trades_oldest_event:
           replay.oldestTimeMs === null ? null : new Date(replay.oldestTimeMs).toISOString(),
         ...(metricsComplete ? { pnl_basis: 'sum_pnl_net_usd', ...riskExtras } : {}),
+        ...roiExtras,
         lifetime_volume: lifetime ? num(lifetime.totalVolume) : null,
         lifetime_trades: lifetime ? num(lifetime.totalTrades) : null,
         lifetime_win_rate: lifetime ? num(lifetime.winRate) : null,
