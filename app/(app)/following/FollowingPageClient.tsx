@@ -837,7 +837,9 @@ export default function FollowingPageClient({ embedded = false }: { embedded?: b
                           )}
                           {isFiniteMetric(item.followers) && (
                             <Text size="xs" color="tertiary">
-                              {t('copiers')}: {item.followers.toLocaleString('en-US')}
+                              {/* `followers` is Arena's own follow count (applyArenaFollowers),
+                                  not the exchange copier count. */}
+                              {t('arenaFollowers')}: {item.followers.toLocaleString('en-US')}
                             </Text>
                           )}
                         </Box>
