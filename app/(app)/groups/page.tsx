@@ -12,6 +12,7 @@ import { tokens } from '@/lib/design-tokens'
 import { Box } from '@/app/components/base'
 import { BASE_URL } from '@/lib/constants/urls'
 import { ARENA_BOT_PUBLICATION_CACHE_EPOCH } from '@/lib/data/arena-bot-publication-policy'
+import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 
 export const metadata: Metadata = {
   title: 'Trading Groups & Community',
@@ -67,6 +68,10 @@ export async function loadRecommendedGroupsSSR() {
   const { data, error } = await supabase
     .from('groups')
     .select('id, name, name_en, avatar_url, member_count, description')
+    // The admin client bypasses RLS: without these two predicates a dissolved
+    // or private group could be cached into the public first paint.
+    .is('dissolved_at', null)
+    .in('visibility', [...DISCOVERABLE_GROUP_VISIBILITIES])
     .order('member_count', { ascending: false })
     .limit(8)
   if (error) throw new Error(error.message)
@@ -76,7 +81,7 @@ export async function loadRecommendedGroupsSSR() {
 const getRecommendedGroups = unstable_cache(
   loadRecommendedGroupsSSR,
   // Do not reuse empty values cached by the former fail-soft loader.
-  ['groups-recommended-groups-v2'],
+  ['groups-recommended-groups-v3'],
   { revalidate: 600, tags: ['groups'] }
 )
 

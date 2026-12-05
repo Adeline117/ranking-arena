@@ -35,7 +35,9 @@ describe('content recommendation service audience boundary', () => {
     expect(route).toContain(".rpc('recommend_groups_for_user'")
     expect(route.match(/\.is\('dissolved_at', null\)/g)).toHaveLength(2)
     expect(route.match(/\.in\('visibility'/g)).toHaveLength(2)
-    expect(route).toContain("const DISCOVERABLE_GROUP_VISIBILITIES = ['open', 'apply']")
+    expect(route).toContain(
+      "import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'"
+    )
 
     const groupBranch = route.indexOf("if (contentType === 'group')")
     const anonymousPostCache = route.indexOf('rec:content:v2:candidates:anon:')
