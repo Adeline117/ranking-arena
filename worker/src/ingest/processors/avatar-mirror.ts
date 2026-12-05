@@ -107,6 +107,11 @@ function boundedInt(raw: string | undefined, fallback: number, max: number): num
  * `public.public_ranked_leaderboard` is the same view the website reads, so
  * "published" means exactly what visitors can see. Each season is read
  * through its (season_id, rank) index with a hard LIMIT.
+ *
+ * The board's `source` is the public name, which for many sources is
+ * arena.sources.meta.legacy_platform rather than the slug (gate_futures is
+ * published as gateio, bybit_copytrade as bybit, ...). Joining on the slug
+ * alone would silently skip every such source.
  */
 export const AVATAR_MIRROR_CANDIDATES_SQL = `
 WITH board AS (
@@ -136,7 +141,8 @@ SELECT t.id,
        t.avatar_url_origin,
        b.best_rank
   FROM best b
-  JOIN arena.sources s ON s.slug = b.source
+  JOIN arena.sources s
+    ON COALESCE(NULLIF(pg_catalog.btrim(s.meta->>'legacy_platform'), ''), s.slug) = b.source
   JOIN arena.traders t
     ON t.source_id = s.id
    AND t.exchange_trader_id = b.source_trader_id

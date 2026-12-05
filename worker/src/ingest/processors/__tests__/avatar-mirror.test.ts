@@ -137,6 +137,17 @@ describe('board candidate SQL', () => {
     expect(sql).toContain('make_interval(hours => $2::int)')
     expect(sql).toMatch(/ORDER BY b\.best_rank, t\.id\s*$/)
   })
+
+  it('matches the board by public source name, not only by slug', () => {
+    // gate_futures is published as gateio, bybit_copytrade as bybit, ...: the
+    // public name is meta.legacy_platform when set. A slug-only join would
+    // never mirror those sources.
+    const sql = AVATAR_MIRROR_CANDIDATES_SQL
+    expect(sql).toContain(
+      "COALESCE(NULLIF(pg_catalog.btrim(s.meta->>'legacy_platform'), ''), s.slug) = b.source"
+    )
+    expect(sql).not.toMatch(/ON s\.slug = b\.source/)
+  })
 })
 
 describe('runAvatarMirror', () => {
