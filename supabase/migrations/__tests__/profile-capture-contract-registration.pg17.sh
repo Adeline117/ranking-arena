@@ -18,6 +18,8 @@
 #                  register-mexc-profile-capture-contract-v2.pg17.sh)
 #   20261204194819 register_mexc_profile_capture_contract_v3 (its own proof is
 #                  register-mexc-profile-capture-contract-v3.pg17.sh)
+#   20261204200352 register_gate_futures_profile_capture_contract (its own proof
+#                  is register-gate-futures-profile-capture-contract.pg17.sh)
 #
 # Proves:
 #   order    - the registration refuses to run before the ledger;
@@ -52,6 +54,7 @@ REGISTER_BTCC_OKX=20261128180606_register_btcc_okx_profile_capture_contracts.sql
 REGISTER_MEXC=20261201102006_register_mexc_profile_capture_contract.sql
 REGISTER_MEXC_V2=20261204140109_register_mexc_profile_capture_contract_v2.sql
 REGISTER_MEXC_V3=20261204194819_register_mexc_profile_capture_contract_v3.sql
+REGISTER_GATE=20261204200352_register_gate_futures_profile_capture_contract.sql
 
 for executable in initdb pg_ctl psql; do
   if [[ ! -x "$PG_BIN/$executable" ]]; then
@@ -177,7 +180,8 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status) VALUES
   (8, 'bitget_cfd', 'bitget', 'active'),
   (9, 'btcc_futures', 'btcc', 'active'),
   (10, 'okx_futures', 'okx', 'active'),
-  (12, 'mexc_futures', 'mexc', 'active');
+  (12, 'mexc_futures', 'mexc', 'active'),
+  (13, 'gate_futures', 'gate', 'active');
 INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
   (11, 'okx_spot', 'okx', 'active', 'spot');
 INSERT INTO arena.traders (id, source_id, exchange_trader_id)
@@ -238,6 +242,13 @@ psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC"
 # @3, so the database holds the whole code registry only after both.
 psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC_V2"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC_V3"
+# gate_futures by 20261204200352 (proved in
+# register-gate-futures-profile-capture-contract.pg17.sh).
+expect_failure_in postgres 'gate_futures has no contract before its own registration' \
+  'is not registered for source' \
+  "SELECT arena.start_profile_acquisition_attempt(gen_random_uuid(), 13, 1300, 30,
+     'gate_futures-profile-capture@1', repeat('a', 64), NULL)"
+psql_in postgres -f "$MIGRATIONS/$REGISTER_GATE"
 
 # ---------------------------------------------------------------------------
 # exact: the registered rows are the code registry, field by field.

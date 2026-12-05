@@ -649,6 +649,10 @@ SELECT
   ARRAY(SELECT value::smallint FROM jsonb_array_elements_text(item->'timeframes') WITH ORDINALITY AS t(value, ord) ORDER BY ord) AS timeframes,
   ARRAY(SELECT value FROM jsonb_array_elements_text(item->'attestable_metrics') WITH ORDINALITY AS m(value, ord) ORDER BY ord) AS attestable_metrics
 FROM jsonb_array_elements(:'registry'::jsonb) AS item;
+-- gate_futures is registered later (20261204200352, proved in
+-- register-gate-futures-profile-capture-contract.pg17.sh); this fixture has no
+-- such source, so its code registry row is out of scope here.
+DELETE FROM code_registry WHERE source_slug = 'gate_futures';
 
 CREATE TEMPORARY TABLE registered AS
 SELECT source.slug AS source_slug, contract.capture_contract, contract.contract_sha256,
