@@ -650,6 +650,11 @@ SELECT
   ARRAY(SELECT value FROM jsonb_array_elements_text(item->'attestable_metrics') WITH ORDINALITY AS m(value, ord) ORDER BY ord) AS attestable_metrics
 FROM jsonb_array_elements(:'registry'::jsonb) AS item;
 
+-- bitget_bots_futures / bitget_bots_spot are registered later (20261204201842,
+-- proved in register-bitget-bots-profile-capture-contracts.pg17.sh); this
+-- database stops at the mexc_futures @3 registration.
+DELETE FROM code_registry WHERE source_slug IN ('bitget_bots_futures', 'bitget_bots_spot');
+
 CREATE TEMPORARY TABLE registered AS
 SELECT source.slug AS source_slug, contract.capture_contract, contract.contract_sha256,
        contract.timeframes, contract.attestable_metrics

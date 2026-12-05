@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 
 const groupDirectoryQuery = jest.fn()
+const groupDirectoryFilters = jest.fn()
 
 jest.mock('next/cache', () => ({
   unstable_cache: (loader: (...args: unknown[]) => unknown) => loader,
@@ -18,9 +19,19 @@ jest.mock('@/lib/supabase/server', () => ({
   getSupabaseAdmin: () => ({
     from: () => ({
       select: () => ({
-        order: () => ({
-          limit: (...args: unknown[]) => groupDirectoryQuery(...args),
-        }),
+        is: (...isArgs: unknown[]) => {
+          groupDirectoryFilters('is', ...isArgs)
+          return {
+            in: (...inArgs: unknown[]) => {
+              groupDirectoryFilters('in', ...inArgs)
+              return {
+                order: () => ({
+                  limit: (...args: unknown[]) => groupDirectoryQuery(...args),
+                }),
+              }
+            },
+          }
+        },
       }),
     }),
   }),
@@ -74,5 +85,16 @@ describe('groups recommended-list SSR state', () => {
       initialGroups: [],
       initialGroupsStatus: 'success',
     })
+  })
+
+  it('seeds only discoverable groups: not dissolved, open or apply', async () => {
+    groupDirectoryQuery.mockResolvedValue({ data: [], error: null })
+
+    await loadRecommendedGroupsSSR()
+
+    expect(groupDirectoryFilters.mock.calls).toEqual([
+      ['is', 'dissolved_at', null],
+      ['in', 'visibility', ['open', 'apply']],
+    ])
   })
 })

@@ -16,6 +16,7 @@ import SidebarCard from './SidebarCard'
 import { useDeferredKey } from '@/lib/hooks/useDeferredKey'
 import { getCsrfHeaders } from '@/lib/api/client'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
+import { postEngagement } from '@/lib/posts/hot-rank'
 
 type HotPost = {
   id: string
@@ -28,6 +29,19 @@ type HotPost = {
   author_avatar_url: string | null
   created_at: string
   translated?: boolean
+}
+
+/** The fields this card reads from a GET /api/posts row. */
+type HotPostRow = {
+  id: string
+  title?: string | null
+  content?: string | null
+  like_count?: number | null
+  comment_count?: number | null
+  repost_count?: number | null
+  author_handle?: string | null
+  author_avatar_url?: string | null
+  created_at: string
 }
 
 function HotTag({ score }: { score: number }) {
@@ -75,26 +89,22 @@ function HotTag({ score }: { score: number }) {
 }
 
 async function fetchHotPosts(_key: string, limit: number, targetLang?: string): Promise<HotPost[]> {
-  const supabase = await getSb()
-  const { data } = await supabase
-    .from('posts')
-    .select(
-      'id, title, content, hot_score, like_count, comment_count, created_at, author_handle, author_avatar_url'
-    )
-    .gt('hot_score', 0)
-    .eq('status', 'active')
-    .order('hot_score', { ascending: false })
-    .limit(limit)
+  // Same server feed as /hot: ranked by lib/posts/hot-rank from live counters,
+  // audience-filtered, with the author's current avatar. A failed request
+  // throws so the card shows its retry state instead of an empty list.
+  const res = await fetch(`/api/posts?sort_by=hot_score&sort_order=desc&limit=${limit}`)
+  if (!res.ok) throw new Error(`Hot discussions request failed (${res.status})`)
+  const json: { posts?: unknown; data?: { posts?: unknown } } = await res.json()
+  const rows = json.posts ?? json.data?.posts
+  if (!Array.isArray(rows)) throw new Error('Hot discussions response carried no posts array')
 
-  if (!data) return []
-
-  const posts: HotPost[] = data.map((p) => ({
+  const posts: HotPost[] = rows.map((p: HotPostRow) => ({
     id: p.id,
-    title: p.title,
-    content: p.content,
-    hot_score: p.hot_score,
-    like_count: p.like_count,
-    comment_count: p.comment_count,
+    title: p.title ?? null,
+    content: p.content ?? '',
+    hot_score: postEngagement(p),
+    like_count: p.like_count ?? 0,
+    comment_count: p.comment_count ?? 0,
     created_at: p.created_at,
     author_handle: p.author_handle || null,
     author_avatar_url: p.author_avatar_url || null,
@@ -103,6 +113,7 @@ async function fetchHotPosts(_key: string, limit: number, targetLang?: string): 
 
   // If viewing in non-source language, fetch translations from cache
   if (targetLang) {
+    const supabase = await getSb()
     const postIds = posts.map((p: HotPost) => p.id)
     const { data: titleCache } = await supabase
       .from('translation_cache')

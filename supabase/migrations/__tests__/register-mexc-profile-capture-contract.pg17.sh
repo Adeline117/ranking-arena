@@ -277,7 +277,9 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type,
    '{"legacy_platform": "mexc"}'),
   (23, 'btcc_futures', 'btcc', 'active', 'futures', '{30}', '{7,90}', '{"legacy_platform": "btcc"}'),
   (34, 'okx_futures', 'okx', 'active', 'futures', '{90}', '{7,30}', '{}'),
-  (35, 'okx_spot', 'okx', 'active', 'spot', '{90}', '{7,30}', '{}');
+  (35, 'okx_spot', 'okx', 'active', 'spot', '{90}', '{7,30}', '{}'),
+  (40, 'bitget_bots_futures', 'bitget_bots', 'active', 'futures', '{30}', '{}', '{}'),
+  (41, 'bitget_bots_spot', 'bitget_bots', 'active', 'spot', '{30}', '{}', '{}');
 INSERT INTO arena.leaderboard_capture_contracts
 SELECT id, adapter_slug, 'arena.ingest.leaderboard-acquisition-manifest@3',
        'arena.ingest.leaderboard-acquisition-attempt-binding@1', true
@@ -376,6 +378,10 @@ psql_in template1 -c 'CREATE DATABASE registered TEMPLATE postgres'
 # registered row is the code registry, field by field. (The code registry's
 # mexc_futures entry is @3 since #953; @2 and @3 are proved in their own scripts.)
 # ---------------------------------------------------------------------------
+# bitget_bots_futures / bitget_bots_spot @1 by 20261204201842 (proved in
+# register-bitget-bots-profile-capture-contracts.pg17.sh): the code registry
+# holds them, so the database holds the whole code registry only after it.
+psql_in postgres -f "$MIGRATIONS/20261204201842_register_bitget_bots_profile_capture_contracts.sql"
 REGISTRY_JSON="$(cd "$ROOT_DIR" && npx --no-install tsx -e '
 const {
   PROFILE_CAPTURE_CONTRACTS,
@@ -459,7 +465,7 @@ echo 'register-mexc-profile-capture-contract.pg17: order and exact registration 
 expect_failure_in postgres 'a replay is refused' \
   'source mexc_futures already has a registered profile capture contract' \
   "\\i $MIGRATIONS/$REGISTER"
-expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 11
+expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 13
 
 clone() {
   psql_in template1 -c "CREATE DATABASE $1 TEMPLATE pre_registration"
@@ -697,7 +703,7 @@ echo 'register-mexc-profile-capture-contract.pg17: 7D and 90D profile writes are
 expect_failure_in postgres 'the rollback refuses while attempts cite the contract' \
   'profile attempts cite mexc_futures-profile-capture@1' \
   "\\i $ROLLBACKS/$ROLLBACK"
-expect_count 'a refused rollback changed the registry' "$(registered_count postgres)" 11
+expect_count 'a refused rollback changed the registry' "$(registered_count postgres)" 13
 
 psql_in registered -f "$ROLLBACKS/$ROLLBACK"
 expect_count 'rollback leaves the other contracts' "$(registered_count registered)" 10
