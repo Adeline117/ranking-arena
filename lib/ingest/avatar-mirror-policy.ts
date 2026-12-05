@@ -13,7 +13,8 @@ import { sniffImage, type SniffedImageKind } from '@/lib/utils/image-magic-bytes
  * observed as the avatar host in a checked-in adapter fixture
  * (lib/ingest/adapters/**). Matching is by exact hostname: no suffix or
  * substring match, so `public.bnbstatic.com.evil.test` and other subdomains
- * are rejected. Add a host here only together with fixture evidence.
+ * are rejected. Add a host here only together with fixture evidence or a
+ * host the job itself reported in `skippedHosts` for published traders.
  */
 export const AVATAR_MIRROR_ALLOWED_HOSTS: ReadonlySet<string> = new Set([
   // Binance
@@ -21,6 +22,10 @@ export const AVATAR_MIRROR_ALLOWED_HOSTS: ReadonlySet<string> = new Set([
   'bin.bnbstatic.com',
   'public.nftstatic.com',
   'public.tylhh.net',
+  // Seen on the live boards (first production run, 2026-12-05, #951): older
+  // Binance avatar storage and its preset portraits.
+  'public-1306379396.file.myqcloud.com',
+  'static.bscdnweb.com',
   // MEXC
   'public.mocortech.com',
   // Bybit
@@ -32,6 +37,7 @@ export const AVATAR_MIRROR_ALLOWED_HOSTS: ReadonlySet<string> = new Set([
   'static.okx.com',
   // Gate
   'gavatar.staticimgs.com',
+  'img.gatenft.io',
   // KuCoin
   'assets.staticimg.com',
   // HTX
@@ -40,6 +46,10 @@ export const AVATAR_MIRROR_ALLOWED_HOSTS: ReadonlySet<string> = new Set([
   'file.coinexstatic.com',
   // Bitunix
   'img.bitunix.com',
+  // Blofin
+  's2.blofin.com',
+  // LBank
+  'www.lbank.com',
   // Others observed in fixtures
   'a.static-global.com',
   'static-app.bb-os.com',
@@ -74,6 +84,8 @@ const DEFAULT_AVATAR_MARKERS = [
   'deadpool/image-',
   // Bitunix default portraits (their spelling)
   'masert_avatar_',
+  // Blofin default portraits (default1.png ... under /user/img/)
+  '/user/img/default',
 ] as const
 
 export function isExchangeDefaultAvatarUrl(rawUrl: string): boolean {
