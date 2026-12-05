@@ -6,6 +6,7 @@
 // without a fixture returns an empty list, which is what an empty table returns
 // and what the app must already survive. Each period has its own trader names
 // so a test can prove that switching period really changed the data.
+import { randomUUID } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
@@ -493,7 +494,7 @@ export function queryRelation(rows, searchParams) {
 }
 
 // Relations a test can write to. Everything else accepts a write and forgets it.
-const WRITABLE_RELATIONS = new Set(['trader_watchlist'])
+const WRITABLE_RELATIONS = new Set(['trader_watchlist', 'posts'])
 
 export function startFakeSupabase({ port = 54399, log } = {}) {
   const stored = new Map([...WRITABLE_RELATIONS].map((relation) => [relation, []]))
@@ -606,6 +607,22 @@ export function startFakeSupabase({ port = 54399, log } = {}) {
         return send(200, queryRelation(walletClaimChallenges, url.searchParams))
       }
     }
+    if (rest && rest[1] === 'posts' && req.method === 'POST') {
+      // Like PostgREST with `Prefer: return=representation`: answer the stored
+      // row(s), as one object when the client asked for `.single()`.
+      return readBody((body) => {
+        const created = [body].flat().map((row) => ({
+          id: randomUUID(),
+          created_at: new Date().toISOString(),
+          status: 'active',
+          deleted_at: null,
+          ...row,
+        }))
+        stored.get('posts').push(...created)
+        const wantsObject = (req.headers.accept ?? '').includes('vnd.pgrst.object')
+        send(201, wantsObject ? created[0] : created)
+      })
+    }
     if (rest && stored.has(rest[1])) {
       const rows = stored.get(rest[1])
       if (req.method === 'POST') {
@@ -650,7 +667,15 @@ export function startFakeSupabase({ port = 54399, log } = {}) {
       const op = Array.isArray(command) ? String(command[0]).toUpperCase() : ''
       const rateLimitResult = rateLimitRedis(op, command)
       if (rateLimitResult !== undefined) return { result: rateLimitResult }
-      return op === 'SET' ? { result: 'OK' } : { result: null }
+      if (op === 'SET') return { result: 'OK' }
+      // An empty Redis answers a key scan with cursor 0 and no keys, not null.
+      // The app destructures the reply (`[cursor, keys]`); null made a
+      // pattern delete throw, which flips the app into "Redis DOWN" and turns
+      // every fail-close rate limit after it into a 503.
+      if (op === 'SCAN') return { result: ['0', []] }
+      if (op === 'KEYS') return { result: [] }
+      if (op === 'DEL' || op === 'UNLINK') return { result: 0 }
+      return { result: null }
     }
     if (scenario === 'cache-unavailable' && url.pathname.startsWith('/upstash')) {
       return readBody(() => send(500, { error: 'e2e scenario: cache unavailable' }))
