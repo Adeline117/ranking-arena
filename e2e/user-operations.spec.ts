@@ -289,25 +289,6 @@ test.describe('Report API', () => {
 })
 
 // ═══════════════════════════════════════════════
-// 14. AVOID LIST
-// ═══════════════════════════════════════════════
-
-test.describe('Avoid List API', () => {
-  test('GET avoid list is public', async ({ request }) => {
-    const res = await request.get(`${BASE_URL}/api/avoid-list?limit=5`)
-    // 200 OK, 429 rate limited, or 500 if avoid_votes table not migrated
-    expect(res.status()).toBeGreaterThanOrEqual(200)
-  })
-
-  test('POST without auth returns 401', async ({ request }) => {
-    const res = await request.post(`${BASE_URL}/api/avoid-list`, {
-      data: { trader_id: 'test', source: 'binance_futures', reason_type: 'loss' },
-    })
-    expectClientError(res.status())
-  })
-})
-
-// ═══════════════════════════════════════════════
 // 15. SUBSCRIPTION / STRIPE
 // ═══════════════════════════════════════════════
 
@@ -352,17 +333,6 @@ test.describe('Retired Wallet Verify API', () => {
     const res = await request.post(`${BASE_URL}/api/traders/claim/verify-wallet`, {
       data: { message: 'test', signature: '0x123', platform: 'hyperliquid' },
     })
-    expectClientError(res.status())
-  })
-})
-
-// ═══════════════════════════════════════════════
-// 18. COLLECTIONS
-// ═══════════════════════════════════════════════
-
-test.describe('Collections API', () => {
-  test('GET without auth returns 401', async ({ request }) => {
-    const res = await request.get(`${BASE_URL}/api/collections`)
     expectClientError(res.status())
   })
 })

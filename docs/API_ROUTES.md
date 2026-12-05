@@ -157,7 +157,6 @@ UI/read RPC、adapter 与未列 writer 不在此 worker boundary 内。
 | `/api/avatar`                                          | GET      | V1 匿名 fixed `410` source hold；三层 `no-store`，不解析 query/DNS/fetch/logging                                                                                      | 否   |
 | `/api/v1/avatar`                                       | GET      | rewrite alias → `/api/avatar`；同一 V1 匿名 fixed `410`/三层 `no-store` source hold                                                                                   | 否   |
 | `/api/upload-profile-image`                            | POST     | 上传已认证用户的资料图片                                                                                                                                              | 是   |
-| `/api/avoid-list`                                      | GET/POST | 屏蔽列表管理                                                                                                                                                          | 是   |
 | `/api/referral`                                        | GET/POST | V1 auth-first hold；无认证 401，认证后固定 410 `REFERRAL_PROGRAM_NOT_PUBLISHED`，三层 `no-store`；不解析 endpoint query/body、不限流、不读取/生成推荐码或读写推荐记录 | 是   |
 | `/api/referral/apply`                                  | POST     | V1 auth-first hold；无认证 401，认证后固定 410 `REFERRAL_PROGRAM_NOT_PUBLISHED`，三层 `no-store`；不解析 body、不限流、不写 attribution/reward 或推荐记录             | 是   |
 
