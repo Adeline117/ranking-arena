@@ -824,6 +824,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:okx-web3-solana-live-board-pg17
 
+      - name: Prove the gate live board exhaustion registration
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:gate-live-board-pg17
+
       - name: Prove the hyperliquid board capture registration
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
