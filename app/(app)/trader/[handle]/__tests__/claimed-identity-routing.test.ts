@@ -42,9 +42,11 @@ describe('claimed trader routing contract', () => {
     expect(overview).toContain('currentData={verifiedTraderProfile ?? {}}')
     expect(overview).not.toContain('currentData={{}}')
 
+    // The claim-status route matches every spelling of the board (behaviour
+    // covered in app/api/traders/claim/status/__tests__/route.test.ts).
+    expect(traderDetailRoute).toContain(".eq('source', source)")
     for (const exactProfileRead of [claimStatusRoute, traderDetailRoute]) {
       expect(exactProfileRead).toContain(".eq('trader_id', traderId)")
-      expect(exactProfileRead).toContain(".eq('source', source)")
       expect(exactProfileRead).toContain('trader_id: traderId')
       expect(exactProfileRead).toContain('source,')
       expect(exactProfileRead).toContain('display_name: verified.display_name')
