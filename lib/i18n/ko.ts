@@ -5555,6 +5555,12 @@ const ko = {
   recordProvenanceUnknown: '알 수 없음',
   derivedBoardBadge: '파생 데이터',
   derivedBoardTooltip: '프로필 데이터에서 파생 — 최근 랭크된 트레이더로 범위가 제한됩니다.',
+  fieldNotProvidedBySource: '이 거래소에서 제공하지 않음',
+  fieldNotProvidedBySourceTip:
+    '거래소가 이 수치를 공개하지 않아 비어 있습니다. Arena의 수집 누락이 아닙니다.',
+  fieldNotPerWindowBySource: '기간별 값은 제공하지 않음',
+  fieldNotPerWindowBySourceTip:
+    '거래소가 7·30·90일 기준이 아닌 누적 값 하나만 공개하므로 선택한 기간으로 표시할 수 없습니다.',
   tfNotProvided: '이 거래소에서는 제공되지 않습니다',
   tfInception: '생성 이후',
   moduleDataPending: '상세 데이터 로딩 중 — 잠시 후 새로고침하세요.',

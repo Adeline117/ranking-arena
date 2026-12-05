@@ -5618,6 +5618,12 @@ const en = {
     'This trader runs {count} copy-trading portfolios. The best-ranked one is shown here.',
   derivedBoardBadge: 'Derived',
   derivedBoardTooltip: 'Derived from profile data — coverage limited to recently ranked traders.',
+  fieldNotProvidedBySource: 'Not provided by this exchange',
+  fieldNotProvidedBySourceTip:
+    'The exchange does not publish this figure, so it is blank here. It is not missing from Arena.',
+  fieldNotPerWindowBySource: 'No per-period value on this exchange',
+  fieldNotPerWindowBySourceTip:
+    'The exchange publishes a single all-time figure, not one for 7, 30 or 90 days, so it cannot be shown for the selected period.',
   tfNotProvided: 'Not provided by this exchange',
   tfInception: 'Inception',
   moduleDataPending: 'Detailed data is loading — refresh in a moment.',

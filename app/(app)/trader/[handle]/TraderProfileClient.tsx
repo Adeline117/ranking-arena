@@ -1639,6 +1639,7 @@ export default function TraderProfileClient({
         {!suppressAccountMetrics && (
           <TraderHeadlineMetrics
             exchange={headerExchangeName}
+            platform={visibleSource}
             windowLabel={(headerAccountMetrics.headlineWindow ?? '90d').toUpperCase()}
             arenaScore={
               headerScoreState === 'scored' && !headerIdleWindow
