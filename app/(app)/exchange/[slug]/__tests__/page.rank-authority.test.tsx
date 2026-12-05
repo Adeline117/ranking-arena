@@ -388,8 +388,10 @@ describe('exchange landing page shows the rank within the exchange (#694)', () =
     const headers = collect(table, 'th')
     const cells = collect(findElementByType(page, 'tbody'), 'td')
 
+    // #933: the rank header carries its full label (hidden on a phone) plus
+    // the short "#" a phone shows, and keeps the full label for screen readers.
     expect(headers.map((th) => collectText(th))).toEqual([
-      'exchangePageColRank',
+      'exchangePageColRank#',
       'exchangePageColTrader',
       'exchangePageColScore',
       'exchangePageColRoi',
@@ -399,6 +401,9 @@ describe('exchange landing page shows the rank within the exchange (#694)', () =
     expect(headers.map(phoneHidden)).toEqual([false, false, false, false, true])
     expect(cells.map(phoneHidden)).toEqual([false, false, false, false, true])
     expect(collectText(cells[4])).toBe('+1.0K USDT')
+    expect((headers[0].props as { 'aria-label'?: string })['aria-label']).toBe(
+      'exchangePageColRank'
+    )
   })
 })
 
