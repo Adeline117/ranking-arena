@@ -32,8 +32,16 @@ export function sourceFieldGapNote(
 }
 
 export const SOURCE_FIELD_GAP_NOTE_KEYS: Readonly<
-  Record<SourceFieldGapNote, { label: string; tip: string }>
+  Record<SourceFieldGapNote, { label: string; short: string; tip: string }>
 > = Object.freeze({
-  not_provided: { label: 'fieldNotProvidedBySource', tip: 'fieldNotProvidedBySourceTip' },
-  not_per_window: { label: 'fieldNotPerWindowBySource', tip: 'fieldNotPerWindowBySourceTip' },
+  not_provided: {
+    label: 'fieldNotProvidedBySource',
+    short: 'fieldNotProvidedShort',
+    tip: 'fieldNotProvidedBySourceTip',
+  },
+  not_per_window: {
+    label: 'fieldNotPerWindowBySource',
+    short: 'fieldNotPerWindowShort',
+    tip: 'fieldNotPerWindowBySourceTip',
+  },
 })

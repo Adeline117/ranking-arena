@@ -66,6 +66,13 @@ export const NA_DASH_STYLE: React.CSSProperties = {
   color: TRADER_TEXT_TERTIARY,
   opacity: 0.4,
 }
+/** "The exchange does not publish this" label: readable text, not a faded dash. */
+export const NA_LABEL_STYLE: React.CSSProperties = {
+  fontSize: tokens.typography.fontSize.xs,
+  color: TRADER_TEXT_TERTIARY,
+  whiteSpace: 'nowrap',
+  cursor: 'help',
+}
 /** Confirmed zero-trade wallet (trades_count === 0): gains come from held
  *  positions, so win% is undefined BY DESIGN — a labeled chip, not a dash. */
 export const HOLDER_CHIP_STYLE: React.CSSProperties = {

@@ -2063,8 +2063,8 @@ const ja = {
   winRateShort: '勝率',
   sharpeNotAvailable: 'この取引所ではシャープレシオのデータがありません',
   comingSoon: '近日公開',
-  drawdownNotAvailable: 'この取引所ではドローダウンデータがありません',
-  winRateNotAvailable: 'この取引所では勝率データがありません',
+  drawdownNotAvailable: 'このトレーダーのドローダウンはまだありません',
+  winRateNotAvailable: 'このトレーダーの勝率はまだありません',
   idleWindowTailHidden: 'この期間に取引のないアカウントがあと {count} 件',
   idleWindowShow: '表示',
   idleWindowHide: 'この期間に取引のないアカウントを隠す',
@@ -5318,6 +5318,8 @@ const ja = {
   derivedBoardBadge: '派生データ',
   derivedBoardTooltip:
     'プロフィールデータから派生 — 対象は最近ランクインしたトレーダーに限られます。',
+  fieldNotProvidedShort: '非公開',
+  fieldNotPerWindowShort: '期間別なし',
   fieldNotProvidedBySource: 'この取引所では非公開',
   fieldNotProvidedBySourceTip:
     '取引所がこの数値を公開していないため空欄です。Arena の取得漏れではありません。',
