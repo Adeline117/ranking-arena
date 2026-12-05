@@ -337,6 +337,29 @@ describe('runRawRetention', () => {
       expect(scanCalls('scan_raw_storage_orphans')).toBe(2)
     })
 
+    it('orphan page timeout in delete mode still runs the extra pointer GC (#941)', async () => {
+      fakeDb({ deleteEnabled: true, endlessOrphanPages: true })
+      failScan(
+        'scan_raw_storage_orphans',
+        pgError('57014', 'canceling statement due to statement timeout')
+      )
+      mockCleanup.mockResolvedValueOnce(500).mockResolvedValueOnce(0)
+      const report = await runRawRetention({ env: { [RAW_RETENTION_DELETE_ENV]: '1' } })
+      expect(report).toMatchObject({
+        mode: 'delete',
+        stopped_on_timeout: true,
+        stopped_on: { scan: 'orphan', sqlstate: '57014' },
+        // The orphan queue is not drained after its own scan stopped...
+        orphan_gc_removed: 0,
+        // ...but the pointer GC, a different relation, still runs.
+        pointer_gc_batches: 2,
+        pointer_gc_removed: 500,
+        gc_stopped_by: 'drained',
+      })
+      expect(mockCleanup).toHaveBeenCalledTimes(2)
+      expect(mockRemove).not.toHaveBeenCalled()
+    })
+
     it('any other page error still fails the step and discards the connection', async () => {
       fakeDb({ pointerPage: { page_rows: 5000, pass_complete: false } })
       failScan('scan_raw_pointer_retention', pgError('42501', 'permission denied'))

@@ -481,7 +481,11 @@ export async function runRawRetention(
   // Each call is bounded on its own (500 pointers, one Storage remove); the
   // loop stops on its own budget, its batch backstop, or the first empty call
   // (nothing left in scope, or another node holds the GC advisory lock).
-  if (report.mode === 'delete' && !report.stopped_on_timeout) {
+  // Only a stopped POINTER scan skips them (that table is what they delete
+  // from). An orphan-scan timeout is about storage.objects, a different
+  // relation: it used to skip these too, and since the orphan scan's first
+  // page times out on every run, the pointer backlog never drained (#941).
+  if (report.mode === 'delete' && report.stopped_on?.scan !== 'pointer') {
     report.gc_stopped_by = 'drained'
     for (;;) {
       if (report.pointer_gc_batches >= maxPointerBatches) {
