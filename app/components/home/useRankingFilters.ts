@@ -16,6 +16,8 @@ import { isPublicRankingSourceQuarantined } from '@/lib/rankings/publication-pol
 import { type PresetId, PRESETS, isValidPresetId } from '../ranking/FilterPresets'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { getCsrfHeaders } from '@/lib/api/client'
+import { logger } from '@/lib/logger'
+import { readSavedFilter, readSavedFilterList } from './saved-filters-response'
 import { trackEvent } from '@/lib/analytics/track'
 import type { SortColumn, SortDir } from '../ranking/RankingTableTypes'
 import { leaderboardFilterQuery } from '@/lib/rankings/leaderboard-filters'
@@ -280,7 +282,13 @@ export function useRankingFilters({
   const { language, t } = useLanguage()
   const { isFeaturesUnlocked, isLoading: premiumLoading } = useSubscription()
   const isPro = isFeaturesUnlocked
-  const { getAuthHeaders } = useAuthSession()
+  const { getAuthHeaders, isLoggedIn } = useAuthSession()
+  // The saved-filter read below must re-run on login, not on every render:
+  // read the headers through a ref and key the effect on the login state.
+  const getAuthHeadersRef = useRef(getAuthHeaders)
+  useEffect(() => {
+    getAuthHeadersRef.current = getAuthHeaders
+  }, [getAuthHeaders])
 
   // State
   const [category, setCategoryRaw] = useState<CategoryType>('all')
@@ -865,6 +873,33 @@ export function useRankingFilters({
     [syncStateToUrl]
   )
 
+  // Load the viewer's saved filters when the advanced panel opens. Without
+  // this read a saved filter vanished on the next page load.
+  useEffect(() => {
+    if (!showAdvancedFilter) return
+    const authHeaders = getAuthHeadersRef.current()
+    if (!authHeaders) return
+    let cancelled = false
+    fetch('/api/saved-filters', { headers: authHeaders })
+      .then(async (res) => {
+        if (cancelled) return
+        // 403 = the viewer's plan has no saved filters; the list stays empty.
+        if (res.status === 403) return
+        if (!res.ok) {
+          logger.error('[saved-filters] list request failed', { status: res.status })
+          return
+        }
+        const filters = readSavedFilterList(await res.json())
+        if (!cancelled) setSavedFilters(filters)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) logger.error('[saved-filters] list request failed', error)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [showAdvancedFilter, isLoggedIn])
+
   // Saved filter handlers
   const handleSaveFilter = async (name: string, description?: string) => {
     const authHeaders = getAuthHeaders()
@@ -883,8 +918,14 @@ export function useRankingFilters({
         body: JSON.stringify({ name, description, filter_config: filterConfig }),
       })
       if (res.ok) {
-        const data = await res.json()
-        setSavedFilters((prev) => [...prev, data.filter])
+        const saved = readSavedFilter(await res.json())
+        if (!saved) {
+          // 2xx without a filter row is a contract break, not a successful save.
+          logger.error('[saved-filters] save response carried no filter')
+          showToast(t('saveFailed'), 'error')
+          return
+        }
+        setSavedFilters((prev) => [...prev.filter((f) => f.id !== saved.id), saved])
         showToast(t('filterSaved'), 'success')
       } else {
         const errorData = await res.json().catch(() => ({}))

@@ -895,7 +895,10 @@ describe('保存筛选器 API', () => {
 
   it('保存成功 → POST /api/saved-filters + 本地列表追加 + 成功 toast', async () => {
     const saved = { id: 'f1', name: 'my filter', filter_config: { roi_min: 60 } }
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ filter: saved }) })
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, data: { filter: saved, created: true } }),
+    })
     const { result } = setup()
     act(() => result.current.handleFilterChange({ roi_min: 60 }))
     await act(async () => {
@@ -930,7 +933,10 @@ describe('保存筛选器 API', () => {
 
   it('删除成功 → DELETE 带 id 查询参数 + 本地列表移除', async () => {
     const saved = { id: 'f1', name: 'n', filter_config: {} }
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ filter: saved }) })
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, data: { filter: saved, created: true } }),
+    })
     const { result } = setup()
     await act(async () => {
       await result.current.handleSaveFilter('n')
@@ -945,6 +951,55 @@ describe('保存筛选器 API', () => {
       '/api/saved-filters?id=f1',
       expect.objectContaining({ method: 'DELETE' })
     )
+    expect(result.current.savedFilters).toEqual([])
+  })
+
+  it('保存接口 2xx 但没带 filter → 不往列表里塞空值，弹失败 toast', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true, data: {} }) })
+    const { result } = setup()
+    await act(async () => {
+      await result.current.handleSaveFilter('my filter')
+    })
+    expect(result.current.savedFilters).toEqual([])
+    expect(mockShowToast).toHaveBeenCalledWith('saveFailed', 'error')
+  })
+
+  it('打开高级筛选面板 → GET /api/saved-filters 读回已保存的筛选', async () => {
+    const saved = { id: 'f1', name: 'kept', filter_config: { roi_min: 10 } }
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, data: { filters: [saved] } }),
+    })
+    const { result } = setup()
+    expect(mockFetch).not.toHaveBeenCalled()
+    await act(async () => {
+      result.current.handleFilterToggle()
+    })
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/saved-filters',
+      expect.objectContaining({ headers: { Authorization: 'Bearer test' } })
+    )
+    expect(result.current.savedFilters).toEqual([saved])
+  })
+
+  it('未登录打开面板 → 不发读取请求', async () => {
+    mockAuthHeaders = null
+    const { result } = setup()
+    await act(async () => {
+      result.current.handleFilterToggle()
+    })
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it('读取失败（5xx）→ 列表保持为空且不抛错', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+    const { result } = setup()
+    await act(async () => {
+      result.current.handleFilterToggle()
+    })
+    expect(mockFetch).toHaveBeenCalledTimes(1)
     expect(result.current.savedFilters).toEqual([])
   })
 })
