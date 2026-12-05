@@ -145,6 +145,20 @@ describe('gtradePeakOpenCollateralUsd', () => {
     })
   })
 
+  it('a 90D window sees the open row of a position opened inside the 180-day horizon', () => {
+    const rows = [
+      row('TradeOpenedMarket', 120, 1, 800), // before the 90D window, inside the horizon
+      row('TradeOpenedMarket', 100, 2, 5_000), // never touched again: still counted as held
+      row('TradeClosedMarket', 10, 1, 800, { pnl_net: 80 }),
+    ]
+    expect(gtradePeakOpenCollateralUsd(rows, AS_OF - 90 * DAY_MS)).toEqual({
+      ok: true,
+      peakUsd: 5_800,
+      openingUsd: 5_800,
+      inferredOpeningPositions: 0,
+    })
+  })
+
   it('infers the opening collateral of positions opened before the fetched horizon', () => {
     const rows = [
       // close: collateral before = size

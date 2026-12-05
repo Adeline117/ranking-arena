@@ -41,6 +41,7 @@ import { isMaliciousSearchQuery } from '@/lib/utils/search-sanitize'
 import { escapeLikePattern } from '@/lib/sanitize'
 import { filterServiceReadablePostRows } from '@/lib/data/service-post-audience'
 import type { UnifiedSearchResponse, UnifiedSearchResultOf } from '@/lib/search/contracts'
+import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 
 // Redis stores only server-side candidates. Any payload derived from posts is
 // re-authorized for the current anonymous audience and is never CDN-cached.
@@ -76,8 +77,6 @@ const SEARCH_NO_STORE_HEADERS = {
   'CDN-Cache-Control': 'no-store',
   'Vercel-CDN-Cache-Control': 'no-store',
 } as const
-
-const DISCOVERABLE_GROUP_VISIBILITIES = ['open', 'apply'] as const
 
 type PublicSearchSupabase = Parameters<Parameters<typeof withPublic>[0]>[0]['supabase']
 

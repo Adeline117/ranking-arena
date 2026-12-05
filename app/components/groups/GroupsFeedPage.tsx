@@ -19,6 +19,7 @@ import { logger } from '@/lib/logger'
 import ErrorState from '@/app/components/ui/ErrorState'
 import Avatar from '@/app/components/ui/Avatar'
 import { useViewerOwnedState } from '@/lib/state/viewer-owned-state'
+import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 
 type Group = {
   id: string
@@ -230,6 +231,8 @@ export default function GroupsFeedPage({
       const { data, error } = await supabase
         .from('groups')
         .select('id, name, name_en, avatar_url, member_count, description')
+        .is('dissolved_at', null)
+        .in('visibility', [...DISCOVERABLE_GROUP_VISIBILITIES])
         .order('member_count', { ascending: false })
         .limit(8)
       if (error) throw error
