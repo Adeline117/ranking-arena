@@ -667,7 +667,15 @@ export function startFakeSupabase({ port = 54399, log } = {}) {
       const op = Array.isArray(command) ? String(command[0]).toUpperCase() : ''
       const rateLimitResult = rateLimitRedis(op, command)
       if (rateLimitResult !== undefined) return { result: rateLimitResult }
-      return op === 'SET' ? { result: 'OK' } : { result: null }
+      if (op === 'SET') return { result: 'OK' }
+      // An empty Redis answers a key scan with cursor 0 and no keys, not null.
+      // The app destructures the reply (`[cursor, keys]`); null made a
+      // pattern delete throw, which flips the app into "Redis DOWN" and turns
+      // every fail-close rate limit after it into a 503.
+      if (op === 'SCAN') return { result: ['0', []] }
+      if (op === 'KEYS') return { result: [] }
+      if (op === 'DEL' || op === 'UNLINK') return { result: 0 }
+      return { result: null }
     }
     if (scenario === 'cache-unavailable' && url.pathname.startsWith('/upstash')) {
       return readBody(() => send(500, { error: 'e2e scenario: cache unavailable' }))

@@ -95,6 +95,12 @@ test('answers Upstash commands and pipelines as an empty Redis', async (t) => {
   // A lock SET NX on an absent key succeeds, as in a real Redis.
   const lock = await fetch(base, { method: 'POST', body: '["SET","lock:k","t","EX","10","NX"]' })
   assert.deepEqual(await lock.json(), { result: 'OK' })
+
+  // A pattern delete scans first: an empty Redis answers cursor 0 and no keys.
+  const scan = await fetch(base, { method: 'POST', body: '["SCAN","0","MATCH","posts:*"]' })
+  assert.deepEqual(await scan.json(), { result: ['0', []] })
+  const del = await fetch(base, { method: 'POST', body: '["DEL","posts:1"]' })
+  assert.deepEqual(await del.json(), { result: 0 })
 })
 
 test('signs in only with the test credentials, and the token identifies the user', async (t) => {
