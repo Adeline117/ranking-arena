@@ -23,7 +23,10 @@ jest.mock('../metric-trust-publish', () => ({
   writeLeaderboardMetricTrust: (...args: unknown[]) => mockWriteTrust(...args),
 }))
 
-import { publishTrustedLeaderboardSnapshotInTransaction } from '../publish'
+import {
+  publishAttemptBoundV4LeaderboardSnapshotInTransaction,
+  publishTrustedLeaderboardSnapshotInTransaction,
+} from '../publish'
 
 const src = {
   id: 1,
@@ -493,6 +496,111 @@ describe('count gate exhaustion proof', () => {
         await publishTrustedLeaderboardSnapshotInTransaction(harness.client, trustedInput(), guard)
         expect(snapshotMeta(harness.query).count_population_proof).toBe(expected)
       }
+    })
+
+    describe('V4 (partitioned) attempt-bound publication (#946)', () => {
+      // bitget_bots shape: no prepared metric trust; the board-level
+      // population block sums the partitions (spot_grid + spot_martingale).
+      const v4Manifest = {
+        ...verifiedReportedTotalManifest,
+        data_contract: 'arena.ingest.leaderboard-acquisition-manifest@4',
+        source: { id: src.id },
+        timeframe: 30,
+      }
+      const v4Input = (rows = [row]) => ({
+        src,
+        timeframe: 30 as const,
+        rows,
+        rejects: [],
+        rawObjectId: 501,
+        isDerived: false,
+        observationCycleId: 'tier-a:bitget_bots_spot:job-1:1796417980261',
+      })
+      const publishV4 = (manifest: unknown) => {
+        const harness = clientHarness()
+        return publishAttemptBoundV4LeaderboardSnapshotInTransaction(
+          harness.client,
+          v4Input(),
+          { manifest, src, timeframe: 30 } as never,
+          guard
+        ).then(() => snapshotMeta(harness.query))
+      }
+
+      it('records the proof a V3 publication would record for the same manifest facts', async () => {
+        expect((await publishV4(v4Manifest)).count_population_proof).toBe(
+          'reported_population_verified'
+        )
+        expect(mockPrepareTrust).not.toHaveBeenCalled()
+        expect(mockWriteTrust).not.toHaveBeenCalled()
+      })
+
+      it.each([
+        [
+          'the reported total is not the accepted population',
+          withReport({ state: 'consistent', value: 2 }),
+        ],
+        [
+          'a partition total moved between pages',
+          withReport({ state: 'conflicting', value: null }),
+        ],
+        ['a row was rejected', withPopulation({ rejected_row_count: 1 })],
+        ['a row was deduplicated', withPopulation({ deduplicated_row_count: 1 })],
+        [
+          'the caller limited the crawl',
+          { ...verifiedReportedTotalManifest, caller_limited: true },
+        ],
+        [
+          'a safety limit ended the crawl',
+          { ...verifiedReportedTotalManifest, safety_limited: true },
+        ],
+        [
+          'the assessment is not verified',
+          {
+            ...verifiedReportedTotalManifest,
+            assessment: { acquisition_state: 'complete', population_state: 'unknown' },
+          },
+        ],
+      ])('records no proof when %s', async (_label, patch) => {
+        expect(await publishV4({ ...v4Manifest, ...patch })).not.toHaveProperty(
+          'count_population_proof'
+        )
+      })
+
+      it('binds the proof to the published row count', async () => {
+        // A failing count verdict (baseline 10) keeps the harness to the
+        // snapshot row, which is all this test inspects.
+        const harness = clientHarness({
+          observationReads: [
+            passingAtTwo.map((observation) => ({ ...observation, actual_count: 10 })),
+          ],
+        })
+        await publishAttemptBoundV4LeaderboardSnapshotInTransaction(
+          harness.client,
+          v4Input([row, { ...row, exchangeTraderId: 'p-2', rank: 2 }]),
+          { manifest: v4Manifest, src, timeframe: 30 } as never,
+          guard
+        )
+        expect(snapshotMeta(harness.query)).not.toHaveProperty('count_population_proof')
+      })
+
+      it('refuses a manifest of another source or window', async () => {
+        const harness = clientHarness()
+        for (const prepared of [
+          { manifest: { ...v4Manifest, source: { id: 2 } }, src, timeframe: 30 },
+          { manifest: { ...v4Manifest, timeframe: 7 }, src, timeframe: 30 },
+          { manifest: v4Manifest, src: { ...src, id: 2 }, timeframe: 30 },
+        ]) {
+          await expect(
+            publishAttemptBoundV4LeaderboardSnapshotInTransaction(
+              harness.client,
+              v4Input(),
+              prepared as never,
+              guard
+            )
+          ).rejects.toThrow('V4 publication does not match its acquisition manifest')
+        }
+        expect(harness.query).not.toHaveBeenCalled()
+      })
     })
 
     it('binds the proof to the published row count, not only to the manifest', async () => {
