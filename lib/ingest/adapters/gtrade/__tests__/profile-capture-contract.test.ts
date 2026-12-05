@@ -19,6 +19,7 @@ import {
 } from '../../../profile-capture/test-helper'
 import { gtradePeakOpenCollateralRoiV1, parseGtradeProfile } from '../parsers'
 import { GTRADE_PROFILE_CAPTURE, GTRADE_ROI_DERIVATION } from '../profile-capture-contract'
+import { GTRADE_TRADES_HORIZON_DAYS } from '../trades-fetch'
 
 const TRADER = '0x3da3b64e63b57ed4926d4d9836cd08e0ffc830a0'
 const AS_OF = Date.parse('2026-06-12T00:00:00.000Z')
@@ -28,8 +29,13 @@ const bundle = JSON.parse(
   readFileSync(join(__dirname, 'fixtures', 'profile-bundle.json'), 'utf8')
 ) as { stats: Record<string, unknown>; trades: { data: Array<Record<string, unknown>> } }
 
-function payload(timeframe: RankingTimeframe, exhausted = true): Record<string, unknown> {
-  const startTimeMs = AS_OF - 180 * DAY_MS
+function payload(
+  timeframe: RankingTimeframe,
+  exhausted = true,
+  horizonDays: number = GTRADE_TRADES_HORIZON_DAYS
+): Record<string, unknown> {
+  // The worker's own horizon (getTrades requests exactly this range).
+  const startTimeMs = AS_OF - horizonDays * DAY_MS
   return {
     stats: bundle.stats,
     timeframe,
@@ -122,6 +128,21 @@ describe('gtrade profile capture contract', () => {
     expect(result.stored?.roi).toBeNull()
     expect(result.attestedMetrics).toEqual([])
     expect(gtradePeakOpenCollateralRoiV1(payload(7, false), 7)).toBeNull()
+  })
+
+  it('a crawl shorter than the window cannot attest that window', () => {
+    // 60 days of history cover the 7D and 30D windows but not the 90D one.
+    expect(gtradePeakOpenCollateralRoiV1(payload(30, true, 60), 30)).not.toBeNull()
+    expect(gtradePeakOpenCollateralRoiV1(payload(90, true, 60), 90)).toBeNull()
+    const short: RawPage[] = [{ ...pages(90)[0], payload: payload(90, true, 60) }]
+    const result = runProfileContractFixture(run(90, { pages: short }))
+    expect(result.terminalState).toBe('complete')
+    expect(result.stored?.roi).toBeNull()
+    expect(result.attestedMetrics).toEqual([])
+  })
+
+  it('the production horizon covers the longest window with room to spare', () => {
+    expect(GTRADE_TRADES_HORIZON_DAYS).toBeGreaterThanOrEqual(90)
   })
 
   it("refuses another trader's page", () => {

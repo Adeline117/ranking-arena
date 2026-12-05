@@ -346,13 +346,14 @@ import {
   profileCaptureContractSha256,
 } from '$ROOT_DIR/lib/ingest/profile-capture/contract'
 import { validateStats } from '$ROOT_DIR/lib/ingest/staging/validate'
+import { GTRADE_TRADES_HORIZON_DAYS } from '$ROOT_DIR/lib/ingest/adapters/gtrade/trades-fetch'
 
 const [attemptId, trader, tfText] = process.argv.slice(2)
 const timeframe = Number(tfText) as 7 | 30 | 90
 const bundle = JSON.parse(readFileSync(
   '$ROOT_DIR/lib/ingest/adapters/gtrade/__tests__/fixtures/profile-bundle.json', 'utf8'))
 const asOf = Date.parse('2026-06-12T00:00:00.000Z')
-const start = asOf - 180 * 86_400_000
+const start = asOf - GTRADE_TRADES_HORIZON_DAYS * 86_400_000
 // One bundle page, shaped like gtradeAdapter.getProfile builds it.
 const pages = [{
   pageIndex: 1,
