@@ -24,7 +24,9 @@ Live site: https://www.arenafi.org
 - **Cache**: Upstash Redis
 - **Hosting**: Vercel (Edge + Serverless, region: hnd1)
 - **Payments**: Stripe
-- **Auth**: Supabase Auth + Privy (Web3)
+- **Auth**: Supabase Auth (email, OAuth, passkey, wallet sign-in). Privy code is present but
+  switched off (`PRIVY_SUPABASE_BRIDGE_READY = false` in `lib/privy/config.ts`): there is one
+  identity, the Supabase user = `user_profiles.id`
 - **State**: Zustand + React Query
 - **Styling**: Tailwind CSS v4
 - **Charts**: TradingView, lightweight-charts
@@ -99,8 +101,7 @@ it is intentionally not part of routine diagnostics.
 
 ```sql
 -- Traders (legacy serving / enrichment)
-trader_sources          # Unique trader identities (source + source_trader_id)
-trader_details          # Enriched profile data (bio, avatar, stats)
+trader_sources          # Legacy trader identities; no writer left in source (see docs/data-ledger T3)
 
 -- Social
 user_profiles           # User accounts
@@ -110,9 +111,12 @@ groups                  # Trading groups
 group_members           # Group membership
 
 -- Premium
-subscriptions           # Pro membership
-stripe_customers        # Stripe integration
+subscriptions           # Pro membership (Stripe ids live on this row; there is no stripe_customers table)
 ```
+
+Which page reads which table, who writes it, and whether it is still live is
+recorded per feature in `docs/data-ledger/` (2026-12-04). Check it before assuming
+a table or endpoint is in use.
 
 ## Data Pipeline
 
@@ -252,14 +256,26 @@ from old connector notes.
 
 ## Arena Score Formula
 
+Published scores use **V4** (`ARENA_V4_CONFIG` in `lib/utils/arena-score.ts`, applied by
+`lib/rankings/publication/score-traders.ts`). The V3 tanh formula is kept in the same
+file as `arena_score_v3` for rollback only.
+
 ```
-ReturnScore = 60 * tanh(coeff * ROI)^exponent   (0-60 points)
-PnlScore    = 40 * tanh(coeff * ln(1 + PnL/base)) (0-40 points)
-Arena Score = (ReturnScore + PnlScore) * confidenceMultiplier * trustWeight
+quality     = 0.30·PnL + 0.20·ROI + 0.20·Drawdown + 0.20·Sharpe + 0.10·Consistency
+              PnL: log scale, $1K → 0, $10M → 1
+              ROI / Drawdown / Sharpe / Consistency: percentile within the scored cohort
+confidence  = 0.35 + 0.65 · cbrt(sample × coverage), sample = trades / (trades + 50)
+composite   = quality × confidence
+Arena Score = 100 × (pct × percentile(composite) + (1 − pct) × relative(composite))
+              pct = 0.4 on the `roi_pnl` publication path, 0.7 on `four_metrics`
 ```
 
-- Coefficients vary by period (7D/30D/90D), see `lib/utils/arena-score.ts`
-- Overall composite: 90D × 0.70 + 30D × 0.25 + 7D × 0.05
+- Each period (7D/30D/90D) is scored and ranked on its own; the home leaderboard
+  ranks by the selected period's score
+- `profitability_score` / `risk_control_score` / `execution_score` are 0–100
+  percentiles, not the old 0–60 / 0–40 point parts
+- There is a TypeScript and a PG17 implementation with shared golden vectors;
+  change both together
 - Higher score = better risk-adjusted performance
 
 ## Product Priority (Bug Triage & Feature Priority)
@@ -513,7 +529,7 @@ These enforce: (1) fire-and-forget (never blocks response), (2) dedup (same acto
 
 ### Database Concurrency Safety — MANDATORY
 
-- **Counters**: NEVER use trigger-based `SET count = count + 1`. Use atomic RPC functions (`increment_*_count` / `decrement_*_count` from migration 00021) called explicitly in API handlers.
+- **Counters**: counts are maintained inside the database, in the same transaction as the row change: by triggers (comment, comment-like, repost, group-member counts) or inside the `toggle_*_atomic` functions (bookmarks, votes, reactions). API handlers must NOT add or subtract a count themselves, and must not add a second writer for a count that already has one. The old `increment_*_count` / `decrement_*_count` RPCs have no callers left; do not use them for new code.
 - **One-per-user resources**: ALWAYS add a UNIQUE constraint or partial unique index. Handle `23505` (unique violation) gracefully by re-querying instead of erroring.
 - **Check-then-act**: If checking a count/status then acting on it, use `pg_advisory_xact_lock` or `SELECT ... FOR UPDATE` to prevent TOCTOU races.
 - **CASCADE deletes**: Parent table FK constraints MUST specify `ON DELETE CASCADE`. Never manually delete children before parent.
