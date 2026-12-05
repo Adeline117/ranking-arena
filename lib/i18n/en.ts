@@ -6300,8 +6300,7 @@ const en = {
     'We only publish rankings after the latest exchange data passes verification. Please check back shortly.',
   rankingsEmptyPeriodTitle: 'No ranked traders for this period yet',
   pricingLifetimeMemberLabel: 'You have Lifetime Pro',
-  historyVerificationTitle:
-    'Historical charts are not published yet. This data is still being checked.',
+  historyVerificationTitle: 'Historical data is not published yet. It is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
   rankingSearchElsewhereTitle: 'No match on this page. Matching traders across Arena:',

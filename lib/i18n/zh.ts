@@ -6132,7 +6132,7 @@ const zh = {
   rankingsRefreshingDesc: '最新交易所数据通过校验后才会发布排名，请稍后再来查看。',
   rankingsEmptyPeriodTitle: '该周期暂无已发布的排名',
   pricingLifetimeMemberLabel: '您已是终身 Pro 会员',
-  historyVerificationTitle: '历史走势暂未公开，这部分数据还在核对中。',
+  historyVerificationTitle: '历史数据暂未公开，这部分还在核对中。',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',
   rankingSearchElsewhereTitle: '当前页没有匹配，以下是全站匹配的交易员：',
