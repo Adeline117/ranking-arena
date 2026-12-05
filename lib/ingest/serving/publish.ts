@@ -48,6 +48,7 @@ import {
   ROLLING_DEVIATION_PCT,
   evaluateCount,
   getCountBaseline,
+  type CountBaseline,
   COUNT_POPULATION_PROOF_EXHAUSTED,
   COUNT_POPULATION_PROOF_META_KEY,
   COUNT_POPULATION_PROOF_REPORTED_TOTAL,
@@ -476,6 +477,28 @@ function countReportedTotalCorroborated(
   return version?.kind === 'reported_total_drift'
 }
 
+/**
+ * Count baseline of a derived board (#1041): the size of the native cohort it
+ * was derived from this cycle, which its producer passes as the expected
+ * count. A derived board holds at most one row per cohort member, so that
+ * size is its exact upper bound, known fresh every cycle; the board's own
+ * earlier row counts are not a reference once the native cohort changes
+ * (okx_futures 7D / 30D: native 90D 164 -> 141, derived 132 held against a
+ * rolling 161 and, having no population proof, waiting on a manual
+ * acknowledgement every time). Judged with the rolling tolerance, never the
+ * bootstrap one, and with no level-shift logic: there is no level to adopt.
+ * null = not a derived board, or no usable cohort size (legacy callers), so
+ * the rolling baseline applies as before.
+ */
+function derivedCohortBaseline(
+  isDerived: boolean,
+  expectedCount: number | null
+): CountBaseline | null {
+  if (!isDerived || expectedCount === null) return null
+  if (!Number.isSafeInteger(expectedCount) || expectedCount <= 0) return null
+  return { baseline: expectedCount, isBootstrap: false }
+}
+
 function expectedLeaderboardCount(input: InternalPublishSnapshotInput): number | null {
   return input.expectedCountOverride !== undefined
     ? input.expectedCountOverride
@@ -562,19 +585,21 @@ async function publishLeaderboardSnapshotTransactionInternal(
     shiftCorroboratedQuorum,
     shiftProvenReportedPopulation,
     shiftPendingConfirmation,
-  } = await getCountBaseline(
-    src.id,
-    timeframe,
-    expectedCount,
-    {
-      actualCount: rows.length,
-      cycleId: input.observationCycleId?.trim() || null,
-      baselineGeneration: countBaselineGeneration,
-      populationProof,
-      reportedTotalCorroborated,
-    },
-    client
-  )
+  } =
+    derivedCohortBaseline(input.isDerived === true, expectedCount) ??
+    (await getCountBaseline(
+      src.id,
+      timeframe,
+      expectedCount,
+      {
+        actualCount: rows.length,
+        cycleId: input.observationCycleId?.trim() || null,
+        baselineGeneration: countBaselineGeneration,
+        populationProof,
+        reportedTotalCorroborated,
+      },
+      client
+    ))
   const verdict = evaluateCount(
     rows.length,
     baseline,
