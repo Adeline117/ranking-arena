@@ -8,6 +8,7 @@
 
 import { NextResponse } from 'next/server'
 import { withAuth } from '@/lib/api/middleware'
+import { afterClearPredicate, countUnreadByConversation } from '@/lib/inbox/unread-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -93,27 +94,12 @@ export const GET = withAuth(
     // "Delete conversation" (swipe) and "clear history" both set the member's
     // cleared_before. Without honouring it here, a deleted conversation came
     // back on the next load and its old unread messages kept inflating the
-    // unread badge.
-    const clearedBeforeMap = new Map<string, number>()
-    for (const setting of memberSettingsResult.data ?? []) {
-      if (setting.cleared_before) {
-        clearedBeforeMap.set(setting.conversation_id, new Date(setting.cleared_before).getTime())
-      }
-    }
-    const isAfterClear = (conversationId: string, at: string | null) => {
-      const clearedAt = clearedBeforeMap.get(conversationId)
-      return clearedAt === undefined || (at !== null && new Date(at).getTime() > clearedAt)
-    }
+    // unread badge. The rule is shared with GET /api/messages/unread-count.
+    const memberSettings = memberSettingsResult.data ?? []
+    const isAfterClear = afterClearPredicate(memberSettings)
 
     // 构建未读计数映射（按 conversation_id 分组，只计清空时间点之后的消息）
-    const unreadMap = new Map<string, number>()
-    if (unreadResult.data) {
-      for (const msg of unreadResult.data) {
-        const convId = msg.conversation_id
-        if (!isAfterClear(convId, msg.created_at)) continue
-        unreadMap.set(convId, (unreadMap.get(convId) || 0) + 1)
-      }
-    }
+    const unreadMap = countUnreadByConversation(unreadResult.data ?? [], memberSettings)
 
     // 构建成员设置映射
     const memberSettingsMap = new Map<
