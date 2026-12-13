@@ -9,6 +9,8 @@ const KEYS = [
   'gmxRealizedNetPnlLabel',
   'gmxMaxCapitalRoiLabel',
   'gmxMaxCapitalRoiTooltip',
+  'gtradePeakCollateralRoiLabel',
+  'gtradePeakCollateralRoiTooltip',
   'gmxRealizedNetPnlSummary',
   'gmxRealizedNetPnlTooltip',
   'gmxCompletedWindowEnded',
