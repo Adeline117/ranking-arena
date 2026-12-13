@@ -16,6 +16,7 @@ import { useCountUp } from '@/lib/hooks/useCountUp'
 import { formatROI } from './utils'
 import VerifiedPnlMetric from './VerifiedPnlMetric'
 import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
+import RoiBasisQualifier from '../ui/RoiBasisQualifier'
 import { formatDrawdown, formatPercentOneDecimal, NULL_DISPLAY } from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import type { Trader } from './RankingTable'
@@ -178,6 +179,8 @@ export const TraderMetricCells = memo(function TraderMetricCells({
       {/* ROI — current published scalar only; historical trajectories are quarantined. */}
       <Box className="roi-cell" style={ROI_CELL_STYLE}>
         <AnimatedROI roi={roi} roiColor={roiColor} animate={rank <= 3} />
+        {/* #1033: an ROI Arena computed (gtrade) says so next to the value. */}
+        {roi != null && <RoiBasisQualifier basis={trader.roi_basis} t={t} short />}
         {rankingPeriod === '90D' && isAllTime90dSource(trader.source || source) && (
           <AllTime90dBadge />
         )}

@@ -13,6 +13,7 @@
  * Performance: one bounded public cohort query + Redis cache of raw view rows.
  */
 
+import { publishedRoiBasis } from '@/lib/utils/roi-basis'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { withPublic } from '@/lib/api/middleware'
@@ -195,7 +196,7 @@ function leaderboardFiltersFromQuery(query: ParsedTradersQuery): LeaderboardFilt
 // Select only the response fields plus row-level publication proof required to
 // validate Redis payloads at read time. These proof fields never leave the API.
 const PUBLIC_RANKED_LEADERBOARD_COLUMNS =
-  'source_trader_id, handle, roi, pnl, win_rate, max_drawdown, trades_count, followers, copiers, source, source_type, avatar_url, arena_score, rank, rank_change, is_new, profitability_score, risk_control_score, execution_score, score_completeness, metrics_estimated, trading_style, avg_holding_hours, style_confidence, computed_at, season_id, sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio, trader_type, is_outlier, idle_window, mdd_contradiction, win_rate_basis, rank_board, pnl_currency'
+  'source_trader_id, handle, roi, pnl, win_rate, max_drawdown, trades_count, followers, copiers, source, source_type, avatar_url, arena_score, rank, rank_change, is_new, profitability_score, risk_control_score, execution_score, score_completeness, metrics_estimated, trading_style, avg_holding_hours, style_confidence, computed_at, season_id, sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio, trader_type, is_outlier, idle_window, mdd_contradiction, win_rate_basis, rank_board, pnl_currency,roi_basis'
 
 interface TradersCacheKeyParams {
   timeRange: Period
@@ -703,6 +704,9 @@ async function buildPublicTradersResponse(
     // per trade. Never sent without a win rate.
     win_rate_basis:
       row.win_rate != null && typeof row.win_rate_basis === 'string' ? row.win_rate_basis : null,
+    // #1033: basis of an Arena-computed ROI (gtrade); null = the exchange's
+    // own ROI. Never sent without an ROI.
+    roi_basis: publishedRoiBasis(row.roi != null ? Number(row.roi) : null, row.roi_basis),
     // #802: the verified settlement currency of that PnL; null = not verified
     // (the PnL is shown as unknown). Never sent without a PnL.
     pnl_currency: publishedPnlCurrency(row.pnl != null ? Number(row.pnl) : null, row.pnl_currency),

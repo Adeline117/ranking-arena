@@ -212,6 +212,69 @@ describe('win-rate basis (#630)', () => {
   })
 })
 
+describe('ROI basis (#1033)', () => {
+  const gtrade = (roi: number | null, roiBasis: unknown): PublicProfileRankingResult => ({
+    rows: [
+      {
+        source: 'gtrade',
+        source_trader_id: 'trader-1',
+        season_id: '30D',
+        rank: 3,
+        roi,
+        win_rate: null,
+        max_drawdown: null,
+        roi_basis: roiBasis,
+      },
+    ],
+    rankingVisibility: 'partial',
+    rankingVisibilityReason: 'public_period_not_published',
+  })
+
+  it('labels the published ROI with the published basis', () => {
+    const entry = overlayPublicFirstScreenRanking(
+      firstScreen('gtrade', {}),
+      gtrade(40, 'peak_open_collateral_usd')
+    ).entries[0]
+    expect(entry.headlineRoi).toBe(40)
+    expect(entry.extras.roi_basis).toBe('peak_open_collateral_usd')
+  })
+
+  it('carries no basis for an exchange ROI, an unknown label, or a missing ROI', () => {
+    const exchange = overlayPublicFirstScreenRanking(firstScreen('gtrade', {}), gtrade(40, null))
+    expect('roi_basis' in exchange.entries[0].extras).toBe(false)
+    const unknown = overlayPublicFirstScreenRanking(
+      firstScreen('gtrade', {}),
+      gtrade(40, 'something_else')
+    )
+    expect('roi_basis' in unknown.entries[0].extras).toBe(false)
+    const noRoi = overlayPublicFirstScreenRanking(
+      firstScreen('gtrade', {}),
+      gtrade(null, 'peak_open_collateral_usd')
+    )
+    expect(noRoi.entries[0].headlineRoi).toBeNull()
+    expect('roi_basis' in noRoi.entries[0].extras).toBe(false)
+  })
+
+  it("never lets the observation's own labels through", () => {
+    const raw = firstScreen('gtrade', {})
+    raw.entries[0].extras = {
+      ...raw.entries[0].extras,
+      roi_basis: 'peak_open_collateral_usd',
+      roi_source: 'derived_by_arena',
+    }
+    const published = overlayPublicFirstScreenRanking(raw, gtrade(40, null)).entries[0]
+    expect('roi_basis' in published.extras).toBe(false)
+    expect('roi_source' in published.extras).toBe(false)
+    // No public row at all: the raw labels are stripped with the raw values.
+    const withdrawn = overlayPublicFirstScreenRanking(raw, {
+      rows: [],
+      rankingVisibility: 'unknown',
+      rankingVisibilityReason: 'public_rank_unavailable',
+    }).entries[0]
+    expect('roi_basis' in withdrawn.extras).toBe(false)
+  })
+})
+
 describe('PnL settlement currency (#802)', () => {
   const row = (pnl: unknown, pnlCurrency: unknown): PublicProfileRankingResult => ({
     rows: [

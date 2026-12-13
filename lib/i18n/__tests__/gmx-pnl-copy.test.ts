@@ -11,6 +11,8 @@ const KEYS = [
   'gmxMaxCapitalRoiTooltip',
   'gtradePeakCollateralRoiLabel',
   'gtradePeakCollateralRoiTooltip',
+  'roiBasisArenaComputed',
+  'roiBasisArenaComputedShort',
   'gmxRealizedNetPnlSummary',
   'gmxRealizedNetPnlTooltip',
   'gmxCompletedWindowEnded',

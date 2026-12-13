@@ -1,4 +1,5 @@
 import type { WinRateBasis } from '@/lib/utils/win-rate-basis'
+import type { RoiBasis } from '@/lib/utils/roi-basis'
 import type { PnlSettlementCurrency } from '@/lib/utils/pnl-currency'
 
 // Column customization types
@@ -114,6 +115,9 @@ export interface Trader {
   /** #630: non-per-trade win-rate basis (OKX = share of profitable days).
    *  Null/absent = per trade. */
   win_rate_basis?: WinRateBasis | null
+  /** #1033: basis of an ROI Arena computed (gtrade). Null/absent = the
+   *  exchange's own ROI. */
+  roi_basis?: RoiBasis | null
   /** #802: verified settlement currency of pnl. Null/absent = not verified:
    *  the PnL renders as "—" with pnlCurrencyUnverified, never with "$". */
   pnl_currency?: PnlSettlementCurrency | null

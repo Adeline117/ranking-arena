@@ -43,6 +43,7 @@ import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/met
 import { useComparisonStore } from '@/lib/stores/comparisonStore'
 import type { CompareAccountRef } from '@/lib/compare/identity'
 import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
+import RoiBasisQualifier from '../ui/RoiBasisQualifier'
 import {
   MOBILE_METRICS,
   type MobileMetric,
@@ -402,6 +403,7 @@ export const TraderMobileRow = memo(
               desktop). In the source-tag line it overflowed onto the Score. */}
           <span className={`mrow-m mrow-m-roi${showAllTime ? ' mrow-m-stacked' : ''}`}>
             <Metric value={roi} format="roi" size="md" showArrow as="span" />
+            {roi != null && <RoiBasisQualifier basis={trader.roi_basis} t={t} short />}
             {showAllTime && <AllTime90dBadge />}
           </span>
           <span className="mrow-m mrow-m-pnl">

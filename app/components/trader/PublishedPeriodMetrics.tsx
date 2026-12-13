@@ -25,6 +25,8 @@ import {
 import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
+import RoiBasisQualifier from '@/app/components/ui/RoiBasisQualifier'
+import { publishedRoiBasis, type RoiBasis } from '@/lib/utils/roi-basis'
 import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
 
 type Entry = TraderFirstScreen['entries'][number]
@@ -100,7 +102,12 @@ export default function PublishedPeriodMetrics({
   const rows: Array<{
     key: string
     label: string
-    cell: (entry: Entry) => { text: string; color?: string; basis?: WinRateBasis | null }
+    cell: (entry: Entry) => {
+      text: string
+      color?: string
+      basis?: WinRateBasis | null
+      roiBasis?: RoiBasis | null
+    }
   }> = [
     {
       key: 'rank',
@@ -113,6 +120,8 @@ export default function PublishedPeriodMetrics({
       cell: (entry) => ({
         text: formatROI(entry.headlineRoi),
         color: toneColor(entry.headlineRoi),
+        // #1033: an ROI Arena computed (gtrade) is labelled per value.
+        roiBasis: publishedRoiBasis(entry.headlineRoi, entry.extras.roi_basis),
       }),
     },
     {
@@ -210,6 +219,7 @@ export default function PublishedPeriodMetrics({
                 >
                   {value.text}
                   <WinRateBasisQualifier basis={value.basis} t={t} short />
+                  <RoiBasisQualifier basis={value.roiBasis} t={t} short />
                 </span>
               )
             })}

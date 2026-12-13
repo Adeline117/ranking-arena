@@ -20,6 +20,8 @@ import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/met
 import { Skeleton } from '@/app/components/ui/Skeleton'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 import type { WinRateBasis } from '@/lib/utils/win-rate-basis'
+import RoiBasisQualifier from '@/app/components/ui/RoiBasisQualifier'
+import type { RoiBasis } from '@/lib/utils/roi-basis'
 import {
   SOURCE_FIELD_GAP_NOTE_KEYS,
   sourceFieldGapNote,
@@ -52,6 +54,8 @@ export interface TraderHeadlineMetricsProps {
    * days). The card's label then says so; null/absent = per trade.
    */
   winRateBasis?: WinRateBasis | null
+  /** #1033: set when the ROI was computed by Arena (gtrade). */
+  roiBasis?: RoiBasis | null
   maxDrawdown: number | null
   /**
    * Why a missing PnL is withheld (#799), e.g. the public cohort has no
@@ -125,6 +129,7 @@ function TraderHeadlineMetrics({
   pnlCurrency,
   winRate,
   winRateBasis = null,
+  roiBasis = null,
   maxDrawdown,
   pnlNote,
   loading = false,
@@ -146,6 +151,8 @@ function TraderHeadlineMetrics({
     note?: string
     /** Win-rate card only: the value is not a per-trade rate. */
     basis?: WinRateBasis | null
+    /** ROI card only: the value was computed by Arena. */
+    roiBasis?: RoiBasis | null
     /** A blank the exchange itself explains: it never publishes this field. */
     gap?: SourceFieldGapNote | null
   }> = [
@@ -156,6 +163,7 @@ function TraderHeadlineMetrics({
       label: `${t('roi')} (${windowLabel})`,
       value: formatROI(roi),
       color: toneColor(roi),
+      roiBasis: finite(roi) ? roiBasis : null,
     },
     {
       key: 'pnl',
@@ -196,9 +204,14 @@ function TraderHeadlineMetrics({
         <div key={card.key} data-metric={card.key} style={CARD_STYLE}>
           {/* The basis label may wrap rather than be cut off on a narrow card,
               so it stays readable on mobile (the title carries the detail). */}
-          <dt style={card.basis ? { ...LABEL_STYLE, whiteSpace: 'normal' } : LABEL_STYLE}>
+          <dt
+            style={
+              card.basis || card.roiBasis ? { ...LABEL_STYLE, whiteSpace: 'normal' } : LABEL_STYLE
+            }
+          >
             {card.label}
             <WinRateBasisQualifier basis={card.basis} t={t} />
+            <RoiBasisQualifier basis={card.roiBasis} t={t} />
           </dt>
           {loading && card.key !== 'exchange' ? (
             <dd style={{ margin: 0 }} data-loading="true">

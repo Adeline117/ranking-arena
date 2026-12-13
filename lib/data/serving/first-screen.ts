@@ -4,6 +4,7 @@
  * current sealed public cohort; the raw RPC must never become rank authority.
  */
 
+import { publishedRoiBasis } from '@/lib/utils/roi-basis'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { logRpcError } from './log-rpc-error'
@@ -70,6 +71,8 @@ function withPublishedRiskMetrics(
     maxDrawdown: number | null
     /** #630: the published basis of winRate (public_ranked_leaderboard.win_rate_basis). */
     winRateBasis?: string | null
+    /** #1033: the published basis of an Arena-computed ROI, only with a published ROI. */
+    roiBasis?: string | null
   }
 ): TraderFirstScreen['entries'][number] {
   // The raw board's basis goes with its raw win rate: only the published one
@@ -78,6 +81,9 @@ function withPublishedRiskMetrics(
     win_rate: _rawWinRate,
     mdd: _rawMdd,
     win_rate_basis: _rawWinRateBasis,
+    // #1033: the observation's own ROI labels describe an unpublished value.
+    roi_basis: _rawRoiBasis,
+    roi_source: _rawRoiSource,
     ...extras
   } = entry.extras
   const winRateBasis =
@@ -91,6 +97,7 @@ function withPublishedRiskMetrics(
       ...extras,
       ...(published.winRate !== null ? { win_rate: published.winRate } : {}),
       ...(winRateBasis !== null ? { win_rate_basis: winRateBasis } : {}),
+      ...(typeof published.roiBasis === 'string' ? { roi_basis: published.roiBasis } : {}),
       ...(published.maxDrawdown !== null ? { mdd: published.maxDrawdown } : {}),
     },
   }
@@ -147,6 +154,8 @@ export function overlayPublicFirstScreenRanking(
           winRate: finiteOrNull(row.win_rate),
           maxDrawdown: finiteOrNull(row.max_drawdown),
           winRateBasis: typeof row.win_rate_basis === 'string' ? row.win_rate_basis : null,
+          // roi is a finite published value here (checked above).
+          roiBasis: publishedRoiBasis(roi, row.roi_basis),
         }),
         rank: row.rank,
         rankBoard: typeof row.rank_board === 'string' ? row.rank_board : null,
