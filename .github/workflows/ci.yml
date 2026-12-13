@@ -609,6 +609,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:proven-count-gate-pg17
 
+      - name: Prove a row without its own attested copier count takes a sibling native board's
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:copier-count-window-carry-pg17
+
       - name: Prove the freshness report's count gate hold list names exactly the proven count-gated boards
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin

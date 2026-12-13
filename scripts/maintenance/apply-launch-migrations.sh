@@ -969,6 +969,18 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # predicate; identical output (production dry run 2026-12-13: 26/26 rows,
 # diff 0). Its preflight pins the 20261128214042 body; touches no table
 # 192134 guards, so 192134 stays last.
+# 20261212203429 lets a public row without an attested copier count of its
+# own take the one the latest PASSED native board of another timeframe of the
+# same source attested for the same trader (#1057: mexc_futures and
+# btcc_futures have one native board window, so their other windows never
+# published a copier count). One function,
+# arena.publication_score_rows_segment_json; its preflight pins the
+# 20261130113729 body. Rows that published a copier count keep it. No table,
+# trigger or caller changes, nothing 192134 guards, so 192134 stays last. The
+# sibling board is bound exactly like the row's own (RAW, run, source,
+# timeframe; no terminal_state filter): a 'complete'-only draft matched no
+# mexc row in a production dry run (2026-12-13). Dry-run one platform segment
+# in a rolled-back transaction first and confirm mexc 30D/90D carry values.
 # 20261202182549 lets the native rank-publication trust rule grade a V4
 # (manifest@4) board on the attempt evidence its publication bound into the
 # snapshot (#856): a V4 publication writes no metric-trust run, so until this
@@ -1211,6 +1223,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261204195344_drop_bitget_bots_cumulative_90d_stats.sql
   20261212193717_trust_evidence_derived_lateral_bounded.sql
   20261212203206_register_bitunix_live_board_exhaustion_contract.sql
+  20261212203429_publication_score_rows_copier_count_window_carry.sql
   20261212213409_bitget_bots_derived_7d_window.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
