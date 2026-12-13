@@ -325,49 +325,6 @@ describe('trending searches', () => {
   })
 })
 
-describe('hot searches', () => {
-  it('extracts symbols, hashtags and short titles without duplicates', async () => {
-    tableResults.set('posts', {
-      data: [
-        { id: '1', title: 'Buying $pepe today', hot_score: 80 },
-        { id: '2', title: 'More $PEPE talk', hot_score: 70 },
-        { id: '3', title: 'Thoughts on #airdrop season', hot_score: 30 },
-        { id: '4', title: '【Weekly】 market recap and outlook', hot_score: null, view_count: 10 },
-        { id: '5', title: null, hot_score: 99 },
-      ],
-      error: null,
-    })
-
-    const { body } = await call('type=hot')
-
-    expect(body.hotSearches).toEqual([
-      { keyword: 'PEPE', count: 80, trend: 'up' },
-      { keyword: 'airdrop', count: 30, trend: 'stable' },
-      // "Weekly market" would exceed the 12-character keyword cap.
-      { keyword: 'Weekly', count: 1, trend: 'down' },
-    ])
-    expect(mockCacheSet).toHaveBeenCalledWith('search:hot:v2:candidates', expect.any(Array), {
-      ttl: 300,
-    })
-  })
-
-  it('uses cached candidates without querying posts', async () => {
-    mockCacheGet.mockResolvedValue([{ id: '1', title: '$SOL breakout', hot_score: 10 }])
-    tableResults.set('posts', { data: [{ id: '2', title: '$ETH', hot_score: 99 }], error: null })
-    const { body } = await call('type=hot')
-    expect(body.hotSearches).toEqual([{ keyword: 'SOL', count: 10, trend: 'down' }])
-  })
-
-  it('falls back to fixed keywords when no post yields one', async () => {
-    const { body } = await call('type=hot')
-    expect(body.hotSearches.map((item: { keyword: string }) => item.keyword)).toEqual([
-      'BTC',
-      'ETH',
-      'SOL',
-    ])
-  })
-})
-
 describe('click tracking', () => {
   it('records nothing without a query and result id', async () => {
     const { body } = await call('type=click&q=btc')

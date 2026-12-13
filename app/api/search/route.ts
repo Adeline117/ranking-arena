@@ -5,7 +5,6 @@
  * GET /api/search?q=xxx             - Unified search
  * GET /api/search?q=xxx&platform=binance_futures - Filter by exchange
  * GET /api/search?type=trending     - Trending searches
- * GET /api/search?type=hot          - Hot searches
  * GET /api/search?type=click&q=x&id=x&rtype=trader - Track click-through
  *
  * Features:
@@ -526,107 +525,6 @@ async function handleTrendingSearch(
 
 // ---------- Hot searches ----------
 
-interface HotSearchItem {
-  keyword: string
-  count: number
-  trend: 'up' | 'down' | 'stable'
-}
-
-interface HotPostCandidate {
-  id: string
-  title: string | null
-  hot_score: number | null
-  view_count: number | null
-  like_count: number | null
-  comment_count: number | null
-}
-
-function extractKeyword(title: string): string | null {
-  if (!title || title.length < 2) return null
-
-  const symbolMatch = title.match(/\$([A-Z]{2,10})/i)
-  if (symbolMatch) return symbolMatch[1].toUpperCase()
-
-  const hashMatch = title.match(/#(\S{2,20})/)
-  if (hashMatch) return hashMatch[1]
-
-  const cleaned = title
-    .replace(/[【】\[\]()（）「」《》]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  const words = cleaned.split(/\s+/).filter((w) => w.length >= 2)
-  if (words.length === 0) return null
-
-  let result = ''
-  for (const word of words) {
-    if ((result + ' ' + word).trim().length > 12) break
-    result = (result + ' ' + word).trim()
-  }
-
-  return result || null
-}
-
-async function handleHotSearch(
-  supabase: Parameters<Parameters<typeof withPublic>[0]>[0]['supabase']
-) {
-  const CACHE_KEY = 'search:hot:v2:candidates'
-
-  let hotPostCandidates = features.social ? await cacheGet<HotPostCandidate[]>(CACHE_KEY) : []
-
-  if (!hotPostCandidates && features.social) {
-    const { data: hotPosts } = await supabase
-      .from('posts')
-      .select('id, title, hot_score, view_count, like_count, comment_count')
-      .not('title', 'is', null)
-      .order('hot_score', { ascending: false, nullsFirst: false })
-      .limit(20)
-
-    hotPostCandidates = (hotPosts as HotPostCandidate[] | null) ?? []
-    await cacheSet(CACHE_KEY, hotPostCandidates, { ttl: 300 })
-  }
-
-  const readableHotPosts = await filterServiceReadablePostRows(
-    supabase,
-    hotPostCandidates ?? [],
-    null
-  )
-  const hotSearches: HotSearchItem[] = []
-  const seenKeywords = new Set<string>()
-
-  for (const post of readableHotPosts) {
-    if (hotSearches.length >= 5) break
-    if (!post.title) continue
-    const keyword = extractKeyword(post.title)
-    if (!keyword || seenKeywords.has(keyword.toLowerCase())) continue
-    // Skip malicious keywords extracted from post titles
-    if (isMaliciousSearchQuery(keyword)) continue
-    seenKeywords.add(keyword.toLowerCase())
-    const score =
-      post.hot_score ||
-      (post.view_count || 0) * 0.1 + (post.like_count || 0) * 2 + (post.comment_count || 0) * 3
-    hotSearches.push({
-      keyword,
-      count: Math.round(score),
-      trend: score > 50 ? 'up' : score > 20 ? 'stable' : 'down',
-    })
-  }
-
-  if (hotSearches.length === 0) {
-    hotSearches.push(
-      { keyword: 'BTC', count: 1000, trend: 'up' },
-      { keyword: 'ETH', count: 800, trend: 'up' },
-      { keyword: 'SOL', count: 500, trend: 'stable' }
-    )
-  }
-
-  return success({ hotSearches }, 200, {
-    'Cache-Control': 'private, no-store, max-age=0',
-    'CDN-Cache-Control': 'no-store',
-    'Vercel-CDN-Cache-Control': 'no-store',
-  })
-}
-
 // ---------- Click-through tracking ----------
 
 // GDPR: Click tracking stores user behavior data in search_analytics.
@@ -666,7 +564,7 @@ async function handleClickTracking(
 const searchQuerySchema = z.object({
   q: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(50).catch(5),
-  type: z.enum(['trending', 'hot', 'click']).optional(),
+  type: z.enum(['trending', 'click']).optional(),
   platform: z.string().max(50).optional(),
   // Click tracking params
   id: z.string().max(200).optional(),
@@ -688,9 +586,6 @@ export const GET = withPublic(
 
     if (searchType === 'trending') {
       return handleTrendingSearch(supabase)
-    }
-    if (searchType === 'hot') {
-      return handleHotSearch(supabase)
     }
     if (searchType === 'click') {
       return handleClickTracking(supabase, searchParams)
@@ -1060,7 +955,8 @@ export const GET = withPublic(
               .select('id, title')
               .not('title', 'is', null)
               .or(`title.ilike.%${sanitizedQuery.slice(0, 20)}%`)
-              .order('hot_score', { ascending: false, nullsFirst: false })
+              // Live counter; the hot_score column is no longer written.
+              .order('like_count', { ascending: false, nullsFirst: false })
               .limit(2)
               .then(({ data }) =>
                 (data || []).filter(
