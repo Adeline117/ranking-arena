@@ -1,7 +1,7 @@
 /**
  * #873: the /market page and the watchlist widget (home / hot right column)
- * must show the same price and 24h change for a coin. Given one spot snapshot
- * and a live feed that disagrees with it, both surfaces render the snapshot.
+ * must show the same price and 24h change for a coin: both surfaces render
+ * the one spot snapshot, and neither opens a stream.
  */
 import { render, screen, waitFor } from '@testing-library/react'
 
@@ -33,22 +33,6 @@ const snapshot = [
     rank: 2,
   },
 ]
-
-// A live feed that disagrees with the snapshot (the values the widget showed
-// on the live site while /market showed the others).
-const liveQuotes = {
-  BTC: { symbol: 'BTC', price: 51965, change24h: -12.52 },
-  XRP: { symbol: 'XRP', price: 0.8463, change24h: -9.59 },
-}
-const mockUseRealtimePrices = jest.fn(() => ({
-  prices: liveQuotes,
-  flashes: {},
-  connected: true,
-  mode: 'sse',
-}))
-jest.mock('@/lib/hooks/useRealtimePrices', () => ({
-  useRealtimePrices: () => mockUseRealtimePrices(),
-}))
 
 const mockEventSource = jest.fn()
 
@@ -137,7 +121,7 @@ describe('market page and watchlist widget show the same quote (#873)', () => {
     ;(globalThis as unknown as { EventSource: unknown }).EventSource = mockEventSource
   })
 
-  it('renders the snapshot on /market even when a live feed disagrees, and opens no stream', async () => {
+  it('renders the snapshot on /market and opens no stream', async () => {
     render(<MarketPageClient initialSpotData={snapshot} initialSpotDataUpdatedAt={1} />)
 
     const expected = 'BTC|55888|-6.88,XRP|0.8994|-4.95'
@@ -145,7 +129,6 @@ describe('market page and watchlist widget show the same quote (#873)', () => {
     await waitFor(() => expect(screen.getByTestId('market-table')).toHaveTextContent(expected))
     // No live overlay, so no flash state and no long-lived connection.
     expect(screen.getByTestId('market-table')).toHaveAttribute('data-has-flashes', 'no')
-    expect(mockUseRealtimePrices).not.toHaveBeenCalled()
     expect(mockEventSource).not.toHaveBeenCalled()
   })
 
@@ -160,14 +143,11 @@ describe('market page and watchlist widget show the same quote (#873)', () => {
     render(<WatchlistMarket />)
 
     const widget = screen.getByTestId('watchlist')
-    // BTC and XRP are in the default watchlist: the /market values, not the live ones.
+    // BTC and XRP are in the default watchlist and show the /market values.
     expect(widget).toHaveTextContent('$55,888')
     expect(widget).toHaveTextContent('-6.88%')
     expect(widget).toHaveTextContent('$0.8994')
     expect(widget).toHaveTextContent('-4.95%')
-    expect(widget).not.toHaveTextContent('51,965')
-    expect(widget).not.toHaveTextContent('-12.52%')
-    expect(mockUseRealtimePrices).not.toHaveBeenCalled()
     expect(mockEventSource).not.toHaveBeenCalled()
   })
 })

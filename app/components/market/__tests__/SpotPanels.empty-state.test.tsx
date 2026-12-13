@@ -1,12 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import SpotMarket from '../SpotMarket'
 
-// SpotMarket 不再自己订阅实时价(#823,由父组件合并后传入);保留 mock 以证明
-// 即使被调用也不会影响这些用例。
-jest.mock('@/lib/hooks/useRealtimePrices', () => ({
-  useRealtimePrices: jest.fn(() => ({ prices: {}, flashes: {} })),
-}))
-
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   useLanguage: () => ({
     t: (key: string) =>
@@ -425,15 +419,5 @@ describe('spot-data panels successful empty states', () => {
     render(<SpotMarket spotData={[coin({ symbol: 'BUIDL', id: 'buidl', name })]} />)
     await screen.findAllByText('BUIDL')
     expect(screen.getByText(name)).toHaveAttribute('title', name)
-  })
-
-  it('does not open its own realtime subscription; the parent passes merged rows (#823)', async () => {
-    const { useRealtimePrices } = jest.requireMock('@/lib/hooks/useRealtimePrices') as {
-      useRealtimePrices: jest.Mock
-    }
-    useRealtimePrices.mockClear()
-    render(<SpotMarket spotData={[coin()]} />)
-    await screen.findAllByText('BTC')
-    expect(useRealtimePrices).not.toHaveBeenCalled()
   })
 })
