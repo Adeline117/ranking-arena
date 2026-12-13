@@ -976,9 +976,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # published a copier count). One function,
 # arena.publication_score_rows_segment_json; its preflight pins the
 # 20261130113729 body. Rows that published a copier count keep it. No table,
-# trigger or caller changes, nothing 192134 guards, so 192134 stays last. Not
-# measured on production data: dry-run one platform segment in a rolled-back
-# transaction first.
+# trigger or caller changes, nothing 192134 guards, so 192134 stays last. The
+# sibling board is bound exactly like the row's own (RAW, run, source,
+# timeframe; no terminal_state filter): a 'complete'-only draft matched no
+# mexc row in a production dry run (2026-12-13). Dry-run one platform segment
+# in a rolled-back transaction first and confirm mexc 30D/90D carry values.
 # 20261202182549 lets the native rank-publication trust rule grade a V4
 # (manifest@4) board on the attempt evidence its publication bound into the
 # snapshot (#856): a V4 publication writes no metric-trust run, so until this

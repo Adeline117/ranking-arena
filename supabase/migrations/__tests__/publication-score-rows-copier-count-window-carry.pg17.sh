@@ -9,7 +9,9 @@
 #   mono   - one native board window (7D) and derived 30D / 90D boards, like
 #            mexc_futures: the 7D board attests the copier count.
 #   multi  - native 7D / 30D / 90D boards, like blofin.
-#   part   - the 7D board's acquisition is 'partial'.
+#   unk    - the passed 7D board's ledger outcome is 'unknown', the state of an
+#            exhaustion-verified capture without a reported population (the
+#            production shape of mexc_futures 7D).
 #   old    - the 7D board is outside the freshness window.
 #
 #   + mono 90D and 30D: a trader whose 7D row holds a copier count attested by
@@ -20,10 +22,12 @@
 #     sibling board's value (30D, one hour old, over 7D, two hours old).
 #   = a row with an attested value of its own keeps exactly it, also when a
 #     sibling board is fresher and differs.
+#   + unk 90D: a passed native board whose outcome is not 'complete' feeds
+#     the carry exactly as it feeds its own window (the rule is board_runs').
 #   = nothing is carried from: a row that does not list copier_count; a
 #     pointer at an older RAW than the latest PASSED board's; a run that is
 #     not a run of that RAW; a run of that RAW bound to another timeframe; a
-#     'partial' acquisition; a board outside the freshness window; another
+#     board outside the freshness window; another
 #     trader.
 #   = every row not named above is byte for byte what it was, for 7D, 30D and
 #     90D; on the changed rows only copiers, unevidenced_metrics and as_of
@@ -45,7 +49,7 @@ ROLLBACK="$ROOT_DIR/scripts/maintenance/rollbacks/$NAME.rollback.sql"
 PREVIOUS="$MIGRATIONS/20261130113729_score_bundle_platform_segments.sql"
 PG_BIN="${PG17_BIN:-/opt/homebrew/opt/postgresql@17/bin}"
 REVIEWED_SHA=38eeb7e08b10679739f726bb5da2dab2e304e013a692dde638b75ac2a8ed0624
-NEW_SHA=574447d348b5532735757e5841c27c3724e1c2dd9f900b109e98b2c95d61f161
+NEW_SHA=d10475eb54b1b92cd302ccfde6fa3b73658c85815796b32eab2220259a9eac9e
 SIGNATURE='arena.publication_score_rows_segment_json(text,integer,integer,text[],text[],integer,integer)'
 
 for executable in initdb pg_ctl psql; do
@@ -168,7 +172,7 @@ CREATE TABLE arena.derived_leaderboard_entry_evidence (
   profile_attempt_seq bigint NOT NULL
 );
 
-INSERT INTO arena.sources (id, slug) VALUES (1, 'mono'), (2, 'multi'), (3, 'part'), (4, 'old');
+INSERT INTO arena.sources (id, slug) VALUES (1, 'mono'), (2, 'multi'), (3, 'unk'), (4, 'old');
 
 -- One board. A native board has RAW 9000000 + id and a run 'run-<id>' of an
 -- acquisition in p_state; a derived board has neither.
@@ -235,8 +239,8 @@ SELECT fixture.stats(202, 90, 30, 9002, 'run-9002', '{mdd}');            -- its 
 SELECT fixture.stats(202, 7, 31, 702, 'run-702', '{copier_count}');
 SELECT fixture.stats(202, 30, 32, 3002, 'run-3002', '{copier_count}');
 
--- part: the 7D acquisition is partial. old: the 7D board is 60 hours old.
-SELECT fixture.board(703, 3, 7, '1 hour', '{301}', false, 'partial');
+-- unk: the 7D outcome is 'unknown'. old: the 7D board is 60 hours old.
+SELECT fixture.board(703, 3, 7, '1 hour', '{301}', false, 'unknown');
 SELECT fixture.board(9003, 3, 90, '1 hour', '{301}');
 SELECT fixture.stats(301, 7, 50, 703, 'run-703', '{copier_count}');
 SELECT fixture.board(704, 4, 7, '60 hours', '{401}');
@@ -294,7 +298,8 @@ assert_equal 'a trader without a value gets no other trader''s' 'null|false' "$(
 assert_equal 'multi 90D: an attested value of its own is kept' '25|false' "$(scalar "SELECT fixture.copiers('after', '90D', 'T201')")"
 assert_equal 'multi 90D: the freshest sibling board wins' '32|false' "$(scalar "SELECT fixture.copiers('after', '90D', 'T202')")"
 assert_equal 'multi 30D: no row of its own, the fresher 7D board over the 90D one' '99|false' "$(scalar "SELECT fixture.copiers('after', '30D', 'T201')")"
-assert_equal 'a partial acquisition carries nothing' 'null|false' "$(scalar "SELECT fixture.copiers('after', '90D', 'T301')")"
+assert_equal 'a passed board with an unknown outcome feeds its own window' '50|false|50|false' "$(scalar "SELECT fixture.copiers('before', '7D', 'T301') || '|' || fixture.copiers('after', '7D', 'T301')")"
+assert_equal 'and feeds the carry all the same (production shape)' '50|false' "$(scalar "SELECT fixture.copiers('after', '90D', 'T301')")"
 assert_equal 'a board outside the freshness window carries nothing' 'null|false' "$(scalar "SELECT fixture.copiers('after', '90D', 'T401')")"
 
 # as_of: the older of the row's own and the sibling board's.
@@ -314,7 +319,7 @@ assert_equal 'a row older than its sibling board keeps its as_of' 't' "$(scalar 
 
 # Exactly these rows changed, and only in these keys.
 assert_equal 'the changed rows are exactly the carried ones' \
-  '30D/T101,30D/T105,30D/T201,90D/T101,90D/T105,90D/T202' "$(scalar "
+  '30D/T101,30D/T105,30D/T201,90D/T101,90D/T105,90D/T202,90D/T301' "$(scalar "
   SELECT string_agg(win || '/' || trader_key, ',' ORDER BY win, trader_key)
     FROM fixture.rows AS after
     JOIN fixture.rows AS before USING (win, platform, trader_key)

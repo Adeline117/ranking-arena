@@ -29,7 +29,7 @@ BEGIN
           'arena.publication_score_rows_segment_json(text,integer,integer,text[],text[],integer,integer)');
   IF v_sha256 IS NULL OR v_sha256 NOT IN (
     -- 20261212203429
-    '574447d348b5532735757e5841c27c3724e1c2dd9f900b109e98b2c95d61f161',
+    'd10475eb54b1b92cd302ccfde6fa3b73658c85815796b32eab2220259a9eac9e',
     -- 20261130113729 (already rolled back)
     '38eeb7e08b10679739f726bb5da2dab2e304e013a692dde638b75ac2a8ed0624'
   ) THEN

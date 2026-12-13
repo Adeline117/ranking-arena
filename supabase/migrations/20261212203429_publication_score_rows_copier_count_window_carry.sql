@@ -26,8 +26,7 @@
 --     other timeframe, only when it is native (raw_object_id set, not
 --     is_derived), inside the same freshness window as the selected board
 --     (p_max_age_hours) and not in the future, with the source runs of the
---     COMPLETE attempt-bound acquisitions of exactly that RAW, source and
---     timeframe.
+--     attempt-bound acquisitions of exactly that RAW, source and timeframe.
 --   + sibling_copier (LEFT JOIN LATERAL, LIMIT 1): the same trader's
 --     trader_stats row of such a timeframe whose evidence pointer is exactly
 --     that board's RAW and one of those runs and whose evidence_metrics lists
@@ -44,10 +43,18 @@
 --   and the table trigger (arena.trader_stats_score_input_evidence) drops the
 --   listing as soon as any later write changes it, so the value read here is
 --   the one that RAW carried.
---   Stricter than the row's own attestation in one respect: the sibling
---   board's acquisition must be 'complete' in the ledger, because the season
---   being published applies its trust gate
---   (public.rank_publication_trust_evidence) to the selected board only.
+--   Exactly as strict as the row's own attestation (board_runs): the same
+--   RAW, run, source and timeframe binding, and no filter on the ledger's
+--   terminal_state. A published native board is not always 'complete' there:
+--   an exhaustion-verified capture without a reported population is recorded
+--   as 'unknown' (lib/ingest/acquisition-attempts.ts,
+--   ledgerOutcomeStatesForManifest) and is published all the same
+--   (tier-a-leaderboard.ts). A 'complete'-only rule matched no mexc_futures
+--   row in a production dry run (2026-12-13, rolled back) although 6,486 of
+--   its 6,488 fresh 7D rows carry board evidence for the copier count.
+--   The season being published applies its trust gate
+--   (public.rank_publication_trust_evidence) to the selected board only; the
+--   sibling board is held to count_check_passed, freshness and this binding.
 --
 -- Cost: sibling_boards reads the PASSED snapshots of the other two timeframes
 --   inside the freshness window through idx_arena_lb_snapshots_latest_good
@@ -87,7 +94,6 @@ BEGIN
       FROM pg_catalog.pg_attribute AS attribute
      WHERE NOT attribute.attisdropped
        AND (attribute.attrelid, attribute.attname) IN (
-         (pg_catalog.to_regclass('arena.leaderboard_acquisition_outcomes'), 'terminal_state'),
          (pg_catalog.to_regclass('arena.leaderboard_acquisition_outcomes'), 'source_run_id'),
          (pg_catalog.to_regclass('arena.leaderboard_acquisition_outcomes'), 'source_payload_raw_object_id'),
          (pg_catalog.to_regclass('arena.leaderboard_snapshots'), 'is_derived'),
@@ -96,7 +102,7 @@ BEGIN
          (pg_catalog.to_regclass('arena.trader_stats'), 'evidence_source_run_id'),
          (pg_catalog.to_regclass('arena.trader_stats'), 'evidence_metrics')
        )
-  ) <> 8 THEN
+  ) <> 7 THEN
     RAISE EXCEPTION 'the columns copier-count-window-carry@1 reads are missing';
   END IF;
 END
@@ -116,7 +122,7 @@ BEGIN
     -- 20261130113729 (publication-score-rows@6 with the segment filters)
     '38eeb7e08b10679739f726bb5da2dab2e304e013a692dde638b75ac2a8ed0624',
     -- this migration (replay)
-    '574447d348b5532735757e5841c27c3724e1c2dd9f900b109e98b2c95d61f161'
+    'd10475eb54b1b92cd302ccfde6fa3b73658c85815796b32eab2220259a9eac9e'
   ) THEN
     RAISE EXCEPTION
       'arena.publication_score_rows_segment_json is not the reviewed 20261130113729 body: %',
@@ -252,8 +258,8 @@ AS $function$
   -- copier-count-window-carry@1: per served source, the latest PASSED board
   -- of each OTHER timeframe, kept only when it is a native board (it has a
   -- source payload RAW) inside the freshness window, with the source runs of
-  -- the COMPLETE attempt-bound acquisitions of exactly that RAW, source and
-  -- timeframe. The newest PASSED board inside the window is the newest PASSED
+  -- the attempt-bound acquisitions of exactly that RAW, source and timeframe
+  -- (the rule board_runs applies to the selected board). The newest PASSED board inside the window is the newest PASSED
   -- board whenever that one is inside the window, so only the window is read.
   sibling_boards AS MATERIALIZED (
     SELECT
@@ -290,7 +296,6 @@ AS $function$
        AND attempt.source_id = sibling.source_id
        AND attempt.timeframe = sibling.timeframe
       WHERE outcome.source_payload_raw_object_id = sibling.raw_object_id
-        AND outcome.terminal_state = 'complete'
         AND outcome.source_run_id IS NOT NULL
     ) AS run
     WHERE sibling.raw_object_id IS NOT NULL
@@ -448,7 +453,7 @@ AS $function$
     ) AS derived_proof ON true
     -- copier-count-window-carry@1: the same trader's trader_stats row of
     -- another timeframe whose board pointer is exactly a sibling board's RAW
-    -- and one of its complete runs, and lists copier_count: that board's
+    -- and one of its runs, and lists copier_count: that board's
     -- headline write stored the value from that RAW (20261116205144), and the
     -- table trigger strips the listing as soon as any write changes the
     -- value. The freshest such board wins. LIMIT keeps this a per-row probe
@@ -679,7 +684,7 @@ BEGIN
            'arena.publication_score_rows_segment_json(text,integer,integer,text[],text[],integer,integer)');
   v_sha256 := pg_catalog.encode(
     pg_catalog.sha256(pg_catalog.convert_to(v_row.prosrc, 'UTF8')), 'hex');
-  IF v_sha256 <> '574447d348b5532735757e5841c27c3724e1c2dd9f900b109e98b2c95d61f161'
+  IF v_sha256 <> 'd10475eb54b1b92cd302ccfde6fa3b73658c85815796b32eab2220259a9eac9e'
      OR v_row.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog, pg_temp']::pg_catalog.text[]
      OR NOT v_row.prosecdef
      OR v_row.provolatile <> 's'
