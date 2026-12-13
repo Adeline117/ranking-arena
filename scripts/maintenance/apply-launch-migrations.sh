@@ -1062,6 +1062,15 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # public ranking quarantine; no source or serving row changes. It refuses a
 # replay or an earlier registration on either source and touches no table the
 # worker startup gate or 192134 guards.
+# 20261212203206 registers bitunix_futures as a live board
+# (reported_total_drift, 0.25% of the board, at most 20 rows) in the
+# append-only exhaustion registry (#1060). It needs the declaration 114230
+# makes valid, so it follows it. Apply it BEFORE the worker release that
+# captures bitunix_futures in this mode: that release cannot finalize a
+# capture without the row, while an older release does not read it. It writes
+# only the one registry row: no capture contract, expected set or serving row
+# changes. It refuses a replay or an earlier registration and touches no table
+# 192134 guards.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1164,6 +1173,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261204181455_raw_orphan_scan_c_collation.sql
   20261204192852_promote_okx_web3_solana_rank_serving.sql
   20261212193717_trust_evidence_derived_lateral_bounded.sql
+  20261212203206_register_bitunix_live_board_exhaustion_contract.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
