@@ -80,7 +80,6 @@
 
 - C-06：群的可见性枚举只有 `open`、`apply`，实际会漏进首屏推荐的只有已解散的群。
 - R-14 / R-21 里的 `/api/platforms/health`：近期仍有人维护，不按无调用方处理。
-- R-14 / R-21 里的 `/api/market/realtime`、`/api/stream/prices`：有 `useRealtimePrices` 调用，不按无调用方处理。
 - R-07：搜索另有 `nominatePublicCohortByName` 按公开榜兜底，旧表停更不会让搜索失效，由 P1 降为 P2。
 - 缓存熔断（#1040）：一次失败即打开，但 60 秒后会自动探测恢复，不是永久关闭。
 
