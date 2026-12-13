@@ -2063,8 +2063,8 @@ const ja = {
   winRateShort: '勝率',
   sharpeNotAvailable: 'この取引所ではシャープレシオのデータがありません',
   comingSoon: '近日公開',
-  drawdownNotAvailable: 'この取引所ではドローダウンデータがありません',
-  winRateNotAvailable: 'この取引所では勝率データがありません',
+  drawdownNotAvailable: 'このトレーダーのドローダウンはまだありません',
+  winRateNotAvailable: 'このトレーダーの勝率はまだありません',
   idleWindowTailHidden: 'この期間に取引のないアカウントがあと {count} 件',
   idleWindowShow: '表示',
   idleWindowHide: 'この期間に取引のないアカウントを隠す',
@@ -5306,6 +5306,10 @@ const ja = {
   provenanceTracked: '取引所の公開データ',
   provenanceTrackedTip:
     'これらの数値は取引所の公開ランキングページから取得したもので、トレーダー本人のアカウントでは検証されていません。',
+  traderDataSourceBoard: '{exchange}（{type}）公開ランキング',
+  traderDataSourceTime: '取引所データの時刻',
+  traderDataSourceTimeUnknown: 'データ時刻不明',
+  traderDataSourceOriginal: '{exchange} で元のページを見る',
   provenanceVerified: '認証済み',
   provenanceVerifiedTip:
     '口座直結データは本人対応の審査後にのみ公開されます。鮮度は表示時刻に従います。',
@@ -5318,6 +5322,8 @@ const ja = {
   derivedBoardBadge: '派生データ',
   derivedBoardTooltip:
     'プロフィールデータから派生 — 対象は最近ランクインしたトレーダーに限られます。',
+  fieldNotProvidedShort: '非公開',
+  fieldNotPerWindowShort: '期間別なし',
   fieldNotProvidedBySource: 'この取引所では非公開',
   fieldNotProvidedBySourceTip:
     '取引所がこの数値を公開していないため空欄です。Arena の取得漏れではありません。',
@@ -6024,6 +6030,10 @@ const ja = {
     '最新の取引所データが検証を通過した後にランキングを公開します。しばらくしてから再度ご確認ください。',
   rankingsEmptyPeriodTitle: 'この期間のランキングはまだありません',
   pricingLifetimeMemberLabel: 'ライフタイム Pro 会員です',
+  publishedPeriodMetricsTitle: '期間別の公開済み指標',
+  publishedPeriodMetricsNote:
+    '取引所ランキングで公開されている数値です。その期間のランキングに入っていない場合は「—」と表示されます。',
+  publishedPeriodIdle: '取引なし',
   historyVerificationTitle: '履歴データはまだ公開されていません。現在確認中です。',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',

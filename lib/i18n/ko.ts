@@ -2156,8 +2156,8 @@ const ko = {
   winRateShort: '승률',
   sharpeNotAvailable: '이 거래소에서 Sharpe ratio를 제공하지 않습니다',
   comingSoon: '곧 출시 예정',
-  drawdownNotAvailable: '이 거래소에서 낙폭 데이터를 제공하지 않습니다',
-  winRateNotAvailable: '이 거래소에서 승률을 제공하지 않습니다',
+  drawdownNotAvailable: '이 트레이더의 최대 낙폭 데이터가 아직 없습니다',
+  winRateNotAvailable: '이 트레이더의 승률 데이터가 아직 없습니다',
   idleWindowTailHidden: '이 기간 거래가 없는 계정 {count}개 더 있음',
   idleWindowShow: '펼치기',
   idleWindowHide: '이 기간 거래 없는 계정 숨기기',
@@ -5544,6 +5544,10 @@ const ko = {
   provenanceTracked: '거래소 공개 데이터',
   provenanceTrackedTip:
     '이 수치는 거래소의 공개 리더보드 페이지에서 가져온 것이며, 트레이더 본인 계정으로 검증되지 않았습니다.',
+  traderDataSourceBoard: '{exchange}({type}) 공개 리더보드',
+  traderDataSourceTime: '거래소 데이터 시각',
+  traderDataSourceTimeUnknown: '데이터 시각 알 수 없음',
+  traderDataSourceOriginal: '{exchange}에서 원본 페이지 보기',
   provenanceVerified: '인증됨',
   provenanceVerifiedTip:
     '계정 직접 연결 데이터는 신원 매핑 검토 후에만 게시됩니다. 최신성은 표시된 기준 시각을 따릅니다.',
@@ -5555,6 +5559,8 @@ const ko = {
   recordProvenanceUnknown: '알 수 없음',
   derivedBoardBadge: '파생 데이터',
   derivedBoardTooltip: '프로필 데이터에서 파생 — 최근 랭크된 트레이더로 범위가 제한됩니다.',
+  fieldNotProvidedShort: '미제공',
+  fieldNotPerWindowShort: '기간별 없음',
   fieldNotProvidedBySource: '이 거래소에서 제공하지 않음',
   fieldNotProvidedBySourceTip:
     '거래소가 이 수치를 공개하지 않아 비어 있습니다. Arena의 수집 누락이 아닙니다.',
@@ -6254,6 +6260,10 @@ const ko = {
     '최신 거래소 데이터가 검증을 통과한 후에만 랭킹을 게시합니다. 잠시 후 다시 확인해 주세요.',
   rankingsEmptyPeriodTitle: '이 기간에 게시된 랭킹이 아직 없습니다',
   pricingLifetimeMemberLabel: '평생 Pro 회원입니다',
+  publishedPeriodMetricsTitle: '기간별 공개 지표',
+  publishedPeriodMetricsNote:
+    '거래소 리더보드 순위와 함께 공개된 수치입니다. 해당 기간 순위에 없으면 “—”로 표시됩니다.',
+  publishedPeriodIdle: '거래 없음',
   historyVerificationTitle: '과거 데이터는 아직 공개되지 않았습니다. 현재 확인 중입니다.',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',

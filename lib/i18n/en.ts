@@ -2242,8 +2242,8 @@ const en = {
   winRateShort: 'Win',
   sharpeNotAvailable: 'Sharpe ratio not available from this exchange',
   comingSoon: 'Coming soon',
-  drawdownNotAvailable: 'Drawdown data not available from this exchange',
-  winRateNotAvailable: 'Win rate not available from this exchange',
+  drawdownNotAvailable: 'No drawdown figure for this trader yet',
+  winRateNotAvailable: 'No win rate figure for this trader yet',
   idleWindowTailHidden: '{count} more accounts with no trading this period',
   idleWindowShow: 'Show',
   idleWindowHide: 'Hide accounts with no trading this period',
@@ -5611,6 +5611,10 @@ const en = {
   provenanceTracked: 'Exchange public data',
   provenanceTrackedTip:
     'These numbers are taken from the exchange’s public leaderboard page. They have not been verified against the trader’s own account.',
+  traderDataSourceBoard: '{exchange} public leaderboard ({type})',
+  traderDataSourceTime: 'exchange data as of',
+  traderDataSourceTimeUnknown: 'data time unknown',
+  traderDataSourceOriginal: 'View on {exchange}',
   provenanceVerified: 'Verified',
   provenanceVerifiedTip:
     'Direct-account data published only after a reviewed identity mapping; the displayed as-of time governs freshness.',
@@ -5618,6 +5622,8 @@ const en = {
     'This trader runs {count} copy-trading portfolios. The best-ranked one is shown here.',
   derivedBoardBadge: 'Derived',
   derivedBoardTooltip: 'Derived from profile data — coverage limited to recently ranked traders.',
+  fieldNotProvidedShort: 'Not given',
+  fieldNotPerWindowShort: 'No period',
   fieldNotProvidedBySource: 'Not provided by this exchange',
   fieldNotProvidedBySourceTip:
     'The exchange does not publish this figure, so it is blank here. It is not missing from Arena.',
@@ -6321,6 +6327,10 @@ const en = {
     'We only publish rankings after the latest exchange data passes verification. Please check back shortly.',
   rankingsEmptyPeriodTitle: 'No ranked traders for this period yet',
   pricingLifetimeMemberLabel: 'You have Lifetime Pro',
+  publishedPeriodMetricsTitle: 'Published figures by period',
+  publishedPeriodMetricsNote:
+    'These are the figures published on the exchange leaderboard rankings. A period shows “—” when this trader is not on that period’s ranking.',
+  publishedPeriodIdle: 'No trades',
   historyVerificationTitle: 'Historical data is not published yet. It is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',

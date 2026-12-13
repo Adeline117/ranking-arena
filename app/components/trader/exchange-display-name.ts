@@ -12,15 +12,22 @@
  */
 import { EXCHANGE_NAMES, resolveExchangeSlug } from '@/lib/constants/exchanges'
 
-export function knownExchangeName(source: string | null | undefined): string | null {
+/** The EXCHANGE_CONFIG key a profile source belongs to, or null when none matches. */
+export function knownExchangeKey(source: string | null | undefined): string | null {
   if (!source) return null
   const parts = source.trim().toLowerCase().split('_').filter(Boolean)
   for (let end = parts.length; end > 0; end--) {
     const candidate = parts.slice(0, end).join('_')
-    const name = EXCHANGE_NAMES[candidate] ?? EXCHANGE_NAMES[resolveExchangeSlug(candidate)]
-    if (name) return name
+    if (EXCHANGE_NAMES[candidate]) return candidate
+    const alias = resolveExchangeSlug(candidate)
+    if (EXCHANGE_NAMES[alias]) return alias
   }
   return null
+}
+
+export function knownExchangeName(source: string | null | undefined): string | null {
+  const key = knownExchangeKey(source)
+  return key ? EXCHANGE_NAMES[key] : null
 }
 
 /** Like knownExchangeName, falling back to a title-cased slug — never the raw slug. */
