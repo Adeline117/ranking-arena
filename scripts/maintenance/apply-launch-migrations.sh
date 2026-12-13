@@ -1117,6 +1117,15 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # these sources and refuses to start. The public ranking quarantine is not
 # touched. It adds no trigger and changes no column on arena.sources (the
 # worker startup gate pins those) and touches no table 192134 guards.
+# 20261213001647 skips the sibling copier-count lookup of 20261212203429 for
+# rows whose own copier count is attested (#1082: that per-row LATERAL took
+# the scoring read from 21-24 s to 32-36 s per window). One predicate in
+# arena.publication_score_rows_segment_json; byte-identical output (PG17
+# proof); its preflight pins the 20261212203429 body (d10475eb). After it,
+# neither 20261130113729 nor 20261212203429 may be replayed. No table, index,
+# trigger or caller changes, nothing 192134 guards. Dry-run the 90D segments
+# in a rolled-back transaction first: same md5 per segment, total time back
+# near the pre-#1065 level.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1225,6 +1234,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261212203206_register_bitunix_live_board_exhaustion_contract.sql
   20261212203429_publication_score_rows_copier_count_window_carry.sql
   20261212213409_bitget_bots_derived_7d_window.sql
+  20261213001647_publication_score_rows_copier_carry_guarded.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
