@@ -92,9 +92,6 @@ const PUBLIC_API_ROUTES = new Set([
   'traders/claim/status',
   'v3', // 开发者 API：内部走 API-key 鉴权 + 限流（increment_api_key_usage）
   // 公开社交读（GET only，已核）
-  'feed',
-  'feed/activities',
-  'feed/activities/[id]',
   'groups',
   'bots',
   'bots/[id]',
@@ -122,7 +119,6 @@ const PUBLIC_API_ROUTES = new Set([
   // 实时流（公开行情推送）
   'stream/prices',
   'stream/rankings',
-  'ws/market',
   // Public V1 compatibility response: fixed no-store 410 with no request
   // parsing, source lookup, or user data.
   'avatar',
