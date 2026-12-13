@@ -71,6 +71,9 @@ export const NA_LABEL_STYLE: React.CSSProperties = {
   fontSize: tokens.typography.fontSize.xs,
   color: TRADER_TEXT_TERTIARY,
   whiteSpace: 'nowrap',
+  // The longest label ("Not given", 9 characters) measured 65px in the 64px
+  // metric columns; tightening the tracking keeps it inside with room to spare.
+  letterSpacing: '-0.4px',
   cursor: 'help',
 }
 /** Confirmed zero-trade wallet (trades_count === 0): gains come from held
