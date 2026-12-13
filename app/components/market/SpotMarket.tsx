@@ -4,7 +4,6 @@ import { useEffect, useState, useMemo, useCallback } from 'react'
 import Image from 'next/image'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
-import type { FlashMap, PriceFlashInfo } from '@/lib/hooks/useRealtimePrices'
 import CryptoIcon from '@/app/components/common/CryptoIcon'
 import MarketTable, { Column } from './MarketTable'
 import { NULL_DISPLAY, formatTokenPrice } from '@/lib/utils/format'
@@ -12,6 +11,12 @@ import { formatCompactTokenPrice } from '@/lib/utils/compact-token-price'
 import type { SpotCoin as SharedSpotCoin } from '@/lib/hooks/useMarketSpot'
 import { useImageLoadState } from '@/lib/hooks/useImageLoadState'
 import { getSymbolLabel } from '@/lib/utils/crypto-icons'
+
+type PriceFlashInfo = {
+  direction: 'up' | 'down'
+  timestamp: number
+}
+type FlashMap = Record<string, PriceFlashInfo>
 
 const COIN_LOGO_SIZE = 22
 

@@ -70,7 +70,6 @@ const PUBLIC_API_ROUTES = new Set([
   'market/exchanges',
   // GlobalMarketBar renders a local unavailable state and makes no endpoint call.
   'market/overview',
-  'market/realtime',
   'market/spot',
   // 公开聚合统计(交易员数/交易所数,首页 hero + 跨所百分位徽章用;无用户数据,CDN 缓存 1h)
   'hero-stats',
@@ -116,8 +115,7 @@ const PUBLIC_API_ROUTES = new Set([
   'health',
   'cron/health-check',
   'platforms',
-  // 实时流（公开行情推送）
-  'stream/prices',
+  // 实时流
   'stream/rankings',
   // Public V1 compatibility response: fixed no-store 410 with no request
   // parsing, source lookup, or user data.
