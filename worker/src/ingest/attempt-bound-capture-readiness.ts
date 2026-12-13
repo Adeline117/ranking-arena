@@ -1351,6 +1351,19 @@ function hasExactKeys(value: Record<string, unknown>, expected: readonly string[
 }
 
 /**
+ * The derived windows a bitget_bots source may declare (#1067): none, or 7D.
+ * The board is TF-less and pinned as native 30D; 7D is ranked from the bot's
+ * attested detail figures as a derived board (owner decision 2026-12-05,
+ * #719). The exchange's "90" figure is cumulative, so 90D is never derived.
+ * Both forms are accepted so this worker starts before and after the
+ * migration that sets {7}.
+ */
+function isBitgetBotsDerivedTimeframes(value: unknown): boolean {
+  const text = JSON.stringify(value)
+  return text === JSON.stringify([]) || text === JSON.stringify([7])
+}
+
+/**
  * bitget_futures as its V4 registration requires it (the register migration's
  * preflight checks the same source shape): the bitget UTA futures board, human
  * traders, USDT, native 7D/30D/90D, 30-row numeric pages, no bot boards.
@@ -1411,7 +1424,7 @@ export function validatePartitionedV4WorkerReadiness(payload: unknown): void {
       row.serving_mode !== 'serving' ||
       row.currency !== 'USDT' ||
       JSON.stringify(row.timeframes_native) !== JSON.stringify([30]) ||
-      JSON.stringify(row.timeframes_derived) !== JSON.stringify([]) ||
+      !isBitgetBotsDerivedTimeframes(row.timeframes_derived) ||
       row.page_size !== 20 ||
       row.pagination_kind !== 'numeric' ||
       JSON.stringify(row.boards) !==

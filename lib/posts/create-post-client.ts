@@ -68,3 +68,37 @@ export async function createPostViaApi(request: CreatePostRequest): Promise<Crea
   if (!postId) return { ok: false, status: 502, message: null }
   return { ok: true, postId }
 }
+
+export interface UpdatePostRequest {
+  title: string
+  content: string
+  images: string[]
+}
+
+export type UpdatePostResult = { ok: true } | { ok: false; status: number; message: string | null }
+
+/**
+ * Browser-side post edit through `PUT /api/posts/[id]/edit`: the server
+ * verifies ownership and sanitises the content, which a direct table update
+ * from the page skipped.
+ */
+export async function updatePostViaApi(
+  postId: string,
+  request: UpdatePostRequest
+): Promise<UpdatePostResult> {
+  const token = await tokenRefreshCoordinator.getValidToken()
+  if (!token) return { ok: false, status: 401, message: null }
+
+  const response = await fetch(`/api/posts/${encodeURIComponent(postId)}/edit`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...getCsrfHeaders(),
+    },
+    body: JSON.stringify(request),
+  })
+  if (response.ok) return { ok: true }
+  const body: unknown = await response.json().catch(() => null)
+  return { ok: false, status: response.status, message: readErrorMessage(body) }
+}

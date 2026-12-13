@@ -560,7 +560,7 @@ assert_equal "the worker logs the rule it resolved from the environment" \
   "$(node -e 'console.log(JSON.parse(process.argv[1]).logs[0])' "$OUT")"
 # One timing line per stage, in order, each with its row count and whole ms.
 assert_equal "stage timing lines name every stage and its row count" \
-  "read=8,score=8,write=8,cleanup=0,rerank=8,seal=8" \
+  "read=8,score=8,write=8,cleanup=0,rerank=8,seal=8,evidence=3" \
   "$(node -e '
     const logs = JSON.parse(process.argv[1]).logs
     const stages = logs

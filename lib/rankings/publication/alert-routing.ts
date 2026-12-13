@@ -27,6 +27,11 @@ export function routeRankPublicationAlert(alert: RankPublicationAlert): RoutedIn
       message: `[${alert.code}] ${source} isolated from ${alert.season}: ${alert.message}`,
     }))
   }
+  if (alert.code === 'step_near_timeout') {
+    // Pages (6h cooldown per season): a step this slow refuses the season
+    // within days if it keeps growing (#1048, #1056).
+    return [{ sourceSlug: `${base}:step_near_timeout`, phase: 0, tier: 'A', message }]
+  }
   if (alert.code === 'season_publication_refused') {
     return [{ sourceSlug: `${base}:refused`, phase: 0, tier: 'A', message }]
   }

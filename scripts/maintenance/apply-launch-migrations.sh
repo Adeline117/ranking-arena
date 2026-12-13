@@ -1062,6 +1062,23 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # public ranking quarantine; no source or serving row changes. It refuses a
 # replay or an earlier registration on either source and touches no table the
 # worker startup gate or 192134 guards.
+# 20261204195344 deletes the arena.trader_stats rows of bitget_bots_futures and
+# bitget_bots_spot at timeframe 90 (#972): the parser stored Bitget's
+# cumulative-since-creation figure there as a 90-day one. Apply it only AFTER
+# the worker release whose parser no longer writes those rows (#977); it
+# refuses while the newest 90D row is as new as the newest 7D row. Scoped to
+# the two sources and timeframe 90, bounded at 2,500 rows, replay-safe. Touches
+# no table the worker startup gate or 192134 guards.
+# 20261204215228 registers gtrade-profile-capture@1 (#1000; roi at 7D, 30D and
+# 90D). The value is derived by Arena from the captured trades pages (window
+# realized net PnL / peak open collateral), declared as the versioned
+# derivation gtrade-peak-open-collateral-roi@1, never an exchange value. Apply
+# it BEFORE the worker release that carries the code contract: applied first
+# it is inert, while a worker carrying the contract without the row has every
+# gtrade profile attempt start refused and publishes unattested as today.
+# gtrade stays shadow; no source or serving row changes. It refuses a replay
+# or an earlier registration on the source and touches no table the worker
+# startup gate or 192134 guards.
 # 20261212203206 registers bitunix_futures as a live board
 # (reported_total_drift, 0.25% of the board, at most 20 rows) in the
 # append-only exhaustion registry (#1060). It needs the declaration 114230
@@ -1158,6 +1175,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261204194819_register_mexc_profile_capture_contract_v3.sql
   20261204200352_register_gate_futures_profile_capture_contract.sql
   20261204201842_register_bitget_bots_profile_capture_contracts.sql
+  20261204215228_register_gtrade_profile_capture_contract.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261130114329_usdx_rank_board_columns.sql
   20261130142226_rank_board_hero_counts.sql
@@ -1172,6 +1190,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261204174015_register_gate_live_board_exhaustion_contracts.sql
   20261204181455_raw_orphan_scan_c_collation.sql
   20261204192852_promote_okx_web3_solana_rank_serving.sql
+  20261204195344_drop_bitget_bots_cumulative_90d_stats.sql
   20261212193717_trust_evidence_derived_lateral_bounded.sql
   20261212203206_register_bitunix_live_board_exhaustion_contract.sql
   20261130131613_drop_zero_reference_legacy_tables.sql

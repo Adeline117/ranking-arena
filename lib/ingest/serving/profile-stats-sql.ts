@@ -20,6 +20,8 @@
  * captured ones. Any other publish keeps the pointer, and the trigger strips
  * each attested metric whose value it changed. #489's board pointer is never
  * written here, so its trigger strips board-attested values this changes.
+ * The one value this statement does not change is a recent board-attested
+ * copier_count (see BOARD_COPIER_COUNT_KEEP_HOURS).
  */
 export const PROFILE_PUBLICATION_EPOCH_KEY = '_arena_profile_publication_epoch_ms'
 
@@ -36,6 +38,17 @@ export const BOARD_OWNED_EXTRAS_KEYS = [
   'ranked_portfolio_type',
   'merged_portfolio_count',
 ] as const
+
+/**
+ * How long after the board capture a profile write keeps the board-attested
+ * copier count. A trader on the current board is re-attested every board
+ * cadence, so the kept value is one cadence old at most; this bound only
+ * matters for a trader who left the board (or a board that stopped), whose
+ * row no board write refreshes. 48h is the public serving horizon of a board
+ * (PUBLIC_SERVING_SOURCE_MAX_AGE_HOURS): past it the board value is not
+ * published anyway, and the profile value takes over again.
+ */
+export const BOARD_COPIER_COUNT_KEEP_HOURS = 48
 
 export const PROFILE_STATS_UPSERT_SQL = `INSERT INTO arena.trader_stats
            (trader_id, timeframe, as_of, currency, roi, pnl, sharpe, mdd, win_rate,
@@ -57,7 +70,24 @@ export const PROFILE_STATS_UPSERT_SQL = `INSERT INTO arena.trader_stats
            win_rate = CASE WHEN $20 THEN arena.trader_stats.win_rate ELSE EXCLUDED.win_rate END,
            win_positions = CASE WHEN $20 THEN arena.trader_stats.win_positions ELSE EXCLUDED.win_positions END,
            total_positions = CASE WHEN $20 THEN arena.trader_stats.total_positions ELSE EXCLUDED.total_positions END,
-           copier_pnl = EXCLUDED.copier_pnl, copier_count = EXCLUDED.copier_count,
+           copier_pnl = EXCLUDED.copier_pnl,
+           -- The copier count is a current value, and the board is its only
+           -- evidence (no profile contract attests it). A profile write that
+           -- does not attest it keeps the value a board write attested within
+           -- BOARD_COPIER_COUNT_KEEP_HOURS (48, written out because the PG17
+           -- proofs run this statement verbatim), so the board trigger sees
+           -- no change and keeps the evidence (#1057).
+           copier_count = CASE
+             WHEN 'copier_count' = ANY (COALESCE(arena.trader_stats.evidence_metrics, ARRAY[]::text[]))
+              AND NOT ($21::bigint IS NOT NULL
+                       AND 'copier_count' = ANY (COALESCE($22::text[], ARRAY[]::text[])))
+              AND (SELECT board_raw.fetched_at
+                     FROM arena.raw_objects AS board_raw
+                    WHERE board_raw.id = arena.trader_stats.evidence_raw_object_id)
+                  > EXCLUDED.as_of - interval '48 hours'
+               THEN arena.trader_stats.copier_count
+             ELSE EXCLUDED.copier_count
+           END,
            aum = EXCLUDED.aum, volume = EXCLUDED.volume,
            profit_share_rate = EXCLUDED.profit_share_rate,
            holding_duration_avg = CASE WHEN $20 THEN arena.trader_stats.holding_duration_avg ELSE EXCLUDED.holding_duration_avg END,

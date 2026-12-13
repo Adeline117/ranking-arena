@@ -13,11 +13,6 @@ const legacyV1Migration = readFileSync(
   join(migrationDir, '20260223050000_trader_activities.sql'),
   'utf8'
 )
-const feedRoute = readFileSync(join(process.cwd(), 'app/api/feed/route.ts'), 'utf8')
-const activitiesRoute = readFileSync(
-  join(process.cwd(), 'app/api/feed/activities/route.ts'),
-  'utf8'
-)
 const cronRoute = readFileSync(
   join(process.cwd(), 'app/api/cron/generate-activities/route.ts'),
   'utf8'
@@ -127,10 +122,10 @@ describe('trader_activities publication fence migration', () => {
   })
 
   it('keeps only the maintenance surface required by server readers and cron retention', () => {
-    for (const route of [feedRoute, activitiesRoute, cronRoute]) {
-      expect(route).toContain(".from('trader_activities')")
-      expect(route).toContain('getSupabaseAdmin()')
-    }
+    // The two /api/feed readers were removed with the routes (#1050); the
+    // cron retention route is the remaining server-side user of the table.
+    expect(cronRoute).toContain(".from('trader_activities')")
+    expect(cronRoute).toContain('getSupabaseAdmin()')
 
     expect(cronRoute).toContain('.delete()')
     expect(cronRoute).toContain(".lt('occurred_at'")

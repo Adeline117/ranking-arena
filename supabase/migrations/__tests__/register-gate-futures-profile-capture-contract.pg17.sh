@@ -426,6 +426,9 @@ FROM jsonb_array_elements(:'registry'::jsonb) AS item;
 -- proved in register-bitget-bots-profile-capture-contracts.pg17.sh); this
 -- database stops at the gate_futures registration.
 DELETE FROM code_registry WHERE source_slug IN ('bitget_bots_futures', 'bitget_bots_spot');
+-- gtrade is registered later too (20261204215228, proved in
+-- register-gtrade-profile-capture-contract.pg17.sh).
+DELETE FROM code_registry WHERE source_slug = 'gtrade';
 CREATE TEMPORARY TABLE registered AS
 SELECT source.slug AS source_slug, contract.capture_contract, contract.contract_sha256,
        contract.timeframes, contract.attestable_metrics
