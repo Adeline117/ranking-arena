@@ -62,15 +62,18 @@ if (!criticalResult.success) {
   }
 }
 
-// Upstash is load-bearing in PRODUCTION (cache + rate-limit + distributed locks +
-// worker heartbeat). It's `.optional()` above so dev/preview can boot without it,
-// but a missing token in prod silently degrades rate-limiting to per-instance
-// memory — trivially bypassed by an airdrop bot swarm (N lambdas × the limit) —
-// and disables caching → primary-DB overload. Fail-fast rather than run degraded.
-// 2026-07-12:build 期跳过(NEXT_PHASE='phase-production-build')。这些是 *运行时*
-// 密钥,编译不需要;CI/Vercel 的 build 步骤不注入它们,硬 throw 会挂构建(实测
-// CI Build job 因此 fail,阻断全员部署)。运行时(serverless 冷启动)NODE_ENV=
-// production 但 NEXT_PHASE 非 build → 断言照常 fail-fast,原意保留。
+// Upstash is NOT configured in production (stopped 2026-11-17 for cost; the
+// health endpoint reports redis as "Not configured"). Every consumer already
+// degrades on its own: rate limiting falls back to per-instance memory and
+// logs it, the cache layer is skipped, wallet-claim challenges live in
+// Postgres (#788).
+//
+// This used to THROW at module load when the two variables were missing
+// (f9856d563). Module load is the wrong place to refuse: the throw took down
+// every route that imports this file, directly or not — all of Stripe
+// (checkout, portal, verify-session, webhook), account delete/recover and
+// /api/traders/[handle] answered an empty 500 to every request (#1074). A
+// missing optional backend is logged once per cold start, never fatal.
 if (
   process.env.NODE_ENV === 'production' &&
   typeof window === 'undefined' &&
@@ -80,9 +83,8 @@ if (
     (k) => !process.env[k]
   )
   if (missingUpstash.length > 0) {
-    logger.error(`[env] Missing production-critical Upstash env: ${missingUpstash.join(', ')}`)
-    throw new Error(
-      `Missing production-critical env (rate-limit + cache depend on it): ${missingUpstash.join(', ')}`
+    logger.warn(
+      `[env] Upstash not configured (${missingUpstash.join(', ')}): rate limiting is per-instance and the Redis cache is off`
     )
   }
 }
