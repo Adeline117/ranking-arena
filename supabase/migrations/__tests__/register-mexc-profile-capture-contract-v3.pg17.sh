@@ -658,6 +658,9 @@ DELETE FROM code_registry WHERE source_slug = 'gate_futures';
 -- proved in register-bitget-bots-profile-capture-contracts.pg17.sh); this
 -- database stops at the mexc_futures @3 registration.
 DELETE FROM code_registry WHERE source_slug IN ('bitget_bots_futures', 'bitget_bots_spot');
+-- gtrade is registered later too (20261204215228, proved in
+-- register-gtrade-profile-capture-contract.pg17.sh).
+DELETE FROM code_registry WHERE source_slug = 'gtrade';
 
 CREATE TEMPORARY TABLE registered AS
 SELECT source.slug AS source_slug, contract.capture_contract, contract.contract_sha256,

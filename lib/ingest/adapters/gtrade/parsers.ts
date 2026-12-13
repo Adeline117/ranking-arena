@@ -501,6 +501,39 @@ export function parseGtradeProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
   }
 }
 
+/**
+ * `gtrade-peak-open-collateral-roi@1` (profile capture derivation, #1000):
+ * the window ROI the profile parser stores, recomputed from one profile
+ * bundle for the attempt's timeframe. Pure: the window is anchored on the
+ * bundle's own trades as-of instant, never on the clock. NULL when the bundle
+ * does not determine the value (incomplete trades window, unaccountable or
+ * zero capital basis).
+ *
+ * Registered and versioned: do not change what it returns for a given bundle.
+ * A different algorithm is a new `@<n>` with its own registration; the golden
+ * test in __tests__/profile-capture-contract.test.ts pins @1.
+ */
+export function gtradePeakOpenCollateralRoiV1(
+  payload: unknown,
+  timeframe: RankingTimeframe
+): number | null {
+  if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) return null
+  const profile = parseGtradeProfile(
+    { ...(payload as Dict), timeframe },
+    {
+      sourceSlug: 'gtrade',
+      currency: 'USDC',
+      tfLabelMap: {},
+      // Only a fallback as-of label for a bundle without a trades snapshot,
+      // whose ROI is NULL anyway.
+      scrapedAt: '1970-01-01T00:00:00.000Z',
+      meta: {},
+    }
+  )
+  const block = profile.stats.find((stats) => stats.timeframe === timeframe)
+  return block?.roi ?? null
+}
+
 // ── Positions ──
 
 /** Open positions need trading-variables pair-index mapping + 1e10/1e18
