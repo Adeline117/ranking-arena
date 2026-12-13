@@ -4,13 +4,27 @@ import { withAuth } from '@/lib/api/middleware'
 import { createLogger } from '@/lib/utils/logger'
 import { deleteServerCacheByPrefix } from '@/lib/utils/server-cache'
 import { socialFeatureGuard } from '@/lib/features'
-import { sanitizeInput } from '@/lib/utils/sanitize'
+import { sanitizeInput, sanitizeText } from '@/lib/utils/sanitize'
 
 const logger = createLogger('posts-edit')
 
 // 内容长度限制
 const MAX_TITLE_LENGTH = 200
 const MAX_CONTENT_LENGTH = 50000
+/** Same limit the composers enforce before upload. */
+const MAX_POST_IMAGES = 9
+
+/** Uploaded image URLs: an array of at most nine https URLs, or absent. */
+function readImages(value: unknown): string[] | null | 'invalid' {
+  if (value === undefined) return null
+  if (!Array.isArray(value) || value.length > MAX_POST_IMAGES) return 'invalid'
+  for (const item of value) {
+    if (typeof item !== 'string' || item.length > 2048 || !item.startsWith('https://')) {
+      return 'invalid'
+    }
+  }
+  return value
+}
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const guard = socialFeatureGuard()
@@ -28,6 +42,13 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       }
 
       const { title, content } = body as { title?: string; content?: string }
+      const images = readImages(body.images)
+      if (images === 'invalid') {
+        return NextResponse.json(
+          { error: `Images must be at most ${MAX_POST_IMAGES} https URLs` },
+          { status: 400 }
+        )
+      }
 
       if (!title?.trim()) {
         return NextResponse.json({ error: 'Title cannot be empty' }, { status: 400 })
@@ -63,9 +84,12 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         return NextResponse.json({ error: 'No permission to edit this post' }, { status: 403 })
       }
 
-      // Sanitize to prevent XSS (same as post creation)
+      // Sanitize to prevent XSS (same as post creation). The body keeps its
+      // line breaks: sanitizeInput strips control characters, newlines
+      // included, which flattened every edited post into one line.
       const sanitizedTitle = sanitizeInput((title as string).trim())
-      const sanitizedContent = content ? sanitizeInput(content.trim()) : null
+      const sanitizedContent =
+        typeof content === 'string' ? sanitizeText(content, { preserveNewlines: true }) : ''
 
       // 更新帖子
       const { data: updatedPost, error: updateError } = await supabase
@@ -73,6 +97,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         .update({
           title: sanitizedTitle,
           content: sanitizedContent,
+          // Only replace the attachment list when the client sent one; the
+          // inline editors send title and content only.
+          ...(images ? { images } : {}),
           updated_at: new Date().toISOString(),
         })
         .eq('id', postId)
