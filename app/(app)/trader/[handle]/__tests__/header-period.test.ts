@@ -78,6 +78,27 @@ describe('applyHeaderPeriod — trader header follows the selected period', () =
     })
   })
 
+  it("dates the selected period with that period's capture, never another board's (#1052)", () => {
+    const sevenDay = {
+      ...entry(7, 9, 7.5),
+      provenance: { source: 'binance_futures', asOf: '2026-11-10T06:00:00.000Z' },
+    }
+    const input = { performance, accountDetailReady: true }
+
+    expect(
+      applyHeaderPeriod('7D', base, { ...input, entries: [entry(30, 21, 31.5), sevenDay] })
+        .lastUpdated
+    ).toBe('2026-11-10T06:00:00.000Z')
+    // A serving account with no 7D entry has no 7D figures and no 7D time.
+    expect(
+      applyHeaderPeriod('7D', base, { ...input, entries: [entry(30, 21, 31.5)] }).lastUpdated
+    ).toBeUndefined()
+    // An account without first-screen entries keeps its account-level time.
+    expect(applyHeaderPeriod('7D', base, { ...input, entries: undefined }).lastUpdated).toBe(
+      base.lastUpdated
+    )
+  })
+
   it('never borrows the 90D rank or score for 7D when that period is missing', () => {
     const result = applyHeaderPeriod('7D', base, {
       performance: { roi_30d: 30 },
