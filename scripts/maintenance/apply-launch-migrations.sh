@@ -961,6 +961,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # okx_web3_solana from PUBLIC_RANKING_SOURCE_QUARANTINES must serve first.
 # Drops constraints only, no trigger, nothing 192134 guards, so 192134 stays
 # last. lock_timeout 3 s (re-run outside a season publication).
+# 20261212193717 bounds the derived-board LATERAL of
+# public.rank_publication_trust_evidence to the requested snapshots (#1048):
+# the planner decorrelated it and re-proved every PASSED derived snapshot on
+# each call, so the seal-time evidence RPC crossed the 50 s step timeout and
+# every season publication was refused from 2026-12-10. One redundant
+# predicate; identical output (production dry run 2026-12-13: 26/26 rows,
+# diff 0). Its preflight pins the 20261128214042 body; touches no table
+# 192134 guards, so 192134 stays last.
 # 20261202182549 lets the native rank-publication trust rule grade a V4
 # (manifest@4) board on the attempt evidence its publication bound into the
 # snapshot (#856): a V4 publication writes no metric-trust run, so until this
@@ -1166,6 +1174,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261204174015_register_gate_live_board_exhaustion_contracts.sql
   20261204181455_raw_orphan_scan_c_collation.sql
   20261204192852_promote_okx_web3_solana_rank_serving.sql
+  20261212193717_trust_evidence_derived_lateral_bounded.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql

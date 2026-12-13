@@ -11,16 +11,14 @@ import PnlContractNotice from '../serving/PnlContractNotice'
 import { isValidScore } from './ScoreBar'
 import { getScoreColor } from '@/lib/utils/score-colors'
 import { NULL_DISPLAY, formatScoreWhole } from '@/lib/utils/format'
-import type {
-  GmxMaxCapitalRoiDisclosure,
-  GmxRealizedNetDisclosure,
-} from '@/lib/data/serving/pnl-contract'
+import { roiDisclosureCopyKeys } from '@/lib/data/serving/pnl-contract'
+import type { RoiDisclosure, GmxRealizedNetDisclosure } from '@/lib/data/serving/pnl-contract'
 
 export interface HeroMetricsProps {
   /** Period Arena Score — the primary hero figure. Invalid/absent → em-dash. */
   arenaScore?: number | null
   roi: number | undefined
-  roiDisclosure?: GmxMaxCapitalRoiDisclosure
+  roiDisclosure?: RoiDisclosure
   pnl: number | undefined
   /**
    * #802: verified settlement currency of `pnl`. Without one the amount is
@@ -168,11 +166,11 @@ export function HeroMetrics({
             gap: 4,
           }}
         >
-          {t(roiDisclosure ? 'gmxMaxCapitalRoiLabel' : 'roi')}
+          {t(roiDisclosure ? roiDisclosureCopyKeys(roiDisclosure).label : 'roi')}
           <InfoTooltip
             text={
               roiDisclosure
-                ? t('gmxMaxCapitalRoiTooltip')
+                ? t(roiDisclosureCopyKeys(roiDisclosure).tooltip)
                 : t('roiTooltip').replace('{range}', '') ||
                   "Return on Investment: Total percentage gain or loss on the trader's portfolio."
             }
