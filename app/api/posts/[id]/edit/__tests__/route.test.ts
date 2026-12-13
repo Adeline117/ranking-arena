@@ -29,8 +29,16 @@ const mockContext: { user: { id: string }; supabase: unknown } = {
   supabase: null,
 }
 jest.mock('@/lib/api/middleware', () => ({
-  withAuth: (handler: (ctx: unknown) => unknown) => (request: unknown) =>
-    handler({ ...mockContext, request }),
+  // Like the real middleware: a thrown ApiError becomes a response with its status.
+  withAuth: (handler: (ctx: unknown) => unknown) => async (request: unknown) => {
+    try {
+      return await handler({ ...mockContext, request })
+    } catch (error) {
+      const { NextResponse } = jest.requireMock<typeof import('next/server')>('next/server')
+      const status = (error as { statusCode?: number }).statusCode ?? 500
+      return NextResponse.json({ success: false, error: { message: String(error) } }, { status })
+    }
+  },
 }))
 jest.mock('@/lib/features', () => ({ socialFeatureGuard: () => null }))
 jest.mock('@/lib/utils/server-cache', () => ({ deleteServerCacheByPrefix: jest.fn() }))
@@ -109,6 +117,8 @@ describe('PUT /api/posts/[id]/edit', () => {
     ['a non-https URL', ['http://cdn.example/a.png']],
     ['more than nine images', Array.from({ length: 10 }, (_, i) => `https://cdn.example/${i}.png`)],
     ['a non-array', 'https://cdn.example/a.png'],
+    ['a bare https:// prefix', ['https://']],
+    ['an https URL that does not parse', ['https://bad host/image.png']],
   ])('rejects %s without updating', async (_label, images) => {
     const db = database({ author_id: 'author-1' })
     const response = await put({ title: 'Title', content: 'text', images }, db)

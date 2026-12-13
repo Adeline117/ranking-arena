@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { withAuth } from '@/lib/api/middleware'
+import { ApiError } from '@/lib/api/errors'
 import { createLogger } from '@/lib/utils/logger'
 import { deleteServerCacheByPrefix } from '@/lib/utils/server-cache'
 import { socialFeatureGuard } from '@/lib/features'
@@ -14,14 +15,22 @@ const MAX_CONTENT_LENGTH = 50000
 /** Same limit the composers enforce before upload. */
 const MAX_POST_IMAGES = 9
 
+/** A well-formed absolute https URL (a bare `https://` prefix is not enough). */
+function isHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.hostname.length > 0
+  } catch {
+    return false
+  }
+}
+
 /** Uploaded image URLs: an array of at most nine https URLs, or absent. */
 function readImages(value: unknown): string[] | null | 'invalid' {
   if (value === undefined) return null
   if (!Array.isArray(value) || value.length > MAX_POST_IMAGES) return 'invalid'
   for (const item of value) {
-    if (typeof item !== 'string' || item.length > 2048 || !item.startsWith('https://')) {
-      return 'invalid'
-    }
+    if (typeof item !== 'string' || item.length > 2048 || !isHttpsUrl(item)) return 'invalid'
   }
   return value
 }
@@ -44,10 +53,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       const { title, content } = body as { title?: string; content?: string }
       const images = readImages(body.images)
       if (images === 'invalid') {
-        return NextResponse.json(
-          { error: `Images must be at most ${MAX_POST_IMAGES} https URLs` },
-          { status: 400 }
-        )
+        throw ApiError.validation(`Images must be at most ${MAX_POST_IMAGES} https URLs`)
       }
 
       if (!title?.trim()) {
