@@ -859,6 +859,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:gate-live-board-pg17
 
+      - name: Prove the bitget_bots derived 7D window migration
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bitget-bots-derived-7d-pg17
+
       - name: Prove the bitunix_futures live board exhaustion registration
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
