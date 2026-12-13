@@ -1,14 +1,13 @@
 import { mapHotPosts } from '../hot-posts'
 
 describe('mapHotPosts', () => {
-  it('keeps a real title and a zero hot score', () => {
+  it('keeps a real title and shows live interaction heat, not a stored score', () => {
     expect(
       mapHotPosts(
         [
           {
             id: 'post-1',
             title: 'Market update',
-            hot_score: 0,
             view_count: 12,
             like_count: 3,
           },
@@ -19,7 +18,8 @@ describe('mapHotPosts', () => {
       {
         id: 'post-1',
         title: 'Market update',
-        hotScore: 0,
+        // 3 likes × 3; views are not part of the heat.
+        hotScore: 9,
         rank: 1,
         view_count: 12,
       },
@@ -34,7 +34,7 @@ describe('mapHotPosts', () => {
     expect(post.title.endsWith('...')).toBe(true)
   })
 
-  it('calculates a fallback score and localizes an empty title', () => {
+  it('computes the heat from likes and comments and localizes an empty title', () => {
     expect(
       mapHotPosts(
         [
@@ -47,6 +47,6 @@ describe('mapHotPosts', () => {
         ],
         '暂无标题'
       )[0]
-    ).toMatchObject({ title: '暂无标题', hotScore: 8, rank: 1 })
+    ).toMatchObject({ title: '暂无标题', hotScore: 11, rank: 1 }) // 2×3 + 1×5
   })
 })
