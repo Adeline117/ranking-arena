@@ -213,7 +213,13 @@ export function assertCanonicalBitgetBotsSource(
     publicationContractError(`source ${src.slug} is outside the canonical 30D bot contract`)
   }
   exactArray(src.timeframes_native, [30], 'source.timeframes_native')
-  exactArray(src.timeframes_derived, [], 'source.timeframes_derived')
+  // Derived windows: none, or 7D ranked from the attested detail figures
+  // (#1067). The native board stays the one TF-less board pinned as 30D.
+  if (Array.isArray(src.timeframes_derived) && src.timeframes_derived.length > 0) {
+    exactArray(src.timeframes_derived, [7], 'source.timeframes_derived')
+  } else {
+    exactArray(src.timeframes_derived, [], 'source.timeframes_derived')
+  }
   const meta = dataRecord(src.meta, 'source.meta')
   exactArray(meta.boards, contract.boards, 'source.meta.boards')
   return contract

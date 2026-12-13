@@ -2,6 +2,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import {
   assertBitgetBotsLeaderboardPublication,
+  assertCanonicalBitgetBotsSource,
   parseBitgetBotsBoardPage,
   parseBitgetBotsCopiers,
   parseBitgetBotsProfile,
@@ -219,6 +220,30 @@ describe('parseBitgetBotsBoardPage (live-captured fixtures, 2026-06-11)', () => 
         ctx
       )
     ).toThrow('must exactly cover totalRecord')
+  })
+})
+
+describe('assertCanonicalBitgetBotsSource derived windows (#1067)', () => {
+  it('accepts no derived window or derived 7D; the native board stays 30D', () => {
+    expect(assertCanonicalBitgetBotsSource(source(), 30).product).toBe('futures')
+    expect(assertCanonicalBitgetBotsSource(source({ timeframes_derived: [7] }), 30).product).toBe(
+      'futures'
+    )
+  })
+
+  it.each([[[90]], [[7, 90]], [[30]], [[7, 30]], [[7, 7]]])(
+    'refuses derived %j',
+    (timeframes_derived) => {
+      expect(() => assertCanonicalBitgetBotsSource(source({ timeframes_derived }), 30)).toThrow(
+        'leaderboard publication contract failed'
+      )
+    }
+  )
+
+  it('still captures only the native 30D board when 7D is derived', () => {
+    expect(() =>
+      assertCanonicalBitgetBotsSource(source({ timeframes_derived: [7] }), 7 as never)
+    ).toThrow('leaderboard publication contract failed')
   })
 })
 
