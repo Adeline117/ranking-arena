@@ -29,7 +29,6 @@ import type { FetchSession, ReplayRequestTemplate } from '../fetch/types'
 import { hasRegisteredLeaderboardMetricTrust } from '../serving/metric-trust-publish'
 import { validateLeaderboardRows } from '../staging/validate'
 import { binanceAdapter } from '../adapters/binance'
-import { bitunixAdapter } from '../adapters/bitunix'
 import { blofinAdapter } from '../adapters/blofin'
 import { btccAdapter } from '../adapters/btcc'
 import { bybitCopytradeAdapter } from '../adapters/bybit-copytrade'
@@ -300,21 +299,8 @@ const CASES: SourceCase[] = [
     [],
     'total'
   ),
-  fixtureCase(
-    {
-      slug: 'bitunix_futures',
-      adapter: bitunixAdapter,
-      adapterSlug: 'bitunix',
-      currency: 'USDT',
-      timeframe: 30,
-      pageSize: 9,
-    },
-    fixture('bitunix', 'trader-list-30d-p1.json'),
-    ['data', 'records'],
-    ['data'],
-    'total',
-    { pageCountKey: 'totalPage' }
-  ),
+  // bitunix_futures is a live board proven complete by bounded drift (exhausted
+  // mode, #1060): lib/ingest/adapters/bitunix/__tests__/capture.test.ts covers it.
   fixtureCase(
     {
       slug: 'lbank_futures',
