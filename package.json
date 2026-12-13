@@ -196,6 +196,7 @@
     "qa:trust-requires-run-pg17": "bash supabase/migrations/__tests__/rank-publication-trust-requires-run.pg17.sh",
     "qa:trust-accepts-v4-pg17": "bash supabase/migrations/__tests__/rank-publication-trust-accepts-v4-attempt-bound.pg17.sh",
     "qa:proven-count-gate-pg17": "bash supabase/migrations/__tests__/rank-publication-proven-count-gate.pg17.sh",
+    "qa:copier-count-window-carry-pg17": "bash supabase/migrations/__tests__/publication-score-rows-copier-count-window-carry.pg17.sh",
     "qa:count-gate-pending-windows-pg17": "bash supabase/migrations/__tests__/count-gate-pending-windows.pg17.sh",
     "qa:raw-retention-census-pg17": "bash supabase/migrations/__tests__/raw-retention-backlog-census.pg17.sh",
     "qa:raw-orphan-scan-collation-pg17": "bash supabase/migrations/__tests__/raw-orphan-scan-c-collation.pg17.sh",

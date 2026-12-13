@@ -969,6 +969,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # predicate; identical output (production dry run 2026-12-13: 26/26 rows,
 # diff 0). Its preflight pins the 20261128214042 body; touches no table
 # 192134 guards, so 192134 stays last.
+# 20261212203429 lets a public row without an attested copier count of its
+# own take the one the latest PASSED native board of another timeframe of the
+# same source attested for the same trader (#1057: mexc_futures and
+# btcc_futures have one native board window, so their other windows never
+# published a copier count). One function,
+# arena.publication_score_rows_segment_json; its preflight pins the
+# 20261130113729 body. Rows that published a copier count keep it. No table,
+# trigger or caller changes, nothing 192134 guards, so 192134 stays last. Not
+# measured on production data: dry-run one platform segment in a rolled-back
+# transaction first.
 # 20261202182549 lets the native rank-publication trust rule grade a V4
 # (manifest@4) board on the attempt evidence its publication bound into the
 # snapshot (#856): a V4 publication writes no metric-trust run, so until this
@@ -1164,6 +1174,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261204181455_raw_orphan_scan_c_collation.sql
   20261204192852_promote_okx_web3_solana_rank_serving.sql
   20261212193717_trust_evidence_derived_lateral_bounded.sql
+  20261212203429_publication_score_rows_copier_count_window_carry.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
