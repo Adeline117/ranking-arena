@@ -96,6 +96,7 @@ import {
 } from './source-publication-evidence'
 import type { TraderRow } from './trader-row'
 import { type PnlSettlementCurrency, verifiedPnlCurrency } from './pnl-settlement-currency'
+import { publishedRoiBasis, roiBasisBySource } from './roi-basis'
 
 /**
  * Claim lease (15s database minimum). Once the season is sealed and served,
@@ -435,6 +436,8 @@ interface PublishableRow {
    * (pnl-settlement-currency.ts); null = not verified (20261130224628).
    */
   pnl_currency: PnlSettlementCurrency | null
+  /** #1033: basis of an Arena-computed ROI; NULL for the exchange's own. */
+  roi_basis: string | null
   max_drawdown: number | null
   followers: number | null
   copiers: number | null
@@ -605,6 +608,8 @@ export function classifyPublishableRow(
           : null,
       // Set by the publication from the row's source evidence (#802).
       pnl_currency: null,
+      // Set by the publication from the source's reviewed contracts (#1033).
+      roi_basis: null,
       max_drawdown: maxDrawdown,
       followers: fitInteger(trader.followers),
       copiers: fitInteger(trader.copiers),
@@ -731,7 +736,7 @@ INSERT INTO public.leaderboard_ranks (
   sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio,
   trader_type, is_outlier, metrics_estimated, rank_change, is_new,
   copiers, arena_score_v4, arena_score_v3, score_factors, rank_publication_id,
-  win_rate_basis, pnl_currency
+  win_rate_basis, pnl_currency, roi_basis
 )
 SELECT
   $2::text, r.source, r.source_type, r.source_trader_id, NULL::integer,
@@ -742,7 +747,7 @@ SELECT
   r.sharpe_ratio, r.sortino_ratio, r.profit_factor, r.calmar_ratio,
   r.trader_type, r.is_outlier, r.metrics_estimated, NULL::integer, false,
   r.copiers, r.arena_score_v4, r.arena_score_v3, r.score_factors, $4::uuid,
-  r.win_rate_basis, r.pnl_currency
+  r.win_rate_basis, r.pnl_currency, r.roi_basis
 FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS r(
   source text, source_type text, source_trader_id text,
   arena_score numeric, roi numeric, pnl numeric, win_rate numeric, max_drawdown numeric,
@@ -753,7 +758,7 @@ FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS r(
   profit_factor numeric, calmar_ratio numeric, trader_type text,
   is_outlier boolean, metrics_estimated boolean, copiers integer,
   arena_score_v4 numeric, arena_score_v3 numeric, score_factors jsonb,
-  win_rate_basis text, pnl_currency text
+  win_rate_basis text, pnl_currency text, roi_basis text
 )
 ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   source_type = EXCLUDED.source_type,
@@ -790,7 +795,8 @@ ON CONFLICT (season_id, source, source_trader_id) DO UPDATE SET
   score_factors = EXCLUDED.score_factors,
   rank_publication_id = EXCLUDED.rank_publication_id,
   win_rate_basis = EXCLUDED.win_rate_basis,
-  pnl_currency = EXCLUDED.pnl_currency
+  pnl_currency = EXCLUDED.pnl_currency,
+  roi_basis = EXCLUDED.roi_basis
 `
 
 /** The timed stages of one season publication, in execution order. */
@@ -1452,6 +1458,7 @@ async function publishInTransaction(
       (row) => !unevidencedKeys.has(`${row.platform}\u0000${row.trader_key}`)
     )
     const pnlCurrencyByKey = pnlCurrencyByIdentity(evidence)
+    const roiBasisBySourceName = roiBasisBySource(evidence.aliases)
     const handleMap = new Map<string, { handle: string | null; avatar_url: string | null }>()
     for (const row of evidence.freshScoreRows) {
       handleMap.set(`${row.platform}:${row.trader_key}`, {
@@ -1530,6 +1537,10 @@ async function publishInTransaction(
         pnl_currency:
           pnlCurrencyByKey.get(`${verdict.row.source}\u0000${verdict.row.source_trader_id}`) ??
           null,
+        roi_basis: publishedRoiBasis(
+          verdict.row.roi,
+          roiBasisBySourceName.get(verdict.row.source) ?? null
+        ),
       }
       for (const metric of verdict.emptied ?? []) {
         exclusions.emptiedMetrics ??= {}
