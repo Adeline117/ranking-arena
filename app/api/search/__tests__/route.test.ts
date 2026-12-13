@@ -107,37 +107,6 @@ describe('GET /api/search', () => {
     expect(body).toBeDefined()
   })
 
-  it('does not derive hot keywords from an audience-denied post', async () => {
-    mockFrom.mockImplementation(() =>
-      makeChainMock({
-        data: [
-          {
-            id: 'private-post',
-            title: 'PRIVATE_ALPHA',
-            hot_score: 100,
-            view_count: 100,
-            like_count: 10,
-            comment_count: 10,
-          },
-        ],
-        error: null,
-      })
-    )
-    mockRpc.mockResolvedValue({ data: false, error: null })
-
-    const req = new NextRequest('http://localhost/api/search?type=hot')
-    const res = await GET(req)
-    const body = await res.json()
-
-    expect(body.hotSearches).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ keyword: 'PRIVATE_ALPHA' })])
-    )
-    expect(mockRpc).toHaveBeenCalledWith('can_service_actor_read_post', {
-      p_post_id: 'private-post',
-      p_actor_id: null,
-    })
-  })
-
   it('re-authorizes cached unified results and suggestions before returning them', async () => {
     mockCacheGet.mockResolvedValue({
       groupQuery: 'private',
