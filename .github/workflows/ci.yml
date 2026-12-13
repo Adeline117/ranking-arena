@@ -780,6 +780,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:pnl-currency-pg17
 
+      - name: Prove roi_basis reaches the public view, and its rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:roi-basis-column-pg17
+
       - name: Prove retention keeps metric-trust evidence
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -853,6 +858,11 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:bitget-bots-derived-7d-pg17
+
+      - name: Prove the bitunix_futures live board exhaustion registration
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bitunix-live-board-pg17
 
       - name: Prove the hyperliquid board capture registration
         env:

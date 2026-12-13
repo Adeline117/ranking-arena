@@ -4,7 +4,7 @@ jest.mock('@/lib/auth/token-refresh', () => ({
 }))
 jest.mock('@/lib/api/client', () => ({ getCsrfHeaders: () => ({ 'x-csrf-token': 'csrf' }) }))
 
-import { createPostViaApi, type CreatePostRequest } from '../create-post-client'
+import { createPostViaApi, updatePostViaApi, type CreatePostRequest } from '../create-post-client'
 
 const request: CreatePostRequest = {
   title: 'Hello',
@@ -76,6 +76,43 @@ describe('createPostViaApi', () => {
       ok: false,
       status: 502,
       message: null,
+    })
+  })
+})
+
+describe('updatePostViaApi', () => {
+  const mockFetch = jest.fn()
+  const edit = { title: 'T', content: 'a\nb', images: ['https://cdn.example/a.png'] }
+  beforeEach(() => {
+    jest.clearAllMocks()
+    global.fetch = mockFetch as never
+    mockGetValidToken.mockResolvedValue('token-1')
+  })
+
+  it('sends the edit to PUT /api/posts/[id]/edit with auth and CSRF headers', async () => {
+    mockFetch.mockResolvedValue(respond(200, { success: true, post: { id: 'p1' } }))
+
+    await expect(updatePostViaApi('p1', edit)).resolves.toEqual({ ok: true })
+
+    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/posts/p1/edit')
+    expect(init.method).toBe('PUT')
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer token-1', 'x-csrf-token': 'csrf' })
+    expect(JSON.parse(init.body as string)).toEqual(edit)
+  })
+
+  it('does not call the API without a session token', async () => {
+    mockGetValidToken.mockResolvedValue(null)
+    await expect(updatePostViaApi('p1', edit)).resolves.toMatchObject({ ok: false, status: 401 })
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it('reports a rejection with its status and message', async () => {
+    mockFetch.mockResolvedValue(respond(403, { error: 'No permission to edit this post' }))
+    await expect(updatePostViaApi('p1', edit)).resolves.toEqual({
+      ok: false,
+      status: 403,
+      message: 'No permission to edit this post',
     })
   })
 })

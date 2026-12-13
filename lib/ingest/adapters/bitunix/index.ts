@@ -32,6 +32,7 @@ import type {
   Timeframe,
 } from '../../core/types'
 import { CopierPageCapReachedError } from '../../core/history-page-cap'
+import type { LeaderboardExhaustionDeclaration } from '../../acquisition-exhaustion'
 import { registerAdapter, type SourceAdapter } from '../../core/adapter'
 import type { FetchSession } from '../../fetch/types'
 import { apiFetcher, replayJson, type JsonFetcher } from '../../fetch/capture'
@@ -79,8 +80,42 @@ const bitunixLeaderboardMeta = collectionMeta({
   assertSuccess: requireEnvelopeValue('bitunix', ['code'], [0]),
   list: ['data', 'records'],
   total: ['data', 'total'],
-  pageCount: ['data', 'totalPage'],
+  // data.totalPage is not read: it is ceil(total / pageSize), so it moves
+  // whenever the drifting total crosses a page boundary and says nothing the
+  // total does not (gate, #944). The capture ends at its short final page.
 })
+
+/**
+ * Exhausted-completeness contract for bitunix_futures (registered in
+ * arena.leaderboard_exhaustion_contracts, #1060). The board is live (~4,850
+ * traders, 25 pages of 200): traders enter and leave while it is paged and
+ * data.total moves with them, so the total mode (one total on every page)
+ * refused the capture as pagination_unknown. Worker log, 2026-12-04..12: 38
+ * such refusals against 196 publications; the total moved by 1 row in 37 and
+ * by 3 in one (4827..4830), no row was read twice, and no page failed. One
+ * more capture read one trader twice under a steady total.
+ *
+ * The capture now reads to its short (or empty) final page and is proven
+ * complete by bounded drift: page totals, |last total - distinct rows| and
+ * duplicate rows each within 0.25% of the last reported total (12 rows at
+ * 4,860) and never more than 20 rows. The allowance is the most rows a
+ * complete capture may be missing and the registered row is immutable, so it
+ * is sized from the observed movement (at most 3 rows) with headroom, not set
+ * to the 1% ceiling.
+ */
+export const BITUNIX_FUTURES_LEADERBOARD_EXHAUSTION: LeaderboardExhaustionDeclaration =
+  Object.freeze({
+    completeness_mode: 'exhausted' as const,
+    list_path: ['data', 'records'],
+    row_key_path: ['uid'],
+    end_signal: { kind: 'short_page' as const },
+    board_version: {
+      kind: 'reported_total_drift' as const,
+      path: ['data', 'total'],
+      max_drift_bps: 25,
+    },
+    max_duplicate_rows: 20,
+  })
 
 const bitunixAdapter: SourceAdapter = {
   slug: 'bitunix',
@@ -123,6 +158,7 @@ const bitunixAdapter: SourceAdapter = {
         },
         pageBinding: { location: 'body', path: ['page'] },
         extractMeta: bitunixLeaderboardMeta,
+        exhaustion: BITUNIX_FUTURES_LEADERBOARD_EXHAUSTION,
         pageSize,
       }
     )

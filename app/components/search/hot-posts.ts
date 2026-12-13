@@ -1,11 +1,13 @@
+import { postEngagement } from '@/lib/posts/hot-rank'
+
 export interface HotPostSource {
   id: string
   title?: string | null
   content?: string | null
-  hot_score?: number | null
   view_count?: number | null
   like_count?: number | null
   comment_count?: number | null
+  repost_count?: number | null
 }
 
 export interface HotPostItem {
@@ -34,9 +36,8 @@ export function mapHotPosts(posts: HotPostSource[], noTitle: string): HotPostIte
     return {
       id: post.id,
       title,
-      hotScore:
-        post.hot_score ??
-        (post.view_count ?? 0) * 0.1 + (post.like_count ?? 0) * 2 + (post.comment_count ?? 0) * 3,
+      // Live interaction heat, the same number /hot and the home rail show.
+      hotScore: postEngagement(post),
       rank: index + 1,
       view_count: post.view_count ?? undefined,
     }
