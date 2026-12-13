@@ -253,7 +253,15 @@ describe("classifyPublishableRow ('four_metrics' rollback rule)", () => {
 
 describe('rankPublicationStageTimingLine', () => {
   it('names the stage, the row count and whole milliseconds', () => {
-    expect(RANK_PUBLICATION_STAGES).toEqual(['read', 'score', 'write', 'cleanup', 'rerank', 'seal'])
+    expect(RANK_PUBLICATION_STAGES).toEqual([
+      'read',
+      'score',
+      'write',
+      'cleanup',
+      'rerank',
+      'seal',
+      'evidence',
+    ])
     expect(rankPublicationStageTimingLine('7D', 'rerank', 9012, 310.4)).toBe(
       '[7D] stage=rerank rows=9012 ms=310'
     )

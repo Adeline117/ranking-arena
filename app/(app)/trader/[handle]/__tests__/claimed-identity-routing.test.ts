@@ -12,7 +12,6 @@ describe('claimed trader routing contract', () => {
   const claimProfileRoute = source('app/api/traders/claim/profile/route.ts')
   const claimStatusRoute = source('app/api/traders/claim/status/route.ts')
   const traderDetailRoute = source('app/api/traders/[handle]/route.ts')
-  const verifiedProfileRoute = source('app/api/traders/verified/route.ts')
 
   it('never resolves claim ownership from a source-blind URL handle', () => {
     expect(page).not.toContain('findUserHandleByTraderFresh(decodedHandle)')
@@ -97,7 +96,7 @@ describe('claimed trader routing contract', () => {
     expect(overview).toContain('isVerifiedClaimOwner: boolean')
     expect(overview).toContain('{isVerifiedClaimOwner ? (')
     expect(overview).not.toContain('{isOwner ? (')
-    for (const profileWriteRoute of [claimProfileRoute, verifiedProfileRoute]) {
+    for (const profileWriteRoute of [claimProfileRoute]) {
       expect(profileWriteRoute).not.toContain('getUserVerifiedTrader(supabase, user.id)')
       expect(profileWriteRoute).toContain('{ trader_id: traderId, source }')
       expect(profileWriteRoute).toContain('You do not own this verified trader profile')

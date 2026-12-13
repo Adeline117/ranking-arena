@@ -17,6 +17,7 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { logger } from '@/lib/logger'
 import { tokenRefreshCoordinator } from '@/lib/auth/token-refresh'
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard'
+import { updatePostViaApi } from '@/lib/posts/create-post-client'
 
 interface UploadedImage {
   url: string
@@ -584,18 +585,15 @@ export default function EditPostPage() {
         }
       }
 
-      const { error } = await supabase
-        .from('posts')
-        .update({
-          title,
-          content: finalContent,
-          images: images.map((img) => img.url),
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', postId)
-        .eq('author_id', userId)
+      // Through the API, not a direct table update: the server verifies
+      // ownership and sanitises the content, like post creation.
+      const updated = await updatePostViaApi(postId, {
+        title,
+        content: finalContent,
+        images: images.map((img) => img.url),
+      })
 
-      if (error) {
+      if (!updated.ok) {
         showToast(t('updateFailed'), 'error')
         return
       }

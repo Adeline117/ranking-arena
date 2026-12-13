@@ -2723,6 +2723,7 @@ export type Database = {
           rank_publication_id: string | null
           risk_control_score: number | null
           roi: number | null
+          roi_basis: string | null
           score_completeness: string | null
           score_factors: Json | null
           season_id: string
@@ -2765,6 +2766,7 @@ export type Database = {
           rank_publication_id?: string | null
           risk_control_score?: number | null
           roi?: number | null
+          roi_basis?: string | null
           score_completeness?: string | null
           score_factors?: Json | null
           season_id: string
@@ -2807,6 +2809,7 @@ export type Database = {
           rank_publication_id?: string | null
           risk_control_score?: number | null
           roi?: number | null
+          roi_basis?: string | null
           score_completeness?: string | null
           score_factors?: Json | null
           season_id?: string
@@ -9384,6 +9387,7 @@ export type Database = {
           rank_change: number | null
           risk_control_score: number | null
           roi: number | null
+          roi_basis: string | null
           score_completeness: string | null
           season_id: string | null
           sharpe_ratio: number | null

@@ -9,6 +9,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 
 import { exhaustionRegistrationIssue } from '../acquisition-exhaustion'
+import { BITUNIX_FUTURES_LEADERBOARD_EXHAUSTION } from '../adapters/bitunix'
 import {
   GATE_CFD_LEADERBOARD_EXHAUSTION,
   GATE_FUTURES_LEADERBOARD_EXHAUSTION,
@@ -55,6 +56,25 @@ function registeredGateDeclaration(slug: 'gate_futures' | 'gate_cfd'): unknown {
 }
 
 describe('exhaustionRegistrationIssue', () => {
+  it('accepts the bitunix_futures registration of 20261212203206 (#1060)', () => {
+    const sql = readFileSync(
+      join(
+        __dirname,
+        '../../../supabase/migrations/20261212203206_register_bitunix_live_board_exhaustion_contract.sql'
+      ),
+      'utf8'
+    )
+    const match = /\('bitunix_futures',\s*'(\{[^']+\})'\)/.exec(sql)
+    if (match === null) throw new Error('bitunix_futures seed declaration not found')
+    const registered = jsonbKeyOrder(JSON.parse(match[1]))
+    expect(
+      exhaustionRegistrationIssue(BITUNIX_FUTURES_LEADERBOARD_EXHAUSTION, registered)
+    ).toBeNull()
+    expect(
+      exhaustionRegistrationIssue(GATE_FUTURES_LEADERBOARD_EXHAUSTION, registered)
+    ).not.toBeNull()
+  })
+
   it.each([
     ['gate_futures', GATE_FUTURES_LEADERBOARD_EXHAUSTION, GATE_CFD_LEADERBOARD_EXHAUSTION],
     ['gate_cfd', GATE_CFD_LEADERBOARD_EXHAUSTION, GATE_FUTURES_LEADERBOARD_EXHAUSTION],

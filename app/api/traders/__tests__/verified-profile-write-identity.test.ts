@@ -52,7 +52,6 @@ jest.mock('@/lib/utils/logger', () => ({
 
 import type { NextRequest } from 'next/server'
 import { PUT as updateClaimProfile } from '../claim/profile/route'
-import { PUT as updateVerifiedProfile } from '../verified/route'
 
 function request(body: unknown): NextRequest {
   return { json: jest.fn().mockResolvedValue(body) } as unknown as NextRequest
@@ -65,81 +64,81 @@ const verified = {
   source: 'binance_futures',
 }
 
-describe.each([
-  ['claim profile PUT', updateClaimProfile],
-  ['legacy verified profile PUT', updateVerifiedProfile],
-])('%s exact identity boundary', (_label, updateProfile) => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-    mockUpdateVerifiedTrader.mockResolvedValue(verified)
-  })
-
-  it('updates only the requested user-owned trader identity', async () => {
-    const response = await updateProfile(
-      request({
-        trader_id: 'trader-b',
-        source: 'BINANCE_FUTURES',
-        display_name: 'Beta Updated',
-      })
-    )
-
-    expect(response.status).toBe(200)
-    expect(response.headers.get('Cache-Control')).toBe('private, no-store, max-age=0')
-    expect(response.headers.get('CDN-Cache-Control')).toBe('no-store')
-    expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe('no-store')
-    expect(mockUpdateVerifiedTrader).toHaveBeenCalledWith(
-      mockSupabase,
-      'user-1',
-      { trader_id: 'trader-b', source: 'binance_futures' },
-      expect.objectContaining({ display_name: 'Beta Updated' })
-    )
-  })
-
-  it('rejects a write without the target trader identity', async () => {
-    const response = await updateProfile(request({ display_name: 'Ambiguous write' }))
-
-    expect(response.status).toBe(400)
-    expect(mockUpdateVerifiedTrader).not.toHaveBeenCalled()
-  })
-
-  it('fails closed when the requested identity is not owned by the viewer', async () => {
-    mockUpdateVerifiedTrader.mockResolvedValue(null)
-
-    const response = await updateProfile(
-      request({
-        trader_id: 'someone-elses-trader',
-        source: 'bybit',
-        bio: 'Must not be saved',
-      })
-    )
-
-    expect(response.status).toBe(403)
-    expect(mockUpdateVerifiedTrader).toHaveBeenCalledWith(
-      mockSupabase,
-      'user-1',
-      { trader_id: 'someone-elses-trader', source: 'bybit' },
-      expect.objectContaining({ bio: 'Must not be saved' })
-    )
-  })
-
-  it.each([
-    ['user', { user_id: 'different-user' }],
-    ['trader', { trader_id: 'sibling-trader' }],
-    ['source', { source: 'bybit' }],
-  ])('rejects a service acknowledgement for a different %s', async (_field, mismatch) => {
-    mockUpdateVerifiedTrader.mockResolvedValue({
-      ...verified,
-      ...mismatch,
+describe.each([['claim profile PUT', updateClaimProfile]])(
+  '%s exact identity boundary',
+  (_label, updateProfile) => {
+    beforeEach(() => {
+      jest.clearAllMocks()
+      mockUpdateVerifiedTrader.mockResolvedValue(verified)
     })
 
-    const response = await updateProfile(
-      request({
-        trader_id: 'trader-b',
-        source: 'binance_futures',
-        bio: 'Scoped update',
-      })
-    )
+    it('updates only the requested user-owned trader identity', async () => {
+      const response = await updateProfile(
+        request({
+          trader_id: 'trader-b',
+          source: 'BINANCE_FUTURES',
+          display_name: 'Beta Updated',
+        })
+      )
 
-    expect(response.status).toBe(403)
-  })
-})
+      expect(response.status).toBe(200)
+      expect(response.headers.get('Cache-Control')).toBe('private, no-store, max-age=0')
+      expect(response.headers.get('CDN-Cache-Control')).toBe('no-store')
+      expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe('no-store')
+      expect(mockUpdateVerifiedTrader).toHaveBeenCalledWith(
+        mockSupabase,
+        'user-1',
+        { trader_id: 'trader-b', source: 'binance_futures' },
+        expect.objectContaining({ display_name: 'Beta Updated' })
+      )
+    })
+
+    it('rejects a write without the target trader identity', async () => {
+      const response = await updateProfile(request({ display_name: 'Ambiguous write' }))
+
+      expect(response.status).toBe(400)
+      expect(mockUpdateVerifiedTrader).not.toHaveBeenCalled()
+    })
+
+    it('fails closed when the requested identity is not owned by the viewer', async () => {
+      mockUpdateVerifiedTrader.mockResolvedValue(null)
+
+      const response = await updateProfile(
+        request({
+          trader_id: 'someone-elses-trader',
+          source: 'bybit',
+          bio: 'Must not be saved',
+        })
+      )
+
+      expect(response.status).toBe(403)
+      expect(mockUpdateVerifiedTrader).toHaveBeenCalledWith(
+        mockSupabase,
+        'user-1',
+        { trader_id: 'someone-elses-trader', source: 'bybit' },
+        expect.objectContaining({ bio: 'Must not be saved' })
+      )
+    })
+
+    it.each([
+      ['user', { user_id: 'different-user' }],
+      ['trader', { trader_id: 'sibling-trader' }],
+      ['source', { source: 'bybit' }],
+    ])('rejects a service acknowledgement for a different %s', async (_field, mismatch) => {
+      mockUpdateVerifiedTrader.mockResolvedValue({
+        ...verified,
+        ...mismatch,
+      })
+
+      const response = await updateProfile(
+        request({
+          trader_id: 'trader-b',
+          source: 'binance_futures',
+          bio: 'Scoped update',
+        })
+      )
+
+      expect(response.status).toBe(403)
+    })
+  }
+)

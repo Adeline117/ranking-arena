@@ -904,6 +904,105 @@ BEGIN
     RAISE EXCEPTION 'unexpected extras after a full publish: %', kept;
   END IF;
 END \$\$;
+
+-- 7. #1057: a board attested the copier count (and the Sharpe) an hour ago.
+--    A profile publish that does not attest the copier count keeps the board
+--    value, so the board trigger keeps its evidence; the Sharpe it changes is
+--    still stripped, as before.
+INSERT INTO arena.raw_objects VALUES
+  (7120, 1, 'tier_a', NULL, 90, clock_timestamp() - interval '1 hour', 'raw/7120', 1,
+   repeat('c', 64), false, '{}'),
+  (7121, 1, 'tier_a', NULL, 90, clock_timestamp() - interval '49 hours', 'raw/7121', 1,
+   repeat('d', 64), false, '{}');
+CREATE FUNCTION public.board_state() RETURNS text LANGUAGE sql AS \$\$
+  SELECT pg_catalog.format('%s|%s|%s|%s', copier_count, sharpe, evidence_raw_object_id,
+                           evidence_metrics)
+    FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90
+\$\$;
+UPDATE arena.trader_stats
+   SET copier_count = 120, sharpe = 1.5, evidence_raw_object_id = 7120,
+       evidence_source_run_id = repeat('e', 64), evidence_metrics = '{copier_count,sharpe}'
+ WHERE trader_id = 108 AND timeframe = 90;
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
+  NULL, 31, NULL, 117, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
+DO \$\$ BEGIN
+  IF public.board_state() IS DISTINCT FROM '120|1.7|7120|{copier_count}' THEN
+    RAISE EXCEPTION 'a profile publish replaced a board-attested copier count: %', public.board_state();
+  END IF;
+END \$\$;
+
+-- 8. A profile that carries no copier count does not erase it either.
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
+  NULL, 31, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
+DO \$\$ BEGIN
+  IF public.board_state() IS DISTINCT FROM '120|1.7|7120|{copier_count}' THEN
+    RAISE EXCEPTION 'a profile without a copier count erased the board value: %', public.board_state();
+  END IF;
+END \$\$;
+
+-- 9. An attested publish that does not attest the copier count keeps it too.
+SELECT public.capture(108, 90, '{"pnl":{"value":900},"mdd":{"value":20}}', 7122) AS writer3_seq \gset
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
+  NULL, 31, NULL, 116, NULL, NULL, NULL, NULL, NULL, '{}', false, :writer3_seq, '{mdd,pnl}');
+DO \$\$ BEGIN
+  IF public.board_state() IS DISTINCT FROM '120|1.7|7120|{copier_count}'
+     OR public.writer_state() IS DISTINCT FROM '{mdd,pnl}' THEN
+    RAISE EXCEPTION 'an attested publish replaced the board copier count: % %',
+      public.board_state(), public.writer_state();
+  END IF;
+END \$\$;
+
+-- 10. The board capture is older than 48 hours (the trader left the board):
+--     the profile value takes over and the board evidence goes, as before.
+UPDATE arena.trader_stats
+   SET evidence_raw_object_id = 7121, evidence_source_run_id = repeat('f', 64),
+       evidence_metrics = '{copier_count}'
+ WHERE trader_id = 108 AND timeframe = 90;
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
+  NULL, 31, NULL, 117, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
+DO \$\$ BEGIN
+  IF public.board_state() IS DISTINCT FROM '117|1.7||' THEN
+    RAISE EXCEPTION 'an expired board copier count was kept: %', public.board_state();
+  END IF;
+END \$\$;
+
+-- 11. So does a board value whose RAW is gone (retention): its age is unknown.
+UPDATE arena.trader_stats
+   SET evidence_raw_object_id = 7999, evidence_source_run_id = repeat('f', 64),
+       evidence_metrics = '{copier_count}'
+ WHERE trader_id = 108 AND timeframe = 90;
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
+  NULL, 31, NULL, 118, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
+DO \$\$ BEGIN
+  IF public.board_state() IS DISTINCT FROM '118|1.7||' THEN
+    RAISE EXCEPTION 'a board copier count without its RAW was kept: %', public.board_state();
+  END IF;
+END \$\$;
+
+-- 12. A row without board evidence takes the profile value, as before; so
+--     does one whose board evidence does not list the copier count.
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
+  NULL, 31, NULL, 119, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
+UPDATE arena.trader_stats
+   SET evidence_raw_object_id = 7120, evidence_source_run_id = repeat('e', 64),
+       evidence_metrics = '{sharpe}'
+ WHERE trader_id = 108 AND timeframe = 90;
+DO \$\$ BEGIN
+  IF public.board_state() IS DISTINCT FROM '119|1.7|7120|{sharpe}' THEN
+    RAISE EXCEPTION 'a row without board evidence did not take the profile value: %', public.board_state();
+  END IF;
+END \$\$;
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
+  NULL, 31, NULL, 121, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
+DO \$\$ BEGIN
+  IF public.board_state() IS DISTINCT FROM '121|1.7|7120|{sharpe}' THEN
+    RAISE EXCEPTION 'board evidence of another metric kept the copier count: %', public.board_state();
+  END IF;
+END \$\$;
+-- Leave the row as the later sections expect it: no board pointer.
+UPDATE arena.trader_stats
+   SET copier_count = NULL, sharpe = NULL
+ WHERE trader_id = 108 AND timeframe = 90;
 SQL
 
 OTHER_SEQ="$(psql_db -At -c "SELECT seq FROM public.seqs WHERE name = 'writer-other'")"

@@ -710,6 +710,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:bitget-bots-profile-capture-contracts-pg17
 
+      - name: Prove the gtrade profile capture contract registration
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:gtrade-profile-capture-contract-pg17
+
       - name: Prove binance profile captures publish exactly their contracted metrics
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -780,6 +785,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:pnl-currency-pg17
 
+      - name: Prove roi_basis reaches the public view, and its rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:roi-basis-column-pg17
+
       - name: Prove retention keeps metric-trust evidence
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -848,6 +858,11 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:gate-live-board-pg17
+
+      - name: Prove the bitunix_futures live board exhaustion registration
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bitunix-live-board-pg17
 
       - name: Prove the hyperliquid board capture registration
         env:
@@ -987,6 +1002,11 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:clear-gate-cfd-mdd-pg17
+
+      - name: Prove the bitget_bots cumulative 90D row cleanup
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:bitget-bots-drop-90d-pg17
 
       - name: Prove observation lineage per statement keeps every per-row outcome
         env:

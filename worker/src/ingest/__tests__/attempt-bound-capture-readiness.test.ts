@@ -196,6 +196,38 @@ describe('partitioned V4 worker startup readiness', () => {
     ).toThrow('capture registry cardinality is not exact')
   })
 
+  it('accepts a bitget_bots source with no derived window or with derived 7D, nothing else (#1067)', () => {
+    const withDerived = (futures: unknown, spot: unknown) =>
+      readyPayload({
+        registry: [
+          { ...registryRow('futures'), timeframes_derived: futures },
+          { ...registryRow('spot'), timeframes_derived: spot },
+        ],
+      })
+
+    // Before and after the migration that sets {7}, and while only one of the
+    // two rows has been read at the new value.
+    for (const [futures, spot] of [
+      [[], []],
+      [[7], [7]],
+      [[7], []],
+      [[], [7]],
+    ]) {
+      expect(() => validatePartitionedV4WorkerReadiness(withDerived(futures, spot))).not.toThrow()
+    }
+
+    // 90D is never derived (the exchange's "90" figure is cumulative), 30D is
+    // the native board, and the value must be a plain array.
+    for (const invalid of [[90], [7, 90], [30], [7, 30], [7, 7], ['7'], null, '[7]', {}]) {
+      expect(() => validatePartitionedV4WorkerReadiness(withDerived(invalid, []))).toThrow(
+        'capture registry is not exact'
+      )
+      expect(() => validatePartitionedV4WorkerReadiness(withDerived([], invalid))).toThrow(
+        'capture registry is not exact'
+      )
+    }
+  })
+
   it('accepts the bitget_futures V4 registration (#805) only when it is exact', () => {
     const withFutures = [registryRow('futures'), registryRow('spot'), bitgetFuturesRow()]
     expect(() =>
