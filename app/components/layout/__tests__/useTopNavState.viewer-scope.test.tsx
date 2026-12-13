@@ -156,6 +156,21 @@ jest.mock('@/lib/supabase/client', () => ({
   },
 }))
 
+// The unread direct-message count comes from the server endpoint. Tests keep
+// queueing it under 'direct_messages'; the queued count becomes the response.
+const authedFetchMock = jest.fn(async (..._args: unknown[]) => {
+  const queued = queryResults.get('direct_messages')?.shift()
+  if (!queued) throw new Error('Missing queued result for direct_messages')
+  const result = await queued
+  return result.error
+    ? { ok: false, status: 500, data: null }
+    : { ok: true, status: 200, data: { unread_messages: result.count } }
+})
+
+jest.mock('@/lib/api/client', () => ({
+  authedFetch: (...args: unknown[]) => authedFetchMock(...args),
+}))
+
 function queue(table: string, result: QueryResult | Promise<QueryResult>): void {
   const items = queryResults.get(table) ?? []
   items.push(Promise.resolve(result))
@@ -514,5 +529,48 @@ describe('useTopNavState viewer ownership', () => {
       view.unmount()
       process.removeListener('unhandledRejection', unhandledRejection)
     }
+  })
+
+  it('reads the unread message count from the server endpoint as the captured viewer', async () => {
+    const scope = synchronizeViewerScope(true, 'user-b')
+    currentAuth = authFor('user-b', scope.sessionGeneration)
+    queue('user_profiles', { data: { avatar_url: null, handle: 'bob' } })
+    queue('notifications', { count: 0, error: null })
+    queue('direct_messages', { count: 5, error: null })
+
+    const view = renderHook(() => useTopNavState())
+    await waitFor(() => expect(view.result.current.totalUnread).toBe(5))
+
+    expect(authedFetchMock).toHaveBeenCalledWith(
+      '/api/messages/unread-count',
+      'GET',
+      currentAuth.accessToken,
+      undefined,
+      expect.any(Number),
+      { expectedUserId: 'user-b', expectedSessionGeneration: scope.sessionGeneration }
+    )
+    expect(fromMock).not.toHaveBeenCalledWith('direct_messages')
+    view.unmount()
+  })
+
+  it('keeps the last unread message count when the endpoint fails on a recount', async () => {
+    const scope = synchronizeViewerScope(true, 'user-b')
+    currentAuth = authFor('user-b', scope.sessionGeneration)
+    queue('user_profiles', { data: { avatar_url: null, handle: 'bob' } })
+    queue('notifications', { count: 0, error: null })
+    queue('direct_messages', { count: 4, error: null })
+
+    const view = renderHook(() => useTopNavState())
+    await waitFor(() => expect(view.result.current.totalUnread).toBe(4))
+
+    queue('direct_messages', { count: null, error: { message: 'boom' } })
+    await act(async () => {
+      realtimeCallback(`messages:user-b:${scope.sessionGeneration}:`)?.()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(authedFetchMock).toHaveBeenCalledTimes(2)
+    expect(view.result.current.totalUnread).toBe(4)
+    view.unmount()
   })
 })
