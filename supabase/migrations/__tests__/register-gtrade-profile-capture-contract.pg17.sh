@@ -16,7 +16,7 @@
 #              depend on any earlier registration (it registers its row alone);
 #   exact    - after every registration the registered rows equal the worker's
 #              code registry (PROFILE_CAPTURE_CONTRACTS, read through tsx) field
-#              by field, plus the superseded mexc_futures @1 row, and the
+#              by field, plus the superseded mexc_futures @1 and @2 rows, and the
 #              gtrade row is the code contract: name,
 #              profileCaptureContractSha256, timeframes {7,30,90}, metrics
 #              {roi};
@@ -46,6 +46,8 @@ REGISTER_BTCC_OKX=20261128180606_register_btcc_okx_profile_capture_contracts.sql
 REGISTER_MEXC=20261201102006_register_mexc_profile_capture_contract.sql
 REGISTER_MEXC_V2=20261204140109_register_mexc_profile_capture_contract_v2.sql
 REGISTER_BITGET_CFD=20261121000026_register_bitget_cfd_profile_capture_contract.sql
+REGISTER_MEXC_V3=20261204194819_register_mexc_profile_capture_contract_v3.sql
+REGISTER_GATE=20261204200352_register_gate_futures_profile_capture_contract.sql
 REGISTER_BOTS=20261204201842_register_bitget_bots_profile_capture_contracts.sql
 REGISTER=20261204215228_register_gtrade_profile_capture_contract.sql
 
@@ -191,6 +193,7 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status) VALUES
   (9, 'btcc_futures', 'btcc', 'active'),
   (10, 'okx_futures', 'okx', 'active'),
   (12, 'mexc_futures', 'mexc', 'active'),
+  (13, 'gate_futures', 'gate', 'active'),
   (40, 'bitget_bots_futures', 'bitget_bots', 'active'),
   (41, 'bitget_bots_spot', 'bitget_bots', 'active'),
   (34, 'gtrade', 'gtrade', 'active');
@@ -233,6 +236,8 @@ psql_in postgres -f "$MIGRATIONS/$REGISTER_BITGET_CFD"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_BTCC_OKX"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC_V2"
+psql_in postgres -f "$MIGRATIONS/$REGISTER_MEXC_V3"
+psql_in postgres -f "$MIGRATIONS/$REGISTER_GATE"
 psql_in postgres -f "$MIGRATIONS/$REGISTER_BOTS"
 
 # ---------------------------------------------------------------------------
@@ -284,8 +289,9 @@ DECLARE
 BEGIN
   SELECT string_agg(format('%s', c), '; ') INTO v_missing
   FROM (SELECT * FROM code_registry EXCEPT SELECT * FROM registered) AS c;
-  -- The one registered row the code registry no longer holds: the superseded
-  -- mexc_futures @1 (20261201102006), which stays registered next to @2.
+  -- The registered rows the code registry no longer holds: the superseded
+  -- mexc_futures @1 (20261201102006) and @2 (20261204140109), which stay
+  -- registered next to @3.
   SELECT string_agg(format('%s', r), '; ') INTO v_extra
   FROM (
     SELECT * FROM registered
@@ -293,12 +299,15 @@ BEGIN
     EXCEPT SELECT 'mexc_futures', 'mexc_futures-profile-capture@1',
                   'e4fe57da9261486d8d150e3b75351b222f333e4f76aae26b8a8ba0e0a909bcb7',
                   '{30}'::smallint[], '{pnl,roi}'::text[]
+    EXCEPT SELECT 'mexc_futures', 'mexc_futures-profile-capture@2',
+                  '527b93274cc62f5e3cb547c81456bbdd9111ddd86cfe534d0b5d272584825c64',
+                  '{30,90}'::smallint[], '{pnl,roi}'::text[]
   ) AS r;
   IF v_missing IS NOT NULL OR v_extra IS NOT NULL THEN
     RAISE EXCEPTION 'registry drift: code-only [%], database-only [%]', v_missing, v_extra;
   END IF;
-  IF (SELECT count(*) FROM registered) <> (SELECT count(*) FROM code_registry) + 1 THEN
-    RAISE EXCEPTION 'registered row count is not the code registry plus the superseded mexc_futures @1 row';
+  IF (SELECT count(*) FROM registered) <> (SELECT count(*) FROM code_registry) + 2 THEN
+    RAISE EXCEPTION 'registered row count is not the code registry plus the superseded mexc_futures @1 and @2 rows';
   END IF;
   -- The reviewed gtrade row, spelled out: all three windows, roi only.
   IF NOT EXISTS (

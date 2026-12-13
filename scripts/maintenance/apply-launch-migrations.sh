@@ -995,6 +995,34 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # the serving readers do not read this registry, so every season keeps serving
 # (PG17 proof). It inserts one row and touches no table 192134 guards, so
 # 192134 stays last. lock_timeout 3 s.
+# 20261204194819 registers mexc_futures-profile-capture@3 (#953; mdd, pnl, roi,
+# sharpe, total_positions, win_rate at 30D and 90D, the four added metrics
+# shown to move with the window by the two recorded captures) as a third row
+# next to the @1 and @2 rows, which stay. Its preflight requires exactly those
+# two rows, so it follows 20261204140109 directly. ORDER WITH THE WORKER: apply
+# it BEFORE the worker release that carries @3. Applied first it is inert (the
+# running @2 worker keeps resolving the @2 row). A @3 worker before it has
+# every mexc_futures attempt start refused, publishes its profiles unattested,
+# and the mexc 30D / 90D boards that @2 serves leave the public leaderboard
+# until this file is applied. Refuses a replay, a missing or drifted @1 or @2
+# row, an adapter or product-type mismatch. The expected set and the serving
+# readers do not read this registry, so every season keeps serving (PG17
+# proof). It inserts one row and touches no table 192134 guards, so 192134
+# stays last. lock_timeout 3 s.
+# 20261204200352 registers gate_futures-profile-capture@1 (#953;
+# total_positions at 7D / 30D / 90D, the per-window trade_num of the
+# trader/detail response) as the first profile contract of gate_futures. It
+# depends on no other registration and is listed after 20261204194819 only to
+# keep the profile registrations together. Either order with the worker is
+# safe: applied first it is inert (the running worker has no contract for
+# gate_futures and opens no attempt); a worker carrying the contract before it
+# has every gate_futures attempt start refused and publishes the profile
+# unattested, exactly as today. gate_futures has no derived window and the
+# contract lists no sort metric, so board derivation is untouched. Refuses a
+# replay, an earlier registration, an adapter or product-type mismatch. The
+# expected set and the serving readers do not read this registry, so every
+# season keeps serving (PG17 proof). It inserts one row and touches no table
+# 192134 guards, so 192134 stays last. lock_timeout 3 s.
 # 20261130182537 creates public.wallet_claim_challenges (#786, #794): wallet
 # claim challenges move from Upstash Redis to this service-role-only table. It
 # is a new, independent table (no trigger, no change to an existing object), so
@@ -1120,6 +1148,8 @@ POSTDEPLOY_MIGRATIONS=(
   20261202182549_rank_publication_trust_accepts_v4_attempt_bound.sql
   20261201102006_register_mexc_profile_capture_contract.sql
   20261204140109_register_mexc_profile_capture_contract_v2.sql
+  20261204194819_register_mexc_profile_capture_contract_v3.sql
+  20261204200352_register_gate_futures_profile_capture_contract.sql
   20261204201842_register_bitget_bots_profile_capture_contracts.sql
   20261204215228_register_gtrade_profile_capture_contract.sql
   20261130182537_wallet_claim_challenges_table.sql

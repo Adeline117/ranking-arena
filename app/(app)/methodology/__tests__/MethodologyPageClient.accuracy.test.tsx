@@ -50,6 +50,15 @@ describe('methodology page: accuracy spot check (#954)', () => {
     )
   })
 
+  it('does not repeat a board type the source name already carries (#1038)', () => {
+    render(<MethodologyPageClient />)
+    const text = screen.getByTestId('methodology-accuracy').textContent ?? ''
+
+    expect(text).toContain('Binance (Futures)')
+    expect(text).toContain('Binance Spot')
+    expect(text).not.toMatch(/Spot \(Spot\)|CFD \(CFD\)|Web3 \(/)
+  })
+
   it('leaves no unfilled placeholder and no internal source name, in zh too', () => {
     dictionary = zh as unknown as Record<string, string>
     render(<MethodologyPageClient />)

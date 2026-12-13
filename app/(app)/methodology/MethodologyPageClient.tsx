@@ -157,22 +157,16 @@ function fill(template: string, values: Record<string, string | number>): string
   )
 }
 
-const SOURCE_SUFFIX_TYPE_KEY: Record<string, string> = {
-  futures: 'exchangePageTypeFutures',
-  spot: 'exchangePageTypeSpot',
-  web3: 'exchangePageTypeDefi',
-}
-
-/** "Binance (Futures)" for `binance_futures`; two boards of one exchange stay distinct. */
+/**
+ * "Binance (Futures)" for `binance_futures`: a futures board is named after
+ * the exchange alone, so the type is added to tell it from the same
+ * exchange's spot board. Every other board's name already says what it is
+ * ("Binance Spot", "Bitget CFD", "Binance Web3") and is used as it stands
+ * (#1038: "Binance Spot (Spot)").
+ */
 function spotCheckSourceLabel(platform: string, t: (key: string) => string): string {
   const name = exchangeDisplayName(platform) ?? platform
-  const suffix = platform.split('_').pop() ?? ''
-  const type = SOURCE_SUFFIX_TYPE_KEY[suffix]
-    ? t(SOURCE_SUFFIX_TYPE_KEY[suffix])
-    : suffix === 'cfd'
-      ? 'CFD'
-      : ''
-  return type ? `${name} (${type})` : name
+  return platform.endsWith('_futures') ? `${name} (${t('exchangePageTypeFutures')})` : name
 }
 
 function renderList(block: string, style?: React.CSSProperties): React.ReactNode {
