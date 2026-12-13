@@ -232,7 +232,7 @@ import { useServingTabData } from './hooks/useServingTabData'
 import { TraderProfileError } from './components/TraderProfileError'
 import { TraderStaleBanner, TraderPlatformDeadBanner } from './components/TraderStatusBanners'
 import { resolveTraderProfileOwnership } from './profile-ownership'
-import { resolveHeaderDataTime } from '@/app/components/trader/header-data-time'
+import { headlineEntryAsOf, resolveHeaderDataTime } from '@/app/components/trader/header-data-time'
 import { headlineWindowLabel } from '@/app/components/trader/headline-window-label'
 import {
   parseExactTraderClaimEnvelope,
@@ -1156,7 +1156,7 @@ export default function TraderProfileClient({
         // Source capture time only — never trackedSince (first-seen) or compute time.
         lastUpdated: resolveHeaderDataTime(
           scopedTraderData?.lastUpdated,
-          headerFirstScreen?.entries.find((entry) => entry.timeframe === 90)?.provenance.asOf
+          headlineEntryAsOf(headerFirstScreen?.entries, headlineWindow)
         ),
         isBot: visibleSource === 'web3_bot',
       },

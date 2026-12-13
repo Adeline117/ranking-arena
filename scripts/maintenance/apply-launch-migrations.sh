@@ -1062,6 +1062,13 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # public ranking quarantine; no source or serving row changes. It refuses a
 # replay or an earlier registration on either source and touches no table the
 # worker startup gate or 192134 guards.
+# 20261204195344 deletes the arena.trader_stats rows of bitget_bots_futures and
+# bitget_bots_spot at timeframe 90 (#972): the parser stored Bitget's
+# cumulative-since-creation figure there as a 90-day one. Apply it only AFTER
+# the worker release whose parser no longer writes those rows (#977); it
+# refuses while the newest 90D row is as new as the newest 7D row. Scoped to
+# the two sources and timeframe 90, bounded at 2,500 rows, replay-safe. Touches
+# no table the worker startup gate or 192134 guards.
 # 20261204215228 registers gtrade-profile-capture@1 (#1000; roi at 7D, 30D and
 # 90D). The value is derived by Arena from the captured trades pages (window
 # realized net PnL / peak open collateral), declared as the versioned
@@ -1174,6 +1181,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261204174015_register_gate_live_board_exhaustion_contracts.sql
   20261204181455_raw_orphan_scan_c_collation.sql
   20261204192852_promote_okx_web3_solana_rank_serving.sql
+  20261204195344_drop_bitget_bots_cumulative_90d_stats.sql
   20261212193717_trust_evidence_derived_lateral_bounded.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
