@@ -303,9 +303,13 @@ assert_equal 'and feeds the carry all the same (production shape)' '50|false' "$
 assert_equal 'a board outside the freshness window carries nothing' 'null|false' "$(scalar "SELECT fixture.copiers('after', '90D', 'T401')")"
 
 # as_of: the older of the row's own and the sibling board's.
+# The fixture stamps the row 30 minutes old and the sibling board 1 hour old,
+# each relative to the second it was inserted in, so compare the two as_of
+# values with each other, not with the clock at assertion time (that made the
+# case fail whenever the run crossed a second boundary on a slow host).
 assert_equal 'a carried value dates the row no newer than its board' 't' "$(scalar "
-  SELECT (after.item->>'as_of')::timestamptz = date_trunc('second', now()) - interval '1 hour'
-         AND (before.item->>'as_of')::timestamptz = date_trunc('second', now()) - interval '30 minutes'
+  SELECT (before.item->>'as_of')::timestamptz - (after.item->>'as_of')::timestamptz
+           BETWEEN interval '29 minutes' AND interval '31 minutes'
     FROM fixture.rows AS after
     JOIN fixture.rows AS before USING (win, platform, trader_key)
    WHERE after.label = 'after' AND before.label = 'before'
