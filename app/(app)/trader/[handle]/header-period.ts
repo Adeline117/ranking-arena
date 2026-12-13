@@ -17,6 +17,7 @@ import {
   applyServingScoresToPerformance,
   type ServingScoreRowLike,
 } from '@/lib/data/serving/legacy-adapter'
+import { resolveHeaderDataTime } from '@/app/components/trader/header-data-time'
 
 export type HeaderPeriod = '7D' | '30D' | '90D'
 
@@ -146,6 +147,16 @@ export function applyHeaderPeriod(
     tradesCount: (period === '7D' ? perf?.trades_count_7d : perf?.trades_count_30d) ?? null,
     rank: entry?.rank ?? null,
     rankBoard: entry?.rankBoard ?? null,
+    // The figures above are this period's entry, so the data time is that
+    // entry's capture too (#1052). A serving account with no entry for this
+    // period has no figures and no time: another board's capture never dates
+    // it. Only an account without first-screen entries keeps its own
+    // account-level source time.
+    lastUpdated: entry
+      ? resolveHeaderDataTime(null, entry.provenance?.asOf)
+      : input.accountDetailReady && input.entries?.length
+        ? undefined
+        : base.lastUpdated,
   }
 }
 

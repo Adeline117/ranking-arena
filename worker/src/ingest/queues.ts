@@ -195,6 +195,12 @@ export interface TierJobData {
    * current top-N); a continuation crawls exactly these, never re-selecting.
    */
   tierDRemainingTraderIds?: number[]
+  /**
+   * Tier-A delayed re-runs only (tier-a-delayed-retry.ts): which re-run of
+   * the current cadence window this job is (1-based). Scheduler-fired
+   * iterations omit it, so the per-window cap resets at every tick.
+   */
+  tierARetry?: number
 }
 
 export interface TierCJobData {
