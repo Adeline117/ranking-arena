@@ -10,6 +10,7 @@ import {
   captureInboxViewer,
   inboxViewerScopeKey,
   isInboxViewerCurrent,
+  type InboxViewerSnapshot,
 } from '@/lib/inbox/viewer-scope'
 import { isViewerScopeCurrent } from '@/lib/auth/viewer-scope'
 import { addToHistory } from '@/lib/services/search-history'
@@ -23,6 +24,27 @@ import { SUPPRESSED_NOTIFICATION_TYPE } from '@/lib/notifications/ranking-change
 
 // Lazy-load Supabase to keep it out of the initial client bundle (~50KB savings)
 const getSupabase = () => import('@/lib/supabase/client').then((m) => m.supabase)
+
+// Unread direct messages are counted on the server so the badge applies the
+// same rule as the conversation list (lib/inbox/unread-messages.ts). Returns
+// null when the read failed or went stale; the badge then keeps its last value.
+async function readUnreadMessageCount(viewer: InboxViewerSnapshot): Promise<number | null> {
+  const { authedFetch } = await import('@/lib/api/client')
+  const result = await authedFetch<{ unread_messages?: unknown }>(
+    '/api/messages/unread-count',
+    'GET',
+    viewer.accessToken,
+    undefined,
+    15_000,
+    {
+      expectedUserId: viewer.userId,
+      expectedSessionGeneration: viewer.sessionGeneration,
+    }
+  )
+  if (!result.ok || result.stale) return null
+  const count = result.data?.unread_messages
+  return typeof count === 'number' ? count : null
+}
 
 type TopNavProfileState = {
   avatarUrl: string | null
@@ -172,7 +194,7 @@ export function useTopNavState() {
         () => setProfile((previous) => ({ ...previous, loading: false }))
       )
 
-      // KEEP `exact`: these values are shown literally in the badge and each
+      // KEEP `exact`: this value is shown literally in the badge and the
       // query is filtered to the captured principal.
       consumeInitialWork(async () => {
         if (!operationIsCurrent()) return
@@ -190,15 +212,9 @@ export function useTopNavState() {
 
       consumeInitialWork(async () => {
         if (!operationIsCurrent()) return
-        const messagesResult = await supabase
-          .from('direct_messages')
-          .select('*', { count: 'exact', head: true })
-          .eq('receiver_id', viewer.userId)
-          .eq('read', false)
+        const unreadMessages = await readUnreadMessageCount(viewer)
         if (!operationIsCurrent()) return
-        if (!messagesResult.error && typeof messagesResult.count === 'number') {
-          setUnreadMessages(viewer, messagesResult.count)
-        }
+        if (unreadMessages !== null) setUnreadMessages(viewer, unreadMessages)
       })
     }
 
@@ -260,13 +276,9 @@ export function useTopNavState() {
 
       const fetchUnreadMessageCount = async () => {
         if (!operationIsCurrent()) return
-        const { count, error } = await supabase
-          .from('direct_messages')
-          .select('*', { count: 'exact', head: true })
-          .eq('receiver_id', viewer.userId)
-          .eq('read', false)
-        if (operationIsCurrent() && !error && typeof count === 'number') {
-          setUnreadMessages(viewer, count)
+        const unreadMessages = await readUnreadMessageCount(viewer)
+        if (operationIsCurrent() && unreadMessages !== null) {
+          setUnreadMessages(viewer, unreadMessages)
         }
       }
 
