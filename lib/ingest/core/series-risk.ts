@@ -93,7 +93,7 @@ export interface PnlRatios {
 
 /**
  * Base-free Sharpe/Sortino from a cumulative-PnL series — for DEX sources that
- * expose NO capital base (e.g. gTrade, whose ROI/AUM are already NULL).
+ * expose NO equity curve (e.g. gTrade, whose MDD/AUM are NULL).
  *
  * Under the constant-capital daily-approx assumption the capital base CANCELS
  * out of both ratios: returnᵢ = Δpnlᵢ / base, and Sharpe = mean/std is

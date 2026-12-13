@@ -100,6 +100,16 @@ jest.mock('@/app/api/following/route', () => ({
   invalidateFollowingCache: jest.fn().mockResolvedValue(undefined),
 }))
 
+// Registry slug → public name. Sources not listed keep one spelling.
+const mockPublicNames: Record<string, string> = { gate_futures: 'gateio' }
+jest.mock('@/lib/sources/public-source-name', () => ({
+  resolveSourceNameForms: jest.fn(async (_supabase: unknown, source: string) => {
+    const publicName = mockPublicNames[source] ?? source
+    const registry = Object.keys(mockPublicNames).filter((k) => mockPublicNames[k] === publicName)
+    return { publicName, forms: [...new Set([publicName, ...registry, source])] }
+  }),
+}))
+
 import { NextRequest } from 'next/server'
 import { GET, POST } from '../route'
 
@@ -124,10 +134,14 @@ describe('/api/follow', () => {
   ) {
     const from = jest.fn(() => {
       let deleting = false
-      const filters: Array<{ kind: 'eq' | 'is'; field: string; value: unknown }> = []
+      const filters: Array<{ kind: 'eq' | 'is' | 'in'; field: string; value: unknown }> = []
       const chain = {
         delete: jest.fn(() => {
           deleting = true
+          return chain
+        }),
+        in: jest.fn((field: string, value: unknown) => {
+          filters.push({ kind: 'in', field, value })
           return chain
         }),
         eq: jest.fn((field: string, value: unknown) => {
@@ -143,7 +157,11 @@ describe('/api/follow', () => {
             for (let index = rows.length - 1; index >= 0; index--) {
               const row = rows[index] as Record<string, unknown>
               const matches = filters.every(({ kind, field, value }) =>
-                kind === 'is' ? row[field] === null && value === null : row[field] === value
+                kind === 'is'
+                  ? row[field] === null && value === null
+                  : kind === 'in'
+                    ? Array.isArray(value) && value.includes(row[field])
+                    : row[field] === value
               )
               if (matches) rows.splice(index, 1)
             }
@@ -216,7 +234,7 @@ describe('/api/follow', () => {
     it('returns following: true when already following', async () => {
       mockGetAuthUser.mockResolvedValue(mockUser)
       mockGetSupabaseAdmin.mockReturnValue(
-        createMockSupabase({ data: { id: 'follow-1' }, error: null })
+        createMockSupabase({ data: [{ id: 'follow-1' }], error: null })
       )
 
       const req = new NextRequest('http://localhost/api/follow?traderId=trader-abc&source=bybit')
@@ -390,6 +408,84 @@ describe('/api/follow', () => {
       expect(rows).toEqual([
         { user_id: mockUser.id, trader_id: 'shared-id', source: 'binance_futures' },
       ])
+    })
+
+    it('unfollow removes the edge whichever spelling of the board it was stored under', async () => {
+      mockGetAuthUser.mockResolvedValue(mockUser)
+      const rows = [
+        { user_id: mockUser.id, trader_id: 't1', source: 'gate_futures' },
+        { user_id: mockUser.id, trader_id: 't1', source: 'gateio' },
+        { user_id: mockUser.id, trader_id: 't1', source: 'bybit' },
+      ]
+      mockGetSupabaseAdmin.mockReturnValue(createStatefulUnfollowSupabase(rows))
+
+      const req = new NextRequest('http://localhost/api/follow', {
+        method: 'POST',
+        body: { traderId: 't1', source: 'gateio', action: 'unfollow' },
+      })
+      const res = await POST(req)
+
+      expect(res.status).toBe(200)
+      expect(rows).toEqual([{ user_id: mockUser.id, trader_id: 't1', source: 'bybit' }])
+    })
+
+    it('stores a follow sent with the registry slug under the public source name', async () => {
+      mockGetAuthUser.mockResolvedValue(mockUser)
+      const inserted: unknown[] = []
+      const handler: ProxyHandler<object> = {
+        get(_target, prop) {
+          if (prop === 'then')
+            return (resolve: (v: unknown) => void) => resolve({ data: [], error: null, count: 0 })
+          if (prop === 'catch' || prop === 'finally') return undefined
+          if (prop === 'insert')
+            return jest.fn((row: unknown) => {
+              inserted.push(row)
+              return new Proxy({}, handler)
+            })
+          return jest.fn(() => new Proxy({}, handler))
+        },
+      }
+      mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => new Proxy({}, handler)) })
+
+      const req = new NextRequest('http://localhost/api/follow', {
+        method: 'POST',
+        body: { traderId: 't1', source: 'gate_futures', action: 'follow' },
+      })
+      const res = await POST(req)
+
+      expect(res.status).toBe(200)
+      expect(inserted).toEqual([{ user_id: mockUser.id, trader_id: 't1', source: 'gateio' }])
+    })
+
+    it('does not add a second edge when the trader is already followed under the other spelling', async () => {
+      mockGetAuthUser.mockResolvedValue(mockUser)
+      const inserted: unknown[] = []
+      const handler: ProxyHandler<object> = {
+        get(_target, prop) {
+          if (prop === 'then')
+            return (resolve: (v: unknown) => void) =>
+              resolve({ data: [{ id: 'existing' }], error: null, count: 1 })
+          if (prop === 'catch' || prop === 'finally') return undefined
+          if (prop === 'insert')
+            return jest.fn((row: unknown) => {
+              inserted.push(row)
+              return new Proxy({}, handler)
+            })
+          return jest.fn(() => new Proxy({}, handler))
+        },
+      }
+      mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => new Proxy({}, handler)) })
+
+      const req = new NextRequest('http://localhost/api/follow', {
+        method: 'POST',
+        body: { traderId: 't1', source: 'gate_futures', action: 'follow' },
+      })
+      const res = await POST(req)
+      const body = await res.json()
+
+      expect(res.status).toBe(200)
+      expect(body.data?.following ?? body.following).toBe(true)
+      expect(inserted).toEqual([])
     })
 
     it('uses explicit IS NULL semantics for a legacy unfollow', async () => {

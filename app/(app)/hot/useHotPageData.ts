@@ -32,6 +32,7 @@ import { logger } from '@/lib/logger'
 import type { Post, Comment } from './types'
 import { useCommentDraftPersistence } from '@/app/components/post/hooks/useCommentDraftPersistence'
 import { useViewerOwnedState } from '@/lib/state/viewer-owned-state'
+import { postEngagement } from '@/lib/posts/hot-rank'
 
 interface UseHotPageDataOptions {
   initialPosts?: Post[]
@@ -273,17 +274,8 @@ export function useHotPageData(options: UseHotPageDataOptions = {}) {
             ? (post.group_name_en as string) || t('generalDiscussionEn')
             : t('generalDiscussion')
 
-          const hotScore =
-            (post.hot_score as number) ||
-            (() => {
-              const hours = diffMs / 3600000
-              return (
-                ((post.like_count as number) || 0) * 3 +
-                ((post.comment_count as number) || 0) * 5 +
-                ((post.view_count as number) || 0) * 0.1 -
-                Math.log(hours + 2) * 2
-              )
-            })()
+          // Live interaction heat (lib/posts/hot-rank), never the frozen column.
+          const hotScore = postEngagement(post)
           const likeCount = (post.like_count as number) || 0
           const dislikeCount = (post.dislike_count as number) || 0
 
@@ -423,10 +415,9 @@ export function useHotPageData(options: UseHotPageDataOptions = {}) {
     }
   }, [activeHotTab, loadGroups])
 
-  const hotPosts = useMemo(() => {
-    const sorted = [...posts].sort((a, b) => (b.hotScore ?? 0) - (a.hotScore ?? 0))
-    return sorted
-  }, [posts])
+  // The server already ordered these with sortByHotRank (engagement + recency).
+  // Re-sorting here by the engagement number alone would undo the recency term.
+  const hotPosts = posts
 
   // Hot tags
   const getHotTag = useCallback(

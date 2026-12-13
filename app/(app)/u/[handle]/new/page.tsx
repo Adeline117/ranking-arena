@@ -31,6 +31,7 @@ import {
   POLL_DURATION_OPTIONS_ZH,
   POLL_DURATION_OPTIONS_EN,
 } from './types'
+import { createPostViaApi } from '@/lib/posts/create-post-client'
 
 export default function NewPostPage() {
   if (!features.social) redirect('/')
@@ -526,27 +527,25 @@ export default function NewPostPage() {
         }
       }
 
-      const { data: newPost, error: postError } = await supabase
-        .from('posts')
-        .insert({
-          title,
-          content: finalContent,
-          author_handle: decodedHandle,
-          author_id: userId,
-          images: images.map((img) => img.url),
-          poll_enabled: pollEnabled,
-          visibility,
-          is_sensitive: isSensitive,
-          content_warning: isSensitive && contentWarning ? contentWarning : null,
-        })
-        .select('id')
-        .single()
+      // Through the API, not a direct table insert: the server sanitises the
+      // content, detects the language, syncs hashtags, notifies @mentions and
+      // clears the list caches.
+      const created = await createPostViaApi({
+        title,
+        content: finalContent,
+        images: images.map((img) => img.url),
+        poll_enabled: pollEnabled,
+        visibility,
+        is_sensitive: isSensitive,
+        content_warning: isSensitive && contentWarning ? contentWarning : null,
+      })
 
-      if (postError || !newPost) {
-        logger.error('Post creation failed:', JSON.stringify(postError, null, 2))
-        showToast(postError?.message || t('createPostFailed'), 'error')
+      if (!created.ok) {
+        logger.error('Post creation failed:', { status: created.status, message: created.message })
+        showToast(created.message || t('createPostFailed'), 'error')
         return
       }
+      const newPost = { id: created.postId }
 
       if (pollEnabled && validPollOptions.length >= 2) {
         const endAt =

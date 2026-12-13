@@ -1,0 +1,638 @@
+[
+  {
+    "pageIndex": 1,
+    "payload": {
+      "strategyInfo": {
+        "code": "200",
+        "data": {
+          "accountUrl": "https://img.bgstatic.com/image/third/avatar-default-1747644203.png",
+          "alreadyFollow": false,
+          "businessLine": 10,
+          "chartData": [],
+          "createTime": "1774682021445",
+          "direction": 1,
+          "followInvestCurrentAmount": "0.00",
+          "followerInvestmentAmount": "35.14",
+          "followerTotalProfit": "0.12",
+          "investmentAmount": "700.00",
+          "isFully": false,
+          "isOwner": false,
+          "leverage": 50,
+          "outOfGrid": true,
+          "performances": [
+            {
+              "createTime": "1774682021445",
+              "investmentAmount": "700.00",
+              "performanceType": 7,
+              "profitAmount": "0.00",
+              "profitRate": "0.00",
+              "strategyId": "1421684928822984704"
+            },
+            {
+              "createTime": "1774682021445",
+              "investmentAmount": "700.00",
+              "performanceType": 30,
+              "profitAmount": "0.00",
+              "profitRate": "0.00",
+              "strategyId": "1421684928822984704"
+            },
+            {
+              "createTime": "1774682021445",
+              "investmentAmount": "700.00",
+              "performanceType": 90,
+              "profitAmount": "94.94",
+              "profitRate": "13.56",
+              "strategyId": "1421684928822984704"
+            }
+          ],
+          "productId": "1421684929588146177",
+          "profitAmount": "94.94",
+          "profitChartDto": {
+            "profitData": [
+              {
+                "amount": "0.12",
+                "dateTime": "09/07",
+                "fullTime": "2026-09-07 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/08",
+                "fullTime": "2026-09-08 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/09",
+                "fullTime": "2026-09-09 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/10",
+                "fullTime": "2026-09-10 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/11",
+                "fullTime": "2026-09-11 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/12",
+                "fullTime": "2026-09-12 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/13",
+                "fullTime": "2026-09-13 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/14",
+                "fullTime": "2026-09-14 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/15",
+                "fullTime": "2026-09-15 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/16",
+                "fullTime": "2026-09-16 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/17",
+                "fullTime": "2026-09-17 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/18",
+                "fullTime": "2026-09-18 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/19",
+                "fullTime": "2026-09-19 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/20",
+                "fullTime": "2026-09-20 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/21",
+                "fullTime": "2026-09-21 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/22",
+                "fullTime": "2026-09-22 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/23",
+                "fullTime": "2026-09-23 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/24",
+                "fullTime": "2026-09-24 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/25",
+                "fullTime": "2026-09-25 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/26",
+                "fullTime": "2026-09-26 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/27",
+                "fullTime": "2026-09-27 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/28",
+                "fullTime": "2026-09-28 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/29",
+                "fullTime": "2026-09-29 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "09/30",
+                "fullTime": "2026-09-30 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/01",
+                "fullTime": "2026-10-01 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/02",
+                "fullTime": "2026-10-02 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/03",
+                "fullTime": "2026-10-03 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/04",
+                "fullTime": "2026-10-04 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/05",
+                "fullTime": "2026-10-05 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/06",
+                "fullTime": "2026-10-06 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/07",
+                "fullTime": "2026-10-07 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/08",
+                "fullTime": "2026-10-08 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/09",
+                "fullTime": "2026-10-09 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/10",
+                "fullTime": "2026-10-10 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/11",
+                "fullTime": "2026-10-11 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/12",
+                "fullTime": "2026-10-12 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/13",
+                "fullTime": "2026-10-13 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/14",
+                "fullTime": "2026-10-14 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/15",
+                "fullTime": "2026-10-15 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/16",
+                "fullTime": "2026-10-16 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/17",
+                "fullTime": "2026-10-17 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/18",
+                "fullTime": "2026-10-18 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/19",
+                "fullTime": "2026-10-19 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/20",
+                "fullTime": "2026-10-20 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/21",
+                "fullTime": "2026-10-21 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/22",
+                "fullTime": "2026-10-22 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/23",
+                "fullTime": "2026-10-23 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/24",
+                "fullTime": "2026-10-24 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/25",
+                "fullTime": "2026-10-25 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/26",
+                "fullTime": "2026-10-26 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/27",
+                "fullTime": "2026-10-27 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/28",
+                "fullTime": "2026-10-28 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/29",
+                "fullTime": "2026-10-29 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/30",
+                "fullTime": "2026-10-30 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "10/31",
+                "fullTime": "2026-10-31 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/01",
+                "fullTime": "2026-11-01 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/02",
+                "fullTime": "2026-11-02 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/03",
+                "fullTime": "2026-11-03 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/04",
+                "fullTime": "2026-11-04 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/05",
+                "fullTime": "2026-11-05 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/06",
+                "fullTime": "2026-11-06 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/07",
+                "fullTime": "2026-11-07 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/08",
+                "fullTime": "2026-11-08 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/09",
+                "fullTime": "2026-11-09 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/10",
+                "fullTime": "2026-11-10 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/11",
+                "fullTime": "2026-11-11 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/12",
+                "fullTime": "2026-11-12 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/13",
+                "fullTime": "2026-11-13 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/14",
+                "fullTime": "2026-11-14 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/15",
+                "fullTime": "2026-11-15 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/16",
+                "fullTime": "2026-11-16 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/17",
+                "fullTime": "2026-11-17 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/18",
+                "fullTime": "2026-11-18 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/19",
+                "fullTime": "2026-11-19 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/20",
+                "fullTime": "2026-11-20 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/21",
+                "fullTime": "2026-11-21 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/22",
+                "fullTime": "2026-11-22 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/23",
+                "fullTime": "2026-11-23 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/24",
+                "fullTime": "2026-11-24 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/25",
+                "fullTime": "2026-11-25 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/26",
+                "fullTime": "2026-11-26 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/27",
+                "fullTime": "2026-11-27 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/28",
+                "fullTime": "2026-11-28 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/29",
+                "fullTime": "2026-11-29 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "11/30",
+                "fullTime": "2026-11-30 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "12/01",
+                "fullTime": "2026-12-01 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "12/02",
+                "fullTime": "2026-12-02 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "12/03",
+                "fullTime": "2026-12-03 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "12/04",
+                "fullTime": "2026-12-04 00:00:00",
+                "investmentAmount": "35.14"
+              },
+              {
+                "amount": "0.12",
+                "dateTime": "12/05",
+                "fullTime": "2026-12-05 00:00:00",
+                "investmentAmount": "35.14"
+              }
+            ],
+            "timeType": 2
+          },
+          "profitRate": "13.56",
+          "runTime": "21757120894",
+          "secondStrategyType": 3,
+          "status": 2,
+          "strAccountId": "b0b7477786b13156a69d",
+          "strategyId": "1421684928822984704",
+          "strategySelfProfitChartDto": null,
+          "strategyType": 2,
+          "symbolDtos": [
+            {
+              "baseCoinId": 1587,
+              "baseTokenId": "HYPE",
+              "businessLine": 10,
+              "quoteCoinId": 2,
+              "quoteTokenId": "USDT",
+              "symbolDisplayName": "HYPEUSDT",
+              "symbolId": "HYPEUSDT_UMCBL"
+            }
+          ],
+          "symbolGold": false,
+          "symbolId": "HYPEUSDT_UMCBL",
+          "symbolRWA": false,
+          "symbolSuspend": false,
+          "tickers": [
+            {
+              "businessLine": 10,
+              "change": "-7.07",
+              "price": "57.855",
+              "symbolId": "HYPEUSDT_UMCBL"
+            }
+          ],
+          "tokenName": "USDT",
+          "traceTotalCount": 6,
+          "userDisplayName": "BGUSER-PJW4BMG1",
+          "userName": "BGUSER-PJW4BMG1"
+        },
+        "params": []
+      },
+      "timeframe": 30
+    },
+    "url": "https://www.bitget.com/v1/strategyPlatform/public/tradeStrategyInfo",
+    "fetchedAt": "2026-12-05T02:52:29.180Z"
+  }
+]

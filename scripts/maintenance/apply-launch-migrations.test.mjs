@@ -259,6 +259,9 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261202182549_rank_publication_trust_accepts_v4_attempt_bound.sql',
     '20261201102006_register_mexc_profile_capture_contract.sql',
     '20261204140109_register_mexc_profile_capture_contract_v2.sql',
+    '20261204194819_register_mexc_profile_capture_contract_v3.sql',
+    '20261204200352_register_gate_futures_profile_capture_contract.sql',
+    '20261204201842_register_bitget_bots_profile_capture_contracts.sql',
     '20261130182537_wallet_claim_challenges_table.sql',
     '20261130114329_usdx_rank_board_columns.sql',
     '20261130142226_rank_board_hero_counts.sql',
@@ -272,6 +275,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261204140446_promote_bingx_futures_rank_serving.sql',
     '20261204174015_register_gate_live_board_exhaustion_contracts.sql',
     '20261204181455_raw_orphan_scan_c_collation.sql',
+    '20261204192852_promote_okx_web3_solana_rank_serving.sql',
     '20261204195344_drop_bitget_bots_cumulative_90d_stats.sql',
     '20261130131613_drop_zero_reference_legacy_tables.sql',
     '20261122204058_resolve_trader_public_source.sql',
@@ -338,7 +342,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261113151848_sync_user_profile_email_from_auth.sql',
     '20261113151849_auth_user_has_password_rpc.sql',
   ])
-  assert.equal(new Set(all).size, 297)
+  assert.equal(new Set(all).size, 301)
   assert.equal(predeploy[0], '20260716111600_atomic_group_application_review.sql')
   assert.deepEqual(predeploy.slice(-120), [
     '20260718120000_leaderboard_source_freshness.sql',

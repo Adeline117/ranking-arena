@@ -33,8 +33,12 @@ jest.mock('@/lib/supabase/client', () => ({
       select: jest.fn(() => ({
         eq: jest.fn().mockResolvedValue({ data: [], error: null }),
         in: jest.fn().mockResolvedValue({ data: [], error: null }),
-        order: jest.fn(() => ({
-          limit: jest.fn().mockResolvedValue({ data: [], error: null }),
+        is: jest.fn(() => ({
+          in: jest.fn(() => ({
+            order: jest.fn(() => ({
+              limit: jest.fn().mockResolvedValue({ data: [], error: null }),
+            })),
+          })),
         })),
       })),
     })),

@@ -255,6 +255,40 @@ describe('GET /api/rankings public-ranked cohort', () => {
     )
   })
 
+  it('outputs the published Sortino ratio, keeps a missing one null, and never sorts by it (#953)', async () => {
+    mockPublicView([
+      publicRankedRow({ rank: 1, source_trader_id: 'has-sortino' }),
+      publicRankedRow({ rank: 2, source_trader_id: 'zero-sortino', sortino_ratio: 0 }),
+      publicRankedRow({ rank: 3, source_trader_id: 'no-sortino', sortino_ratio: null }),
+      publicRankedRow({ rank: 4, source_trader_id: 'text-sortino', sortino_ratio: '1.25' }),
+      publicRankedRow({ rank: 5, source_trader_id: 'empty-sortino', sortino_ratio: '' }),
+    ])
+
+    const response = await GET(new NextRequest('http://localhost/api/rankings?window=90d'))
+    const data = unwrap(await response.json())
+
+    expect(response.status).toBe(200)
+    expect(
+      (data.traders as Array<Record<string, unknown>>).map((trader) => [
+        trader.trader_key,
+        trader.sortino_ratio,
+      ])
+    ).toEqual([
+      ['has-sortino', 2.2],
+      ['zero-sortino', 0],
+      ['no-sortino', null],
+      ['text-sortino', 1.25],
+      ['empty-sortino', null],
+    ])
+
+    mockSupabaseQuery.mockClear()
+    const sorted = await GET(
+      new NextRequest('http://localhost/api/rankings?window=90d&sort_by=sortino_ratio')
+    )
+    expect(sorted.status).toBe(400)
+    expect(mockSupabaseQuery).not.toHaveBeenCalled()
+  })
+
   it('uses public-view source_type for category filtering and lets an explicit platform take precedence', async () => {
     const category = mockPublicView([publicRankedRow({ source_type: 'web3' })])
     await GET(new NextRequest('http://localhost/api/rankings?window=90d&category=onchain'))

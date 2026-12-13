@@ -250,8 +250,10 @@ async function runJob(
       const { processDeriveBoards } = await import('./ingest/processors/derive-boards')
       return processDeriveBoards(job, context)
     }
-    case INGEST_JOB.AVATAR_MIRROR:
-      return { mirrored: 0, failed: 0 }
+    case INGEST_JOB.AVATAR_MIRROR: {
+      const { processAvatarMirror } = await import('./ingest/processors/avatar-mirror')
+      return processAvatarMirror(job)
+    }
     case INGEST_JOB.MAINTENANCE: {
       const { processMaintenance } = await import('./ingest/processors/maintenance')
       return runMaintenanceWithStandby(
@@ -311,12 +313,6 @@ async function route(
   bullJob: BullJobAuthority,
   signal?: AbortSignal
 ): Promise<unknown> {
-  // Old queue entries can remain after source publication is withdrawn. Drop
-  // this retired identity in route() before this handler's getConnection(),
-  // per-job source lease, or processor load. A running BullMQ worker can
-  // already have its shared Redis connection; this branch makes no claim about it.
-  if (job.name === INGEST_JOB.AVATAR_MIRROR) return { mirrored: 0, failed: 0 }
-
   return routeJobWithSourceLease({
     redis: getConnection(),
     job,
@@ -454,6 +450,21 @@ async function main(): Promise<void> {
         })
         bulkWorker.on('failed', (job, error) => {
           console.error(`[ingest-worker] ✗ ${job?.name} (${job?.id}) [${region}]:`, error.message)
+          // A chunk lost to a stall (worker restart) never enqueued its
+          // successor; without this the source waits for its next cadence.
+          void Promise.all([
+            import('./ingest/resume-stalled-continuation'),
+            import('./ingest/queues'),
+          ])
+            .then(([resume, queues]) =>
+              resume.resumeStalledContinuation(queues.getRegionQueue(region), job, error)
+            )
+            .catch((resumeError: unknown) => {
+              console.error(
+                `[ingest-worker] could not resume the chain after ${job?.id} stalled:`,
+                resumeError instanceof Error ? resumeError.message : resumeError
+              )
+            })
         })
 
         if (fastLane) {

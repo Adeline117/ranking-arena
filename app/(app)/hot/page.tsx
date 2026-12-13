@@ -33,10 +33,17 @@ export const metadata: Metadata = {
   },
 }
 import type { Post } from './types'
+import { postEngagement, sortByHotRank } from '@/lib/posts/hot-rank'
 
 export const revalidate = 300 // ISR: 5 min
 
 // Prefetch hot posts server-side to avoid client waterfall
+const HOT_SSR_POOL_SIZE = 200
+// Audience checks run only on the best-ranked candidates, with headroom for
+// rows the viewer-less first paint may not read.
+const HOT_SSR_AUDIENCE_SIZE = 60
+const HOT_SSR_PAGE_SIZE = 30
+
 const getHotPosts = unstable_cache(
   async (): Promise<Post[]> => {
     try {
@@ -49,7 +56,7 @@ const getHotPosts = unstable_cache(
         .select(
           `
           id, title, content, created_at,
-          like_count, comment_count, view_count, hot_score, dislike_count,
+          like_count, comment_count, repost_count, view_count, dislike_count,
           group_id, author_id, original_post_id, visibility, status, deleted_at,
           groups:group_id(name, name_en)
         `
@@ -58,12 +65,18 @@ const getHotPosts = unstable_cache(
         .is('deleted_at', null)
         .eq('visibility', 'public')
         .is('group_id', null)
-        .order('hot_score', { ascending: false })
-        .limit(30)
+        // Recency-ordered candidate pool; "hot" is decided by sortByHotRank from
+        // the live counters, the same function the /api/posts hot feed uses.
+        .order('created_at', { ascending: false })
+        .limit(HOT_SSR_POOL_SIZE)
 
       if (error || !data || data.length === 0) return []
 
-      const readablePosts = await filterServiceReadablePostRows(supabase, data, null)
+      const candidates = sortByHotRank(data).slice(0, HOT_SSR_AUDIENCE_SIZE)
+      const readablePosts = (await filterServiceReadablePostRows(supabase, candidates, null)).slice(
+        0,
+        HOT_SSR_PAGE_SIZE
+      )
       if (readablePosts.length === 0) return []
 
       const authorIds = [
@@ -83,7 +96,7 @@ const getHotPosts = unstable_cache(
         const groups = post.groups as Record<string, unknown> | null
         const author = profileById.get(post.author_id as string) ?? null
         const createdAt = post.created_at as string
-        const hotScore = (post.hot_score as number) || 0
+        const hotScore = postEngagement(post)
 
         // Compute relative time string (simple server-side version)
         const diffMs = Date.now() - new Date(createdAt).getTime()

@@ -239,6 +239,44 @@ describe('parseMexcLeaderboardPage', () => {
     expect(ai.rows.every((row) => row.headlineMetricSources === undefined)).toBe(true)
   })
 
+  it('lifts the current copier count on every board shape, zeros included (#953)', () => {
+    const main = parseMexcLeaderboardPage(
+      { list: fixture('leaderboard-p1.json'), aiUids: [] },
+      ctx
+    ).rows
+    const bare = parseMexcLeaderboardPage(fixture('traders-v2-p1.json'), ctx).rows
+    const ai = parseMexcLeaderboardPage(
+      { aiDetail: fixture('ai-detail.json'), aiUids: [] },
+      ctx
+    ).rows
+    expect(main.map((row) => row.headlineCopierCount)).toEqual([33, 14, 7])
+    expect(bare.map((row) => row.headlineCopierCount)).toEqual([50, 4, 6, 50, 4, 3, 12, 8, 16, 1])
+    expect(ai.map((row) => row.headlineCopierCount)).toEqual([
+      4, 1, 10, 0, 2, 0, 2, 1, 0, 5, 257, 67, 1, 1, 9, 10,
+    ])
+
+    // The board value is the profile's own copier count, and the size of the
+    // follower list — not the 2000 cap, not the lifetime total (157).
+    const profile = parseMexcProfile({ trader: fixture('trader-30.json'), timeframe: 30 }, ctx)
+    const followers = fixture('followers-p1.json') as { data: { total: number } }
+    expect(main[0].exchangeTraderId).toBe('02298603')
+    expect(profile.stats[0].copierCount).toBe(main[0].headlineCopierCount)
+    expect(followers.data.total).toBe(main[0].headlineCopierCount)
+    expect(main[0].raw).toMatchObject({ followersLimit: 2000, historyFollowers: 157 })
+    expect(profile.stats[0].extras).toMatchObject({ copier_count_history: 157 })
+  })
+
+  it('leaves the copier count empty when the row does not report one', () => {
+    const payload = fixture('leaderboard-p1.json') as {
+      data: { content: Array<Record<string, unknown>> }
+    }
+    payload.data.content[0].followers = null
+    delete payload.data.content[1].followers
+    payload.data.content[2].followers = ''
+    const rows = parseMexcLeaderboardPage({ list: payload, aiUids: [] }, ctx).rows
+    expect(rows.map((row) => row.headlineCopierCount)).toEqual([null, null, null])
+  })
+
   it('handles empty/malformed payloads', () => {
     expect(parseMexcLeaderboardPage({}, ctx).rows).toHaveLength(0)
     expect(parseMexcLeaderboardPage({ list: { data: null } }, ctx).rows).toHaveLength(0)

@@ -7,7 +7,8 @@
  *     TF tokens: 7→seven, 30→month, 90→threemonth (the "hidden" filter-modal
  *     TF picker, spec §11.10) — totalcount/pagecount in data.
  *   futures profile: trader/detail/{id} (ALL TF blocks in one response,
- *     session-cached) + leader/profit_chart?data_type={tok}
+ *     fetched for every call: it is the attested surface of
+ *     GATE_FUTURES_PROFILE_CAPTURE) + leader/profit_chart?data_type={tok}
  *     + trader/position_composition?data_type={tok}
  *   futures surfaces: leader/position, leader/close_position,
  *     leader/history_order_list, leader/transfer_records,
@@ -53,6 +54,7 @@ import {
   parseGatePositions,
   parseGateProfile,
 } from './parsers'
+import { GATE_PROFILE_PROFIT_CHART_URL } from './profile-capture-contract'
 
 const B = 'https://www.gate.com'
 const FUT_CYCLE: Record<number, string> = { 7: 'seven', 30: 'month', 90: 'threemonth' }
@@ -98,8 +100,11 @@ async function warmSession(session: FetchSession, src: SourceRow): Promise<void>
   warmedSessions.add(session)
 }
 
-/** Session-scoped cache for TF-independent payloads (futures detail / cfd
- *  lead-info) — Tier-B hits each trader 3 TFs back to back. */
+/** Session-scoped cache for the TF-independent cfd lead-info payload — Tier-B
+ *  hits each trader 3 TFs back to back. The futures detail response is NOT
+ *  cached: it carries the per-window stat blocks the profile capture contract
+ *  attests (GATE_FUTURES_PROFILE_CAPTURE), and attempt-bound evidence must be
+ *  fetched inside its own attempt, never reused from an earlier one. */
 const profileCache = new WeakMap<FetchSession, Map<string, unknown>>()
 
 async function cached(
@@ -319,19 +324,23 @@ const gateAdapter: SourceAdapter = {
       }
     }
 
-    const detail = await cached(session, `fut:${exchangeTraderId}`, () =>
-      replayJson(session, fetcher, {
-        url:
-          endpoint(src, 'detail', `${B}/api/copytrade/copy_trading/trader/detail`) +
-          `/${exchangeTraderId}?sub_website_id=0&leaderId=${exchangeTraderId}`,
-        method: 'GET',
-        headers: HEADERS,
-      })
-    )
-    const profitChart = await replayJson(session, fetcher, {
+    // Fetched for every call (no session cache): the attested surface.
+    const detail = await replayJson(session, fetcher, {
       url:
-        endpoint(src, 'profitChart', `${B}/apiw/v2/copy/leader/profit_chart`) +
-        `?sub_website_id=0&leader_id=${exchangeTraderId}&data_type=${FUT_CYCLE[tf]}`,
+        endpoint(src, 'detail', `${B}/api/copytrade/copy_trading/trader/detail`) +
+        `/${exchangeTraderId}?sub_website_id=0&leaderId=${exchangeTraderId}`,
+      method: 'GET',
+      headers: HEADERS,
+    })
+    // The page url is this exact per-TF request: its query (leader_id,
+    // data_type) is the request projection that binds the bundle to the
+    // trader and the timeframe (the detail path carries the id in its
+    // pathname and names no window).
+    const profitChartUrl =
+      endpoint(src, 'profitChart', GATE_PROFILE_PROFIT_CHART_URL) +
+      `?sub_website_id=0&leader_id=${exchangeTraderId}&data_type=${FUT_CYCLE[tf]}`
+    const profitChart = await replayJson(session, fetcher, {
+      url: profitChartUrl,
       method: 'GET',
       headers: HEADERS,
     })
@@ -351,7 +360,7 @@ const gateAdapter: SourceAdapter = {
         {
           pageIndex: 1,
           payload: { detail, profitChart, positionComposition, timeframe: tf },
-          url: `${B}/api/copytrade/copy_trading/trader/detail/${exchangeTraderId}`,
+          url: profitChartUrl,
           fetchedAt,
         },
       ],

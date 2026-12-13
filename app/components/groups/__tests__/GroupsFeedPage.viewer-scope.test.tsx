@@ -76,8 +76,12 @@ jest.mock('@/lib/supabase/client', () => ({
         return {
           select: jest.fn(() => ({
             in: (...args: unknown[]) => mockGroupLookupQuery(...args),
-            order: jest.fn(() => ({
-              limit: jest.fn().mockResolvedValue({ data: [], error: null }),
+            is: jest.fn(() => ({
+              in: jest.fn(() => ({
+                order: jest.fn(() => ({
+                  limit: jest.fn().mockResolvedValue({ data: [], error: null }),
+                })),
+              })),
             })),
           })),
         }

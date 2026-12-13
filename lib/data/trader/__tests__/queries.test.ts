@@ -300,7 +300,7 @@ describe('public search cohort materialization', () => {
         avatarUrl: null,
       },
       {
-        platform: 'okx_web3_solana',
+        platform: 'bingx_spot',
         traderKey: 'quarantined-trader',
         handle: 'Quarantined candidate',
         avatarUrl: null,
@@ -503,7 +503,7 @@ describe('getLeaderboard public cohort view', () => {
       period: '90D',
       platform: 'binance_futures',
       allowedSources: ['binance_futures'],
-      excludeSources: ['okx_web3_solana'],
+      excludeSources: ['bingx_spot'],
       limit: 20,
       minScore: 50,
       signal,
@@ -517,7 +517,7 @@ describe('getLeaderboard public cohort view', () => {
     expect(leaderboardQuery.not).toHaveBeenCalledWith(
       'source',
       'in',
-      '(okx_web3_solana,bitget_bots_futures,bitget_bots_spot,bingx_spot)'
+      '(bingx_spot,bitget_bots_futures,bitget_bots_spot)'
     )
     expect(leaderboardQuery.in).toHaveBeenCalledWith('source', ['binance_futures'])
     expect(leaderboardQuery.eq).toHaveBeenCalledWith('source', 'binance_futures')
@@ -572,7 +572,7 @@ describe('getLeaderboard public cohort view', () => {
     expect(leaderboardQuery.maybeSingle).not.toHaveBeenCalled()
   })
 
-  it.each(['okx_web3_solana', 'bitget_bots_futures', 'bitget_bots_spot'])(
+  it.each(['bingx_spot', 'bitget_bots_futures', 'bitget_bots_spot'])(
     'does not query quarantined platform %s',
     async (platform) => {
       const from = jest.fn()
@@ -740,7 +740,7 @@ describe('getTraderDetail public profile cohort', () => {
     const supabase = traderDetailSupabase([])
 
     const result = await getTraderDetail(supabase as never, {
-      platform: 'okx_web3_solana',
+      platform: 'bingx_spot',
       traderKey: 'trader-1',
     })
 

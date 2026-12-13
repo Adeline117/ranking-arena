@@ -43,12 +43,6 @@ describe('public ranking publication policy', () => {
     expect(PUBLIC_RANKING_FUTURE_TOLERANCE_MS).toBe(5 * 60 * 1000)
     expect(PUBLIC_RANKING_SOURCE_QUARANTINES).toEqual([
       {
-        source: 'okx_web3_solana',
-        contract: 'okx-web3-ranking-quarantine@1',
-        reason: 'population_and_window_authority_unverified',
-        reviewedAt: '2026-07-24',
-      },
-      {
         source: 'bitget_bots_futures',
         contract: 'bitget-bot-cumulative-rank-quarantine@1',
         reason: 'inception_cumulative_metrics_are_not_window_rank_authority',
@@ -68,25 +62,25 @@ describe('public ranking publication policy', () => {
       },
     ])
     expect(PUBLIC_RANKING_QUARANTINED_SOURCES).toEqual([
-      'okx_web3_solana',
       'bitget_bots_futures',
       'bitget_bots_spot',
       'bingx_spot',
     ])
     expect(PUBLIC_RANKING_POSTGREST_EXCLUSION).toBe(
-      '(okx_web3_solana,bitget_bots_futures,bitget_bots_spot,bingx_spot)'
+      '(bitget_bots_futures,bitget_bots_spot,bingx_spot)'
     )
     expect(hasActivePublicRankingQuarantine()).toBe(true)
   })
 
   it('normalizes exact source identifiers and fails closed on missing identity', () => {
-    expect(isPublicRankingSourceQuarantined(' OKX_WEB3_SOLANA ')).toBe(true)
+    // okx_web3_solana was promoted to serving with #957.
+    expect(isPublicRankingSourceQuarantined(' OKX_WEB3_SOLANA ')).toBe(false)
     expect(isPublicRankingSourceQuarantined(' BITGET_BOTS_FUTURES ')).toBe(true)
     expect(isPublicRankingSourceQuarantined('bitget_bots_spot')).toBe(true)
     // bingx (bingx_futures) was promoted to serving with #926.
     expect(isPublicRankingSourceQuarantined(' BINGX ')).toBe(false)
     expect(isPublicRankingSourceQuarantined('bingx_spot')).toBe(true)
-    expect(isPublicRankingSourceAllowed('okx_web3_solana')).toBe(false)
+    expect(isPublicRankingSourceAllowed('okx_web3_solana')).toBe(true)
     expect(isPublicRankingSourceAllowed('bingx')).toBe(true)
     expect(isPublicRankingSourceAllowed('bingx_spot')).toBe(false)
     expect(isPublicRankingSourceAllowed('binance_futures')).toBe(true)
@@ -111,7 +105,7 @@ describe('public ranking publication policy', () => {
       ],
       (row) => row.source
     )
-    expect(safeRows.map(({ id }) => id)).toEqual([1, 3, 6])
+    expect(safeRows.map(({ id }) => id)).toEqual([1, 2, 3, 6])
     expect(
       filterPublicRankingSources([
         'okx_web3_solana',
@@ -127,12 +121,12 @@ describe('public ranking publication policy', () => {
         'okx',
         null,
       ])
-    ).toEqual(['binance_futures', 'bingx', 'hyperliquid'])
+    ).toEqual(['binance_futures', 'bingx', 'hyperliquid', 'okx_web3_solana'])
   })
 
   it('source-only sanitation keeps every safe row in a finite page without requiring proof', () => {
     const first = { source: 'binance_futures', id: 'first' }
-    const blocked = { source: 'okx_web3_solana', id: 'blocked' }
+    const blocked = { source: 'bingx_spot', id: 'blocked' }
     const last = { platform: 'hyperliquid', id: 'last' }
     const payload = {
       traders: [first, blocked, last],
@@ -140,10 +134,10 @@ describe('public ranking publication policy', () => {
       totalCount: 300,
       hasMore: true,
       nextCursor: 100,
-      availableSources: ['binance_futures', 'okx_web3_solana', 'hyperliquid'],
+      availableSources: ['binance_futures', 'bingx_spot', 'hyperliquid'],
       source_freshness: [
         { source: 'binance_futures', updated_at: 'safe' },
-        { source: 'okx_web3_solana', updated_at: 'blocked' },
+        { source: 'bingx_spot', updated_at: 'blocked' },
         { source: 'hyperliquid', updated_at: 'safe' },
       ],
       meta: {
@@ -152,7 +146,7 @@ describe('public ranking publication policy', () => {
         next_cursor: 'blocked-cursor',
         source_freshness: [
           { source: 'binance_futures', updated_at: 'safe' },
-          { source: 'okx_web3_solana', updated_at: 'blocked' },
+          { source: 'bingx_spot', updated_at: 'blocked' },
         ],
       },
     }
@@ -228,10 +222,10 @@ describe('public ranking publication policy', () => {
       nextCursor: 50,
       as_of: 'blocked-aggregate-watermark',
       is_stale: false,
-      availableSources: ['binance_futures', 'okx_web3_solana'],
+      availableSources: ['binance_futures', 'bingx_spot'],
       source_freshness: [
         { source: 'binance_futures', updated_at: 'safe' },
-        { source: 'okx_web3_solana', updated_at: 'blocked' },
+        { source: 'bingx_spot', updated_at: 'blocked' },
       ],
       meta: {
         total_count: 321,
@@ -242,7 +236,7 @@ describe('public ranking publication policy', () => {
         is_stale: false,
         source_freshness: [
           { source: 'binance_futures', updated_at: 'safe' },
-          { source: 'okx_web3_solana', updated_at: 'blocked' },
+          { source: 'bingx_spot', updated_at: 'blocked' },
         ],
       },
     }
@@ -282,12 +276,12 @@ describe('public ranking publication policy', () => {
       { source: '_all_gt0', total_count: 18, updated_at: generation },
       { source: 'binance_futures_gt0', total_count: 10, updated_at: generation },
       { source: 'hyperliquid_gt0', total_count: 5, updated_at: generation },
-      { source: 'okx_web3_solana_gt0', total_count: 3, updated_at: generation },
+      { source: 'bingx_spot_gt0', total_count: 3, updated_at: generation },
     ]
 
     expect(publicRankingCountFromCache(rows)).toBe(15)
     expect(publicRankingCountFromCache(rows, { source: 'binance_futures' })).toBe(10)
-    expect(publicRankingCountFromCache(rows, { source: 'okx_web3_solana' })).toBe(0)
+    expect(publicRankingCountFromCache(rows, { source: 'bingx_spot' })).toBe(0)
     expect(publicRankingCountFromCache(rows, { source: 'toobit' })).toBe(0)
     expect(publicRankingCountFromCache(rows, { sources: ['binance_futures', 'hyperliquid'] })).toBe(
       15
@@ -296,7 +290,7 @@ describe('public ranking publication policy', () => {
       publicRankingCountFromCache([
         ...rows.slice(0, 3),
         {
-          source: 'okx_web3_solana_gt0',
+          source: 'bingx_spot_gt0',
           total_count: 99,
           updated_at: 'stale-generation',
         },
@@ -306,7 +300,7 @@ describe('public ranking publication policy', () => {
       publicRankingCountFromCache([
         ...rows.slice(0, 3),
         {
-          source: 'okx_web3_solana_gt0',
+          source: 'bingx_spot_gt0',
           total_count: Number.NaN,
           updated_at: generation,
         },
@@ -459,7 +453,7 @@ describe('public ranking publication policy', () => {
       eligibleRow({ source_trader_id: ' ', computed_at: full.computed_at }),
       eligibleRow({ source: ' HYPERLIQUID ', computed_at: full.computed_at }),
       eligibleRow({ source: 'HYPERLIQUID', computed_at: full.computed_at }),
-      eligibleRow({ platform: 'okx_web3_solana', computed_at: full.computed_at }),
+      eligibleRow({ platform: 'bingx_spot', computed_at: full.computed_at }),
       eligibleRow({ trader_key: 'different', computed_at: full.computed_at }),
       eligibleRow({ computed_at: '2026-07-22T11:59:59.999Z' }),
       eligibleRow({ computed_at: '2026-07-24T12:05:00.001Z' }),
@@ -485,12 +479,12 @@ describe('public ranking publication policy', () => {
       period: '90D',
       traders: [
         safeTrader,
-        eligibleRow({ source: 'okx_web3_solana', source_trader_id: 'blocked', id: 2 }),
+        eligibleRow({ source: 'bingx_spot', source_trader_id: 'blocked', id: 2 }),
       ],
-      availableSources: ['binance_futures', 'okx_web3_solana'],
+      availableSources: ['binance_futures', 'bingx_spot'],
       source_freshness: [
         { source: 'binance_futures', updated_at: 'safe' },
-        { source: 'okx_web3_solana', updated_at: 'unsafe' },
+        { source: 'bingx_spot', updated_at: 'unsafe' },
       ],
       total: 4000,
       totalCount: 4000,
@@ -536,7 +530,7 @@ describe('public ranking publication policy', () => {
       traders: [
         eligibleRow({
           source: undefined,
-          platform: 'okx_web3_solana',
+          platform: 'bingx_spot',
           source_trader_id: undefined,
           traderKey: 'blocked-platform-trader',
         }),
@@ -631,13 +625,13 @@ describe('public ranking publication policy', () => {
 
   it('does not rewrite totals or pagination when only source metadata is quarantined', () => {
     const payload = {
-      availableSources: ['binance_futures', 'okx_web3_solana'],
+      availableSources: ['binance_futures', 'bingx_spot'],
       source_freshness: [
         { source: 'binance_futures', updated_at: 'safe' },
         null,
         'malformed',
         { platform: 'hyperliquid', updated_at: 'missing-source' },
-        { source: 'okx_web3_solana', updated_at: 'unsafe' },
+        { source: 'bingx_spot', updated_at: 'unsafe' },
       ],
       totalCount: 4321,
       hasMore: true,

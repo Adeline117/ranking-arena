@@ -554,7 +554,9 @@ describe('parseBitgetBotsProfile (live-captured fixture, 2026-06-11)', () => {
       ctx
     )
     const tfs = profile.stats.map((s) => s.timeframe).sort((a, b) => a - b)
-    expect(tfs).toEqual([0, 7, 30, 90])
+    // performanceType 90 is the cumulative value, not a 90-day window (#972):
+    // it is not stored as a 90D block. The cumulative value is timeframe 0.
+    expect(tfs).toEqual([0, 7, 30])
 
     const tf7 = profile.stats.find((s) => s.timeframe === 7)
     expect(tf7?.roi).toBeCloseTo(-56.92, 2)
@@ -577,6 +579,57 @@ describe('parseBitgetBotsProfile (live-captured fixture, 2026-06-11)', () => {
     expect(copierPnl?.points.length).toBeGreaterThan(10)
     expect(copierPnl?.points[0].ts).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
     expect(profile.nickname).toBe('RIVERUSDT')
+  })
+
+  describe('production detail captures of 2026-12-05 (#972)', () => {
+    // arena.raw_objects, stored verbatim (one page each): a bot of each
+    // strategy board. [7D, 30D, cumulative] as the exchange reports them.
+    const CAPTURES = [
+      ['futures_grid-raw-6981179', [0, 0], [0, 0], [13.56, 94.94]],
+      ['futures_martingale-raw-6981171', [9.72, 7.28], [35.49, 26.58], [35.42, 26.53]],
+      ['spot_grid-raw-6974819', [2.76, 27.69], [-5.27, -52.77], [5.98, 59.87]],
+      ['spot_martingale-raw-6974789', [-6.97, -11.2], [-6.97, -11.2], [-7.49, -12.03]],
+    ] as const
+    const captured = (name: string) =>
+      (fixture(`bots-detail-${name}.json`) as unknown as Array<{ payload: unknown }>)[0].payload
+
+    it.each(CAPTURES)(
+      '%s: stores the 7D and 30D windows and the cumulative block only',
+      (name, d7, d30, all) => {
+        const profile = parseBitgetBotsProfile(captured(name), ctx)
+        const block = (timeframe: number) => {
+          const stat = profile.stats.find((s) => s.timeframe === timeframe)
+          return [stat?.roi, stat?.pnl]
+        }
+        expect(profile.stats.map((s) => s.timeframe).sort((a, b) => a - b)).toEqual([0, 7, 30])
+        expect(block(7)).toEqual(d7)
+        expect(block(30)).toEqual(d30)
+        expect(block(0)).toEqual(all)
+      }
+    )
+
+    it('the entry tagged 90 repeats the cumulative value of a bot older than 90 days', () => {
+      // spot grid 6974819 had run 428 days: "90 days" 5.95 / 59.52 against a
+      // cumulative 5.98 / 59.87, while its 30-day value is -5.27 / -52.77.
+      const data = (
+        captured('spot_grid-raw-6974819') as {
+          strategyInfo: { data: { runTime: string; performances: Array<Record<string, unknown>> } }
+        }
+      ).strategyInfo.data
+      expect(Number(data.runTime) / 86_400_000).toBeGreaterThan(400)
+      expect(data.performances.find((p) => p.performanceType === 90)).toMatchObject({
+        profitRate: '5.95',
+        profitAmount: '59.52',
+      })
+    })
+
+    it('a bot with no performances keeps only its cumulative block', () => {
+      const raw = JSON.parse(JSON.stringify(captured('spot_grid-raw-6974819'))) as {
+        strategyInfo: { data: { performances: unknown[] } }
+      }
+      raw.strategyInfo.data.performances = []
+      expect(parseBitgetBotsProfile(raw, ctx).stats.map((s) => s.timeframe)).toEqual([0])
+    })
   })
 
   it('handles missing payloads without throwing', () => {

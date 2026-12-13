@@ -54,5 +54,12 @@
     "review": "Reviewed 2026-12-04 (#926, owner-approved promotion of bingx_futures): four DROP CONSTRAINT statements each remove one 20260804045000 BingX quarantine CHECK guard that the same transaction immediately replaces with a narrower guard (bingx_spot still refused on arena.sources; bingx_futures and bingx_spot aliases still refused on leaderboard_ranks / leaderboard_source_freshness / leaderboard_count_cache, only the public alias bingx is released) and validates; the fifth is ON COMMIT DROP on a session temp table. Preflight pins the four original guards; rollback restores them verbatim; PG17 proof qa:bingx-rank-promotion-pg17.",
     "rule": "drop",
     "sha256": "cf581da1533209f56b7829bb5b0efe4a84605808de293c8c795da84a2101bedd"
+  },
+  {
+    "count": 3,
+    "path": "supabase/migrations/20261204192852_promote_okx_web3_solana_rank_serving.sql",
+    "review": "Reviewed 2026-12-05 (#957, owner decision on #708 comment 7431044318: unquarantine okx_web3_solana once population, native-window and USD evidence hold; all three recorded in #957). Two DROP CONSTRAINT statements remove the two named 20260724010000 promotion guards (sources_block_unverified_okx_web3_solana_serving on arena.sources; leaderboard_ranks_block_unverified_okx_web3_solana on the leaderboard_ranks parent, which drops the inherited partition copies), exactly as that migration said a reviewed promotion must; no sibling source needs a narrower replacement. The third match is ON COMMIT DROP on a session-local temporary snapshot table used by the serving-continuity postflight. Production dry-run 2026-12-05 03:4xZ inside BEGIN/ROLLBACK: all three windows publishable (3577/5524/7934 rows), postflight passed, state unchanged after rollback.",
+    "rule": "drop",
+    "sha256": "03e4d4b9269e487fc48b32e06b73fbb5bd8e434813c22fbeee6c76732fdf053b"
   }
 ]

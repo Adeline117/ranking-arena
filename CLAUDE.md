@@ -24,7 +24,9 @@ Live site: https://www.arenafi.org
 - **Cache**: Upstash Redis
 - **Hosting**: Vercel (Edge + Serverless, region: hnd1)
 - **Payments**: Stripe
-- **Auth**: Supabase Auth + Privy (Web3)
+- **Auth**: Supabase Auth (email, OAuth, passkey, wallet sign-in). Privy code is present but
+  switched off (`PRIVY_SUPABASE_BRIDGE_READY = false` in `lib/privy/config.ts`): there is one
+  identity, the Supabase user = `user_profiles.id`
 - **State**: Zustand + React Query
 - **Styling**: Tailwind CSS v4
 - **Charts**: TradingView, lightweight-charts
@@ -99,8 +101,7 @@ it is intentionally not part of routine diagnostics.
 
 ```sql
 -- Traders (legacy serving / enrichment)
-trader_sources          # Unique trader identities (source + source_trader_id)
-trader_details          # Enriched profile data (bio, avatar, stats)
+trader_sources          # Legacy trader identities; writer code has no callers, last row 2026-11-17 (docs/data-ledger T3)
 
 -- Social
 user_profiles           # User accounts
@@ -110,9 +111,12 @@ groups                  # Trading groups
 group_members           # Group membership
 
 -- Premium
-subscriptions           # Pro membership
-stripe_customers        # Stripe integration
+subscriptions           # Pro membership (Stripe ids live on this row; there is no stripe_customers table)
 ```
+
+Which page reads which table, who writes it, and whether it is still live is
+recorded per feature in `docs/data-ledger/` (2026-12-04). Check it before assuming
+a table or endpoint is in use.
 
 ## Data Pipeline
 
@@ -185,7 +189,7 @@ parse URL/query, fetch, or log. The checked-in Cloudflare Worker is a fixed
 `410 LEGACY_PROXY_IMPORT_NOT_PUBLISHED`/three-`no-store` no-fetch response; the named
 script entrypoints report `RETIRED` and exit `2` before proxy, browser, import, or host
 work. This source-only hold does not stop or prove a deployed VPS/Cloudflare worker,
-host process, queue, or schedule. It does not classify the separately held
+host process, queue, or schedule. It does not classify the separately bounded
 `avatar-mirror` worker or the separate avatar-proxy route below. Other avatar-related
 API paths/helpers, UI/read RPCs, adapters, and unlisted writers remain outside this
 proxy/import unit.
@@ -210,18 +214,22 @@ carry three `no-store` headers and return before parameter parsing, database acc
 logging, or upstream fetch. This checked-in contract does not stop, inspect, or prove
 an already deployed host, external scheduler, or healthcheck. The handler itself does
 not cover the separate avatar-proxy route, other avatar-related API paths/helpers,
-UI/read RPCs, adapters, or unlisted writers; the separate `avatar-mirror` worker hold
+UI/read RPCs, adapters, or unlisted writers; the separate `avatar-mirror` worker boundary
 does not expand its scope.
 
-The checked-in V1 `avatar-mirror` worker execution is separately source-only retired:
-its processor is a no-op, its scheduler no longer produces avatar-mirror jobs, and a
-legacy queued avatar-mirror job returns as a no-op within `route()` before that handler
-calls `getConnection()`, acquires its per-job source lease, or loads a processor. This
-makes no claim that the surrounding worker or BullMQ has not already established or
-used shared Redis, or acquired a job lock. It cannot stop, inspect, or prove an
-already-running worker, Redis, host process, or schedule. Other avatar-related API
-paths/helpers, UI/read RPCs, adapters, and unlisted writers remain outside this worker
-boundary; the separate avatar-proxy route does not expand it.
+The checked-in `avatar-mirror` worker job is a bounded mirror again (#951), no longer a
+no-op. An hourly, local-only schedule behind a global lease copies exchange avatars of
+traders on the public 7D/30D/90D boards (`public.public_ranked_leaderboard`, best rank
+first, at most `AVATAR_MIRROR_BATCH` per run) into the `trader-avatars` Storage bucket
+and writes `arena.traders.avatar_url_mirror`. It downloads only over https from the
+exact-host allowlist in `lib/ingest/avatar-mirror-policy.ts` through
+`lib/utils/safe-fetch.ts`, skips exchange default avatars, and never selects a trader
+that already has a mirror. The processor reads, downloads, and writes nothing unless
+the worker environment sets `AVATAR_MIRROR_ENABLED=1`. This checked-in contract does
+not prove that a deployed worker runs this revision, has the flag set, or has the
+schedule registered. The separate avatar-proxy route stays a `410` and is not reopened
+by it; other avatar-related API paths/helpers, UI/read RPCs, adapters, and unlisted
+writers remain outside this worker boundary.
 
 Daily snapshot production, historical violation cleanup, and the unversioned quality scanner are unscheduled 401/410 tombstones. Movers and derived daily consumers stay quarantined until provenance-bound daily publication exists.
 
@@ -252,14 +260,34 @@ from old connector notes.
 
 ## Arena Score Formula
 
+Published scores use **V4** (`ARENA_V4_CONFIG` in `lib/utils/arena-score.ts`, applied by
+`lib/rankings/publication/score-traders.ts`). The V3 tanh formula is kept in the same
+file as `arena_score_v3` for rollback only.
+
 ```
-ReturnScore = 60 * tanh(coeff * ROI)^exponent   (0-60 points)
-PnlScore    = 40 * tanh(coeff * ln(1 + PnL/base)) (0-40 points)
-Arena Score = (ReturnScore + PnlScore) * confidenceMultiplier * trustWeight
+quality     = Σ(weight × factor) / Σ(weights that apply), over
+              PnL 0.30, ROI 0.20, Drawdown 0.20, Sharpe 0.20, Consistency 0.10
+              PnL: log scale, $1K → 0, $10M → 1
+              ROI / Drawdown / Sharpe: percentile within the scored cohort
+              Consistency: weighted average of the available win-rate (0.6) and
+              profit-factor (0.4) percentiles, divided by the weights available
+              A missing factor leaves the numerator. Whether its weight also leaves
+              the denominator depends on the path: on `roi_pnl`, missing drawdown or
+              consistency keeps its weight (counts as 0); missing ROI or Sharpe, and
+              a drawdown marked neutral, drop out of both.
+confidence  = 0.35 + 0.65 · cbrt(sample × coverage), sample = trades / (trades + 50)
+composite   = quality × confidence
+Arena Score = 100 × (pct × percentile(composite) + (1 − pct) × relative(composite))
+              pct = 0.4 on the `roi_pnl` publication path, 0.7 on `four_metrics`
 ```
 
-- Coefficients vary by period (7D/30D/90D), see `lib/utils/arena-score.ts`
-- Overall composite: 90D × 0.70 + 30D × 0.25 + 7D × 0.05
+- Each period (7D/30D/90D) is scored and ranked on its own; the home leaderboard
+  ranks by the selected period's score
+- `profitability_score` / `risk_control_score` / `execution_score` are 0–100
+  scores derived from the V4 factors (not plain percentiles, and not the old
+  0–60 / 0–40 point parts); read `score-traders.ts` before explaining them to users
+- There is a TypeScript and a PG17 implementation with shared golden vectors;
+  change both together
 - Higher score = better risk-adjusted performance
 
 ## Product Priority (Bug Triage & Feature Priority)
@@ -513,7 +541,7 @@ These enforce: (1) fire-and-forget (never blocks response), (2) dedup (same acto
 
 ### Database Concurrency Safety — MANDATORY
 
-- **Counters**: NEVER use trigger-based `SET count = count + 1`. Use atomic RPC functions (`increment_*_count` / `decrement_*_count` from migration 00021) called explicitly in API handlers.
+- **Counters**: counts are maintained inside the database, in the same transaction as the row change: by triggers (comment, comment-like, repost, group-member counts) or inside the `toggle_*_atomic` functions (bookmarks, votes, reactions). API handlers must NOT add or subtract a count themselves, and must not add a second writer for a count that already has one. The old `increment_*_count` / `decrement_*_count` RPCs have no callers left; do not use them for new code.
 - **One-per-user resources**: ALWAYS add a UNIQUE constraint or partial unique index. Handle `23505` (unique violation) gracefully by re-querying instead of erroring.
 - **Check-then-act**: If checking a count/status then acting on it, use `pg_advisory_xact_lock` or `SELECT ... FOR UPDATE` to prevent TOCTOU races.
 - **CASCADE deletes**: Parent table FK constraints MUST specify `ON DELETE CASCADE`. Never manually delete children before parent.

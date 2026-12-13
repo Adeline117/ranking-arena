@@ -261,4 +261,51 @@ describe('TraderHeadlineMetrics (#694)', () => {
     expect(label()?.textContent).toBe('winRate')
     expect(label()?.querySelector('[data-win-rate-basis]')).toBeNull()
   })
+
+  describe('a blank the exchange itself explains (#954)', () => {
+    const base = {
+      exchange: 'OKX',
+      windowLabel: '90D',
+      arenaScore: 70,
+      roi: 12,
+      pnl: null,
+      winRate: 55,
+      maxDrawdown: null,
+      t,
+    }
+
+    it('says the exchange does not provide a missing drawdown it never publishes', () => {
+      render(<TraderHeadlineMetrics {...base} platform="okx_futures" />)
+      const note = screen.getByTestId('metric-gap-mdd')
+      expect(note).toHaveTextContent('fieldNotProvidedBySource')
+      expect(note).toHaveAttribute('title', 'fieldNotProvidedBySourceTip')
+      expect(screen.queryByTestId('metric-gap-win')).not.toBeInTheDocument()
+    })
+
+    it('says "not per period" where the exchange shows one lifetime value', () => {
+      render(
+        <TraderHeadlineMetrics {...base} winRate={null} maxDrawdown={9} platform="binance_spot" />
+      )
+      expect(screen.getByTestId('metric-gap-win')).toHaveTextContent('fieldNotPerWindowBySource')
+      expect(screen.queryByTestId('metric-gap-mdd')).not.toBeInTheDocument()
+    })
+
+    it('leaves a blank unexplained when the field is a gap, not a wall', () => {
+      // binance_futures does publish drawdown: a missing one is ours to fix.
+      render(<TraderHeadlineMetrics {...base} platform="binance_futures" />)
+      expect(valueOf('mdd')).toBe('—')
+      expect(screen.queryByTestId('metric-gap-mdd')).not.toBeInTheDocument()
+    })
+
+    it('never annotates a value that is shown', () => {
+      render(<TraderHeadlineMetrics {...base} maxDrawdown={9} platform="okx_futures" />)
+      expect(valueOf('mdd')).toBe('-9.0%')
+      expect(screen.queryByTestId('metric-gap-mdd')).not.toBeInTheDocument()
+    })
+
+    it('explains nothing without a platform', () => {
+      render(<TraderHeadlineMetrics {...base} />)
+      expect(screen.queryByTestId('metric-gap-mdd')).not.toBeInTheDocument()
+    })
+  })
 })

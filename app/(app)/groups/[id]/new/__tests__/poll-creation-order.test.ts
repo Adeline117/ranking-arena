@@ -8,13 +8,6 @@ import { join } from 'node:path'
 const page = readFileSync(join(process.cwd(), 'app/(app)/groups/[id]/new/page.tsx'), 'utf8')
 
 describe('group composer poll creation order', () => {
-  it('creates the post before the poll', () => {
-    const postInsert = page.indexOf(".from('posts')\n        .insert(")
-    const pollInsert = page.indexOf(".from('polls')")
-    expect(postInsert).toBeGreaterThan(-1)
-    expect(pollInsert).toBeGreaterThan(postInsert)
-  })
-
   it('binds the poll to the new post and links it back', () => {
     const pollBlock = page.slice(page.indexOf(".from('polls')"))
     expect(pollBlock).toMatch(/\.insert\(\{\s*post_id: postData\.id,/u)

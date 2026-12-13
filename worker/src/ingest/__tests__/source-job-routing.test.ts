@@ -39,12 +39,14 @@ describe('source job routing leases', () => {
     })
     expect(GLOBAL_JOB_LEASE_LANES).toEqual({
       [INGEST_JOB.ONCHAIN_ENRICH]: 'onchain-enrich',
+      [INGEST_JOB.AVATAR_MIRROR]: 'avatar-mirror',
     })
     expect(AUTHORIZATION_JOB_LEASE_LANES).toEqual({
       [INGEST_JOB.FIRST_PARTY]: 'first-party',
     })
     expect(sourceJobLeaseLane(INGEST_JOB.FIRST_PARTY)).toBe('first-party')
     expect(sourceJobLeaseLane(INGEST_JOB.ONCHAIN_ENRICH)).toBe('onchain-enrich')
+    expect(sourceJobLeaseLane(INGEST_JOB.AVATAR_MIRROR)).toBe('avatar-mirror')
     expect(sourceJobLeaseLane(INGEST_JOB.FRESHNESS)).toBeNull()
   })
 

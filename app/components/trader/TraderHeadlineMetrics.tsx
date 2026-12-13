@@ -20,9 +20,21 @@ import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/met
 import { Skeleton } from '@/app/components/ui/Skeleton'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 import type { WinRateBasis } from '@/lib/utils/win-rate-basis'
+import {
+  SOURCE_FIELD_GAP_NOTE_KEYS,
+  sourceFieldGapNote,
+  type SourceFieldGapNote,
+} from '@/lib/rankings/source-field-gap-note'
 
 export interface TraderHeadlineMetricsProps {
   exchange: string | null
+  /**
+   * Platform key(s) of the account: the public name (e.g. `okx_futures`) and,
+   * for a serving slug, its public alias. With it a missing win rate or
+   * drawdown that the exchange itself never publishes says so (#954) instead
+   * of a bare "—". Absent = blanks stay unexplained.
+   */
+  platform?: string | readonly string[] | null
   /** Already-localized window label, e.g. "90D". */
   windowLabel: string
   arenaScore: number | null
@@ -95,8 +107,17 @@ const VALUE_STYLE: CSSProperties = {
   overflowWrap: 'anywhere',
 }
 
+const GAP_NOTE_STYLE: CSSProperties = {
+  display: 'block',
+  marginTop: tokens.spacing[1],
+  fontSize: tokens.typography.fontSize.xs,
+  fontWeight: tokens.typography.fontWeight.normal,
+  color: tokens.colors.text.tertiary,
+}
+
 function TraderHeadlineMetrics({
   exchange,
+  platform = null,
   windowLabel,
   arenaScore,
   roi,
@@ -125,6 +146,8 @@ function TraderHeadlineMetrics({
     note?: string
     /** Win-rate card only: the value is not a per-trade rate. */
     basis?: WinRateBasis | null
+    /** A blank the exchange itself explains: it never publishes this field. */
+    gap?: SourceFieldGapNote | null
   }> = [
     { key: 'exchange', label: t('exchange'), value: exchange || NULL_DISPLAY },
     { key: 'score', label: t('arenaScore'), value: formatScoreWhole(arenaScore) },
@@ -147,12 +170,14 @@ function TraderHeadlineMetrics({
       value: finite(winRate) && !winRateContradictory ? `${winRate.toFixed(1)}%` : NULL_DISPLAY,
       note: winRateContradictory ? t('winRateContradictionRejected') : undefined,
       basis: winRateBasis,
+      gap: finite(winRate) ? null : sourceFieldGapNote(platform, 'win_rate'),
     },
     {
       key: 'mdd',
       label: t('maxDrawdown'),
       value: drawdownContradictory ? NULL_DISPLAY : formatDrawdown(maxDrawdown),
       note: drawdownContradictory ? t('drawdownContradictionRejected') : undefined,
+      gap: finite(maxDrawdown) ? null : sourceFieldGapNote(platform, 'max_drawdown'),
     },
   ]
 
@@ -190,6 +215,15 @@ function TraderHeadlineMetrics({
                 </span>
               ) : (
                 card.value
+              )}
+              {card.gap && (
+                <span
+                  data-testid={`metric-gap-${card.key}`}
+                  title={t(SOURCE_FIELD_GAP_NOTE_KEYS[card.gap].tip)}
+                  style={GAP_NOTE_STYLE}
+                >
+                  {t(SOURCE_FIELD_GAP_NOTE_KEYS[card.gap].label)}
+                </span>
               )}
             </dd>
           )}

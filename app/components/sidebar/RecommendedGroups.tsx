@@ -12,6 +12,7 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import SidebarCard from './SidebarCard'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
+import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 
 type Group = {
   id: string
@@ -121,6 +122,8 @@ async function fetchRecommendedGroups(
   const { data, error } = await supabase
     .from('groups')
     .select('id, name, name_en, description, description_en, avatar_url, member_count')
+    .is('dissolved_at', null)
+    .in('visibility', [...DISCOVERABLE_GROUP_VISIBILITIES])
     .order('member_count', { ascending: false })
     .limit(8)
   if (error) throw new Error(error.message)

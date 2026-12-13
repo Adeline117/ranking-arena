@@ -4,8 +4,7 @@ import { socialFeatureGuard } from '@/lib/features'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { parseLimit, parseOffset } from '@/lib/utils/safe-parse'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
-
-const DISCOVERABLE_GROUP_VISIBILITIES = ['open', 'apply'] as const
+import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'private, no-store, max-age=0',

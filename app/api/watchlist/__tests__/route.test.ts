@@ -1,5 +1,14 @@
 const mockFrom = jest.fn()
 
+// Source names pass through unchanged here; the alias behaviour has its own
+// test file (route.source-names.test.ts).
+jest.mock('@/lib/sources/public-source-name', () => ({
+  resolveSourceNameForms: jest.fn(async (_supabase: unknown, source: string) => ({
+    publicName: source,
+    forms: [source],
+  })),
+}))
+
 jest.mock('next/server', () => {
   class MockNextResponse {
     status: number

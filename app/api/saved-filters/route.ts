@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { withAuth } from '@/lib/api/middleware'
 import { hasFeatureAccess } from '@/lib/types/premium'
+import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 import { createLogger } from '@/lib/utils/logger'
 
 export const runtime = 'nodejs'
@@ -49,14 +50,14 @@ const SaveFilterSchema = z.object({
 export const GET = withAuth(
   async ({ user, supabase }) => {
     // 获取用户订阅等级
-    const { data: subscription } = await supabase
-      .from('subscriptions')
-      .select('tier')
-      .eq('user_id', user.id)
-      .in('status', ['active', 'trialing'])
-      .maybeSingle()
-
-    const tier = subscription?.tier || 'free'
+    const tierResult = await resolveServerTier(supabase, user.id)
+    if (!tierResult.ok) {
+      return NextResponse.json(
+        { success: false, error: 'Subscription status temporarily unavailable' },
+        { status: 503 }
+      )
+    }
+    const tier = tierResult.tier
 
     // 检查是否有权限
     if (!hasFeatureAccess(tier, 'advanced_filter')) {
@@ -93,14 +94,14 @@ export const GET = withAuth(
 export const POST = withAuth(
   async ({ user, supabase, request }) => {
     // 获取用户订阅等级
-    const { data: subscription } = await supabase
-      .from('subscriptions')
-      .select('tier')
-      .eq('user_id', user.id)
-      .in('status', ['active', 'trialing'])
-      .maybeSingle()
-
-    const tier = subscription?.tier || 'free'
+    const tierResult = await resolveServerTier(supabase, user.id)
+    if (!tierResult.ok) {
+      return NextResponse.json(
+        { success: false, error: 'Subscription status temporarily unavailable' },
+        { status: 503 }
+      )
+    }
+    const tier = tierResult.tier
 
     // 检查是否有权限
     if (!hasFeatureAccess(tier, 'advanced_filter')) {

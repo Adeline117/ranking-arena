@@ -18,8 +18,7 @@ import {
   RateLimitPresets,
 } from '@/lib/api'
 import { socialFeatureGuard } from '@/lib/features'
-
-const DISCOVERABLE_GROUP_VISIBILITIES = ['open', 'apply'] as const
+import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'private, no-store, max-age=0',

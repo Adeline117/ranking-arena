@@ -603,19 +603,73 @@ describe('/api/posts', () => {
       expect(body.success).not.toBe(true)
     })
 
-    it('returns 400 when content is missing', async () => {
+    it('accepts a title-only post (the composers require a title, not a body)', async () => {
       mockGetAuthUser.mockResolvedValue({ id: 'user-1', email: 'test@test.com' })
       mockGetUserHandle.mockResolvedValue('testuser')
+      mockCreatePost.mockResolvedValue({ id: 'post-title-only' })
 
       const req = new NextRequest('http://localhost/api/posts', {
         method: 'POST',
         body: { title: 'Test Title' },
       })
       const res = await POST(req)
-      const body = await res.json()
 
-      expect(res.status).toBeGreaterThanOrEqual(400)
-      expect(body.success).not.toBe(true)
+      expect(res.status).toBe(201)
+      expect(mockCreatePost.mock.calls[0][3]).toMatchObject({ title: 'Test Title', content: '' })
+    })
+
+    it('resolves the author handle without the email fallback', async () => {
+      mockGetAuthUser.mockResolvedValue({ id: 'user-1', email: 'private.name@test.com' })
+      mockGetUserHandle.mockResolvedValue('user-1'.slice(0, 8))
+      mockCreatePost.mockResolvedValue({ id: 'post-1' })
+
+      const req = new NextRequest('http://localhost/api/posts', {
+        method: 'POST',
+        body: { title: 'T', content: 'c' },
+      })
+      await POST(req)
+
+      // Only the user id: getUserHandle falls back to the email prefix when given one.
+      expect(mockGetUserHandle).toHaveBeenCalledWith('user-1')
+    })
+
+    it('accepts a full-length body plus the image lines the composer appends', async () => {
+      mockGetAuthUser.mockResolvedValue({ id: 'user-1', email: 'test@test.com' })
+      mockGetUserHandle.mockResolvedValue('testuser')
+      mockCreatePost.mockResolvedValue({ id: 'post-long' })
+      const image = 'https://cdn.example/' + 'a'.repeat(200) + '.png'
+      const content = 'x'.repeat(10_000) + '\n\n' + `![image](${image})`
+
+      const req = new NextRequest('http://localhost/api/posts', {
+        method: 'POST',
+        body: { title: 'Long', content, images: [image] },
+      })
+      const res = await POST(req)
+
+      expect(res.status).toBe(201)
+      const input = mockCreatePost.mock.calls[0][3] as { content: string; images: string[] }
+      expect(input.content).toBe(content)
+      expect(input.images).toEqual([image])
+    })
+
+    it('rejects more than nine images and non-https image URLs', async () => {
+      mockGetAuthUser.mockResolvedValue({ id: 'user-1', email: 'test@test.com' })
+      mockGetUserHandle.mockResolvedValue('testuser')
+      const post = (images: string[]) =>
+        POST(
+          new NextRequest('http://localhost/api/posts', {
+            method: 'POST',
+            body: { title: 'T', content: 'c', images },
+          })
+        )
+
+      const tooMany = await post(
+        Array.from({ length: 10 }, (_, i) => `https://cdn.example/${i}.png`)
+      )
+      expect(tooMany.status).toBe(400)
+      const insecure = await post(['http://cdn.example/a.png'])
+      expect(insecure.status).toBe(400)
+      expect(mockCreatePost).not.toHaveBeenCalled()
     })
 
     it.each([['groups'], ['group_members'], ['group_bans']])(

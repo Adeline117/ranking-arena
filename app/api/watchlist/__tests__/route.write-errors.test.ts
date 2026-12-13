@@ -1,5 +1,14 @@
 const mockFrom = jest.fn()
 
+// Source names pass through unchanged here; the alias behaviour has its own
+// test file (route.source-names.test.ts).
+jest.mock('@/lib/sources/public-source-name', () => ({
+  resolveSourceNameForms: jest.fn(async (_supabase: unknown, source: string) => ({
+    publicName: source,
+    forms: [source],
+  })),
+}))
+
 jest.mock('next/server', () => {
   class MockNextResponse {
     status: number
@@ -42,7 +51,7 @@ jest.mock('@/lib/utils/logger', () => {
 /** Chainable + awaitable query stub resolving to `result` at any depth. */
 function query(result: Record<string, unknown>) {
   const builder: Record<string, unknown> = {}
-  for (const method of ['select', 'eq', 'order', 'upsert', 'delete']) {
+  for (const method of ['select', 'eq', 'in', 'order', 'upsert', 'delete']) {
     builder[method] = jest.fn(() => builder)
   }
   builder.then = (resolve: (value: unknown) => void) => resolve(result)
@@ -99,6 +108,8 @@ describe('watchlist writes fail closed on read errors', () => {
     const response = await POST(request())
 
     expect(response.status).toBe(200)
-    await expect(response.json()).resolves.toEqual({ watchlist: rows })
+    await expect(response.json()).resolves.toEqual({
+      watchlist: rows.map((row) => ({ ...row, source_names: ['bybit'] })),
+    })
   })
 })

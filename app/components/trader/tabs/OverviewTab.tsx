@@ -23,6 +23,8 @@ import { buildTraderClaimLoginHref } from '@/lib/auth/trader-claim-login'
 import { claimMethodForSource } from '@/lib/constants/trader-claim-platforms'
 import type { VerifiedTraderProfileData } from '@/app/components/trader/VerifiedTraderEditor'
 import HistoryVerificationNotice from '@/app/components/trader/HistoryVerificationNotice'
+import PublishedPeriodMetrics from '@/app/components/trader/PublishedPeriodMetrics'
+import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import RecentActivityCard from '@/app/components/trader/serving/RecentActivityCard'
 
 /** Valid equity curve period keys. */
@@ -140,6 +142,14 @@ export interface OverviewTabProps {
    * the metric cards above already show them (#825).
    */
   historyUnderVerification?: boolean
+  /**
+   * The sealed ranking's figures for the 7/30/90 day boards (first-screen
+   * entries). Shown while the history is not published, so the tab is not
+   * just a notice (#954).
+   */
+  publishedEntries?: TraderFirstScreen['entries']
+  /** Windows ('7D'…) the trader did not trade in; those columns show no figures. */
+  publishedIdleWindows?: readonly string[] | null
   /** The source publishes order records: show the recent-trades preview. */
   recentTradesEnabled?: boolean
   /** Opens another tab (the recent-trades preview links to Stats). */
@@ -166,6 +176,8 @@ export const OverviewTab = React.memo(function OverviewTab({
   verifiedTraderProfile,
   claimedUser,
   historyUnderVerification = false,
+  publishedEntries,
+  publishedIdleWindows,
   recentTradesEnabled = false,
   onTabChange,
 }: OverviewTabProps) {
@@ -245,12 +257,19 @@ export const OverviewTab = React.memo(function OverviewTab({
               // Quarantined history: no "--" performance card and no empty
               // equity/drawdown/returns charts. The tab opens with what is
               // published — the latest trades (NULL-collapses when none).
-              <RecentActivityCard
-                source={data.source}
-                exchangeTraderId={data.source_trader_id}
-                enabled={recentTradesEnabled}
-                onViewAll={onTabChange ? openStats : undefined}
-              />
+              <>
+                <PublishedPeriodMetrics
+                  entries={publishedEntries}
+                  idleWindows={publishedIdleWindows}
+                  t={t}
+                />
+                <RecentActivityCard
+                  source={data.source}
+                  exchangeTraderId={data.source_trader_id}
+                  enabled={recentTradesEnabled}
+                  onViewAll={onTabChange ? openStats : undefined}
+                />
+              </>
             ) : traderPerformance ? (
               <OverviewPerformanceCard
                 performance={traderPerformance as ExtendedPerformance}

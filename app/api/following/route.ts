@@ -22,6 +22,7 @@ import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -340,13 +341,29 @@ async function fetchFollowingCandidates(userId: string): Promise<FollowingCandid
     ),
   ])
 
+  // Follows written from the trader page before the write path normalised
+  // names carry the registry slug (gate_futures); the published ranking is
+  // keyed by the public name (gateio). Present every edge under the public
+  // name so its metrics are found.
+  const publicNameBySource = new Map<string, string>()
+  for (const follow of traderFollows) {
+    if (typeof follow.source !== 'string' || follow.source.length === 0) continue
+    if (publicNameBySource.has(follow.source)) continue
+    publicNameBySource.set(
+      follow.source,
+      (await resolveSourceNameForms(supabase, follow.source)).publicName
+    )
+  }
+
   return {
     traders: traderFollows.flatMap((follow) => {
       if (typeof follow.trader_id !== 'string' || follow.trader_id.length === 0) {
         return []
       }
       const source =
-        typeof follow.source === 'string' && follow.source.length > 0 ? follow.source : null
+        typeof follow.source === 'string' && follow.source.length > 0
+          ? (publicNameBySource.get(follow.source) ?? follow.source)
+          : null
       return [
         {
           traderId: follow.trader_id,

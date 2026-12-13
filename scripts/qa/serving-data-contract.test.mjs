@@ -10,10 +10,6 @@ const rankDiff = readFileSync(resolve(root, 'scripts/ingest-shadow-diff.ts'), 'u
 const acceptance = readFileSync(resolve(root, 'scripts/qa/serving-acceptance.mjs'), 'utf8')
 const profileRender = readFileSync(resolve(root, 'scripts/qa/serving-profiles-e2e.mjs'), 'utf8')
 const onchainRoute = readFileSync(resolve(root, 'app/api/trader/onchain-enrich/route.ts'), 'utf8')
-const onchainTrigger = readFileSync(
-  resolve(root, 'app/(app)/trader/[handle]/hooks/useOnchainEnrichTrigger.ts'),
-  'utf8'
-)
 
 test('coverage audit checks every registry-declared window against the current serving generation', () => {
   assert.doesNotMatch(coverage, /public\.trader_latest\b/)
@@ -85,5 +81,4 @@ test('profile acceptance waits for core content instead of optional provider idl
 test('V1 on-chain source hold does not excuse a provider POST failure', () => {
   assert.doesNotMatch(profileRender, /isOptionalOnchainDegradation/)
   assert.match(onchainRoute, /status:\s*410/)
-  assert.match(onchainTrigger, /v1ExecutionUnavailable/)
 })

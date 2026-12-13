@@ -19,7 +19,7 @@ const ProUpsellModal = dynamic(
   { ssr: false }
 )
 import { useQuery } from '@tanstack/react-query'
-import { STALE_STANDARD, STALE_RELAXED } from '@/lib/hooks/cache-presets'
+import { STALE_STANDARD } from '@/lib/hooks/cache-presets'
 import { traderFetcher } from '@/lib/hooks/traderFetcher'
 import { fetcher } from '@/lib/hooks/fetchers'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
@@ -59,6 +59,7 @@ import {
 import TraderTabs from '@/app/components/trader/TraderTabs'
 import { headlineWindowFor, type HeadlineWindow } from '@/lib/data/serving/headline-window'
 import DataProvenanceBadge from '@/app/components/trader/DataProvenanceBadge'
+import TraderDataSourceLine from '@/app/components/trader/TraderDataSourceLine'
 import RankedPortfolioNote from '@/app/components/trader/RankedPortfolioNote'
 import { type ExtendedPerformance } from '@/app/components/trader/OverviewPerformanceCard'
 // MarketCorrelationCard removed -- beta_btc/beta_eth/alpha never computed by pipeline (P0-5)
@@ -228,11 +229,11 @@ import { scoreDisplayState, withoutScores } from './idle-window'
 import { useTraderActiveAccount } from './hooks/useTraderActiveAccount'
 import { useTraderTabs } from './hooks/useTraderTabs'
 import { useServingTabData } from './hooks/useServingTabData'
-import { useOnchainEnrichTrigger } from './hooks/useOnchainEnrichTrigger'
 import { TraderProfileError } from './components/TraderProfileError'
 import { TraderStaleBanner, TraderPlatformDeadBanner } from './components/TraderStatusBanners'
 import { resolveTraderProfileOwnership } from './profile-ownership'
 import { resolveHeaderDataTime } from '@/app/components/trader/header-data-time'
+import { headlineWindowLabel } from '@/app/components/trader/headline-window-label'
 import {
   parseExactTraderClaimEnvelope,
   resolveTraderClaimSources,
@@ -797,11 +798,6 @@ export default function TraderProfileClient({
     : !activeAccountRaw
       ? data.handle || data.source_trader_id
       : ''
-  const effectiveTraderKey = validatedActiveAccount
-    ? validatedActiveAccount.traderKey
-    : !activeAccountRaw
-      ? data.source_trader_id
-      : ''
   const primaryUsesServerDetail =
     isPrimaryAccount && baseIdentityReady && !override && !legacyPlatformOverride
   const traderApiUrl = (() => {
@@ -1030,48 +1026,14 @@ export default function TraderProfileClient({
   })
   const isProfilePageOwner = isProfileOwner || isVerifiedClaimOwner
 
-  // Rank history for sparkline (7-day trajectory)
-  // P7: Skip separate fetch when bundled data is available from the merged endpoint
+  // Rank history for the sparkline comes only from the first-screen bundle.
+  // /api/trader/rank-history has no published history to serve (it always
+  // answers an empty list), so the page no longer asks it on every visit.
   const accountDetailReady = (isPrimaryAccount && baseIdentityReady) || selectedDetailReady
-  const rankHistoryPlatform =
-    selectedServingFirstScreen?.source ?? override?.firstScreen.source ?? effectivePlatform
-  const rankHistoryTraderKey =
-    parsedSelectedServingResponse?.subject.traderKey ??
-    (legacySelectedDetailReady
-      ? (traderData?.profile?.trader_key ?? traderData?.profile?.id)
-      : null) ??
-    effectiveTraderKey
-  const rankHistoryUrl =
-    accountDetailReady &&
-    !suppressAccountMetrics &&
-    !bundledRankHistory &&
-    rankHistoryPlatform &&
-    rankHistoryTraderKey
-      ? `/api/trader/rank-history?platform=${encodeURIComponent(rankHistoryPlatform)}&trader_key=${encodeURIComponent(rankHistoryTraderKey)}&period=90D&days=7`
-      : null
-  const { data: rankHistoryResponse } = useQuery<{
-    history: { date: string; rank: number; arena_score: number }[]
-    platform: string
-    trader_key: string
-    period: string
-  }>({
-    queryKey: ['trader-rank-history', rankHistoryPlatform, rankHistoryTraderKey],
-    queryFn: () => traderFetcher(rankHistoryUrl!),
-    enabled: !!rankHistoryUrl,
-    refetchOnWindowFocus: false,
-    staleTime: STALE_RELAXED,
-    retry: 1,
-  })
-  const exactRankHistory =
-    rankHistoryPlatform && rankHistoryTraderKey
-      ? parseExactRankHistory(rankHistoryResponse, rankHistoryPlatform, rankHistoryTraderKey)
-      : null
   const rankSparklineData =
     suppressAccountMetrics || !accountDetailReady
       ? []
-      : ((bundledRankHistory?.history ?? exactRankHistory)?.map((h) => ({
-          rank: h.rank,
-        })) ?? [])
+      : (bundledRankHistory?.history.map((h) => ({ rank: h.rank })) ?? [])
 
   // Stable references for derived SWR data — memoize so child components
   // wrapped in React.memo can bail out of re-render when traderData
@@ -1311,16 +1273,6 @@ export default function TraderProfileClient({
         supportingPnl: headerSupporting.pnl,
         performance: headerPerformance,
       })
-
-  // 即看即算: for a web3 wallet with no on-chain data yet, compute it on demand
-  // (bounded) instead of waiting for the 12h rotation, then refetch.
-  const onchainEnrichmentState = useOnchainEnrichTrigger({
-    source: visibleData.source,
-    exchangeTraderId: visibleData.source_trader_id,
-    extras: servingTab.metaExtras,
-    enabled: useThreeTab && !suppressAccountContent,
-    loaded: useThreeTab && !suppressAccountContent && !servingTab.loading,
-  })
 
   // Effective tab props: serving-derived under the flag, legacy otherwise.
   const effProfile = useThreeTab ? servingTab.traderProfile : traderProfile
@@ -1639,7 +1591,10 @@ export default function TraderProfileClient({
         {!suppressAccountMetrics && (
           <TraderHeadlineMetrics
             exchange={headerExchangeName}
-            windowLabel={(headerAccountMetrics.headlineWindow ?? '90d').toUpperCase()}
+            // The field table is keyed by public platform names; a serving slug
+            // (`binance_web3_bsc`) is matched through its verified public alias.
+            platform={[visibleSource, ...(visibleData.source_aliases ?? [])]}
+            windowLabel={headlineWindowLabel(headerAccountMetrics.headlineWindow, t)}
             arenaScore={
               headerScoreState === 'scored' && !headerIdleWindow
                 ? headerAccountMetrics.arenaScore
@@ -1771,6 +1726,15 @@ export default function TraderProfileClient({
                               })
                         }
                       />
+                      {/* #954: which exchange board the numbers come from, the
+                          exchange data time, and the trader's page there. */}
+                      <TraderDataSourceLine
+                        source={visibleSource}
+                        sourceAliases={visibleData.source_aliases}
+                        traderKey={visibleTraderKey}
+                        handle={visibleData.handle}
+                        asOf={headerAccountMetrics.lastUpdated}
+                      />
                       {/* #584: a board that ranks one row per trader says so
                           when this trader has more than one portfolio. */}
                       <RankedPortfolioNote extras={rankedPeriodEntry?.extras} />
@@ -1834,6 +1798,14 @@ export default function TraderProfileClient({
                     verifiedTraderProfile={authorizationClaimSource?.profile ?? null}
                     claimedUser={visibleClaimedUser}
                     historyUnderVerification={historyUnderVerification}
+                    publishedEntries={servingViewFirstScreen?.entries}
+                    // Same scope as the header's idle state: only the
+                    // server-resolved account carries idle windows.
+                    publishedIdleWindows={
+                      isPrimaryAccount && !override && !validatedActiveAccount
+                        ? serverData.idle_windows
+                        : undefined
+                    }
                     recentTradesEnabled={
                       useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)
                     }
@@ -1859,7 +1831,6 @@ export default function TraderProfileClient({
                         <OnchainInsights
                           extras={servingTab.metaExtras}
                           currency={servingTab.currency}
-                          enrichmentState={onchainEnrichmentState}
                         />
                       )}
                       {/* M1: holding-duration histogram (MEXC etc.) on default

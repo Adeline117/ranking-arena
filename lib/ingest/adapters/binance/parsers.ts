@@ -159,6 +159,14 @@ export function parseBinanceLeaderboardPage(
       // was captured only for deep-crawled profiles (~17% fill). Lift it so all
       // binance traders get copier PnL (audit 2026-07-03).
       headlineCopierPnl: num(item.copierPnl),
+      // currentCopyCount is the number of copiers right now (next to
+      // maxCopyCount, the cap), on every row of both boards, and it is the
+      // same field the profile detail reports (spot fixtures: board row and
+      // detail of one portfolio both say 160). It was kept only in raw, and
+      // publication reads a copier count only with evidence, so the public
+      // copiers column was empty for every Binance trader (#953). 0 is a
+      // real "no copiers", not a placeholder.
+      headlineCopierCount: int(item.currentCopyCount),
       // Board card extras (sharpRatio, badge, aiSummary...) ride along in
       // raw, without chartItems: that per-row ROI series is 91% of a 90D row
       // (5.9 KB of 6.4 KB) and made the entries insert of one 12,845-row board

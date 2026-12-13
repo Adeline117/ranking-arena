@@ -15,8 +15,8 @@
  * same cadence. The primary marker is written only by primary runs, so SG's
  * own runs never mask a dead primary.
  *
- * On-chain enrich stays local-only (provider keys + a global lease already
- * guard it; doubling it would only add cost).
+ * On-chain enrich and the avatar mirror stay local-only (a global lease
+ * already guards each; doubling them would only add cost and outbound load).
  */
 
 import type IORedis from 'ioredis'
@@ -50,6 +50,17 @@ export const MAINTENANCE_SCHEDULES = [
     id: 'maint:onchain-enrich',
     name: INGEST_JOB.ONCHAIN_ENRICH,
     everyMs: 12 * 3600_000,
+    standby: false,
+  },
+  // Avatar mirror (#951): hourly, at most AVATAR_MIRROR_BATCH downloads per
+  // run, so a newly ranked trader gets an avatar the same day. Local-only like
+  // on-chain enrich: a global lease keeps it singleton, and a second node
+  // would only double the requests to exchange CDNs. Does nothing unless
+  // AVATAR_MIRROR_ENABLED=1.
+  {
+    id: 'maint:avatar-mirror',
+    name: INGEST_JOB.AVATAR_MIRROR,
+    everyMs: 3600_000,
     standby: false,
   },
 ] as const

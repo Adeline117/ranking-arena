@@ -220,9 +220,10 @@ export const EXPECTED_METRICS: Record<string, ExpectedMetrics> = {
   // Canonical GMX PnL is realized-net. Its available history is total
   // mark-to-market, so risk derived from that mixed basis is honest-NULL.
   gmx: ['roi', 'pnl', 'win_rate', 'win_positions', 'total_positions', 'aum', 'volume'],
-  // roi null by design (no capital basis); mdd honest-NULL; Tier-0 risk needs
-  // ≥7 daily deltas which the real fixture lacks — see harvest notes.
-  gtrade: ['pnl', 'win_rate', 'win_positions', 'total_positions'],
+  // roi is derived by us on peak open collateral (#958), never exchange-
+  // provided; mdd honest-NULL; Tier-0 risk needs ≥7 daily deltas which the
+  // real fixture lacks — see harvest notes.
+  gtrade: ['roi', 'pnl', 'win_rate', 'win_positions', 'total_positions'],
   htx: [
     'roi',
     'pnl',

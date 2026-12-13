@@ -21,12 +21,17 @@ import { strictCanonicalSha256 } from '../strict-canonical-json'
 import {
   assertProfileCaptureContract,
   isProfileLastElementSegment,
+  isProfileMetricDerivation,
+  isResolvedProfileMatchSegment,
   parsedStatsMetricValue,
+  PROFILE_METRIC_DERIVATIONS,
   profileContractMetrics,
+  profileEndpointPathname,
   resolveProfileMetricPath,
   type ProfileAttestableMetric,
   type ProfileCaptureContract,
   type ProfileEndpointContract,
+  type ProfileMetricDerivation,
   type ProfileMetricTransform,
   type ResolvedProfileMetricPath,
 } from './contract'
@@ -62,13 +67,26 @@ export interface ProfileRequestRecord {
   response_sha256: string
 }
 
-export interface ProfileMetricAttestation {
+export interface ProfileFieldMetricAttestation {
   endpoint: string
   path: Array<string | number>
   raw_value: number | string
   /** The parser's (and stored) value. */
   value: number
 }
+
+/** A value Arena computed from the endpoint's payload (hashed in `requests`). */
+export interface ProfileDerivedMetricAttestation {
+  endpoint: string
+  /** Registered `<id>@<n>` function that reproduced the value. */
+  derivation: string
+  /** The parser's (and stored) value, equal to the derivation's result. */
+  value: number
+}
+
+export type ProfileMetricAttestation =
+  | ProfileFieldMetricAttestation
+  | ProfileDerivedMetricAttestation
 
 export interface ProfileAcquisitionManifest {
   contract: typeof PROFILE_ACQUISITION_MANIFEST_CONTRACT
@@ -110,6 +128,8 @@ export interface BuildProfileAcquisitionInput {
   parsed: ParsedStats | null
   /** The block that will be stored (after validation); null when rejected. */
   stored: ParsedStats | null
+  /** Derivation registry; tests inject one, production uses the default. */
+  derivations?: ReadonlyMap<string, ProfileMetricDerivation>
 }
 
 export function profileOutcome(
@@ -129,10 +149,13 @@ export function profileOutcome(
 
 function endpointFor(
   contract: ProfileCaptureContract,
-  url: URL
+  url: URL,
+  exchangeTraderId: string
 ): ProfileEndpointContract | undefined {
   return contract.endpoints.find(
-    (endpoint) => endpoint.origin === url.origin && endpoint.pathname === url.pathname
+    (endpoint) =>
+      endpoint.origin === url.origin &&
+      profileEndpointPathname(endpoint, exchangeTraderId) === url.pathname
   )
 }
 
@@ -160,15 +183,44 @@ export function profileRequestProjection(
     capture_contract: contract.captureContract,
     endpoint: endpoint.id,
     origin: endpoint.origin,
-    pathname: endpoint.pathname,
+    // The concrete pathname of the matched request: for a templated endpoint
+    // this binds the trader; for every other endpoint it is endpoint.pathname.
+    pathname: url.pathname,
     query,
   }
 }
 
 /**
+ * Index of the one element of `value` whose `key` is exactly the number
+ * `expected`; -1 when `value` is not an array or no element, or more than
+ * one, matches. A window listed twice names no value, and a text "30" is not
+ * the tag the contract reviewed.
+ */
+function matchedElementIndex(value: unknown, key: string, expected: number): number {
+  if (!Array.isArray(value)) return -1
+  let found = -1
+  for (let index = 0; index < value.length; index += 1) {
+    const element: unknown = value[index]
+    if (
+      element !== null &&
+      typeof element === 'object' &&
+      !Array.isArray(element) &&
+      Object.prototype.hasOwnProperty.call(element, key) &&
+      (element as Record<string, unknown>)[key] === expected
+    ) {
+      if (found !== -1) return -1
+      found = index
+    }
+  }
+  return found
+}
+
+/**
  * The value at `path` and the concrete path it was read at (a `last` step
- * becomes the index of the array's final element). Undefined value when the
- * path does not exist in the payload (an empty array has no last element).
+ * becomes the index of the array's final element, a `match` step the index of
+ * the element it matched). Undefined value when the path does not exist in
+ * the payload (an empty array has no last element; no or several elements
+ * match).
  */
 function fieldValue(
   payload: unknown,
@@ -182,7 +234,9 @@ function fieldValue(
       ? Array.isArray(value) && value.length > 0
         ? value.length - 1
         : -1
-      : step
+      : isResolvedProfileMatchSegment(step)
+        ? matchedElementIndex(value, step.match.key, step.match.value)
+        : step
     concrete.push(segment)
     if (typeof segment === 'number') {
       if (!Array.isArray(value) || segment < 0 || segment >= value.length) {
@@ -243,7 +297,8 @@ function finiteNumber(value: unknown): number | null {
 
 export function buildProfileAcquisition(input: BuildProfileAcquisitionInput): ProfileCaptureResult {
   const { contract } = input
-  assertProfileCaptureContract(contract)
+  const derivations = input.derivations ?? PROFILE_METRIC_DERIVATIONS
+  assertProfileCaptureContract(contract, derivations)
   if (!contract.timeframes.includes(input.timeframe)) {
     throw new TypeError(
       `[profile-capture] ${contract.captureContract} does not cover ${input.timeframe}d`
@@ -259,7 +314,7 @@ export function buildProfileAcquisition(input: BuildProfileAcquisitionInput): Pr
     } catch {
       return profileOutcome('processing_failed', 'undeclared_endpoint', `unparseable url`)
     }
-    const endpoint = endpointFor(contract, url)
+    const endpoint = endpointFor(contract, url, input.exchangeTraderId)
     if (!endpoint) {
       return profileOutcome(
         'processing_failed',
@@ -319,6 +374,32 @@ export function buildProfileAcquisition(input: BuildProfileAcquisitionInput): Pr
     if (parsedValue === null || parsedValue === undefined) continue // honest absence
     const parsed = finiteNumber(parsedValue)
     const page = pagesByEndpoint.get(field.endpoint)
+    if (isProfileMetricDerivation(field)) {
+      // Arena-computed value: re-run the registered function over the same
+      // payload whose hash the manifest records.
+      const derive = derivations.get(field.derivation)
+      let derived: number | null = null
+      let failure: string | null = null
+      try {
+        derived = derive && page ? finiteNumber(derive(page.payload, input.timeframe)) : null
+      } catch (error) {
+        failure = error instanceof Error ? error.message : String(error)
+      }
+      if (parsed === null || derived === null || !sameMetricValue(derived, parsed)) {
+        return profileOutcome(
+          'processing_failed',
+          'projection_mismatch',
+          `${metric}: parser ${String(parsedValue)} vs ${field.derivation}=${
+            failure === null ? String(derived) : `error(${failure})`
+          }`
+        )
+      }
+      const storedDerived =
+        input.stored === null ? null : parsedStatsMetricValue(input.stored, metric)
+      if (storedDerived !== parsed) continue // clamped / nulled by validation
+      metrics[metric] = { endpoint: field.endpoint, derivation: field.derivation, value: parsed }
+      continue
+    }
     const resolved = resolveProfileMetricPath(field.path, input.timeframe)
     const read = page ? fieldValue(page.payload, resolved) : { value: undefined, concrete: [] }
     const rawValue = read.value

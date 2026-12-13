@@ -1,0 +1,278 @@
+[
+  {
+    "pageIndex": 1,
+    "payload": {
+      "strategyInfo": {
+        "code": "200",
+        "data": {
+          "accountUrl": "https://img.bgstatic.com/image/third/avatar-default-1747644203.png",
+          "alreadyFollow": false,
+          "businessLine": 10,
+          "chartData": [],
+          "createTime": "1793978083715",
+          "direction": 1,
+          "followInvestCurrentAmount": "0.00",
+          "followerInvestmentAmount": "0.00",
+          "followerTotalProfit": "0.00",
+          "investmentAmount": "74.91",
+          "isFully": false,
+          "isOwner": false,
+          "leverage": 10,
+          "outOfGrid": false,
+          "performances": [
+            {
+              "createTime": "1793978083715",
+              "investmentAmount": "74.91",
+              "performanceType": 7,
+              "profitAmount": "7.28",
+              "profitRate": "9.72",
+              "strategyId": "1502618480277573632"
+            },
+            {
+              "createTime": "1793978083715",
+              "investmentAmount": "74.91",
+              "performanceType": 30,
+              "profitAmount": "26.58",
+              "profitRate": "35.49",
+              "strategyId": "1502618480277573632"
+            },
+            {
+              "createTime": "1793978083715",
+              "investmentAmount": "74.91",
+              "performanceType": 90,
+              "profitAmount": "26.58",
+              "profitRate": "35.49",
+              "strategyId": "1502618480277573632"
+            }
+          ],
+          "productId": "1502618480860508161",
+          "profitAmount": "26.53",
+          "profitChartDto": {
+            "profitData": [
+              {
+                "amount": "0",
+                "dateTime": "11/06",
+                "fullTime": "2026-11-06 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/07",
+                "fullTime": "2026-11-07 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/08",
+                "fullTime": "2026-11-08 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/09",
+                "fullTime": "2026-11-09 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/10",
+                "fullTime": "2026-11-10 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/11",
+                "fullTime": "2026-11-11 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/12",
+                "fullTime": "2026-11-12 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/13",
+                "fullTime": "2026-11-13 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/14",
+                "fullTime": "2026-11-14 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/15",
+                "fullTime": "2026-11-15 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/16",
+                "fullTime": "2026-11-16 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/17",
+                "fullTime": "2026-11-17 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/18",
+                "fullTime": "2026-11-18 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/19",
+                "fullTime": "2026-11-19 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/20",
+                "fullTime": "2026-11-20 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/21",
+                "fullTime": "2026-11-21 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/22",
+                "fullTime": "2026-11-22 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/23",
+                "fullTime": "2026-11-23 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/24",
+                "fullTime": "2026-11-24 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/25",
+                "fullTime": "2026-11-25 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/26",
+                "fullTime": "2026-11-26 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/27",
+                "fullTime": "2026-11-27 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/28",
+                "fullTime": "2026-11-28 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/29",
+                "fullTime": "2026-11-29 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "11/30",
+                "fullTime": "2026-11-30 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "12/01",
+                "fullTime": "2026-12-01 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "12/02",
+                "fullTime": "2026-12-02 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "12/03",
+                "fullTime": "2026-12-03 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "12/04",
+                "fullTime": "2026-12-04 00:00:00",
+                "investmentAmount": "0"
+              },
+              {
+                "amount": "0",
+                "dateTime": "12/05",
+                "fullTime": "2026-12-05 00:00:00",
+                "investmentAmount": "0"
+              }
+            ],
+            "timeType": 2
+          },
+          "profitRate": "35.42",
+          "runTime": "2460017937",
+          "secondStrategyType": 7,
+          "status": 2,
+          "strAccountId": "b9b247708fb63d5fa395",
+          "strategyId": "1502618480277573632",
+          "strategySelfProfitChartDto": null,
+          "strategyType": 4,
+          "symbolDtos": [
+            {
+              "baseCoinId": 1671,
+              "baseTokenId": "VVV",
+              "businessLine": 10,
+              "quoteCoinId": 2,
+              "quoteTokenId": "USDT",
+              "symbolDisplayName": "VVVUSDT",
+              "symbolId": "VVVUSDT_UMCBL"
+            }
+          ],
+          "symbolGold": false,
+          "symbolId": "VVVUSDT_UMCBL",
+          "symbolRWA": false,
+          "symbolSuspend": false,
+          "tickers": [
+            {
+              "businessLine": 10,
+              "change": "-6.46",
+              "price": "20.689",
+              "symbolId": "VVVUSDT_UMCBL"
+            }
+          ],
+          "tokenName": "USDT",
+          "traceTotalCount": 0,
+          "userDisplayName": "10年机器人经验",
+          "userName": "BGUSER-XM7JK59P"
+        },
+        "params": []
+      },
+      "timeframe": 30
+    },
+    "url": "https://www.bitget.com/v1/strategyPlatform/public/tradeStrategyInfo",
+    "fetchedAt": "2026-12-05T02:52:23.723Z"
+  }
+]

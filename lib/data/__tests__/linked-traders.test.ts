@@ -238,12 +238,12 @@ describe('getLinkedTraders', () => {
 
   it('keeps an unrankable-source membership but marks all metrics partial', async () => {
     const { client, from } = queueClient({
-      user_linked_traders: [{ data: [ultRow('wallet-1', true, 'okx_web3_solana')] }],
+      user_linked_traders: [{ data: [ultRow('wallet-1', true, 'bingx_spot')] }],
     })
 
     const [link] = await getLinkedTraders(client, 'u1')
     expect(link).toMatchObject({
-      platform: 'okx_web3_solana',
+      platform: 'bingx_spot',
       traderKey: 'wallet-1',
       roi: null,
       pnl: null,

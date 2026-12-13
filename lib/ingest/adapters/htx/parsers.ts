@@ -112,6 +112,16 @@ export function parseHtxLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLea
       // (fraction >1) is correctly nulled downstream by boundPct.
       headlineMdd: pct(item.mdd),
       headlineAum: num(item.aum),
+      // copyUserNum is the number of copiers right now, on every row of the
+      // futures and the spot board. The row names the cap separately
+      // (fullUserNum, with the `full` flag), and the profile uses the same
+      // three names with the lifetime total apart: copyUserNum 50,
+      // fullUserNum 1000, totalCopyUserNum 420. Two board captures of one
+      // trader 13 days apart read 203 then 204 under an unchanged cap of
+      // 1000. It was kept only in raw, and publication reads a copier count
+      // only with evidence, so the public copiers column was empty for every
+      // HTX trader (#953). 0 is a real "no copiers", not a placeholder.
+      headlineCopierCount: int(item.copyUserNum),
       // userSign routes every trader-info profile endpoint (spec §1.4
       // durable routing fact — same pattern as Bitget portfolio_id).
       traderMeta: item.userSign ? { user_sign: String(item.userSign) } : null,

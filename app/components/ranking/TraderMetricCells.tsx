@@ -7,7 +7,11 @@ import { t as i18nT } from '@/lib/i18n'
 import { isAllTime90dSource } from '@/lib/utils/all-time-90d'
 import { useRankingPeriod } from './RankingPeriodContext'
 import { AllTime90dBadge } from './AllTime90dBadge'
-import { getPlatformNote } from '@/lib/constants/platform-metrics'
+import {
+  SOURCE_FIELD_GAP_NOTE_KEYS,
+  sourceFieldGapNote,
+} from '@/lib/rankings/source-field-gap-note'
+import type { SourceAvailabilityField } from '@/lib/rankings/source-field-availability'
 import { useCountUp } from '@/lib/hooks/useCountUp'
 import { formatROI } from './utils'
 import VerifiedPnlMetric from './VerifiedPnlMetric'
@@ -18,6 +22,7 @@ import type { Trader } from './RankingTable'
 import {
   NA_STYLE,
   NA_DASH_STYLE,
+  NA_LABEL_STYLE,
   HOLDER_CHIP_STYLE,
   ROI_CELL_STYLE,
   PNL_CELL_STYLE,
@@ -33,26 +38,48 @@ function safeNonNegativeCount(value: number | null | undefined): number | null {
 
 // ── N/A Indicator ──────────────────────────────────────────────────────────
 
+/**
+ * A missing metric. Three cases, never mixed up (#954):
+ *  - Arena refused the exchange's value → dash + why (`rejectedNote`);
+ *  - the field matrix establishes the exchange never publishes it → a short
+ *    visible label ("Not given" / "No period") with the explanation as title;
+ *  - anything else is a gap Arena has yet to fill → dash, with a neutral
+ *    title that does not blame the exchange.
+ */
 function NaIndicator({
   source,
-  metricType,
+  field,
   rejectedNote,
+  t,
 }: {
   source?: string
-  metricType: 'winRate' | 'drawdown'
+  field: SourceAvailabilityField
   /** The exchange did report a value, but Arena refused it; say so instead of "not provided". */
   rejectedNote?: string
+  t: (key: string) => string
 }) {
-  const platformNote = source ? getPlatformNote(source) : undefined
-  const defaultNote =
-    metricType === 'winRate' ? i18nT('winRateNotAvailable') : i18nT('drawdownNotAvailable')
+  const gap = rejectedNote ? null : sourceFieldGapNote(source, field)
+  if (gap) {
+    const keys = SOURCE_FIELD_GAP_NOTE_KEYS[gap]
+    return (
+      <span data-field-gap={gap} title={t(keys.tip)} style={NA_LABEL_STYLE}>
+        {t(keys.short)}
+      </span>
+    )
+  }
+  const gapTitle =
+    field === 'win_rate'
+      ? i18nT('winRateNotAvailable')
+      : field === 'max_drawdown'
+        ? i18nT('drawdownNotAvailable')
+        : undefined
 
   return (
     <span
-      title={rejectedNote || platformNote || defaultNote}
+      title={rejectedNote || gapTitle}
       role={rejectedNote ? 'img' : undefined}
       aria-label={rejectedNote}
-      style={NA_STYLE}
+      style={rejectedNote || gapTitle ? NA_STYLE : NA_DASH_STYLE}
     >
       &mdash;
     </span>
@@ -178,8 +205,9 @@ export const TraderMetricCells = memo(function TraderMetricCells({
         {winRateContradictory ? (
           <NaIndicator
             source={trader.source || source}
-            metricType="winRate"
+            field="win_rate"
             rejectedNote={i18nT('winRateContradictionRejected')}
+            t={t}
           />
         ) : trader.win_rate != null && Number.isFinite(Number(trader.win_rate)) ? (
           <Text
@@ -204,7 +232,7 @@ export const TraderMetricCells = memo(function TraderMetricCells({
             {i18nT('holderBadge')}
           </span>
         ) : (
-          <NaIndicator source={trader.source || source} metricType="winRate" />
+          <NaIndicator source={trader.source || source} field="win_rate" t={t} />
         )}
       </Box>
 
@@ -228,7 +256,8 @@ export const TraderMetricCells = memo(function TraderMetricCells({
         ) : (
           <NaIndicator
             source={trader.source || source}
-            metricType="drawdown"
+            field="max_drawdown"
+            t={t}
             rejectedNote={
               trader.mdd_contradiction || drawdownContradictory
                 ? i18nT('drawdownContradictionRejected')
@@ -245,7 +274,7 @@ export const TraderMetricCells = memo(function TraderMetricCells({
             {Number(trader.sharpe_ratio).toFixed(2)}
           </Text>
         ) : (
-          <span style={NA_DASH_STYLE}>&mdash;</span>
+          <NaIndicator source={trader.source || source} field="sharpe_ratio" t={t} />
         )}
       </Box>
 
@@ -258,7 +287,7 @@ export const TraderMetricCells = memo(function TraderMetricCells({
             {copierCount >= 1000 ? `${(copierCount / 1000).toFixed(1)}K` : copierCount}
           </Text>
         ) : (
-          <span style={NA_DASH_STYLE}>&mdash;</span>
+          <NaIndicator source={trader.source || source} field="copiers" t={t} />
         )}
       </Box>
 
@@ -269,7 +298,7 @@ export const TraderMetricCells = memo(function TraderMetricCells({
             {tradesCount >= 1000 ? `${(tradesCount / 1000).toFixed(1)}K` : tradesCount}
           </Text>
         ) : (
-          <span style={NA_DASH_STYLE}>&mdash;</span>
+          <NaIndicator source={trader.source || source} field="trades_count" t={t} />
         )}
       </Box>
     </>

@@ -66,6 +66,33 @@ export const BINANCE_FUTURES_PROFILE_CAPTURE: ProfileCaptureContract = {
 - `assertProfileCaptureContract` 会拒绝：名字和来源不符、周期不在 7/30/90、端点重复、非 https、
   不可认证的指标名、指标指向 optional 端点。
 
+### 自算指标：`derivation`（#1002）
+
+owner 2026-12-05 决定（#708）：纯 DEX 且上游不提供某个值时，可以由我们从原始数据算出（第一例是 gtrade 的收益率）。
+这类指标不指字段路径，而是指一个登记了名字和版本的纯函数：
+
+```ts
+metrics: {
+  roi: { endpoint: 'history', derivation: 'gtrade-peak-open-collateral-roi@1' },
+}
+```
+
+- 函数登记在 `PROFILE_METRIC_DERIVATIONS`（`contract.ts`），签名 `(payload, timeframe) => number | null`，
+  必须是纯函数：不读时钟、不做 I/O，同样的输入永远给同样的结果。
+- 采集判定用该端点这次的原始响应重跑函数，结果和解析器的值相等（相对误差 1e-9）才写进清单；
+  不等、函数抛错、或函数给不出解析器给了的值，都是 `projection_mismatch`。
+- 清单里这类指标记 `{ endpoint, derivation, value }`；原始响应的哈希在 `requests` 里，所以任何人都能复算。
+- 函数名带版本并且是契约文档的一部分：改算法必须新增一个版本（旧版本不改，由金样测试钉住输出），
+  契约哈希随之变化，需要重新登记。
+- 这类值的 provenance 是 `derived`，不是交易所提供的值，展示和登记时都要这样标注。
+- `assertProfileCaptureContract` 会拒绝：名字不是 `<id>@<n>`、函数未登记、同一指标既写 `derivation` 又写 `path`。
+
+### 路径里带交易员的端点：`{trader}`
+
+个人页地址把交易员放在路径里的来源（例如 `/api/personal-trading-history/{trader}/stats`），`pathname` 里写一次
+`{trader}`，必须是完整的一段。采集判定用本次 attempt 的交易员 id 代入后做精确匹配，请求投影记录代入后的实际路径，
+所以别的交易员的响应会被判为 `undeclared_endpoint`。不含占位符的端点行为和哈希都不变。
+
 ## 采集判定（`buildProfileAcquisition`）
 
 输入：契约、契约哈希、attempt id、交易员 id、周期、这次 attempt 的全部 RAW 页、解析器给出的该周期 stats 块
@@ -237,11 +264,64 @@ start 都被拒、详情不带证据写入，`@1` 正在公开的 mexc 30D 榜�
 连续性和 #508 对照组、两版契约的 start 接受与拒绝、迁移前开出的 `@1` attempt 迁移后完成、两份录制样本在 `@2` 下
 认证 `{pnl,roi}`、7D 和错窗口采集不被认证的反例、回滚）。
 
-解析器把 ROI 舍入到百分数 4 位小数；录制值最多 4 位小数，舍入不改变值，超过 6 位小数的原值会 projection_mismatch，
-整次采集不认证（失败即关闭）。不认证：胜率（30D 样本里等于 winTimes/openTimes，但只有一个周期的样本）、回撤、
-交易次数、跟单人数、sharpe（交易所不提供）。登记只写 `arena.profile_capture_contracts`，expected 集合和
+**夏普、回撤、胜率、交易次数由 `@3` 登记（#953）**：`mexc_futures-profile-capture@3`，`20261204194819` 注册，登记
+30D 和 90D，认证 `mdd` `pnl` `roi` `sharpe` `total_positions` `win_rate`，sha256
+`95abd83e4da1a825493ce9f8e9dcbe636ffc3bb1c58689134f20627239706688`。发布只输出有证据的夏普、回撤、交易次数，`@1`、
+`@2` 只列 `roi` `pnl`，所以这几项虽然入库却从不公开。当时不列的理由是只有一个周期的样本、证明不了随周期变化；
+`@2` 录下的那两份样本（同一交易员 30D / 90D，相隔 21 秒）正好证明了：
+
+| 字段                      | 30D    | 90D    | 取值       |
+| ------------------------- | ------ | ------ | ---------- |
+| `trader.data.sharpRatio`  | 3.6403 | 4.0587 | 原值       |
+| `trader.data.maxDrawdown` | 0.0867 | 0.2413 | 小数，×100 |
+| `trader.data.winRate`     | 0.678  | 0.674  | 小数，×100 |
+| `trader.data.openTimes`   | 879    | 2350   | 整数       |
+
+两份里 `winRate` 都等于本窗口的 `winTimes / openTimes`（596/879、1584/2350），终身 `totalWinRate` 两份同为 0.6765；
+不属于请求窗口的字段两份完全相同。解析器此前不读夏普（存空），`@3` 的 worker 读 `trader.data.sharpRatio`；2026-06-11
+录的旧样本 `trader-30.json` 没有这个键，解析为空，按「如实缺失」处理，其余五项照常认证。六项都是交易所对请求窗口
+给出的原值，Arena 不推算。跟单人数仍不认证（不是窗口值）。7D 是原生榜，不需要 profile 证据。
+
+`@1`、`@2`、`@3` 三行并存，`@1`、`@2` 不改不删；`@2` 开出的 attempt 在迁移之后照常能完成，且只认证 `{pnl,roi}`
+（即使写入方要求六项，触发器也只留这两项）。**上线顺序：先应用迁移 `20261204194819`，再发带 `@3` 的 worker。**
+迁移先到时不起作用（在跑的 `@2` worker 仍用 `@2` 那一行）；`@3` 的 worker 先到，每次 start 都被拒、详情不带证据
+写入，`@2` 正在公开的 mexc 30D / 90D 榜会掉下公开榜单，直到迁移应用。回滚
+`scripts/maintenance/rollbacks/20261204194819_register_mexc_profile_capture_contract_v3.rollback.sql` 只删 `@3`
+这一行，已有 attempt 引用 `@3` 时拒绝（先把 worker 退回 `@2` 版本）。PG17 证明：
+`npm run qa:mexc-profile-capture-contract-v3-pg17`（serving 连续性和 #508 对照组、三版契约的 start 接受与拒绝、
+迁移前开出的 `@2` attempt 迁移后完成且只认证两项、两份录制样本在 `@3` 下认证六项且六项的 30D 与 90D 值各不相同、
+7D 和错窗口采集不被认证的反例、回滚）。
+
+解析器把 ROI、回撤、胜率舍入到百分数 4 位小数；录制值最多 4 位小数，舍入不改变值，超过 6 位小数的原值会
+projection_mismatch，整次采集不认证（失败即关闭）。`@1`、`@2` 不认证胜率、回撤、交易次数、夏普，三个版本都不认证
+跟单人数。登记只写 `arena.profile_capture_contracts`，expected 集合和
 serving 读侧都不读它，登记前后各周期公开行数不变。PG17 证明：`npm run qa:mexc-profile-capture-contract-pg17`
 （`@1` 的证明：serving 连续性、#508 形态对照组、`@1` 下 7D/90D 不被认证的反例和回滚）。
+
+gate_futures（`gate_futures-profile-capture@1`，`20261204200352` 注册，登记 7D / 30D / 90D，只认证 `total_positions`，sha256
+`0e570f2d8952a145d27483d7e93e5945cbbdd6c21be50dd94971db19d069b381`，#953）：发布只输出有证据的交易次数，gate 的榜单解析器
+不取交易次数，主页的周期交易次数入库了却因为没有契约而不公开。`trader/detail/{id}` 一次响应带回全部周期，分别在
+`data.seven_profit` / `month_profit` / `three_month_profit` 下，旁边是终身块 `data.profit`。录制样本 `detail-fut.json`
+（leader 16553，2026-06-11 实采）里 `trade_num` 是各块自己窗口的次数：23 / 59 / 178（终身 356），每块都等于本块的
+`win_num + loss_num`（17+6、33+26、110+68），响应自带的日均交易次数 `trading_frequency` 也正好是它除以窗口天数
+（3.28 = 23/7，1.96 = 59/30，1.97 = 178/90）。契约用 `byTimeframe` 按周期取对应块的 `trade_num`，原值、不换算。
+
+页 url 是同一次采集里按周期发出的 `GET /apiw/v2/copy/leader/profit_chart?sub_website_id=0&leader_id=&data_type=`
+（`seven` / `month` / `threemonth`），请求投影因此绑定交易员和周期；detail 的路径里带交易员 id、不带周期，所以不用它做页
+url。响应哈希覆盖整个采集包（含 detail）。为了让被认证的数据确实是在本次 attempt 内取的，适配器不再对 detail 做会话内缓存
+（同 bybit 的 leader-income），每个交易员每轮多 2 个请求（3 个周期各取一次 detail，原来共取一次）。
+
+不认证：夏普（样本里三个周期块和终身块都是 3.56，证明不了是周期值）、跟单人数（各块都是 80，是当前值）、胜率（解析器用
+`win_num / trade_num` 算出，不是交易所字段）、ROI / PnL / 回撤（各块不同，但榜单已经带榜单证据给出，列进来不增加任何公开
+内容，反而会让其中任何一项的舍入差异作废整次采集、连带交易次数）。gate_cfd 共用适配器但端点不同，没有契约。
+
+gate_futures 三个周期都是原生榜、没有派生周期，derive-boards 只在契约列了排序指标（roi 或 pnl）时才改走证据模式，所以登记
+不改变任何榜单的派生方式和可信等级。登记只写 `arena.profile_capture_contracts`，expected 集合和 serving 读侧都不读它，
+登记前后各周期公开行数不变。worker 与迁移先后都可以：迁移先到时在跑的 worker 没有 gate 契约、不开 attempt；worker 先到时
+每次 start 被拒（有日志）、照旧不带证据发布。回滚
+`scripts/maintenance/rollbacks/20261204200352_register_gate_futures_profile_capture_contract.rollback.sql`（已有 attempt 引用
+时拒绝）。PG17 证明：`npm run qa:gate-futures-profile-capture-contract-pg17`（serving 连续性和 #508 对照组、三个周期各自认证
+本窗口的次数 23 / 59 / 178、要求更多指标的写入被收窄到 `{total_positions}`、跨周期和跨交易员不能挪用 attempt、回滚）。
 
 blofin_futures 的回撤同样不认证，原因按 2026-11-21 全榜实测（576 人 × 7/30/90 天）更正如下（此前契约注释写的
 "三个周期完全相同、是终身值"不成立）：
@@ -270,6 +350,21 @@ bitget_cfd（`bitget_cfd-profile-capture@1`，周期 7/30/90，sha256
 不抓 `cycleChartData`：它是自建仓以来的累计曲线截到窗口，不是窗口序列。
 请求哪个组合：一个交易员可以有两个组合，榜单每个窗口保留名次最好的那个（#586），Tier-B 用该窗口榜单行的 `portfolioId` 抓详情；`traders.meta.portfolio_id` 每人只有一个，只在交互和曲线路径（没有榜单行）上兜底。
 PG17 证明：`npm run qa:bitget-cfd-profile-capture-contract-pg17`（非超级用户执行迁移）。
+
+bitget_bots_futures / bitget_bots_spot（`<slug>-profile-capture@1`，周期 7/30，sha256
+`4883834bda03e33fb8992514ef1075d263ae4d1699b6b14409345e4b69bc9365` /
+`f9fd52a0ca32f86c7fcaf80fe2d450278ab3de9647049892a64e2c456b97552c`，注册迁移 `20261204201842`，#1001）：
+机器人详情读 `POST /v1/strategyPlatform/public/tradeStrategyInfo {strategyId}`，一个请求返回所有周期，
+`data.performances[]` 每项用数字 `performanceType` 标明周期。认证 `roi`（`profitRate`，已是百分数）和 `pnl`
+（`profitAmount`，USDT），路径用 `{ matchTimeframe: 'performanceType' }` 取标记等于周期的那一项（#956），不依赖数组顺序。
+**90 不登记**：标 90 的项是创建以来累计值，不是 90 天窗口（2026-12-05 生产取证，354 个机器人：创建超过 100 天的
+115/153 在 1% 内等于顶层累计值，不低于本应相等的年轻机器人 106/170；30 天值 1/179，7 天值 5/231）。owner 2026-12-05
+决定机器人只进 7D / 30D，90D 不登记、不推算（#719）；解析器也不再把它存成 90D（#972）。
+页面 url 带 `strategyId`（请求是 POST，身份在 body 里），响应的 `data.strategyId` 不是请求的机器人时拒绝。
+约 5% 的机器人 `performances` 是空数组：没有周期块，attempt 以 `stats_block_missing` 结束，不出凭证。
+不认证：投入本金（各周期同值，存 extras）、顶层累计块（timeframe 0，只做主页）、跟单数据、回撤 / 胜率 / 笔数（接口没有分周期值）。
+两个来源仍在公开榜隔离中，登记契约不改变隔离。
+PG17 证明：`npm run qa:bitget-bots-profile-capture-contracts-pg17`。
 
 bitget_spot 没有契约：现货详情页的"表现"区不显示最大回撤，`POST /v1/trace/spot/public/uta/performance`
 在 7/30/90 任一周期都没有回撤字段（2026-11-20 实测，样例 `spot-profile-capture-30.json`），板行也没有。
