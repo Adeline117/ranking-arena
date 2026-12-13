@@ -115,6 +115,13 @@ export const RANK_PUBLICATION_CLAIM_TIMEOUT_MS = 5_000
 export const RANK_PUBLICATION_CLAIM_STATEMENT_TIMEOUT = '4s'
 export const RANK_PUBLICATION_STEP_TIMEOUT_MS = 60_000
 export const RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT = '50s'
+/**
+ * A single post-claim statement (cleanup / rerank / seal / evidence) slower
+ * than this pages a warning while the season still publishes (#1056): the
+ * #1048 outage was a step that grew ~6 s/day for a week before it crossed the
+ * 50 s statement timeout. 60% of the timeout leaves days of margin.
+ */
+export const RANK_PUBLICATION_STEP_SLOW_WARNING_MS = 30_000
 export const RANK_PUBLICATION_WRITE_CHUNK = 1_000
 
 export type RankPublicationErrorCode =
@@ -223,6 +230,7 @@ export interface RankPublicationAlert {
     | 'season_publication_refused'
     | 'sources_isolated'
     | 'sources_restored'
+    | 'step_near_timeout'
   message: string
   details: Record<string, unknown>
   /** Sources the alert is about (per-source cooldown keys for isolation). */
@@ -649,6 +657,13 @@ export function exclusionAlertDetails(
   return { seasonRatio, sources }
 }
 
+/** Post-claim steps at or over the slow-step warning threshold (#1056). */
+export function slowPublicationSteps(
+  timings: ReadonlyArray<{ stage: RankPublicationStage; ms: number }>
+): Array<{ stage: RankPublicationStage; ms: number }> {
+  return timings.filter((step) => step.ms >= RANK_PUBLICATION_STEP_SLOW_WARNING_MS)
+}
+
 async function deliverAlert(
   deps: PublishLeaderboardSeasonDependencies,
   log: (message: string) => void,
@@ -786,6 +801,7 @@ export const RANK_PUBLICATION_STAGES = [
   'cleanup',
   'rerank',
   'seal',
+  'evidence',
 ] as const
 export type RankPublicationStage = (typeof RANK_PUBLICATION_STAGES)[number]
 
@@ -797,7 +813,8 @@ export type RankPublicationStage = (typeof RANK_PUBLICATION_STAGES)[number]
  *   cleanup rows = rows deleted (previous cohort rows that left the board)
  *   rerank  rows = rows of the cohort being ranked
  *   seal    rows = rows sealed (the published rank count)
- * Each of write-chunk / cleanup / rerank / seal is one statement under
+ *   evidence rows = sources bound to their attempt-bound evidence
+ * Each of write-chunk / cleanup / rerank / seal / evidence is one statement under
  * RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT, so ms is the margin to watch.
  */
 export function rankPublicationStageTimingLine(
@@ -1616,6 +1633,8 @@ async function publishInTransaction(
     }
 
     const stepOptions = { timeoutMs: RANK_PUBLICATION_STEP_TIMEOUT_MS }
+    // Single-statement steps under the step statement timeout (#1056).
+    const stepTimings: Array<{ stage: RankPublicationStage; ms: number }> = []
     const finalEligibleIdentityMap: ReadonlyMap<string, readonly string[]> = identities
 
     // 6-8. Cleanup, global rerank, seal.
@@ -1625,6 +1644,7 @@ async function publishInTransaction(
       { season, scoreCohortId, freshPublications, finalEligibleIdentityMap },
       stepOptions
     )
+    stepTimings.push({ stage: 'cleanup', ms: Date.now() - cleanupStartedAt })
     log(
       rankPublicationStageTimingLine(
         season,
@@ -1638,6 +1658,7 @@ async function publishInTransaction(
     log(staleRankPurgeLine(season, staleRankPurge))
     const rerankStartedAt = Date.now()
     await rerankLeaderboardPublication(rpc, { season, scoreCohortId }, stepOptions)
+    stepTimings.push({ stage: 'rerank', ms: Date.now() - rerankStartedAt })
     log(rankPublicationStageTimingLine(season, 'rerank', rows.length, Date.now() - rerankStartedAt))
     const sealStartedAt = Date.now()
     const seal = await sealLeaderboardRankPublication(
@@ -1645,6 +1666,7 @@ async function publishInTransaction(
       { season, scoreCohortId, freshPublications, finalEligibleIdentityMap },
       stepOptions
     )
+    stepTimings.push({ stage: 'seal', ms: Date.now() - sealStartedAt })
     log(
       rankPublicationStageTimingLine(season, 'seal', seal.trader_count, Date.now() - sealStartedAt)
     )
@@ -1676,6 +1698,7 @@ async function publishInTransaction(
         scoredInputRows
       )
     }
+    const evidenceStartedAt = Date.now()
     const recorded = await tx.query<{
       result: { grades: Record<string, 'attempt_bound'> }
     }>(
@@ -1695,6 +1718,15 @@ async function publishInTransaction(
       ]
     )
     const evidenceGrades = recorded.rows[0].result.grades
+    stepTimings.push({ stage: 'evidence', ms: Date.now() - evidenceStartedAt })
+    log(
+      rankPublicationStageTimingLine(
+        season,
+        'evidence',
+        freshPublications.length,
+        Date.now() - evidenceStartedAt
+      )
+    )
 
     // 10b. Per-source idle-window counts of this cohort (20261130122719), so
     // the sitemap and exchange pages read sealed counts instead of counting
@@ -1746,6 +1778,19 @@ async function publishInTransaction(
         message: `restored: ${restoredSources.join(', ')}`,
         details: { restoredSources },
         sources: restoredSources,
+      })
+    }
+
+    const slowSteps = slowPublicationSteps(stepTimings)
+    if (slowSteps.length > 0) {
+      await deliverAlert(deps, log, {
+        season,
+        severity: 'warning',
+        code: 'step_near_timeout',
+        message: `published, but ${slowSteps
+          .map((step) => `${step.stage} took ${Math.round(step.ms)}ms`)
+          .join(', ')} of the ${RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT} step statement timeout`,
+        details: { slowSteps, warningMs: RANK_PUBLICATION_STEP_SLOW_WARNING_MS },
       })
     }
 
