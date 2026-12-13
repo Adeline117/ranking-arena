@@ -1079,6 +1079,15 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # gtrade stays shadow; no source or serving row changes. It refuses a replay
 # or an earlier registration on the source and touches no table the worker
 # startup gate or 192134 guards.
+# 20261212213409 lets the two bitget_bots sources declare a derived 7D window
+# (#1067, #719 step 4a-2): it replaces the arena.sources contract CHECK
+# (timeframes_derived {} or {7}), widens arena.guard_bitget_bot_leaderboard_entry
+# to accept derived 7D entries next to the native 30D identity-only ones, and
+# sets timeframes_derived = {7}. Apply it only AFTER the worker release that
+# contains #1068 is running: an older worker's startup gate requires {} for
+# these sources and refuses to start. The public ranking quarantine is not
+# touched. It adds no trigger and changes no column on arena.sources (the
+# worker startup gate pins those) and touches no table 192134 guards.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1183,6 +1192,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261204192852_promote_okx_web3_solana_rank_serving.sql
   20261204195344_drop_bitget_bots_cumulative_90d_stats.sql
   20261212193717_trust_evidence_derived_lateral_bounded.sql
+  20261212213409_bitget_bots_derived_7d_window.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
