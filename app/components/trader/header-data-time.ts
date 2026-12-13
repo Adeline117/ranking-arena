@@ -15,3 +15,18 @@ export function resolveHeaderDataTime(
     describeDataTime(detailSourceAsOf).iso ?? describeDataTime(servingSnapshotAsOf).iso ?? undefined
   )
 }
+
+/**
+ * Capture time of the first-screen entry the header's headline figures come
+ * from. The headline may be the 30D or 7D board when the trader has no 90D
+ * row; reading the 90D entry unconditionally left such a profile with no data
+ * time at all. No fallback to another window: that would date these figures
+ * with a different board's capture.
+ */
+export function headlineEntryAsOf(
+  entries: ReadonlyArray<{ timeframe: number; provenance: { asOf: string } }> | null | undefined,
+  headlineWindow: string | null | undefined
+): string | undefined {
+  const timeframe = Number.parseInt(headlineWindow ?? '90d', 10)
+  return entries?.find((entry) => entry.timeframe === timeframe)?.provenance.asOf
+}
