@@ -180,6 +180,24 @@ describe('readSegmentedPublicationBundle', () => {
     expect(remainder.values.slice(3)).toEqual([null, '{"a","b"}', null, null])
   })
 
+  it('hands the timings of the calls made so far to onFailedRead before failing', async () => {
+    const failed: number[][] = []
+    const { tx } = executor({
+      segment: (args) =>
+        args[3] === null
+          ? { scoreRows: [row('z', 1)], physicalBoards: [board('z')] }
+          : byPlatforms(args),
+    })
+    await expect(
+      readSegmentedPublicationBundle(tx, '90D', {
+        onFailedRead: (callMs) => failed.push(callMs),
+      })
+    ).rejects.toMatchObject({ code: 'segment_incomplete' })
+    expect(failed).toHaveLength(1)
+    expect(failed[0].length).toBeGreaterThanOrEqual(2)
+    for (const ms of failed[0]) expect(ms).toBeGreaterThanOrEqual(0)
+  })
+
   it('refuses outside a REPEATABLE READ READ ONLY transaction', async () => {
     const { tx, calls } = executor({ plan: { transactionIsolation: 'read committed' } })
     await expect(readSegmentedPublicationBundle(tx, '90D')).rejects.toMatchObject({

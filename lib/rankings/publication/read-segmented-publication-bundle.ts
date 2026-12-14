@@ -100,6 +100,11 @@ export interface ReadSegmentedPublicationBundleOptions {
   rowBudget?: number
   timeoutMs?: number
   deadlineMs?: number
+  /**
+   * Called once, before the error propagates, when the read fails: the wall
+   * time of every round trip made so far, the failed one last.
+   */
+  onFailedRead?: (callMs: number[]) => void
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -279,86 +284,91 @@ export async function readSegmentedPublicationBundle(
     }
   }
 
-  const plan = parsePlan(
-    await call(SOURCE_PUBLICATION_SEGMENT_PLAN_RPC, { p_window: window }),
-    window
-  )
-  const segments = planPublicationBundleSegments(plan.platforms, perAliasLimitFor, rowBudget)
-
-  const scoreRows: unknown[] = []
-  const physicalBoards: unknown[] = []
-  const readSegment = async (segment: {
-    platforms: string[] | null
-    excluded: string[] | null
-    rankAfter: number | null
-    rankUpto: number | null
-    perPlatformLimit: number
-  }) => {
-    const decoded = decodeColumnarScoreBundle(
-      await call(SOURCE_PUBLICATION_SEGMENT_RPC, {
-        p_window: window,
-        p_per_platform_limit: segment.perPlatformLimit,
-        p_max_age_hours: maxAgeHours,
-        p_platforms: pgTextArrayLiteral(segment.platforms),
-        p_excluded_platforms: pgTextArrayLiteral(segment.excluded),
-        p_rank_after: segment.rankAfter,
-        p_rank_upto: segment.rankUpto,
-      })
+  try {
+    const plan = parsePlan(
+      await call(SOURCE_PUBLICATION_SEGMENT_PLAN_RPC, { p_window: window }),
+      window
     )
-    if (!isRecord(decoded)) fail('rpc_error', `[${window}] segment is not a bundle`)
+    const segments = planPublicationBundleSegments(plan.platforms, perAliasLimitFor, rowBudget)
+
+    const scoreRows: unknown[] = []
+    const physicalBoards: unknown[] = []
+    const readSegment = async (segment: {
+      platforms: string[] | null
+      excluded: string[] | null
+      rankAfter: number | null
+      rankUpto: number | null
+      perPlatformLimit: number
+    }) => {
+      const decoded = decodeColumnarScoreBundle(
+        await call(SOURCE_PUBLICATION_SEGMENT_RPC, {
+          p_window: window,
+          p_per_platform_limit: segment.perPlatformLimit,
+          p_max_age_hours: maxAgeHours,
+          p_platforms: pgTextArrayLiteral(segment.platforms),
+          p_excluded_platforms: pgTextArrayLiteral(segment.excluded),
+          p_rank_after: segment.rankAfter,
+          p_rank_upto: segment.rankUpto,
+        })
+      )
+      if (!isRecord(decoded)) fail('rpc_error', `[${window}] segment is not a bundle`)
+      return {
+        rows: requireArray(decoded.scoreRows, 'segment scoreRows', window),
+        boards: requireArray(decoded.physicalBoards, 'segment physicalBoards', window),
+      }
+    }
+
+    for (const segment of segments) {
+      const { rows, boards } = await readSegment({ ...segment, excluded: null })
+      const inSegment = new Set(segment.platforms)
+      // A row or board of another platform would be read twice or out of order.
+      for (const row of rows) {
+        if (!isRecord(row) || typeof row.platform !== 'string' || !inSegment.has(row.platform)) {
+          fail('segment_incomplete', `[${window}] a segment returned a row outside its platforms`)
+        }
+      }
+      for (const board of boards) {
+        if (
+          !isRecord(board) ||
+          typeof board.filter_source !== 'string' ||
+          !inSegment.has(board.filter_source)
+        ) {
+          fail('segment_incomplete', `[${window}] a segment returned a board outside its platforms`)
+        }
+      }
+      if (segment.rankAfter !== null && boards.length > 0) {
+        fail('segment_incomplete', `[${window}] a later rank window returned physical boards`)
+      }
+      scoreRows.push(...rows)
+      physicalBoards.push(...boards)
+    }
+
+    // Anything the bundle's own predicates would read that the plan did not
+    // name: must be nothing. (The limit is irrelevant: nothing may come back.)
+    const remainder = await readSegment({
+      platforms: null,
+      excluded: plan.platforms.map((entry) => entry.platform),
+      rankAfter: null,
+      rankUpto: null,
+      perPlatformLimit: SOURCE_PUBLICATION_PER_ALIAS_LIMIT,
+    })
+    if (remainder.rows.length > 0 || remainder.boards.length > 0) {
+      fail(
+        'segment_incomplete',
+        `[${window}] the segment plan missed ${remainder.rows.length} score row(s) and ${remainder.boards.length} board(s)`
+      )
+    }
+
     return {
-      rows: requireArray(decoded.scoreRows, 'segment scoreRows', window),
-      boards: requireArray(decoded.physicalBoards, 'segment physicalBoards', window),
+      bundle: { scoreRows, physicalBoards },
+      snapshotNow: plan.snapshotNow,
+      segments,
+      calls,
+      callMs,
+      queryMs: Date.now() - startedAt,
     }
-  }
-
-  for (const segment of segments) {
-    const { rows, boards } = await readSegment({ ...segment, excluded: null })
-    const inSegment = new Set(segment.platforms)
-    // A row or board of another platform would be read twice or out of order.
-    for (const row of rows) {
-      if (!isRecord(row) || typeof row.platform !== 'string' || !inSegment.has(row.platform)) {
-        fail('segment_incomplete', `[${window}] a segment returned a row outside its platforms`)
-      }
-    }
-    for (const board of boards) {
-      if (
-        !isRecord(board) ||
-        typeof board.filter_source !== 'string' ||
-        !inSegment.has(board.filter_source)
-      ) {
-        fail('segment_incomplete', `[${window}] a segment returned a board outside its platforms`)
-      }
-    }
-    if (segment.rankAfter !== null && boards.length > 0) {
-      fail('segment_incomplete', `[${window}] a later rank window returned physical boards`)
-    }
-    scoreRows.push(...rows)
-    physicalBoards.push(...boards)
-  }
-
-  // Anything the bundle's own predicates would read that the plan did not
-  // name: must be nothing. (The limit is irrelevant: nothing may come back.)
-  const remainder = await readSegment({
-    platforms: null,
-    excluded: plan.platforms.map((entry) => entry.platform),
-    rankAfter: null,
-    rankUpto: null,
-    perPlatformLimit: SOURCE_PUBLICATION_PER_ALIAS_LIMIT,
-  })
-  if (remainder.rows.length > 0 || remainder.boards.length > 0) {
-    fail(
-      'segment_incomplete',
-      `[${window}] the segment plan missed ${remainder.rows.length} score row(s) and ${remainder.boards.length} board(s)`
-    )
-  }
-
-  return {
-    bundle: { scoreRows, physicalBoards },
-    snapshotNow: plan.snapshotNow,
-    segments,
-    calls,
-    callMs,
-    queryMs: Date.now() - startedAt,
+  } catch (error) {
+    options.onFailedRead?.([...callMs])
+    throw error
   }
 }

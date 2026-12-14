@@ -1109,6 +1109,10 @@ async function prefetchSegmentedBundle(
     }
     const read = await readSegmentedPublicationBundle(tx, season, {
       perAliasLimitFor: rankLimits.limitFor,
+      onFailedRead: (callMs) =>
+        log(
+          `[${season}] stage=read_segments failed calls=${callMs.length} call_ms=${callMs.join(',')}`
+        ),
     })
     log(
       `[${season}] stage=read_segments segments=${read.segments.length} calls=${read.calls} query_ms=${Math.max(0, Math.round(read.queryMs))} call_ms=${read.callMs.join(',')}`
