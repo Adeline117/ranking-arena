@@ -176,12 +176,18 @@ export function parseXtLeaderboardPage(payload: unknown, ctx: ParseCtx): ParsedL
 }
 
 /**
- * Board-level free series (spec §13.1): each board row embeds a cumulative-
- * income `chart` = {amount, time(ms)} for the board's TF (days=7|30|90), so
- * EVERY ranked trader gets a PnL chart with no extra fetch — and XT has NO
- * profile series at all (parseXtProfile returns series:[]), so this is the
- * sole series path for XT. The leading {amount:0, time:0} seed point is a
- * placeholder (epoch 0) and is dropped.
+ * Board-level free series (spec §13.1): each board row embeds a `chart` =
+ * {amount, time(ms)} for the board's TF (days=7|30|90), so EVERY ranked trader
+ * gets a chart with no extra fetch — and XT has NO profile series at all
+ * (parseXtProfile returns series:[]), so this is the sole series path for XT.
+ * The leading {amount:0, time:0} seed point is a placeholder (epoch 0) and is
+ * dropped.
+ *
+ * Despite the field name, `amount` is the cumulative return as a decimal, not
+ * a USDT amount (#1053): in the recorded boards a row's chart ends on its
+ * `incomeRate` (0.1298 next to income 2452.44) and its trough is the row's
+ * `maxRetraction`. It is published as `roi` in percent, like every other
+ * rate this adapter emits.
  *
  * XT has also returned a corrupt prefix from a different date range (for
  * example nine October 2025 points before an otherwise valid Apr–Jul 2026
@@ -218,7 +224,7 @@ export function parseXtLeaderboardSeries(
     const byTimestamp = new Map<number, number>()
     for (const point of chart) {
       const t = num(point.time)
-      const value = num(point.amount)
+      const value = pct(point.amount)
       if (
         t === null ||
         !Number.isSafeInteger(t) ||
@@ -234,7 +240,7 @@ export function parseXtLeaderboardSeries(
       .sort(([a], [b]) => a - b)
       .map(([t, value]) => ({ ts: new Date(t).toISOString(), value }))
     if (points.length > 0) {
-      out.set(String(id), [{ timeframe, metric: 'pnl', points, replaceSeries: true }])
+      out.set(String(id), [{ timeframe, metric: 'roi', points, replaceSeries: true }])
     }
   }
   return out
