@@ -12,6 +12,7 @@ import type { Money, TraderFirstScreen } from '@/lib/data/serving/types'
 import type { TraderHeaderAccountMetrics } from '@/app/components/trader/linked-account-view'
 import type { HeadlineWindow } from '@/lib/data/serving/headline-window'
 import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
+import { publishedRoiBasis, type RoiBasis } from '@/lib/utils/roi-basis'
 import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
 import {
   applyServingScoresToPerformance,
@@ -289,4 +290,30 @@ export function headerWinRateBasis(
       input.entries?.find((entry) => entry.timeframe === timeframe)?.extras.win_rate_basis
     )
   )
+}
+
+/**
+ * #1033: the basis of the header ROI when Arena computed it (gtrade). Read
+ * only from the first-screen entry of the window the header ROI is taken
+ * from, whose extras carry the PUBLISHED basis (first-screen.ts strips the
+ * observation's own). Absent or unknown = the exchange's own ROI (null).
+ */
+export function headerRoiBasis(
+  period: HeaderPeriod,
+  input: {
+    headlineWindow: HeadlineWindow | undefined
+    entries: TraderFirstScreen['entries'] | null | undefined
+  }
+): RoiBasis | null {
+  const season: HeaderPeriod =
+    period !== '90D'
+      ? period
+      : input.headlineWindow === '7d'
+        ? '7D'
+        : input.headlineWindow === '30d'
+          ? '30D'
+          : '90D'
+  const timeframe = season === '7D' ? 7 : season === '30D' ? 30 : 90
+  const entry = input.entries?.find((candidate) => candidate.timeframe === timeframe)
+  return entry ? publishedRoiBasis(entry.headlineRoi, entry.extras.roi_basis) : null
 }

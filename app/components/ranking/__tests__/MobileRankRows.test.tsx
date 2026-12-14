@@ -328,6 +328,36 @@ describe('Desktop metric cells — Score-primary hierarchy', () => {
     expect(screen.getByTestId('mobile-rank-sort-select')).toHaveValue('sortino:asc')
   })
 
+  describe('ROI basis qualifier (#1033)', () => {
+    const renderRow = (row: Trader) =>
+      render(
+        <RankingPeriodContext.Provider value="30D">
+          <TraderMobileRow trader={row} rank={2} language="en" parseSourceInfo={parseSourceInfo} />
+        </RankingPeriodContext.Provider>
+      )
+
+    it('stacks the qualifier under an Arena-computed ROI so neither is clipped', () => {
+      renderRow({ ...trader, id: '0xgt', source: 'gtrade', roi_basis: 'peak_open_collateral_usd' })
+      const cell = screen.getByRole('link').querySelector('.mrow-m-roi')!
+      expect(cell).toHaveClass('mrow-m-stacked')
+      expect(cell.querySelector('[data-roi-basis="peak_open_collateral_usd"]')).not.toBeNull()
+    })
+
+    it('keeps the single-line cell for an exchange ROI, an unknown basis, or no ROI', () => {
+      for (const row of [
+        { ...trader },
+        { ...trader, roi_basis: 'something_else' },
+        { ...trader, roi: null as unknown as number, roi_basis: 'peak_open_collateral_usd' },
+      ]) {
+        const { unmount } = renderRow(row as Trader)
+        const cell = screen.getByRole('link').querySelector('.mrow-m-roi')!
+        expect(cell).not.toHaveClass('mrow-m-stacked')
+        expect(cell.querySelector('[data-roi-basis]')).toBeNull()
+        unmount()
+      }
+    })
+  })
+
   describe('"All-time" chip (#847)', () => {
     const hyperliquid: Trader = { ...trader, id: '0xabc', source: 'hyperliquid' }
     const renderRow = (period: '90D' | '30D') =>

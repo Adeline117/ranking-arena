@@ -43,6 +43,8 @@ import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/met
 import { useComparisonStore } from '@/lib/stores/comparisonStore'
 import type { CompareAccountRef } from '@/lib/compare/identity'
 import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
+import RoiBasisQualifier from '../ui/RoiBasisQualifier'
+import { publishedRoiBasis } from '@/lib/utils/roi-basis'
 import {
   MOBILE_METRICS,
   type MobileMetric,
@@ -283,6 +285,7 @@ export const TraderMobileRow = memo(
     )
     const score = isIdleWindow ? null : normalizeFiniteScore(trader.arena_score)
     const roi = normalizeFiniteScore(trader.roi)
+    const roiBasis = publishedRoiBasis(roi, trader.roi_basis)
     const pnl = normalizeFiniteScore(trader.pnl)
     // #774: exchange 0s that the window's PnL/ROI contradicts render as "—".
     const winRateContradictory = isContradictoryWinRate(trader.win_rate, pnl)
@@ -400,8 +403,13 @@ export const TraderMobileRow = memo(
           {/* Secondary metric — all four rendered, html[data-rank-metric] shows one. */}
           {/* #847: the "All-time" chip sits under the ROI it qualifies (as on
               desktop). In the source-tag line it overflowed onto the Score. */}
-          <span className={`mrow-m mrow-m-roi${showAllTime ? ' mrow-m-stacked' : ''}`}>
+          {/* #1033: the basis qualifier does not fit beside the number in the
+              84px column, so it stacks under it like the "All-time" chip. */}
+          <span
+            className={`mrow-m mrow-m-roi${showAllTime || roiBasis !== null ? ' mrow-m-stacked' : ''}`}
+          >
             <Metric value={roi} format="roi" size="md" showArrow as="span" />
+            <RoiBasisQualifier basis={roiBasis} t={t} short />
             {showAllTime && <AllTime90dBadge />}
           </span>
           <span className="mrow-m mrow-m-pnl">

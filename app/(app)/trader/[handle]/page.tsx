@@ -866,6 +866,8 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
           // ranking read failed and that is not known.
           arenaScore: displayScoreState === 'scored' ? summaryRow?.arena_score : null,
           roi: servingTraderData.roi,
+          // #1033: set by the public overlay, only next to a published ROI.
+          roiBasis: typeof best?.extras.roi_basis === 'string' ? best.extras.roi_basis : null,
           pnl: servingTraderData.pnl,
           pnlCurrency: servingTraderData.pnl_currency,
           winRate: servingTraderData.win_rate,

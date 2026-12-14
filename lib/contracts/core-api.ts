@@ -57,6 +57,8 @@ export const TradersListRowSchema = z.object({
   /** #630: 'profitable_days' when the source's win rate is a share of days,
    *  not trades (OKX). Absent/null = per trade. */
   win_rate_basis: optionalNullableString,
+  // #1033: basis of an Arena-computed ROI (gtrade); null/absent = the exchange's own.
+  roi_basis: optionalNullableString,
   /** #802: verified settlement currency of pnl; absent/null = not verified. */
   pnl_currency: optionalNullableString,
   followers: nullableNumber,

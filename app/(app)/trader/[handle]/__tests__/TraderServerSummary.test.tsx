@@ -86,6 +86,30 @@ describe('TraderServerSummary', () => {
     ])
   })
 
+  // #1033: an ROI Arena computed says so in the server-rendered summary too.
+  it('qualifies an Arena-computed ROI next to its label, and only with an ROI', () => {
+    expect(buildTraderSummaryRows({ roi: 14.6, roiBasis: 'peak_open_collateral_usd' }, t)).toEqual([
+      {
+        key: 'roi',
+        label: 'ROI',
+        value: expect.any(String),
+        tone: 'positive',
+        roiBasis: 'peak_open_collateral_usd',
+      },
+    ])
+    const out = html({ metrics: { roi: 14.6, roiBasis: 'peak_open_collateral_usd' } })
+    expect(out).toContain('data-roi-basis="peak_open_collateral_usd"')
+    expect(out).toContain('(computed by Arena)')
+
+    expect(buildTraderSummaryRows({ roi: 14.6, roiBasis: 'unknown' }, t)[0]).not.toHaveProperty(
+      'roiBasis'
+    )
+    expect(html({ metrics: { roi: 14.6 } })).not.toContain('data-roi-basis')
+    expect(html({ metrics: { roiBasis: 'peak_open_collateral_usd' } })).not.toContain(
+      'data-roi-basis'
+    )
+  })
+
   // #630: OKX win rate is the share of profitable days, not of trades.
   it('qualifies a profitable-days win rate next to its label, with a tooltip', () => {
     const rows = buildTraderSummaryRows({ winRate: 48.84, winRateBasis: 'profitable_days' }, t)

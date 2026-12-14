@@ -479,6 +479,10 @@ assert_equal "a replay of 20261130224628 changes nothing" \
 assert_equal "no trigger added; the startup-gate tables are unchanged" "$GATE_BEFORE" "$(gate_catalog)"
 
 # --- the scoring worker's upsert writes pnl_currency ---------------------------------
+# The upsert also names roi_basis (20261204221302, #1033), a later column this
+# proof does not study: add it to the table only (the view under test does not
+# expose it, so every view comparison below is unaffected).
+psql_as postgres -q -c 'ALTER TABLE public.leaderboard_ranks ADD COLUMN roi_basis text' >/dev/null
 WRITE_SQL="$(PUBLISHER="$PUBLISHER" python3 -c "
 import os, re
 text = open(os.environ['PUBLISHER']).read()

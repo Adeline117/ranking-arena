@@ -419,6 +419,8 @@ done
 psql_db -q -c 'ALTER TABLE public.leaderboard_ranks ADD COLUMN win_rate_basis text' >/dev/null
 # ...and the column 20261130224628 adds (#802), for the same reason.
 psql_db -q -c 'ALTER TABLE public.leaderboard_ranks ADD COLUMN pnl_currency text' >/dev/null
+# The publisher's upsert also names roi_basis (20261204221302, #1033).
+psql_db -q -c 'ALTER TABLE public.leaderboard_ranks ADD COLUMN roi_basis text' >/dev/null
 # Hero stats (20261114103025) count the sealed public cohort only.
 PGOPTIONS='-c client_min_messages=warning' psql_db -q \
   -f "$MIGRATIONS/20261114103025_hero_stats_sealed_public_cohort.sql" >/dev/null

@@ -233,6 +233,8 @@ const zhCore = {
   gtradePeakCollateralRoiLabel: '已实现 ROI · 峰值在仓保证金',
   gtradePeakCollateralRoiTooltip:
     'gTrade 不公布 ROI，该值由 Arena 计算：已实现净 PnL ÷ 所选窗口内未平仓位保证金之和的最大值。已计入费用，不包含当前未实现盈亏。',
+  roiBasisArenaComputed: '（Arena 计算）',
+  roiBasisArenaComputedShort: '（自算）',
   gmxRealizedNetPnlSummary: '已计入费用与价格影响 · 不含未实现盈亏',
   gmxRealizedNetPnlTooltip:
     'GMX 已实现净 PnL 计入费用与价格影响，不包含当前未实现盈亏；采用完整 UTC 日窗口，相比滚动当前时间最多滞后 24 小时。',

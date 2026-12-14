@@ -220,6 +220,7 @@ import {
   headerSupportingMetrics,
   headerLegacyPnl,
   headerPublishedPnl,
+  headerRoiBasis,
   headerWinRateBasis,
   servingHeaderPerformance,
   ninetyDayHeadline,
@@ -1196,6 +1197,11 @@ export default function TraderProfileClient({
     entries: headerFirstScreen?.entries,
     accountDetailReady,
   })
+  // #1033: an ROI Arena computed (gtrade) is labelled on the ROI card.
+  const headerRoiBasisValue = headerRoiBasis(selectedPeriod, {
+    headlineWindow,
+    entries: headerFirstScreen?.entries,
+  })
   // #825: a serving slug (`blofin_futures`) shows as its exchange ("BloFin").
   const headerExchangeName = exchangeDisplayName(visibleSource)
 
@@ -1608,6 +1614,7 @@ export default function TraderProfileClient({
             pnlCurrency={headerIdleWindow ? null : headerPnl.currency}
             winRate={headerSupporting.winRate}
             winRateBasis={headerWinRateBasisValue}
+            roiBasis={headerRoiBasisValue}
             maxDrawdown={headerSupporting.maxDrawdown}
             pnlNote={visibleIsServing && !headerIdleWindow ? t('pnlCurrencyUnverified') : undefined}
             loading={headerMetricsLoading}

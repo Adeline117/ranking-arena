@@ -12,6 +12,7 @@
  * normalized at runtime because the payload crosses a network/cache boundary.
  * Unknown stays `null` — never a synthetic zero.
  */
+import { publishedRoiBasis } from '@/lib/utils/roi-basis'
 import type { TradersListRow } from '@/lib/contracts/core-api'
 import { computeAntiGamingFlags } from '@/lib/scoring/anti-gaming'
 import type { Trader } from './RankingTableTypes'
@@ -65,6 +66,7 @@ export function toUiTrader(row: UiTraderInput): Trader {
     id: row.id,
     handle: stringOrNull(row.handle),
     roi: finiteOrNull(row.roi),
+    roi_basis: publishedRoiBasis(finiteOrNull(row.roi), row.roi_basis),
     pnl: finiteOrNull(row.pnl),
     pnl_currency: publishedPnlCurrency(finiteOrNull(row.pnl), row.pnl_currency),
     win_rate: winRate,

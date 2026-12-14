@@ -12,6 +12,7 @@
  *   enrichment tables:  source → platform, source_trader_id → traderKey
  */
 
+import { publishedRoiBasis } from '@/lib/utils/roi-basis'
 import type { UnifiedTrader, TradingPeriod } from './types'
 import { SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
 import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
@@ -203,6 +204,8 @@ export function mapLeaderboardRow(row: Record<string, unknown>): UnifiedTrader {
     mddContradiction: row.mdd_contradiction === true,
     winRateBasis:
       row.win_rate != null && typeof row.win_rate_basis === 'string' ? row.win_rate_basis : null,
+    // #1033: basis of an Arena-computed ROI; only next to an ROI.
+    roiBasis: publishedRoiBasis(row.roi != null ? Number(row.roi) : null, row.roi_basis),
     // #802: only a verified currency, and only next to a PnL.
     pnlCurrency: publishedPnlCurrency(row.pnl != null ? Number(row.pnl) : null, row.pnl_currency),
     lastUpdated: (row.computed_at as string) || null,

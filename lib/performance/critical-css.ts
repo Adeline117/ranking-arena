@@ -258,6 +258,8 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
 .ssr-score-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0}
 .ssr-score-badge{width:38px;height:38px;border-radius:50%;border:1px solid var(--ssr-score-ring,var(--color-border-primary));background:transparent;color:var(--color-text-primary);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .ssr-roi-cell{display:flex;justify-content:flex-end;align-items:center;min-width:0;text-align:right}
+/* #1033: the ROI basis qualifier sits under the number, as in the client table. */
+.ssr-roi-cell.mrow-m-stacked{flex-direction:column;align-items:flex-end;justify-content:center;gap:1px}
 .ssr-supporting-metrics{display:contents}
 .ssr-metric-cell{display:flex;justify-content:flex-end;align-items:center;min-width:0;text-align:right}
 .ssr-metric-value{color:var(--color-text-secondary);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}

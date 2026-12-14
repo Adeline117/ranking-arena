@@ -615,6 +615,8 @@ grep -q 'win_rate_basis' <<<"$WRITE_SQL"
 # The publisher also writes the column 20261130224628 adds (#802); this proof
 # stops before that migration, so only the table column is added here.
 psql_as postgres -q -c 'ALTER TABLE public.leaderboard_ranks ADD COLUMN pnl_currency text' >/dev/null
+# The publisher's upsert also names roi_basis (20261204221302, #1033).
+psql_as postgres -q -c 'ALTER TABLE public.leaderboard_ranks ADD COLUMN roi_basis text' >/dev/null
 psql_as postgres -q <<SQL
 CREATE FUNCTION fixture.seal_written(p_season text, p_cohort uuid)
 RETURNS void LANGUAGE plpgsql AS \$\$

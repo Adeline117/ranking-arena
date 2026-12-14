@@ -69,6 +69,20 @@ describe('SSRRankingTable responsive layout', () => {
     expect(mdd.getAttribute('title')).toMatch(/0% drawdown despite a loss/)
   })
 
+  // #1033: the label must be there before (and without) JavaScript.
+  it('labels an Arena-computed ROI in the server-rendered row, stacked under the number', async () => {
+    const computed = { ...traders[0], roi_basis: 'peak_open_collateral_usd' }
+    const { container } = render(await SSRRankingTable({ traders: [computed, traders[1]] }))
+    const cells = container.querySelectorAll('.ssr-roi-cell')
+    expect(cells[0]).toHaveClass('mrow-m-stacked')
+    expect(cells[0].querySelector('[data-roi-basis="peak_open_collateral_usd"]')).not.toBeNull()
+    expect(cells[1]).not.toHaveClass('mrow-m-stacked')
+    expect(cells[1].querySelector('[data-roi-basis]')).toBeNull()
+    expect(getCriticalCss().replace(/\s+/g, '')).toContain(
+      '.ssr-roi-cell.mrow-m-stacked{flex-direction:column;'
+    )
+  })
+
   it('renders a desktop table information architecture with one link/value tree per trader', async () => {
     const view = await SSRRankingTable({ traders })
     const { container } = render(view)
