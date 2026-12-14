@@ -614,6 +614,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:copier-count-window-carry-pg17
 
+      - name: Prove the guarded sibling copier lookup returns the same rows as the unguarded one
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:copier-carry-guarded-pg17
+
       - name: Prove the freshness report's count gate hold list names exactly the proven count-gated boards
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
