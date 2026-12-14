@@ -63,6 +63,13 @@ interface BandTrader {
  * across the latest passed snapshot of each TF, starting AFTER `offset`.
  * One trader = one row (min rank across TFs) so we never crawl a trader twice
  * per sweep.
+ *
+ * All three band queries bound the entry join with `e.rank <= backfillTopN`
+ * (#1097). This leaves the result unchanged: when a trader's true min rank is
+ * inside the band, the entry carrying it passes the bound, and a trader whose
+ * min rank is above the band is dropped by the outer filter anyway. Without
+ * the bound every entry of the latest snapshots is read on each tick, which
+ * evicted the scoring read's working set from the database cache.
  */
 async function getBandTraders(
   sourceId: number,
@@ -84,6 +91,7 @@ async function getBandTraders(
        SELECT e.trader_id, min(e.rank) AS rank
          FROM latest l
          JOIN arena.leaderboard_entries e ON e.snapshot_id = l.snapshot_id
+           AND e.rank <= $3
         GROUP BY e.trader_id
      )
      SELECT t.id, t.exchange_trader_id, t.meta, r.rank
@@ -124,6 +132,7 @@ async function getNeverCrawledBandTraders(
        SELECT e.trader_id, min(e.rank) AS rank
          FROM latest l
          JOIN arena.leaderboard_entries e ON e.snapshot_id = l.snapshot_id
+           AND e.rank <= $3
         GROUP BY e.trader_id
      )
      SELECT t.id, t.exchange_trader_id, t.meta, r.rank
@@ -165,6 +174,7 @@ async function bandSize(sourceId: number, topN: number, backfillTopN: number): P
        SELECT e.trader_id, min(e.rank) AS rank
          FROM latest l
          JOIN arena.leaderboard_entries e ON e.snapshot_id = l.snapshot_id
+           AND e.rank <= $3
         GROUP BY e.trader_id
      )
      SELECT count(*)::int AS n
