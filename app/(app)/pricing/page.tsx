@@ -4,6 +4,7 @@ import { createLogger } from '@/lib/utils/logger'
 import { JsonLd } from '@/app/components/Providers/JsonLd'
 import PricingPageClient from './PricingPageClient'
 import { BASE_URL } from '@/lib/constants/urls'
+import { PRICING } from '@/lib/config/pricing'
 import { isStripePaymentRuntimeReady } from '@/lib/stripe'
 import { isLifetimeCheckoutEnabled } from '@/lib/stripe/checkout-availability'
 
@@ -85,7 +86,7 @@ export default async function PricingPage() {
       {
         '@type': 'Offer',
         name: 'Monthly',
-        price: '4.99',
+        price: String(PRICING.monthly.price),
         priceCurrency: 'USD',
         priceValidUntil: new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
         availability: 'https://schema.org/InStock',
@@ -94,7 +95,7 @@ export default async function PricingPage() {
       {
         '@type': 'Offer',
         name: 'Yearly',
-        price: '29.99',
+        price: String(PRICING.yearly.price),
         priceCurrency: 'USD',
         priceValidUntil: new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
         availability: 'https://schema.org/InStock',
@@ -103,7 +104,7 @@ export default async function PricingPage() {
       {
         '@type': 'Offer',
         name: 'Lifetime (Founding Member)',
-        price: '49.99',
+        price: String(PRICING.lifetime.price),
         priceCurrency: 'USD',
         priceValidUntil: new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
         availability: 'https://schema.org/LimitedAvailability',
