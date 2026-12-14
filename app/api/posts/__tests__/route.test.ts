@@ -122,10 +122,6 @@ jest.mock('@/lib/data/posts', () => ({
   getUserPostVotes: (...args: unknown[]) => mockGetUserPostVotes(...args),
 }))
 
-jest.mock('@/lib/data/posts-weighted', () => ({
-  getWeightedPosts: jest.fn().mockResolvedValue([]),
-}))
-
 jest.mock('@/lib/utils/server-cache', () => ({
   getServerCache: jest.fn().mockReturnValue(null),
   setServerCache: jest.fn(),

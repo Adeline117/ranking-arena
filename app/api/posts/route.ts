@@ -27,7 +27,6 @@ import { withPublic, withAuth } from '@/lib/api/middleware'
 import { badRequest, forbidden, notFound, serverError } from '@/lib/api/response'
 import { socialFeatureGuard } from '@/lib/features'
 import { getPosts, createPost, getUserPostReactions, getUserPostVotes } from '@/lib/data/posts'
-import { getWeightedPosts } from '@/lib/data/posts-weighted'
 import {
   getServerCache,
   setServerCache,
@@ -214,13 +213,11 @@ function getCacheKey(params: {
   author_handle?: string
   sort_by: string
   sort_order: string
-  enable_weight?: boolean
-  weight_factor?: number
   viewer_id?: string | null
   language?: string
 }): string {
   const viewer = params.viewer_id || 'anon'
-  return `${POSTS_CACHE_PREFIX}${params.sort_by}:${params.sort_order}:${params.limit}:${params.offset}:${params.group_id || ''}:${params.author_handle || ''}:${params.enable_weight || false}:${params.weight_factor || 0}:${viewer}:${params.language || ''}`
+  return `${POSTS_CACHE_PREFIX}${params.sort_by}:${params.sort_order}:${params.limit}:${params.offset}:${params.group_id || ''}:${params.author_handle || ''}:${viewer}:${params.language || ''}`
 }
 
 export const GET = withPublic(
@@ -249,10 +246,6 @@ export const GET = withPublic(
     const sort_order =
       validateEnum(searchParams.get('sort_order'), ['asc', 'desc'] as const) ?? 'desc'
 
-    // 权重增强排序参数
-    const enable_weight = searchParams.get('enable_weight') === 'true'
-    const weight_factor =
-      validateNumber(searchParams.get('weight_factor'), { min: 0, max: 1 }) ?? 0.3
     const langFilter = validateString(searchParams.get('language')) ?? undefined
 
     // 生成缓存键 — must include viewer_id for visibility-correct caching
@@ -265,8 +258,6 @@ export const GET = withPublic(
       author_handle,
       sort_by,
       sort_order,
-      enable_weight,
-      weight_factor,
       viewer_id: user?.id ?? null,
       language: langFilter,
     })
@@ -424,36 +415,19 @@ export const GET = withPublic(
 
     if (!posts) {
       // Cache miss, fetch from database
-      if (enable_weight && sort_by === 'hot_score') {
-        // Use weighted posts for enhanced sorting
-        posts = await getWeightedPosts(supabase, {
-          limit,
-          offset,
-          group_id,
-          group_ids,
-          author_handle,
-          sort_by,
-          sort_order,
-          enable_weight,
-          weight_factor,
-          viewer_id: user?.id,
-        })
-      } else {
-        // Use standard posts query
-        // Note: 'personalized' and 'following' sort_by values return early above,
-        // so sort_by is narrowed to the three DB-supported values here.
-        posts = await getPosts(supabase, {
-          limit,
-          offset,
-          group_id,
-          group_ids,
-          author_handle,
-          sort_by: sort_by as 'created_at' | 'hot_score' | 'like_count',
-          sort_order,
-          viewer_id: user?.id,
-          language: langFilter,
-        })
-      }
+      // Note: 'personalized' and 'following' sort_by values return early above,
+      // so sort_by is narrowed to the three DB-supported values here.
+      posts = await getPosts(supabase, {
+        limit,
+        offset,
+        group_id,
+        group_ids,
+        author_handle,
+        sort_by: sort_by as 'created_at' | 'hot_score' | 'like_count',
+        sort_order,
+        viewer_id: user?.id,
+        language: langFilter,
+      })
 
       // Cache in server memory (1 minute)
       setServerCache(cacheKey, posts, CacheTTL.SHORT)
