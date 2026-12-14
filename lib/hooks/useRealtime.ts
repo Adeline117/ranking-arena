@@ -527,56 +527,6 @@ export function usePostsRealtime(
 }
 
 /**
- * 订阅交易员快照更新
- */
-export function useTraderSnapshotsRealtime(
-  platform?: string,
-  callbacks?: {
-    onInsert?: (snapshot: Record<string, unknown>) => void
-    onUpdate?: (payload: { old: Record<string, unknown>; new: Record<string, unknown> }) => void
-  }
-) {
-  return useRealtime({
-    table: 'trader_snapshots_v2',
-    event: '*',
-    filter: platform ? `platform=eq.${platform}` : undefined,
-    ...callbacks,
-  })
-}
-
-/**
- * 订阅通知更新
- */
-export function useNotificationsRealtime(
-  userId: string | undefined,
-  onNewNotification?: (notification: Record<string, unknown>) => void
-) {
-  return useRealtime({
-    table: 'notifications',
-    event: 'INSERT',
-    filter: userId ? `user_id=eq.${userId}` : undefined,
-    onInsert: onNewNotification,
-    enabled: !!userId,
-  })
-}
-
-/**
- * 订阅消息更新
- */
-export function useMessagesRealtime(
-  conversationId: string | undefined,
-  onNewMessage?: (message: Record<string, unknown>) => void
-) {
-  return useRealtime({
-    table: 'direct_messages',
-    event: 'INSERT',
-    filter: conversationId ? `conversation_id=eq.${conversationId}` : undefined,
-    onInsert: onNewMessage,
-    enabled: !!conversationId,
-  })
-}
-
-/**
  * 订阅评论更新（当用户在查看帖子详情时）
  */
 export function useCommentsRealtime(
@@ -601,11 +551,3 @@ export function useCommentsRealtime(
 // ============================================
 // 在线状态 Hook — use usePresence from './usePresence' for full-featured presence
 // ============================================
-
-// ============================================
-// 导出连接池统计（用于监控）
-// ============================================
-
-export function getRealtimePoolStats() {
-  return channelPool.getStats()
-}

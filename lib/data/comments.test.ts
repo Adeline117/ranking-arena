@@ -28,7 +28,6 @@ import {
   createComment,
   updateComment,
   deleteComment,
-  getCommentCount,
 } from './comments'
 
 // Mock sanitize — these tests cover data-layer logic; sanitize behavior is tested in lib/utils/__tests__/sanitize.test.ts
@@ -533,40 +532,5 @@ describe('deleteComment', () => {
     await expect(
       deleteComment(mockSupabase as unknown as SupabaseClient<Database>, 'comment1', 'user1')
     ).rejects.toThrow()
-  })
-})
-
-describe('getCommentCount', () => {
-  test('should return comment count for a post', async () => {
-    const mockSupabase = createMockSupabase()
-    mockSupabase.is.mockResolvedValueOnce({ count: 10, error: null })
-
-    const result = await getCommentCount(
-      mockSupabase as unknown as SupabaseClient<Database>,
-      'post1'
-    )
-    expect(result).toBe(10)
-  })
-
-  test('should return 0 when count is null', async () => {
-    const mockSupabase = createMockSupabase()
-    mockSupabase.is.mockResolvedValueOnce({ count: null, error: null })
-
-    const result = await getCommentCount(
-      mockSupabase as unknown as SupabaseClient<Database>,
-      'post1'
-    )
-    expect(result).toBe(0)
-  })
-
-  test('should return 0 on error', async () => {
-    const mockSupabase = createMockSupabase()
-    mockSupabase.is.mockResolvedValueOnce({ count: null, error: new Error('Error') })
-
-    const result = await getCommentCount(
-      mockSupabase as unknown as SupabaseClient<Database>,
-      'post1'
-    )
-    expect(result).toBe(0)
   })
 })

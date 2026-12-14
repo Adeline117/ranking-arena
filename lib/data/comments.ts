@@ -409,20 +409,3 @@ export async function deleteComment(
   const postId = await getOwnedActiveCommentPostId(supabase, commentId, userId)
   await deleteOwnCommentWithRollout(supabase, { commentId, postId, userId })
 }
-
-/**
- * 获取评论数量
- */
-export async function getCommentCount(supabase: SupabaseClient, postId: string): Promise<number> {
-  // KEEP 'exact' — scoped to a single post via (post_id) index and
-  // shown as the exact comment count on the post card. Per-post row
-  // sets are small (<<1k typical) so the count is cheap.
-  const { count, error } = await supabase
-    .from('comments')
-    .select('id', { count: 'exact', head: true })
-    .eq('post_id', postId)
-    .is('deleted_at', null) // exclude soft-deleted (auto-moderated) comments
-
-  if (error) return 0
-  return count || 0
-}
