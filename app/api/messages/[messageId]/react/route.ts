@@ -2,7 +2,7 @@
  * Direct Message Emoji Reactions API
  * POST /api/messages/[messageId]/react - Toggle an emoji reaction on a 1:1 DM
  *
- * Mirrors app/api/posts/[id]/emoji-react/route.ts:
+ * Flow:
  *   check existing row → delete or insert → re-aggregate → return { counts, userEmojis }
  *
  * SECURITY: caller must be a participant (sender or receiver) of the parent DM.
