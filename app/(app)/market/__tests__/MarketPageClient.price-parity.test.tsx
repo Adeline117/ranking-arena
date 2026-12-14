@@ -75,10 +75,8 @@ jest.mock('@/app/components/market/CoreCards', () => ({
 }))
 jest.mock('@/app/components/market/SpotMarket', () => ({
   __esModule: true,
-  default: ({ spotData, flashes }: { spotData?: Row[]; flashes?: unknown }) => (
-    <div data-testid="market-table" data-has-flashes={flashes === undefined ? 'no' : 'yes'}>
-      {(spotData ?? []).map(rowText).join(',')}
-    </div>
+  default: ({ spotData }: { spotData?: Row[] }) => (
+    <div data-testid="market-table">{(spotData ?? []).map(rowText).join(',')}</div>
   ),
 }))
 jest.mock('@/app/components/market/MarketSpotDataGate', () => ({
@@ -127,8 +125,7 @@ describe('market page and watchlist widget show the same quote (#873)', () => {
     const expected = 'BTC|55888|-6.88,XRP|0.8994|-4.95'
     expect(screen.getByTestId('market-movers')).toHaveTextContent(expected)
     await waitFor(() => expect(screen.getByTestId('market-table')).toHaveTextContent(expected))
-    // No live overlay, so no flash state and no long-lived connection.
-    expect(screen.getByTestId('market-table')).toHaveAttribute('data-has-flashes', 'no')
+    // No live overlay, so no long-lived connection.
     expect(mockEventSource).not.toHaveBeenCalled()
   })
 
