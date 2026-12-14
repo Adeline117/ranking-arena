@@ -6,8 +6,6 @@ import { Box, Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { SectionCard, ToggleSwitch, RadioOption } from './shared'
 import { isHapticSupported, haptic, setHapticsEnabled } from '@/lib/utils/haptics'
-import { PushNotificationToggle } from '@/app/components/notifications/PushNotificationToggle'
-import { logger } from '@/lib/logger'
 import type { NotificationPreferenceField } from '@/lib/profile/notification-preferences'
 import { TRADER_ALERTS_PUBLISHED } from '@/lib/alerts/trader-alert-publication'
 
@@ -28,7 +26,6 @@ interface NotificationsSectionProps {
   setHapticEnabled: (v: boolean) => void
   emailDigest: 'none' | 'daily' | 'weekly'
   onEmailDigestChange: (v: 'none' | 'daily' | 'weekly') => void
-  onToast?: (message: string, type: 'success' | 'error') => void
   onToggleSave?: (
     field: NotificationPreferenceField,
     value: boolean,
@@ -41,11 +38,6 @@ export const NotificationsSection = React.memo(function NotificationsSection(
   props: NotificationsSectionProps
 ) {
   const { t } = useLanguage()
-  const onToast =
-    props.onToast ||
-    ((msg: string) => {
-      logger.warn(msg)
-    })
 
   const items = [
     {
@@ -136,23 +128,6 @@ export const NotificationsSection = React.memo(function NotificationsSection(
             />
           </Box>
         ))}
-      </Box>
-
-      {/* Push Notifications */}
-      <Box
-        style={{
-          marginTop: tokens.spacing[5],
-          paddingTop: tokens.spacing[5],
-          borderTop: `1px solid ${tokens.colors.border.primary}`,
-        }}
-      >
-        <Text size="sm" weight="bold" style={{ marginBottom: tokens.spacing[2] }}>
-          {t('pushNotificationsTitle')}
-        </Text>
-        <Text size="xs" color="tertiary" style={{ marginBottom: tokens.spacing[3] }}>
-          {t('pushNotificationsDesc')}
-        </Text>
-        <PushNotificationToggle onToast={onToast} />
       </Box>
 
       {/* Haptic Feedback */}
