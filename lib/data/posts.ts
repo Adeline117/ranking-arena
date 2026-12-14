@@ -7,7 +7,7 @@ import { logger } from '@/lib/logger'
 import { delByPattern } from '@/lib/cache'
 import { CachePattern } from '@/lib/cache/keys'
 import { filterServiceReadablePostRows } from '@/lib/data/service-post-audience'
-import { sortByHotRank } from '@/lib/posts/hot-rank'
+import { HOT_CANDIDATE_POOL_SIZE, sortByHotRank } from '@/lib/posts/hot-rank'
 export {
   canServiceActorReadPost,
   filterServiceReadablePostRows,
@@ -26,7 +26,7 @@ async function invalidatePostListCache(): Promise<void> {
 // Ranking is defined once, in lib/posts/hot-rank.ts, from the live interaction
 // counters. We pull a recency-ordered candidate pool and rank it in JS: the
 // frozen `hot_score` column takes no part.
-const HOT_POOL_SIZE = 300
+const HOT_POOL_SIZE = HOT_CANDIDATE_POOL_SIZE
 // Authorize hot candidates progressively so the common first page does not
 // fan out into 300 service-role audience checks. We keep walking the ranked
 // pool until the requested page is full, preserving readable-row pagination.

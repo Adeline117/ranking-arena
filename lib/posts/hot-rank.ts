@@ -52,6 +52,13 @@ export function postHotRank(post: HotRankInput): number {
   return engagement + seconds / HOT_DECAY_SECONDS
 }
 
+/**
+ * How many recent posts a "hot" listing ranks. The pool is taken newest-first
+ * and ranked in JS, so paging past it is not possible; every hot listing
+ * shares this bound.
+ */
+export const HOT_CANDIDATE_POOL_SIZE = 300
+
 /** A new array, hottest first. Ties keep their input order. */
 export function sortByHotRank<T extends HotRankInput>(posts: readonly T[]): T[] {
   return posts

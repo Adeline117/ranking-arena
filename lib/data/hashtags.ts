@@ -9,6 +9,7 @@ import { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { filterServiceReadablePostRows } from './service-post-audience'
 import { HASHTAG_REGEX_SOURCE, isTopicHashtag } from '@/lib/utils/hashtag'
+import { HOT_CANDIDATE_POOL_SIZE, sortByHotRank, type HotRankInput } from '@/lib/posts/hot-rank'
 
 // Unicode-aware: \w 是 ASCII-only,会把 #比特币 这类 CJK 标签静默丢掉
 // (2026-07-03 修复)。规则与 lib/utils/content.ts 共用 lib/utils/hashtag.ts;
@@ -191,12 +192,17 @@ export async function getPostsByHashtag(
   // users!posts_author_id_fkey embed fails with PGRST200 (and the users table
   // has no handle/display_name/avatar_url columns anyway) — two-step lookup
   // via user_profiles instead, keeping the `author` response key shape.
+  //
+  // "Hot" uses the same definition as the post feed (lib/posts/hot-rank.ts):
+  // a newest-first candidate pool ranked from the live interaction counters.
+  // The frozen `posts.hot_score` column takes no part.
+  const isHotSort = sort_by === 'hot_score'
   const query = supabase
     .from('posts')
     .select('*')
     .in('id', postIds)
-    .order(sort_by, { ascending: false })
-    .range(offset, offset + limit - 1)
+    .order('created_at', { ascending: false })
+    .range(isHotSort ? 0 : offset, isHotSort ? HOT_CANDIDATE_POOL_SIZE - 1 : offset + limit - 1)
 
   const { data: posts, error } = await query
 
@@ -205,9 +211,15 @@ export async function getPostsByHashtag(
     return { posts: [], total: 0 }
   }
 
-  const candidateRows = (posts || []).filter(
-    (post): post is Record<string, unknown> & { id: string } => typeof post.id === 'string'
+  // The ranking inputs are optional and validated at use (hot-rank.ts treats
+  // anything that is not a finite number / parseable date as absent).
+  const fetchedRows = (posts || []).filter(
+    (post): post is Record<string, unknown> & HotRankInput & { id: string } =>
+      typeof post.id === 'string'
   )
+  const candidateRows = isHotSort
+    ? sortByHotRank(fetchedRows).slice(offset, offset + limit)
+    : fetchedRows
   const rows = await filterServiceReadablePostRows(supabase, candidateRows, null)
   const authorIds = [...new Set(rows.map((p) => p.author_id as string).filter(Boolean))]
   const { data: profiles, error: profilesError } = authorIds.length
