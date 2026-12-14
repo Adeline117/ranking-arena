@@ -174,6 +174,8 @@ describe('readSegmentedPublicationBundle', () => {
     expect(read.bundle.physicalBoards).toEqual([board('a'), board('b')])
     expect(read.snapshotNow.toISOString()).toBe('2026-11-30T12:00:00.000Z')
     expect(read.calls).toBe(4)
+    expect(read.callMs).toHaveLength(read.calls)
+    for (const ms of read.callMs) expect(ms).toBeGreaterThanOrEqual(0)
     const remainder = calls[calls.length - 1]
     expect(remainder.values.slice(3)).toEqual([null, '{"a","b"}', null, null])
   })

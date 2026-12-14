@@ -1111,7 +1111,7 @@ async function prefetchSegmentedBundle(
       perAliasLimitFor: rankLimits.limitFor,
     })
     log(
-      `[${season}] stage=read_segments segments=${read.segments.length} calls=${read.calls} query_ms=${Math.max(0, Math.round(read.queryMs))}`
+      `[${season}] stage=read_segments segments=${read.segments.length} calls=${read.calls} query_ms=${Math.max(0, Math.round(read.queryMs))} call_ms=${read.callMs.join(',')}`
     )
     return read
   })

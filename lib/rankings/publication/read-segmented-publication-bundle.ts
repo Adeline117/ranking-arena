@@ -88,6 +88,8 @@ export interface SegmentedPublicationBundleRead {
   segments: PublicationBundleSegment[]
   /** Database round trips including the plan and the remainder read. */
   calls: number
+  /** Wall time of each round trip, in call order: plan, segments, remainder. */
+  callMs: number[]
   queryMs: number
 }
 
@@ -245,6 +247,7 @@ export async function readSegmentedPublicationBundle(
   const rpc = createPgRpcClient(tx)
   const startedAt = Date.now()
   let calls = 0
+  const callMs: number[] = []
 
   const call = async (rpcName: string, args: Record<string, unknown>): Promise<unknown> => {
     const remaining = deadlineMs - (Date.now() - startedAt)
@@ -262,8 +265,18 @@ export async function readSegmentedPublicationBundle(
         `[${window}] ${rpcName} call failed: ${error instanceof Error ? error.message : String(error)}`
       )
     }
-    const response = await runRpcWithTimeout(query, Math.min(timeoutMs, remaining), window, rpcName)
-    return requireRpcData(response, window, rpcName)
+    const callStartedAt = Date.now()
+    try {
+      const response = await runRpcWithTimeout(
+        query,
+        Math.min(timeoutMs, remaining),
+        window,
+        rpcName
+      )
+      return requireRpcData(response, window, rpcName)
+    } finally {
+      callMs.push(Date.now() - callStartedAt)
+    }
   }
 
   const plan = parsePlan(
@@ -345,6 +358,7 @@ export async function readSegmentedPublicationBundle(
     snapshotNow: plan.snapshotNow,
     segments,
     calls,
+    callMs,
     queryMs: Date.now() - startedAt,
   }
 }
