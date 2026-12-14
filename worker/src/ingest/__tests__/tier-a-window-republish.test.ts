@@ -207,6 +207,38 @@ describe('classifyTierAWindowRepublishCandidate', () => {
     ).resolves.toEqual({ kind: 'skip', reason: 'contract_unsupported', attemptSeq: 901 })
   })
 
+  it('does not rescan a v4 capture whose gated snapshot carries a population proof (#1090)', async () => {
+    const v4 = { capture_contract: ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_V4_CONTRACT }
+    for (const proof of ['exhausted', 'reported_population_verified'] as const) {
+      await expect(
+        classify({ ...v4, gated_snapshot_present: true, gated_snapshot_population_proof: proof })
+      ).resolves.toEqual({ kind: 'gated_proven', attemptSeq: 901, populationProof: proof })
+    }
+    // A build change does not matter: nothing is replayed.
+    await expect(
+      classify({
+        ...v4,
+        runner_git_sha: 'a'.repeat(40),
+        gated_snapshot_present: true,
+        gated_snapshot_population_proof: 'exhausted',
+      })
+    ).resolves.toEqual({ kind: 'gated_proven', attemptSeq: 901, populationProof: 'exhausted' })
+    // Unproven or unknown proof values: rescan as before, never replay.
+    for (const unproven of [null, 'verified', '']) {
+      await expect(
+        classify({ ...v4, gated_snapshot_present: true, gated_snapshot_population_proof: unproven })
+      ).resolves.toEqual({ kind: 'skip', reason: 'contract_unsupported', attemptSeq: 901 })
+    }
+    // A proof value without a gated snapshot is not a gated capture.
+    await expect(
+      classify({
+        ...v4,
+        gated_snapshot_present: false,
+        gated_snapshot_population_proof: 'exhausted',
+      })
+    ).resolves.toEqual({ kind: 'skip', reason: 'contract_unsupported', attemptSeq: 901 })
+  })
+
   it('skips a capture from another worker build as sha_mismatch', async () => {
     await expect(classify({ runner_git_sha: 'a'.repeat(40) })).resolves.toEqual({
       kind: 'skip',
