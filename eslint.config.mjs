@@ -256,7 +256,6 @@ const eslintConfig = defineConfig([
       'lib/data/hashtags.ts',
       'lib/data/avoid-list.ts',
       'lib/data/trader.ts',
-      'lib/data/posts-weighted.ts',
     ],
     rules: {
       'no-restricted-syntax': ['error', ...baseRestrictedSyntax, ...castRestrictedSyntax],
