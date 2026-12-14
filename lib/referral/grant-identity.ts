@@ -1,7 +1,7 @@
 /**
  * Identity of locally-granted (non-Stripe) Pro rows in `public.subscriptions`.
  *
- * Referral rewards (lib/referral/grant.ts) insert a Pro row with no Stripe
+ * Referral rewards inserted a Pro row with no Stripe
  * subscription. Such a row has no Stripe authority to reconcile against, so:
  *   - the expiry cron must downgrade it by its own `current_period_end`;
  *   - checkout must let the user upgrade to a paid plan from it.
