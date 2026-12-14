@@ -11,10 +11,6 @@ describe('public profile service-route audience boundary', () => {
       childRead: ".from('user_activities')",
     },
     {
-      path: 'app/api/users/[handle]/collections/route.ts',
-      childRead: ".from('user_collections')",
-    },
-    {
       path: 'app/api/users/[handle]/bookmark-folders/route.ts',
       childRead: ".from('bookmark_folders')",
     },

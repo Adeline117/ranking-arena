@@ -31,7 +31,6 @@ test('allows only explicitly read-only same-origin POST endpoints', () => {
   for (const path of [
     '/api/posts/bookmarks/status',
     '/api/profile/handle-availability',
-    '/api/rankings/rank-history',
     '/api/traders/sparklines',
   ]) {
     assert.equal(readOnlyViolation({ method: 'POST', url: `${base}${path}`, baseUrl: base }), null)

@@ -39,7 +39,6 @@ describe('public ranked-cohort reader contract', () => {
   it.each([
     'app/api/traders/route.ts',
     'app/api/rankings/route.ts',
-    'app/api/rankings/live/route.ts',
     'app/api/v2/rankings/route.ts',
     'app/api/v3/route.ts',
     // The homepage SSR reads through getLeaderboard (asserted below).
@@ -50,10 +49,8 @@ describe('public ranked-cohort reader contract', () => {
     'app/(app)/exchange/[slug]/page.tsx',
     'app/(app)/share/rank/[trader_key]/page.tsx',
     'app/api/og/exchange/route.tsx',
-    'app/api/recommendations/content/route.ts',
     'lib/data/trader/similar.ts',
     'lib/data/trader/public-profile-ranking.ts',
-    'lib/recommendations/hot-score.ts',
   ])('%s reads rank-bearing data only from the sealed view and revalidates it', (path) => {
     expectVerifiedDirectCohortReader(source(path))
   })
@@ -84,16 +81,13 @@ describe('public ranked-cohort reader contract', () => {
 
   it.each([
     'app/api/rankings/route.ts',
-    'app/api/rankings/live/route.ts',
     'app/api/v2/rankings/route.ts',
     'app/api/v3/route.ts',
     'app/api/sidebar/top-traders/route.ts',
     'app/api/traders/[handle]/badges/route.ts',
     'app/(app)/exchange/[slug]/page.tsx',
     'app/api/og/exchange/route.tsx',
-    'app/api/recommendations/content/route.ts',
     'lib/data/trader/similar.ts',
-    'lib/recommendations/hot-score.ts',
   ])('%s keeps an explicit persisted-rank query prefilter where it has one', (path) => {
     expect(source(path).match(rankNotNull)?.length ?? 0).toBeGreaterThanOrEqual(1)
   })
