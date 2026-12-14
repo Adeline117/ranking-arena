@@ -489,6 +489,18 @@ export function classifyTierAWindowRepublishCandidate(
     attemptSeq: attempt.attemptSeq,
   })
   if (attempt.captureContract !== ATTEMPT_BOUND_LEADERBOARD_ACQUISITION_CONTRACT) {
+    // A V4 (partitioned) capture cannot be replayed from RAW, but "the board
+    // really is this size" needs no replay: its GATED snapshot carries the
+    // same population proof (#946), so the retry must not page the whole
+    // board again either (#1090; bitget_futures 90D 2026-12-13: 1254 rows
+    // gated, then rescanned four minutes later to the same 1254).
+    if (outcome.gatedSnapshotPresent && outcome.gatedSnapshotPopulationProof !== null) {
+      return {
+        kind: 'gated_proven',
+        attemptSeq: attempt.attemptSeq,
+        populationProof: outcome.gatedSnapshotPopulationProof,
+      }
+    }
     return skip('contract_unsupported')
   }
   if (attempt.runnerGitSha !== current.gitSha) return skip('sha_mismatch')
