@@ -202,6 +202,7 @@
     "qa:copier-count-window-carry-pg17": "bash supabase/migrations/__tests__/publication-score-rows-copier-count-window-carry.pg17.sh",
     "qa:copier-carry-guarded-pg17": "bash supabase/migrations/__tests__/publication-score-rows-copier-carry-guarded.pg17.sh",
     "qa:derived-proof-native-gate-pg17": "bash supabase/migrations/__tests__/publication-score-rows-derived-proof-native-gate.pg17.sh",
+    "qa:derived-proof-lateral-order-pg17": "bash supabase/migrations/__tests__/publication-score-rows-derived-proof-lateral-order.pg17.sh",
     "qa:count-gate-pending-windows-pg17": "bash supabase/migrations/__tests__/count-gate-pending-windows.pg17.sh",
     "qa:raw-retention-census-pg17": "bash supabase/migrations/__tests__/raw-retention-backlog-census.pg17.sh",
     "qa:raw-orphan-scan-collation-pg17": "bash supabase/migrations/__tests__/raw-orphan-scan-c-collation.pg17.sh",
