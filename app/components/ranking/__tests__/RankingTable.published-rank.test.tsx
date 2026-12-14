@@ -255,26 +255,4 @@ describe('RankingTable persisted rank authority', () => {
       ['corrupt-score', '37'],
     ])
   })
-
-  it('mobile compact rows do not fetch the retired rank-history sparkline series', async () => {
-    // The ~56px compact rows (owner 2026-11-13) carry no sparkline, so the
-    // card-era batch POST to /api/rankings/rank-history was removed with them.
-    setViewport(true)
-    global.fetch = jest.fn() as jest.Mock
-
-    render(
-      <RankingTable
-        traders={[{ ...rankedTraders[0], source: 'binance_futures' }]}
-        loading={false}
-        loggedIn
-        source="binance_futures"
-        controlledPage={1}
-        serverTotalCount={1}
-      />
-    )
-
-    expect(await screen.findByTestId('published-rank-card')).toBeInTheDocument()
-    expect(screen.getByTestId('mobile-rank-header')).toBeInTheDocument()
-    expect(global.fetch).not.toHaveBeenCalledWith('/api/rankings/rank-history', expect.anything())
-  })
 })

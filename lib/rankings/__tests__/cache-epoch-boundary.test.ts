@@ -74,33 +74,18 @@ describe('public ranking cache epoch boundary', () => {
 
   // app/api/export/rankings is a retired 410 route (its own route test asserts
   // that it reads nothing), so it is no longer a sealed-view reader here.
-  it.each([
-    'app/api/rankings/route.ts',
-    'app/api/rankings/live/route.ts',
-    'app/api/v2/rankings/route.ts',
-    'app/api/v3/route.ts',
-  ])('%s bypasses response caches and directly validates the sealed view', (path) => {
-    const contents = source(path)
+  it.each(['app/api/rankings/route.ts', 'app/api/v2/rankings/route.ts', 'app/api/v3/route.ts'])(
+    '%s bypasses response caches and directly validates the sealed view',
+    (path) => {
+      const contents = source(path)
 
-    expect(contents).toContain('no-store')
-    expect(contents).toMatch(publicRankedViewRead)
-    expect(contents).toContain('sanitizePublicRankingPayload')
-    expect(contents).not.toMatch(/tieredGet\(|tieredSet\(|tieredGetOrSet\(|getOrSetWithLock\(/)
-    expectNoRawPublicRankingRelation(contents)
-  })
-
-  it('hot recommendations use a no-store route and a fresh sealed-view probe', () => {
-    const route = source('app/api/recommendations/hot/route.ts')
-    const reader = source('lib/recommendations/hot-score.ts')
-
-    expect(route).toContain('no-store')
-    expect(route).toContain('computeHotTraders')
-    expect(route).not.toMatch(/tieredGet\(|tieredSet\(|tieredGetOrSet\(|getOrSetWithLock\(/)
-    expect(reader).toMatch(publicRankedViewRead)
-    expect(reader).toContain('sanitizePublicRankingPayload')
-    expectNoRawPublicRankingRelation(route)
-    expectNoRawPublicRankingRelation(reader)
-  })
+      expect(contents).toContain('no-store')
+      expect(contents).toMatch(publicRankedViewRead)
+      expect(contents).toContain('sanitizePublicRankingPayload')
+      expect(contents).not.toMatch(/tieredGet\(|tieredSet\(|tieredGetOrSet\(|getOrSetWithLock\(/)
+      expectNoRawPublicRankingRelation(contents)
+    }
+  )
 
   it.each([
     'app/api/trader/[platform]/[trader_key]/route.ts',

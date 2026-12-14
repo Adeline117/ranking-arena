@@ -5,7 +5,6 @@ const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const APP_READ_ONLY_POST_PATHS = new Set([
   '/api/posts/bookmarks/status',
   '/api/profile/handle-availability',
-  '/api/rankings/rank-history',
   '/api/traders/sparklines',
 ])
 
