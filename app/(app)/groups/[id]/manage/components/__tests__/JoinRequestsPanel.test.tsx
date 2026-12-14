@@ -33,7 +33,6 @@ function listResponse(requests: PendingJoinRequest[]) {
 }
 
 function renderPanel(overrides: Partial<Parameters<typeof JoinRequestsPanel>[0]> = {}) {
-  const onApproved = jest.fn()
   const showToast = jest.fn()
   const view = render(
     <JoinRequestsPanel
@@ -42,13 +41,12 @@ function renderPanel(overrides: Partial<Parameters<typeof JoinRequestsPanel>[0]>
       accessToken="token"
       userId="owner-1"
       language="en-US"
-      onApproved={onApproved}
       showToast={showToast}
       t={(key) => key}
       {...overrides}
     />
   )
-  return { ...view, onApproved, showToast }
+  return { ...view, showToast }
 }
 
 describe('JoinRequestsPanel', () => {
@@ -64,7 +62,7 @@ describe('JoinRequestsPanel', () => {
     expect(await screen.findAllByTestId('join-request')).toHaveLength(2)
     expect(screen.getByText('@alice')).toBeInTheDocument()
     expect(screen.getByText('I trade perps')).toBeInTheDocument()
-    expect(screen.getByText('@Unknown')).toBeInTheDocument()
+    expect(screen.getByText('unknownUser')).toBeInTheDocument()
     expect(authedFetchMock).toHaveBeenCalledWith(
       `/api/groups/${GROUP_ID}/join-requests?status=pending`,
       'GET',
@@ -91,18 +89,17 @@ describe('JoinRequestsPanel', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('approves a request: it leaves the list and the member list is told', async () => {
+  it('approves a request: it leaves the list', async () => {
     authedFetchMock
       .mockResolvedValueOnce(listResponse([alice, bob]))
       .mockResolvedValueOnce({ ok: true, status: 200, data: { success: true } })
-    const { onApproved, showToast } = renderPanel()
+    const { showToast } = renderPanel()
     await screen.findAllByTestId('join-request')
 
     fireEvent.click(screen.getAllByText('approve')[0])
 
     await waitFor(() => expect(screen.getAllByTestId('join-request')).toHaveLength(1))
     expect(screen.queryByText('@alice')).not.toBeInTheDocument()
-    expect(onApproved).toHaveBeenCalledWith(alice)
     expect(showToast).toHaveBeenCalledWith('joinRequestApproved', 'success')
     expect(authedFetchMock).toHaveBeenLastCalledWith(
       `/api/groups/${GROUP_ID}/join-requests/request-1/review`,
@@ -114,17 +111,31 @@ describe('JoinRequestsPanel', () => {
     )
   })
 
-  it('rejects a request without adding a member', async () => {
+  it('asks for the next batch once the loaded one is used up', async () => {
     authedFetchMock
       .mockResolvedValueOnce(listResponse([alice]))
       .mockResolvedValueOnce({ ok: true, status: 200, data: { success: true } })
-    const { onApproved, showToast, container } = renderPanel()
+      .mockResolvedValueOnce(listResponse([bob]))
+    renderPanel()
+    await screen.findAllByTestId('join-request')
+
+    fireEvent.click(screen.getByText('approve'))
+
+    expect(await screen.findByText('unknownUser')).toBeInTheDocument()
+    expect(authedFetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('rejects a request', async () => {
+    authedFetchMock
+      .mockResolvedValueOnce(listResponse([alice]))
+      .mockResolvedValueOnce({ ok: true, status: 200, data: { success: true } })
+      .mockResolvedValueOnce(listResponse([]))
+    const { showToast, container } = renderPanel()
     await screen.findAllByTestId('join-request')
 
     fireEvent.click(screen.getByText('reject'))
 
     await waitFor(() => expect(container).toBeEmptyDOMElement())
-    expect(onApproved).not.toHaveBeenCalled()
     expect(showToast).toHaveBeenCalledWith('joinRequestRejected', 'success')
   })
 
@@ -132,14 +143,13 @@ describe('JoinRequestsPanel', () => {
     authedFetchMock
       .mockResolvedValueOnce(listResponse([alice]))
       .mockResolvedValueOnce({ ok: false, status: 403, data: { error: 'Permission denied' } })
-    const { onApproved, showToast } = renderPanel()
+    const { showToast } = renderPanel()
     await screen.findAllByTestId('join-request')
 
     fireEvent.click(screen.getByText('approve'))
 
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Permission denied', 'error'))
     expect(screen.getByText('@alice')).toBeInTheDocument()
-    expect(onApproved).not.toHaveBeenCalled()
   })
 
   it('reloads the list when the request was already decided by someone else', async () => {

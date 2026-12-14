@@ -1504,22 +1504,6 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
             accessToken={accessToken}
             userId={userId}
             language={getLocaleFromLanguage(language)}
-            onApproved={(request) =>
-              setMembers((previous) =>
-                previous.some((member) => member.user_id === request.user_id)
-                  ? previous
-                  : [
-                      ...previous,
-                      {
-                        user_id: request.user_id,
-                        role: 'member',
-                        handle: request.applicant?.handle ?? null,
-                        avatar_url: request.applicant?.avatar_url ?? null,
-                        joined_at: new Date().toISOString(),
-                      },
-                    ]
-              )
-            }
             showToast={showToast}
             t={t}
           />

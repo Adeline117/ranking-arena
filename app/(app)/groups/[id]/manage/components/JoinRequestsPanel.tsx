@@ -22,8 +22,6 @@ interface JoinRequestsPanelProps {
   accessToken: string | null
   userId: string | null
   language: string
-  /** Called after an approval so the member list can show the new member. */
-  onApproved: (request: PendingJoinRequest) => void
   showToast: (message: string, type: 'success' | 'error' | 'warning' | 'info') => void
   t: (key: string) => string
 }
@@ -57,7 +55,6 @@ export default function JoinRequestsPanel({
   accessToken,
   userId,
   language,
-  onApproved,
   showToast,
   t,
 }: JoinRequestsPanelProps) {
@@ -114,8 +111,13 @@ export default function JoinRequestsPanel({
         )
         if (result.stale) return
         if (result.ok) {
+          // Approval does not add the member: it lets the applicant join on
+          // their next visit (they are notified), so the member list is not
+          // touched here.
           setRequests((previous) => previous.filter((row) => row.id !== request.id))
-          if (decision === 'approve') onApproved(request)
+          // The list is capped per page; when this batch is used up, ask for
+          // the next one instead of assuming nothing is left.
+          if (requests.length === 1) setReloadKey((key) => key + 1)
           showToast(
             t(decision === 'approve' ? 'joinRequestApproved' : 'joinRequestRejected'),
             'success'
@@ -131,7 +133,7 @@ export default function JoinRequestsPanel({
         setBusyId(null)
       }
     },
-    [accessToken, busyId, groupId, onApproved, showToast, t, userId]
+    [accessToken, busyId, groupId, requests.length, showToast, t, userId]
   )
 
   if (!canManage) return null
@@ -181,19 +183,19 @@ export default function JoinRequestsPanel({
                 {avatarUrl ? (
                   <Image
                     src={avatarUrl}
-                    alt={handle || 'Applicant avatar'}
+                    alt={handle || t('avatar')}
                     fill
                     sizes="36px"
                     style={{ objectFit: 'cover' }}
                   />
                 ) : (
                   <Text size="sm" color="tertiary">
-                    {(handle || 'U').charAt(0).toUpperCase()}
+                    {(handle || '?').charAt(0).toUpperCase()}
                   </Text>
                 )}
               </Box>
               <Box style={{ flex: 1, minWidth: 0 }}>
-                <Text weight="bold">@{handle || 'Unknown'}</Text>
+                <Text weight="bold">{handle ? `@${handle}` : t('unknownUser')}</Text>
                 <Text size="xs" color="tertiary">
                   {new Date(request.created_at).toLocaleString(language)}
                 </Text>
