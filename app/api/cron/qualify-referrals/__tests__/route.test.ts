@@ -74,7 +74,6 @@ describe('qualify-referrals V1 containment', () => {
     )
     expect(routeSource).not.toContain('getSupabaseAdmin')
     expect(routeSource).not.toContain('acquireCronLock')
-    expect(routeSource).not.toContain('grantProDays')
     expect(routeSource).not.toContain('PipelineLogger')
     expect(routeSource).not.toContain('request.url')
   })

@@ -17,7 +17,9 @@ jest.mock('next/server', () => {
       this.status = init.status || 200
       this.headers = new Map()
     }
-    async json() { return this._body }
+    async json() {
+      return this._body
+    }
     static json(data: unknown, init?: { status?: number }) {
       return new MockNextResponse(data, init)
     }
@@ -30,15 +32,22 @@ jest.mock('next/server', () => {
     method: string
     _body: unknown
     cookies: { get: () => undefined }
-    constructor(url: string, opts?: { headers?: Record<string, string>; method?: string; body?: unknown }) {
+    constructor(
+      url: string,
+      opts?: { headers?: Record<string, string>; method?: string; body?: unknown }
+    ) {
       this.url = url
       this.nextUrl = new URL(url)
-      this.headers = new Map(Object.entries({ 'user-agent': 'Mozilla/5.0 (Jest Test Runner)', ...(opts?.headers || {}) }))
+      this.headers = new Map(
+        Object.entries({ 'user-agent': 'Mozilla/5.0 (Jest Test Runner)', ...(opts?.headers || {}) })
+      )
       this.method = opts?.method || 'GET'
       this._body = opts?.body
       this.cookies = { get: () => undefined }
     }
-    async json() { return this._body }
+    async json() {
+      return this._body
+    }
   }
 
   return { NextResponse: MockNextResponse, NextRequest: MockNextRequest }
@@ -68,14 +77,15 @@ jest.mock('@/lib/supabase/server', () => ({
       chain.insert = jest.fn(() => chain)
       chain.single = jest.fn(() => Promise.resolve(mockSupabaseInsertResult))
       // Make the chain thenable so `await` resolves to the select result
-      chain.then = jest.fn((resolve: (v: unknown) => void) => resolve(mockSupabaseSelectResult)) as jest.Mock
+      chain.then = jest.fn((resolve: (v: unknown) => void) =>
+        resolve(mockSupabaseSelectResult)
+      ) as jest.Mock
       return chain
     }),
   })),
   requireAuth: (...args: unknown[]) => mockRequireAuth(...args),
   getAuthUser: (...args: unknown[]) => mockGetAuthUser(...args),
   getUserHandle: jest.fn(),
-  getUserProfile: jest.fn(),
 }))
 
 jest.mock('@/lib/utils/csrf', () => ({

@@ -104,7 +104,6 @@ jest.mock('@/lib/supabase/server', () => ({
   getAuthUser: (...args: unknown[]) => mockGetAuthUser(...args),
   requireAuth: (...args: unknown[]) => mockRequireAuth(...args),
   getUserHandle: (...args: unknown[]) => mockGetUserHandle(...args),
-  getUserProfile: jest.fn(),
 }))
 
 const mockGetPosts = jest.fn()

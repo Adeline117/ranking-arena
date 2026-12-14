@@ -21,7 +21,6 @@ export {
   getProvisioningAuthUser,
   requireAuth,
   getUserHandle,
-  getUserProfile,
 } from '@/lib/supabase/server'
 
 // 重新导出限流函数

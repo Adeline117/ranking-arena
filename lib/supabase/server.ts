@@ -286,26 +286,5 @@ export async function getUserHandle(userId: string, fallbackEmail?: string): Pro
   }
 }
 
-/**
- * 获取用户 profile
- * @param userId 用户 ID
- */
-export async function getUserProfile(userId: string) {
-  try {
-    const supabase = getSupabaseAdmin()
-    const { data, error } = await supabase
-      .from('user_profiles')
-      .select('id, handle, avatar_url, bio, is_pro, banned_at, deleted_at, created_at, updated_at')
-      .eq('id', userId)
-      .maybeSingle()
-
-    if (error) throw error
-    return data
-  } catch (error) {
-    logger.error('[supabase/server] getUserProfile 错误:', error)
-    return null
-  }
-}
-
 // 导出类型
 export type { SupabaseClient, User }
