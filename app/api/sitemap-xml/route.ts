@@ -214,7 +214,7 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
         // keep unreleased legacy bot URLs out of a public sitemap.
         .neq('author_id', ARENA_BOT_AUTHOR_ID)
         // Live counter, then recency. The `hot_score` column is no longer written.
-        .order('like_count', { ascending: false })
+        .order('like_count', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false })
         .limit(1000),
       supabase
