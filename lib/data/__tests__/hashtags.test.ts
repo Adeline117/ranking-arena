@@ -128,4 +128,41 @@ describe('getPostsByHashtag', () => {
       p_actor_id: null,
     })
   })
+
+  describe('热门排序', () => {
+    // 数据库按时间倒序返回候选；hot_score 是冻结的旧值，故意与实时互动数相反。
+    const candidates = [
+      { id: 'new-quiet', created_at: '2026-12-10T00:00:00Z', like_count: 0, hot_score: 0 },
+      { id: 'recent-busy', created_at: '2026-12-09T00:00:00Z', like_count: 900, hot_score: 0 },
+      { id: 'old-frozen', created_at: '2026-03-01T00:00:00Z', like_count: 1, hot_score: 9999 },
+    ]
+    const hotClient = () =>
+      queueClient({
+        hashtags: [{ data: { id: 'h1' } }],
+        post_hashtags: [{ data: candidates.map((c) => ({ post_id: c.id })), count: 3 }],
+        posts: [{ data: candidates }],
+        user_profiles: [{ data: [] }],
+      })
+    const ids = (r: { posts: unknown[] }) => r.posts.map((post) => (post as { id: string }).id)
+
+    it('按实时互动数和新鲜度排，冻结的 hot_score 不参与', async () => {
+      const r = await getPostsByHashtag(hotClient().client, 'btc', { sort_by: 'hot_score' })
+      expect(ids(r)).toEqual(['recent-busy', 'new-quiet', 'old-frozen'])
+    })
+
+    it('分页在排好序的候选上切片', async () => {
+      const r = await getPostsByHashtag(hotClient().client, 'btc', {
+        sort_by: 'hot_score',
+        limit: 1,
+        offset: 1,
+      })
+      expect(ids(r)).toEqual(['new-quiet'])
+      expect(r.total).toBe(3)
+    })
+
+    it('按时间排序时保持数据库返回的顺序', async () => {
+      const r = await getPostsByHashtag(hotClient().client, 'btc', { sort_by: 'created_at' })
+      expect(ids(r)).toEqual(['new-quiet', 'recent-busy', 'old-frozen'])
+    })
+  })
 })
