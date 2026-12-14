@@ -587,7 +587,6 @@ export function SettingsContent() {
               setHapticEnabled={h.setHapticEnabled}
               emailDigest={h.emailDigest}
               onEmailDigestChange={h.handleEmailDigestChange}
-              onToast={showToast}
               onToggleSave={h.handleNotificationToggleSave}
             />
           )}
