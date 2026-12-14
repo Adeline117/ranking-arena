@@ -37,6 +37,34 @@ function readAtomicResult(value: unknown): AtomicRequestResult | null {
   }
 }
 
+type ApplicantProfile = { handle: string | null; avatar_url: string | null }
+
+// A reviewer needs to see who is applying, not a bare user id. Only the public
+// profile fields are attached, and only for rows RLS already returned to the
+// caller. A failed lookup leaves `applicant` null rather than failing the list.
+async function withApplicantProfiles<T extends { user_id: string }>(
+  requests: T[]
+): Promise<Array<T & { applicant: ApplicantProfile | null }>> {
+  const userIds = [...new Set(requests.map((row) => row.user_id))]
+  const profileById = new Map<string, ApplicantProfile>()
+  if (userIds.length > 0) {
+    const { data, error } = await getSupabaseAdmin()
+      .from('user_profiles')
+      .select('id, handle, avatar_url')
+      .in('id', userIds)
+    if (error) {
+      logger.error('Join-request applicant profile lookup failed', error)
+    }
+    for (const profile of data ?? []) {
+      profileById.set(profile.id, {
+        handle: profile.handle ?? null,
+        avatar_url: profile.avatar_url ?? null,
+      })
+    }
+  }
+  return requests.map((row) => ({ ...row, applicant: profileById.get(row.user_id) ?? null }))
+}
+
 // The list intentionally runs with the caller JWT, not service_role. The
 // table's RLS policy exposes all rows to group owners/admins and only the
 // caller's own row otherwise.
@@ -84,7 +112,11 @@ export const GET = withAuth(
       return NextResponse.json({ error: 'Failed to load join requests' }, { status: 500 })
     }
 
-    return NextResponse.json({ success: true, requests: data ?? [] })
+    const requests = data ?? []
+    return NextResponse.json({
+      success: true,
+      requests: await withApplicantProfiles(requests),
+    })
   },
   { name: 'group-join-requests-list', rateLimit: 'read' }
 )
