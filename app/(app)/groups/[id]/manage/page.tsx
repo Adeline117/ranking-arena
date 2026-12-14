@@ -33,6 +33,7 @@ import {
 import { useViewerSlotState } from '@/lib/groups/use-viewer-slot-state'
 
 import MemberList from './components/MemberList'
+import JoinRequestsPanel from './components/JoinRequestsPanel'
 import ContentManagement from './components/ContentManagement'
 import GroupSettings from './components/GroupSettings'
 import { MuteModal, NotifyModal } from './components/ManageModals'
@@ -1496,6 +1497,33 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
           </button>
         </Box>
 
+        {activeTab === 'members' && (
+          <JoinRequestsPanel
+            groupId={groupId}
+            canManage={canManage}
+            accessToken={accessToken}
+            userId={userId}
+            language={getLocaleFromLanguage(language)}
+            onApproved={(request) =>
+              setMembers((previous) =>
+                previous.some((member) => member.user_id === request.user_id)
+                  ? previous
+                  : [
+                      ...previous,
+                      {
+                        user_id: request.user_id,
+                        role: 'member',
+                        handle: request.applicant?.handle ?? null,
+                        avatar_url: request.applicant?.avatar_url ?? null,
+                        joined_at: new Date().toISOString(),
+                      },
+                    ]
+              )
+            }
+            showToast={showToast}
+            t={t}
+          />
+        )}
         {activeTab === 'members' && (
           <MemberList
             members={members}
