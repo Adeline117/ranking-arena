@@ -260,29 +260,6 @@ export async function isTraderClaimed(
 }
 
 /**
- * 检查交易员是否已认证
- */
-export async function isTraderVerified(
-  supabase: SupabaseClient,
-  traderId: string,
-  source: string
-): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('verified_traders')
-    .select('id')
-    .eq('trader_id', traderId)
-    .eq('source', source)
-    .maybeSingle()
-
-  if (error) {
-    logger.error('[trader-claims] 检查认证状态失败:', error)
-    throw error
-  }
-
-  return !!data
-}
-
-/**
  * 获取交易员的认证信息
  */
 export async function getVerifiedTrader(
@@ -329,73 +306,6 @@ export async function getUserClaimForTrader(
   }
 
   return data
-}
-
-/**
- * 获取用户的认证交易员资料
- */
-export async function getUserVerifiedTrader(
-  supabase: SupabaseClient,
-  userId: string
-): Promise<VerifiedTrader | null> {
-  const { data, error } = await supabase
-    .from('verified_traders')
-    .select(VERIFIED_TRADER_FIELDS)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: true })
-    .limit(1)
-
-  if (error) {
-    throw error
-  }
-
-  return data?.[0] ?? null
-}
-
-/**
- * Get all verified traders for a user (multi-account support)
- */
-export async function getUserVerifiedTraders(
-  supabase: SupabaseClient,
-  userId: string
-): Promise<VerifiedTrader[]> {
-  const { data, error } = await supabase
-    .from('verified_traders')
-    .select(VERIFIED_TRADER_FIELDS)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: true })
-
-  if (error) {
-    throw error
-  }
-
-  return data || []
-}
-
-/**
- * 获取待审核的认领申请（管理员）
- */
-export async function getPendingClaims(
-  supabase: SupabaseClient,
-  options: { limit?: number; offset?: number } = {}
-): Promise<TraderClaim[]> {
-  const { limit = 50, offset = 0 } = options
-
-  const { data, error } = await supabase
-    .from('trader_claims')
-    .select(CLAIM_FIELDS)
-    // 'reviewing' = verification passed, awaiting the owner's manual approval
-    // (the post-2026-07-09 submit path); 'pending' kept for legacy rows.
-    .in('status', ['pending', 'reviewing'])
-    .order('created_at', { ascending: true })
-    .range(offset, offset + limit - 1)
-
-  if (error) {
-    logger.error('[trader-claims] 获取待审核申请失败:', error)
-    throw error
-  }
-
-  return data || []
 }
 
 // ============================================
@@ -521,34 +431,6 @@ export async function activateClaim(
   return parseActivation(data, claimId)
 }
 
-/**
- * 更新认证交易员资料
- */
-export type VerifiedTraderLinks = Pick<
-  VerifiedTrader,
-  'avatar_url' | 'twitter_url' | 'telegram_url' | 'discord_url' | 'website_url'
->
-
-/** Currently stored link fields of the caller's own verified profile, or null. */
-export async function getVerifiedTraderLinks(
-  supabase: SupabaseClient,
-  userId: string,
-  identity: VerifiedTraderIdentity
-): Promise<VerifiedTraderLinks | null> {
-  const { data, error } = await supabase
-    .from('verified_traders')
-    .select('avatar_url, twitter_url, telegram_url, discord_url, website_url')
-    .eq('user_id', userId)
-    .eq('trader_id', identity.trader_id)
-    .eq('source', identity.source)
-    .maybeSingle()
-  if (error) {
-    logger.error('[trader-claims] 读取认证资料链接失败:', error)
-    throw error
-  }
-  return (data as VerifiedTraderLinks | null) ?? null
-}
-
 export async function updateVerifiedTrader(
   supabase: SupabaseClient,
   userId: string,
@@ -593,22 +475,4 @@ export async function updateVerifiedTrader(
   }
 
   return data
-}
-
-/**
- * 取消认领申请
- */
-export async function cancelClaim(
-  supabase: SupabaseClient,
-  claimId: string,
-  userId: string
-): Promise<void> {
-  const { error } = await supabase.rpc('cancel_trader_claim_v2', {
-    p_claim_id: claimId,
-    p_user_id: userId,
-  })
-
-  if (error) {
-    throw error
-  }
 }
