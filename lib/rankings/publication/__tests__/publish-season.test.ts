@@ -715,7 +715,11 @@ describe('publishLeaderboardSeason gate', () => {
       expect(
         snapshot.calls.filter((text) => text.includes('arena_score_inputs_publish_bundle_segment'))
       ).toHaveLength(4)
-      expect(logs.some((line) => /stage=read_segments segments=1 calls=3/.test(line))).toBe(true)
+      expect(
+        logs.some((line) =>
+          /stage=read_segments segments=1 calls=3 query_ms=\d+ call_ms=\d+,\d+,\d+$/.test(line)
+        )
+      ).toBe(true)
     })
 
     it('reads in one call inside the transaction while 20261130113729 is not installed', async () => {
