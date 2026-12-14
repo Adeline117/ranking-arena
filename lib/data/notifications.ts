@@ -137,18 +137,6 @@ export async function getUserNotificationsWithCount(
 }
 
 /**
- * 获取用户通知列表（兼容旧调用方，内部使用 RPC）
- */
-export async function getUserNotifications(
-  supabase: SupabaseClient,
-  userId: string,
-  options: NotificationListOptions = {}
-): Promise<Notification[]> {
-  const { notifications } = await getUserNotificationsWithCount(supabase, userId, options)
-  return notifications
-}
-
-/**
  * 获取未读通知数量
  */
 export async function getUnreadNotificationCount(
@@ -390,24 +378,6 @@ export async function deleteNotification(
 
   if (error) {
     logger.error('[notifications] 删除通知失败:', error)
-    throw error
-  }
-}
-
-/**
- * 清空已读通知
- */
-export async function clearReadNotifications(
-  supabase: SupabaseClient,
-  userId: string
-): Promise<void> {
-  const { error } = await supabase
-    .from('notifications')
-    .delete()
-    .eq('user_id', userId)
-    .eq('read', true)
-
-  if (error) {
     throw error
   }
 }

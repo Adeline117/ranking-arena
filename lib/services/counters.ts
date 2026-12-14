@@ -37,30 +37,3 @@ export function updateCount<Name extends CounterRpcName>(
     context
   )
 }
-
-/**
- * 需要等待结果的计数器更新（用于需要返回新计数的场景）。
- * 仅在 API 响应需要返回新计数时使用。
- */
-export async function updateCountSync<Name extends CounterRpcName>(
-  supabase: SupabaseClient<Database>,
-  rpcName: Name,
-  params: CounterRpcArgs<Name>,
-  context: string
-): Promise<number | null> {
-  const { data, error } = await supabase.rpc(rpcName, params).maybeSingle()
-
-  if (error) {
-    const { logger } = await import('@/lib/logger')
-    logger.warn(`[counters] ${context} failed:`, error.message)
-    return null
-  }
-
-  // RPC functions return the new count in various column names
-  if (data && typeof data === 'object') {
-    const values = Object.values(data as Record<string, unknown>)
-    const numVal = values.find((v) => typeof v === 'number')
-    return (numVal as number) ?? null
-  }
-  return typeof data === 'number' ? data : null
-}
