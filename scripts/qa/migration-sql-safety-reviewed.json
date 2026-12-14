@@ -68,5 +68,12 @@
     "review": "Reviewed 2026-12-13 by the author for the PR (#1067, owner decision 2026-12-05 on #719: Bitget bots rank on 7D and 30D): the one DROP CONSTRAINT removes sources_active_bitget_bots_canonical_board_contract on arena.sources, which the same transaction immediately re-adds under the same name and validates. The new definition is the 20261111134210 definition with one change: timeframes_derived may be {} or {7} instead of {} only; every other pinned field is identical. Preflight requires the two canonical bots sources; postflight requires the constraint validated; the PG17 proof installs the old constraint verbatim, shows {7} refused before and {} / {7} accepted and {90}, {30}, {7,90}, {7,30} refused after.",
     "rule": "drop",
     "sha256": "3febd661804c2dc7dd177a1900b439a97a31c4f96898d04e468869821ca7c565"
+  },
+  {
+    "count": 1,
+    "path": "supabase/migrations/20261214003134_promote_gtrade_rank_serving.sql",
+    "review": "Reviewed 2026-12-14 by the author for the PR (#1098, owner decision on #708 comment 7431044318: gtrade may rank on the ROI Arena computes). The single match is ON COMMIT DROP on a session-local temporary table (gtrade_promotion_serving_before) used by the serving-continuity postflight. The migration drops no constraint, column, index, table or function; it updates one arena.sources row (serving_mode and meta) and inserts publication isolation rows. PG17 proof qa:gtrade-rank-promotion-pg17 covers the pass, rollback and every refusal.",
+    "rule": "drop",
+    "sha256": "a9084de29d8fa446e8a6d062427861a7dcc84c582df8b0f6973b09946901cffd"
   }
 ]

@@ -1126,6 +1126,19 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # trigger or caller changes, nothing 192134 guards. Dry-run the 90D segments
 # in a rolled-back transaction first: same md5 per segment, total time back
 # near the pre-#1065 level.
+# 20261214003134 promotes gtrade from shadow to serving (#1098, owner decision
+# on #708: Arena computes the capital basis and ranks on the resulting ROI).
+# It flips serving_mode and, in the same REPEATABLE READ transaction, refuses
+# unless the publisher's own score bundle (narrowed to gtrade) grades every
+# window passed and trust_bound with matching score rows of which at least
+# half carry an attested roi_pct; every season whose head does not list gtrade
+# gets an awaiting_first_publication isolation row, and the postflight refuses
+# if any season would stop serving. It needs 20261204215228 (the profile
+# capture contract), 20261204221302 (roi_basis) and 20261203111529 (the
+# bundle), a full profile cycle of the worker release that carries the gtrade
+# contract, and the scoring/website release of #1073 (the basis label).
+# Drops no constraint, takes no lock on public.leaderboard_ranks, adds no
+# trigger, touches nothing 192134 guards and leaves bitfinex in shadow.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1235,6 +1248,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261212203429_publication_score_rows_copier_count_window_carry.sql
   20261212213409_bitget_bots_derived_7d_window.sql
   20261213001647_publication_score_rows_copier_carry_guarded.sql
+  20261214003134_promote_gtrade_rank_serving.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
