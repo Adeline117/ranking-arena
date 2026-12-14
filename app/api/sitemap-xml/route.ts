@@ -213,7 +213,9 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
         // This route uses service credentials, so it must not rely on RLS to
         // keep unreleased legacy bot URLs out of a public sitemap.
         .neq('author_id', ARENA_BOT_AUTHOR_ID)
-        .order('hot_score', { ascending: false })
+        // Live counter, then recency. The `hot_score` column is no longer written.
+        .order('like_count', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(1000),
       supabase
         .from('groups')
