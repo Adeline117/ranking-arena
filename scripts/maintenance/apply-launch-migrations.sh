@@ -1126,6 +1126,15 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # trigger or caller changes, nothing 192134 guards. Dry-run the 90D segments
 # in a rolled-back transaction first: same md5 per segment, total time back
 # near the pre-#1065 level.
+# 20261214024656 makes the derived headline proof lookup of
+# arena.publication_score_rows_segment_json read the entry evidence first, by
+# primary key, only for a derived board (#1120: on native boards the lookup
+# still fetched every profile attempt/outcome of the trader, about 45% of the
+# cold reads of the scoring read). Byte-identical output (PG17 proof); its
+# preflight pins the 20261213001647 body (66aaeab1). After it, none of
+# 20261130113729, 20261212203429, 20261213001647 may be replayed. No table,
+# index, trigger or caller changes, nothing 192134 guards. Dry-run the 90D
+# segments in a rolled-back transaction first: same md5 per segment.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1235,6 +1244,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261212203429_publication_score_rows_copier_count_window_carry.sql
   20261212213409_bitget_bots_derived_7d_window.sql
   20261213001647_publication_score_rows_copier_carry_guarded.sql
+  20261214024656_publication_score_rows_derived_proof_native_gate.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
