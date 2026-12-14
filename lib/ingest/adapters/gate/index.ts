@@ -173,12 +173,16 @@ function cfdListUrl(src: SourceRow, tf: RankingTimeframe, pageIndex: number): st
 
 /** Upstream page meta: rows counted before parser validation; board population as reported.
  *  The futures board answers data.list, the TradFi (CFD) board data.lists. */
-function gateLeaderboardMeta(collection: 'list' | 'lists') {
+function gateLeaderboardMeta(collection: 'list' | 'lists', pageSize: number) {
   return collectionMeta({
     label: 'gate',
     assertSuccess: requireEnvelopeValue('gate', ['code'], [0]),
     list: ['data', collection],
     total: ['data', 'totalcount'],
+    // A board whose total is an exact multiple of the page size ends on a
+    // full page; the next page is answered with a success envelope and no
+    // row array (worker log 2026-12-12/13: 8 captures failed on it, #1085).
+    noRowArrayPastReportedEnd: { pageSize },
     // data.pagecount is not read: it is ceil(totalcount / pagesize), so it
     // moves whenever the drifting total crosses a page boundary (five of the
     // eight production manifests of #944 reported two page counts) and says
@@ -254,7 +258,7 @@ const gateAdapter: SourceAdapter = {
         }),
         publicRequest: GATE_LIST_PUBLIC_REQUEST,
         pageBinding: { location: 'query', key: 'page' },
-        extractMeta: gateLeaderboardMeta(board === 'cfd' ? 'lists' : 'list'),
+        extractMeta: gateLeaderboardMeta(board === 'cfd' ? 'lists' : 'list', pageSize),
         exhaustion:
           board === 'cfd' ? GATE_CFD_LEADERBOARD_EXHAUSTION : GATE_FUTURES_LEADERBOARD_EXHAUSTION,
         pageSize,

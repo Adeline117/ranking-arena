@@ -982,7 +982,10 @@ function exhaustionPageFacts(
   payload: unknown,
   rowCount: number
 ): ExhaustionPageFacts {
-  const list = exhaustionPayloadPath(payload, declaration.list_path)
+  const declared = exhaustionPayloadPath(payload, declaration.list_path)
+  // A page the adapter's page meta judged empty may carry no row array at all
+  // (gate past its reported total, #1085): it holds no rows and no keys.
+  const list = rowCount === 0 && (declared === null || declared === undefined) ? [] : declared
   if (!Array.isArray(list) || list.length !== rowCount) {
     throw new TypeError(
       `[ingest] exhausted capture row array ${declaration.list_path.join('.') || '(payload root)'} must hold the page rows`
