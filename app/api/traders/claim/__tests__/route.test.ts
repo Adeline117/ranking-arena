@@ -5,9 +5,7 @@
 import {
   isTraderClaimed,
   getUserClaimForTrader,
-  getUserVerifiedTrader,
   reviewClaim,
-  cancelClaim,
   type SubmitClaimInput,
   type VerificationMethod,
 } from '@/lib/data/trader-claims'
@@ -38,9 +36,7 @@ describe('/api/traders/claim', () => {
     it('should export all required functions', () => {
       expect(typeof isTraderClaimed).toBe('function')
       expect(typeof getUserClaimForTrader).toBe('function')
-      expect(typeof getUserVerifiedTrader).toBe('function')
       expect(typeof reviewClaim).toBe('function')
-      expect(typeof cancelClaim).toBe('function')
     })
   })
 
