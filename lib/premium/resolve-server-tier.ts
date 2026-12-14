@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import type { SubscriptionTier } from '@/lib/types/premium'
+import { isExpiredLocalGrant, profileGrantsPro } from './local-grant-expiry'
 
 export type ServerTierResult =
   | { ok: true; tier: SubscriptionTier }
@@ -11,7 +12,8 @@ export type ServerTierResult =
  *
  * Mirrors GET /api/subscription, which the client uses to decide whether to
  * show Pro UI: an active/trialing subscription row wins, otherwise a Pro
- * grant stored only on the profile (NFT / admin) counts. A read failure is
+ * grant stored only on the profile (NFT / admin) counts. A local (non-Stripe)
+ * grant row stops counting once its own period has ended. A read failure is
  * reported as such — never as "free", which would 403 a paying user.
  */
 export async function resolveServerTier(
@@ -20,7 +22,7 @@ export async function resolveServerTier(
 ): Promise<ServerTierResult> {
   const { data: subscription, error: subscriptionError } = await supabase
     .from('subscriptions')
-    .select('tier')
+    .select('tier, plan, stripe_subscription_id, stripe_customer_id, current_period_end')
     .eq('user_id', userId)
     .in('status', ['active', 'trialing'])
     .maybeSingle()
@@ -31,7 +33,8 @@ export async function resolveServerTier(
     })
     return { ok: false, reason: 'lookup_failed' }
   }
-  if (subscription) {
+  const afterExpiredLocalGrant = isExpiredLocalGrant(subscription)
+  if (subscription && !afterExpiredLocalGrant) {
     // 'elite' is a legacy paid tier; every paid tier maps to Pro access.
     const paid = subscription.tier === 'pro' || subscription.tier === 'elite'
     return { ok: true, tier: paid ? 'pro' : 'free' }
@@ -39,12 +42,15 @@ export async function resolveServerTier(
 
   const { data: profile, error: profileError } = await supabase
     .from('user_profiles')
-    .select('subscription_tier')
+    .select('subscription_tier, pro_plan')
     .eq('id', userId)
     .maybeSingle()
   if (profileError) {
     logger.error('Tier lookup failed (user_profiles)', { userId, error: profileError.message })
     return { ok: false, reason: 'lookup_failed' }
   }
-  return { ok: true, tier: profile?.subscription_tier === 'pro' ? 'pro' : 'free' }
+  return {
+    ok: true,
+    tier: profileGrantsPro(profile, { afterExpiredLocalGrant }) ? 'pro' : 'free',
+  }
 }

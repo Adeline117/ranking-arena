@@ -57,4 +57,67 @@ describe('resolveServerTier', () => {
       reason: 'lookup_failed',
     })
   })
+
+  describe('local (non-Stripe) grants', () => {
+    const expiredGrant = {
+      tier: 'pro',
+      plan: 'referral_grant',
+      stripe_subscription_id: null,
+      stripe_customer_id: null,
+      current_period_end: '2020-01-01T00:00:00Z',
+    }
+
+    it('is free once the grant period has ended, despite the leftover profile flag', async () => {
+      const { supabase } = client({
+        subscriptions: { data: expiredGrant, error: null },
+        user_profiles: { data: { subscription_tier: 'pro', pro_plan: null }, error: null },
+      })
+
+      await expect(resolveServerTier(supabase, 'user-1')).resolves.toEqual({
+        ok: true,
+        tier: 'free',
+      })
+    })
+
+    it('keeps a lifetime member Pro after an expired grant', async () => {
+      const { supabase } = client({
+        subscriptions: { data: expiredGrant, error: null },
+        user_profiles: { data: { subscription_tier: 'pro', pro_plan: 'lifetime' }, error: null },
+      })
+
+      await expect(resolveServerTier(supabase, 'user-1')).resolves.toEqual({
+        ok: true,
+        tier: 'pro',
+      })
+    })
+
+    it('is Pro while the grant period is still running', async () => {
+      const { supabase, from } = client({
+        subscriptions: {
+          data: { ...expiredGrant, current_period_end: '2999-01-01T00:00:00Z' },
+          error: null,
+        },
+      })
+
+      await expect(resolveServerTier(supabase, 'user-1')).resolves.toEqual({
+        ok: true,
+        tier: 'pro',
+      })
+      expect(from).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not expire a Stripe subscription that is past its period end', async () => {
+      const { supabase } = client({
+        subscriptions: {
+          data: { ...expiredGrant, plan: 'monthly', stripe_subscription_id: 'sub_1' },
+          error: null,
+        },
+      })
+
+      await expect(resolveServerTier(supabase, 'user-1')).resolves.toEqual({
+        ok: true,
+        tier: 'pro',
+      })
+    })
+  })
 })

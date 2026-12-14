@@ -8,6 +8,7 @@ import { withAuth } from '@/lib/api/middleware'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { UserSubscription } from '@/lib/premium'
 import { createLogger } from '@/lib/utils/logger'
+import { isExpiredLocalGrant, profileGrantsPro } from '@/lib/premium/local-grant-expiry'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,7 @@ export const GET = withAuth(
       supabase
         .from('subscriptions')
         .select(
-          'user_id, tier, status, plan, created_at, current_period_start, current_period_end, cancel_at_period_end, stripe_subscription_id, api_calls_today, comparison_reports_this_month, exports_this_month'
+          'user_id, tier, status, plan, created_at, current_period_start, current_period_end, cancel_at_period_end, stripe_subscription_id, stripe_customer_id, api_calls_today, comparison_reports_this_month, exports_this_month'
         )
         .eq('user_id', user.id)
         .in('status', ['active', 'trialing'])
@@ -37,7 +38,6 @@ export const GET = withAuth(
         .eq('user_id', user.id),
     ])
 
-    const subscription = subResult.data
     if (subResult.error) {
       // Do not answer "free" on a read failure: that silently downgrades a
       // paying user. Every client caller falls back to its own direct read on
@@ -49,6 +49,11 @@ export const GET = withAuth(
       )
     }
 
+    // A local (non-Stripe) grant whose period has ended no longer counts; it
+    // is handled exactly like "no subscription row" below.
+    const afterExpiredLocalGrant = isExpiredLocalGrant(subResult.data)
+    const subscription = afterExpiredLocalGrant ? null : subResult.data
+
     const currentFollows = followsResult.count || 0
     const currentCustomRankings = 0
 
@@ -57,11 +62,11 @@ export const GET = withAuth(
     if (!subscription) {
       const { data: profile } = await supabase
         .from('user_profiles')
-        .select('subscription_tier')
+        .select('subscription_tier, pro_plan')
         .eq('id', user.id)
         .maybeSingle()
 
-      if (profile?.subscription_tier === 'pro') {
+      if (profileGrantsPro(profile, { afterExpiredLocalGrant })) {
         tier = 'pro'
         logger.warn('User has pro tier in profile but no active subscription record', {
           userId: user.id,

@@ -100,6 +100,28 @@ describe('GET /api/subscription', () => {
     expect(body.subscription.tier).toBe('pro')
   })
 
+  it('reports free once a local grant has ended, despite the leftover profile flag', async () => {
+    subscriptionResult = {
+      data: {
+        user_id: 'user-1',
+        tier: 'pro',
+        status: 'active',
+        plan: 'referral_grant',
+        current_period_end: '2020-01-01T00:00:00.000Z',
+        stripe_subscription_id: null,
+        stripe_customer_id: null,
+      },
+      error: null,
+    }
+    profileResult = { data: { subscription_tier: 'pro', pro_plan: null }, error: null }
+
+    const { response, body } = await call()
+
+    expect(response.status).toBe(200)
+    expect(body.subscription.tier).toBe('free')
+    expect(response.headers.get('Set-Cookie')).toContain('arena_tier=free')
+  })
+
   it('fails with 503 instead of downgrading a user when the subscription read errors', async () => {
     subscriptionResult = { data: null, error: { message: 'connection reset' } }
 
