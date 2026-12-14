@@ -73,10 +73,10 @@ describe('toobit parseLeaderboardSeries (leaderTradeProfit → roi)', () => {
   })
 })
 
-describe('xt parseLeaderboardSeries (chart → pnl)', () => {
-  it('decodes cumulative-income chart, dropping the epoch-0 seed', () => {
+describe('xt parseLeaderboardSeries (chart → roi)', () => {
+  it('decodes the cumulative-ROI chart, dropping the epoch-0 seed', () => {
     const map = parseXtLeaderboardSeries(fixture('xt', 'leaderboard-fut-30.json'), ctx, 30)
-    assertWellFormed(map, 30, ['pnl'], true)
+    assertWellFormed(map, 30, ['roi'], true)
     // epoch-0 placeholder must never leak into points
     for (const blocks of map.values())
       for (const b of blocks)
