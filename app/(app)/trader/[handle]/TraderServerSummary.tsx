@@ -21,6 +21,8 @@ import { formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { formatVerifiedPnl, parsePnlCurrency } from '@/lib/utils/pnl-currency'
 import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
+import RoiBasisQualifier from '@/app/components/ui/RoiBasisQualifier'
+import { publishedRoiBasis, type RoiBasis } from '@/lib/utils/roi-basis'
 import { formatRankOnBoard } from '@/lib/rankings/rank-board'
 
 export interface TraderSummaryMetrics {
@@ -29,6 +31,8 @@ export interface TraderSummaryMetrics {
   rankBoard?: string | null
   arenaScore?: number | null
   roi?: number | null
+  /** #1033: published basis of an Arena-computed `roi`; absent = the exchange's own. */
+  roiBasis?: string | null
   pnl?: number | null
   /** #802: verified settlement currency of `pnl`; without one no PnL row. */
   pnlCurrency?: string | null
@@ -52,6 +56,8 @@ export interface TraderSummaryRow {
   tone?: 'positive' | 'negative'
   /** Win-rate row only: the value is not a per-trade rate. */
   winRateBasis?: WinRateBasis
+  /** ROI row only: Arena computed the value on this basis. */
+  roiBasis?: RoiBasis
 }
 
 const finite = (value: number | null | undefined): value is number =>
@@ -80,11 +86,13 @@ export function buildTraderSummaryRows(
     rows.push({ key: 'score', label: t('arenaScore'), value: formatScoreWhole(metrics.arenaScore) })
   }
   if (finite(metrics.roi)) {
+    const roiBasis = publishedRoiBasis(metrics.roi, metrics.roiBasis)
     rows.push({
       key: 'roi',
       label: t('roi'),
       value: formatROI(metrics.roi),
       tone: signTone(metrics.roi),
+      ...(roiBasis ? { roiBasis } : {}),
     })
   }
   // #802: a PnL whose unit is not verified is absent, never labelled "$".
@@ -255,6 +263,7 @@ export default function TraderServerSummary({
                   >
                     {row.label}
                     <WinRateBasisQualifier basis={row.winRateBasis} t={t} />
+                    <RoiBasisQualifier basis={row.roiBasis} t={t} />
                   </dt>
                   <dd
                     style={{

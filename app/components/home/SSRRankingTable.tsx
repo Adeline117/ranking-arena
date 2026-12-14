@@ -19,6 +19,8 @@ import {
 } from '@/lib/utils/format'
 import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
 import Metric from '@/app/components/ui/Metric'
+import RoiBasisQualifier from '@/app/components/ui/RoiBasisQualifier'
+import { publishedRoiBasis } from '@/lib/utils/roi-basis'
 import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
 import ScoreMiniBar from '@/app/components/ranking/ScoreMiniBar'
 import { getStaticTranslation } from '@/lib/i18n/server'
@@ -105,6 +107,7 @@ export default async function SSRRankingTable({ traders }: Props) {
         {traders.map((trader) => {
           const rank = trader.rank
           const roi = trader.roi != null && Number.isFinite(trader.roi) ? trader.roi : null
+          const roiBasis = publishedRoiBasis(roi, trader.roi_basis)
           // Idle-window rows were not scored: no score, and the label says why.
           const isIdleWindow = trader.idle_window === true
           const score =
@@ -220,8 +223,12 @@ export default async function SSRRankingTable({ traders }: Props) {
                 )}
               </div>
 
-              <div className="ssr-roi-cell mrow-m mrow-m-roi">
+              {/* #1033: an Arena-computed ROI is labelled before hydration too. */}
+              <div
+                className={`ssr-roi-cell mrow-m mrow-m-roi${roiBasis !== null ? ' mrow-m-stacked' : ''}`}
+              >
                 <Metric value={roi} format="roi" size="md" showArrow as="span" />
+                <RoiBasisQualifier basis={roiBasis} t={t} short />
               </div>
 
               <div className="ssr-supporting-metrics">
