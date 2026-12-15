@@ -53,8 +53,8 @@ import {
   boardMembership,
   boardReadComplete,
   boardRequestGapMs,
-  boardRowStats,
   boardWindowSupported,
+  classifyBoardTrader,
   classifyFetchError,
   classifyTrader,
   executionOrder,
@@ -597,7 +597,8 @@ async function main(): Promise<void> {
 
   // 2a. Board mode: one exchange board per source × window, joined on trader
   //     id. A board has no daily series, so no gap here is ever "explained by
-  //     the exchange series": classifyTrader gets no histories.
+  //     the exchange series"; a large gap on a row older than
+  //     BOARD_TIMING_MAX_AGE_MINUTES is left undetermined (classifyBoardTrader).
   for (const [index, combo] of combos.entries()) {
     if (!combo.published) continue
     const { entry, window, published } = combo
@@ -659,15 +660,18 @@ async function main(): Promise<void> {
       continue
     }
     const alignment = alignBoards(published, board.rows)
-    resultsByCombo[index] = alignment.pairs.map((pair) => ({
-      trader_key: pair.published.trader_key,
-      board_position: pair.published.board_position,
-      rank: pair.published.rank,
-      age_hours: ageHours(pair.published.updated_at, board.readAt),
-      updated_at: pair.published.updated_at,
-      exchange_read_at: board.readAt,
-      fields: classifyTrader(pair.published, boardRowStats(pair.exchange)),
-    }))
+    resultsByCombo[index] = alignment.pairs.map((pair) => {
+      const age = ageHours(pair.published.updated_at, board.readAt)
+      return {
+        trader_key: pair.published.trader_key,
+        board_position: pair.published.board_position,
+        rank: pair.published.rank,
+        age_hours: age,
+        updated_at: pair.published.updated_at,
+        exchange_read_at: board.readAt,
+        fields: classifyBoardTrader(pair.published, pair.exchange, age),
+      }
+    })
     boardByCombo.set(
       index,
       boardMembership(alignment, {

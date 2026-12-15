@@ -612,6 +612,45 @@ export function classifyTrader(published, exchangeStats, histories = {}) {
   )
 }
 
+/**
+ * Board mode only: how old a published row may be for a large gap to be
+ * called a mismatch, in minutes.
+ *
+ * A board row is one number with no history: unlike a profile, it carries no
+ * daily series to show whether the exchange passed through our value since we
+ * read it. An exchange board is refreshed on the order of minutes, and one
+ * closed position moves ROI and PnL by any amount, sign included (htx_futures
+ * 90D, 2026-12-15: a run of accounts closed positions within 2.5 hours of our
+ * read; win rate was exactly one winning trade higher, drawdown equal). So
+ * past this age a large gap cannot be told from elapsed time, and it is
+ * neither agreement nor disagreement.
+ */
+export const BOARD_TIMING_MAX_AGE_MINUTES = 30
+
+/** Mismatch kinds that elapsed time can produce. A ×100 unit error is not one
+ *  of them: it is the error this tool exists to find and is never excused. */
+const TIMING_KINDS = new Set(['sign', 'magnitude', 'large_gap'])
+
+/**
+ * All four fields of one trader in board mode: `classifyTrader` unchanged (no
+ * series, same tolerances), then every sign / magnitude / large-gap mismatch
+ * on a published row older than BOARD_TIMING_MAX_AGE_MINUTES (or of unknown
+ * age) becomes `timing_undetermined`, keeping the would-be kind in `gap_kind`.
+ * Match and drift are untouched; a row within the age limit is judged as in
+ * profile mode.
+ */
+export function classifyBoardTrader(published, boardRow, ageHoursValue) {
+  const fields = classifyTrader(published, boardRowStats(boardRow))
+  const age = toNumber(ageHoursValue)
+  if (age !== null && age * 60 <= BOARD_TIMING_MAX_AGE_MINUTES) return fields
+  for (const [field, outcome] of Object.entries(fields)) {
+    if (outcome.status !== 'mismatch' || !TIMING_KINDS.has(outcome.kind)) continue
+    const { kind, ...rest } = outcome
+    fields[field] = { ...rest, status: 'timing_undetermined', gap_kind: kind }
+  }
+  return fields
+}
+
 export function ageHours(updatedAt, nowIso) {
   const then = Date.parse(updatedAt ?? '')
   const now = Date.parse(nowIso ?? '')
@@ -665,7 +704,8 @@ export function classifyFetchError(error) {
 
 // ── Tabulation ──────────────────────────────────────────────────────────────
 
-const SEVERITY = { match: 0, drift: 1, mismatch: 2 }
+// timing_undetermined exists in board mode only (classifyBoardTrader).
+const SEVERITY = { match: 0, drift: 1, timing_undetermined: 2, mismatch: 3 }
 
 /** Worst of the headline fields (roi, pnl) that both sides have. */
 export function traderVerdict(fields) {
@@ -717,11 +757,19 @@ export function summariseCombo(platform, window, results, { mode = 'profile', bo
     match: 0,
     drift: 0,
     mismatch: 0,
+    // Board mode: traders whose worst headline field is a gap too old to
+    // judge. Counted apart: not in `compared`, not agreement, not mismatch.
+    ...(mode === 'board' ? { timing_undetermined: 0 } : {}),
     missing: 0,
     unverified: 0,
     not_attempted: 0,
     unverified_reasons: {},
-    fields: Object.fromEntries(FIELDS.map((field) => [field, emptyFieldCounts()])),
+    fields: Object.fromEntries(
+      FIELDS.map((field) => [
+        field,
+        { ...emptyFieldCounts(), ...(mode === 'board' ? { timing_undetermined: 0 } : {}) },
+      ])
+    ),
     worst: [],
   }
   for (const result of results) {
@@ -737,6 +785,7 @@ export function summariseCombo(platform, window, results, { mode = 'profile', bo
     }
     const verdict = traderVerdict(result.fields)
     if (verdict === 'missing') summary.missing += 1
+    else if (verdict === 'timing_undetermined') summary.timing_undetermined += 1
     else {
       summary.compared += 1
       summary[verdict] += 1
@@ -749,7 +798,7 @@ export function summariseCombo(platform, window, results, { mode = 'profile', bo
         counts[outcome.status] += 1
         continue
       }
-      counts.compared += 1
+      if (outcome.status !== 'timing_undetermined') counts.compared += 1
       counts[outcome.status] += 1
       if (outcome.explained_by === 'exchange_series') counts.drift_explained_by_series += 1
       if (outcome.status !== 'match') {
@@ -758,7 +807,7 @@ export function summariseCombo(platform, window, results, { mode = 'profile', bo
           board_position: result.board_position,
           field,
           status: outcome.status,
-          kind: outcome.kind ?? null,
+          kind: outcome.kind ?? outcome.gap_kind ?? null,
           explained_by: outcome.explained_by ?? null,
           ours: outcome.ours,
           exchange: outcome.exchange,
@@ -819,7 +868,7 @@ function renderBoardSection(summaries) {
   lines.push('### 整榜比对（取交易所榜单，按交易员 id 与公开榜对齐）')
   lines.push('')
   lines.push(
-    '下表的「抽样」是两边榜上都有的交易员数，逐人全比，不抽样。「仅公开榜」只有在交易所榜读完时才是数字，「仅交易所榜」只有在公开榜读完时才是数字；这时它们是榜单成员变动，不算不一致。对侧没读完时写「未知（未读完）」：没读到的人和真正不在榜上的人分不开。整榜模式没有交易所的日序列，所以不存在「被交易所序列解释的漂移」，漂移只按容差判定。这张表的比率不与逐人详情模式的合并。'
+    '两边榜上都有的交易员逐人全比，不抽样。「仅公开榜」只有在交易所榜读完时才是数字，「仅交易所榜」只有在公开榜读完时才是数字；这时它们是榜单成员变动，不算不一致。对侧没读完时写「未知（未读完）」：没读到的人和真正不在榜上的人分不开。整榜模式没有交易所的日序列，所以不存在「被交易所序列解释的漂移」，漂移只按容差判定。这张表的比率不与逐人详情模式的合并。'
   )
   lines.push('')
   lines.push(
@@ -838,9 +887,22 @@ function renderBoardSection(summaries) {
     )
   }
   lines.push('')
-  lines.push(COMBO_HEADER)
-  lines.push(COMBO_RULE)
-  for (const s of summaries) lines.push(comboRow(s))
+  lines.push(
+    `「时间差未判定」：公开行比交易所读数早 ${BOARD_TIMING_MAX_AGE_MINUTES} 分钟以上（或数据龄未知），且差距大到本该判不一致（符号相反、数量级不同、差距大）。榜单没有日序列可以解释这段时间里的变化，所以这类不计入已比对，既不算一致也不算不一致。单位差 100 倍不受此规则影响，仍判不一致。`
+  )
+  lines.push('')
+  lines.push(
+    '| 来源 | 周期 | 两边都有 | 已比对 | 一致 | 漂移 | 不一致 | 时间差未判定 | 一侧缺值 | 未能核对 | 预算内未读 | 收益率 一致/漂移/不一致/时间差未判定 | 盈亏 一致/漂移/不一致/时间差未判定 |'
+  )
+  lines.push(
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |'
+  )
+  const cell = (f) => `${f.match} / ${f.drift} / ${f.mismatch} / ${f.timing_undetermined ?? 0}`
+  for (const s of summaries) {
+    lines.push(
+      `| ${s.platform} | ${s.window} | ${s.board ? s.board.on_both : '—'} | ${s.compared} | ${s.match} | ${s.drift} | ${s.mismatch} | ${s.timing_undetermined ?? 0} | ${s.missing} | ${s.unverified} | ${s.not_attempted} | ${cell(s.fields.roi)} | ${cell(s.fields.pnl)} |`
+    )
+  }
   lines.push('')
   return lines
 }
@@ -888,11 +950,13 @@ export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
     for (const w of s.worst.slice(0, worstPerCombo)) {
       listed += 1
       const verdict =
-        w.status === 'mismatch'
-          ? `不一致：${KIND_LABEL[w.kind] ?? w.kind}`
-          : w.explained_by === 'exchange_series'
-            ? '漂移（交易所自身序列近期经过此值）'
-            : '漂移'
+        w.status === 'timing_undetermined'
+          ? `时间差未判定（${KIND_LABEL[w.kind] ?? w.kind}）`
+          : w.status === 'mismatch'
+            ? `不一致：${KIND_LABEL[w.kind] ?? w.kind}`
+            : w.explained_by === 'exchange_series'
+              ? '漂移（交易所自身序列近期经过此值）'
+              : '漂移'
       lines.push(
         `| ${s.platform} | ${s.window} | \`${w.trader_key}\` | ${w.board_position} | ${FIELD_LABEL[w.field]} | ${verdict} | ${formatNumber(w.ours)} | ${formatNumber(w.exchange)} | ${(w.rel * 100).toFixed(1)}% | ${w.age_hours ?? '—'} |`
       )

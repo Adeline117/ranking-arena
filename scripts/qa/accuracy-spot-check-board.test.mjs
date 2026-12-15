@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   BOARD_SOURCE_GAP_MS,
+  BOARD_TIMING_MAX_AGE_MINUTES,
   PLATFORM_CATALOG,
   WINDOWS,
   alignBoards,
@@ -11,6 +12,7 @@ import {
   boardRequestGapMs,
   boardRowStats,
   boardWindowSupported,
+  classifyBoardTrader,
   classifyTrader,
   renderMarkdown,
   summariseCombo,
@@ -162,6 +164,114 @@ test('columns the board does not carry are missing on the exchange side, not zer
   )
   assert.equal(fields.win_rate.status, 'missing_exchange')
   assert.equal(fields.max_drawdown.status, 'both_missing')
+})
+
+// ── Time gap ──
+
+test('the board-mode age limit is 30 minutes', () => {
+  assert.equal(BOARD_TIMING_MAX_AGE_MINUTES, 30)
+})
+
+test('a large gap on a published row older than the limit is undetermined, not a mismatch', () => {
+  // htx_futures 90D, 2026-12-15: positions closed after our read flipped the sign.
+  const ours = { roi: -5.13, pnl: -239.9, win_rate: 60 }
+  const theirs = exchange('a', 5.82, 272.37, { headlineWinRate: 61 })
+  const old = classifyBoardTrader(ours, theirs, 2.4)
+  assert.equal(old.roi.status, 'timing_undetermined')
+  assert.equal(old.roi.gap_kind, 'sign')
+  assert.equal(old.roi.kind, undefined)
+  assert.equal(old.pnl.status, 'timing_undetermined')
+  assert.equal(old.win_rate.status, 'match')
+  // large_gap and magnitude are excused the same way.
+  assert.equal(
+    classifyBoardTrader({ roi: 100, pnl: 1 }, exchange('a', 20, 1), 0.6).roi.gap_kind,
+    'large_gap'
+  )
+  assert.equal(
+    classifyBoardTrader({ roi: 99.32, pnl: 1 }, exchange('a', 5.26, 1), 2.6).roi.gap_kind,
+    'magnitude'
+  )
+})
+
+test('within the age limit the profile-mode rules apply unchanged', () => {
+  const ours = { roi: -5.13, pnl: -239.9 }
+  const theirs = exchange('a', 5.82, 272.37)
+  for (const age of [0, 0.25, 0.5]) {
+    const fresh = classifyBoardTrader(ours, theirs, age)
+    assert.deepEqual(fresh, classifyTrader(ours, boardRowStats(theirs)), String(age))
+    assert.equal(fresh.roi.status, 'mismatch')
+    assert.equal(fresh.roi.kind, 'sign')
+  }
+  // Just past the limit.
+  assert.equal(classifyBoardTrader(ours, theirs, 0.51).roi.status, 'timing_undetermined')
+})
+
+test('an unknown age cannot be shown to be within the limit', () => {
+  const fields = classifyBoardTrader({ roi: 100, pnl: 1 }, exchange('a', 20, 1), null)
+  assert.equal(fields.roi.status, 'timing_undetermined')
+})
+
+test('a ×100 unit error is never excused by age; match and drift are never changed', () => {
+  const unit = classifyBoardTrader({ roi: 45.21, pnl: 1 }, exchange('a', 0.4521, 1), 12)
+  assert.equal(unit.roi.status, 'mismatch')
+  assert.equal(unit.roi.kind, 'unit_x100')
+  const drift = classifyBoardTrader({ roi: 10, pnl: 100 }, exchange('a', 11.5, 100), 12)
+  assert.equal(drift.roi.status, 'drift')
+  assert.equal(drift.pnl.status, 'match')
+})
+
+test('profile mode is untouched: an old profile gap is still a mismatch', () => {
+  const fields = classifyTrader({ roi: -5.13, pnl: -239.9 }, { roi: 5.82, pnl: 272.37 })
+  assert.equal(fields.roi.status, 'mismatch')
+  const summary = summariseCombo('p', '30d', [
+    { trader_key: 'a', board_position: 1, age_hours: 5, fields },
+  ])
+  assert.equal(summary.mismatch, 1)
+  assert.equal('timing_undetermined' in summary, false)
+  assert.equal('timing_undetermined' in summary.fields.roi, false)
+})
+
+test('undetermined gaps are counted apart: not compared, not match, not mismatch', () => {
+  const row = (key, ours, theirs, age) => ({
+    trader_key: key,
+    board_position: 1,
+    age_hours: age,
+    fields: classifyBoardTrader(ours, theirs, age),
+  })
+  const summary = summariseCombo(
+    'boardsrc',
+    '90d',
+    [
+      row('ok', { roi: 10, pnl: 100 }, exchange('ok', 10, 100), 2),
+      row('late', { roi: -5, pnl: -240 }, exchange('late', 6, 272), 2),
+      row('fresh', { roi: -5, pnl: -240 }, exchange('fresh', 6, 272), 0.2),
+      row('unit', { roi: 45.21, pnl: 100 }, exchange('unit', 0.4521, 100), 2),
+    ],
+    { mode: 'board', board: null }
+  )
+  assert.equal(summary.sampled, 4)
+  assert.equal(summary.compared, 3)
+  assert.equal(summary.match, 1)
+  assert.equal(summary.mismatch, 2)
+  assert.equal(summary.timing_undetermined, 1)
+  assert.deepEqual(
+    {
+      compared: summary.fields.roi.compared,
+      match: summary.fields.roi.match,
+      mismatch: summary.fields.roi.mismatch,
+      timing: summary.fields.roi.timing_undetermined,
+    },
+    { compared: 3, match: 1, mismatch: 2, timing: 1 }
+  )
+  const markdown = renderMarkdown([summary])
+  assert.match(
+    markdown,
+    /\| boardsrc \| 90d \| — \| 3 \| 1 \| 0 \| 2 \| 1 \| 0 \| 0 \| 0 \| 1 \/ 0 \/ 2 \/ 1 \|/
+  )
+  assert.match(markdown, /`late`.*时间差未判定（\*\*符号相反\*\*）/)
+  assert.match(markdown, /`fresh`.*不一致：\*\*符号相反\*\*/)
+  // Mismatches are listed before undetermined gaps.
+  assert.ok(markdown.indexOf('`fresh`') < markdown.indexOf('`late`'))
 })
 
 // ── Membership and mode marking ──
