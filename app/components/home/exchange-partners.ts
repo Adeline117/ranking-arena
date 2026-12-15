@@ -46,7 +46,7 @@ export function sourceProductLabel(
   }
 }
 
-/** Highest-coverage sources first; one clickable item per actual filter source. */
+/** Largest sources first; one clickable item per actual filter source. */
 export function orderedVisiblePartners(
   sources: readonly VisibleLeaderboardSource[]
 ): VisibleLeaderboardSource[] {
@@ -59,10 +59,26 @@ export function orderedVisiblePartners(
     }
   }
 
+  // Ordered by active ranked traders (#955 R-03) when known, else by the
+  // published rows; the sealed counts are all present or all absent.
+  const size = (source: VisibleLeaderboardSource) => source.activeTraderCount ?? source.traderCount
   return [...byFilterSource.values()].sort(
     (a, b) =>
-      b.traderCount - a.traderCount ||
+      size(b) - size(a) ||
       a.exchangeName.localeCompare(b.exchangeName) ||
       a.registrySlug.localeCompare(b.registrySlug)
   )
+}
+
+/**
+ * "Bybit · Futures · 576 Traders": the count is active ranked traders
+ * (published - idle). Unknown: the label carries no number at all.
+ */
+export function partnerLabelWithCount(
+  label: string,
+  source: VisibleLeaderboardSource,
+  tradersWord: string
+): string {
+  const count = source.activeTraderCount
+  return typeof count === 'number' ? `${label} · ${count.toLocaleString()} ${tradersWord}` : label
 }
