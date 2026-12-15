@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { isAddress } from 'viem'
 import { z } from 'zod'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
+import { consumeSiweNonce, isSiweMessageFresh } from '@/lib/auth/siwe-nonce'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
 import logger from '@/lib/logger'
 
@@ -214,14 +215,32 @@ export async function POST(request: NextRequest) {
     if (!isAddress(fields.address)) {
       return NextResponse.json({ error: 'Invalid wallet address' }, { status: 400 })
     }
+    if (!isSiweMessageFresh(fields)) {
+      return NextResponse.json(
+        { error: 'Sign-in message expired. Please try again.' },
+        { status: 401 }
+      )
+    }
 
     const walletAddress = fields.address.toLowerCase()
 
-    // Consume the nonce before any account mutation. A partial failure must be
-    // retried with a fresh signature and can never replay the verified message.
+    // The cookie only binds the nonce to this browser; the authority is the
+    // server-side record (#1255). Consume it exactly once (DELETE ... RETURNING)
+    // before any account lookup or mutation, so a replayed signature with a
+    // hand-made cookie is refused. A later partial failure needs a fresh nonce.
     cookieStore.delete('siwe-nonce')
 
     const supabase = getSupabaseAdmin()
+    const nonceState = await consumeSiweNonce(supabase, fields.nonce)
+    if (nonceState === 'unavailable') {
+      return NextResponse.json({ error: 'Verification service unavailable' }, { status: 503 })
+    }
+    if (nonceState === 'rejected') {
+      return NextResponse.json(
+        { error: 'Nonce expired or already used. Please try again.' },
+        { status: 401 }
+      )
+    }
     const { data: walletProfile, error: walletLookupError } = await supabase
       .from('user_profiles')
       .select('id, handle, email, wallet_address')
