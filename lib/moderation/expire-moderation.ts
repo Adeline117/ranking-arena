@@ -13,14 +13,20 @@
  * Writes, each bounded and with the expiry predicate repeated in the UPDATE so
  * a row re-banned (or re-muted) in between is left alone:
  *   1. profiles: read up to `batchSize` ids whose `ban_expires_at` has passed,
- *      then clear `banned_at`, `banned_reason`, `banned_by`, `ban_expires_at`
- *      and the legacy `is_banned` flag on those ids only. A permanent ban has
- *      `ban_expires_at = NULL` and never matches.
+ *      drop every id that has a `perm_ban` strike in `user_strikes`, then
+ *      clear `banned_at`, `banned_reason`, `banned_by`, `ban_expires_at` and
+ *      the legacy `is_banned` flag on the remaining ids only. A permanent ban
+ *      written today has `ban_expires_at = NULL` and never matches; the strike
+ *      check covers legacy permanent bans that kept a stale past expiry (the
+ *      old perm-ban writers did not clear it, e.g. temp_ban -> perm_ban
+ *      escalation). An escalation racing this run sets `ban_expires_at = NULL`
+ *      in its own transaction, so the UPDATE's repeated expiry predicate
+ *      leaves it alone.
  *   2. group mutes: read up to `batchSize` members whose `muted_until` has
  *      passed, then clear the mute columns for those users where the mute
  *      has passed.
  * `user_strikes` is history (the report queue counts it to escalate) and is
- * never modified. The old cron only read it; the profile row is the state.
+ * only read, never modified; the profile row is the state.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -73,7 +79,33 @@ export async function expireModerationState(
   if (banReadError) fail('ban candidate read', banReadError.message)
 
   let unbannedUserIds: string[] = []
-  const banIds = (banCandidates ?? []).map((row) => row.id)
+  const candidateIds = (banCandidates ?? []).map((row) => row.id)
+  let banIds: string[] = []
+  if (candidateIds.length > 0) {
+    // A perm_ban strike means the ban is permanent whatever ban_expires_at
+    // says: never lift it here.
+    const { data: permStrikes, error: strikeReadError } = await supabase
+      .from('user_strikes')
+      .select('user_id')
+      .eq('strike_type', 'perm_ban')
+      .in('user_id', candidateIds)
+    if (strikeReadError) fail('perm-ban strike read', strikeReadError.message)
+    const permBanned = new Set((permStrikes ?? []).map((row) => row.user_id))
+    banIds = candidateIds.filter((id) => !permBanned.has(id))
+    const skipped = candidateIds.length - banIds.length
+    if (skipped > 0) {
+      log.info(
+        `[moderation-expiry] kept ${skipped} permanent ban(s) with a stale past ban_expires_at`
+      )
+      // Skipped rows keep their old expiry and sort first, so a full batch of
+      // them would starve real expired bans. Surface it instead of looping.
+      if (banIds.length === 0 && candidateIds.length >= batchSize) {
+        log.error(
+          `[moderation-expiry] all ${skipped} candidate(s) are permanent bans with a stale ban_expires_at; expired temporary bans behind them are not reached`
+        )
+      }
+    }
+  }
   if (banIds.length > 0) {
     const { data: unbanned, error: unbanError } = await supabase
       .from('user_profiles')
