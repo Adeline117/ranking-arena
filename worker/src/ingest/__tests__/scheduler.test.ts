@@ -610,6 +610,10 @@ describe('reconcileSchedulers maintenance placement', () => {
     expect(calls.find((c) => c[0] === 'maint:flash-news')?.[1]).toEqual({ every: 30 * 60_000 })
     expect(byKey.get('maint:flash-news')).toMatchObject({ name: 'maint:flash-news', data: {} })
     expect(byKey.has('maint:flash-news:vps_sg')).toBe(false)
+    // Gifted Pro expiry (#955 D-02): hourly, local-only.
+    expect(calls.find((c) => c[0] === 'maint:grant-expiry')?.[1]).toEqual({ every: 3600_000 })
+    expect(byKey.get('maint:grant-expiry')).toMatchObject({ name: 'maint:grant-expiry', data: {} })
+    expect(byKey.has('maint:grant-expiry:vps_sg')).toBe(false)
   })
 
   it('registers no standby when the SG region is not configured', async () => {
