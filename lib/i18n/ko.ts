@@ -2851,6 +2851,27 @@ const ko = {
   siweOneClickSwitch: '계정 전환',
   siweModalClosed: '지갑 연결이 취소되었습니다.',
   siweRetry: '재시도',
+  // Web3 - wallet sign-in without a linked account (#955 D-08)
+  siweUnboundTitle: '이 지갑은 아직 Arena 계정에 연결되지 않았습니다',
+  siweUnboundBody: '아직 계정이 생성되지 않았습니다. 계속할 방법을 선택하세요:',
+  siweUnboundHaveAccountTitle: '이미 Arena 계정이 있으신가요?',
+  siweUnboundHaveAccountBody:
+    '먼저 이메일 또는 소셜 계정으로 로그인한 뒤 「설정 → 지갑」에서 이 지갑을 연결하세요. 데이터가 하나의 계정에 모입니다.',
+  siweUnboundLoginAndLink: '로그인 후 이 지갑 연결하기',
+  siweUnboundCreateTitle: 'Arena가 처음이신가요?',
+  siweUnboundCreateBody:
+    '이 지갑만 사용하는 별도의 계정을 만듭니다. 나중에 이메일 계정과 합칠 수 없으므로 아직 계정이 없을 때만 선택하세요. 한 번 더 서명해야 합니다.',
+  siweUnboundCreateButton: '이 지갑으로 새 계정 만들기',
+  siweCreateAccountStatement: '이 지갑으로 새 Arena 계정을 만듭니다.',
+  siweWalletUnbound:
+    '이 지갑은 Arena 계정에 연결되어 있지 않습니다. 먼저 로그인해 설정에서 연결하거나, 로그인 페이지에서 새 계정을 만드세요.',
+  siweConflictWalletAccount:
+    '이 지갑은 이전에 지갑으로 로그인할 때 Arena가 자동으로 만든 별도의 지갑 전용 계정에 속해 있습니다. Arena는 계정을 자동으로 합칠 수 없습니다. 도움말 센터에서 고객지원에 문의하시면 두 계정 정리를 도와드립니다.',
+  siweConflictOtherAccount:
+    '이 지갑은 다른 Arena 계정에 연결되어 있습니다. 해당 계정에 로그인해 「설정 → 지갑」에서 연결을 해제한 뒤 여기서 연결하세요. 해당 계정에 접근할 수 없다면 도움말 센터에서 고객지원에 문의하세요.',
+  siweConflictAccountHasOtherWallet:
+    '이 계정에는 이미 다른 지갑이 연결되어 있습니다. 먼저 연결을 해제한 뒤 새 지갑을 연결하세요.',
+  siweConflictHelpLink: '도움말 센터 열기',
 
   // Login - Web3 divider
   loginOrDivider: '또는',

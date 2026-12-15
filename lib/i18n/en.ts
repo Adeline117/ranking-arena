@@ -2954,6 +2954,27 @@ const en = {
   siweOneClickSwitch: 'Switch account',
   siweModalClosed: 'Wallet connection cancelled.',
   siweRetry: 'Retry',
+  // Web3 - wallet sign-in without a linked account (#955 D-08)
+  siweUnboundTitle: 'This wallet isn’t linked to an Arena account yet',
+  siweUnboundBody: 'No account was created. Choose how you want to continue:',
+  siweUnboundHaveAccountTitle: 'Already have an Arena account?',
+  siweUnboundHaveAccountBody:
+    'Log in with your email or social account first, then link this wallet in Settings → Wallet. Your data stays in one account.',
+  siweUnboundLoginAndLink: 'Log in, then link this wallet',
+  siweUnboundCreateTitle: 'New to Arena?',
+  siweUnboundCreateBody:
+    'Create a separate account that uses only this wallet. Arena can’t merge it with an email account later, so only do this if you don’t have an account yet. You’ll be asked to sign once more.',
+  siweUnboundCreateButton: 'Create a new account with this wallet',
+  siweCreateAccountStatement: 'Create a new Arena account with this wallet.',
+  siweWalletUnbound:
+    'This wallet isn’t linked to an Arena account. Log in first and link it in Settings, or create a new account from the login page.',
+  siweConflictWalletAccount:
+    'This wallet already belongs to a separate wallet-only account that Arena created when you signed in with it earlier. Arena can’t merge accounts automatically: contact support from the Help Center and we’ll help you sort out the two accounts.',
+  siweConflictOtherAccount:
+    'This wallet is linked to a different Arena account. Log in to that account and unlink it in Settings → Wallet first, then link it here. If you can’t access that account, contact support from the Help Center.',
+  siweConflictAccountHasOtherWallet:
+    'This account already has a different wallet linked. Unlink it first, then link the new wallet.',
+  siweConflictHelpLink: 'Open Help Center',
 
   // Login - Web3 divider
   loginOrDivider: 'or',
