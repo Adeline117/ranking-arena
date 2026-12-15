@@ -18,8 +18,9 @@
 --     falls back to computing live when no row exists (any other timeframe
 --     returns the same empty rows as before).
 --   * public.refresh_exchange_rankings_precomputed(): CONCURRENTLY, 5s lock
---     wait; pg_cron at :45 of odd hours, after each even-hour publication
---     (:00–:12) and clear of the :15–:18 refresh.
+--     wait; pg_cron at :45 of odd hours (01:45, 03:45, … 23:45 UTC), after
+--     each even-hour publication (:00–:12) and clear of the :15–:18 refresh;
+--     the job command sets a 5 min statement timeout.
 -- The per-source statistics are unchanged; they can be up to two hours older
 -- than before (the page already shows each row's asOf).
 -- Preflight pins the current production body (after 20261214205040).
@@ -101,7 +102,6 @@ CREATE FUNCTION public.refresh_exchange_rankings_precomputed()
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
  SET lock_timeout TO '5s'
- SET statement_timeout TO '300s'
 AS $function$
 BEGIN
   REFRESH MATERIALIZED VIEW CONCURRENTLY public.exchange_rankings_precomputed;
@@ -120,10 +120,13 @@ BEGIN
 END
 $cron$;
 
+-- statement_timeout is taken when the top-level statement starts, so it is
+-- set in the job command (as refresh-mv-popular-tokens does), not on the
+-- function. One refresh computes all three timeframes (~50 s in production).
 SELECT cron.schedule(
   'refresh-exchange-rankings-precomputed',
   '45 1-23/2 * * *',
-  $$SELECT public.refresh_exchange_rankings_precomputed()$$
+  $$SET statement_timeout = '5min'; SELECT public.refresh_exchange_rankings_precomputed();$$
 );
 
 COMMIT;

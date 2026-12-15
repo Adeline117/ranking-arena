@@ -147,7 +147,7 @@ assert_equal "binance 7D now counts three traders" "3" "$(psql_db -Atqc "
   SELECT r->>'rankedTraders' FROM jsonb_array_elements(public.arena_exchange_rankings(7)->'rows') r
   WHERE r->>'source' = 'binance_futures'")"
 assert_equal "refresh scheduled at :45 of odd hours" \
-  "refresh-exchange-rankings-precomputed|45 1-23/2 * * *|SELECT public.refresh_exchange_rankings_precomputed()" \
+  "refresh-exchange-rankings-precomputed|45 1-23/2 * * *|SET statement_timeout = '5min'; SELECT public.refresh_exchange_rankings_precomputed();" \
   "$(psql_db -Atqc "SELECT string_agg(jobname || '|' || schedule || '|' || command, ';') FROM cron.job")"
 
 assert_equal "anon reads the rankings" "2" \
