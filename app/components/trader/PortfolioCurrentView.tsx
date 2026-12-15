@@ -37,11 +37,16 @@ export default function PortfolioCurrentView({
 
   return (
     <Box className="portfolio-table-scroll" style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 320 }}>
+      <table
+        className="pf-current"
+        style={{ width: '100%', borderCollapse: 'collapse', minWidth: 320 }}
+      >
         <thead>
           <tr>
             <th style={{ ...thStyle, textAlign: 'left' }}>{t('market')}</th>
-            <th style={{ ...thStyle, textAlign: 'left' }}>{t('direction')}</th>
+            <th className="pf-col-direction" style={{ ...thStyle, textAlign: 'left' }}>
+              {t('direction')}
+            </th>
             <th style={{ ...thStyle, textAlign: 'right' }}>{t('weight')}</th>
             <th style={{ ...thStyle, textAlign: 'right' }}>{t('pnl')}</th>
           </tr>
@@ -72,12 +77,28 @@ export default function PortfolioCurrentView({
               <td style={{ padding: tokens.spacing[4] }}>
                 <Box style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[2] }}>
                   <CryptoIcon symbol={item.market} size={28} />
-                  <Text size="sm" weight="bold" style={{ color: tokens.colors.text.primary }}>
-                    {item.market}
-                  </Text>
+                  <div className="pf-market">
+                    <Text size="sm" weight="bold" style={{ color: tokens.colors.text.primary }}>
+                      {item.market}
+                    </Text>
+                    {/* #1141: on a phone the direction column is folded under the
+                        market name so weight and PnL fit without sideways scroll. */}
+                    <span
+                      className="pf-direction-inline"
+                      data-direction={item.direction}
+                      style={{
+                        color:
+                          item.direction === 'long'
+                            ? tokens.colors.accent.success
+                            : tokens.colors.accent.error,
+                      }}
+                    >
+                      {item.direction === 'long' ? t('long') : t('short')}
+                    </span>
+                  </div>
                 </Box>
               </td>
-              <td style={{ padding: tokens.spacing[4] }}>
+              <td className="pf-col-direction" style={{ padding: tokens.spacing[4] }}>
                 <Box
                   style={{
                     display: 'inline-flex',
@@ -114,6 +135,7 @@ export default function PortfolioCurrentView({
                   }}
                 >
                   <Box
+                    className="pf-weight-bar"
                     style={{
                       width: 60,
                       height: 6,

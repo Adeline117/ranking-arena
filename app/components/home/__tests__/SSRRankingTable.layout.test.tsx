@@ -259,4 +259,46 @@ describe('SSRRankingTable responsive layout', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText(/refreshes every few minutes/i)).not.toBeInTheDocument()
   })
+
+  describe('a blank the exchange itself explains (#1128)', () => {
+    const row = async (overrides: Partial<InitialTrader>) => {
+      const { container } = render(
+        await SSRRankingTable({ traders: [{ ...traders[0], ...overrides }] })
+      )
+      return container.querySelector('.ssr-ranking-entry') as HTMLElement
+    }
+
+    it('labels a drawdown the exchange never publishes before hydration', async () => {
+      const entry = await row({ source: 'okx_futures', max_drawdown: null })
+      const label = entry.querySelector('.ssr-mdd-cell [data-field-gap="not_provided"]')
+
+      expect(label).toHaveTextContent('Not given')
+      expect(entry.querySelector('.ssr-mdd-cell')).not.toHaveTextContent('—')
+    })
+
+    it('says "No period" for a lifetime-only win rate', async () => {
+      const entry = await row({ source: 'binance_spot', win_rate: null })
+
+      expect(
+        entry.querySelector('.ssr-winrate-cell [data-field-gap="not_per_window"]')
+      ).toHaveTextContent('No period')
+    })
+
+    it('keeps the dash for our own gap, a rejected value and a holder wallet', async () => {
+      const ours = await row({ source: 'binance_futures', win_rate: null, max_drawdown: null })
+      expect(ours.querySelector('[data-field-gap]')).toBeNull()
+      expect(ours.querySelector('.ssr-mdd-cell')).toHaveTextContent('—')
+
+      const rejected = await row({ source: 'binance_spot', win_rate: 0, pnl: 500 })
+      expect(rejected.querySelector('.ssr-winrate-cell [data-field-gap]')).toBeNull()
+
+      const holder = await row({ source: 'binance_spot', win_rate: null, trades_count: 0 })
+      expect(holder.querySelector('.ssr-winrate-cell')).toHaveTextContent('Holder')
+      expect(holder.querySelector('.ssr-winrate-cell [data-field-gap]')).toBeNull()
+    })
+
+    it('styles the label small and muted in the critical CSS', () => {
+      expect(getCriticalCss()).toMatch(/\.ssr-field-gap\{[^}]*font-size:12px/)
+    })
+  })
 })

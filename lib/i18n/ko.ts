@@ -6267,7 +6267,7 @@ const ko = {
   pricingLifetimeMemberLabel: '평생 Pro 회원입니다',
   publishedPeriodMetricsTitle: '기간별 공개 지표',
   publishedPeriodMetricsNote:
-    '거래소 리더보드 순위와 함께 공개된 수치입니다. 해당 기간 순위에 없으면 “—”로 표시됩니다.',
+    '거래소 리더보드 순위와 함께 공개된 수치입니다. “—”는 해당 기간 순위에 없거나 그 기간에 해당 항목이 공개되지 않았다는 뜻입니다.',
   publishedPeriodIdle: '거래 없음',
   historyVerificationTitle: '과거 데이터는 아직 공개되지 않았습니다. 현재 확인 중입니다.',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',

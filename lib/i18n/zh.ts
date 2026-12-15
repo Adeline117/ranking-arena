@@ -6164,7 +6164,7 @@ const zh = {
   pricingLifetimeMemberLabel: '您已是终身 Pro 会员',
   publishedPeriodMetricsTitle: '各周期已发布的指标',
   publishedPeriodMetricsNote:
-    '这些是随交易所榜单排名公开发布的数值；这位交易员没有进入某个周期的榜单时，该周期显示为横线。',
+    '这些是随交易所榜单排名公开发布的数值；横线表示这位交易员没有进入该周期的榜单，或该周期没有公布这一项。',
   publishedPeriodIdle: '无交易',
   historyVerificationTitle: '历史数据暂未公开，这部分还在核对中。',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
