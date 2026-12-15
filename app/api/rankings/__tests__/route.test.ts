@@ -205,6 +205,21 @@ describe('GET /api/rankings public-ranked cohort', () => {
     expect(mockSupabaseQuery).not.toHaveBeenCalled()
   })
 
+  it('passes data_as_of through only as a string, else null, and never substitutes the watermark (#1199)', async () => {
+    const rows = [
+      publicRankedRow({ rank: 1, source_trader_id: 'null-time', data_as_of: null }),
+      publicRankedRow({ rank: 2, source_trader_id: 'number-time', data_as_of: 1_700_000_000 }),
+      publicRankedRow({ rank: 3, source_trader_id: 'no-key', data_as_of: undefined }),
+    ]
+    mockPublicView(rows)
+
+    const response = await GET(new NextRequest('http://localhost/api/rankings?window=90d&limit=3'))
+    const data = unwrap(await response.json())
+    const traders = data.traders as Array<Record<string, unknown>>
+    expect(traders.map((row) => row.data_as_of)).toEqual([null, null, null])
+    for (const row of traders) expect(typeof row.updated_at).toBe('string')
+  })
+
   it('reads only the public cohort view, applies SQL predicates before its lookahead range, and keeps totals unknown', async () => {
     const rows = [
       publicRankedRow({ rank: 5, source_trader_id: 'one' }),
@@ -259,6 +274,8 @@ describe('GET /api/rankings public-ranked cohort', () => {
     const [firstRow] = data.traders as Array<Record<string, string>>
     expect(Date.parse(firstRow.data_as_of)).toBeLessThan(Date.parse(firstRow.updated_at))
     expect(rankingQuery.select).toHaveBeenCalledWith(expect.stringContaining('data_as_of'))
+    // Passed through exactly; the watermark is not substituted for it.
+    expect(firstRow.data_as_of).toBe(rows[0].data_as_of)
   })
 
   it('outputs the published Sortino ratio, keeps a missing one null, and never sorts by it (#953)', async () => {

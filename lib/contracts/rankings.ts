@@ -52,6 +52,9 @@ export interface PublicRankingsTrader {
    * values rest on. Earlier than updated_at on a derived board or where a
    * metric comes from a profile capture; null on rows written before the
    * scoring worker recorded it.
+   * On the composite board (window=composite) a row is the 90D row and this is
+   * the 90D row's time; the 30D and 7D scores folded into the composite score
+   * can rest on other times.
    */
   data_as_of: string | null
   profitability_score: number | null
