@@ -36,6 +36,13 @@ interface OrderRow {
 }
 
 const ROWS_SHOWN = 5
+/** Text key of a recorded side (#1155); an unrecognised value is shown as recorded. */
+const SIDE_LABEL_KEYS: Readonly<Record<string, string>> = {
+  long: 'long',
+  short: 'short',
+  buy: 'tradeBuy',
+  sell: 'tradeSell',
+}
 const UNBOUND_HISTORY = {
   state: 'unknown' as const,
   reason: 'history_evidence_not_bound' as const,
@@ -108,7 +115,7 @@ export const RecentActivityCard = memo(function RecentActivityCard({
                   textTransform: 'uppercase',
                 }}
               >
-                {r.side ?? '—'}
+                {SIDE_LABEL_KEYS[side] ? i18nT(SIDE_LABEL_KEYS[side]) : (r.side ?? '—')}
               </span>
               <span style={{ flex: 1, color: 'var(--color-text-primary)' }}>{r.symbol ?? '—'}</span>
               {/* 开仓单 realized_pnl=0,整列 0 是纯噪音(走查 2026-07-10)——

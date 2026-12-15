@@ -5262,9 +5262,10 @@ const zh = {
 
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: '交易所排行',
-  exchangeRankingsSubtitle: '哪个交易所榜单的历史排名表现更强——基于最新已发布排行榜计算',
+  exchangeRankingsSubtitle:
+    '各交易所自家榜单的整体表现——按每个交易所最新一期完整榜单统计（含全部上榜者，不只是 Arena 首页收录的前列交易员）',
   exchangeRankingsColExchange: '交易所',
-  exchangeRankingsColTraders: '榜单人数',
+  exchangeRankingsColTraders: '交易所榜单人数',
   exchangeRankingsColMedianRoi: '中位 ROI',
   exchangeRankingsColTopDecileRoi: '前 10% ROI',
   exchangeRankingsColProfitable: '盈利占比',
