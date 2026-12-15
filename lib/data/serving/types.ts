@@ -73,6 +73,11 @@ export interface TraderFirstScreen {
      */
     headlinePnl: Money | null
     headlineWinRate: number | null
+    /**
+     * Arena follower count from the published ranking row (the scorer's
+     * count_trader_account_followers), only for a verified timeframe.
+     */
+    arenaFollowers?: number | null
     /** Board-card extras (lib/data/serving/board-extras.ts). `win_rate` / `mdd`
      *  here are the PUBLISHED ranking values in percent (or absent) — the
      *  exchange's raw values are replaced in overlayPublicFirstScreenRanking. */
