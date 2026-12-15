@@ -123,6 +123,17 @@ test.describe('degraded data', () => {
     expect(html).not.toContain('NEXT_HTTP_ERROR_FALLBACK')
   })
 
+  test('an exchange that does not exist is not indexable (#1241)', async ({ request }) => {
+    const html = await (await request.get('/exchange/e2e-no-such-exchange')).text()
+    expect(html).toContain('name="robots" content="noindex, nofollow"')
+    expect(html).not.toContain('content="index, follow"')
+  })
+
+  test('an exchange that exists stays indexable', async ({ request }) => {
+    const html = await (await request.get('/exchange/binance')).text()
+    expect(html).not.toContain('content="noindex')
+  })
+
   test('a metric the source did not publish shows as unavailable, not as zero', async ({
     page,
   }) => {
