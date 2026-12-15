@@ -3157,7 +3157,6 @@ const ko = {
   indicatorSMA: '단순이동평균 (SMA)',
   indicatorEMA: '지수이동평균 (EMA)',
 
-  fearGreedTitle: '공포 & 탐욕 지수',
   fearGreedExtremeFear: '극심한 공포',
   fearGreedFear: '공포',
   fearGreedNeutral: '중립',
@@ -3260,7 +3259,6 @@ const ko = {
   rejectCall: '거절',
   stopRecording: '녹음 중지',
   voiceMessage: '음성 메시지',
-  arbitrageOpportunities: '차익거래 기회',
   spread: '스프레드',
   buyAt: '매수처',
   sellAt: '매도처',
@@ -4964,8 +4962,6 @@ const ko = {
 
   // Sharing
   copyShareLink: '링크 복사',
-  embedBadge: '임베드',
-  embedCopied: '임베드 코드가 복사되었습니다 — 사이트나 프로필에 붙여넣으세요',
   shareOnX: 'X에 공유',
 
   // Pricing Pro features
@@ -5515,7 +5511,6 @@ const ko = {
     '현재 오픈 포지션의 평균 레버리지입니다. 레버리지가 높을수록 리스크가 큽니다.',
   longShort: '롱/숏',
   longShortTooltip: '현재 오픈된 롱 포지션과 숏 포지션의 수입니다.',
-  printOrPdf: '인쇄 / PDF',
   // 트레이더 프로필 바이럴 공유 블록 (TraderShareActions)
   traderShareBtn: '순위 공유',
   traderSharePanelTitle: '이 트레이더 공유',

@@ -18,8 +18,10 @@ describe('countPublicRankedTradersBySource', () => {
       ['binance_futures', 2_600],
       ['bybit', 1_500],
     ])
-    // Once before the counts and once after them.
+    // The sealed reader is not installed; the view is counted, and the served
+    // sources are read once before the counts and once after them.
     expect(fake.rpcCalls).toEqual([
+      ['arena_published_source_rank_counts', { p_season_id: '90D' }],
       ['arena_visible_sources', { p_season_id: '90D' }],
       ['arena_visible_sources', { p_season_id: '90D' }],
     ])
@@ -32,6 +34,58 @@ describe('countPublicRankedTradersBySource', () => {
         expect.objectContaining({ season_id: '90D', idle_window: false, 'not:rank:is': null })
       )
     }
+  })
+
+  it('reads the sealed active counts (published - idle) without counting the view', async () => {
+    const fake = fakePublicRankedCountClient({
+      served: ['binance_futures', 'bybit'],
+      nonIdleBySource: { binance_futures: 1, bybit: 1 },
+      sealedRows: [
+        {
+          source: 'binance_futures',
+          published_rank_count: 5_000,
+          idle_rank_count: 2_400,
+          active_rank_count: 2_600,
+          recorded_at: '2026-12-01T00:00:00Z',
+        },
+        {
+          source: 'bybit',
+          published_rank_count: 300,
+          idle_rank_count: 300,
+          active_rank_count: 0,
+          recorded_at: '2026-12-01T00:00:00Z',
+        },
+      ],
+    })
+
+    const counts = await countPublicRankedTradersBySource(fake.client as unknown as Client, '30D')
+
+    expect(counts?.total).toBe(2_600)
+    // A source with only idle-window ranks is absent, as in the view count.
+    expect(Array.from(counts?.bySource.entries() ?? [])).toEqual([['binance_futures', 2_600]])
+    expect(fake.rpcCalls).toEqual([['arena_published_source_rank_counts', { p_season_id: '30D' }]])
+    expect(fake.relations).toEqual([])
+  })
+
+  it('counts the view when the sealed counts have no idle record yet', async () => {
+    const fake = fakePublicRankedCountClient({
+      served: ['binance_futures'],
+      nonIdleBySource: { binance_futures: 7 },
+      sealedRows: [
+        {
+          source: 'binance_futures',
+          published_rank_count: 9,
+          idle_rank_count: null,
+          active_rank_count: null,
+          recorded_at: '2026-12-01T00:00:00Z',
+        },
+      ],
+    })
+
+    const counts = await countPublicRankedTradersBySource(fake.client as unknown as Client, '90D')
+
+    expect(counts?.total).toBe(7)
+    expect(new Set(fake.relations)).toEqual(new Set(['public_ranked_leaderboard']))
   })
 
   it('is unknown when the per-source counts do not add up to the season total', async () => {
