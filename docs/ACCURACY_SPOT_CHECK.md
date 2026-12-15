@@ -100,6 +100,22 @@
 
 本次每个来源×周期只抽 4 人，不是工具默认的 20 人：600 次请求的上限摊到 42 个可核对的榜上，每人要 2–7 次请求，只够 4 轮。轮流读（每轮每个榜读 1 人），所以上限用完时各来源读到的人数相同，只有排在字母序最后的 okx_spot、toobit_futures、xt 各差 1 人（表里「预算内未读」）。
 
+### 整榜比对模式（#989，工具后加，上面两次抽查都没有用）
+
+逐人详情走不通的来源（没有逐人的公开接口、详情按公开榜不给的 id 路由）可以改用整榜比对，用 `--board-platforms <来源,来源>` 指定；没有指定的来源仍按上面的逐人详情方式抽样，默认行为不变。
+
+1. 交易所一侧取的是交易所自己的榜单：把该来源适配器的 `captureLeaderboard`（榜单请求构造、翻页、结束判定）和 `parseLeaderboard`（榜单解析器）原样拿来用，会话仍是只能发普通 HTTPS 请求的那种。
+2. 两张榜按交易员 id 对齐（公开榜的 `trader_key` 对解析器的 `exchangeTraderId`，按字符串完全相等）。两边都有的交易员逐人全比，不抽样；字段判定和容差与逐人详情模式是同一套，没有放宽。
+3. 只在一边榜上的人数单列（「仅公开榜」「仅交易所榜」），是榜单成员变动，不算不一致。某一边没读完时，没读到的人也会落在这两列里，所以结果同时写明两张榜各自是否读完。
+4. 榜单没有交易所的日序列，所以整榜模式里不存在「被交易所自己的序列解释的漂移」，漂移只按容差判定。
+5. 只在交易所榜单原生排的周期上比：kucoin 的榜只排 30D，htx 只排 90D，mexc 只排 7D（这三家公开榜上的其余周期是由详情推出来的，榜单说明不了）；binance_web3 和 bitget 三张榜是 7D / 30D / 90D。其余周期记为「未能核对」。
+6. 请求约束与逐人详情模式相同（主机间隔、`--max-requests` 总上限、单请求 20 秒超时），另加每张榜的翻页上限 `--board-max-pages`（默认 40 页，用的是适配器自己的 `max_pages` 开关）和每张榜 5 分钟超时。接口答 401 / 403 / 429 时该来源记为「未能核对」，不再问、不重试、不绕过。
+7. 结果里每个来源×周期都带 `mode`（`profile` 或 `board`）。两种模式各出一张表，比率不合并：一边是抽样对详情接口，一边是全体共有成员对榜单接口，加在一起没有意义。
+
+可用整榜模式的来源：binance_web3、bitget_futures、bitget_spot、bitget_cfd、htx_futures、htx_spot、kucoin、mexc。lbank、phemex 的适配器要在真实页面里截获榜单请求（`session.capture`），工具不开浏览器，所以不在其中；bybit 仍只能在受控浏览器会话里核对。
+
+整榜模式比的是榜单接口的值，和逐人详情模式一样用的是我方自己的解析器，所以同样发现不了解析器对字段含义的误解。bitget_futures 和 bitget_cfd 的交易所榜上同一交易员可能有多个组合，这里取先出现的一行；公开榜取的是哪个组合没有逐条对过。
+
 ## 容差与判定
 
 两边取数时间不同，而且每个周期都是滚动窗口，所以不比相等。规则在运行前写死在代码里，没有按来源调整，也没有在看到结果后放宽一致的范围。
@@ -319,8 +335,12 @@
 npx --no-install tsx scripts/qa/accuracy-spot-check.ts \
   --sample 4 --top 1 --depth 1000 --max-requests 600 \
   --json out.json --markdown out.md
+# 整榜比对：只查指定来源的一个周期，每张榜最多读 4 页
+npx --no-install tsx scripts/qa/accuracy-spot-check.ts \
+  --platforms kucoin,binance_web3 --board-platforms kucoin,binance_web3 \
+  --windows 30d --board-max-pages 4 --max-requests 20
 # 单测（不触网）
-node --test scripts/qa/accuracy-spot-check.test.mjs
+node --test scripts/qa/accuracy-spot-check.test.mjs scripts/qa/accuracy-spot-check-board.test.mjs
 ```
 
 默认参数是每个来源×周期 20 人（榜首 5 人 + 15 层）、上限 600 次请求；`--platforms gateio,okx_futures` 可只查指定来源。工具只读：只访问公开榜单接口和交易所公开接口，不连数据库，不用任何凭据。
