@@ -6023,8 +6023,8 @@ const zh = {
   methodologyKeyPoint1: 'Arena Score（0–100）衡量的是风险调整后的绩效，而非单纯的 ROI。',
   methodologyKeyPoint2:
     '我们聚合当前有数据的 CEX、DEX 与链上榜单公开数据，排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间。',
-  methodologyKeyPoint3: '长期一致性占主导：90 天权重 70%、30 天 25%、7 天 5%。',
-  methodologyKeyPoint4: 'tanh 归一化、异常检测和服务端计算共同防止作弊。',
+  methodologyKeyPoint3: '每个榜单只排一个时间窗口（7 天、30 天或 90 天），不同窗口的分数从不混合。',
+  methodologyKeyPoint4: '百分位评分、异常值检查和服务端计算共同防止作弊。',
   methodologySec1Title: '数据来源',
   methodologySec1Intro: 'Arena 聚合当前进入排行榜的公开交易所榜单数据，包括：',
   methodologySec1List:
@@ -6052,7 +6052,7 @@ const zh = {
   methodologySec3Title: 'Arena Score 算法 (0-100)',
   methodologySec4Title: '时间窗口与综合评分',
   methodologySec4Intro:
-    '每个榜单只排一个时间窗口。交易员主页上的总评分综合三个窗口，并最看重长期表现：',
+    '每个榜单和每个交易员主页一次只显示一个时间窗口（7 天、30 天或 90 天），不同窗口的分数不混合。按下列权重综合三个窗口的分数只通过公开接口提供（window=composite）：',
   methodologySec4Outro:
     '这种权重设计奖励数月内保持强劲、稳定表现的交易者，而非仅有短期爆发的交易者。',
   methodologySec5Title: '跨交易所归一化',

@@ -26,7 +26,9 @@ describe('methodology copy matches the live scoring (R-08)', () => {
   it.each(Object.entries(LANGUAGES))(
     '%s describes no V3 mechanism or per-exchange weighting',
     (_, dictionary) => {
-      expect(dictionary.methodologySec6List.toLowerCase()).not.toContain('tanh')
+      for (const text of [dictionary.methodologySec6List, dictionary.methodologyKeyPoint4]) {
+        expect(text.toLowerCase()).not.toContain('tanh')
+      }
       const removed = [
         'methodologySec3Intro',
         'methodologyFormulaReturnLabel',

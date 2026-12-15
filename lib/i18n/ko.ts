@@ -6119,8 +6119,9 @@ const ko = {
   methodologyKeyPoint1: 'Arena Score(0–100)는 단순 ROI가 아니라 위험 조정 성과를 측정합니다.',
   methodologyKeyPoint2:
     '운영 중인 CEX, DEX 및 온체인 리더보드의 공개 데이터를 집계합니다. 리더보드는 각 소스의 최신 가용 데이터로 계산하며 트레이더마다 최근 업데이트 시각을 표시합니다.',
-  methodologyKeyPoint3: '장기 일관성이 가장 중요합니다: 90일 70%, 30일 25%, 7일 5% 가중치.',
-  methodologyKeyPoint4: 'tanh 정규화, 이상치 검사, 서버 측 계산으로 조작을 방지합니다.',
+  methodologyKeyPoint3:
+    '각 리더보드는 한 기간(7일, 30일, 90일)만 순위를 매기며 기간 간 점수를 섞지 않습니다.',
+  methodologyKeyPoint4: '백분위 점수, 이상치 검사, 서버 측 계산으로 조작을 방지합니다.',
   methodologySec1Title: '데이터 출처',
   methodologySec1Intro:
     'Arena는 현재 순위에 표시되는 공개 거래소 리더보드 데이터를 집계하며, 여기에는 다음이 포함됩니다:',
@@ -6150,7 +6151,7 @@ const ko = {
   methodologySec3Title: 'Arena Score 알고리즘 (0-100)',
   methodologySec4Title: '기간 및 종합 점수',
   methodologySec4Intro:
-    '각 리더보드는 한 가지 기간만 순위를 매깁니다. 프로필의 종합 점수는 세 기간을 합치며 장기 성과를 가장 중시합니다:',
+    '각 리더보드와 트레이더 프로필은 한 번에 한 기간(7일, 30일, 90일)만 보여 주며 기간 간 점수를 섞지 않습니다. 아래 가중치로 세 기간을 합친 종합 점수는 공개 API(window=composite)로만 제공합니다:',
   methodologySec4Outro:
     '이 가중치 설계는 단기 급등이 있는 트레이더보다 수개월에 걸쳐 강력하고 일관된 성과를 유지하는 트레이더를 우대합니다.',
   methodologySec5Title: '거래소 간 정규화',

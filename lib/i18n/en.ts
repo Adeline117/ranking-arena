@@ -6183,9 +6183,10 @@ const en = {
   methodologyKeyPoint1: 'Arena Score (0–100) measures risk-adjusted performance, not raw ROI.',
   methodologyKeyPoint2:
     'We aggregate public data from live CEX, DEX, and on-chain leaderboards. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
-  methodologyKeyPoint3: 'Long-term consistency dominates: 90D is weighted 70%, 30D 25%, and 7D 5%.',
+  methodologyKeyPoint3:
+    'Each leaderboard ranks one time window — 7D, 30D or 90D — and scores are never mixed across windows.',
   methodologyKeyPoint4:
-    'Tanh normalization, outlier checks, and server-side computation guard against gaming.',
+    'Percentile scoring, outlier checks, and server-side computation guard against gaming.',
   methodologySec1Title: 'Data Sources',
   methodologySec1Intro:
     'Arena aggregates publicly available trading data from the exchange leaderboards currently represented in the rankings, including:',
@@ -6216,7 +6217,7 @@ const en = {
   methodologySec3Title: 'Arena Score Algorithm (0-100)',
   methodologySec4Title: 'Time Windows & Composite Score',
   methodologySec4Intro:
-    "Each leaderboard ranks one time window. A trader's overall score on their profile combines the three windows and weights the long term most:",
+    'Each leaderboard and each trader profile shows one time window at a time (7D, 30D or 90D); scores are not mixed across windows. A composite of the three windows, weighted as below, is offered only through the public API (window=composite):',
   methodologySec4Outro:
     'This weighting rewards traders who maintain strong, consistent performance over months rather than those with short-term spikes.',
   methodologySec5Title: 'Cross-Exchange Normalization',
