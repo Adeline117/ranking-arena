@@ -1007,37 +1007,6 @@ paths:
                     type: string
                     enum: [/api/trader/authorize]
 
-  /trader/sync:
-    post:
-      tags: [Identity & Accounts]
-      summary: Retired public first-party sync endpoint
-      description: >
-        Arena V1 account connections are private and do not prove public
-        leaderboard-profile ownership. This endpoint performs no authentication,
-        credential access, persistence, or queueing.
-      deprecated: true
-      security: []
-      responses:
-        '410':
-          description: Public first-party trader sync is unavailable in V1
-          headers:
-            Cache-Control:
-              description: Prevents storage of the retirement response.
-              schema:
-                type: string
-                example: private, no-store, max-age=0
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, error]
-                properties:
-                  success:
-                    type: boolean
-                    enum: [false]
-                  error:
-                    type: string
-
   /exchange/oauth/authorize:
     get:
       tags: [Identity & Accounts]

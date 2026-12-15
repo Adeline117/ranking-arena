@@ -309,7 +309,6 @@ boundary 不停止、检查或证明已部署代码、历史通知记录或外�
 | `/api/exchange/connect`         | POST            | 已退役；固定返回 410，并声明 successor `/api/trader/authorize`     | 否   |
 | `/api/exchange/connections`     | GET             | 获取当前用户的安全连接状态投影                                     | 是   |
 | `/api/exchange/disconnect`      | DELETE          | 按 canonical exchange 原子停用 connection 并撤销匹配 authorization | 是   |
-| `/api/trader/sync`              | POST            | V1 已退役；固定返回 410，账户连接不能触发公共交易员发布            | 否   |
 | `/api/trader/authorize`         | POST/GET/DELETE | 绑定只读 API key、列出安全状态、按 authorization ID 原子撤销       | 是   |
 | `/api/exchange/sync`            | POST            | 用户主动验证私有连接并返回私有账户摘要；不发布榜单数据             | 是   |
 | `/api/exchange/oauth/authorize` | GET             | V1 已退役；固定返回 410                                            | 否   |
