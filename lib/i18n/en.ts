@@ -5395,9 +5395,9 @@ const en = {
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: 'Exchange Rankings',
   exchangeRankingsSubtitle:
-    "Which exchange leaderboard's ranked traders show the strongest historical results — computed from the latest published leaderboard",
+    "How each exchange's own leaderboard performs as a whole — computed over the full latest board of each exchange (every listed trader, not only those Arena ranks on its main leaderboard)",
   exchangeRankingsColExchange: 'Exchange',
-  exchangeRankingsColTraders: 'Traders on leaderboard',
+  exchangeRankingsColTraders: 'Traders on exchange board',
   exchangeRankingsColMedianRoi: 'Median ROI',
   exchangeRankingsColTopDecileRoi: 'Top 10% ROI',
   exchangeRankingsColProfitable: 'Profitable',

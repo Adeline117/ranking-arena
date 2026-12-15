@@ -51,6 +51,21 @@ describe('ranking coverage trust copy', () => {
   )
 
   it.each(Object.entries(dictionaries))(
+    '%s exchange rankings copy says the figures cover the whole exchange board',
+    (_locale, dictionary) => {
+      // arena_exchange_rankings aggregates every row of each exchange's latest
+      // passed board (binance_futures 30D: 13,644 rows), not the top rows Arena
+      // publishes on its main leaderboard (1,000). The copy must not present the
+      // numbers as Arena's published ranking (#955 R-04).
+      const copy = `${dictionary.exchangeRankingsSubtitle}\n${dictionary.exchangeRankingsColTraders}`
+      expect(copy).not.toMatch(
+        /published leaderboard|已发布排行榜|公開リーダーボード|공개 리더보드/i
+      )
+      expect(dictionary.exchangeRankingsSubtitle).toMatch(/full|完整|全体|전체/i)
+    }
+  )
+
+  it.each(Object.entries(dictionaries))(
     '%s source-coverage copy does not hard-code exchange names (published set changes)',
     (_locale, dictionary) => {
       // Which boards are live comes from arena_visible_sources (/api/sources/visible);
