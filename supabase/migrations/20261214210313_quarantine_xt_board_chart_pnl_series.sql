@@ -83,23 +83,15 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE arena.trader_series_quarantine TO 
 LOCK TABLE arena.trader_series_weekly IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE arena.trader_series IN SHARE ROW EXCLUSIVE MODE;
 
--- The XT trader ids, once. Every statement below reaches the series tables
--- through trader_id, the leading column of both primary keys: the daily table
--- is 17 partitions and about 4 GB, and nothing here may scan it whole while
--- the locks above hold ingest writes back.
-CREATE TEMP TABLE xt_series_quarantine_traders ON COMMIT DROP AS
-SELECT trader.id AS trader_id, source.slug AS source_slug
-FROM arena.traders AS trader
-JOIN arena.sources AS source ON source.id = trader.source_id
-WHERE source.slug = ANY (ARRAY['xt_futures', 'xt_spot']);
-
-ALTER TABLE xt_series_quarantine_traders ADD PRIMARY KEY (trader_id);
-ANALYZE xt_series_quarantine_traders;
-
+-- Every statement below reaches the series tables through trader_id, the
+-- leading column of both primary keys (the XT trader ids, read once into
+-- v_trader_ids): the daily table is 17 partitions and about 4 GB, and nothing
+-- here may scan it whole while the locks above hold ingest writes back.
 DO $quarantine$
 DECLARE
   v_batch_id constant text := '20261214_xt_board_chart_pnl';
   v_reason constant text := 'xt_board_chart_is_cumulative_roi_not_pnl';
+  v_trader_ids bigint[];
   v_daily_count bigint;
   v_weekly_count bigint;
   v_target_traders bigint;
@@ -115,17 +107,23 @@ DECLARE
   v_kept_daily_after bigint;
   v_kept_weekly_after bigint;
 BEGIN
+  SELECT COALESCE(pg_catalog.array_agg(trader.id ORDER BY trader.id), ARRAY[]::bigint[])
+  INTO v_trader_ids
+  FROM arena.traders AS trader
+  JOIN arena.sources AS source ON source.id = trader.source_id
+  WHERE source.slug = ANY (ARRAY['xt_futures', 'xt_spot']);
+
   SELECT pg_catalog.count(*)
   INTO v_daily_count
-  FROM xt_series_quarantine_traders AS xt
-  JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id
-  WHERE series.metric = 'pnl';
+  FROM arena.trader_series AS series
+  WHERE series.trader_id = ANY (v_trader_ids)
+    AND series.metric = 'pnl';
 
   SELECT pg_catalog.count(*)
   INTO v_weekly_count
-  FROM xt_series_quarantine_traders AS xt
-  JOIN arena.trader_series_weekly AS series ON series.trader_id = xt.trader_id
-  WHERE series.metric = 'pnl';
+  FROM arena.trader_series_weekly AS series
+  WHERE series.trader_id = ANY (v_trader_ids)
+    AND series.metric = 'pnl';
 
   IF v_daily_count = 0 AND v_weekly_count = 0 THEN
     RAISE NOTICE 'no xt pnl series rows to quarantine';
@@ -146,9 +144,9 @@ BEGIN
   -- #1126 must be live: only the new parser writes an XT roi series.
   IF NOT EXISTS (
     SELECT 1
-    FROM xt_series_quarantine_traders AS xt
-    JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id
-    WHERE series.metric = 'roi'
+    FROM arena.trader_series AS series
+    WHERE series.trader_id = ANY (v_trader_ids)
+      AND series.metric = 'roi'
   ) THEN
     RAISE EXCEPTION
       'refusing xt pnl series quarantine: no stored xt roi series, the #1126 parser is not live yet';
@@ -169,7 +167,7 @@ BEGIN
 
   SELECT pg_catalog.count(*)
   INTO v_target_traders
-  FROM xt_series_quarantine_traders AS xt
+  FROM pg_catalog.unnest(v_trader_ids) AS xt(trader_id)
   WHERE EXISTS (
           SELECT 1 FROM arena.trader_series AS series
           WHERE series.trader_id = xt.trader_id AND series.metric = 'pnl'
@@ -188,9 +186,9 @@ BEGIN
   -- USDT-labelled rows. A real amount (thousands) refuses the whole batch.
   IF EXISTS (
     SELECT 1
-    FROM xt_series_quarantine_traders AS xt
-    JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id
-    WHERE series.metric = 'pnl'
+    FROM arena.trader_series AS series
+    WHERE series.trader_id = ANY (v_trader_ids)
+      AND series.metric = 'pnl'
       AND (
         series.currency <> 'USDT'
         OR series.timeframe NOT IN (7, 30, 90)
@@ -203,9 +201,9 @@ BEGIN
 
   IF EXISTS (
     SELECT 1
-    FROM xt_series_quarantine_traders AS xt
-    JOIN arena.trader_series_weekly AS series ON series.trader_id = xt.trader_id
-    WHERE series.metric = 'pnl'
+    FROM arena.trader_series_weekly AS series
+    WHERE series.trader_id = ANY (v_trader_ids)
+      AND series.metric = 'pnl'
       AND (
         series.currency <> 'USDT'
         OR series.timeframe NOT IN (7, 30, 90)
@@ -217,27 +215,30 @@ BEGIN
   END IF;
 
   -- The other series of the same traders must come through untouched. Rows
-  -- of other traders cannot be reached: every DELETE below joins this set.
+  -- of other traders cannot be reached: every DELETE below is bound to
+  -- v_trader_ids, and what it deleted is checked row by row.
   SELECT pg_catalog.count(*) INTO v_kept_daily_before
-  FROM xt_series_quarantine_traders AS xt
-  JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id
-  WHERE series.metric <> 'pnl';
+  FROM arena.trader_series AS series
+  WHERE series.trader_id = ANY (v_trader_ids)
+    AND series.metric <> 'pnl';
 
   SELECT pg_catalog.count(*) INTO v_kept_weekly_before
-  FROM xt_series_quarantine_traders AS xt
-  JOIN arena.trader_series_weekly AS series ON series.trader_id = xt.trader_id
-  WHERE series.metric <> 'pnl';
+  FROM arena.trader_series_weekly AS series
+  WHERE series.trader_id = ANY (v_trader_ids)
+    AND series.metric <> 'pnl';
 
   INSERT INTO arena.trader_series_quarantine (
     batch_id, source_slug, original_table, trader_id, timeframe, metric,
     point_at, value, currency, reason
   )
   SELECT
-    v_batch_id, xt.source_slug, 'trader_series', series.trader_id, series.timeframe,
+    v_batch_id, source.slug, 'trader_series', series.trader_id, series.timeframe,
     series.metric, series.ts, series.value, series.currency, v_reason
-  FROM xt_series_quarantine_traders AS xt
-  JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id
-  WHERE series.metric = 'pnl';
+  FROM arena.trader_series AS series
+  JOIN arena.traders AS trader ON trader.id = series.trader_id
+  JOIN arena.sources AS source ON source.id = trader.source_id
+  WHERE series.trader_id = ANY (v_trader_ids)
+    AND series.metric = 'pnl';
   GET DIAGNOSTICS v_archived_daily = ROW_COUNT;
 
   INSERT INTO arena.trader_series_quarantine (
@@ -245,12 +246,14 @@ BEGIN
     point_at, value, currency, reason
   )
   SELECT
-    v_batch_id, xt.source_slug, 'trader_series_weekly', series.trader_id, series.timeframe,
+    v_batch_id, source.slug, 'trader_series_weekly', series.trader_id, series.timeframe,
     series.metric, series.week_start::pg_catalog.timestamp AT TIME ZONE 'UTC',
     series.value, series.currency, v_reason
-  FROM xt_series_quarantine_traders AS xt
-  JOIN arena.trader_series_weekly AS series ON series.trader_id = xt.trader_id
-  WHERE series.metric = 'pnl';
+  FROM arena.trader_series_weekly AS series
+  JOIN arena.traders AS trader ON trader.id = series.trader_id
+  JOIN arena.sources AS source ON source.id = trader.source_id
+  WHERE series.trader_id = ANY (v_trader_ids)
+    AND series.metric = 'pnl';
   GET DIAGNOSTICS v_archived_weekly = ROW_COUNT;
 
   IF v_archived_daily <> v_daily_count OR v_archived_weekly <> v_weekly_count THEN
@@ -263,36 +266,28 @@ BEGIN
   -- an XT trader, and as many as were archived.
   WITH deleted AS (
     DELETE FROM arena.trader_series AS series
-    USING xt_series_quarantine_traders AS xt
-    WHERE series.trader_id = xt.trader_id
+    WHERE series.trader_id = ANY (v_trader_ids)
       AND series.metric = 'pnl'
     RETURNING series.trader_id, series.metric
   )
   SELECT pg_catalog.count(*),
          pg_catalog.count(*) FILTER (
            WHERE deleted.metric <> 'pnl'
-              OR NOT EXISTS (
-                   SELECT 1 FROM xt_series_quarantine_traders AS xt
-                   WHERE xt.trader_id = deleted.trader_id
-                 )
+              OR NOT (deleted.trader_id = ANY (v_trader_ids))
          )
   INTO v_deleted_daily, v_deleted_daily_foreign
   FROM deleted;
 
   WITH deleted AS (
     DELETE FROM arena.trader_series_weekly AS series
-    USING xt_series_quarantine_traders AS xt
-    WHERE series.trader_id = xt.trader_id
+    WHERE series.trader_id = ANY (v_trader_ids)
       AND series.metric = 'pnl'
     RETURNING series.trader_id, series.metric
   )
   SELECT pg_catalog.count(*),
          pg_catalog.count(*) FILTER (
            WHERE deleted.metric <> 'pnl'
-              OR NOT EXISTS (
-                   SELECT 1 FROM xt_series_quarantine_traders AS xt
-                   WHERE xt.trader_id = deleted.trader_id
-                 )
+              OR NOT (deleted.trader_id = ANY (v_trader_ids))
          )
   INTO v_deleted_weekly, v_deleted_weekly_foreign
   FROM deleted;
@@ -306,12 +301,12 @@ BEGIN
   END IF;
 
   SELECT pg_catalog.count(*) INTO v_kept_daily_after
-  FROM xt_series_quarantine_traders AS xt
-  JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id;
+  FROM arena.trader_series AS series
+  WHERE series.trader_id = ANY (v_trader_ids);
 
   SELECT pg_catalog.count(*) INTO v_kept_weekly_after
-  FROM xt_series_quarantine_traders AS xt
-  JOIN arena.trader_series_weekly AS series ON series.trader_id = xt.trader_id;
+  FROM arena.trader_series_weekly AS series
+  WHERE series.trader_id = ANY (v_trader_ids);
 
   IF v_kept_daily_after <> v_kept_daily_before
      OR v_kept_weekly_after <> v_kept_weekly_before THEN
