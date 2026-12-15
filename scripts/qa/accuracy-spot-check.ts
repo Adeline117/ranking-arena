@@ -352,13 +352,20 @@ interface PublishedTrader {
   updated_at: string | null
 }
 
-/** The published board of one platform × window, best first, up to `depth`. */
+/**
+ * The published board of one platform × window, best first, up to `depth`.
+ * `complete` is true only when the API itself said the board ended there
+ * (`hasMore: false` on a page it did not fail closed): a board cut by `depth`,
+ * or ended by a page the API withheld (`ranking_visibility: 'partial'`, which
+ * also answers `hasMore: false`), is not known to be whole.
+ */
 async function readPublishedBoard(
   platform: string,
   window: string,
   depth: number
-): Promise<PublishedTrader[]> {
+): Promise<{ traders: PublishedTrader[]; complete: boolean }> {
   const traders: PublishedTrader[] = []
+  let complete = false
   for (let offset = 0; offset < depth; offset += PAGE_LIMIT) {
     const limit = Math.min(PAGE_LIMIT, depth - offset)
     const url = `${RANKINGS_URL}?window=${window}&platform=${platform}&limit=${limit}&offset=${offset}`
@@ -373,15 +380,19 @@ async function readPublishedBoard(
     }
     if (!response.ok) throw new Error(`rankings API ${response.status} for ${platform} ${window}`)
     const body = (await response.json()) as {
-      data?: { traders?: PublishedTrader[]; hasMore?: boolean }
+      data?: { traders?: PublishedTrader[]; hasMore?: boolean; ranking_visibility?: string }
     }
     const page = body.data?.traders
     if (!Array.isArray(page))
       throw new Error(`rankings API answer has no data.traders (${platform})`)
     traders.push(...page)
+    if (body.data?.hasMore === false) {
+      complete = body.data.ranking_visibility !== 'partial'
+      break
+    }
     if (!body.data?.hasMore || page.length < limit) break
   }
-  return traders
+  return { traders, complete }
 }
 
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -546,7 +557,11 @@ async function main(): Promise<void> {
   }> = []
   for (const entry of catalog) {
     for (const window of args.windows) {
-      const board = await readPublishedBoard(entry.platform, window, args.depth)
+      const { traders: board, complete: publishedComplete } = await readPublishedBoard(
+        entry.platform,
+        window,
+        args.depth
+      )
       if (board.length === 0) continue
       if (boardMode.has(entry.platform)) {
         combos.push({
@@ -555,7 +570,7 @@ async function main(): Promise<void> {
           boardSize: board.length,
           sample: [],
           published: board,
-          publishedComplete: board.length < args.depth,
+          publishedComplete,
         })
         continue
       }
