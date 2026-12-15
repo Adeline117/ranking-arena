@@ -266,7 +266,12 @@ test('undetermined gaps are counted apart: not compared, not match, not mismatch
     '90d',
     [
       row('ok', { roi: 10, pnl: 100 }, exchange('ok', 10, 100), 2),
-      row('late', { roi: -5, pnl: -240 }, exchange('late', 6, 272), 2),
+      row(
+        'late',
+        { roi: -5, pnl: -240, win_rate: 10, max_drawdown: 5 },
+        exchange('late', 6, 272, { headlineWinRate: 80, headlineMdd: 60 }),
+        2
+      ),
       row('fresh', { roi: -5, pnl: -240 }, exchange('fresh', 6, 272), 0.2),
       row('unit', { roi: 45.21, pnl: 100 }, exchange('unit', 0.4521, 100), 2),
     ],
@@ -293,6 +298,15 @@ test('undetermined gaps are counted apart: not compared, not match, not mismatch
   )
   assert.match(markdown, /`late`.*时间差未判定（\*\*符号相反\*\*）/)
   assert.match(markdown, /`fresh`.*不一致：\*\*符号相反\*\*/)
+  // Win rate and drawdown gaps set aside show in the other-fields table too.
+  assert.equal(summary.fields.win_rate.timing_undetermined, 1)
+  assert.equal(summary.fields.max_drawdown.timing_undetermined, 1)
+  const rest = markdown.slice(markdown.indexOf('### 其余字段'))
+  assert.match(rest, /\| 胜率 时间差未判定 \| 最大回撤 时间差未判定 \|/)
+  assert.match(
+    rest,
+    /\| boardsrc \| 90d \| 整榜 \| 0 \/ 0 \/ 0 \/ 0 \| 0 \/ 0 \/ 0 \/ 0 \| 1 \| 1 \|/
+  )
   // Mismatches are listed before undetermined gaps.
   assert.ok(markdown.indexOf('`fresh`') < markdown.indexOf('`late`'))
 })
@@ -622,7 +636,10 @@ test('tables that hold rows of both modes name the mode on every row', () => {
   const markdown = renderMarkdown([profile, board])
   const rest = markdown.slice(markdown.indexOf('### 其余字段'))
   assert.match(rest, /\| 来源 \| 周期 \| 模式 \| 胜率/)
-  assert.match(rest, /\| profilesrc \| 30d \| 逐人详情 \| 1 \/ 1 \/ 0 \/ 0 \|/)
+  assert.match(
+    rest,
+    /\| profilesrc \| 30d \| 逐人详情 \| 1 \/ 1 \/ 0 \/ 0 \| 0 \/ 0 \/ 0 \/ 0 \| — \| — \|/
+  )
   assert.match(rest, /\| boardsrc \| 30d \| 整榜 \| 0 \/ 0 \/ 0 \/ 0 \|/)
   assert.match(rest, /\| 来源 \| 周期 \| 模式 \| 交易员 \|/)
   assert.match(rest, /\| profilesrc \| 30d \| 逐人详情 \| `p` \|/)

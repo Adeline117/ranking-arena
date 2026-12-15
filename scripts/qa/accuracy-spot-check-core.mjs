@@ -1021,15 +1021,25 @@ export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
   const modeCell = (s) => (mixed ? ` ${MODE_LABEL[s.mode] ?? MODE_LABEL.profile} |` : '')
   lines.push('### 其余字段（有则比）')
   lines.push('')
+  // Board mode sets large old gaps aside for these two fields as well; they
+  // are outside "已比对", so they get their own columns.
+  const timingHead = mixed ? ' 胜率 时间差未判定 | 最大回撤 时间差未判定 |' : ''
+  const timingRule = mixed ? ' ---: | ---: |' : ''
+  const timingCells = (s) =>
+    !mixed
+      ? ''
+      : s.mode === 'board'
+        ? ` ${s.fields.win_rate.timing_undetermined ?? 0} | ${s.fields.max_drawdown.timing_undetermined ?? 0} |`
+        : ' — | — |'
   lines.push(
-    `| 来源 | 周期 |${modeHead} 胜率 已比对/一致/漂移/不一致 | 最大回撤 已比对/一致/漂移/不一致 |`
+    `| 来源 | 周期 |${modeHead} 胜率 已比对/一致/漂移/不一致 | 最大回撤 已比对/一致/漂移/不一致 |${timingHead}`
   )
-  lines.push(`| --- | --- |${modeRule} --- | --- |`)
+  lines.push(`| --- | --- |${modeRule} --- | --- |${timingRule}`)
   for (const s of summaries) {
     if (s.compared + s.missing + (s.timing_undetermined ?? 0) === 0) continue
     const cell = (f) => `${f.compared} / ${f.match} / ${f.drift} / ${f.mismatch}`
     lines.push(
-      `| ${s.platform} | ${s.window} |${modeCell(s)} ${cell(s.fields.win_rate)} | ${cell(s.fields.max_drawdown)} |`
+      `| ${s.platform} | ${s.window} |${modeCell(s)} ${cell(s.fields.win_rate)} | ${cell(s.fields.max_drawdown)} |${timingCells(s)}`
     )
   }
   lines.push('')
