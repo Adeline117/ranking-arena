@@ -13,6 +13,7 @@ import type { Database } from './database.types'
 import { NextRequest } from 'next/server'
 import { logger } from '@/lib/logger'
 import { readCorrelationId } from '@/lib/telemetry/correlation-context'
+import { isBanned } from '@/lib/moderation/ban-state'
 
 // Lazy-loaded correlation ID getter (avoids importing node:async_hooks in client bundles)
 function correlationId(): string | undefined {
@@ -120,7 +121,7 @@ export async function getUserAccountStatus(userId: string): Promise<UserAccountS
     const supabase = getSupabaseAdmin()
     const { data: profile, error: profileError } = await supabase
       .from('user_profiles')
-      .select('banned_at, deleted_at')
+      .select('banned_at, is_banned, ban_expires_at, deleted_at')
       .eq('id', userId)
       .maybeSingle()
 
@@ -139,7 +140,7 @@ export async function getUserAccountStatus(userId: string): Promise<UserAccountS
       return 'missing'
     }
 
-    if (profile.banned_at || profile.deleted_at) {
+    if (isBanned(profile, now) || profile.deleted_at) {
       return 'suspended'
     }
 

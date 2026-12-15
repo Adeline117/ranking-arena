@@ -63,6 +63,35 @@ describe('server auth application-account status', () => {
     expect(mockMaybeSingle).toHaveBeenCalledTimes(2)
   })
 
+  it('suspends an active temporary ban and admits an expired one (#955 D-09)', async () => {
+    authenticateAs('temp-ban-active-user')
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: {
+        banned_at: '2026-07-15T00:00:00.000Z',
+        is_banned: false,
+        ban_expires_at: '2999-01-01T00:00:00.000Z',
+        deleted_at: null,
+      },
+      error: null,
+    })
+    await expect(getActiveAppUserFromToken('token')).resolves.toBeNull()
+
+    authenticateAs('temp-ban-expired-user')
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: {
+        banned_at: '2026-07-08T00:00:00.000Z',
+        is_banned: false,
+        ban_expires_at: '2026-07-15T00:00:00.000Z',
+        deleted_at: null,
+      },
+      error: null,
+    })
+    await expect(getActiveAppUserFromToken('token')).resolves.toMatchObject({
+      id: 'temp-ban-expired-user',
+    })
+    expect(mockSelect).toHaveBeenLastCalledWith('banned_at, is_banned, ban_expires_at, deleted_at')
+  })
+
   it('caches only an existing active profile', async () => {
     authenticateAs('active-cache-user')
     mockMaybeSingle.mockResolvedValue({

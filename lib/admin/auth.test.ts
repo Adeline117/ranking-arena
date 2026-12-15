@@ -262,6 +262,15 @@ describe('verifyAdmin', () => {
   test.each([
     [{ role: 'admin', banned_at: '2026-07-15T00:00:00.000Z', deleted_at: null }, null],
     [{ role: 'admin', banned_at: null, deleted_at: '2026-07-15T00:00:00.000Z' }, null],
+    [
+      {
+        role: 'admin',
+        banned_at: '2026-07-15T00:00:00.000Z',
+        ban_expires_at: '2999-01-01T00:00:00.000Z',
+        deleted_at: null,
+      },
+      null,
+    ],
     [null, { message: 'profile lookup failed' }],
   ])('fails closed when privileged account status is not active', async (profile, profileError) => {
     const mockSupabase = {
@@ -280,6 +289,37 @@ describe('verifyAdmin', () => {
     await expect(
       verifyAdmin(mockSupabase as unknown as SupabaseClient<Database>, 'Bearer validtoken')
     ).resolves.toBeNull()
+  })
+
+  test('admits an admin whose temporary ban has expired (#955 D-09)', async () => {
+    const mockSupabase = {
+      auth: {
+        getUser: jest.fn().mockResolvedValue({
+          data: { user: { id: 'admin-user', email: 'admin@example.com' } },
+          error: null,
+        }),
+      },
+      from: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      maybeSingle: jest.fn().mockResolvedValue({
+        data: {
+          role: 'admin',
+          banned_at: '2026-07-08T00:00:00.000Z',
+          ban_expires_at: '2026-07-15T00:00:00.000Z',
+          is_banned: false,
+          deleted_at: null,
+        },
+        error: null,
+      }),
+    }
+
+    await expect(
+      verifyAdmin(mockSupabase as unknown as SupabaseClient<Database>, 'Bearer validtoken')
+    ).resolves.not.toBeNull()
+    expect(mockSupabase.select).toHaveBeenCalledWith(
+      'role, banned_at, is_banned, ban_expires_at, deleted_at'
+    )
   })
 
   test('rejects a suspended moderator before applying role authorization', async () => {
