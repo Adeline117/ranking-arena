@@ -400,7 +400,11 @@ describe('POST /api/auth/siwe/verify', () => {
     expect(mockDeleteCookie).toHaveBeenCalledWith('siwe-nonce')
     expect(mockCreateUser).toHaveBeenCalledTimes(1)
     expect(mockCreateUser).toHaveBeenCalledWith(
-      expect.objectContaining({ email: WALLET_EMAIL, email_confirm: true })
+      expect.objectContaining({
+        email: WALLET_EMAIL,
+        email_confirm: true,
+        app_metadata: { siwe_wallet: VALID_ADDRESS },
+      })
     )
     expect(mockUpdate).toHaveBeenCalledWith({ wallet_address: VALID_ADDRESS })
     expect(mockIs).toHaveBeenCalledWith('wallet_address', null)
@@ -496,7 +500,13 @@ describe('POST /api/auth/siwe/verify', () => {
         error: null,
       })
     mockGetUserById.mockResolvedValue({
-      data: { user: { id: 'existing-wallet-user', email: WALLET_EMAIL } },
+      data: {
+        user: {
+          id: 'existing-wallet-user',
+          email: WALLET_EMAIL,
+          app_metadata: { provider: 'email', providers: ['email'], siwe_wallet: VALID_ADDRESS },
+        },
+      },
       error: null,
     })
 
@@ -532,7 +542,13 @@ describe('POST /api/auth/siwe/verify', () => {
       error: { code: 'email_exists', message: 'already registered' },
     })
     mockGetUserById.mockResolvedValue({
-      data: { user: { id: 'existing-wallet-user', email: WALLET_EMAIL } },
+      data: {
+        user: {
+          id: 'existing-wallet-user',
+          email: WALLET_EMAIL,
+          app_metadata: { provider: 'email', providers: ['email'], siwe_wallet: VALID_ADDRESS },
+        },
+      },
       error: null,
     })
 
@@ -565,5 +581,82 @@ describe('POST /api/auth/siwe/verify', () => {
 
     expect(response.status).toBe(503)
     expect(mockGenerateLink).not.toHaveBeenCalled()
+  })
+  describe('pre-registered <address>@wallet.arena accounts (#1255)', () => {
+    const squatterProfile = {
+      id: 'squatter',
+      handle: 'squatter',
+      email: WALLET_EMAIL,
+      wallet_address: null,
+    }
+
+    function squatterAuth(appMetadata: Record<string, unknown>, email = WALLET_EMAIL) {
+      mockGetUserById.mockResolvedValue({
+        data: { user: { id: 'squatter', email, app_metadata: appMetadata } },
+        error: null,
+      })
+    }
+
+    it.each([
+      [{ provider: 'email', providers: ['email'] }, WALLET_EMAIL, 'no marker (ordinary sign-up)'],
+      [
+        { provider: 'email', providers: ['email'], siwe_wallet: '0x' + 'ab'.repeat(20) },
+        WALLET_EMAIL,
+        'marker for another address',
+      ],
+      [{ siwe_wallet: 1 }, WALLET_EMAIL, 'non-string marker'],
+      [{ siwe_wallet: VALID_ADDRESS }, 'someone@example.com', 'auth email moved away'],
+    ])(
+      'refuses an email-matched account with %s and binds or issues nothing (%s, %s)',
+      async (appMetadata, authEmail) => {
+        mockMaybeSingle
+          .mockResolvedValueOnce({ data: null, error: null }) // wallet_address lookup
+          .mockResolvedValueOnce({ data: squatterProfile, error: null }) // email lookup
+        squatterAuth(appMetadata, authEmail)
+
+        const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+
+        expect(response.status).toBe(409)
+        expect(await response.json()).toMatchObject({ code: 'wallet_email_account_unverified' })
+        expect(mockGetUserById).toHaveBeenCalledWith('squatter')
+        expect(mockUpdate).not.toHaveBeenCalled()
+        expect(mockCreateUser).not.toHaveBeenCalled()
+        expect(mockGenerateLink).not.toHaveBeenCalled()
+      }
+    )
+
+    it('refuses the email_exists fallback when the registered account has no marker', async () => {
+      mockMaybeSingle
+        .mockResolvedValueOnce({ data: null, error: null }) // wallet_address lookup
+        .mockResolvedValueOnce({ data: null, error: null }) // email lookup (profile race)
+        .mockResolvedValueOnce({ data: squatterProfile, error: null }) // fallback lookup
+      mockCreateUser.mockResolvedValue({
+        data: { user: null },
+        error: { code: 'email_exists', message: 'already registered' },
+      })
+      squatterAuth({ provider: 'email', providers: ['email'] })
+
+      const response = await POST(
+        makeRequest({ message: 'hello', signature: '0xabc', createAccount: true })
+      )
+
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ code: 'wallet_email_account_unverified' })
+      expect(mockUpdate).not.toHaveBeenCalled()
+      expect(mockGenerateLink).not.toHaveBeenCalled()
+    })
+
+    it('fails closed when the marker lookup itself errors', async () => {
+      mockMaybeSingle
+        .mockResolvedValueOnce({ data: null, error: null })
+        .mockResolvedValueOnce({ data: squatterProfile, error: null })
+      mockGetUserById.mockResolvedValue({ data: { user: null }, error: { code: 'auth_down' } })
+
+      const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+
+      expect(response.status).toBe(503)
+      expect(mockUpdate).not.toHaveBeenCalled()
+      expect(mockGenerateLink).not.toHaveBeenCalled()
+    })
   })
 })

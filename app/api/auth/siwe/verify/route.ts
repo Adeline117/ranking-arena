@@ -15,8 +15,10 @@ const requestSchema = z
     signature: z.string().min(1).max(2_000),
     // Explicit second confirmation from the "create a new account with this
     // wallet" choice. Only `true` is accepted; it never bypasses any of the
-    // nonce, signature, domain, origin or chain checks below and always needs
-    // a freshly signed message, because every verified nonce is consumed.
+    // nonce, signature, domain, origin or chain checks below. The UI always
+    // asks for a fresh signature, but note the nonce lives only in the
+    // browser's cookie: deleting it stops this browser from reusing it, it is
+    // not server-side single use (tracked in #1255).
     createAccount: z.literal(true).optional(),
   })
   .strict()
@@ -31,6 +33,26 @@ type WalletProfile = {
 }
 
 class SiweConflictError extends Error {}
+
+/**
+ * Raised when a `<address>@wallet.arena` account exists but was not created by
+ * this route for the signed address (no matching `app_metadata.siwe_wallet`).
+ * The address-shaped email alone proves nothing: anyone could register it
+ * through ordinary sign-up before the wallet owner ever signs in (#1255).
+ */
+class SiweUnverifiedWalletAccountError extends Error {}
+
+const UNVERIFIED_WALLET_ACCOUNT_CODE = 'wallet_email_account_unverified'
+
+function unverifiedWalletAccountResponse() {
+  return NextResponse.json(
+    {
+      error: 'An account using this wallet address email was not created by wallet sign-in',
+      code: UNVERIFIED_WALLET_ACCOUNT_CODE,
+    },
+    { status: 409 }
+  )
+}
 
 function isExistingUserError(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false
@@ -94,6 +116,40 @@ async function findProfileByWalletEmail(
     return { profile: null, failed: true }
   }
   return { profile: data, failed: false }
+}
+
+/**
+ * Accept an account found by its `<address>@wallet.arena` email only if the
+ * auth identity carries the server-only marker that this route writes at
+ * creation (`app_metadata.siwe_wallet`, not settable by the user) for exactly
+ * the signed address, and its auth email is that same wallet email.
+ */
+async function requireSiweWalletAccount(
+  supabase: AdminClient,
+  profile: WalletProfile,
+  walletAddress: string,
+  walletEmail: string
+): Promise<void> {
+  const { data, error } = await supabase.auth.admin.getUserById(profile.id)
+  const authUser = data?.user
+  if (error || !authUser || authUser.id !== profile.id) {
+    logger.error('[SIWE verify] Wallet-account auth lookup failed', {
+      userId: profile.id,
+      code: error?.code,
+    })
+    throw error || new Error('Auth identity is unavailable')
+  }
+  const marker = (authUser.app_metadata as Record<string, unknown> | undefined)?.siwe_wallet
+  if (
+    typeof marker !== 'string' ||
+    marker.toLowerCase() !== walletAddress ||
+    authUser.email?.toLowerCase() !== walletEmail
+  ) {
+    logger.warn('[SIWE verify] Refused wallet-email account without a matching SIWE marker', {
+      userId: profile.id,
+    })
+    throw new SiweUnverifiedWalletAccountError('Wallet-email account has no SIWE marker')
+  }
 }
 
 async function bindWalletToExistingProfile(
@@ -185,7 +241,12 @@ async function requireVerificationToken(
  * without `createAccount: true` the route answers `{ status: 'wallet_unbound' }`
  * so the UI can ask whether the person already has an Arena account (log in,
  * then bind in Settings) or really wants a new wallet-only account. The nonce
- * is consumed either way, so the confirmation must be a fresh signature.
+ * cookie is deleted either way, so the UI's confirmation is a fresh signature.
+ *
+ * Wallet-only accounts are created with `app_metadata.siwe_wallet` set to the
+ * signed address. An existing `<address>@wallet.arena` account is accepted by
+ * email only when that marker matches; otherwise 409
+ * `wallet_email_account_unverified` and nothing is bound or issued (#1255).
  */
 export async function POST(request: NextRequest) {
   try {
@@ -269,10 +330,12 @@ export async function POST(request: NextRequest) {
     const walletEmail = `${walletAddress}@wallet.arena`
     let walletAccount: WalletProfile | null = null
     if (!walletProfile) {
-      // A wallet-only account already created for this exact address whose
-      // profile is not (yet) bound — e.g. an earlier attempt that failed after
-      // createUser but before binding — is the same person's own account:
-      // signing in to it never duplicates anything, so no confirmation.
+      // A `<address>@wallet.arena` profile that is not bound to the wallet is
+      // NOT proof of ownership: ordinary sign-up can register that email too
+      // (#1255). It is signed back in to only after requireSiweWalletAccount
+      // confirms this route created it for exactly this address (e.g. an
+      // earlier attempt that failed after createUser but before binding);
+      // anything else is refused with 409 and nothing is bound.
       const lookup = await findProfileByWalletEmail(supabase, walletEmail)
       if (lookup.failed) {
         return NextResponse.json({ error: 'Verification service unavailable' }, { status: 503 })
@@ -285,9 +348,13 @@ export async function POST(request: NextRequest) {
       profile = walletProfile
     } else if (walletAccount) {
       try {
+        await requireSiweWalletAccount(supabase, walletAccount, walletAddress, walletEmail)
         profile = await bindWalletToExistingProfile(supabase, walletAccount, walletAddress)
         action = 'existing_user'
       } catch (bindError) {
+        if (bindError instanceof SiweUnverifiedWalletAccountError) {
+          return unverifiedWalletAccountResponse()
+        }
         if (bindError instanceof SiweConflictError) {
           return NextResponse.json({ error: bindError.message }, { status: 409 })
         }
@@ -301,6 +368,9 @@ export async function POST(request: NextRequest) {
       const { data: created, error: createError } = await supabase.auth.admin.createUser({
         email: walletEmail,
         email_confirm: true,
+        // Server-only ownership marker: the only thing that lets a later
+        // email-based lookup treat this account as the signed wallet's own.
+        app_metadata: { siwe_wallet: walletAddress },
         user_metadata: {
           wallet_address: walletAddress,
           handle: requestedHandle,
@@ -313,11 +383,18 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: 'Failed to create user' }, { status: 500 })
         }
 
+        // The email is already registered: either a concurrent request of this
+        // route won the race (marker present) or someone else registered the
+        // address-shaped email (no marker) — only the former may be bound.
         try {
-          profile = await requireProfileByWalletEmail(supabase, walletEmail)
-          profile = await bindWalletToExistingProfile(supabase, profile, walletAddress)
+          const existing = await requireProfileByWalletEmail(supabase, walletEmail)
+          await requireSiweWalletAccount(supabase, existing, walletAddress, walletEmail)
+          profile = await bindWalletToExistingProfile(supabase, existing, walletAddress)
           action = 'existing_user'
         } catch (lookupError) {
+          if (lookupError instanceof SiweUnverifiedWalletAccountError) {
+            return unverifiedWalletAccountResponse()
+          }
           if (lookupError instanceof SiweConflictError) {
             return NextResponse.json({ error: lookupError.message }, { status: 409 })
           }
