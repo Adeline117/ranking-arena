@@ -811,7 +811,6 @@ const ko = {
   useOAuthAuthorize: 'OAuth로 {exchange} 인증',
   oauthNotSupported: '{exchange}는 아직 OAuth를 지원하지 않습니다',
   useApiKeyAuthorize: 'API Key로 인증',
-  authorizationFailed: '인증 실패',
   // Settings page
   settingsTitle: '설정',
   profileSection: '프로필',
@@ -1681,12 +1680,6 @@ const ko = {
   imageDownloaded: '이미지가 다운로드되었습니다!',
 
   // Exchange auth pages
-  processingAuthorization: '인증 처리 중...',
-  pleaseWaitShort: '잠시만 기다려 주세요',
-  authorizationSuccess: '인증 성공',
-  authorizationSuccessRedirecting: '인증에 성공했습니다! 리디렉션 중...',
-  missingAuthParams: '필수 인증 매개변수가 누락되었습니다',
-  authFailedPrefix: '인증 실패: {error}',
   bindFailed: '연동에 실패했습니다',
   invalidApiKeyCredentials:
     'API Key 또는 Secret이 유효하지 않습니다. 키가 올바른지, 읽기 전용 권한이 활성화되어 있는지, IP 화이트리스트 제한이 없는지 확인해 주세요.',

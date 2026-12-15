@@ -774,7 +774,6 @@ const ja = {
   useOAuthAuthorize: 'OAuthで{exchange}を認証',
   oauthNotSupported: '{exchange}はまだOAuthに対応していません',
   useApiKeyAuthorize: 'API Keyで認証',
-  authorizationFailed: '認証に失敗しました',
   settingsTitle: '設定',
   profileSection: 'プロフィール',
   securitySection: 'アカウントセキュリティ',
@@ -1598,12 +1597,6 @@ const ja = {
 
   imageDownloaded: '画像をダウンロードしました！',
 
-  processingAuthorization: '認証を処理中...',
-  pleaseWaitShort: 'お待ちください',
-  authorizationSuccess: '認証に成功しました',
-  authorizationSuccessRedirecting: '認証に成功しました！リダイレクト中...',
-  missingAuthParams: '必要な認証パラメータがありません',
-  authFailedPrefix: '認証に失敗しました：{error}',
   bindFailed: '連携に失敗しました',
   invalidApiKeyCredentials:
     'API Key または Secret が無効です。キーが正しいか、読み取り専用権限が有効か、IP ホワイトリスト制限がないかをご確認ください。',

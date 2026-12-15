@@ -15,7 +15,6 @@ cd "$REPO_ROOT"
 ALLOWED_ORPHANS=(
   "app/(app)/offline/page.tsx"                     # PWA offline fallback
   "app/(app)/auth/callback/page.tsx"               # Supabase OAuth redirect
-  "app/(app)/exchange/auth/callback/page.tsx"      # Exchange OAuth redirect
   "app/(app)/admin/page.tsx"                       # Admin — direct URL only
   "app/(app)/admin/monitoring/page.tsx"
   "app/(app)/admin/monitoring/pipeline/page.tsx"

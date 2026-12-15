@@ -46,7 +46,6 @@ const STATIC_ROUTES = [
   '/claim',
   '/exchange/auth',
   '/exchange/auth/api-key',
-  '/exchange/auth/callback',
   '/trader/authorize',
   // 登录态页（未登录应 redirect/空态，不崩）
   '/notifications',
