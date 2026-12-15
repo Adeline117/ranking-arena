@@ -1203,6 +1203,13 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # <address>@wallet.arena email). Data only: no trigger, function or grant.
 # No release-order constraint: the backfilled accounts are bound and sign in
 # through the wallet_address lookup, so it may run before or after the route.
+# 20261215021059 closes the browser read of the base table (#1258): it
+# revokes SELECT/MAINTAIN on public.leaderboard_ranks (partitions stay owner-only)
+# and EXECUTE on the dead invoker readers get_distinct_sources(text) and
+# get_leaderboard_latest_by_source() from PUBLIC, anon and authenticated.
+# public_ranked_leaderboard keeps serving anon (security_invoker = false,
+# owned by postgres; the preflight refuses otherwise). RLS and the read
+# policy are untouched; no lock beyond the ACL update.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1322,6 +1329,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261215012620_exchange_rankings_precomputed.sql
   20261215021901_siwe_nonces_server_single_use.sql
   20261215021253_siwe_wallet_marker_backfill.sql
+  20261215021059_revoke_anon_leaderboard_ranks_base_read.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql

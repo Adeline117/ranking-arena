@@ -207,6 +207,7 @@
     "qa:exchange-rankings-precomputed-pg17": "bash supabase/migrations/__tests__/exchange-rankings-precomputed.pg17.sh",
     "qa:siwe-nonces-pg17": "bash supabase/migrations/__tests__/siwe-nonces-server-single-use.pg17.sh",
     "qa:siwe-wallet-marker-pg17": "bash supabase/migrations/__tests__/siwe-wallet-marker-backfill.pg17.sh",
+    "qa:revoke-anon-leaderboard-ranks-pg17": "bash supabase/migrations/__tests__/revoke-anon-leaderboard-ranks-base-read.pg17.sh",
     "qa:source-capabilities-six-hourly-pg17": "bash supabase/migrations/__tests__/source-capabilities-refresh-six-hourly.pg17.sh",
     "qa:weekly-leaders-published-pg17": "bash supabase/migrations/__tests__/weekly-leaders-from-published-ranks.pg17.sh",
     "qa:count-gate-pending-windows-pg17": "bash supabase/migrations/__tests__/count-gate-pending-windows.pg17.sh",

@@ -67,13 +67,10 @@ describe('unproven daily-derived public consumers', () => {
     expect(existsSync(join(root, 'lib/hooks/useSWR.ts'))).toBe(false)
   })
 
-  it('epochs cached profile statistics after removing legacy daily-derived claims', () => {
-    const traderQueries = readFileSync(join(root, 'lib/data/trader-queries.ts'), 'utf8')
-
-    expect(traderQueries).toContain("CacheKey.traders.detail(handle) + ':stats:v2'")
-    expect(traderQueries).not.toContain(".from('trader_daily_snapshots')")
-    expect(traderQueries).toContain('activeSince: undefined')
-    expect(traderQueries).toContain('profitableWeeksPct: undefined')
+  it('keeps the legacy browser trader-queries module deleted', () => {
+    // lib/data/trader-queries.ts (getTraderStats and its cached daily-derived
+    // profile statistics) had no runtime caller and was removed with #1258.
+    expect(existsSync(join(root, 'lib/data/trader-queries.ts'))).toBe(false)
   })
 
   it('keeps every product series empty while unavailable', async () => {
