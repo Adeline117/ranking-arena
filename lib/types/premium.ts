@@ -374,27 +374,6 @@ export const PREMIUM_FEATURES: PremiumFeature[] = [
 ]
 
 // ============================================
-// v2.0 核心功能快捷访问
-// ============================================
-
-/** 获取 v2.0 核心 Pro 功能 */
-export function getCorePremiumFeatures(): PremiumFeature[] {
-  const coreIds: PremiumFeatureId[] = [
-    'trader_comparison',
-    'score_breakdown',
-    'historical_data',
-    'api_access',
-  ]
-  return PREMIUM_FEATURES.filter((f) => coreIds.includes(f.id))
-}
-
-/** 检查功能是否已下线 */
-export function isFeatureDeprecated(featureId: PremiumFeatureId): boolean {
-  const feature = PREMIUM_FEATURES.find((f) => f.id === featureId)
-  return feature ? feature.tier.length === 0 : true
-}
-
-// ============================================
 // 工具函数
 // ============================================
 
@@ -429,26 +408,4 @@ export function getFeatureLimits(tier: SubscriptionTier): FeatureLimits {
   const effectiveTier: SubscriptionTier = PRO_FREE_PROMO ? 'pro' : tier
   const plan = SUBSCRIPTION_PLANS.find((p) => p.id === effectiveTier)
   return plan?.limits || SUBSCRIPTION_PLANS[0].limits
-}
-
-/**
- * 获取核心功能列表
- */
-export function getCoreFeatures(): PremiumFeature[] {
-  return PREMIUM_FEATURES.filter((f) => f.isCore)
-}
-
-/**
- * 获取某等级的新功能（相比上一等级）
- */
-export function getNewFeaturesForTier(tier: SubscriptionTier): PremiumFeature[] {
-  const tierOrder: SubscriptionTier[] = ['free', 'pro']
-  const currentIndex = tierOrder.indexOf(tier)
-
-  if (currentIndex <= 0) {
-    return PREMIUM_FEATURES.filter((f) => f.tier.includes(tier))
-  }
-
-  const previousTier = tierOrder[currentIndex - 1]
-  return PREMIUM_FEATURES.filter((f) => f.tier.includes(tier) && !f.tier.includes(previousTier))
 }

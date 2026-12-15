@@ -29,18 +29,50 @@ import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import {
   assertExpectedSiweWalletAddress,
   establishRequiredSiweSession,
+  isSiweWalletUnboundResult,
   parseSiweAuthResult,
   rollbackSiweSessionIfCurrent,
   SiweSessionCancelledError,
   type SiweAuthResult,
 } from '@/lib/web3/siwe-session'
+import {
+  isWalletLinkConflictCode,
+  type WalletLinkConflictCode,
+} from '@/lib/web3/siwe-link-conflict'
 
 interface UseSiweAuthReturn {
   signIn: () => Promise<SiweAuthResult | null>
   linkWallet: () => Promise<{ walletAddress: string } | null>
   isLoading: boolean
   error: string | null
+  /** Reason code of the last wallet-link conflict, for follow-up guidance UI. */
+  errorCode: WalletLinkConflictCode | null
   clearError: () => void
+}
+
+const LINK_CONFLICT_MESSAGE_KEYS: Record<WalletLinkConflictCode, string> = {
+  wallet_owned_by_wallet_account: 'siweConflictWalletAccount',
+  wallet_owned_by_other_account: 'siweConflictOtherAccount',
+  account_has_other_wallet: 'siweConflictAccountHasOtherWallet',
+}
+
+/** Already-translated, actionable 409 explanation; shown verbatim. */
+class SiweLinkConflictError extends Error {
+  constructor(
+    message: string,
+    readonly code: WalletLinkConflictCode
+  ) {
+    super(message)
+    this.name = 'SiweLinkConflictError'
+  }
+}
+
+/** Already-translated wallet_unbound explanation; shown verbatim. */
+class SiweWalletUnboundError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'SiweWalletUnboundError'
+  }
 }
 
 interface ActiveSiweAttempt {
@@ -64,6 +96,9 @@ function isAttemptCancellation(error: unknown): boolean {
  * Normalise wallet errors into user-friendly messages.
  */
 function normaliseWalletError(err: unknown, t: TranslationFunction): string {
+  if (err instanceof SiweLinkConflictError || err instanceof SiweWalletUnboundError) {
+    return err.message
+  }
   const msg = err instanceof Error ? err.message : String(err)
 
   // User rejected the signature request
@@ -112,6 +147,7 @@ export function useSiweAuth(): UseSiweAuthReturn {
   const { email: authEmail, getToken, signOut } = useAuthSession()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [errorCode, setErrorCode] = useState<WalletLinkConflictCode | null>(null)
 
   // Track previous address to detect wallet switches
   const prevAddressRef = useRef<string | undefined>(address)
@@ -181,11 +217,15 @@ export function useSiweAuth(): UseSiweAuthReturn {
     }
   }, [])
 
-  const clearError = useCallback(() => setError(null), [])
+  const clearError = useCallback(() => {
+    setError(null)
+    setErrorCode(null)
+  }, [])
 
   const createSiweMessage = useCallback(
     async (nonce: string, walletAddress: string, messageChainId: number): Promise<string> => {
       const SiweMessage = await getSiweMessage()
+      const issuedAtMs = Date.now()
       const message = new SiweMessage({
         domain: window.location.host,
         address: walletAddress,
@@ -194,6 +234,10 @@ export function useSiweAuth(): UseSiweAuthReturn {
         version: '1',
         chainId: messageChainId,
         nonce,
+        // The server refuses a message whose issuedAt is over ten minutes old
+        // or whose expirationTime has passed (#1255).
+        issuedAt: new Date(issuedAtMs).toISOString(),
+        expirationTime: new Date(issuedAtMs + 10 * 60_000).toISOString(),
       })
       return message.prepareMessage()
     },
@@ -215,7 +259,9 @@ export function useSiweAuth(): UseSiweAuthReturn {
   )
 
   /**
-   * Sign in with SIWE — creates or finds a user account linked to the wallet.
+   * Sign in with SIWE to the account already linked to the wallet. It never
+   * creates an account: an unbound wallet surfaces siweWalletUnbound (#955
+   * D-08); explicit creation lives in useOneClickSiwe.createAccount.
    */
   const signIn = useCallback(async (): Promise<SiweAuthResult | null> => {
     const walletAddress = address
@@ -272,6 +318,9 @@ export function useSiweAuth(): UseSiweAuthReturn {
 
       const responseBody = await res.json()
       assertAttemptCurrent(attempt)
+      if (isSiweWalletUnboundResult(responseBody)) {
+        throw new SiweWalletUnboundError(t('siweWalletUnbound'))
+      }
       const result = parseSiweAuthResult(responseBody)
       completedResult = result
       assertAttemptCurrent(attempt)
@@ -345,6 +394,7 @@ export function useSiweAuth(): UseSiweAuthReturn {
     setIsLoading(true)
     assertAttemptCurrent(attempt)
     setError(null)
+    setErrorCode(null)
 
     try {
       const nonce = await fetchNonce(controller.signal, () => assertAttemptCurrent(attempt))
@@ -378,6 +428,13 @@ export function useSiweAuth(): UseSiweAuthReturn {
         assertAttemptCurrent(attempt)
         // Provide more specific error messages
         if (res.status === 409) {
+          const conflictCode: unknown = body.code
+          if (isWalletLinkConflictCode(conflictCode)) {
+            throw new SiweLinkConflictError(
+              t(LINK_CONFLICT_MESSAGE_KEYS[conflictCode]),
+              conflictCode
+            )
+          }
           throw new Error(body.error || t('siweAlreadyLinked'))
         }
         if (res.status === 400 && body.error?.includes('Nonce')) {
@@ -398,6 +455,7 @@ export function useSiweAuth(): UseSiweAuthReturn {
 
       assertAttemptCurrent(attempt)
       setError(normaliseWalletError(err, t))
+      if (err instanceof SiweLinkConflictError) setErrorCode(err.code)
       return null
     } finally {
       if (attemptGenerationRef.current === attempt.generation) {
@@ -417,5 +475,5 @@ export function useSiweAuth(): UseSiweAuthReturn {
     isAttemptCurrent,
   ])
 
-  return { signIn, linkWallet, isLoading, error, clearError }
+  return { signIn, linkWallet, isLoading, error, errorCode, clearError }
 }

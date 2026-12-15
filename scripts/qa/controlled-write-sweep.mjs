@@ -439,7 +439,7 @@ async function main() {
     }
     if (postId) {
       await clean('post', async () => {
-        const deleted = await call(bSession, `/api/posts/${postId}`, { method: 'DELETE' })
+        const deleted = await call(bSession, `/api/posts/${postId}/delete`, { method: 'DELETE' })
         assert(deleted.status < 300, `delete returned ${deleted.status}`)
         const after = await call(bSession, `/api/posts/${postId}`, { method: 'GET' })
         assert(after.status === 404, `post GET after cleanup returned ${after.status}`)

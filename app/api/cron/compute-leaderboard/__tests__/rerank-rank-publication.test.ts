@@ -10,7 +10,7 @@ import {
   RerankRankPublicationError,
   rerankLeaderboardPublication,
   type RerankRankPublicationErrorCode,
-} from '../rerank-rank-publication'
+} from '@/lib/rankings/publication/rerank-rank-publication'
 
 const COHORT_ID = '123e4567-e89b-12d3-a456-426614174000'
 

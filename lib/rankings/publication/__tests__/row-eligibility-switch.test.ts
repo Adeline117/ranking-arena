@@ -194,7 +194,9 @@ describe('with the variable unset the writer behaves exactly as before the switc
     for (const [index, row] of published.entries()) {
       expect(row.arena_score).toBe(expected[index].result.totalScore)
       expect(row.arena_score_v4).toBe(expected[index].result.totalScore)
-      expect(row.score_factors).toEqual(expected[index].result.factors)
+      const { data_as_of: dataAsOf, ...factors } = row.score_factors ?? {}
+      expect(factors).toEqual(expected[index].result.factors)
+      expect(typeof dataAsOf).toBe('string')
       expect(row.score_completeness).toBe('full')
     }
     // The rows the new rule adds or treats specially are simply not there, or

@@ -9,6 +9,7 @@ import {
   parsePublicActiveRankingSource,
   validateExchangeConfig,
 } from '../exchanges'
+import { platformLabel } from '../platform-labels'
 import { RETIRED_SOURCES } from '../retired-sources'
 import { GRANULAR_PLATFORMS, PLATFORM_CATEGORY } from '../../types/leaderboard'
 
@@ -87,5 +88,24 @@ describe('exchange lifecycle boundaries', () => {
     expect(parsePublicActiveRankingSource(' OKX_FUTURES ')).toBeNull()
     expect(parsePublicActiveRankingSource('OKX_FUTURES')).toBeNull()
     expect(parsePublicActiveRankingSource(null)).toBeNull()
+  })
+})
+
+// #1211: gtrade leaves shadow with #1098. A source missing from these lists
+// is an unknown source to the website: filters refuse it, the category tabs
+// drop it, and it renders as a bare slug without a logo.
+describe('gtrade is a registered public source (#1211)', () => {
+  it('is accepted by the public ranking source parser and has a display config', () => {
+    expect(ALL_SOURCES).toContain('gtrade')
+    expect(SOURCES_WITH_DATA).toContain('gtrade')
+    expect(parsePublicActiveRankingSource('gtrade')).toBe('gtrade')
+    expect(EXCHANGE_CONFIG.gtrade).toMatchObject({ name: 'gTrade', sourceType: 'web3' })
+  })
+
+  it('is an on-chain platform with a label, and stays distinct from retired gains', () => {
+    expect(GRANULAR_PLATFORMS).toContain('gtrade')
+    expect(PLATFORM_CATEGORY.gtrade).toBe('onchain')
+    expect(platformLabel('gtrade')).toBe('gTrade')
+    expect(ALL_SOURCES).not.toContain('gains')
   })
 })

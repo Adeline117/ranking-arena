@@ -47,4 +47,22 @@ test.describe('signed-in path', () => {
     await remove.click()
     await expect(page.getByRole('button', { name: /add to watchlist/i }).first()).toBeVisible()
   })
+
+  // #1284: the notifications section only exists for a signed-in user, so this
+  // is the one place its content is checked in a real browser. #1118 removed
+  // the browser-push switch (nothing ever sent a push); the rest must remain.
+  test('settings notifications lists the alert switches and no browser-push switch', async ({
+    page,
+  }) => {
+    await signIn(page)
+    await expect(page).not.toHaveURL(/\/login/)
+    await page.goto('/settings')
+
+    const section = page.locator('#notifications')
+    await expect(section).toBeVisible()
+    await expect(section.getByText('Notify me when I have new followers')).toBeVisible()
+    await expect(section.getByText('Email Digest', { exact: true })).toBeVisible()
+    await expect(section.getByText('Haptic Feedback').first()).toBeVisible()
+    await expect(section).not.toContainText(/push notification/i)
+  })
 })

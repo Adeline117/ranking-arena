@@ -137,7 +137,7 @@ export const POST = withAuth(
     // Notify the message author when a reaction is ADDED (skip self-reactions)
     if (addedNow && parentMsg.sender_id && parentMsg.sender_id !== user.id) {
       fireAndForget(
-        getUserHandle(user.id, user.email ?? undefined).then((handle) => {
+        getUserHandle(user.id).then((handle) => {
           sendNotification(
             supabase,
             {

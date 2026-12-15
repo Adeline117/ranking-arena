@@ -8,11 +8,17 @@
  * exact `count` over the public view instead; no row is read.
  *
  * Idle-window rows (no PnL in the period) are not counted, as in
- * get_hero_stats.
+ * get_hero_stats. This is the site's one public trader count (#955 R-03):
+ * active ranked traders = published ranks minus idle-window ranks. The
+ * sealed per-source counts the publisher records
+ * (arena_published_source_rank_counts) are read first; only when they are
+ * not available is the view counted source by source.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/database.types'
+import { publicCountCohort } from '@/lib/rankings/public-cohort'
+import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-counts'
 
 const PUBLIC_RANKED_LEADERBOARD = 'public_ranked_leaderboard'
 /** Count requests in flight at once; a season serves a few dozen sources. */
@@ -39,6 +45,18 @@ export async function countPublicRankedTradersBySource(
   supabase: SupabaseClient<Database>,
   seasonId: '7D' | '30D' | '90D'
 ): Promise<PublicRankedSourceCounts | null> {
+  // One statement over the sealed cohort: consistent by construction.
+  const sealed = await readPublishedActiveRankCounts(supabase, seasonId)
+  if (sealed !== null) {
+    let total = 0
+    const bySource = new Map<string, number>()
+    for (const [source, count] of sealed) {
+      total += count
+      if (count > 0) bySource.set(source, count)
+    }
+    return Number.isSafeInteger(total) ? { total, bySource } : null
+  }
+
   /** Served source -> its publication record (published rows, recorded time). */
   const readServedPublication = async (): Promise<Map<string, string> | null> => {
     const { data, error } = await supabase.rpc('arena_visible_sources', { p_season_id: seasonId })
@@ -52,12 +70,12 @@ export async function countPublicRankedTradersBySource(
   }
 
   const nonIdleCount = (source?: string) => {
-    const query = supabase
-      .from(PUBLIC_RANKED_LEADERBOARD)
-      .select('source_trader_id', { count: 'exact', head: true })
-      .eq('season_id', seasonId)
-      .not('rank', 'is', null)
-      .eq('idle_window', false)
+    const query = publicCountCohort(
+      supabase
+        .from(PUBLIC_RANKED_LEADERBOARD)
+        .select('source_trader_id', { count: 'exact', head: true })
+        .eq('season_id', seasonId)
+    )
     return source === undefined ? query : query.eq('source', source)
   }
 

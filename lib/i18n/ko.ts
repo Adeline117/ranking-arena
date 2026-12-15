@@ -811,7 +811,6 @@ const ko = {
   useOAuthAuthorize: 'OAuth로 {exchange} 인증',
   oauthNotSupported: '{exchange}는 아직 OAuth를 지원하지 않습니다',
   useApiKeyAuthorize: 'API Key로 인증',
-  authorizationFailed: '인증 실패',
   // Settings page
   settingsTitle: '설정',
   profileSection: '프로필',
@@ -1681,12 +1680,6 @@ const ko = {
   imageDownloaded: '이미지가 다운로드되었습니다!',
 
   // Exchange auth pages
-  processingAuthorization: '인증 처리 중...',
-  pleaseWaitShort: '잠시만 기다려 주세요',
-  authorizationSuccess: '인증 성공',
-  authorizationSuccessRedirecting: '인증에 성공했습니다! 리디렉션 중...',
-  missingAuthParams: '필수 인증 매개변수가 누락되었습니다',
-  authFailedPrefix: '인증 실패: {error}',
   bindFailed: '연동에 실패했습니다',
   invalidApiKeyCredentials:
     'API Key 또는 Secret이 유효하지 않습니다. 키가 올바른지, 읽기 전용 권한이 활성화되어 있는지, IP 화이트리스트 제한이 없는지 확인해 주세요.',
@@ -2279,6 +2272,15 @@ const ko = {
   confirmKickMember: '@{handle}님을 강퇴하시겠습니까?',
   kicked: '강퇴됨',
   kick: '강퇴',
+  ban: '차단',
+  banMember: '회원 차단',
+  confirmBanMember:
+    '@{handle}님은 그룹에서 내보내지며 차단이 해제될 때까지 다시 가입할 수 없습니다. 차단하시겠습니까?',
+  memberBanned: '회원을 차단했습니다',
+  bannedMembers: '차단된 회원',
+  unban: '차단 해제',
+  memberUnbanned: '차단을 해제했습니다',
+  banReasonLabel: '사유',
   pageOf: '{current} / {total} 페이지',
   searchPostsCommentsAuthors: '게시글, 댓글 또는 작성자 검색...',
   deletedByAdmin: '관리자에 의해 삭제됨',
@@ -2851,6 +2853,27 @@ const ko = {
   siweOneClickSwitch: '계정 전환',
   siweModalClosed: '지갑 연결이 취소되었습니다.',
   siweRetry: '재시도',
+  // Web3 - wallet sign-in without a linked account (#955 D-08)
+  siweUnboundTitle: '이 지갑은 아직 Arena 계정에 연결되지 않았습니다',
+  siweUnboundBody: '아직 계정이 생성되지 않았습니다. 계속할 방법을 선택하세요:',
+  siweUnboundHaveAccountTitle: '이미 Arena 계정이 있으신가요?',
+  siweUnboundHaveAccountBody:
+    '먼저 이메일 또는 소셜 계정으로 로그인한 뒤 「설정 → 지갑」에서 이 지갑을 연결하세요. 데이터가 하나의 계정에 모입니다.',
+  siweUnboundLoginAndLink: '로그인 후 이 지갑 연결하기',
+  siweUnboundCreateTitle: 'Arena가 처음이신가요?',
+  siweUnboundCreateBody:
+    '이 지갑만 사용하는 별도의 계정을 만듭니다. 나중에 이메일 계정과 합칠 수 없으므로 아직 계정이 없을 때만 선택하세요. 한 번 더 서명해야 합니다.',
+  siweUnboundCreateButton: '이 지갑으로 새 계정 만들기',
+  siweCreateAccountStatement: '이 지갑으로 새 Arena 계정을 만듭니다.',
+  siweWalletUnbound:
+    '이 지갑은 Arena 계정에 연결되어 있지 않습니다. 먼저 로그인해 설정에서 연결하거나, 로그인 페이지에서 새 계정을 만드세요.',
+  siweConflictWalletAccount:
+    '이 지갑은 이전에 지갑으로 로그인할 때 Arena가 자동으로 만든 별도의 지갑 전용 계정에 속해 있습니다. Arena는 계정을 자동으로 합칠 수 없습니다. 도움말 센터에서 고객지원에 문의하시면 두 계정 정리를 도와드립니다.',
+  siweConflictOtherAccount:
+    '이 지갑은 다른 Arena 계정에 연결되어 있습니다. 해당 계정에 로그인해 「설정 → 지갑」에서 연결을 해제한 뒤 여기서 연결하세요. 해당 계정에 접근할 수 없다면 도움말 센터에서 고객지원에 문의하세요.',
+  siweConflictAccountHasOtherWallet:
+    '이 계정에는 이미 다른 지갑이 연결되어 있습니다. 먼저 연결을 해제한 뒤 새 지갑을 연결하세요.',
+  siweConflictHelpLink: '도움말 센터 열기',
 
   // Login - Web3 divider
   loginOrDivider: '또는',
@@ -3157,7 +3180,6 @@ const ko = {
   indicatorSMA: '단순이동평균 (SMA)',
   indicatorEMA: '지수이동평균 (EMA)',
 
-  fearGreedTitle: '공포 & 탐욕 지수',
   fearGreedExtremeFear: '극심한 공포',
   fearGreedFear: '공포',
   fearGreedNeutral: '중립',
@@ -3260,7 +3282,6 @@ const ko = {
   rejectCall: '거절',
   stopRecording: '녹음 중지',
   voiceMessage: '음성 메시지',
-  arbitrageOpportunities: '차익거래 기회',
   spread: '스프레드',
   buyAt: '매수처',
   sellAt: '매도처',
@@ -4964,8 +4985,6 @@ const ko = {
 
   // Sharing
   copyShareLink: '링크 복사',
-  embedBadge: '임베드',
-  embedCopied: '임베드 코드가 복사되었습니다 — 사이트나 프로필에 붙여넣으세요',
   shareOnX: 'X에 공유',
 
   // Pricing Pro features
@@ -5515,7 +5534,6 @@ const ko = {
     '현재 오픈 포지션의 평균 레버리지입니다. 레버리지가 높을수록 리스크가 큽니다.',
   longShort: '롱/숏',
   longShortTooltip: '현재 오픈된 롱 포지션과 숏 포지션의 수입니다.',
-  printOrPdf: '인쇄 / PDF',
   // 트레이더 프로필 바이럴 공유 블록 (TraderShareActions)
   traderShareBtn: '순위 공유',
   traderSharePanelTitle: '이 트레이더 공유',
@@ -5545,6 +5563,10 @@ const ko = {
   provenanceTrackedTip:
     '이 수치는 거래소의 공개 리더보드 페이지에서 가져온 것이며, 트레이더 본인 계정으로 검증되지 않았습니다.',
   traderDataSourceBoard: '{exchange}({type}) 공개 리더보드',
+  traderDataSourceDerived: '{exchange}（{type}）계정 상세 페이지 집계',
+  traderDataSourceDerivedTip:
+    '거래소에 이 기간의 리더보드가 없습니다. 수치는 각 계정의 거래소 상세 페이지 데이터를 집계한 것으로, 표시된 시각보다 오래되었을 수 있습니다.',
+  traderDataSourceBoardTime: '리더보드 시각',
   traderDataSourceTime: '거래소 데이터 시각',
   traderDataSourceTimeUnknown: '데이터 시각 알 수 없음',
   traderDataSourceOriginal: '{exchange}에서 원본 페이지 보기',
@@ -6100,7 +6122,7 @@ const ko = {
   methodologySec1Outro: '데이터는 각 거래소의 공식 공개 API와 공개 리더보드 페이지에서 수집합니다.',
   methodologySec2Title: '업데이트 빈도',
   methodologySec2List:
-    'CEX 데이터: 보통 3-6시간마다 갱신\nDEX 데이터: 보통 4시간마다 갱신\n리더보드: 각 소스의 최신 가용 데이터로 계산, 트레이더마다 최근 업데이트 시각 표시\n신선도 임계값: 48시간(CEX) 또는 72시간(DEX)을 초과한 데이터는 종합 점수 계산에서 제외됩니다',
+    'CEX 데이터: 보통 3-6시간마다 갱신\nDEX 데이터: 보통 4시간마다 갱신\n리더보드: 각 소스의 최신 가용 데이터로 계산, 트레이더마다 최근 업데이트 시각 표시\n신선도 임계값: 모든 소스에서 48시간을 초과한 데이터는 리더보드에 표시되지 않습니다',
   methodologyAccuracyTitle: '정확성 표본 점검',
   methodologyAccuracyIntro:
     '순위 수치는 각 거래소의 공개 리더보드에서 가져오며 몇 시간마다 갱신됩니다. 그래서 지금 거래소 페이지에 보이는 값과 차이가 납니다. 공개된 수치를 거래소 공개 인터페이스의 현재 값과 주기적으로 대조하며, 아래는 가장 최근 결과입니다.',

@@ -105,6 +105,43 @@ describe('gtradePeakOpenCollateralUsd', () => {
     })
   })
 
+  // #1189: ids are not monotonic in date and rows arrive newest first.
+  it('replays by time, not by id; same-second rows in the reverse of the answered order', () => {
+    const at = (daysAgo: number, id: number, extra: Record<string, unknown>) => ({
+      ...extra,
+      id,
+      date: new Date(AS_OF - daysAgo * DAY_MS).toISOString(),
+    })
+    // Chronologically: open A (1000), close A, open B (400). By id the close
+    // of A would come last and the two positions would overlap (peak 1400).
+    const newestFirst = [
+      at(1, 5, row('TradeOpenedMarket', 0, 2, 400)),
+      at(2, 900, row('TradeClosedMarket', 0, 1, 1000)),
+      at(2, 7, row('TradeOpenedMarket', 0, 1, 1000)),
+    ]
+    expect(gtradePeakOpenCollateralUsd(newestFirst, WINDOW_7D)).toMatchObject({
+      ok: true,
+      peakUsd: 1000,
+    })
+  })
+
+  it('a list whose ids fall strictly replays exactly as it did by id', () => {
+    // The only shape the former id-order check accepted: newest first, ids
+    // strictly falling, including two rows inside one second.
+    const newestFirst = [
+      { ...row('TradeClosedMarket', 1, 2, 300), id: 40 },
+      { ...row('TradeOpenedMarket', 2, 2, 300), id: 30 },
+      { ...row('TradeClosedMarket', 2, 1, 1000), id: 20 },
+      { ...row('TradeOpenedMarket', 3, 1, 1000), id: 10 },
+    ]
+    // By id: open 1 (1000), close 1, open 2 (300), close 2. The close and the
+    // open of day 2 share one second; id order puts the close first.
+    expect(gtradePeakOpenCollateralUsd(newestFirst, WINDOW_7D)).toMatchObject({
+      ok: true,
+      peakUsd: 1000,
+    })
+  })
+
   it('does not add sequential positions together', () => {
     const rows = [
       row('TradeOpenedMarket', 6, 1, 500),

@@ -77,7 +77,10 @@ export interface PlatformConfig {
 // 默认配置
 // ============================================
 
-const DEFAULT_CEX_CONFIG: Omit<PlatformConfig, 'id' | 'name' | 'type' | 'enabled' | 'timeWindows' | 'priority'> = {
+const DEFAULT_CEX_CONFIG: Omit<
+  PlatformConfig,
+  'id' | 'name' | 'type' | 'enabled' | 'timeWindows' | 'priority'
+> = {
   scrape: {
     method: 'api',
     timeout: 30000,
@@ -109,7 +112,10 @@ const DEFAULT_CEX_CONFIG: Omit<PlatformConfig, 'id' | 'name' | 'type' | 'enabled
   },
 }
 
-const DEFAULT_DEX_CONFIG: Omit<PlatformConfig, 'id' | 'name' | 'type' | 'enabled' | 'timeWindows' | 'priority'> = {
+const DEFAULT_DEX_CONFIG: Omit<
+  PlatformConfig,
+  'id' | 'name' | 'type' | 'enabled' | 'timeWindows' | 'priority'
+> = {
   ...DEFAULT_CEX_CONFIG,
   scrape: {
     ...DEFAULT_CEX_CONFIG.scrape,
@@ -368,64 +374,4 @@ export const PLATFORM_CONFIGS: Record<string, PlatformConfig> = {
  */
 export function getPlatformConfig(platformId: string): PlatformConfig | undefined {
   return PLATFORM_CONFIGS[platformId]
-}
-
-/**
- * 获取所有启用的平台
- */
-export function getEnabledPlatforms(): PlatformConfig[] {
-  return Object.values(PLATFORM_CONFIGS).filter(p => p.enabled)
-}
-
-/**
- * 按优先级排序的平台列表
- */
-export function getPlatformsByPriority(): PlatformConfig[] {
-  return getEnabledPlatforms().sort((a, b) => a.priority - b.priority)
-}
-
-/**
- * 获取 CEX 平台
- */
-export function getCexPlatforms(): PlatformConfig[] {
-  return getEnabledPlatforms().filter(p => p.type === 'cex')
-}
-
-/**
- * 获取 DEX 平台
- */
-export function getDexPlatforms(): PlatformConfig[] {
-  return getEnabledPlatforms().filter(p => p.type === 'dex')
-}
-
-/**
- * 获取需要代理的平台
- */
-export function getProxyRequiredPlatforms(): PlatformConfig[] {
-  return getEnabledPlatforms().filter(p => p.scrape.requiresProxy)
-}
-
-/**
- * 计算交易员刷新间隔
- */
-export function getRefreshInterval(
-  platformId: string,
-  tier: 'hot' | 'active' | 'normal' | 'dormant'
-): number {
-  const config = getPlatformConfig(platformId)
-  if (!config) return 240 // 默认 4 小时
-
-  const intervals = config.refreshSchedule
-  switch (tier) {
-    case 'hot':
-      return intervals.hotInterval
-    case 'active':
-      return intervals.activeInterval
-    case 'normal':
-      return intervals.normalInterval
-    case 'dormant':
-      return intervals.dormantInterval
-    default:
-      return intervals.normalInterval
-  }
 }

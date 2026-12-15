@@ -575,18 +575,6 @@ export function assessLeaderboardMetricAuthorities(
 }
 
 /**
- * Population authority is distinct from the manifest's count check. One exact
- * v3 response to the reviewed unfiltered request can bind one population;
- * request/filter drift and stitched numeric pages cannot. The latter remains
- * unknown until the provider exposes a snapshot/cursor contract.
- */
-export function assessLeaderboardPopulationAuthority(
-  manifest: LeaderboardMetricTrustManifest
-): PopulationAuthorityEvidence {
-  return assessLeaderboardMetricAuthorities(manifest).population
-}
-
-/**
  * Verify one complete capture against the reviewed provider-native request.
  * This proves which native period was requested; history, price, and cost-basis
  * methodology remain explicitly source-owned for source-reported metrics.

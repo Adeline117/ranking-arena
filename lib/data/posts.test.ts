@@ -14,8 +14,6 @@ import {
   getPosts,
   getPostById,
   createPost,
-  updatePost,
-  deletePost,
   getUserPostReaction,
   togglePostReaction,
   getUserPostVote,
@@ -253,74 +251,6 @@ describe('createPost', () => {
         title: 'Test',
         content: 'Test',
       })
-    ).rejects.toThrow()
-  })
-})
-
-describe('updatePost', () => {
-  test('should update an existing post', async () => {
-    const mockSupabase = createMockSupabase()
-    const mockPost = {
-      id: 'post1',
-      title: 'Updated Title',
-      content: 'Updated content',
-    }
-
-    mockSupabase.single.mockResolvedValueOnce({ data: mockPost, error: null })
-
-    const result = await updatePost(mockSupabase as unknown as SupabaseClient, 'post1', 'user1', {
-      title: 'Updated Title',
-    })
-
-    expect(result.title).toBe('Updated Title')
-  })
-
-  test('should throw error on update failure', async () => {
-    const mockSupabase = createMockSupabase()
-
-    mockSupabase.single.mockResolvedValueOnce({ data: null, error: new Error('Update failed') })
-
-    await expect(
-      updatePost(mockSupabase as unknown as SupabaseClient, 'post1', 'user1', { title: 'Test' })
-    ).rejects.toThrow()
-  })
-})
-
-describe('deletePost', () => {
-  const mockDeleteChain = (result: { data: unknown; error: Error | null }) => {
-    const mockSupabase = createMockSupabase()
-    mockSupabase.eq.mockReturnValueOnce({
-      ...mockSupabase,
-      eq: jest.fn().mockReturnValue({
-        select: jest
-          .fn()
-          .mockReturnValue({ then: (resolve: MockResolve<unknown>) => resolve(result) }),
-      }),
-    })
-    return mockSupabase
-  }
-
-  test('should delete a post and return true', async () => {
-    const mockSupabase = mockDeleteChain({ data: [{ id: 'post1' }], error: null })
-
-    await expect(
-      deletePost(mockSupabase as unknown as SupabaseClient, 'post1', 'user1')
-    ).resolves.toBe(true)
-  })
-
-  test('should return false when no row matched (missing post or wrong author)', async () => {
-    const mockSupabase = mockDeleteChain({ data: [], error: null })
-
-    await expect(
-      deletePost(mockSupabase as unknown as SupabaseClient, 'post1', 'user1')
-    ).resolves.toBe(false)
-  })
-
-  test('should throw error on deletion failure', async () => {
-    const mockSupabase = mockDeleteChain({ data: null, error: new Error('Delete failed') })
-
-    await expect(
-      deletePost(mockSupabase as unknown as SupabaseClient, 'post1', 'user1')
     ).rejects.toThrow()
   })
 })

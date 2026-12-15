@@ -153,14 +153,3 @@ export async function fetchTokenInfo(
   }
   return merged
 }
-
-/** Price-only convenience (back-compat). */
-export async function fetchTokenPricesUsd(
-  addresses: string[],
-  opts: { chain: TokenPriceChain; timeoutMs?: number }
-): Promise<Map<string, number>> {
-  const info = await fetchTokenInfo(addresses, opts)
-  const out = new Map<string, number>()
-  for (const [k, v] of info) out.set(k, v.priceUsd)
-  return out
-}

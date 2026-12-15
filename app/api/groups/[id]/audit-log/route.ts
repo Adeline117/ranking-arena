@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { withAuth } from '@/lib/api/middleware'
 import { socialFeatureGuard } from '@/lib/features'
 import { createLogger } from '@/lib/utils/logger'
+import { isBanned } from '@/lib/moderation/ban-state'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -155,10 +156,7 @@ export const GET = withAuth(
       log.error('Group audit-log viewer response was invalid', { actorId: actorId.data })
       return json({ error: 'Failed to load group audit log' }, 500)
     }
-    const activelyBanned =
-      profile.data.is_banned === true &&
-      (profile.data.ban_expires_at === null || Date.parse(profile.data.ban_expires_at) > Date.now())
-    if (profile.data.deleted_at || profile.data.banned_at || activelyBanned) {
+    if (profile.data.deleted_at || isBanned(profile.data)) {
       return json({ error: 'Permission denied' }, 403)
     }
 
