@@ -245,7 +245,7 @@ async function main() {
     )
     note(`OK QA-B group post persisted: ${postId}`)
 
-    const deletedPost = await call(bSession.access_token, `/api/posts/${postId}`, {
+    const deletedPost = await call(bSession.access_token, `/api/posts/${postId}/delete`, {
       method: 'DELETE',
     })
     assert(deletedPost.status < 300, `QA-B group post deletion failed (${deletedPost.status})`)
