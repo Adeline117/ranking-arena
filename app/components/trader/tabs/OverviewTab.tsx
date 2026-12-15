@@ -261,6 +261,7 @@ export const OverviewTab = React.memo(function OverviewTab({
                 <PublishedPeriodMetrics
                   entries={publishedEntries}
                   idleWindows={publishedIdleWindows}
+                  platform={data.source}
                   t={t}
                 />
                 <RecentActivityCard
