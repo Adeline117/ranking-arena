@@ -16,7 +16,6 @@ function sourceSection(path: string, start: string, end: string): string {
   return contents.slice(startIndex, endIndex)
 }
 
-const rankNotNull = /\.not\(\s*['"]rank['"]\s*,\s*['"]is['"]\s*,\s*null\s*\)/g
 const publicRankedViewRead =
   /\.from\(\s*(?:['"]public_ranked_leaderboard['"]|PUBLIC_RANKED_LEADERBOARD(?:\s+as\s+never)?)\s*\)/
 const rawLeaderboardRankRead = /\.from\(\s*['"]leaderboard_ranks['"]\s*\)/
@@ -76,18 +75,6 @@ describe('public ranked-cohort reader contract', () => {
       'sanitizeInitialTradersResult(cached, timeRange, { fromCache: true })'
     )
     expectNoRawPublicRankingRelation(homepage)
-  })
-
-  it.each([
-    'app/api/rankings/route.ts',
-    'app/api/v3/route.ts',
-    'app/api/sidebar/top-traders/route.ts',
-    'app/api/traders/[handle]/badges/route.ts',
-    'app/(app)/exchange/[slug]/page.tsx',
-    'app/api/og/exchange/route.tsx',
-    'lib/data/trader/similar.ts',
-  ])('%s keeps an explicit persisted-rank query prefilter where it has one', (path) => {
-    expect(source(path).match(rankNotNull)?.length ?? 0).toBeGreaterThanOrEqual(1)
   })
 
   // Movers is a V1 containment stub (see app/api/rankings/movers/__tests__/

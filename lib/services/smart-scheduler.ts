@@ -135,14 +135,6 @@ export function classifyActivityTier(activity: TraderActivity): ActivityTier {
   return 'dormant'
 }
 
-/**
- * Get schedule configuration for a trader
- */
-export function getScheduleForTrader(activity: TraderActivity): ScheduleConfig {
-  const tier = classifyActivityTier(activity)
-  return TIER_SCHEDULES[tier]
-}
-
 // ============================================
 // Batch Scheduling
 // ============================================

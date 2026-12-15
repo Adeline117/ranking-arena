@@ -631,6 +631,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:derived-proof-lateral-order-pg17
 
+      - name: Prove the small-board cadence change touches only the ten listed sources
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:small-board-cadence-pg17
+
       - name: Prove the search RPCs read published identities and roll back verbatim
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin

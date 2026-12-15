@@ -79,15 +79,6 @@ export interface ArticleSchema {
   image?: string[]
 }
 
-export interface CommentSchema {
-  '@context': 'https://schema.org'
-  '@type': 'Comment'
-  text: string
-  author: PersonReference
-  datePublished: string
-  parentItem?: { '@id': string }
-}
-
 export interface BreadcrumbListSchema {
   '@context': 'https://schema.org'
   '@type': 'BreadcrumbList'

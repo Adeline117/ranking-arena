@@ -132,7 +132,8 @@ export class MemoryCache {
 
   constructor(options: MemoryCacheOptions = {}) {
     this.maxSize = options.maxSize || 5000
-    const defaultMaxBytes = parseInt(process.env.MEMORY_CACHE_MAX_BYTES || '', 10) || 50 * 1024 * 1024
+    const defaultMaxBytes =
+      parseInt(process.env.MEMORY_CACHE_MAX_BYTES || '', 10) || 50 * 1024 * 1024
     this.maxBytes = options.maxBytes || defaultMaxBytes // default 50 MB, configurable via MEMORY_CACHE_MAX_BYTES
     this.partition = options.partition || 'default'
 
@@ -506,16 +507,6 @@ export function getMemoryCache(): MemoryCache {
     })
   }
   return globalMemoryCache
-}
-
-/**
- * Get partitioned cache manager
- */
-export function getPartitionedCache(): PartitionedCacheManager {
-  if (!partitionedCacheManager) {
-    partitionedCacheManager = new PartitionedCacheManager()
-  }
-  return partitionedCacheManager
 }
 
 /**

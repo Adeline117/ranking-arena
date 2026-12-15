@@ -7,6 +7,10 @@ import {
   PUBLIC_COHORT_MAX_ABS_ROI,
   PUBLIC_COHORT_MAX_COMPUTED_AGE_MS,
   PUBLIC_COHORT_MIN_ARENA_SCORE_EXCLUSIVE,
+  publicCountCohort,
+  publicListCohort,
+  publicLookupRows,
+  rankedRowsOnly,
   type PublicCohortFilterable,
 } from '../public-cohort'
 
@@ -58,7 +62,7 @@ describe('shared public cohort predicate', () => {
     expect(isInPublicCohort({ ...fresh, computed_at: 'not-a-date' }, NOW)).toBe(false)
   })
 
-  it.each(['lib/data/trader/queries.ts', 'app/api/traders/route.ts', 'app/api/rankings/route.ts'])(
+  it.each(['lib/data/trader/queries.ts', 'app/api/traders/route.ts'])(
     '%s uses the shared predicate instead of a private score/age/ROI filter',
     (file) => {
       const source = readFileSync(join(process.cwd(), file), 'utf8')
@@ -112,5 +116,65 @@ describe('cachedRowsStillInPublicCohort', () => {
     await expect(cachedRowsStillInPublicCohort(c, '90D', [row('a', false)])).resolves.toBe(false)
     const failing = client(null, 'boom').client
     await expect(cachedRowsStillInPublicCohort(failing, '90D', [row('a')])).rejects.toThrow('boom')
+  })
+})
+
+// R-02 (#1261): the named reader-kind predicates emit exactly the filters the
+// readers used to write out by hand.
+describe('reader-kind predicates', () => {
+  type KindCall = [string, ...unknown[]]
+  function recorder() {
+    const calls: KindCall[] = []
+    const query = {
+      calls,
+      not(column: string, operator: string, value: null) {
+        calls.push(['not', column, operator, value])
+        return query
+      },
+      eq(column: string, value: boolean) {
+        calls.push(['eq', column, value])
+        return query
+      },
+      gt(column: string, value: number) {
+        calls.push(['gt', column, value])
+        return query
+      },
+      gte(column: string, value: number | string) {
+        calls.push(['gte', column, value])
+        return query
+      },
+      lte(column: string, value: number) {
+        calls.push(['lte', column, value])
+        return query
+      },
+    }
+    return query
+  }
+  const AT = Date.parse('2026-12-15T00:00:00.000Z')
+
+  it('rankedRowsOnly and publicLookupRows are the persisted-rank prefilter and nothing else', () => {
+    expect(rankedRowsOnly(recorder()).calls).toEqual([['not', 'rank', 'is', null]])
+    expect(publicLookupRows(recorder()).calls).toEqual([['not', 'rank', 'is', null]])
+  })
+
+  it('publicCountCohort is ranked and not idle', () => {
+    expect(publicCountCohort(recorder()).calls).toEqual([
+      ['not', 'rank', 'is', null],
+      ['eq', 'idle_window', false],
+    ])
+  })
+
+  it('publicListCohort is the ranked rows of the shared cohort', () => {
+    expect(publicListCohort(recorder(), AT).calls).toEqual([
+      ['not', 'rank', 'is', null],
+      ['gt', 'arena_score', 0],
+      ['gte', 'roi', -50_000],
+      ['lte', 'roi', 50_000],
+      ['gte', 'computed_at', '2026-12-13T00:00:00.000Z'],
+    ])
+    // The cohort part is applyPublicCohortFilters, unchanged.
+    expect(publicListCohort(recorder(), AT).calls.slice(1)).toEqual(
+      applyPublicCohortFilters(recorder(), AT).calls
+    )
   })
 })

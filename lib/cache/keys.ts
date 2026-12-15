@@ -86,14 +86,13 @@ export const CacheKey = {
     /** 单个帖子 */
     detail: (postId: string) => `${CACHE_PREFIX.POST}:detail:${postId}`,
     /** 用户帖子列表 */
-    byUser: (userId: string, page?: number) => 
-      `${CACHE_PREFIX.POSTS}:user:${userId}:${page || 0}`,
+    byUser: (userId: string, page?: number) => `${CACHE_PREFIX.POSTS}:user:${userId}:${page || 0}`,
   },
 
   // 评论相关
   comments: {
     /** 帖子评论列表 */
-    byPost: (postId: string, page?: number) => 
+    byPost: (postId: string, page?: number) =>
       `${CACHE_PREFIX.COMMENTS}:post:${postId}:${page || 0}`,
   },
 
@@ -120,7 +119,7 @@ export const CacheKey = {
   // 搜索相关
   search: {
     /** 搜索结果 */
-    results: (query: string, type: string) => 
+    results: (query: string, type: string) =>
       `${CACHE_PREFIX.SEARCH}:results:${type}:${encodeURIComponent(query)}`,
     /** 热门搜索 */
     trending: () => `${CACHE_PREFIX.SEARCH}:trending`,
@@ -153,6 +152,3 @@ export const CachePattern = {
   /** 所有搜索缓存 */
   search: () => `${CACHE_PREFIX.SEARCH}:*`,
 }
-
-export type CacheKeyType = typeof CacheKey
-export type CachePatternType = typeof CachePattern
