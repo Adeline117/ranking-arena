@@ -72,7 +72,12 @@ export const TraderInfoCell = memo(function TraderInfoCell({
   tradingStyleInfo,
 }: TraderInfoCellProps) {
   const provenance = describeRowProvenance(
-    { source: trader.source, asOf: trader.source_as_of, evidenceGrade: trader.evidence_grade },
+    {
+      source: trader.source,
+      // #1199: the row's own data time when known, else the source watermark.
+      asOf: trader.data_as_of ?? trader.source_as_of,
+      evidenceGrade: trader.evidence_grade,
+    },
     i18nT as (key: string) => string,
     language
   )
