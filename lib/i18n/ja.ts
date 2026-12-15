@@ -2189,6 +2189,10 @@ const ja = {
   confirmBanMember:
     '@{handle}はグループから削除され、BANが解除されるまで再参加できません。BANしますか？',
   memberBanned: 'メンバーをBANしました',
+  bannedMembers: 'BANされたメンバー',
+  unban: 'BAN解除',
+  memberUnbanned: 'BANを解除しました',
+  banReasonLabel: '理由',
   pageOf: '{current}/{total}ページ',
   searchPostsCommentsAuthors: '投稿、コメント、投稿者を検索...',
   deletedByAdmin: '管理者により削除',

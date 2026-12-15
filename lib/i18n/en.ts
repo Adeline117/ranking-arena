@@ -2372,6 +2372,10 @@ const en = {
   confirmBanMember:
     '@{handle} will be removed from the group and cannot rejoin until unbanned. Ban this member?',
   memberBanned: 'Member banned',
+  bannedMembers: 'Banned members',
+  unban: 'Unban',
+  memberUnbanned: 'Ban lifted',
+  banReasonLabel: 'Reason',
   pageOf: 'Page {current} of {total}',
   searchPostsCommentsAuthors: 'Search posts, comments, or authors...',
   deletedByAdmin: 'Deleted by admin',

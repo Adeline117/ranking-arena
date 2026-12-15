@@ -44,6 +44,12 @@ jest.mock('@/lib/supabase/client', () => ({
   supabase: { from: (...args: unknown[]) => mockSupabaseFrom(...args) },
 }))
 jest.mock('../components/JoinRequestsPanel', () => ({ __esModule: true, default: () => null }))
+jest.mock('../components/BannedMembersPanel', () => ({
+  __esModule: true,
+  default: ({ reloadKey }: { reloadKey: number }) => (
+    <span data-testid="banned-panel-reload-key">{reloadKey}</span>
+  ),
+}))
 jest.mock('../components/ContentManagement', () => ({ __esModule: true, default: () => null }))
 jest.mock('../components/GroupSettings', () => ({ __esModule: true, default: () => null }))
 jest.mock('../components/ManageModals', () => ({
@@ -187,6 +193,7 @@ describe('group manage page: ban a member', () => {
     await waitFor(() => expect(mockShowDangerConfirm).toHaveBeenCalledTimes(1))
     expect(mockShowDangerConfirm).toHaveBeenCalledWith('banMember', 'confirmBanMember')
     expect(mockFetch).not.toHaveBeenCalled()
+    expect(screen.getByTestId('banned-panel-reload-key')).toHaveTextContent('0')
 
     await act(async () => confirmation.resolve(true))
 
@@ -202,6 +209,8 @@ describe('group manage page: ban a member', () => {
     })
     await waitFor(() => expect(screen.queryByText('@troublemaker')).not.toBeInTheDocument())
     expect(showToast).toHaveBeenCalledWith('memberBanned', 'success')
+    // The banned-members panel is told to reload so the new ban shows up.
+    expect(screen.getByTestId('banned-panel-reload-key')).toHaveTextContent('1')
   })
 
   it('sends nothing and keeps the member when the confirmation is declined', async () => {
@@ -227,6 +236,7 @@ describe('group manage page: ban a member', () => {
     await waitFor(() =>
       expect(showToast).toHaveBeenCalledWith('Admins cannot ban other admins', 'error')
     )
+    expect(screen.getByTestId('banned-panel-reload-key')).toHaveTextContent('0')
     expect(screen.getByText('@troublemaker')).toBeInTheDocument()
   })
 

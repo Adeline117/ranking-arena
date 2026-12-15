@@ -34,6 +34,7 @@ import { useViewerSlotState } from '@/lib/groups/use-viewer-slot-state'
 
 import MemberList from './components/MemberList'
 import JoinRequestsPanel from './components/JoinRequestsPanel'
+import BannedMembersPanel from './components/BannedMembersPanel'
 import ContentManagement from './components/ContentManagement'
 import GroupSettings from './components/GroupSettings'
 import { MuteModal, NotifyModal } from './components/ManageModals'
@@ -1240,6 +1241,8 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
     }
   }
 
+  const [bansReloadKey, setBansReloadKey] = useState(0)
+
   // Ban = remove the member and keep them from rejoining until unbanned.
   // Authorization, removal and the audit entry are one server-side RPC.
   const handleBan = async (targetUserId: string, handle: string) => {
@@ -1267,6 +1270,7 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
       if (res.ok) {
         setMembers((prev) => prev.filter((m) => m.user_id !== targetUserId))
         showToast(t('memberBanned'), 'success')
+        setBansReloadKey((key) => key + 1)
       } else {
         const data = res.headers.get('content-type')?.includes('application/json')
           ? await res.json().catch(() => null)
@@ -1543,6 +1547,18 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
             accessToken={accessToken}
             userId={userId}
             language={getLocaleFromLanguage(language)}
+            showToast={showToast}
+            t={t}
+          />
+        )}
+        {activeTab === 'members' && (
+          <BannedMembersPanel
+            groupId={groupId}
+            canManage={canManage}
+            accessToken={accessToken}
+            userId={userId}
+            language={getLocaleFromLanguage(language)}
+            reloadKey={bansReloadKey}
             showToast={showToast}
             t={t}
           />

@@ -2284,6 +2284,10 @@ const ko = {
   confirmBanMember:
     '@{handle}님은 그룹에서 내보내지며 차단이 해제될 때까지 다시 가입할 수 없습니다. 차단하시겠습니까?',
   memberBanned: '회원을 차단했습니다',
+  bannedMembers: '차단된 회원',
+  unban: '차단 해제',
+  memberUnbanned: '차단을 해제했습니다',
+  banReasonLabel: '사유',
   pageOf: '{current} / {total} 페이지',
   searchPostsCommentsAuthors: '게시글, 댓글 또는 작성자 검색...',
   deletedByAdmin: '관리자에 의해 삭제됨',
