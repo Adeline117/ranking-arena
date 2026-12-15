@@ -344,8 +344,8 @@ export function boardRowStats(row) {
  * Join the published board and the exchange board on the trader id
  * (`trader_key` = the parser's `exchangeTraderId`, compared as exact strings).
  *
- * A trader on one board only is counted, not judged: boards change members
- * between the two reads, and that is information, not a wrong number. A
+ * A trader on one board only is listed, not judged (what the count means
+ * depends on whether the other board was read whole: boardMembership). A
  * repeated id keeps its first (best-ranked) row on either side: an exchange
  * board that lists several accounts of one trader is published as the
  * best-ranked one, and a re-read page repeats rows.
@@ -382,10 +382,13 @@ export function alignBoards(published, exchangeRows) {
 }
 
 /**
- * The membership block of a board-mode summary. `only_published` and
- * `only_exchange` are membership changes only when both boards were read
- * whole; `exchange_complete` / `published_complete` say whether they were
- * (a capped read leaves the unread traders in the "only" counts).
+ * The membership block of a board-mode summary.
+ *
+ * A trader on one board only is a membership change only if the OTHER board
+ * was read whole; otherwise it may simply be a trader that was never read.
+ * So `only_published` is a number only when the exchange board is complete,
+ * and `only_exchange` only when the published board is complete; each is null
+ * ("unknown") otherwise. An exchange board with no row read is all unknown.
  *
  * @param {ReturnType<typeof alignBoards>} alignment
  * @param {{ exchangeComplete?: boolean, publishedComplete?: boolean,
@@ -399,8 +402,8 @@ export function boardMembership(
     published_traders: alignment.publishedTraders,
     exchange_traders: alignment.exchangeTraders,
     on_both: alignment.pairs.length,
-    only_published: alignment.onlyPublished.length,
-    only_exchange: alignment.onlyExchange.length,
+    only_published: exchangeComplete ? alignment.onlyPublished.length : null,
+    only_exchange: publishedComplete ? alignment.onlyExchange.length : null,
     exchange_duplicate_rows: alignment.exchangeDuplicates,
     exchange_complete: Boolean(exchangeComplete),
     published_complete: Boolean(publishedComplete),
@@ -737,13 +740,14 @@ function renderBoardSection(summaries) {
   lines.push('### 整榜比对（取交易所榜单，按交易员 id 与公开榜对齐）')
   lines.push('')
   lines.push(
-    '下表的「抽样」是两边榜上都有的交易员数，逐人全比，不抽样。只在一边榜上的人数单列，是榜单成员变动，不算不一致；某一边没读完时，没读到的人也会落在「仅」那一列。整榜模式没有交易所的日序列，所以不存在「被交易所序列解释的漂移」，漂移只按容差判定。这张表的比率不与逐人详情模式的合并。'
+    '下表的「抽样」是两边榜上都有的交易员数，逐人全比，不抽样。「仅公开榜」只有在交易所榜读完时才是数字，「仅交易所榜」只有在公开榜读完时才是数字；这时它们是榜单成员变动，不算不一致。对侧没读完时写「未知（未读完）」：没读到的人和真正不在榜上的人分不开。整榜模式没有交易所的日序列，所以不存在「被交易所序列解释的漂移」，漂移只按容差判定。这张表的比率不与逐人详情模式的合并。'
   )
   lines.push('')
   lines.push(
-    '| 来源 | 周期 | 公开榜人数 | 交易所榜人数 | 两边都有 | 仅公开榜 | 仅交易所榜 | 交易所榜读完 | 公开榜读完 |'
+    '| 来源 | 周期 | 公开榜人数 | 交易所榜读到人数 | 两边都有 | 仅公开榜 | 仅交易所榜 | 交易所榜读完 | 公开榜读完 |'
   )
   lines.push('| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |')
+  const only = (value) => value ?? '未知（未读完）'
   for (const s of summaries) {
     const b = s.board
     if (!b) {
@@ -751,7 +755,7 @@ function renderBoardSection(summaries) {
       continue
     }
     lines.push(
-      `| ${s.platform} | ${s.window} | ${b.published_traders} | ${b.exchange_traders} | ${b.on_both} | ${b.only_published} | ${b.only_exchange} | ${yesNo(b.exchange_complete)}${b.exchange_complete ? '' : `（${b.exchange_stop_reason ?? b.exchange_termination ?? '未知'}）`} | ${yesNo(b.published_complete)} |`
+      `| ${s.platform} | ${s.window} | ${b.published_traders} | ${b.exchange_traders} | ${b.on_both} | ${only(b.only_published)} | ${only(b.only_exchange)} | ${yesNo(b.exchange_complete)}${b.exchange_complete ? '' : `（${b.exchange_stop_reason ?? b.exchange_termination ?? '未知'}）`} | ${yesNo(b.published_complete)} |`
     )
   }
   lines.push('')

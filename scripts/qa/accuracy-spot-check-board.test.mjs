@@ -165,10 +165,9 @@ test('the membership block counts each side and says whether each board was read
   )
   assert.deepEqual(
     boardMembership(alignment, {
-      exchangeComplete: false,
+      exchangeComplete: true,
       publishedComplete: true,
-      terminationReason: 'caller_limit',
-      stopReason: 'page cap reached',
+      terminationReason: 'short_page',
     }),
     {
       published_traders: 3,
@@ -177,12 +176,48 @@ test('the membership block counts each side and says whether each board was read
       only_published: 2,
       only_exchange: 1,
       exchange_duplicate_rows: 1,
-      exchange_complete: false,
+      exchange_complete: true,
       published_complete: true,
-      exchange_termination: 'caller_limit',
-      exchange_stop_reason: 'page cap reached',
+      exchange_termination: 'short_page',
+      exchange_stop_reason: null,
     }
   )
+})
+
+test('a side that was not read whole makes the other side\'s "only" count unknown', () => {
+  const alignment = alignBoards(
+    [published('a', 1, 1), published('b', 1, 1), published('c', 1, 1)],
+    [exchange('a', 1, 1), exchange('z', 1, 1)]
+  )
+  const state = { terminationReason: 'caller_limit', stopReason: 'page cap reached' }
+  // Exchange board capped: b and c may just be unread, so "only published" is unknown.
+  const capped = boardMembership(alignment, {
+    ...state,
+    exchangeComplete: false,
+    publishedComplete: true,
+  })
+  assert.equal(capped.only_published, null)
+  assert.equal(capped.only_exchange, 1)
+  // Published board cut by --depth: z may just be below the cut.
+  const cut = boardMembership(alignment, {
+    ...state,
+    exchangeComplete: true,
+    publishedComplete: false,
+  })
+  assert.equal(cut.only_published, 2)
+  assert.equal(cut.only_exchange, null)
+})
+
+test('an exchange board with no row read does not turn the published board into "only published"', () => {
+  const membership = boardMembership(
+    alignBoards([published('a', 1, 1), published('b', 1, 1)], []),
+    { exchangeComplete: false, publishedComplete: true, stopReason: 'HTTP 403' }
+  )
+  assert.equal(membership.published_traders, 2)
+  assert.equal(membership.exchange_traders, 0)
+  assert.equal(membership.on_both, 0)
+  assert.equal(membership.only_published, null)
+  assert.equal(membership.only_exchange, 0)
 })
 
 function boardSummary() {
@@ -250,7 +285,7 @@ test('markdown keeps the two modes in separate tables', () => {
   assert.doesNotMatch(markdown, /合计/)
 })
 
-test('a board that was not read whole says so, with the reason', () => {
+test('a board that was not read whole says so, and its "only" columns read unknown', () => {
   const summary = summariseCombo('boardsrc', '7d', [], {
     mode: 'board',
     board: boardMembership(alignBoards([published('a', 1, 1)], []), {
@@ -260,10 +295,14 @@ test('a board that was not read whole says so, with the reason', () => {
       stopReason: 'page cap reached',
     }),
   })
+  assert.equal(summary.board.only_published, null)
+  assert.equal(summary.board.only_exchange, null)
+  const markdown = renderMarkdown([summary])
   assert.match(
-    renderMarkdown([summary]),
-    /\| boardsrc \| 7d \| 1 \| 0 \| 0 \| 1 \| 0 \| 否（page cap reached） \| 否 \|/
+    markdown,
+    /\| boardsrc \| 7d \| 1 \| 0 \| 0 \| 未知（未读完） \| 未知（未读完） \| 否（page cap reached） \| 否 \|/
   )
+  assert.doesNotMatch(markdown, /只在一边榜上的人数单列，是榜单成员变动/)
 })
 
 test('a run with board-mode sources only has no empty profile table', () => {
