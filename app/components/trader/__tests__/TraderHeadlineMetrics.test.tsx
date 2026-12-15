@@ -326,6 +326,8 @@ describe('TraderHeadlineMetrics (#694)', () => {
       />
     )
     expect(valueOf('roi')).toBe('+7.3%')
+    // The PnL itself stays shown; the note only follows it.
+    expect(valueOf('pnl')).toMatch(/^-575\.38 USDT/)
     const note = screen.getByTestId('metric-sign-note-pnl')
     expect(note).toHaveTextContent('roiPnlSignMismatchLabel')
     expect(note).toHaveAttribute('title', 'roiPnlSignMismatchTip')
