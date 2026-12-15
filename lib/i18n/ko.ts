@@ -5242,9 +5242,9 @@ const ko = {
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: '거래소 랭킹',
   exchangeRankingsSubtitle:
-    '어느 거래소 리더보드의 과거 순위 성과가 강한가 — 최신 공개 리더보드로 계산',
+    '각 거래소 자체 리더보드의 전체 성과 — 거래소별 최신 리더보드 전체로 집계 (Arena 메인 랭킹 수록자만이 아닌 전체 등재자)',
   exchangeRankingsColExchange: '거래소',
-  exchangeRankingsColTraders: '리더보드 인원',
+  exchangeRankingsColTraders: '거래소 리더보드 인원',
   exchangeRankingsColMedianRoi: '중앙값 ROI',
   exchangeRankingsColTopDecileRoi: '상위 10% ROI',
   exchangeRankingsColProfitable: '수익 비율',
@@ -6108,8 +6108,10 @@ const ko = {
     '점검일: {date}(UTC). “트레이더×기간” {sampled}건을 표본으로 뽑아 {compared}건을 대조했습니다.',
   methodologyAccuracyUnitNone: '단위 오류(100배 차이)는 발견되지 않았습니다.',
   methodologyAccuracyUnitSome: '{unitErrors}개 값이 100배 차이(단위 오류)를 보였습니다.',
+  methodologyAccuracyGateMet: '이번 점검은 이 기준을 충족했습니다.',
+  methodologyAccuracyGateNotMet: '이번 점검은 이 기준을 충족하지 못했습니다.',
   methodologyAccuracyList:
-    '부호가 거래소와 반대인 트레이더는 {signTraders}명으로, 개별 사례였습니다.\n엄격 일치(차이 약 2% 이내): ROI {roiMatch}%, 손익 {pnlMatch}%. 목표인 {target}%에 도달한 거래소는 없습니다.\n주된 원인은 시간 차이입니다. 표본 행은 거래소 조회 시점보다 {ageMin}~{ageMax}시간 오래된 것이었습니다(중앙값 {ageMedian}시간).\n거래소 자체의 최근 변동 범위 안의 차이를 포함하면 ROI {roiNotMismatch}%, 손익 {pnlNotMismatch}%는 불일치로 판정되지 않았습니다.',
+    '부호가 거래소와 반대이고 거래소 자체의 최근 변동으로도 설명되지 않은 트레이더: {signTraders}명.\n엄격 일치(차이 약 2% 이내): ROI {roiMatch}%, 손익 {pnlMatch}%. 이 수치는 기준 없이 공개합니다. 주로 랭킹 데이터가 거래소보다 얼마나 늦는지를 나타냅니다.\n불일치로 판정(차이가 크고 거래소 자체의 최근 변동으로도 설명되지 않음): ROI {roiMismatch}%, 손익 {pnlMismatch}%. 상한은 {maxMismatch}%이며 단위 오류와 부호 반전은 허용하지 않습니다. {gate}\n표본 행은 거래소 조회 시점보다 {ageMin}~{ageMax}시간 오래된 것이었습니다(중앙값 {ageMedian}시간).\n거래소 자체의 최근 변동 범위 안의 차이를 포함하면 ROI {roiNotMismatch}%, 손익 {pnlNotMismatch}%는 불일치로 판정되지 않았습니다.',
   methodologyAccuracyVerified: '대조를 마친 거래소({count}): {list}',
   methodologyAccuracyPartial: '일부만 대조({count}): {list}',
   methodologyAccuracyUnverified:

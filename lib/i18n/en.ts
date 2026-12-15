@@ -5395,9 +5395,9 @@ const en = {
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: 'Exchange Rankings',
   exchangeRankingsSubtitle:
-    "Which exchange leaderboard's ranked traders show the strongest historical results — computed from the latest published leaderboard",
+    "How each exchange's own leaderboard performs as a whole — computed over the full latest board of each exchange (every listed trader, not only those Arena ranks on its main leaderboard)",
   exchangeRankingsColExchange: 'Exchange',
-  exchangeRankingsColTraders: 'Traders on leaderboard',
+  exchangeRankingsColTraders: 'Traders on exchange board',
   exchangeRankingsColMedianRoi: 'Median ROI',
   exchangeRankingsColTopDecileRoi: 'Top 10% ROI',
   exchangeRankingsColProfitable: 'Profitable',
@@ -6174,8 +6174,10 @@ const en = {
     'Checked on {date} (UTC): {sampled} trader-and-period pairs sampled, {compared} compared.',
   methodologyAccuracyUnitNone: 'No unit errors found (no value was 100 times off).',
   methodologyAccuracyUnitSome: '{unitErrors} values were 100 times off (unit errors).',
+  methodologyAccuracyGateMet: 'This check met that standard.',
+  methodologyAccuracyGateNotMet: 'This check did not meet that standard.',
   methodologyAccuracyList:
-    '{signTraders} traders had a sign opposite to the exchange’s; these were isolated cases, not a pattern.\nStrict agreement (within about 2%): ROI {roiMatch}%, PnL {pnlMatch}%. No source reached our {target}% target.\nThe main cause is timing: the sampled rows were {ageMin}–{ageMax} hours older than the exchange reading (median {ageMedian} hours).\nCounting differences inside the exchange’s own recent range, ROI {roiNotMismatch}% and PnL {pnlNotMismatch}% were not judged a mismatch.',
+    'Traders whose sign was opposite to the exchange’s and not explained by the exchange’s own recent range: {signTraders}.\nStrict agreement (within about 2%): ROI {roiMatch}%, PnL {pnlMatch}%. This figure is published without a threshold; it mostly reflects how far the ranking data lags the exchange.\nJudged a mismatch (a large gap the exchange’s own recent range does not explain): ROI {roiMismatch}%, PnL {pnlMismatch}%. Our limit is {maxMismatch}%, with no value 100 times off and no opposite sign allowed. {gate}\nThe sampled rows were {ageMin}–{ageMax} hours older than the exchange reading (median {ageMedian} hours).\nCounting differences inside the exchange’s own recent range, ROI {roiNotMismatch}% and PnL {pnlNotMismatch}% were not judged a mismatch.',
   methodologyAccuracyVerified: 'Fully checked ({count}): {list}',
   methodologyAccuracyPartial: 'Partly checked ({count}): {list}',
   methodologyAccuracyUnverified:

@@ -422,7 +422,6 @@ const nextConfig = {
     // IgnorePlugin 兜底不生效 → 必须 externalize，否则 Turbopack 静态解析 require()
     // 找不到模块直接 build 失败。externalize 后留给运行时 require，缺失即走 catch。
     'undici', // lib/search/meilisearch.ts — 自签 TLS 的 undici Agent
-    '@mathieuc/tradingview', // lib/utils/tradingview-ws.ts — TradingView WS（依赖 ws）
     '@stripe/crypto', // stripe SDK 的可选 crypto provider（无源码直接 import）
   ],
 
