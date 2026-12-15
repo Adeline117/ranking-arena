@@ -1168,6 +1168,19 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # from each sealed head (awaiting_first_publication) and refuses unless every
 # season that served before still serves; its evidence preflight refuses
 # unless both sources have a publishable 7D and 30D board at apply time.
+# 20261214003134 (listed after 20261214205040) promotes gtrade from shadow to serving (#1098, owner decision
+# on #708: Arena computes the capital basis and ranks on the resulting ROI).
+# It flips serving_mode and, in the same REPEATABLE READ transaction, refuses
+# unless the publisher's own score bundle (narrowed to gtrade) grades every
+# window passed and trust_bound with matching score rows of which at least
+# half carry an attested roi_pct; every season whose head does not list gtrade
+# gets an awaiting_first_publication isolation row, and the postflight refuses
+# if any season would stop serving. It needs 20261204215228 (the profile
+# capture contract), 20261204221302 (roi_basis) and 20261203111529 (the
+# bundle), a full profile cycle of the worker release that carries the gtrade
+# contract, and the scoring/website release of #1073 (the basis label).
+# Drops no constraint, takes no lock on public.leaderboard_ranks, adds no
+# trigger, touches nothing 192134 guards and leaves bitfinex in shadow.
 # 20261214214314 fixes both search RPCs (#1160): they failed in production on
 # every call (similarity() is in the extensions schema, off their search_path)
 # and read the frozen trader_sources. They now read the new materialized view
@@ -1288,6 +1301,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214210352_source_capabilities_refresh_six_hourly.sql
   20261214213117_weekly_leaders_from_published_ranks.sql
   20261214205040_promote_bitget_bots_window_rank_serving.sql
+  20261214003134_promote_gtrade_rank_serving.sql
   20261214214314_search_reads_published_identities.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
