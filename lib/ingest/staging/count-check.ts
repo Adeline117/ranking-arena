@@ -107,6 +107,15 @@ export interface CountBaseline {
    */
   shiftProvenReportedPopulation?: boolean
   /**
+   * The shift was adopted on SHIFT_CONFIRM_CRAWLS consecutive crawls that do
+   * NOT agree with each other: each carries a count the exchange reported and
+   * the crawl matched, and all lie beyond the tolerance on the same side of
+   * the baseline. The board is moving; the adopted level is the current
+   * crawl's count (#1183). A downward one also sets shiftProvenExhausted or
+   * shiftProvenReportedPopulation.
+   */
+  shiftMovingBoard?: boolean
+  /**
    * A sustained DOWNWARD shift was detected but NOT adopted: repeated
    * truncation must never silently become the new normal. The crawl is judged against the old baseline (and fails);
    * an operator confirms the new level by setting
@@ -630,6 +639,56 @@ export async function getCountBaseline(
           }
           return { baseline: proposed, isBootstrap: false, shifted: true }
         }
+      }
+    }
+    // Moving board (#1183). The two quorums above ask the confirming crawls
+    // to agree with each other; a board that moves by more than the spread
+    // every cycle never satisfies them and stays held until its last PASSED
+    // snapshot goes stale (bitget_bots_spot 30D, 2026-12-14/15:
+    // 135 -> 120 -> 104 -> 84, every crawl matching the total the exchange
+    // reported). When the current crawl and BOTH previous independent cycles
+    // carry a count the exchange reported and the crawl matched, and all
+    // three lie beyond the tolerance on the same side of the baseline, the
+    // old level is disproved three times over and the newest reading is the
+    // board: adopt the current count. A momentary misreport would have to
+    // repeat for three consecutive cycles; a lost page or a capped cursor
+    // leaves rows < reported total and carries no proof at all.
+    if (
+      recent.length === SHIFT_CONFIRM_CRAWLS - 1 &&
+      recent.every(
+        (observation) =>
+          observation.explicit_cycle &&
+          countPinnedByReportedTotal(
+            observation.population_proof,
+            observation.reported_total_corroborated
+          )
+      ) &&
+      countPinnedByReportedTotal(
+        currentObservation.populationProof,
+        currentObservation.reportedTotalCorroborated
+      ) &&
+      Number.isFinite(currentObservation.actualCount) &&
+      currentObservation.actualCount > 0
+    ) {
+      const counts = [currentObservation.actualCount, ...recent.map((r) => r.actual_count)]
+      const tolerance = isBootstrap ? BOOTSTRAP_DEVIATION_PCT : ROLLING_DEVIATION_PCT
+      const allBelow = counts.every((count) => ((baseline - count) / baseline) * 100 > tolerance)
+      const allAbove = counts.every((count) => ((count - baseline) / baseline) * 100 > tolerance)
+      if (allBelow || allAbove) {
+        const adopted = {
+          baseline: Math.round(currentObservation.actualCount),
+          isBootstrap: false,
+          shifted: true,
+          shiftMovingBoard: true,
+        }
+        if (allAbove) return adopted
+        const proofs = [
+          currentObservation.populationProof,
+          ...recent.map((observation) => observation.population_proof),
+        ]
+        return proofs.every((proof) => proof === COUNT_POPULATION_PROOF_EXHAUSTED)
+          ? { ...adopted, shiftProvenExhausted: true }
+          : { ...adopted, shiftProvenReportedPopulation: true }
       }
     }
   }

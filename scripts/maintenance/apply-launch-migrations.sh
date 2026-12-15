@@ -1142,6 +1142,51 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # Byte-identical output (PG17 proof, plan asserted with ANALYZE); its
 # preflight pins the 20261214024656 body (3194ff9b). None of the earlier
 # bodies may be replayed after it. No table, index, trigger or caller changes.
+# 20261214210352 moves the refresh-mv-source-capabilities pg_cron job from
+# hourly at :17 to every six hours at :37 of 01/07/13/19 UTC (#1122: ~605 MiB
+# of physical reads per run for a 32 kB view whose reader tolerates staleness).
+# Same job name and command; it refuses unless the job is exactly as
+# 20261117204557 left it. No view, function, table or grant changes.
+# 20261214213117 makes arena_weekly_leaders pool the published 7D leaderboard
+# (public_ranked_leaderboard) instead of every raw snapshot row (#955 R-04:
+# the raw pool led with clamped ROI 10000 rows Arena does not rank). Same
+# signature and JSON keys; preflight pins the current body (72d31755).
+# No table, index, trigger or caller changes.
+# 20261214205040 releases bitget_bots_futures and bitget_bots_spot into the
+# public ranking for 7D and 30D only (#1137, #719 step 4c). It restates six
+# functions (score rows, score bundle segment, expected set, count-gate
+# pending reader, first-screen / exchange readers; the weekly reader is left
+# to #955) without their
+# source-level bot exclusion; its preflight pins the sha256 of each body it
+# replaces, so it must be regenerated if any of the six is redefined
+# first. It
+# replaces the leaderboard_ranks guard by one that still refuses the two
+# sources in every season except 7D and 30D. It writes no arena.sources row.
+# Apply it only AFTER the website and scoring-worker release that contains
+# #1129 (else the publisher drops every bot row) and after 20261212213409 and
+# 20261214033129. Like every promotion it isolates the newly expected sources
+# from each sealed head (awaiting_first_publication) and refuses unless every
+# season that served before still serves; its evidence preflight refuses
+# unless both sources have a publishable 7D and 30D board at apply time.
+# 20261214003134 (listed after 20261214205040) promotes gtrade from shadow to serving (#1098, owner decision
+# on #708: Arena computes the capital basis and ranks on the resulting ROI).
+# It flips serving_mode and, in the same REPEATABLE READ transaction, refuses
+# unless the publisher's own score bundle (narrowed to gtrade) grades every
+# window passed and trust_bound with matching score rows of which at least
+# half carry an attested roi_pct; every season whose head does not list gtrade
+# gets an awaiting_first_publication isolation row, and the postflight refuses
+# if any season would stop serving. It needs 20261204215228 (the profile
+# capture contract), 20261204221302 (roi_basis) and 20261203111529 (the
+# bundle), a full profile cycle of the worker release that carries the gtrade
+# contract, and the scoring/website release of #1073 (the basis label).
+# Drops no constraint, takes no lock on public.leaderboard_ranks, adds no
+# trigger, touches nothing 192134 guards and leaves bitfinex in shadow.
+# 20261214214314 fixes both search RPCs (#1160): they failed in production on
+# every call (similarity() is in the extensions schema, off their search_path)
+# and read the frozen trader_sources. They now read the new materialized view
+# public.search_published_identities (published identities, trigram indexed,
+# refreshed every two hours at :25 by pg_cron). Signatures unchanged;
+# preflight pins both current bodies.
 # 20261214210313 moves the stored XT `pnl` chart series (a cumulative return
 # the old parser stored as pnl, #1053) into arena.trader_series_quarantine and
 # deletes them from arena.trader_series / trader_series_weekly. Apply only
@@ -1150,11 +1195,6 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # Guards pin the reviewed row ranges (251,584 daily / 1,531 weekly on
 # 2026-12-15) and refuse any row that is not a USDT-labelled decimal return.
 # Reversible from the quarantine (rollback file); a replay is a no-op.
-# 20261214210352 moves the refresh-mv-source-capabilities pg_cron job from
-# hourly at :17 to every six hours at :37 of 01/07/13/19 UTC (#1122: ~605 MiB
-# of physical reads per run for a 32 kB view whose reader tolerates staleness).
-# Same job name and command; it refuses unless the job is exactly as
-# 20261117204557 left it. No view, function, table or grant changes.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1266,8 +1306,12 @@ POSTDEPLOY_MIGRATIONS=(
   20261213001647_publication_score_rows_copier_carry_guarded.sql
   20261214024656_publication_score_rows_derived_proof_native_gate.sql
   20261214033129_publication_score_rows_derived_proof_lateral_order.sql
-  20261214210313_quarantine_xt_board_chart_pnl_series.sql
   20261214210352_source_capabilities_refresh_six_hourly.sql
+  20261214213117_weekly_leaders_from_published_ranks.sql
+  20261214205040_promote_bitget_bots_window_rank_serving.sql
+  20261214003134_promote_gtrade_rank_serving.sql
+  20261214214314_search_reads_published_identities.sql
+  20261214210313_quarantine_xt_board_chart_pnl_series.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql

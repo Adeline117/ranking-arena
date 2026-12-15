@@ -44,6 +44,18 @@ export const MAINTENANCE_SCHEDULES = [
     everyMs: 6 * 3600_000,
     standby: true,
   },
+  // The only scheduled writer of `flash_news` (homepage NewsFlash): the
+  // /api/cron/flash-news-fetch route is unscheduled under V1 (#955 R-05).
+  // 30 min matches the route's former Vercel cadence. Local-only: a stale
+  // news sidebar is not worth a cross-region takeover, the scheduler would
+  // register an SG copy that an SG build without this job rejects as
+  // unknown, and a second node would only double rss2json/gtx requests.
+  {
+    id: 'maint:flash-news',
+    name: INGEST_JOB.FLASH_NEWS,
+    everyMs: 30 * 60_000,
+    standby: false,
+  },
   // Top-N web3 wallets recomputed on-chain (durable; replaces WAF-blocked
   // profile detail). 12h cadence — bounded by ONCHAIN_ENRICH_TOPN + retry.
   {

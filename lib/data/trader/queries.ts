@@ -21,6 +21,7 @@ import type {
 import { SOURCE_TYPE_MAP, DEAD_BLOCKED_PLATFORMS } from '@/lib/constants/exchanges'
 import { isRetiredSource } from '@/lib/constants/retired-sources'
 import { logger } from '@/lib/logger'
+import { logRpcError } from '@/lib/data/serving/log-rpc-error'
 import { mapLeaderboardRow, normalizePeriod, getSourceAliases } from './mappers'
 import { fetchSimilarTraders } from './similar'
 import { LR, ENRICH } from '@/lib/types/schema-mapping'
@@ -1070,6 +1071,9 @@ async function searchTradersInner(
       result_limit: Math.min(limit * 4, MAX_PUBLIC_SEARCH_CANDIDATES),
       platform_filter: platform || null,
     })
+    // A failing RPC must be visible: it silently degraded search to the frozen
+    // trader_sources fallback for weeks (#1160).
+    logRpcError('search_traders_fuzzy', fuzzyErr)
     if (!fuzzyErr && Array.isArray(fuzzyData) && fuzzyData.length > 0) {
       const qLower = textQuery.toLowerCase()
       const filtered = (fuzzyData as FuzzyIdentityResult[]).filter((candidate) => {
@@ -1202,6 +1206,7 @@ export async function getSearchSuggestions(
       search_query: query,
       suggestion_limit: 3,
     })
+    logRpcError('search_did_you_mean', error)
     if (error || !data) return []
     return (data as Array<{ suggested_query: string; similarity_score: number }>)
       .filter((d) => d.similarity_score > 0.2)

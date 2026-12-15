@@ -31,15 +31,31 @@ test.describe('creating a post', () => {
     await signIn(page)
     await page.goto('/u/e2e_user/new')
 
-    const createRequest = page.waitForRequest(
-      (req) => req.method() === 'POST' && new URL(req.url()).pathname === '/api/posts'
-    )
-    await page.getByPlaceholder('Enter title...').fill(title)
-    await page.getByPlaceholder(/^Enter content/).fill(body)
-    await page.getByRole('button', { name: 'Publish', exact: true }).click()
+    // #1170: the form is server-rendered. Text typed, or a click made, before
+    // React hydrates is dropped (the controlled inputs remount empty; the
+    // button has no handler yet), and then no request is ever sent. So fill
+    // and click again until the request is actually issued. A handler that
+    // is attached issues the request at once, so a retry cannot double-post.
+    let sent: { title: string; content: string } | undefined
+    await expect(async () => {
+      await page.getByPlaceholder('Enter title...').fill(title)
+      await page.getByPlaceholder(/^Enter content/).fill(body)
+      const createRequest = page.waitForRequest(
+        (req) => req.method() === 'POST' && new URL(req.url()).pathname === '/api/posts',
+        { timeout: 5_000 }
+      )
+      // Bounded: with the title cleared by hydration the button is disabled,
+      // and an unbounded click would wait out the whole test instead of
+      // letting this attempt fail and the form be filled again.
+      const clicked = page
+        .getByRole('button', { name: 'Publish', exact: true })
+        .click({ timeout: 5_000 })
+      // Neither promise may be left unhandled when the other one rejects.
+      const [request] = await Promise.all([createRequest, clicked])
+      sent = request.postDataJSON() as { title: string; content: string }
+    }).toPass({ timeout: 45_000 })
 
     // The page calls the API (it used to insert into the table directly).
-    const sent = (await createRequest).postDataJSON() as { title: string; content: string }
     expect(sent).toMatchObject({ title, content: body })
     await expect(page.getByText('Published successfully!')).toBeVisible()
 

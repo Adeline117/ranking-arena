@@ -19,6 +19,11 @@ jest.mock('@/lib/ingest/native-cohort', () => ({
   NATIVE_COHORT_MAX_SNAPSHOT_AGE_SECONDS: 72 * 3600,
   getLatestPassedNativeCohort: (...args: unknown[]) => mockGetLatestPassedNativeCohort(...args),
 }))
+const mockEnqueueProfileCoverageBackfill = jest.fn()
+jest.mock('../../coverage-backfill', () => ({
+  enqueueProfileCoverageBackfill: (...args: unknown[]) =>
+    mockEnqueueProfileCoverageBackfill(...args),
+}))
 jest.mock('@/lib/ingest/serving/publish', () => {
   class DerivedLeaderboardEvidenceError extends Error {
     readonly code: string
@@ -153,6 +158,7 @@ describe('derived-board deterministic eligibility, evidence and coverage gate', 
     consoleLog = jest.spyOn(console, 'log').mockImplementation(() => undefined)
     mockGetSourceBySlug.mockResolvedValue(src)
     mockRpcAvailable.mockResolvedValue(true)
+    mockEnqueueProfileCoverageBackfill.mockResolvedValue(true)
     mockPublishDerivedLeaderboardSnapshot.mockResolvedValue({
       snapshotId: 44,
       published: true,
@@ -295,6 +301,31 @@ describe('derived-board deterministic eligibility, evidence and coverage gate', 
       expect.stringContaining(
         'P0 coverage gate okx_futures 7d: proven=1/5 (fresh=5) (20.0%, required>=90%); keeping last good'
       )
+    )
+    // #1185: a held window asks for one profile coverage backfill of the source.
+    expect(mockEnqueueProfileCoverageBackfill).toHaveBeenCalledTimes(1)
+    expect(mockEnqueueProfileCoverageBackfill).toHaveBeenCalledWith(src)
+  })
+
+  it('a published window requests no coverage backfill (#1185)', async () => {
+    arrange(1, statsRows(1))
+
+    await expect(processDeriveBoards(job)).resolves.toHaveLength(1)
+    expect(mockEnqueueProfileCoverageBackfill).not.toHaveBeenCalled()
+  })
+
+  it('a held window still returns when the coverage backfill cannot be enqueued (#1185)', async () => {
+    arrange(
+      5,
+      statsRows(5, () => ({ evidence_attempt_seq: null, evidence_metrics: null })),
+      { cohortInBound: 1 }
+    )
+    mockEnqueueProfileCoverageBackfill.mockResolvedValue(false)
+
+    await expect(processDeriveBoards(job)).resolves.toEqual([])
+    expect(mockEnqueueProfileCoverageBackfill).toHaveBeenCalledTimes(1)
+    expect(consoleLog).not.toHaveBeenCalledWith(
+      expect.stringContaining('requested a profile coverage backfill')
     )
   })
 

@@ -4999,9 +4999,9 @@ const ja = {
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: '取引所ランキング',
   exchangeRankingsSubtitle:
-    'どの取引所ランキングの過去成績が強いか——最新の公開リーダーボードから算出',
+    '各取引所の自社ランキング全体の成績——各取引所の最新ランキング全体で集計（Arena のメインランキング掲載者に限らず全掲載者）',
   exchangeRankingsColExchange: '取引所',
-  exchangeRankingsColTraders: 'ランキング掲載人数',
+  exchangeRankingsColTraders: '取引所ランキング掲載人数',
   exchangeRankingsColMedianRoi: '中央値 ROI',
   exchangeRankingsColTopDecileRoi: '上位 10% ROI',
   exchangeRankingsColProfitable: '黒字率',
@@ -5877,8 +5877,10 @@ const ja = {
     '確認日：{date}（UTC）。「トレーダー×期間」{sampled} 組を抽出し、{compared} 組を照合しました。',
   methodologyAccuracyUnitNone: '単位の誤り（100 倍の差）は見つかりませんでした。',
   methodologyAccuracyUnitSome: '{unitErrors} 件の値に 100 倍の差（単位の誤り）がありました。',
+  methodologyAccuracyGateMet: '今回はこの基準を満たしました。',
+  methodologyAccuracyGateNotMet: '今回はこの基準を満たしませんでした。',
   methodologyAccuracyList:
-    '符号が取引所と逆だったトレーダーは {signTraders} 名で、個別の事例でした。\n厳密な一致（差およそ 2% 以内）：ROI {roiMatch}%、損益 {pnlMatch}%。目標の {target}% に達した取引所はありません。\n主な原因は時間差です。抽出した行は取引所の読み取りより {ageMin}〜{ageMax} 時間古いものでした（中央値 {ageMedian} 時間）。\n取引所自身の直近の変動範囲内の差を含めると、ROI {roiNotMismatch}%、損益 {pnlNotMismatch}% は不一致と判定されませんでした。',
+    '符号が取引所と逆で、取引所自身の直近の変動でも説明できなかったトレーダー：{signTraders} 名。\n厳密な一致（差およそ 2% 以内）：ROI {roiMatch}%、損益 {pnlMatch}%。この数値は基準を設けずに公表しています。主にランキングのデータが取引所よりどれだけ遅れているかを表します。\n不一致と判定（差が大きく、取引所自身の直近の変動でも説明できない）：ROI {roiMismatch}%、損益 {pnlMismatch}%。上限は {maxMismatch}% で、単位の誤りと符号の逆転は認めません。{gate}\n抽出した行は取引所の読み取りより {ageMin}〜{ageMax} 時間古いものでした（中央値 {ageMedian} 時間）。\n取引所自身の直近の変動範囲内の差を含めると、ROI {roiNotMismatch}%、損益 {pnlNotMismatch}% は不一致と判定されませんでした。',
   methodologyAccuracyVerified: '照合が完了した取引所（{count}）：{list}',
   methodologyAccuracyPartial: '一部のみ照合（{count}）：{list}',
   methodologyAccuracyUnverified:

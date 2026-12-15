@@ -5262,9 +5262,10 @@ const zh = {
 
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: '交易所排行',
-  exchangeRankingsSubtitle: '哪个交易所榜单的历史排名表现更强——基于最新已发布排行榜计算',
+  exchangeRankingsSubtitle:
+    '各交易所自家榜单的整体表现——按每个交易所最新一期完整榜单统计（含全部上榜者，不只是 Arena 首页收录的前列交易员）',
   exchangeRankingsColExchange: '交易所',
-  exchangeRankingsColTraders: '榜单人数',
+  exchangeRankingsColTraders: '交易所榜单人数',
   exchangeRankingsColMedianRoi: '中位 ROI',
   exchangeRankingsColTopDecileRoi: '前 10% ROI',
   exchangeRankingsColProfitable: '盈利占比',
@@ -6012,8 +6013,10 @@ const zh = {
     '抽查日期：{date}（UTC）。抽样 {sampled} 组“交易员×周期”，完成比对 {compared} 组。',
   methodologyAccuracyUnitNone: '没有发现单位错误（没有任何数值相差 100 倍）。',
   methodologyAccuracyUnitSome: '有 {unitErrors} 个数值相差 100 倍（单位错误）。',
+  methodologyAccuracyGateMet: '这次达到了这个标准。',
+  methodologyAccuracyGateNotMet: '这次没有达到这个标准。',
   methodologyAccuracyList:
-    '正负号与交易所相反的有 {signTraders} 名交易员，属于个别情况，没有成片出现。\n严格一致（差异约在 2% 以内）：收益率 {roiMatch}%，盈亏 {pnlMatch}%。没有任何来源达到我们设定的 {target}% 目标。\n主要原因是时间差：被抽到的榜单数据比交易所读数早 {ageMin}–{ageMax} 小时（中位 {ageMedian} 小时）。\n算上差异在交易所自身近期波动范围内的，收益率 {roiNotMismatch}%、盈亏 {pnlNotMismatch}% 没有被判为不一致。',
+    '正负号与交易所相反、且交易所自身近期波动解释不了的交易员：{signTraders} 名。\n严格一致（差异约在 2% 以内）：收益率 {roiMatch}%，盈亏 {pnlMatch}%。这一项只公布、不设门槛，它主要反映榜单数据比交易所晚多久。\n被判为不一致的（差距大，且交易所自身近期波动解释不了）：收益率 {roiMismatch}%，盈亏 {pnlMismatch}%。我们的上限是 {maxMismatch}%，并且不允许出现相差 100 倍的数值或符号相反。{gate}\n被抽到的榜单数据比交易所读数早 {ageMin}–{ageMax} 小时（中位 {ageMedian} 小时）。\n算上差异在交易所自身近期波动范围内的，收益率 {roiNotMismatch}%、盈亏 {pnlNotMismatch}% 没有被判为不一致。',
   methodologyAccuracyVerified: '完成核对的来源（{count} 个）：{list}',
   methodologyAccuracyPartial: '只核对了一部分（{count} 个）：{list}',
   methodologyAccuracyUnverified: '未能核对（{count} 个）：{list}。未能核对不代表通过。',

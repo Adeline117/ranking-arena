@@ -22,7 +22,6 @@ const proxy = codeOnly(source('proxy.ts'))
 const avatarUtils = codeOnly(source('lib/utils/avatar.ts'))
 const avatarProxy = codeOnly(source('lib/utils/avatar-proxy.ts'))
 const avatarComponent = codeOnly(source('app/components/ui/Avatar.tsx'))
-const leaderboardChangelog = codeOnly(source('app/components/ranking/LeaderboardChangelog.tsx'))
 const traderDisplay = codeOnly(source('app/components/ranking/shared/TraderDisplay.tsx'))
 const ogRoute = codeOnly(source('app/api/og/route.tsx'))
 const ogTrader = codeOnly(source('app/api/og/trader/route.tsx'))
@@ -85,13 +84,7 @@ test('canonical and versioned avatar paths bypass proxy rate and bot guards exac
 })
 
 test('avatar helpers and direct consumers do not generate retired endpoint URLs', () => {
-  for (const helper of [
-    avatarUtils,
-    avatarProxy,
-    avatarComponent,
-    leaderboardChangelog,
-    traderDisplay,
-  ]) {
+  for (const helper of [avatarUtils, avatarProxy, avatarComponent, traderDisplay]) {
     assert.doesNotMatch(helper, /\/api\/(?:v1\/)?avatar\?url=/)
   }
 
@@ -106,11 +99,6 @@ test('avatar helpers and direct consumers do not generate retired endpoint URLs'
   )
   assert.match(avatarComponent, /const resolved = avatarSrc\(value\)/)
   assert.doesNotMatch(avatarComponent, /\bneedsProxy\b/)
-  assert.match(
-    leaderboardChangelog,
-    /const resolvedAvatarUrl = getTraderAvatarUrl\(mover\.avatar_url\)/
-  )
-  assert.doesNotMatch(leaderboardChangelog, /getTraderAvatarUrl\(mover\.avatar_url\)\s*\|\|/)
   assert.match(
     traderDisplay,
     /getTraderAvatarSrc\(\{\s*avatarMirrorUrl,\s*avatarOriginUrl: avatarUrl/s
