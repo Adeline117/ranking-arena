@@ -16,7 +16,11 @@ import { memo, type CSSProperties } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { NULL_DISPLAY, formatDrawdown, formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
-import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
+import {
+  isContradictoryDrawdown,
+  isContradictoryRoiPnl,
+  isContradictoryWinRate,
+} from '@/lib/utils/metric-plausibility'
 import { Skeleton } from '@/app/components/ui/Skeleton'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 import type { WinRateBasis } from '@/lib/utils/win-rate-basis'
@@ -142,6 +146,9 @@ function TraderHeadlineMetrics({
   // #774: exchange 0s that the window's PnL/ROI contradicts render as "—".
   const winRateContradictory = isContradictoryWinRate(winRate, pnl)
   const drawdownContradictory = isContradictoryDrawdown(maxDrawdown, pnl, roi)
+  // #988: both shown values are the exchange's own; say so instead of leaving
+  // a reader to suspect a mistake.
+  const signMismatch = pnlShown && isContradictoryRoiPnl(roi, pnl)
   const cards: Array<{
     key: string
     label: string
@@ -155,6 +162,8 @@ function TraderHeadlineMetrics({
     roiBasis?: RoiBasis | null
     /** A blank the exchange itself explains: it never publishes this field. */
     gap?: SourceFieldGapNote | null
+    /** PnL card only: ROI and PnL have opposite signs at the exchange. */
+    signMismatch?: boolean
   }> = [
     { key: 'exchange', label: t('exchange'), value: exchange || NULL_DISPLAY },
     { key: 'score', label: t('arenaScore'), value: formatScoreWhole(arenaScore) },
@@ -171,6 +180,7 @@ function TraderHeadlineMetrics({
       value: pnlDisplay,
       color: toneColor(pnlShown ? pnl : null),
       note: pnlWithheldNote,
+      signMismatch,
     },
     {
       key: 'win',
@@ -228,6 +238,15 @@ function TraderHeadlineMetrics({
                 </span>
               ) : (
                 card.value
+              )}
+              {card.signMismatch && (
+                <span
+                  data-testid={`metric-sign-note-${card.key}`}
+                  title={t('roiPnlSignMismatchTip')}
+                  style={GAP_NOTE_STYLE}
+                >
+                  {t('roiPnlSignMismatchLabel')}
+                </span>
               )}
               {card.gap && (
                 <span

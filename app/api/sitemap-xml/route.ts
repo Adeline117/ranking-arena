@@ -327,6 +327,8 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
     // crawlers (the page is noindex too).
     const page = (await publicCountCohort(
       supabase
+        // Kept: without it publicCountCohort's generic hits TS2589 (type
+        // instantiation excessively deep) on the fully typed builder.
         .from(PUBLIC_RANKED_LEADERBOARD as never)
         .select('source_trader_id, source, rank')
         .eq('season_id', '90D')
@@ -470,6 +472,7 @@ async function getTraderCount(): Promise<number> {
     // Same predicate as the shard query, or the index would list empty shards.
     const { count, error } = (await publicCountCohort(
       supabase
+        // Kept for the same TS2589 reason as the shard query above.
         .from(PUBLIC_RANKED_LEADERBOARD as never)
         .select('id', { count: 'exact', head: true })
         .eq('season_id', '90D')

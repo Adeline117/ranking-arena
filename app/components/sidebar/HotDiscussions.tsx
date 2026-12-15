@@ -17,6 +17,7 @@ import { useDeferredKey } from '@/lib/hooks/useDeferredKey'
 import { getCsrfHeaders } from '@/lib/api/client'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import { postEngagement } from '@/lib/posts/hot-rank'
+import { logger } from '@/lib/logger'
 
 type HotPost = {
   id: string
@@ -88,6 +89,72 @@ function HotTag({ score }: { score: number }) {
   )
 }
 
+/** Give up on translations after this long and show the original text. */
+const TRANSLATE_TIMEOUT_MS = 2_500
+
+/**
+ * Translate titles and bodies through POST /api/translate, the same path the
+ * post feed uses. It validates each cached translation against the current
+ * text's hash, so an edited post is never shown with its old translation.
+ * Like the feed, only signed-in viewers get translations (the route requires
+ * auth); any failure leaves the original text in place.
+ */
+async function applyTranslations(posts: HotPost[], targetLang: string): Promise<void> {
+  const items = posts.flatMap((p) => [
+    ...(p.title
+      ? [{ id: `t-${p.id}`, text: p.title, contentType: 'post_title', contentId: p.id }]
+      : []),
+    ...(p.content
+      ? [{ id: `c-${p.id}`, text: p.content, contentType: 'post_content', contentId: p.id }]
+      : []),
+  ])
+  if (items.length === 0) return
+
+  const sb = await getSb()
+  const { data } = await sb.auth.getSession()
+  if (!data.session) return
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TRANSLATE_TIMEOUT_MS)
+  try {
+    const res = await fetch('/api/translate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${data.session.access_token}`,
+        ...getCsrfHeaders(),
+      },
+      body: JSON.stringify({ items: items.slice(0, 20), targetLang }),
+      signal: controller.signal,
+    })
+    if (!res.ok) {
+      logger.warn('[HotDiscussions] translation skipped', { status: res.status })
+      return
+    }
+    const json: { data?: { results?: Record<string, { translatedText?: unknown }> } } =
+      await res.json()
+    const results = json.data?.results ?? {}
+    for (const p of posts) {
+      const title = results[`t-${p.id}`]?.translatedText
+      const content = results[`c-${p.id}`]?.translatedText
+      // The route echoes text already in the target language; that is not a translation.
+      if (typeof title === 'string' && title && title !== p.title) {
+        p.title = title
+        p.translated = true
+      }
+      if (typeof content === 'string' && content && content !== p.content) {
+        p.content = content
+        p.translated = true
+      }
+    }
+  } catch (err) {
+    // Translation is optional; the original text stays.
+    logger.warn('[HotDiscussions] translation skipped', { error: String(err) })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function fetchHotPosts(_key: string, limit: number, targetLang?: string): Promise<HotPost[]> {
   // Same server feed as /hot: ranked by lib/posts/hot-rank from live counters,
   // audience-filtered, with the author's current avatar. A failed request
@@ -111,90 +178,7 @@ async function fetchHotPosts(_key: string, limit: number, targetLang?: string): 
     translated: false,
   }))
 
-  // If viewing in non-source language, fetch translations from cache
-  if (targetLang) {
-    const supabase = await getSb()
-    const postIds = posts.map((p: HotPost) => p.id)
-    const { data: titleCache } = await supabase
-      .from('translation_cache')
-      .select('content_id, translated_text')
-      .eq('content_type', 'post_title')
-      .eq('target_lang', targetLang)
-      .in('content_id', postIds)
-    const { data: contentCache } = await supabase
-      .from('translation_cache')
-      .select('content_id, translated_text')
-      .eq('content_type', 'post_content')
-      .eq('target_lang', targetLang)
-      .in('content_id', postIds)
-
-    const titleMap = new Map<string, string>(
-      (titleCache || []).map((t: { content_id: string; translated_text: string }) => [
-        t.content_id,
-        t.translated_text,
-      ])
-    )
-    const contentMap = new Map<string, string>(
-      (contentCache || []).map((t: { content_id: string; translated_text: string }) => [
-        t.content_id,
-        t.translated_text,
-      ])
-    )
-
-    // Apply cached translations
-    const needsTranslation: Array<{
-      id: string
-      text: string
-      contentType: string
-      contentId: string
-    }> = []
-    for (const p of posts) {
-      let wasTranslated = false
-      if (titleMap.has(p.id)) {
-        p.title = titleMap.get(p.id)!
-        wasTranslated = true
-      } else if (p.title) {
-        needsTranslation.push({
-          id: `t-${p.id}`,
-          text: p.title,
-          contentType: 'post_title',
-          contentId: p.id,
-        })
-      }
-      if (contentMap.has(p.id)) {
-        p.content = contentMap.get(p.id)!
-        wasTranslated = true
-      } else if (p.content) {
-        needsTranslation.push({
-          id: `c-${p.id}`,
-          text: p.content,
-          contentType: 'post_content',
-          contentId: p.id,
-        })
-      }
-      if (wasTranslated) p.translated = true
-    }
-
-    // Fire-and-forget: translate uncached posts in background (requires auth)
-    if (needsTranslation.length > 0) {
-      getSb()
-        .then((sb) => sb.auth.getSession())
-        .then(({ data }) => {
-          if (!data.session) return // Skip translate for unauthenticated users (avoids 401)
-          fetch('/api/translate', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${data.session.access_token}`,
-              ...getCsrfHeaders(),
-            },
-            body: JSON.stringify({ items: needsTranslation.slice(0, 20), targetLang }),
-          })
-            // eslint-disable-next-line no-restricted-syntax
-            .catch(() => {}) // Silently fail — translation is non-critical
-        })
-    }
-  }
+  if (targetLang) await applyTranslations(posts, targetLang)
 
   return posts
 }

@@ -26,10 +26,10 @@ import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
 import { computeAntiGamingFlags } from '@/lib/scoring/anti-gaming'
 import { getVerifiedTraderKeys, verifiedTraderKey } from '@/lib/data/verified-traders'
 import {
-  applyPublicCohortFilters,
   excludeIdleWindowRows,
   cachedRowsStillInPublicCohort,
   isInPublicCohort,
+  publicListCohort,
 } from '@/lib/rankings/public-cohort'
 import {
   FILTER_PARAM_BOUNDS,
@@ -586,7 +586,7 @@ async function fetchPublicRankedCohort(
   // reproduce its proof predicates here or read the wider raw rank table.
   // Shared public cohort predicate (score floor, ROI bound, 48h window) —
   // identical to the homepage SSR page and /api/rankings.
-  let query = applyPublicCohortFilters(
+  let query = publicListCohort(
     supabase
       .from('public_ranked_leaderboard')
       .select(PUBLIC_RANKED_LEADERBOARD_COLUMNS)

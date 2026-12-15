@@ -8,6 +8,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin, success, handleError, checkRateLimit, RateLimitPresets } from '@/lib/api'
 import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
+import { isDexWalletPlatform } from '@/lib/constants/wallet-platforms'
+import { canonicalizeWalletIdentity } from '@/lib/validators/wallet-identity'
 
 function noStore(response: NextResponse): NextResponse {
   response.headers.set('Cache-Control', 'private, no-store, max-age=0')
@@ -30,6 +32,18 @@ export async function GET(request: NextRequest) {
       return noStore(success({ is_verified: false }))
     }
 
+    // Claims on wallet sources are stored under the canonical (lowercase)
+    // address, the same rule /api/traders/claim applies. A malformed address
+    // cannot have been claimed.
+    let lookupId = traderId
+    if (isDexWalletPlatform(source)) {
+      try {
+        lookupId = canonicalizeWalletIdentity(traderId, source)
+      } catch {
+        return noStore(success({ trader_id: traderId, source, is_verified: false }))
+      }
+    }
+
     const supabase = getSupabaseAdmin()
 
     // The trader page asks with the registry slug (gate_futures); a claim made
@@ -41,7 +55,7 @@ export async function GET(request: NextRequest) {
       .select(
         'id, user_id, display_name, bio, avatar_url, twitter_url, telegram_url, discord_url, website_url'
       )
-      .eq('trader_id', traderId)
+      .eq('trader_id', lookupId)
       .in('source', forms)
       .limit(2)
 

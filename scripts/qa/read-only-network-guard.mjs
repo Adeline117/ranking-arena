@@ -1,11 +1,9 @@
 const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 // These endpoints use POST only because their bounded lookup keys live in the
-// request body. They do not mutate product data and are required to render the
-// leaderboard's rank/equity series during a read-only sweep.
+// request body. They do not mutate product data.
 const APP_READ_ONLY_POST_PATHS = new Set([
   '/api/posts/bookmarks/status',
   '/api/profile/handle-availability',
-  '/api/traders/sparklines',
 ])
 
 // QA interactions must not contaminate production analytics, but aborting

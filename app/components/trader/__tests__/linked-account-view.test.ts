@@ -337,6 +337,19 @@ describe('parseExactTraderFirstScreenResponse', () => {
     is_verified_data: true,
   })
 
+  it('keeps a valid Arena follower count and rejects a malformed one', () => {
+    const withFollowers = (arenaFollowers: unknown) => {
+      const raw = response()
+      ;(raw.firstScreen.entries[0] as Record<string, unknown>).arenaFollowers = arenaFollowers
+      return parseExactTraderFirstScreenResponse(raw, expected)
+    }
+    expect(withFollowers(42)?.firstScreen.entries[0].arenaFollowers).toBe(42)
+    expect(withFollowers(null)?.firstScreen.entries[0].arenaFollowers).toBeUndefined()
+    expect(withFollowers(-1)).toBeNull()
+    expect(withFollowers(1.5)).toBeNull()
+    expect(withFollowers('42')).toBeNull()
+  })
+
   it('returns a rebuilt typed response only for exact request echo and canonical subject', () => {
     const raw = response()
     const parsed = parseExactTraderFirstScreenResponse(raw, expected)

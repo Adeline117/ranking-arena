@@ -51,8 +51,6 @@ type FollowItem = {
   avatar_url?: string
   bio?: string
   roi?: number | null
-  roi_7d?: number | null
-  roi_30d?: number | null
   pnl?: number | null
   win_rate?: number | null
   followers?: number | null
@@ -517,8 +515,6 @@ async function materializeFollowingItems(
         avatar_url: data?.avatar_url,
         rank: data?.rank ?? null,
         roi: data?.roi ?? null,
-        roi_7d: null,
-        roi_30d: null,
         pnl: data?.pnl ?? null,
         win_rate: data?.win_rate ?? null,
         followers: data?.followers ?? null,

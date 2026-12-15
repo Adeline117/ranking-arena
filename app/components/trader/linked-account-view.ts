@@ -338,7 +338,10 @@ function parseFirstScreenEntry(
       rankingVisibility !== 'unknown') ||
     !nullableString(rankingVisibilityReason, 256) ||
     !finiteNumberOrNull(entry.headlineRoi) ||
-    !finiteNumberOrNull(entry.headlineWinRate)
+    !finiteNumberOrNull(entry.headlineWinRate) ||
+    (entry.arenaFollowers !== undefined &&
+      entry.arenaFollowers !== null &&
+      (!Number.isSafeInteger(entry.arenaFollowers) || (entry.arenaFollowers as number) < 0))
   ) {
     return INVALID
   }
@@ -370,6 +373,7 @@ function parseFirstScreenEntry(
     headlineRoi: entry.headlineRoi,
     headlinePnl,
     headlineWinRate: entry.headlineWinRate,
+    ...(typeof entry.arenaFollowers === 'number' ? { arenaFollowers: entry.arenaFollowers } : {}),
     extras: extrasRecord,
     provenance,
   }

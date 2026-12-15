@@ -749,6 +749,18 @@ export const ARENA_V4_CONFIG = {
 } as const
 
 /**
+ * #785 display mapping weight of the composite percentile on the 'roi_pnl'
+ * publication path (the live path; ARENA_V4_CONFIG.DISPLAY_PCT 0.7 is the
+ * 'four_metrics' rollback value). Chosen from the read-only replay of the live
+ * 7D/30D/90D boards (2026-11-30): at 0.7 the top 31 of 90D sat in 92–100; 0.4
+ * roughly doubles that span in every window while the percentile still carries
+ * 40% of the display score. Order is unchanged: the display stays monotone in
+ * the composite. Lives here, next to the V4 config, so the methodology page
+ * states the number the publisher uses.
+ */
+export const PUBLICATION_DISPLAY_PCT = 0.4
+
+/**
  * 成交数由我们从链上成交自算的源:adapter 对"算不出"给 null、对"窗口内确实没有平仓"给 0
  * (gmx wins+losses、gtrade closes、hyperliquid fills 回合数)。这些源的 0 是真 0,
  * 样本置信 = 0 → 低于任何真实小样本。其它源的 0 一律当未知。

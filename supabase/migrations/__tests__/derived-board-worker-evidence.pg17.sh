@@ -58,7 +58,11 @@ TMP_ROOT="$(mktemp -d /tmp/derived-board-worker-evidence-pg17.XXXXXX)"
 DATA_DIR="$TMP_ROOT/data"
 SOCKET_DIR="$TMP_ROOT/socket"
 LOG_FILE="$TMP_ROOT/postgres.log"
-PORT="${PGPORT_OVERRIDE:-$((49000 + ($$ % 8000)))}"
+# The worker step connects over TCP, so the cluster binds a real port. Keep it
+# below every ephemeral range (Linux 32768-60999, macOS 49152-65535): a port in
+# there can already be held by an outgoing connection (#1188: CI bind failure
+# on 54180).
+PORT="${PGPORT_OVERRIDE:-$((20000 + ($$ % 12000)))}"
 mkdir -p "$SOCKET_DIR"
 
 cleanup() {

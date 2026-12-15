@@ -30,6 +30,7 @@ import { LinkedAccountsSidebar } from './components/LinkedAccountsSidebar'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import { buildTraderClaimLoginHref } from '@/lib/auth/trader-claim-login'
 import { claimMethodForSource } from '@/lib/constants/trader-claim-platforms'
+import { logger } from '@/lib/logger'
 
 // ============================================
 // Main Page Component
@@ -59,12 +60,15 @@ export default function ClaimPage() {
       const res = await fetch('/api/traders/linked', {
         headers: { Authorization: `Bearer ${session.access_token}` },
       })
-      if (res.ok) {
-        const data = await res.json()
-        setLinkedTraders(data.linked_traders || data.data?.linked_traders || [])
+      if (!res.ok) {
+        logger.warn('[claim] linked traders request failed', { status: res.status })
+        return
       }
-    } catch {
-      // Silent fail
+      const data = await res.json()
+      setLinkedTraders(data.linked_traders || data.data?.linked_traders || [])
+    } catch (err) {
+      // The sidebar stays empty; record why instead of failing silently.
+      logger.warn('[claim] linked traders request errored', { error: String(err) })
     }
   }, [])
 
