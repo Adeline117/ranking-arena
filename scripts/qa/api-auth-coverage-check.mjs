@@ -135,7 +135,6 @@ const PUBLIC_API_ROUTES = new Set([
   'exchange/oauth/authorize',
   'exchange/oauth/callback',
   'exchange/oauth/refresh',
-  'trader/bind-api-key',
   'trader/sync',
   // Legacy credential-derived projections are fixed 410 responses. They never
   // inspect the request, credentials, portfolio rows, or any exchange service.
