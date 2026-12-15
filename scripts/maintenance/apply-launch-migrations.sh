@@ -1187,6 +1187,13 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # public.search_published_identities (published identities, trigram indexed,
 # refreshed every two hours at :25 by pg_cron). Signatures unchanged;
 # preflight pins both current bodies.
+# 20261215021253 closes the wallet-email pre-registration hijack (#1255): it
+# backfills app_metadata.siwe_wallet onto wallet-only accounts already bound
+# to their own address and adds a deferred constraint trigger on auth.users
+# refusing wallet.arena emails without a matching marker (ordinary sign-up /
+# email change). Apply together with or after the verify-route release that
+# writes the marker; until then the route still creates accounts, and the
+# trigger would refuse them, so this must not run ahead of that release.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1303,6 +1310,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214205040_promote_bitget_bots_window_rank_serving.sql
   20261214003134_promote_gtrade_rank_serving.sql
   20261214214314_search_reads_published_identities.sql
+  20261215021253_siwe_wallet_marker_and_wallet_email_guard.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
