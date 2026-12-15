@@ -1,10 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useQuery } from '@tanstack/react-query'
 import PriceTicker from '../PriceTicker'
+import { apiFetch } from '@/lib/utils/api-fetch'
 
 jest.mock('@tanstack/react-query', () => ({
   useQuery: jest.fn(),
 }))
+jest.mock('@/lib/utils/api-fetch', () => ({ apiFetch: jest.fn() }))
 
 const mockTranslations: Record<string, string> = {
   marketDataError: 'Market data failed to load',
@@ -88,5 +90,36 @@ describe('PriceTicker terminal load states', () => {
     expect(view.container).toHaveTextContent('$1.00')
     expect(view.container.textContent).not.toMatch(/\+%/)
     expect(view.container.textContent).not.toMatch(/(undefined|null|NaN)%/)
+  })
+
+  it('reads a missing or non-numeric 24h change from the feed as "no change", through the real fetcher', async () => {
+    // Capture the component's own queryFn so the feed mapping itself runs.
+    mockedUseQuery.mockReturnValue({
+      data: [],
+      error: null,
+      isLoading: false,
+      refetch,
+    } as unknown as ReturnType<typeof useQuery>)
+    render(<PriceTicker />)
+    const options = mockedUseQuery.mock.calls[0][0] as unknown as {
+      queryFn: () => Promise<Array<{ symbol: string; change24h: number | null }>>
+    }
+    jest.mocked(apiFetch).mockResolvedValue([
+      { symbol: 'BTC', price: 44688, change24h: -4.53, image: '' },
+      { symbol: 'NULLED', price: 1, change24h: null, image: '' },
+      { symbol: 'ABSENT', price: 1, image: '' },
+      { symbol: 'TEXT', price: 1, change24h: '1.2', image: '' },
+      { symbol: 'NAN', price: 1, change24h: Number.NaN, image: '' },
+    ])
+
+    const coins = await options.queryFn()
+
+    expect(coins.map((coin) => [coin.symbol, coin.change24h])).toEqual([
+      ['BTC', -4.53],
+      ['NULLED', null],
+      ['ABSENT', null],
+      ['TEXT', null],
+      ['NAN', null],
+    ])
   })
 })
