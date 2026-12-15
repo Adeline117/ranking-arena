@@ -246,19 +246,6 @@ export function parseXtLeaderboardSeries(
   return out
 }
 
-/** All-zero degenerate row (XT spot failure mode, spec §5.6): income,
- *  incomeRate AND winRate are all 0 — a placeholder, not a real trader. */
-export function isXtDegeneratePage(payload: unknown): boolean {
-  const list = items(payload)
-  if (list.length === 0) return false
-  return list.every(
-    (item) =>
-      (num(item.income) ?? 0) === 0 &&
-      (num(item.incomeRate) ?? 0) === 0 &&
-      (num(item.winRate) ?? 0) === 0
-  )
-}
-
 /**
  * leader-detail-v2 → profile overview block (TF-independent: profitRate does
  * not vary with days, verified 2026-06-11). The rich per-TF stats (MDD,

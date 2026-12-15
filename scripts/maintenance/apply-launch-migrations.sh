@@ -1187,6 +1187,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # public.search_published_identities (published identities, trigram indexed,
 # refreshed every two hours at :25 by pg_cron). Signatures unchanged;
 # preflight pins both current bodies.
+# 20261215012620 precomputes arena_exchange_rankings (#955 R-04): the live
+# computation took ~34 s per call (85k trader_stats lookups). The unchanged body
+# becomes arena_exchange_rankings_compute; the public function reads the
+# materialized view exchange_rankings_precomputed (7/30/90), refreshed at :45
+# of odd hours by pg_cron. Preflight pins the current body.
+# 20261215021901 makes SIWE nonces server-side single use (#1255): new table
+# public.siwe_nonces (RLS on, no policies, service_role only) and the
+# issue_siwe_nonce / consume_siwe_nonce functions (DELETE ... RETURNING,
+# five-minute expiry, bounded sweep of expired rows). Apply BEFORE the API
+# release that calls them; the old cookie-only routes ignore the table.
 # 20261215021253 backfills app_metadata.siwe_wallet onto wallet-only accounts
 # already bound to their own address (#1255 pre-registration hijack; the
 # verify route now requires that marker for any account found by its
@@ -1309,6 +1319,8 @@ POSTDEPLOY_MIGRATIONS=(
   20261214205040_promote_bitget_bots_window_rank_serving.sql
   20261214003134_promote_gtrade_rank_serving.sql
   20261214214314_search_reads_published_identities.sql
+  20261215012620_exchange_rankings_precomputed.sql
+  20261215021901_siwe_nonces_server_single_use.sql
   20261215021253_siwe_wallet_marker_backfill.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql

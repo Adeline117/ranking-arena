@@ -10,7 +10,11 @@ const logger = createLogger('ScraperTelemetry')
 
 // 简化的 Redis 操作包装（使用 tiered cache）
 const redis = {
-  async set(key: string, value: string | number, options?: { ex?: number; nx?: boolean }): Promise<string | null> {
+  async set(
+    key: string,
+    value: string | number,
+    options?: { ex?: number; nx?: boolean }
+  ): Promise<string | null> {
     if (options?.nx) {
       const existing = await tieredGet(key)
       if (existing.data !== null) return null
@@ -37,7 +41,13 @@ const redis = {
   async lpush(key: string, value: string): Promise<void> {
     const current = await this.get(key)
     let list: string[] = []
-    if (current) { try { list = JSON.parse(current) } catch { /* corrupted data, reset */ } }
+    if (current) {
+      try {
+        list = JSON.parse(current)
+      } catch {
+        /* corrupted data, reset */
+      }
+    }
     list.unshift(value)
     await this.set(key, JSON.stringify(list))
   },
@@ -45,21 +55,24 @@ const redis = {
     const current = await this.get(key)
     if (!current) return
     let list: string[] = []
-    try { list = JSON.parse(current) } catch { /* corrupted */ }
+    try {
+      list = JSON.parse(current)
+    } catch {
+      /* corrupted */
+    }
     const trimmed = list.slice(start, stop + 1)
     await this.set(key, JSON.stringify(trimmed))
-  },
-  async lrange(key: string, start: number, stop: number): Promise<string[]> {
-    const current = await this.get(key)
-    if (!current) return []
-    let list: string[] = []
-    try { list = JSON.parse(current) } catch { /* corrupted */ }
-    return list.slice(start, stop === -1 ? undefined : stop + 1)
   },
   async hset(key: string, updates: Record<string, string | number>): Promise<void> {
     const current = await this.get(key)
     let hash: Record<string, string | number> = {}
-    if (current) { try { hash = JSON.parse(current) } catch { /* corrupted data, reset */ } }
+    if (current) {
+      try {
+        hash = JSON.parse(current)
+      } catch {
+        /* corrupted data, reset */
+      }
+    }
     for (const [field, value] of Object.entries(updates)) {
       if (typeof hash[field] === 'number' && typeof value === 'number' && value === 1) {
         hash[field] = (hash[field] as number) + 1
@@ -69,12 +82,12 @@ const redis = {
     }
     await this.set(key, JSON.stringify(hash))
   },
-  async hgetall(key: string): Promise<Record<string, string | number> | null> {
-    const current = await this.get(key)
-    if (!current) return null
-    try { return JSON.parse(current) } catch { return null }
-  },
-  async xadd(_streamKey: string, _id: string, _data: Record<string, string>, _options?: { maxLen?: number }): Promise<void> {
+  async xadd(
+    _streamKey: string,
+    _id: string,
+    _data: Record<string, string>,
+    _options?: { maxLen?: number }
+  ): Promise<void> {
     // Simplified: store in regular key as JSON array
   },
 }
@@ -97,32 +110,6 @@ export interface ScrapeMetrics {
   retryCount: number
 }
 
-export interface PlatformStats {
-  platform: string
-  period: string // '1h', '24h', '7d'
-  totalRequests: number
-  successCount: number
-  failureCount: number
-  successRate: number
-  avgDuration: number
-  p50Duration: number
-  p95Duration: number
-  p99Duration: number
-  avgTraderCount: number
-  errorDistribution: Record<string, number>
-  lastSuccess: number | null
-  lastFailure: number | null
-}
-
-export interface SystemHealth {
-  timestamp: number
-  overallSuccessRate: number
-  platformsUp: number
-  platformsDown: number
-  platformsDegraded: number
-  alerts: HealthAlert[]
-}
-
 export interface HealthAlert {
   level: 'warning' | 'critical'
   platform: string
@@ -140,7 +127,6 @@ const KEYS = {
   stats: (platform: string, period: string) => `scraper:stats:${platform}:${period}`,
   health: 'scraper:health',
   alerts: 'scraper:alerts',
-  dedup: (platform: string, traderId: string) => `scraper:dedup:${platform}:${traderId}`,
 }
 
 // ============================================
@@ -158,7 +144,9 @@ export async function recordScrapeMetrics(metrics: ScrapeMetrics): Promise<void>
     // 检查是否需要告警
     await checkAlertConditions(metrics)
 
-    logger.debug(`记录指标: ${metrics.platform} - ${metrics.success ? '成功' : '失败'} - ${metrics.duration}ms`)
+    logger.debug(
+      `记录指标: ${metrics.platform} - ${metrics.success ? '成功' : '失败'} - ${metrics.duration}ms`
+    )
   } catch (error) {
     logger.error('记录指标失败:', error)
   }
@@ -209,153 +197,6 @@ function getTtlForPeriod(period: string): number {
       return 604800
     default:
       return 86400
-  }
-}
-
-// ============================================
-// 统计查询
-// ============================================
-
-/**
- * 获取平台统计
- */
-export async function getPlatformStats(
-  platform: string,
-  period: string = '24h'
-): Promise<PlatformStats | null> {
-  try {
-    const key = KEYS.stats(platform, period)
-    const data = await redis.hgetall(key)
-
-    if (!data || Object.keys(data).length === 0) {
-      return null
-    }
-
-    const totalRequests = parseInt(String(data.totalRequests || '0'), 10)
-    const successCount = parseInt(String(data.successCount || '0'), 10)
-    const failureCount = parseInt(String(data.failureCount || '0'), 10)
-
-    // 计算错误分布
-    const errorDistribution: Record<string, number> = {}
-    for (const [key, value] of Object.entries(data)) {
-      if (key.startsWith('error:')) {
-        errorDistribution[key.replace('error:', '')] = parseInt(String(value), 10)
-      }
-    }
-
-    // 计算延迟百分位 (简化实现)
-    const durations: number[] = []
-    for (const [key, _] of Object.entries(data)) {
-      if (key.startsWith('duration:')) {
-        durations.push(parseInt(key.replace('duration:', ''), 10))
-      }
-    }
-    durations.sort((a, b) => a - b)
-
-    const avgDuration = durations.length > 0
-      ? durations.reduce((a, b) => a + b, 0) / durations.length
-      : 0
-
-    return {
-      platform,
-      period,
-      totalRequests,
-      successCount,
-      failureCount,
-      successRate: totalRequests > 0 ? successCount / totalRequests : 0,
-      avgDuration,
-      p50Duration: getPercentile(durations, 50),
-      p95Duration: getPercentile(durations, 95),
-      p99Duration: getPercentile(durations, 99),
-      avgTraderCount: 0, // 需要从 stream 计算
-      errorDistribution,
-      lastSuccess: data.lastSuccess ? parseInt(String(data.lastSuccess), 10) : null,
-      lastFailure: data.lastFailure ? parseInt(String(data.lastFailure), 10) : null,
-    }
-  } catch (error) {
-    logger.error('获取平台统计失败:', error)
-    return null
-  }
-}
-
-function getPercentile(sorted: number[], p: number): number {
-  if (sorted.length === 0) return 0
-  const index = Math.ceil((p / 100) * sorted.length) - 1
-  return sorted[Math.max(0, index)]
-}
-
-/**
- * 获取所有平台概览
- */
-export async function getAllPlatformStats(period: string = '24h'): Promise<PlatformStats[]> {
-  const { getEnabledPlatforms } = await import('./config')
-  const platforms = getEnabledPlatforms()
-
-  const stats = await Promise.all(
-    platforms.map(p => getPlatformStats(p.id, period))
-  )
-
-  return stats.filter((s): s is PlatformStats => s !== null)
-}
-
-// ============================================
-// 系统健康
-// ============================================
-
-/**
- * 计算系统健康状态
- */
-export async function getSystemHealth(): Promise<SystemHealth> {
-  const stats = await getAllPlatformStats('1h')
-  const now = Date.now()
-
-  let platformsUp = 0
-  let platformsDown = 0
-  let platformsDegraded = 0
-  const alerts: HealthAlert[] = []
-
-  for (const stat of stats) {
-    if (stat.successRate >= 0.95) {
-      platformsUp++
-    } else if (stat.successRate >= 0.5) {
-      platformsDegraded++
-      alerts.push({
-        level: 'warning',
-        platform: stat.platform,
-        message: `成功率下降: ${(stat.successRate * 100).toFixed(1)}%`,
-        timestamp: now,
-      })
-    } else {
-      platformsDown++
-      alerts.push({
-        level: 'critical',
-        platform: stat.platform,
-        message: `平台故障: 成功率 ${(stat.successRate * 100).toFixed(1)}%`,
-        timestamp: now,
-      })
-    }
-
-    // 检查数据新鲜度
-    if (stat.lastSuccess && now - stat.lastSuccess > 6 * 3600 * 1000) {
-      alerts.push({
-        level: 'warning',
-        platform: stat.platform,
-        message: `数据陈旧: ${Math.round((now - stat.lastSuccess) / 3600000)}小时未更新`,
-        timestamp: now,
-      })
-    }
-  }
-
-  const totalPlatforms = stats.length || 1
-  const overallSuccessRate = stats.reduce((sum, s) => sum + s.successRate, 0) / totalPlatforms
-
-  return {
-    timestamp: now,
-    overallSuccessRate,
-    platformsUp,
-    platformsDown,
-    platformsDegraded,
-    alerts: alerts.slice(0, 10), // 最多返回 10 条
   }
 }
 
@@ -426,81 +267,4 @@ async function createAlert(alert: HealthAlert): Promise<void> {
   } catch (error) {
     logger.error('创建告警失败:', error)
   }
-}
-
-/**
- * 获取最近告警
- */
-export async function getRecentAlerts(limit: number = 20): Promise<HealthAlert[]> {
-  try {
-    const alerts = await redis.lrange(KEYS.alerts, 0, limit - 1)
-    return alerts.map(a => { try { return JSON.parse(a as string) } catch { return null } }).filter(Boolean)
-  } catch (error) {
-    logger.error('获取告警失败:', error)
-    return []
-  }
-}
-
-// ============================================
-// 请求去重
-// ============================================
-
-/**
- * 检查是否可以抓取（防止重复请求）
- * @returns true 如果可以抓取，false 如果正在抓取中
- */
-export async function acquireScrapeLock(
-  platform: string,
-  traderId: string,
-  ttlSeconds: number = 60
-): Promise<boolean> {
-  const key = KEYS.dedup(platform, traderId)
-  const result = await redis.set(key, Date.now().toString(), {
-    nx: true, // 仅当 key 不存在时设置
-    ex: ttlSeconds,
-  })
-
-  return result === 'OK'
-}
-
-/**
- * 释放抓取锁
- */
-export async function releaseScrapeLock(platform: string, traderId: string): Promise<void> {
-  const key = KEYS.dedup(platform, traderId)
-  await redis.del(key)
-}
-
-/**
- * 批量检查去重
- */
-export async function filterDuplicateTraders(
-  platform: string,
-  traderIds: string[],
-  ttlSeconds: number = 60
-): Promise<string[]> {
-  const available: string[] = []
-
-  for (const traderId of traderIds) {
-    if (await acquireScrapeLock(platform, traderId, ttlSeconds)) {
-      available.push(traderId)
-    }
-  }
-
-  return available
-}
-
-// ============================================
-// 导出汇总
-// ============================================
-
-export const scraperTelemetry = {
-  record: recordScrapeMetrics,
-  getPlatformStats,
-  getAllPlatformStats,
-  getSystemHealth,
-  getRecentAlerts,
-  acquireLock: acquireScrapeLock,
-  releaseLock: releaseScrapeLock,
-  filterDuplicates: filterDuplicateTraders,
 }

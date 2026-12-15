@@ -54,6 +54,7 @@ const query = {
 
 const mockGetAuthUser = jest.fn()
 const mockGetSupabaseAdmin = jest.fn()
+const mockRpc = jest.fn()
 jest.mock('@/lib/supabase/server', () => ({
   getSupabaseAdmin: () => mockGetSupabaseAdmin(),
   getProvisioningAuthUser: (...args: unknown[]) => mockGetAuthUser(...args),
@@ -89,6 +90,8 @@ function validFields(overrides: Record<string, unknown> = {}) {
     domain: 'www.arenafi.org',
     uri: 'https://www.arenafi.org',
     chainId: 8453,
+    nonce: STORED_NONCE,
+    issuedAt: new Date().toISOString(),
     ...overrides,
   }
 }
@@ -114,7 +117,8 @@ describe('POST /api/auth/siwe/link', () => {
         data: { id: MOCK_USER.id, wallet_address: VALID_ADDRESS },
         error: null,
       })
-    mockGetSupabaseAdmin.mockReturnValue({ from: mockFrom })
+    mockRpc.mockResolvedValue({ data: true, error: null })
+    mockGetSupabaseAdmin.mockReturnValue({ from: mockFrom, rpc: mockRpc })
   })
 
   it('requires authentication before reading the request or database', async () => {
@@ -352,5 +356,33 @@ describe('POST /api/auth/siwe/link', () => {
     const source = readFileSync(join(process.cwd(), 'app/api/auth/siwe/link/route.ts'), 'utf8')
     expect(source).not.toContain('.insert(')
     expect(source).not.toContain('.upsert(')
+  })
+  it('consumes the server-side nonce once and refuses a replay with a hand-made cookie (#1255)', async () => {
+    const first = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+    expect(first.status).toBe(200)
+    expect(mockRpc).toHaveBeenCalledWith('consume_siwe_nonce', { p_nonce: STORED_NONCE })
+
+    mockFrom.mockClear()
+    mockUpdate.mockClear()
+    mockRpc.mockResolvedValue({ data: false, error: null })
+    const replay = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+    expect(replay.status).toBe(401)
+    expect(mockFrom).not.toHaveBeenCalled()
+    expect(mockUpdate).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when the nonce store is unavailable and refuses stale messages', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { code: 'XX000' } })
+    expect((await POST(makeRequest({ message: 'hello', signature: '0xabc' }))).status).toBe(503)
+    expect(mockFrom).not.toHaveBeenCalled()
+
+    mockRpc.mockClear()
+    mockVerify.mockResolvedValueOnce({
+      success: true,
+      error: null,
+      data: validFields({ issuedAt: new Date(Date.now() - 11 * 60_000).toISOString() }),
+    })
+    expect((await POST(makeRequest({ message: 'hello', signature: '0xabc' }))).status).toBe(401)
+    expect(mockRpc).not.toHaveBeenCalled()
   })
 })

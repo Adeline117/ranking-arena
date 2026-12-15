@@ -5,8 +5,6 @@ import { buildProductFactsSnapshot, type ProductFactsSnapshot } from '@/lib/conf
 
 interface HeroStatsResponse {
   sourceBoardCount?: number
-  /** Deprecated compatibility field from older deployments. */
-  exchangeCount?: number
   traderCount?: number
   isDefault?: boolean
 }
@@ -25,8 +23,5 @@ export function useProductFacts(): ProductFactsSnapshot {
     retry: 1,
   })
 
-  return buildProductFactsSnapshot({
-    ...data,
-    sourceBoardCount: data?.sourceBoardCount ?? data?.exchangeCount,
-  })
+  return buildProductFactsSnapshot(data)
 }

@@ -2,8 +2,8 @@
  * @jest-environment node
  */
 
-import { makeAddToTraderMap } from '../trader-row'
-import type { TraderRow } from '../trader-row'
+import { makeAddToTraderMap } from '@/lib/rankings/publication/trader-row'
+import type { TraderRow } from '@/lib/rankings/publication/trader-row'
 
 function trader(sourceBoardAsOf: string): TraderRow {
   return {

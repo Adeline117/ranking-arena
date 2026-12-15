@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { isAddress } from 'viem'
 import { z } from 'zod'
 import { getSupabaseAdmin, getProvisioningAuthUser } from '@/lib/supabase/server'
+import { consumeSiweNonce, isSiweMessageFresh } from '@/lib/auth/siwe-nonce'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
 import logger from '@/lib/logger'
 import type { WalletLinkConflictCode } from '@/lib/web3/siwe-link-conflict'
@@ -141,11 +142,29 @@ export async function POST(request: NextRequest) {
     if (!isAddress(fields.address)) {
       return NextResponse.json({ error: 'Invalid wallet address' }, { status: 400 })
     }
+    if (!isSiweMessageFresh(fields)) {
+      return NextResponse.json(
+        { error: 'Sign-in message expired. Please try again.' },
+        { status: 401 }
+      )
+    }
     const walletAddress = fields.address.toLowerCase()
 
+    // The cookie only binds the nonce to this browser; the server-side record
+    // is consumed exactly once before any change (#1255).
     cookieStore.delete('siwe-nonce')
 
     const supabase = getSupabaseAdmin()
+    const nonceState = await consumeSiweNonce(supabase, fields.nonce)
+    if (nonceState === 'unavailable') {
+      return NextResponse.json({ error: 'Verification service unavailable' }, { status: 503 })
+    }
+    if (nonceState === 'rejected') {
+      return NextResponse.json(
+        { error: 'Nonce expired or already used. Please try again.' },
+        { status: 401 }
+      )
+    }
 
     // The auth trigger is the only profile provisioner. Linking cannot repair a
     // missing profile from bearer-token or SIWE metadata.

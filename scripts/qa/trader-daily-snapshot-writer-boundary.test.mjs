@@ -9,9 +9,8 @@ const TARGET_TABLE = 'trader_daily_snapshots'
 const GENERATED_TYPE_ALLOWLIST = new Set(['lib/supabase/database.types.ts'])
 const MIGRATION_ROOT = 'supabase/migrations'
 const MAINTENANCE_ALLOWLIST = new Map()
-const READ_ONLY_ALLOWLIST = new Map(
-  ['app/api/admin/observability/route.ts'].map((file) => [file, 1])
-)
+// D-06 (#1224) deleted the last read-only admin reader (/api/admin/observability).
+const READ_ONLY_ALLOWLIST = new Map()
 
 const RUNTIME_ROOTS = [
   'app',

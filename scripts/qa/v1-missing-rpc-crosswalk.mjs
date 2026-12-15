@@ -32,22 +32,14 @@ export const REQUIRED_RANKING_MIGRATION_ORDER = Object.freeze([
 ])
 
 export const MISSING_RPC_DEFINITIONS = Object.freeze([
-  Object.freeze({
-    aclEvidence: Object.freeze({
-      kind: 'explicit-service-role',
-      migration: '20260729223000_rerank_public_eligible_rows_only.sql',
-    }),
-    consumers: Object.freeze(['app/api/cron/compute-leaderboard/database-contract.ts']),
-    definingMigration: '20260729223000_rerank_public_eligible_rows_only.sql',
-    endState: 'service-only/ranking-authority-writer',
-    expectedAcl: 'service_role-execute-only',
-    name: 'rerank_public_eligible_leaderboard',
-    signature: 'public.rerank_public_eligible_leaderboard(text)',
-    tests: Object.freeze([
-      'supabase/migrations/__tests__/rerank-public-eligible-rows-only.test.ts',
-      'supabase/migrations/__tests__/rerank-public-eligible-rows-only.pg17.sh',
-    ]),
-  }),
+  // The 2026-08-04 snapshot also lacked
+  // rerank_public_eligible_leaderboard(text). It is no longer listed: its only
+  // caller was the contract probe app/api/cron/compute-leaderboard/
+  // database-contract.ts, which nothing imported and which was deleted with
+  // the rest of the retired route's modules; the rank publication reranks
+  // through lib/rankings/publication, not through this RPC. The function
+  // itself stays in the database and its migration stays in
+  // REQUIRED_RANKING_MIGRATION_ORDER because the runner still replays it.
   // The 2026-08-04 snapshot also lacked
   // refresh_public_rank_count_cache_for_seasons(text[]). It is no longer
   // listed: since issue #554 nothing in the application reads
@@ -115,7 +107,7 @@ const EXPECTED_ACL_VALUES = new Set([
   'owner-only/no-non-owner-execute',
   'service_role-execute-only',
 ])
-const ACL_EVIDENCE_KINDS = new Set(['explicit-service-role', 'retirement-pg17-matrix'])
+const ACL_EVIDENCE_KINDS = new Set(['retirement-pg17-matrix'])
 const RETIREMENT_ACL_FUNCTION_SIGNATURES = Object.freeze([
   'arena.token_trader_ranking_page_payload_v1(text,integer,integer,integer,date)',
   'public.get_token_trader_rankings(text,integer,integer,integer)',
@@ -831,20 +823,6 @@ function matchingAclStatements(statements, definition, verb) {
   )
 }
 
-function assertExplicitServiceRoleAcl(statements, definition) {
-  const revokes = matchingAclStatements(statements, definition, 'REVOKE')
-  const grants = matchingAclStatements(statements, definition, 'GRANT')
-  if (
-    revokes.length !== 1 ||
-    !/\bFROM\s+PUBLIC\s*,\s*anon\s*,\s*authenticated\s*,\s*service_role\s*$/iu.test(revokes[0])
-  ) {
-    fail(`ACL evidence does not explicitly close non-owner EXECUTE: ${definition.name}`)
-  }
-  if (grants.length !== 1 || !/\bTO\s+service_role\s*$/iu.test(grants[0])) {
-    fail(`ACL evidence does not grant only service_role EXECUTE: ${definition.name}`)
-  }
-}
-
 function assertOneStructuralMatch(structure, pattern, message) {
   const flags = [...new Set(`${pattern.flags.replace('g', '')}g`)].join('')
   const matches = [...structure.matchAll(new RegExp(pattern.source, flags))]
@@ -1113,8 +1091,8 @@ function assertInventoryAttestation(inventory) {
 }
 
 function validateDefinitions(definitions) {
-  if (!Array.isArray(definitions) || definitions.length !== 4) {
-    fail('V1 missing RPC crosswalk must contain exactly four definitions')
+  if (!Array.isArray(definitions) || definitions.length !== 3) {
+    fail('V1 missing RPC crosswalk must contain exactly three definitions')
   }
   const names = new Set()
   const signatures = new Set()
@@ -1139,14 +1117,6 @@ function validateDefinitions(definitions) {
       !/^202\d{11}_[a-z0-9][a-z0-9_]*\.sql$/u.test(definition.aclEvidence.migration)
     ) {
       fail('V1 missing RPC definition ACL evidence is invalid')
-    }
-    if (
-      definition.aclEvidence.kind === 'explicit-service-role' &&
-      (definition.expectedAcl !== 'service_role-execute-only' ||
-        definition.aclEvidence.migration !== definition.definingMigration ||
-        definition.aclEvidence.test !== undefined)
-    ) {
-      fail('explicit ACL evidence must bind its service-only defining migration')
     }
     if (
       definition.aclEvidence.kind === 'retirement-pg17-matrix' &&
@@ -1248,18 +1218,13 @@ export function buildMissingRpcCrosswalk({
       aclMigration.text,
       `ACL evidence migration for ${definition.name}`
     )
-    let aclProofTest
-    if (definition.aclEvidence.kind === 'explicit-service-role') {
-      assertExplicitServiceRoleAcl(aclStatements, definition)
-    } else {
-      assertRetirementMigrationAclContract(aclMigration.text)
-      const proofTestContents = readTrustedFile(physicalRepoRoot, definition.aclEvidence.test)
-      const proofTestText = proofTestContents.toString('utf8')
-      assertRetirementPg17Acl(aclStatements, definition, proofTestText)
-      aclProofTest = {
-        path: definition.aclEvidence.test,
-        sha256: sha256(proofTestContents),
-      }
+    assertRetirementMigrationAclContract(aclMigration.text)
+    const proofTestContents = readTrustedFile(physicalRepoRoot, definition.aclEvidence.test)
+    const proofTestText = proofTestContents.toString('utf8')
+    assertRetirementPg17Acl(aclStatements, definition, proofTestText)
+    const aclProofTest = {
+      path: definition.aclEvidence.test,
+      sha256: sha256(proofTestContents),
     }
     if (!hasGeneratedRpcProperty(databaseTypesSource, definition.name)) {
       fail(`generated database types do not contain RPC: ${definition.name}`)

@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { isAddress } from 'viem'
 import { z } from 'zod'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
+import { consumeSiweNonce, isSiweMessageFresh } from '@/lib/auth/siwe-nonce'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
 import logger from '@/lib/logger'
 
@@ -15,10 +16,9 @@ const requestSchema = z
     signature: z.string().min(1).max(2_000),
     // Explicit second confirmation from the "create a new account with this
     // wallet" choice. Only `true` is accepted; it never bypasses any of the
-    // nonce, signature, domain, origin or chain checks below. The UI always
-    // asks for a fresh signature, but note the nonce lives only in the
-    // browser's cookie: deleting it stops this browser from reusing it, it is
-    // not server-side single use (tracked in #1255).
+    // nonce, signature, domain, origin or chain checks below. The nonce is
+    // consumed server-side once (#1255), so the confirmation is necessarily a
+    // fresh signature.
     createAccount: z.literal(true).optional(),
   })
   .strict()
@@ -241,7 +241,8 @@ async function requireVerificationToken(
  * without `createAccount: true` the route answers `{ status: 'wallet_unbound' }`
  * so the UI can ask whether the person already has an Arena account (log in,
  * then bind in Settings) or really wants a new wallet-only account. The nonce
- * cookie is deleted either way, so the UI's confirmation is a fresh signature.
+ * is consumed server-side either way, so the UI's confirmation is a fresh
+ * signature.
  *
  * Wallet-only accounts are created with `app_metadata.siwe_wallet` set to the
  * signed address. An existing `<address>@wallet.arena` account is accepted by
@@ -303,14 +304,32 @@ export async function POST(request: NextRequest) {
     if (!isAddress(fields.address)) {
       return NextResponse.json({ error: 'Invalid wallet address' }, { status: 400 })
     }
+    if (!isSiweMessageFresh(fields)) {
+      return NextResponse.json(
+        { error: 'Sign-in message expired. Please try again.' },
+        { status: 401 }
+      )
+    }
 
     const walletAddress = fields.address.toLowerCase()
 
-    // Consume the nonce before any account mutation. A partial failure must be
-    // retried with a fresh signature and can never replay the verified message.
+    // The cookie only binds the nonce to this browser; the authority is the
+    // server-side record (#1255). Consume it exactly once (DELETE ... RETURNING)
+    // before any account lookup or mutation, so a replayed signature with a
+    // hand-made cookie is refused. A later partial failure needs a fresh nonce.
     cookieStore.delete('siwe-nonce')
 
     const supabase = getSupabaseAdmin()
+    const nonceState = await consumeSiweNonce(supabase, fields.nonce)
+    if (nonceState === 'unavailable') {
+      return NextResponse.json({ error: 'Verification service unavailable' }, { status: 503 })
+    }
+    if (nonceState === 'rejected') {
+      return NextResponse.json(
+        { error: 'Nonce expired or already used. Please try again.' },
+        { status: 401 }
+      )
+    }
     const { data: walletProfile, error: walletLookupError } = await supabase
       .from('user_profiles')
       .select('id, handle, email, wallet_address')
