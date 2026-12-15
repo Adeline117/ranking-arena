@@ -346,10 +346,8 @@ npx --no-install tsx scripts/qa/accuracy-spot-check.ts \
 npx --no-install tsx scripts/qa/accuracy-spot-check.ts \
   --platforms kucoin,binance_web3 --board-platforms kucoin,binance_web3 \
   --windows 30d --board-max-pages 4 --max-requests 20
-# 单测（不触网）
-node --test scripts/qa/accuracy-spot-check.test.mjs scripts/qa/accuracy-spot-check-board.test.mjs
-# 整榜读完判定：真实适配器 + 假会话（不触网）
-node --import tsx --test scripts/qa/accuracy-spot-check-board-capture.test.mts
+# 单测（不触网，CI 的 Lint & Type Check 作业也跑这一条）：规则单测 + 真实适配器加假会话的整榜读完判定
+npm run qa:accuracy-spot-check-unit
 ```
 
 默认参数是每个来源×周期 20 人（榜首 5 人 + 15 层）、上限 600 次请求；`--platforms gateio,okx_futures` 可只查指定来源。工具只读：只访问公开榜单接口和交易所公开接口，不连数据库，不用任何凭据。
