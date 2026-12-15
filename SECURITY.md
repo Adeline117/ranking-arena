@@ -13,6 +13,7 @@ The `ta-math` package (technical analysis library) contains bundled dependencies
 **Risk Assessment: LOW**
 
 These vulnerabilities are mitigated because:
+
 1. ta-math is used server-side only for technical analysis calculations
 2. It doesn't process user input directly
 3. The vulnerable dependencies are mostly build-time tools bundled in the package
@@ -29,7 +30,7 @@ These vulnerabilities are mitigated because:
 
 ### CORS
 
-- Strict allowlist in `lib/utils/cors.ts`
+- Strict allowlist in `proxy.ts` (`ALLOWED_ORIGINS`, applied by `addCorsHeaders`)
 - Only production domains and localhost allowed
 
 ### Admin Access
