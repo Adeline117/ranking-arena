@@ -7,7 +7,11 @@ import { useVisibleLeaderboardSources } from '@/lib/hooks/useVisibleLeaderboardS
 import { trackEvent } from '@/lib/analytics/track'
 import { useLanguage } from '../Providers/LanguageProvider'
 import ExchangeLogo from '../ui/ExchangeLogo'
-import { orderedVisiblePartners, sourceProductLabel } from './exchange-partners'
+import {
+  orderedVisiblePartners,
+  partnerLabelWithCount,
+  sourceProductLabel,
+} from './exchange-partners'
 
 const TIME_RANGES: readonly LeaderboardTimeRange[] = ['7D', '30D', '90D']
 
@@ -113,6 +117,7 @@ export default function ExchangePartners() {
           doubledExchanges.map((ex, i) => {
             const duplicate = i >= exchanges.length
             const label = `${ex.exchangeName} · ${productLabel(ex)}`
+            const labelWithCount = partnerLabelWithCount(label, ex, t('traders'))
             const content = (
               <>
                 <ExchangeLogo exchange={ex.exchangeSlug} size={18} />
@@ -138,10 +143,10 @@ export default function ExchangePartners() {
               <a
                 key={`${ex.registrySlug}-${i}`}
                 href={`/?range=${timeRange}&exchange=${encodeURIComponent(ex.filterSource)}`}
-                aria-label={`${label} · ${ex.traderCount.toLocaleString()} ${t('traders')}`}
+                aria-label={labelWithCount}
                 aria-hidden={duplicate || undefined}
                 tabIndex={duplicate ? -1 : undefined}
-                title={`${label} · ${ex.traderCount.toLocaleString()} ${t('traders')}`}
+                title={labelWithCount}
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
                   e.preventDefault()

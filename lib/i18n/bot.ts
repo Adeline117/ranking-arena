@@ -48,7 +48,7 @@ const messages: Record<BotLang, Record<string, string>> = {
     // /stats
     statsTitle: 'Arena Platform Stats',
     totalTraders: 'Ranked Traders',
-    activeExchanges: 'Active Exchanges',
+    activeExchanges: 'Exchange Leaderboards',
     scoringPeriods: 'Scoring Periods',
     exchangeList: 'Exchanges',
     publishedCohortUnavailable: 'Unknown (published cohort unavailable)',
@@ -99,7 +99,7 @@ const messages: Record<BotLang, Record<string, string>> = {
 
     statsTitle: 'Arena 平台统计',
     totalTraders: '排名交易员',
-    activeExchanges: '活跃交易所',
+    activeExchanges: '交易所榜单',
     scoringPeriods: '评分周期',
     exchangeList: '交易所列表',
     publishedCohortUnavailable: '未知（公开排名队列不可用）',
