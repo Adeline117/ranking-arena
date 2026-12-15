@@ -498,17 +498,24 @@
   box-sizing: border-box;
 }
 
+/* Two columns only when a sidebar is actually rendered (#1153): the components
+   render the grid with a single child when there is none, and forcing the
+   second track left 340px of blank space beside the main column. */
 @media (min-width: 768px) {
   .profile-grid {
-    grid-template-columns: 1fr 320px !important;
     gap: 24px !important;
+  }
+  .profile-grid:has(> :nth-child(2)) {
+    grid-template-columns: 1fr 320px !important;
   }
 }
 
 @media (min-width: 1024px) {
   .profile-grid {
-    grid-template-columns: 1fr 340px !important;
     gap: 32px !important;
+  }
+  .profile-grid:has(> :nth-child(2)) {
+    grid-template-columns: 1fr 340px !important;
   }
 }
 

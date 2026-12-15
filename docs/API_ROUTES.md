@@ -281,7 +281,6 @@ API 和展示/新链接传播：`GET`/`POST /api/referral` 与 `POST /api/referr
 | `/api/notifications`      | GET/PUT/DELETE  | 查询、更新或删除通知                                                                                                                                                                                                                                              | 是                        |
 | `/api/notifications/send` | POST            | V1 direct internal-delivery hold；保留 `CRON_SECRET` Bearer 或 `x-internal-key`/`INTERNAL_API_KEY` 鉴权；无效认证 `401`，认证通过固定 `410 INTERNAL_NOTIFICATION_DELIVERY_NOT_PUBLISHED`，三层 `no-store`；不读 body、不限流、不初始化 Supabase/logger 或写通知行 | Cron Token / Internal Key |
 | `/api/push/subscribe`     | POST/DELETE     | 订阅或退订推送                                                                                                                                                                                                                                                    | 是                        |
-| `/api/push/send`          | POST            | V1 auth-first tombstone；401/410/no-store；不读请求体、不查角色或调用推送提供商                                                                                                                                                                                   | 是                        |
 | `/api/alerts`             | GET             | V1 仅查询本人 legacy 提醒历史；`available:false`、`TRADER_ALERTS_NOT_PUBLISHED`、三层 `no-store`                                                                                                                                                                  | 是                        |
 | `/api/trader-alerts`      | GET/POST/DELETE | V1 GET 仅列出本人 legacy 配置，POST 固定 503，DELETE 仅清理本人配置；全程 `no-store`                                                                                                                                                                              | 是                        |
 
@@ -303,21 +302,18 @@ boundary 不停止、检查或证明已部署代码、历史通知记录或外�
 
 ## 8. 交易所绑定
 
-| 路由                             | 方法            | 描述                                                               | 认证 |
-| -------------------------------- | --------------- | ------------------------------------------------------------------ | ---- |
-| `/api/exchange/connect`          | POST            | 已退役；固定返回 410，并声明 successor `/api/trader/authorize`     | 否   |
-| `/api/exchange/connections`      | GET             | 获取当前用户的安全连接状态投影                                     | 是   |
-| `/api/exchange/disconnect`       | DELETE          | 按 canonical exchange 原子停用 connection 并撤销匹配 authorization | 是   |
-| `/api/trader/bind-api-key`       | POST            | 已退役；固定返回 410，并声明 successor `/api/trader/authorize`     | 否   |
-| `/api/trader/sync`               | POST            | V1 已退役；固定返回 410，账户连接不能触发公共交易员发布            | 否   |
-| `/api/trader/authorize`          | POST/GET/DELETE | 绑定只读 API key、列出安全状态、按 authorization ID 原子撤销       | 是   |
-| `/api/exchange/verify-ownership` | POST            | 已退役；匿名先返回 401，已登录返回 410；CEX key 不能证明榜单身份   | 是   |
-| `/api/exchange/sync`             | POST            | 用户主动验证私有连接并返回私有账户摘要；不发布榜单数据             | 是   |
-| `/api/exchange/oauth/authorize`  | GET             | V1 已退役；固定返回 410                                            | 否   |
-| `/api/exchange/oauth/callback`   | POST            | V1 已退役；固定返回 410                                            | 否   |
-| `/api/exchange/oauth/refresh`    | POST            | V1 已退役；固定返回 410                                            | 否   |
+| 路由                            | 方法            | 描述                                                               | 认证 |
+| ------------------------------- | --------------- | ------------------------------------------------------------------ | ---- |
+| `/api/exchange/connect`         | POST            | 已退役；固定返回 410，并声明 successor `/api/trader/authorize`     | 否   |
+| `/api/exchange/connections`     | GET             | 获取当前用户的安全连接状态投影                                     | 是   |
+| `/api/exchange/disconnect`      | DELETE          | 按 canonical exchange 原子停用 connection 并撤销匹配 authorization | 是   |
+| `/api/trader/authorize`         | POST/GET/DELETE | 绑定只读 API key、列出安全状态、按 authorization ID 原子撤销       | 是   |
+| `/api/exchange/sync`            | POST            | 用户主动验证私有连接并返回私有账户摘要；不发布榜单数据             | 是   |
+| `/api/exchange/oauth/authorize` | GET             | V1 已退役；固定返回 410                                            | 否   |
+| `/api/exchange/oauth/callback`  | POST            | V1 已退役；固定返回 410                                            | 否   |
+| `/api/exchange/oauth/refresh`   | POST            | V1 已退役；固定返回 410                                            | 否   |
 
-V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当前有 exchange-authoritative 只读权限证明的来源。旧 `/api/exchange/connect`、`/api/trader/bind-api-key` 与 `/api/trader/sync` 均无条件固定 410；`POST /api/trader/authorize` 是唯一绑定入口。OAuth authorize/callback/refresh 在 V1 全部无条件固定 410，UI 不展示 OAuth；旧 OAuth 写入没有完整只读证明、认证加密和原子生命周期边界，不能作为安全连接入口。`/api/exchange/verify-ownership` 则是 auth-first tombstone：匿名请求返回 401，已登录请求返回 410；两种路径都不读取凭据、访问交易所或写数据库。`POST /api/trader/authorize` 通过 service-only RPC 同时维护 `user_exchange_connections` 与 `trader_authorizations`；同一 canonical exchange 重绑时，旧 active authorization 会在新绑定提交前被原子撤销。它只保存私有账户连接，不创建 claim/badge、不排队或发布公共 first-party 榜单数据。`POST /api/exchange/sync` 只供已登录 owner 手动验证自己的私有连接并返回私有摘要。`DELETE /api/exchange/disconnect` 与 `DELETE /api/trader/authorize` 使用同一个 service-only 原子撤销边界；任一投影写入失败时整单回滚，不允许留下单边 active credential。为清理既存账户，disconnect 还接受后端已有的 OKX 和旧 connect 确实写过的 MEXC、HTX、WEEX、CoinEx base key；GMX 等钱包源、Gate/KuCoin 和猜测别名在 RPC 前返回 400，不做映射猜测。
+V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当前有 exchange-authoritative 只读权限证明的来源。旧 `/api/exchange/connect` 无条件固定 410，`/api/trader/bind-api-key` 与 `/api/trader/sync` 已删除；`POST /api/trader/authorize` 是唯一绑定入口。OAuth authorize/callback/refresh 在 V1 全部无条件固定 410，UI 不展示 OAuth；旧 OAuth 写入没有完整只读证明、认证加密和原子生命周期边界，不能作为安全连接入口。`/api/exchange/verify-ownership` 已删除：CEX key 不能证明榜单身份。`POST /api/trader/authorize` 通过 service-only RPC 同时维护 `user_exchange_connections` 与 `trader_authorizations`；同一 canonical exchange 重绑时，旧 active authorization 会在新绑定提交前被原子撤销。它只保存私有账户连接，不创建 claim/badge、不排队或发布公共 first-party 榜单数据。`POST /api/exchange/sync` 只供已登录 owner 手动验证自己的私有连接并返回私有摘要。`DELETE /api/exchange/disconnect` 与 `DELETE /api/trader/authorize` 使用同一个 service-only 原子撤销边界；任一投影写入失败时整单回滚，不允许留下单边 active credential。为清理既存账户，disconnect 还接受后端已有的 OKX 和旧 connect 确实写过的 MEXC、HTX、WEEX、CoinEx base key；GMX 等钱包源、Gate/KuCoin 和猜测别名在 RPC 前返回 400，不做映射猜测。
 
 ### 旧版 Portfolio 凭据退役
 
@@ -428,7 +424,6 @@ database、cache、provider 或 network 工作前结束。这只是 source-only 
 | `/api/admin/stats`                | GET      | 系统统计                                                                                                                                                                                                                                                                                          | 管理员              |
 | `/api/admin/data-freshness`       | GET      | registry + serving board + `source_as_of` 权威新鲜度（只读、不发告警）                                                                                                                                                                                                                            | 管理员 / Cron Token |
 | `/api/admin/sync-subscription`    | POST     | V1 direct billing-reconciliation hold；保留 service CRON、`x-admin-token`、allowlisted admin JWT 鉴权；无效认证 `401`，认证通过固定 `410 BILLING_RECONCILIATION_NOT_PUBLISHED`，三层 `no-store`；不解析 endpoint query、不限流、不执行 endpoint-specific Stripe/Supabase/logger/DB reconciliation | 管理员 / Cron Token |
-| `/api/monitoring/freshness`       | GET      | 已退役旧 contract；认证后返回 410 与 successor link                                                                                                                                                                                                                                               | 管理员 / Cron Token |
 
 固定、非环境的 `V1_BILLING_RECONCILIATION_PUBLISHED=false` 只封存
 `POST /api/admin/sync-subscription` 这个直接管理员 command。它先由既有

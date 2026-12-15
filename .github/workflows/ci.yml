@@ -638,6 +638,10 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:source-capabilities-six-hourly-pg17
+      - name: Prove the weekly leaders pool only published 7D rows and roll back verbatim
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:weekly-leaders-published-pg17
 
       - name: Prove the freshness report's count gate hold list names exactly the proven count-gated boards
         env:
