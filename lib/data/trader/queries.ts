@@ -4,6 +4,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/supabase/database.types'
 import {
   excludeIdleWindowRows,
   PUBLIC_COHORT_MIN_ARENA_SCORE_EXCLUSIVE,
@@ -40,9 +41,6 @@ import {
 import { summarizeSourceFreshness, type SourceFreshnessRow } from '@/lib/rankings/source-freshness'
 import { applyRankBoardFilter, DEFAULT_RANK_BOARD, type RankBoard } from '@/lib/rankings/rank-board'
 
-// Database types are generated after the migration is applied. Keep the one
-// ungenerated relation name isolated here rather than hand-editing generated
-// Supabase types during the rolling migration deployment.
 const PUBLIC_RANKED_LEADERBOARD = 'public_ranked_leaderboard' as const
 
 /**
@@ -143,7 +141,7 @@ export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  * rank authority.
  */
 export async function getLeaderboard(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   params: {
     platform?: string
     period?: TradingPeriod
@@ -316,7 +314,7 @@ export async function getLeaderboard(
  * publication proof is not a zero-valued historical observation.
  */
 export async function getTraderDetail(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   params: {
     platform: string
     traderKey: string
@@ -863,7 +861,7 @@ const PUBLIC_SEARCH_NAME_LOOKUP_TIMEOUT_MS = 3_000
  * candidates still go through materializePublicSearchTraders like any other.
  */
 export async function nominatePublicCohortByName(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   params: { query: string; limit: number; platform?: string | null }
 ): Promise<PublicSearchTraderCandidate[]> {
   const text = params.query.slice(0, 100).trim()
@@ -914,7 +912,7 @@ export async function nominatePublicCohortByName(
 }
 
 export async function materializePublicSearchTraders(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   candidates: readonly PublicSearchTraderCandidate[]
 ): Promise<UnifiedTrader[]> {
   const normalizedCandidates: PublicSearchTraderCandidate[] = []
@@ -1006,7 +1004,7 @@ export async function materializePublicSearchTraders(
  * current public_ranked_leaderboard view.
  */
 export async function searchTraders(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   params: {
     query: string
     limit?: number
@@ -1030,7 +1028,7 @@ export async function searchTraders(
 }
 
 async function searchTradersInner(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   params: {
     query: string
     limit: number
@@ -1063,7 +1061,8 @@ async function searchTradersInner(
     const { data: fuzzyData, error: fuzzyErr } = await supabase.rpc('search_traders_fuzzy', {
       search_query: sanitizedQuery,
       result_limit: Math.min(limit * 4, MAX_PUBLIC_SEARCH_CANDIDATES),
-      platform_filter: platform || null,
+      // Omitted = the SQL default (NULL, no platform filter).
+      platform_filter: platform || undefined,
     })
     // A failing RPC must be visible: it silently degraded search to the frozen
     // trader_sources fallback for weeks (#1160).
@@ -1190,7 +1189,7 @@ async function searchTradersInner(
  * Uses pg_trgm similarity to find closest matching trader handles.
  */
 export async function getSearchSuggestions(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   query: string
 ): Promise<string[]> {
   if (!query || query.length < 2) return []
@@ -1230,7 +1229,7 @@ export async function getSearchSuggestions(
  * account. Callers can provide `platform` when they have an explicit source.
  */
 export async function resolveTrader(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   params: {
     handle: string
     platform?: string
