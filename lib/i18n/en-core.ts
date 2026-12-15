@@ -31,7 +31,6 @@ const enCore = {
   loading: 'Loading...',
   signingOut: 'Signing out...',
   refreshing: 'Refreshing...',
-  loadingShort: 'Loading',
   retry: 'Retry',
   cancel: 'Cancel',
   close: 'Close',
@@ -47,8 +46,6 @@ const enCore = {
   reset: 'Reset',
   clear: 'Clear',
   filters: 'Filters',
-  applyFilters: 'Apply Filters',
-  openFilters: 'Open filters',
   filter: 'Filter',
   all: 'All',
   none: 'None',
@@ -60,8 +57,6 @@ const enCore = {
   prevPage: 'Previous',
   nextPage: 'Next',
   sortBy: 'Sort by',
-  viewDetails: 'View Details',
-  learnMore: 'Learn More',
   getStarted: 'Get Started',
   processing: 'Processing...',
   success: 'Done!',
@@ -73,14 +68,12 @@ const enCore = {
   customize: 'Customize',
   follow: 'Follow',
   following: 'Following',
-  followingStatus: 'Following',
   unfollow: 'Unfollow',
   recommended: 'Recommended',
   followers: 'Followers',
   noData: 'No data yet, try refreshing later',
   noResults: 'No results found, try different keywords',
   noTitle: 'Untitled',
-  noMatchingResults: 'No matching results',
   loadFailed: 'Failed to load, tap to retry',
   loadMore: 'Load More',
   loadingMore: 'Loading more...',
@@ -108,8 +101,6 @@ const enCore = {
   loginRequired: 'Login Required',
   loginRequiredDesc: 'You need to login to access settings',
   goToLogin: 'Go to Login',
-  loginToView: 'Please log in to view',
-  loginNow: 'Log in now',
   authLoginTitle: 'Log in to Arena',
   authGoogleLogin: 'Continue with Google',
   authEmailCode: 'Email code',
@@ -124,13 +115,11 @@ const enCore = {
   authInAppBrowserError: 'Please open in your system browser (Safari/Chrome). Link copied.',
   authCodeExpired: 'Code expired. Please request a new one.',
   authCodeInvalid: 'Invalid code. Please check and try again.',
-  loginConnectWallet: 'Connect Wallet',
   loginOrDivider: 'or',
   loginTermsNote: 'By continuing, you agree to our',
   loginTermsAnd: 'and',
   privacyPolicy: 'Privacy Policy',
   termsOfService: 'Terms of Service',
-  andWord: 'and',
 
   // ── Errors ──────────────────────────────────────────────────────────
   errorOccurred: 'Something went wrong, please try again',
@@ -140,11 +129,7 @@ const enCore = {
   notFound: 'Content not found or has been removed',
   noPermission: "You don't have permission to access this",
   requestTimeout: 'Request timed out, please check your network',
-  unknownErrorOccurred: 'An error occurred, please try again later',
-  checkNetworkAndRetry: 'Please check your network connection and try again',
   serviceTemporarilyUnavailable: 'Service temporarily unavailable',
-  resourceNotFound: 'The resource you are looking for does not exist',
-  noAccessPermission: 'You do not have permission to access this content',
   unknownError: 'Something unexpected happened, please try again',
   networkError: 'Network error, please try again',
   operationFailed: 'Operation failed, please try again',
@@ -156,13 +141,10 @@ const enCore = {
   globalErrorTitle: 'Critical Error',
   globalErrorDesc: 'An unexpected error occurred',
   globalErrorReload: 'Reload',
-  errorBoundaryTitle: 'Component Error',
-  errorBoundaryDesc: 'Please try refreshing the page',
   retryButton: 'Retry',
   retryLoad: 'Retry loading',
   sectionLoadFailed: 'This section failed to load',
   tryAgain: 'Please try again',
-  errorBackToPrevious: 'Go Back',
 
   // ── Not Found ───────────────────────────────────────────────────────
   notFoundTitle: 'Page Not Found',
@@ -195,7 +177,6 @@ const enCore = {
   winRateBasisProfitableDaysTooltip:
     'This exchange reports win rate as the share of profitable days in the window (profitable days ÷ days with a profit or loss), not the share of profitable trades. Do not compare it directly with per-trade win rates.',
   arenaScore: 'Arena Score',
-  arenaScoreLabel: 'Arena Score',
   maxDrawdown: 'Max Drawdown',
   drawdown: 'Drawdown',
   sharpeRatio: 'Sharpe Ratio',
@@ -206,13 +187,7 @@ const enCore = {
   rankingMobileSortLabel: 'Sort rankings by',
   rankingMobileSortShort: 'Sort',
   source: 'Source',
-  allExchanges: 'All',
   exchange: 'Exchange',
-  tradersAcrossExchanges: '{count} traders across {exchanges} exchanges',
-  labelTraders: 'Traders',
-  labelAvgScore: 'Avg Score',
-  labelAvgRoi: 'Avg ROI',
-  labelAvgWinRate: 'Avg Win Rate',
   days90: '90D',
   rankBoardLabel: 'Board',
   rankBoardUsd: 'USD board',
@@ -225,26 +200,10 @@ const enCore = {
   copiers: 'Copiers',
   fans: 'Fans',
   copyTrading: 'Copy Trading',
-  traderLeaderboard: 'Trader Leaderboard',
-  liveData: 'Live',
   autoRefresh: 'Auto-refresh every 30s',
-  searchTradersPlaceholder: 'Search traders...',
   searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
   searchPagePlaceholder: 'Search traders, posts, groups',
   noTraderData: 'No trader data yet, try refreshing',
-  tableView: 'Table View',
-  cardView: 'Card View',
-  rankingRank: '#',
-  rankingTrader: 'Trader',
-  rankingRoi: 'ROI',
-  rankingWinRate: 'Win%',
-  rankingMdd: 'MDD',
-  rankingScore: 'Score',
-  rankingArenaScore: 'Arena Score',
-  rankingNoData: 'No ranking data',
-  rankingNoDataDesc: 'Ranking data is being collected. Please check back later.',
-  ssrLoadingRanking: 'Loading ranking data...',
-  ssrDataRefreshHint: 'Data refreshes automatically. Try refreshing in a moment.',
   // Token ranking publication states are server-rendered before the full route
   // dictionary loads. Keep them synchronous to prevent raw-key first paint.
   tokenRankingsTitle: 'Token Rankings',
@@ -266,12 +225,10 @@ const enCore = {
   similarTraders: 'Similar Traders',
   activeDays: 'Active',
   equityCurve: 'Equity Curve',
-  livePositions: 'Live Positions',
   totalPnl: 'Total PnL',
   leaderboardBreadcrumb: 'Leaderboard',
 
   // ── Time / Freshness ────────────────────────────────────────────────
-  secondsAgo: 'seconds ago',
   minutesAgo: 'minutes ago',
   justNow: 'just now',
   minutesAgoShort: '{n}m ago',
@@ -282,13 +239,10 @@ const enCore = {
   daysAgo: '{days} days ago',
   timeSecondsAgo: '{n}s ago',
   timeMinutesAgo: '{n}m ago',
-  timeHoursAgo: '{n}h ago',
-  timeDaysAgo: '{n}d ago',
   lastUpdated: 'Updated',
   updatedAt: 'Updated',
   justUpdated: 'Just now',
   live: 'Live',
-  longAgo: 'long ago',
 
   // ── Pro / Premium ───────────────────────────────────────────────────
   pro: 'Pro',
@@ -305,11 +259,8 @@ const enCore = {
   userMenu: 'User menu',
   editProfile: 'Edit Profile',
   badges: 'Badges',
-  viewMyProfile: 'View My Profile',
 
   // ── Tooltips (ranking table) ────────────────────────────────────────
-  arenaScoreTooltip:
-    'Arena Score: Overall rating (0-100)\nReturn 70% + PnL 15% + Drawdown 8% + Stability 7%\nClick ? for detailed rules',
   roiTooltip: 'ROI: Return on Investment ({range})',
   winRateTooltip: 'Win Rate: Percentage of profitable trades.\nHigher = more consistent profits.',
   mddTooltip:
@@ -330,9 +281,7 @@ const enCore = {
   heroNeutrality: 'No source can pay for placement — every live board follows the same rules.',
   heroNeutralityShort: 'No source can pay for placement.',
   heroHowRanked: 'How ranking works →',
-  heroCTABrowse: 'Browse Rankings',
   heroCTASignUp: 'Sign Up Free',
-  heroStatTraders: 'Traders',
   heroStatSourceBoards: 'Live Boards',
   heroStatUpdated: 'Update Freq',
   heroProBadge: 'Go Pro — Unlock All Traders & Advanced Filters',
@@ -345,9 +294,7 @@ const enCore = {
   footerRankings: 'Rankings',
   footerMarket: 'Market',
   footerPricing: 'Pricing',
-  footerLibrary: 'Library',
   footerGroups: 'Groups',
-  footerHot: 'Hot',
   footerTerms: 'Terms',
   footerPrivacy: 'Privacy',
   footerDisclaimer: 'Disclaimer',
@@ -364,13 +311,6 @@ const enCore = {
   foundingMemberBannerText: 'Founding Member — Lifetime access at $49.99',
   foundingMemberBannerCta: 'Get it now',
 
-  // ── Data disclaimer ─────────────────────────────────────────────────
-
-  // ── Number formatting ───────────────────────────────────────────────
-  numberFormatThousand: 'K',
-  numberFormatMillion: 'M',
-  numberFormatBillion: 'B',
-
   // ── Social ──────────────────────────────────────────────────────────
   comment: 'Comment',
   comments: 'Comments',
@@ -385,11 +325,6 @@ const enCore = {
   // ── Network status ──────────────────────────────────────────────────
   networkDisconnected: 'Network disconnected',
   networkReconnected: 'Network reconnected',
-
-  // ── PWA ─────────────────────────────────────────────────────────────
-  pwaInstallTitle: 'Install Arena',
-  pwaInstallDesc: 'Add to home screen for faster access',
-  pwaInstallButton: 'Install',
 
   // ── Loading skeleton ────────────────────────────────────────────────
   loadingSkeleton: 'Loading content...',
@@ -408,9 +343,7 @@ const enCore = {
   categoryWeb3: 'On-chain',
 
   // ── Misc frequently used ────────────────────────────────────────────
-  na: 'N/A',
   notAvailable: 'N/A',
-  unknownSource: 'Unknown Source',
   unknown: 'unknown',
   switchLanguage: 'Switch language',
   copiedToClipboard: 'Copied!',
@@ -439,9 +372,7 @@ const enCore = {
   // Global app chrome + offline fallback render before route dictionaries load.
   navTooltipMarket: 'Market overview',
   navTooltipGroups: 'Join discussion groups',
-  rankingsSubNavAriaLabel: 'Rankings category navigation',
   rankingsSubNavTraders: 'Traders',
-  rankingsSubNavTokens: 'Tokens',
   youAreOffline: 'You Are Offline',
   checkNetworkAndRetryOffline: 'Check your network connection, then try again.',
   retryConnection: 'Retry Connection',
@@ -500,7 +431,6 @@ const enCore = {
   tradingStyleAria: 'Trading style: {style}',
   noRankHistoryAria: 'No rank history',
   rankTrendAria: 'Rank trend: {from} → {to}',
-  traderActionsAria: '{name} actions',
   botLabel: 'Bot',
   // /market 首屏加载失败的整页报错:首屏可见,放进 core 避免先闪 key(#897)。
   marketDataUnavailableTitle: 'Market data temporarily unavailable',
