@@ -56,6 +56,18 @@ export const MAINTENANCE_SCHEDULES = [
     everyMs: 30 * 60_000,
     standby: false,
   },
+  // The only scheduled writer that marks expired gifted Pro rows `expired`:
+  // /api/cron/subscription-expiry is unscheduled under V1 (#955 D-02).
+  // Readers already ignore such a row (#1091), so hourly only keeps the
+  // stored state close; a run with nothing expired is one indexed read.
+  // Local-only like flash news: an SG build without this job would reject an
+  // SG copy as unknown, and a late run changes no tier decision.
+  {
+    id: 'maint:grant-expiry',
+    name: INGEST_JOB.GRANT_EXPIRY,
+    everyMs: 3600_000,
+    standby: false,
+  },
   // Top-N web3 wallets recomputed on-chain (durable; replaces WAF-blocked
   // profile detail). 12h cadence — bounded by ONCHAIN_ENRICH_TOPN + retry.
   {
@@ -72,6 +84,18 @@ export const MAINTENANCE_SCHEDULES = [
   {
     id: 'maint:avatar-mirror',
     name: INGEST_JOB.AVATAR_MIRROR,
+    everyMs: 3600_000,
+    standby: false,
+  },
+  // The only scheduled writer that clears expired temporary bans and group
+  // mutes: /api/cron/expire-mutes is unscheduled under V1 (#955 D-09).
+  // It alone lifts an expired ban (isBanned and SQL both read banned_at), so
+  // a 7-day temporary ban ends at most about an hour after ban_expires_at.
+  // A run with nothing expired is two small reads. Local-only like flash
+  // news: an SG build without this job would reject an SG copy as unknown.
+  {
+    id: 'maint:moderation-expiry',
+    name: INGEST_JOB.MODERATION_EXPIRY,
     everyMs: 3600_000,
     standby: false,
   },

@@ -6,7 +6,19 @@ export interface VisibleLeaderboardSource {
   exchangeSlug: string
   exchangeName: string
   productType: string
+  /**
+   * Rows published for the source, idle-window rows included: the
+   * publication record of arena_visible_sources. Not a trader count to show;
+   * see activeTraderCount.
+   */
   traderCount: number
+  /**
+   * Active ranked traders (published ranks minus idle-window ranks), the
+   * site's one public trader count (#955 R-03), from the sealed per-source
+   * counts. Null when they are not recorded: show no number then. Set by
+   * /api/sources/visible; absent where the RPC rows are read directly.
+   */
+  activeTraderCount?: number | null
   cacheUpdatedAt: string
 }
 
@@ -42,4 +54,19 @@ export function parseVisibleLeaderboardSources(data: unknown): VisibleLeaderboar
       cacheUpdatedAt: requiredString(row, 'cache_updated_at', index),
     }
   })
+}
+
+/**
+ * Attach the active trader count of each source. `activeCounts` is null when
+ * the sealed counts are unavailable; a source missing from them is unknown,
+ * never zero.
+ */
+export function withActiveTraderCounts(
+  sources: readonly VisibleLeaderboardSource[],
+  activeCounts: ReadonlyMap<string, number> | null
+): VisibleLeaderboardSource[] {
+  return sources.map((source) => ({
+    ...source,
+    activeTraderCount: activeCounts?.get(source.filterSource) ?? null,
+  }))
 }

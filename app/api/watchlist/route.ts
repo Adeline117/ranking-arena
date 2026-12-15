@@ -17,6 +17,7 @@ import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 const log = createLogger('api:watchlist')
 const WATCHLIST_RANKING_PERIOD = '90D'
@@ -147,14 +148,14 @@ async function enrichWatchlistWithPublicRankings(
     const sources = [...new Set(publicItems.map((item) => item.source as string))]
     const traderIds = [...new Set(publicItems.map((item) => item.source_trader_id as string))]
     try {
-      const { data, error } = await supabase
-        .from('public_ranked_leaderboard')
-        .select(PUBLIC_WATCHLIST_RANKING_COLUMNS)
-        .eq('season_id', WATCHLIST_RANKING_PERIOD)
-        .in('source', sources)
-        .in('source_trader_id', traderIds)
-        .not('rank', 'is', null)
-        .limit(200)
+      const { data, error } = await publicLookupRows(
+        supabase
+          .from('public_ranked_leaderboard')
+          .select(PUBLIC_WATCHLIST_RANKING_COLUMNS)
+          .eq('season_id', WATCHLIST_RANKING_PERIOD)
+          .in('source', sources)
+          .in('source_trader_id', traderIds)
+      ).limit(200)
       if (error || !Array.isArray(data)) {
         if (error)
           log.warn('Published watchlist ranking cohort unavailable', { error: error.message })

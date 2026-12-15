@@ -38,6 +38,7 @@ export async function GET(request: NextRequest) {
     const escapedQ = escapeLikePattern(q, 200, { direct: true })
 
     const candidateLimit = Math.min(limit * 4, 80)
+    const now = Date.now()
     const { data: userCandidates, error: userCandidatesError } = await supabase
       .from('user_profiles')
       .select('id, handle, avatar_url, deleted_at, banned_at, is_banned, ban_expires_at')
@@ -52,7 +53,6 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Server error' }, { status: 500 })
     }
 
-    const now = Date.now()
     const users = (userCandidates || [])
       .filter((candidate) => isPublicProfileActive(candidate, now))
       .slice(0, limit)

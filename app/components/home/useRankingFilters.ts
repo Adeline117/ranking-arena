@@ -22,7 +22,7 @@ import { readSavedFilter, readSavedFilterList } from './saved-filters-response'
 const NO_SAVED_FILTERS: SavedFilter[] = []
 import { trackEvent } from '@/lib/analytics/track'
 import type { SortColumn, SortDir } from '../ranking/RankingTableTypes'
-import { leaderboardFilterQuery } from '@/lib/rankings/leaderboard-filters'
+import { leaderboardFilterQuery, toApiCategory } from '@/lib/rankings/leaderboard-filters'
 import { DEFAULT_RANK_BOARD, parseRankBoard, type RankBoard } from '@/lib/rankings/rank-board'
 
 // localStorage keys for user preferences
@@ -107,7 +107,7 @@ function pageIndexFromUrl(value: string | null): number | null {
 }
 
 function apiCategoryFor(category: CategoryType): string | undefined {
-  return category === 'web3' ? 'onchain' : category === 'all' ? undefined : category
+  return category === 'all' ? undefined : toApiCategory(category)
 }
 
 function categoryFromUrl(value: string | null): CategoryType | null {
@@ -144,7 +144,7 @@ function commitCategoryCohortUrl(category: CategoryType): void {
   // Switching category leaves any exchange scope (see setCategory).
   params.delete('ex')
   params.delete('exchange')
-  if (category !== 'all') params.set('category', category === 'web3' ? 'onchain' : category)
+  if (category !== 'all') params.set('category', toApiCategory(category))
   const query = params.toString()
   window.history.replaceState(
     null,
@@ -691,7 +691,7 @@ export function useRankingFilters({
 
         const urlCategory = overrides.category !== undefined ? overrides.category : s.category
         if (urlCategory && urlCategory !== 'all') {
-          params.set('category', urlCategory === 'web3' ? 'onchain' : urlCategory)
+          params.set('category', toApiCategory(urlCategory))
         }
 
         const sort = overrides.sort ?? s.sortColumn

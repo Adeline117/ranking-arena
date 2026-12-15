@@ -38,7 +38,7 @@ test.describe('RLS Security - Group Applications', () => {
 
 test.describe('RLS Security - Post Deletion', () => {
   test('unauthenticated user cannot delete posts', async ({ request }) => {
-    const response = await request.delete('/api/posts/fake-post-id')
+    const response = await request.delete('/api/posts/fake-post-id/delete')
 
     expect(response.ok()).toBeFalsy()
   })
@@ -68,14 +68,14 @@ test.describe('RLS Security - Pro Features', () => {
     // Page doesn't exist (404) or redirects to login or shows login/upgrade prompt
     expect(
       status === 404 ||
-      url.includes('/login') ||
-      url.includes('/404') ||
-      body?.includes('登录') ||
-      body?.includes('升级') ||
-      body?.includes('Login') ||
-      body?.includes('Upgrade') ||
-      body?.includes('404') ||
-      body?.includes('找不到')
+        url.includes('/login') ||
+        url.includes('/404') ||
+        body?.includes('登录') ||
+        body?.includes('升级') ||
+        body?.includes('Login') ||
+        body?.includes('Upgrade') ||
+        body?.includes('404') ||
+        body?.includes('找不到')
     ).toBeTruthy()
   })
 })

@@ -404,7 +404,12 @@ export default function LoginModal({ open, onClose, message }: LoginModalProps) 
             {/* Wallet */}
             <div style={{ marginTop: 4 }}>
               <LazyWeb3Boundary>
-                <OneClickWalletButton fullWidth size="md" onSuccess={() => onClose()} />
+                <OneClickWalletButton
+                  fullWidth
+                  size="md"
+                  onSuccess={() => onClose()}
+                  onNavigateAway={onClose}
+                />
               </LazyWeb3Boundary>
             </div>
 

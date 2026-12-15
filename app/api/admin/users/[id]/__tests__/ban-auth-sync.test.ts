@@ -67,6 +67,53 @@ describe('admin ban / unban keep the auth-level ban in sync', () => {
     expect(attributes.ban_duration).toMatch(/^\d+h$/)
   })
 
+  it('ban writes a permanent ban, clearing a leftover temporary-ban expiry (#955 D-09)', async () => {
+    profileRow = {
+      id: 'user-1',
+      handle: 'spammer',
+      banned_at: null,
+      is_banned: false,
+      ban_expires_at: '2020-01-08T00:00:00.000Z',
+    }
+
+    const response = await call(ban)
+
+    expect(response.status).toBe(200)
+    expect(mockProfileUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ banned_by: 'admin-1', ban_expires_at: null })
+    )
+  })
+
+  it('ban refuses a user whose temporary ban expired but is not yet cleared by the worker', async () => {
+    profileRow = {
+      id: 'user-1',
+      handle: 'spammer',
+      banned_at: '2020-01-01T00:00:00.000Z',
+      is_banned: false,
+      ban_expires_at: '2020-01-08T00:00:00.000Z',
+    }
+
+    const response = await call(ban)
+
+    expect(response.status).toBe(400)
+    expect(mockProfileUpdate).not.toHaveBeenCalled()
+  })
+
+  it('ban refuses a user under an active temporary ban', async () => {
+    profileRow = {
+      id: 'user-1',
+      handle: 'spammer',
+      banned_at: '2026-11-01T00:00:00.000Z',
+      is_banned: false,
+      ban_expires_at: '2999-01-01T00:00:00.000Z',
+    }
+
+    const response = await call(ban)
+
+    expect(response.status).toBe(400)
+    expect(mockProfileUpdate).not.toHaveBeenCalled()
+  })
+
   it('unban lifts the auth-level ban', async () => {
     profileRow = { id: 'user-1', handle: 'spammer', banned_at: '2026-11-01', deleted_at: null }
 
@@ -74,7 +121,26 @@ describe('admin ban / unban keep the auth-level ban in sync', () => {
 
     expect(response.status).toBe(200)
     expect(mockUpdateUserById).toHaveBeenCalledWith('user-1', { ban_duration: 'none' })
-    expect(mockProfileUpdate).toHaveBeenCalledWith(expect.objectContaining({ banned_at: null }))
+    expect(mockProfileUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ banned_at: null, ban_expires_at: null, is_banned: false })
+    )
+  })
+
+  it('unban clears a ban held only by the legacy is_banned flag', async () => {
+    profileRow = {
+      id: 'user-1',
+      handle: 'spammer',
+      banned_at: null,
+      is_banned: true,
+      deleted_at: null,
+    }
+
+    const response = await call(unban)
+
+    expect(response.status).toBe(200)
+    expect(mockProfileUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ banned_at: null, is_banned: false })
+    )
   })
 
   it('unban leaves a pending-deletion ban in place', async () => {

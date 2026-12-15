@@ -18,7 +18,8 @@ import { sendRateLimitedAlert } from '@/lib/alerts/send-alert'
 import { getStripe, STRIPE_API_PRICE_IDS, STRIPE_PRICE_IDS } from '@/lib/stripe'
 import { classifyActiveProSubscription, getProPlan } from '@/lib/stripe/reconciliation'
 import { updateUserSubscription } from '@/app/api/stripe/webhook/handlers/subscription'
-import { isNonStripeProGrant, LOCAL_PRO_GRANT_PLAN } from '@/lib/referral/grant-identity'
+import { isNonStripeProGrant } from '@/lib/referral/grant-identity'
+import { expireLocalProGrants } from '@/lib/premium/expire-local-grants'
 
 export const runtime = 'nodejs'
 export const preferredRegion = 'sfo1'
@@ -26,40 +27,6 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const logger = createLogger('subscription-expiry')
-
-/**
- * Expire a non-Stripe Pro grant row whose period has ended. The update is
- * conditional (still active, still no Stripe id, still past its end) so a
- * concurrent checkout webhook that converted the row to a paid Stripe
- * subscription is never downgraded.
- */
-async function expireLocalProGrant(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-  now: Date
-): Promise<{ expired: boolean; error?: string }> {
-  const { data: updated, error: updateError } = await supabase
-    .from('subscriptions')
-    .update({ status: 'expired', updated_at: now.toISOString() })
-    .eq('user_id', userId)
-    .eq('status', 'active')
-    .is('stripe_subscription_id', null)
-    // Mirror isNonStripeProGrant: labelled grants, or legacy NULL-plan rows
-    // with no Stripe customer. Never a paid row missing its subscription id.
-    .or(`plan.eq.${LOCAL_PRO_GRANT_PLAN},and(plan.is.null,stripe_customer_id.is.null)`)
-    .lt('current_period_end', now.toISOString())
-    .select('user_id')
-  if (updateError) return { expired: false, error: updateError.message }
-  if (!updated || updated.length === 0) return { expired: false }
-
-  const { error: profileError } = await supabase
-    .from('user_profiles')
-    .update({ subscription_tier: 'free', is_pro: false, updated_at: now.toISOString() })
-    .eq('id', userId)
-    .or('pro_plan.is.null,pro_plan.neq.lifetime') // NULL must still downgrade
-  if (profileError) return { expired: false, error: profileError.message }
-  return { expired: true }
-}
 
 export const GET = withCron(
   'subscription-expiry',
@@ -182,6 +149,22 @@ export const GET = withCron(
     // ============================================
     // 2. 自动降级已过期用户
     // ============================================
+    // Local (referral) grants have no Stripe authority: their own
+    // current_period_end is the source of truth. Same function as the ingest
+    // worker's maint:grant-expiry job (#955 D-02).
+    // Users downgraded by this run (local grants + Stripe-verified ends).
+    const confirmedExpiredUserIds: string[] = []
+    try {
+      const localGrants = await expireLocalProGrants({
+        supabase,
+        log: { info: (m) => logger.info(m), error: (m) => logger.error(m) },
+        now: () => now,
+      })
+      confirmedExpiredUserIds.push(...localGrants.expiredUserIds)
+    } catch (error) {
+      results.errors.push(error instanceof Error ? error.message : String(error))
+    }
+
     const { data: expiredSubscriptions, error: expiredQueryError } = await supabase
       .from('subscriptions')
       .select('user_id, stripe_subscription_id, stripe_customer_id, plan')
@@ -204,24 +187,12 @@ export const GET = withCron(
         const profileByUser = new Map(
           (expiredProfiles || []).map((profile) => [profile.id, profile])
         )
-        const confirmedExpired: typeof expiredSubscriptions = []
 
         for (const local of expiredSubscriptions) {
           const profile = profileByUser.get(local.user_id)
-          // Local (referral) grants have no Stripe authority: their own
-          // current_period_end is the source of truth. Previously these rows
-          // were reported as unverifiable and never expired.
-          if (profile?.pro_plan !== 'lifetime' && isNonStripeProGrant(local)) {
-            const expired = await expireLocalProGrant(supabase, local.user_id, now)
-            if (expired.error) {
-              results.errors.push(
-                `Local grant expiry failed for ${local.user_id}: ${expired.error}`
-              )
-            } else if (expired.expired) {
-              confirmedExpired.push(local)
-            }
-            continue
-          }
+          // A local grant still active here was left for the next run of the
+          // shared expiry above (batch limit, or it failed and was reported).
+          if (profile?.pro_plan !== 'lifetime' && isNonStripeProGrant(local)) continue
           if (
             profile?.pro_plan === 'lifetime' ||
             !local.stripe_subscription_id ||
@@ -269,53 +240,52 @@ export const GET = withCron(
             }
 
             await updateUserSubscription(local.user_id, endedSubscription, endedPlan)
-            confirmedExpired.push(local)
+            confirmedExpiredUserIds.push(local.user_id)
           } catch (_error) {
             results.errors.push(`Stripe expiration verification failed for ${local.user_id}`)
           }
         }
-
-        // Send notifications with dedup (prevents duplicates on cron double-fire)
-        const { sendNotification: sendNotif } = await import('@/lib/data/notifications')
-        await Promise.allSettled(
-          confirmedExpired.map((sub) =>
-            sendNotif(
-              supabase,
-              {
-                user_id: sub.user_id,
-                type: 'subscription_expired' as import('@/lib/data/notifications').NotificationType,
-                title: 'Pro 会员已到期',
-                message:
-                  '您的 Pro 会员已到期，账号已降级为免费用户。如需恢复 Pro 功能，请前往会员中心重新订阅。',
-                reference_id: `sub_expired_${sub.user_id}`,
-              },
-              'subscription-expiry'
-            )
-          )
-        )
-        // sendNotification handles errors internally (fire-and-forget with dedup)
-
-        // Batch DELETE group_members for pro group
-        const proGroupId = process.env.PRO_OFFICIAL_GROUP_ID || ''
-        const confirmedExpiredUserIds = confirmedExpired.map((subscription) => subscription.user_id)
-        if (proGroupId && confirmedExpiredUserIds.length > 0) {
-          const { error: groupErr } = await supabase
-            .from('group_members')
-            .delete()
-            .in('user_id', confirmedExpiredUserIds)
-            .eq('group_id', proGroupId)
-
-          if (groupErr) {
-            results.errors.push(`Batch group member removal error: ${groupErr.message}`)
-          }
-        }
-
-        results.downgraded = confirmedExpired.length
-        logger.info(
-          `Downgraded ${confirmedExpired.length} expired subscriptions (Stripe-verified or local grants)`
-        )
       }
     }
+
+    // Send notifications with dedup (prevents duplicates on cron double-fire)
+    const { sendNotification: sendNotif } = await import('@/lib/data/notifications')
+    await Promise.allSettled(
+      confirmedExpiredUserIds.map((userId) =>
+        sendNotif(
+          supabase,
+          {
+            user_id: userId,
+            type: 'subscription_expired' as import('@/lib/data/notifications').NotificationType,
+            title: 'Pro 会员已到期',
+            message:
+              '您的 Pro 会员已到期，账号已降级为免费用户。如需恢复 Pro 功能，请前往会员中心重新订阅。',
+            reference_id: `sub_expired_${userId}`,
+          },
+          'subscription-expiry'
+        )
+      )
+    )
+    // sendNotification handles errors internally (fire-and-forget with dedup)
+
+    // Batch DELETE group_members for pro group
+    const proGroupId = process.env.PRO_OFFICIAL_GROUP_ID || ''
+    if (proGroupId && confirmedExpiredUserIds.length > 0) {
+      const { error: groupErr } = await supabase
+        .from('group_members')
+        .delete()
+        .in('user_id', confirmedExpiredUserIds)
+        .eq('group_id', proGroupId)
+
+      if (groupErr) {
+        results.errors.push(`Batch group member removal error: ${groupErr.message}`)
+      }
+    }
+
+    results.downgraded = confirmedExpiredUserIds.length
+    logger.info(
+      `Downgraded ${confirmedExpiredUserIds.length} expired subscriptions (Stripe-verified or local grants)`
+    )
 
     // Alert on errors — payment-critical, uses 15min cooldown via 'critical' level
     if (results.errors.length > 0) {

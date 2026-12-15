@@ -485,17 +485,6 @@ export function parseBybitCopytradePositionHistory(
   return out
 }
 
-/**
- * 跟单用户 (GET public/v1/common/other-follower?hasOneself=true&leaderMark=
- * &pageAction=first_page&pageSize=50). Same public depth limit as
- * leader-history (newest/top ≤50, cursor auth-gated). Copier labels are
- * pre-masked by Bybit ("gus**@***") — stored for dedupe only, NEVER
- * rendered (spec §6 PII).
- */
-export function parseBybitCopytradeCopiers(raw: unknown, ctx: ParseCtx): ParsedHistoryRow[] {
-  return parseBybitCopytradeCopiersV1(raw, ctx)
-}
-
 export function parseBybitCopytradeHistory(
   raw: unknown,
   kind: HistoryKind,

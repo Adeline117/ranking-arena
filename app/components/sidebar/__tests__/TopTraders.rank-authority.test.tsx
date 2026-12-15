@@ -72,8 +72,10 @@ describe('TopTraders rank authority', () => {
     expect(screen.getByText('#2')).toBeInTheDocument()
     expect(screen.queryByText('#3')).not.toBeInTheDocument()
 
-    expect(screen.getByText('#1').style.color).toBe('rgb(255, 215, 0)')
-    expect(screen.getByText('#2').style.color).toBe('rgb(192, 192, 192)')
+    // Medal colour follows the persisted rank. It is a theme variable, not a
+    // fixed hex: the fixed gold/silver read 1.27–1.65:1 on the light sidebar (#1274).
+    expect(screen.getByText('#1').style.color).toBe('var(--color-rank-gold-text)')
+    expect(screen.getByText('#2').style.color).toBe('var(--color-rank-silver-text)')
     expect(screen.getByText('#12').style.color).toBe(tokens.colors.text.tertiary)
   })
 

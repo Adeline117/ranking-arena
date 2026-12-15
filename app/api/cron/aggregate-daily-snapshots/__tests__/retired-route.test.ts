@@ -11,7 +11,7 @@ jest.mock('@/lib/env', () => ({
   ),
 }))
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { NextRequest } from 'next/server'
 import { GET, POST } from '../route'
@@ -21,7 +21,6 @@ const route = readFileSync(join(root, 'app/api/cron/aggregate-daily-snapshots/ro
 const vercel = readFileSync(join(root, 'vercel.json'), 'utf8')
 const monitor = readFileSync(join(root, 'app/api/cron/meta-monitor/route.ts'), 'utf8')
 const pipelineLogger = readFileSync(join(root, 'lib/services/pipeline-logger.ts'), 'utf8')
-const pipelineStorage = readFileSync(join(root, 'lib/pipeline/storage.ts'), 'utf8')
 
 function request(method: 'GET' | 'POST', secret?: string): NextRequest {
   const headers = new Headers()
@@ -90,7 +89,8 @@ describe('retired daily snapshot writer', () => {
     expect(vercel).not.toContain('/api/cron/aggregate-daily-snapshots')
     expect(monitor).not.toContain("'aggregate-daily-snapshots'")
     expect(pipelineLogger).not.toContain("'aggregate-daily-snapshots'")
-    expect(pipelineStorage).not.toContain('persistDailySnapshots')
-    expect(pipelineStorage).not.toContain("from('trader_daily_snapshots')")
+    // The legacy PipelineStorage writer (trader_sources / dropped trader_snapshots_v2)
+    // had no importer and was deleted; it must not come back as a daily-snapshot writer.
+    expect(existsSync(join(root, 'lib/pipeline/storage.ts'))).toBe(false)
   })
 })

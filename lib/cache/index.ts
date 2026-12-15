@@ -8,7 +8,7 @@
 
 import { dataLogger } from '@/lib/utils/logger'
 import { getMemoryCache } from './memory-fallback'
-import { getSharedRedis, recordRedisError, isRedisAvailable, pingRedis } from './redis-client'
+import { getSharedRedis, isRedisAvailable, pingRedis } from './redis-client'
 import {
   compareAndDeleteSharedCacheLock,
   createSharedCacheLockToken,
@@ -90,8 +90,15 @@ async function getRedis() {
   return getSharedRedis()
 }
 
+/**
+ * Count a failed cache operation. This does NOT open the Redis circuit
+ * (#1040): every command of the shared client already reports its own failed
+ * round trip (redis-client.ts `guarded`), and a catch block here also sees
+ * errors thrown after the round trip succeeded (handling an unexpected
+ * reply). Treating those as "Redis is down" opened the circuit, and for the
+ * next 60 seconds every fail-close rate limit (login, payment) answered 503.
+ */
 function handleRedisError(error: unknown): void {
-  recordRedisError(error)
   stats.errors++
   stats.lastError = String(error)
 }

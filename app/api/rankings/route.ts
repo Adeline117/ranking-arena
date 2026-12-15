@@ -25,6 +25,7 @@
  */
 
 import type { Platform } from '@/lib/types/leaderboard'
+import { toLeaderboardSourceType } from '@/lib/rankings/leaderboard-filters'
 import type { TradingPeriod } from '@/lib/types/unified-trader'
 import { ApiError } from '@/lib/api/errors'
 import { success as apiSuccess } from '@/lib/api/response'
@@ -46,14 +47,14 @@ import type {
   PublicRankingsTrader,
   PublicRankingsWindow,
 } from '@/lib/contracts/rankings'
-import { applyPublicCohortFilters } from '@/lib/rankings/public-cohort'
+import { publicListCohort } from '@/lib/rankings/public-cohort'
 import { COMPOSITE_MAX_DEPTH, rankCompositeCohort } from '@/lib/rankings/composite-ranking'
 import {
   DEFAULT_RANK_BOARD,
-  DOLLAR_BOARD_FILTER,
   isRankBoard,
   RANK_BOARDS,
   type RankBoard,
+  applyRankBoardFilter,
 } from '@/lib/rankings/rank-board'
 
 const logger = createLogger('rankings-api')
@@ -159,10 +160,6 @@ const COMPOSITE_LOOKUP_CHUNK = 150
 
 function rowKey(row: Record<string, unknown>): string {
   return `${String(row.source)}\u0000${String(row.source_trader_id)}`
-}
-
-function sourceTypeForCategory(category: PublicRankingCategory): string {
-  return category === 'onchain' ? 'web3' : category
 }
 
 function nullableFiniteNumber(value: unknown): number | null {
@@ -382,17 +379,17 @@ export const GET = withPublic(
     // predicate below. Keep all additional filters and the finite range in the
     // database; mapping code must never repair a page assembled from raw rows.
     const cohortQuery = (season: TradingPeriod) => {
-      const query = applyPublicCohortFilters(
+      // LIST reader (lib/rankings/public-cohort.ts): the shared cohort of
+      // ranked rows, on one rank board. The rank predicate is redundant to
+      // the view, but records the persisted-rank contract at this endpoint
+      // boundary and protects a rolling migration.
+      const query = publicListCohort(
         supabase
           .from('public_ranked_leaderboard')
           .select(PUBLIC_RANKED_LEADERBOARD_COLUMNS)
           .eq('season_id', season)
-          // Redundant to the view, but records the persisted-rank contract at
-          // this endpoint boundary and protects a rolling migration.
-          .not('rank', 'is', null)
       )
-      // One rank board (see lib/rankings/rank-board.ts).
-      return board === 'usdx' ? query.eq('rank_board', 'usdx') : query.or(DOLLAR_BOARD_FILTER)
+      return applyRankBoardFilter(query, board)
     }
     // Shared public cohort predicate (score floor, ROI bound, 48h window) —
     // identical to the homepage SSR page and /api/traders.
@@ -401,7 +398,7 @@ export const GET = withPublic(
       if (platform) {
         query = query.eq('source', platform)
       } else if (category) {
-        query = query.eq('source_type', sourceTypeForCategory(category))
+        query = query.eq('source_type', toLeaderboardSourceType(category) ?? category)
       }
       if (minPnl !== undefined) query = query.gte('pnl', minPnl)
       if (hasMinTrades) query = query.gte('trades_count', minTrades)
