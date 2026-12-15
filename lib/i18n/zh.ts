@@ -2860,6 +2860,26 @@ const zh = {
   siweOneClickSwitch: '切换账户',
   siweModalClosed: '钱包连接已取消。',
   siweRetry: '重试',
+  // Web3 - wallet sign-in without a linked account (#955 D-08)
+  siweUnboundTitle: '该钱包尚未绑定任何 Arena 账号',
+  siweUnboundBody: '我们还没有为你创建账号。请选择下一步：',
+  siweUnboundHaveAccountTitle: '已经有 Arena 账号？',
+  siweUnboundHaveAccountBody:
+    '请先用邮箱或社交账号登录，再到「设置 → 钱包」绑定这个钱包，数据会集中在同一个账号里。',
+  siweUnboundLoginAndLink: '先登录，再绑定这个钱包',
+  siweUnboundCreateTitle: '第一次使用 Arena？',
+  siweUnboundCreateBody:
+    '用这个钱包单独创建一个新账号。之后 Arena 无法把它和邮箱账号合并，所以只在你还没有账号时这样做。确认后需要在钱包里再签名一次。',
+  siweUnboundCreateButton: '用这个钱包创建新账号',
+  siweCreateAccountStatement: '使用此钱包创建新的 Arena 账号。',
+  siweWalletUnbound:
+    '该钱包尚未绑定 Arena 账号。请先登录并在设置中绑定，或在登录页用钱包创建新账号。',
+  siweConflictWalletAccount:
+    '这个钱包已属于一个单独的钱包账号——是你之前用它直接登录时 Arena 自动创建的。Arena 暂不能自动合并账号：请通过帮助中心联系客服，我们会协助处理这两个账号。',
+  siweConflictOtherAccount:
+    '这个钱包已绑定到另一个 Arena 账号。请先登录那个账号，在「设置 → 钱包」解除绑定，再回到这里绑定。如果无法登录那个账号，请通过帮助中心联系客服。',
+  siweConflictAccountHasOtherWallet: '当前账号已绑定了另一个钱包。请先解除绑定，再绑定新钱包。',
+  siweConflictHelpLink: '打开帮助中心',
 
   // Login - Web3 divider
   loginOrDivider: '或',
@@ -3175,7 +3195,6 @@ const zh = {
   indicatorSMA: '简单移动平均线 (SMA)',
   indicatorEMA: '指数移动平均线 (EMA)',
 
-  fearGreedTitle: '恐惧与贪婪指数',
   fearGreedExtremeFear: '极度恐惧',
   fearGreedFear: '恐惧',
   fearGreedNeutral: '中性',
@@ -3278,7 +3297,6 @@ const zh = {
   rejectCall: '拒绝',
   stopRecording: '停止录音',
   voiceMessage: '语音消息',
-  arbitrageOpportunities: '套利机会',
   spread: '价差',
   buyAt: '买入',
   sellAt: '卖出',
@@ -4979,10 +4997,7 @@ const zh = {
 
   // Share / Referral
   copyShareLink: '复制链接',
-  embedBadge: '嵌入',
-  embedCopied: '嵌入代码已复制 — 粘贴到你的网站或主页',
   shareOnX: '分享到 X',
-  printOrPdf: '打印 / 导出 PDF',
   // 交易员主页病毒式分享区块 (TraderShareActions)
   traderShareBtn: '分享排名',
   traderSharePanelTitle: '分享这位交易员',
@@ -6005,7 +6020,7 @@ const zh = {
   methodologySec1Outro: '数据来自各交易所的官方公开接口和公开排行榜页面。',
   methodologySec2Title: '更新频率',
   methodologySec2List:
-    'CEX 数据：通常每 3-6 小时刷新\nDEX 数据：通常每 4 小时刷新\n排行榜：基于各来源最新可用数据计算，每位交易员都标注最近更新时间\n过期阈值：超过 48 小时（CEX）或 72 小时（DEX）的数据将被排除在综合评分计算之外',
+    'CEX 数据：通常每 3-6 小时刷新\nDEX 数据：通常每 4 小时刷新\n排行榜：基于各来源最新可用数据计算，每位交易员都标注最近更新时间\n过期阈值：任何来源的数据超过 48 小时就不再上榜',
   methodologyAccuracyTitle: '准确性抽查',
   methodologyAccuracyIntro:
     '榜单数字取自各交易所的公开榜单，每隔数小时更新一次，所以和你此刻在交易所页面上看到的数值会有差异。我们定期把榜单上的数字与交易所公开接口的当前值逐项对比，下面是最近一次的结果。',

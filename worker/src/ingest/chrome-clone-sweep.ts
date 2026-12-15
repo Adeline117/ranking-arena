@@ -1,0 +1,147 @@
+/**
+ * Sweep of orphaned Chrome code-signing clones (#1201, source of #683).
+ *
+ * Branded Chrome copies its app bundle to
+ *   <DARWIN_USER_DIR>/../X/com.google.Chrome.code_sign_clone/code_sign_clone.XXXXXX
+ * at launch and removes the copy on a clean exit. A session that is killed
+ * leaves its copy (about 1.5 GiB) behind for good. On 2026-12-15 twelve
+ * orphans held about 17 GiB, ten of them from one day, and the local deploy
+ * was refused for want of room; #725 only reported the free space.
+ *
+ * The freshness sentinel (every 30 min) removes a clone only when ALL hold:
+ *   - its name is code_sign_clone.<letters/digits>;
+ *   - it is a real directory (not a symlink) owned by this user;
+ *   - it was last modified more than CHROME_CLONE_MIN_AGE_MS ago (a session
+ *     being launched right now has not opened its clone yet);
+ *   - no process has a file open inside it (`lsof`). The owner's own
+ *     long-running Chrome keeps one handle on its clone, so it is kept.
+ * When the open-file list cannot be read, nothing is removed.
+ */
+
+import { execFile } from 'node:child_process'
+import { lstat, readdir, realpath, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+export const CHROME_CLONE_MIN_AGE_MS = 2 * 3_600_000
+const CLONE_NAME = /^code_sign_clone\.[A-Za-z0-9]+$/
+
+/** `$TMPDIR` is `<DARWIN_USER_DIR>/../T/`; the clones live beside it in X. */
+export function chromeCodeSignCloneRoot(temporaryDirectory: string = tmpdir()): string {
+  return resolve(temporaryDirectory, '..', 'X', 'com.google.Chrome.code_sign_clone')
+}
+
+/**
+ * Every path any process has open, one `n<path>` line each (`lsof -nP -Fn`).
+ * lsof exits non-zero when it could not inspect some process and still prints
+ * the rest; that output is used only when it is non-empty. No output at all
+ * rejects, so the caller removes nothing.
+ */
+export function listOpenPaths(): Promise<string> {
+  return new Promise((resolvePaths, reject) => {
+    execFile(
+      'lsof',
+      ['-nP', '-Fn'],
+      { maxBuffer: 512 * 1024 * 1024, timeout: 60_000 },
+      (error, stdout) => {
+        if (typeof stdout === 'string' && stdout.length > 0) resolvePaths(stdout)
+        else reject(error ?? new Error('lsof printed nothing'))
+      }
+    )
+  })
+}
+
+export interface ChromeCloneSweepOptions {
+  root?: string
+  now?: number
+  minAgeMs?: number
+  uid?: number
+  openPaths?: () => Promise<string>
+  remove?: (path: string) => Promise<void>
+  log?: (message: string) => void
+}
+
+export interface ChromeCloneSweepResult {
+  removed: number
+  keptInUse: number
+  keptRecent: number
+  failed: number
+  /** Why nothing was attempted, when that is the case. */
+  skipped?: 'no_clone_directory' | 'open_files_unavailable'
+}
+
+/** Never throws: a sweep problem must not stop the sentinel's other checks. */
+export async function sweepChromeCodeSignClones(
+  options: ChromeCloneSweepOptions = {}
+): Promise<ChromeCloneSweepResult> {
+  const log = options.log ?? ((message: string) => console.warn(message))
+  const result: ChromeCloneSweepResult = { removed: 0, keptInUse: 0, keptRecent: 0, failed: 0 }
+  const now = options.now ?? Date.now()
+  const minAgeMs = options.minAgeMs ?? CHROME_CLONE_MIN_AGE_MS
+  const uid = options.uid ?? process.getuid?.()
+  const remove = options.remove ?? ((path: string) => rm(path, { recursive: true, force: true }))
+
+  let root: string
+  let names: string[]
+  try {
+    // lsof reports resolved paths (/private/var/...), so compare resolved.
+    root = await realpath(options.root ?? chromeCodeSignCloneRoot())
+    names = (await readdir(root)).filter((name) => CLONE_NAME.test(name))
+  } catch {
+    return { ...result, skipped: 'no_clone_directory' }
+  }
+
+  const candidates: string[] = []
+  for (const name of names) {
+    const path = join(root, name)
+    try {
+      const stats = await lstat(path)
+      if (!stats.isDirectory() || stats.isSymbolicLink()) continue
+      if (uid === undefined || stats.uid !== uid) continue
+      if (now - stats.mtimeMs < minAgeMs) {
+        result.keptRecent += 1
+        continue
+      }
+      candidates.push(path)
+    } catch {
+      // Gone between readdir and lstat: Chrome removed it itself.
+    }
+  }
+  if (candidates.length === 0) return result
+
+  let open: string
+  try {
+    open = await (options.openPaths ?? listOpenPaths)()
+  } catch (error) {
+    log(
+      `[host-disk] chrome clone sweep skipped: open-file list unavailable ` +
+        `(${error instanceof Error ? error.message : String(error)})`
+    )
+    return { ...result, skipped: 'open_files_unavailable' }
+  }
+
+  for (const path of candidates) {
+    if (open.includes(`n${path}\n`) || open.includes(`n${path}/`)) {
+      result.keptInUse += 1
+      continue
+    }
+    try {
+      await remove(path)
+      result.removed += 1
+    } catch (error) {
+      result.failed += 1
+      log(
+        `[host-disk] chrome clone sweep could not remove ${path}: ` +
+          `${error instanceof Error ? error.message : String(error)}`
+      )
+    }
+  }
+  if (result.removed > 0 || result.failed > 0) {
+    log(
+      `[host-disk] chrome clone sweep: removed ${result.removed} orphaned code_sign_clone ` +
+        `director${result.removed === 1 ? 'y' : 'ies'} (in use ${result.keptInUse}, ` +
+        `recent ${result.keptRecent}, failed ${result.failed})`
+    )
+  }
+  return result
+}

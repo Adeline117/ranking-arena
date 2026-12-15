@@ -205,6 +205,10 @@ describe('group audit-log read boundary', () => {
       activeProfile({ banned_at: '2026-07-16T01:00:00.000Z' }),
       activeProfile({ is_banned: true, ban_expires_at: null }),
       activeProfile({ is_banned: true, ban_expires_at: '2999-01-01T00:00:00.000Z' }),
+      activeProfile({
+        banned_at: '2026-07-16T01:00:00.000Z',
+        ban_expires_at: '2999-01-01T00:00:00.000Z',
+      }),
     ]) {
       profileQuery.maybeSingle.mockResolvedValueOnce({ data: profile, error: null })
       expect((await GET(request() as never)).status).toBe(403)
@@ -224,6 +228,18 @@ describe('group audit-log read boundary', () => {
 
     expect((await GET(request() as never)).status).toBe(200)
     expect(auditQuery.limit).toHaveBeenCalledTimes(1)
+  })
+
+  it('denies an expired temporary ban until the worker clears banned_at (#955 D-09)', async () => {
+    profileQuery.maybeSingle.mockResolvedValue({
+      data: activeProfile({
+        banned_at: '2020-01-01T00:00:00.000Z',
+        ban_expires_at: '2020-01-08T00:00:00.000Z',
+      }),
+      error: null,
+    })
+
+    expect((await GET(request() as never)).status).toBe(403)
   })
 
   it('rejects ordinary members and cross-group membership', async () => {

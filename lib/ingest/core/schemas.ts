@@ -100,21 +100,6 @@ export const parsedStatsSchema = z.object({
   extras: z.record(z.string(), z.unknown()),
 })
 
-export const seriesPointSchema = z.object({ ts: isoTs, value: finite })
-
-export const parsedProfileSchema = z.object({
-  stats: z.array(parsedStatsSchema),
-  series: z.array(
-    z.object({
-      timeframe: z.union([z.literal(0), z.literal(7), z.literal(30), z.literal(90)]),
-      metric: z.string().min(1),
-      points: z.array(seriesPointSchema),
-    })
-  ),
-  nickname: z.string().nullable(),
-  avatarUrlOrigin: z.string().nullable(),
-})
-
 export const parsedPositionSchema = z.object({
   symbol: z.string().min(1),
   side: z.string().nullable(),

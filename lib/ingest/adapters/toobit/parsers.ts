@@ -351,14 +351,6 @@ export function parseToobitPositionHistory(raw: unknown, _ctx: ParseCtx): Parsed
   return out
 }
 
-/**
- * top-followers: top copiers (~6 rows). followerNickname is stored for
- * dedupe/aggregates only, NEVER rendered (spec §6 copier PII).
- */
-export function parseToobitCopiers(raw: unknown, ctx: ParseCtx): ParsedHistoryRow[] {
-  return parseToobitCopiersV1(raw, ctx)
-}
-
 export function parseToobitHistory(
   raw: unknown,
   kind: HistoryKind,

@@ -78,7 +78,7 @@ describe('Telegram /stats public ranking authority', () => {
     const payload = JSON.parse(String(fetchMock.mock.calls[0][1]?.body)) as { chat_id: number }
     expect(payload.chat_id).toBe(99)
     expect(sentText()).toContain('Ranked Traders: 2')
-    expect(sentText()).toContain('Active Exchanges: 2')
+    expect(sentText()).toContain('Exchange Leaderboards: 2')
   })
 
   it('lists the active exchanges of a board larger than one 1,000-row page', async () => {
@@ -90,7 +90,7 @@ describe('Telegram /stats public ranking authority', () => {
     await handleTelegramUpdate(statsUpdate())
 
     expect(sentText()).toContain(`Ranked Traders: ${(4_100).toLocaleString()}`)
-    expect(sentText()).toContain('Active Exchanges: 2')
+    expect(sentText()).toContain('Exchange Leaderboards: 2')
   })
 
   it('does not turn a failed published cohort into a numeric zero', async () => {
@@ -113,7 +113,7 @@ describe('Telegram /stats public ranking authority', () => {
     await handleTelegramUpdate(statsUpdate())
 
     expect(sentText()).toContain('Ranked Traders: 1')
-    expect(sentText()).toContain('Active Exchanges: Unknown (published cohort unavailable)')
+    expect(sentText()).toContain('Exchange Leaderboards: Unknown (published cohort unavailable)')
     expect(sentText()).not.toContain('untrusted_alias')
   })
 
@@ -130,6 +130,6 @@ describe('Telegram /stats public ranking authority', () => {
     }
     // The source whose rows are all idle is not an active exchange.
     expect(sentText()).toContain('Ranked Traders: 2')
-    expect(sentText()).toContain('Active Exchanges: 2')
+    expect(sentText()).toContain('Exchange Leaderboards: 2')
   })
 })

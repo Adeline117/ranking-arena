@@ -15,7 +15,6 @@ describe('buildPlatformHealth', () => {
         { source: 'active_without_snapshot', latest: null },
         { source: 'okx_web3_solana', latest: '2026-07-18T04:00:00.000Z' },
       ],
-      logs: [],
     })
 
     expect(result.map((row) => row.platform)).toEqual([
@@ -33,18 +32,14 @@ describe('buildPlatformHealth', () => {
     expect(result.some((row) => row.platform === 'okx_web3')).toBe(false)
   })
 
-  it('aggregates matching logs without merging source identities', () => {
+  it('maps one registry row per source without a frozen log average', () => {
     const result = buildPlatformHealth({
       now,
       freshnessRows: [{ source: 'bybit', latest: '2026-07-18T10:00:00.000Z' }],
-      logs: [
-        { job_name: 'fetch-bybit-7d', records_processed: 10 },
-        { job_name: 'fetch-bybit-30d', records_processed: 20 },
-        { job_name: 'fetch-binance-7d', records_processed: 999 },
-      ],
       getDisplayName: (platform) => platform.toUpperCase(),
     })
 
+    // D-06 (#1224): avgCount came from pipeline_logs (no V1 writer) and is gone.
     expect(result).toEqual([
       {
         platform: 'bybit',
@@ -52,7 +47,6 @@ describe('buildPlatformHealth', () => {
         lastUpdate: '2026-07-18T10:00:00.000Z',
         ageHours: 2,
         currentCount: 0,
-        avgCount: 15,
         countRatio: null,
         status: 'healthy',
       },
@@ -76,7 +70,6 @@ describe('buildPlatformHealth', () => {
       buildPlatformHealth({
         now,
         freshnessRows,
-        logs: [],
       })
     ).toThrow()
   })
@@ -89,7 +82,6 @@ describe('buildPlatformHealth', () => {
           { source: 'clock_skew', latest: '2026-07-18T12:04:00.000Z' },
           { source: 'never_fetched', latest: null },
         ],
-        logs: [],
       })
     ).toEqual([
       expect.objectContaining({
@@ -118,7 +110,6 @@ describe('classifyPlatformHealth', () => {
       lastUpdate,
       ageHours: lastUpdate ? 2 : null,
       currentCount: 0,
-      avgCount: null,
       countRatio: null,
       status,
     }

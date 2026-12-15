@@ -5,11 +5,12 @@ const mockGetRegionQueue = jest.fn((_region: string) => ({
 
 jest.mock('../queues', () => ({
   getRegionQueue: (region: string) => mockGetRegionQueue(region),
-  INGEST_JOB: { TIER_B: 'tierb:profiles' },
+  INGEST_JOB: { TIER_B: 'tierb:profiles', DERIVE_BOARDS: 'derive:boards' },
 }))
 
 import {
   PROFILE_COVERAGE_BACKFILL_STALE_MS,
+  enqueueDeriveAfterCoverageBackfill,
   enqueueProfileCoverageBackfill,
   profileCoverageBackfillJobId,
 } from '../coverage-backfill'
@@ -66,5 +67,32 @@ describe('profile coverage backfill (#1185)', () => {
 
   it('re-crawls a member only past 36 h: below the 48 h derived bound, above any half cadence', () => {
     expect(PROFILE_COVERAGE_BACKFILL_STALE_MS).toBe(36 * 3_600_000)
+  })
+
+  it('asks for one derive per source after a backfill, at the scheduled derive priority', async () => {
+    mockQueueAdd.mockResolvedValue(undefined)
+
+    await expect(enqueueDeriveAfterCoverageBackfill(src)).resolves.toBe(true)
+
+    expect(mockQueueAdd).toHaveBeenCalledWith(
+      'derive:boards',
+      { sourceSlug: 'bitget_bots_futures' },
+      {
+        priority: 2,
+        jobId: 'derive-after-coverage-bitget_bots_futures',
+        removeOnComplete: true,
+        removeOnFail: { age: 3600 },
+      }
+    )
+  })
+
+  it('a failed derive request is logged and reported as false', async () => {
+    mockQueueAdd.mockRejectedValue(new Error('redis down'))
+
+    await expect(enqueueDeriveAfterCoverageBackfill(src)).resolves.toBe(false)
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('derive after coverage backfill enqueue failed'),
+      'redis down'
+    )
   })
 })
