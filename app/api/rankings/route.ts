@@ -106,7 +106,7 @@ const SORT_COLUMN: Record<PublicRankingSortBy, string> = {
 }
 
 const PUBLIC_RANKED_LEADERBOARD_COLUMNS =
-  'source_trader_id, handle, source, source_type, roi, pnl, win_rate, max_drawdown, trades_count, followers, copiers, arena_score, avatar_url, rank, rank_change, is_new, computed_at, profitability_score, risk_control_score, execution_score, score_completeness, trading_style, avg_holding_hours, sharpe_ratio, sortino_ratio, calmar_ratio, profit_factor, trader_type, is_outlier, metrics_estimated, season_id'
+  'source_trader_id, handle, source, source_type, roi, pnl, win_rate, max_drawdown, trades_count, followers, copiers, arena_score, avatar_url, rank, rank_change, is_new, computed_at, profitability_score, risk_control_score, execution_score, score_completeness, trading_style, avg_holding_hours, sharpe_ratio, sortino_ratio, calmar_ratio, profit_factor, trader_type, is_outlier, metrics_estimated, season_id, data_as_of'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -244,6 +244,9 @@ function mapPublicRankedRow(
     updated_at: freshness?.updated_at ?? null,
     is_stale: freshness?.is_stale ?? true,
     computed_at: typeof row.computed_at === 'string' ? row.computed_at : null,
+    // The row's own data time (public view column 42, 20261215015225). The
+    // source watermark above stays what it was; this is never substituted for it.
+    data_as_of: typeof row.data_as_of === 'string' ? row.data_as_of : null,
     profitability_score: nullableFiniteNumber(row.profitability_score),
     risk_control_score: nullableFiniteNumber(row.risk_control_score),
     execution_score: nullableFiniteNumber(row.execution_score),

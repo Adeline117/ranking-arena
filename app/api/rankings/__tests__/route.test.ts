@@ -134,6 +134,7 @@ function publicRankedRow(overrides: Record<string, unknown> = {}) {
     rank_change: 2,
     is_new: false,
     computed_at: nowIso(-60_000),
+    data_as_of: nowIso(-26 * 3_600_000),
     profitability_score: 90,
     risk_control_score: 82,
     execution_score: 77,
@@ -253,6 +254,11 @@ describe('GET /api/rankings public-ranked cohort', () => {
         is_stale: false,
       })
     )
+    // #1199: the row's own data time is passed through as its own field and
+    // never replaces the source watermark.
+    const [firstRow] = data.traders as Array<Record<string, string>>
+    expect(Date.parse(firstRow.data_as_of)).toBeLessThan(Date.parse(firstRow.updated_at))
+    expect(rankingQuery.select).toHaveBeenCalledWith(expect.stringContaining('data_as_of'))
   })
 
   it('outputs the published Sortino ratio, keeps a missing one null, and never sorts by it (#953)', async () => {
