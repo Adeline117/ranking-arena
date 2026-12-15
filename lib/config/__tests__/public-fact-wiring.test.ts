@@ -14,7 +14,6 @@ describe('public product fact wiring', () => {
     expect(about).toContain('productFacts.rankedTraderCount')
     expect(about).toContain('productFacts.sourceBoardCount')
     expect(about).not.toContain("value: t('aboutStatTraders')")
-    expect(about).not.toContain("value: t('aboutStatExchanges')")
   })
 
   it('keeps public methodology weights bound to the scoring implementation', () => {

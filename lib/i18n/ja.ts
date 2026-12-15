@@ -2902,8 +2902,6 @@ const ja = {
   aboutStatsTitle: 'Arenaの数字',
   aboutStatTraders: '9.6K+',
   aboutStatTradersLabel: '追跡トレーダー数',
-  aboutStatExchanges: '20+',
-  aboutStatExchangesLabel: '対応取引所',
   aboutContactTitle: 'お問い合わせ',
   aboutContactDesc:
     'ご質問やフィードバックがありましたら、ArenaのDMまたはメールでお問い合わせください。',
