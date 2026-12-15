@@ -735,6 +735,23 @@ export function ageMinutes(updatedAt, nowIso) {
   return (now - then) / 60_000
 }
 
+/**
+ * The time a published row's numbers date from (#1199). `data_as_of` is the
+ * row's own data time, written by the scoring worker: on a derived board, or
+ * where a metric comes from a profile capture, it is older than `updated_at`,
+ * which is only the source's board watermark and is the same for every row.
+ * A row without a readable `data_as_of` (written before the worker recorded
+ * it, or an API that does not return it yet) falls back to `updated_at`, and
+ * the basis says which one was used so an age is never read as more exact
+ * than it is.
+ */
+export function publishedRowTime(row) {
+  const own = typeof row?.data_as_of === 'string' ? row.data_as_of : null
+  if (own !== null && Number.isFinite(Date.parse(own))) return { at: own, basis: 'row' }
+  const source = typeof row?.updated_at === 'string' ? row.updated_at : null
+  return { at: source, basis: source === null ? 'unknown' : 'source' }
+}
+
 /** The same age rounded to 0.1 h, for display. */
 export function ageHours(updatedAt, nowIso) {
   const then = Date.parse(updatedAt ?? '')

@@ -61,6 +61,7 @@ import {
   classifyTrader,
   executionOrder,
   lookbackHoursFor,
+  publishedRowTime,
   recentRange,
   renderMarkdown,
   sampleTraders,
@@ -352,6 +353,8 @@ interface PublishedTrader {
   win_rate: number | null
   max_drawdown: number | null
   updated_at: string | null
+  /** The row's own data time (#1199); absent until the API returns it. */
+  data_as_of?: string | null
 }
 
 /**
@@ -669,18 +672,21 @@ async function main(): Promise<void> {
     }
     const alignment = alignBoards(published, board.rows)
     resultsByCombo[index] = alignment.pairs.map((pair) => {
+      const rowTime = publishedRowTime(pair.published)
       return {
         trader_key: pair.published.trader_key,
         board_position: pair.published.board_position,
         rank: pair.published.rank,
-        age_hours: ageHours(pair.published.updated_at, board.readAt),
+        age_hours: ageHours(rowTime.at, board.readAt),
+        age_basis: rowTime.basis,
         updated_at: pair.published.updated_at,
+        data_as_of: pair.published.data_as_of ?? null,
         exchange_read_at: board.readAt,
         // The age limit is compared on exact minutes, not the rounded hours.
         fields: classifyBoardTrader(
           pair.published,
           pair.exchange,
-          ageMinutes(pair.published.updated_at, board.readAt)
+          ageMinutes(rowTime.at, board.readAt)
         ),
       }
     })
@@ -755,7 +761,8 @@ async function main(): Promise<void> {
           })
           continue
         }
-        const age = ageHours(trader.updated_at, scrapedAt)
+        const rowTime = publishedRowTime(trader)
+        const age = ageHours(rowTime.at, scrapedAt)
         const seriesRange = (metric: string) =>
           recentRange(
             profiles
@@ -767,7 +774,9 @@ async function main(): Promise<void> {
         resultsByCombo[index].push({
           ...base,
           age_hours: age,
+          age_basis: rowTime.basis,
           updated_at: trader.updated_at,
+          data_as_of: trader.data_as_of ?? null,
           exchange_read_at: scrapedAt,
           exchange_series_range: histories,
           fields: classifyTrader(trader, stats, histories),

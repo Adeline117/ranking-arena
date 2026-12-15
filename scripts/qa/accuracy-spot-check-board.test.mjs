@@ -7,6 +7,7 @@ import {
   WINDOWS,
   ageHours,
   ageMinutes,
+  publishedRowTime,
   alignBoards,
   boardCaptureFacts,
   boardMembership,
@@ -684,4 +685,25 @@ test('without a board-mode source the markdown is unchanged: no mode headings', 
   assert.doesNotMatch(markdown, /逐人详情比对|整榜比对/)
   assert.doesNotMatch(markdown, /模式/)
   assert.ok(markdown.startsWith('| 来源 | 周期 | 抽样 |'))
+})
+
+test('the age of a published row is taken from its own data time when it has one (#1199)', () => {
+  const read = '2026-12-15T10:00:00.000Z'
+  const board = '2026-12-15T07:03:21.549Z'
+  // A derived-board row: the board watermark says 3 h, the data is 26 h old.
+  const derived = { updated_at: board, data_as_of: '2026-12-14T08:00:00.000Z' }
+  assert.deepEqual(publishedRowTime(derived), { at: '2026-12-14T08:00:00.000Z', basis: 'row' })
+  assert.equal(ageHours(publishedRowTime(derived).at, read), 26)
+  // No own time yet, or an unreadable one: the source watermark, and it says so.
+  assert.deepEqual(publishedRowTime({ updated_at: board }), { at: board, basis: 'source' })
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: null }), {
+    at: board,
+    basis: 'source',
+  })
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: 'not a time' }), {
+    at: board,
+    basis: 'source',
+  })
+  assert.deepEqual(publishedRowTime({}), { at: null, basis: 'unknown' })
+  assert.equal(ageHours(publishedRowTime({}).at, read), null)
 })
