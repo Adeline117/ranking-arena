@@ -266,6 +266,7 @@ describe('getSourceCapabilities', () => {
         timeframesDerived: [30, 90],
         metrics: [],
         surfaces: {},
+        publicSource: 'mexc',
       },
     })
     const caps = await getSourceCapabilities(supabase)
@@ -280,6 +281,9 @@ describe('getSourceCapabilities', () => {
     })
     expect(caps.mexc_futures.derivedBoardNote).toBe(true)
     expect(caps.mexc_futures.copierDepth).toBe('none') // unknown depth collapses safely
+    // #1291: the public name rows carry; absent before the migration, never guessed.
+    expect(caps.mexc_futures.publicSource).toBe('mexc')
+    expect(caps.bitget_bots.publicSource).toBeNull()
   })
 
   it('returns {} on error', async () => {
