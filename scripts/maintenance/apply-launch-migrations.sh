@@ -1181,6 +1181,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # contract, and the scoring/website release of #1073 (the basis label).
 # Drops no constraint, takes no lock on public.leaderboard_ranks, adds no
 # trigger, touches nothing 192134 guards and leaves bitfinex in shadow.
+# 20261214214314 fixes both search RPCs (#1160): they failed in production on
+# every call (similarity() is in the extensions schema, off their search_path)
+# and read the frozen trader_sources. They now read the new materialized view
+# public.search_published_identities (published identities, trigram indexed,
+# refreshed every two hours at :25 by pg_cron). Signatures unchanged;
+# preflight pins both current bodies.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1296,6 +1302,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214213117_weekly_leaders_from_published_ranks.sql
   20261214205040_promote_bitget_bots_window_rank_serving.sql
   20261214003134_promote_gtrade_rank_serving.sql
+  20261214214314_search_reads_published_identities.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
