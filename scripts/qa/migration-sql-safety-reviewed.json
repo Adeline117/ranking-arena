@@ -68,5 +68,12 @@
     "review": "Reviewed 2026-12-13 by the author for the PR (#1067, owner decision 2026-12-05 on #719: Bitget bots rank on 7D and 30D): the one DROP CONSTRAINT removes sources_active_bitget_bots_canonical_board_contract on arena.sources, which the same transaction immediately re-adds under the same name and validates. The new definition is the 20261111134210 definition with one change: timeframes_derived may be {} or {7} instead of {} only; every other pinned field is identical. Preflight requires the two canonical bots sources; postflight requires the constraint validated; the PG17 proof installs the old constraint verbatim, shows {7} refused before and {} / {7} accepted and {90}, {30}, {7,90}, {7,30} refused after.",
     "rule": "drop",
     "sha256": "3febd661804c2dc7dd177a1900b439a97a31c4f96898d04e468869821ca7c565"
+  },
+  {
+    "count": 3,
+    "path": "supabase/migrations/20261214205040_promote_bitget_bots_window_rank_serving.sql",
+    "review": "Reviewed 2026-12-14 by the author for the PR (#1137; owner decisions on #719, 2026-11-30 and 2026-12-05: Bitget bots rank on the same board in 7D and 30D only). One DROP CONSTRAINT removes leaderboard_ranks_block_cumulative_bitget_bot_authority on the leaderboard_ranks parent (dropping the inherited partition copies); the same transaction adds and validates leaderboard_ranks_block_bitget_bot_outside_windows, which still refuses both bot sources in every season except 7D and 30D. The other two matches are ON COMMIT DROP on session-local temporary tables (the serving-continuity snapshot and the function catalog rows compared after the rewrite). PG17 proof: a 90D or other-season bot rank row is refused after the migration, 7D and 30D accepted; the rollback restores the original guard definition and comment byte for byte.",
+    "rule": "drop",
+    "sha256": "d7abe67c260f221c2de91ff5b4e06182f9f1a2f370c82c9d93bba72edde9d722"
   }
 ]
