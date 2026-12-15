@@ -29,8 +29,17 @@ export default function FeedbackWidget() {
   // (both anchored ~16-20px from the bottom) and gets covered (U9-5). Same
   // fabPages detection as ScrollToTop. Stack this ABOVE the reserved ScrollToTop
   // slot so all three widgets are legible regardless of scroll state.
-  const hasFab = isFloatingActionRoute(pathname)
-  const suppressed = isFeedbackSuppressedRoute(pathname)
+  // #937: this widget hydrates late (deferred chunk). When a page redirects on
+  // the client before it has hydrated (signed-out /settings -> /login), the
+  // route read here is already the new one while the server HTML was rendered
+  // for the old one; deciding "render or not" from it made React throw a
+  // hydration error (#418) and rebuild the boundary. So the server render and
+  // the first client render are the same on every route (a launcher that is
+  // not visible yet), and the route is only consulted once mounted.
+  const [hydrated, setHydrated] = useState(false)
+  useEffect(() => setHydrated(true), [])
+  const hasFab = hydrated && isFloatingActionRoute(pathname)
+  const suppressed = hydrated && isFeedbackSuppressedRoute(pathname)
 
   // Phones: the launcher floats over table number columns and post action
   // bars. Tuck it away while the reader scrolls down through content and bring
@@ -181,6 +190,7 @@ export default function FeedbackWidget() {
             ? 'calc(var(--mobile-nav-height, 60px) + var(--safe-area-inset-bottom, 0px) + 152px + var(--transient-bottom-bar, 0px) + var(--page-bottom-overlay-offset, 0px))'
             : 'calc(var(--mobile-nav-height, 60px) + var(--safe-area-inset-bottom, 0px) + 72px + var(--transient-bottom-bar, 0px) + var(--page-bottom-overlay-offset, 0px))',
           right: 16,
+          visibility: hydrated ? undefined : 'hidden',
           width: 44,
           height: 44,
           borderRadius: tokens.radius.full,
