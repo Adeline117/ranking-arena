@@ -792,3 +792,59 @@ describe('group detail viewer and resource ownership', () => {
     expect(global.fetch).not.toHaveBeenCalled()
   })
 })
+
+describe('a group that does not exist (#1248)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    __resetViewerScopeForTests()
+    const scope = synchronizeViewerScope(true, ACTOR_A)
+    currentAuth = authFor(ACTOR_A, scope.sessionGeneration)
+    mockUseAuthSession.mockImplementation(() => currentAuth)
+    mockSearchParamsGet.mockReturnValue(null)
+    mockPosts = []
+    mockLoadPosts.mockResolvedValue(undefined)
+    queryRequests = []
+    rpcResolver = () => ({ data: [], error: null })
+    installSupabaseBuilder()
+  })
+
+  it('shows the not-found view, not a failed-operation error', async () => {
+    queryResolver = (request) =>
+      request.table === 'groups' && request.terminal === 'maybeSingle'
+        ? { data: null, error: null }
+        : defaultQuery(request)
+    const params = deferred<{ id: string }>()
+    render(<GroupDetailPage params={params.promise} />)
+    await resolveParams(params, GROUP_1)
+
+    expect(await screen.findByRole('heading', { name: 'groupNotFoundTitle' })).toBeInTheDocument()
+    expect(screen.getByText('groupNotFoundDesc')).toBeInTheDocument()
+    expect(screen.queryByText(/^error:/)).not.toBeInTheDocument()
+  })
+
+  it('treats a malformed id the same way', async () => {
+    queryResolver = (request) =>
+      request.table === 'groups' && request.terminal === 'maybeSingle'
+        ? { data: null, error: { code: '22P02', message: 'invalid input syntax for type uuid' } }
+        : defaultQuery(request)
+    const params = deferred<{ id: string }>()
+    render(<GroupDetailPage params={params.promise} />)
+    await resolveParams(params, GROUP_1)
+
+    expect(await screen.findByRole('heading', { name: 'groupNotFoundTitle' })).toBeInTheDocument()
+    expect(screen.queryByText(/^error:/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the error wording for a load that actually failed', async () => {
+    queryResolver = (request) =>
+      request.table === 'groups' && request.terminal === 'maybeSingle'
+        ? { data: null, error: { code: '57014', message: 'canceling statement due to timeout' } }
+        : defaultQuery(request)
+    const params = deferred<{ id: string }>()
+    render(<GroupDetailPage params={params.promise} />)
+    await resolveParams(params, GROUP_1)
+
+    expect(await screen.findByText('error: loadFailed')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'groupNotFoundTitle' })).not.toBeInTheDocument()
+  })
+})

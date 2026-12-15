@@ -38,6 +38,7 @@ import {
   parseMembershipAck,
 } from './membership-client'
 import { buildGroupLoginHref } from './login-intent'
+import GroupNotFound from './not-found'
 import {
   advanceGroupDetailResourceScope,
   canonicalGroupDetailId,
@@ -983,6 +984,18 @@ function GroupDetailScopedPage({
               <PostSkeleton key={i} />
             ))}
           </Box>
+        </Box>
+      </PageWrapper>
+    )
+  }
+
+  // The group does not exist (or the id is malformed): that is not a failed
+  // operation, so it gets the not-found view rather than a red error (#1248).
+  if (!error ? !group : error === t('groupNotFound')) {
+    return (
+      <PageWrapper>
+        <Box as="main">
+          <GroupNotFound />
         </Box>
       </PageWrapper>
     )
