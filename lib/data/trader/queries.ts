@@ -5,12 +5,11 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  applyPublicCohortFilters,
   excludeIdleWindowRows,
   PUBLIC_COHORT_MAX_COMPUTED_AGE_MS,
   PUBLIC_COHORT_MIN_ARENA_SCORE_EXCLUSIVE,
-  rankedRowsOnly,
   publicLookupRows,
+  publicListCohort,
 } from '@/lib/rankings/public-cohort'
 import type {
   UnifiedTrader,
@@ -251,8 +250,9 @@ export async function getLeaderboard(
     query = query.eq(LR.source, platform)
   }
 
-  // One cohort for every public reader (score floor, ROI bound, 48h window).
-  query = applyPublicCohortFilters(query)
+  // One cohort for every public reader (ranked rows; score floor, ROI bound,
+  // 48h window).
+  query = publicListCohort(query)
   // Lists hide idle-window rows by default (see excludeIdleWindowRows).
   query = excludeIdleWindowRows(query)
   // A caller may narrow further, but never widen past the shared floor.
@@ -881,7 +881,9 @@ export async function nominatePublicCohortByName(
   if (text.length < 2) return []
   const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
   try {
-    let query = rankedRowsOnly(
+    // LOOKUP by name: site search must find a trader on either rank board;
+    // the rows are identities, the rank order below only picks candidates.
+    let query = publicLookupRows(
       supabase
         .from(PUBLIC_RANKED_LEADERBOARD as never)
         .select('source,source_trader_id,handle,avatar_url')
