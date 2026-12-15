@@ -1142,6 +1142,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # Byte-identical output (PG17 proof, plan asserted with ANALYZE); its
 # preflight pins the 20261214024656 body (3194ff9b). None of the earlier
 # bodies may be replayed after it. No table, index, trigger or caller changes.
+# 20261214210352 moves the refresh-mv-source-capabilities pg_cron job from
+# hourly at :17 to every six hours at :37 of 01/07/13/19 UTC (#1122: ~605 MiB
+# of physical reads per run for a 32 kB view whose reader tolerates staleness).
+# Same job name and command; it refuses unless the job is exactly as
+# 20261117204557 left it. No view, function, table or grant changes.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1253,6 +1258,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261213001647_publication_score_rows_copier_carry_guarded.sql
   20261214024656_publication_score_rows_derived_proof_native_gate.sql
   20261214033129_publication_score_rows_derived_proof_lateral_order.sql
+  20261214210352_source_capabilities_refresh_six_hourly.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
