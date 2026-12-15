@@ -30,9 +30,24 @@
 --   UPDATE trigger on arena.sources only rejects status / fetch_region changes
 --   inside a guarded Tier-A write, which this is not.
 --
+-- Expect at apply time (review of #1251), neither is a fault:
+--   * The freshness sentinel alerts at 2 x cadence_tier_a and reads this
+--     column directly every 30 minutes, so the threshold drops from 10 hours
+--     to 4 the moment this commits, while the scheduler follows at its next
+--     hourly reconcile. A listed source whose last passed board is already
+--     older than 4 hours is reported stale until its first capture on the new
+--     interval (bitget_cfd pages in real time). Apply shortly after these
+--     sources' boards were captured, or expect those alerts for up to an hour.
+--   * On an interval change the scheduler re-seeds the repeat job, so the ten
+--     captures are enqueued together at the first reconcile and then fall due
+--     at the same moment every 2 hours. The fast lane runs 3 at a time and the
+--     pace gate is per source: okx_futures / okx_spot and blofin_futures /
+--     blofin_spot can hit the same host in the same round.
+--
 -- After applying (#1230): for 24 hours watch the worker restart count and the
 --   growth of the current leaderboard_entries partition; roll back on anything
---   unusual.
+--   unusual. A replay accepts a row already at '2 hours', so the rollback also
+--   moves a source that was at 2 hours before this migration back to 5.
 -- Rollback: scripts/maintenance/rollbacks/20261215020055_small_board_tier_a_cadence_two_hours.rollback.sql
 --
 -- Generated only; not applied to any environment.
