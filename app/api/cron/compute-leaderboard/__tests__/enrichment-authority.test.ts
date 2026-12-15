@@ -7,7 +7,7 @@ import { join } from 'node:path'
 
 const leaderboardDir = join(process.cwd(), 'app/api/cron/compute-leaderboard')
 const route = readFileSync(join(leaderboardDir, 'route.ts'), 'utf8')
-const helpers = readFileSync(join(leaderboardDir, 'helpers.ts'), 'utf8')
+const helpers = readFileSync(join(process.cwd(), 'lib/rankings/publication/helpers.ts'), 'utf8')
 const productionSources = readdirSync(leaderboardDir, { withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
   .map((entry) => readFileSync(join(leaderboardDir, entry.name), 'utf8'))
