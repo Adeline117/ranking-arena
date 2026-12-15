@@ -269,9 +269,10 @@ export async function POST(request: NextRequest) {
     const walletEmail = `${walletAddress}@wallet.arena`
     let walletAccount: WalletProfile | null = null
     if (!walletProfile) {
-      // A wallet-only account created earlier for this exact address (its
-      // wallet was later unlinked) is the same person's own account: signing
-      // in to it again never duplicates anything.
+      // A wallet-only account already created for this exact address whose
+      // profile is not (yet) bound — e.g. an earlier attempt that failed after
+      // createUser but before binding — is the same person's own account:
+      // signing in to it never duplicates anything, so no confirmation.
       const lookup = await findProfileByWalletEmail(supabase, walletEmail)
       if (lookup.failed) {
         return NextResponse.json({ error: 'Verification service unavailable' }, { status: 503 })
