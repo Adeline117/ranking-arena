@@ -13,6 +13,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/database.types'
+import { publicCountCohort } from '@/lib/rankings/public-cohort'
 
 const PUBLIC_RANKED_LEADERBOARD = 'public_ranked_leaderboard'
 /** Count requests in flight at once; a season serves a few dozen sources. */
@@ -52,12 +53,12 @@ export async function countPublicRankedTradersBySource(
   }
 
   const nonIdleCount = (source?: string) => {
-    const query = supabase
-      .from(PUBLIC_RANKED_LEADERBOARD)
-      .select('source_trader_id', { count: 'exact', head: true })
-      .eq('season_id', seasonId)
-      .not('rank', 'is', null)
-      .eq('idle_window', false)
+    const query = publicCountCohort(
+      supabase
+        .from(PUBLIC_RANKED_LEADERBOARD)
+        .select('source_trader_id', { count: 'exact', head: true })
+        .eq('season_id', seasonId)
+    )
     return source === undefined ? query : query.eq('source', source)
   }
 
