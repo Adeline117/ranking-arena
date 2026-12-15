@@ -426,7 +426,6 @@ database、cache、provider 或 network 工作前结束。这只是 source-only 
 | `/api/admin/stats`                | GET      | 系统统计                                                                                                                                                                                                                                                                                          | 管理员              |
 | `/api/admin/data-freshness`       | GET      | registry + serving board + `source_as_of` 权威新鲜度（只读、不发告警）                                                                                                                                                                                                                            | 管理员 / Cron Token |
 | `/api/admin/sync-subscription`    | POST     | V1 direct billing-reconciliation hold；保留 service CRON、`x-admin-token`、allowlisted admin JWT 鉴权；无效认证 `401`，认证通过固定 `410 BILLING_RECONCILIATION_NOT_PUBLISHED`，三层 `no-store`；不解析 endpoint query、不限流、不执行 endpoint-specific Stripe/Supabase/logger/DB reconciliation | 管理员 / Cron Token |
-| `/api/monitoring/freshness`       | GET      | 已退役旧 contract；认证后返回 410 与 successor link                                                                                                                                                                                                                                               | 管理员 / Cron Token |
 
 固定、非环境的 `V1_BILLING_RECONCILIATION_PUBLISHED=false` 只封存
 `POST /api/admin/sync-subscription` 这个直接管理员 command。它先由既有
