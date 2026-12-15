@@ -181,7 +181,7 @@ API 和展示/新链接传播：`GET`/`POST /api/referral` 与 `POST /api/referr
 | 路由                            | 方法                | 描述                                                                                                       | 认证     |
 | ------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- | -------- |
 | `/api/posts`                    | GET/POST            | 帖子列表/发帖                                                                                              | POST: 是 |
-| `/api/posts/[id]`               | GET/PUT/DELETE      | 获取、编辑或删除帖子                                                                                       | 写入: 是 |
+| `/api/posts/[id]`               | GET                 | 获取帖子详情（编辑走 `/edit`，删除走 `/delete`）                                                           | 否       |
 | `/api/posts/[id]/edit`          | PUT                 | 编辑帖子                                                                                                   | 是       |
 | `/api/posts/[id]/delete`        | DELETE              | 删除帖子                                                                                                   | 是       |
 | `/api/posts/[id]/like`          | POST                | 点赞帖子                                                                                                   | 是       |
