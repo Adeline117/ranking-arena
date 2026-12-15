@@ -54,7 +54,9 @@ export type ModerationExpiryResult = {
   mutesCleared: number
 }
 
-export const MODERATION_EXPIRY_BATCH = 500
+// Candidate ids go into `.in()` filters in the request URL; 100 uuids keep
+// it far below proxy URL limits (HTTP 414).
+export const MODERATION_EXPIRY_BATCH = 100
 
 export async function expireModerationState(
   deps: ModerationExpiryDeps
