@@ -181,7 +181,7 @@ API 和展示/新链接传播：`GET`/`POST /api/referral` 与 `POST /api/referr
 | 路由                            | 方法                | 描述                                                                                                       | 认证     |
 | ------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- | -------- |
 | `/api/posts`                    | GET/POST            | 帖子列表/发帖                                                                                              | POST: 是 |
-| `/api/posts/[id]`               | GET/PUT/DELETE      | 获取、编辑或删除帖子                                                                                       | 写入: 是 |
+| `/api/posts/[id]`               | GET                 | 获取帖子详情（编辑走 `/edit`，删除走 `/delete`）                                                           | 否       |
 | `/api/posts/[id]/edit`          | PUT                 | 编辑帖子                                                                                                   | 是       |
 | `/api/posts/[id]/delete`        | DELETE              | 删除帖子                                                                                                   | 是       |
 | `/api/posts/[id]/like`          | POST                | 点赞帖子                                                                                                   | 是       |
@@ -437,22 +437,23 @@ query、rate limit、endpoint-specific Supabase/Stripe/logger/DB 工作。该源
 
 ## 11. 工具与其他
 
-| 路由                          | 方法                | 描述                                                                                                                                                                                | 认证       |
-| ----------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `/api/health`                 | GET                 | 公开健康检查；只报告 API、数据库、Redis 与排名 freshness，源码不探测 VPS scraper/proxy                                                                                              | 否         |
-| `/api/health/detailed`        | GET                 | 详细健康状态                                                                                                                                                                        | 否         |
-| `/api/health/heartbeat`       | GET                 | V1 source-only heartbeat-history availability hold；无效 service secret `401`，有效 secret 固定 `410 HEARTBEAT_HISTORY_NOT_PUBLISHED`；三层 `no-store`，不打开历史依赖              | Cron Token |
-| `/api/health/heartbeat`       | POST                | V1 source-only 写入 hold；无效 service secret `401`，有效 secret 固定 `410 CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不解析 body 或写入数据库                                 | Cron Token |
-| `/api/health/evaluate-report` | GET                 | V1 source-only evaluator hold；无效 service secret `401`，有效 secret 固定 `410 CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query 或执行评估工作                           | Cron Token |
-| `/api/proxy/phemex`           | GET                 | V1 legacy proxy acquisition auth-first hold；无效认证 `401`，有效认证 `410 LEGACY_PROXY_ACQUISITION_NOT_PUBLISHED`；三层 `no-store`，不解析 URL/query、不 fetch 或 log              | Cron Token |
-| `/api/hooks/post-deploy`      | GET/POST            | V1 ranking-command source hold；auth-first 401/410 `CRON_EXECUTION_NOT_PUBLISHED` 与三层 `no-store`，不读取部署参数或执行发布后评估                                                 | Cron Token |
-| `/api/export/rankings`        | GET                 | V1 direct rankings-export auth-first hold；无效 Edge service secret `401`，有效 secret 固定 `410 RANKINGS_EXPORT_NOT_PUBLISHED`；三层 `no-store`，不读 query、Redis、榜单或生成 CSV | Cron Token |
-| `/api/cdn-proxy`              | GET                 | V1 public-egress hold；固定 `410 PUBLIC_EGRESS_NOT_PUBLISHED` 与三层 `no-store`，不解析 URL 或代理文档请求                                                                          | 否         |
-| `/api/translate`              | POST                | 翻译服务                                                                                                                                                                            | 是         |
-| `/api/settings/export`        | POST                | 当前用户可移植数据导出（24 小时一次，含无密文 legacy Portfolio 数据）                                                                                                               | 是 + CSRF  |
-| `/api/saved-filters`          | GET/POST/PUT/DELETE | 查询与管理筛选条件                                                                                                                                                                  | 是         |
-| `/api/search/suggestions`     | GET                 | 搜索建议                                                                                                                                                                            | 否         |
-| `/api/portfolio/suggestions`  | GET                 | 已下线；所有 tier 固定返回 403                                                                                                                                                      | 不适用     |
+| 路由                          | 方法                | 描述                                                                                                                                                                                 | 认证       |
+| ----------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| `/api/health`                 | GET                 | 公开健康检查；只报告 API、数据库、Redis 与排名 freshness，源码不探测 VPS scraper/proxy                                                                                               | 否         |
+| `/api/health/detailed`        | GET                 | 详细健康状态（数据库、缓存、内存、后台失败计数；`?section=connectors` 读已发布来源）。D-06（#1224）起不再含读 `cron_logs` 的 `checks.cron` 与读 `pipeline_logs` 的 `pipeline_groups` | Cron Token |
+| `/api/health/pipeline`        | GET                 | 管线健康：只由 worker 写的注册表新鲜度（RPC `get_platform_freshness`）决定 `status`；D-06（#1224）起去掉 `jobs`/`stats`/`recentFailures` 等读 `pipeline_logs` 的冻结字段             | 管理员     |
+| `/api/health/heartbeat`       | GET                 | V1 source-only heartbeat-history availability hold；无效 service secret `401`，有效 secret 固定 `410 HEARTBEAT_HISTORY_NOT_PUBLISHED`；三层 `no-store`，不打开历史依赖               | Cron Token |
+| `/api/health/heartbeat`       | POST                | V1 source-only 写入 hold；无效 service secret `401`，有效 secret 固定 `410 CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不解析 body 或写入数据库                                  | Cron Token |
+| `/api/health/evaluate-report` | GET                 | V1 source-only evaluator hold；无效 service secret `401`，有效 secret 固定 `410 CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query 或执行评估工作                            | Cron Token |
+| `/api/proxy/phemex`           | GET                 | V1 legacy proxy acquisition auth-first hold；无效认证 `401`，有效认证 `410 LEGACY_PROXY_ACQUISITION_NOT_PUBLISHED`；三层 `no-store`，不解析 URL/query、不 fetch 或 log               | Cron Token |
+| `/api/hooks/post-deploy`      | GET/POST            | V1 ranking-command source hold；auth-first 401/410 `CRON_EXECUTION_NOT_PUBLISHED` 与三层 `no-store`，不读取部署参数或执行发布后评估                                                  | Cron Token |
+| `/api/export/rankings`        | GET                 | V1 direct rankings-export auth-first hold；无效 Edge service secret `401`，有效 secret 固定 `410 RANKINGS_EXPORT_NOT_PUBLISHED`；三层 `no-store`，不读 query、Redis、榜单或生成 CSV  | Cron Token |
+| `/api/cdn-proxy`              | GET                 | V1 public-egress hold；固定 `410 PUBLIC_EGRESS_NOT_PUBLISHED` 与三层 `no-store`，不解析 URL 或代理文档请求                                                                           | 否         |
+| `/api/translate`              | POST                | 翻译服务                                                                                                                                                                             | 是         |
+| `/api/settings/export`        | POST                | 当前用户可移植数据导出（24 小时一次，含无密文 legacy Portfolio 数据）                                                                                                                | 是 + CSRF  |
+| `/api/saved-filters`          | GET/POST/PUT/DELETE | 查询与管理筛选条件                                                                                                                                                                   | 是         |
+| `/api/search/suggestions`     | GET                 | 搜索建议                                                                                                                                                                             | 否         |
+| `/api/portfolio/suggestions`  | GET                 | 已下线；所有 tier 固定返回 403                                                                                                                                                       | 不适用     |
 
 人类可读 API 文档页面是 `/api-docs`；机器契约保存在仓库
 `docs/openapi.yaml`，不存在 `/api/docs` App Router endpoint。
@@ -501,9 +502,8 @@ alert delivery 或外部 scheduler 的状态。
 
 canonical 和 `/api/v1/health/heartbeat` rewrite alias 都在 rewrite 前仅作该 exact path 的 proxy
 handoff，因此两种方法都交给各自 route-owned 的认证和 hold；相邻 health 路径不在此 handoff 内。
-管理员 `GET /api/admin/monitoring/enrichment-completeness` 保留其他 enrichment 只读数据，但不再读取
-`platform_heartbeats`：为兼容既有 consumer 它返回 `heartbeats: []`，并明确返回
-`heartbeat_history: { availability: false, code: 'HEARTBEAT_HISTORY_NOT_PUBLISHED' }`，而不是把空历史显示为健康。
+原先展示心跳历史的管理员 `GET /api/admin/monitoring/enrichment-completeness` 及其面板已在 D-06（#1224）
+删除（其余数据源也都已停写）；剩余后台监控代码都不读取 `platform_heartbeats`。
 
 这些都是 source-only handler contracts：它们不停止、检查或证明已经部署的 worker、host、scheduler、
 历史 heartbeat 数据、数据库状态或外部监控的状态。

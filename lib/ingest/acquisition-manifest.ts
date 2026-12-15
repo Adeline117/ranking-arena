@@ -560,7 +560,6 @@ export type LeaderboardPartitionedNumericParserTransformation = z.infer<
 >
 export type LeaderboardPartitionedNumericParserPageBinding =
   LeaderboardPartitionedNumericParserTransformation['page_bindings'][number]
-export type LeaderboardAcquisitionSourcePageInput = z.input<typeof sourcePageInputSchema>
 
 export interface BuildLeaderboardAcquisitionManifestInput {
   source: {

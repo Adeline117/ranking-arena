@@ -254,6 +254,10 @@ async function runJob(
       const { processAvatarMirror } = await import('./ingest/processors/avatar-mirror')
       return processAvatarMirror(job)
     }
+    case INGEST_JOB.MODERATION_EXPIRY: {
+      const { processModerationExpiry } = await import('./ingest/processors/moderation-expiry')
+      return processModerationExpiry(job)
+    }
     case INGEST_JOB.MAINTENANCE: {
       const { processMaintenance } = await import('./ingest/processors/maintenance')
       return runMaintenanceWithStandby(

@@ -303,6 +303,36 @@ export function callRpc(name, args, now = new Date()) {
       },
     ]
   }
+  // The signed-in settings page loads its profile-backed sections (security,
+  // notifications, privacy) only when this RPC answers with the full contract
+  // (#1284). Shape: Functions.get_own_profile_sensitive.Returns in
+  // lib/supabase/database.types.ts; the page reads it with .maybeSingle().
+  if (name === 'get_own_profile_sensitive') {
+    return {
+      email: TEST_USER.email,
+      email_digest: 'none',
+      interests: [],
+      market_pairs: [],
+      notify_comment: true,
+      notify_follow: true,
+      notify_like: true,
+      notify_mention: true,
+      notify_message: true,
+      notify_trader_events: true,
+      onboarding_completed: true,
+      original_email: TEST_USER.email,
+      pro_expires_at: null,
+      pro_plan: null,
+      search_history: [],
+      settings_version: 1,
+      stripe_subscription_id: null,
+      totp_enabled: false,
+      utm_campaign: null,
+      utm_medium: null,
+      utm_source: null,
+      wallet_address: null,
+    }
+  }
   return []
 }
 

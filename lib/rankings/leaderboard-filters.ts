@@ -16,6 +16,7 @@
  * so `leaderboardFilterQuery` is also the canonical form a client sends.
  */
 
+import type { TradingCategory } from '@/lib/types/leaderboard'
 import { PUBLIC_COHORT_MAX_ABS_ROI } from './public-cohort'
 
 export const LEADERBOARD_PRESET_IDS = [
@@ -86,9 +87,18 @@ export function isLeaderboardGrade(value: unknown): value is LeaderboardGrade {
   return typeof value === 'string' && (LEADERBOARD_GRADES as readonly string[]).includes(value)
 }
 
+/**
+ * On-chain venues are `web3` in the `source_type` column and in UI state, and
+ * `onchain` in API parameters and URLs. These two functions are the only place
+ * that translates between the spellings.
+ */
 export function toLeaderboardSourceType(value: string): LeaderboardSourceType | null {
   if (value === 'futures' || value === 'spot' || value === 'web3') return value
   return value === 'onchain' ? 'web3' : null
+}
+
+export function toApiCategory(sourceType: LeaderboardSourceType): TradingCategory {
+  return sourceType === 'web3' ? 'onchain' : sourceType
 }
 
 /**

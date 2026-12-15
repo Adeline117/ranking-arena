@@ -30,15 +30,6 @@ export type SourceStatus = 'active' | 'inactive' | 'blocked_pending_vps' | 'drop
 /** Append-only history kinds (incremental cursor ingestion, spec §2.3). */
 export type HistoryKind = 'position_history' | 'orders' | 'transfers' | 'copiers'
 
-/** Tier-C lazy-fetch surfaces (spec §2.4). */
-export type ProfileSurface =
-  | 'profile'
-  | 'positions'
-  | 'position_history'
-  | 'orders'
-  | 'transfers'
-  | 'copiers'
-
 /** A row of arena.sources — the single source of per-source config. */
 export interface SourceRow {
   id: number
@@ -458,27 +449,3 @@ export type ExpectedMetric =
  *      (arena.sources.meta.expected_metrics, synced by the worker reconcile).
  */
 export type ExpectedMetrics = readonly ExpectedMetric[]
-
-// ── Helpers ──
-
-/** Map a source TF label to canonical via the per-source map (spec §12.4).
- *  Returns null for labels we deliberately ignore (e.g. LBank 14D). */
-export function mapTimeframeLabel(
-  label: string,
-  ctx: Pick<ParseCtx, 'tfLabelMap'>
-): Timeframe | null {
-  if (Object.prototype.hasOwnProperty.call(ctx.tfLabelMap, label)) {
-    const v = ctx.tfLabelMap[label]
-    return v === null ? null : (v as Timeframe)
-  }
-  // Default labels shared by most sources
-  const defaults: Record<string, Timeframe> = {
-    '7D': 7,
-    '7d': 7,
-    '30D': 30,
-    '30d': 30,
-    '90D': 90,
-    '90d': 90,
-  }
-  return defaults[label] ?? null
-}

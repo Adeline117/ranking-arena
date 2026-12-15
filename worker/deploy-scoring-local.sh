@@ -245,3 +245,36 @@ fi
 ln -sfn "$RELEASE_DIR" "$CURRENT_LINK"
 "$PM2_BIN" save >/dev/null 2>&1 || echo '[scoring-deploy] warning: pm2 save failed' >&2
 echo "[scoring-deploy] ✓ arena-worker running $TARGET_SHA (heartbeat committed)"
+
+# Retention (#1217): keep this release and the one it replaced (the rollback
+# target); remove every other release this script made. Before this, each
+# deploy left its 1-2 GiB directory behind for good and the host ran out of
+# the room the ingest deploy gate requires. A directory is removed only when
+# it sits directly under the release root, is named by a 40-hex commit, is a
+# real directory and carries the built worker artifact. Its scoring logs are
+# moved to <release root>/logs/<sha> first; a release whose logs cannot be
+# kept is left in place. A cleanup problem never fails a successful deploy.
+prune_superseded_releases() {
+  local candidate name
+  for candidate in "$RELEASE_ROOT"/*; do
+    name="${candidate##*/}"
+    [[ "$name" =~ ^[0-9a-f]{40}$ ]] || continue
+    [ "$candidate" != "$RELEASE_DIR" ] || continue
+    [ "$candidate" != "$PREVIOUS_RELEASE" ] || continue
+    [ -d "$candidate" ] && [ ! -L "$candidate" ] || continue
+    [ -f "$candidate/worker/dist/scoring-worker.mjs" ] || continue
+    if [ -d "$candidate/worker/logs" ] && [ ! -L "$candidate/worker/logs" ]; then
+      if [ -e "$RELEASE_ROOT/logs/$name" ] || ! mkdir -p "$RELEASE_ROOT/logs" || \
+         ! mv "$candidate/worker/logs" "$RELEASE_ROOT/logs/$name"; then
+        echo "[scoring-deploy] warning: logs of $name could not be archived; release kept" >&2
+        continue
+      fi
+    fi
+    if rm -rf "$candidate"; then
+      echo "[scoring-deploy] removed superseded release $name (logs: $RELEASE_ROOT/logs/$name)"
+    else
+      echo "[scoring-deploy] warning: superseded release $name could not be removed" >&2
+    fi
+  done
+}
+prune_superseded_releases || echo '[scoring-deploy] warning: release cleanup did not finish' >&2

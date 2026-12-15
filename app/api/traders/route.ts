@@ -615,8 +615,7 @@ async function fetchPublicRankedCohort(
 
   // Category filter: map frontend category to source_type in DB
   if (categoryFilter && !exchangeFilter) {
-    const sourceType = categoryFilter === 'onchain' ? 'web3' : categoryFilter
-    query = query.eq('source_type', sourceType)
+    query = query.eq('source_type', toLeaderboardSourceType(categoryFilter) ?? categoryFilter)
   }
 
   // Cursor-based pagination keys on `rank`, which is a total order derived from
@@ -687,7 +686,7 @@ async function buildPublicTradersResponse(
   const totalCountIsExact = false
 
   const categorySourceType =
-    categoryFilter === 'onchain' ? 'web3' : categoryFilter === 'spot' ? 'spot' : 'futures'
+    (categoryFilter ? toLeaderboardSourceType(categoryFilter) : null) ?? 'futures'
 
   // Verified-data set (A1): traders with an active read-only API-key
   // authorization → ✓ Verified badge (vs scraped "Tracked"). Cached, O(1) lookup.

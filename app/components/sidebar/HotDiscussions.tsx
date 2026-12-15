@@ -375,7 +375,6 @@ export default function HotDiscussions({ limit = 8 }: { limit?: number }) {
                       color: post.translated
                         ? 'var(--color-translated)'
                         : 'var(--color-text-secondary)',
-                      opacity: post.translated ? 0.8 : 1,
                       lineHeight: tokens.typography.lineHeight.snug,
                       margin: 0,
                       display: '-webkit-box',

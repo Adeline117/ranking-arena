@@ -34,6 +34,7 @@ import { ARENA_BOT_AUTHOR_ID } from '@/lib/data/arena-bot-publication-policy'
 import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-counts'
 import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 import { publicCountCohort } from '@/lib/rankings/public-cohort'
+import { isBanned } from '@/lib/moderation/ban-state'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -98,11 +99,15 @@ function asPublicSitemapTrader(row: unknown): PublicSitemapTrader | null {
 }
 
 export function isSitemapProfileActive(profile: SitemapProfileState, now = Date.now()): boolean {
-  if (profile.deleted_at || profile.banned_at) return false
-  if (!profile.is_banned) return true
-  if (!profile.ban_expires_at) return false
-  const banExpiresAt = Date.parse(profile.ban_expires_at)
-  return Number.isFinite(banExpiresAt) && banExpiresAt <= now
+  if (profile.deleted_at) return false
+  return !isBanned(
+    {
+      banned_at: profile.banned_at ?? null,
+      is_banned: profile.is_banned,
+      ban_expires_at: profile.ban_expires_at ?? null,
+    },
+    now
+  )
 }
 
 export function hasSitemapProfileSubstance(

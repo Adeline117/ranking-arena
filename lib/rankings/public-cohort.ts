@@ -24,9 +24,12 @@
  *    window is surfaced through source freshness / isStale, not by hiding rows.
  */
 
+import { PUBLIC_SERVING_MAX_AGE_MS } from '@/lib/rankings/freshness-thresholds'
+
 export const PUBLIC_COHORT_MIN_ARENA_SCORE_EXCLUSIVE = 0
 export const PUBLIC_COHORT_MAX_ABS_ROI = 50_000
-export const PUBLIC_COHORT_MAX_COMPUTED_AGE_MS = 48 * 60 * 60 * 1000
+// The public serving window (lib/rankings/freshness-thresholds.ts).
+export const PUBLIC_COHORT_MAX_COMPUTED_AGE_MS = PUBLIC_SERVING_MAX_AGE_MS
 
 export function publicCohortComputedCutoffIso(nowMs: number = Date.now()): string {
   return new Date(nowMs - PUBLIC_COHORT_MAX_COMPUTED_AGE_MS).toISOString()

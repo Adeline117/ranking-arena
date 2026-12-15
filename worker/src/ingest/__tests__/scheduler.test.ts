@@ -606,6 +606,15 @@ describe('reconcileSchedulers maintenance placement', () => {
     // Avatar mirror (#951): hourly, local-only.
     expect(calls.find((c) => c[0] === 'maint:avatar-mirror')?.[1]).toEqual({ every: 3600_000 })
     expect(byKey.has('maint:avatar-mirror:vps_sg')).toBe(false)
+    // Moderation expiry (#955 D-09): hourly, local-only.
+    expect(calls.find((c) => c[0] === 'maint:moderation-expiry')?.[1]).toEqual({
+      every: 3600_000,
+    })
+    expect(byKey.get('maint:moderation-expiry')).toMatchObject({
+      name: 'maint:moderation-expiry',
+      data: {},
+    })
+    expect(byKey.has('maint:moderation-expiry:vps_sg')).toBe(false)
     // Flash news (#955 R-05): every 30 min, local-only.
     expect(calls.find((c) => c[0] === 'maint:flash-news')?.[1]).toEqual({ every: 30 * 60_000 })
     expect(byKey.get('maint:flash-news')).toMatchObject({ name: 'maint:flash-news', data: {} })

@@ -1,6 +1,7 @@
 'use client'
 
 import { tokens } from '@/lib/design-tokens'
+import InfoTooltip from '@/app/components/ui/InfoTooltip'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
 import { exchangeDisplayName, knownExchangeKey } from './exchange-display-name'
@@ -60,6 +61,7 @@ export default function TraderDataSourceLine({
   handle,
   asOf,
   sourceAliases,
+  derivedPeriod = false,
 }: {
   source: string | null | undefined
   /**
@@ -70,6 +72,12 @@ export default function TraderDataSourceLine({
   traderKey: string | null | undefined
   handle?: string | null
   asOf: string | null | undefined
+  /**
+   * The exchange has no leaderboard for the period shown; its figures are
+   * assembled from each trader's own profile page (#1264). Decided by the
+   * caller from the source capabilities, never from the source name.
+   */
+  derivedPeriod?: boolean
 }) {
   const { t, language } = useLanguage()
   if (!source) return null
@@ -82,7 +90,11 @@ export default function TraderDataSourceLine({
   const name = exchangeDisplayName(source) ?? source
   const boardType = boardTypeOf(source)
   const typeKey = boardType ? TYPE_KEY[boardType] : null
-  const board = boardTemplate
+  const derivedTemplate = t('traderDataSourceDerived')
+  // Same guard as above for the derived wording; fall back to saying nothing
+  // about a leaderboard rather than claiming one that does not exist.
+  const useDerived = derivedPeriod && derivedTemplate !== 'traderDataSourceDerived'
+  const board = (useDerived ? derivedTemplate : boardTemplate)
     .replace('{exchange}', name)
     .replace('{type}', typeKey ? t(typeKey) : '')
     // A source with no known board type leaves empty brackets behind.
@@ -106,10 +118,19 @@ export default function TraderDataSourceLine({
       }}
     >
       {t('provenanceSource')}: {board}
+      {useDerived && (
+        // An info control, not a bare title attribute: it opens on tap and on
+        // keyboard focus, so phone and keyboard users get the explanation too.
+        <span data-derived-period style={{ marginLeft: 4 }}>
+          <InfoTooltip text={t('traderDataSourceDerivedTip')} />
+        </span>
+      )}
       {' · '}
       {dataTime.iso ? (
         <>
-          {t('traderDataSourceTime')}{' '}
+          {/* For a derived period this is still the whole board's time, not
+              each row's; say so until the per-row time is published (#1199). */}
+          {t(useDerived ? 'traderDataSourceBoardTime' : 'traderDataSourceTime')}{' '}
           {/* One text node: the local clock and the relative age differ between
               server and browser, which suppressHydrationWarning covers only for
               text, not for a different element tree. */}

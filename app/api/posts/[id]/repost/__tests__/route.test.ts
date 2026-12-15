@@ -70,6 +70,7 @@ function queueSuccessfulQueries(options?: {
   existingRepost?: { id: string } | null
   insertError?: unknown
   refreshedCount?: number
+  viewerHandle?: string | null
 }) {
   const requested = queryResult('maybeSingle', {
     id: REQUESTED_POST_ID,
@@ -87,7 +88,9 @@ function queueSuccessfulQueries(options?: {
     content_warning: 'Market risk',
   })
   const duplicate = queryResult('maybeSingle', options?.existingRepost ?? null)
-  const profile = queryResult('maybeSingle', { handle: 'viewer' })
+  const profile = queryResult('maybeSingle', {
+    handle: options?.viewerHandle === undefined ? 'viewer' : options.viewerHandle,
+  })
   const insert = insertResult(
     options?.insertError ? null : { id: 'new-repost' },
     options?.insertError ?? null
@@ -141,6 +144,17 @@ describe('POST /api/posts/[id]/repost', () => {
       reference_id: 'new-repost',
       link: '/post/new-repost',
     })
+  })
+
+  it('names an account without a handle by its id, never by its email prefix', async () => {
+    const { insert } = queueSuccessfulQueries({ viewerHandle: null })
+
+    const response = await POST(request({ comment: '' }))
+
+    expect(response.status).toBe(200)
+    expect(insert.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ author_id: 'viewer-1', author_handle: 'viewer-1' })
+    )
   })
 
   it('rejects reposting the canonical root author own post', async () => {

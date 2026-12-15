@@ -2184,6 +2184,15 @@ const ja = {
   confirmKickMember: '@{handle}を追放してもよろしいですか？',
   kicked: '追放しました',
   kick: '追放',
+  ban: 'BAN',
+  banMember: 'メンバーをBAN',
+  confirmBanMember:
+    '@{handle}はグループから削除され、BANが解除されるまで再参加できません。BANしますか？',
+  memberBanned: 'メンバーをBANしました',
+  bannedMembers: 'BANされたメンバー',
+  unban: 'BAN解除',
+  memberUnbanned: 'BANを解除しました',
+  banReasonLabel: '理由',
   pageOf: '{current}/{total}ページ',
   searchPostsCommentsAuthors: '投稿、コメント、投稿者を検索...',
   deletedByAdmin: '管理者により削除',
@@ -2727,6 +2736,27 @@ const ja = {
   siweOneClickSwitch: 'アカウントを切り替え',
   siweModalClosed: 'ウォレット接続がキャンセルされました。',
   siweRetry: '再試行',
+  // Web3 - wallet sign-in without a linked account (#955 D-08)
+  siweUnboundTitle: 'このウォレットはまだ Arena アカウントにリンクされていません',
+  siweUnboundBody: 'アカウントはまだ作成されていません。続け方を選んでください：',
+  siweUnboundHaveAccountTitle: 'すでに Arena アカウントをお持ちですか？',
+  siweUnboundHaveAccountBody:
+    'まずメールまたはソーシャルアカウントでログインし、「設定 → ウォレット」でこのウォレットをリンクしてください。データは 1 つのアカウントにまとまります。',
+  siweUnboundLoginAndLink: 'ログインしてからこのウォレットをリンク',
+  siweUnboundCreateTitle: 'Arena は初めてですか？',
+  siweUnboundCreateBody:
+    'このウォレットだけを使う別のアカウントを作成します。後からメールアカウントと統合することはできないため、まだアカウントをお持ちでない場合のみ選んでください。もう一度署名が必要です。',
+  siweUnboundCreateButton: 'このウォレットで新しいアカウントを作成',
+  siweCreateAccountStatement: 'このウォレットで新しい Arena アカウントを作成します。',
+  siweWalletUnbound:
+    'このウォレットは Arena アカウントにリンクされていません。ログインして設定でリンクするか、ログインページから新しいアカウントを作成してください。',
+  siweConflictWalletAccount:
+    'このウォレットは、以前ウォレットでサインインした際に Arena が自動作成した別のウォレット専用アカウントに属しています。Arena はアカウントを自動で統合できません。ヘルプセンターからサポートにお問い合わせください。2 つのアカウントの整理をお手伝いします。',
+  siweConflictOtherAccount:
+    'このウォレットは別の Arena アカウントにリンクされています。そのアカウントにログインして「設定 → ウォレット」でリンクを解除してから、ここでリンクしてください。そのアカウントにアクセスできない場合は、ヘルプセンターからサポートにお問い合わせください。',
+  siweConflictAccountHasOtherWallet:
+    'このアカウントには別のウォレットがリンクされています。先にリンクを解除してから、新しいウォレットをリンクしてください。',
+  siweConflictHelpLink: 'ヘルプセンターを開く',
 
   loginOrDivider: 'または',
 
@@ -5302,6 +5332,10 @@ const ja = {
   provenanceTrackedTip:
     'これらの数値は取引所の公開ランキングページから取得したもので、トレーダー本人のアカウントでは検証されていません。',
   traderDataSourceBoard: '{exchange}（{type}）公開ランキング',
+  traderDataSourceDerived: '{exchange}（{type}）アカウント詳細ページの集計',
+  traderDataSourceDerivedTip:
+    '取引所にはこの期間のランキングがありません。数値は各アカウントの取引所詳細ページのデータを集計したもので、表示時刻より古い場合があります。',
+  traderDataSourceBoardTime: 'ランキング時刻',
   traderDataSourceTime: '取引所データの時刻',
   traderDataSourceTimeUnknown: 'データ時刻不明',
   traderDataSourceOriginal: '{exchange} で元のページを見る',
@@ -5865,7 +5899,7 @@ const ja = {
   methodologySec1Outro: 'データは各取引所の公式公開 API と公開ランキングページから収集しています。',
   methodologySec2Title: '更新頻度',
   methodologySec2List:
-    'CEX データ: 通常3〜6時間ごとに更新\nDEX データ: 通常4時間ごとに更新\nリーダーボード: 各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示\n鮮度のしきい値: 48時間（CEX）または72時間（DEX）を超えたデータは総合スコアの計算から除外されます',
+    'CEX データ: 通常3〜6時間ごとに更新\nDEX データ: 通常4時間ごとに更新\nリーダーボード: 各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示\n鮮度のしきい値: どのソースでも48時間を超えたデータはランキングに表示されません',
   methodologyAccuracyTitle: '正確性の抜き取り確認',
   methodologyAccuracyIntro:
     'ランキングの数値は各取引所の公開ランキングから取得し、数時間ごとに更新しています。そのため、いま取引所のページに表示されている値とは差が出ます。公開した数値と取引所の公開インターフェースの現在値を定期的に照合しており、以下が直近の結果です。',

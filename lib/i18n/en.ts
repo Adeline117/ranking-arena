@@ -2367,6 +2367,15 @@ const en = {
   confirmKickMember: 'Are you sure you want to kick @{handle}?',
   kicked: 'Kicked',
   kick: 'Kick',
+  ban: 'Ban',
+  banMember: 'Ban Member',
+  confirmBanMember:
+    '@{handle} will be removed from the group and cannot rejoin until unbanned. Ban this member?',
+  memberBanned: 'Member banned',
+  bannedMembers: 'Banned members',
+  unban: 'Unban',
+  memberUnbanned: 'Ban lifted',
+  banReasonLabel: 'Reason',
   pageOf: 'Page {current} of {total}',
   searchPostsCommentsAuthors: 'Search posts, comments, or authors...',
   deletedByAdmin: 'Deleted by admin',
@@ -2954,6 +2963,27 @@ const en = {
   siweOneClickSwitch: 'Switch account',
   siweModalClosed: 'Wallet connection cancelled.',
   siweRetry: 'Retry',
+  // Web3 - wallet sign-in without a linked account (#955 D-08)
+  siweUnboundTitle: 'This wallet isn’t linked to an Arena account yet',
+  siweUnboundBody: 'No account was created. Choose how you want to continue:',
+  siweUnboundHaveAccountTitle: 'Already have an Arena account?',
+  siweUnboundHaveAccountBody:
+    'Log in with your email or social account first, then link this wallet in Settings → Wallet. Your data stays in one account.',
+  siweUnboundLoginAndLink: 'Log in, then link this wallet',
+  siweUnboundCreateTitle: 'New to Arena?',
+  siweUnboundCreateBody:
+    'Create a separate account that uses only this wallet. Arena can’t merge it with an email account later, so only do this if you don’t have an account yet. You’ll be asked to sign once more.',
+  siweUnboundCreateButton: 'Create a new account with this wallet',
+  siweCreateAccountStatement: 'Create a new Arena account with this wallet.',
+  siweWalletUnbound:
+    'This wallet isn’t linked to an Arena account. Log in first and link it in Settings, or create a new account from the login page.',
+  siweConflictWalletAccount:
+    'This wallet already belongs to a separate wallet-only account that Arena created when you signed in with it earlier. Arena can’t merge accounts automatically: contact support from the Help Center and we’ll help you sort out the two accounts.',
+  siweConflictOtherAccount:
+    'This wallet is linked to a different Arena account. Log in to that account and unlink it in Settings → Wallet first, then link it here. If you can’t access that account, contact support from the Help Center.',
+  siweConflictAccountHasOtherWallet:
+    'This account already has a different wallet linked. Unlink it first, then link the new wallet.',
+  siweConflictHelpLink: 'Open Help Center',
 
   // Login - Web3 divider
   loginOrDivider: 'or',
@@ -5607,6 +5637,10 @@ const en = {
   provenanceTrackedTip:
     'These numbers are taken from the exchange’s public leaderboard page. They have not been verified against the trader’s own account.',
   traderDataSourceBoard: '{exchange} public leaderboard ({type})',
+  traderDataSourceDerived: '{exchange} ({type}) account detail pages',
+  traderDataSourceDerivedTip:
+    'The exchange has no leaderboard for this period. These figures are assembled from each account’s own detail page on the exchange, so they can be older than the time shown.',
+  traderDataSourceBoardTime: 'leaderboard time',
   traderDataSourceTime: 'exchange data as of',
   traderDataSourceTimeUnknown: 'data time unknown',
   traderDataSourceOriginal: 'View on {exchange}',
@@ -6162,7 +6196,7 @@ const en = {
     "Data is collected from each exchange's official public APIs and public leaderboard pages.",
   methodologySec2Title: 'Update Frequency',
   methodologySec2List:
-    'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
+    'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours, from any source, is not shown on the leaderboard',
   methodologyAccuracyTitle: 'Accuracy Spot Check',
   methodologyAccuracyIntro:
     'Ranking figures are taken from each exchange’s public leaderboard and refreshed every few hours, so they will differ from what the exchange page shows at this moment. We periodically compare published figures with the current values from the exchanges’ public interfaces. The latest result is below.',
