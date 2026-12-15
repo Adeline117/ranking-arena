@@ -3323,6 +3323,11 @@ html[data-signed-in] #ssr-hero-shell {
    Mobile Responsive Optimization (375px+)
    ============================================ */
 
+/* Folded direction label of the current-positions table: phones only. */
+.pf-direction-inline {
+  display: none;
+}
+
 /* --- Tables: horizontal scroll wrapper --- */
 @media (max-width: 767px) {
   .compare-table-wrapper,
@@ -3335,6 +3340,62 @@ html[data-signed-in] #ssr-hero-shell {
   .compare-table-wrapper table,
   .portfolio-table-scroll table {
     min-width: 500px;
+  }
+
+  /* #1141: the current-positions table fits a phone instead of scrolling
+     sideways. It opts out of the thead/tbody split below (as #875, #919 did:
+     the split let the body grow to max-content and drift from the header),
+     folds direction under the market name and drops the weight bar. */
+  .portfolio-table-scroll table.pf-current {
+    display: table !important;
+    table-layout: fixed;
+    width: 100%;
+    min-width: 0 !important;
+    overflow-x: visible;
+  }
+  table.pf-current > thead {
+    display: table-header-group;
+    width: auto;
+    min-width: 0;
+  }
+  table.pf-current > tbody {
+    display: table-row-group;
+    width: auto;
+    min-width: 0;
+  }
+  .pf-current th,
+  .pf-current td {
+    padding: 10px 4px !important;
+  }
+  .pf-current th:nth-child(3),
+  .pf-current td:nth-child(3) {
+    width: 52px;
+  }
+  .pf-current th:nth-child(4),
+  .pf-current td:nth-child(4) {
+    width: 88px;
+  }
+  .pf-current .pf-col-direction,
+  .pf-current .pf-weight-bar {
+    display: none !important;
+  }
+  .pf-current td:first-child > div,
+  .pf-current .pf-market {
+    min-width: 0;
+  }
+  .pf-current .pf-market {
+    display: flex;
+    flex-direction: column;
+  }
+  .pf-current .pf-market p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .pf-current .pf-direction-inline {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
   }
 
   /* Trading data grids: stack to 1 column on small screens */
