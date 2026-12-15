@@ -1,28 +1,11 @@
 /**
  * 单个帖子 API
  * GET /api/posts/[id] - 获取帖子详情
- * PUT /api/posts/[id] - 更新帖子
- * DELETE /api/posts/[id] - 删除帖子
  */
 
 import { NextRequest } from 'next/server'
-import {
-  getSupabaseAdmin,
-  getAuthUser,
-  requireAuth,
-  success,
-  notFound,
-  handleError,
-  validateString,
-} from '@/lib/api'
-import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
-import {
-  getPostById,
-  updatePost,
-  deletePost,
-  getUserPostReaction,
-  getUserPostVote,
-} from '@/lib/data/posts'
+import { getSupabaseAdmin, getAuthUser, success, notFound, handleError } from '@/lib/api'
+import { getPostById, getUserPostReaction, getUserPostVote } from '@/lib/data/posts'
 import { updateCount } from '@/lib/services/counters'
 import { socialFeatureGuard } from '@/lib/features'
 
@@ -74,59 +57,5 @@ export async function GET(request: NextRequest, context: RouteContext) {
     })
   } catch (error: unknown) {
     return handleError(error, 'posts/[id] GET')
-  }
-}
-
-export async function PUT(request: NextRequest, context: RouteContext) {
-  const guard = socialFeatureGuard()
-  if (guard) return guard
-
-  const rateLimitResp = await checkRateLimit(request, RateLimitPresets.write)
-  if (rateLimitResp) return rateLimitResp
-
-  try {
-    const { id } = await context.params
-    const user = await requireAuth(request)
-    const supabase = getSupabaseAdmin()
-
-    const body = await request.json()
-    const title = validateString(body.title, { maxLength: 200, fieldName: 'title' })
-    const content = validateString(body.content, { maxLength: 10000, fieldName: 'content' })
-    const poll_enabled = typeof body.poll_enabled === 'boolean' ? body.poll_enabled : undefined
-
-    const post = await updatePost(supabase, id, user.id, {
-      ...(title ? { title } : {}),
-      ...(content ? { content } : {}),
-      ...(poll_enabled !== undefined ? { poll_enabled } : {}),
-    })
-
-    return success({ post })
-  } catch (error: unknown) {
-    return handleError(error, 'posts/[id] PUT')
-  }
-}
-
-export async function DELETE(request: NextRequest, context: RouteContext) {
-  const guard = socialFeatureGuard()
-  if (guard) return guard
-
-  const rateLimitResp = await checkRateLimit(request, RateLimitPresets.write)
-  if (rateLimitResp) return rateLimitResp
-
-  try {
-    const { id } = await context.params
-    const user = await requireAuth(request)
-    const supabase = getSupabaseAdmin()
-
-    const deleted = await deletePost(supabase, id, user.id)
-    if (!deleted) {
-      // 0 rows matched: post doesn't exist or caller isn't the author.
-      // Surface it instead of a fake 200 (silent no-op left QA canary posts live).
-      return notFound('Post not found')
-    }
-
-    return success({ message: 'Delete successful' })
-  } catch (error: unknown) {
-    return handleError(error, 'posts/[id] DELETE')
   }
 }

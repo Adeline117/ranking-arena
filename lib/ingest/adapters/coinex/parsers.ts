@@ -319,15 +319,6 @@ export function parseCoinexPositionHistory(raw: unknown, _ctx: ParseCtx): Parsed
   return out
 }
 
-/**
- * Copy Trader tab (GET followers, spec §11.23). follower_name is a nick or
- * masked email — stored for dedupe/aggregates only, NEVER rendered (spec §6
- * copier PII). No row timestamp → ts = ctx.scrapedAt.
- */
-export function parseCoinexCopiers(raw: unknown, ctx: ParseCtx): ParsedHistoryRow[] {
-  return parseCoinexCopiersV1(raw, ctx)
-}
-
 export function parseCoinexHistory(
   raw: unknown,
   kind: HistoryKind,

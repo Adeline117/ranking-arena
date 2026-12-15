@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 
-import { mapArenaScoreRowToTraderRow } from '../arena-score-row-mapper'
+import { mapArenaScoreRowToTraderRow } from '@/lib/rankings/publication/arena-score-row-mapper'
 import { encodeColumnarScoreBundle } from '@/lib/rankings/publication/columnar-score-bundle'
 import {
   SourcePublicationBundleReaderError,

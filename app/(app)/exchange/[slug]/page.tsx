@@ -228,9 +228,13 @@ export async function generateMetadata({
   const sourceKey = resolveExchangeSlug(slug)
   const config = EXCHANGE_CONFIG[sourceKey as keyof typeof EXCHANGE_CONFIG]
 
-  // 已退役来源没有任何数据，落地页只会是空壳（软 404），直接 404。
+  // 已退役或不存在的来源：页面本体会渲染 404 视图（见 ExchangeLandingPage）。
+  // 这里不抛 notFound()：metadata 在 loading.tsx 外壳以 HTTP 200 发出之后才流出，
+  // 晚到的 notFound() 改不了状态码，HTML 里留下的是根布局的「index, follow」，
+  // 任意 /exchange/<乱写> 都成了可被收录的软 404（#1241）。改为明确输出 noindex，
+  // 与交易员页的 NOT_FOUND_METADATA 做法一致。
   if (!config || isRetiredSource(sourceKey)) {
-    notFound()
+    return { title: 'Exchange Not Found', robots: { index: false, follow: false } }
   }
 
   const displayName = config.name

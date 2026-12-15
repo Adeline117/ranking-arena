@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
@@ -11,16 +11,10 @@ describe('legacy position-history read boundary', () => {
     expect(source).toContain('const positionHistory: TraderPosition[] = []')
   })
 
-  it('keeps the compatibility query export fail-closed without a database lookup', () => {
-    const source = read('lib/data/trader-queries.ts')
-    const functionBody = source.slice(
-      source.indexOf('export async function getTraderPositionHistory'),
-      source.indexOf('/**\n * 获取交易员动态 feed')
-    )
-
-    expect(functionBody).toContain('return success([])')
-    expect(functionBody).not.toContain('.from(')
-    expect(functionBody).not.toContain('findTraderAcrossSources(')
+  it('keeps the browser compatibility query module deleted', () => {
+    // lib/data/trader-queries.ts (getTraderPositionHistory and the other
+    // anon-key readers) had no runtime caller and was removed with #1258.
+    expect(existsSync(join(process.cwd(), 'lib/data/trader-queries.ts'))).toBe(false)
   })
 
   it('does not bridge unproven history or coerce unknown values to zero', () => {

@@ -49,6 +49,7 @@ jest.mock('@/lib/web3/siwe-session', () => {
 import { useOneClickSiwe } from '../useOneClickSiwe'
 import { useSiweAuth } from '../useSiweAuth'
 import { SiweMessage } from 'siwe'
+import en from '@/lib/i18n/en'
 
 const validResult = {
   action: 'existing_user' as const,
@@ -302,5 +303,151 @@ describe('SIWE hooks fail-closed completion contract', () => {
     // The link/verify routes reject any chainId other than 8453.
     expect(SiweMessage).toHaveBeenCalledWith(expect.objectContaining({ chainId: 8453 }))
     expect(SiweMessage).not.toHaveBeenCalledWith(expect.objectContaining({ chainId: 42161 }))
+  })
+
+  describe('wallet bound to no account (#955 D-08)', () => {
+    const unboundBody = { status: 'wallet_unbound', walletAddress: WALLET_ADDRESS }
+
+    function postedBodies(): Array<Record<string, unknown>> {
+      return (global.fetch as jest.Mock).mock.calls
+        .filter(([url]) => url === '/api/auth/siwe/verify')
+        .map(([, init]) => JSON.parse((init as { body: string }).body))
+    }
+
+    it('stops at an unbound choice without creating or establishing a session', async () => {
+      queueSuccessfulServerVerification(unboundBody)
+      const onSuccess = jest.fn()
+      const onError = jest.fn()
+      const { result } = renderHook(() => useOneClickSiwe({ onSuccess, onError }))
+
+      let returned: unknown
+      await act(async () => {
+        returned = await result.current.signIn()
+      })
+
+      expect(returned).toBeNull()
+      expect(result.current.status).toBe('unbound')
+      expect(result.current.isLoading).toBe(false)
+      expect(result.current.error).toBeNull()
+      expect(onSuccess).not.toHaveBeenCalled()
+      expect(onError).not.toHaveBeenCalled()
+      expect(mockEstablishRequiredSiweSession).not.toHaveBeenCalled()
+      expect(postedBodies()).toEqual([{ message: 'prepared-siwe-message', signature: '0xsigned' }])
+    })
+
+    it('creates the account only on explicit confirmation with a fresh nonce and signature', async () => {
+      queueSuccessfulServerVerification(unboundBody)
+      const onSuccess = jest.fn()
+      const { result } = renderHook(() => useOneClickSiwe({ onSuccess }))
+      await act(async () => {
+        await result.current.signIn()
+      })
+      expect(result.current.status).toBe('unbound')
+
+      const created = { ...validResult, action: 'new_user' as const }
+      queueSuccessfulServerVerification(created)
+      let returned: unknown
+      await act(async () => {
+        returned = await result.current.createAccount()
+      })
+
+      expect(returned).toEqual(created)
+      expect(result.current.status).toBe('success')
+      expect(onSuccess).toHaveBeenCalledWith(created)
+      const nonceCalls = (global.fetch as jest.Mock).mock.calls.filter(
+        ([url]) => url === '/api/auth/siwe/nonce'
+      )
+      expect(nonceCalls).toHaveLength(2)
+      expect(mockSignMessageAsync).toHaveBeenCalledTimes(2)
+      expect(postedBodies()[1]).toEqual({
+        message: 'prepared-siwe-message',
+        signature: '0xsigned',
+        createAccount: true,
+      })
+      expect(SiweMessage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ statement: en.siweCreateAccountStatement })
+      )
+    })
+
+    it('refuses createAccount unless the server reported this wallet as unbound', async () => {
+      const { result } = renderHook(() => useOneClickSiwe())
+
+      let returned: unknown
+      await act(async () => {
+        returned = await result.current.createAccount()
+      })
+
+      expect(returned).toBeNull()
+      expect(global.fetch).not.toHaveBeenCalled()
+      expect(mockSignMessageAsync).not.toHaveBeenCalled()
+    })
+
+    it('treats an unbound answer for a different wallet as a failure', async () => {
+      queueSuccessfulServerVerification({ ...unboundBody, walletAddress: SECOND_WALLET_ADDRESS })
+      const { result } = renderHook(() => useOneClickSiwe())
+
+      await act(async () => {
+        await result.current.signIn()
+      })
+
+      expect(result.current.status).toBe('error')
+    })
+
+    it('never treats a create request that comes back unbound as success', async () => {
+      queueSuccessfulServerVerification(unboundBody)
+      const onSuccess = jest.fn()
+      const { result } = renderHook(() => useOneClickSiwe({ onSuccess }))
+      await act(async () => {
+        await result.current.signIn()
+      })
+      queueSuccessfulServerVerification(unboundBody)
+      await act(async () => {
+        await result.current.createAccount()
+      })
+
+      expect(result.current.status).toBe('error')
+      expect(onSuccess).not.toHaveBeenCalled()
+      expect(mockEstablishRequiredSiweSession).not.toHaveBeenCalled()
+    })
+
+    it('reports an unbound wallet from useSiweAuth.signIn instead of a session', async () => {
+      queueSuccessfulServerVerification(unboundBody)
+      const { result } = renderHook(() => useSiweAuth())
+
+      let returned: unknown
+      await act(async () => {
+        returned = await result.current.signIn()
+      })
+
+      expect(returned).toBeNull()
+      expect(result.current.error).toBe(en.siweWalletUnbound)
+      expect(mockEstablishRequiredSiweSession).not.toHaveBeenCalled()
+    })
+  })
+
+  it.each([
+    ['wallet_owned_by_wallet_account', 'siweConflictWalletAccount'],
+    ['wallet_owned_by_other_account', 'siweConflictOtherAccount'],
+    ['account_has_other_wallet', 'siweConflictAccountHasOtherWallet'],
+  ])('explains a %s link conflict with next steps', async (code, messageKey) => {
+    const fetchMock = global.fetch as jest.Mock
+    fetchMock.mockResolvedValueOnce(jsonResponse({ nonce: 'nonce' })).mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: 'This wallet is already linked to another account', code }),
+    })
+    mockGetToken.mockResolvedValue('access-token')
+    const { result } = renderHook(() => useSiweAuth())
+
+    await act(async () => {
+      await result.current.linkWallet()
+    })
+
+    expect(result.current.error).toBe(en[messageKey as keyof typeof en])
+    expect(result.current.errorCode).toBe(code)
+
+    act(() => result.current.clearError())
+    expect(result.current.error).toBeNull()
+    expect(result.current.errorCode).toBeNull()
   })
 })

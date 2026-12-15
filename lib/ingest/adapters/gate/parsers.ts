@@ -523,15 +523,6 @@ export function parseGateTransfers(raw: unknown, _ctx: ParseCtx): ParsedHistoryR
   return out
 }
 
-/**
- * Copiers — futures: GET .../trader/follow_user (top-10 only, spec §11.10);
- * CFD: GET /apiw/v2/copy_tradfi/leader/public/followers → data.list.
- * Labels stored for dedupe only — NEVER rendered (spec §6 PII).
- */
-export function parseGateCopiers(raw: unknown, ctx: ParseCtx): ParsedHistoryRow[] {
-  return parseGateCopiersV1(raw, ctx)
-}
-
 export function parseGateHistory(
   raw: unknown,
   kind: HistoryKind,

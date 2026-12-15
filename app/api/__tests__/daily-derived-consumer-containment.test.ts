@@ -54,17 +54,11 @@ describe('unproven daily-derived public consumers', () => {
     }
   })
 
-  it('labels the sole admin count as non-authoritative forensic inventory', () => {
-    const route = readFileSync(join(root, 'app/api/admin/observability/route.ts'), 'utf8')
-
-    expect(route).toContain("authority: 'none' as const")
-    expect(route).toContain("publicationState: 'quarantined' as const")
-    expect(route).toContain("producerState: 'retired' as const")
-    expect(route).toContain("? ('unknown' as const)")
-    expect(route).toContain('estimatedRows: dailyInventoryResult?.count ?? null')
-    expect(route).not.toContain(
-      'tableSizes[tableNames[i]] = seasonResults[seasons.length + i]?.count ?? 0'
-    )
+  it('keeps the frozen admin observability endpoint deleted', () => {
+    // D-06 (#1224): /api/admin/observability was the sole admin reader of the
+    // legacy daily table and also aggregated frozen pipeline_logs. It had no
+    // caller and was deleted; a restored copy would reopen both reads.
+    expect(existsSync(join(root, 'app/api/admin/observability/route.ts'))).toBe(false)
   })
 
   it('keeps the legacy SWR equity hook deleted', () => {
@@ -73,13 +67,10 @@ describe('unproven daily-derived public consumers', () => {
     expect(existsSync(join(root, 'lib/hooks/useSWR.ts'))).toBe(false)
   })
 
-  it('epochs cached profile statistics after removing legacy daily-derived claims', () => {
-    const traderQueries = readFileSync(join(root, 'lib/data/trader-queries.ts'), 'utf8')
-
-    expect(traderQueries).toContain("CacheKey.traders.detail(handle) + ':stats:v2'")
-    expect(traderQueries).not.toContain(".from('trader_daily_snapshots')")
-    expect(traderQueries).toContain('activeSince: undefined')
-    expect(traderQueries).toContain('profitableWeeksPct: undefined')
+  it('keeps the legacy browser trader-queries module deleted', () => {
+    // lib/data/trader-queries.ts (getTraderStats and its cached daily-derived
+    // profile statistics) had no runtime caller and was removed with #1258.
+    expect(existsSync(join(root, 'lib/data/trader-queries.ts'))).toBe(false)
   })
 
   it('keeps every product series empty while unavailable', async () => {

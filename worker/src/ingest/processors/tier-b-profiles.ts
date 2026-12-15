@@ -74,7 +74,10 @@ import type { ProfileStatsEvidence } from '@/lib/ingest/serving/publish'
 import { fireAndForget, logger } from '@/lib/utils/logger'
 import { getRegionQueue, INGEST_JOB, type TierJobData } from '../queues'
 import { enqueueContinuation } from '../continuation-enqueue'
-import { PROFILE_COVERAGE_BACKFILL_STALE_MS } from '../coverage-backfill'
+import {
+  PROFILE_COVERAGE_BACKFILL_STALE_MS,
+  enqueueDeriveAfterCoverageBackfill,
+} from '../coverage-backfill'
 import { getConnection } from '../../connection'
 import { closeCircuitCycle } from '../circuit-cycle'
 import {
@@ -1115,6 +1118,21 @@ export async function processTierB(
         `[tier-b] ${src.slug}: continuation depth ${contDepth} hit cap ${MAX_CONT_DEPTH} ` +
           `with ${result.remaining} still stale — stopping chain (next cadence retries)`
       )
+    }
+  }
+
+  if (coverageBackfill) {
+    // Visible at the default log level: the scheduled pass logs at info.
+    console.log(
+      `[tier-b] ${src.slug}: coverage backfill profiled ${result.tradersCrawled}/${attempted} ` +
+        `cohort member(s), ${result.remaining} remaining`
+    )
+    // The chain is finished and it changed something: derive again now.
+    // (an earlier hop of the chain counts: this hop only sees its own).
+    if (result.remaining === 0 && (result.tradersCrawled > 0 || contDepth > 0)) {
+      if (await enqueueDeriveAfterCoverageBackfill(src)) {
+        console.log(`[tier-b] ${src.slug}: requested a derive after the coverage backfill`)
+      }
     }
   }
 

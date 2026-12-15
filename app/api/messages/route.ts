@@ -410,7 +410,7 @@ export const POST = withAuth(
     // (DMs otherwise send no notification — reply is the one signal we surface).
     if (messageData.reply_to_id) {
       fireAndForget(
-        getUserHandle(senderId, user.email ?? undefined).then((handle) => {
+        getUserHandle(senderId).then((handle) => {
           sendNotification(
             supabase,
             {
