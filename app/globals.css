@@ -3559,20 +3559,25 @@ body {
      columns drift apart and the body grows to max-content — the 24h change
      pill was cut at the right edge at 390px. Its own wrapper scrolls.
      The exchange top-10 table opts out for the same reason (#919): without
-     fixed layout its trader name ran into the score column on a phone. */
+     fixed layout its trader name ran into the score column on a phone.
+     So does the exchange rankings table (#1151): its header columns sat up to
+     105px left of their values. It still scrolls inside its own wrapper. */
   table.market-table,
-  table.exch-top-table {
+  table.exch-top-table,
+  table.exr-table {
     display: table;
     overflow-x: visible;
   }
   table.market-table > thead,
-  table.exch-top-table > thead {
+  table.exch-top-table > thead,
+  table.exr-table > thead {
     display: table-header-group;
     width: auto;
     min-width: 0;
   }
   table.market-table > tbody,
-  table.exch-top-table > tbody {
+  table.exch-top-table > tbody,
+  table.exr-table > tbody {
     display: table-row-group;
     width: auto;
     min-width: 0;
