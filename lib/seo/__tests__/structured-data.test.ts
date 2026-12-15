@@ -120,3 +120,26 @@ describe('schemaToJsonLd / combineSchemas / generateJsonLdMetadata', () => {
     expect(() => JSON.parse(m.script[0].text)).not.toThrow()
   })
 })
+
+describe('ranked trader URLs in ItemList (#1320)', () => {
+  it('uses the given canonical URL and keeps the handle as the name', () => {
+    const s = generateExchangeItemListSchema({
+      name: 'Bybit',
+      slug: 'bybit',
+      sourceType: 'futures',
+      traderCount: 1,
+      topTraders: [
+        {
+          handle: '10,000% ROI TOURNAMENT',
+          url: 'https://www.arenafi.org/trader/98765?platform=bybit',
+          arenaScore: 80,
+        },
+      ],
+    }) as { itemListElement: Array<{ name: string; url: string }> }
+
+    expect(s.itemListElement[0]).toMatchObject({
+      name: '10,000% ROI TOURNAMENT',
+      url: 'https://www.arenafi.org/trader/98765?platform=bybit',
+    })
+  })
+})

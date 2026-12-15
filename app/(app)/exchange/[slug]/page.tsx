@@ -30,6 +30,7 @@ import {
   type ExchangeSchemaInput,
 } from '@/lib/seo/structured-data'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import { traderCanonicalPath } from '@/lib/seo/trader-url'
 
 // Request-rendered so an in-flight pre-publication ISR render cannot repopulate
 // stale ranked traders after the publisher revalidates this path.
@@ -326,6 +327,11 @@ export default async function ExchangeLandingPage({
           traderCount: publishedCount,
           topTraders: data.topTraders.map((t) => ({
             handle: t.displayName,
+            ...(t.sourceTraderId
+              ? {
+                  url: `${BASE_URL}${traderCanonicalPath({ sourceTraderId: t.sourceTraderId, source: sourceKey })}`,
+                }
+              : {}),
             arenaScore: t.arena_score,
             roi: t.roi,
           })),
