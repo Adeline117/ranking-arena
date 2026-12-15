@@ -115,18 +115,13 @@ export const PUBLIC_RANKING_SOURCE_QUARANTINES = [
   // were proved, and 20261204192852 promotes it to serving. Until that
   // migration runs, the database guards still keep every okx_web3_solana row
   // out of the public tables.
-  {
-    source: 'bitget_bots_futures',
-    contract: 'bitget-bot-cumulative-rank-quarantine@1',
-    reason: 'inception_cumulative_metrics_are_not_window_rank_authority',
-    reviewedAt: '2026-07-28',
-  },
-  {
-    source: 'bitget_bots_spot',
-    contract: 'bitget-bot-cumulative-rank-quarantine@1',
-    reason: 'inception_cumulative_metrics_are_not_window_rank_authority',
-    reviewedAt: '2026-07-28',
-  },
+  // bitget_bots_futures and bitget_bots_spot left this list with #1129 (#719,
+  // plan A): a bot is ranked on the exchange's own 7D and 30D window values
+  // from its detail capture (profile capture contract 20261204201842; the 7D
+  // board is derived, 20261212213409), never on the board card's
+  // since-inception figures, and never in 90D or the composite. Until the
+  // promotion migration runs, the database guards still keep every row of
+  // these two sources out of the public tables.
   // 'bingx' (the public alias of bingx_futures) left this list with #926: it
   // is promoted to serving by 20261204140446 once its attempt-bound capture
   // (20261202212443) passes the count gate. Until that migration runs, the
