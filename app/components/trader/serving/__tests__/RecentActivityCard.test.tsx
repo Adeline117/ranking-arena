@@ -79,3 +79,43 @@ describe('RecentActivityCard view-all control (#825)', () => {
     expect(screen.queryByText('recentActivityViewAll')).not.toBeInTheDocument()
   })
 })
+
+describe('RecentActivityCard trade side wording (#1155)', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('shows the translated side for long, short, buy and sell in any letter case', () => {
+    ;(useTraderRecords as jest.Mock).mockReturnValue({
+      rows: [
+        { symbol: 'A', side: 'SHORT', ts: '2026-12-13T00:00:00Z' },
+        { symbol: 'B', side: 'Long', ts: '2026-12-13T00:01:00Z' },
+        { symbol: 'C', side: 'buy', ts: '2026-12-13T00:02:00Z' },
+        { symbol: 'D', side: 'SELL', ts: '2026-12-13T00:03:00Z' },
+      ],
+      completeness: { state: 'complete', reason: 'bound' },
+    })
+
+    const { container } = render(<RecentActivityCard {...props} />)
+
+    // The mocked t echoes keys: each side is looked up, never printed raw.
+    for (const key of ['short', 'long', 'tradeBuy', 'tradeSell']) {
+      expect(screen.getByText(key)).toBeInTheDocument()
+    }
+    expect(container).not.toHaveTextContent('SHORT')
+    expect(container).not.toHaveTextContent('SELL')
+  })
+
+  it('shows an unrecognised side as recorded and a missing one as a dash', () => {
+    ;(useTraderRecords as jest.Mock).mockReturnValue({
+      rows: [
+        { symbol: 'A', side: 'close_long', ts: '2026-12-13T00:00:00Z' },
+        { symbol: 'B', ts: '2026-12-13T00:01:00Z' },
+      ],
+      completeness: { state: 'complete', reason: 'bound' },
+    })
+
+    render(<RecentActivityCard {...props} />)
+
+    expect(screen.getByText('close_long')).toBeInTheDocument()
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+  })
+})
