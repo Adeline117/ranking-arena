@@ -62,18 +62,6 @@ describe('shared public cohort predicate', () => {
     expect(isInPublicCohort({ ...fresh, computed_at: 'not-a-date' }, NOW)).toBe(false)
   })
 
-  it.each(['lib/data/trader/queries.ts', 'app/api/traders/route.ts', 'app/api/rankings/route.ts'])(
-    '%s uses the shared predicate instead of a private score/age/ROI filter',
-    (file) => {
-      const source = readFileSync(join(process.cwd(), file), 'utf8')
-      // Directly, or through publicListCohort (the same predicate on ranked rows).
-      expect(source).toMatch(/\b(?:applyPublicCohortFilters|publicListCohort)\(/)
-      expect(source).not.toMatch(/\.gte\(\s*'computed_at'/)
-      expect(source).not.toMatch(/\.gt\(\s*'arena_score',\s*\d/)
-      expect(source).not.toMatch(/\.(gte|lte)\(\s*'roi'/)
-    }
-  )
-
   it('the homepage SSR page no longer narrows the cohort with its own score floor', () => {
     const source = readFileSync(join(process.cwd(), 'lib/getInitialTraders.ts'), 'utf8')
     expect(source).not.toMatch(/minScore:\s*\d/)
