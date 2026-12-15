@@ -69,4 +69,24 @@ describe('PriceTicker terminal load states', () => {
     expect(view.container.querySelector('.skeleton')).toBeInTheDocument()
     expect(mockedUseQuery).toHaveBeenCalledWith(expect.objectContaining({ retry: false }))
   })
+
+  it('shows a coin without a 24h change as price only, never a bare "+%" (#1218)', () => {
+    mockedUseQuery.mockReturnValue({
+      data: [
+        { symbol: 'BTC', price: 44688, change24h: -4.53, image: '' },
+        { symbol: 'FIGR_HELOC', price: 1.003, change24h: null, image: '' },
+      ],
+      error: null,
+      isLoading: false,
+      refetch,
+    } as unknown as ReturnType<typeof useQuery>)
+
+    const view = render(<PriceTicker />)
+
+    expect(view.container).toHaveTextContent('-4.53%')
+    expect(view.container).toHaveTextContent('FIGR_HELOC')
+    expect(view.container).toHaveTextContent('$1.00')
+    expect(view.container.textContent).not.toMatch(/\+%/)
+    expect(view.container.textContent).not.toMatch(/(undefined|null|NaN)%/)
+  })
 })
