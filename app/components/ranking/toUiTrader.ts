@@ -108,6 +108,7 @@ export function toUiTrader(row: UiTraderInput): Trader {
     is_verified: row.is_verified === true,
     is_verified_data: row.is_verified_data === true,
     source_as_of: stringOrNull(row.updated_at),
+    data_as_of: stringOrNull(row.data_as_of),
     evidence_grade: stringOrNull(row.evidence_grade),
     idle_window: row.idle_window === true,
     mdd_contradiction: row.mdd_contradiction === true,
