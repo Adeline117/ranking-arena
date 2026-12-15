@@ -13,8 +13,9 @@ import {
   publicRankingCacheKey,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
-import { DOLLAR_BOARD_FILTER } from '@/lib/rankings/rank-board'
+import { applyRankBoardFilter, DEFAULT_RANK_BOARD } from '@/lib/rankings/rank-board'
 import { attachAvatarMirrors } from '@/lib/data/avatar-mirrors'
+import { publicListCohort } from '@/lib/rankings/public-cohort'
 
 export const runtime = 'edge'
 
@@ -103,17 +104,21 @@ export const GET = withPublic(
         // The widget is "TOP 10": read the persisted-rank head in rank order.
         // The security-barrier view establishes row eligibility before every
         // request-derived predicate, ordering clause, or finite limit below.
-        const { data: snapData, error: snapErr } = await supabase
-          .from('public_ranked_leaderboard')
-          .select(PUBLIC_RANKED_SIDEBAR_COLUMNS)
-          .eq('season_id', SIDEBAR_PERIOD)
-          .not('rank', 'is', null)
-          .not('arena_score', 'is', null)
-          .gt('arena_score', 50)
-          .or('is_outlier.is.null,is_outlier.eq.false')
-          // v5: the dollar board only (#728) — two boards each have a rank 1
-          // and their scores are not comparable.
-          .or(DOLLAR_BOARD_FILTER)
+        // LIST reader (lib/rankings/public-cohort.ts): the head of the same
+        // cohort the homepage lists, on the dollar board (#728: two boards
+        // each have a rank 1 and their scores are not comparable). The
+        // widget's former private floor (score > 50, not an outlier) is gone:
+        // it is the first ten ranks of the published board, whatever they are.
+        const cohort = publicListCohort(
+          supabase
+            .from('public_ranked_leaderboard')
+            .select(PUBLIC_RANKED_SIDEBAR_COLUMNS)
+            .eq('season_id', SIDEBAR_PERIOD)
+        )
+        const { data: snapData, error: snapErr } = await applyRankBoardFilter(
+          cohort,
+          DEFAULT_RANK_BOARD
+        )
           .order('rank', { ascending: true, nullsFirst: false })
           .limit(SIDEBAR_LIMIT)
 
