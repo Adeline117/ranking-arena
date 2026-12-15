@@ -12,7 +12,7 @@ function source(relativePath) {
 const gate = source('lib/cron/v1-execution-publication.ts')
 const withCron = source('lib/api/with-cron.ts')
 const withCronBudget = source('lib/cron/with-cron-budget.ts')
-const adminMonitoring = source('app/api/admin/monitoring/enrichment-completeness/route.ts')
+const adminMonitoring = source('app/api/admin/monitoring/arena-pipeline/route.ts')
 const metaMonitor = source('app/api/cron/meta-monitor/route.ts')
 const pipelineLogger = source('lib/services/pipeline-logger.ts')
 
@@ -127,8 +127,10 @@ test('the post-deploy evaluator hook cannot bypass the command-chain hold', () =
 })
 
 test('the read-only admin monitoring endpoint is not accidentally retired with cron execution', () => {
+  // D-06 (#1224) removed the frozen enrichment-completeness reader; the live
+  // worker-side arena_pipeline_panel endpoint carries this guarantee now.
   assert.doesNotMatch(adminMonitoring, /withCron|v1CronExecutionGate/)
-  assert.match(adminMonitoring, /await verifyAdminAuth\(request\)/)
+  assert.match(adminMonitoring, /await verifyAdmin\(supabase, authHeader\)/)
   assert.match(adminMonitoring, /getSupabaseAdmin\(\)/)
-  assert.match(adminMonitoring, /'Vercel-CDN-Cache-Control': 'no-store'/)
+  assert.match(adminMonitoring, /supabase\.rpc\('arena_pipeline_panel'\)/)
 })

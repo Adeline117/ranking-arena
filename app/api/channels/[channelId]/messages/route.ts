@@ -89,7 +89,7 @@ export async function POST(
     // Notify the parent author when this message is a reply (skip self-replies).
     if (msgData.reply_to_id && parentAuthorId && parentAuthorId !== user.id) {
       fireAndForget(
-        getUserHandle(user.id, user.email ?? undefined).then((handle) => {
+        getUserHandle(user.id).then((handle) => {
           sendNotification(
             supabase,
             {

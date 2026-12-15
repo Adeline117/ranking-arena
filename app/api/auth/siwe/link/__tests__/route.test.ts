@@ -54,6 +54,7 @@ const query = {
 
 const mockGetAuthUser = jest.fn()
 const mockGetSupabaseAdmin = jest.fn()
+const mockRpc = jest.fn()
 jest.mock('@/lib/supabase/server', () => ({
   getSupabaseAdmin: () => mockGetSupabaseAdmin(),
   getProvisioningAuthUser: (...args: unknown[]) => mockGetAuthUser(...args),
@@ -89,6 +90,8 @@ function validFields(overrides: Record<string, unknown> = {}) {
     domain: 'www.arenafi.org',
     uri: 'https://www.arenafi.org',
     chainId: 8453,
+    nonce: STORED_NONCE,
+    issuedAt: new Date().toISOString(),
     ...overrides,
   }
 }
@@ -114,7 +117,8 @@ describe('POST /api/auth/siwe/link', () => {
         data: { id: MOCK_USER.id, wallet_address: VALID_ADDRESS },
         error: null,
       })
-    mockGetSupabaseAdmin.mockReturnValue({ from: mockFrom })
+    mockRpc.mockResolvedValue({ data: true, error: null })
+    mockGetSupabaseAdmin.mockReturnValue({ from: mockFrom, rpc: mockRpc })
   })
 
   it('requires authentication before reading the request or database', async () => {
@@ -202,18 +206,80 @@ describe('POST /api/auth/siwe/link', () => {
     expect(mockUpdate).not.toHaveBeenCalled()
   })
 
-  it('rejects a wallet owned by another user', async () => {
+  it('rejects a wallet owned by another email account with an actionable code', async () => {
     mockMaybeSingle
       .mockReset()
       .mockResolvedValueOnce({ data: { id: MOCK_USER.id, wallet_address: null }, error: null })
-      .mockResolvedValueOnce({ data: { id: 'other-user' }, error: null })
+      .mockResolvedValueOnce({ data: { id: 'other-user', email: 'bob@example.com' }, error: null })
 
     const response = await POST(
       makeRequest({ message: 'hello', signature: '0xabc' }, { token: 'token' })
     )
 
     expect(response.status).toBe(409)
+    const body = await response.json()
+    expect(body).toEqual({
+      error: 'This wallet is already linked to another account',
+      code: 'wallet_owned_by_other_account',
+    })
+    // Never leak who owns the wallet.
+    expect(JSON.stringify(body)).not.toContain('other-user')
+    expect(JSON.stringify(body)).not.toContain('bob@example.com')
+    expect(mockSelect).toHaveBeenCalledWith('id, email')
     expect(mockUpdate).not.toHaveBeenCalled()
+  })
+
+  it('says so when the wallet belongs to an auto-created wallet-only account', async () => {
+    mockMaybeSingle
+      .mockReset()
+      .mockResolvedValueOnce({ data: { id: MOCK_USER.id, wallet_address: null }, error: null })
+      .mockResolvedValueOnce({
+        data: { id: 'wallet-user', email: `${VALID_ADDRESS}@wallet.arena` },
+        error: null,
+      })
+
+    const response = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc' }, { token: 'token' })
+    )
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'wallet_owned_by_wallet_account' })
+    expect(mockUpdate).not.toHaveBeenCalled()
+  })
+
+  it('classifies a unique-violation race by re-reading the current owner', async () => {
+    mockMaybeSingle
+      .mockReset()
+      .mockResolvedValueOnce({ data: { id: MOCK_USER.id, wallet_address: null }, error: null })
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'duplicate wallet' } })
+      .mockResolvedValueOnce({
+        data: { id: 'wallet-user', email: `${VALID_ADDRESS}@wallet.arena` },
+        error: null,
+      })
+
+    const response = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc' }, { token: 'token' })
+    )
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'wallet_owned_by_wallet_account' })
+  })
+
+  it('falls back to the generic conflict code when the race re-read fails', async () => {
+    mockMaybeSingle
+      .mockReset()
+      .mockResolvedValueOnce({ data: { id: MOCK_USER.id, wallet_address: null }, error: null })
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'duplicate wallet' } })
+      .mockResolvedValueOnce({ data: null, error: { code: 'XX009', message: 'down' } })
+
+    const response = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc' }, { token: 'token' })
+    )
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'wallet_owned_by_other_account' })
   })
 
   it('rejects replacing an already-linked different wallet', async () => {
@@ -227,6 +293,7 @@ describe('POST /api/auth/siwe/link', () => {
     )
 
     expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'account_has_other_wallet' })
     expect(mockUpdate).not.toHaveBeenCalled()
     expect(mockNeq).not.toHaveBeenCalled()
   })
@@ -289,5 +356,33 @@ describe('POST /api/auth/siwe/link', () => {
     const source = readFileSync(join(process.cwd(), 'app/api/auth/siwe/link/route.ts'), 'utf8')
     expect(source).not.toContain('.insert(')
     expect(source).not.toContain('.upsert(')
+  })
+  it('consumes the server-side nonce once and refuses a replay with a hand-made cookie (#1255)', async () => {
+    const first = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+    expect(first.status).toBe(200)
+    expect(mockRpc).toHaveBeenCalledWith('consume_siwe_nonce', { p_nonce: STORED_NONCE })
+
+    mockFrom.mockClear()
+    mockUpdate.mockClear()
+    mockRpc.mockResolvedValue({ data: false, error: null })
+    const replay = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+    expect(replay.status).toBe(401)
+    expect(mockFrom).not.toHaveBeenCalled()
+    expect(mockUpdate).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when the nonce store is unavailable and refuses stale messages', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { code: 'XX000' } })
+    expect((await POST(makeRequest({ message: 'hello', signature: '0xabc' }))).status).toBe(503)
+    expect(mockFrom).not.toHaveBeenCalled()
+
+    mockRpc.mockClear()
+    mockVerify.mockResolvedValueOnce({
+      success: true,
+      error: null,
+      data: validFields({ issuedAt: new Date(Date.now() - 11 * 60_000).toISOString() }),
+    })
+    expect((await POST(makeRequest({ message: 'hello', signature: '0xabc' }))).status).toBe(401)
+    expect(mockRpc).not.toHaveBeenCalled()
   })
 })

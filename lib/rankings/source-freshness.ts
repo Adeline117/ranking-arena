@@ -7,8 +7,14 @@
  * watermark is missing or invalid.
  */
 
-export const RANKING_SOURCE_STALE_MS = 48 * 60 * 60 * 1000
-export const RANKING_SOURCE_FUTURE_TOLERANCE_MS = 5 * 60 * 1000
+import {
+  PUBLIC_SERVING_MAX_AGE_MS,
+  SOURCE_WATERMARK_FUTURE_TOLERANCE_MS,
+} from '@/lib/rankings/freshness-thresholds'
+
+// One table for every freshness number: lib/rankings/freshness-thresholds.ts.
+export const RANKING_SOURCE_STALE_MS = PUBLIC_SERVING_MAX_AGE_MS
+export const RANKING_SOURCE_FUTURE_TOLERANCE_MS = SOURCE_WATERMARK_FUTURE_TOLERANCE_MS
 
 export interface SourceFreshnessRow {
   source: string

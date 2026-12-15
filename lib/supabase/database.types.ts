@@ -5631,6 +5631,24 @@ export type Database = {
         }
         Relationships: []
       }
+      siwe_nonces: {
+        Row: {
+          created_at: string
+          expires_at: string
+          nonce: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          nonce: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          nonce?: string
+        }
+        Relationships: []
+      }
       snapshot_traders: {
         Row: {
           arena_score: number | null
@@ -10185,6 +10203,7 @@ export type Database = {
         }
         Returns: Json
       }
+      consume_siwe_nonce: { Args: { p_nonce: string }; Returns: boolean }
       content_report_evidence_refs_valid: {
         Args: { p_images: string[]; p_reporter_id: string }
         Returns: boolean
@@ -11085,6 +11104,7 @@ export type Database = {
         Returns: boolean
       }
       is_group_admin: { Args: { gid: string; uid: string }; Returns: boolean }
+      issue_siwe_nonce: { Args: { p_nonce: string }; Returns: undefined }
       join_pro_official_group_atomic: {
         Args: { p_actor_id: string; p_owner_id: string }
         Returns: Json

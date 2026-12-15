@@ -32,8 +32,6 @@ import type { HistoryKind, ParsedHistoryRow } from './types'
 
 export type ContinuableHistoryKind = Extract<HistoryKind, 'orders' | 'transfers'>
 
-export const CONTINUABLE_HISTORY_KINDS: readonly ContinuableHistoryKind[] = ['orders', 'transfers']
-
 export function isContinuableHistoryKind(kind: HistoryKind): kind is ContinuableHistoryKind {
   return kind === 'orders' || kind === 'transfers'
 }
