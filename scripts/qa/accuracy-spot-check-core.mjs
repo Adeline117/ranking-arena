@@ -735,6 +735,41 @@ export function ageMinutes(updatedAt, nowIso) {
   return (now - then) / 60_000
 }
 
+/**
+ * The time a published row's numbers date from (#1199). `data_as_of` is the
+ * row's own data time, written by the scoring worker: on a derived board, or
+ * where a metric comes from a profile capture, it is older than `updated_at`,
+ * which is only the source's board watermark and is the same for every row.
+ * A row without a readable `data_as_of` (written before the worker recorded
+ * it, or an API that does not return it yet) falls back to `updated_at`, and
+ * the basis says which one was used so an age is never read as more exact
+ * than it is.
+ */
+const ISO_UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/
+
+/**
+ * @param {{ updated_at?: string | null, data_as_of?: string | null } | null | undefined} row
+ * @param {string | null} [readAt] when the exchange side was read
+ * @returns {{ at: string | null, basis: 'row' | 'source' | 'unknown' }}
+ */
+export function publishedRowTime(row, readAt = null) {
+  const source = typeof row?.updated_at === 'string' ? row.updated_at : null
+  const fallback = { at: source, basis: source === null ? 'unknown' : 'source' }
+  const own = typeof row?.data_as_of === 'string' ? row.data_as_of : null
+  if (own === null || !ISO_UTC_INSTANT.test(own)) return fallback
+  const ownMs = Date.parse(own)
+  if (!Number.isFinite(ownMs)) return fallback
+  // A row's data cannot be newer than its board watermark, nor than the
+  // moment the exchange was read: such a value is wrong, and using it would
+  // produce a negative or too-small age that slips under the board-mode
+  // timing limit (review of #1281).
+  const sourceMs = Date.parse(source ?? '')
+  if (Number.isFinite(sourceMs) && ownMs > sourceMs) return fallback
+  const readMs = Date.parse(readAt ?? '')
+  if (Number.isFinite(readMs) && ownMs > readMs) return fallback
+  return { at: own, basis: 'row' }
+}
+
 /** The same age rounded to 0.1 h, for display. */
 export function ageHours(updatedAt, nowIso) {
   const then = Date.parse(updatedAt ?? '')
@@ -856,8 +891,14 @@ export function summariseCombo(platform, window, results, { mode = 'profile', bo
       ])
     ),
     worst: [],
+    // Which time each read trader's age was taken from (#1199): its own data
+    // time ('row'), the source's board watermark ('source'), or none.
+    age_basis: { row: 0, source: 0, unknown: 0 },
   }
   for (const result of results) {
+    if (!result.unverified && result.age_basis in summary.age_basis) {
+      summary.age_basis[result.age_basis] += 1
+    }
     if (result.unverified?.kind === 'budget') {
       summary.not_attempted += 1
       continue
@@ -898,6 +939,7 @@ export function summariseCombo(platform, window, results, { mode = 'profile', bo
           exchange: outcome.exchange,
           rel: outcome.rel,
           age_hours: result.age_hours ?? null,
+          age_basis: result.age_basis ?? null,
         })
       }
     }
@@ -998,7 +1040,21 @@ function renderBoardSection(summaries) {
  * Board-mode sources get their own section after the profile table; with no
  * board-mode source the output is what it always was.
  */
+/**
+ * An age for a table cell. When the table shows rows aged from their own data
+ * time next to rows aged from the board watermark, a watermark age is only a
+ * lower bound (a derived-board row can be much older) and is shown as '≥'.
+ * `mixed` is decided over every summary in the table, not one source × window
+ * (review of #1281): the details table lists all of them together. With no
+ * row-time rows at all the cell is exactly as before.
+ */
+function ageCell(mixed, entry) {
+  if (entry.age_hours == null) return '—'
+  return mixed && entry.age_basis === 'source' ? `≥${entry.age_hours}` : `${entry.age_hours}`
+}
+
 export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
+  const ageBasisMixed = summaries.some((s) => (s.age_basis?.row ?? 0) > 0)
   const profileSummaries = summaries.filter((s) => s.mode !== 'board')
   const boardSummaries = summaries.filter((s) => s.mode === 'board')
   const lines = []
@@ -1062,7 +1118,7 @@ export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
               ? '漂移（交易所自身序列近期经过此值）'
               : '漂移'
       lines.push(
-        `| ${s.platform} | ${s.window} |${modeCell(s)} \`${w.trader_key}\` | ${w.board_position} | ${FIELD_LABEL[w.field]} | ${verdict} | ${formatNumber(w.ours)} | ${formatNumber(w.exchange)} | ${(w.rel * 100).toFixed(1)}% | ${w.age_hours ?? '—'} |`
+        `| ${s.platform} | ${s.window} |${modeCell(s)} \`${w.trader_key}\` | ${w.board_position} | ${FIELD_LABEL[w.field]} | ${verdict} | ${formatNumber(w.ours)} | ${formatNumber(w.exchange)} | ${(w.rel * 100).toFixed(1)}% | ${ageCell(ageBasisMixed, w)} |`
       )
     }
   }
