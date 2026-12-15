@@ -513,3 +513,35 @@ describe('exchange top-ten links (#1314)', () => {
     expect(textOf(links[0])).toContain('10,000% ROI TOURNAMENT')
   })
 })
+
+describe('exchange structured data links each trader by its canonical URL (#1320)', () => {
+  it('uses /trader/{id}?platform= for every listed trader, not the display name', async () => {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [
+            publicRankedRow({ handle: 'has***@gmail.com', source_trader_id: 'masked-1', rank: 3 }),
+          ],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 1, error: null }))
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    // Structured data is passed to <JsonLd data={…}> as objects.
+    const schemas: unknown[] = []
+    const walk = (node: React.ReactNode) => {
+      if (Array.isArray(node)) node.forEach(walk)
+      else if (React.isValidElement(node)) {
+        const props = node.props as { data?: unknown; children?: React.ReactNode }
+        if (props.data !== undefined) schemas.push(props.data)
+        walk(props.children)
+      }
+    }
+    walk(page)
+
+    const urls = JSON.stringify(schemas).match(/https:[^"]*\/trader\/[^"]*/g) ?? []
+    expect(urls.length).toBeGreaterThan(0)
+    for (const url of urls) expect(url).toMatch(/\/trader\/masked-1\?platform=binance_futures$/)
+  })
+})
