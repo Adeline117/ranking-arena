@@ -219,6 +219,7 @@ export function useServingTabData(
         avatarMirrorUrl: avatarSrc,
         source,
         copierCount: typeof copierExtra === 'number' ? copierExtra : null,
+        arenaFollowers: best?.arenaFollowers ?? null,
       }),
       traderPerformance,
       traderEquityCurve,
