@@ -361,6 +361,9 @@ const zhCore = {
   winRateContradictionRejected: '交易所报告的胜率为 0，但本周期盈利，数值自相矛盾，暂不显示',
   pnlCurrencyUnverified: '盈亏的结算币种尚未通过来源核验，暂不展示',
   drawdownContradictionRejected: '交易所报告的回撤为 0，但本周期有亏损，数值自相矛盾，未采用',
+  roiPnlSignMismatchLabel: '与收益率正负相反',
+  roiPnlSignMismatchTip:
+    '交易所对同一周期公布的盈亏与收益率正负号相反。两者都是交易所原值，Arena 原样展示。',
   arenaScoreUnknownAria: 'Arena 评分未知',
   copyTraderIdAria: '复制交易员 ID',
   rankingEntryAria: '第 {rank} 名：{name}。{score}，{roi}',

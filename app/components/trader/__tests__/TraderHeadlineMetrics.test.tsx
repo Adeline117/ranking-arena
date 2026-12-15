@@ -308,4 +308,60 @@ describe('TraderHeadlineMetrics (#694)', () => {
       expect(screen.queryByTestId('metric-gap-mdd')).not.toBeInTheDocument()
     })
   })
+
+  // #988: the exchange publishes opposite-sign ROI and PnL in one row; both are
+  // shown, and the PnL card says the pair is the exchange's.
+  it('notes an exchange ROI/PnL pair with opposite signs and still shows both', () => {
+    render(
+      <TraderHeadlineMetrics
+        exchange="LBank"
+        windowLabel="7D"
+        arenaScore={40}
+        roi={7.28}
+        pnl={-575.38}
+        pnlCurrency="USDT"
+        winRate={null}
+        maxDrawdown={null}
+        t={t}
+      />
+    )
+    expect(valueOf('roi')).toBe('+7.3%')
+    // The PnL itself stays shown; the note only follows it.
+    expect(valueOf('pnl')).toMatch(/^-575\.38 USDT/)
+    const note = screen.getByTestId('metric-sign-note-pnl')
+    expect(note).toHaveTextContent('roiPnlSignMismatchLabel')
+    expect(note).toHaveAttribute('title', 'roiPnlSignMismatchTip')
+  })
+
+  it('adds no note when the signs agree or a side is missing', () => {
+    const { rerender } = render(
+      <TraderHeadlineMetrics
+        exchange="LBank"
+        windowLabel="7D"
+        arenaScore={40}
+        roi={7.28}
+        pnl={575.38}
+        pnlCurrency="USDT"
+        winRate={null}
+        maxDrawdown={null}
+        t={t}
+      />
+    )
+    expect(screen.queryByTestId('metric-sign-note-pnl')).toBeNull()
+    rerender(
+      <TraderHeadlineMetrics
+        exchange="LBank"
+        windowLabel="7D"
+        arenaScore={40}
+        roi={7.28}
+        pnl={-575.38}
+        pnlCurrency={null}
+        winRate={null}
+        maxDrawdown={null}
+        t={t}
+      />
+    )
+    // A PnL withheld for its unit is not shown, so there is no pair to explain.
+    expect(screen.queryByTestId('metric-sign-note-pnl')).toBeNull()
+  })
 })

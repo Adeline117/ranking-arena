@@ -1616,6 +1616,9 @@ const en = {
   pnlCurrencyUnverified: 'PnL is not shown until its settlement currency is verified at the source',
   drawdownContradictionRejected:
     'The exchange reported a 0% drawdown despite a loss this period, so it is not used',
+  roiPnlSignMismatchLabel: 'Opposite sign to ROI',
+  roiPnlSignMismatchTip:
+    "The exchange publishes this PnL and ROI with opposite signs for the same period. Both are the exchange's own figures; Arena shows them unchanged.",
   holderBadge: 'Holder',
   holderTooltip: 'No closed trades in this window — gains come from held positions',
   positionStatsNotAvailable: 'Position stats not available from this exchange',
