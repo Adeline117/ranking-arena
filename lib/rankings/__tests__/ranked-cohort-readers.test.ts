@@ -16,7 +16,10 @@ function sourceSection(path: string, start: string, end: string): string {
   return contents.slice(startIndex, endIndex)
 }
 
-const rankNotNull = /\.not\(\s*['"]rank['"]\s*,\s*['"]is['"]\s*,\s*null\s*\)/g
+// The persisted-rank prefilter, written out or through one of the named
+// predicates of lib/rankings/public-cohort.ts (each of them applies it).
+const rankNotNull =
+  /\.not\(\s*['"]rank['"]\s*,\s*['"]is['"]\s*,\s*null\s*\)|\b(?:rankedRowsOnly|publicLookupRows|publicCountCohort|publicListCohort)\(/g
 const publicRankedViewRead =
   /\.from\(\s*(?:['"]public_ranked_leaderboard['"]|PUBLIC_RANKED_LEADERBOARD(?:\s+as\s+never)?)\s*\)/
 const rawLeaderboardRankRead = /\.from\(\s*['"]leaderboard_ranks['"]\s*\)/
