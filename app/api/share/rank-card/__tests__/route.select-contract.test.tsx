@@ -73,6 +73,7 @@ function viewQuery(fullRow: Record<string, unknown>, selected: { columns: string
     return chain
   })
   chain.eq = jest.fn(() => chain)
+  chain.not = jest.fn(() => chain)
   chain.maybeSingle = jest.fn(async () => ({
     data: Object.fromEntries(
       selected.columns.filter((column) => column in fullRow).map((c) => [c, fullRow[c]])

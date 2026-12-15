@@ -102,6 +102,12 @@ export function publicListCohort<
   return applyPublicCohortFilters(rankedRowsOnly(query), nowMs)
 }
 
+/**
+ * `rankedRowsOnly` as a PostgREST query-string term, for the readers that
+ * call PostgREST without the client (badge and OG image routes).
+ */
+export const RANKED_ROWS_ONLY_REST_FILTER = 'rank=not.is.null'
+
 /** LOOKUP rows: see `publicListCohort`. */
 export function publicLookupRows<
   Q extends { not(column: string, operator: string, value: null): Q },

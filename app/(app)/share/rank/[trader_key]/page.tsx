@@ -22,6 +22,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import { platformLabel } from '@/lib/constants/platform-labels'
 import { createLogger } from '@/lib/utils/logger'
 import { DEFAULT_RANK_BOARD, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 const logger = createLogger('share-rank')
 
@@ -179,13 +180,14 @@ async function resolveTraderForShare(
 
     const rankResult = isPublicRankingSourceAllowed(resolved.platform)
       ? await Promise.race([
-          supabase
-            .from('public_ranked_leaderboard')
-            .select(PUBLIC_SHARE_RANK_COLUMNS)
-            .eq('source', resolved.platform)
-            .eq('source_trader_id', resolved.traderKey)
-            .eq('season_id', seasonId)
-            .maybeSingle(),
+          publicLookupRows(
+            supabase
+              .from('public_ranked_leaderboard')
+              .select(PUBLIC_SHARE_RANK_COLUMNS)
+              .eq('source', resolved.platform)
+              .eq('source_trader_id', resolved.traderKey)
+              .eq('season_id', seasonId)
+          ).maybeSingle(),
           new Promise<{ data: null; error: null }>((resolve) =>
             setTimeout(() => resolve({ data: null, error: null }), SSR_TIMEOUT_MS)
           ),

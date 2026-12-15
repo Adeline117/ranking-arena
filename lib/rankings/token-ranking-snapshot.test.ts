@@ -189,6 +189,7 @@ function makeSupabase(options: {
   query.select = jest.fn(() => query)
   query.eq = jest.fn(() => query)
   query.in = jest.fn(() => query)
+  query.not = jest.fn(() => query)
   const profileAbortSignal = jest.fn(() => query)
   query.abortSignal = profileAbortSignal
   query.then = (resolve: (value: RpcResult) => unknown, reject: (reason: unknown) => unknown) =>
