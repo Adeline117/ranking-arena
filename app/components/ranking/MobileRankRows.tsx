@@ -46,6 +46,12 @@ import WinRateBasisQualifier from '../ui/WinRateBasisQualifier'
 import RoiBasisQualifier from '../ui/RoiBasisQualifier'
 import { publishedRoiBasis } from '@/lib/utils/roi-basis'
 import {
+  SOURCE_FIELD_GAP_NOTE_KEYS,
+  sourceFieldGapNote,
+  type SourceFieldGapNote,
+} from '@/lib/rankings/source-field-gap-note'
+import { NA_LABEL_STYLE } from './TraderRowStyles'
+import {
   MOBILE_METRICS,
   type MobileMetric,
   LS_KEY_MOBILE_METRIC,
@@ -253,6 +259,15 @@ export interface TraderMobileRowProps {
   parseSourceInfo: (src: string) => SourceInfo
 }
 
+function FieldGapLabel({ gap, t }: { gap: SourceFieldGapNote; t: (key: string) => string }) {
+  const keys = SOURCE_FIELD_GAP_NOTE_KEYS[gap]
+  return (
+    <span data-field-gap={gap} title={t(keys.tip)} style={NA_LABEL_STYLE}>
+      {t(keys.short)}
+    </span>
+  )
+}
+
 export const TraderMobileRow = memo(
   function TraderMobileRow({
     trader,
@@ -294,6 +309,16 @@ export const TraderMobileRow = memo(
     const parsedDrawdown = trader.max_drawdown == null ? null : Number(trader.max_drawdown)
     const drawdownDisplay = drawdownContradictory ? NULL_DISPLAY : formatDrawdown(parsedDrawdown)
     const estimatedPrefix = trader.metrics_estimated ? '~' : ''
+    // #1128: a blank the exchange itself explains says so, as on desktop
+    // (#1005). A value Arena rejected, or a holder wallet, keeps its own text.
+    const winRateGap =
+      winRate == null && !winRateContradictory && trader.trades_count !== 0
+        ? sourceFieldGapNote(traderSource, 'win_rate')
+        : null
+    const drawdownGap =
+      drawdownDisplay === NULL_DISPLAY && !drawdownContradictory && !trader.mdd_contradiction
+        ? sourceFieldGapNote(traderSource, 'max_drawdown')
+        : null
 
     const isSelected = useComparisonStore(
       useCallback(
@@ -435,13 +460,17 @@ export const TraderMobileRow = memo(
               role={winRateContradictory ? 'img' : undefined}
               aria-label={winRateContradictory ? t('winRateContradictionRejected') : undefined}
             >
-              {winRate != null
-                ? `${estimatedPrefix}${formatPercentOneDecimal(winRate)}`
-                : winRateContradictory
-                  ? NULL_DISPLAY
-                  : trader.trades_count === 0
-                    ? t('holderBadge')
-                    : NULL_DISPLAY}
+              {winRate != null ? (
+                `${estimatedPrefix}${formatPercentOneDecimal(winRate)}`
+              ) : winRateGap ? (
+                <FieldGapLabel gap={winRateGap} t={t} />
+              ) : winRateContradictory ? (
+                NULL_DISPLAY
+              ) : trader.trades_count === 0 ? (
+                t('holderBadge')
+              ) : (
+                NULL_DISPLAY
+              )}
               {winRate != null && (
                 <WinRateBasisQualifier basis={trader.win_rate_basis} t={t} short />
               )}
@@ -461,9 +490,13 @@ export const TraderMobileRow = memo(
               role={drawdownContradictory ? 'img' : undefined}
               aria-label={drawdownContradictory ? t('drawdownContradictionRejected') : undefined}
             >
-              {drawdownDisplay === NULL_DISPLAY
-                ? NULL_DISPLAY
-                : `${estimatedPrefix}${drawdownDisplay}`}
+              {drawdownGap ? (
+                <FieldGapLabel gap={drawdownGap} t={t} />
+              ) : drawdownDisplay === NULL_DISPLAY ? (
+                NULL_DISPLAY
+              ) : (
+                `${estimatedPrefix}${drawdownDisplay}`
+              )}
             </span>
           </span>
         </Link>
