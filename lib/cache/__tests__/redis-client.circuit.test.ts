@@ -198,4 +198,50 @@ describe('shared Redis client behind the circuit breaker', () => {
     expect(client.isRedisAvailable()).toBe(true)
     expect(sdk.calls).toEqual(['get', 'get', 'get', 'get'])
   })
+
+  describe('an error after a successful round trip is not a Redis outage (#1040)', () => {
+    /** Redis answers every command; SCAN answers with a shape the caller cannot use. */
+    function sdkWithUnusableScanReply() {
+      const sdk = fakeSdk()
+      sdk.recover()
+      const instance = sdk.Redis() as Record<string, jest.Mock>
+      instance.scan = jest.fn(async () => {
+        sdk.calls.push('scan')
+        return null
+      })
+      sdk.Redis.mockClear()
+      return { sdk, instance }
+    }
+
+    it('keeps the circuit closed, so fail-close rate limits still reach Redis', async () => {
+      const { sdk } = sdkWithUnusableScanReply()
+      const { cache, circuit, client } = await load(sdk)
+
+      // Clearing a list cache after a write is best-effort: it must not throw
+      // and must not take login and payment down with it.
+      await expect(cache.delByPattern('posts:*')).resolves.toBe(0)
+
+      expect(sdk.calls).toEqual(['scan'])
+      expect(circuit.redisCircuitTripped()).toBe(false)
+      expect(client.isRedisAvailable()).toBe(true)
+      // The gate the rate limiter asks before each round trip.
+      expect(circuit.redisCircuitAllowsRequest()).toBe(true)
+      expect(await client.getSharedRedis()).not.toBeNull()
+    })
+
+    it('still opens the circuit when the round trip itself fails', async () => {
+      const { sdk, instance } = sdkWithUnusableScanReply()
+      instance.scan = jest.fn(async () => {
+        sdk.calls.push('scan')
+        throw new TypeError('fetch failed')
+      })
+      const { cache, circuit, client } = await load(sdk)
+
+      await expect(cache.delByPattern('posts:*')).resolves.toBe(0)
+
+      expect(circuit.redisCircuitTripped()).toBe(true)
+      expect(circuit.redisCircuitAllowsRequest()).toBe(false)
+      expect(await client.getSharedRedis()).toBeNull()
+    })
+  })
 })
