@@ -1,6 +1,7 @@
 'use client'
 
 import { tokens } from '@/lib/design-tokens'
+import InfoTooltip from '@/app/components/ui/InfoTooltip'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
 import { exchangeDisplayName, knownExchangeKey } from './exchange-display-name'
@@ -116,22 +117,20 @@ export default function TraderDataSourceLine({
         lineHeight: 1.6,
       }}
     >
-      {t('provenanceSource')}:{' '}
-      {useDerived ? (
-        <span
-          data-derived-period
-          title={t('traderDataSourceDerivedTip')}
-          style={{ cursor: 'help', textDecoration: 'underline dotted' }}
-        >
-          {board}
+      {t('provenanceSource')}: {board}
+      {useDerived && (
+        // An info control, not a bare title attribute: it opens on tap and on
+        // keyboard focus, so phone and keyboard users get the explanation too.
+        <span data-derived-period style={{ marginLeft: 4 }}>
+          <InfoTooltip text={t('traderDataSourceDerivedTip')} />
         </span>
-      ) : (
-        board
       )}
       {' · '}
       {dataTime.iso ? (
         <>
-          {t('traderDataSourceTime')}{' '}
+          {/* For a derived period this is still the whole board's time, not
+              each row's; say so until the per-row time is published (#1199). */}
+          {t(useDerived ? 'traderDataSourceBoardTime' : 'traderDataSourceTime')}{' '}
           {/* One text node: the local clock and the relative age differ between
               server and browser, which suppressHydrationWarning covers only for
               text, not for a different element tree. */}

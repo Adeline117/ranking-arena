@@ -5463,9 +5463,10 @@ const zh = {
   provenanceTracked: '交易所公开数据',
   provenanceTrackedTip: '这些数字取自交易所的公开榜单页面，没有经过交易员本人账户的验证。',
   traderDataSourceBoard: '{exchange}（{type}）公开榜单',
-  traderDataSourceDerived: '{exchange}（{type}）交易员个人页汇总',
+  traderDataSourceDerived: '{exchange}（{type}）账户详情页汇总',
   traderDataSourceDerivedTip:
-    '交易所没有这个周期的榜单。这些数值由各交易员在交易所的个人页数据汇总而来，可能比榜单数据更早。',
+    '交易所没有这个周期的榜单。这些数值由各账户在交易所的详情页数据汇总而来，可能比这里显示的时间更早。',
+  traderDataSourceBoardTime: '榜单时间',
   traderDataSourceTime: '交易所数据时间',
   traderDataSourceTimeUnknown: '数据时间未知',
   traderDataSourceOriginal: '在 {exchange} 查看原页面',

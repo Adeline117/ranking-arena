@@ -1,11 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import TraderDataSourceLine, { traderOriginalPageUrl } from '../TraderDataSourceLine'
 
 const dictionary: Record<string, string> = {
   provenanceSource: 'Source',
   traderDataSourceBoard: '{exchange} public leaderboard ({type})',
-  traderDataSourceDerived: '{exchange} ({type}) trader profile pages',
-  traderDataSourceDerivedTip: 'No leaderboard for this period; assembled from profile pages.',
+  traderDataSourceDerived: '{exchange} ({type}) account detail pages',
+  traderDataSourceDerivedTip: 'No leaderboard for this period; assembled from detail pages.',
+  traderDataSourceBoardTime: 'leaderboard time',
   traderDataSourceTime: 'exchange data as of',
   traderDataSourceTimeUnknown: 'data time unknown',
   traderDataSourceOriginal: 'View on {exchange}',
@@ -128,18 +129,34 @@ describe('TraderDataSourceLine for a period the exchange has no leaderboard for 
 
   const asOf = new Date(Date.now() - 3 * 3_600_000).toISOString()
 
-  it('says the figures come from profile pages instead of naming a leaderboard', () => {
+  it('says the figures come from detail pages instead of naming a leaderboard', () => {
     render(<TraderDataSourceLine source="okx_futures" traderKey="K1" asOf={asOf} derivedPeriod />)
 
     const line = screen.getByTestId('trader-data-source')
-    expect(line).toHaveTextContent('Source: OKX (Futures) trader profile pages')
+    expect(line).toHaveTextContent('Source: OKX (Futures) account detail pages')
     expect(line).not.toHaveTextContent('public leaderboard')
-    expect(line.querySelector('[data-derived-period]')).toHaveAttribute(
-      'title',
-      'No leaderboard for this period; assembled from profile pages.'
-    )
-    // The data time and the rest of the line are unchanged.
+    // The time shown is the board's, not each row's: labelled as such.
+    expect(line).toHaveTextContent('leaderboard time')
+    expect(line).not.toHaveTextContent('exchange data as of')
     expect(line.querySelector('time')).toHaveAttribute('dateTime', asOf)
+  })
+
+  it('offers the explanation through a control keyboard and touch users can open', () => {
+    render(<TraderDataSourceLine source="okx_futures" traderKey="K1" asOf={asOf} derivedPeriod />)
+    const tip = 'No leaderboard for this period; assembled from detail pages.'
+
+    // A focusable button that carries the text for assistive technology …
+    const help = screen.getByRole('button', { name: tip })
+    expect(help).toHaveAttribute('tabindex', '0')
+    expect(screen.queryByText(tip)).not.toBeInTheDocument()
+    // … opens from the keyboard …
+    fireEvent.keyDown(help, { key: 'Enter' })
+    expect(screen.getByText(tip)).toBeInTheDocument()
+    fireEvent.keyDown(help, { key: 'Enter' })
+    expect(screen.queryByText(tip)).not.toBeInTheDocument()
+    // … and on tap.
+    fireEvent.click(help)
+    expect(screen.getByText(tip)).toBeInTheDocument()
   })
 
   it('keeps the leaderboard wording for a native period', () => {
@@ -147,6 +164,7 @@ describe('TraderDataSourceLine for a period the exchange has no leaderboard for 
 
     const line = screen.getByTestId('trader-data-source')
     expect(line).toHaveTextContent('OKX public leaderboard (Futures)')
+    expect(line).toHaveTextContent('exchange data as of')
     expect(line.querySelector('[data-derived-period]')).toBeNull()
   })
 })
