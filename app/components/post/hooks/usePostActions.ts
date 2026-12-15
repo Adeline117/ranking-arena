@@ -459,7 +459,7 @@ export function usePostActions({
               } as Post)
             }
           }
-          showToast(json.error || json.message || t('operationFailed'), 'error')
+          showToast(json?.error || json?.message || t('operationFailed'), 'error')
         }
       } catch (err) {
         if (!scopeIsCurrent(capturedScope)) return
