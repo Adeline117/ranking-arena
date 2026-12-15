@@ -21,6 +21,10 @@ import { isContradictoryDrawdown, isContradictoryWinRate } from '@/lib/utils/met
 import Metric from '@/app/components/ui/Metric'
 import RoiBasisQualifier from '@/app/components/ui/RoiBasisQualifier'
 import { publishedRoiBasis } from '@/lib/utils/roi-basis'
+import {
+  SOURCE_FIELD_GAP_NOTE_KEYS,
+  sourceFieldGapNote,
+} from '@/lib/rankings/source-field-gap-note'
 import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
 import ScoreMiniBar from '@/app/components/ranking/ScoreMiniBar'
 import { getStaticTranslation } from '@/lib/i18n/server'
@@ -132,6 +136,16 @@ export default async function SSRRankingTable({ traders }: Props) {
                 ? t('holderBadge')
                 : '—'
           const drawdownDisplay = drawdownContradictory ? '—' : formatDrawdown(trader.max_drawdown)
+          // #1128: a blank the exchange itself explains says so before
+          // hydration too, so the cell does not flip from a dash to a label.
+          const winRateGap =
+            winRate === '—' && !winRateContradictory
+              ? sourceFieldGapNote(trader.source, 'win_rate')
+              : null
+          const drawdownGap =
+            drawdownDisplay === '—' && !drawdownContradictory && !trader.mdd_contradiction
+              ? sourceFieldGapNote(trader.source, 'max_drawdown')
+              : null
           const exchangeLabel = getExchangeLabel(trader.source)
           const href = `/trader/${encodeURIComponent(trader.id)}?platform=${encodeURIComponent(trader.source)}`
 
@@ -254,7 +268,17 @@ export default async function SSRRankingTable({ traders }: Props) {
                       winRateContradictory ? t('winRateContradictionRejected') : undefined
                     }
                   >
-                    {winRate}
+                    {winRateGap ? (
+                      <span
+                        className="ssr-field-gap"
+                        data-field-gap={winRateGap}
+                        title={t(SOURCE_FIELD_GAP_NOTE_KEYS[winRateGap].tip)}
+                      >
+                        {t(SOURCE_FIELD_GAP_NOTE_KEYS[winRateGap].short)}
+                      </span>
+                    ) : (
+                      winRate
+                    )}
                   </span>
                 </div>
 
@@ -272,7 +296,17 @@ export default async function SSRRankingTable({ traders }: Props) {
                       drawdownContradictory ? t('drawdownContradictionRejected') : undefined
                     }
                   >
-                    {drawdownDisplay}
+                    {drawdownGap ? (
+                      <span
+                        className="ssr-field-gap"
+                        data-field-gap={drawdownGap}
+                        title={t(SOURCE_FIELD_GAP_NOTE_KEYS[drawdownGap].tip)}
+                      >
+                        {t(SOURCE_FIELD_GAP_NOTE_KEYS[drawdownGap].short)}
+                      </span>
+                    ) : (
+                      drawdownDisplay
+                    )}
                   </span>
                 </div>
 
