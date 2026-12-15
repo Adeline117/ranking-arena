@@ -26,19 +26,13 @@ export interface AutoProfileInput {
   is_bot?: boolean
 }
 
-export interface AutoProfileResult {
-  bio: string
-  bio_zh: string
-  tags: string[]
-}
-
 // ---------------------------------------------------------------------------
 // Platform display helpers
 // ---------------------------------------------------------------------------
 
 function getPlatformDisplayName(platform: string): string {
   const config = EXCHANGE_CONFIG[platform as keyof typeof EXCHANGE_CONFIG]
-  return config?.name ?? platform.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+  return config?.name ?? platform.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 function getPlatformType(platform: string): 'CEX' | 'DEX' | 'Web3' {
@@ -86,7 +80,7 @@ function formatPnlZh(pnl: number): string {
   const abs = Math.abs(pnl)
   const sign = pnl >= 0 ? '+' : '-'
   if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(1)}M`
-  
+
   if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(0)}K`
   return `${sign}$${abs.toFixed(0)}`
 }
@@ -116,7 +110,7 @@ function inferTradingStyleFromHoldingHours(hours: number | null | undefined): st
   if (hours == null) return null
   if (hours < 4) return 'scalper'
   if (hours < 48) return 'swing'
-  if (hours < 336) return 'trend'   // 2 weeks
+  if (hours < 336) return 'trend' // 2 weeks
   return 'position'
 }
 
@@ -270,12 +264,18 @@ export function generateAutoTags(input: AutoProfileInput): string[] {
   }
 
   // Trading style tag
-  const style = snapshot.trading_style || inferTradingStyleFromHoldingHours(snapshot.avg_holding_hours)
+  const style =
+    snapshot.trading_style || inferTradingStyleFromHoldingHours(snapshot.avg_holding_hours)
   if (style && style !== 'unknown') {
     // Normalize to canonical names
     const canonMap: Record<string, string> = {
-      scalper: 'scalper', hft: 'scalper', scalping: 'scalper',
-      day_trader: 'swing', swing: 'swing', trend: 'trend', position: 'position',
+      scalper: 'scalper',
+      hft: 'scalper',
+      scalping: 'scalper',
+      day_trader: 'swing',
+      swing: 'swing',
+      trend: 'trend',
+      position: 'position',
     }
     const canonical = canonMap[style] || style
     tags.push(canonical)
@@ -309,19 +309,4 @@ export function generateAutoTags(input: AutoProfileInput): string[] {
   }
 
   return [...new Set(tags)] // deduplicate
-}
-
-// ---------------------------------------------------------------------------
-// Combined helper
-// ---------------------------------------------------------------------------
-
-export function generateAutoProfile(input: AutoProfileInput, _lang: 'en' | 'zh' = 'en'): AutoProfileResult {
-  const bio = generateAutoBio(input)
-  const tags = generateAutoTags(input)
-
-  return {
-    bio: bio.en,
-    bio_zh: bio.zh,
-    tags,
-  }
 }
