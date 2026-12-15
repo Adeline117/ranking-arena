@@ -634,10 +634,10 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:search-published-identities-pg17
 
-      - name: Prove the SIWE wallet marker backfill and wallet.arena email guard
+      - name: Prove the SIWE wallet marker backfill and its rollback
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
-        run: npm run qa:siwe-wallet-guard-pg17
+        run: npm run qa:siwe-wallet-marker-pg17
 
       - name: Prove the source capabilities refresh moves to six-hourly and rolls back
         env:

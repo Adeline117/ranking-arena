@@ -204,7 +204,7 @@
     "qa:derived-proof-native-gate-pg17": "bash supabase/migrations/__tests__/publication-score-rows-derived-proof-native-gate.pg17.sh",
     "qa:derived-proof-lateral-order-pg17": "bash supabase/migrations/__tests__/publication-score-rows-derived-proof-lateral-order.pg17.sh",
     "qa:search-published-identities-pg17": "bash supabase/migrations/__tests__/search-reads-published-identities.pg17.sh",
-    "qa:siwe-wallet-guard-pg17": "bash supabase/migrations/__tests__/siwe-wallet-marker-and-wallet-email-guard.pg17.sh",
+    "qa:siwe-wallet-marker-pg17": "bash supabase/migrations/__tests__/siwe-wallet-marker-backfill.pg17.sh",
     "qa:source-capabilities-six-hourly-pg17": "bash supabase/migrations/__tests__/source-capabilities-refresh-six-hourly.pg17.sh",
     "qa:weekly-leaders-published-pg17": "bash supabase/migrations/__tests__/weekly-leaders-from-published-ranks.pg17.sh",
     "qa:count-gate-pending-windows-pg17": "bash supabase/migrations/__tests__/count-gate-pending-windows.pg17.sh",
