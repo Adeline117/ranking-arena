@@ -302,6 +302,10 @@ async function runJob(
       const { processFlashNews } = await import('./ingest/processors/flash-news')
       return processFlashNews(job)
     }
+    case INGEST_JOB.GRANT_EXPIRY: {
+      const { processGrantExpiry } = await import('./ingest/processors/grant-expiry')
+      return processGrantExpiry(job)
+    }
     case INGEST_JOB.ONCHAIN_ENRICH: {
       const { processOnchainEnrich } = await import('./ingest/processors/onchain-enrich')
       return processOnchainEnrich(job)

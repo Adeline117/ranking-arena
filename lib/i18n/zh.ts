@@ -3195,7 +3195,6 @@ const zh = {
   indicatorSMA: '简单移动平均线 (SMA)',
   indicatorEMA: '指数移动平均线 (EMA)',
 
-  fearGreedTitle: '恐惧与贪婪指数',
   fearGreedExtremeFear: '极度恐惧',
   fearGreedFear: '恐惧',
   fearGreedNeutral: '中性',
@@ -3298,7 +3297,6 @@ const zh = {
   rejectCall: '拒绝',
   stopRecording: '停止录音',
   voiceMessage: '语音消息',
-  arbitrageOpportunities: '套利机会',
   spread: '价差',
   buyAt: '买入',
   sellAt: '卖出',
@@ -4999,10 +4997,7 @@ const zh = {
 
   // Share / Referral
   copyShareLink: '复制链接',
-  embedBadge: '嵌入',
-  embedCopied: '嵌入代码已复制 — 粘贴到你的网站或主页',
   shareOnX: '分享到 X',
-  printOrPdf: '打印 / 导出 PDF',
   // 交易员主页病毒式分享区块 (TraderShareActions)
   traderShareBtn: '分享排名',
   traderSharePanelTitle: '分享这位交易员',

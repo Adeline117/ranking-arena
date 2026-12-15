@@ -3292,7 +3292,6 @@ const en = {
   indicatorSMA: 'Simple Moving Average (SMA)',
   indicatorEMA: 'Exponential Moving Average (EMA)',
 
-  fearGreedTitle: 'Fear & Greed Index',
   fearGreedExtremeFear: 'Extreme Fear',
   fearGreedFear: 'Fear',
   fearGreedNeutral: 'Neutral',
@@ -3395,7 +3394,6 @@ const en = {
   rejectCall: 'Reject',
   stopRecording: 'Stop Recording',
   voiceMessage: 'Voice Message',
-  arbitrageOpportunities: 'Arbitrage Opportunities',
   spread: 'Spread',
   buyAt: 'Buy at',
   sellAt: 'Sell at',
@@ -5118,10 +5116,7 @@ const en = {
 
   // Share / Referral
   copyShareLink: 'Copy Link',
-  embedBadge: 'Embed',
-  embedCopied: 'Embed code copied — paste it on your site or profile',
   shareOnX: 'Share on X',
-  printOrPdf: 'Print / PDF',
   // Trader profile viral share block (TraderShareActions)
   traderShareBtn: 'Share Rank',
   traderSharePanelTitle: 'Share this trader',

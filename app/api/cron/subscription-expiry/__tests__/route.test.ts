@@ -268,6 +268,8 @@ describe('GET /api/cron/subscription-expiry', () => {
     const ended = stripeSubscription('canceled')
     queueDatabaseResults(
       { data: [], error: null },
+      // shared local-grant expiry: no expired grants
+      { data: [], error: null },
       { data: expiredSubs, error: null },
       {
         data: [{ id: 'user1', pro_plan: 'monthly', wallet_address: null }],
@@ -286,25 +288,17 @@ describe('GET /api/cron/subscription-expiry', () => {
     expect(mockUpdateUserSubscription).toHaveBeenCalledWith('user1', ended, 'monthly')
   })
 
-  it('downgrades an expired non-Stripe referral grant by its own period end', async () => {
+  it('expires a non-Stripe referral grant through the shared expiry and notifies the user', async () => {
+    const { sendNotification } = jest.requireMock('@/lib/data/notifications')
     queueDatabaseResults(
       { data: [], error: null },
-      {
-        data: [
-          {
-            user_id: 'user1',
-            stripe_subscription_id: null,
-            stripe_customer_id: null,
-            plan: 'referral_grant',
-          },
-        ],
-        error: null,
-      },
-      { data: [{ id: 'user1', pro_plan: null }], error: null },
-      // conditional subscriptions update → row actually expired
+      // shared expiry: candidates, lifetime check, profile downgrade, row update
       { data: [{ user_id: 'user1' }], error: null },
-      // user_profiles downgrade
-      { data: null, error: null }
+      { data: [], error: null },
+      { data: null, error: null },
+      { data: [{ user_id: 'user1' }], error: null },
+      // Stripe-side expired query: the grant is no longer active
+      { data: [], error: null }
     )
 
     const res = await GET(createCronRequest(CRON_SECRET))
@@ -314,18 +308,21 @@ describe('GET /api/cron/subscription-expiry', () => {
     expect(body.downgraded).toBe(1)
     expect(body.errors).toEqual([])
     expect(mockStripeList).not.toHaveBeenCalled()
+    expect(sendNotification).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ user_id: 'user1', reference_id: 'sub_expired_user1' }),
+      'subscription-expiry'
+    )
   })
 
   it('does not count a grant that a concurrent checkout already converted', async () => {
     queueDatabaseResults(
       { data: [], error: null },
-      {
-        data: [
-          { user_id: 'user1', stripe_subscription_id: null, stripe_customer_id: null, plan: null },
-        ],
-        error: null,
-      },
-      { data: [{ id: 'user1', pro_plan: null }], error: null },
+      { data: [{ user_id: 'user1' }], error: null },
+      { data: [], error: null },
+      { data: null, error: null },
+      // the conditional row update matched nothing
+      { data: [], error: null },
       { data: [], error: null }
     )
 
@@ -334,6 +331,40 @@ describe('GET /api/cron/subscription-expiry', () => {
 
     expect(body.downgraded).toBe(0)
     expect(body.errors).toEqual([])
+  })
+
+  it('leaves a grant the shared expiry did not reach for its next run, without Stripe', async () => {
+    queueDatabaseResults(
+      { data: [], error: null },
+      { data: [], error: null },
+      {
+        data: [
+          { user_id: 'user1', stripe_subscription_id: null, stripe_customer_id: null, plan: null },
+        ],
+        error: null,
+      },
+      { data: [{ id: 'user1', pro_plan: null }], error: null }
+    )
+
+    const res = await GET(createCronRequest(CRON_SECRET))
+    const body = await res.json()
+
+    expect(body).toMatchObject({ downgraded: 0, errors: [] })
+    expect(mockStripeList).not.toHaveBeenCalled()
+  })
+
+  it('reports a failed shared expiry and still runs the Stripe-side checks', async () => {
+    queueDatabaseResults(
+      { data: [], error: null },
+      { data: null, error: { message: 'permission denied' } },
+      { data: [], error: null }
+    )
+
+    const res = await GET(createCronRequest(CRON_SECRET))
+    const body = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(body.errors).toEqual(['grant expiry candidate read failed: permission denied'])
   })
 
   it('repairs a stale local expiry when Stripe still says active', async () => {
@@ -347,6 +378,8 @@ describe('GET /api/cron/subscription-expiry', () => {
     ]
     const active = stripeSubscription('active')
     queueDatabaseResults(
+      { data: [], error: null },
+      // shared local-grant expiry: no expired grants
       { data: [], error: null },
       { data: expiredSubs, error: null },
       {
@@ -377,6 +410,8 @@ describe('GET /api/cron/subscription-expiry', () => {
 
   it('preserves access when Stripe expiration verification fails', async () => {
     queueDatabaseResults(
+      { data: [], error: null },
+      // shared local-grant expiry: no expired grants
       { data: [], error: null },
       {
         data: [
@@ -409,6 +444,8 @@ describe('GET /api/cron/subscription-expiry', () => {
   it('does not treat an NFT badge as fallback authority for an ended Stripe subscription', async () => {
     const ended = stripeSubscription('canceled')
     queueDatabaseResults(
+      { data: [], error: null },
+      // shared local-grant expiry: no expired grants
       { data: [], error: null },
       {
         data: [
