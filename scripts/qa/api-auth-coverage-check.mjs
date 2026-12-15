@@ -131,7 +131,6 @@ const PUBLIC_API_ROUTES = new Set([
   // 有意公开的计算端点（sensitive 限流 15/min fail-close + 30min dedup，防成本放大）
   'trader/onchain-enrich',
   // 已退役（恒 410 Gone）
-  'pipeline/ingest',
   'exchange/connect',
   'exchange/oauth/authorize',
   'exchange/oauth/callback',
