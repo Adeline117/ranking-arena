@@ -51,7 +51,7 @@ import {
   ageHours,
   alignBoards,
   boardMembership,
-  boardReadToEnd,
+  boardReadComplete,
   boardRowStats,
   boardWindowSupported,
   classifyFetchError,
@@ -398,7 +398,8 @@ async function readExchangeBoard(
   entry: (typeof PLATFORM_CATALOG)[number],
   window: string,
   session: FetchSession,
-  maxPages: number
+  maxPages: number,
+  capReason: string
 ): Promise<ExchangeBoard> {
   const adapter = getAdapter(entry.adapter)
   const src = sourceRow(entry, { max_pages: maxPages })
@@ -415,11 +416,25 @@ async function readExchangeBoard(
     })
     pages = capture.parsePages
     terminationReason = capture.terminationReason
-    if (!boardReadToEnd(terminationReason)) {
+    // Rows and the board's own total as the capture recorded them per page.
+    const answered = capture.sourcePages.filter(
+      (page) => page.httpStatus >= 200 && page.httpStatus < 300
+    )
+    const reported = answered
+      .map((page) => page.sourceReports.population)
+      .filter((report) => report.state === 'reported')
+      .pop()
+    const read = boardReadComplete({
+      terminationReason,
+      sourceRows: answered.reduce((sum, page) => sum + page.sourceRowCount, 0),
+      reportedTotal: reported?.state === 'reported' ? reported.value : null,
+      partialCoverage: 'boardPartial' in entry ? entry.boardPartial : null,
+    })
+    if (!read.complete) {
       stop =
         terminationReason === 'caller_limit'
-          ? { kind: 'page_cap', reason: `page cap reached (${maxPages} pages)` }
-          : { kind: 'error', reason: `board capture ended as ${terminationReason}` }
+          ? { kind: 'page_cap', reason: capReason }
+          : { kind: 'partial', reason: read.reason ?? 'board not read whole' }
     }
   } catch (error) {
     // A capture that failed part-way carries the pages it did read.
@@ -565,7 +580,8 @@ async function main(): Promise<void> {
       none(stopped)
       continue
     }
-    const maxPages = Math.min(args.boardMaxPages, counters.cap - counters.exchange)
+    const budgetLeft = counters.cap - counters.exchange
+    const maxPages = Math.min(args.boardMaxPages, budgetLeft)
     if (maxPages < 1) {
       none(BUDGET_SPENT)
       continue
@@ -575,7 +591,10 @@ async function main(): Promise<void> {
       entry,
       window,
       sessions.get(entry.platform) as FetchSession,
-      maxPages
+      maxPages,
+      maxPages < args.boardMaxPages
+        ? `request budget left room for ${maxPages} pages only`
+        : `page cap reached (${maxPages} pages)`
     )
     console.error(
       `[spot-check] board ${entry.platform} ${window}: ${board.rows.length} rows in ${board.requests} requests` +

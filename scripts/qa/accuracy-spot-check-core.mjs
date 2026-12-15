@@ -23,7 +23,8 @@
  * kucoin's board is 30d-anchored, htx's 90d, mexc's 7d (their other public
  * windows are derived from profiles, so the board says nothing about them).
  * A source whose adapter reads its board from a real page (lbank, phemex:
- * session.capture) has no `boardWindows`.
+ * session.capture) has no `boardWindows`. `boardPartial` marks a board whose
+ * finished read is known not to be the whole board.
  */
 export const PLATFORM_CATALOG = Object.freeze([
   {
@@ -55,6 +56,11 @@ export const PLATFORM_CATALOG = Object.freeze([
     productType: 'futures',
     meta: { boardKey: 'futures' },
     boardWindows: ['7d', '30d', '90d'],
+    // lib/ingest/adapters/bitget/index.ts (bitgetLeaderboardMeta note, #715):
+    // the futures board is read as two ROI-sorted segments that end at the
+    // zero boundary, so a finished read holds only the non-zero rows, at most
+    // about a third of the reported 9,433. It is never the whole board.
+    boardPartial: 'exchange board is readable only for its non-zero rows (two ROI-sorted segments)',
   },
   {
     platform: 'bitget_spot',
@@ -318,6 +324,46 @@ const NATURAL_BOARD_ENDS = new Set([
 
 export function boardReadToEnd(terminationReason) {
   return NATURAL_BOARD_ENDS.has(terminationReason)
+}
+
+/**
+ * Whether the exchange board was read whole, and if not, why.
+ *
+ * The capture's ending alone is not enough: `empty_page` and `short_page`
+ * only say that one page was empty or not full, and an exchange that throttles
+ * answers an empty page in the middle of a board (bitget does, silently, when
+ * asked too fast). So, as the ingest manifest does, a natural ending counts
+ * only if it does not contradict the board's own reported total: when the
+ * board reports one, the rows read (before parsing or dedupe, as the capture
+ * counts them) must reach it. A board that reports no total is taken at its
+ * ending. `partialCoverage` is a catalog note for a board whose natural ending
+ * is known not to cover the whole board (bitget_futures): never complete.
+ *
+ * @param {{ terminationReason?: string | null, sourceRows?: number | null,
+ *   reportedTotal?: number | null, partialCoverage?: string | null }} read
+ * @returns {{ complete: boolean, reason: string | null }}
+ */
+export function boardReadComplete({
+  terminationReason = null,
+  sourceRows = null,
+  reportedTotal = null,
+  partialCoverage = null,
+} = {}) {
+  if (!boardReadToEnd(terminationReason)) {
+    return { complete: false, reason: `board capture ended as ${terminationReason ?? 'unknown'}` }
+  }
+  if (partialCoverage) return { complete: false, reason: partialCoverage }
+  const total = toNumber(reportedTotal)
+  if (total !== null) {
+    const rows = toNumber(sourceRows)
+    if (rows === null || rows < total) {
+      return {
+        complete: false,
+        reason: `ended as ${terminationReason} after ${rows ?? 0} rows, but the exchange reports ${total}`,
+      }
+    }
+  }
+  return { complete: true, reason: null }
 }
 
 /** Whether `entry` can be checked in board mode for `window`. */

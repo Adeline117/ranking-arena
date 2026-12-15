@@ -5,6 +5,7 @@ import {
   WINDOWS,
   alignBoards,
   boardMembership,
+  boardReadComplete,
   boardReadToEnd,
   boardRowStats,
   boardWindowSupported,
@@ -156,6 +157,83 @@ test('only natural capture endings count as a board read to its end', () => {
     assert.equal(boardReadToEnd(reason), true, reason)
   for (const reason of ['caller_limit', 'safety_limit', 'upstream_error', 'unknown', undefined])
     assert.equal(boardReadToEnd(reason), false, String(reason))
+})
+
+test('an empty or short page short of the reported total is not a board read whole', () => {
+  // Reviewer's case: 5,416 reported, two pages of 30, then an empty page.
+  const throttled = boardReadComplete({
+    terminationReason: 'empty_page',
+    sourceRows: 60,
+    reportedTotal: 5416,
+  })
+  assert.equal(throttled.complete, false)
+  assert.match(throttled.reason, /empty_page after 60 rows.*reports 5416/)
+  assert.equal(
+    boardReadComplete({ terminationReason: 'short_page', sourceRows: 60, reportedTotal: 5416 })
+      .complete,
+    false
+  )
+  // The membership that follows: 840 unread published traders are unknown, not "only published".
+  const ours = Array.from({ length: 900 }, (_, i) => published(`t${i}`, 1, 1))
+  const theirs = Array.from({ length: 60 }, (_, i) => exchange(`t${i}`, 1, 1))
+  const membership = boardMembership(alignBoards(ours, theirs), {
+    exchangeComplete: throttled.complete,
+    publishedComplete: true,
+    terminationReason: 'empty_page',
+    stopReason: throttled.reason,
+  })
+  assert.equal(membership.on_both, 60)
+  assert.equal(membership.only_published, null)
+  assert.equal(membership.exchange_complete, false)
+})
+
+test('a natural ending that reaches the reported total, or has none to contradict, is whole', () => {
+  assert.deepEqual(
+    boardReadComplete({ terminationReason: 'empty_page', sourceRows: 5416, reportedTotal: 5416 }),
+    { complete: true, reason: null }
+  )
+  // Rows read twice while the board moved still reach the total.
+  assert.equal(
+    boardReadComplete({ terminationReason: 'short_page', sourceRows: 107, reportedTotal: 105 })
+      .complete,
+    true
+  )
+  // binance_web3 reports a page count, not a row total.
+  assert.equal(
+    boardReadComplete({ terminationReason: 'reported_page_count_reached', sourceRows: 480 })
+      .complete,
+    true
+  )
+  assert.equal(
+    boardReadComplete({ terminationReason: 'empty_page', sourceRows: null, reportedTotal: 10 })
+      .complete,
+    false
+  )
+})
+
+test('a capped, failed or degenerate capture is never whole, whatever it read', () => {
+  for (const reason of ['caller_limit', 'safety_limit', 'upstream_error', 'degenerate_page', null])
+    assert.equal(
+      boardReadComplete({ terminationReason: reason, sourceRows: 10, reportedTotal: 10 }).complete,
+      false,
+      String(reason)
+    )
+  assert.equal(boardReadComplete().complete, false)
+})
+
+test('bitget_futures is marked partial: its finished read covers only non-zero rows', () => {
+  const entry = PLATFORM_CATALOG.find((e) => e.platform === 'bitget_futures')
+  assert.ok(entry.boardPartial)
+  const read = boardReadComplete({
+    terminationReason: 'cursor_exhausted',
+    sourceRows: 3000,
+    partialCoverage: entry.boardPartial,
+  })
+  assert.deepEqual(read, { complete: false, reason: entry.boardPartial })
+  assert.deepEqual(
+    PLATFORM_CATALOG.filter((e) => e.boardPartial).map((e) => e.platform),
+    ['bitget_futures']
+  )
 })
 
 test('the membership block counts each side and says whether each board was read whole', () => {
