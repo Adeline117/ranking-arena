@@ -1192,6 +1192,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # becomes arena_exchange_rankings_compute; the public function reads the
 # materialized view exchange_rankings_precomputed (7/30/90), refreshed at :45
 # of odd hours by pg_cron. Preflight pins the current body.
+# 20261215021901 makes SIWE nonces server-side single use (#1255): new table
+# public.siwe_nonces (RLS on, no policies, service_role only) and the
+# issue_siwe_nonce / consume_siwe_nonce functions (DELETE ... RETURNING,
+# five-minute expiry, bounded sweep of expired rows). Apply BEFORE the API
+# release that calls them; the old cookie-only routes ignore the table.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1309,6 +1314,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214003134_promote_gtrade_rank_serving.sql
   20261214214314_search_reads_published_identities.sql
   20261215012620_exchange_rankings_precomputed.sql
+  20261215021901_siwe_nonces_server_single_use.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql

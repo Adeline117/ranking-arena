@@ -186,6 +186,7 @@ export function useSiweAuth(): UseSiweAuthReturn {
   const createSiweMessage = useCallback(
     async (nonce: string, walletAddress: string, messageChainId: number): Promise<string> => {
       const SiweMessage = await getSiweMessage()
+      const issuedAtMs = Date.now()
       const message = new SiweMessage({
         domain: window.location.host,
         address: walletAddress,
@@ -194,6 +195,10 @@ export function useSiweAuth(): UseSiweAuthReturn {
         version: '1',
         chainId: messageChainId,
         nonce,
+        // The server refuses a message whose issuedAt is over ten minutes old
+        // or whose expirationTime has passed (#1255).
+        issuedAt: new Date(issuedAtMs).toISOString(),
+        expirationTime: new Date(issuedAtMs + 10 * 60_000).toISOString(),
       })
       return message.prepareMessage()
     },
