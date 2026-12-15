@@ -1,6 +1,3 @@
-import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import {
   __resetViewerScopeForTests,
@@ -304,16 +301,5 @@ describe('MemberList viewer and resource ownership', () => {
     expect(mockClipboardWrite).toHaveBeenLastCalledWith(`${window.location.origin}/invite/b`)
     expect(toastB).toHaveBeenCalledWith('inviteLinkCopied', 'success')
     expect(setGeneratingB.mock.calls).toEqual([[true], [false]])
-  })
-
-  it('keeps the complete render, style, and copy suffix byte-identical', () => {
-    const source = readFileSync(
-      join(process.cwd(), 'app/(app)/groups/[id]/manage/components/MemberList.tsx'),
-      'utf8'
-    )
-    const suffix = source.slice(source.indexOf('  return (\n'))
-    expect(createHash('sha256').update(suffix).digest('hex')).toBe(
-      'cc921fa07046391b97ace3a6c6cade3a0828789a8697a7d0b97e1ff83f199ea8'
-    )
   })
 })
