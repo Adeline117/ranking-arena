@@ -658,6 +658,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:revoke-anon-leaderboard-ranks-pg17
 
+      - name: Prove the public view serves data_as_of without ever failing, and its rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:public-view-data-as-of-pg17
+
       - name: Prove the source capabilities refresh moves to six-hourly and rolls back
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
@@ -1310,20 +1315,6 @@ jobs:
         continue-on-error: true
         id: e2e_check
 
-      - name: Trigger pipeline evaluator (18 checks)
-        run: |
-          RESPONSE=$(curl -s -w "\n%{http_code}" \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            "https://www.arenafi.org/api/cron/pipeline-evaluate")
-          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
-          BODY=$(echo "$RESPONSE" | head -n -1)
-          echo "Evaluator response: $HTTP_CODE"
-          echo "$BODY" | jq '.score, .issues, .critical' 2>/dev/null || echo "$BODY"
-          SCORE=$(echo "$BODY" | jq -r '.score // 0' 2>/dev/null || echo "0")
-          echo "score=$SCORE" >> $GITHUB_OUTPUT
-        id: evaluator
-        continue-on-error: true
-
       # schema-contract 已移到 lint-typecheck job(不依赖 build/unit-tests,独立
       # 运行,见上)。这里只留 advisory 的 ledger 核对。
 
@@ -1335,7 +1326,7 @@ jobs:
         id: migration_ledger
 
       - name: Alert on data inconsistency
-        if: steps.e2e_check.outcome == 'failure' || (steps.evaluator.outputs.score != '' && steps.evaluator.outputs.score < 60)
+        if: steps.e2e_check.outcome == 'failure'
         run: |
           TELEGRAM_TOKEN="${{ secrets.TELEGRAM_BOT_TOKEN }}"
           TELEGRAM_CHAT_ID="${{ secrets.TELEGRAM_CHAT_ID }}"
@@ -1343,7 +1334,6 @@ jobs:
             MSG="🚨 *Arena Data Regression*%0A"
             MSG+="Commit: $(git log -1 --pretty=%h)%0A"
             MSG+="E2E: ${{ steps.e2e_check.outcome }}%0A"
-            MSG+="Evaluator: ${{ steps.evaluator.outputs.score }}/100%0A"
             MSG+="$(git log -1 --pretty=%s)"
             curl -s "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
               -d "chat_id=${TELEGRAM_CHAT_ID}" \

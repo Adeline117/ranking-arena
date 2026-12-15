@@ -21,7 +21,12 @@ import { logger } from '@/lib/logger'
 import { trackInteraction } from '@/lib/tracking'
 import { features } from '@/lib/features'
 import { traderCountLabel } from '@/lib/utils/trader-count'
-import { followItemHref, followItemIdentity, removeFollowItemByIdentity } from './identity'
+import {
+  followItemHref,
+  followItemIdentity,
+  removeFollowItemByIdentity,
+  restoreFollowItem,
+} from './identity'
 import { compareAcrossRankBoards, rankBoardOfRow } from '@/lib/rankings/rank-board'
 
 // 平台配置
@@ -237,11 +242,13 @@ export default function FollowingPageClient({ embedded = false }: { embedded?: b
       const itemIdentity = followItemIdentity(item)
       setUnfollowingId(itemIdentity)
 
-      // Snapshot current items for rollback (preserves order)
-      const snapshot = items
-
-      // Optimistic removal
+      // Optimistic removal; remember where the item sat so a failure can put
+      // just that item back without discarding a refetch that landed meanwhile.
+      const originalIndex = items.findIndex(
+        (existing) => followItemIdentity(existing) === itemIdentity
+      )
       setItems((prev) => removeFollowItemByIdentity(prev, item))
+      const rollback = () => setItems((prev) => restoreFollowItem(prev, item, originalIndex))
 
       try {
         const authHeaders = await getAuthHeadersAsync()
@@ -260,15 +267,13 @@ export default function FollowingPageClient({ embedded = false }: { embedded?: b
         })
 
         if (!response.ok) {
-          // Rollback to snapshot (preserves original order)
-          setItems(snapshot)
+          rollback()
           showToast(t('operationFailed'), 'error')
         } else {
           showToast(t('followingUnfollowed'), 'success')
         }
       } catch {
-        // Rollback to snapshot (preserves original order)
-        setItems(snapshot)
+        rollback()
         showToast(t('operationFailed'), 'error')
       } finally {
         setUnfollowingId(null)

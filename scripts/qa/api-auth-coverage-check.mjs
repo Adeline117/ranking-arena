@@ -80,7 +80,6 @@ const PUBLIC_API_ROUTES = new Set([
   'trader/[platform]/[trader_key]/history',
   'traders/[handle]/badges',
   'traders/[handle]/equity',
-  'traders/[handle]/full',
   'traders/[handle]/indicators',
   'traders/[handle]/positions',
   'traders/aggregate',
