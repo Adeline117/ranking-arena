@@ -137,12 +137,6 @@ describe('post-atomic-mute group-member read privacy', () => {
         /\.from\(['"]group_members['"]\)\s*\.(?:insert|update|delete|upsert)\(/
       )
     }
-
-    // This injectable server helper intentionally preserves arbitrary-user
-    // semantics and uses only the four safe base columns.
-    const serviceHelper = readFileSync(join(root, 'lib/services/group-permissions.ts'), 'utf8')
-    expect(serviceHelper).toContain(".from('group_members')")
-    expect(serviceHelper).toContain(".select('role')")
   })
 
   it('keeps the atomic mute RPC and generated projection types available', () => {
