@@ -27,4 +27,6 @@ export const INGEST_JOB = {
   ONCHAIN_ENRICH: 'maint:onchain-enrich',
   /** First-party sync of a claimed trader's own account (认领 P1). */
   FIRST_PARTY: 'firstparty:sync',
+  /** Clear expired temporary bans and group mutes (#955 D-09). */
+  MODERATION_EXPIRY: 'maint:moderation-expiry',
 } as const
