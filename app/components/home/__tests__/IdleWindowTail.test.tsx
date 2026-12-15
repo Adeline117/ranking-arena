@@ -40,6 +40,17 @@ describe('IdleWindowTail', () => {
     expect(onChange).toHaveBeenCalledWith(true)
   })
 
+  it('asks for the on-chain board by the name the API accepts (#1207)', async () => {
+    const fetchMock = mockCount({ success: true, data: { count: 12 } })
+    render(<IdleWindowTail timeRange="90D" category="web3" expanded={false} onChange={jest.fn()} />)
+
+    await screen.findByText('12 more accounts with no trading this period')
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/traders/idle-count?timeRange=90D&category=onchain',
+      expect.anything()
+    )
+  })
+
   it('scopes to the exchange instead of the category on a single-exchange board', async () => {
     const fetchMock = mockCount({ success: true, data: { count: 3 } })
     render(
