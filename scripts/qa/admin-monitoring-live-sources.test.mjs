@@ -8,6 +8,10 @@
  * worker writes neither. Any monitoring surface reading them shows numbers
  * frozen at the moment cron stopped, which look healthy.
  *
+ * `pipeline_metrics` (#1285) is the same story: its only writers were the
+ * `recordFetch*` helpers in lib/utils/pipeline-monitor.ts, which had no caller,
+ * and the worker never wrote it; its sole reader was /api/admin/pipeline.
+ *
  * This guard keeps admin and health monitoring code off those tables. Each
  * remaining reference must be listed in ALLOWED with the reason it does not
  * present frozen data as pipeline status.
@@ -26,10 +30,11 @@ const CODE = /\.(?:ts|tsx|mjs|js)$/
 const SKIP_DIRS = new Set(['__tests__', 'node_modules'])
 
 const FROZEN_READ = [
-  /\.from\(\s*['"`](?:pipeline_logs|cron_logs)['"`]\s*\)/,
+  /\.from\(\s*['"`](?:pipeline_logs|cron_logs|pipeline_metrics)['"`]\s*\)/,
   /\bPipelineLogger\b/,
   /['"]@\/lib\/services\/pipeline-logger['"]/,
   /\blogCronExecution\b/,
+  /['"]@\/lib\/utils\/pipeline-monitor['"]/,
 ]
 
 const ALLOWED = new Map([
@@ -49,6 +54,9 @@ const RETIRED_FROZEN_READERS = [
   'app/(app)/admin/monitoring/components/EnrichmentCompleteness.tsx',
   'app/api/admin/observability/route.ts',
   'app/api/platforms/health/route.ts',
+  // #1285: pipeline_metrics reader and its no-caller writer module.
+  'app/api/admin/pipeline/route.ts',
+  'lib/utils/pipeline-monitor.ts',
 ]
 
 function walk(dir, out) {
@@ -72,7 +80,7 @@ function monitoringFiles() {
   return files.map((file) => relative(ROOT, file))
 }
 
-test('admin and health monitoring code reads no frozen cron-wrapper log', () => {
+test('admin and health monitoring code reads no frozen cron-wrapper log or pipeline_metrics', () => {
   const files = monitoringFiles()
   assert.ok(files.length > 20, `expected to scan the monitoring tree, got ${files.length}`)
 
