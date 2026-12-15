@@ -1142,6 +1142,20 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # Byte-identical output (PG17 proof, plan asserted with ANALYZE); its
 # preflight pins the 20261214024656 body (3194ff9b). None of the earlier
 # bodies may be replayed after it. No table, index, trigger or caller changes.
+# 20261214205040 releases bitget_bots_futures and bitget_bots_spot into the
+# public ranking for 7D and 30D only (#1137, #719 step 4c). It rewrites, in
+# place, the source-level bot exclusion out of seven functions (score rows,
+# score bundle segment, expected set, count-gate pending reader, weekly /
+# first-screen / exchange readers), reading each function's current
+# definition and refusing if the exclusion is not the reviewed text, and
+# replaces the leaderboard_ranks guard by one that still refuses the two
+# sources in every season except 7D and 30D. It writes no arena.sources row.
+# Apply it only AFTER the website and scoring-worker release that contains
+# #1129 (else the publisher drops every bot row) and after 20261212213409 and
+# 20261214033129. Like every promotion it isolates the newly expected sources
+# from each sealed head (awaiting_first_publication) and refuses unless every
+# season that served before still serves; its evidence preflight refuses
+# unless both sources have a publishable 7D and 30D board at apply time.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1253,6 +1267,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261213001647_publication_score_rows_copier_carry_guarded.sql
   20261214024656_publication_score_rows_derived_proof_native_gate.sql
   20261214033129_publication_score_rows_derived_proof_lateral_order.sql
+  20261214205040_promote_bitget_bots_window_rank_serving.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
