@@ -46,6 +46,12 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null
 }
 
+/** A count as the indexer reports it: a non-negative integer, else null. */
+function count(v: unknown): number | null {
+  const n = num(v)
+  return n !== null && Number.isSafeInteger(n) && n >= 0 ? n : null
+}
+
 /** 1e30 fixed-point string → USD number (null-safe). */
 function usd(v: unknown): number | null {
   const n = num(v)
@@ -280,6 +286,10 @@ export function parseGmxLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLea
           }
         : {}),
       headlineWinRate: winRatePct(item),
+      // closedCount = positions closed inside the requested window, the
+      // indexer's own field (wins + losses in every recorded row). Zero is a
+      // real value: an account that only holds open positions closed nothing.
+      headlineTotalPositions: count(item.closedCount),
       // maxCapital = the trader's peak capital (1e30 fixed-point → usd) = AUM basis;
       // the profile uses the same field. Board-level capture covers profile-less
       // traders. (On-chain: no precomputed MDD/Sharpe → those stay N/A.)
