@@ -88,6 +88,13 @@ class NeedsBrowserError extends Error {
     this.name = 'NeedsBrowserError'
   }
 }
+/** A board read was already refused (401/403/429): nothing more is sent. */
+class BoardBlockedError extends Error {
+  constructor(public readonly status: number) {
+    super(`board read stopped after HTTP ${status}`)
+    this.name = 'BlockedUpstreamError'
+  }
+}
 class RequestBudgetError extends Error {
   constructor() {
     super('exchange request budget spent')
@@ -171,6 +178,13 @@ const counters = { exchange: 0, own: 0, cap: 600 }
 /** Gap after an exchange request. A board read raises it to the source's own
  *  pace for its duration (boardRequestGapMs); it is never below HOST_GAP_MS. */
 let exchangeGapMs = HOST_GAP_MS
+/**
+ * Set for the duration of one board read. The first 401/403/429 any exchange
+ * answers is remembered here and every later request of that read is refused
+ * before it is sent. The adapter's capture cannot be relied on for this: its
+ * end-of-board re-reads record a refused answer and carry on.
+ */
+let boardGuard: { blockedStatus: number | null } | null = null
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 async function guardedFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
@@ -179,6 +193,9 @@ async function guardedFetch(input: RequestInfo | URL, init: RequestInit = {}): P
   )
   if (url.protocol !== 'https:') throw new Error(`refusing non-HTTPS request to ${url.host}`)
   const own = url.host === new URL(RANKINGS_URL).host
+  if (!own && boardGuard && boardGuard.blockedStatus !== null) {
+    throw new BoardBlockedError(boardGuard.blockedStatus)
+  }
   if (!own && counters.exchange >= counters.cap) throw new RequestBudgetError()
 
   const now = Date.now()
@@ -194,7 +211,11 @@ async function guardedFetch(input: RequestInfo | URL, init: RequestInit = {}): P
   if (!headers.has('user-agent')) headers.set('user-agent', USER_AGENT)
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
-  return nativeFetch(input, { ...init, headers, signal })
+  const response = await nativeFetch(input, { ...init, headers, signal })
+  if (!own && boardGuard && [401, 403, 429].includes(response.status)) {
+    boardGuard.blockedStatus = response.status
+  }
+  return response
 }
 globalThis.fetch = guardedFetch as typeof fetch
 
@@ -414,6 +435,8 @@ async function readExchangeBoard(
   let terminationReason: string | null = null
   let stop: Failure | null = null
   exchangeGapMs = boardRequestGapMs(entry, HOST_GAP_MS)
+  const guard = { blockedStatus: null as number | null }
+  boardGuard = guard
   try {
     if (!adapter.captureLeaderboard) throw new Error('adapter has no board capture')
     const capture = await adapter.captureLeaderboard(session, src, timeframe, {
@@ -458,6 +481,11 @@ async function readExchangeBoard(
     )
   } finally {
     exchangeGapMs = HOST_GAP_MS
+    boardGuard = null
+  }
+  // Whatever the capture made of it, a refused answer stops the source.
+  if (guard.blockedStatus !== null) {
+    stop = { kind: 'blocked', reason: `HTTP ${guard.blockedStatus} without a browser session` }
   }
   const ctx = {
     sourceSlug: src.slug,
