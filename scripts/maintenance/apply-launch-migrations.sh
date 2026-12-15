@@ -1217,6 +1217,17 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # most of the disagreement with the exchange. Only cadence_tier_a, only a row
 # still at 5 hours; any other value refuses. The hourly scheduler reconcile
 # picks it up. Watch worker restarts and entry partition growth for 24 hours.
+# 20261215015225 appends data_as_of (timestamptz) to
+# public.public_ranked_leaderboard as column 42 (#1199): each row's own data
+# time, read from the existing leaderboard_ranks.score_factors ->> 'data_as_of'
+# through a guard that yields NULL for anything that is not a strict ISO-8601
+# UTC instant, so no stored content can fail the view. No table column, no row
+# written. It accepts only the 41-column 20261204221302 view (or its own, or
+# the one its rollback leaves), so it follows 221302. CREATE OR REPLACE VIEW
+# only: public.search_published_identities (214314) depends on the view and is
+# kept. It must be applied BEFORE any website release that selects the column;
+# independent of the scoring worker that writes the key (#1221).
+# lock_timeout 3 s.
 # 20261214210313 moves the stored XT `pnl` chart series (a cumulative return
 # the old parser stored as pnl, #1053) into arena.trader_series_quarantine and
 # deletes them from arena.trader_series / trader_series_weekly. Apply only
@@ -1346,6 +1357,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261215021253_siwe_wallet_marker_backfill.sql
   20261215021059_revoke_anon_leaderboard_ranks_base_read.sql
   20261215020055_small_board_tier_a_cadence_two_hours.sql
+  20261215015225_public_ranked_leaderboard_data_as_of.sql
   20261214210313_quarantine_xt_board_chart_pnl_series.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql

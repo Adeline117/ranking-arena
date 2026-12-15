@@ -41,16 +41,14 @@ export function AsyncStylesheets() {
     // Priority: responsive.css (layout breakpoints) — load immediately after hydration.
     // Critical grid columns are in critical-css.ts but responsive.css has mobile overrides
     // that prevent CLS on small screens.
-    PRIORITY_STYLESHEETS.forEach(href => {
-      loadStylesheet(href).catch(_err => { // eslint-disable-line no-restricted-syntax -- intentional fire-and-forget
-      })
+    PRIORITY_STYLESHEETS.forEach((href) => {
+      loadStylesheet(href).catch((_err) => {})
     })
 
     // Deferred: animations.css (purely decorative) — load well after LCP
     const loadDeferred = () => {
-      DEFERRED_STYLESHEETS.forEach(href => {
-        loadStylesheet(href).catch(_err => { // eslint-disable-line no-restricted-syntax -- intentional fire-and-forget
-        })
+      DEFERRED_STYLESHEETS.forEach((href) => {
+        loadStylesheet(href).catch((_err) => {})
       })
     }
 
@@ -61,19 +59,6 @@ export function AsyncStylesheets() {
       // Safari fallback
       setTimeout(loadDeferred, 2000)
     }
-  }, [])
-
-  return null
-}
-
-/**
- * Load trader-specific animations only on trader pages
- * This prevents loading 432 lines of CSS on the homepage
- */
-export function TraderPageStylesheets() {
-  useEffect(() => {
-    loadStylesheet('/styles/trader-animations.css').catch(_err => { // eslint-disable-line no-restricted-syntax -- intentional fire-and-forget
-    })
   }, [])
 
   return null

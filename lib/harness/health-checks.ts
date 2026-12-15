@@ -134,10 +134,8 @@ const API_ENDPOINTS: Array<{
     expectTrueKey: 'available',
   },
   { path: '/api/search?q=test&limit=3', name: 'Search API', expectKey: 'results' },
-  { path: '/api/market/prices', name: 'Market Prices', expectKey: null },
   { path: '/api/health', name: 'Health Endpoint', expectKey: 'status' },
   { path: '/api/flash-news', name: 'Flash News', expectKey: null },
-  { path: '/api/stats', name: 'Site Stats', expectKey: null },
 ]
 
 export async function checkAPIHealth(baseUrl: string): Promise<HealthCheck[]> {

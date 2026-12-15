@@ -385,59 +385,6 @@ function isProviderRateLimitResponse(data: unknown): boolean {
 }
 
 /**
- * GET 请求
- */
-export async function apiGet<T = unknown>(
-  url: string,
-  options?: Omit<ApiRequestOptions, 'method' | 'body'>
-): Promise<ApiResponse<T>> {
-  return apiRequest<T>(url, { ...options, method: 'GET' })
-}
-
-/**
- * POST 请求
- */
-export async function apiPost<T = unknown>(
-  url: string,
-  body?: unknown,
-  options?: Omit<ApiRequestOptions, 'method' | 'body'>
-): Promise<ApiResponse<T>> {
-  return apiRequest<T>(url, { ...options, method: 'POST', body })
-}
-
-/**
- * PUT 请求
- */
-export async function apiPut<T = unknown>(
-  url: string,
-  body?: unknown,
-  options?: Omit<ApiRequestOptions, 'method' | 'body'>
-): Promise<ApiResponse<T>> {
-  return apiRequest<T>(url, { ...options, method: 'PUT', body })
-}
-
-/**
- * DELETE 请求
- */
-export async function apiDelete<T = unknown>(
-  url: string,
-  options?: Omit<ApiRequestOptions, 'method'>
-): Promise<ApiResponse<T>> {
-  return apiRequest<T>(url, { ...options, method: 'DELETE' })
-}
-
-/**
- * PATCH 请求
- */
-export async function apiPatch<T = unknown>(
-  url: string,
-  body?: unknown,
-  options?: Omit<ApiRequestOptions, 'method' | 'body'>
-): Promise<ApiResponse<T>> {
-  return apiRequest<T>(url, { ...options, method: 'PATCH', body })
-}
-
-/**
  * 获取 CSRF Headers（用于需要自定义 fetch 的场景）
  */
 export function getCsrfHeaders(): Record<string, string> {

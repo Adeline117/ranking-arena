@@ -98,10 +98,6 @@ export function isExpectedTransitionSession(userId: string | null): boolean {
   )
 }
 
-export function finishViewerTransition(generation: number): void {
-  if (activeTransition?.generation === generation) activeTransition = null
-}
-
 /**
  * True only while `generation` still owns the process-wide identity transition.
  * A newer switch/logout always replaces the active transition, so older async

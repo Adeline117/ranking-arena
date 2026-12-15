@@ -89,7 +89,6 @@ describe('public ranking cache epoch boundary', () => {
 
   it.each([
     'app/api/trader/[platform]/[trader_key]/route.ts',
-    'app/api/traders/[handle]/full/route.ts',
     'app/api/traders/[handle]/route.ts',
     'lib/data/trader/similar.ts',
   ])('%s does not treat a cached ranked payload as current publication proof', (path) => {

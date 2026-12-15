@@ -99,7 +99,6 @@ describe('public ranked-cohort reader contract', () => {
     const routes = [
       ['app/api/trader/[platform]/[trader_key]/route.ts', 'fetchPublicProfileRankingRows'],
       ['app/api/traders/[handle]/route.ts', 'getTraderDetail'],
-      ['app/api/traders/[handle]/full/route.ts', 'getTraderDetail'],
     ] as const
 
     for (const [path, reader] of routes) {
