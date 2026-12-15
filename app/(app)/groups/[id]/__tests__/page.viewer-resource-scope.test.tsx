@@ -44,8 +44,9 @@ jest.mock('@/lib/features', () => ({ features: { social: true } }))
 jest.mock('@/lib/hooks/useAuthSession', () => ({
   useAuthSession: () => mockUseAuthSession(),
 }))
+let mockTranslate = (key: string) => key
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
-  useLanguage: () => ({ language: 'en', t: (key: string) => key }),
+  useLanguage: () => ({ language: 'en', t: (key: string) => mockTranslate(key) }),
 }))
 jest.mock('@/app/components/home/hooks/useSubscription', () => ({
   useSubscription: () => ({ isFeaturesUnlocked: mockIsPro }),
@@ -795,6 +796,7 @@ describe('group detail viewer and resource ownership', () => {
 
 describe('a group that does not exist (#1248)', () => {
   beforeEach(() => {
+    mockTranslate = (key: string) => key
     jest.clearAllMocks()
     __resetViewerScopeForTests()
     const scope = synchronizeViewerScope(true, ACTOR_A)
@@ -833,6 +835,24 @@ describe('a group that does not exist (#1248)', () => {
 
     expect(await screen.findByRole('heading', { name: 'groupNotFoundTitle' })).toBeInTheDocument()
     expect(screen.queryByText(/^error:/)).not.toBeInTheDocument()
+  })
+
+  it('stays the not-found view when the language changes after a malformed id loaded', async () => {
+    queryResolver = (request) =>
+      request.table === 'groups' && request.terminal === 'maybeSingle'
+        ? { data: null, error: { code: '22P02', message: 'invalid input syntax for type uuid' } }
+        : defaultQuery(request)
+    const params = deferred<{ id: string }>()
+    const view = render(<GroupDetailPage params={params.promise} />)
+    await resolveParams(params, GROUP_1)
+    await screen.findByRole('heading', { name: 'groupNotFoundTitle' })
+
+    // Every key now translates to different text, as after a language switch.
+    mockTranslate = (key: string) => `zh:${key}`
+    view.rerender(<GroupDetailPage params={params.promise} />)
+
+    expect(screen.getByRole('heading', { name: 'zh:groupNotFoundTitle' })).toBeInTheDocument()
+    expect(screen.queryByText(/error:/)).not.toBeInTheDocument()
   })
 
   it('keeps the error wording for a load that actually failed', async () => {
