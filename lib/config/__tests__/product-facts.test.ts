@@ -53,10 +53,16 @@ describe('product facts', () => {
     expect(buildProductFactsSnapshot()).not.toHaveProperty('leaderboardRefreshHours')
   })
 
-  it('accepts the legacy exchangeCount response without changing its meaning', () => {
-    expect(buildProductFactsSnapshot({ exchangeCount: 19 })).toMatchObject({
+  it('reads the source-board count only from sourceBoardCount (#955 R-03)', () => {
+    expect(buildProductFactsSnapshot({ sourceBoardCount: 19 })).toMatchObject({
       sourceBoardCount: 19,
     })
+    // The removed exchangeCount alias is no longer read as a source-board count.
+    expect(
+      buildProductFactsSnapshot({ exchangeCount: 19 } as Parameters<
+        typeof buildProductFactsSnapshot
+      >[0])
+    ).toMatchObject({ sourceBoardCount: null })
   })
 
   it('formats ranked counts for display without changing their meaning', () => {

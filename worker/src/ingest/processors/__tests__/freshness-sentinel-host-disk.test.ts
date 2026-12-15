@@ -8,6 +8,7 @@ import type { Job } from 'bullmq'
 
 const mockQuery = jest.fn()
 const mockReportHostDisk = jest.fn()
+const mockSweepChromeCodeSignClones = jest.fn()
 
 jest.mock('../../../connection', () => ({
   getConnection: jest.fn(() => ({ hgetall: jest.fn(async () => ({})), hsetnx: jest.fn() })),
@@ -29,6 +30,11 @@ jest.mock('../../region-coverage', () => ({
 }))
 jest.mock('../../host-disk', () => ({
   reportHostDisk: (...args: unknown[]) => mockReportHostDisk(...args),
+}))
+
+// The real sweep deletes directories on the host that runs the tests.
+jest.mock('../../chrome-clone-sweep', () => ({
+  sweepChromeCodeSignClones: (...args: unknown[]) => mockSweepChromeCodeSignClones(...args),
 }))
 
 import { processFreshness } from '../freshness-sentinel'
@@ -54,5 +60,23 @@ describe('processFreshness host disk', () => {
     mockQuery.mockRejectedValue(new Error('database unavailable'))
     await expect(processFreshness({} as Job)).rejects.toThrow('database unavailable')
     expect(mockReportHostDisk).toHaveBeenCalledTimes(1)
+  })
+
+  it('sweeps orphaned Chrome clones before it reads the free space (#1201)', async () => {
+    const order: string[] = []
+    mockSweepChromeCodeSignClones.mockImplementation(async () => {
+      order.push('sweep')
+      return { removed: 0, keptInUse: 0, keptRecent: 0, failed: 0 }
+    })
+    mockReportHostDisk.mockImplementation(async () => {
+      order.push('report')
+      return { level: 'ok', freeGiB: 40 }
+    })
+    mockQuery.mockResolvedValue({ rows: [] })
+
+    await processFreshness({} as Job)
+
+    expect(order).toEqual(['sweep', 'report'])
+    expect(mockSweepChromeCodeSignClones).toHaveBeenCalledTimes(1)
   })
 })

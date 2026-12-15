@@ -12,7 +12,6 @@ import {
   publicRankingCacheKey,
 } from '@/lib/rankings/publication-policy'
 
-export const PUBLIC_RANKING_CANONICAL_LIMIT = 500
 export const PUBLIC_RANKING_REQUEST_DEADLINE_MS = 6_500
 export const PUBLIC_RANKING_SOURCE_BUDGET_MS = 4_500
 export const PUBLIC_RANKING_FALLBACK_RESERVE_MS = 1_500

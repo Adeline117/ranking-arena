@@ -88,7 +88,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
         post.author_id !== user.id
       ) {
         fireAndForget(
-          getUserHandle(user.id, user.email ?? undefined).then((userHandle) => {
+          getUserHandle(user.id).then((userHandle) => {
             sendNotification(
               supabase,
               {

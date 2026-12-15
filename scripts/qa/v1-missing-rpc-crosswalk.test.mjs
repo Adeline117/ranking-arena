@@ -64,6 +64,16 @@ function reattestChangedMigration(inventory, migrationFile, contents) {
   return copy
 }
 
+const POPULAR_TOKENS_DEFINITION = MISSING_RPC_DEFINITIONS.find(
+  (candidate) => candidate.name === 'get_popular_tokens_v2'
+)
+const POPULAR_TOKENS_HEADER =
+  'CREATE OR REPLACE FUNCTION public.get_popular_tokens_v2(\n' +
+  '  lookback_days integer,\n' +
+  '  max_tokens integer,\n' +
+  '  expected_generation bigint\n' +
+  ')'
+
 function assertRetirementAclMutationRejected(mutate, expectedError) {
   const inventory = buildLaunchMigrationInventory({ repoRoot: ROOT })
   const migrationFile = '20261111133300_retire_legacy_token_rankings_cron_api.sql'
@@ -106,7 +116,7 @@ function assertRetirementPg17MutationRejected(mutate, expectedError) {
   }
 }
 
-test('builds a deterministic four-RPC repository and historical-gap crosswalk', () => {
+test('builds a deterministic three-RPC repository and historical-gap crosswalk', () => {
   const first = buildMissingRpcCrosswalk({ repoRoot: ROOT })
   const second = buildMissingRpcCrosswalk({ repoRoot: ROOT })
   assert.deepEqual(first, second)
@@ -115,16 +125,12 @@ test('builds a deterministic four-RPC repository and historical-gap crosswalk', 
   assert.deepEqual(first.requiredMigrationOrder, REQUIRED_RANKING_MIGRATION_ORDER)
   assert.deepEqual(
     first.rpcs.map((rpc) => rpc.name),
-    [
-      'get_popular_tokens_v2',
-      'get_token_ranking_publication_head',
-      'get_token_trader_rankings_v2',
-      'rerank_public_eligible_leaderboard',
-    ]
+    ['get_popular_tokens_v2', 'get_token_ranking_publication_head', 'get_token_trader_rankings_v2']
   )
   assert.match(first.crosswalkSha256, /^[a-f0-9]{64}$/u)
   const aclByName = new Map(first.rpcs.map((rpc) => [rpc.name, rpc.expectedAcl]))
-  assert.equal(aclByName.get('rerank_public_eligible_leaderboard'), 'service_role-execute-only')
+  // Dropped with its only caller, the deleted contract probe (#1228).
+  assert.equal(aclByName.has('rerank_public_eligible_leaderboard'), false)
   assert.equal(aclByName.has('refresh_public_rank_count_cache_for_seasons'), false)
   assert.equal(aclByName.get('get_token_ranking_publication_head'), 'service_role-execute-only')
   assert.equal(aclByName.get('get_token_trader_rankings_v2'), 'owner-only/no-non-owner-execute')
@@ -141,14 +147,14 @@ test('fails closed on incomplete, duplicate, or ungrounded definitions', () => {
   assert.throws(
     () =>
       buildMissingRpcCrosswalk({
-        definitions: MISSING_RPC_DEFINITIONS.slice(0, 3),
+        definitions: MISSING_RPC_DEFINITIONS.slice(0, 2),
         repoRoot: ROOT,
       }),
-    /exactly four definitions/u
+    /exactly three definitions/u
   )
 
   const duplicated = MISSING_RPC_DEFINITIONS.map((definition) => ({ ...definition }))
-  duplicated[3] = { ...duplicated[3], name: duplicated[0].name }
+  duplicated[2] = { ...duplicated[2], name: duplicated[0].name }
   assert.throws(
     () => buildMissingRpcCrosswalk({ definitions: duplicated, repoRoot: ROOT }),
     /identity is duplicated/u
@@ -178,7 +184,7 @@ test('fails closed on incomplete, duplicate, or ungrounded definitions', () => {
 
 test('rejects mixed-generation inventory bytes and a mismatched CREATE overload', () => {
   const inventory = buildLaunchMigrationInventory({ repoRoot: ROOT })
-  const migrationFile = MISSING_RPC_DEFINITIONS[0].definingMigration
+  const migrationFile = POPULAR_TOKENS_DEFINITION.definingMigration
   const relativePath = `supabase/migrations/${migrationFile}`
 
   for (const scenario of ['stale inventory bytes', 'mismatched create signature']) {
@@ -190,7 +196,12 @@ test('rejects mixed-generation inventory bytes and a mismatched CREATE overload'
         scenario === 'stale inventory bytes'
           ? Buffer.concat([original, Buffer.from('\n-- concurrent drift\n')])
           : Buffer.from(
-              original.toString('utf8').replace('p_season_id text', 'p_season_id integer')
+              original
+                .toString('utf8')
+                .replace(
+                  POPULAR_TOKENS_HEADER,
+                  POPULAR_TOKENS_HEADER.replace('max_tokens integer', 'max_tokens bigint')
+                )
             )
       writeFileSync(migrationPath, changed)
       const suppliedInventory =
@@ -211,20 +222,17 @@ test('rejects mixed-generation inventory bytes and a mismatched CREATE overload'
 
 test('ignores RPC signatures forged in SQL comments and string literals', () => {
   const inventory = buildLaunchMigrationInventory({ repoRoot: ROOT })
-  const definition = MISSING_RPC_DEFINITIONS[0]
+  const definition = POPULAR_TOKENS_DEFINITION
   const migrationFile = definition.definingMigration
   const repoRoot = copyCrosswalkEvidenceRepo()
   try {
     const migrationPath = resolve(repoRoot, `supabase/migrations/${migrationFile}`)
     const original = readFileSync(migrationPath, 'utf8')
-    const realHeader =
-      'CREATE OR REPLACE FUNCTION public.rerank_public_eligible_leaderboard(\n' +
-      '  p_season_id text\n' +
-      ')'
+    const realHeader = POPULAR_TOKENS_HEADER
     const inlineHeader = realHeader.replace(/\s+/gu, ' ')
     assert.ok(original.includes(realHeader))
     const changed = Buffer.from(
-      original.replace(realHeader, realHeader.replace('p_season_id text', 'p_season_id integer')) +
+      original.replace(realHeader, realHeader.replace('max_tokens integer', 'max_tokens bigint')) +
         `\n-- ${inlineHeader}\n/* ${realHeader} */\nSELECT '${inlineHeader}';\n`
     )
     writeFileSync(migrationPath, changed)
@@ -249,24 +257,21 @@ test('rejects generated-type and runtime-consumer references forged outside exec
       if (scenario === 'generated type') {
         const typesPath = resolve(repoRoot, 'lib/supabase/database.types.ts')
         const original = readFileSync(typesPath, 'utf8')
-        const expected = 'rerank_public_eligible_leaderboard: {'
+        const expected = 'get_popular_tokens_v2: {'
         assert.ok(original.includes(expected))
         writeFileSync(
           typesPath,
-          original.replace(expected, 'removed_rerank_rpc: {') +
+          original.replace(expected, 'removed_popular_tokens_rpc: {') +
             `\n// ${expected}\ntype ForgedRpcReference = '${expected}'\n`
         )
       } else {
-        const consumerPath = resolve(
-          repoRoot,
-          'app/api/cron/compute-leaderboard/database-contract.ts'
-        )
+        const consumerPath = resolve(repoRoot, 'lib/rankings/token-ranking-snapshot.ts')
         const original = readFileSync(consumerPath, 'utf8')
-        const expected = "rpc('rerank_public_eligible_leaderboard'"
+        const expected = "rpc('get_popular_tokens_v2'"
         assert.ok(original.includes(expected))
         writeFileSync(
           consumerPath,
-          original.replace(expected, "rpc('removed_rerank_rpc'") +
+          original.replace(expected, "rpc('removed_popular_tokens_rpc'") +
             `\n// ${expected}\nconst forgedRpcReference = ${JSON.stringify(expected)}\n`
         )
       }
@@ -284,7 +289,7 @@ test('rejects generated-type and runtime-consumer references forged outside exec
 
 test('rejects TypeScript test references forged by inert literals, regexes, and vacuous assertions', () => {
   const inventory = buildLaunchMigrationInventory({ repoRoot: ROOT })
-  const definition = MISSING_RPC_DEFINITIONS[0]
+  const definition = POPULAR_TOKENS_DEFINITION
   const testPath = definition.tests.find((candidate) => candidate.endsWith('.test.ts'))
   assert.ok(testPath)
   const repoRoot = copyCrosswalkEvidenceRepo()
@@ -292,7 +297,7 @@ test('rejects TypeScript test references forged by inert literals, regexes, and 
     const evidencePath = resolve(repoRoot, testPath)
     const original = readFileSync(evidencePath, 'utf8')
     assert.ok(original.includes(definition.name))
-    const removedName = 'removed_rerank_rpc'
+    const removedName = 'removed_popular_tokens_rpc'
     const changed =
       original.replaceAll(definition.name, removedName) +
       `\n` +
@@ -313,7 +318,7 @@ test('rejects TypeScript test references forged by inert literals, regexes, and 
     writeFileSync(evidencePath, changed)
     assert.throws(
       () => buildMissingRpcCrosswalk({ inventory, repoRoot }),
-      /crosswalk evidence file does not reference rerank_public_eligible_leaderboard/u
+      /crosswalk evidence file does not reference get_popular_tokens_v2/u
     )
   } finally {
     rmSync(repoRoot, { force: true, recursive: true })
@@ -428,36 +433,6 @@ test('requires owner-only ACL signatures inside the asserted closed-function que
   }, /retirement PG17 owner-only ACL evidence is incomplete: get_token_trader_rankings_v2/u)
 })
 
-test('fails closed when explicit service-role ACL statements drift', () => {
-  const inventory = buildLaunchMigrationInventory({ repoRoot: ROOT })
-  const definition = MISSING_RPC_DEFINITIONS[0]
-  const migrationFile = definition.definingMigration
-  const repoRoot = copyCrosswalkEvidenceRepo()
-  try {
-    const migrationPath = resolve(repoRoot, `supabase/migrations/${migrationFile}`)
-    const original = readFileSync(migrationPath, 'utf8')
-    const expectedGrant =
-      'GRANT EXECUTE ON FUNCTION public.rerank_public_eligible_leaderboard(text)\n' +
-      '  TO service_role;'
-    assert.ok(original.includes(expectedGrant))
-    const changed = Buffer.from(
-      original.replace(expectedGrant, expectedGrant.replace('service_role', 'authenticated')) +
-        `\n-- ${expectedGrant}\nSELECT '${expectedGrant}';\n`
-    )
-    writeFileSync(migrationPath, changed)
-    assert.throws(
-      () =>
-        buildMissingRpcCrosswalk({
-          inventory: reattestChangedMigration(inventory, migrationFile, changed),
-          repoRoot,
-        }),
-      /does not grant only service_role EXECUTE/u
-    )
-  } finally {
-    rmSync(repoRoot, { force: true, recursive: true })
-  }
-})
-
 test('fails closed when retirement owner-only ACL gains a non-owner grant', () => {
   const inventory = buildLaunchMigrationInventory({ repoRoot: ROOT })
   const definition = MISSING_RPC_DEFINITIONS.find(
@@ -558,7 +533,7 @@ test('CLI emits read-only JSON and rejects arguments', () => {
   const result = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
   const report = JSON.parse(result.stdout)
-  assert.equal(report.rpcs.length, 4)
+  assert.equal(report.rpcs.length, 3)
   assert.equal(result.stdout.includes('postgres://'), false)
   assert.equal(result.stdout.includes('password'), false)
 

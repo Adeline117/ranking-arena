@@ -55,16 +55,12 @@ export interface ProductFactsSnapshot {
 
 export function buildProductFactsSnapshot(input?: {
   sourceBoardCount?: number | null
-  /** Legacy /api/hero-stats field accepted during the contract transition. */
-  exchangeCount?: number | null
   traderCount?: number | null
   isDefault?: boolean
 }): ProductFactsSnapshot {
   // Defaults returned by a failed lookup are not facts, whatever they hold.
   const live = input !== undefined && input.isDefault !== true
-  const sourceBoardCount = live
-    ? (publicCount(input.sourceBoardCount) ?? publicCount(input.exchangeCount))
-    : null
+  const sourceBoardCount = live ? publicCount(input.sourceBoardCount) : null
   const rankedTraderCount = live ? publicCount(input.traderCount) : null
 
   return {

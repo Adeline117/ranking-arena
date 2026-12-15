@@ -36,6 +36,7 @@ import { searchTradersMeili, isMeilisearchAvailable } from '@/lib/search/meilise
 import { dedupeSearchTraders } from '@/lib/search/dedupe-search-traders'
 import { disambiguateSameNameTraders } from '@/lib/search/trader-result-display'
 import { parseVisibleLeaderboardSources } from '@/lib/data/visible-leaderboard-sources'
+import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-counts'
 import { isMaliciousSearchQuery } from '@/lib/utils/search-sanitize'
 import { escapeLikePattern } from '@/lib/sanitize'
 import { filterServiceReadablePostRows } from '@/lib/data/service-post-audience'
@@ -410,12 +411,19 @@ async function publishedExchangeBoards(
   supabase: PublicSearchSupabase
 ): Promise<{ terms: string[]; published: Set<string> | null }> {
   try {
-    const { data, error } = await supabase.rpc('arena_visible_sources', { p_season_id: '90D' })
+    const [{ data, error }, activeCounts] = await Promise.all([
+      supabase.rpc('arena_visible_sources', { p_season_id: '90D' }),
+      readPublishedActiveRankCounts(supabase, '90D'),
+    ])
     if (error) throw new Error(error.message)
     const sources = parseVisibleLeaderboardSources(data)
     const published = new Set(sources.map((source) => source.filterSource))
+    // Largest by active ranked traders (published - idle, #955 R-03) when the
+    // sealed counts are recorded; otherwise by published rows.
+    const size = (source: (typeof sources)[number]) =>
+      activeCounts ? (activeCounts.get(source.filterSource) ?? 0) : source.traderCount
     const terms: string[] = []
-    for (const source of [...sources].sort((a, b) => b.traderCount - a.traderCount)) {
+    for (const source of [...sources].sort((a, b) => size(b) - size(a))) {
       const name = source.exchangeName
       if (terms.includes(name)) continue
       const resolved = matchExchangeName(name)

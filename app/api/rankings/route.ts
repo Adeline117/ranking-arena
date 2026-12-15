@@ -25,6 +25,7 @@
  */
 
 import type { Platform } from '@/lib/types/leaderboard'
+import { toLeaderboardSourceType } from '@/lib/rankings/leaderboard-filters'
 import type { TradingPeriod } from '@/lib/types/unified-trader'
 import { ApiError } from '@/lib/api/errors'
 import { success as apiSuccess } from '@/lib/api/response'
@@ -159,10 +160,6 @@ const COMPOSITE_LOOKUP_CHUNK = 150
 
 function rowKey(row: Record<string, unknown>): string {
   return `${String(row.source)}\u0000${String(row.source_trader_id)}`
-}
-
-function sourceTypeForCategory(category: PublicRankingCategory): string {
-  return category === 'onchain' ? 'web3' : category
 }
 
 function nullableFiniteNumber(value: unknown): number | null {
@@ -401,7 +398,7 @@ export const GET = withPublic(
       if (platform) {
         query = query.eq('source', platform)
       } else if (category) {
-        query = query.eq('source_type', sourceTypeForCategory(category))
+        query = query.eq('source_type', toLeaderboardSourceType(category) ?? category)
       }
       if (minPnl !== undefined) query = query.gte('pnl', minPnl)
       if (hasMinTrades) query = query.gte('trades_count', minTrades)

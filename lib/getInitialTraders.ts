@@ -409,8 +409,8 @@ function normalizeInitialPage(value: number): number {
  * proof fields for cache revalidation; old source-only cache entries cannot
  * participate in ranking pagination.
  * v7 (2026-08-16): includes page-scoped source-watermark proof and normalized
- * page size; cached rows are rechecked against the homepage's 6-hour cohort
- * window rather than the generic 48-hour publication ceiling.
+ * page size; cached rows are rechecked against the public serving window
+ * (48 hours, lib/rankings/freshness-thresholds.ts).
  */
 export function homeInitialTradersCacheKeys(timeRange: Period, page: number, limit = 50) {
   const safePage = normalizeInitialPage(page)

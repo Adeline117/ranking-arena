@@ -30,6 +30,7 @@ import { ImageUploader } from './components/ImageUploader'
 import { VideoUploader } from './components/VideoUploader'
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard'
 import { createPostViaApi } from '@/lib/posts/create-post-client'
+import { isMuted } from '@/lib/moderation/ban-state'
 
 export default function NewGroupPostPage(): React.ReactElement {
   if (!features.social) redirect('/')
@@ -112,7 +113,7 @@ export default function NewGroupPostPage(): React.ReactElement {
         return
       }
 
-      if (membership.muted_until && new Date(membership.muted_until) > new Date()) {
+      if (isMuted(membership)) {
         showToast(t('youAreMuted'), 'warning')
         router.push(`/groups/${groupId}`)
         return

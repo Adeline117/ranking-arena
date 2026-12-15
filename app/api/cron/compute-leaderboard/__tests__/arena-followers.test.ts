@@ -9,7 +9,7 @@ jest.mock('@/lib/utils/logger', () => ({
 }))
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { applyArenaFollowers } from '../scoring-helpers'
+import { applyArenaFollowers } from '@/lib/rankings/publication/scoring-helpers'
 
 function scored(source: string, traderId = 'shared-id') {
   return {

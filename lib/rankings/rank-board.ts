@@ -19,12 +19,6 @@ export const RANK_BOARDS = ['usd', 'usdx'] as const
 export type RankBoard = (typeof RANK_BOARDS)[number]
 export const DEFAULT_RANK_BOARD: RankBoard = 'usd'
 
-/** Denomination shown for a board's money values. */
-export const RANK_BOARD_CURRENCY: Record<RankBoard, 'USD' | 'USDx'> = {
-  usd: 'USD',
-  usdx: 'USDx',
-}
-
 export function isRankBoard(value: unknown): value is RankBoard {
   return value === 'usd' || value === 'usdx'
 }

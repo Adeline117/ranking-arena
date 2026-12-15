@@ -14,6 +14,7 @@ import { withPublic } from '@/lib/api/middleware'
 import { badRequest, success } from '@/lib/api/response'
 import { createLogger } from '@/lib/utils/logger'
 import { parsePublicActiveRankingSource } from '@/lib/constants/exchanges'
+import { toLeaderboardSourceType } from '@/lib/rankings/leaderboard-filters'
 import { applyPublicCohortFilters } from '@/lib/rankings/public-cohort'
 import { isPublicRankingSourceQuarantined } from '@/lib/rankings/publication-policy'
 
@@ -46,8 +47,7 @@ export const GET = withPublic(
     if (exchange) {
       query = query.eq('source', exchange)
     } else if (category) {
-      // Same mapping as /api/traders: `onchain` is stored as `web3`.
-      query = query.eq('source_type', category === 'onchain' ? 'web3' : category)
+      query = query.eq('source_type', toLeaderboardSourceType(category) ?? category)
     }
 
     const { count, error } = await query

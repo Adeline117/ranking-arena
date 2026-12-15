@@ -405,15 +405,6 @@ export function parseOkxPositionHistory(raw: unknown, _ctx: ParseCtx): ParsedHis
   return out
 }
 
-/**
- * public-copy-traders: one aggregate block + a top-10 copyTraders list.
- * nickName is stored for dedupe/aggregates only, NEVER rendered (spec §6
- * copier PII; sources row pins copier_table_depth='top10').
- */
-export function parseOkxCopiers(raw: unknown, ctx: ParseCtx): ParsedHistoryRow[] {
-  return parseOkxCopiersV1(raw, ctx)
-}
-
 export function parseOkxHistory(
   raw: unknown,
   kind: HistoryKind,

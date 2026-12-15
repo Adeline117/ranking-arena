@@ -9,8 +9,8 @@ import {
   SealRankPublicationError,
   sealLeaderboardRankPublication,
   type SealRankPublicationErrorCode,
-} from '../seal-rank-publication'
-import type { SourcePublicationRow } from '../source-publication-evidence'
+} from '@/lib/rankings/publication/seal-rank-publication'
+import type { SourcePublicationRow } from '@/lib/rankings/publication/source-publication-evidence'
 
 const COHORT_ID = '123e4567-e89b-12d3-a456-426614174000'
 const PUBLISHED_AT = '2026-07-24T04:00:00.123456Z'
