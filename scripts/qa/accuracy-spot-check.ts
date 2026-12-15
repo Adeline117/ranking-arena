@@ -52,6 +52,7 @@ import {
   alignBoards,
   boardMembership,
   boardReadComplete,
+  boardRequestGapMs,
   boardRowStats,
   boardWindowSupported,
   classifyFetchError,
@@ -73,7 +74,7 @@ const OWN_API_GAP_MS = 2_200
 const OWN_API_RETRIES = 2
 const REQUEST_TIMEOUT_MS = 20_000
 const TRADER_TIMEOUT_MS = 90_000
-/** One exchange board: at most --board-max-pages requests, 1.1 s apart. */
+/** One exchange board: at most --board-max-pages requests, at the source's pace. */
 const BOARD_TIMEOUT_MS = 300_000
 const PAGE_LIMIT = 500
 /** A source that fails this many traders in a row for a source-level reason
@@ -167,6 +168,9 @@ function parseArgs(argv: string[]): Args {
 const nativeFetch = globalThis.fetch
 const nextAllowedAt = new Map<string, number>()
 const counters = { exchange: 0, own: 0, cap: 600 }
+/** Gap after an exchange request. A board read raises it to the source's own
+ *  pace for its duration (boardRequestGapMs); it is never below HOST_GAP_MS. */
+let exchangeGapMs = HOST_GAP_MS
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 async function guardedFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
@@ -179,7 +183,7 @@ async function guardedFetch(input: RequestInfo | URL, init: RequestInit = {}): P
 
   const now = Date.now()
   const at = Math.max(now, nextAllowedAt.get(url.host) ?? 0)
-  nextAllowedAt.set(url.host, at + (own ? OWN_API_GAP_MS : HOST_GAP_MS))
+  nextAllowedAt.set(url.host, at + (own ? OWN_API_GAP_MS : exchangeGapMs))
   if (at > now) await sleep(at - now)
   if (own) counters.own += 1
   else counters.exchange += 1
@@ -409,6 +413,7 @@ async function readExchangeBoard(
   let pages: readonly RawPage[] = []
   let terminationReason: string | null = null
   let stop: Failure | null = null
+  exchangeGapMs = boardRequestGapMs(entry, HOST_GAP_MS)
   try {
     if (!adapter.captureLeaderboard) throw new Error('adapter has no board capture')
     const capture = await adapter.captureLeaderboard(session, src, timeframe, {
@@ -451,6 +456,8 @@ async function readExchangeBoard(
         ? cause
         : error
     )
+  } finally {
+    exchangeGapMs = HOST_GAP_MS
   }
   const ctx = {
     sourceSlug: src.slug,

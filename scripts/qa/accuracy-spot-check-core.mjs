@@ -6,6 +6,30 @@
  */
 
 /**
+ * Gap between two board requests to one of the board-mode sources, in ms.
+ *
+ * The worker paces every source at arena.sources.rate_budget_ms (FetchSession
+ * → PacedGate, lib/ingest/fetch/fetcher.ts). That value lives in the database,
+ * which this tool does not read, so it is written here per source. For all
+ * eight board-mode sources it is the column default, 2500
+ * (supabase/migrations/20260610223356_arena_schema_and_dimensions.sql: the
+ * seed rows set no rate_budget_ms, and no later migration in the repository
+ * changes it for these sources). The bitget adapter depends on it: faster
+ * unsigned board requests are silently answered with empty rows
+ * (lib/ingest/adapters/bitget/index.ts captureLeaderboard).
+ */
+export const BOARD_SOURCE_GAP_MS = 2_500
+
+/**
+ * Gap the tool keeps between board requests of `entry`: the larger of the
+ * tool's own floor and the source's pace. Never below the floor.
+ */
+export function boardRequestGapMs(entry, floorMs) {
+  const own = toNumber(entry?.boardGapMs)
+  return own === null ? floorMs : Math.max(floorMs, own)
+}
+
+/**
  * Public ranking platform → the ingest adapter that reads the same exchange.
  *
  * `platform` is the name the public API uses (`/api/rankings?platform=`),
@@ -24,7 +48,8 @@
  * windows are derived from profiles, so the board says nothing about them).
  * A source whose adapter reads its board from a real page (lbank, phemex:
  * session.capture) has no `boardWindows`. `boardPartial` marks a board whose
- * finished read is known not to be the whole board.
+ * finished read is known not to be the whole board. `boardGapMs` is the
+ * source's request pace (BOARD_SOURCE_GAP_MS).
  */
 export const PLATFORM_CATALOG = Object.freeze([
   {
@@ -48,6 +73,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     productType: 'onchain',
     meta: {},
     boardWindows: ['7d', '30d', '90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   {
     platform: 'bitget_futures',
@@ -56,6 +82,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     productType: 'futures',
     meta: { boardKey: 'futures' },
     boardWindows: ['7d', '30d', '90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
     // lib/ingest/adapters/bitget/index.ts (bitgetLeaderboardMeta note, #715):
     // the futures board is read as two ROI-sorted segments that end at the
     // zero boundary, so a finished read holds only the non-zero rows, at most
@@ -69,6 +96,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     productType: 'spot',
     meta: { boardKey: 'spot' },
     boardWindows: ['7d', '30d', '90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
     // lib/ingest/adapters/bitget/index.ts getProfile: spot traders get code
     // 30081 / a null statisticsDTO from the futures profile family, which
     // parses to zeros. Comparing against that would report false mismatches.
@@ -82,6 +110,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     productType: 'cfd',
     meta: { boardKey: 'cfd' },
     boardWindows: ['7d', '30d', '90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   {
     platform: 'bitunix',
@@ -127,6 +156,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     productType: 'futures',
     meta: { boardKey: 'futures' },
     boardWindows: ['90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   {
     platform: 'htx_spot',
@@ -135,6 +165,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     productType: 'spot',
     meta: { boardKey: 'spot' },
     boardWindows: ['90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   {
     platform: 'kucoin',
@@ -143,6 +174,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     productType: 'futures',
     meta: {},
     boardWindows: ['30d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   { platform: 'lbank', adapter: 'lbank', slug: 'lbank_futures', productType: 'futures', meta: {} },
   {
@@ -152,6 +184,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     productType: 'futures',
     meta: {},
     boardWindows: ['7d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   {
     platform: 'okx_futures',

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  BOARD_SOURCE_GAP_MS,
   PLATFORM_CATALOG,
   WINDOWS,
   alignBoards,
   boardMembership,
   boardReadComplete,
   boardReadToEnd,
+  boardRequestGapMs,
   boardRowStats,
   boardWindowSupported,
   classifyTrader,
@@ -52,6 +54,18 @@ test('board mode is offered only for replayable boards, in their native windows'
   assert.equal(boardWindowSupported(entry('lbank'), '30d'), false)
   assert.equal(boardWindowSupported(entry('phemex'), '30d'), false)
   assert.equal(boardWindowSupported(undefined, '30d'), false)
+})
+
+test("board requests keep the source's own pace, never less than the tool floor", () => {
+  assert.equal(BOARD_SOURCE_GAP_MS, 2500)
+  for (const entry of PLATFORM_CATALOG.filter((e) => e.boardWindows)) {
+    assert.equal(entry.boardGapMs, 2500, entry.platform)
+    assert.equal(boardRequestGapMs(entry, 1100), 2500, entry.platform)
+  }
+  assert.equal(boardRequestGapMs({ boardGapMs: 500 }, 1100), 1100)
+  assert.equal(boardRequestGapMs({ boardGapMs: 2500 }, 4000), 4000)
+  assert.equal(boardRequestGapMs({}, 1100), 1100)
+  assert.equal(boardRequestGapMs(undefined, 1100), 1100)
 })
 
 // ── Alignment ──
