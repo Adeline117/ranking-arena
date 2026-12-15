@@ -201,6 +201,13 @@ export interface TierJobData {
    * iterations omit it, so the per-window cap resets at every tick.
    */
   tierARetry?: number
+  /**
+   * Tier-B only (#1185): a profile coverage backfill requested by
+   * derive-boards when a derived board's coverage gate held it. The job
+   * crawls only cohort members never profiled or profiled longer ago than
+   * PROFILE_COVERAGE_BACKFILL_STALE_MS; its continuations keep the flag.
+   */
+  coverageBackfill?: boolean
 }
 
 export interface TierCJobData {

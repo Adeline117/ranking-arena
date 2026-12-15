@@ -608,6 +608,29 @@ describe('Tier-B profile coverage accounting', () => {
     expect(mockSessionClose).toHaveBeenCalledTimes(1)
   })
 
+  it('a coverage backfill only asks for members unprofiled for 36 h or more (#1185)', async () => {
+    mockParseProfile.mockImplementation((raw: { timeframe: 7 | 30 }) =>
+      profile(raw.timeframe, true)
+    )
+    const cutoffOf = (): number =>
+      (
+        mockGetLatestPassedNativeCohort.mock.calls.at(-1)?.[1] as {
+          profileCursor: { stalerThan: Date }
+        }
+      ).profileCursor.stalerThan.getTime()
+
+    await processTierB(job)
+    const scheduledAgeMs = Date.now() - cutoffOf()
+    await processTierB({
+      data: { sourceSlug: 'gtrade', coverageBackfill: true },
+    } as Job<TierJobData>)
+    const backfillAgeMs = Date.now() - cutoffOf()
+
+    // Scheduled pass: half the 6 h cadence. Backfill: 36 h.
+    expect(Math.round(scheduledAgeMs / 3_600_000)).toBe(3)
+    expect(Math.round(backfillAgeMs / 3_600_000)).toBe(36)
+  })
+
   it('marks the trader only after every requested timeframe succeeds', async () => {
     mockParseProfile.mockImplementation((raw: { timeframe: 7 | 30 }) =>
       profile(raw.timeframe, true)

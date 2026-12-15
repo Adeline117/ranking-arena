@@ -74,6 +74,7 @@ import type { ProfileStatsEvidence } from '@/lib/ingest/serving/publish'
 import { fireAndForget, logger } from '@/lib/utils/logger'
 import { getRegionQueue, INGEST_JOB, type TierJobData } from '../queues'
 import { enqueueContinuation } from '../continuation-enqueue'
+import { PROFILE_COVERAGE_BACKFILL_STALE_MS } from '../coverage-backfill'
 import { getConnection } from '../../connection'
 import { closeCircuitCycle } from '../circuit-cycle'
 import {
@@ -713,7 +714,13 @@ export async function processTierB(
   // scheduler iteration overlapping a continuation chain just no-ops.
   const deadlineMs = Math.max(60_000, Number(src.meta.tier_b_deadline_ms ?? 600_000))
   const refreshMs = Math.max(3_600_000, (src.cadence_tier_b_seconds * 1000) / 2)
-  const stalerThan = new Date(Date.now() - refreshMs)
+  // A coverage backfill (#1185) skips everyone the scheduled pass keeps fresh
+  // and crawls only members never profiled or profiled long ago.
+  const coverageBackfill = job.data.coverageBackfill === true
+  const stalerThan = new Date(
+    Date.now() -
+      (coverageBackfill ? Math.max(refreshMs, PROFILE_COVERAGE_BACKFILL_STALE_MS) : refreshMs)
+  )
   const contDepth = Number(job.data.contDepth ?? 0)
 
   const nativeCohort = await getLatestPassedNativeCohort(src, {
@@ -732,7 +739,11 @@ export async function processTierB(
   const topTraders = oldestProfiledFirst(nativeCohort.traders)
   if (topTraders.length === 0) {
     if (nativeCohort.missingTimeframes.length === 0) {
-      logger.info(`[tier-b] ${src.slug}: all top-${src.deep_profile_topn} fresh — nothing to crawl`)
+      logger.info(
+        coverageBackfill
+          ? `[tier-b] ${src.slug}: coverage backfill found no unprofiled cohort member`
+          : `[tier-b] ${src.slug}: all top-${src.deep_profile_topn} fresh — nothing to crawl`
+      )
     }
     return empty
   }
@@ -1076,10 +1087,18 @@ export async function processTierB(
         await enqueueContinuation(
           getRegionQueue(src.fetch_region),
           INGEST_JOB.TIER_B,
-          { sourceSlug: src.slug, contDepth: nextDepth } satisfies TierJobData,
+          {
+            sourceSlug: src.slug,
+            contDepth: nextDepth,
+            ...(coverageBackfill ? { coverageBackfill: true } : {}),
+          } satisfies TierJobData,
           {
             priority: 6,
-            jobId: `tierb-cont-${src.slug}-${nextDepth}`,
+            // A backfill chain has its own ids: it must not be taken for (or
+            // block) the scheduled pass's continuation of the same depth.
+            jobId: coverageBackfill
+              ? `tierb-coverage-cont-${src.slug}-${nextDepth}`
+              : `tierb-cont-${src.slug}-${nextDepth}`,
             delay: 5_000,
             removeOnComplete: true,
             removeOnFail: { age: 3600 },

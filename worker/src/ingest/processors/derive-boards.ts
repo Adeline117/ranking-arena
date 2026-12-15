@@ -64,6 +64,7 @@ import {
 import { deriveBoardStatsSql } from './derive-boards-sql'
 import type { TierJobData } from '../queues'
 import { observationCycleId } from '../observation-cycle'
+import { enqueueProfileCoverageBackfill } from '../coverage-backfill'
 import {
   assertSourceMatchesConsumedRegion,
   type ConsumedRegionContext,
@@ -280,6 +281,7 @@ export async function processDeriveBoards(
   }
 
   const results: DeriveBoardResult[] = []
+  let coverageHeld = false
   for (const timeframe of derivedTfs) {
     const evidenceMode = rpcAvailable && provenTfs.has(timeframe)
     // The board time, from the database clock, fixed once: the stats query's
@@ -324,6 +326,7 @@ export async function processDeriveBoards(
           `(${freshCoveragePct.toFixed(1)}%, required>=${DERIVED_MIN_FRESH_COVERAGE_PCT}%); ` +
           `keeping last good`
       )
+      coverageHeld = true
       continue
     }
 
@@ -413,6 +416,13 @@ export async function processDeriveBoards(
       snapshotId: published.snapshotId,
       evidence,
     })
+  }
+  // #1185: the cohort has members without usable profile values (new on the
+  // native board since the last tier-B pass). Ask for them now instead of
+  // waiting for the next cadence; one job per source however many windows
+  // were held.
+  if (coverageHeld && (await enqueueProfileCoverageBackfill(src))) {
+    console.log(`[derive-boards] ${src.slug}: requested a profile coverage backfill`)
   }
   return results
 }
