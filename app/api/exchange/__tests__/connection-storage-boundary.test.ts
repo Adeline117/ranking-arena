@@ -8,9 +8,7 @@ const ROUTE_FILES = [
   'sync/route.ts',
 ] as const
 
-function routeSource(
-  relativePath: (typeof ROUTE_FILES)[number] | 'verify-ownership/route.ts'
-): string {
+function routeSource(relativePath: (typeof ROUTE_FILES)[number]): string {
   return readFileSync(join(process.cwd(), 'app/api/exchange', relativePath), 'utf8')
 }
 
@@ -62,16 +60,5 @@ describe('exchange connection storage boundary', () => {
     expect(source).not.toContain("from('user_exchange_connections')")
     expect(source).not.toContain("from('trader_authorizations')")
     expect(source).not.toContain('.update(')
-  })
-
-  it('retires CEX leaderboard ownership proof without reading credentials or writing state', () => {
-    const source = routeSource('verify-ownership/route.ts')
-
-    expect(source).toContain('withAuth(')
-    expect(source).toContain('status: 410')
-    expect(source).toContain('CEX_LEADERBOARD_OWNERSHIP_VERIFICATION_RETIRED')
-    expect(source).not.toContain('getSupabaseAdmin')
-    expect(source).not.toContain("from('user_exchange_connections')")
-    expect(source).not.toContain('apiKey')
   })
 })

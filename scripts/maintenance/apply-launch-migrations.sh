@@ -1150,6 +1150,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # Guards pin the reviewed row ranges (251,584 daily / 1,531 weekly on
 # 2026-12-15) and refuse any row that is not a USDT-labelled decimal return.
 # Reversible from the quarantine (rollback file); a replay is a no-op.
+# 20261214210352 moves the refresh-mv-source-capabilities pg_cron job from
+# hourly at :17 to every six hours at :37 of 01/07/13/19 UTC (#1122: ~605 MiB
+# of physical reads per run for a 32 kB view whose reader tolerates staleness).
+# Same job name and command; it refuses unless the job is exactly as
+# 20261117204557 left it. No view, function, table or grant changes.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1262,6 +1267,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214024656_publication_score_rows_derived_proof_native_gate.sql
   20261214033129_publication_score_rows_derived_proof_lateral_order.sql
   20261214210313_quarantine_xt_board_chart_pnl_series.sql
+  20261214210352_source_capabilities_refresh_six_hourly.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql

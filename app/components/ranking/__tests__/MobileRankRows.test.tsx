@@ -402,4 +402,62 @@ describe('Desktop metric cells — Score-primary hierarchy', () => {
       expect(css).toContain('.mrow.mrow-m-stacked{flex-direction:column;')
     })
   })
+
+  describe('a blank the exchange itself explains (#1128)', () => {
+    const renderRow = (overrides: Partial<Trader>) => {
+      render(
+        <TraderMobileRow
+          trader={{ ...trader, ...overrides }}
+          rank={5}
+          language="en"
+          parseSourceInfo={parseSourceInfo}
+        />
+      )
+      return screen.getByRole('link')
+    }
+
+    it('labels a drawdown the exchange never publishes instead of a dash', () => {
+      const link = renderRow({ source: 'okx_futures', max_drawdown: null })
+      const label = link.querySelector('.mrow-m-mdd [data-field-gap="not_provided"]')
+
+      expect(label).toHaveTextContent('fieldNotProvidedShort')
+      expect(link.querySelector('.mrow-m-mdd')).not.toHaveTextContent('—')
+    })
+
+    it('says "no period" where the exchange shows one lifetime win rate', () => {
+      const link = renderRow({ source: 'binance_spot', win_rate: null })
+
+      expect(link.querySelector('.mrow-m-win [data-field-gap="not_per_window"]')).toHaveTextContent(
+        'fieldNotPerWindowShort'
+      )
+    })
+
+    it('keeps a plain dash for a gap that is ours, and for an unassessed platform', () => {
+      for (const source of ['binance_futures', 'not_assessed']) {
+        const link = renderRow({ source, win_rate: null, max_drawdown: null })
+
+        expect(link.querySelector('.mrow-m-win')).toHaveTextContent('—')
+        expect(link.querySelector('.mrow-m-mdd')).toHaveTextContent('—')
+        expect(link.querySelector('[data-field-gap]')).toBeNull()
+        link.remove()
+      }
+    })
+
+    it('never labels a shown value, a rejected value or a holder wallet', () => {
+      const shown = renderRow({ source: 'okx_futures', max_drawdown: 9 })
+      expect(shown.querySelector('.mrow-m-mdd')).toHaveTextContent('-9.0%')
+      expect(shown.querySelector('[data-field-gap]')).toBeNull()
+      shown.remove()
+
+      // #774: a 0% win rate while profitable is rejected, not "not provided".
+      const rejected = renderRow({ source: 'binance_spot', win_rate: 0, pnl: 500 })
+      expect(rejected.querySelector('.mrow-m-win [data-field-gap]')).toBeNull()
+      expect(rejected.querySelector('.mrow-m-win')).toHaveTextContent('—')
+      rejected.remove()
+
+      const holder = renderRow({ source: 'binance_spot', win_rate: null, trades_count: 0 })
+      expect(holder.querySelector('.mrow-m-win')).toHaveTextContent('holderBadge')
+      expect(holder.querySelector('.mrow-m-win [data-field-gap]')).toBeNull()
+    })
+  })
 })

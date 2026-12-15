@@ -39,7 +39,6 @@ describe('public ranked-cohort reader contract', () => {
   it.each([
     'app/api/traders/route.ts',
     'app/api/rankings/route.ts',
-    'app/api/v2/rankings/route.ts',
     'app/api/v3/route.ts',
     // The homepage SSR reads through getLeaderboard (asserted below).
     'lib/data/trader/queries.ts',
@@ -81,7 +80,6 @@ describe('public ranked-cohort reader contract', () => {
 
   it.each([
     'app/api/rankings/route.ts',
-    'app/api/v2/rankings/route.ts',
     'app/api/v3/route.ts',
     'app/api/sidebar/top-traders/route.ts',
     'app/api/traders/[handle]/badges/route.ts',

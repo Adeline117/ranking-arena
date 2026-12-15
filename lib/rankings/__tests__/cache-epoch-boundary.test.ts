@@ -74,7 +74,7 @@ describe('public ranking cache epoch boundary', () => {
 
   // app/api/export/rankings is a retired 410 route (its own route test asserts
   // that it reads nothing), so it is no longer a sealed-view reader here.
-  it.each(['app/api/rankings/route.ts', 'app/api/v2/rankings/route.ts', 'app/api/v3/route.ts'])(
+  it.each(['app/api/rankings/route.ts', 'app/api/v3/route.ts'])(
     '%s bypasses response caches and directly validates the sealed view',
     (path) => {
       const contents = source(path)
