@@ -6161,7 +6161,7 @@ const en = {
     "Data is collected from each exchange's official public APIs and public leaderboard pages.",
   methodologySec2Title: 'Update Frequency',
   methodologySec2List:
-    'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours (CEX) or 72 hours (DEX) is excluded from composite score computation',
+    'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: A published ranking is shown for at most 48 hours; source data older than 48 hours is marked as possibly delayed',
   methodologyAccuracyTitle: 'Accuracy Spot Check',
   methodologyAccuracyIntro:
     'Ranking figures are taken from each exchange’s public leaderboard and refreshed every few hours, so they will differ from what the exchange page shows at this moment. We periodically compare published figures with the current values from the exchanges’ public interfaces. The latest result is below.',
