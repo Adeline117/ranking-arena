@@ -2,6 +2,8 @@ import {
   hasLeaderboardFilters,
   leaderboardFilterQuery,
   listsIdleRows,
+  toApiCategory,
+  toLeaderboardSourceType,
 } from '../leaderboard-filters'
 
 describe('leaderboardFilterQuery — canonical /api/traders filter params', () => {
@@ -92,5 +94,24 @@ describe('listsIdleRows (idle rows only on the plain board)', () => {
     expect(listsIdleRows({ includeIdle: true, preset: 'low_risk' }, 'arena_score', 'desc')).toBe(
       false
     )
+  })
+})
+
+describe('category spelling (API `onchain` vs stored `web3`)', () => {
+  it('maps the API spelling to the stored spelling and back', () => {
+    expect(toLeaderboardSourceType('onchain')).toBe('web3')
+    expect(toApiCategory('web3')).toBe('onchain')
+    for (const category of ['futures', 'spot', 'onchain'] as const) {
+      const stored = toLeaderboardSourceType(category)
+      expect(stored).not.toBeNull()
+      expect(toApiCategory(stored!)).toBe(category)
+    }
+  })
+
+  it('accepts the stored spelling as input and rejects anything else', () => {
+    expect(toLeaderboardSourceType('web3')).toBe('web3')
+    expect(toLeaderboardSourceType('futures')).toBe('futures')
+    expect(toLeaderboardSourceType('all')).toBeNull()
+    expect(toLeaderboardSourceType('')).toBeNull()
   })
 })
