@@ -23,6 +23,7 @@ import {
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
 import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 export const dynamic = 'force-dynamic'
 
@@ -437,13 +438,13 @@ async function materializeFollowingItems(
     let publicCohort = buildFollowingPublicRankingCohort([], false)
     try {
       const rows = await fetchRowsInChunks(traderIds, 'public_ranked_leaderboard', async (chunk) =>
-        supabase
-          .from('public_ranked_leaderboard')
-          .select(PUBLIC_FOLLOWING_RANKING_COLUMNS)
-          .in('source_trader_id', chunk)
-          .eq('season_id', FOLLOWING_RANKING_PERIOD)
-          .not('rank', 'is', null)
-          .abortSignal(AbortSignal.timeout(QUERY_TIMEOUT_MS))
+        publicLookupRows(
+          supabase
+            .from('public_ranked_leaderboard')
+            .select(PUBLIC_FOLLOWING_RANKING_COLUMNS)
+            .in('source_trader_id', chunk)
+            .eq('season_id', FOLLOWING_RANKING_PERIOD)
+        ).abortSignal(AbortSignal.timeout(QUERY_TIMEOUT_MS))
       )
       publicCohort = buildFollowingPublicRankingCohort(rows)
     } catch (error) {

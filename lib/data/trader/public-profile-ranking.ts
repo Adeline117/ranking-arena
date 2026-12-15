@@ -13,6 +13,7 @@ import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 export const PUBLIC_PROFILE_RANKING_PERIODS = [
   '7D',
@@ -174,13 +175,14 @@ export async function fetchPublicProfileRankingRows(
   }
 
   try {
-    let query = supabase
-      .from('public_ranked_leaderboard')
-      .select(PUBLIC_PROFILE_RANKING_COLUMNS)
-      .eq('source', scope.source)
-      .eq('source_trader_id', scope.sourceTraderId)
-      .in('season_id', periods)
-      .not('rank', 'is', null)
+    let query = publicLookupRows(
+      supabase
+        .from('public_ranked_leaderboard')
+        .select(PUBLIC_PROFILE_RANKING_COLUMNS)
+        .eq('source', scope.source)
+        .eq('source_trader_id', scope.sourceTraderId)
+        .in('season_id', periods)
+    )
 
     if (signal) query = query.abortSignal(signal)
     const { data, error } = await query
@@ -226,12 +228,9 @@ export async function isPublicSourceCohortPublished(
 ): Promise<boolean | null> {
   if (!isPublicRankingSourceAllowed(source)) return false
   try {
-    let query = supabase
-      .from('public_ranked_leaderboard')
-      .select('source_trader_id')
-      .eq('source', source)
-      .not('rank', 'is', null)
-      .limit(1)
+    let query = publicLookupRows(
+      supabase.from('public_ranked_leaderboard').select('source_trader_id').eq('source', source)
+    ).limit(1)
     if (signal) query = query.abortSignal(signal)
     const { data, error } = await query
     if (error) {
