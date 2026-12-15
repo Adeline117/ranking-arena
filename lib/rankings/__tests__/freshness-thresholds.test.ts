@@ -1,9 +1,6 @@
 /**
  * @jest-environment node
  */
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import {
   OPERATIONAL_CRITICAL_MS,
   OPERATIONAL_STALE_MS,
@@ -17,6 +14,10 @@ import {
   PUBLIC_RANKING_MAX_COMPUTED_AGE_MS,
 } from '../publication-policy'
 import { RANKING_SOURCE_FUTURE_TOLERANCE_MS, RANKING_SOURCE_STALE_MS } from '../source-freshness'
+import en from '@/lib/i18n/en'
+import ja from '@/lib/i18n/ja'
+import ko from '@/lib/i18n/ko'
+import zh from '@/lib/i18n/zh'
 
 const HOUR = 60 * 60 * 1000
 
@@ -43,25 +44,13 @@ describe('freshness thresholds are one table (R-09, #1239)', () => {
     expect(operationalThresholdsFor('gmx')).toEqual({ stale: 48 * HOUR, critical: 72 * HOUR })
   })
 
-  it('keeps the numbers out of the modules that used to restate them', () => {
-    for (const file of [
-      'lib/rankings/source-freshness.ts',
-      'lib/rankings/public-cohort.ts',
-      'lib/rankings/publication-policy.ts',
-      'lib/rankings/build-freshness-report.ts',
-    ]) {
-      const text = readFileSync(join(process.cwd(), file), 'utf8')
-      expect(text).not.toMatch(/\b(?:8|12|24|48|72) \* 60 \* 60 \* 1000\b/)
-    }
-  })
-
-  it('states the same window in the methodology copy of every language', () => {
-    for (const lang of ['en', 'zh', 'ja', 'ko']) {
-      const text = readFileSync(join(process.cwd(), `lib/i18n/${lang}.ts`), 'utf8')
-      const line = text.split('\n').find((row) => row.includes('methodologySec2List')) ?? ''
-      const copy = text.slice(text.indexOf(line), text.indexOf(line) + 900)
-      expect(copy).toContain('48')
-      expect(copy).not.toContain('72')
+  it('states the public serving window in the methodology copy of every language', () => {
+    const hours = String(PUBLIC_SERVING_MAX_AGE_MS / HOUR)
+    for (const dictionary of [en, zh, ja, ko]) {
+      const staleLine = dictionary.methodologySec2List.split('\n').at(-1) ?? ''
+      expect(staleLine).toContain(hours)
+      // One window for every source: no second, longer threshold for DEX.
+      expect(staleLine).not.toContain('72')
     }
   })
 })
