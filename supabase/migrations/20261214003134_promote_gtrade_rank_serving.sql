@@ -99,9 +99,12 @@ SET LOCAL search_path = pg_catalog, pg_temp;
 -- fails fast (lock_timeout) instead of letting that publication seal a head
 -- without gtrade after the flip. A weaker mode would not conflict with it.
 -- The cost is that public rank reads, which read arena.sources, wait while
--- this transaction runs; statement_timeout bounds that wait to 30 s, after
--- which the file fails as a whole and is re-run.
+-- this transaction runs. statement_timeout caps each statement at 30 s and
+-- transaction_timeout (PostgreSQL 17) ends the session, and with it every
+-- lock, 45 s after it is set; either way the file fails as a whole, leaves
+-- nothing behind and is re-run.
 SET LOCAL statement_timeout = '30s';
+SET LOCAL transaction_timeout = '45s';
 SET LOCAL lock_timeout = '3s';
 
 LOCK TABLE arena.sources IN ACCESS EXCLUSIVE MODE;

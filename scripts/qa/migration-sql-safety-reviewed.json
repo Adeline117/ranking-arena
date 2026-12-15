@@ -74,6 +74,6 @@
     "path": "supabase/migrations/20261214003134_promote_gtrade_rank_serving.sql",
     "review": "Reviewed 2026-12-14 by the author for the PR (#1098, owner decision on #708 comment 7431044318: gtrade may rank on the ROI Arena computes). The single match is ON COMMIT DROP on a session-local temporary table (gtrade_promotion_serving_before) used by the serving-continuity postflight. The migration drops no constraint, column, index, table or function; it updates one arena.sources row (serving_mode and meta) and inserts publication isolation rows. PG17 proof qa:gtrade-rank-promotion-pg17 covers the pass, rollback and every refusal.",
     "rule": "drop",
-    "sha256": "45ec2b886e7cedd2065c1009d5ede1f6d22eba7ab4a4af82eb56512e25824fc1"
+    "sha256": "223d504bb2421cc9fc80ec7ccd938e163c8265567bb6dc04f093b4c74b8518ad"
   }
 ]
