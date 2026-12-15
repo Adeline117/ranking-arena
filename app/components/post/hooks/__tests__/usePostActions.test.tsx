@@ -104,7 +104,7 @@ describe('usePostActions aliased detail state', () => {
     ;(global.fetch as jest.Mock).mockResolvedValue(
       jsonResponse({
         success: true,
-        data: { reaction: 'up', like_count: null, dislike_count: null },
+        data: { action: 'added', reaction: 'up', like_count: null, dislike_count: null },
       })
     )
     const { result } = renderHook(() => useAliasedPostActions())
@@ -211,6 +211,24 @@ describe('usePostActions aliased detail state', () => {
       user_reaction: null,
     })
     expect(mockSetOpenPost).not.toHaveBeenCalled()
+  })
+
+  it('reverses the optimistic reaction when the success envelope is not a valid acknowledgement', async () => {
+    ;(global.fetch as jest.Mock).mockResolvedValue(
+      jsonResponse({ success: true, data: { reaction: 'down', like_count: 99, dislike_count: 0 } })
+    )
+    const { result } = renderHook(() => useAliasedPostActions())
+
+    await act(async () => {
+      await result.current.actions.toggleReaction('post-1', 'up')
+    })
+
+    expect(result.current.post).toMatchObject({
+      like_count: 10,
+      dislike_count: 2,
+      user_reaction: null,
+    })
+    expect(mockUpdatePostReaction).not.toHaveBeenCalled()
   })
 
   it('reconciles the canonical repost count returned by the server', async () => {
