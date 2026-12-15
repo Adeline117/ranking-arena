@@ -872,7 +872,6 @@ const en = {
   useOAuthAuthorize: 'Use OAuth to authorize {exchange}',
   oauthNotSupported: '{exchange} does not support OAuth yet',
   useApiKeyAuthorize: 'Use API Key to authorize',
-  authorizationFailed: 'Authorization failed',
   // Settings page
   settingsTitle: 'Settings',
   profileSection: 'Profile',
@@ -1757,12 +1756,6 @@ const en = {
   imageDownloaded: 'Image downloaded!',
 
   // Exchange auth pages
-  processingAuthorization: 'Processing authorization...',
-  pleaseWaitShort: 'Please wait',
-  authorizationSuccess: 'Authorization Success',
-  authorizationSuccessRedirecting: 'Authorization successful! Redirecting...',
-  missingAuthParams: 'Missing required authorization parameters',
-  authFailedPrefix: 'Authorization failed: {error}',
   bindFailed: 'Binding failed',
   invalidApiKeyCredentials:
     'Invalid API Key or Secret. Please confirm the keys are correct, have read-only permission enabled, and are not restricted by an IP whitelist.',
