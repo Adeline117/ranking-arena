@@ -23,6 +23,8 @@ export const INGEST_JOB = {
   ACCOUNT_PURGE: 'maint:account-purge',
   /** Fetch crypto RSS feeds into flash_news (homepage NewsFlash, #955 R-05). */
   FLASH_NEWS: 'maint:flash-news',
+  /** Mark expired gifted (non-Stripe) Pro rows as expired (#955 D-02). */
+  GRANT_EXPIRY: 'maint:grant-expiry',
   /** On-chain recompute of top-N web3 wallet profile detail (Phase A). */
   ONCHAIN_ENRICH: 'maint:onchain-enrich',
   /** First-party sync of a claimed trader's own account (认领 P1). */
