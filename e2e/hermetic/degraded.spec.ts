@@ -130,7 +130,11 @@ test.describe('degraded data', () => {
   })
 
   test('an exchange that exists stays indexable', async ({ request }) => {
-    const html = await (await request.get('/exchange/binance')).text()
+    const response = await request.get('/exchange/binance-futures')
+    expect(response.status()).toBe(200)
+    const html = await response.text()
+    // The exchange page itself was served, not an empty or redirected body.
+    expect(html).toMatch(/<title>[^<]*Top Traders[^<]*<\/title>/)
     expect(html).not.toContain('content="noindex')
   })
 
