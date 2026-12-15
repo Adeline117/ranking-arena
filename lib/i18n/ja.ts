@@ -2727,6 +2727,27 @@ const ja = {
   siweOneClickSwitch: 'アカウントを切り替え',
   siweModalClosed: 'ウォレット接続がキャンセルされました。',
   siweRetry: '再試行',
+  // Web3 - wallet sign-in without a linked account (#955 D-08)
+  siweUnboundTitle: 'このウォレットはまだ Arena アカウントにリンクされていません',
+  siweUnboundBody: 'アカウントはまだ作成されていません。続け方を選んでください：',
+  siweUnboundHaveAccountTitle: 'すでに Arena アカウントをお持ちですか？',
+  siweUnboundHaveAccountBody:
+    'まずメールまたはソーシャルアカウントでログインし、「設定 → ウォレット」でこのウォレットをリンクしてください。データは 1 つのアカウントにまとまります。',
+  siweUnboundLoginAndLink: 'ログインしてからこのウォレットをリンク',
+  siweUnboundCreateTitle: 'Arena は初めてですか？',
+  siweUnboundCreateBody:
+    'このウォレットだけを使う別のアカウントを作成します。後からメールアカウントと統合することはできないため、まだアカウントをお持ちでない場合のみ選んでください。もう一度署名が必要です。',
+  siweUnboundCreateButton: 'このウォレットで新しいアカウントを作成',
+  siweCreateAccountStatement: 'このウォレットで新しい Arena アカウントを作成します。',
+  siweWalletUnbound:
+    'このウォレットは Arena アカウントにリンクされていません。ログインして設定でリンクするか、ログインページから新しいアカウントを作成してください。',
+  siweConflictWalletAccount:
+    'このウォレットは、以前ウォレットでサインインした際に Arena が自動作成した別のウォレット専用アカウントに属しています。Arena はアカウントを自動で統合できません。ヘルプセンターからサポートにお問い合わせください。2 つのアカウントの整理をお手伝いします。',
+  siweConflictOtherAccount:
+    'このウォレットは別の Arena アカウントにリンクされています。そのアカウントにログインして「設定 → ウォレット」でリンクを解除してから、ここでリンクしてください。そのアカウントにアクセスできない場合は、ヘルプセンターからサポートにお問い合わせください。',
+  siweConflictAccountHasOtherWallet:
+    'このアカウントには別のウォレットがリンクされています。先にリンクを解除してから、新しいウォレットをリンクしてください。',
+  siweConflictHelpLink: 'ヘルプセンターを開く',
 
   loginOrDivider: 'または',
 

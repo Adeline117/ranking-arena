@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useAccount } from 'wagmi'
 import { ConnectButton } from '@rainbow-me/rainbowkit'
 import { useSiweAuth } from '@/lib/web3/useSiweAuth'
@@ -30,7 +31,17 @@ interface WalletSectionProps {
 
 export function WalletSection({ onToast, onConfirm }: WalletSectionProps) {
   const { address: connectedAddress, isConnected } = useAccount()
-  const { linkWallet, isLoading: linkLoading, error: siweError, clearError } = useSiweAuth()
+  const {
+    linkWallet,
+    isLoading: linkLoading,
+    error: siweError,
+    errorCode: siweErrorCode,
+    clearError,
+  } = useSiweAuth()
+  // A wallet held by another account needs a human next step (#955 D-08).
+  const showSupportLink =
+    siweErrorCode === 'wallet_owned_by_wallet_account' ||
+    siweErrorCode === 'wallet_owned_by_other_account'
   const {
     linkedAddress,
     hasNFT,
@@ -279,9 +290,26 @@ export function WalletSection({ onToast, onConfirm }: WalletSectionProps) {
 
       {/* SIWE Error */}
       {siweError && (
-        <Text size="xs" style={{ color: tokens.colors.accent.error }}>
-          {siweError}
-        </Text>
+        <Box
+          role="alert"
+          style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[1] }}
+        >
+          <Text size="xs" style={{ color: tokens.colors.accent.error }}>
+            {siweError}
+          </Text>
+          {showSupportLink && (
+            <Link
+              href="/help"
+              style={{
+                fontSize: tokens.typography.fontSize.xs,
+                color: tokens.colors.accent.brand,
+                textDecoration: 'underline',
+              }}
+            >
+              {t('siweConflictHelpLink')}
+            </Link>
+          )}
+        </Box>
       )}
 
       {/* NFT Membership Status */}

@@ -1197,6 +1197,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # issue_siwe_nonce / consume_siwe_nonce functions (DELETE ... RETURNING,
 # five-minute expiry, bounded sweep of expired rows). Apply BEFORE the API
 # release that calls them; the old cookie-only routes ignore the table.
+# 20261215021253 backfills app_metadata.siwe_wallet onto wallet-only accounts
+# already bound to their own address (#1255 pre-registration hijack; the
+# verify route now requires that marker for any account found by its
+# <address>@wallet.arena email). Data only: no trigger, function or grant.
+# No release-order constraint: the backfilled accounts are bound and sign in
+# through the wallet_address lookup, so it may run before or after the route.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1315,6 +1321,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214214314_search_reads_published_identities.sql
   20261215012620_exchange_rankings_precomputed.sql
   20261215021901_siwe_nonces_server_single_use.sql
+  20261215021253_siwe_wallet_marker_backfill.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
