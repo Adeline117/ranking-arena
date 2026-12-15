@@ -59,6 +59,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           banned_at: null,
           banned_reason: null,
           banned_by: null,
+          ban_expires_at: null,
         })
         .eq('id', userId)
 

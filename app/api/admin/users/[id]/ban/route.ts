@@ -10,6 +10,7 @@ import { ApiError } from '@/lib/api/errors'
 import { createLogger } from '@/lib/utils/logger'
 import { recordAdminLog } from '@/lib/admin/audit-log'
 import { ADMIN_BAN_DURATION } from '@/lib/auth/deletion-ban'
+import { isBanned } from '@/lib/moderation/ban-state'
 
 const logger = createLogger('admin-ban-user')
 
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       // Check if user exists
       const { data: targetUser, error: userError } = await supabase
         .from('user_profiles')
-        .select('id, handle, banned_at')
+        .select('id, handle, banned_at, is_banned, ban_expires_at')
         .eq('id', userId)
         .maybeSingle()
 
@@ -40,7 +41,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         throw ApiError.notFound('User not found')
       }
 
-      if (targetUser.banned_at) {
+      // An expired temporary ban is not a ban: allow a fresh one over it.
+      if (isBanned(targetUser)) {
         throw ApiError.validation('User is already banned')
       }
 
@@ -55,6 +57,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           banned_at: new Date().toISOString(),
           banned_reason: reason || null,
           banned_by: admin.id,
+          // Permanent: drop any expiry left by an earlier temporary ban, or
+          // isBanned would treat this ban as already over.
+          ban_expires_at: null,
         })
         .eq('id', userId)
 
