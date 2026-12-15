@@ -1806,6 +1806,7 @@ export default function TraderProfileClient({
                     claimedUser={visibleClaimedUser}
                     historyUnderVerification={historyUnderVerification}
                     publishedEntries={servingViewFirstScreen?.entries}
+                    publishedSourceNames={[visibleSource, ...(visibleData.source_aliases ?? [])]}
                     // Same scope as the header's idle state: only the
                     // server-resolved account carries idle windows.
                     publishedIdleWindows={
