@@ -43,40 +43,25 @@ describe('public ranking publication policy', () => {
     expect(PUBLIC_RANKING_FUTURE_TOLERANCE_MS).toBe(5 * 60 * 1000)
     expect(PUBLIC_RANKING_SOURCE_QUARANTINES).toEqual([
       {
-        source: 'bitget_bots_futures',
-        contract: 'bitget-bot-cumulative-rank-quarantine@1',
-        reason: 'inception_cumulative_metrics_are_not_window_rank_authority',
-        reviewedAt: '2026-07-28',
-      },
-      {
-        source: 'bitget_bots_spot',
-        contract: 'bitget-bot-cumulative-rank-quarantine@1',
-        reason: 'inception_cumulative_metrics_are_not_window_rank_authority',
-        reviewedAt: '2026-07-28',
-      },
-      {
         source: 'bingx_spot',
         contract: 'bingx-ranking-quarantine@1',
         reason: 'population_window_and_history_authority_unverified',
         reviewedAt: '2026-08-03',
       },
     ])
-    expect(PUBLIC_RANKING_QUARANTINED_SOURCES).toEqual([
-      'bitget_bots_futures',
-      'bitget_bots_spot',
-      'bingx_spot',
-    ])
-    expect(PUBLIC_RANKING_POSTGREST_EXCLUSION).toBe(
-      '(bitget_bots_futures,bitget_bots_spot,bingx_spot)'
-    )
+    expect(PUBLIC_RANKING_QUARANTINED_SOURCES).toEqual(['bingx_spot'])
+    expect(PUBLIC_RANKING_POSTGREST_EXCLUSION).toBe('(bingx_spot)')
     expect(hasActivePublicRankingQuarantine()).toBe(true)
   })
 
   it('normalizes exact source identifiers and fails closed on missing identity', () => {
     // okx_web3_solana was promoted to serving with #957.
     expect(isPublicRankingSourceQuarantined(' OKX_WEB3_SOLANA ')).toBe(false)
-    expect(isPublicRankingSourceQuarantined(' BITGET_BOTS_FUTURES ')).toBe(true)
-    expect(isPublicRankingSourceQuarantined('bitget_bots_spot')).toBe(true)
+    // bitget_bots_futures / bitget_bots_spot were released with #1129.
+    expect(isPublicRankingSourceQuarantined(' BITGET_BOTS_FUTURES ')).toBe(false)
+    expect(isPublicRankingSourceQuarantined('bitget_bots_spot')).toBe(false)
+    expect(isPublicRankingSourceAllowed('bitget_bots_futures')).toBe(true)
+    expect(isPublicRankingSourceAllowed('bitget_bots_spot')).toBe(true)
     // bingx (bingx_futures) was promoted to serving with #926.
     expect(isPublicRankingSourceQuarantined(' BINGX ')).toBe(false)
     expect(isPublicRankingSourceQuarantined('bingx_spot')).toBe(true)
@@ -105,7 +90,7 @@ describe('public ranking publication policy', () => {
       ],
       (row) => row.source
     )
-    expect(safeRows.map(({ id }) => id)).toEqual([1, 2, 3, 6])
+    expect(safeRows.map(({ id }) => id)).toEqual([1, 2, 3, 4, 5, 6])
     expect(
       filterPublicRankingSources([
         'okx_web3_solana',
@@ -121,7 +106,14 @@ describe('public ranking publication policy', () => {
         'okx',
         null,
       ])
-    ).toEqual(['binance_futures', 'bingx', 'hyperliquid', 'okx_web3_solana'])
+    ).toEqual([
+      'binance_futures',
+      'bingx',
+      'bitget_bots_futures',
+      'bitget_bots_spot',
+      'hyperliquid',
+      'okx_web3_solana',
+    ])
   })
 
   it('source-only sanitation keeps every safe row in a finite page without requiring proof', () => {
