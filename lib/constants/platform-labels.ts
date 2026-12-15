@@ -4,7 +4,7 @@
  *
  * Keys are ingest SOURCE keys (binance_futures, bybit_spot, …), NOT the
  * hyphenated exchange landing-page slugs. Previously this map was copy-pasted
- * into ShareOnXButton, ShareRankCardButtons, the /share/rank page and the
+ * into ShareOnXButton, the /share/rank page and the
  * og/rank-card route — and they had already drifted (ShareOnXButton was missing
  * gateio/dydx/htx_futures/… so it rendered raw "gateio" while /share/rank
  * rendered "Gate.io"). This is the single source.
