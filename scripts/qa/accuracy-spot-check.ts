@@ -672,7 +672,7 @@ async function main(): Promise<void> {
     }
     const alignment = alignBoards(published, board.rows)
     resultsByCombo[index] = alignment.pairs.map((pair) => {
-      const rowTime = publishedRowTime(pair.published)
+      const rowTime = publishedRowTime(pair.published, board.readAt)
       return {
         trader_key: pair.published.trader_key,
         board_position: pair.published.board_position,
@@ -761,7 +761,7 @@ async function main(): Promise<void> {
           })
           continue
         }
-        const rowTime = publishedRowTime(trader)
+        const rowTime = publishedRowTime(trader, scrapedAt)
         const age = ageHours(rowTime.at, scrapedAt)
         const seriesRange = (metric: string) =>
           recentRange(

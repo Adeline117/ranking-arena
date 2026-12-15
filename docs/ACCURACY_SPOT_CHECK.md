@@ -106,6 +106,8 @@
 
 - 行上有可解析的 `data_as_of` 时，数据龄按它算，结果里 `age_basis` 为 `row`；
 - 没有时（评分 worker 记录这个时间之前写入的行，或接口尚未返回这个字段）退回 `updated_at`，`age_basis` 为 `source`。这种数据龄只是榜单水位的年龄，对派生榜会偏小。
+- `data_as_of` 不是完整的 ISO 时刻、晚于 `updated_at`、或晚于读取交易所的时刻时，视为错误值，同样退回 `updated_at`。
+- 每个来源 × 周期的汇总里有 `age_basis` 计数（row / source / unknown）。同一张表里两种依据混用时，按榜单水位算的数据龄显示为「≥」，表示只是下界。
 
 上面两次抽查都是按 `updated_at` 算的，所以表里派生榜（mexc 30D / 90D、btcc 7D / 90D、okx 7D / 30D）的数据龄是下界，不是实际年龄。
 

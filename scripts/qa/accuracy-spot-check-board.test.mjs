@@ -707,3 +707,69 @@ test('the age of a published row is taken from its own data time when it has one
   assert.deepEqual(publishedRowTime({}), { at: null, basis: 'unknown' })
   assert.equal(ageHours(publishedRowTime({}).at, read), null)
 })
+
+test('a data time later than the watermark or the read, or not a full instant, is not used (review of #1281)', () => {
+  const read = '2026-12-15T10:00:00.000Z'
+  const board = '2026-12-15T07:00:00.000Z'
+  const source = { at: board, basis: 'source' }
+  assert.deepEqual(
+    publishedRowTime({ updated_at: board, data_as_of: '2026-12-15T11:00:00.000Z' }, read),
+    source
+  )
+  assert.deepEqual(
+    publishedRowTime({ updated_at: board, data_as_of: '2026-12-15T08:00:00.000Z' }, read),
+    source
+  )
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: '2026' }, read), source)
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: '2026-12-14' }, read), source)
+  // Equal to the watermark (a native-board row) is fine.
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: board }, read), {
+    at: board,
+    basis: 'row',
+  })
+  // No watermark: still bounded by the read.
+  assert.deepEqual(publishedRowTime({ data_as_of: '2026-12-15T10:30:00.000Z' }, read), {
+    at: null,
+    basis: 'unknown',
+  })
+})
+
+test('the summary counts the age basis and marks watermark ages as lower bounds only when mixed', () => {
+  const field = (status) => ({ roi: { status, ours: 1, exchange: 2, rel: 0.5, kind: 'large_gap' } })
+  const fields = (status) => ({
+    ...field(status),
+    pnl: { status: 'match' },
+    win_rate: { status: 'both_missing' },
+    max_drawdown: { status: 'both_missing' },
+  })
+  const mixed = summariseCombo('mexc', '30d', [
+    {
+      trader_key: 'a',
+      board_position: 1,
+      age_hours: 26,
+      age_basis: 'row',
+      fields: fields('drift'),
+    },
+    {
+      trader_key: 'b',
+      board_position: 2,
+      age_hours: 3,
+      age_basis: 'source',
+      fields: fields('drift'),
+    },
+  ])
+  assert.deepEqual(mixed.age_basis, { row: 1, source: 1, unknown: 0 })
+  const md = renderMarkdown([mixed])
+  assert.match(md, /\| ≥3 \|/)
+  assert.match(md, /\| 26 \|/)
+  const plain = summariseCombo('mexc', '30d', [
+    {
+      trader_key: 'b',
+      board_position: 2,
+      age_hours: 3,
+      age_basis: 'source',
+      fields: fields('drift'),
+    },
+  ])
+  assert.doesNotMatch(renderMarkdown([plain]), /≥/)
+})
