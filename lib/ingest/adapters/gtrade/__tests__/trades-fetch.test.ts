@@ -112,13 +112,52 @@ describe('fetchGtradeTradesWindow', () => {
     }
   })
 
-  it('accepts local event-time inversions while preserving id cursor order', async () => {
+  // #1189: the endpoint lists rows newest first by date and its ids are not
+  // monotonic in date (59 board wallets, 22,291 rows, 2026-12-15: 0 date
+  // inversions, 187 id inversions), and a cursor names the last row.
+  it('accepts ids that are not monotonic while the dates run newest to oldest', async () => {
     const result = await fetchGtradeTradesWindow(
-      fetcher([page([trade(10, 2), trade(9, 1)], false)]),
+      fetcher([
+        page([trade(4799098, 1), trade(608, 2), trade(42733, 3)], true),
+        page([trade(19211, 4), trade(74011, 5)], false),
+      ]),
       AS_OF,
-      { maxPages: 1, pageLimit: 3 }
+      { maxPages: 5, pageLimit: 3 }
     )
+    expect(result.trades.map((row) => row.id)).toEqual([4799098, 608, 42733, 19211, 74011])
+    expect(result.rawPages.map((raw) => raw.requestCursor)).toEqual([null, 42733])
     expect(result.meta).toMatchObject({ exhausted: true, complete: true })
+    expect(replayGtradeTradesSnapshot(result)).toMatchObject({
+      exhausted: true,
+      stopReason: 'exhausted',
+      validPageCount: 2,
+    })
+  })
+
+  it('rejects a date inversion inside a page and across a page boundary', async () => {
+    await expect(
+      fetchGtradeTradesWindow(fetcher([page([trade(10, 2), trade(9, 1)], false)]), AS_OF, {
+        maxPages: 1,
+        pageLimit: 3,
+      })
+    ).rejects.toMatchObject({ reason: 'invalid_page' })
+    await expect(
+      fetchGtradeTradesWindow(
+        fetcher([page([trade(10, 2), trade(9, 3)], true), page([trade(8, 1)], false)]),
+        AS_OF,
+        { maxPages: 5, pageLimit: 3 }
+      )
+    ).rejects.toMatchObject({ reason: 'invalid_page' })
+  })
+
+  it('rejects a cursor that was already used', async () => {
+    await expect(
+      fetchGtradeTradesWindow(
+        fetcher([page([trade(10, 1), trade(9, 2)], true), page([trade(8, 2), trade(9, 2)], true)]),
+        AS_OF,
+        { maxPages: 5, pageLimit: 3 }
+      )
+    ).rejects.toMatchObject({ reason: 'invalid_page' })
   })
 
   it('rejects a row outside the frozen startDate filter', async () => {
