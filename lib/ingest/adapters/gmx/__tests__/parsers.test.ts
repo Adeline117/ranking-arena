@@ -71,6 +71,30 @@ describe('parseGmxLeaderboardPage', () => {
     rows: fx.rows,
   }
 
+  it.each([
+    ['missing', undefined, null],
+    ['null', null, null],
+    ['empty string', '', null],
+    ['negative', -1, null],
+    ['fractional', 2.5, null],
+    ['not a number', 'abc', null],
+    ['infinite', Number.POSITIVE_INFINITY, null],
+    ['beyond the safe integer range', 2 ** 53, null],
+    ['numeric string', '7', 7],
+    ['zero', 0, 0],
+  ])(
+    'writes a trade count only for a non-negative integer closedCount: %s',
+    (_label, value, want) => {
+      const [first] = fx.rows as Array<Record<string, unknown>>
+      const row = { ...first }
+      if (value === undefined) delete row.closedCount
+      else row.closedCount = value
+      const page = parseGmxLeaderboardPage({ ...payload, rows: [row] }, ctx)
+      expect(page.rows).toHaveLength(1)
+      expect(page.rows[0].headlineTotalPositions).toBe(want)
+    }
+  )
+
   it('parses real rows: wallet identity, realized-basis PnL, maxCapital ROI', () => {
     const page = parseGmxLeaderboardPage(payload, ctx)
     expect(page.reportedTotal).toBe(2866)
