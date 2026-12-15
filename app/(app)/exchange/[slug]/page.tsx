@@ -31,6 +31,7 @@ import {
 } from '@/lib/seo/structured-data'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 import NotFoundContent from '@/app/components/NotFoundContent'
+import { traderCanonicalPath } from '@/lib/seo/trader-url'
 import { publicCountCohort } from '@/lib/rankings/public-cohort'
 
 // Request-rendered so an in-flight pre-publication ISR render cannot repopulate
@@ -335,6 +336,11 @@ export default async function ExchangeLandingPage({
           traderCount: publishedCount,
           topTraders: data.topTraders.map((t) => ({
             handle: t.displayName,
+            ...(t.sourceTraderId
+              ? {
+                  url: `${BASE_URL}${traderCanonicalPath({ sourceTraderId: t.sourceTraderId, source: sourceKey })}`,
+                }
+              : {}),
             arenaScore: t.arena_score,
             roi: t.roi,
           })),
