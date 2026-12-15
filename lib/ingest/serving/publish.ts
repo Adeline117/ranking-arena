@@ -584,6 +584,7 @@ async function publishLeaderboardSnapshotTransactionInternal(
     shiftProvenExhausted,
     shiftCorroboratedQuorum,
     shiftProvenReportedPopulation,
+    shiftMovingBoard,
     shiftPendingConfirmation,
   } =
     derivedCohortBaseline(input.isDerived === true, expectedCount) ??
@@ -660,6 +661,9 @@ async function publishLeaderboardSnapshotTransactionInternal(
         ...(shiftProvenReportedPopulation && verdict.passed
           ? { count_shift_proven_reported_population: true }
           : {}),
+        // Audit trail: adopted from three proven crawls that all left the
+        // old level without agreeing with each other (#1183).
+        ...(shiftMovingBoard && verdict.passed ? { count_shift_moving_board: true } : {}),
         // Read by the freshness sentinel, which alerts for manual confirmation.
         ...(shiftPendingConfirmation
           ? {
