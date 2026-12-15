@@ -1187,6 +1187,13 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # public.search_published_identities (published identities, trigram indexed,
 # refreshed every two hours at :25 by pg_cron). Signatures unchanged;
 # preflight pins both current bodies.
+# 20261215021059 closes the browser read of the base table (#1258): it
+# revokes SELECT/MAINTAIN on public.leaderboard_ranks (and its partitions)
+# and EXECUTE on the dead invoker readers get_distinct_sources(text) and
+# get_leaderboard_latest_by_source() from PUBLIC, anon and authenticated.
+# public_ranked_leaderboard keeps serving anon (security_invoker = false,
+# owned by postgres; the preflight refuses otherwise). RLS and the read
+# policy are untouched; no lock beyond the ACL update.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1303,6 +1310,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214205040_promote_bitget_bots_window_rank_serving.sql
   20261214003134_promote_gtrade_rank_serving.sql
   20261214214314_search_reads_published_identities.sql
+  20261215021059_revoke_anon_leaderboard_ranks_base_read.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
