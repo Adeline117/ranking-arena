@@ -3,7 +3,9 @@ import en from '@/lib/i18n/en'
 import zh from '@/lib/i18n/zh'
 import {
   ACCURACY_SPOT_CHECK,
+  spotCheckMeetsGate,
   spotCheckPercent,
+  spotCheckPercentOneDecimal,
   spotCheckUnitErrorKey,
 } from '@/lib/rankings/accuracy-spot-check-summary'
 import MethodologyPageClient from '../MethodologyPageClient'
@@ -19,16 +21,18 @@ describe('methodology page: accuracy spot check (#954)', () => {
     dictionary = en as unknown as Record<string, string>
   })
 
-  it('reports the strict agreement rates and how many sources reached the target', () => {
+  it('reports the strict agreement rates, the mismatch rates and whether the gate was met', () => {
     render(<MethodologyPageClient />)
     const section = screen.getByTestId('methodology-accuracy')
 
     expect(section).toHaveTextContent('Checked on 2026-12-15 (UTC)')
-    expect(section).toHaveTextContent('160 trader-and-period pairs sampled, 146 compared')
-    expect(section).toHaveTextContent('ROI 75%, PnL 62%')
-    expect(section).toHaveTextContent('Sources whose ROI and PnL both reached our 98% target: 3')
-    expect(section).toHaveTextContent('1.6–22.8 hours older')
-    expect(section).toHaveTextContent('ROI 97% and PnL 97% were not judged a mismatch')
+    expect(section).toHaveTextContent('159 trader-and-period pairs sampled, 145 compared')
+    expect(section).toHaveTextContent('ROI 73%, PnL 68%')
+    expect(section).toHaveTextContent(
+      'ROI 2.1%, PnL 3.4%. Our limit is 2%, with no value 100 times off and no opposite sign allowed. This check did not meet that standard.'
+    )
+    expect(section).toHaveTextContent('2.1–23.3 hours older')
+    expect(section).toHaveTextContent('ROI 98% and PnL 97% were not judged a mismatch')
   })
 
   it('lists checked, partly checked and unchecked sources separately', () => {
@@ -37,10 +41,10 @@ describe('methodology page: accuracy spot check (#954)', () => {
     const group = (key: string) =>
       section.querySelector(`[data-accuracy-group="${key}"]`) as HTMLElement
 
-    expect(group('methodologyAccuracyVerified')).toHaveTextContent('Fully checked (12)')
+    expect(group('methodologyAccuracyVerified')).toHaveTextContent('Fully checked (13)')
     expect(group('methodologyAccuracyVerified')).toHaveTextContent('Binance (Futures)')
     expect(group('methodologyAccuracyVerified')).not.toHaveTextContent('Bybit')
-    expect(group('methodologyAccuracyPartial')).toHaveTextContent('Partly checked (3)')
+    expect(group('methodologyAccuracyPartial')).toHaveTextContent('Partly checked (2)')
     expect(group('methodologyAccuracyPartial')).toHaveTextContent('Bitget (Futures)')
     expect(group('methodologyAccuracyUnverified')).toHaveTextContent('Could not be checked (8)')
     expect(group('methodologyAccuracyUnverified')).toHaveTextContent('Bybit')
@@ -65,7 +69,7 @@ describe('methodology page: accuracy spot check (#954)', () => {
 
     expect(text).not.toMatch(/\{\w+\}/)
     expect(text).not.toMatch(/[a-z]+_(futures|spot|cfd|web3)/)
-    expect(text).toContain('完成核对的来源（12 个）')
+    expect(text).toContain('完成核对的来源（13 个）')
   })
 
   it('links the section from the table of contents', () => {
@@ -100,9 +104,26 @@ describe('accuracy spot check summary', () => {
     )
   })
 
+  it('judges the gate on mismatch share, unit errors and sign mismatches', () => {
+    const base = {
+      compared: 200,
+      roiMismatched: 4,
+      pnlMismatched: 4,
+      maxMismatchPercent: 2,
+      unitErrors: 0,
+      oppositeSignTraders: 0,
+    }
+    expect(spotCheckPercentOneDecimal(3, 145)).toBe(2.1)
+    expect(spotCheckMeetsGate(base)).toBe(true)
+    expect(spotCheckMeetsGate({ ...base, pnlMismatched: 5 })).toBe(false)
+    expect(spotCheckMeetsGate({ ...base, unitErrors: 1 })).toBe(false)
+    expect(spotCheckMeetsGate({ ...base, oppositeSignTraders: 1 })).toBe(false)
+    expect(spotCheckMeetsGate({ ...base, compared: 0 })).toBe(false)
+  })
+
   it('rounds a rate to the nearest whole percent', () => {
-    expect(spotCheckPercent(109, 146)).toBe(75)
-    expect(spotCheckPercent(90, 146)).toBe(62)
+    expect(spotCheckPercent(106, 145)).toBe(73)
+    expect(spotCheckPercent(98, 145)).toBe(68)
     expect(spotCheckPercent(1, 0)).toBe(0)
   })
 })

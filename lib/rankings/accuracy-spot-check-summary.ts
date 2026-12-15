@@ -10,23 +10,25 @@ export const ACCURACY_SPOT_CHECK = Object.freeze({
   /** UTC date of the run. */
   date: '2026-12-15',
   /** trader × window pairs drawn / actually compared against the exchange. */
-  sampled: 160,
-  compared: 146,
+  sampled: 159,
+  compared: 145,
   /** Strict agreement (within 2%), of `compared`. */
-  roiMatched: 109,
-  pnlMatched: 90,
+  roiMatched: 106,
+  pnlMatched: 98,
   /** Not judged a mismatch (match + drift), of `compared`. */
   roiNotMismatched: 142,
-  pnlNotMismatched: 142,
-  /** The strict agreement rate the check aims for. */
-  targetPercent: 98,
-  /** Fully checked sources whose ROI and PnL both reached the target. */
-  sourcesAtTarget: 3,
+  pnlNotMismatched: 140,
+  /** Judged a mismatch, of `compared`. */
+  roiMismatched: 3,
+  pnlMismatched: 5,
+  /** The gate (#987): at most this share of mismatches, and no unit or sign
+   *  mismatch. Strict agreement is published without a threshold. */
+  maxMismatchPercent: 2,
   /** Age of the sampled public rows versus the exchange reading, in hours. */
-  ageHours: { min: 1.6, max: 22.8, median: 2.8 },
+  ageHours: { min: 2.1, max: 23.3, median: 3.3 },
   /** Traders judged a sign mismatch: opposite sign that the exchange's own
    *  recent series does not explain. */
-  oppositeSignTraders: 0,
+  oppositeSignTraders: 1,
   /** A value 100x off on either side. */
   unitErrors: 0 as number,
   verified: [
@@ -37,6 +39,7 @@ export const ACCURACY_SPOT_CHECK = Object.freeze({
     'blofin_spot',
     'gateio',
     'gmx',
+    'kucoin',
     'mexc',
     'okx_futures',
     'okx_spot',
@@ -44,7 +47,7 @@ export const ACCURACY_SPOT_CHECK = Object.freeze({
     'xt',
   ],
   /** Compared for only part of the sample; its rate is not the source's rate. */
-  partial: ['bitget_futures', 'btcc', 'kucoin'],
+  partial: ['bitget_futures', 'btcc'],
   /** On the board but not one row could be compared. Not a pass. */
   unverified: [
     'bybit',
@@ -58,7 +61,7 @@ export const ACCURACY_SPOT_CHECK = Object.freeze({
   ],
 } as const)
 
-/** Whole-percent share, rounded to nearest (109 / 146 → 75). */
+/** Whole-percent share, rounded to nearest (106 / 145 → 73). */
 export function spotCheckPercent(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 100) : 0
 }
@@ -68,4 +71,28 @@ export function spotCheckUnitErrorKey(
   unitErrors: number
 ): 'methodologyAccuracyUnitNone' | 'methodologyAccuracyUnitSome' {
   return unitErrors === 0 ? 'methodologyAccuracyUnitNone' : 'methodologyAccuracyUnitSome'
+}
+
+/** Share in percent with one decimal (3 / 145 → 2.1). */
+export function spotCheckPercentOneDecimal(part: number, whole: number): number {
+  return whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0
+}
+
+/** Whether the run meets the gate: mismatch share within the limit for ROI
+ *  and PnL, and no unit or sign mismatch. */
+export function spotCheckMeetsGate(check: {
+  compared: number
+  roiMismatched: number
+  pnlMismatched: number
+  maxMismatchPercent: number
+  unitErrors: number
+  oppositeSignTraders: number
+}): boolean {
+  return (
+    check.compared > 0 &&
+    check.unitErrors === 0 &&
+    check.oppositeSignTraders === 0 &&
+    spotCheckPercentOneDecimal(check.roiMismatched, check.compared) <= check.maxMismatchPercent &&
+    spotCheckPercentOneDecimal(check.pnlMismatched, check.compared) <= check.maxMismatchPercent
+  )
 }

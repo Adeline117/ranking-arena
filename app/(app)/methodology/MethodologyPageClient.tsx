@@ -8,7 +8,9 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { ARENA_CONFIG, ARENA_V4_CONFIG } from '@/lib/utils/arena-score'
 import {
   ACCURACY_SPOT_CHECK,
+  spotCheckMeetsGate,
   spotCheckPercent,
+  spotCheckPercentOneDecimal,
   spotCheckUnitErrorKey,
 } from '@/lib/rankings/accuracy-spot-check-summary'
 import { exchangeDisplayName } from '@/app/components/trader/exchange-display-name'
@@ -321,8 +323,20 @@ export default function MethodologyPageClient() {
                 ACCURACY_SPOT_CHECK.pnlMatched,
                 ACCURACY_SPOT_CHECK.compared
               ),
-              target: ACCURACY_SPOT_CHECK.targetPercent,
-              atTarget: ACCURACY_SPOT_CHECK.sourcesAtTarget,
+              roiMismatch: spotCheckPercentOneDecimal(
+                ACCURACY_SPOT_CHECK.roiMismatched,
+                ACCURACY_SPOT_CHECK.compared
+              ),
+              pnlMismatch: spotCheckPercentOneDecimal(
+                ACCURACY_SPOT_CHECK.pnlMismatched,
+                ACCURACY_SPOT_CHECK.compared
+              ),
+              maxMismatch: ACCURACY_SPOT_CHECK.maxMismatchPercent,
+              gate: t(
+                spotCheckMeetsGate(ACCURACY_SPOT_CHECK)
+                  ? 'methodologyAccuracyGateMet'
+                  : 'methodologyAccuracyGateNotMet'
+              ),
               ageMin: ACCURACY_SPOT_CHECK.ageHours.min,
               ageMax: ACCURACY_SPOT_CHECK.ageHours.max,
               ageMedian: ACCURACY_SPOT_CHECK.ageHours.median,
