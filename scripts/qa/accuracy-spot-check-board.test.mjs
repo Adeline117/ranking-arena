@@ -1,0 +1,279 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  PLATFORM_CATALOG,
+  WINDOWS,
+  alignBoards,
+  boardMembership,
+  boardReadToEnd,
+  boardRowStats,
+  boardWindowSupported,
+  classifyTrader,
+  renderMarkdown,
+  summariseCombo,
+} from './accuracy-spot-check-core.mjs'
+
+const published = (trader_key, roi, pnl) => ({ trader_key, roi, pnl, updated_at: null })
+const exchange = (exchangeTraderId, headlineRoi, headlinePnl, extra = {}) => ({
+  exchangeTraderId,
+  headlineRoi,
+  headlinePnl,
+  headlineWinRate: null,
+  ...extra,
+})
+
+// ── Catalog ──
+
+test('board mode is offered only for replayable boards, in their native windows', () => {
+  const windows = Object.fromEntries(
+    PLATFORM_CATALOG.filter((entry) => entry.boardWindows).map((entry) => [
+      entry.platform,
+      entry.boardWindows,
+    ])
+  )
+  assert.deepEqual(windows, {
+    binance_web3: ['7d', '30d', '90d'],
+    bitget_futures: ['7d', '30d', '90d'],
+    bitget_spot: ['7d', '30d', '90d'],
+    bitget_cfd: ['7d', '30d', '90d'],
+    htx_futures: ['90d'],
+    htx_spot: ['90d'],
+    kucoin: ['30d'],
+    mexc: ['7d'],
+  })
+  for (const list of Object.values(windows)) {
+    for (const window of list) assert.ok(WINDOWS.includes(window), window)
+  }
+  const entry = (platform) => PLATFORM_CATALOG.find((e) => e.platform === platform)
+  assert.equal(boardWindowSupported(entry('kucoin'), '30d'), true)
+  assert.equal(boardWindowSupported(entry('kucoin'), '7d'), false)
+  // lbank and phemex read their board from a real page (session.capture).
+  assert.equal(boardWindowSupported(entry('lbank'), '30d'), false)
+  assert.equal(boardWindowSupported(entry('phemex'), '30d'), false)
+  assert.equal(boardWindowSupported(undefined, '30d'), false)
+})
+
+// ── Alignment ──
+
+test('boards are joined on the trader id and members of one board only are counted apart', () => {
+  const ours = [published('a', 10, 100), published('b', 20, 200), published('gone', 5, 50)]
+  const theirs = [exchange('b', 20, 200), exchange('new', 1, 1), exchange('a', 10, 100)]
+  const alignment = alignBoards(ours, theirs)
+  assert.deepEqual(
+    alignment.pairs.map((pair) => [
+      pair.published.trader_key,
+      pair.published.board_position,
+      pair.exchange.exchangeTraderId,
+    ]),
+    [
+      ['a', 1, 'a'],
+      ['b', 2, 'b'],
+    ]
+  )
+  assert.deepEqual(alignment.onlyPublished, ['gone'])
+  assert.deepEqual(alignment.onlyExchange, ['new'])
+  assert.equal(alignment.publishedTraders, 3)
+  assert.equal(alignment.exchangeTraders, 3)
+  assert.equal(alignment.exchangeDuplicates, 0)
+})
+
+test('ids are compared as exact strings: no case folding, numbers match their string form', () => {
+  const alignment = alignBoards(
+    [published('0xAbC', 1, 1), published('42', 2, 2)],
+    [exchange('0xabc', 1, 1), exchange(42, 2, 2)]
+  )
+  assert.deepEqual(
+    alignment.pairs.map((pair) => pair.published.trader_key),
+    ['42']
+  )
+  assert.deepEqual(alignment.onlyPublished, ['0xAbC'])
+  assert.deepEqual(alignment.onlyExchange, ['0xabc'])
+})
+
+test('a repeated id keeps its first row; rows without an id are ignored', () => {
+  const alignment = alignBoards(
+    [published('a', 10, 100), published('a', 99, 999), published('', 1, 1)],
+    [exchange('a', 10, 100), exchange('a', -5, -5), exchange('', 3, 3), exchange(null, 3, 3)]
+  )
+  assert.equal(alignment.pairs.length, 1)
+  assert.equal(alignment.pairs[0].published.roi, 10)
+  assert.equal(alignment.pairs[0].exchange.headlineRoi, 10)
+  assert.equal(alignment.exchangeDuplicates, 1)
+  assert.equal(alignment.publishedTraders, 1)
+  assert.equal(alignment.exchangeTraders, 1)
+})
+
+test('empty boards align to nothing', () => {
+  const alignment = alignBoards([], [])
+  assert.deepEqual(alignment.pairs, [])
+  assert.deepEqual(alignment.onlyPublished, [])
+  assert.deepEqual(alignment.onlyExchange, [])
+})
+
+// ── Row → comparison units ──
+
+test('a board row is judged by the same rules and tolerances as a profile block', () => {
+  const row = exchange('a', 245.39, 112700, { headlineWinRate: 87.1, headlineMdd: -5.87 })
+  assert.deepEqual(boardRowStats(row), { roi: 245.39, pnl: 112700, winRate: 87.1, mdd: -5.87 })
+  const fields = classifyTrader(
+    { roi: 245.4, pnl: 112700, win_rate: 87.1, max_drawdown: 5.87 },
+    boardRowStats(row)
+  )
+  assert.deepEqual(
+    Object.values(fields).map((field) => field.status),
+    ['match', 'match', 'match', 'match']
+  )
+  // A ×100 unit error on the board side is still a mismatch, not rescaled.
+  assert.equal(
+    classifyTrader({ roi: 45.21, pnl: 1 }, boardRowStats(exchange('a', 0.4521, 1))).roi.kind,
+    'unit_x100'
+  )
+  // No exchange series in board mode: a large gap is never "explained".
+  const gap = classifyTrader({ roi: 100, pnl: 1 }, boardRowStats(exchange('a', 20, 1))).roi
+  assert.equal(gap.status, 'mismatch')
+  assert.equal(gap.explained_by, undefined)
+})
+
+test('columns the board does not carry are missing on the exchange side, not zero', () => {
+  assert.deepEqual(boardRowStats({ exchangeTraderId: 'a' }), {
+    roi: null,
+    pnl: null,
+    winRate: null,
+    mdd: null,
+  })
+  const fields = classifyTrader(
+    { roi: 1, pnl: 1, win_rate: 50 },
+    boardRowStats(exchange('a', 1, 1))
+  )
+  assert.equal(fields.win_rate.status, 'missing_exchange')
+  assert.equal(fields.max_drawdown.status, 'both_missing')
+})
+
+// ── Membership and mode marking ──
+
+test('only natural capture endings count as a board read to its end', () => {
+  for (const reason of ['reported_population_reached', 'reported_page_count_reached', 'short_page'])
+    assert.equal(boardReadToEnd(reason), true, reason)
+  for (const reason of ['caller_limit', 'safety_limit', 'upstream_error', 'unknown', undefined])
+    assert.equal(boardReadToEnd(reason), false, String(reason))
+})
+
+test('the membership block counts each side and says whether each board was read whole', () => {
+  const alignment = alignBoards(
+    [published('a', 1, 1), published('b', 1, 1), published('c', 1, 1)],
+    [exchange('a', 1, 1), exchange('z', 1, 1), exchange('a', 1, 1)]
+  )
+  assert.deepEqual(
+    boardMembership(alignment, {
+      exchangeComplete: false,
+      publishedComplete: true,
+      terminationReason: 'caller_limit',
+      stopReason: 'page cap reached',
+    }),
+    {
+      published_traders: 3,
+      exchange_traders: 2,
+      on_both: 1,
+      only_published: 2,
+      only_exchange: 1,
+      exchange_duplicate_rows: 1,
+      exchange_complete: false,
+      published_complete: true,
+      exchange_termination: 'caller_limit',
+      exchange_stop_reason: 'page cap reached',
+    }
+  )
+})
+
+function boardSummary() {
+  const alignment = alignBoards(
+    [published('a', 10, 100), published('b', 10, 100), published('gone', 1, 1)],
+    [exchange('a', 10, 100), exchange('b', 14, 100), exchange('new', 1, 1)]
+  )
+  const results = alignment.pairs.map((pair) => ({
+    trader_key: pair.published.trader_key,
+    board_position: pair.published.board_position,
+    age_hours: 3,
+    fields: classifyTrader(pair.published, boardRowStats(pair.exchange)),
+  }))
+  return summariseCombo('boardsrc', '30d', results, {
+    mode: 'board',
+    board: boardMembership(alignment, {
+      exchangeComplete: true,
+      publishedComplete: true,
+      terminationReason: 'short_page',
+    }),
+  })
+}
+
+test('every summary names its mode; profile is the default and carries no board block', () => {
+  const profile = summariseCombo('profilesrc', '30d', [])
+  assert.equal(profile.mode, 'profile')
+  assert.equal('board' in profile, false)
+
+  const board = boardSummary()
+  assert.equal(board.mode, 'board')
+  assert.equal(board.sampled, 2)
+  assert.equal(board.compared, 2)
+  assert.equal(board.match, 1)
+  assert.equal(board.drift, 1)
+  assert.equal(board.board.only_published, 1)
+  assert.equal(board.board.only_exchange, 1)
+  assert.equal(board.fields.roi.drift_explained_by_series, 0)
+
+  assert.throws(() => summariseCombo('x', '30d', [], { mode: 'whole' }), /unknown mode/)
+})
+
+test('markdown keeps the two modes in separate tables', () => {
+  const profile = summariseCombo('profilesrc', '30d', [
+    {
+      trader_key: 'p',
+      board_position: 1,
+      age_hours: 1,
+      fields: classifyTrader({ roi: 10, pnl: 100 }, { roi: 10, pnl: 100 }),
+    },
+  ])
+  const markdown = renderMarkdown([profile, boardSummary()])
+  const profileAt = markdown.indexOf('### 逐人详情比对')
+  const boardAt = markdown.indexOf('### 整榜比对')
+  const restAt = markdown.indexOf('### 其余字段')
+  assert.ok(profileAt >= 0 && boardAt > profileAt && restAt > boardAt)
+  const profileSection = markdown.slice(profileAt, boardAt)
+  const boardSection = markdown.slice(boardAt, restAt)
+  assert.match(profileSection, /\| profilesrc \| 30d \| 1 \| 1 \| 1 \| 0 \| 0 \|/)
+  assert.doesNotMatch(profileSection, /boardsrc/)
+  assert.doesNotMatch(boardSection, /profilesrc/)
+  // Membership row: published 3, exchange 3, both 2, only ours 1, only theirs 1.
+  assert.match(boardSection, /\| boardsrc \| 30d \| 3 \| 3 \| 2 \| 1 \| 1 \| 是 \| 是 \|/)
+  assert.match(boardSection, /\| boardsrc \| 30d \| 2 \| 2 \| 1 \| 1 \| 0 \|/)
+  assert.match(boardSection, /不与逐人详情模式的合并/)
+  assert.doesNotMatch(markdown, /合计/)
+})
+
+test('a board that was not read whole says so, with the reason', () => {
+  const summary = summariseCombo('boardsrc', '7d', [], {
+    mode: 'board',
+    board: boardMembership(alignBoards([published('a', 1, 1)], []), {
+      exchangeComplete: false,
+      publishedComplete: false,
+      terminationReason: 'caller_limit',
+      stopReason: 'page cap reached',
+    }),
+  })
+  assert.match(
+    renderMarkdown([summary]),
+    /\| boardsrc \| 7d \| 1 \| 0 \| 0 \| 1 \| 0 \| 否（page cap reached） \| 否 \|/
+  )
+})
+
+test('a run with board-mode sources only has no empty profile table', () => {
+  const markdown = renderMarkdown([boardSummary()])
+  assert.ok(markdown.startsWith('### 整榜比对'))
+  assert.doesNotMatch(markdown, /逐人详情比对/)
+})
+
+test('without a board-mode source the markdown is unchanged: no mode headings', () => {
+  const markdown = renderMarkdown([summariseCombo('profilesrc', '30d', [])])
+  assert.doesNotMatch(markdown, /逐人详情比对|整榜比对/)
+  assert.ok(markdown.startsWith('| 来源 | 周期 | 抽样 |'))
+})

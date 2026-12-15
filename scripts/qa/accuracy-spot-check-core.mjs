@@ -15,6 +15,15 @@
  * falls back to its own built-in public endpoint when meta.endpoints is
  * absent, which is exactly the request the worker sends. `unverifiable` marks
  * a board the adapter cannot read per trader; it is reported, never asked.
+ *
+ * `boardWindows` (issue #989) lists the windows the exchange's own board
+ * request ranks natively (arena.sources.timeframes_native), for the sources
+ * whose board request is a JSON replay a plain HTTPS session can send. Only
+ * these sources can be checked in board mode, and only in these windows:
+ * kucoin's board is 30d-anchored, htx's 90d, mexc's 7d (their other public
+ * windows are derived from profiles, so the board says nothing about them).
+ * A source whose adapter reads its board from a real page (lbank, phemex:
+ * session.capture) has no `boardWindows`.
  */
 export const PLATFORM_CATALOG = Object.freeze([
   {
@@ -37,6 +46,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'binance_web3_bsc',
     productType: 'onchain',
     meta: {},
+    boardWindows: ['7d', '30d', '90d'],
   },
   {
     platform: 'bitget_futures',
@@ -44,6 +54,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'bitget_futures',
     productType: 'futures',
     meta: { boardKey: 'futures' },
+    boardWindows: ['7d', '30d', '90d'],
   },
   {
     platform: 'bitget_spot',
@@ -51,6 +62,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'bitget_spot',
     productType: 'spot',
     meta: { boardKey: 'spot' },
+    boardWindows: ['7d', '30d', '90d'],
     // lib/ingest/adapters/bitget/index.ts getProfile: spot traders get code
     // 30081 / a null statisticsDTO from the futures profile family, which
     // parses to zeros. Comparing against that would report false mismatches.
@@ -63,6 +75,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'bitget_cfd',
     productType: 'cfd',
     meta: { boardKey: 'cfd' },
+    boardWindows: ['7d', '30d', '90d'],
   },
   {
     platform: 'bitunix',
@@ -107,6 +120,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'htx_futures',
     productType: 'futures',
     meta: { boardKey: 'futures' },
+    boardWindows: ['90d'],
   },
   {
     platform: 'htx_spot',
@@ -114,6 +128,7 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'htx_spot',
     productType: 'spot',
     meta: { boardKey: 'spot' },
+    boardWindows: ['90d'],
   },
   {
     platform: 'kucoin',
@@ -121,9 +136,17 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'kucoin_futures',
     productType: 'futures',
     meta: {},
+    boardWindows: ['30d'],
   },
   { platform: 'lbank', adapter: 'lbank', slug: 'lbank_futures', productType: 'futures', meta: {} },
-  { platform: 'mexc', adapter: 'mexc', slug: 'mexc_futures', productType: 'futures', meta: {} },
+  {
+    platform: 'mexc',
+    adapter: 'mexc',
+    slug: 'mexc_futures',
+    productType: 'futures',
+    meta: {},
+    boardWindows: ['7d'],
+  },
   {
     platform: 'okx_futures',
     adapter: 'okx',
@@ -277,6 +300,112 @@ export function normaliseExchange(stats) {
     pnl: toNumber(stats.pnl),
     win_rate: toNumber(stats.winRate),
     max_drawdown: drawdownMagnitude(stats.mdd),
+  }
+}
+
+// ── Board mode (issue #989) ─────────────────────────────────────────────────
+
+export const MODES = Object.freeze(['profile', 'board'])
+
+/** Capture endings that mean the exchange's board was read to its own end. */
+const NATURAL_BOARD_ENDS = new Set([
+  'reported_population_reached',
+  'reported_page_count_reached',
+  'short_page',
+  'empty_page',
+  'cursor_exhausted',
+])
+
+export function boardReadToEnd(terminationReason) {
+  return NATURAL_BOARD_ENDS.has(terminationReason)
+}
+
+/** Whether `entry` can be checked in board mode for `window`. */
+export function boardWindowSupported(entry, window) {
+  return Array.isArray(entry?.boardWindows) && entry.boardWindows.includes(window)
+}
+
+/**
+ * One adapter `ParsedLeaderboardRow` → the shape `normaliseExchange` reads.
+ * Only a rename: the board parser is where the exchange's units become
+ * percent, exactly as the profile parser is in profile mode. Win rate and
+ * drawdown are present only on boards that carry them.
+ */
+export function boardRowStats(row) {
+  return {
+    roi: row?.headlineRoi ?? null,
+    pnl: row?.headlinePnl ?? null,
+    winRate: row?.headlineWinRate ?? null,
+    mdd: row?.headlineMdd ?? null,
+  }
+}
+
+/**
+ * Join the published board and the exchange board on the trader id
+ * (`trader_key` = the parser's `exchangeTraderId`, compared as exact strings).
+ *
+ * A trader on one board only is counted, not judged: boards change members
+ * between the two reads, and that is information, not a wrong number. A
+ * repeated id keeps its first (best-ranked) row on either side: an exchange
+ * board that lists several accounts of one trader is published as the
+ * best-ranked one, and a re-read page repeats rows.
+ */
+export function alignBoards(published, exchangeRows) {
+  const exchange = new Map()
+  let exchangeDuplicates = 0
+  for (const row of exchangeRows) {
+    const key = String(row?.exchangeTraderId ?? '')
+    if (key === '') continue
+    if (exchange.has(key)) exchangeDuplicates += 1
+    else exchange.set(key, row)
+  }
+  const seen = new Set()
+  const pairs = []
+  const onlyPublished = []
+  for (const [index, trader] of published.entries()) {
+    const key = String(trader?.trader_key ?? '')
+    if (key === '' || seen.has(key)) continue
+    seen.add(key)
+    const row = exchange.get(key)
+    if (row) pairs.push({ published: { ...trader, board_position: index + 1 }, exchange: row })
+    else onlyPublished.push(key)
+  }
+  const onlyExchange = [...exchange.keys()].filter((key) => !seen.has(key))
+  return {
+    pairs,
+    onlyPublished,
+    onlyExchange,
+    publishedTraders: seen.size,
+    exchangeTraders: exchange.size,
+    exchangeDuplicates,
+  }
+}
+
+/**
+ * The membership block of a board-mode summary. `only_published` and
+ * `only_exchange` are membership changes only when both boards were read
+ * whole; `exchange_complete` / `published_complete` say whether they were
+ * (a capped read leaves the unread traders in the "only" counts).
+ *
+ * @param {ReturnType<typeof alignBoards>} alignment
+ * @param {{ exchangeComplete?: boolean, publishedComplete?: boolean,
+ *   terminationReason?: string | null, stopReason?: string | null }} state
+ */
+export function boardMembership(
+  alignment,
+  { exchangeComplete, publishedComplete, terminationReason = null, stopReason = null }
+) {
+  return {
+    published_traders: alignment.publishedTraders,
+    exchange_traders: alignment.exchangeTraders,
+    on_both: alignment.pairs.length,
+    only_published: alignment.onlyPublished.length,
+    only_exchange: alignment.onlyExchange.length,
+    exchange_duplicate_rows: alignment.exchangeDuplicates,
+    exchange_complete: Boolean(exchangeComplete),
+    published_complete: Boolean(publishedComplete),
+    exchange_termination: terminationReason,
+    exchange_stop_reason: stopReason,
   }
 }
 
@@ -483,11 +612,24 @@ function emptyFieldCounts() {
  * One source × window. `results` are per-trader records:
  *   { trader_key, board_position, age_hours, fields } when the exchange answered,
  *   { trader_key, board_position, unverified: { kind, reason } } when it did not.
+ *
+ * `mode` is how the exchange side was read: 'profile' (one request set per
+ * sampled trader) or 'board' (the exchange's board, joined on trader id). In
+ * board mode `sampled` is every trader on both boards, and `board` is the
+ * membership block (boardMembership).
+ *
+ * @param {string} platform
+ * @param {string} window
+ * @param {any[]} results
+ * @param {{ mode?: string, board?: ReturnType<typeof boardMembership> | null }} [options]
  */
-export function summariseCombo(platform, window, results) {
+export function summariseCombo(platform, window, results, { mode = 'profile', board = null } = {}) {
+  if (!MODES.includes(mode)) throw new TypeError(`unknown mode "${mode}"`)
   const summary = {
     platform,
     window,
+    mode,
+    ...(mode === 'board' ? { board } : {}),
     sampled: results.length,
     compared: 0,
     match: 0,
@@ -573,19 +715,73 @@ const KIND_LABEL = {
 }
 const FIELD_LABEL = { roi: '收益率', pnl: '盈亏', win_rate: '胜率', max_drawdown: '最大回撤' }
 
-/** Markdown: the per-source table, then mismatches and unverified sources. */
-export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
+const COMBO_HEADER =
+  '| 来源 | 周期 | 抽样 | 已比对 | 一致 | 漂移 | 不一致 | 一侧缺值 | 未能核对 | 预算内未读 | 收益率一致率 | 盈亏一致率 |'
+const COMBO_RULE =
+  '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
+
+function comboRow(s) {
+  return `| ${s.platform} | ${s.window} | ${s.sampled} | ${s.compared} | ${s.match} | ${s.drift} | ${s.mismatch} | ${s.missing} | ${s.unverified} | ${s.not_attempted} | ${rate(s.fields.roi.match, s.fields.roi.compared)} | ${rate(s.fields.pnl.match, s.fields.pnl.compared)} |`
+}
+
+const yesNo = (value) => (value ? '是' : '否')
+
+/**
+ * Board-mode sources: their own table, never added into the profile-mode
+ * rows. The two modes read different exchange endpoints over different
+ * populations (a sample against every shared trader), so one combined rate
+ * would mean nothing.
+ */
+function renderBoardSection(summaries) {
   const lines = []
+  lines.push('### 整榜比对（取交易所榜单，按交易员 id 与公开榜对齐）')
+  lines.push('')
   lines.push(
-    '| 来源 | 周期 | 抽样 | 已比对 | 一致 | 漂移 | 不一致 | 一侧缺值 | 未能核对 | 预算内未读 | 收益率一致率 | 盈亏一致率 |'
+    '下表的「抽样」是两边榜上都有的交易员数，逐人全比，不抽样。只在一边榜上的人数单列，是榜单成员变动，不算不一致；某一边没读完时，没读到的人也会落在「仅」那一列。整榜模式没有交易所的日序列，所以不存在「被交易所序列解释的漂移」，漂移只按容差判定。这张表的比率不与逐人详情模式的合并。'
   )
-  lines.push('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+  lines.push('')
+  lines.push(
+    '| 来源 | 周期 | 公开榜人数 | 交易所榜人数 | 两边都有 | 仅公开榜 | 仅交易所榜 | 交易所榜读完 | 公开榜读完 |'
+  )
+  lines.push('| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |')
   for (const s of summaries) {
+    const b = s.board
+    if (!b) {
+      lines.push(`| ${s.platform} | ${s.window} | — | — | — | — | — | — | — |`)
+      continue
+    }
     lines.push(
-      `| ${s.platform} | ${s.window} | ${s.sampled} | ${s.compared} | ${s.match} | ${s.drift} | ${s.mismatch} | ${s.missing} | ${s.unverified} | ${s.not_attempted} | ${rate(s.fields.roi.match, s.fields.roi.compared)} | ${rate(s.fields.pnl.match, s.fields.pnl.compared)} |`
+      `| ${s.platform} | ${s.window} | ${b.published_traders} | ${b.exchange_traders} | ${b.on_both} | ${b.only_published} | ${b.only_exchange} | ${yesNo(b.exchange_complete)}${b.exchange_complete ? '' : `（${b.exchange_stop_reason ?? b.exchange_termination ?? '未知'}）`} | ${yesNo(b.published_complete)} |`
     )
   }
   lines.push('')
+  lines.push(COMBO_HEADER)
+  lines.push(COMBO_RULE)
+  for (const s of summaries) lines.push(comboRow(s))
+  lines.push('')
+  return lines
+}
+
+/**
+ * Markdown: the per-source table, then mismatches and unverified sources.
+ * Board-mode sources get their own section after the profile table; with no
+ * board-mode source the output is what it always was.
+ */
+export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
+  const profileSummaries = summaries.filter((s) => s.mode !== 'board')
+  const boardSummaries = summaries.filter((s) => s.mode === 'board')
+  const lines = []
+  if (boardSummaries.length > 0 && profileSummaries.length > 0) {
+    lines.push('### 逐人详情比对（抽样，取交易所的交易员详情）')
+    lines.push('')
+  }
+  if (boardSummaries.length === 0 || profileSummaries.length > 0) {
+    lines.push(COMBO_HEADER)
+    lines.push(COMBO_RULE)
+    for (const s of profileSummaries) lines.push(comboRow(s))
+    lines.push('')
+  }
+  if (boardSummaries.length > 0) lines.push(...renderBoardSection(boardSummaries))
   lines.push('### 其余字段（有则比）')
   lines.push('')
   lines.push('| 来源 | 周期 | 胜率 已比对/一致/漂移/不一致 | 最大回撤 已比对/一致/漂移/不一致 |')
