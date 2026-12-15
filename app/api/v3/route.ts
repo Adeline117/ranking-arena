@@ -39,6 +39,7 @@ import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { rankedRowsOnly } from '@/lib/rankings/public-cohort'
 
 export const runtime = 'edge'
 export const dynamic = 'force-dynamic'
@@ -447,12 +448,12 @@ async function handleSearch(params: URLSearchParams) {
     // Search identity and ranking fields in the same sealed 90D cohort. Do
     // not route through the legacy fuzzy RPC: it joins the retained raw cohort
     // and can return a rank/score outside the published population.
-    let query = supabase
-      .from(PUBLIC_RANKED_LEADERBOARD)
-      .select(PUBLIC_V3_SEARCH_COLUMNS)
-      .eq('season_id', V3_PUBLIC_SEARCH_PERIOD)
-      .not('rank', 'is', null)
-      .or(`handle.ilike.%${searchPattern}%,source_trader_id.ilike.%${searchPattern}%`)
+    let query = rankedRowsOnly(
+      supabase
+        .from(PUBLIC_RANKED_LEADERBOARD)
+        .select(PUBLIC_V3_SEARCH_COLUMNS)
+        .eq('season_id', V3_PUBLIC_SEARCH_PERIOD)
+    ).or(`handle.ilike.%${searchPattern}%,source_trader_id.ilike.%${searchPattern}%`)
 
     if (platform) query = query.eq('source', platform)
 

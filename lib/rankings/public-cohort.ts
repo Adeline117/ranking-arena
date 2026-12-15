@@ -71,6 +71,57 @@ export function excludeIdleWindowRows<Q extends { eq(column: string, value: bool
 }
 
 /**
+ * A row the publication actually ranked. `rank` is NULL for a row the view
+ * serves without a persisted rank; no public reader shows such a row as
+ * ranked, so every reader of the view states this, by name, here.
+ */
+export function rankedRowsOnly<Q extends { not(column: string, operator: string, value: null): Q }>(
+  query: Q
+): Q {
+  return query.not('rank', 'is', null)
+}
+
+/**
+ * The three kinds of public reader of `public_ranked_leaderboard` (ledger
+ * R-02, #1261). A reader picks the kind that matches what it shows and takes
+ * its row set from the function of that kind instead of restating filters.
+ *
+ *  LIST    a ranking list or a search over the ranking: the shared cohort
+ *          (score > 0, |ROI| bound, 48 h) of ranked rows. The caller also
+ *          restricts the list to ONE rank board (`applyRankBoardFilter`,
+ *          lib/rankings/rank-board.ts) and decides idle-window rows
+ *          explicitly (`excludeIdleWindowRows`, or not).
+ *  LOOKUP  one trader's own published row(s), found by identity: any ranked
+ *          row, idle or not, scored or not. A trader's profile, badge or
+ *          share card shows what was published about that trader.
+ *  COUNT   "how many traders with results does this source have": ranked,
+ *          not idle. The sealed per-source counts
+ *          (`arena_published_source_rank_counts`) are the first choice; this
+ *          is the same definition read off the view.
+ */
+export function publicListCohort<
+  Q extends PublicCohortFilterable<Q> & { not(column: string, operator: string, value: null): Q },
+>(query: Q, nowMs: number = Date.now()): Q {
+  return applyPublicCohortFilters(rankedRowsOnly(query), nowMs)
+}
+
+/** LOOKUP rows: see `publicListCohort`. */
+export function publicLookupRows<
+  Q extends { not(column: string, operator: string, value: null): Q },
+>(query: Q): Q {
+  return rankedRowsOnly(query)
+}
+
+/** COUNT rows: see `publicListCohort`. */
+export function publicCountCohort<
+  Q extends { not(column: string, operator: string, value: null): Q } & {
+    eq(column: string, value: boolean): Q
+  },
+>(query: Q): Q {
+  return excludeIdleWindowRows(rankedRowsOnly(query))
+}
+
+/**
  * The same predicate for rows read back from a cache. A cached row that no
  * longer satisfies it (aged out, or written under an older predicate) must
  * not be served.

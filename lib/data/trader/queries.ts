@@ -9,6 +9,8 @@ import {
   excludeIdleWindowRows,
   PUBLIC_COHORT_MAX_COMPUTED_AGE_MS,
   PUBLIC_COHORT_MIN_ARENA_SCORE_EXCLUSIVE,
+  rankedRowsOnly,
+  publicLookupRows,
 } from '@/lib/rankings/public-cohort'
 import type {
   UnifiedTrader,
@@ -875,12 +877,12 @@ export async function nominatePublicCohortByName(
   if (text.length < 2) return []
   const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
   try {
-    let query = supabase
-      .from(PUBLIC_RANKED_LEADERBOARD)
-      .select('source,source_trader_id,handle,avatar_url')
-      .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
-      .not(LR.rank, 'is', null)
-      .ilike('handle', pattern)
+    let query = rankedRowsOnly(
+      supabase
+        .from(PUBLIC_RANKED_LEADERBOARD)
+        .select('source,source_trader_id,handle,avatar_url')
+        .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
+    ).ilike('handle', pattern)
     if (params.platform) query = query.eq(LR.source, params.platform)
     const { data, error } = (await query
       .order(LR.rank, { ascending: true })
@@ -946,13 +948,14 @@ export async function materializePublicSearchTraders(
     try {
       const sources = [...new Set(publicCandidates.map((candidate) => candidate.platform))]
       const traderKeys = [...new Set(publicCandidates.map((candidate) => candidate.traderKey))]
-      const { data, error } = await supabase
-        .from(PUBLIC_RANKED_LEADERBOARD)
-        .select(PUBLIC_SEARCH_RANKING_COLUMNS)
-        .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
-        .in(LR.source, sources)
-        .in(LR.source_trader_id, traderKeys)
-        .not(LR.rank, 'is', null)
+      const { data, error } = await publicLookupRows(
+        supabase
+          .from(PUBLIC_RANKED_LEADERBOARD)
+          .select(PUBLIC_SEARCH_RANKING_COLUMNS)
+          .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
+          .in(LR.source, sources)
+          .in(LR.source_trader_id, traderKeys)
+      )
 
       if (error) {
         logger.warn('[search] public cohort lookup failed', { error: error.message })
@@ -1434,12 +1437,13 @@ export async function resolveTrader(
   // neither branch may use a raw leaderboard row or raw arena score as a
   // tie-breaker.
   {
-    let publicRankQuery = supabase
-      .from(PUBLIC_RANKED_LEADERBOARD)
-      .select(PUBLIC_PROFILE_RANKING_COLUMNS)
-      .or(`${LR.source_trader_id}.eq.${sanitizedForFilter},${LR.handle}.eq.${sanitizedForFilter}`)
-      .in(LR.season_id, PUBLIC_PROFILE_RANKING_PERIODS)
-      .not(LR.rank, 'is', null)
+    let publicRankQuery = publicLookupRows(
+      supabase
+        .from(PUBLIC_RANKED_LEADERBOARD)
+        .select(PUBLIC_PROFILE_RANKING_COLUMNS)
+        .or(`${LR.source_trader_id}.eq.${sanitizedForFilter},${LR.handle}.eq.${sanitizedForFilter}`)
+        .in(LR.season_id, PUBLIC_PROFILE_RANKING_PERIODS)
+    )
 
     let profileQuery = supabase
       .from('trader_profiles_v2')

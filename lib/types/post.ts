@@ -75,15 +75,6 @@ export interface CreatePostInput {
   language?: string
 }
 
-export interface UpdatePostInput {
-  title?: string
-  content?: string
-  poll_enabled?: boolean
-  visibility?: PostVisibility
-  is_sensitive?: boolean
-  content_warning?: string | null
-}
-
 export interface PostListOptions {
   limit?: number
   offset?: number
@@ -95,24 +86,3 @@ export interface PostListOptions {
 
 export type PollChoice = 'bull' | 'bear' | 'wait'
 export type ReactionType = 'up' | 'down'
-
-export interface PollState {
-  bull: number
-  bear: number
-  wait: number
-}
-
-/**
- * 获取投票胜出方
- */
-export function getPollWinner(poll: PollState): PollChoice | 'tie' {
-  const arr: Array<[PollChoice, number]> = [
-    ['bull', poll.bull],
-    ['bear', poll.bear],
-    ['wait', poll.wait],
-  ]
-  arr.sort((a, b) => b[1] - a[1])
-  if (arr[0][1] === arr[1][1]) return 'tie'
-  return arr[0][0]
-}
-

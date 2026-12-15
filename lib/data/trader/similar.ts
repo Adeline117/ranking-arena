@@ -13,6 +13,7 @@ import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { publicCountCohort } from '@/lib/rankings/public-cohort'
 
 const PUBLIC_SIMILAR_COLUMNS =
   'source,source_trader_id,handle,avatar_url,arena_score,roi,pnl,win_rate,max_drawdown,followers,rank,season_id,source_type,trader_type,computed_at,score_completeness,metrics_estimated,is_outlier'
@@ -69,14 +70,14 @@ async function fetchSimilarTradersUncached(
     // low-score trader's range would otherwise fill up with them.
     if (arenaScore != null) {
       const scoreRange = Math.max(arenaScore * 0.25, 10)
-      const result = await supabase
-        .from('public_ranked_leaderboard')
-        .select(PUBLIC_SIMILAR_COLUMNS)
-        .eq(LR.source, platform)
-        .eq(LR.season_id, '90D')
-        .neq(LR.source_trader_id, traderKey)
-        .not('rank', 'is', null)
-        .eq('idle_window', false)
+      const result = await publicCountCohort(
+        supabase
+          .from('public_ranked_leaderboard')
+          .select(PUBLIC_SIMILAR_COLUMNS)
+          .eq(LR.source, platform)
+          .eq(LR.season_id, '90D')
+          .neq(LR.source_trader_id, traderKey)
+      )
         .not(LR.arena_score, 'is', null)
         .gte(LR.arena_score, arenaScore - scoreRange)
         .lte(LR.arena_score, arenaScore + scoreRange)
@@ -88,14 +89,14 @@ async function fetchSimilarTradersUncached(
       data = result.data as Record<string, unknown>[] | null
     } else if (roi != null) {
       const roiRange = Math.max(Math.abs(roi) * 0.3, 20)
-      const result = await supabase
-        .from('public_ranked_leaderboard')
-        .select(PUBLIC_SIMILAR_COLUMNS)
-        .eq(LR.source, platform)
-        .eq(LR.season_id, '90D')
-        .neq(LR.source_trader_id, traderKey)
-        .not('rank', 'is', null)
-        .eq('idle_window', false)
+      const result = await publicCountCohort(
+        supabase
+          .from('public_ranked_leaderboard')
+          .select(PUBLIC_SIMILAR_COLUMNS)
+          .eq(LR.source, platform)
+          .eq(LR.season_id, '90D')
+          .neq(LR.source_trader_id, traderKey)
+      )
         .gte(LR.roi, roi - roiRange)
         .lte(LR.roi, roi + roiRange)
         .order(LR.roi, { ascending: false })

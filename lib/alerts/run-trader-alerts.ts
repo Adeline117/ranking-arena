@@ -11,6 +11,7 @@ import {
   type TraderAlertMetricState,
   type TraderAlertObservation,
 } from './trader-alert-engine'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 const MAX_ALERTS_PER_RUN = 1_000
 const MAX_PENDING_PER_RUN = 5_000
@@ -400,12 +401,13 @@ export async function runTraderAlerts(
   if (alerts.length === 0) return emptyResult
 
   const traderIds = [...new Set(alerts.map((alert) => alert.trader_id))]
-  const { data: rankingRows, error: rankingError } = await supabase
-    .from(PUBLIC_RANKED_LEADERBOARD)
-    .select(PUBLIC_ALERT_RANKING_COLUMNS)
-    .in('source_trader_id', traderIds)
-    .eq('season_id', PUBLIC_ALERT_PERIOD)
-    .not('rank', 'is', null)
+  const { data: rankingRows, error: rankingError } = await publicLookupRows(
+    supabase
+      .from(PUBLIC_RANKED_LEADERBOARD)
+      .select(PUBLIC_ALERT_RANKING_COLUMNS)
+      .in('source_trader_id', traderIds)
+      .eq('season_id', PUBLIC_ALERT_PERIOD)
+  )
 
   if (rankingError) {
     throw new Error(`Failed to load public trader observations: ${rankingError.message}`)

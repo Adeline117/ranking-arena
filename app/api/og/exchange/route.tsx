@@ -23,6 +23,7 @@ import {
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import { publicCountCohort } from '@/lib/rankings/public-cohort'
 
 export const runtime = 'nodejs' // requires Node.js for getSupabaseAdmin()
 
@@ -170,23 +171,23 @@ async function fetchExchangeData(
   // period: idle-window rows (no ROI and no PnL) are in neither query, as on
   // the exchange page this image belongs to.
   const [topResult, countResult] = await Promise.all([
-    publicCohort
-      .from('public_ranked_leaderboard')
-      .select(PUBLIC_RANKED_OG_COLUMNS)
-      .eq('source', exchange)
-      .eq('season_id', '90D')
-      .not('rank', 'is', null)
-      .eq('idle_window', false)
+    publicCountCohort(
+      publicCohort
+        .from('public_ranked_leaderboard')
+        .select(PUBLIC_RANKED_OG_COLUMNS)
+        .eq('source', exchange)
+        .eq('season_id', '90D')
+    )
       .order('rank', { ascending: true, nullsFirst: false })
       .order('arena_score', { ascending: false, nullsFirst: false })
       .limit(OG_TRADER_CARD_LIMIT),
-    publicCohort
-      .from('public_ranked_leaderboard')
-      .select('*', { count: 'exact', head: true })
-      .eq('source', exchange)
-      .eq('season_id', '90D')
-      .not('rank', 'is', null)
-      .eq('idle_window', false),
+    publicCountCohort(
+      publicCohort
+        .from('public_ranked_leaderboard')
+        .select('*', { count: 'exact', head: true })
+        .eq('source', exchange)
+        .eq('season_id', '90D')
+    ),
   ])
 
   if (topResult.error) {

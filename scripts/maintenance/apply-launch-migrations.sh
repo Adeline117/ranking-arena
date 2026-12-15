@@ -1210,6 +1210,13 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # public_ranked_leaderboard keeps serving anon (security_invoker = false,
 # owned by postgres; the preflight refuses otherwise). RLS and the read
 # policy are untouched; no lock beyond the ACL update.
+# 20261215020055 moves the board capture of ten small sources (kucoin_futures,
+# okx_futures, okx_spot, lbank_futures, phemex_futures, bitget_cfd,
+# blofin_futures, blofin_spot, htx_futures, gate_cfd; 100-530 rows a board)
+# from every 5 hours to every 2 (#1230): on these volatile boards the lag was
+# most of the disagreement with the exchange. Only cadence_tier_a, only a row
+# still at 5 hours; any other value refuses. The hourly scheduler reconcile
+# picks it up. Watch worker restarts and entry partition growth for 24 hours.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1330,6 +1337,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261215021901_siwe_nonces_server_single_use.sql
   20261215021253_siwe_wallet_marker_backfill.sql
   20261215021059_revoke_anon_leaderboard_ranks_base_read.sql
+  20261215020055_small_board_tier_a_cadence_two_hours.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql

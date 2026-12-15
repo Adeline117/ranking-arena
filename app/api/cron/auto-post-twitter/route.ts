@@ -12,6 +12,7 @@ import { formatDailyTopMovers, postTweet, type TopMover } from '@/lib/services/t
 import { logger } from '@/lib/logger'
 import { withCron } from '@/lib/api/with-cron'
 import { sanitizePublicRankingPayload } from '@/lib/rankings/publication-policy'
+import { rankedRowsOnly } from '@/lib/rankings/public-cohort'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 30
@@ -32,11 +33,12 @@ export const GET = withCron(
 
     // The social post is an external ranking surface: it may only use rows from
     // the sealed public cohort, never a raw scoring page.
-    const { data: topTraders, error } = await supabase
-      .from(PUBLIC_RANKED_LEADERBOARD)
-      .select(PUBLIC_TWITTER_RANKING_COLUMNS)
-      .eq('season_id', PUBLIC_TWITTER_PERIOD)
-      .not('rank', 'is', null)
+    const { data: topTraders, error } = await rankedRowsOnly(
+      supabase
+        .from(PUBLIC_RANKED_LEADERBOARD)
+        .select(PUBLIC_TWITTER_RANKING_COLUMNS)
+        .eq('season_id', PUBLIC_TWITTER_PERIOD)
+    )
       .order('arena_score', { ascending: false })
       .order('rank', { ascending: true, nullsFirst: false })
       .limit(5)

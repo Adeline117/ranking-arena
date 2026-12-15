@@ -33,6 +33,7 @@ import { ARTICLES } from '@/app/(app)/learn/articles'
 import { ARENA_BOT_AUTHOR_ID } from '@/lib/data/arena-bot-publication-policy'
 import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-counts'
 import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
+import { publicCountCohort } from '@/lib/rankings/public-cohort'
 import { isBanned } from '@/lib/moderation/ban-state'
 
 export const dynamic = 'force-dynamic'
@@ -321,14 +322,17 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
   const data: unknown[] = []
   let error: { message: string } | null = null
   for (let start = offset; start <= shardEnd; ) {
-    const page = (await supabase
-      .from(PUBLIC_RANKED_LEADERBOARD)
-      .select('source_trader_id, source, rank')
-      .eq('season_id', '90D')
-      .not('rank', 'is', null)
-      // Accounts with no trading in the window have a near-empty profile; they
-      // stay reachable but are not offered to crawlers (the page is noindex too).
-      .eq('idle_window', false)
+    // COUNT cohort (ranked, not idle): accounts with no trading in the window
+    // have a near-empty profile; they stay reachable but are not offered to
+    // crawlers (the page is noindex too).
+    const page = (await publicCountCohort(
+      supabase
+        // Kept: without it publicCountCohort's generic hits TS2589 (type
+        // instantiation excessively deep) on the fully typed builder.
+        .from(PUBLIC_RANKED_LEADERBOARD as never)
+        .select('source_trader_id, source, rank')
+        .eq('season_id', '90D')
+    )
       .order('rank', { ascending: true, nullsFirst: false })
       .order('source', { ascending: true, nullsFirst: false })
       .order('source_trader_id', { ascending: true, nullsFirst: false })
@@ -465,13 +469,14 @@ async function getTraderCount(): Promise<number> {
       const total = [...sealed.values()].reduce((sum, count) => sum + count, 0)
       return Number.isSafeInteger(total) && total > 0 ? total : 0
     }
-    const { count, error } = (await supabase
-      .from(PUBLIC_RANKED_LEADERBOARD)
-      .select('id', { count: 'exact', head: true })
-      .eq('season_id', '90D')
-      .not('rank', 'is', null)
-      // Same predicate as the shard query, or the index would list empty shards.
-      .eq('idle_window', false)) as {
+    // Same predicate as the shard query, or the index would list empty shards.
+    const { count, error } = (await publicCountCohort(
+      supabase
+        // Kept for the same TS2589 reason as the shard query above.
+        .from(PUBLIC_RANKED_LEADERBOARD as never)
+        .select('id', { count: 'exact', head: true })
+        .eq('season_id', '90D')
+    )) as {
       count: number | null
       error: { message: string } | null
     }
