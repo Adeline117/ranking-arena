@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import BannedMembersPanel, { type BannedMember } from '../BannedMembersPanel'
 
 const authedFetchMock = jest.fn()
@@ -185,5 +185,50 @@ describe('BannedMembersPanel', () => {
 
     expect(await screen.findByText('@spammer')).toBeInTheDocument()
     expect(authedFetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not bring an unbanned row back when an older list read answers after the unban', async () => {
+    const newcomer: BannedMember = { ...ghost, user_id: 'user-newcomer', handle: 'newcomer' }
+    let answerOldRead: (value: unknown) => void = () => {}
+    const oldRead = new Promise<unknown>((resolve) => {
+      answerOldRead = resolve
+    })
+    authedFetchMock
+      .mockResolvedValueOnce(listResponse([spammer]))
+      // The reload after banning the newcomer: it read the table while the
+      // spammer was still banned, and answers only after the unban below.
+      .mockReturnValueOnce(oldRead)
+      .mockResolvedValueOnce({ ok: true, status: 200, data: { success: true } })
+      .mockResolvedValueOnce(listResponse([newcomer]))
+    const showToast = jest.fn()
+    const view = render(panel(showToast, { reloadKey: 0 }))
+    await screen.findByText('@spammer')
+
+    view.rerender(panel(showToast, { reloadKey: 1 }))
+    await waitFor(() => expect(authedFetchMock).toHaveBeenCalledTimes(2))
+
+    fireEvent.click(screen.getByRole('button', { name: 'unban' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('memberUnbanned', 'success'))
+    expect(screen.queryByText('@spammer')).not.toBeInTheDocument()
+
+    await act(async () => {
+      answerOldRead(listResponse([newcomer, spammer]))
+      await oldRead
+    })
+
+    // The overtaken read is dropped and replaced by one started after the unban.
+    expect(await screen.findByText('@newcomer')).toBeInTheDocument()
+    expect(screen.queryByText('@spammer')).not.toBeInTheDocument()
+    expect(screen.getAllByTestId('banned-member')).toHaveLength(1)
+    expect(authedFetchMock).toHaveBeenCalledTimes(4)
+    expect(authedFetchMock).toHaveBeenLastCalledWith(
+      `/api/groups/${GROUP_ID}/bans`,
+      'GET',
+      'token',
+      undefined,
+      expect.any(Number),
+      { expectedUserId: 'owner-1' }
+    )
+    expect(logErrorMock).not.toHaveBeenCalled()
   })
 })

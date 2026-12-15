@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { tokens } from '@/lib/design-tokens'
 import Card from '@/app/components/ui/Card'
@@ -61,6 +61,17 @@ export default function BannedMembersPanel({
 }: BannedMembersPanelProps) {
   const [bans, setBans] = useState<BannedMember[]>([])
   const [busyId, setBusyId] = useState<string | null>(null)
+  // A list read and an unban can overlap: banning someone from the member list
+  // bumps `reloadKey` and starts a GET while the Unban buttons stay enabled. If
+  // that GET read the table before the DELETE removed a row but answers after
+  // it, applying its result would bring the removed row back. So every
+  // successful unban bumps this generation, and a GET whose generation is no
+  // longer current is dropped (success or failure) and replaced by a fresh read
+  // via `refetchTick`. The fresh read starts after the DELETE finished, so it
+  // cannot contain the removed row, and it still picks up whatever the dropped
+  // read was started for.
+  const unbanGeneration = useRef(0)
+  const [refetchTick, setRefetchTick] = useState(0)
 
   useEffect(() => {
     if (!canManage || !accessToken || !userId || !groupId) {
@@ -68,6 +79,12 @@ export default function BannedMembersPanel({
       return
     }
     let alive = true
+    const generation = unbanGeneration.current
+    const overtakenByUnban = () => {
+      if (generation === unbanGeneration.current) return false
+      setRefetchTick((tick) => tick + 1)
+      return true
+    }
     void authedFetch<unknown>(
       `/api/groups/${groupId}/bans`,
       'GET',
@@ -77,7 +94,7 @@ export default function BannedMembersPanel({
       { expectedUserId: userId }
     )
       .then((result) => {
-        if (!alive || result.stale) return
+        if (!alive || result.stale || overtakenByUnban()) return
         const loaded = result.ok ? readBans(result.data) : null
         if (loaded) {
           setBans(loaded)
@@ -87,14 +104,14 @@ export default function BannedMembersPanel({
         setBans([])
       })
       .catch((error: unknown) => {
-        if (!alive) return
+        if (!alive || overtakenByUnban()) return
         logger.error('Failed to load group bans', error)
         setBans([])
       })
     return () => {
       alive = false
     }
-  }, [accessToken, canManage, groupId, reloadKey, userId])
+  }, [accessToken, canManage, groupId, refetchTick, reloadKey, userId])
 
   const unban = useCallback(
     async (target: BannedMember) => {
@@ -111,6 +128,7 @@ export default function BannedMembersPanel({
         )
         if (result.stale) return
         if (result.ok) {
+          unbanGeneration.current += 1
           setBans((previous) => previous.filter((row) => row.user_id !== target.user_id))
           showToast(t('memberUnbanned'), 'success')
           return
