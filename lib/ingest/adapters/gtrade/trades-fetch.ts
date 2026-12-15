@@ -143,6 +143,11 @@ export async function fetchGtradeTradesWindow(
   let requestCount = 0
   let rawRowCount = 0
   let cursor: number | null = null
+  // The endpoint answers rows newest first by date; ids are not monotonic in
+  // date (#1189), so order is checked on the date, across pages, and a cursor
+  // only has to name the last row and never repeat.
+  let previousTimeMs = Number.POSITIVE_INFINITY
+  const usedCursors = new Set<number>()
   let newestTimeMs: number | null = null
   let oldestTimeMs: number | null = null
   let exhausted = false
@@ -223,7 +228,6 @@ export async function fetchGtradeTradesWindow(
     }
 
     const validated = new Map<number, Record<string, unknown>>()
-    let previousId = Number.POSITIVE_INFINITY
     let pageNewestTimeMs = Number.NEGATIVE_INFINITY
     let pageOldestTimeMs = Number.POSITIVE_INFINITY
     try {
@@ -235,10 +239,10 @@ export async function fetchGtradeTradesWindow(
         const row = candidate as Record<string, unknown>
         const id = tradeId(row)
         const time = tradeTime(row, asOfTimeMs)
-        if (id > previousId || (cursor !== null && id > cursor) || time < horizonStartTimeMs) {
-          throw new Error('[gtrade] trades page is out of id order, cursor range, or date filter')
+        if (time > previousTimeMs || time < horizonStartTimeMs) {
+          throw new Error('[gtrade] trades page is out of date order or date filter')
         }
-        previousId = id
+        previousTimeMs = time
         pageNewestTimeMs = Math.max(pageNewestTimeMs, time)
         pageOldestTimeMs = Math.min(pageOldestTimeMs, time)
 
@@ -276,11 +280,12 @@ export async function fetchGtradeTradesWindow(
       typeof nextCursor !== 'number' ||
       !Number.isSafeInteger(nextCursor) ||
       nextCursor !== lastId ||
-      (cursor !== null && nextCursor >= cursor) ||
+      usedCursors.has(nextCursor) ||
       validated.size === 0
     ) {
       throw invalidPage('[gtrade] trades page has an invalid or stalled nextCursor')
     }
+    usedCursors.add(nextCursor)
     cursor = nextCursor
   }
 
@@ -339,6 +344,8 @@ export function replayGtradeTradesSnapshot(snapshot: unknown): GtradeTradesRepla
   let newestTimeMs: number | null = null
   let oldestTimeMs: number | null = null
   let cursor: number | null = null
+  let previousTimeMs = Number.POSITIVE_INFINITY
+  const usedCursors = new Set<number>()
 
   const result = (
     stopReason: GtradeTradesReplayStopReason,
@@ -399,7 +406,7 @@ export function replayGtradeTradesSnapshot(snapshot: unknown): GtradeTradesRepla
       }
 
       const validated = new Map<number, Record<string, unknown>>()
-      let previousId = Number.POSITIVE_INFINITY
+      let pagePreviousTimeMs = previousTimeMs
       let pageNewestTimeMs = Number.NEGATIVE_INFINITY
       let pageOldestTimeMs = Number.POSITIVE_INFINITY
       for (const rowCandidate of response.data) {
@@ -409,10 +416,10 @@ export function replayGtradeTradesSnapshot(snapshot: unknown): GtradeTradesRepla
         const row = rowCandidate as Record<string, unknown>
         const id = tradeId(row)
         const time = tradeTime(row, asOfTimeMs)
-        if (id > previousId || (cursor !== null && id > cursor) || time < startTimeMs) {
-          throw new Error('[gtrade] raw trades page id, cursor, or date filter is invalid')
+        if (time > pagePreviousTimeMs || time < startTimeMs) {
+          throw new Error('[gtrade] raw trades page date order or date filter is invalid')
         }
-        previousId = id
+        pagePreviousTimeMs = time
         pageNewestTimeMs = Math.max(pageNewestTimeMs, time)
         pageOldestTimeMs = Math.min(pageOldestTimeMs, time)
 
@@ -441,12 +448,14 @@ export function replayGtradeTradesSnapshot(snapshot: unknown): GtradeTradesRepla
           !Number.isSafeInteger(nextCursor) ||
           nextCursor <= 0 ||
           nextCursor !== lastId ||
-          (cursor !== null && nextCursor >= cursor) ||
+          usedCursors.has(nextCursor) ||
           validated.size === 0
         ) {
           throw new Error('[gtrade] raw trades page nextCursor is invalid or stalled')
         }
+        usedCursors.add(nextCursor)
       }
+      previousTimeMs = pagePreviousTimeMs
 
       for (const [id, row] of validated) byId.set(id, row)
       newestTimeMs =
