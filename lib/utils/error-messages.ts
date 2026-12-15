@@ -208,37 +208,3 @@ export async function fetchWithTimeout(
     clearTimeout(timeoutId)
   }
 }
-
-/**
- * 安全的 JSON 请求封装
- */
-export async function safeJsonFetch<T>(
-  url: string,
-  options: RequestInit = {},
-  timeoutMs: number = 10000
-): Promise<{ data: T | null; error: ParsedError | null }> {
-  try {
-    const response = await fetchWithTimeout(url, options, timeoutMs)
-
-    if (!response.ok) {
-      const errorBody = await response.json().catch(() => ({}))
-      return {
-        data: null,
-        error: {
-          type: STATUS_CODE_MAP[response.status] || 'unknown',
-          message:
-            errorBody.error ||
-            errorBody.message ||
-            getDefaultErrorMessage(STATUS_CODE_MAP[response.status] || 'unknown'),
-          retryable: [408, 500, 502, 503, 504].includes(response.status),
-          statusCode: response.status,
-        },
-      }
-    }
-
-    const data = await response.json()
-    return { data, error: null }
-  } catch (error) {
-    return { data: null, error: parseError(error) }
-  }
-}

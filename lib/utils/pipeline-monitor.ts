@@ -5,20 +5,6 @@
  */
 
 import { SupabaseClient } from '@supabase/supabase-js'
-import { logger } from './logger'
-
-// ============================================
-// Types
-// ============================================
-
-export type MetricType = 'fetch_success' | 'fetch_error' | 'fetch_duration' | 'record_count'
-
-export interface PipelineMetric {
-  source: string
-  metric_type: MetricType
-  value: number
-  metadata?: Record<string, unknown>
-}
 
 export interface SourceHealth {
   source: string
@@ -38,108 +24,6 @@ export interface PipelineOverview {
   totalFetches: number
   totalErrors: number
   updatedAt: string
-}
-
-// ============================================
-// Record Metrics
-// ============================================
-
-async function recordMetric(supabase: SupabaseClient, metric: PipelineMetric): Promise<void> {
-  const { error } = await supabase.from('pipeline_metrics').insert({
-    source: metric.source,
-    metric_type: metric.metric_type,
-    value: metric.value,
-    metadata: metric.metadata || {},
-  })
-  if (error) {
-    logger.warn(`[pipeline-monitor] Failed to record metric: ${error.message}`)
-  }
-}
-
-export async function recordFetchSuccess(
-  supabase: SupabaseClient,
-  source: string,
-  metadata?: Record<string, unknown>
-): Promise<void> {
-  await recordMetric(supabase, {
-    source,
-    metric_type: 'fetch_success',
-    value: 1,
-    metadata,
-  })
-}
-
-export async function recordFetchError(
-  supabase: SupabaseClient,
-  source: string,
-  error: string,
-  metadata?: Record<string, unknown>
-): Promise<void> {
-  await recordMetric(supabase, {
-    source,
-    metric_type: 'fetch_error',
-    value: 1,
-    metadata: { error, ...metadata },
-  })
-}
-
-export async function recordFetchDuration(
-  supabase: SupabaseClient,
-  source: string,
-  durationMs: number,
-  metadata?: Record<string, unknown>
-): Promise<void> {
-  await recordMetric(supabase, {
-    source,
-    metric_type: 'fetch_duration',
-    value: durationMs,
-    metadata,
-  })
-}
-
-export async function recordRecordCount(
-  supabase: SupabaseClient,
-  source: string,
-  count: number,
-  metadata?: Record<string, unknown>
-): Promise<void> {
-  await recordMetric(supabase, {
-    source,
-    metric_type: 'record_count',
-    value: count,
-    metadata,
-  })
-}
-
-/**
- * 一次性记录一次抓取的所有指标
- */
-export async function recordFetchResult(
-  supabase: SupabaseClient,
-  source: string,
-  result: {
-    success: boolean
-    durationMs: number
-    recordCount: number
-    error?: string
-    metadata?: Record<string, unknown>
-  }
-): Promise<void> {
-  const promises: Promise<void>[] = []
-
-  if (result.success) {
-    promises.push(recordFetchSuccess(supabase, source, result.metadata))
-  } else {
-    promises.push(recordFetchError(supabase, source, result.error || 'unknown', result.metadata))
-  }
-
-  promises.push(recordFetchDuration(supabase, source, result.durationMs, result.metadata))
-
-  if (result.recordCount > 0) {
-    promises.push(recordRecordCount(supabase, source, result.recordCount, result.metadata))
-  }
-
-  await Promise.allSettled(promises)
 }
 
 // ============================================
@@ -266,13 +150,4 @@ export async function getPipelineOverview(
     totalErrors,
     updatedAt: new Date().toISOString(),
   }
-}
-
-export async function getErrorRate(
-  supabase: SupabaseClient,
-  source: string,
-  windowHours: number = 24
-): Promise<number> {
-  const health = await getSourceHealth(supabase, source, windowHours)
-  return health.errorRate
 }
