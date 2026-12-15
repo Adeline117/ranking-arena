@@ -64,3 +64,21 @@ export function isMuted(member: MuteStateFields, now: number | Date = Date.now()
   if (!Number.isFinite(nowMs) || !Number.isFinite(mutedUntil)) return true
   return mutedUntil > nowMs
 }
+
+/**
+ * PostgREST `.or()` filter matching rows `isBanned` reports as banned at
+ * `nowIso`: a set `banned_at`, or the legacy `is_banned` flag while
+ * `ban_expires_at` is NULL or later. For admin listings and counts.
+ */
+export function bannedOrFilter(nowIso: string): string {
+  return `banned_at.not.is.null,and(is_banned.is.true,or(ban_expires_at.is.null,ban_expires_at.gt.${nowIso}))`
+}
+
+/**
+ * PostgREST `.or()` filter that, combined with `banned_at IS NULL`, matches
+ * rows `isBanned` reports as not banned at `nowIso`: no legacy flag, or a
+ * legacy flag whose `ban_expires_at` has passed.
+ */
+export function legacyFlagInactiveOrFilter(nowIso: string): string {
+  return `is_banned.is.false,ban_expires_at.lte.${nowIso}`
+}

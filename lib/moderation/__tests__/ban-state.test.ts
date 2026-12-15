@@ -1,4 +1,9 @@
-import { isBanned, isMuted } from '@/lib/moderation/ban-state'
+import {
+  bannedOrFilter,
+  isBanned,
+  isMuted,
+  legacyFlagInactiveOrFilter,
+} from '@/lib/moderation/ban-state'
 
 const NOW = Date.parse('2026-12-15T12:00:00.000Z')
 const PAST = '2026-12-15T11:59:59.000Z'
@@ -85,5 +90,15 @@ describe('isMuted', () => {
 
   it('fails closed on an unparseable timestamp', () => {
     expect(isMuted({ muted_until: 'garbage' }, NOW)).toBe(true)
+  })
+})
+
+describe('PostgREST filters', () => {
+  it('builds the banned and legacy-flag-inactive filters with the isBanned rule', () => {
+    const iso = '2026-12-15T12:00:00.000Z'
+    expect(bannedOrFilter(iso)).toBe(
+      `banned_at.not.is.null,and(is_banned.is.true,or(ban_expires_at.is.null,ban_expires_at.gt.${iso}))`
+    )
+    expect(legacyFlagInactiveOrFilter(iso)).toBe(`is_banned.is.false,ban_expires_at.lte.${iso}`)
   })
 })

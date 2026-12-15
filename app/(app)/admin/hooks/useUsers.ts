@@ -19,6 +19,7 @@ export interface AdminUser {
   banned_at: string | null
   banned_reason: string | null
   banned_by: string | null
+  is_banned: boolean
   ban_expires_at: string | null
   created_at: string
   updated_at: string
@@ -159,6 +160,7 @@ export function useUsers(accessToken: string | null, showToast?: ToastFn) {
                     banned_at: null,
                     banned_reason: null,
                     banned_by: null,
+                    is_banned: false,
                     ban_expires_at: null,
                   }
                 : u
