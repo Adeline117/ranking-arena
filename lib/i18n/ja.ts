@@ -4999,9 +4999,9 @@ const ja = {
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: '取引所ランキング',
   exchangeRankingsSubtitle:
-    'どの取引所ランキングの過去成績が強いか——最新の公開リーダーボードから算出',
+    '各取引所の自社ランキング全体の成績——各取引所の最新ランキング全体で集計（Arena のメインランキング掲載者に限らず全掲載者）',
   exchangeRankingsColExchange: '取引所',
-  exchangeRankingsColTraders: 'ランキング掲載人数',
+  exchangeRankingsColTraders: '取引所ランキング掲載人数',
   exchangeRankingsColMedianRoi: '中央値 ROI',
   exchangeRankingsColTopDecileRoi: '上位 10% ROI',
   exchangeRankingsColProfitable: '黒字率',

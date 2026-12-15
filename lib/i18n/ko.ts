@@ -5242,9 +5242,9 @@ const ko = {
   // Exchange Rankings (spec §6.1)
   exchangeRankingsTitle: '거래소 랭킹',
   exchangeRankingsSubtitle:
-    '어느 거래소 리더보드의 과거 순위 성과가 강한가 — 최신 공개 리더보드로 계산',
+    '각 거래소 자체 리더보드의 전체 성과 — 거래소별 최신 리더보드 전체로 집계 (Arena 메인 랭킹 수록자만이 아닌 전체 등재자)',
   exchangeRankingsColExchange: '거래소',
-  exchangeRankingsColTraders: '리더보드 인원',
+  exchangeRankingsColTraders: '거래소 리더보드 인원',
   exchangeRankingsColMedianRoi: '중앙값 ROI',
   exchangeRankingsColTopDecileRoi: '상위 10% ROI',
   exchangeRankingsColProfitable: '수익 비율',
