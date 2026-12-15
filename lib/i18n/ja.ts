@@ -3016,7 +3016,6 @@ const ja = {
   indicatorSMA: '単純移動平均線（SMA）',
   indicatorEMA: '指数平滑移動平均線（EMA）',
 
-  fearGreedTitle: 'Fear & Greedインデックス',
   fearGreedExtremeFear: '極度の恐怖',
   fearGreedFear: '恐怖',
   fearGreedNeutral: '中立',
@@ -3112,7 +3111,6 @@ const ja = {
   rejectCall: '拒否',
   stopRecording: '録音停止',
   voiceMessage: 'ボイスメッセージ',
-  arbitrageOpportunities: 'アービトラージ機会',
   spread: 'スプレッド',
   buyAt: '買い',
   sellAt: '売り',
@@ -4717,8 +4715,6 @@ const ja = {
 
   // Sharing
   copyShareLink: 'リンクをコピー',
-  embedBadge: '埋め込み',
-  embedCopied: '埋め込みコードをコピーしました — サイトやプロフィールに貼り付けてください',
   shareOnX: 'X でシェア',
 
   // Pricing Pro features
@@ -5276,7 +5272,6 @@ const ja = {
     '現在のオープンポジション全体の平均レバレッジ。レバレッジが高いほどリスクが高くなります。',
   longShort: 'ロング/ショート',
   longShortTooltip: '現在オープン中のロングとショートのポジション数。',
-  printOrPdf: '印刷 / PDF',
   // トレーダープロフィールのバイラル共有ブロック (TraderShareActions)
   traderShareBtn: 'ランクを共有',
   traderSharePanelTitle: 'このトレーダーを共有',
