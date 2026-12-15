@@ -4,33 +4,6 @@
   "regions": ["hnd1"],
   "headers": [
     {
-      "source": "/api/rankings",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "s-maxage=120, stale-while-revalidate=300"
-        }
-      ]
-    },
-    {
-      "source": "/api/reviews",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "s-maxage=60, stale-while-revalidate=300"
-        }
-      ]
-    },
-    {
-      "source": "/api/stats",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "s-maxage=300, stale-while-revalidate=600"
-        }
-      ]
-    },
-    {
       "source": "/api/notifications/:path*",
       "headers": [
         {
@@ -196,15 +169,6 @@
         {
           "key": "Cache-Control",
           "value": "private, no-store, max-age=0, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/api/traders/(.*)/full",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, s-maxage=60, stale-while-revalidate=300"
         }
       ]
     },

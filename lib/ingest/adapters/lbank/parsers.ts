@@ -324,16 +324,6 @@ export function parseLbankPositionHistory(raw: unknown, _ctx: ParseCtx): ParsedH
   return out
 }
 
-/**
- * Copy traders tab (GET stat/v1/followers; the board card only previews the
- * top 3 — copier_table_depth='top3_preview' refers to that card preview,
- * the tab endpoint paginates the full list). name is masked — stored for
- * dedupe/aggregates only, NEVER rendered (spec §6 copier PII).
- */
-export function parseLbankCopiers(raw: unknown, ctx: ParseCtx): ParsedHistoryRow[] {
-  return parseLbankCopiersV1(raw, ctx)
-}
-
 export function parseLbankHistory(
   raw: unknown,
   kind: HistoryKind,

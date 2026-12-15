@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { getCsrfHeaders } from '@/lib/api/client'
+import { parsePostReactionAcknowledgement } from '@/lib/api/post-reactions-client'
 import { usePostStore } from '@/lib/stores/postStore'
 import { logger } from '@/lib/logger'
 import { haptic } from '@/lib/utils/haptics'
@@ -397,9 +398,9 @@ export function usePostActions({
         })
         const json = await response.json()
         if (!scopeIsCurrent(capturedScope)) return
-        if (response.ok && json.success) {
+        const result = response.ok ? parsePostReactionAcknowledgement(json, reactionType) : null
+        if (result) {
           // Reconcile with server truth (overwrites optimistic)
-          const result = json.data
           // The route intentionally returns null counts when its post-count
           // read fails after the reaction transaction commits. Preserve the
           // optimistic counts in that case; only the reaction ACK is required.
@@ -458,7 +459,7 @@ export function usePostActions({
               } as Post)
             }
           }
-          showToast(json.error || json.message || t('operationFailed'), 'error')
+          showToast(json?.error || json?.message || t('operationFailed'), 'error')
         }
       } catch (err) {
         if (!scopeIsCurrent(capturedScope)) return

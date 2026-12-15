@@ -148,7 +148,7 @@ export async function POST(
     // Single-recipient only — never fan out to all channel members.
     if (addedNow && parentMsg.sender_id && parentMsg.sender_id !== user.id) {
       fireAndForget(
-        getUserHandle(user.id, user.email ?? undefined).then((handle) => {
+        getUserHandle(user.id).then((handle) => {
           sendNotification(
             supabase,
             {

@@ -778,6 +778,10 @@ function SearchContent() {
               color: tokens.colors.text.tertiary,
               padding: '16px 0 8px',
               fontWeight: 500,
+              // #1233: an unbroken 300-character query pushed the whole page
+              // ~1900px sideways on a phone; let it break anywhere.
+              overflowWrap: 'anywhere',
+              minWidth: 0,
             }}
           >
             {t('searchResults')}:{' '}

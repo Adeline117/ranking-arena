@@ -17,6 +17,12 @@ describe('GET /api/hero-stats cache policy', () => {
     )
   })
 
+  it('returns no misnamed exchangeCount alias (#955 R-03)', async () => {
+    mockGetHeroStats.mockResolvedValue({ sourceBoardCount: 27, traderCount: 9000 })
+    const body = await (await GET()).json()
+    expect(body).toEqual({ sourceBoardCount: 27, traderCount: 9000 })
+  })
+
   it('keeps fallback defaults out of the long CDN cache', async () => {
     mockGetHeroStats.mockResolvedValue({ sourceBoardCount: 28, traderCount: 9600, isDefault: true })
     const res = await GET()

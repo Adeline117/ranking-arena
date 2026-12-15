@@ -51,8 +51,8 @@ jest.mock('@/lib/utils/logger', () => ({
   }),
 }))
 
-import { scoreTraders } from '../score-traders'
-import type { TraderRow } from '../trader-row'
+import { scoreTraders } from '@/lib/rankings/publication/score-traders'
+import type { TraderRow } from '@/lib/rankings/publication/trader-row'
 
 function trader(
   id: string,

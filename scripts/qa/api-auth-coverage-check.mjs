@@ -132,9 +132,6 @@ const PUBLIC_API_ROUTES = new Set([
   'trader/onchain-enrich',
   // 已退役（恒 410 Gone）
   'exchange/connect',
-  'exchange/oauth/authorize',
-  'exchange/oauth/callback',
-  'exchange/oauth/refresh',
   // Legacy credential-derived projections are fixed 410 responses. They never
   // inspect the request, credentials, portfolio rows, or any exchange service.
   'portfolio/positions',

@@ -2,8 +2,8 @@
  * @jest-environment node
  */
 
-import { makeAddToTraderMap } from '../trader-row'
-import type { TraderRow } from '../trader-row'
+import { makeAddToTraderMap } from '@/lib/rankings/publication/trader-row'
+import type { TraderRow } from '@/lib/rankings/publication/trader-row'
 
 function trader(sourceBoardAsOf: string): TraderRow {
   return {
@@ -56,5 +56,26 @@ describe('TraderRow duplicate merge', () => {
     addToTraderMap(trader('2026-07-18T10:00:00.000Z'))
 
     expect(traderMap.get('source:trader')?.source_board_as_of).toBe('not-a-timestamp')
+  })
+
+  it('retains the oldest capture time, and never hides an unreadable one (#1199)', () => {
+    const board = '2026-07-18T11:00:00.000Z'
+    const withCapture = (capturedAt: string): TraderRow => ({
+      ...trader(board),
+      captured_at: capturedAt,
+    })
+
+    const traderMap = new Map<string, TraderRow>()
+    const addToTraderMap = makeAddToTraderMap(traderMap)
+    addToTraderMap(withCapture('2026-07-18T09:00:00.000Z'))
+    addToTraderMap(withCapture('2026-07-17T02:00:00.000Z'))
+    addToTraderMap(withCapture('2026-07-18T10:00:00.000Z'))
+    expect(traderMap.get('source:trader')?.captured_at).toBe('2026-07-17T02:00:00.000Z')
+
+    const unreadable = new Map<string, TraderRow>()
+    const addUnreadable = makeAddToTraderMap(unreadable)
+    addUnreadable(withCapture('not-a-timestamp'))
+    addUnreadable(withCapture('2026-07-17T02:00:00.000Z'))
+    expect(unreadable.get('source:trader')?.captured_at).toBe('not-a-timestamp')
   })
 })

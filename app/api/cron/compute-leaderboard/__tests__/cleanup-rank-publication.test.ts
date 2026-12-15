@@ -13,8 +13,8 @@ import {
   LEADERBOARD_RANK_PUBLICATION_CLEANUP_MAX_TIMEOUT_MS,
   cleanupLeaderboardRankPublication,
   type CleanupRankPublicationErrorCode,
-} from '../cleanup-rank-publication'
-import type { SourcePublicationRow } from '../source-publication-evidence'
+} from '@/lib/rankings/publication/cleanup-rank-publication'
+import type { SourcePublicationRow } from '@/lib/rankings/publication/source-publication-evidence'
 
 const COHORT_ID = '123e4567-e89b-12d3-a456-426614174000'
 

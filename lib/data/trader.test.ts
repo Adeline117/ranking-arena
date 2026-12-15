@@ -55,8 +55,6 @@ import {
   TRADER_SOURCES_WITH_WEB3,
   findTraderAcrossSources,
   findTradersAcrossSources,
-  getTraderByHandle,
-  getTraderStats,
   clearSourceCache,
 } from './trader'
 import { supabase } from '@/lib/supabase/client'
@@ -120,7 +118,10 @@ describe('findTraderAcrossSources', () => {
   })
 
   test('should return null on error', async () => {
-    ;(mockSupabase.limit as jest.Mock).mockResolvedValue({ data: null, error: new Error('DB error') })
+    ;(mockSupabase.limit as jest.Mock).mockResolvedValue({
+      data: null,
+      error: new Error('DB error'),
+    })
 
     const result = await findTraderAcrossSources('testTrader')
     expect(result).toBeNull()
@@ -156,65 +157,13 @@ describe('findTradersAcrossSources', () => {
   })
 
   test('should return empty Map on error', async () => {
-    ;(mockSupabase.order as jest.Mock).mockResolvedValue({ data: null, error: new Error('DB error') })
+    ;(mockSupabase.order as jest.Mock).mockResolvedValue({
+      data: null,
+      error: new Error('DB error'),
+    })
 
     const result = await findTradersAcrossSources(['trader1'])
     expect(result).toBeInstanceOf(Map)
     expect(result.size).toBe(0)
-  })
-})
-
-describe('getTraderByHandle', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-    ;(mockSupabase.from as jest.Mock).mockReturnThis()
-    ;(mockSupabase.select as jest.Mock).mockReturnThis()
-    ;(mockSupabase.eq as jest.Mock).mockReturnThis()
-    ;(mockSupabase.order as jest.Mock).mockReturnThis()
-    ;(mockSupabase.maybeSingle as jest.Mock).mockReturnThis()
-  })
-
-  test('should return null for empty handle', async () => {
-    const result = await getTraderByHandle('')
-    expect(result).toEqual({ ok: true, data: null })
-  })
-
-  test('should return null when trader not found', async () => {
-    // Mock the order query to return no results
-    ;(mockSupabase.order as jest.Mock).mockResolvedValue({ data: [], error: null })
-
-    const result = await getTraderByHandle('nonexistent')
-    expect(result.ok).toBe(true)
-    expect(result.data).toBeNull()
-  })
-})
-
-describe('getTraderStats', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-    ;(mockSupabase.from as jest.Mock).mockReturnThis()
-    ;(mockSupabase.select as jest.Mock).mockReturnThis()
-    ;(mockSupabase.eq as jest.Mock).mockReturnThis()
-    ;(mockSupabase.order as jest.Mock).mockReturnThis()
-    ;(mockSupabase.limit as jest.Mock).mockReturnThis()
-    ;(mockSupabase.maybeSingle as jest.Mock).mockReturnThis()
-  })
-
-  test('should return default stats when trader not found', async () => {
-    // Mock the order query to return no results (trader not found)
-    ;(mockSupabase.order as jest.Mock).mockResolvedValue({ data: [], error: null })
-
-    const result = await getTraderStats('nonexistent')
-    expect(result.ok).toBe(true)
-    expect(result.data).toEqual({ additionalStats: {} })
-  })
-
-  test('should return stats object structure', async () => {
-    // The function always returns a DataResult wrapping TraderStats
-    ;(mockSupabase.order as jest.Mock).mockResolvedValue({ data: [], error: null })
-
-    const result = await getTraderStats('testTrader')
-    expect(result.ok).toBe(true)
-    expect(result.data).toHaveProperty('additionalStats')
   })
 })
