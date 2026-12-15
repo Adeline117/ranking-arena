@@ -7,7 +7,6 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   applyPublicCohortFilters,
   excludeIdleWindowRows,
-  PUBLIC_COHORT_MAX_COMPUTED_AGE_MS,
   PUBLIC_COHORT_MIN_ARENA_SCORE_EXCLUSIVE,
 } from '@/lib/rankings/public-cohort'
 import type {
@@ -44,12 +43,6 @@ import { applyRankBoardFilter, DEFAULT_RANK_BOARD, type RankBoard } from '@/lib/
 // ungenerated relation name isolated here rather than hand-editing generated
 // Supabase types during the rolling migration deployment.
 const PUBLIC_RANKED_LEADERBOARD = 'public_ranked_leaderboard' as const
-/**
- * Freshness window of the public cohort (= the sealed view's 48h serving
- * window). Kept as an alias for existing importers; the authority is
- * lib/rankings/public-cohort.ts.
- */
-export const PUBLIC_LEADERBOARD_FRESH_COMPUTED_AGE_MS = PUBLIC_COHORT_MAX_COMPUTED_AGE_MS
 
 /**
  * Ranking columns required to prove a search result belongs to the current
