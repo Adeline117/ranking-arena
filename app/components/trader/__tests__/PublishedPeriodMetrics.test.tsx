@@ -161,6 +161,25 @@ describe('PublishedPeriodMetrics (#954)', () => {
       expect(cell('mdd', 90)?.querySelector('[data-field-gap="not_provided"]')).not.toBeNull()
     })
 
+    it('matches the matrix through a public alias of a serving slug', () => {
+      // The profile and its entries know the source as `binance_web3_bsc`;
+      // the matrix is keyed by the public name `binance_web3`.
+      render(
+        <PublishedPeriodMetrics
+          t={t}
+          platform={['binance_web3_bsc', 'binance_web3']}
+          entries={[
+            entry(90, {
+              extras: {},
+              provenance: { source: 'binance_web3_bsc', asOf: '2026-12-14T09:00:00.000Z' },
+            }),
+          ]}
+        />
+      )
+
+      expect(cell('mdd', 90)?.querySelector('[data-field-gap="not_provided"]')).not.toBeNull()
+    })
+
     it('says "No period" for a lifetime-only win rate', () => {
       render(
         <PublishedPeriodMetrics
