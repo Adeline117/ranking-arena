@@ -104,6 +104,14 @@ describe('parseGmxLeaderboardPage', () => {
     // losing account keeps its negative numbers
     expect(page.rows[3].headlinePnl).toBeCloseTo(-248.8365, 5)
     expect(page.rows[3].headlineWinRate).toBeCloseTo(45.454545, 5)
+    // trades in the window = the indexer's closedCount, zero included (#1204)
+    expect(page.rows.map((row) => row.headlineTotalPositions)).toEqual(
+      (fx.rows as Array<{ closedCount: number }>).map((row) => row.closedCount)
+    )
+    expect(page.rows[1].headlineTotalPositions).toBe(0)
+    for (const row of fx.rows as Array<{ wins: number; losses: number; closedCount: number }>) {
+      expect(row.wins + row.losses).toBe(row.closedCount)
+    }
     // raw kept verbatim — 1e30 strings, never thrown away (spec §3)
     expect((page.rows[0].raw as Record<string, unknown>).maxCapital).toBe(
       '499845000000000000000000000000000'
