@@ -33,7 +33,7 @@ export const GET = withCron(
     // The social post is an external ranking surface: it may only use rows from
     // the sealed public cohort, never a raw scoring page.
     const { data: topTraders, error } = await supabase
-      .from(PUBLIC_RANKED_LEADERBOARD as never)
+      .from(PUBLIC_RANKED_LEADERBOARD)
       .select(PUBLIC_TWITTER_RANKING_COLUMNS)
       .eq('season_id', PUBLIC_TWITTER_PERIOD)
       .not('rank', 'is', null)

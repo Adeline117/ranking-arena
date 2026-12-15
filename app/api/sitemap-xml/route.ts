@@ -317,7 +317,7 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
   let error: { message: string } | null = null
   for (let start = offset; start <= shardEnd; ) {
     const page = (await supabase
-      .from(PUBLIC_RANKED_LEADERBOARD as never)
+      .from(PUBLIC_RANKED_LEADERBOARD)
       .select('source_trader_id, source, rank')
       .eq('season_id', '90D')
       .not('rank', 'is', null)
@@ -461,7 +461,7 @@ async function getTraderCount(): Promise<number> {
       return Number.isSafeInteger(total) && total > 0 ? total : 0
     }
     const { count, error } = (await supabase
-      .from(PUBLIC_RANKED_LEADERBOARD as never)
+      .from(PUBLIC_RANKED_LEADERBOARD)
       .select('id', { count: 'exact', head: true })
       .eq('season_id', '90D')
       .not('rank', 'is', null)
