@@ -6,6 +6,30 @@
  */
 
 /**
+ * Gap between two board requests to one of the board-mode sources, in ms.
+ *
+ * The worker paces every source at arena.sources.rate_budget_ms (FetchSession
+ * → PacedGate, lib/ingest/fetch/fetcher.ts). That value lives in the database,
+ * which this tool does not read, so it is written here per source. For all
+ * eight board-mode sources it is the column default, 2500
+ * (supabase/migrations/20260610223356_arena_schema_and_dimensions.sql: the
+ * seed rows set no rate_budget_ms, and no later migration in the repository
+ * changes it for these sources). The bitget adapter depends on it: faster
+ * unsigned board requests are silently answered with empty rows
+ * (lib/ingest/adapters/bitget/index.ts captureLeaderboard).
+ */
+export const BOARD_SOURCE_GAP_MS = 2_500
+
+/**
+ * Gap the tool keeps between board requests of `entry`: the larger of the
+ * tool's own floor and the source's pace. Never below the floor.
+ */
+export function boardRequestGapMs(entry, floorMs) {
+  const own = toNumber(entry?.boardGapMs)
+  return own === null ? floorMs : Math.max(floorMs, own)
+}
+
+/**
  * Public ranking platform → the ingest adapter that reads the same exchange.
  *
  * `platform` is the name the public API uses (`/api/rankings?platform=`),
@@ -15,6 +39,17 @@
  * falls back to its own built-in public endpoint when meta.endpoints is
  * absent, which is exactly the request the worker sends. `unverifiable` marks
  * a board the adapter cannot read per trader; it is reported, never asked.
+ *
+ * `boardWindows` (issue #989) lists the windows the exchange's own board
+ * request ranks natively (arena.sources.timeframes_native), for the sources
+ * whose board request is a JSON replay a plain HTTPS session can send. Only
+ * these sources can be checked in board mode, and only in these windows:
+ * kucoin's board is 30d-anchored, htx's 90d, mexc's 7d (their other public
+ * windows are derived from profiles, so the board says nothing about them).
+ * A source whose adapter reads its board from a real page (lbank, phemex:
+ * session.capture) has no `boardWindows`. `boardPartial` marks a board whose
+ * finished read is known not to be the whole board. `boardGapMs` is the
+ * source's request pace (BOARD_SOURCE_GAP_MS).
  */
 export const PLATFORM_CATALOG = Object.freeze([
   {
@@ -37,6 +72,8 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'binance_web3_bsc',
     productType: 'onchain',
     meta: {},
+    boardWindows: ['7d', '30d', '90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   {
     platform: 'bitget_futures',
@@ -44,6 +81,13 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'bitget_futures',
     productType: 'futures',
     meta: { boardKey: 'futures' },
+    boardWindows: ['7d', '30d', '90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
+    // lib/ingest/adapters/bitget/index.ts (bitgetLeaderboardMeta note, #715):
+    // the futures board is read as two ROI-sorted segments that end at the
+    // zero boundary, so a finished read holds only the non-zero rows, at most
+    // about a third of the reported 9,433. It is never the whole board.
+    boardPartial: 'exchange board is readable only for its non-zero rows (two ROI-sorted segments)',
   },
   {
     platform: 'bitget_spot',
@@ -51,6 +95,8 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'bitget_spot',
     productType: 'spot',
     meta: { boardKey: 'spot' },
+    boardWindows: ['7d', '30d', '90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
     // lib/ingest/adapters/bitget/index.ts getProfile: spot traders get code
     // 30081 / a null statisticsDTO from the futures profile family, which
     // parses to zeros. Comparing against that would report false mismatches.
@@ -63,6 +109,8 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'bitget_cfd',
     productType: 'cfd',
     meta: { boardKey: 'cfd' },
+    boardWindows: ['7d', '30d', '90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   {
     platform: 'bitunix',
@@ -107,6 +155,8 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'htx_futures',
     productType: 'futures',
     meta: { boardKey: 'futures' },
+    boardWindows: ['90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   {
     platform: 'htx_spot',
@@ -114,6 +164,8 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'htx_spot',
     productType: 'spot',
     meta: { boardKey: 'spot' },
+    boardWindows: ['90d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   {
     platform: 'kucoin',
@@ -121,9 +173,19 @@ export const PLATFORM_CATALOG = Object.freeze([
     slug: 'kucoin_futures',
     productType: 'futures',
     meta: {},
+    boardWindows: ['30d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
   },
   { platform: 'lbank', adapter: 'lbank', slug: 'lbank_futures', productType: 'futures', meta: {} },
-  { platform: 'mexc', adapter: 'mexc', slug: 'mexc_futures', productType: 'futures', meta: {} },
+  {
+    platform: 'mexc',
+    adapter: 'mexc',
+    slug: 'mexc_futures',
+    productType: 'futures',
+    meta: {},
+    boardWindows: ['7d'],
+    boardGapMs: BOARD_SOURCE_GAP_MS,
+  },
   {
     platform: 'okx_futures',
     adapter: 'okx',
@@ -280,6 +342,229 @@ export function normaliseExchange(stats) {
   }
 }
 
+// ── Board mode (issue #989) ─────────────────────────────────────────────────
+
+export const MODES = Object.freeze(['profile', 'board'])
+
+/** Capture endings that mean the exchange's board was read to its own end. */
+const NATURAL_BOARD_ENDS = new Set([
+  'reported_population_reached',
+  'reported_page_count_reached',
+  'short_page',
+  'empty_page',
+  'cursor_exhausted',
+])
+
+export function boardReadToEnd(terminationReason) {
+  return NATURAL_BOARD_ENDS.has(terminationReason)
+}
+
+function pathValue(payload, path) {
+  let value = payload
+  for (const key of path) {
+    if (value === null || typeof value !== 'object') return undefined
+    value = value[key]
+  }
+  return value
+}
+
+/**
+ * What a finished (or failed) adapter board capture says about its own size:
+ * rows and pages the exchange answered, and the totals the board reported.
+ *
+ * The row total is in one of two places. A total-mode capture records it per
+ * page (`sourceReports.population`). A capture declared `reported_total_drift`
+ * (bitget_spot, bitget_cfd, mexc) has that field cleared by the capture
+ * library on purpose, because there the total is drift evidence and not a
+ * population claim; it is kept only in
+ * `completeness.board_version.reported_totals`, and its last value is used. A
+ * board that reports a page count instead (binance_web3: declared end signal
+ * `page_count`) has it read from the last answered page at the declared path.
+ *
+ * Duck-typed on LeaderboardCapture / PartitionedNumericLeaderboardCapture.
+ */
+export function boardCaptureFacts(capture) {
+  const answered = (capture?.sourcePages ?? []).filter(
+    (page) => page.httpStatus >= 200 && page.httpStatus < 300
+  )
+  const perPage = (name) =>
+    answered
+      .map((page) => page.sourceReports?.[name])
+      .filter((report) => report?.state === 'reported')
+      .pop()?.value ?? null
+  const completeness = capture?.completeness ?? null
+  const version = completeness?.board_version
+  const driftTotal = version?.kind === 'reported_total_drift' ? version.reported_totals.last : null
+  const endSignal = completeness?.declaration?.end_signal
+  const declaredPageCount =
+    endSignal?.kind === 'page_count' && answered.length > 0
+      ? toNumber(pathValue(answered[answered.length - 1].rawPage?.payload, endSignal.path))
+      : null
+  return {
+    terminationReason: capture?.terminationReason ?? null,
+    sourceRows: answered.reduce((sum, page) => sum + page.sourceRowCount, 0),
+    pagesRead: answered.length,
+    reportedTotal: perPage('population') ?? driftTotal,
+    reportedPageCount: perPage('page_count') ?? declaredPageCount,
+  }
+}
+
+/**
+ * Whether the exchange board was read whole: true, false, or null when it
+ * cannot be told; with the reason when it is not true.
+ *
+ * The capture's ending alone is not enough: `empty_page` and `short_page`
+ * only say that one page was empty or not full, and an exchange that throttles
+ * answers an empty page in the middle of a board (bitget does, silently, when
+ * asked too fast). So a natural ending counts only when the board's own
+ * numbers bear it out:
+ *  - the board reports a row total: the rows read (before parsing or dedupe,
+ *    as the capture counts them) must reach it;
+ *  - else it reports a page count: the pages read must reach it;
+ *  - else the ending is an explicit cursor exhaustion: taken as the end;
+ *  - else there is nothing to check the ending against: unknown (null).
+ * `partialCoverage` is a catalog note for a board whose natural ending is
+ * known not to cover the whole board (bitget_futures): never complete.
+ *
+ * @param {{ terminationReason?: string | null, sourceRows?: number | null,
+ *   pagesRead?: number | null, reportedTotal?: number | null,
+ *   reportedPageCount?: number | null, partialCoverage?: string | null }} read
+ * @returns {{ complete: boolean | null, reason: string | null }}
+ */
+export function boardReadComplete({
+  terminationReason = null,
+  sourceRows = null,
+  pagesRead = null,
+  reportedTotal = null,
+  reportedPageCount = null,
+  partialCoverage = null,
+} = {}) {
+  if (!boardReadToEnd(terminationReason)) {
+    return { complete: false, reason: `board capture ended as ${terminationReason ?? 'unknown'}` }
+  }
+  if (partialCoverage) return { complete: false, reason: partialCoverage }
+  const total = toNumber(reportedTotal)
+  if (total !== null) {
+    const rows = toNumber(sourceRows) ?? 0
+    return rows >= total
+      ? { complete: true, reason: null }
+      : {
+          complete: false,
+          reason: `ended as ${terminationReason} after ${rows} rows, but the exchange reports ${total}`,
+        }
+  }
+  const pageCount = toNumber(reportedPageCount)
+  if (pageCount !== null) {
+    const pages = toNumber(pagesRead) ?? 0
+    return pages >= pageCount
+      ? { complete: true, reason: null }
+      : {
+          complete: false,
+          reason: `ended as ${terminationReason} after ${pages} pages, but the exchange reports ${pageCount}`,
+        }
+  }
+  if (terminationReason === 'cursor_exhausted') return { complete: true, reason: null }
+  return {
+    complete: null,
+    reason: `ended as ${terminationReason}, and the exchange reported no total to check that against`,
+  }
+}
+
+/** Whether `entry` can be checked in board mode for `window`. */
+export function boardWindowSupported(entry, window) {
+  return Array.isArray(entry?.boardWindows) && entry.boardWindows.includes(window)
+}
+
+/**
+ * One adapter `ParsedLeaderboardRow` → the shape `normaliseExchange` reads.
+ * Only a rename: the board parser is where the exchange's units become
+ * percent, exactly as the profile parser is in profile mode. Win rate and
+ * drawdown are present only on boards that carry them.
+ */
+export function boardRowStats(row) {
+  return {
+    roi: row?.headlineRoi ?? null,
+    pnl: row?.headlinePnl ?? null,
+    winRate: row?.headlineWinRate ?? null,
+    mdd: row?.headlineMdd ?? null,
+  }
+}
+
+/**
+ * Join the published board and the exchange board on the trader id
+ * (`trader_key` = the parser's `exchangeTraderId`, compared as exact strings).
+ *
+ * A trader on one board only is listed, not judged (what the count means
+ * depends on whether the other board was read whole: boardMembership). A
+ * repeated id keeps its first (best-ranked) row on either side: an exchange
+ * board that lists several accounts of one trader is published as the
+ * best-ranked one, and a re-read page repeats rows.
+ */
+export function alignBoards(published, exchangeRows) {
+  const exchange = new Map()
+  let exchangeDuplicates = 0
+  for (const row of exchangeRows) {
+    const key = String(row?.exchangeTraderId ?? '')
+    if (key === '') continue
+    if (exchange.has(key)) exchangeDuplicates += 1
+    else exchange.set(key, row)
+  }
+  const seen = new Set()
+  const pairs = []
+  const onlyPublished = []
+  for (const [index, trader] of published.entries()) {
+    const key = String(trader?.trader_key ?? '')
+    if (key === '' || seen.has(key)) continue
+    seen.add(key)
+    const row = exchange.get(key)
+    if (row) pairs.push({ published: { ...trader, board_position: index + 1 }, exchange: row })
+    else onlyPublished.push(key)
+  }
+  const onlyExchange = [...exchange.keys()].filter((key) => !seen.has(key))
+  return {
+    pairs,
+    onlyPublished,
+    onlyExchange,
+    publishedTraders: seen.size,
+    exchangeTraders: exchange.size,
+    exchangeDuplicates,
+  }
+}
+
+/**
+ * The membership block of a board-mode summary.
+ *
+ * A trader on one board only is a membership change only if the OTHER board
+ * was read whole; otherwise it may simply be a trader that was never read.
+ * So `only_published` is a number only when the exchange board is complete,
+ * and `only_exchange` only when the published board is complete; each is null
+ * ("unknown") otherwise. An exchange board with no row read is all unknown.
+ *
+ * @param {ReturnType<typeof alignBoards>} alignment
+ * `exchangeComplete` may be null (cannot be told): treated as not complete for
+ * the counts, and kept as null in `exchange_complete`.
+ *
+ * @param {{ exchangeComplete?: boolean | null, publishedComplete?: boolean,
+ *   terminationReason?: string | null, stopReason?: string | null }} state
+ */
+export function boardMembership(
+  alignment,
+  { exchangeComplete, publishedComplete, terminationReason = null, stopReason = null }
+) {
+  return {
+    published_traders: alignment.publishedTraders,
+    exchange_traders: alignment.exchangeTraders,
+    on_both: alignment.pairs.length,
+    only_published: exchangeComplete ? alignment.onlyPublished.length : null,
+    only_exchange: publishedComplete ? alignment.onlyExchange.length : null,
+    exchange_duplicate_rows: alignment.exchangeDuplicates,
+    exchange_complete: exchangeComplete === null ? null : Boolean(exchangeComplete),
+    published_complete: Boolean(publishedComplete),
+    exchange_termination: terminationReason,
+    exchange_stop_reason: stopReason,
+  }
+}
+
 // ── Classification ──────────────────────────────────────────────────────────
 
 /**
@@ -401,6 +686,56 @@ export function classifyTrader(published, exchangeStats, histories = {}) {
   )
 }
 
+/**
+ * Board mode only: how old a published row may be for a large gap to be
+ * called a mismatch, in minutes.
+ *
+ * A board row is one number with no history: unlike a profile, it carries no
+ * daily series to show whether the exchange passed through our value since we
+ * read it. An exchange board is refreshed on the order of minutes, and one
+ * closed position moves ROI and PnL by any amount, sign included (htx_futures
+ * 90D, 2026-12-15: a run of accounts closed positions within 2.5 hours of our
+ * read; win rate was exactly one winning trade higher, drawdown equal). So
+ * past this age a large gap cannot be told from elapsed time, and it is
+ * neither agreement nor disagreement.
+ */
+export const BOARD_TIMING_MAX_AGE_MINUTES = 30
+
+/** Mismatch kinds that elapsed time can produce. A ×100 unit error is not one
+ *  of them: it is the error this tool exists to find and is never excused. */
+const TIMING_KINDS = new Set(['sign', 'magnitude', 'large_gap'])
+
+/**
+ * All four fields of one trader in board mode: `classifyTrader` unchanged (no
+ * series, same tolerances), then every sign / magnitude / large-gap mismatch
+ * on a published row older than BOARD_TIMING_MAX_AGE_MINUTES (or of unknown
+ * age) becomes `timing_undetermined`, keeping the would-be kind in `gap_kind`.
+ * Match and drift are untouched; a row within the age limit is judged as in
+ * profile mode. The age is in minutes and must not be rounded (ageMinutes):
+ * the rounded hours shown in reports would move the boundary by minutes.
+ */
+export function classifyBoardTrader(published, boardRow, ageMinutesValue) {
+  const fields = classifyTrader(published, boardRowStats(boardRow))
+  const age = toNumber(ageMinutesValue)
+  if (age !== null && age <= BOARD_TIMING_MAX_AGE_MINUTES) return fields
+  for (const [field, outcome] of Object.entries(fields)) {
+    if (outcome.status !== 'mismatch' || !TIMING_KINDS.has(outcome.kind)) continue
+    const { kind, ...rest } = outcome
+    fields[field] = { ...rest, status: 'timing_undetermined', gap_kind: kind }
+  }
+  return fields
+}
+
+/** Exact age of the published row at the exchange read, in minutes (not
+ *  rounded: this is what the board-mode age limit is compared against). */
+export function ageMinutes(updatedAt, nowIso) {
+  const then = Date.parse(updatedAt ?? '')
+  const now = Date.parse(nowIso ?? '')
+  if (!Number.isFinite(then) || !Number.isFinite(now)) return null
+  return (now - then) / 60_000
+}
+
+/** The same age rounded to 0.1 h, for display. */
 export function ageHours(updatedAt, nowIso) {
   const then = Date.parse(updatedAt ?? '')
   const now = Date.parse(nowIso ?? '')
@@ -454,7 +789,8 @@ export function classifyFetchError(error) {
 
 // ── Tabulation ──────────────────────────────────────────────────────────────
 
-const SEVERITY = { match: 0, drift: 1, mismatch: 2 }
+// timing_undetermined exists in board mode only (classifyBoardTrader).
+const SEVERITY = { match: 0, drift: 1, timing_undetermined: 2, mismatch: 3 }
 
 /** Worst of the headline fields (roi, pnl) that both sides have. */
 export function traderVerdict(fields) {
@@ -483,21 +819,42 @@ function emptyFieldCounts() {
  * One source × window. `results` are per-trader records:
  *   { trader_key, board_position, age_hours, fields } when the exchange answered,
  *   { trader_key, board_position, unverified: { kind, reason } } when it did not.
+ *
+ * `mode` is how the exchange side was read: 'profile' (one request set per
+ * sampled trader) or 'board' (the exchange's board, joined on trader id). In
+ * board mode `sampled` is every trader on both boards, and `board` is the
+ * membership block (boardMembership).
+ *
+ * @param {string} platform
+ * @param {string} window
+ * @param {any[]} results
+ * @param {{ mode?: string, board?: ReturnType<typeof boardMembership> | null }} [options]
  */
-export function summariseCombo(platform, window, results) {
+export function summariseCombo(platform, window, results, { mode = 'profile', board = null } = {}) {
+  if (!MODES.includes(mode)) throw new TypeError(`unknown mode "${mode}"`)
   const summary = {
     platform,
     window,
+    mode,
+    ...(mode === 'board' ? { board } : {}),
     sampled: results.length,
     compared: 0,
     match: 0,
     drift: 0,
     mismatch: 0,
+    // Board mode: traders whose worst headline field is a gap too old to
+    // judge. Counted apart: not in `compared`, not agreement, not mismatch.
+    ...(mode === 'board' ? { timing_undetermined: 0 } : {}),
     missing: 0,
     unverified: 0,
     not_attempted: 0,
     unverified_reasons: {},
-    fields: Object.fromEntries(FIELDS.map((field) => [field, emptyFieldCounts()])),
+    fields: Object.fromEntries(
+      FIELDS.map((field) => [
+        field,
+        { ...emptyFieldCounts(), ...(mode === 'board' ? { timing_undetermined: 0 } : {}) },
+      ])
+    ),
     worst: [],
   }
   for (const result of results) {
@@ -513,6 +870,7 @@ export function summariseCombo(platform, window, results) {
     }
     const verdict = traderVerdict(result.fields)
     if (verdict === 'missing') summary.missing += 1
+    else if (verdict === 'timing_undetermined') summary.timing_undetermined += 1
     else {
       summary.compared += 1
       summary[verdict] += 1
@@ -525,7 +883,7 @@ export function summariseCombo(platform, window, results) {
         counts[outcome.status] += 1
         continue
       }
-      counts.compared += 1
+      if (outcome.status !== 'timing_undetermined') counts.compared += 1
       counts[outcome.status] += 1
       if (outcome.explained_by === 'exchange_series') counts.drift_explained_by_series += 1
       if (outcome.status !== 'match') {
@@ -534,7 +892,7 @@ export function summariseCombo(platform, window, results) {
           board_position: result.board_position,
           field,
           status: outcome.status,
-          kind: outcome.kind ?? null,
+          kind: outcome.kind ?? outcome.gap_kind ?? null,
           explained_by: outcome.explained_by ?? null,
           ours: outcome.ours,
           exchange: outcome.exchange,
@@ -571,67 +929,156 @@ const KIND_LABEL = {
   magnitude: '**数量级不同**',
   large_gap: '差距大',
 }
+const MODE_LABEL = { profile: '逐人详情', board: '整榜' }
 const FIELD_LABEL = { roi: '收益率', pnl: '盈亏', win_rate: '胜率', max_drawdown: '最大回撤' }
 
-/** Markdown: the per-source table, then mismatches and unverified sources. */
-export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
+const COMBO_HEADER =
+  '| 来源 | 周期 | 抽样 | 已比对 | 一致 | 漂移 | 不一致 | 一侧缺值 | 未能核对 | 预算内未读 | 收益率一致率 | 盈亏一致率 |'
+const COMBO_RULE =
+  '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
+
+function comboRow(s) {
+  return `| ${s.platform} | ${s.window} | ${s.sampled} | ${s.compared} | ${s.match} | ${s.drift} | ${s.mismatch} | ${s.missing} | ${s.unverified} | ${s.not_attempted} | ${rate(s.fields.roi.match, s.fields.roi.compared)} | ${rate(s.fields.pnl.match, s.fields.pnl.compared)} |`
+}
+
+const yesNo = (value) => (value === null ? '未知' : value ? '是' : '否')
+
+/**
+ * Board-mode sources: their own table, never added into the profile-mode
+ * rows. The two modes read different exchange endpoints over different
+ * populations (a sample against every shared trader), so one combined rate
+ * would mean nothing.
+ */
+function renderBoardSection(summaries) {
   const lines = []
+  lines.push('### 整榜比对（取交易所榜单，按交易员 id 与公开榜对齐）')
+  lines.push('')
   lines.push(
-    '| 来源 | 周期 | 抽样 | 已比对 | 一致 | 漂移 | 不一致 | 一侧缺值 | 未能核对 | 预算内未读 | 收益率一致率 | 盈亏一致率 |'
+    '两边榜上都有的交易员逐人全比，不抽样。「仅公开榜」只有在交易所榜读完时才是数字，「仅交易所榜」只有在公开榜读完时才是数字；这时它们是榜单成员变动，不算不一致。对侧没读完时写「未知（未读完）」：没读到的人和真正不在榜上的人分不开。整榜模式没有交易所的日序列，所以不存在「被交易所序列解释的漂移」，漂移只按容差判定。这张表的比率不与逐人详情模式的合并。'
   )
-  lines.push('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+  lines.push('')
+  lines.push(
+    '| 来源 | 周期 | 公开榜人数 | 交易所榜读到人数 | 两边都有 | 仅公开榜 | 仅交易所榜 | 交易所榜读完 | 公开榜读完 |'
+  )
+  lines.push('| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |')
+  const only = (value) => value ?? '未知（未读完）'
   for (const s of summaries) {
+    const b = s.board
+    if (!b) {
+      lines.push(`| ${s.platform} | ${s.window} | — | — | — | — | — | — | — |`)
+      continue
+    }
     lines.push(
-      `| ${s.platform} | ${s.window} | ${s.sampled} | ${s.compared} | ${s.match} | ${s.drift} | ${s.mismatch} | ${s.missing} | ${s.unverified} | ${s.not_attempted} | ${rate(s.fields.roi.match, s.fields.roi.compared)} | ${rate(s.fields.pnl.match, s.fields.pnl.compared)} |`
+      `| ${s.platform} | ${s.window} | ${b.published_traders} | ${b.exchange_traders} | ${b.on_both} | ${only(b.only_published)} | ${only(b.only_exchange)} | ${yesNo(b.exchange_complete)}${b.exchange_complete ? '' : `（${b.exchange_stop_reason ?? b.exchange_termination ?? '未知'}）`} | ${yesNo(b.published_complete)} |`
     )
   }
   lines.push('')
+  lines.push(
+    `「时间差未判定」：公开行比交易所读数早 ${BOARD_TIMING_MAX_AGE_MINUTES} 分钟以上（或数据龄未知），且差距大到本该判不一致（符号相反、数量级不同、差距大）。榜单没有日序列可以解释这段时间里的变化，所以这类不计入已比对，既不算一致也不算不一致。单位差 100 倍不受此规则影响，仍判不一致。`
+  )
+  lines.push('')
+  lines.push(
+    '| 来源 | 周期 | 两边都有 | 已比对 | 一致 | 漂移 | 不一致 | 时间差未判定 | 一侧缺值 | 未能核对 | 预算内未读 | 收益率 一致/漂移/不一致/时间差未判定 | 盈亏 一致/漂移/不一致/时间差未判定 |'
+  )
+  lines.push(
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |'
+  )
+  const cell = (f) => `${f.match} / ${f.drift} / ${f.mismatch} / ${f.timing_undetermined ?? 0}`
+  for (const s of summaries) {
+    lines.push(
+      `| ${s.platform} | ${s.window} | ${s.board ? s.board.on_both : '—'} | ${s.compared} | ${s.match} | ${s.drift} | ${s.mismatch} | ${s.timing_undetermined ?? 0} | ${s.missing} | ${s.unverified} | ${s.not_attempted} | ${cell(s.fields.roi)} | ${cell(s.fields.pnl)} |`
+    )
+  }
+  lines.push('')
+  return lines
+}
+
+/**
+ * Markdown: the per-source table, then mismatches and unverified sources.
+ * Board-mode sources get their own section after the profile table; with no
+ * board-mode source the output is what it always was.
+ */
+export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
+  const profileSummaries = summaries.filter((s) => s.mode !== 'board')
+  const boardSummaries = summaries.filter((s) => s.mode === 'board')
+  const lines = []
+  if (boardSummaries.length > 0 && profileSummaries.length > 0) {
+    lines.push('### 逐人详情比对（抽样，取交易所的交易员详情）')
+    lines.push('')
+  }
+  if (boardSummaries.length === 0 || profileSummaries.length > 0) {
+    lines.push(COMBO_HEADER)
+    lines.push(COMBO_RULE)
+    for (const s of profileSummaries) lines.push(comboRow(s))
+    lines.push('')
+  }
+  if (boardSummaries.length > 0) lines.push(...renderBoardSection(boardSummaries))
+  // With both modes in one run the three tables below hold rows of either,
+  // so every row names its mode. A profile-only run keeps its old columns.
+  const mixed = boardSummaries.length > 0
+  const modeHead = mixed ? ' 模式 |' : ''
+  const modeRule = mixed ? ' --- |' : ''
+  const modeCell = (s) => (mixed ? ` ${MODE_LABEL[s.mode] ?? MODE_LABEL.profile} |` : '')
   lines.push('### 其余字段（有则比）')
   lines.push('')
-  lines.push('| 来源 | 周期 | 胜率 已比对/一致/漂移/不一致 | 最大回撤 已比对/一致/漂移/不一致 |')
-  lines.push('| --- | --- | --- | --- |')
+  // Board mode sets large old gaps aside for these two fields as well; they
+  // are outside "已比对", so they get their own columns.
+  const timingHead = mixed ? ' 胜率 时间差未判定 | 最大回撤 时间差未判定 |' : ''
+  const timingRule = mixed ? ' ---: | ---: |' : ''
+  const timingCells = (s) =>
+    !mixed
+      ? ''
+      : s.mode === 'board'
+        ? ` ${s.fields.win_rate.timing_undetermined ?? 0} | ${s.fields.max_drawdown.timing_undetermined ?? 0} |`
+        : ' — | — |'
+  lines.push(
+    `| 来源 | 周期 |${modeHead} 胜率 已比对/一致/漂移/不一致 | 最大回撤 已比对/一致/漂移/不一致 |${timingHead}`
+  )
+  lines.push(`| --- | --- |${modeRule} --- | --- |${timingRule}`)
   for (const s of summaries) {
-    if (s.compared + s.missing === 0) continue
+    if (s.compared + s.missing + (s.timing_undetermined ?? 0) === 0) continue
     const cell = (f) => `${f.compared} / ${f.match} / ${f.drift} / ${f.mismatch}`
     lines.push(
-      `| ${s.platform} | ${s.window} | ${cell(s.fields.win_rate)} | ${cell(s.fields.max_drawdown)} |`
+      `| ${s.platform} | ${s.window} |${modeCell(s)} ${cell(s.fields.win_rate)} | ${cell(s.fields.max_drawdown)} |${timingCells(s)}`
     )
   }
   lines.push('')
   lines.push('### 不一致与漂移明细（每个来源×周期最多列 ' + worstPerCombo + ' 条，不一致在前）')
   lines.push('')
   lines.push(
-    '| 来源 | 周期 | 交易员 | 榜位 | 字段 | 判定 | 我方 | 交易所 | 相对差 | 数据龄(小时) |'
+    `| 来源 | 周期 |${modeHead} 交易员 | 榜位 | 字段 | 判定 | 我方 | 交易所 | 相对差 | 数据龄(小时) |`
   )
-  lines.push('| --- | --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: |')
+  lines.push(`| --- | --- |${modeRule} --- | ---: | --- | --- | ---: | ---: | ---: | ---: |`)
   let listed = 0
   for (const s of summaries) {
     for (const w of s.worst.slice(0, worstPerCombo)) {
       listed += 1
       const verdict =
-        w.status === 'mismatch'
-          ? `不一致：${KIND_LABEL[w.kind] ?? w.kind}`
-          : w.explained_by === 'exchange_series'
-            ? '漂移（交易所自身序列近期经过此值）'
-            : '漂移'
+        w.status === 'timing_undetermined'
+          ? `时间差未判定（${KIND_LABEL[w.kind] ?? w.kind}）`
+          : w.status === 'mismatch'
+            ? `不一致：${KIND_LABEL[w.kind] ?? w.kind}`
+            : w.explained_by === 'exchange_series'
+              ? '漂移（交易所自身序列近期经过此值）'
+              : '漂移'
       lines.push(
-        `| ${s.platform} | ${s.window} | \`${w.trader_key}\` | ${w.board_position} | ${FIELD_LABEL[w.field]} | ${verdict} | ${formatNumber(w.ours)} | ${formatNumber(w.exchange)} | ${(w.rel * 100).toFixed(1)}% | ${w.age_hours ?? '—'} |`
+        `| ${s.platform} | ${s.window} |${modeCell(s)} \`${w.trader_key}\` | ${w.board_position} | ${FIELD_LABEL[w.field]} | ${verdict} | ${formatNumber(w.ours)} | ${formatNumber(w.exchange)} | ${(w.rel * 100).toFixed(1)}% | ${w.age_hours ?? '—'} |`
       )
     }
   }
-  if (listed === 0) lines.push('| — | — | — | — | — | 无 | — | — | — | — |')
+  if (listed === 0) lines.push(`| — | — |${mixed ? ' — |' : ''} — | — | — | 无 | — | — | — | — |`)
   lines.push('')
   lines.push('### 未能核对')
   lines.push('')
-  lines.push('| 来源 | 周期 | 条数 | 原因 |')
-  lines.push('| --- | --- | ---: | --- |')
+  lines.push(`| 来源 | 周期 |${modeHead} 条数 | 原因 |`)
+  lines.push(`| --- | --- |${modeRule} ---: | --- |`)
   let unverified = 0
   for (const s of summaries) {
     for (const [reason, count] of Object.entries(s.unverified_reasons)) {
       unverified += 1
-      lines.push(`| ${s.platform} | ${s.window} | ${count} | ${reason} |`)
+      lines.push(`| ${s.platform} | ${s.window} |${modeCell(s)} ${count} | ${reason} |`)
     }
   }
-  if (unverified === 0) lines.push('| — | — | 0 | — |')
+  if (unverified === 0) lines.push(`| — | — |${mixed ? ' — |' : ''} 0 | — |`)
   return lines.join('\n')
 }
