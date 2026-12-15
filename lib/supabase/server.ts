@@ -257,11 +257,11 @@ export async function requireAuth(request: NextRequest): Promise<User> {
 }
 
 /**
- * 获取用户的 handle（用户名）
- * @param userId 用户 ID
- * @param fallbackEmail 备用邮箱（用于生成默认 handle）
+ * 获取用户的 handle（用户名）。
+ * An account without a handle is named by a short id, never by the local
+ * part of its email address: this name is shown to other users.
  */
-export async function getUserHandle(userId: string, fallbackEmail?: string): Promise<string> {
+export async function getUserHandle(userId: string): Promise<string> {
   try {
     const supabase = getSupabaseAdmin()
     const { data: profile } = await supabase
@@ -272,11 +272,6 @@ export async function getUserHandle(userId: string, fallbackEmail?: string): Pro
 
     if (profile?.handle) {
       return profile.handle
-    }
-
-    // 使用邮箱前缀作为备用
-    if (fallbackEmail) {
-      return fallbackEmail.split('@')[0]
     }
 
     return userId.slice(0, 8)

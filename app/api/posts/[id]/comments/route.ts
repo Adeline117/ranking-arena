@@ -431,7 +431,7 @@ export const POST = withAuth(
     // Send comment notifications (truly fire-and-forget — don't block response)
     fireAndForget(
       (async () => {
-        const userHandle = await getUserHandle(user.id, user.email ?? undefined)
+        const userHandle = await getUserHandle(user.id)
 
         if (post.author_id && post.author_id !== user.id) {
           sendNotification(
