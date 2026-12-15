@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -12,10 +12,20 @@ function source(relativePath) {
 
 const route = source('app/api/health/heartbeat/route.ts')
 const heartbeatHistoryPublication = source('lib/monitoring/v1-heartbeat-history-publication.ts')
-const adminMonitoring = source('app/api/admin/monitoring/enrichment-completeness/route.ts')
-const enrichmentCompleteness = source(
-  'app/(app)/admin/monitoring/components/EnrichmentCompleteness.tsx'
-)
+const retiredEnrichmentCompleteness = [
+  'app/api/admin/monitoring/enrichment-completeness/route.ts',
+  'app/(app)/admin/monitoring/components/EnrichmentCompleteness.tsx',
+]
+const adminMonitoringFiles = [
+  'app/(app)/admin/monitoring/page.tsx',
+  ...readdirSync(resolve(ROOT, 'app/(app)/admin/monitoring/components'))
+    .filter((name) => name.endsWith('.tsx'))
+    .map((name) => `app/(app)/admin/monitoring/components/${name}`),
+  ...readdirSync(resolve(ROOT, 'app/api/admin/monitoring'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `app/api/admin/monitoring/${entry.name}/route.ts`)
+    .filter((path) => existsSync(resolve(ROOT, path))),
+]
 const proxy = source('proxy.ts')
 const worker = source('worker/src/index.ts')
 const docs = source('docs/API_ROUTES.md')
@@ -113,22 +123,20 @@ test('the legacy worker no longer continually POSTs failed jobs into the write h
   assert.doesNotMatch(failedHandler, /\b(?:CRON_SECRET|SITE_URL)\b/)
 })
 
-test('admin monitoring preserves a compatibility array while truthfully marking heartbeat history unavailable', () => {
-  assert.doesNotMatch(
-    adminMonitoring,
-    /platform_heartbeats|@\/lib\/db|await\s+import\(\s*['"]@\/lib\/db|const\s+\{\s*query\s*\}/
-  )
-  assert.match(adminMonitoring, /heartbeats:\s*\[\]/)
-  assert.match(
-    adminMonitoring,
-    /heartbeat_history:\s*\{\s*availability:\s*false,\s*code:\s*V1_HEARTBEAT_HISTORY_NOT_PUBLISHED_CODE/s
-  )
-  assert.match(
-    enrichmentCompleteness,
-    /heartbeatHistoryAvailable\s*=\s*data\.heartbeat_history\?\.availability\s*===\s*true/
-  )
-  assert.match(enrichmentCompleteness, /Unavailable/)
-  assert.match(enrichmentCompleteness, /Heartbeat history is not published in V1\./)
+test('admin monitoring never renders heartbeat history it cannot read', () => {
+  // D-06 (#1224) deleted the enrichment-completeness panel that carried the
+  // heartbeat-history hold; no remaining admin monitoring file may read the
+  // unpublished heartbeat table or present it as healthy.
+  for (const path of retiredEnrichmentCompleteness) {
+    assert.equal(existsSync(resolve(ROOT, path)), false, `${path} must stay deleted`)
+  }
+  for (const path of adminMonitoringFiles) {
+    assert.doesNotMatch(
+      source(path),
+      /platform_heartbeats|heartbeat_history|@\/lib\/db\b/,
+      `${path} must not read heartbeat history`
+    )
+  }
 })
 
 test('documentation distinguishes the GET history hold from the POST write hold', () => {
