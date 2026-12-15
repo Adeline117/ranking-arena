@@ -624,7 +624,6 @@ describe('/api/posts', () => {
       })
       await POST(req)
 
-      // Only the user id: getUserHandle falls back to the email prefix when given one.
       expect(mockGetUserHandle).toHaveBeenCalledWith('user-1')
     })
 
