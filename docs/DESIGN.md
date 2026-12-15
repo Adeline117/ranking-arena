@@ -292,7 +292,7 @@ No interactive component ships without all of these. Reuse the shared infra; don
 | Active / pressed | Slight scale/translate via `.btn-base`                                                            |
 | Focus-visible    | `tokens.focusRing.style` (2px brand ring, 2px offset) — never remove outline without replacing it |
 | Disabled         | Reduced opacity + `cursor: not-allowed`, no hover response                                        |
-| Loading          | `.skeleton` shimmer / `LoadingSkeleton` / `LoadingSpinner`                                        |
+| Loading          | `.skeleton` shimmer / `LoadingSkeleton`                                                           |
 | Empty            | `EmptyState` (never a bare centered `<p>`)                                                        |
 | Error            | `ErrorState` / `DataStateWrapper`                                                                 |
 | Touch target     | ≥ `tokens.touchTarget.min` (44px) hit area on anything tappable                                   |

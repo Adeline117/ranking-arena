@@ -65,6 +65,7 @@ export type TraderSource =
   | 'okx_wallet'
   // DEX / on-chain perpetuals
   | 'gmx'
+  | 'gtrade'
   | 'dydx'
   | 'hyperliquid'
   | 'gains'
@@ -144,6 +145,7 @@ export const ALL_SOURCES: readonly TraderSource[] = Object.freeze([
   'okx_web3_solana',
   // DEX / on-chain perpetuals
   'gmx',
+  'gtrade',
   'hyperliquid',
   'drift',
   'paradex',
@@ -317,6 +319,7 @@ export const SOURCES_WITH_DATA: TraderSource[] = [
   'xt_spot',
   // Web3 / DEX
   'gmx',
+  'gtrade',
   'hyperliquid',
   'binance_web3',
   'okx_web3_solana',
@@ -597,6 +600,16 @@ export const EXCHANGE_CONFIG: Record<TraderSource, ExchangeConfig> = {
   },
   // DEX / on-chain perpetuals
   gmx: { name: 'GMX', sourceType: 'web3', reliability: 95, trustWeight: 1.0, roiType: 'realized' },
+  // gTrade (Gains Network), ingest source `gtrade`. Its ROI is computed by
+  // Arena (realized net PnL / peak open collateral, #708) and labelled so.
+  // `gains` below is the retired pre-rebuild source and stays retired.
+  gtrade: {
+    name: 'gTrade',
+    sourceType: 'web3',
+    reliability: 95,
+    trustWeight: 1.0,
+    roiType: 'realized',
+  },
   dydx: {
     name: 'dYdX',
     sourceType: 'web3',
@@ -799,16 +812,6 @@ for (const [key, config] of Object.entries(EXCHANGE_CONFIG)) {
   SOURCE_TYPE_MAP[key] = config.sourceType
 }
 
-/** @deprecated Use EXCHANGE_CONFIG[source].reliability instead */
-export const SOURCE_RELIABILITY: Record<string, number> = Object.fromEntries(
-  Object.entries(EXCHANGE_CONFIG).map(([k, v]) => [k, v.reliability])
-)
-
-/** @deprecated Use EXCHANGE_CONFIG[source].trustWeight instead */
-export const SOURCE_TRUST_WEIGHT: Record<string, number> = Object.fromEntries(
-  Object.entries(EXCHANGE_CONFIG).map(([k, v]) => [k, v.trustWeight])
-)
-
 // ---------------------------------------------------------------------------
 // Safety: ensure SOURCES_WITH_DATA never contains dead/blocked platforms
 // ---------------------------------------------------------------------------
@@ -827,11 +830,6 @@ for (let i = SOURCES_WITH_DATA.length - 1; i >= 0; i--) {
 export function isDeadPlatform(platform: string): boolean {
   return _deadSet.has(platform)
 }
-
-/** ROI type per source – derived from EXCHANGE_CONFIG */
-export const SOURCE_ROI_TYPE: Record<string, RoiType> = Object.fromEntries(
-  Object.entries(EXCHANGE_CONFIG).map(([k, v]) => [k, v.roiType])
-)
 
 // ---------------------------------------------------------------------------
 // SOURCE_TO_CONNECTOR_MAP – maps source names to ConnectorRegistry keys

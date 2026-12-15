@@ -26,13 +26,11 @@
 | --------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---- |
 | `/api/traders`                                | GET              | 获取交易员列表                                                                                                                | 可选 |
 | `/api/traders/[handle]`                       | GET              | 获取交易员基本信息                                                                                                            | 否   |
-| `/api/traders/[handle]/full`                  | GET              | 获取交易员完整信息                                                                                                            | 否   |
 | `/api/traders/[handle]/core`                  | GET              | V1 保留 warm serving read；冷 Tier-C bridge 返回 pending，不初始化 provider/ioredis/BullMQ 或读取结果队列                     | 否   |
 | `/api/traders/[handle]/records`               | GET              | V1 保留 warm serving read；冷 Tier-C bridge 返回 pending，不初始化 provider/ioredis/BullMQ 或读取结果队列                     | 否   |
 | `/api/traders/[handle]/equity`                | GET              | 日序列来源未验证，固定返回 `available:false` 空数组与三层 `no-store`；待带 publication proof 的原子发布恢复                   | 否   |
 | `/api/traders/[handle]/indicators`            | GET              | 固定封存响应；不从 legacy daily rows 计算指标                                                                                 | 否   |
 | `/api/traders/[handle]/positions`             | GET              | 获取持仓信息                                                                                                                  | 否   |
-| `/api/traders/[handle]/percentile`            | GET              | 获取排名百分位                                                                                                                | 否   |
 | `/api/traders/claim`                          | GET/POST         | 查询认领状态；提交 Hyperliquid/GMX V2 wallet-signature 认领并进入人工审核                                                     | 是   |
 | `/api/traders/claim/wallet-challenge`         | POST             | 签发绑定用户/来源/trader/domain/nonce/expiry 的一次性钱包 challenge；Redis 不可用时 503 fail closed                           | 是   |
 | `/api/traders/claim/verify-wallet`            | POST             | 旧预验证入口；匿名先返回 401，已登录返回 410，且不读取 body、消费 nonce 或写数据库                                            | 是   |
@@ -181,7 +179,7 @@ API 和展示/新链接传播：`GET`/`POST /api/referral` 与 `POST /api/referr
 | 路由                            | 方法                | 描述                                                                                                       | 认证     |
 | ------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- | -------- |
 | `/api/posts`                    | GET/POST            | 帖子列表/发帖                                                                                              | POST: 是 |
-| `/api/posts/[id]`               | GET/PUT/DELETE      | 获取、编辑或删除帖子                                                                                       | 写入: 是 |
+| `/api/posts/[id]`               | GET                 | 获取帖子详情（编辑走 `/edit`，删除走 `/delete`）                                                           | 否       |
 | `/api/posts/[id]/edit`          | PUT                 | 编辑帖子                                                                                                   | 是       |
 | `/api/posts/[id]/delete`        | DELETE              | 删除帖子                                                                                                   | 是       |
 | `/api/posts/[id]/like`          | POST                | 点赞帖子                                                                                                   | 是       |
@@ -302,18 +300,15 @@ boundary 不停止、检查或证明已部署代码、历史通知记录或外�
 
 ## 8. 交易所绑定
 
-| 路由                            | 方法            | 描述                                                               | 认证 |
-| ------------------------------- | --------------- | ------------------------------------------------------------------ | ---- |
-| `/api/exchange/connect`         | POST            | 已退役；固定返回 410，并声明 successor `/api/trader/authorize`     | 否   |
-| `/api/exchange/connections`     | GET             | 获取当前用户的安全连接状态投影                                     | 是   |
-| `/api/exchange/disconnect`      | DELETE          | 按 canonical exchange 原子停用 connection 并撤销匹配 authorization | 是   |
-| `/api/trader/authorize`         | POST/GET/DELETE | 绑定只读 API key、列出安全状态、按 authorization ID 原子撤销       | 是   |
-| `/api/exchange/sync`            | POST            | 用户主动验证私有连接并返回私有账户摘要；不发布榜单数据             | 是   |
-| `/api/exchange/oauth/authorize` | GET             | V1 已退役；固定返回 410                                            | 否   |
-| `/api/exchange/oauth/callback`  | POST            | V1 已退役；固定返回 410                                            | 否   |
-| `/api/exchange/oauth/refresh`   | POST            | V1 已退役；固定返回 410                                            | 否   |
+| 路由                        | 方法            | 描述                                                               | 认证 |
+| --------------------------- | --------------- | ------------------------------------------------------------------ | ---- |
+| `/api/exchange/connect`     | POST            | 已退役；固定返回 410，并声明 successor `/api/trader/authorize`     | 否   |
+| `/api/exchange/connections` | GET             | 获取当前用户的安全连接状态投影                                     | 是   |
+| `/api/exchange/disconnect`  | DELETE          | 按 canonical exchange 原子停用 connection 并撤销匹配 authorization | 是   |
+| `/api/trader/authorize`     | POST/GET/DELETE | 绑定只读 API key、列出安全状态、按 authorization ID 原子撤销       | 是   |
+| `/api/exchange/sync`        | POST            | 用户主动验证私有连接并返回私有账户摘要；不发布榜单数据             | 是   |
 
-V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当前有 exchange-authoritative 只读权限证明的来源。旧 `/api/exchange/connect` 无条件固定 410，`/api/trader/bind-api-key` 与 `/api/trader/sync` 已删除；`POST /api/trader/authorize` 是唯一绑定入口。OAuth authorize/callback/refresh 在 V1 全部无条件固定 410，UI 不展示 OAuth；旧 OAuth 写入没有完整只读证明、认证加密和原子生命周期边界，不能作为安全连接入口。`/api/exchange/verify-ownership` 已删除：CEX key 不能证明榜单身份。`POST /api/trader/authorize` 通过 service-only RPC 同时维护 `user_exchange_connections` 与 `trader_authorizations`；同一 canonical exchange 重绑时，旧 active authorization 会在新绑定提交前被原子撤销。它只保存私有账户连接，不创建 claim/badge、不排队或发布公共 first-party 榜单数据。`POST /api/exchange/sync` 只供已登录 owner 手动验证自己的私有连接并返回私有摘要。`DELETE /api/exchange/disconnect` 与 `DELETE /api/trader/authorize` 使用同一个 service-only 原子撤销边界；任一投影写入失败时整单回滚，不允许留下单边 active credential。为清理既存账户，disconnect 还接受后端已有的 OKX 和旧 connect 确实写过的 MEXC、HTX、WEEX、CoinEx base key；GMX 等钱包源、Gate/KuCoin 和猜测别名在 RPC 前返回 400，不做映射猜测。
+V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当前有 exchange-authoritative 只读权限证明的来源。旧 `/api/exchange/connect` 无条件固定 410，`/api/trader/bind-api-key` 与 `/api/trader/sync` 已删除；`POST /api/trader/authorize` 是唯一绑定入口。OAuth authorize/callback/refresh 三条接口和回调页已删除，UI 不展示 OAuth；旧 OAuth 写入没有完整只读证明、认证加密和原子生命周期边界，不能作为安全连接入口。`/api/exchange/verify-ownership` 已删除：CEX key 不能证明榜单身份。`POST /api/trader/authorize` 通过 service-only RPC 同时维护 `user_exchange_connections` 与 `trader_authorizations`；同一 canonical exchange 重绑时，旧 active authorization 会在新绑定提交前被原子撤销。它只保存私有账户连接，不创建 claim/badge、不排队或发布公共 first-party 榜单数据。`POST /api/exchange/sync` 只供已登录 owner 手动验证自己的私有连接并返回私有摘要。`DELETE /api/exchange/disconnect` 与 `DELETE /api/trader/authorize` 使用同一个 service-only 原子撤销边界；任一投影写入失败时整单回滚，不允许留下单边 active credential。为清理既存账户，disconnect 还接受后端已有的 OKX 和旧 connect 确实写过的 MEXC、HTX、WEEX、CoinEx base key；GMX 等钱包源、Gate/KuCoin 和猜测别名在 RPC 前返回 400，不做映射猜测。
 
 ### 旧版 Portfolio 凭据退役
 
@@ -437,22 +432,23 @@ query、rate limit、endpoint-specific Supabase/Stripe/logger/DB 工作。该源
 
 ## 11. 工具与其他
 
-| 路由                          | 方法                | 描述                                                                                                                                                                                | 认证       |
-| ----------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `/api/health`                 | GET                 | 公开健康检查；只报告 API、数据库、Redis 与排名 freshness，源码不探测 VPS scraper/proxy                                                                                              | 否         |
-| `/api/health/detailed`        | GET                 | 详细健康状态                                                                                                                                                                        | 否         |
-| `/api/health/heartbeat`       | GET                 | V1 source-only heartbeat-history availability hold；无效 service secret `401`，有效 secret 固定 `410 HEARTBEAT_HISTORY_NOT_PUBLISHED`；三层 `no-store`，不打开历史依赖              | Cron Token |
-| `/api/health/heartbeat`       | POST                | V1 source-only 写入 hold；无效 service secret `401`，有效 secret 固定 `410 CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不解析 body 或写入数据库                                 | Cron Token |
-| `/api/health/evaluate-report` | GET                 | V1 source-only evaluator hold；无效 service secret `401`，有效 secret 固定 `410 CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query 或执行评估工作                           | Cron Token |
-| `/api/proxy/phemex`           | GET                 | V1 legacy proxy acquisition auth-first hold；无效认证 `401`，有效认证 `410 LEGACY_PROXY_ACQUISITION_NOT_PUBLISHED`；三层 `no-store`，不解析 URL/query、不 fetch 或 log              | Cron Token |
-| `/api/hooks/post-deploy`      | GET/POST            | V1 ranking-command source hold；auth-first 401/410 `CRON_EXECUTION_NOT_PUBLISHED` 与三层 `no-store`，不读取部署参数或执行发布后评估                                                 | Cron Token |
-| `/api/export/rankings`        | GET                 | V1 direct rankings-export auth-first hold；无效 Edge service secret `401`，有效 secret 固定 `410 RANKINGS_EXPORT_NOT_PUBLISHED`；三层 `no-store`，不读 query、Redis、榜单或生成 CSV | Cron Token |
-| `/api/cdn-proxy`              | GET                 | V1 public-egress hold；固定 `410 PUBLIC_EGRESS_NOT_PUBLISHED` 与三层 `no-store`，不解析 URL 或代理文档请求                                                                          | 否         |
-| `/api/translate`              | POST                | 翻译服务                                                                                                                                                                            | 是         |
-| `/api/settings/export`        | POST                | 当前用户可移植数据导出（24 小时一次，含无密文 legacy Portfolio 数据）                                                                                                               | 是 + CSRF  |
-| `/api/saved-filters`          | GET/POST/PUT/DELETE | 查询与管理筛选条件                                                                                                                                                                  | 是         |
-| `/api/search/suggestions`     | GET                 | 搜索建议                                                                                                                                                                            | 否         |
-| `/api/portfolio/suggestions`  | GET                 | 已下线；所有 tier 固定返回 403                                                                                                                                                      | 不适用     |
+| 路由                          | 方法                | 描述                                                                                                                                                                                 | 认证       |
+| ----------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| `/api/health`                 | GET                 | 公开健康检查；只报告 API、数据库、Redis 与排名 freshness，源码不探测 VPS scraper/proxy                                                                                               | 否         |
+| `/api/health/detailed`        | GET                 | 详细健康状态（数据库、缓存、内存、后台失败计数；`?section=connectors` 读已发布来源）。D-06（#1224）起不再含读 `cron_logs` 的 `checks.cron` 与读 `pipeline_logs` 的 `pipeline_groups` | Cron Token |
+| `/api/health/pipeline`        | GET                 | 管线健康：只由 worker 写的注册表新鲜度（RPC `get_platform_freshness`）决定 `status`；D-06（#1224）起去掉 `jobs`/`stats`/`recentFailures` 等读 `pipeline_logs` 的冻结字段             | 管理员     |
+| `/api/health/heartbeat`       | GET                 | V1 source-only heartbeat-history availability hold；无效 service secret `401`，有效 secret 固定 `410 HEARTBEAT_HISTORY_NOT_PUBLISHED`；三层 `no-store`，不打开历史依赖               | Cron Token |
+| `/api/health/heartbeat`       | POST                | V1 source-only 写入 hold；无效 service secret `401`，有效 secret 固定 `410 CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不解析 body 或写入数据库                                  | Cron Token |
+| `/api/health/evaluate-report` | GET                 | V1 source-only evaluator hold；无效 service secret `401`，有效 secret 固定 `410 CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query 或执行评估工作                            | Cron Token |
+| `/api/proxy/phemex`           | GET                 | V1 legacy proxy acquisition auth-first hold；无效认证 `401`，有效认证 `410 LEGACY_PROXY_ACQUISITION_NOT_PUBLISHED`；三层 `no-store`，不解析 URL/query、不 fetch 或 log               | Cron Token |
+| `/api/hooks/post-deploy`      | GET/POST            | V1 ranking-command source hold；auth-first 401/410 `CRON_EXECUTION_NOT_PUBLISHED` 与三层 `no-store`，不读取部署参数或执行发布后评估                                                  | Cron Token |
+| `/api/export/rankings`        | GET                 | V1 direct rankings-export auth-first hold；无效 Edge service secret `401`，有效 secret 固定 `410 RANKINGS_EXPORT_NOT_PUBLISHED`；三层 `no-store`，不读 query、Redis、榜单或生成 CSV  | Cron Token |
+| `/api/cdn-proxy`              | GET                 | V1 public-egress hold；固定 `410 PUBLIC_EGRESS_NOT_PUBLISHED` 与三层 `no-store`，不解析 URL 或代理文档请求                                                                           | 否         |
+| `/api/translate`              | POST                | 翻译服务                                                                                                                                                                             | 是         |
+| `/api/settings/export`        | POST                | 当前用户可移植数据导出（24 小时一次，含无密文 legacy Portfolio 数据）                                                                                                                | 是 + CSRF  |
+| `/api/saved-filters`          | GET/POST/PUT/DELETE | 查询与管理筛选条件                                                                                                                                                                   | 是         |
+| `/api/search/suggestions`     | GET                 | 搜索建议                                                                                                                                                                             | 否         |
+| `/api/portfolio/suggestions`  | GET                 | 已下线；所有 tier 固定返回 403                                                                                                                                                       | 不适用     |
 
 人类可读 API 文档页面是 `/api-docs`；机器契约保存在仓库
 `docs/openapi.yaml`，不存在 `/api/docs` App Router endpoint。
@@ -501,9 +497,8 @@ alert delivery 或外部 scheduler 的状态。
 
 canonical 和 `/api/v1/health/heartbeat` rewrite alias 都在 rewrite 前仅作该 exact path 的 proxy
 handoff，因此两种方法都交给各自 route-owned 的认证和 hold；相邻 health 路径不在此 handoff 内。
-管理员 `GET /api/admin/monitoring/enrichment-completeness` 保留其他 enrichment 只读数据，但不再读取
-`platform_heartbeats`：为兼容既有 consumer 它返回 `heartbeats: []`，并明确返回
-`heartbeat_history: { availability: false, code: 'HEARTBEAT_HISTORY_NOT_PUBLISHED' }`，而不是把空历史显示为健康。
+原先展示心跳历史的管理员 `GET /api/admin/monitoring/enrichment-completeness` 及其面板已在 D-06（#1224）
+删除（其余数据源也都已停写）；剩余后台监控代码都不读取 `platform_heartbeats`。
 
 这些都是 source-only handler contracts：它们不停止、检查或证明已经部署的 worker、host、scheduler、
 历史 heartbeat 数据、数据库状态或外部监控的状态。

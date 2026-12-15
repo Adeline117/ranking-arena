@@ -4,7 +4,6 @@ import {
   getHandleShapeError,
   isReservedHandle,
   MAX_HANDLE_LENGTH,
-  NEW_HANDLE_PATTERN,
 } from '@/lib/identity/handle-policy'
 
 export type ValidationResult = {
@@ -13,7 +12,6 @@ export type ValidationResult = {
 }
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-export const HANDLE_REGEX = NEW_HANDLE_PATTERN
 
 const VALID_RESULT: ValidationResult = { valid: true, message: '' }
 
@@ -148,33 +146,4 @@ export function validateUrl(url: string, locale: Locale = 'zh'): ValidationResul
     /* invalid URL format */
     return invalid(msg(locale).invalidUrl)
   }
-}
-
-/**
- * 验证必填字段
- */
-export function validateRequired(
-  value: string,
-  fieldName: string,
-  locale: Locale = 'zh'
-): ValidationResult {
-  if (!value || !value.trim()) return invalid(msg(locale).required(fieldName))
-  return VALID_RESULT
-}
-
-/**
- * 验证字符长度范围
- */
-export function validateLength(
-  value: string,
-  fieldName: string,
-  options: { min?: number; max?: number },
-  locale: Locale = 'zh'
-): ValidationResult {
-  if (!value) return VALID_RESULT
-  if (options.min && value.length < options.min)
-    return invalid(msg(locale).tooShort(fieldName, options.min))
-  if (options.max && value.length > options.max)
-    return invalid(msg(locale).tooLong(fieldName, options.max))
-  return VALID_RESULT
 }

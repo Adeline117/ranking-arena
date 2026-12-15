@@ -180,6 +180,17 @@ export function makeAddToTraderMap(traderMap: Map<string, TraderRow>): (snap: Tr
     ) {
       existing.source_board_as_of = snap.source_board_as_of
     }
+    // The row's data time is its oldest observation (#1199): a duplicate with an
+    // older capture makes the merged row that old, and an unparseable time is
+    // kept so nothing downstream can read the row as fresher than it is.
+    const existingCapturedMs = Date.parse(existing.captured_at)
+    const incomingCapturedMs = Date.parse(snap.captured_at)
+    if (
+      Number.isFinite(existingCapturedMs) &&
+      (!Number.isFinite(incomingCapturedMs) || incomingCapturedMs < existingCapturedMs)
+    ) {
+      existing.captured_at = snap.captured_at
+    }
     if (snap.win_rate != null && existing.win_rate == null) {
       existing.win_rate = snap.win_rate
       // The basis travels with the value it qualifies.

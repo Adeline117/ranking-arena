@@ -70,10 +70,12 @@ function publicRankedQuery(result: { data: unknown | null; error: { message: str
   const query = {
     select: jest.fn(),
     eq: jest.fn(),
+    not: jest.fn(),
     maybeSingle: jest.fn().mockResolvedValue(result),
   }
   query.select.mockReturnValue(query)
   query.eq.mockReturnValue(query)
+  query.not.mockReturnValue(query)
   return query
 }
 
@@ -110,6 +112,24 @@ describe('/share/rank/[trader_key] public rank authority', () => {
     expect(metadata.description).toContain('Ranked 11')
     expect(metadata.description).not.toContain('Top ')
     expect(JSON.stringify(metadata)).not.toContain('total=')
+  })
+
+  it('reads the site-wide 90D period when the link names no window (R-13)', async () => {
+    const query = publicRankedQuery({ data: publicRankedRow({ season_id: '90D' }), error: null })
+    mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => query) })
+    mockResolveTrader.mockResolvedValueOnce({
+      platform: 'bybit',
+      traderKey: 'share-rank-authority-id',
+      handle: 'Verified Trader',
+      avatarUrl: null,
+    })
+
+    await generateMetadata({
+      params: Promise.resolve({ trader_key: 'share-rank-authority' }),
+      searchParams: Promise.resolve({ platform: 'bybit' }),
+    })
+
+    expect(query.eq).toHaveBeenCalledWith('season_id', '90D')
   })
 
   it('says an idle account had no trading and passes no rank, return or score to the image', async () => {

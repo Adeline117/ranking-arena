@@ -17,6 +17,7 @@ import {
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
 import { normalizeDrawdownMagnitude } from '@/lib/utils/format'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
@@ -378,13 +379,14 @@ export async function getLinkedTraders(
   await Promise.all(
     [...byPlatform.entries()].map(async ([platform, traderKeys]) => {
       try {
-        const { data, error } = await supabase
-          .from('public_ranked_leaderboard')
-          .select(PUBLIC_LINKED_RANKING_COLUMNS)
-          .eq('source', platform)
-          .in('source_trader_id', [...new Set(traderKeys)])
-          .eq('season_id', LINKED_RANKING_PERIOD)
-          .not('rank', 'is', null)
+        const { data, error } = await publicLookupRows(
+          supabase
+            .from('public_ranked_leaderboard')
+            .select(PUBLIC_LINKED_RANKING_COLUMNS)
+            .eq('source', platform)
+            .in('source_trader_id', [...new Set(traderKeys)])
+            .eq('season_id', LINKED_RANKING_PERIOD)
+        )
         if (error || !Array.isArray(data)) {
           if (error) {
             logger.warn(

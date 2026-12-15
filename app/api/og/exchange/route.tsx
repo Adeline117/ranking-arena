@@ -23,6 +23,7 @@ import {
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import { publicCountCohort } from '@/lib/rankings/public-cohort'
 
 export const runtime = 'nodejs' // requires Node.js for getSupabaseAdmin()
 
@@ -170,23 +171,23 @@ async function fetchExchangeData(
   // period: idle-window rows (no ROI and no PnL) are in neither query, as on
   // the exchange page this image belongs to.
   const [topResult, countResult] = await Promise.all([
-    publicCohort
-      .from('public_ranked_leaderboard')
-      .select(PUBLIC_RANKED_OG_COLUMNS)
-      .eq('source', exchange)
-      .eq('season_id', '90D')
-      .not('rank', 'is', null)
-      .eq('idle_window', false)
+    publicCountCohort(
+      publicCohort
+        .from('public_ranked_leaderboard')
+        .select(PUBLIC_RANKED_OG_COLUMNS)
+        .eq('source', exchange)
+        .eq('season_id', '90D')
+    )
       .order('rank', { ascending: true, nullsFirst: false })
       .order('arena_score', { ascending: false, nullsFirst: false })
       .limit(OG_TRADER_CARD_LIMIT),
-    publicCohort
-      .from('public_ranked_leaderboard')
-      .select('*', { count: 'exact', head: true })
-      .eq('source', exchange)
-      .eq('season_id', '90D')
-      .not('rank', 'is', null)
-      .eq('idle_window', false),
+    publicCountCohort(
+      publicCohort
+        .from('public_ranked_leaderboard')
+        .select('*', { count: 'exact', head: true })
+        .eq('source', exchange)
+        .eq('season_id', '90D')
+    ),
   ])
 
   if (topResult.error) {
@@ -447,20 +448,25 @@ export async function GET(request: NextRequest) {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      {/* #1310: a pill that grows with the number. The stored
+                          cross-exchange rank (#824, #1332) overflowed a fixed
+                          32px circle; same "#n" form as the trader image. */}
                       <div
                         style={{
-                          width: 32,
+                          minWidth: 32,
                           height: 32,
+                          padding: '0 8px',
                           borderRadius: 999,
                           background: isMedalRank ? `${rankColor}25` : 'rgba(255,255,255,0.06)',
                           border: `2px solid ${rankColor}`,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
+                          flexShrink: 0,
                         }}
                       >
                         <span style={{ fontSize: 14, fontWeight: 900, color: rankColor }}>
-                          {trader.rank}
+                          {`#${trader.rank}`}
                         </span>
                       </div>
                       {avatarSrc ? (

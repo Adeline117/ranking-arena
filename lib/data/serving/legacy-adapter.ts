@@ -183,6 +183,8 @@ export interface ServingProfileInput {
   avatarMirrorUrl: string | null
   source: string
   copierCount?: number | null
+  /** Arena follower count from the published ranking row. */
+  arenaFollowers?: number | null
   bio?: string | null
 }
 
@@ -195,6 +197,7 @@ export function servingToTraderProfile(input: ServingProfileInput): TraderProfil
     trader_key: input.exchangeTraderId,
     bio: input.bio ?? undefined,
     copiers: input.copierCount ?? undefined,
+    followers: input.arenaFollowers ?? undefined,
     avatar_url: input.avatarMirrorUrl ?? undefined,
     source: input.source,
     isRegistered: false,

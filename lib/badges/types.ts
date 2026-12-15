@@ -35,15 +35,3 @@ export const BADGE_DEFINITIONS: Record<BadgeId, Badge> = {
     category: 'rank',
   },
 }
-
-export function getBadgeDefinition(id: BadgeId): Badge {
-  return BADGE_DEFINITIONS[id]
-}
-
-export function getBadgesByCategory(category: Badge['category']): Badge[] {
-  return Object.values(BADGE_DEFINITIONS).filter(b => b.category === category)
-}
-
-export function getBadgesByRarity(rarity: Badge['rarity']): Badge[] {
-  return Object.values(BADGE_DEFINITIONS).filter(b => b.rarity === rarity)
-}

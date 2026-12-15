@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 
-import { markOutliers } from '../scoring-helpers'
+import { markOutliers } from '@/lib/rankings/publication/scoring-helpers'
 
 describe('markOutliers source-aware PnL envelope', () => {
   it('keeps reviewed DEX whale PnL while rejecting the same value elsewhere', () => {

@@ -13,6 +13,7 @@ import {
   mergeTokenRankingsWithProfiles,
   type TokenTraderRanking,
 } from '@/lib/rankings/token-traders'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 export const TOKEN_RANKING_PAGE_CONTRACT = 'token-ranking-page@1'
 export const POPULAR_TOKEN_PAGE_CONTRACT = 'popular-token-page@1'
@@ -21,7 +22,6 @@ export const POPULAR_TOKEN_PAGE_CONTRACT = 'popular-token-page@1'
 export const TOKEN_RANKING_SNAPSHOT_CACHE_VERSION = 'v5'
 export const TOKEN_RANKING_MAX_GENERATION = 9_007_199_254_740_000
 export const TOKEN_RANKING_MAX_OFFSET = 2_000_000
-export const TOKEN_RANKING_API_TIMEOUT_MS = 12_000
 
 const PERIOD_DAYS = {
   '7D': 7,
@@ -896,12 +896,14 @@ async function loadProfiles(
   const sources = [...new Set(publicRows.map((row) => row.source))]
 
   try {
-    const query = supabase
-      .from('public_ranked_leaderboard')
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .eq('season_id', period)
-      .in('source', sources)
-      .in('source_trader_id', traderIds)
+    const query = publicLookupRows(
+      supabase
+        .from('public_ranked_leaderboard')
+        .select(PUBLIC_PROFILE_COLUMNS)
+        .eq('season_id', period)
+        .in('source', sources)
+        .in('source_trader_id', traderIds)
+    )
     const result = await (options.signal
       ? bindAbortSignal(query, options.signal, 'token ranking profile enrichment')
       : query)

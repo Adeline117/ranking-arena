@@ -113,7 +113,6 @@ const getHotPosts = unstable_cache(
           author: (author?.handle as string) || 'user',
           author_handle: (author?.handle as string) || undefined,
           author_avatar_url: (author?.avatar_url as string) || null,
-          author_display_name: (author?.display_name as string) || null,
           time: timeStr,
           body: (post.content as string) || '',
           content: (post.content as string) || '',

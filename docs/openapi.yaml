@@ -1007,47 +1007,6 @@ paths:
                     type: string
                     enum: [/api/trader/authorize]
 
-  /exchange/oauth/authorize:
-    get:
-      tags: [Identity & Accounts]
-      summary: Retired exchange OAuth authorization endpoint
-      description: >
-        Fixed unauthenticated V1 retirement response. It performs no OAuth
-        redirect, token exchange, credential persistence, or queueing. OAuth
-        may return only after it shares the encrypted, read-only, atomic
-        bind/revoke lifecycle used by account connections.
-      deprecated: true
-      security: []
-      responses:
-        '410':
-          $ref: '#/components/responses/RetiredExchangeOAuth'
-
-  /exchange/oauth/callback:
-    post:
-      tags: [Identity & Accounts]
-      summary: Retired exchange OAuth callback endpoint
-      description: >
-        Fixed unauthenticated V1 retirement response. It does not parse an
-        OAuth callback, exchange a code, or persist credentials.
-      deprecated: true
-      security: []
-      responses:
-        '410':
-          $ref: '#/components/responses/RetiredExchangeOAuth'
-
-  /exchange/oauth/refresh:
-    post:
-      tags: [Identity & Accounts]
-      summary: Retired exchange OAuth token refresh endpoint
-      description: >
-        Fixed unauthenticated V1 retirement response. It performs no token
-        lookup, decryption, provider request, or persistence.
-      deprecated: true
-      security: []
-      responses:
-        '410':
-          $ref: '#/components/responses/RetiredExchangeOAuth'
-
   /portfolio:
     get:
       tags: [Identity & Accounts]
@@ -1647,35 +1606,6 @@ components:
                 enum: [false]
               error:
                 type: string
-              successor:
-                type: string
-                enum: [/api/trader/authorize]
-
-    RetiredExchangeOAuth:
-      description: Exchange OAuth is gone in V1; use /api/trader/authorize
-      headers:
-        Cache-Control:
-          description: Prevents storage of the retirement response.
-          schema:
-            type: string
-            example: private, no-store, max-age=0
-        Link:
-          description: Successor endpoint relation.
-          schema:
-            type: string
-            example: '</api/trader/authorize>; rel="successor-version"'
-      content:
-        application/json:
-          schema:
-            type: object
-            required: [success, error, successor]
-            properties:
-              success:
-                type: boolean
-                enum: [false]
-              error:
-                type: string
-                example: Exchange OAuth is unavailable in Arena V1. Use read-only API key binding.
               successor:
                 type: string
                 enum: [/api/trader/authorize]

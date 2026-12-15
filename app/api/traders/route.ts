@@ -26,10 +26,10 @@ import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
 import { computeAntiGamingFlags } from '@/lib/scoring/anti-gaming'
 import { getVerifiedTraderKeys, verifiedTraderKey } from '@/lib/data/verified-traders'
 import {
-  applyPublicCohortFilters,
   excludeIdleWindowRows,
   cachedRowsStillInPublicCohort,
   isInPublicCohort,
+  publicListCohort,
 } from '@/lib/rankings/public-cohort'
 import {
   FILTER_PARAM_BOUNDS,
@@ -586,7 +586,7 @@ async function fetchPublicRankedCohort(
   // reproduce its proof predicates here or read the wider raw rank table.
   // Shared public cohort predicate (score floor, ROI bound, 48h window) —
   // identical to the homepage SSR page and /api/rankings.
-  let query = applyPublicCohortFilters(
+  let query = publicListCohort(
     supabase
       .from('public_ranked_leaderboard')
       .select(PUBLIC_RANKED_LEADERBOARD_COLUMNS)
@@ -615,8 +615,7 @@ async function fetchPublicRankedCohort(
 
   // Category filter: map frontend category to source_type in DB
   if (categoryFilter && !exchangeFilter) {
-    const sourceType = categoryFilter === 'onchain' ? 'web3' : categoryFilter
-    query = query.eq('source_type', sourceType)
+    query = query.eq('source_type', toLeaderboardSourceType(categoryFilter) ?? categoryFilter)
   }
 
   // Cursor-based pagination keys on `rank`, which is a total order derived from
@@ -687,7 +686,7 @@ async function buildPublicTradersResponse(
   const totalCountIsExact = false
 
   const categorySourceType =
-    categoryFilter === 'onchain' ? 'web3' : categoryFilter === 'spot' ? 'spot' : 'futures'
+    (categoryFilter ? toLeaderboardSourceType(categoryFilter) : null) ?? 'futures'
 
   // Verified-data set (A1): traders with an active read-only API-key
   // authorization → ✓ Verified badge (vs scraped "Tracked"). Cached, O(1) lookup.

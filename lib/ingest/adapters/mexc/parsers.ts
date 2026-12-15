@@ -431,15 +431,6 @@ export function parseMexcPositionHistory(raw: unknown, _ctx: ParseCtx): ParsedHi
   return out
 }
 
-/**
- * 跟随者 (GET trader/followers/v2, verified 2026-06-11). nickname is a
- * partially-masked email — stored for dedupe/aggregates only, NEVER
- * rendered (spec §6 copier PII). No row timestamp → ts = ctx.scrapedAt.
- */
-export function parseMexcCopiers(raw: unknown, ctx: ParseCtx): ParsedHistoryRow[] {
-  return parseMexcCopiersV1(raw, ctx)
-}
-
 export function parseMexcHistory(
   raw: unknown,
   kind: HistoryKind,

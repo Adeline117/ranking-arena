@@ -236,6 +236,7 @@ export default function RankingSection({
         onDeleteFilter={handleDeleteFilter}
         hasActiveFilters={hasActiveFilters}
         isPro={isPro}
+        timeRange={activeTimeRange === 'COMPOSITE' ? '90D' : activeTimeRange}
       />
 
       <FilterStatusMessages
@@ -318,6 +319,7 @@ export default function RankingSection({
             timeRange={activeTimeRange}
             exchange={selectedExchange}
             category={category}
+            board={rankBoard}
             expanded={showIdle}
             onChange={handleShowIdle}
           />

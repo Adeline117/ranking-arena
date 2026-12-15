@@ -145,7 +145,8 @@ export const POST = withAuth(
       .eq('id', user.id)
       .maybeSingle()
 
-    const userHandle = userProfile?.handle || user.email?.split('@')[0] || 'user'
+    // No email fallback: this is written to the public `posts.author_handle`.
+    const userHandle = userProfile?.handle || user.id.slice(0, 8)
 
     // 创建新帖子作为转发
     const { data: newPost, error: insertError } = await supabase

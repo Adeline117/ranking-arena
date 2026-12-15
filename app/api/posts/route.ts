@@ -33,12 +33,12 @@ import {
   deleteServerCacheByPrefix,
   CacheTTL,
 } from '@/lib/utils/server-cache'
-import { del as cacheDel } from '@/lib/cache'
 import { fireAndForget, logger } from '@/lib/utils/logger'
 import { notifyPostMentions } from '@/lib/data/post-mentions'
 import { extractAndSyncHashtags } from '@/lib/data/hashtags'
 import { logRpcError } from '@/lib/data/serving/log-rpc-error'
 import { ARENA_BOT_PUBLICATION_CACHE_EPOCH } from '@/lib/data/arena-bot-publication-policy'
+import { isMuted } from '@/lib/moderation/ban-state'
 // sanitizeInput / sanitizeText are dynamically imported inside POST only —
 // keeps the sanitize-html parser out of the GET handler's module graph at
 // cold-start (the GET handler doesn't need it).
@@ -555,8 +555,7 @@ export const POST = withAuth(
         return badRequest('This group has been dissolved — no new posts')
       if (banRes.data) return forbidden('You are banned from this group')
       if (!memberRes.data) return forbidden('You must be a member to post in this group')
-      const mutedUntil = memberRes.data.muted_until as string | null
-      if (mutedUntil && new Date(mutedUntil) > new Date())
+      if (isMuted({ muted_until: memberRes.data.muted_until as string | null }))
         return forbidden('You are muted in this group')
     }
 
@@ -592,7 +591,6 @@ export const POST = withAuth(
 
     // 创建帖子后清除相关缓存
     deleteServerCacheByPrefix(POSTS_CACHE_PREFIX)
-    fireAndForget(cacheDel('hot_posts:top50'), 'delete-hot-posts-cache')
 
     return success({ post }, 201)
   },

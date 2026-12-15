@@ -101,8 +101,20 @@ describe('serving → legacy adapter', () => {
     expect(p.id).toBe('abc123')
     expect(p.display_name).toBe('Whale')
     expect(p.copiers).toBe(200)
+    expect(p.followers).toBeUndefined()
     expect(p.source).toBe('binance_futures')
     expect(p.isRegistered).toBe(false)
+  })
+
+  it('carries the published Arena follower count into TraderProfile.followers', () => {
+    const p = servingToTraderProfile({
+      exchangeTraderId: 'abc123',
+      nickname: 'Whale',
+      avatarMirrorUrl: null,
+      source: 'binance_futures',
+      arenaFollowers: 12,
+    })
+    expect(p.followers).toBe(12)
   })
 
   it('merges per-timeframe serving stats into TraderPerformance slots', () => {

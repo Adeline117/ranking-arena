@@ -5,10 +5,10 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  applyPublicCohortFilters,
   excludeIdleWindowRows,
-  PUBLIC_COHORT_MAX_COMPUTED_AGE_MS,
   PUBLIC_COHORT_MIN_ARENA_SCORE_EXCLUSIVE,
+  publicLookupRows,
+  publicListCohort,
 } from '@/lib/rankings/public-cohort'
 import type {
   UnifiedTrader,
@@ -44,12 +44,6 @@ import { applyRankBoardFilter, DEFAULT_RANK_BOARD, type RankBoard } from '@/lib/
 // ungenerated relation name isolated here rather than hand-editing generated
 // Supabase types during the rolling migration deployment.
 const PUBLIC_RANKED_LEADERBOARD = 'public_ranked_leaderboard' as const
-/**
- * Freshness window of the public cohort (= the sealed view's 48h serving
- * window). Kept as an alias for existing importers; the authority is
- * lib/rankings/public-cohort.ts.
- */
-export const PUBLIC_LEADERBOARD_FRESH_COMPUTED_AGE_MS = PUBLIC_COHORT_MAX_COMPUTED_AGE_MS
 
 /**
  * Ranking columns required to prove a search result belongs to the current
@@ -222,12 +216,8 @@ export async function getLeaderboard(
   // complete/non-estimated row eligibility before every caller predicate and
   // before the finite range below. Do not query leaderboard_ranks and filter a
   // page in application code.
-  //
-  // The view is not in generated Supabase types until the migration has run in
-  // each environment. This local relation cast is the rolling-deploy bridge;
-  // do not hand-edit lib/supabase/database.types.ts.
   let query = supabase
-    .from(PUBLIC_RANKED_LEADERBOARD as never)
+    .from(PUBLIC_RANKED_LEADERBOARD)
     .select(
       `${LR.source_trader_id}, ${LR.handle}, ${LR.source}, source_type, ${LR.roi}, ${LR.pnl}, win_rate, max_drawdown,
        trades_count, followers, copiers, ${LR.arena_score}, ${LR.avatar_url}, ${LR.rank}, rank_change, is_new, computed_at,
@@ -249,8 +239,9 @@ export async function getLeaderboard(
     query = query.eq(LR.source, platform)
   }
 
-  // One cohort for every public reader (score floor, ROI bound, 48h window).
-  query = applyPublicCohortFilters(query)
+  // One cohort for every public reader (ranked rows; score floor, ROI bound,
+  // 48h window).
+  query = publicListCohort(query)
   // Lists hide idle-window rows by default (see excludeIdleWindowRows).
   query = excludeIdleWindowRows(query)
   // A caller may narrow further, but never widen past the shared floor.
@@ -879,12 +870,14 @@ export async function nominatePublicCohortByName(
   if (text.length < 2) return []
   const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
   try {
-    let query = supabase
-      .from(PUBLIC_RANKED_LEADERBOARD as never)
-      .select('source,source_trader_id,handle,avatar_url')
-      .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
-      .not(LR.rank, 'is', null)
-      .ilike('handle', pattern)
+    // LOOKUP by name: site search must find a trader on either rank board;
+    // the rows are identities, the rank order below only picks candidates.
+    let query = publicLookupRows(
+      supabase
+        .from(PUBLIC_RANKED_LEADERBOARD)
+        .select('source,source_trader_id,handle,avatar_url')
+        .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
+    ).ilike('handle', pattern)
     if (params.platform) query = query.eq(LR.source, params.platform)
     const { data, error } = (await query
       .order(LR.rank, { ascending: true })
@@ -950,13 +943,14 @@ export async function materializePublicSearchTraders(
     try {
       const sources = [...new Set(publicCandidates.map((candidate) => candidate.platform))]
       const traderKeys = [...new Set(publicCandidates.map((candidate) => candidate.traderKey))]
-      const { data, error } = await supabase
-        .from(PUBLIC_RANKED_LEADERBOARD as never)
-        .select(PUBLIC_SEARCH_RANKING_COLUMNS)
-        .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
-        .in(LR.source, sources)
-        .in(LR.source_trader_id, traderKeys)
-        .not(LR.rank, 'is', null)
+      const { data, error } = await publicLookupRows(
+        supabase
+          .from(PUBLIC_RANKED_LEADERBOARD)
+          .select(PUBLIC_SEARCH_RANKING_COLUMNS)
+          .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
+          .in(LR.source, sources)
+          .in(LR.source_trader_id, traderKeys)
+      )
 
       if (error) {
         logger.warn('[search] public cohort lookup failed', { error: error.message })
@@ -1438,12 +1432,13 @@ export async function resolveTrader(
   // neither branch may use a raw leaderboard row or raw arena score as a
   // tie-breaker.
   {
-    let publicRankQuery = supabase
-      .from(PUBLIC_RANKED_LEADERBOARD as never)
-      .select(PUBLIC_PROFILE_RANKING_COLUMNS)
-      .or(`${LR.source_trader_id}.eq.${sanitizedForFilter},${LR.handle}.eq.${sanitizedForFilter}`)
-      .in(LR.season_id, PUBLIC_PROFILE_RANKING_PERIODS)
-      .not(LR.rank, 'is', null)
+    let publicRankQuery = publicLookupRows(
+      supabase
+        .from(PUBLIC_RANKED_LEADERBOARD)
+        .select(PUBLIC_PROFILE_RANKING_COLUMNS)
+        .or(`${LR.source_trader_id}.eq.${sanitizedForFilter},${LR.handle}.eq.${sanitizedForFilter}`)
+        .in(LR.season_id, PUBLIC_PROFILE_RANKING_PERIODS)
+    )
 
     let profileQuery = supabase
       .from('trader_profiles_v2')

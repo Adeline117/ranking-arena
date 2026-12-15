@@ -4,12 +4,19 @@ import dynamic from 'next/dynamic'
 import { tokens } from '@/lib/design-tokens'
 import { Box } from '../base'
 import type { FilterConfig, SavedFilter } from '../premium/AdvancedFilter'
+import type { LeaderboardTimeRange } from '@/lib/data/visible-leaderboard-sources'
 
 const MobileFilterSheet = dynamic(() => import('../ranking/MobileFilterSheet'), { ssr: false })
 const AdvancedFilter = dynamic(() => import('../premium/AdvancedFilter'), {
   ssr: false,
   loading: () => (
-    <Box style={{ padding: tokens.spacing[3], background: 'var(--color-bg-secondary)', borderRadius: tokens.radius.md }}>
+    <Box
+      style={{
+        padding: tokens.spacing[3],
+        background: 'var(--color-bg-secondary)',
+        borderRadius: tokens.radius.md,
+      }}
+    >
       <Box className="skeleton" style={{ height: 40, borderRadius: tokens.radius.sm }} />
     </Box>
   ),
@@ -27,6 +34,8 @@ interface AdvancedFilterPanelProps {
   onDeleteFilter: (filterId: string) => Promise<void>
   hasActiveFilters: boolean
   isPro: boolean
+  /** The ranking's timeframe; decides which sources the exchange filter offers. */
+  timeRange?: LeaderboardTimeRange
 }
 
 export default function AdvancedFilterPanel({
@@ -41,6 +50,7 @@ export default function AdvancedFilterPanel({
   onDeleteFilter,
   hasActiveFilters,
   isPro,
+  timeRange,
 }: AdvancedFilterPanelProps) {
   return (
     <>
@@ -64,6 +74,7 @@ export default function AdvancedFilterPanel({
                 onLoadFilter={onLoadFilter}
                 onDeleteFilter={onDeleteFilter}
                 isPro={isPro}
+                timeRange={timeRange}
               />
             </Box>
           )}

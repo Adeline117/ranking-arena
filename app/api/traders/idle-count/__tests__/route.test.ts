@@ -128,6 +128,17 @@ describe('GET /api/traders/idle-count', () => {
     expect(q.eq).toHaveBeenCalledWith('idle_window', true)
     // The same cohort predicate as the list (score floor, ROI bound, freshness).
     expect(q.gt).toHaveBeenCalledWith('arena_score', 0)
+    // ...of ranked rows, on the list's rank board (default: the dollar board).
+    expect(q.not).toHaveBeenCalledWith('rank', 'is', null)
+    expect(q.or).toHaveBeenCalledWith('rank_board.is.null,rank_board.eq.usd')
+  })
+
+  it('counts the USDx board when the list is the USDx board (R-02)', async () => {
+    const { response, q } = await call('?board=usdx')
+    expect(response.status).toBe(200)
+    expect(q.eq).toHaveBeenCalledWith('rank_board', 'usdx')
+    expect(q.or).not.toHaveBeenCalledWith('rank_board.is.null,rank_board.eq.usd')
+    expect((await call('?board=eur')).response.status).toBe(400)
   })
 
   it('scopes to the exchange, or else to the category (onchain is stored as web3)', async () => {

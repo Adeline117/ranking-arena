@@ -23,6 +23,7 @@ import {
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
 import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,8 +51,6 @@ type FollowItem = {
   avatar_url?: string
   bio?: string
   roi?: number | null
-  roi_7d?: number | null
-  roi_30d?: number | null
   pnl?: number | null
   win_rate?: number | null
   followers?: number | null
@@ -437,13 +436,13 @@ async function materializeFollowingItems(
     let publicCohort = buildFollowingPublicRankingCohort([], false)
     try {
       const rows = await fetchRowsInChunks(traderIds, 'public_ranked_leaderboard', async (chunk) =>
-        supabase
-          .from('public_ranked_leaderboard')
-          .select(PUBLIC_FOLLOWING_RANKING_COLUMNS)
-          .in('source_trader_id', chunk)
-          .eq('season_id', FOLLOWING_RANKING_PERIOD)
-          .not('rank', 'is', null)
-          .abortSignal(AbortSignal.timeout(QUERY_TIMEOUT_MS))
+        publicLookupRows(
+          supabase
+            .from('public_ranked_leaderboard')
+            .select(PUBLIC_FOLLOWING_RANKING_COLUMNS)
+            .in('source_trader_id', chunk)
+            .eq('season_id', FOLLOWING_RANKING_PERIOD)
+        ).abortSignal(AbortSignal.timeout(QUERY_TIMEOUT_MS))
       )
       publicCohort = buildFollowingPublicRankingCohort(rows)
     } catch (error) {
@@ -516,8 +515,6 @@ async function materializeFollowingItems(
         avatar_url: data?.avatar_url,
         rank: data?.rank ?? null,
         roi: data?.roi ?? null,
-        roi_7d: null,
-        roi_30d: null,
         pnl: data?.pnl ?? null,
         win_rate: data?.win_rate ?? null,
         followers: data?.followers ?? null,

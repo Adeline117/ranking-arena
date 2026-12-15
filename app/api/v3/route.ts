@@ -39,6 +39,8 @@ import {
   isPublicRankingSourceAllowed,
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
+import { publicListCohort } from '@/lib/rankings/public-cohort'
+import { applyRankBoardFilter, DEFAULT_RANK_BOARD, RANK_BOARDS } from '@/lib/rankings/rank-board'
 
 export const runtime = 'edge'
 export const dynamic = 'force-dynamic'
@@ -265,6 +267,8 @@ const v3SearchSchema = z.object({
     .max(200),
   limit: z.coerce.number().int().min(1).max(100).catch(20),
   platform: z.string().max(50).optional(),
+  /** Rank board to search (default: the dollar board; `usdx` is its own board). */
+  board: z.enum(RANK_BOARDS).catch(DEFAULT_RANK_BOARD),
 })
 
 const v3HistorySchema = z.object({
@@ -423,7 +427,7 @@ async function handleSearch(params: URLSearchParams) {
   }
 
   const supabase = getSupabaseAdmin() as SupabaseClient
-  const { q, limit, platform } = parsed.data
+  const { q, limit, platform, board } = parsed.data
   if (platform && !isPublicRankingSourceAllowed(platform)) {
     return {
       data: [],
@@ -447,12 +451,17 @@ async function handleSearch(params: URLSearchParams) {
     // Search identity and ranking fields in the same sealed 90D cohort. Do
     // not route through the legacy fuzzy RPC: it joins the retained raw cohort
     // and can return a rank/score outside the published population.
-    let query = supabase
-      .from(PUBLIC_RANKED_LEADERBOARD)
-      .select(PUBLIC_V3_SEARCH_COLUMNS)
-      .eq('season_id', V3_PUBLIC_SEARCH_PERIOD)
-      .not('rank', 'is', null)
-      .or(`handle.ilike.%${searchPattern}%,source_trader_id.ilike.%${searchPattern}%`)
+    // LIST reader on ONE rank board: the candidates are ordered by
+    // arena_score, and scores of different boards are not comparable.
+    const listCohort = publicListCohort(
+      supabase
+        .from(PUBLIC_RANKED_LEADERBOARD)
+        .select(PUBLIC_V3_SEARCH_COLUMNS)
+        .eq('season_id', V3_PUBLIC_SEARCH_PERIOD)
+    )
+    let query = applyRankBoardFilter(listCohort, board).or(
+      `handle.ilike.%${searchPattern}%,source_trader_id.ilike.%${searchPattern}%`
+    )
 
     if (platform) query = query.eq('source', platform)
 

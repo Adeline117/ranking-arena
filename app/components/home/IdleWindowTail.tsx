@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
+import { DEFAULT_RANK_BOARD, type RankBoard } from '@/lib/rankings/rank-board'
 
 const NUMBER_LOCALE: Record<string, string> = { en: 'en-US', zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR' }
 
@@ -12,6 +13,8 @@ interface IdleWindowTailProps {
   exchange?: string | null
   /** 'all' or a category tab; ignored for a single-exchange board. */
   category?: string | null
+  /** The rank board the list shows (#728); the tail counts the same board. */
+  board?: RankBoard
   /** Whether the idle-window tail is currently listed. */
   expanded: boolean
   onChange: (expanded: boolean) => void
@@ -21,15 +24,19 @@ interface IdleWindowTailProps {
 function useIdleWindowCount(
   timeRange: string,
   exchange: string | null | undefined,
-  category: string | null | undefined
+  category: string | null | undefined,
+  board: RankBoard
 ): number | null {
   const [count, setCount] = useState<number | null>(null)
   useEffect(() => {
     const controller = new AbortController()
     setCount(null)
-    const params = new URLSearchParams({ timeRange })
+    const params = new URLSearchParams({ timeRange, board })
     if (exchange) params.set('exchange', exchange)
-    else if (category && category !== 'all') params.set('category', category)
+    // The homepage calls the on-chain tab 'web3'; the API names it 'onchain'
+    // (as the list request does). Sent as-is it was a 400 on every visit (#1207).
+    else if (category && category !== 'all')
+      params.set('category', category === 'web3' ? 'onchain' : category)
     fetch(`/api/traders/idle-count?${params.toString()}`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((body: unknown) => {
@@ -40,7 +47,7 @@ function useIdleWindowCount(
         // Aborted or failed: the count stays unknown and the note stays hidden.
       })
     return () => controller.abort()
-  }, [timeRange, exchange, category])
+  }, [timeRange, exchange, category, board])
   return count
 }
 
@@ -54,11 +61,12 @@ export default function IdleWindowTail({
   timeRange,
   exchange,
   category,
+  board = DEFAULT_RANK_BOARD,
   expanded,
   onChange,
 }: IdleWindowTailProps) {
   const { t, language } = useLanguage()
-  const count = useIdleWindowCount(timeRange, exchange, category)
+  const count = useIdleWindowCount(timeRange, exchange, category, board)
   if (!expanded && (count === null || count === 0)) return null
 
   return (
