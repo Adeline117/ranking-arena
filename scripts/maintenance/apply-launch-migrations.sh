@@ -1143,11 +1143,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # preflight pins the 20261214024656 body (3194ff9b). None of the earlier
 # bodies may be replayed after it. No table, index, trigger or caller changes.
 # 20261214205040 releases bitget_bots_futures and bitget_bots_spot into the
-# public ranking for 7D and 30D only (#1137, #719 step 4c). It rewrites, in
-# place, the source-level bot exclusion out of seven functions (score rows,
-# score bundle segment, expected set, count-gate pending reader, weekly /
-# first-screen / exchange readers), reading each function's current
-# definition and refusing if the exclusion is not the reviewed text, and
+# public ranking for 7D and 30D only (#1137, #719 step 4c). It restates seven
+# functions (score rows, score bundle segment, expected set, count-gate
+# pending reader, weekly / first-screen / exchange readers) without their
+# source-level bot exclusion; its preflight pins the sha256 of each body it
+# replaces, so it must be regenerated if any of the seven is redefined
+# first. It
 # replaces the leaderboard_ranks guard by one that still refuses the two
 # sources in every season except 7D and 30D. It writes no arena.sources row.
 # Apply it only AFTER the website and scoring-worker release that contains
