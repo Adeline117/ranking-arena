@@ -291,7 +291,7 @@ describe('verifyAdmin', () => {
     ).resolves.toBeNull()
   })
 
-  test('admits an admin whose temporary ban has expired (#955 D-09)', async () => {
+  test('rejects an admin whose temporary ban expired but banned_at is not yet cleared (#955 D-09)', async () => {
     const mockSupabase = {
       auth: {
         getUser: jest.fn().mockResolvedValue({
@@ -316,7 +316,7 @@ describe('verifyAdmin', () => {
 
     await expect(
       verifyAdmin(mockSupabase as unknown as SupabaseClient<Database>, 'Bearer validtoken')
-    ).resolves.not.toBeNull()
+    ).resolves.toBeNull()
     expect(mockSupabase.select).toHaveBeenCalledWith(
       'role, banned_at, is_banned, ban_expires_at, deleted_at'
     )

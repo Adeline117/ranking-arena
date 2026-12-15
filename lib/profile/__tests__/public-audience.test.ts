@@ -50,7 +50,7 @@ describe('public profile audience', () => {
     expect(isPublicProfileActive(profile(overrides), NOW)).toBe(false)
   })
 
-  it('allows an expired temporary ban even before banned_at is cleared (#955 D-09)', () => {
+  it('allows an expired legacy flag ban but not a set banned_at before the worker clears it (#955 D-09)', () => {
     expect(
       isPublicProfileActive(
         profile({ is_banned: true, ban_expires_at: '2026-07-15T00:00:00.000Z' }),
@@ -65,7 +65,7 @@ describe('public profile audience', () => {
         }),
         NOW
       )
-    ).toBe(true)
+    ).toBe(false)
   })
 
   it('denies an unexpired temporary ban set through banned_at', () => {

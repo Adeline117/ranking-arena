@@ -71,7 +71,7 @@ describe('admin ban / unban keep the auth-level ban in sync', () => {
     profileRow = {
       id: 'user-1',
       handle: 'spammer',
-      banned_at: '2020-01-01T00:00:00.000Z',
+      banned_at: null,
       is_banned: false,
       ban_expires_at: '2020-01-08T00:00:00.000Z',
     }
@@ -82,6 +82,21 @@ describe('admin ban / unban keep the auth-level ban in sync', () => {
     expect(mockProfileUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ banned_by: 'admin-1', ban_expires_at: null })
     )
+  })
+
+  it('ban refuses a user whose temporary ban expired but is not yet cleared by the worker', async () => {
+    profileRow = {
+      id: 'user-1',
+      handle: 'spammer',
+      banned_at: '2020-01-01T00:00:00.000Z',
+      is_banned: false,
+      ban_expires_at: '2020-01-08T00:00:00.000Z',
+    }
+
+    const response = await call(ban)
+
+    expect(response.status).toBe(400)
+    expect(mockProfileUpdate).not.toHaveBeenCalled()
   })
 
   it('ban refuses a user under an active temporary ban', async () => {

@@ -125,7 +125,8 @@ export async function POST(req: NextRequest) {
               banned_at: new Date().toISOString(),
               banned_reason: reason || null,
               banned_by: admin.id,
-              // Permanent: clear any expiry left by an earlier temporary ban.
+              // Permanent: clear any expiry left by an earlier temporary ban, or
+              // the worker's expiry job would lift this ban.
               ban_expires_at: null,
             })
             .eq('id', targetId)

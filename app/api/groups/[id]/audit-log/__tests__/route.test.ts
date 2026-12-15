@@ -230,7 +230,7 @@ describe('group audit-log read boundary', () => {
     expect(auditQuery.limit).toHaveBeenCalledTimes(1)
   })
 
-  it('allows an expired temporary ban that still carries banned_at (#955 D-09)', async () => {
+  it('denies an expired temporary ban until the worker clears banned_at (#955 D-09)', async () => {
     profileQuery.maybeSingle.mockResolvedValue({
       data: activeProfile({
         banned_at: '2020-01-01T00:00:00.000Z',
@@ -239,7 +239,7 @@ describe('group audit-log read boundary', () => {
       error: null,
     })
 
-    expect((await GET(request() as never)).status).toBe(200)
+    expect((await GET(request() as never)).status).toBe(403)
   })
 
   it('rejects ordinary members and cross-group membership', async () => {

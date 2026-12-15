@@ -40,7 +40,7 @@ describe('sitemap public audience boundary', () => {
   it.each([
     [{ deleted_at: '2026-07-16T00:00:00.000Z' }, false],
     [{ banned_at: '2026-07-16T00:00:00.000Z' }, false],
-    [{ banned_at: '2026-07-09T00:00:00.000Z', ban_expires_at: '2026-07-15T00:00:00.000Z' }, true],
+    [{ banned_at: '2026-07-09T00:00:00.000Z', ban_expires_at: '2026-07-15T00:00:00.000Z' }, false],
     [{ banned_at: '2026-07-15T00:00:00.000Z', ban_expires_at: '2026-07-22T00:00:00.000Z' }, false],
     [{ is_banned: true, ban_expires_at: null }, false],
     [{ is_banned: true, ban_expires_at: '2026-07-17T00:00:00.000Z' }, false],

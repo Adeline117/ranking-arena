@@ -6,7 +6,6 @@ import { socialFeatureGuard } from '@/lib/features'
 import { parseLimit } from '@/lib/utils/safe-parse'
 import { escapeLikePattern } from '@/lib/sanitize'
 import { isPublicProfileActive } from '@/lib/profile/public-audience'
-import { notBannedOrFilter } from '@/lib/moderation/ban-state'
 
 const logger = createLogger('api:users-search')
 
@@ -46,9 +45,7 @@ export async function GET(request: NextRequest) {
       .ilike('handle', `%${escapedQ}%`)
       .neq('id', user.id)
       .is('deleted_at', null)
-      // An expired temporary ban still carries banned_at until the worker
-      // clears it; isPublicProfileActive below makes the final call.
-      .or(notBannedOrFilter(new Date(now).toISOString()))
+      .is('banned_at', null)
       .limit(candidateLimit)
 
     if (userCandidatesError) {

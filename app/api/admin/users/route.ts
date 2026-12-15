@@ -8,7 +8,6 @@ import { successWithPagination } from '@/lib/api/response'
 import { ApiError } from '@/lib/api/errors'
 import { createLogger } from '@/lib/utils/logger'
 import { parsePage, parseLimit } from '@/lib/utils/safe-parse'
-import { activeBanExpiryOrFilter, notBannedOrFilter } from '@/lib/moderation/ban-state'
 
 const logger = createLogger('admin-users')
 
@@ -76,13 +75,12 @@ export const GET = withAdminAuth(
     }
 
     // Apply status filter
-    // Status filter by timestamps: an expired temporary ban counts as active
-    // even before the worker clears banned_at (#955 D-09).
-    const nowIso = new Date().toISOString()
+    // Status filter: a set banned_at is a ban until the worker's expiry job
+    // clears it, matching isBanned and the SQL checks (#955 D-09).
     if (filter === 'banned') {
-      query = query.not('banned_at', 'is', null).or(activeBanExpiryOrFilter(nowIso))
+      query = query.not('banned_at', 'is', null)
     } else if (filter === 'active') {
-      query = query.or(notBannedOrFilter(nowIso))
+      query = query.is('banned_at', null)
     }
 
     // Apply pagination and ordering

@@ -77,8 +77,8 @@ export const MAINTENANCE_SCHEDULES = [
   },
   // The only scheduled writer that clears expired temporary bans and group
   // mutes: /api/cron/expire-mutes is unscheduled under V1 (#955 D-09).
-  // TypeScript readers already decide by timestamp; hourly keeps the
-  // SQL-side checks (which read `banned_at IS NULL`) at most an hour behind.
+  // It alone lifts an expired ban (isBanned and SQL both read banned_at), so
+  // a 7-day temporary ban ends at most about an hour after ban_expires_at.
   // A run with nothing expired is two small reads. Local-only like flash
   // news: an SG build without this job would reject an SG copy as unknown.
   {

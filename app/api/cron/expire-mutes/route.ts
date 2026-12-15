@@ -5,8 +5,8 @@
  * Clears expired group mutes and expired temporary bans. Nothing schedules
  * this route under V1 (`vercel.json` has no crons); the scheduled caller of
  * the same logic is the ingest worker's `maint:moderation-expiry` job (#955
- * D-09). Readers decide by timestamp (`isBanned` / `isMuted`), so this only
- * tidies stored state. The route stays as a manual entry point.
+ * D-09). Clearing `banned_at` is what lifts a ban, in TypeScript (`isBanned`)
+ * and SQL alike. The route stays as a manual entry point.
  */
 
 import { NextRequest } from 'next/server'

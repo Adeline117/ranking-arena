@@ -2,9 +2,9 @@
  * Moderation expiry (#955 D-09): clear expired temporary bans and group mutes.
  * The logic lives in lib/moderation/expire-moderation.ts and is shared with
  * the (unscheduled) /api/cron/expire-mutes route; `vercel.json` has no crons
- * under V1, so this job is the only scheduled writer. TypeScript readers
- * already decide by timestamp (`isBanned` / `isMuted`); clearing the stored
- * row is what lifts the ban for the SQL-side checks (`banned_at IS NULL`).
+ * under V1, so this job is the only scheduled writer and the single authority
+ * that lifts an expired ban: `isBanned` and the SQL-side checks both treat a
+ * set `banned_at` as banned until this job clears it.
  * This processor only supplies the worker-side client and reports failures to
  * the daily digest.
  *

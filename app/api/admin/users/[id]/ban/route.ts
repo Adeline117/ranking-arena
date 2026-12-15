@@ -41,7 +41,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         throw ApiError.notFound('User not found')
       }
 
-      // An expired temporary ban is not a ban: allow a fresh one over it.
+      // A set banned_at is a ban (expired or not) until the worker's expiry
+      // job clears it; the legacy is_banned flag counts while unexpired.
       if (isBanned(targetUser)) {
         throw ApiError.validation('User is already banned')
       }
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           banned_reason: reason || null,
           banned_by: admin.id,
           // Permanent: drop any expiry left by an earlier temporary ban, or
-          // isBanned would treat this ban as already over.
+          // the worker's expiry job would lift this ban.
           ban_expires_at: null,
         })
         .eq('id', userId)

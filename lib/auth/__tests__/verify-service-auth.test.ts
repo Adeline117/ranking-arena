@@ -279,7 +279,7 @@ describe('verifyAdminAuth', () => {
     })
   })
 
-  test('authorizes an admin whose temporary ban has expired (#955 D-09)', async () => {
+  test('rejects an admin whose temporary ban expired but banned_at is not yet cleared (#955 D-09)', async () => {
     mockGetUser.mockResolvedValueOnce({
       data: { user: { id: 'user-1', email: 'admin@example.com' } },
       error: null,
@@ -297,7 +297,7 @@ describe('verifyAdminAuth', () => {
 
     await expect(
       verifyAdminAuthResult(makeRequest({ authorization: 'Bearer valid-admin-jwt-token' }))
-    ).resolves.toEqual({ status: 'authorized' })
+    ).resolves.toEqual({ status: 'invalid' })
   })
 
   test('passes a request abort signal to the admin profile query', async () => {

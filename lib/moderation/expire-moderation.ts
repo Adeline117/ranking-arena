@@ -1,11 +1,11 @@
 /**
  * Clear expired temporary bans and group mutes (#955 D-09).
  *
- * Readers already decide by timestamp (`isBanned` / `isMuted` in
- * ./ban-state.ts), so an expired ban stops applying in TypeScript as soon as
- * `ban_expires_at` passes. This job makes the stored rows match, which is
- * what lifts the ban on the SQL side: RLS policies and RPCs still require
- * `banned_at IS NULL`. The ingest worker's `maint:moderation-expiry` job is the
+ * This job is the single authority that lifts an expired ban: `isBanned`
+ * (./ban-state.ts) and the SQL-side checks (RLS policies, RPCs) both treat a
+ * set `banned_at` as banned until it is cleared here, so TypeScript and SQL
+ * never disagree about whether an account is active. Group mutes are read by
+ * timestamp (`isMuted`) and only tidied here. The ingest worker's `maint:moderation-expiry` job is the
  * scheduled caller; the unscheduled /api/cron/expire-mutes route calls the
  * same function. No `server-only` imports — the Supabase client and logger
  * are injected so both runtimes (and unit tests) supply their own.
