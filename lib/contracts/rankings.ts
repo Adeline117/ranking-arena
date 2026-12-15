@@ -43,9 +43,20 @@ export interface PublicRankingsTrader {
   rank_change: number | null
   is_new: boolean
   quality_flags: { is_suspicious: boolean; suspicion_reasons: string[]; data_completeness: number }
+  /** The source's board watermark: the same for every row of a source and window. */
   updated_at: string | null
   is_stale: boolean
   computed_at: string | null
+  /**
+   * This row's own data time (#1199): the oldest observation its published
+   * values rest on. Earlier than updated_at on a derived board or where a
+   * metric comes from a profile capture; null on rows written before the
+   * scoring worker recorded it.
+   * On the composite board (window=composite) a row is the 90D row and this is
+   * the 90D row's time; the 30D and 7D scores folded into the composite score
+   * can rest on other times.
+   */
+  data_as_of: string | null
   profitability_score: number | null
   risk_control_score: number | null
   execution_score: number | null
