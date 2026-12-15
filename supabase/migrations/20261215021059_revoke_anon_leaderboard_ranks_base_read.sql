@@ -7,9 +7,9 @@
 -- row set plus score_factors (data-quality flags) and rank_publication_id.
 --
 -- This migration:
---   * revokes SELECT and MAINTAIN on public.leaderboard_ranks (and SELECT on
---     each partition, which 20261111140053 already keeps owner-only) from
---     PUBLIC, anon and authenticated;
+--   * revokes SELECT and MAINTAIN on public.leaderboard_ranks from PUBLIC,
+--     anon and authenticated (20261111140053 already keeps the partitions
+--     owner-only; the postcheck refuses if a browser role can read one);
 --   * revokes EXECUTE on the two SECURITY INVOKER readers that relied on that
 --     grant, public.get_distinct_sources(text) and
 --     public.get_leaderboard_latest_by_source(), from PUBLIC, anon and
@@ -102,33 +102,16 @@ $preflight$;
 
 REVOKE SELECT, MAINTAIN ON TABLE public.leaderboard_ranks FROM PUBLIC, anon, authenticated;
 
-DO $partition_acl$
-DECLARE
-  v_partition regclass;
-BEGIN
-  FOR v_partition IN
-    SELECT inheritance.inhrelid::pg_catalog.regclass
-    FROM pg_catalog.pg_inherits AS inheritance
-    WHERE inheritance.inhparent = 'public.leaderboard_ranks'::pg_catalog.regclass
-    ORDER BY inheritance.inhrelid
-  LOOP
-    EXECUTE pg_catalog.format(
-      'REVOKE SELECT, MAINTAIN ON TABLE %s FROM PUBLIC, anon, authenticated',
-      v_partition
-    );
-  END LOOP;
-END
-$partition_acl$;
-
 DO $function_acl$
 BEGIN
   IF pg_catalog.to_regprocedure('public.get_distinct_sources(text)') IS NOT NULL THEN
-    REVOKE EXECUTE ON FUNCTION public.get_distinct_sources(text) FROM PUBLIC, anon, authenticated;
+    -- ALL on a function is exactly EXECUTE.
+    REVOKE ALL ON FUNCTION public.get_distinct_sources(text) FROM PUBLIC, anon, authenticated;
   ELSE
     RAISE NOTICE '#1258: public.get_distinct_sources(text) does not exist; skipped';
   END IF;
   IF pg_catalog.to_regprocedure('public.get_leaderboard_latest_by_source()') IS NOT NULL THEN
-    REVOKE EXECUTE ON FUNCTION public.get_leaderboard_latest_by_source() FROM PUBLIC, anon, authenticated;
+    REVOKE ALL ON FUNCTION public.get_leaderboard_latest_by_source() FROM PUBLIC, anon, authenticated;
   ELSE
     RAISE NOTICE '#1258: public.get_leaderboard_latest_by_source() does not exist; skipped';
   END IF;

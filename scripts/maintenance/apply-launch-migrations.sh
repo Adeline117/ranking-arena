@@ -1188,7 +1188,7 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # refreshed every two hours at :25 by pg_cron). Signatures unchanged;
 # preflight pins both current bodies.
 # 20261215021059 closes the browser read of the base table (#1258): it
-# revokes SELECT/MAINTAIN on public.leaderboard_ranks (and its partitions)
+# revokes SELECT/MAINTAIN on public.leaderboard_ranks (partitions stay owner-only)
 # and EXECUTE on the dead invoker readers get_distinct_sources(text) and
 # get_leaderboard_latest_by_source() from PUBLIC, anon and authenticated.
 # public_ranked_leaderboard keeps serving anon (security_invoker = false,

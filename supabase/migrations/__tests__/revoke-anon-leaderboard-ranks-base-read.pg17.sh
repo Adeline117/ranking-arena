@@ -154,6 +154,14 @@ if psql_db -q -f "$MIGRATION" >/dev/null 2>&1; then
   exit 1
 fi
 psql_db -qc "DROP VIEW public.invoker_probe"
+
+# Postcheck: a browser-readable partition is refused, not silently left open.
+psql_db -qc "GRANT SELECT ON public.lr_30d TO anon"
+if psql_db -q -f "$MIGRATION" >/dev/null 2>&1; then
+  echo "migration must refuse while a partition is readable by anon" >&2
+  exit 1
+fi
+psql_db -qc "REVOKE SELECT ON public.lr_30d FROM anon"
 assert_equal "refused runs change nothing" "3|3|REFUSED|3|2|3" "$(access_matrix)"
 
 psql_db -q -f "$MIGRATION" >/dev/null
