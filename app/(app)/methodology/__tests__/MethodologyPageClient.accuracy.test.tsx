@@ -19,16 +19,16 @@ describe('methodology page: accuracy spot check (#954)', () => {
     dictionary = en as unknown as Record<string, string>
   })
 
-  it('reports the strict agreement rates and that the target was not reached', () => {
+  it('reports the strict agreement rates and how many sources reached the target', () => {
     render(<MethodologyPageClient />)
     const section = screen.getByTestId('methodology-accuracy')
 
-    expect(section).toHaveTextContent('Checked on 2026-12-05 (UTC)')
-    expect(section).toHaveTextContent('168 trader-and-period pairs sampled, 152 compared')
-    expect(section).toHaveTextContent('ROI 49%, PnL 47%')
-    expect(section).toHaveTextContent('No source reached our 98% target')
-    expect(section).toHaveTextContent('1.8–11.9 hours older')
-    expect(section).toHaveTextContent('ROI 95% and PnL 96% were not judged a mismatch')
+    expect(section).toHaveTextContent('Checked on 2026-12-15 (UTC)')
+    expect(section).toHaveTextContent('160 trader-and-period pairs sampled, 146 compared')
+    expect(section).toHaveTextContent('ROI 75%, PnL 62%')
+    expect(section).toHaveTextContent('Sources whose ROI and PnL both reached our 98% target: 3')
+    expect(section).toHaveTextContent('1.6–22.8 hours older')
+    expect(section).toHaveTextContent('ROI 97% and PnL 97% were not judged a mismatch')
   })
 
   it('lists checked, partly checked and unchecked sources separately', () => {
@@ -37,12 +37,11 @@ describe('methodology page: accuracy spot check (#954)', () => {
     const group = (key: string) =>
       section.querySelector(`[data-accuracy-group="${key}"]`) as HTMLElement
 
-    expect(group('methodologyAccuracyVerified')).toHaveTextContent('Fully checked (14)')
+    expect(group('methodologyAccuracyVerified')).toHaveTextContent('Fully checked (12)')
     expect(group('methodologyAccuracyVerified')).toHaveTextContent('Binance (Futures)')
     expect(group('methodologyAccuracyVerified')).not.toHaveTextContent('Bybit')
-    expect(group('methodologyAccuracyPartial')).toHaveTextContent(
-      'Partly checked (1): Bitget (Futures)'
-    )
+    expect(group('methodologyAccuracyPartial')).toHaveTextContent('Partly checked (3)')
+    expect(group('methodologyAccuracyPartial')).toHaveTextContent('Bitget (Futures)')
     expect(group('methodologyAccuracyUnverified')).toHaveTextContent('Could not be checked (8)')
     expect(group('methodologyAccuracyUnverified')).toHaveTextContent('Bybit')
     expect(group('methodologyAccuracyUnverified')).toHaveTextContent(
@@ -66,7 +65,7 @@ describe('methodology page: accuracy spot check (#954)', () => {
 
     expect(text).not.toMatch(/\{\w+\}/)
     expect(text).not.toMatch(/[a-z]+_(futures|spot|cfd|web3)/)
-    expect(text).toContain('完成核对的来源（14 个）')
+    expect(text).toContain('完成核对的来源（12 个）')
   })
 
   it('links the section from the table of contents', () => {
@@ -102,8 +101,8 @@ describe('accuracy spot check summary', () => {
   })
 
   it('rounds a rate to the nearest whole percent', () => {
-    expect(spotCheckPercent(74, 152)).toBe(49)
-    expect(spotCheckPercent(72, 152)).toBe(47)
+    expect(spotCheckPercent(109, 146)).toBe(75)
+    expect(spotCheckPercent(90, 146)).toBe(62)
     expect(spotCheckPercent(1, 0)).toBe(0)
   })
 })

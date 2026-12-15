@@ -6175,7 +6175,7 @@ const en = {
   methodologyAccuracyUnitNone: 'No unit errors found (no value was 100 times off).',
   methodologyAccuracyUnitSome: '{unitErrors} values were 100 times off (unit errors).',
   methodologyAccuracyList:
-    '{signTraders} traders had a sign opposite to the exchange’s; these were isolated cases, not a pattern.\nStrict agreement (within about 2%): ROI {roiMatch}%, PnL {pnlMatch}%. No source reached our {target}% target.\nThe main cause is timing: the sampled rows were {ageMin}–{ageMax} hours older than the exchange reading (median {ageMedian} hours).\nCounting differences inside the exchange’s own recent range, ROI {roiNotMismatch}% and PnL {pnlNotMismatch}% were not judged a mismatch.',
+    'Traders whose sign was opposite to the exchange’s and not explained by the exchange’s own recent range: {signTraders}.\nStrict agreement (within about 2%): ROI {roiMatch}%, PnL {pnlMatch}%. Sources whose ROI and PnL both reached our {target}% target: {atTarget}.\nThe main cause is timing: the sampled rows were {ageMin}–{ageMax} hours older than the exchange reading (median {ageMedian} hours).\nCounting differences inside the exchange’s own recent range, ROI {roiNotMismatch}% and PnL {pnlNotMismatch}% were not judged a mismatch.',
   methodologyAccuracyVerified: 'Fully checked ({count}): {list}',
   methodologyAccuracyPartial: 'Partly checked ({count}): {list}',
   methodologyAccuracyUnverified:

@@ -6109,7 +6109,7 @@ const ko = {
   methodologyAccuracyUnitNone: '단위 오류(100배 차이)는 발견되지 않았습니다.',
   methodologyAccuracyUnitSome: '{unitErrors}개 값이 100배 차이(단위 오류)를 보였습니다.',
   methodologyAccuracyList:
-    '부호가 거래소와 반대인 트레이더는 {signTraders}명으로, 개별 사례였습니다.\n엄격 일치(차이 약 2% 이내): ROI {roiMatch}%, 손익 {pnlMatch}%. 목표인 {target}%에 도달한 거래소는 없습니다.\n주된 원인은 시간 차이입니다. 표본 행은 거래소 조회 시점보다 {ageMin}~{ageMax}시간 오래된 것이었습니다(중앙값 {ageMedian}시간).\n거래소 자체의 최근 변동 범위 안의 차이를 포함하면 ROI {roiNotMismatch}%, 손익 {pnlNotMismatch}%는 불일치로 판정되지 않았습니다.',
+    '부호가 거래소와 반대이고 거래소 자체의 최근 변동으로도 설명되지 않은 트레이더: {signTraders}명.\n엄격 일치(차이 약 2% 이내): ROI {roiMatch}%, 손익 {pnlMatch}%. ROI와 손익이 모두 목표인 {target}%에 도달한 거래소: {atTarget}곳.\n주된 원인은 시간 차이입니다. 표본 행은 거래소 조회 시점보다 {ageMin}~{ageMax}시간 오래된 것이었습니다(중앙값 {ageMedian}시간).\n거래소 자체의 최근 변동 범위 안의 차이를 포함하면 ROI {roiNotMismatch}%, 손익 {pnlNotMismatch}%는 불일치로 판정되지 않았습니다.',
   methodologyAccuracyVerified: '대조를 마친 거래소({count}): {list}',
   methodologyAccuracyPartial: '일부만 대조({count}): {list}',
   methodologyAccuracyUnverified:

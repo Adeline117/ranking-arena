@@ -322,6 +322,7 @@ export default function MethodologyPageClient() {
                 ACCURACY_SPOT_CHECK.compared
               ),
               target: ACCURACY_SPOT_CHECK.targetPercent,
+              atTarget: ACCURACY_SPOT_CHECK.sourcesAtTarget,
               ageMin: ACCURACY_SPOT_CHECK.ageHours.min,
               ageMax: ACCURACY_SPOT_CHECK.ageHours.max,
               ageMedian: ACCURACY_SPOT_CHECK.ageHours.median,
