@@ -13,7 +13,6 @@ import {
   withRetry,
   RetryPresets,
   isTransientError,
-  getAllCircuitBreakerStats,
 } from '@/lib/utils/circuit-breaker'
 import { createLogger } from '@/lib/utils/logger'
 import { recordScrapeMetrics } from '@/lib/scraper/telemetry'
@@ -520,13 +519,6 @@ export async function logCronExecution(
  */
 export function getSupportedPlatforms(): string[] {
   return Object.keys(PLATFORM_SCRIPTS)
-}
-
-/**
- * 获取所有 Cron 熔断器状态
- */
-export function getCronCircuitBreakerStats() {
-  return getAllCircuitBreakerStats()
 }
 
 /**
