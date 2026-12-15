@@ -487,6 +487,38 @@ test('markdown keeps the two modes in separate tables', () => {
   assert.doesNotMatch(markdown, /合计/)
 })
 
+test('tables that hold rows of both modes name the mode on every row', () => {
+  const profile = summariseCombo('profilesrc', '30d', [
+    {
+      trader_key: 'p',
+      board_position: 1,
+      age_hours: 1,
+      fields: classifyTrader(
+        { roi: 10, pnl: 100, win_rate: 50 },
+        { roi: 14, pnl: 100, winRate: 50 }
+      ),
+    },
+    { trader_key: 'q', board_position: 2, unverified: { kind: 'blocked', reason: 'HTTP 403' } },
+  ])
+  const board = boardSummary()
+  board.unverified_reasons = { 'exchange board is not ranked over 30d': 3 }
+  const markdown = renderMarkdown([profile, board])
+  const rest = markdown.slice(markdown.indexOf('### 其余字段'))
+  assert.match(rest, /\| 来源 \| 周期 \| 模式 \| 胜率/)
+  assert.match(rest, /\| profilesrc \| 30d \| 逐人详情 \| 1 \/ 1 \/ 0 \/ 0 \|/)
+  assert.match(rest, /\| boardsrc \| 30d \| 整榜 \| 0 \/ 0 \/ 0 \/ 0 \|/)
+  assert.match(rest, /\| 来源 \| 周期 \| 模式 \| 交易员 \|/)
+  assert.match(rest, /\| profilesrc \| 30d \| 逐人详情 \| `p` \|/)
+  assert.match(rest, /\| boardsrc \| 30d \| 整榜 \| `b` \|/)
+  assert.match(rest, /\| 来源 \| 周期 \| 模式 \| 条数 \| 原因 \|/)
+  assert.match(rest, /\| profilesrc \| 30d \| 逐人详情 \| 1 \| HTTP 403 \|/)
+  assert.match(rest, /\| boardsrc \| 30d \| 整榜 \| 3 \| exchange board is not ranked over 30d \|/)
+  // Every data row of the three tables carries a mode.
+  for (const line of rest.split('\n')) {
+    if (/^\| (profilesrc|boardsrc) /.test(line)) assert.match(line, /\| (逐人详情|整榜) \|/, line)
+  }
+})
+
 test('a board that was not read whole says so, and its "only" columns read unknown', () => {
   const summary = summariseCombo('boardsrc', '7d', [], {
     mode: 'board',
@@ -516,5 +548,6 @@ test('a run with board-mode sources only has no empty profile table', () => {
 test('without a board-mode source the markdown is unchanged: no mode headings', () => {
   const markdown = renderMarkdown([summariseCombo('profilesrc', '30d', [])])
   assert.doesNotMatch(markdown, /逐人详情比对|整榜比对/)
+  assert.doesNotMatch(markdown, /模式/)
   assert.ok(markdown.startsWith('| 来源 | 周期 | 抽样 |'))
 })

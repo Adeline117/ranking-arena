@@ -844,6 +844,7 @@ const KIND_LABEL = {
   magnitude: '**数量级不同**',
   large_gap: '差距大',
 }
+const MODE_LABEL = { profile: '逐人详情', board: '整榜' }
 const FIELD_LABEL = { roi: '收益率', pnl: '盈亏', win_rate: '胜率', max_drawdown: '最大回撤' }
 
 const COMBO_HEADER =
@@ -927,24 +928,32 @@ export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
     lines.push('')
   }
   if (boardSummaries.length > 0) lines.push(...renderBoardSection(boardSummaries))
+  // With both modes in one run the three tables below hold rows of either,
+  // so every row names its mode. A profile-only run keeps its old columns.
+  const mixed = boardSummaries.length > 0
+  const modeHead = mixed ? ' 模式 |' : ''
+  const modeRule = mixed ? ' --- |' : ''
+  const modeCell = (s) => (mixed ? ` ${MODE_LABEL[s.mode] ?? MODE_LABEL.profile} |` : '')
   lines.push('### 其余字段（有则比）')
   lines.push('')
-  lines.push('| 来源 | 周期 | 胜率 已比对/一致/漂移/不一致 | 最大回撤 已比对/一致/漂移/不一致 |')
-  lines.push('| --- | --- | --- | --- |')
+  lines.push(
+    `| 来源 | 周期 |${modeHead} 胜率 已比对/一致/漂移/不一致 | 最大回撤 已比对/一致/漂移/不一致 |`
+  )
+  lines.push(`| --- | --- |${modeRule} --- | --- |`)
   for (const s of summaries) {
-    if (s.compared + s.missing === 0) continue
+    if (s.compared + s.missing + (s.timing_undetermined ?? 0) === 0) continue
     const cell = (f) => `${f.compared} / ${f.match} / ${f.drift} / ${f.mismatch}`
     lines.push(
-      `| ${s.platform} | ${s.window} | ${cell(s.fields.win_rate)} | ${cell(s.fields.max_drawdown)} |`
+      `| ${s.platform} | ${s.window} |${modeCell(s)} ${cell(s.fields.win_rate)} | ${cell(s.fields.max_drawdown)} |`
     )
   }
   lines.push('')
   lines.push('### 不一致与漂移明细（每个来源×周期最多列 ' + worstPerCombo + ' 条，不一致在前）')
   lines.push('')
   lines.push(
-    '| 来源 | 周期 | 交易员 | 榜位 | 字段 | 判定 | 我方 | 交易所 | 相对差 | 数据龄(小时) |'
+    `| 来源 | 周期 |${modeHead} 交易员 | 榜位 | 字段 | 判定 | 我方 | 交易所 | 相对差 | 数据龄(小时) |`
   )
-  lines.push('| --- | --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: |')
+  lines.push(`| --- | --- |${modeRule} --- | ---: | --- | --- | ---: | ---: | ---: | ---: |`)
   let listed = 0
   for (const s of summaries) {
     for (const w of s.worst.slice(0, worstPerCombo)) {
@@ -958,23 +967,23 @@ export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
               ? '漂移（交易所自身序列近期经过此值）'
               : '漂移'
       lines.push(
-        `| ${s.platform} | ${s.window} | \`${w.trader_key}\` | ${w.board_position} | ${FIELD_LABEL[w.field]} | ${verdict} | ${formatNumber(w.ours)} | ${formatNumber(w.exchange)} | ${(w.rel * 100).toFixed(1)}% | ${w.age_hours ?? '—'} |`
+        `| ${s.platform} | ${s.window} |${modeCell(s)} \`${w.trader_key}\` | ${w.board_position} | ${FIELD_LABEL[w.field]} | ${verdict} | ${formatNumber(w.ours)} | ${formatNumber(w.exchange)} | ${(w.rel * 100).toFixed(1)}% | ${w.age_hours ?? '—'} |`
       )
     }
   }
-  if (listed === 0) lines.push('| — | — | — | — | — | 无 | — | — | — | — |')
+  if (listed === 0) lines.push(`| — | — |${mixed ? ' — |' : ''} — | — | — | 无 | — | — | — | — |`)
   lines.push('')
   lines.push('### 未能核对')
   lines.push('')
-  lines.push('| 来源 | 周期 | 条数 | 原因 |')
-  lines.push('| --- | --- | ---: | --- |')
+  lines.push(`| 来源 | 周期 |${modeHead} 条数 | 原因 |`)
+  lines.push(`| --- | --- |${modeRule} ---: | --- |`)
   let unverified = 0
   for (const s of summaries) {
     for (const [reason, count] of Object.entries(s.unverified_reasons)) {
       unverified += 1
-      lines.push(`| ${s.platform} | ${s.window} | ${count} | ${reason} |`)
+      lines.push(`| ${s.platform} | ${s.window} |${modeCell(s)} ${count} | ${reason} |`)
     }
   }
-  if (unverified === 0) lines.push('| — | — | 0 | — |')
+  if (unverified === 0) lines.push(`| — | — |${mixed ? ' — |' : ''} 0 | — |`)
   return lines.join('\n')
 }
