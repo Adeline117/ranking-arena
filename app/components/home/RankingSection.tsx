@@ -318,6 +318,7 @@ export default function RankingSection({
             timeRange={activeTimeRange}
             exchange={selectedExchange}
             category={category}
+            board={rankBoard}
             expanded={showIdle}
             onChange={handleShowIdle}
           />
