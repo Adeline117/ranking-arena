@@ -403,7 +403,7 @@ export async function runTraderAlerts(
   const traderIds = [...new Set(alerts.map((alert) => alert.trader_id))]
   const { data: rankingRows, error: rankingError } = await publicLookupRows(
     supabase
-      .from(PUBLIC_RANKED_LEADERBOARD as never)
+      .from(PUBLIC_RANKED_LEADERBOARD)
       .select(PUBLIC_ALERT_RANKING_COLUMNS)
       .in('source_trader_id', traderIds)
       .eq('season_id', PUBLIC_ALERT_PERIOD)

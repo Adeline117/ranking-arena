@@ -39,7 +39,7 @@ export const GET = withCron(
     // ordered together.
     const cohort = publicListCohort(
       supabase
-        .from(PUBLIC_RANKED_LEADERBOARD as never)
+        .from(PUBLIC_RANKED_LEADERBOARD)
         .select(PUBLIC_TWITTER_RANKING_COLUMNS)
         .eq('season_id', PUBLIC_TWITTER_PERIOD)
     )

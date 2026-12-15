@@ -216,12 +216,8 @@ export async function getLeaderboard(
   // complete/non-estimated row eligibility before every caller predicate and
   // before the finite range below. Do not query leaderboard_ranks and filter a
   // page in application code.
-  //
-  // The view is not in generated Supabase types until the migration has run in
-  // each environment. This local relation cast is the rolling-deploy bridge;
-  // do not hand-edit lib/supabase/database.types.ts.
   let query = supabase
-    .from(PUBLIC_RANKED_LEADERBOARD as never)
+    .from(PUBLIC_RANKED_LEADERBOARD)
     .select(
       `${LR.source_trader_id}, ${LR.handle}, ${LR.source}, source_type, ${LR.roi}, ${LR.pnl}, win_rate, max_drawdown,
        trades_count, followers, copiers, ${LR.arena_score}, ${LR.avatar_url}, ${LR.rank}, rank_change, is_new, computed_at,
@@ -878,7 +874,7 @@ export async function nominatePublicCohortByName(
     // the rows are identities, the rank order below only picks candidates.
     let query = publicLookupRows(
       supabase
-        .from(PUBLIC_RANKED_LEADERBOARD as never)
+        .from(PUBLIC_RANKED_LEADERBOARD)
         .select('source,source_trader_id,handle,avatar_url')
         .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
     ).ilike('handle', pattern)
@@ -949,7 +945,7 @@ export async function materializePublicSearchTraders(
       const traderKeys = [...new Set(publicCandidates.map((candidate) => candidate.traderKey))]
       const { data, error } = await publicLookupRows(
         supabase
-          .from(PUBLIC_RANKED_LEADERBOARD as never)
+          .from(PUBLIC_RANKED_LEADERBOARD)
           .select(PUBLIC_SEARCH_RANKING_COLUMNS)
           .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
           .in(LR.source, sources)
@@ -1438,7 +1434,7 @@ export async function resolveTrader(
   {
     let publicRankQuery = publicLookupRows(
       supabase
-        .from(PUBLIC_RANKED_LEADERBOARD as never)
+        .from(PUBLIC_RANKED_LEADERBOARD)
         .select(PUBLIC_PROFILE_RANKING_COLUMNS)
         .or(`${LR.source_trader_id}.eq.${sanitizedForFilter},${LR.handle}.eq.${sanitizedForFilter}`)
         .in(LR.season_id, PUBLIC_PROFILE_RANKING_PERIODS)
