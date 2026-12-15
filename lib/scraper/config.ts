@@ -77,7 +77,10 @@ export interface PlatformConfig {
 // 默认配置
 // ============================================
 
-const DEFAULT_CEX_CONFIG: Omit<PlatformConfig, 'id' | 'name' | 'type' | 'enabled' | 'timeWindows' | 'priority'> = {
+const DEFAULT_CEX_CONFIG: Omit<
+  PlatformConfig,
+  'id' | 'name' | 'type' | 'enabled' | 'timeWindows' | 'priority'
+> = {
   scrape: {
     method: 'api',
     timeout: 30000,
@@ -109,7 +112,10 @@ const DEFAULT_CEX_CONFIG: Omit<PlatformConfig, 'id' | 'name' | 'type' | 'enabled
   },
 }
 
-const DEFAULT_DEX_CONFIG: Omit<PlatformConfig, 'id' | 'name' | 'type' | 'enabled' | 'timeWindows' | 'priority'> = {
+const DEFAULT_DEX_CONFIG: Omit<
+  PlatformConfig,
+  'id' | 'name' | 'type' | 'enabled' | 'timeWindows' | 'priority'
+> = {
   ...DEFAULT_CEX_CONFIG,
   scrape: {
     ...DEFAULT_CEX_CONFIG.scrape,
@@ -374,7 +380,7 @@ export function getPlatformConfig(platformId: string): PlatformConfig | undefine
  * 获取所有启用的平台
  */
 export function getEnabledPlatforms(): PlatformConfig[] {
-  return Object.values(PLATFORM_CONFIGS).filter(p => p.enabled)
+  return Object.values(PLATFORM_CONFIGS).filter((p) => p.enabled)
 }
 
 /**
@@ -388,21 +394,21 @@ export function getPlatformsByPriority(): PlatformConfig[] {
  * 获取 CEX 平台
  */
 export function getCexPlatforms(): PlatformConfig[] {
-  return getEnabledPlatforms().filter(p => p.type === 'cex')
+  return getEnabledPlatforms().filter((p) => p.type === 'cex')
 }
 
 /**
  * 获取 DEX 平台
  */
 export function getDexPlatforms(): PlatformConfig[] {
-  return getEnabledPlatforms().filter(p => p.type === 'dex')
+  return getEnabledPlatforms().filter((p) => p.type === 'dex')
 }
 
 /**
  * 获取需要代理的平台
  */
 export function getProxyRequiredPlatforms(): PlatformConfig[] {
-  return getEnabledPlatforms().filter(p => p.scrape.requiresProxy)
+  return getEnabledPlatforms().filter((p) => p.scrape.requiresProxy)
 }
 
 /**

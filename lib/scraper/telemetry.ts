@@ -10,7 +10,11 @@ const logger = createLogger('ScraperTelemetry')
 
 // 简化的 Redis 操作包装（使用 tiered cache）
 const redis = {
-  async set(key: string, value: string | number, options?: { ex?: number; nx?: boolean }): Promise<string | null> {
+  async set(
+    key: string,
+    value: string | number,
+    options?: { ex?: number; nx?: boolean }
+  ): Promise<string | null> {
     if (options?.nx) {
       const existing = await tieredGet(key)
       if (existing.data !== null) return null
@@ -37,7 +41,13 @@ const redis = {
   async lpush(key: string, value: string): Promise<void> {
     const current = await this.get(key)
     let list: string[] = []
-    if (current) { try { list = JSON.parse(current) } catch { /* corrupted data, reset */ } }
+    if (current) {
+      try {
+        list = JSON.parse(current)
+      } catch {
+        /* corrupted data, reset */
+      }
+    }
     list.unshift(value)
     await this.set(key, JSON.stringify(list))
   },
@@ -45,7 +55,11 @@ const redis = {
     const current = await this.get(key)
     if (!current) return
     let list: string[] = []
-    try { list = JSON.parse(current) } catch { /* corrupted */ }
+    try {
+      list = JSON.parse(current)
+    } catch {
+      /* corrupted */
+    }
     const trimmed = list.slice(start, stop + 1)
     await this.set(key, JSON.stringify(trimmed))
   },
@@ -53,13 +67,23 @@ const redis = {
     const current = await this.get(key)
     if (!current) return []
     let list: string[] = []
-    try { list = JSON.parse(current) } catch { /* corrupted */ }
+    try {
+      list = JSON.parse(current)
+    } catch {
+      /* corrupted */
+    }
     return list.slice(start, stop === -1 ? undefined : stop + 1)
   },
   async hset(key: string, updates: Record<string, string | number>): Promise<void> {
     const current = await this.get(key)
     let hash: Record<string, string | number> = {}
-    if (current) { try { hash = JSON.parse(current) } catch { /* corrupted data, reset */ } }
+    if (current) {
+      try {
+        hash = JSON.parse(current)
+      } catch {
+        /* corrupted data, reset */
+      }
+    }
     for (const [field, value] of Object.entries(updates)) {
       if (typeof hash[field] === 'number' && typeof value === 'number' && value === 1) {
         hash[field] = (hash[field] as number) + 1
@@ -72,9 +96,18 @@ const redis = {
   async hgetall(key: string): Promise<Record<string, string | number> | null> {
     const current = await this.get(key)
     if (!current) return null
-    try { return JSON.parse(current) } catch { return null }
+    try {
+      return JSON.parse(current)
+    } catch {
+      return null
+    }
   },
-  async xadd(_streamKey: string, _id: string, _data: Record<string, string>, _options?: { maxLen?: number }): Promise<void> {
+  async xadd(
+    _streamKey: string,
+    _id: string,
+    _data: Record<string, string>,
+    _options?: { maxLen?: number }
+  ): Promise<void> {
     // Simplified: store in regular key as JSON array
   },
 }
@@ -158,7 +191,9 @@ export async function recordScrapeMetrics(metrics: ScrapeMetrics): Promise<void>
     // 检查是否需要告警
     await checkAlertConditions(metrics)
 
-    logger.debug(`记录指标: ${metrics.platform} - ${metrics.success ? '成功' : '失败'} - ${metrics.duration}ms`)
+    logger.debug(
+      `记录指标: ${metrics.platform} - ${metrics.success ? '成功' : '失败'} - ${metrics.duration}ms`
+    )
   } catch (error) {
     logger.error('记录指标失败:', error)
   }
@@ -252,9 +287,8 @@ export async function getPlatformStats(
     }
     durations.sort((a, b) => a - b)
 
-    const avgDuration = durations.length > 0
-      ? durations.reduce((a, b) => a + b, 0) / durations.length
-      : 0
+    const avgDuration =
+      durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / durations.length : 0
 
     return {
       platform,
@@ -291,9 +325,7 @@ export async function getAllPlatformStats(period: string = '24h'): Promise<Platf
   const { getEnabledPlatforms } = await import('./config')
   const platforms = getEnabledPlatforms()
 
-  const stats = await Promise.all(
-    platforms.map(p => getPlatformStats(p.id, period))
-  )
+  const stats = await Promise.all(platforms.map((p) => getPlatformStats(p.id, period)))
 
   return stats.filter((s): s is PlatformStats => s !== null)
 }
@@ -434,7 +466,15 @@ async function createAlert(alert: HealthAlert): Promise<void> {
 export async function getRecentAlerts(limit: number = 20): Promise<HealthAlert[]> {
   try {
     const alerts = await redis.lrange(KEYS.alerts, 0, limit - 1)
-    return alerts.map(a => { try { return JSON.parse(a as string) } catch { return null } }).filter(Boolean)
+    return alerts
+      .map((a) => {
+        try {
+          return JSON.parse(a as string)
+        } catch {
+          return null
+        }
+      })
+      .filter(Boolean)
   } catch (error) {
     logger.error('获取告警失败:', error)
     return []
