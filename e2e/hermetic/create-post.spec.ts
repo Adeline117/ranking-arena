@@ -44,8 +44,15 @@ test.describe('creating a post', () => {
         (req) => req.method() === 'POST' && new URL(req.url()).pathname === '/api/posts',
         { timeout: 5_000 }
       )
-      await page.getByRole('button', { name: 'Publish', exact: true }).click()
-      sent = (await createRequest).postDataJSON() as { title: string; content: string }
+      // Bounded: with the title cleared by hydration the button is disabled,
+      // and an unbounded click would wait out the whole test instead of
+      // letting this attempt fail and the form be filled again.
+      const clicked = page
+        .getByRole('button', { name: 'Publish', exact: true })
+        .click({ timeout: 5_000 })
+      // Neither promise may be left unhandled when the other one rejects.
+      const [request] = await Promise.all([createRequest, clicked])
+      sent = request.postDataJSON() as { title: string; content: string }
     }).toPass({ timeout: 45_000 })
 
     // The page calls the API (it used to insert into the table directly).
