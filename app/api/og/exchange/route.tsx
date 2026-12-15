@@ -447,20 +447,25 @@ export async function GET(request: NextRequest) {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      {/* #1310: a pill that grows with the number. The stored
+                          cross-exchange rank (#824, #1332) overflowed a fixed
+                          32px circle; same "#n" form as the trader image. */}
                       <div
                         style={{
-                          width: 32,
+                          minWidth: 32,
                           height: 32,
+                          padding: '0 8px',
                           borderRadius: 999,
                           background: isMedalRank ? `${rankColor}25` : 'rgba(255,255,255,0.06)',
                           border: `2px solid ${rankColor}`,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
+                          flexShrink: 0,
                         }}
                       >
                         <span style={{ fontSize: 14, fontWeight: 900, color: rankColor }}>
-                          {trader.rank}
+                          {`#${trader.rank}`}
                         </span>
                       </div>
                       {avatarSrc ? (
