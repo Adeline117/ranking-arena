@@ -14,7 +14,9 @@
 
 ## Project Overview
 
-Crypto trader ranking platform. 34,000+ traders across 32+ CEX/DEX exchanges.
+Crypto trader ranking platform over public CEX, DEX and on-chain leaderboards.
+Current counts are live data (`get_hero_stats`, `/api/sources/visible`); do not
+quote a fixed number here.
 Live site: https://www.arenafi.org
 
 ## Tech Stack
