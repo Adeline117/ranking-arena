@@ -316,6 +316,7 @@
 - 后果：运营在后台看到的「任务成功率/趋势」是停更那一刻的旧数据，看起来像一切正常。真实的管线状态在 `arena_pipeline_panel` 等 RPC 面板里。
 - 根源解法：后台监控页只保留 worker 侧数据源的面板；删掉读 `pipeline_logs`/`cron_logs` 的面板与接口，或者让 worker 的维护任务也写 `pipeline_logs`（不推荐，两套口径）。
 - 改动：中。
+- 处理（#1224）：按「后台监控只展示 worker 侧实时数据」执行。删除：任务趋势面板 + `/api/admin/metrics/trends`、富化完整度面板 + `/api/admin/monitoring/enrichment-completeness`、`/api/admin/observability`、`/api/platforms/health`（均无仓库内调用方）。保留接口去冻结字段：`/api/health/pipeline`（`health-monitor.yml` 站外调用；去掉 `jobs`/`stats`/`recentFailures`、任务类汇总与 `avgCount`，`status` 只由 `get_platform_freshness` 决定；后台管线页同步只留总览与新鲜度）、`/api/health/detailed`（`/api/health` 的 `_detail` 指向它；去掉 `checks.cron` 与 `pipeline_groups`）。守卫：`scripts/qa/admin-monitoring-live-sources.test.mjs`。
 
 ### D-07（P2）Privy 整套代码是摆设，但 SDK 还在每个页面加载
 
