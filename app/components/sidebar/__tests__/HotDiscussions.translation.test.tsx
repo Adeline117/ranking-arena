@@ -78,6 +78,28 @@ describe('HotDiscussions translations', () => {
     expect(from).not.toHaveBeenCalled()
   })
 
+  it('does not mark a post as translated when the route echoes the original text', async () => {
+    getSession.mockResolvedValue({ data: { session: { access_token: 'tok' } } })
+    ;(global.fetch as jest.Mock).mockImplementation(async (url: string) => {
+      if (url.startsWith('/api/posts')) return json({ posts: [POST] })
+      return json({
+        success: true,
+        data: {
+          results: {
+            't-p1': { translatedText: 'Original title', cached: true },
+            'c-p1': { translatedText: 'Original body', cached: true },
+          },
+        },
+      })
+    })
+
+    renderCard()
+
+    expect(await screen.findByText('Original title')).toBeInTheDocument()
+    expect(translateCalls()).toHaveLength(1)
+    expect(screen.queryByText('hotTranslatedBadge')).not.toBeInTheDocument()
+  })
+
   it('shows the original text and sends no translation request when signed out', async () => {
     getSession.mockResolvedValue({ data: { session: null } })
 

@@ -127,18 +127,22 @@ async function applyTranslations(posts: HotPost[], targetLang: string): Promise<
       body: JSON.stringify({ items: items.slice(0, 20), targetLang }),
       signal: controller.signal,
     })
-    if (!res.ok) return
+    if (!res.ok) {
+      logger.warn('[HotDiscussions] translation skipped', { status: res.status })
+      return
+    }
     const json: { data?: { results?: Record<string, { translatedText?: unknown }> } } =
       await res.json()
     const results = json.data?.results ?? {}
     for (const p of posts) {
       const title = results[`t-${p.id}`]?.translatedText
       const content = results[`c-${p.id}`]?.translatedText
-      if (typeof title === 'string' && title) {
+      // The route echoes text already in the target language; that is not a translation.
+      if (typeof title === 'string' && title && title !== p.title) {
         p.title = title
         p.translated = true
       }
-      if (typeof content === 'string' && content) {
+      if (typeof content === 'string' && content && content !== p.content) {
         p.content = content
         p.translated = true
       }
