@@ -12,6 +12,7 @@ import {
   type Period,
   type ArenaScoreV4Options,
   type ArenaScoreV4Result,
+  PUBLICATION_DISPLAY_PCT,
 } from '@/lib/utils/arena-score'
 import { sanitizeDisplayName } from '@/lib/utils/profanity'
 import { getExchangeLogoUrl } from '@/lib/utils/avatar'
@@ -204,15 +205,9 @@ export interface ScoreTradersOptions {
   rowEligibility?: PublicRankingRowEligibility
 }
 
-/**
- * #785 display mapping weight of the composite percentile on the 'roi_pnl'
- * publication path (historical v4: 0.7). Chosen from the read-only replay of
- * the live 7D/30D/90D boards (2026-11-30): at 0.7 the top 31 of 90D sat in
- * 92–100; 0.4 roughly doubles that span in every window while the
- * percentile still carries 40% of the display score. Order is unchanged:
- * the display stays monotone in the composite.
- */
-export const PUBLICATION_DISPLAY_PCT = 0.4
+// #785: defined next to the V4 config (lib/utils/arena-score.ts) so the
+// methodology page reads the same number; re-exported for existing importers.
+export { PUBLICATION_DISPLAY_PCT }
 
 /**
  * Score semantics per writer eligibility. 'four_metrics' is the exact previous
