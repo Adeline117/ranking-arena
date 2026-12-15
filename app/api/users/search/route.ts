@@ -6,6 +6,7 @@ import { socialFeatureGuard } from '@/lib/features'
 import { parseLimit } from '@/lib/utils/safe-parse'
 import { escapeLikePattern } from '@/lib/sanitize'
 import { isPublicProfileActive } from '@/lib/profile/public-audience'
+import { notBannedOrFilter } from '@/lib/moderation/ban-state'
 
 const logger = createLogger('api:users-search')
 
@@ -38,13 +39,16 @@ export async function GET(request: NextRequest) {
     const escapedQ = escapeLikePattern(q, 200, { direct: true })
 
     const candidateLimit = Math.min(limit * 4, 80)
+    const now = Date.now()
     const { data: userCandidates, error: userCandidatesError } = await supabase
       .from('user_profiles')
       .select('id, handle, avatar_url, deleted_at, banned_at, is_banned, ban_expires_at')
       .ilike('handle', `%${escapedQ}%`)
       .neq('id', user.id)
       .is('deleted_at', null)
-      .is('banned_at', null)
+      // An expired temporary ban still carries banned_at until the worker
+      // clears it; isPublicProfileActive below makes the final call.
+      .or(notBannedOrFilter(new Date(now).toISOString()))
       .limit(candidateLimit)
 
     if (userCandidatesError) {
@@ -52,7 +56,6 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Server error' }, { status: 500 })
     }
 
-    const now = Date.now()
     const users = (userCandidates || [])
       .filter((candidate) => isPublicProfileActive(candidate, now))
       .slice(0, limit)
