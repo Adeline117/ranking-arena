@@ -85,61 +85,6 @@ export function isWalletAddress(traderId: string): boolean {
 }
 
 /**
- * Generate a deterministic identicon SVG from any string seed.
- * Replaces external calls to api.dicebear.com/7.x/identicon — produces
- * a visually identical geometric pattern with zero network latency.
- * Returns a data URI (data:image/svg+xml,...) safe for img src / next/image.
- */
-export function generateIdenticonSvg(seed: string, size = 64): string {
-  // Hash the seed to a 32-bit integer
-  let hash = 5381
-  for (let i = 0; i < seed.length; i++) {
-    hash = ((hash << 5) + hash) ^ seed.charCodeAt(i)
-    hash = hash | 0 // keep 32-bit signed
-  }
-
-  const nextVal = () => {
-    hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) | 0
-    hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) | 0
-    hash = (hash ^ (hash >>> 16)) | 0
-    return (hash >>> 0) / 0xffffffff // 0..1
-  }
-
-  // Two accent colours + a pale background
-  const hue1 = Math.floor(nextVal() * 360)
-  const hue2 = (hue1 + 120 + Math.floor(nextVal() * 120)) % 360
-  const bgHue = (hue1 + 240) % 360
-
-  const c1 = `hsl(${hue1},65%,52%)`
-  const c2 = `hsl(${hue2},60%,55%)`
-  const bg = `hsl(${bgHue},20%,78%)`
-
-  // 5×5 grid, left half generated then mirrored (like GitHub identicons)
-  const GRID = 5
-  const cell = size / GRID
-  let rects = ''
-
-  for (let row = 0; row < GRID; row++) {
-    for (let col = 0; col < 3; col++) {
-      const v = nextVal()
-      if (v < 0.45) continue // ~55% filled
-      const fill = v < 0.72 ? c1 : c2
-      const mirrorCol = GRID - 1 - col
-      const x1 = col * cell
-      const x2 = mirrorCol * cell
-      const y = row * cell
-      rects += `<rect x="${x1.toFixed(1)}" y="${y.toFixed(1)}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" fill="${fill}"/>`
-      if (col !== mirrorCol) {
-        rects += `<rect x="${x2.toFixed(1)}" y="${y.toFixed(1)}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" fill="${fill}"/>`
-      }
-    }
-  }
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="${bg}"/>${rects}</svg>`
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`
-}
-
-/**
  * Generate a deterministic SVG blockie (Ethereum-style) for a wallet address.
  * Returns a data URI that can be used as an img src.
  * 8×8 grid, mirrored horizontally for symmetry (like MetaMask blockies).

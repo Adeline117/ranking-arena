@@ -858,7 +858,6 @@ const zh = {
   useOAuthAuthorize: '使用 OAuth 授权 {exchange}',
   oauthNotSupported: '{exchange} 暂不支持 OAuth 授权',
   useApiKeyAuthorize: '使用 API Key 授权',
-  authorizationFailed: '授权失败',
   // 设置页面
   settingsTitle: '设置',
   profileSection: '个人资料',
@@ -1753,12 +1752,6 @@ const zh = {
   goBack: '返回',
 
   // Exchange auth pages
-  processingAuthorization: '正在处理授权...',
-  pleaseWaitShort: '请稍候',
-  authorizationSuccess: '授权成功',
-  authorizationSuccessRedirecting: '授权成功！正在跳转...',
-  missingAuthParams: '缺少必要的授权参数',
-  authFailedPrefix: '授权失败: {error}',
   bindFailed: '绑定失败',
   invalidApiKeyCredentials:
     'API Key 或 Secret 无效。请确认密钥填写正确、已开启「只读」权限，且未设置 IP 白名单限制。',

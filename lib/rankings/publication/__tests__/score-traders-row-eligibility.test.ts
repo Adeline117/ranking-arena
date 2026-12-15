@@ -26,6 +26,7 @@ import {
   hasSignMismatch,
   hasUnverifiedZeroDrawdown,
   isIdleWindowRow,
+  rowDataAsOf,
   scoreTraders,
   type ScoredTrader,
 } from '../score-traders'
@@ -81,6 +82,44 @@ const byId = (cohort: ScoredTrader[]) => new Map(cohort.map((row) => [row.source
 beforeEach(() => {
   mockLogger.info.mockClear()
   mockLogger.warn.mockClear()
+})
+
+describe('row data time (#1199)', () => {
+  const BOARD = '2026-11-22T10:00:00.000Z'
+  const PROFILE = '2026-11-21T03:30:00.000Z'
+
+  it('takes the older of the capture time and the board watermark', () => {
+    expect(rowDataAsOf(PROFILE, BOARD)).toBe(PROFILE)
+    expect(rowDataAsOf(BOARD, PROFILE)).toBe(PROFILE)
+    expect(rowDataAsOf(BOARD, BOARD)).toBe(BOARD)
+    // Either side unreadable: no time at all. Falling back to the readable
+    // side could date the row fresher than its data (review of #1221).
+    expect(rowDataAsOf('not a time', BOARD)).toBeUndefined()
+    expect(rowDataAsOf(PROFILE, 'not a time')).toBeUndefined()
+    expect(rowDataAsOf(undefined, BOARD)).toBeUndefined()
+    expect(rowDataAsOf(undefined, null)).toBeUndefined()
+  })
+
+  it('writes it into score_factors for scored and idle rows, and leaves source_as_of the board time', async () => {
+    const rows = byId(
+      await publishedCohort(
+        [
+          traderRow('native', { roi: 80, pnl: 500_000 }),
+          traderRow('derived', { roi: 20, pnl: 20_000, captured_at: PROFILE }),
+          traderRow('other', { roi: -5, pnl: -400 }),
+          traderRow('idle-derived', { roi: 0, pnl: 0, captured_at: PROFILE }),
+        ],
+        'roi_pnl'
+      )
+    )
+    expect(rows.get('native')!.score_factors?.data_as_of).toBe(BOARD)
+    expect(rows.get('derived')!.score_factors?.data_as_of).toBe(PROFILE)
+    expect(rows.get('idle-derived')!.score_factors).toMatchObject({
+      idle_window: true,
+      data_as_of: PROFILE,
+    })
+    for (const row of rows.values()) expect(row.source_as_of).toBe(BOARD)
+  })
 })
 
 describe('display score floor', () => {
@@ -465,6 +504,7 @@ describe('idle-window rows (ROI 0 and PnL 0) are ranked last and not scored', ()
         sharpe: null,
         consistency: null,
         idle_window: true,
+        data_as_of: '2026-11-22T10:00:00.000Z',
       })
       // Not "0 read as missing": the metrics stay exactly as reported.
       expect(row.win_rate).toBe(trader.win_rate)
@@ -813,6 +853,7 @@ describe('sign_mismatch: ROI and PnL with opposite signs are counted, nothing el
       // No new mark: only the count in the log.
       expect(Object.keys(row.score_factors!).sort()).toEqual([
         'consistency',
+        'data_as_of',
         'drawdown',
         'pnl',
         'roi',
@@ -975,7 +1016,7 @@ describe('mdd_zero_unverified: every 0% drawdown of a scored row, whatever the w
       '30D'
     )
     expect(rows.map((t) => [t.arena_score, t.score_factors])).toEqual(
-      expected.map((r) => [r.totalScore, r.factors])
+      expected.map((r) => [r.totalScore, { ...r.factors, data_as_of: '2026-11-22T10:00:00.000Z' }])
     )
     for (const row of rows) expect(row.score_factors).not.toHaveProperty('mdd_zero_unverified')
     expect(mockLogger.info).not.toHaveBeenCalledWith(expect.stringContaining('mdd_zero_unverified'))

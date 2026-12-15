@@ -97,69 +97,6 @@ export interface ApiErrorResponse {
  */
 export type ApiResponse<T = unknown> = ApiSuccessResponse<T> | ApiErrorResponse
 
-/**
- * 类型守卫：判断是否为成功响应
- */
-export function isApiSuccess<T>(response: ApiResponse<T>): response is ApiSuccessResponse<T> {
-  return response.success === true
-}
-
-/**
- * 类型守卫：判断是否为错误响应
- */
-export function isApiError<T>(response: ApiResponse<T>): response is ApiErrorResponse {
-  return response.success === false
-}
-
-/**
- * 从响应中安全提取数据
- */
-export function extractData<T>(response: ApiResponse<T>): T | null {
-  return isApiSuccess(response) ? response.data : null
-}
-
-/**
- * 从响应中提取错误信息
- */
-export function extractError(response: ApiResponse<unknown>): string | null {
-  return isApiError(response) ? response.error.message : null
-}
-
-// ============================================
-// 分页请求类型
-// ============================================
-
-/**
- * 通用分页请求参数（支持多种分页方式）
- * - offset: 偏移量分页
- * - cursor: 游标分页
- * - page: 页码分页（部分 API）
- */
-export interface PaginationParams {
-  limit?: number
-  offset?: number
-  cursor?: string
-  /** 页码（部分 API 使用，从 1 开始） */
-  page?: number
-}
-
-/**
- * 排序请求参数
- */
-export interface SortParams<T extends string = string> {
-  sortBy?: T
-  sortOrder?: 'asc' | 'desc'
-}
-
-/**
- * 通用列表请求参数
- */
-export interface ListParams<TSortField extends string = string>
-  extends PaginationParams, SortParams<TSortField> {
-  search?: string
-  filter?: Record<string, string | number | boolean | string[]>
-}
-
 // ============================================
 // 用户相关类型
 // ============================================
@@ -187,44 +124,6 @@ export interface UserProfile extends UserBasicInfo {
   subscription_tier?: SubscriptionTier
 }
 
-/**
- * 当前登录用户信息
- */
-export interface CurrentUser extends UserProfile {
-  email: string
-  email_verified: boolean
-  last_sign_in_at?: string
-  app_metadata?: Record<string, unknown>
-}
-
-// ============================================
-// 通用实体类型
-// ============================================
-
-/**
- * 带有时间戳的基础实体
- */
-export interface BaseEntity {
-  id: string
-  created_at: string
-  updated_at?: string
-}
-
-/**
- * 软删除实体
- */
-export interface SoftDeletableEntity extends BaseEntity {
-  deleted_at?: string | null
-}
-
-/**
- * 带有作者信息的实体
- */
-export interface AuthoredEntity extends BaseEntity {
-  author_id: string
-  author?: UserBasicInfo
-}
-
 // ============================================
 // Result Type (discriminated union for error handling)
 // ============================================
@@ -239,33 +138,6 @@ export function Err<E = Error>(error: E): Result<never, E> {
   return { ok: false, error }
 }
 
-// ============================================
-// 操作结果类型
-// ============================================
-
-/**
- * 创建操作结果
- */
-export interface CreateResult<T> {
-  created: T
-}
-
-/**
- * 更新操作结果
- */
-export interface UpdateResult<T> {
-  updated: T
-  changes?: Partial<T>
-}
-
-/**
- * 删除操作结果
- */
-export interface DeleteResult {
-  deleted: boolean
-  id: string
-}
-
 /**
  * 批量操作结果
  */
@@ -275,20 +147,6 @@ export interface BatchResult<T> {
   total: number
 }
 
-// ============================================
-// 工具类型
-// ============================================
-
-/**
- * 使某些属性变为可选
- */
-export type PartialBy<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>
-
-/**
- * 使某些属性变为必须
- */
-export type RequiredBy<T, K extends keyof T> = Omit<T, K> & Required<Pick<T, K>>
-
 /**
  * 深度 Partial
  */
@@ -297,26 +155,3 @@ export type DeepPartial<T> = T extends object
       [P in keyof T]?: DeepPartial<T[P]>
     }
   : T
-
-/**
- * 非空类型
- */
-export type NonNullableFields<T> = {
-  [P in keyof T]: NonNullable<T[P]>
-}
-
-/**
- * 提取数组元素类型
- */
-export type ArrayElement<T> = T extends readonly (infer U)[] ? U : never
-
-/**
- * 提取函数返回类型（支持异步）
- */
-export type AsyncReturnType<T extends (...args: unknown[]) => unknown> = T extends (
-  ...args: unknown[]
-) => Promise<infer U>
-  ? U
-  : T extends (...args: unknown[]) => infer U
-    ? U
-    : never
