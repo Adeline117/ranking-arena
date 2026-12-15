@@ -1,7 +1,7 @@
 -- Rollback of 20261214205040_promote_bitget_bots_window_rank_serving.sql (#1137).
 --
 -- Puts the source-level exclusion of bitget_bots_futures / bitget_bots_spot
--- back into the seven functions the promotion released (each restated with
+-- back into the six functions the promotion released (each restated with
 -- the reviewed body it had before, byte for byte; refused unless every
 -- function still has exactly the released body), removes the publication isolation rows the promotion wrote, and
 -- restores the rank guard of 20261115013558 under its original name and
@@ -69,7 +69,7 @@ SELECT serving.season_id
   FROM arena.public_ranked_leaderboard_serving_seasons(pg_catalog.statement_timestamp())
     AS serving;
 
--- The seven functions must be exactly the released bodies of 20261214205040.
+-- The six functions must be exactly the released bodies of 20261214205040.
 DO $released_bodies$
 DECLARE
   v_bad text;
@@ -92,9 +92,6 @@ BEGIN
       ('public.arena_count_gate_pending_windows()',
        'b98c46ca9a6e4afab893469acf4fc33a47b1e928a8c1cf3d231bd7a689a7333d',
        '21378e4d9faea72c6acfcd1c6a54f37ee3f7174eb85161cecf33990accb37755'),
-      ('public.arena_weekly_leaders(integer)',
-       '092ab5bdfdf33606af8a3c2b7be485a7b9adb38bbf2c408934774719b51fcd1f',
-       '72d317550aa83e18cb6cbec3e20f16dbf060a5947a4e0560b27554dafa2cd2b8'),
       ('public.arena_first_screen(text,text)',
        'da0f2247eed149375157a2d7a0c05daaf83ed7c06869325b0da51ee2b6d7f10d',
        '33c8ceeceac1e2a13ac0493ea6a679a1f6c404728182f96a981c45a29e3e5fdd'),
@@ -1191,140 +1188,6 @@ AS $function$
   ORDER BY registry.filter_source, registry.timeframe, registry.registry_slug;
 $function$;
 
--- public.arena_weekly_leaders: the 20261113012028 body with its bot exclusion restored (2 places).
-CREATE OR REPLACE FUNCTION public.arena_weekly_leaders(
-  p_limit integer DEFAULT 25
-)
-RETURNS jsonb
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = pg_catalog, pg_temp
-AS $function$
-  WITH sealed AS MATERIALIZED (
-    SELECT sealed_source.filter_source, sealed_source.source_as_of
-    FROM arena.public_sealed_rank_sources() AS sealed_source
-    WHERE sealed_source.season_id = '7D'
-  ),
-  latest AS (
-    SELECT DISTINCT ON (snapshot.source_id)
-      snapshot.id,
-      snapshot.source_id,
-      snapshot.scraped_at
-    FROM arena.leaderboard_snapshots AS snapshot
-    JOIN arena.sources AS source_row
-      ON source_row.id = snapshot.source_id
-    -- public-snapshot-reader-sealed-freshness@1
-    JOIN sealed
-      ON sealed.filter_source = COALESCE(
-        NULLIF(pg_catalog.btrim(source_row.meta->>'legacy_platform'), ''),
-        source_row.slug
-      )
-    WHERE snapshot.timeframe = 7
-      AND snapshot.count_check_passed
-      AND snapshot.actual_count > 0
-      AND snapshot.scraped_at <= sealed.source_as_of
-      AND snapshot.scraped_at > pg_catalog.statement_timestamp() - interval '48 hours'
-      AND source_row.serving_mode <> 'legacy'
-      AND source_row.status = 'active'
-      -- bitget-bot-cumulative-public-reader-quarantine@1
-      AND NOT (
-        source_row.slug = ANY (
-          ARRAY[
-            'bitget_bots_futures',
-            'bitget_bots_spot'
-          ]::pg_catalog.text[]
-        )
-        OR source_row.adapter_slug = 'bitget_bots'
-      )
-    ORDER BY snapshot.source_id, snapshot.scraped_at DESC
-  ),
-  pooled AS (
-    SELECT
-      entry.headline_roi,
-      entry.headline_pnl,
-      entry.headline_win_rate,
-      entry.rank,
-      COALESCE(entry.currency, source_row.currency) AS currency,
-      latest.scraped_at AS as_of,
-      trader.exchange_trader_id,
-      trader.nickname,
-      trader.trader_kind,
-      trader.avatar_url_mirror,
-      trader.avatar_url_origin,
-      source_row.slug AS source,
-      source_row.product_type,
-      exchange_row.slug AS exchange_slug,
-      exchange_row.name AS exchange_name,
-      (7 = ANY(source_row.timeframes_derived)) AS derived
-    FROM latest
-    JOIN arena.leaderboard_entries AS entry
-      ON entry.snapshot_id = latest.id
-    JOIN arena.traders AS trader
-      ON trader.id = entry.trader_id
-    JOIN arena.sources AS source_row
-      ON source_row.id = latest.source_id
-    JOIN arena.exchanges AS exchange_row
-      ON exchange_row.id = source_row.exchange_id
-    WHERE entry.headline_roi IS NOT NULL
-    ORDER BY entry.headline_roi DESC
-    LIMIT LEAST(GREATEST(COALESCE(p_limit, 25), 1), 100)
-  )
-  SELECT pg_catalog.jsonb_build_object(
-    'nonLegacyCount', (
-      SELECT pg_catalog.count(*)
-      FROM arena.sources AS source_row
-      WHERE source_row.serving_mode <> 'legacy'
-        AND source_row.status = 'active'
-        -- bitget-bot-cumulative-public-reader-quarantine@1
-        AND NOT (
-          source_row.slug = ANY (
-            ARRAY[
-              'bitget_bots_futures',
-              'bitget_bots_spot'
-            ]::pg_catalog.text[]
-          )
-          OR source_row.adapter_slug = 'bitget_bots'
-        )
-    ),
-    'rows', COALESCE((
-      SELECT pg_catalog.jsonb_agg(
-        pg_catalog.jsonb_build_object(
-          'source', source,
-          'exchangeSlug', exchange_slug,
-          'exchangeName', exchange_name,
-          'productType', product_type,
-          'exchangeTraderId', exchange_trader_id,
-          'nickname', nickname,
-          'traderKind', trader_kind,
-          'avatarMirrorUrl', avatar_url_mirror,
-          'avatarOriginUrl', avatar_url_origin,
-          'sourceRank', rank,
-          'roi', headline_roi,
-          'pnl', CASE
-            WHEN headline_pnl IS NULL THEN NULL
-            ELSE pg_catalog.jsonb_build_object(
-              'value', headline_pnl,
-              'currency', currency
-            )
-          END,
-          'winRate', headline_win_rate,
-          'derived', derived,
-          'asOf', as_of
-        )
-        ORDER BY headline_roi DESC
-      )
-      FROM pooled
-    ), '[]'::pg_catalog.jsonb),
-    'bitmartWeekly', (
-      SELECT source_row.meta->'weekly_arena_latest'
-      FROM arena.sources AS source_row
-      WHERE source_row.slug = 'bitmart_futures'
-        AND (source_row.meta->>'weekly_arena_surface')::boolean IS TRUE
-    )
-  );
-$function$;
-
 -- public.arena_first_screen: the 20261114101605 body with its bot exclusion restored (1 place).
 CREATE OR REPLACE FUNCTION public.arena_first_screen(
   p_source text,
@@ -1567,9 +1430,6 @@ BEGIN
       ('public.arena_count_gate_pending_windows()',
        'b98c46ca9a6e4afab893469acf4fc33a47b1e928a8c1cf3d231bd7a689a7333d',
        '21378e4d9faea72c6acfcd1c6a54f37ee3f7174eb85161cecf33990accb37755'),
-      ('public.arena_weekly_leaders(integer)',
-       '092ab5bdfdf33606af8a3c2b7be485a7b9adb38bbf2c408934774719b51fcd1f',
-       '72d317550aa83e18cb6cbec3e20f16dbf060a5947a4e0560b27554dafa2cd2b8'),
       ('public.arena_first_screen(text,text)',
        'da0f2247eed149375157a2d7a0c05daaf83ed7c06869325b0da51ee2b6d7f10d',
        '33c8ceeceac1e2a13ac0493ea6a679a1f6c404728182f96a981c45a29e3e5fdd'),

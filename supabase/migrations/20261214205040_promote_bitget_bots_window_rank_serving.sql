@@ -32,12 +32,11 @@
 --        public.arena_score_inputs_publish_bundle_segment_json (20261203111529)
 --        arena.freshness_expected_sources_internal        (20261118113759)
 --        public.arena_count_gate_pending_windows          (20261204135757)
---        public.arena_weekly_leaders (two places)         (20261113012028)
 --        public.arena_first_screen                        (20261114101605)
 --        public.arena_exchange_rankings (two places)      (20261128165939)
---      (the body production holds: the launch list ran 20261113012028 and
---      20261114101605 AFTER 20261115013558; all seven prosrc md5 were
---      compared with a read-only production catalog query, 2026-12-15 05:02Z)
+--      (the body production holds: the launch list ran 20261114101605
+--      AFTER 20261115013558; all six prosrc md5 were compared with a
+--      read-only production catalog query, 2026-12-15 05:02Z)
 --      -> each occurrence, with its marker comment where it has one, is
 --      replaced by ONE comment line, `-- bitget-bot-window-rank-release@1`,
 --      at the same indent; nothing else in a body differs (the PG17 proof
@@ -58,6 +57,9 @@
 --   3. lib/rankings/publication-policy.ts PUBLIC_RANKING_SOURCE_QUARANTINES
 --      listed both sources. Removed by #1129 (code, released first).
 --   Deliberately unchanged:
+--     * public.arena_weekly_leaders: it is being rewritten to read the
+--       published 7D rows (#955 R-04); that change owns its bot predicate.
+--       Until then the weekly page simply does not list bots.
 --     * public.arena_core_modules: its bot predicate is not a rank exclusion;
 --       it publishes a bot's window metric only with detail provenance.
 --     * public.arena_score_inputs_json (the unscheduled legacy cron reader)
@@ -151,7 +153,6 @@ BEGIN
         ('public.arena_score_inputs_publish_bundle_segment_json(text,integer,integer,text[],text[],integer,integer)'),
         ('arena.freshness_expected_sources_internal(boolean)'),
         ('public.arena_count_gate_pending_windows()'),
-        ('public.arena_weekly_leaders(integer)'),
         ('public.arena_first_screen(text,text)'),
         ('public.arena_exchange_rankings(integer)'),
         ('arena.leaderboard_capture_contract_registered(integer,text)'),
@@ -262,7 +263,7 @@ SELECT serving.season_id
   FROM arena.public_ranked_leaderboard_serving_seasons(pg_catalog.statement_timestamp())
     AS serving;
 
--- The seven functions exactly as reviewed (sha256 of prosrc), with the rest
+-- The six functions exactly as reviewed (sha256 of prosrc), with the rest
 -- of each catalog row kept for the comparison after the rewrite. A function
 -- anybody redefined since is refused here: this file restates whole bodies,
 -- so it must be regenerated from the new definition, not applied over it.
@@ -289,9 +290,6 @@ FROM (
       ('public.arena_count_gate_pending_windows()',
        '21378e4d9faea72c6acfcd1c6a54f37ee3f7174eb85161cecf33990accb37755',
        'b98c46ca9a6e4afab893469acf4fc33a47b1e928a8c1cf3d231bd7a689a7333d'),
-      ('public.arena_weekly_leaders(integer)',
-       '72d317550aa83e18cb6cbec3e20f16dbf060a5947a4e0560b27554dafa2cd2b8',
-       '092ab5bdfdf33606af8a3c2b7be485a7b9adb38bbf2c408934774719b51fcd1f'),
       ('public.arena_first_screen(text,text)',
        '33c8ceeceac1e2a13ac0493ea6a679a1f6c404728182f96a981c45a29e3e5fdd',
        'da0f2247eed149375157a2d7a0c05daaf83ed7c06869325b0da51ee2b6d7f10d'),
@@ -306,8 +304,8 @@ DO $reviewed_bodies$
 DECLARE
   v_bad text;
 BEGIN
-  IF (SELECT pg_catalog.count(*) FROM bitget_bot_promotion_functions_before) <> 7 THEN
-    RAISE EXCEPTION 'bitget bot promotion: not all seven functions exist';
+  IF (SELECT pg_catalog.count(*) FROM bitget_bot_promotion_functions_before) <> 6 THEN
+    RAISE EXCEPTION 'bitget bot promotion: not all six functions exist';
   END IF;
   SELECT pg_catalog.string_agg(
            pinned.signature || ' (found ' || pinned.found_sha256 || ')', ', '
@@ -1364,122 +1362,6 @@ AS $function$
           false
         )
   ORDER BY registry.filter_source, registry.timeframe, registry.registry_slug;
-$function$;
-
--- public.arena_weekly_leaders: the 20261113012028 body with its bot exclusion replaced by the release line (2 places).
-CREATE OR REPLACE FUNCTION public.arena_weekly_leaders(
-  p_limit integer DEFAULT 25
-)
-RETURNS jsonb
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = pg_catalog, pg_temp
-AS $function$
-  WITH sealed AS MATERIALIZED (
-    SELECT sealed_source.filter_source, sealed_source.source_as_of
-    FROM arena.public_sealed_rank_sources() AS sealed_source
-    WHERE sealed_source.season_id = '7D'
-  ),
-  latest AS (
-    SELECT DISTINCT ON (snapshot.source_id)
-      snapshot.id,
-      snapshot.source_id,
-      snapshot.scraped_at
-    FROM arena.leaderboard_snapshots AS snapshot
-    JOIN arena.sources AS source_row
-      ON source_row.id = snapshot.source_id
-    -- public-snapshot-reader-sealed-freshness@1
-    JOIN sealed
-      ON sealed.filter_source = COALESCE(
-        NULLIF(pg_catalog.btrim(source_row.meta->>'legacy_platform'), ''),
-        source_row.slug
-      )
-    WHERE snapshot.timeframe = 7
-      AND snapshot.count_check_passed
-      AND snapshot.actual_count > 0
-      AND snapshot.scraped_at <= sealed.source_as_of
-      AND snapshot.scraped_at > pg_catalog.statement_timestamp() - interval '48 hours'
-      AND source_row.serving_mode <> 'legacy'
-      AND source_row.status = 'active'
-      -- bitget-bot-window-rank-release@1
-    ORDER BY snapshot.source_id, snapshot.scraped_at DESC
-  ),
-  pooled AS (
-    SELECT
-      entry.headline_roi,
-      entry.headline_pnl,
-      entry.headline_win_rate,
-      entry.rank,
-      COALESCE(entry.currency, source_row.currency) AS currency,
-      latest.scraped_at AS as_of,
-      trader.exchange_trader_id,
-      trader.nickname,
-      trader.trader_kind,
-      trader.avatar_url_mirror,
-      trader.avatar_url_origin,
-      source_row.slug AS source,
-      source_row.product_type,
-      exchange_row.slug AS exchange_slug,
-      exchange_row.name AS exchange_name,
-      (7 = ANY(source_row.timeframes_derived)) AS derived
-    FROM latest
-    JOIN arena.leaderboard_entries AS entry
-      ON entry.snapshot_id = latest.id
-    JOIN arena.traders AS trader
-      ON trader.id = entry.trader_id
-    JOIN arena.sources AS source_row
-      ON source_row.id = latest.source_id
-    JOIN arena.exchanges AS exchange_row
-      ON exchange_row.id = source_row.exchange_id
-    WHERE entry.headline_roi IS NOT NULL
-    ORDER BY entry.headline_roi DESC
-    LIMIT LEAST(GREATEST(COALESCE(p_limit, 25), 1), 100)
-  )
-  SELECT pg_catalog.jsonb_build_object(
-    'nonLegacyCount', (
-      SELECT pg_catalog.count(*)
-      FROM arena.sources AS source_row
-      WHERE source_row.serving_mode <> 'legacy'
-        AND source_row.status = 'active'
-        -- bitget-bot-window-rank-release@1
-    ),
-    'rows', COALESCE((
-      SELECT pg_catalog.jsonb_agg(
-        pg_catalog.jsonb_build_object(
-          'source', source,
-          'exchangeSlug', exchange_slug,
-          'exchangeName', exchange_name,
-          'productType', product_type,
-          'exchangeTraderId', exchange_trader_id,
-          'nickname', nickname,
-          'traderKind', trader_kind,
-          'avatarMirrorUrl', avatar_url_mirror,
-          'avatarOriginUrl', avatar_url_origin,
-          'sourceRank', rank,
-          'roi', headline_roi,
-          'pnl', CASE
-            WHEN headline_pnl IS NULL THEN NULL
-            ELSE pg_catalog.jsonb_build_object(
-              'value', headline_pnl,
-              'currency', currency
-            )
-          END,
-          'winRate', headline_win_rate,
-          'derived', derived,
-          'asOf', as_of
-        )
-        ORDER BY headline_roi DESC
-      )
-      FROM pooled
-    ), '[]'::pg_catalog.jsonb),
-    'bitmartWeekly', (
-      SELECT source_row.meta->'weekly_arena_latest'
-      FROM arena.sources AS source_row
-      WHERE source_row.slug = 'bitmart_futures'
-        AND (source_row.meta->>'weekly_arena_surface')::boolean IS TRUE
-    )
-  );
 $function$;
 
 -- public.arena_first_screen: the 20261114101605 body with its bot exclusion replaced by the release line (1 place).

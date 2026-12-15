@@ -3,12 +3,12 @@
 # bitget_bots_spot into the public ranking for 7D and 30D only, #1137) and
 # its rollback.
 #
-# Real code under test, taken verbatim from the migrations: the seven
+# Real code under test, taken verbatim from the migrations: the six
 # functions the file replaces, each from the LATEST other migration that
 # defines it (looked up at run time, so a later redefinition makes this proof
 # fail on the body digest, as the migration would) - the score rows function,
 # the score bundle segment function, the expected set, the count-gate pending
-# reader and the weekly / first-screen / exchange readers - plus the serving
+# reader and the first-screen / exchange readers - plus the serving
 # seasons reader and public view (lib/serving-read-side.sh) and the rank guard
 # exactly as 20261115013558 builds it. The score rows run for real over bot
 # boards shaped like production's: a native 30D board with NULL headlines
@@ -16,7 +16,7 @@
 # whose headlines are proven by entry evidence. Stand-in: the trust rule (a
 # fixture table; it has its own proof).
 #
-# The three reader functions and the count-gate pending reader read tables
+# The two reader functions and the count-gate pending reader read tables
 # this fixture does not build, so every session runs with
 # check_function_bodies off; they are replaced and compared as text, never
 # called. Everything the migration itself calls runs for real.
@@ -117,15 +117,12 @@ assert_equal() {
 source "$ROOT_DIR/supabase/migrations/__tests__/lib/serving-read-side.sh"
 
 # The migration whose definition of $1 production holds: the latest other
-# migration that defines it, except for the two readers the launch list
-# redefined AFTER 20261115013558 (it applies 20261113012028 and
-# 20261114101605 later than their timestamps suggest; production prosrc md5,
-# 2026-12-15).
+# migration that defines it, except for the first-screen reader, which the
+# launch list redefined AFTER 20261115013558 (it applies 20261114101605 later
+# than its timestamp suggests; production prosrc md5, 2026-12-15).
 latest_definition_of() {
   local found
   case "$1" in
-    public.arena_weekly_leaders)
-      found="$MIGRATIONS/20261113012028_public_snapshot_readers_sealed_freshness.sql" ;;
     public.arena_first_screen)
       found="$MIGRATIONS/20261114101605_first_screen_core_modules_sealed_only.sql" ;;
     *)
@@ -148,7 +145,6 @@ REWRITTEN_SIGNATURES=(
   'public.arena_score_inputs_publish_bundle_segment_json(text,integer,integer,text[],text[],integer,integer)'
   'arena.freshness_expected_sources_internal(boolean)'
   'public.arena_count_gate_pending_windows()'
-  'public.arena_weekly_leaders(integer)'
   'public.arena_first_screen(text,text)'
   'public.arena_exchange_rankings(integer)'
 )
@@ -361,7 +357,6 @@ serving_read_side_install postgres
   real_function arena.publication_score_rows_segment_json
   real_function public.arena_score_inputs_publish_bundle_segment_json
   real_function public.arena_count_gate_pending_windows
-  real_function public.arena_weekly_leaders
   real_function public.arena_first_screen
   real_function public.arena_exchange_rankings
   # The rank guard exactly as 20261115013558 builds it.
@@ -500,7 +495,7 @@ assert_equal "the registry declares both sources in 7D and 30D only" \
 # ── Each statement differs from the reviewed one only by the exclusion ──
 
 EXCLUSION_LINE="^< +(-- bitget-bot-cumulative-(rank|public-reader)-quarantine@1|AND NOT \\(|[a-z_]+\\.slug = ANY \\(|ARRAY\\[|ARRAY\\['bitget_bots_futures', 'bitget_bots_spot'\\]::pg_catalog\\.text\\[\\]|'bitget_bots_futures',|'bitget_bots_spot'|\\]::pg_catalog\\.text\\[\\]|\\)|OR [a-z_]+\\.adapter_slug = 'bitget_bots')$"
-EXPECTED_RELEASES=(1 1 1 1 2 1 2)
+EXPECTED_RELEASES=(1 1 1 1 1 2)
 index=0
 for signature in "${REWRITTEN_SIGNATURES[@]}"; do
   name="${signature%%(*}"
