@@ -1147,6 +1147,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # of physical reads per run for a 32 kB view whose reader tolerates staleness).
 # Same job name and command; it refuses unless the job is exactly as
 # 20261117204557 left it. No view, function, table or grant changes.
+# 20261214213117 makes arena_weekly_leaders pool the published 7D leaderboard
+# (public_ranked_leaderboard) instead of every raw snapshot row (#955 R-04:
+# the raw pool led with clamped ROI 10000 rows Arena does not rank). Same
+# signature and JSON keys; preflight pins the current body (72d31755).
+# No table, index, trigger or caller changes.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1259,6 +1264,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214024656_publication_score_rows_derived_proof_native_gate.sql
   20261214033129_publication_score_rows_derived_proof_lateral_order.sql
   20261214210352_source_capabilities_refresh_six_hourly.sql
+  20261214213117_weekly_leaders_from_published_ranks.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
