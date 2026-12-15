@@ -11,7 +11,11 @@
  * percentile. Reuses the hero's count source so the badge never hardcodes a
  * separate number.
  *
- * Response: { sourceBoardCount, exchangeCount, traderCount, isDefault? }
+ * Response: { sourceBoardCount, traderCount, isDefault? }. `traderCount` is the
+ * site's one public trader count: served 90D ranked traders with performance
+ * (published minus idle-window rows, #955 R-03). `sourceBoardCount` counts
+ * exchange leaderboards, not exchange companies (the misnamed `exchangeCount`
+ * alias was removed).
  * With `?by=rank_board` (#728) the response also carries
  * `traderCountByRankBoard` ({ usd, usdx } or { none } for a season that is not
  * split; null when unavailable): the per-board denominator of the badge.
@@ -34,9 +38,6 @@ export async function GET(request?: Request) {
   return NextResponse.json(
     {
       ...stats,
-      // Deprecated compatibility field for older clients. Its value is a live
-      // ranking source-board count, not a count of exchange companies.
-      exchangeCount: stats.sourceBoardCount,
       ...(byRankBoard ? { traderCountByRankBoard } : {}),
     },
     {

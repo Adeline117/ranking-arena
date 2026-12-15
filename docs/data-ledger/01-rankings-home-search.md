@@ -232,6 +232,13 @@
 - 另：字段名 `exchange_count` / `exchangeCount` 实际含义是「在榜的来源榜单数」而不是交易所数（`hero-stats.ts:130-131`、`app/api/hero-stats/route.ts:36-39`），一个交易所的合约榜和现货榜算两个。
 - 根源解法：定一个唯一的人数口径（建议「有业绩的上榜人数」= published − idle），由发布器在封存时一次写好每周期每来源的数，所有页面只读这一份；`arena_visible_sources` 增加 active 列，来源条改用它。字段统一改名 `sourceBoardCount`，删掉 `exchangeCount` 兼容字段。
 - 改动：中（1 个迁移 + 约 8 个读取点）。
+- 处理（#1210）：口径定为「有业绩的上榜人数」= 已发布 − 空窗，按页面周期（无周期用 90D）；空窗行仍上榜。没有新迁移，直接复用已有的 `arena_published_source_rank_counts`（20261130122719，7D/30D/90D 都返回 published/idle/active）。
+  - 首页来源条：`/api/sources/visible` 新增 `activeTraderCount`（只增不改；`traderCount` 仍是含空窗的发布行数，只作排序回退和发布凭据），来源条只展示 `activeTraderCount`，未记录时不显示数字。
+  - 搜索来源药丸：按 active 排序。
+  - `/api/v3?endpoint=platforms`、Telegram：先读封存计数，读不到再逐来源 count 视图（口径本来就一致，现在来源也一致）。Telegram「活跃交易所」改称「交易所榜单」。
+  - `/api/hero-stats` 删掉 `exchangeCount` 兼容字段（只留 `sourceBoardCount`）。
+  - 已符合、未改：Hero / 百分位徽章（`get_hero_stats`）、`/exchange/[slug]`、sitemap、OG 交易所卡片。
+  - 有意不改：`/rankings/exchanges` 的人数列按 R-04 已标为「交易所榜单人数」（交易所自家完整榜单，不是 Arena 人数），和同行其它聚合列同一数据集；`/status` / `/api/health` 的 `record_count`、后台 stats / 富化完整度用的是发布行数（发布凭据，运维面），不是对外人数。
 
 ### R-04｜P1｜`/rankings/exchanges` 和 `/rankings/weekly` 读的是另一层数据
 
