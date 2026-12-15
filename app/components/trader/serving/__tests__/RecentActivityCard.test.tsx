@@ -2,10 +2,11 @@ import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { RecentActivityCard } from '../RecentActivityCard'
 import { useTraderRecords } from '@/lib/hooks/useTraderRecords'
+import { t as i18nT } from '@/lib/i18n'
 
 jest.mock('@/lib/hooks/useTraderRecords', () => ({ useTraderRecords: jest.fn() }))
 jest.mock('@/lib/i18n', () => ({
-  t: (key: string) => key,
+  t: jest.fn((key: string) => key),
   getLanguage: () => 'en',
 }))
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
@@ -81,7 +82,15 @@ describe('RecentActivityCard view-all control (#825)', () => {
 })
 
 describe('RecentActivityCard trade side wording (#1155)', () => {
-  beforeEach(() => jest.clearAllMocks())
+  // A label that differs from both the key and the recorded value, so a side
+  // printed raw (or a key printed untranslated) cannot pass.
+  beforeEach(() => {
+    jest.clearAllMocks()
+    ;(i18nT as jest.Mock).mockImplementation((key: string) => `translated:${key}`)
+  })
+  afterEach(() => {
+    ;(i18nT as jest.Mock).mockImplementation((key: string) => key)
+  })
 
   it('shows the translated side for long, short, buy and sell in any letter case', () => {
     ;(useTraderRecords as jest.Mock).mockReturnValue({
@@ -96,12 +105,13 @@ describe('RecentActivityCard trade side wording (#1155)', () => {
 
     const { container } = render(<RecentActivityCard {...props} />)
 
-    // The mocked t echoes keys: each side is looked up, never printed raw.
     for (const key of ['short', 'long', 'tradeBuy', 'tradeSell']) {
-      expect(screen.getByText(key)).toBeInTheDocument()
+      expect(screen.getByText(`translated:${key}`)).toBeInTheDocument()
+    }
+    for (const raw of ['SHORT', 'Long', 'buy', 'SELL']) {
+      expect(screen.queryByText(raw)).toBeNull()
     }
     expect(container).not.toHaveTextContent('SHORT')
-    expect(container).not.toHaveTextContent('SELL')
   })
 
   it('shows an unrecognised side as recorded and a missing one as a dash', () => {
