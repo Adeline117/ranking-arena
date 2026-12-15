@@ -8,7 +8,7 @@ import {
   lacksRequiredMetricEvidence,
   parseSourcePublicationEvidence,
   type SourcePublicationEvidenceErrorCode,
-} from '../source-publication-evidence'
+} from '@/lib/rankings/publication/source-publication-evidence'
 
 const NOW = new Date('2026-07-22T00:00:00.000Z')
 const PUBLISH_ID = 'A1111111-1111-4111-8111-111111111111'
