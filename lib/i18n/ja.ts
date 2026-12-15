@@ -6037,7 +6037,7 @@ const ja = {
   pricingLifetimeMemberLabel: 'ライフタイム Pro 会員です',
   publishedPeriodMetricsTitle: '期間別の公開済み指標',
   publishedPeriodMetricsNote:
-    '取引所ランキングで公開されている数値です。その期間のランキングに入っていない場合は「—」と表示されます。',
+    '取引所ランキングで公開されている数値です。「—」は、その期間のランキングに入っていないか、その期間にその項目が公開されていないことを示します。',
   publishedPeriodIdle: '取引なし',
   historyVerificationTitle: '履歴データはまだ公開されていません。現在確認中です。',
   rankingFilteredByExchange: '{exchange} で絞り込み中',

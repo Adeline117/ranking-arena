@@ -28,6 +28,12 @@ import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 import RoiBasisQualifier from '@/app/components/ui/RoiBasisQualifier'
 import { publishedRoiBasis, type RoiBasis } from '@/lib/utils/roi-basis'
 import { parseWinRateBasis, type WinRateBasis } from '@/lib/utils/win-rate-basis'
+import {
+  SOURCE_FIELD_GAP_NOTE_KEYS,
+  sourceFieldGapNote,
+  type SourceFieldGapNote,
+} from '@/lib/rankings/source-field-gap-note'
+import type { SourceAvailabilityField } from '@/lib/rankings/source-field-availability'
 
 type Entry = TraderFirstScreen['entries'][number]
 
@@ -70,9 +76,17 @@ const HEAD_STYLE: CSSProperties = {
   textAlign: 'right',
 }
 
+const GAP_LABEL_STYLE: CSSProperties = {
+  fontSize: tokens.typography.fontSize.xs,
+  fontWeight: tokens.typography.fontWeight.normal,
+  color: tokens.colors.text.tertiary,
+  cursor: 'help',
+}
+
 export default function PublishedPeriodMetrics({
   entries,
   idleWindows,
+  platform,
   t,
 }: {
   entries: readonly Entry[] | null | undefined
@@ -82,8 +96,19 @@ export default function PublishedPeriodMetrics({
    * header hides them and says so, and this table does the same.
    */
   idleWindows?: readonly string[] | null
+  /**
+   * Public names of the trader's source. With them, a blank the field matrix
+   * attributes to the exchange says "not provided" instead of a dash (#1138).
+   */
+  platform?: string | readonly (string | null | undefined)[] | null
   t: (key: string) => string
 }) {
+  const platformNames = typeof platform === 'string' ? [platform] : (platform ?? [])
+  // A ranked period with no value: the exchange's doing only when the matrix
+  // says so. The entry's own source name is tried too.
+  const gapFor = (entry: Entry, field: SourceAvailabilityField) =>
+    sourceFieldGapNote([...platformNames, entry.provenance?.source], field)
+
   const byPeriod = PERIODS.map((period) => {
     const entry = entries?.find((candidate) => candidate.timeframe === period.timeframe)
     const idle = Boolean(idleWindows?.includes(period.window))
@@ -107,6 +132,7 @@ export default function PublishedPeriodMetrics({
       color?: string
       basis?: WinRateBasis | null
       roiBasis?: RoiBasis | null
+      gap?: SourceFieldGapNote | null
     }
   }> = [
     {
@@ -147,6 +173,7 @@ export default function PublishedPeriodMetrics({
         basis: finite(entry.headlineWinRate)
           ? parseWinRateBasis(entry.extras.win_rate_basis)
           : null,
+        gap: finite(entry.headlineWinRate) ? null : gapFor(entry, 'win_rate'),
       }),
     },
     {
@@ -154,6 +181,7 @@ export default function PublishedPeriodMetrics({
       label: t('maxDrawdown'),
       cell: (entry) => ({
         text: finite(entry.extras.mdd) ? formatDrawdown(entry.extras.mdd) : NULL_DISPLAY,
+        gap: finite(entry.extras.mdd) ? null : gapFor(entry, 'max_drawdown'),
       }),
     },
   ]
@@ -217,7 +245,17 @@ export default function PublishedPeriodMetrics({
                     color: value.color ?? tokens.colors.text.primary,
                   }}
                 >
-                  {value.text}
+                  {value.gap ? (
+                    <span
+                      data-field-gap={value.gap}
+                      title={t(SOURCE_FIELD_GAP_NOTE_KEYS[value.gap].tip)}
+                      style={GAP_LABEL_STYLE}
+                    >
+                      {t(SOURCE_FIELD_GAP_NOTE_KEYS[value.gap].short)}
+                    </span>
+                  ) : (
+                    value.text
+                  )}
                   <WinRateBasisQualifier basis={value.basis} t={t} short />
                   <RoiBasisQualifier basis={value.roiBasis} t={t} short />
                 </span>

@@ -133,4 +133,89 @@ describe('PublishedPeriodMetrics (#954)', () => {
       render(<PublishedPeriodMetrics t={(key) => key} entries={[entry(90)]} />).container
     ).toBeEmptyDOMElement()
   })
+
+  describe('a blank the exchange itself explains (#1138)', () => {
+    const okx = (timeframe: 7 | 30 | 90, overrides: Partial<Entry> = {}) =>
+      entry(timeframe, {
+        extras: {},
+        provenance: { source: 'okx_futures', asOf: '2026-12-14T09:00:00.000Z' },
+        ...overrides,
+      })
+
+    it('labels a drawdown the exchange never publishes in every ranked period', () => {
+      render(<PublishedPeriodMetrics t={t} platform="okx_futures" entries={[okx(7), okx(90)]} />)
+
+      for (const period of [7, 90]) {
+        const label = cell('mdd', period)?.querySelector('[data-field-gap="not_provided"]')
+        expect(label).toHaveTextContent('Not given')
+        expect(cell('mdd', period)).not.toHaveTextContent('—')
+      }
+      // Not ranked in 30D: still a dash, never a claim about the exchange.
+      expect(cell('mdd', 30)).toHaveTextContent('—')
+      expect(cell('mdd', 30)?.querySelector('[data-field-gap]')).toBeNull()
+    })
+
+    it('reads the source from the entry when no platform is passed', () => {
+      render(<PublishedPeriodMetrics t={t} entries={[okx(90)]} />)
+
+      expect(cell('mdd', 90)?.querySelector('[data-field-gap="not_provided"]')).not.toBeNull()
+    })
+
+    it('matches the matrix through a public alias of a serving slug', () => {
+      // The profile and its entries know the source as `binance_web3_bsc`;
+      // the matrix is keyed by the public name `binance_web3`.
+      render(
+        <PublishedPeriodMetrics
+          t={t}
+          platform={['binance_web3_bsc', 'binance_web3']}
+          entries={[
+            entry(90, {
+              extras: {},
+              provenance: { source: 'binance_web3_bsc', asOf: '2026-12-14T09:00:00.000Z' },
+            }),
+          ]}
+        />
+      )
+
+      expect(cell('mdd', 90)?.querySelector('[data-field-gap="not_provided"]')).not.toBeNull()
+    })
+
+    it('says "No period" for a lifetime-only win rate', () => {
+      render(
+        <PublishedPeriodMetrics
+          t={t}
+          platform="binance_spot"
+          entries={[entry(30, { headlineWinRate: null })]}
+        />
+      )
+
+      expect(cell('win', 30)?.querySelector('[data-field-gap="not_per_window"]')).toHaveTextContent(
+        'No period'
+      )
+    })
+
+    it('keeps the dash for a gap that is ours and never labels a shown value', () => {
+      render(
+        <PublishedPeriodMetrics
+          t={t}
+          platform="okx_futures"
+          entries={[okx(7, { headlineWinRate: null }), okx(90, { extras: { mdd: 9 } })]}
+        />
+      )
+
+      // OKX publishes a win rate; a missing one is not the exchange's doing.
+      expect(cell('win', 7)).toHaveTextContent('—')
+      expect(cell('win', 7)?.querySelector('[data-field-gap]')).toBeNull()
+      expect(cell('mdd', 90)).toHaveTextContent('-9.0%')
+      expect(cell('mdd', 90)?.querySelector('[data-field-gap]')).toBeNull()
+    })
+
+    it('explains both kinds of dash in the footnote', () => {
+      render(<PublishedPeriodMetrics t={t} entries={[entry(90)]} />)
+
+      expect(
+        screen.getByText(/not on that period’s ranking, or no value was published/)
+      ).toBeInTheDocument()
+    })
+  })
 })

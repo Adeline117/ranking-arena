@@ -6334,7 +6334,7 @@ const en = {
   pricingLifetimeMemberLabel: 'You have Lifetime Pro',
   publishedPeriodMetricsTitle: 'Published figures by period',
   publishedPeriodMetricsNote:
-    'These are the figures published on the exchange leaderboard rankings. A period shows “—” when this trader is not on that period’s ranking.',
+    'These are the figures published on the exchange leaderboard rankings. A “—” means this trader is not on that period’s ranking, or no value was published for that item in that period.',
   publishedPeriodIdle: 'No trades',
   historyVerificationTitle: 'Historical data is not published yet. It is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
