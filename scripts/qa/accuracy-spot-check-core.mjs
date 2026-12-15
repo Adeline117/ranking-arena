@@ -359,27 +359,84 @@ export function boardReadToEnd(terminationReason) {
   return NATURAL_BOARD_ENDS.has(terminationReason)
 }
 
+function pathValue(payload, path) {
+  let value = payload
+  for (const key of path) {
+    if (value === null || typeof value !== 'object') return undefined
+    value = value[key]
+  }
+  return value
+}
+
 /**
- * Whether the exchange board was read whole, and if not, why.
+ * What a finished (or failed) adapter board capture says about its own size:
+ * rows and pages the exchange answered, and the totals the board reported.
+ *
+ * The row total is in one of two places. A total-mode capture records it per
+ * page (`sourceReports.population`). A capture declared `reported_total_drift`
+ * (bitget_spot, bitget_cfd, mexc) has that field cleared by the capture
+ * library on purpose, because there the total is drift evidence and not a
+ * population claim; it is kept only in
+ * `completeness.board_version.reported_totals`, and its last value is used. A
+ * board that reports a page count instead (binance_web3: declared end signal
+ * `page_count`) has it read from the last answered page at the declared path.
+ *
+ * Duck-typed on LeaderboardCapture / PartitionedNumericLeaderboardCapture.
+ */
+export function boardCaptureFacts(capture) {
+  const answered = (capture?.sourcePages ?? []).filter(
+    (page) => page.httpStatus >= 200 && page.httpStatus < 300
+  )
+  const perPage = (name) =>
+    answered
+      .map((page) => page.sourceReports?.[name])
+      .filter((report) => report?.state === 'reported')
+      .pop()?.value ?? null
+  const completeness = capture?.completeness ?? null
+  const version = completeness?.board_version
+  const driftTotal = version?.kind === 'reported_total_drift' ? version.reported_totals.last : null
+  const endSignal = completeness?.declaration?.end_signal
+  const declaredPageCount =
+    endSignal?.kind === 'page_count' && answered.length > 0
+      ? toNumber(pathValue(answered[answered.length - 1].rawPage?.payload, endSignal.path))
+      : null
+  return {
+    terminationReason: capture?.terminationReason ?? null,
+    sourceRows: answered.reduce((sum, page) => sum + page.sourceRowCount, 0),
+    pagesRead: answered.length,
+    reportedTotal: perPage('population') ?? driftTotal,
+    reportedPageCount: perPage('page_count') ?? declaredPageCount,
+  }
+}
+
+/**
+ * Whether the exchange board was read whole: true, false, or null when it
+ * cannot be told; with the reason when it is not true.
  *
  * The capture's ending alone is not enough: `empty_page` and `short_page`
  * only say that one page was empty or not full, and an exchange that throttles
  * answers an empty page in the middle of a board (bitget does, silently, when
- * asked too fast). So, as the ingest manifest does, a natural ending counts
- * only if it does not contradict the board's own reported total: when the
- * board reports one, the rows read (before parsing or dedupe, as the capture
- * counts them) must reach it. A board that reports no total is taken at its
- * ending. `partialCoverage` is a catalog note for a board whose natural ending
- * is known not to cover the whole board (bitget_futures): never complete.
+ * asked too fast). So a natural ending counts only when the board's own
+ * numbers bear it out:
+ *  - the board reports a row total: the rows read (before parsing or dedupe,
+ *    as the capture counts them) must reach it;
+ *  - else it reports a page count: the pages read must reach it;
+ *  - else the ending is an explicit cursor exhaustion: taken as the end;
+ *  - else there is nothing to check the ending against: unknown (null).
+ * `partialCoverage` is a catalog note for a board whose natural ending is
+ * known not to cover the whole board (bitget_futures): never complete.
  *
  * @param {{ terminationReason?: string | null, sourceRows?: number | null,
- *   reportedTotal?: number | null, partialCoverage?: string | null }} read
- * @returns {{ complete: boolean, reason: string | null }}
+ *   pagesRead?: number | null, reportedTotal?: number | null,
+ *   reportedPageCount?: number | null, partialCoverage?: string | null }} read
+ * @returns {{ complete: boolean | null, reason: string | null }}
  */
 export function boardReadComplete({
   terminationReason = null,
   sourceRows = null,
+  pagesRead = null,
   reportedTotal = null,
+  reportedPageCount = null,
   partialCoverage = null,
 } = {}) {
   if (!boardReadToEnd(terminationReason)) {
@@ -388,15 +445,29 @@ export function boardReadComplete({
   if (partialCoverage) return { complete: false, reason: partialCoverage }
   const total = toNumber(reportedTotal)
   if (total !== null) {
-    const rows = toNumber(sourceRows)
-    if (rows === null || rows < total) {
-      return {
-        complete: false,
-        reason: `ended as ${terminationReason} after ${rows ?? 0} rows, but the exchange reports ${total}`,
-      }
-    }
+    const rows = toNumber(sourceRows) ?? 0
+    return rows >= total
+      ? { complete: true, reason: null }
+      : {
+          complete: false,
+          reason: `ended as ${terminationReason} after ${rows} rows, but the exchange reports ${total}`,
+        }
   }
-  return { complete: true, reason: null }
+  const pageCount = toNumber(reportedPageCount)
+  if (pageCount !== null) {
+    const pages = toNumber(pagesRead) ?? 0
+    return pages >= pageCount
+      ? { complete: true, reason: null }
+      : {
+          complete: false,
+          reason: `ended as ${terminationReason} after ${pages} pages, but the exchange reports ${pageCount}`,
+        }
+  }
+  if (terminationReason === 'cursor_exhausted') return { complete: true, reason: null }
+  return {
+    complete: null,
+    reason: `ended as ${terminationReason}, and the exchange reported no total to check that against`,
+  }
 }
 
 /** Whether `entry` can be checked in board mode for `window`. */
@@ -470,7 +541,10 @@ export function alignBoards(published, exchangeRows) {
  * ("unknown") otherwise. An exchange board with no row read is all unknown.
  *
  * @param {ReturnType<typeof alignBoards>} alignment
- * @param {{ exchangeComplete?: boolean, publishedComplete?: boolean,
+ * `exchangeComplete` may be null (cannot be told): treated as not complete for
+ * the counts, and kept as null in `exchange_complete`.
+ *
+ * @param {{ exchangeComplete?: boolean | null, publishedComplete?: boolean,
  *   terminationReason?: string | null, stopReason?: string | null }} state
  */
 export function boardMembership(
@@ -484,7 +558,7 @@ export function boardMembership(
     only_published: exchangeComplete ? alignment.onlyPublished.length : null,
     only_exchange: publishedComplete ? alignment.onlyExchange.length : null,
     exchange_duplicate_rows: alignment.exchangeDuplicates,
-    exchange_complete: Boolean(exchangeComplete),
+    exchange_complete: exchangeComplete === null ? null : Boolean(exchangeComplete),
     published_complete: Boolean(publishedComplete),
     exchange_termination: terminationReason,
     exchange_stop_reason: stopReason,
@@ -856,7 +930,7 @@ function comboRow(s) {
   return `| ${s.platform} | ${s.window} | ${s.sampled} | ${s.compared} | ${s.match} | ${s.drift} | ${s.mismatch} | ${s.missing} | ${s.unverified} | ${s.not_attempted} | ${rate(s.fields.roi.match, s.fields.roi.compared)} | ${rate(s.fields.pnl.match, s.fields.pnl.compared)} |`
 }
 
-const yesNo = (value) => (value ? '是' : '否')
+const yesNo = (value) => (value === null ? '未知' : value ? '是' : '否')
 
 /**
  * Board-mode sources: their own table, never added into the profile-mode

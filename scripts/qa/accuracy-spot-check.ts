@@ -50,6 +50,7 @@ import {
   WINDOWS,
   ageHours,
   alignBoards,
+  boardCaptureFacts,
   boardMembership,
   boardReadComplete,
   boardRequestGapMs,
@@ -420,6 +421,8 @@ interface ExchangeBoard {
   terminationReason: string | null
   /** Why the board was not read to its own end; null when it was. */
   stop: Failure | null
+  /** Read whole: yes, no, or null when the exchange gave nothing to check it against. */
+  complete: boolean | null
 }
 
 /**
@@ -445,6 +448,7 @@ async function readExchangeBoard(
   let pages: readonly RawPage[] = []
   let terminationReason: string | null = null
   let stop: Failure | null = null
+  let complete: boolean | null = false
   exchangeGapMs = boardRequestGapMs(entry, HOST_GAP_MS)
   const guard = { blockedStatus: null as number | null }
   boardGuard = guard
@@ -455,25 +459,19 @@ async function readExchangeBoard(
     })
     pages = capture.parsePages
     terminationReason = capture.terminationReason
-    // Rows and the board's own total as the capture recorded them per page.
-    const answered = capture.sourcePages.filter(
-      (page) => page.httpStatus >= 200 && page.httpStatus < 300
-    )
-    const reported = answered
-      .map((page) => page.sourceReports.population)
-      .filter((report) => report.state === 'reported')
-      .pop()
     const read = boardReadComplete({
-      terminationReason,
-      sourceRows: answered.reduce((sum, page) => sum + page.sourceRowCount, 0),
-      reportedTotal: reported?.state === 'reported' ? reported.value : null,
+      ...boardCaptureFacts(capture),
       partialCoverage: 'boardPartial' in entry ? entry.boardPartial : null,
     })
-    if (!read.complete) {
+    complete = read.complete
+    if (read.complete !== true) {
       stop =
         terminationReason === 'caller_limit'
           ? { kind: 'page_cap', reason: capReason }
-          : { kind: 'partial', reason: read.reason ?? 'board not read whole' }
+          : {
+              kind: read.complete === null ? 'unknown_extent' : 'partial',
+              reason: read.reason ?? 'board not read whole',
+            }
     }
   } catch (error) {
     // A capture that failed part-way carries the pages it did read.
@@ -497,6 +495,7 @@ async function readExchangeBoard(
   // Whatever the capture made of it, a refused answer stops the source.
   if (guard.blockedStatus !== null) {
     stop = { kind: 'blocked', reason: `HTTP ${guard.blockedStatus} without a browser session` }
+    complete = false
   }
   const ctx = {
     sourceSlug: src.slug,
@@ -511,9 +510,17 @@ async function readExchangeBoard(
     for (const page of pages) rows.push(...adapter.parseLeaderboard(page.payload, ctx).rows)
   } catch (error) {
     stop = { kind: 'error', reason: `board parse failed: ${String((error as Error)?.message)}` }
+    complete = false
     rows.length = 0
   }
-  return { rows, readAt, requests: counters.exchange - before, terminationReason, stop }
+  return {
+    rows,
+    readAt,
+    requests: counters.exchange - before,
+    terminationReason,
+    stop,
+    complete,
+  }
 }
 
 async function main(): Promise<void> {
@@ -675,7 +682,7 @@ async function main(): Promise<void> {
     boardByCombo.set(
       index,
       boardMembership(alignment, {
-        exchangeComplete: board.stop === null,
+        exchangeComplete: board.complete,
         publishedComplete: combo.publishedComplete,
         terminationReason: board.terminationReason,
         stopReason: board.stop?.reason ?? null,

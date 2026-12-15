@@ -6,6 +6,7 @@ import {
   PLATFORM_CATALOG,
   WINDOWS,
   alignBoards,
+  boardCaptureFacts,
   boardMembership,
   boardReadComplete,
   boardReadToEnd,
@@ -324,15 +325,109 @@ test('a natural ending that reaches the reported total, or has none to contradic
   )
   // binance_web3 reports a page count, not a row total.
   assert.equal(
-    boardReadComplete({ terminationReason: 'reported_page_count_reached', sourceRows: 480 })
-      .complete,
+    boardReadComplete({
+      terminationReason: 'reported_page_count_reached',
+      sourceRows: 480,
+      pagesRead: 20,
+      reportedPageCount: 20,
+    }).complete,
     true
   )
+  assert.equal(
+    boardReadComplete({ terminationReason: 'empty_page', pagesRead: 3, reportedPageCount: 20 })
+      .complete,
+    false
+  )
+  // An explicit cursor exhaustion needs no total.
+  assert.equal(boardReadComplete({ terminationReason: 'cursor_exhausted' }).complete, true)
   assert.equal(
     boardReadComplete({ terminationReason: 'empty_page', sourceRows: null, reportedTotal: 10 })
       .complete,
     false
   )
+})
+
+test('a natural ending with no total or page count to check it against is unknown, not whole', () => {
+  for (const reason of ['empty_page', 'short_page', 'reported_page_count_reached']) {
+    const read = boardReadComplete({ terminationReason: reason, sourceRows: 60, pagesRead: 3 })
+    assert.equal(read.complete, null, reason)
+    assert.match(read.reason, /no total to check/)
+  }
+  const membership = boardMembership(alignBoards([published('a', 1, 1)], [exchange('a', 1, 1)]), {
+    exchangeComplete: null,
+    publishedComplete: true,
+    stopReason: 'no total',
+  })
+  assert.equal(membership.exchange_complete, null)
+  assert.equal(membership.only_published, null)
+  const markdown = renderMarkdown([
+    summariseCombo('boardsrc', '7d', [], { mode: 'board', board: membership }),
+  ])
+  assert.match(
+    markdown,
+    /\| boardsrc \| 7d \| 1 \| 1 \| 1 \| 未知（未读完） \| 0 \| 未知（no total） \| 是 \|/
+  )
+})
+
+test('capture facts: the row total is read from the drift block when the per-page report is cleared', () => {
+  const page = (rows, population, payload = {}) => ({
+    httpStatus: 200,
+    sourceRowCount: rows,
+    rawPage: { payload },
+    sourceReports: {
+      population:
+        population === null ? { state: 'not_reported' } : { state: 'reported', value: population },
+      page_count: { state: 'not_reported' },
+    },
+  })
+  // Total mode: per-page report.
+  assert.deepEqual(
+    boardCaptureFacts({
+      terminationReason: 'short_page',
+      sourcePages: [page(100, 105), page(5, 105)],
+    }),
+    {
+      terminationReason: 'short_page',
+      sourceRows: 105,
+      pagesRead: 2,
+      reportedTotal: 105,
+      reportedPageCount: null,
+    }
+  )
+  // reported_total_drift: per-page report cleared, total kept in completeness.
+  const drift = boardCaptureFacts({
+    terminationReason: 'empty_page',
+    sourcePages: [page(30, null), page(30, null), page(0, null)],
+    completeness: {
+      declaration: { end_signal: { kind: 'short_page' } },
+      board_version: {
+        kind: 'reported_total_drift',
+        reported_totals: { min: 5416, max: 5416, last: 5416 },
+      },
+    },
+  })
+  assert.equal(drift.reportedTotal, 5416)
+  assert.equal(drift.sourceRows, 60)
+  assert.equal(boardReadComplete(drift).complete, false)
+  // Declared page-count end signal: read from the last answered page.
+  const paged = boardCaptureFacts({
+    terminationReason: 'reported_page_count_reached',
+    sourcePages: [page(25, null), page(23, null, { data: { pages: 2 } })],
+    completeness: {
+      declaration: { end_signal: { kind: 'page_count', path: ['data', 'pages'] } },
+      board_version: { kind: 'first_page_reread', reread: null },
+    },
+  })
+  assert.equal(paged.reportedPageCount, 2)
+  assert.equal(boardReadComplete(paged).complete, true)
+  // A refused page is not an answered page; no totals anywhere: unknown.
+  const bare = boardCaptureFacts({
+    terminationReason: 'empty_page',
+    sourcePages: [page(30, null), { ...page(0, null), httpStatus: 403 }],
+  })
+  assert.equal(bare.pagesRead, 1)
+  assert.equal(boardReadComplete(bare).complete, null)
+  assert.equal(boardCaptureFacts(undefined).sourceRows, 0)
 })
 
 test('a capped, failed or degenerate capture is never whole, whatever it read', () => {
