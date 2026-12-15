@@ -21,6 +21,8 @@ export const INGEST_JOB = {
   DAILY_DIGEST: 'maint:daily-digest',
   /** Hard-delete accounts past their 30-day deletion grace period (#431). */
   ACCOUNT_PURGE: 'maint:account-purge',
+  /** Fetch crypto RSS feeds into flash_news (homepage NewsFlash, #955 R-05). */
+  FLASH_NEWS: 'maint:flash-news',
   /** On-chain recompute of top-N web3 wallet profile detail (Phase A). */
   ONCHAIN_ENRICH: 'maint:onchain-enrich',
   /** First-party sync of a claimed trader's own account (认领 P1). */
