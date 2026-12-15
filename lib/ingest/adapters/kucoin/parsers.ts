@@ -471,15 +471,6 @@ export function parseKucoinOrders(raw: unknown, _ctx: ParseCtx): ParsedHistoryRo
   return out
 }
 
-/**
- * Copy Traders tab (GET leadShow/copyTraders). nickName is a masked email —
- * stored for dedupe/aggregates only, NEVER rendered (spec §6 copier PII).
- * No row timestamp → ts = ctx.scrapedAt.
- */
-export function parseKucoinCopiers(raw: unknown, ctx: ParseCtx): ParsedHistoryRow[] {
-  return parseKucoinCopiersV1(raw, ctx)
-}
-
 export function parseKucoinHistory(
   raw: unknown,
   kind: HistoryKind,

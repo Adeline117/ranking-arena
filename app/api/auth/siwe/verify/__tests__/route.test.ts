@@ -49,6 +49,7 @@ const mockGenerateLink = jest.fn()
 const mockCreateUser = jest.fn()
 const mockGetUserById = jest.fn()
 const mockGetSupabaseAdmin = jest.fn()
+const mockRpc = jest.fn()
 
 jest.mock('@/lib/supabase/server', () => ({
   getSupabaseAdmin: () => mockGetSupabaseAdmin(),
@@ -89,6 +90,8 @@ function validFields(overrides: Record<string, unknown> = {}) {
     domain: 'localhost:3000',
     uri: 'http://localhost:3000',
     chainId: 8453,
+    nonce: STORED_NONCE,
+    issuedAt: new Date().toISOString(),
     ...overrides,
   }
 }
@@ -107,6 +110,7 @@ describe('POST /api/auth/siwe/verify', () => {
     mockGetCookie.mockReturnValue({ value: STORED_NONCE })
     mockVerify.mockResolvedValue({ success: true, error: null, data: validFields() })
 
+    mockRpc.mockResolvedValue({ data: true, error: null })
     mockFrom.mockReturnValue(query)
     mockSelect.mockReturnValue(query)
     mockEq.mockReturnValue(query)
@@ -124,6 +128,7 @@ describe('POST /api/auth/siwe/verify', () => {
     })
     mockGetSupabaseAdmin.mockReturnValue({
       from: mockFrom,
+      rpc: mockRpc,
       auth: {
         admin: {
           generateLink: mockGenerateLink,
@@ -340,6 +345,7 @@ describe('POST /api/auth/siwe/verify', () => {
     mockCheckRateLimit.mockResolvedValue(null)
     mockGetCookie.mockReturnValue({ value: STORED_NONCE })
     mockVerify.mockResolvedValue({ success: true, error: null, data: validFields() })
+    mockRpc.mockResolvedValue({ data: true, error: null })
     mockFrom.mockReturnValue(query)
     mockSelect.mockReturnValue(query)
     mockEq.mockReturnValue(query)
@@ -347,6 +353,7 @@ describe('POST /api/auth/siwe/verify', () => {
     mockUpdate.mockReturnValue(query)
     mockGetSupabaseAdmin.mockReturnValue({
       from: mockFrom,
+      rpc: mockRpc,
       auth: {
         admin: {
           generateLink: mockGenerateLink,
@@ -416,5 +423,55 @@ describe('POST /api/auth/siwe/verify', () => {
 
     expect(response.status).toBe(503)
     expect(mockGenerateLink).not.toHaveBeenCalled()
+  })
+  describe('server-side single-use nonce (#1255)', () => {
+    it('consumes the signed nonce server-side before any account lookup', async () => {
+      const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+
+      expect(response.status).toBe(200)
+      expect(mockRpc).toHaveBeenCalledWith('consume_siwe_nonce', { p_nonce: STORED_NONCE })
+      expect(mockRpc.mock.invocationCallOrder[0]).toBeLessThan(mockFrom.mock.invocationCallOrder[0])
+    })
+
+    it('refuses a replayed signature carried with a hand-made cookie', async () => {
+      // The attacker re-sends an old signed message and sets siwe-nonce to the
+      // nonce inside it, so the SIWE signature check passes. The server-side
+      // record was already consumed by the first sign-in.
+      mockRpc.mockResolvedValue({ data: false, error: null })
+
+      const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+
+      expect(response.status).toBe(401)
+      expect(mockFrom).not.toHaveBeenCalled()
+      expect(mockCreateUser).not.toHaveBeenCalled()
+      expect(mockGenerateLink).not.toHaveBeenCalled()
+    })
+
+    it('fails closed when the nonce store is unavailable', async () => {
+      mockRpc.mockResolvedValue({ data: null, error: { code: 'XX000' } })
+
+      const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+
+      expect(response.status).toBe(503)
+      expect(mockFrom).not.toHaveBeenCalled()
+      expect(mockGenerateLink).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      [{ issuedAt: undefined }, 'no issuedAt'],
+      [
+        { issuedAt: new Date(Date.now() - 11 * 60_000).toISOString() },
+        'issuedAt over 10 minutes old',
+      ],
+      [{ expirationTime: new Date(Date.now() - 1_000).toISOString() }, 'expirationTime passed'],
+    ])('refuses a stale message without consuming the nonce (%s: %s)', async (overrides) => {
+      mockVerify.mockResolvedValueOnce({ success: true, error: null, data: validFields(overrides) })
+
+      const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+
+      expect(response.status).toBe(401)
+      expect(mockRpc).not.toHaveBeenCalled()
+      expect(mockGenerateLink).not.toHaveBeenCalled()
+    })
   })
 })

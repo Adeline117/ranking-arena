@@ -22,9 +22,15 @@ describe('pipeline health registry contract', () => {
   })
 
   it('invalidates legacy cache entries and classifies platform failures in the body', () => {
-    expect(route).toContain("const CACHE_KEY = 'api:health:pipeline:v7'")
+    expect(route).toContain("const CACHE_KEY = 'api:health:pipeline:v8'")
     expect(route).toContain('const platformStatus = classifyPlatformHealth(platformHealth)')
     expect(route).toContain("platformStatus === 'critical'")
     expect(route).toContain("platformStatus === 'degraded'")
+  })
+
+  it('reads no frozen cron-wrapper log (D-06 #1224)', () => {
+    expect(route).not.toMatch(/from\(\s*['"](?:pipeline_logs|cron_logs)['"]/)
+    expect(route).not.toMatch(/import[^\n]*pipeline-logger/)
+    expect(route).not.toMatch(/PipelineLogger\./)
   })
 })

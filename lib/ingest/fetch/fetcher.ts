@@ -33,7 +33,7 @@ import type {
   ReplayRequestTemplate,
 } from './types'
 import { BlockedUpstreamError, PacedGate } from './rate-limiter'
-import { Circuit, type CircuitState } from './circuit'
+import { Circuit } from './circuit'
 import { getIngestPool } from '../db'
 import {
   acquireProfileLane,
@@ -163,10 +163,6 @@ export function getCircuit(sourceSlug: string): Circuit {
     circuits.set(sourceSlug, c)
   }
   return c
-}
-
-export function getCircuitState(sourceSlug: string): CircuitState {
-  return getCircuit(sourceSlug).getState()
 }
 
 /**

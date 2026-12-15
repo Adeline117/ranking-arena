@@ -11,7 +11,7 @@ import {
   LEADERBOARD_RANK_GENERATION_MAX_SEQUENCE,
   claimLeaderboardRankGeneration,
   type ClaimRankGenerationErrorCode,
-} from '../claim-rank-generation'
+} from '@/lib/rankings/publication/claim-rank-generation'
 
 const COHORT_ID = '123e4567-e89b-42d3-a456-426614174000'
 const WRITE_SET_SHA256 = 'a'.repeat(64)

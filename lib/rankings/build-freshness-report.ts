@@ -9,6 +9,11 @@ import {
   type ExpectedSourceWindow,
   type VisibleSourceWindow,
 } from '@/lib/rankings/source-freshness'
+import {
+  OPERATIONAL_CRITICAL_MS,
+  OPERATIONAL_STALE_MS,
+  OPERATIONAL_THRESHOLD_OVERRIDES,
+} from '@/lib/rankings/freshness-thresholds'
 import type {
   FreshnessReport,
   PlatformFreshnessStatus,
@@ -16,20 +21,11 @@ import type {
   SourceQuarantine,
 } from '@/lib/rankings/freshness-report'
 
-const STALE_THRESHOLD_MS = 8 * 60 * 60 * 1000
-const CRITICAL_THRESHOLD_MS = 24 * 60 * 60 * 1000
+// Operational alert thresholds: lib/rankings/freshness-thresholds.ts (layer 2).
+const STALE_THRESHOLD_MS = OPERATIONAL_STALE_MS
+const CRITICAL_THRESHOLD_MS = OPERATIONAL_CRITICAL_MS
 const RANKING_SEASONS: readonly LeaderboardTimeRange[] = ['7D', '30D', '90D']
-
-const PLATFORM_THRESHOLD_OVERRIDES: Record<string, { stale: number; critical: number }> = {
-  blofin: { stale: 48 * 60 * 60 * 1000, critical: 72 * 60 * 60 * 1000 },
-  gmx: { stale: 48 * 60 * 60 * 1000, critical: 72 * 60 * 60 * 1000 },
-  gains: { stale: 48 * 60 * 60 * 1000, critical: 72 * 60 * 60 * 1000 },
-  // bybit_mt5 has ~32.7k traders per window; one full 7D→30D→90D sweep takes
-  // about 10 h, so each window is republished roughly every 10 h (11-25..11-28
-  // production log). A 12 h stale threshold matches that cadence; a missed
-  // cycle still turns critical at the default 24 h.
-  bybit_mt5: { stale: 12 * 60 * 60 * 1000, critical: CRITICAL_THRESHOLD_MS },
-}
+const PLATFORM_THRESHOLD_OVERRIDES = OPERATIONAL_THRESHOLD_OVERRIDES
 
 interface PublicationFreshnessRow {
   season_id: unknown

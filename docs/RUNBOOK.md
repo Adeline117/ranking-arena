@@ -91,7 +91,7 @@ data, or any external state. Historical diagnostic, monitoring, or pipeline reco
 are not current runtime or data-state evidence. A future diagnostic or remediation
 requires an independently approved ADR-023 owner plan and separate evidence. This
 boundary does not retire or assess `lib/services/pipeline-logger.ts`,
-`/api/health/pipeline`, admin monitoring readers (including enrichment-completeness),
+`/api/health/pipeline`, admin monitoring readers (enrichment-completeness was later deleted by D-06 #1224),
 `lib/cron/auto-cleanup-stuck.ts`, or the separately held
 `/api/cron/cleanup-stuck-logs`.
 

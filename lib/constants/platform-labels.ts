@@ -24,6 +24,7 @@ export const PLATFORM_LABELS: Record<string, string> = {
   okx_futures: 'OKX',
   hyperliquid: 'Hyperliquid',
   gmx: 'GMX',
+  gtrade: 'gTrade',
   dydx: 'dYdX',
   mexc: 'MEXC',
   kucoin: 'KuCoin',

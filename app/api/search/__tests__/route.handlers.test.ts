@@ -298,6 +298,29 @@ describe('trending searches', () => {
     expect(body.fallback).not.toContain('MEXC')
   })
 
+  it('orders fallback pills by active ranked traders, not published rows (#955 R-03)', async () => {
+    rpcResults.set('arena_visible_sources', {
+      data: [visibleSource('binance_futures', 'Binance', 1000), visibleSource('gmx', 'GMX', 900)],
+      error: null,
+    })
+    const sealed = (source: string, published: number, idle: number) => ({
+      source,
+      published_rank_count: published,
+      idle_rank_count: idle,
+      active_rank_count: published - idle,
+      recorded_at: '2026-12-01T00:00:00Z',
+    })
+    rpcResults.set('arena_published_source_rank_counts', {
+      // Binance publishes more rows, but most of them are idle-window rows.
+      data: [sealed('binance_futures', 1000, 800), sealed('gmx', 900, 100)],
+      error: null,
+    })
+
+    const { body } = await call('type=trending')
+
+    expect(body.fallback).toEqual(['GMX', 'Binance'])
+  })
+
   it('offers no fallback pills when the published sources cannot be read', async () => {
     const { body } = await call('type=trending')
     expect(body.fallback).toEqual([])
