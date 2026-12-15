@@ -2248,6 +2248,9 @@ const zh = {
   winRateContradictionRejected: '交易所报告的胜率为 0，但本周期盈利，数值自相矛盾，暂不显示',
   pnlCurrencyUnverified: '盈亏的结算币种尚未通过来源核验，暂不展示',
   drawdownContradictionRejected: '交易所报告的回撤为 0，但本周期有亏损，数值自相矛盾，未采用',
+  roiPnlSignMismatchLabel: '与收益率正负相反',
+  roiPnlSignMismatchTip:
+    '交易所对同一周期公布的盈亏与收益率正负号相反。两者都是交易所原值，Arena 原样展示。',
   holderBadge: '持有中',
   holderTooltip: '窗口内零平仓,收益来自持仓',
   positionStatsNotAvailable: '该交易所未提供持仓统计',

@@ -2170,6 +2170,9 @@ const ko = {
   pnlCurrencyUnverified: '손익은 결제 통화가 출처에서 검증될 때까지 표시하지 않습니다',
   drawdownContradictionRejected:
     '이 기간에 손실이 있는데 거래소가 보고한 낙폭이 0%여서 사용하지 않습니다',
+  roiPnlSignMismatchLabel: 'ROI와 부호가 반대',
+  roiPnlSignMismatchTip:
+    '거래소가 같은 기간의 손익과 ROI를 서로 반대 부호로 공개합니다. 둘 다 거래소 원래 값이며 Arena는 그대로 표시합니다.',
   holderBadge: '홀더',
   holderTooltip: '이 기간 내 청산 거래 없음 — 수익은 보유 포지션에서 발생',
   positionStatsNotAvailable: '이 거래소에서 포지션 통계를 제공하지 않습니다',

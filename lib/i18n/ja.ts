@@ -2077,6 +2077,9 @@ const ja = {
   pnlCurrencyUnverified: '損益は決済通貨がソースで検証されるまで表示していません',
   drawdownContradictionRejected:
     'この期間は損失があるのに取引所の報告ドローダウンが 0% のため、採用していません',
+  roiPnlSignMismatchLabel: 'ROI と符号が逆',
+  roiPnlSignMismatchTip:
+    '取引所は同じ期間の損益と ROI を逆の符号で公表しています。どちらも取引所の値で、Arena はそのまま表示しています。',
   holderBadge: 'ホルダー',
   holderTooltip: 'この期間に決済取引なし — 利益は保有ポジションによるものです',
   positionStatsNotAvailable: 'この取引所ではポジション統計がありません',
