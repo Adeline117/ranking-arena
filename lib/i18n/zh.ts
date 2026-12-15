@@ -3378,7 +3378,7 @@ const zh = {
     '质量融合五个表现维度。置信度在数据不足以信任时下调分数。最终结果被映射为一个百分位——大致就是你超过了多少比例的交易员。',
   scoreV4QualityTitle: '质量 —— 五个维度',
   scoreV4QualityDesc:
-    '质量在盈利（PnL + ROI = 50%）和实力（回撤 + 夏普 + 一致性 = 50%）之间平均分配。只有交易员实际拥有数据的维度才会被纳入，然后重新归一化。',
+    '质量在盈利（PnL + ROI = 50%）和实力（回撤 + 夏普 + 一致性 = 50%）之间平均分配。缺少回撤或一致性数据时该项按 0 计；缺少夏普比率时该项不计入，其余权重按比例放大。',
   scoreV4DimHeader: '维度',
   scoreV4WeightHeader: '权重',
   scoreV4DimPnl: 'PnL —— 以美元计的绝对盈利（对数量级）',
@@ -3391,7 +3391,7 @@ const zh = {
     '置信度随样本量变化——交易数 / (交易数 + 50)，即 50 笔约为 0.5——并取决于实际可得的风险指标有多少。单薄的战绩会被结构性封顶，永远进不了顶部。',
   scoreV4DisplayTitle: '显示分数',
   scoreV4DisplayDesc:
-    '综合分（质量 × 置信度）会被转换为百分位：你的分数大致就是你超过的交易员比例。它以 70/30 与相对综合分混合，让最顶尖的交易员不至于全部挤在 100 分。',
+    '综合分（质量 × 置信度）会被转换为百分位：你的分数大致就是你超过的交易员比例。它以 40/60 与相对综合分混合，让最顶尖的交易员不至于全部挤在 100 分。',
   scoreV4AntiGamingTitle: '为什么它能抗操纵',
   scoreV4AntiGaming:
     'ROI 被压缩 —— 300% 与 10000% 的收益几乎并列\nPnL 奖励真金白银 —— 小账户得分接近 0\n置信度封顶单薄的战绩 —— 寥寥几笔交易买不到顶部排名',
@@ -6050,17 +6050,9 @@ const zh = {
   methodologyAccuracyScope:
     '这项抽查说明的是数字从交易所到榜单的过程中没有被弄错，不代表每个指标的计算口径都和你理解的一样。例如 OKX 的胜率是盈利天数占比，而不是按单笔交易计算。',
   methodologySec3Title: 'Arena Score 算法 (0-100)',
-  methodologySec3Intro:
-    'Arena Score 是一个综合评分，旨在衡量跨交易所的风险调整绩效。它由两个主要部分组成：',
-  methodologyFormulaReturnLabel: '回报得分 (0-60 分)',
-  methodologyFormulaPnlLabel: '盈亏得分 (0-40 分)',
-  methodologyFormulaFinalLabel: '最终得分',
-  methodologySec3Tanh:
-    '（双曲正切）归一化为极端值创造递减收益，防止单笔异常交易主导排名。系数和指数因时间周期而异，以适当权衡短期与长期绩效。',
-  methodologySec3Confidence:
-    '置信度乘数考虑数据完整性 —— 缺少关键指标（胜率、最大回撤）的交易者将受到惩罚（0.80-0.92 倍）。',
   methodologySec4Title: '时间窗口与综合评分',
-  methodologySec4Intro: '排名在三个时间窗口上计算。综合评分高度侧重长期一致性：',
+  methodologySec4Intro:
+    '每个榜单只排一个时间窗口。交易员主页上的总评分综合三个窗口，并最看重长期表现：',
   methodologySec4Outro:
     '这种权重设计奖励数月内保持强劲、稳定表现的交易者，而非仅有短期爆发的交易者。',
   methodologySec5Title: '跨交易所归一化',
@@ -6068,10 +6060,10 @@ const zh = {
   methodologySec5List:
     '有些报告交易者自身的 PnL，有些报告跟单者的 PnL\nROI 可能以比率 (0.25) 或百分比 (25%) 表示\n有些交易所包含未实现 PnL，有些仅包含已实现 PnL',
   methodologySec5Outro:
-    'Arena 在数据摄入期间将所有值归一化为一致格式（ROI 为百分比，PnL 为美元）。各交易所的分数还会按其数据质量和披露标准加权。',
+    'Arena 在数据摄入期间将所有值归一化为一致格式（ROI 为百分比，PnL 为美元）。',
   methodologySec6Title: '反作弊措施',
   methodologySec6List:
-    'tanh 归一化：限制极端 ROI 值 —— 10,000% ROI 的得分仅略高于 1,000%\n异常检测：统计检查标记快照之间 ROI 或 PnL 的异常跳跃\n最低要求：交易者必须满足最低交易次数和数据可用性阈值\n服务端计算：评分在我们的服务器上计算，不能自行报告\n数据新鲜度过滤：只有在新鲜度阈值内的数据才会纳入排名',
+    '百分位评分：ROI 按其在交易员中的排位计分，所以 10,000% ROI 的得分只比 1,000% 略高\n异常值检查：数值不合理的行（ROI 达到 ±10,000% 上限、PnL 超出合理范围、ROI 很大却没有 PnL、ROI 与 PnL 数额都大且正负相反）会被标记\n最低数据：本周期同时有 ROI 和 PnL 才会计分；成交少于 10 笔会降低分数\n服务端计算：评分在我们的服务器上计算，不能自行报告\n数据新鲜度过滤：只有在新鲜度阈值内的数据才会纳入排名',
   methodologySec7Title: '数据局限性',
   methodologySec7Intro: '我们相信对数据能做什么和不能做什么保持透明：',
   methodologySec7List:
