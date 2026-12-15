@@ -26,9 +26,15 @@
 --
 -- Guards: row and trader counts inside the reviewed ranges; every target row
 --   USDT, timeframe 7/30/90 and |value| <= 100 (a real USDT amount would not
---   pass); the batch not archived before; archived = counted = deleted;
---   nothing else of the two tables changes. Any failed guard aborts the whole
+--   pass); the batch not archived before; archived = counted = deleted, and
+--   every deleted row checked to be a pnl row of an XT trader; the other
+--   series of those traders unchanged. Any failed guard aborts the whole
 --   transaction. With no target row left the file is a no-op (replay).
+--
+-- Cost: the daily table is 17 partitions, about 13.5M rows and 4.2 GB, on a
+--   2 GB instance. Every statement reaches it through the XT trader ids (the
+--   primary key prefix); none scans it whole. Dry-run in a rolled-back
+--   transaction and time it before applying; keep clear of the scoring rounds.
 --
 -- Reversible: the rows are copied to arena.trader_series_quarantine first.
 -- Rollback: scripts/maintenance/rollbacks/20261214210313_quarantine_xt_board_chart_pnl_series.rollback.sql
@@ -77,11 +83,23 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE arena.trader_series_quarantine TO 
 LOCK TABLE arena.trader_series_weekly IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE arena.trader_series IN SHARE ROW EXCLUSIVE MODE;
 
+-- The XT trader ids, once. Every statement below reaches the series tables
+-- through trader_id, the leading column of both primary keys: the daily table
+-- is 17 partitions and about 4 GB, and nothing here may scan it whole while
+-- the locks above hold ingest writes back.
+CREATE TEMP TABLE xt_series_quarantine_traders ON COMMIT DROP AS
+SELECT trader.id AS trader_id, source.slug AS source_slug
+FROM arena.traders AS trader
+JOIN arena.sources AS source ON source.id = trader.source_id
+WHERE source.slug = ANY (ARRAY['xt_futures', 'xt_spot']);
+
+ALTER TABLE xt_series_quarantine_traders ADD PRIMARY KEY (trader_id);
+ANALYZE xt_series_quarantine_traders;
+
 DO $quarantine$
 DECLARE
   v_batch_id constant text := '20261214_xt_board_chart_pnl';
   v_reason constant text := 'xt_board_chart_is_cumulative_roi_not_pnl';
-  v_slugs constant text[] := ARRAY['xt_futures', 'xt_spot'];
   v_daily_count bigint;
   v_weekly_count bigint;
   v_target_traders bigint;
@@ -90,26 +108,24 @@ DECLARE
   v_archived_weekly bigint;
   v_deleted_daily bigint;
   v_deleted_weekly bigint;
-  v_other_daily_before bigint;
-  v_other_weekly_before bigint;
-  v_other_daily_after bigint;
-  v_other_weekly_after bigint;
+  v_deleted_daily_foreign bigint;
+  v_deleted_weekly_foreign bigint;
+  v_kept_daily_before bigint;
+  v_kept_weekly_before bigint;
+  v_kept_daily_after bigint;
+  v_kept_weekly_after bigint;
 BEGIN
   SELECT pg_catalog.count(*)
   INTO v_daily_count
-  FROM arena.trader_series AS series
-  JOIN arena.traders AS trader ON trader.id = series.trader_id
-  JOIN arena.sources AS source ON source.id = trader.source_id
-  WHERE source.slug = ANY (v_slugs)
-    AND series.metric = 'pnl';
+  FROM xt_series_quarantine_traders AS xt
+  JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id
+  WHERE series.metric = 'pnl';
 
   SELECT pg_catalog.count(*)
   INTO v_weekly_count
-  FROM arena.trader_series_weekly AS series
-  JOIN arena.traders AS trader ON trader.id = series.trader_id
-  JOIN arena.sources AS source ON source.id = trader.source_id
-  WHERE source.slug = ANY (v_slugs)
-    AND series.metric = 'pnl';
+  FROM xt_series_quarantine_traders AS xt
+  JOIN arena.trader_series_weekly AS series ON series.trader_id = xt.trader_id
+  WHERE series.metric = 'pnl';
 
   IF v_daily_count = 0 AND v_weekly_count = 0 THEN
     RAISE NOTICE 'no xt pnl series rows to quarantine';
@@ -130,11 +146,9 @@ BEGIN
   -- #1126 must be live: only the new parser writes an XT roi series.
   IF NOT EXISTS (
     SELECT 1
-    FROM arena.trader_series AS series
-    JOIN arena.traders AS trader ON trader.id = series.trader_id
-    JOIN arena.sources AS source ON source.id = trader.source_id
-    WHERE source.slug = ANY (v_slugs)
-      AND series.metric = 'roi'
+    FROM xt_series_quarantine_traders AS xt
+    JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id
+    WHERE series.metric = 'roi'
   ) THEN
     RAISE EXCEPTION
       'refusing xt pnl series quarantine: no stored xt roi series, the #1126 parser is not live yet';
@@ -153,23 +167,17 @@ BEGIN
       'refusing xt pnl series quarantine: unexpected weekly row count %', v_weekly_count;
   END IF;
 
-  SELECT pg_catalog.count(DISTINCT target.trader_id)
+  SELECT pg_catalog.count(*)
   INTO v_target_traders
-  FROM (
-    SELECT series.trader_id
-    FROM arena.trader_series AS series
-    JOIN arena.traders AS trader ON trader.id = series.trader_id
-    JOIN arena.sources AS source ON source.id = trader.source_id
-    WHERE source.slug = ANY (v_slugs)
-      AND series.metric = 'pnl'
-    UNION ALL
-    SELECT series.trader_id
-    FROM arena.trader_series_weekly AS series
-    JOIN arena.traders AS trader ON trader.id = series.trader_id
-    JOIN arena.sources AS source ON source.id = trader.source_id
-    WHERE source.slug = ANY (v_slugs)
-      AND series.metric = 'pnl'
-  ) AS target;
+  FROM xt_series_quarantine_traders AS xt
+  WHERE EXISTS (
+          SELECT 1 FROM arena.trader_series AS series
+          WHERE series.trader_id = xt.trader_id AND series.metric = 'pnl'
+        )
+     OR EXISTS (
+          SELECT 1 FROM arena.trader_series_weekly AS series
+          WHERE series.trader_id = xt.trader_id AND series.metric = 'pnl'
+        );
 
   IF NOT (v_target_traders BETWEEN 1500 AND 3500) THEN
     RAISE EXCEPTION
@@ -180,11 +188,9 @@ BEGIN
   -- USDT-labelled rows. A real amount (thousands) refuses the whole batch.
   IF EXISTS (
     SELECT 1
-    FROM arena.trader_series AS series
-    JOIN arena.traders AS trader ON trader.id = series.trader_id
-    JOIN arena.sources AS source ON source.id = trader.source_id
-    WHERE source.slug = ANY (v_slugs)
-      AND series.metric = 'pnl'
+    FROM xt_series_quarantine_traders AS xt
+    JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id
+    WHERE series.metric = 'pnl'
       AND (
         series.currency <> 'USDT'
         OR series.timeframe NOT IN (7, 30, 90)
@@ -197,11 +203,9 @@ BEGIN
 
   IF EXISTS (
     SELECT 1
-    FROM arena.trader_series_weekly AS series
-    JOIN arena.traders AS trader ON trader.id = series.trader_id
-    JOIN arena.sources AS source ON source.id = trader.source_id
-    WHERE source.slug = ANY (v_slugs)
-      AND series.metric = 'pnl'
+    FROM xt_series_quarantine_traders AS xt
+    JOIN arena.trader_series_weekly AS series ON series.trader_id = xt.trader_id
+    WHERE series.metric = 'pnl'
       AND (
         series.currency <> 'USDT'
         OR series.timeframe NOT IN (7, 30, 90)
@@ -212,64 +216,42 @@ BEGIN
       'refusing xt pnl series quarantine: a weekly row is not a USDT-labelled decimal return';
   END IF;
 
-  SELECT pg_catalog.count(*) INTO v_other_daily_before
-  FROM arena.trader_series AS series
-  WHERE NOT (
-    series.metric = 'pnl'
-    AND EXISTS (
-      SELECT 1
-      FROM arena.traders AS trader
-      JOIN arena.sources AS source ON source.id = trader.source_id
-      WHERE trader.id = series.trader_id AND source.slug = ANY (v_slugs)
-    )
-  );
+  -- The other series of the same traders must come through untouched. Rows
+  -- of other traders cannot be reached: every DELETE below joins this set.
+  SELECT pg_catalog.count(*) INTO v_kept_daily_before
+  FROM xt_series_quarantine_traders AS xt
+  JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id
+  WHERE series.metric <> 'pnl';
 
-  SELECT pg_catalog.count(*) INTO v_other_weekly_before
-  FROM arena.trader_series_weekly AS series
-  WHERE NOT (
-    series.metric = 'pnl'
-    AND EXISTS (
-      SELECT 1
-      FROM arena.traders AS trader
-      JOIN arena.sources AS source ON source.id = trader.source_id
-      WHERE trader.id = series.trader_id AND source.slug = ANY (v_slugs)
-    )
-  );
+  SELECT pg_catalog.count(*) INTO v_kept_weekly_before
+  FROM xt_series_quarantine_traders AS xt
+  JOIN arena.trader_series_weekly AS series ON series.trader_id = xt.trader_id
+  WHERE series.metric <> 'pnl';
 
   INSERT INTO arena.trader_series_quarantine (
     batch_id, source_slug, original_table, trader_id, timeframe, metric,
     point_at, value, currency, reason
   )
   SELECT
-    v_batch_id, source.slug, 'trader_series', series.trader_id, series.timeframe,
+    v_batch_id, xt.source_slug, 'trader_series', series.trader_id, series.timeframe,
     series.metric, series.ts, series.value, series.currency, v_reason
-  FROM arena.trader_series AS series
-  JOIN arena.traders AS trader ON trader.id = series.trader_id
-  JOIN arena.sources AS source ON source.id = trader.source_id
-  WHERE source.slug = ANY (v_slugs)
-    AND series.metric = 'pnl';
+  FROM xt_series_quarantine_traders AS xt
+  JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id
+  WHERE series.metric = 'pnl';
+  GET DIAGNOSTICS v_archived_daily = ROW_COUNT;
 
   INSERT INTO arena.trader_series_quarantine (
     batch_id, source_slug, original_table, trader_id, timeframe, metric,
     point_at, value, currency, reason
   )
   SELECT
-    v_batch_id, source.slug, 'trader_series_weekly', series.trader_id, series.timeframe,
+    v_batch_id, xt.source_slug, 'trader_series_weekly', series.trader_id, series.timeframe,
     series.metric, series.week_start::pg_catalog.timestamp AT TIME ZONE 'UTC',
     series.value, series.currency, v_reason
-  FROM arena.trader_series_weekly AS series
-  JOIN arena.traders AS trader ON trader.id = series.trader_id
-  JOIN arena.sources AS source ON source.id = trader.source_id
-  WHERE source.slug = ANY (v_slugs)
-    AND series.metric = 'pnl';
-
-  SELECT pg_catalog.count(*) INTO v_archived_daily
-  FROM arena.trader_series_quarantine
-  WHERE batch_id = v_batch_id AND original_table = 'trader_series';
-
-  SELECT pg_catalog.count(*) INTO v_archived_weekly
-  FROM arena.trader_series_quarantine
-  WHERE batch_id = v_batch_id AND original_table = 'trader_series_weekly';
+  FROM xt_series_quarantine_traders AS xt
+  JOIN arena.trader_series_weekly AS series ON series.trader_id = xt.trader_id
+  WHERE series.metric = 'pnl';
+  GET DIAGNOSTICS v_archived_weekly = ROW_COUNT;
 
   IF v_archived_daily <> v_daily_count OR v_archived_weekly <> v_weekly_count THEN
     RAISE EXCEPTION
@@ -277,37 +259,66 @@ BEGIN
       v_archived_daily, v_daily_count, v_archived_weekly, v_weekly_count;
   END IF;
 
-  DELETE FROM arena.trader_series AS series
-  USING arena.traders AS trader, arena.sources AS source
-  WHERE series.trader_id = trader.id
-    AND trader.source_id = source.id
-    AND source.slug = ANY (v_slugs)
-    AND series.metric = 'pnl';
-  GET DIAGNOSTICS v_deleted_daily = ROW_COUNT;
+  -- Delete and check what was deleted, row by row: each must be a pnl row of
+  -- an XT trader, and as many as were archived.
+  WITH deleted AS (
+    DELETE FROM arena.trader_series AS series
+    USING xt_series_quarantine_traders AS xt
+    WHERE series.trader_id = xt.trader_id
+      AND series.metric = 'pnl'
+    RETURNING series.trader_id, series.metric
+  )
+  SELECT pg_catalog.count(*),
+         pg_catalog.count(*) FILTER (
+           WHERE deleted.metric <> 'pnl'
+              OR NOT EXISTS (
+                   SELECT 1 FROM xt_series_quarantine_traders AS xt
+                   WHERE xt.trader_id = deleted.trader_id
+                 )
+         )
+  INTO v_deleted_daily, v_deleted_daily_foreign
+  FROM deleted;
 
-  DELETE FROM arena.trader_series_weekly AS series
-  USING arena.traders AS trader, arena.sources AS source
-  WHERE series.trader_id = trader.id
-    AND trader.source_id = source.id
-    AND source.slug = ANY (v_slugs)
-    AND series.metric = 'pnl';
-  GET DIAGNOSTICS v_deleted_weekly = ROW_COUNT;
+  WITH deleted AS (
+    DELETE FROM arena.trader_series_weekly AS series
+    USING xt_series_quarantine_traders AS xt
+    WHERE series.trader_id = xt.trader_id
+      AND series.metric = 'pnl'
+    RETURNING series.trader_id, series.metric
+  )
+  SELECT pg_catalog.count(*),
+         pg_catalog.count(*) FILTER (
+           WHERE deleted.metric <> 'pnl'
+              OR NOT EXISTS (
+                   SELECT 1 FROM xt_series_quarantine_traders AS xt
+                   WHERE xt.trader_id = deleted.trader_id
+                 )
+         )
+  INTO v_deleted_weekly, v_deleted_weekly_foreign
+  FROM deleted;
 
-  IF v_deleted_daily <> v_daily_count OR v_deleted_weekly <> v_weekly_count THEN
+  IF v_deleted_daily <> v_archived_daily OR v_deleted_weekly <> v_archived_weekly
+     OR v_deleted_daily_foreign <> 0 OR v_deleted_weekly_foreign <> 0 THEN
     RAISE EXCEPTION
-      'xt pnl series quarantine delete mismatch: daily %/%, weekly %/%',
-      v_deleted_daily, v_daily_count, v_deleted_weekly, v_weekly_count;
+      'xt pnl series quarantine delete mismatch: daily %/% (% foreign), weekly %/% (% foreign)',
+      v_deleted_daily, v_archived_daily, v_deleted_daily_foreign,
+      v_deleted_weekly, v_archived_weekly, v_deleted_weekly_foreign;
   END IF;
 
-  SELECT pg_catalog.count(*) INTO v_other_daily_after FROM arena.trader_series;
-  SELECT pg_catalog.count(*) INTO v_other_weekly_after FROM arena.trader_series_weekly;
+  SELECT pg_catalog.count(*) INTO v_kept_daily_after
+  FROM xt_series_quarantine_traders AS xt
+  JOIN arena.trader_series AS series ON series.trader_id = xt.trader_id;
 
-  IF v_other_daily_after <> v_other_daily_before
-     OR v_other_weekly_after <> v_other_weekly_before THEN
+  SELECT pg_catalog.count(*) INTO v_kept_weekly_after
+  FROM xt_series_quarantine_traders AS xt
+  JOIN arena.trader_series_weekly AS series ON series.trader_id = xt.trader_id;
+
+  IF v_kept_daily_after <> v_kept_daily_before
+     OR v_kept_weekly_after <> v_kept_weekly_before THEN
     RAISE EXCEPTION
-      'xt pnl series quarantine changed non-target rows: daily %/%, weekly %/%',
-      v_other_daily_before, v_other_daily_after,
-      v_other_weekly_before, v_other_weekly_after;
+      'xt pnl series quarantine changed other series of the xt traders: daily %/%, weekly %/%',
+      v_kept_daily_before, v_kept_daily_after,
+      v_kept_weekly_before, v_kept_weekly_after;
   END IF;
 
   RAISE NOTICE
