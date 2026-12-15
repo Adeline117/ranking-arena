@@ -13,6 +13,9 @@
  * - Auto-sign after connection (configurable)
  * - Remembers pending sign-in intent across wallet connection
  * - Clear status feedback for each step
+ * - Never creates an account silently: an unbound wallet ends in status
+ *   'unbound' and only `createAccount()` (a fresh signature carrying the
+ *   explicit confirmation) may create one (#955 D-08)
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -27,7 +30,9 @@ async function getSiweMessage() {
 }
 import { useLanguage, type TranslationFunction } from '@/lib/i18n/client'
 import {
+  assertExpectedSiweWalletAddress,
   establishRequiredSiweSession,
+  isSiweWalletUnboundResult,
   parseSiweAuthResult,
   rollbackSiweSessionIfCurrent,
   SiweSessionCancelledError,
@@ -44,7 +49,10 @@ export type OneClickStatus =
   | 'signing' // Waiting for user to sign message
   | 'verifying' // Server verification in progress
   | 'success' // Sign-in complete
+  | 'unbound' // Wallet verified but bound to no account; waiting for the user's choice
   | 'error' // An error occurred
+
+type SiweIntent = 'sign_in' | 'create_account'
 
 interface UseOneClickSiweOptions {
   /** Auto-sign after wallet connection (default: true) */
@@ -64,6 +72,11 @@ interface UseOneClickSiweReturn {
   isLoading: boolean
   /** Error message if status is 'error' */
   error: string | null
+  /**
+   * Explicit second confirmation after status 'unbound': fetch a fresh nonce,
+   * sign again and ask the server to create a wallet-only account.
+   */
+  createAccount: () => Promise<SiweAuthResult | null>
   /** Clear error and reset to idle */
   reset: () => void
   /** Connected wallet address (if any) */
@@ -156,6 +169,8 @@ export function useOneClickSiwe(options: UseOneClickSiweOptions = {}): UseOneCli
 
   // Track if we're waiting for connection to complete sign-in
   const pendingSignInRef = useRef(false)
+  // Wallet the server reported as unbound; createAccount is valid only for it.
+  const unboundAddressRef = useRef<string | null>(null)
   // Prevent concurrent sign-in attempts
   const inFlightRef = useRef(false)
   // Abort controller for fetch requests
@@ -195,6 +210,7 @@ export function useOneClickSiwe(options: UseOneClickSiweOptions = {}): UseOneCli
     abortRef.current = null
     inFlightRef.current = false
     pendingSignInRef.current = false
+    unboundAddressRef.current = null
     if (mountedRef.current) {
       setStatus('idle')
       setError(null)
@@ -224,6 +240,7 @@ export function useOneClickSiwe(options: UseOneClickSiweOptions = {}): UseOneCli
   const reset = useCallback(() => {
     attemptGenerationRef.current += 1
     pendingSignInRef.current = false
+    unboundAddressRef.current = null
     inFlightRef.current = false
     abortRef.current?.abort()
     abortRef.current = null
@@ -248,12 +265,18 @@ export function useOneClickSiwe(options: UseOneClickSiweOptions = {}): UseOneCli
   )
 
   const createSiweMessage = useCallback(
-    async (nonce: string, walletAddress: string, chainId: number): Promise<string> => {
+    async (
+      nonce: string,
+      walletAddress: string,
+      chainId: number,
+      intent: SiweIntent
+    ): Promise<string> => {
       const SiweMessage = await getSiweMessage()
       const message = new SiweMessage({
         domain: window.location.host,
         address: walletAddress,
-        statement: t('siweStatement'),
+        // The wallet prompt itself states that this signature creates an account.
+        statement: t(intent === 'create_account' ? 'siweCreateAccountStatement' : 'siweStatement'),
         uri: window.location.origin,
         version: '1',
         chainId: chainId || 8453, // Base mainnet
@@ -264,126 +287,143 @@ export function useOneClickSiwe(options: UseOneClickSiweOptions = {}): UseOneCli
     [t]
   )
 
-  const performSignIn = useCallback(async (): Promise<SiweAuthResult | null> => {
-    const walletAddress = address
-    if (!walletAddress) {
-      if (!mountedRef.current || currentAddressRef.current) return null
-      const errMsg = t('siweNoWallet')
-      setError(errMsg)
-      setStatus('error')
-      onError?.(errMsg)
-      return null
-    }
-    if (!mountedRef.current || !sameWalletAddress(currentAddressRef.current, walletAddress)) {
-      return null
-    }
-
-    if (inFlightRef.current) return null
-    inFlightRef.current = true
-
-    abortRef.current?.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
-    const attempt: ActiveSiweAttempt = {
-      generation: attemptGenerationRef.current + 1,
-      controller,
-      walletAddress,
-    }
-    attemptGenerationRef.current = attempt.generation
-
-    assertAttemptCurrent(attempt)
-    setStatus('signing')
-    assertAttemptCurrent(attempt)
-    setError(null)
-
-    let completedResult: SiweAuthResult | null = null
-    let completedAccessToken: string | undefined
-    let completionReturned = false
-
-    try {
-      // Fetch nonce
-      const nonce = await fetchNonce(controller.signal, () => assertAttemptCurrent(attempt))
-      assertAttemptCurrent(attempt)
-
-      // Create and sign message
-      const message = await createSiweMessage(nonce, walletAddress, 8453)
-      assertAttemptCurrent(attempt)
-      const signature = await signMessageAsync({ message })
-      assertAttemptCurrent(attempt)
-
-      assertAttemptCurrent(attempt)
-      setStatus('verifying')
-
-      // Verify on server
-      const res = await fetch('/api/auth/siwe/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, signature }),
-        signal: controller.signal,
-      })
-      assertAttemptCurrent(attempt)
-
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}))
-        assertAttemptCurrent(attempt)
-        throw new Error(body.error || t('siweVerificationFailed'))
+  const performSignIn = useCallback(
+    async (intent: SiweIntent): Promise<SiweAuthResult | null> => {
+      const walletAddress = address
+      if (!walletAddress) {
+        if (!mountedRef.current || currentAddressRef.current) return null
+        const errMsg = t('siweNoWallet')
+        setError(errMsg)
+        setStatus('error')
+        onError?.(errMsg)
+        return null
+      }
+      if (!mountedRef.current || !sameWalletAddress(currentAddressRef.current, walletAddress)) {
+        return null
       }
 
-      const responseBody = await res.json()
-      assertAttemptCurrent(attempt)
-      const result = parseSiweAuthResult(responseBody)
-      completedResult = result
-      assertAttemptCurrent(attempt)
-      const completedSession = await establishRequiredSiweSession(result, {
-        expectedWalletAddress: walletAddress,
-        signal: controller.signal,
-        isCurrent: () => isAttemptCurrent(attempt),
-      })
-      completedAccessToken = completedSession.snapshot.session.access_token
-      completionReturned = true
-      assertAttemptCurrent(attempt)
+      if (inFlightRef.current) return null
+      inFlightRef.current = true
+
+      abortRef.current?.abort()
+      const controller = new AbortController()
+      abortRef.current = controller
+      const attempt: ActiveSiweAttempt = {
+        generation: attemptGenerationRef.current + 1,
+        controller,
+        walletAddress,
+      }
+      attemptGenerationRef.current = attempt.generation
 
       assertAttemptCurrent(attempt)
-      setStatus('success')
+      setStatus('signing')
       assertAttemptCurrent(attempt)
-      onSuccess?.(result)
-      return result
-    } catch (err) {
-      const cancelled = isAttemptCancellation(err) || !isAttemptCurrent(attempt)
-      if (completionReturned && completedResult) {
-        try {
-          await rollbackSiweSessionIfCurrent(completedResult.userId, completedAccessToken)
-        } catch {
-          // The coordinator owns fail-closed sign-out diagnostics.
+      setError(null)
+
+      let completedResult: SiweAuthResult | null = null
+      let completedAccessToken: string | undefined
+      let completionReturned = false
+
+      try {
+        // Fetch nonce
+        const nonce = await fetchNonce(controller.signal, () => assertAttemptCurrent(attempt))
+        assertAttemptCurrent(attempt)
+
+        // Create and sign message
+        const message = await createSiweMessage(nonce, walletAddress, 8453, intent)
+        assertAttemptCurrent(attempt)
+        const signature = await signMessageAsync({ message })
+        assertAttemptCurrent(attempt)
+
+        assertAttemptCurrent(attempt)
+        setStatus('verifying')
+
+        // Verify on server
+        const res = await fetch('/api/auth/siwe/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            intent === 'create_account'
+              ? { message, signature, createAccount: true }
+              : { message, signature }
+          ),
+          signal: controller.signal,
+        })
+        assertAttemptCurrent(attempt)
+
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}))
+          assertAttemptCurrent(attempt)
+          throw new Error(body.error || t('siweVerificationFailed'))
+        }
+
+        const responseBody = await res.json()
+        assertAttemptCurrent(attempt)
+        if (isSiweWalletUnboundResult(responseBody)) {
+          assertExpectedSiweWalletAddress(responseBody.walletAddress, walletAddress)
+          // A create request must end in a session; anything else is a failure.
+          if (intent === 'create_account') throw new Error(t('siweVerificationFailed'))
+          unboundAddressRef.current = walletAddress.toLowerCase()
+          assertAttemptCurrent(attempt)
+          setStatus('unbound')
+          return null
+        }
+        const result = parseSiweAuthResult(responseBody)
+        completedResult = result
+        assertAttemptCurrent(attempt)
+        const completedSession = await establishRequiredSiweSession(result, {
+          expectedWalletAddress: walletAddress,
+          signal: controller.signal,
+          isCurrent: () => isAttemptCurrent(attempt),
+        })
+        completedAccessToken = completedSession.snapshot.session.access_token
+        completionReturned = true
+        unboundAddressRef.current = null
+        assertAttemptCurrent(attempt)
+
+        assertAttemptCurrent(attempt)
+        setStatus('success')
+        assertAttemptCurrent(attempt)
+        onSuccess?.(result)
+        return result
+      } catch (err) {
+        const cancelled = isAttemptCancellation(err) || !isAttemptCurrent(attempt)
+        if (completionReturned && completedResult) {
+          try {
+            await rollbackSiweSessionIfCurrent(completedResult.userId, completedAccessToken)
+          } catch {
+            // The coordinator owns fail-closed sign-out diagnostics.
+          }
+        }
+        if (cancelled || !isAttemptCurrent(attempt)) return null
+
+        const errMsg = normalizeWalletError(err, t)
+        assertAttemptCurrent(attempt)
+        setError(errMsg)
+        assertAttemptCurrent(attempt)
+        setStatus('error')
+        assertAttemptCurrent(attempt)
+        onError?.(errMsg)
+        return null
+      } finally {
+        if (attemptGenerationRef.current === attempt.generation) {
+          inFlightRef.current = false
+          if (abortRef.current === controller) abortRef.current = null
         }
       }
-      if (cancelled || !isAttemptCurrent(attempt)) return null
-
-      const errMsg = normalizeWalletError(err, t)
-      assertAttemptCurrent(attempt)
-      setError(errMsg)
-      assertAttemptCurrent(attempt)
-      setStatus('error')
-      assertAttemptCurrent(attempt)
-      onError?.(errMsg)
-      return null
-    } finally {
-      if (attemptGenerationRef.current === attempt.generation) {
-        inFlightRef.current = false
-        if (abortRef.current === controller) abortRef.current = null
-      }
-    }
-  }, [
-    address,
-    fetchNonce,
-    createSiweMessage,
-    signMessageAsync,
-    t,
-    onSuccess,
-    onError,
-    assertAttemptCurrent,
-    isAttemptCurrent,
-  ])
+    },
+    [
+      address,
+      fetchNonce,
+      createSiweMessage,
+      signMessageAsync,
+      t,
+      onSuccess,
+      onError,
+      assertAttemptCurrent,
+      isAttemptCurrent,
+    ]
+  )
 
   // ── Auto-sign after wallet connection ──
   useEffect(() => {
@@ -391,7 +431,7 @@ export function useOneClickSiwe(options: UseOneClickSiweOptions = {}): UseOneCli
       pendingSignInRef.current = false
       if (autoSign) {
         const timer = setTimeout(() => {
-          performSignIn()
+          performSignIn('sign_in')
         }, 100)
         return () => clearTimeout(timer)
       }
@@ -404,7 +444,7 @@ export function useOneClickSiwe(options: UseOneClickSiweOptions = {}): UseOneCli
 
     // If already connected, go straight to signing
     if (isConnected && address) {
-      return performSignIn()
+      return performSignIn('sign_in')
     }
 
     // Not connected - open modal and wait for connection
@@ -427,8 +467,16 @@ export function useOneClickSiwe(options: UseOneClickSiweOptions = {}): UseOneCli
     return null
   }, [isConnected, address, openConnectModal, performSignIn, t, onError])
 
+  const createAccount = useCallback(async (): Promise<SiweAuthResult | null> => {
+    // Only the explicit choice for the exact wallet the server reported as
+    // unbound may request account creation.
+    if (!address || unboundAddressRef.current !== address.toLowerCase()) return null
+    return performSignIn('create_account')
+  }, [address, performSignIn])
+
   return {
     signIn,
+    createAccount,
     status,
     isLoading: status === 'connecting' || status === 'signing' || status === 'verifying',
     error,
