@@ -18,10 +18,6 @@ const broadcastEventsRoute = readFileSync(
   join(process.cwd(), 'app/api/cron/broadcast-trader-events/route.ts'),
   'utf8'
 )
-const rankingChangesRoute = readFileSync(
-  join(process.cwd(), 'app/api/notifications/ranking-changes/route.ts'),
-  'utf8'
-)
 
 const sha256 = (value: string): string => createHash('sha256').update(value, 'utf8').digest('hex')
 
@@ -157,13 +153,13 @@ describe('rank_history service-only ACL migration', () => {
     expect(snapshotRanksRoute).not.toContain('.upsert(')
     expect(snapshotRanksRoute).not.toContain('.delete()')
 
-    for (const route of [broadcastEventsRoute, rankingChangesRoute]) {
+    for (const route of [broadcastEventsRoute]) {
       expect(route).not.toContain(".from('rank_history')")
       expect(route).not.toContain(".from('leaderboard_ranks')")
       expect(route).not.toContain(".from('trader_daily_snapshots')")
       expect(route).not.toContain(".from('notifications')")
       expect(route).not.toContain('getSupabaseAdmin()')
-      // V1 retired both writers: auth-first, then a fixed 410 with no work.
+      // V1 retired the writer: auth-first, then a fixed 410 with no work.
       expect(route).toContain('verifyCronSecret(request)')
       expect(route).toContain('{ status: 410, headers: TRADER_ALERTS_NO_STORE_HEADERS }')
     }

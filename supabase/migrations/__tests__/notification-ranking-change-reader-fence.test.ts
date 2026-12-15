@@ -15,7 +15,6 @@ const accountExportRoute = read('app/api/settings/export/route.ts')
 const notificationList = read('app/components/inbox/NotificationsList.tsx')
 const readerPolicy = read('lib/notifications/ranking-change-fence.ts')
 const broadcastEventsRoute = read('app/api/cron/broadcast-trader-events/route.ts')
-const rankingChangesRoute = read('app/api/notifications/ranking-changes/route.ts')
 const packageJson = read('package.json')
 const ciWorkflow = read('.github/workflows/ci.yml')
 
@@ -161,14 +160,14 @@ describe('notification ranking-change reader fence migration', () => {
     )
   })
 
-  it('keeps both ranking notification writers fail-closed with no raw ranking source reads', () => {
-    for (const route of [broadcastEventsRoute, rankingChangesRoute]) {
+  it('keeps the ranking notification writer fail-closed with no raw ranking source reads', () => {
+    for (const route of [broadcastEventsRoute]) {
       expect(route).not.toContain(".from('rank_history')")
       expect(route).not.toContain(".from('leaderboard_ranks')")
       expect(route).not.toContain(".from('trader_daily_snapshots')")
       expect(route).not.toContain(".from('notifications')")
       expect(route).not.toContain('getSupabaseAdmin()')
-      // V1 retired both writers: auth-first, then a fixed 410 with no work.
+      // V1 retired the writer: auth-first, then a fixed 410 with no work.
       expect(route).toContain('verifyCronSecret(request)')
       expect(route).toContain('{ status: 410, headers: TRADER_ALERTS_NO_STORE_HEADERS }')
     }
