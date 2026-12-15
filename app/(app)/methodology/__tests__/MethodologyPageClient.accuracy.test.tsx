@@ -116,6 +116,9 @@ describe('accuracy spot check summary', () => {
     expect(spotCheckPercentOneDecimal(3, 145)).toBe(2.1)
     expect(spotCheckMeetsGate(base)).toBe(true)
     expect(spotCheckMeetsGate({ ...base, pnlMismatched: 5 })).toBe(false)
+    // Just above the limit: 4 of 199 is 2.01% and displays as 2.0.
+    expect(spotCheckPercentOneDecimal(4, 199)).toBe(2)
+    expect(spotCheckMeetsGate({ ...base, compared: 199 })).toBe(false)
     expect(spotCheckMeetsGate({ ...base, unitErrors: 1 })).toBe(false)
     expect(spotCheckMeetsGate({ ...base, oppositeSignTraders: 1 })).toBe(false)
     expect(spotCheckMeetsGate({ ...base, compared: 0 })).toBe(false)

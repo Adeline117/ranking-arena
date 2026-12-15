@@ -92,7 +92,8 @@ export function spotCheckMeetsGate(check: {
     check.compared > 0 &&
     check.unitErrors === 0 &&
     check.oppositeSignTraders === 0 &&
-    spotCheckPercentOneDecimal(check.roiMismatched, check.compared) <= check.maxMismatchPercent &&
-    spotCheckPercentOneDecimal(check.pnlMismatched, check.compared) <= check.maxMismatchPercent
+    // Unrounded: 4 of 199 is 2.01%, over a 2% limit, though it displays as 2.0.
+    check.roiMismatched * 100 <= check.maxMismatchPercent * check.compared &&
+    check.pnlMismatched * 100 <= check.maxMismatchPercent * check.compared
   )
 }
