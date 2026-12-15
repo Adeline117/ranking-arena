@@ -12,7 +12,6 @@ import AlertsPanel from './components/AlertsPanel'
 import SchedulerMetrics from './components/SchedulerMetrics'
 import AnomalyMetrics from './components/AnomalyMetrics'
 import SystemMetrics from './components/SystemMetrics'
-import MetricsTrends from './components/MetricsTrends'
 import EnrichmentCompleteness from './components/EnrichmentCompleteness'
 import ArenaPipelinePanel from './components/ArenaPipelinePanel'
 import BackfillPanel from './components/BackfillPanel'
@@ -261,9 +260,6 @@ export default function MonitoringPage() {
 
             {/* Anomaly Detection Metrics */}
             <AnomalyMetrics data={data.anomalyDetection} />
-
-            {/* Performance Trends */}
-            <MetricsTrends accessToken={accessToken!} />
 
             {/* System Metrics */}
             <SystemMetrics data={data.system} />
