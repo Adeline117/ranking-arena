@@ -19,7 +19,6 @@ const userMenu = codeOnly(source('app/components/layout/UserMenuDropdown.tsx'))
 const settingsPage = codeOnly(source('app/(app)/settings/page.tsx'))
 const nextConfig = codeOnly(source('next.config.ts'))
 const shareActions = codeOnly(source('app/components/trader/TraderShareActions.tsx'))
-const shareButtons = codeOnly(source('app/components/trader/ShareRankCardButtons.tsx'))
 const shareRedirect = codeOnly(source('app/(app)/share/rank/[trader_key]/page.tsx'))
 const rankCard = codeOnly(source('app/api/share/rank-card/route.tsx'))
 const docs = [
@@ -49,7 +48,7 @@ test('referral UI is removed: no page, no settings card, no entry link (#820)', 
 })
 
 test('rank sharing cannot generate or propagate referral parameters during the V1 hold', () => {
-  for (const component of [shareActions, shareButtons]) {
+  for (const component of [shareActions]) {
     assert.doesNotMatch(component, /\/api\/referral|\breferralCode\b|params\.set\(['"]ref['"]/)
   }
   assert.doesNotMatch(shareRedirect, /\bref\?:|\bref\s*}\s*=|redirectParams\.set\(['"]ref['"]/)

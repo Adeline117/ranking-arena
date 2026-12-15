@@ -36,10 +36,7 @@ const marketSparklinesRoute = codeOnly(source('app/api/market/sparklines/route.t
 const marketSectorsRoute = codeOnly(source('app/api/market/sectors/route.ts'))
 const linkPreviewRoute = codeOnly(source('app/api/posts/link-preview/route.ts'))
 const spotMarket = codeOnly(source('app/components/market/SpotMarket.tsx'))
-const arbitrageOpportunities = codeOnly(source('app/components/market/ArbitrageOpportunities.tsx'))
-const fearGreedGauge = codeOnly(source('app/components/market/FearGreedGauge.tsx'))
 const coreCards = codeOnly(source('app/components/market/CoreCards.tsx'))
-const globalMarketBar = codeOnly(source('app/components/market/GlobalMarketBar.tsx'))
 const tokenSidePanel = codeOnly(source('app/components/market/TokenSidePanel.tsx'))
 const proxy = source('proxy.ts')
 const apiAuthCoverage = source('scripts/qa/api-auth-coverage-check.mjs')
@@ -263,22 +260,6 @@ test('SpotMarket has no 7D sparkline column and no sparklines request', () => {
   assert.doesNotMatch(spotMarket, /\b(?:requestIdleCallback|cancelIdleCallback)\b/)
 })
 
-test('ArbitrageOpportunities shows a local unavailable state without an acquisition request', () => {
-  assert.match(arbitrageOpportunities, /role=['"]status['"][\s\S]*?t\(['"]dataUnavailable['"]\)/)
-  assert.doesNotMatch(arbitrageOpportunities, /\/api\/market\/arbitrage/)
-  assert.doesNotMatch(arbitrageOpportunities, /\b(?:apiFetch|useEffect|useCallback)\b/)
-  assert.doesNotMatch(arbitrageOpportunities, /\bretry\b/)
-  assert.doesNotMatch(arbitrageOpportunities, /\b(?:arbitrageEquilibrium|arbitrageNoOpps)\b/)
-})
-
-test('FearGreedGauge shows a local unavailable state without an acquisition request', () => {
-  assert.match(fearGreedGauge, /role=['"]status['"][\s\S]*?t\(['"]dataUnavailable['"]\)/)
-  assert.doesNotMatch(fearGreedGauge, /\/api\/market\/fear-greed/)
-  assert.doesNotMatch(fearGreedGauge, /\b(?:apiFetch|useEffect|useCallback|useRef)\b/)
-  assert.doesNotMatch(fearGreedGauge, /\b(?:requestAnimationFrame|Sparkline|FearGreedData)\b/)
-  assert.doesNotMatch(fearGreedGauge, /\bretry\b/)
-})
-
 test('CoreCards renders no Fund Flow card and no exchange-volume polling', () => {
   // #695: the always-unavailable Fund Flow card is no longer rendered; the
   // containment intent (no exchange-volume acquisition) is unchanged.
@@ -292,16 +273,6 @@ test('CoreCards renders no Fund Flow card and no exchange-volume polling', () =>
   assert.doesNotMatch(
     coreCards,
     /\b(?:market-exchanges|ExchangeInfo|exchangeData|exchangesLoading|exchangesError|refetchExchanges|VolumeBar|formatBTC)\b/
-  )
-})
-
-test('GlobalMarketBar keeps its shell but shows local unavailable without aggregate polling', () => {
-  assert.match(globalMarketBar, /role=['"]status['"][\s\S]*?t\(['"]dataUnavailable['"]\)/)
-  assert.doesNotMatch(globalMarketBar, /\/api\/market\/overview/)
-  assert.doesNotMatch(globalMarketBar, /\b(?:apiFetch|useQuery|useEffect|useState)\b/)
-  assert.doesNotMatch(
-    globalMarketBar,
-    /\b(?:market-overview-bar|refetch|retry|refetchInterval|ErrorState|Metric|MarketOverview|compactUsd|useUpdatedAgo|noDataGeneric|skeleton)\b/
   )
 })
 
