@@ -137,7 +137,9 @@ function boardSource(board: 'futures' | 'cfd'): SourceRow {
 async function evidence(
   board: 'futures' | 'cfd',
   pages: readonly Row[][],
-  totalOn: (page: number) => number
+  totalOn: (page: number) => number,
+  /** Replace the `data` object of one page's answer (to drop or null its row array). */
+  dataOf?: (page: number, data: Record<string, unknown>) => Record<string, unknown> | null
 ) {
   const src = boardSource(board)
   const { payload } = boardFixture(board)
@@ -150,19 +152,14 @@ async function evidence(
       const page = Number(new URL(request.url).searchParams.get('page'))
       requested.push(page)
       const total = totalOn(page)
-      return {
-        status: 200,
-        json: {
-          ...payload,
-          data: {
-            page,
-            pagesize: PAGE,
-            pagecount: Math.ceil(total / PAGE),
-            totalcount: total,
-            [key]: pages[page - 1] ?? [],
-          },
-        },
+      const data: Record<string, unknown> = {
+        page,
+        pagesize: PAGE,
+        pagecount: Math.ceil(total / PAGE),
+        totalcount: total,
+        [key]: pages[page - 1] ?? [],
       }
+      return { status: 200, json: { ...payload, data: dataOf ? dataOf(page, data) : data } }
     },
     paced: async <T>(fn: () => Promise<T>) => fn(),
   } as unknown as FetchSession
@@ -283,5 +280,96 @@ describe('gate captureLeaderboard live-board completeness (#944)', () => {
     expect(requested).toEqual([1, 2, 3])
     expect(capture.terminationReason).toBe('empty_page')
     expect(bound).toMatchObject({ completenessMode: 'exhausted', trustBound: true })
+  })
+
+  describe('a board ending on a full page, answered past its end without a row array (#1085)', () => {
+    // 576 traders = 48 full pages; the worker asks for page 49 (production,
+    // 2026-12-13: "upstream 200 ... page=49 ... must contain data.list").
+    const board = paged(leaders('futures', 576))
+    const without = (shape: 'null' | 'absent') => (page: number, data: Record<string, unknown>) => {
+      if (page <= 48) return data
+      const rest = { ...data }
+      if (shape === 'null') rest.list = null
+      else delete rest.list
+      return rest
+    }
+
+    it.each(['null', 'absent'] as const)(
+      'reads a %s row array past the reported total as the empty page that ends the board',
+      async (shape) => {
+        const { requested, capture, validated, bound } = await evidence(
+          'futures',
+          board,
+          () => 576,
+          without(shape)
+        )
+
+        expect(requested).toHaveLength(49)
+        expect(capture.terminationReason).toBe('empty_page')
+        expect(capture.completeness?.row_keys).toEqual({
+          observed: 576,
+          distinct: 576,
+          duplicate: 0,
+        })
+        expect(validated.valid).toHaveLength(576)
+        expect(bound).toMatchObject({ completenessMode: 'exhausted', trustBound: true })
+      }
+    )
+
+    it('works for the CFD board (data.lists) too', async () => {
+      const { capture, bound } = await evidence(
+        'cfd',
+        paged(leaders('cfd', 24)),
+        () => 24,
+        (page, data) => (page <= 2 ? data : { ...data, lists: null })
+      )
+      expect(capture.terminationReason).toBe('empty_page')
+      expect(bound.trustBound).toBe(true)
+    })
+
+    it('still fails a page inside the reported total that has no row array', async () => {
+      await expect(
+        evidence(
+          'futures',
+          board,
+          () => 576,
+          (page, data) => (page === 20 ? { ...data, list: null } : data)
+        )
+      ).rejects.toThrow(/must contain data\.list \(data has keys \[.*\]; data\.list is null\)/)
+    })
+
+    it('still fails when the total says another page exists', async () => {
+      // Page 49 is within ceil(577 / 12) = 49: a missing array there is not the end.
+      await expect(evidence('futures', board, () => 577, without('null'))).rejects.toThrow(
+        'must contain data.list'
+      )
+    })
+
+    it('still fails without a usable total, and names the shape it saw', async () => {
+      await expect(
+        evidence(
+          'futures',
+          board,
+          () => 576,
+          (page, data) => (page <= 48 ? data : { page: data.page, pagesize: data.pagesize })
+        )
+      ).rejects.toThrow('data has keys [page, pagesize]; data.list is absent')
+      await expect(
+        evidence(
+          'futures',
+          board,
+          () => 576,
+          (page, data) => (page <= 48 ? data : null)
+        )
+      ).rejects.toThrow('data is null; data.list is absent')
+      await expect(
+        evidence(
+          'futures',
+          board,
+          () => 0,
+          (page, data) => (page === 1 ? { ...data, list: null } : data)
+        )
+      ).rejects.toThrow('must contain data.list')
+    })
   })
 })

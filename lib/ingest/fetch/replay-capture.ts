@@ -156,6 +156,28 @@ export interface CollectionMetaSpec {
   total?: readonly string[]
   /** Path to the upstream-reported page count, if the source has one. */
   pageCount?: readonly string[]
+  /**
+   * The source answers a page past its own reported total with a success
+   * envelope and NO row array (gate, #1085). Such an answer is the empty page
+   * that ends the board, but only when the exchange's own number says so: the
+   * reported total is a positive integer and the requested page lies beyond
+   * ceil(total / pageSize). A page inside that range without its row array,
+   * or an answer without a total, stays an upstream error. Requires `total`.
+   */
+  noRowArrayPastReportedEnd?: { pageSize: number }
+}
+
+/** What a response carries where its row array should be; for error text only. */
+function rowArrayShape(payload: unknown, listPath: readonly string[]): string {
+  const parent = payloadPath(payload, listPath.slice(0, -1))
+  const parentRecord = recordOf(parent)
+  const parentText =
+    parentRecord === null
+      ? `${listPath.slice(0, -1).join('.') || '(payload)'} is ${parent === null ? 'null' : Array.isArray(parent) ? 'an array' : typeof parent}`
+      : `${listPath.slice(0, -1).join('.') || '(payload)'} has keys [${Object.keys(parentRecord).sort().slice(0, 20).join(', ')}]`
+  const list = payloadPath(payload, listPath)
+  const listText = list === undefined ? 'absent' : list === null ? 'null' : typeof list
+  return `${parentText}; ${listPath.join('.')} is ${listText}`
 }
 
 /**
@@ -164,17 +186,47 @@ export interface CollectionMetaSpec {
  */
 export function collectionMeta(
   spec: CollectionMetaSpec
-): (payload: unknown) => NumericLeaderboardPageMeta {
-  return (payload) => {
+): (payload: unknown, requestPageIndex?: number) => NumericLeaderboardPageMeta {
+  const pastEnd = spec.noRowArrayPastReportedEnd
+  if (pastEnd !== undefined) {
+    if (!spec.total) {
+      throw new TypeError(`[${spec.label}] noRowArrayPastReportedEnd requires a reported total`)
+    }
+    if (!Number.isSafeInteger(pastEnd.pageSize) || pastEnd.pageSize < 1) {
+      throw new TypeError(`[${spec.label}] noRowArrayPastReportedEnd needs a positive page size`)
+    }
+  }
+  return (payload, requestPageIndex) => {
     spec.assertSuccess(payload)
     const list = payloadPath(payload, spec.list)
-    if (!Array.isArray(list)) {
-      throw new TypeError(
-        `[${spec.label}] leaderboard response must contain ${spec.list.join('.')}`
-      )
+    let rowCount: number
+    if (Array.isArray(list)) {
+      rowCount = list.length
+    } else {
+      const total =
+        pastEnd !== undefined && spec.total && (list === null || list === undefined)
+          ? reportedCount(
+              payloadPath(payload, spec.total),
+              `[${spec.label}] ${spec.total.join('.')}`
+            )
+          : null
+      const isPastReportedEnd =
+        pastEnd !== undefined &&
+        total !== null &&
+        total > 0 &&
+        typeof requestPageIndex === 'number' &&
+        Number.isSafeInteger(requestPageIndex) &&
+        requestPageIndex > Math.ceil(total / pastEnd.pageSize)
+      if (!isPastReportedEnd) {
+        throw new TypeError(
+          `[${spec.label}] leaderboard response must contain ${spec.list.join('.')} ` +
+            `(${rowArrayShape(payload, spec.list)})`
+        )
+      }
+      rowCount = 0
     }
     return {
-      rowCount: list.length,
+      rowCount,
       reportedPopulation: spec.total
         ? reportedCount(payloadPath(payload, spec.total), `[${spec.label}] ${spec.total.join('.')}`)
         : null,

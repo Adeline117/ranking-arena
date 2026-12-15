@@ -22,6 +22,8 @@
  * - trader_alerts / advanced_alerts / email/push_notifications → V1 未发布
  */
 
+import { PRICING } from '@/lib/config/pricing'
+
 // ============================================
 // 订阅计划
 // ============================================
@@ -173,7 +175,7 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     id: 'pro',
     name: 'Pro',
     description: '获取更深入的分析和交易员对比工具',
-    price: { monthly: 4.99, yearly: 29.99, currency: 'USD' },
+    price: { monthly: PRICING.monthly.price, yearly: PRICING.yearly.price, currency: 'USD' },
     features: [],
     limits: {
       apiCallsPerDay: 1000,

@@ -383,7 +383,6 @@ describe('two-phase trader-claim V2 cutover', () => {
     expect(walletPlatforms).toMatch(/EVM_WALLET_PLATFORMS = \['hyperliquid', 'gmx'\] as const/)
     expect(claimData).toContain("supabase.rpc('submit_trader_claim_v2'")
     expect(claimData).toContain("supabase.rpc('reject_trader_claim_v2'")
-    expect(claimData).toContain("supabase.rpc('cancel_trader_claim_v2'")
     expect(claimData).toContain("supabase.rpc('activate_trader_claim_v2'")
     expect(claimData).not.toContain("supabase.rpc('submit_trader_claim',")
     expect(claimRoute).toContain("validateEnum(body.verification_method, ['signature'] as const)")

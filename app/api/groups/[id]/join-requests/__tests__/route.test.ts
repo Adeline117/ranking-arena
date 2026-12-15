@@ -25,6 +25,7 @@ jest.mock('next/server', () => {
 
 const mockRpc = jest.fn()
 const mockFrom = jest.fn()
+const mockAdminFrom = jest.fn()
 const mockCreateUserScoped = jest.fn(() => ({ from: mockFrom }))
 const mockLogError = jest.fn()
 
@@ -47,7 +48,10 @@ jest.mock('@/lib/logger', () => ({
   logger: { error: (...args: unknown[]) => mockLogError(...args) },
 }))
 jest.mock('@/lib/supabase/server', () => ({
-  getSupabaseAdmin: () => ({ rpc: (...args: unknown[]) => mockRpc(...args) }),
+  getSupabaseAdmin: () => ({
+    rpc: (...args: unknown[]) => mockRpc(...args),
+    from: (...args: unknown[]) => mockAdminFrom(...args),
+  }),
 }))
 jest.mock('@/lib/supabase/user-scoped-server', () => ({
   createUserScopedServerClient: (...args: unknown[]) => mockCreateUserScoped(...args),
@@ -81,27 +85,67 @@ function listQuery(data: unknown, error: unknown = null) {
   return chain
 }
 
+function profileQuery(data: unknown, error: unknown = null) {
+  const chain = { select: jest.fn(), in: jest.fn().mockResolvedValue({ data, error }) }
+  chain.select.mockReturnValue(chain)
+  return chain
+}
+
 describe('group join-request list and cancellation', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockCreateUserScoped.mockReturnValue({ from: mockFrom })
+    mockAdminFrom.mockReturnValue(profileQuery([]))
   })
 
   it('lists pending requests through the caller-scoped RLS client', async () => {
-    const rows = [{ id: REQUEST_ID, group_id: GROUP_ID, status: 'pending' }]
+    const rows = [{ id: REQUEST_ID, group_id: GROUP_ID, user_id: 'applicant-1', status: 'pending' }]
     const query = listQuery(rows)
     mockFrom.mockReturnValue(query)
+    const profiles = profileQuery([{ id: 'applicant-1', handle: 'alice', avatar_url: null }])
+    mockAdminFrom.mockReturnValue(profiles)
 
     const response = await GET(request() as never)
 
     expect(response.status).toBe(200)
-    await expect(response.json()).resolves.toEqual({ success: true, requests: rows })
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      requests: [{ ...rows[0], applicant: { handle: 'alice', avatar_url: null } }],
+    })
+    // Only public profile fields, only for the applicants RLS returned.
+    expect(mockAdminFrom).toHaveBeenCalledWith('user_profiles')
+    expect(profiles.select).toHaveBeenCalledWith('id, handle, avatar_url')
+    expect(profiles.in).toHaveBeenCalledWith('id', ['applicant-1'])
     expect(mockCreateUserScoped).toHaveBeenCalledTimes(1)
     expect(mockFrom).toHaveBeenCalledWith('group_join_requests')
     expect(query.eq).toHaveBeenCalledWith('group_id', GROUP_ID)
     expect(query.eq).toHaveBeenCalledWith('status', 'pending')
     expect(query.limit).toHaveBeenCalledWith(100)
     expect(mockRpc).not.toHaveBeenCalled()
+  })
+
+  it('still lists requests, with a null applicant, when the profile lookup fails', async () => {
+    const rows = [{ id: REQUEST_ID, group_id: GROUP_ID, user_id: 'applicant-1', status: 'pending' }]
+    mockFrom.mockReturnValue(listQuery(rows))
+    mockAdminFrom.mockReturnValue(profileQuery(null, { message: 'profiles down' }))
+
+    const response = await GET(request() as never)
+
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      requests: [{ ...rows[0], applicant: null }],
+    })
+    expect(mockLogError).toHaveBeenCalled()
+  })
+
+  it('does not look up profiles when there are no requests', async () => {
+    mockFrom.mockReturnValue(listQuery([]))
+
+    const response = await GET(request() as never)
+
+    await expect(response.json()).resolves.toEqual({ success: true, requests: [] })
+    expect(mockAdminFrom).not.toHaveBeenCalled()
   })
 
   it('supports a bounded active filter without bypassing RLS', async () => {

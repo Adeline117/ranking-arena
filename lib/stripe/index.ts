@@ -171,48 +171,6 @@ export async function assertApiPriceReady(plan: 'starter' | 'pro', priceId: stri
   })
 }
 
-// 订阅计划配置 - prices sourced from PRICING (single source of truth)
-export const SUBSCRIPTION_PLANS = {
-  monthly: {
-    name: 'Pro Monthly',
-    nameCn: 'Pro 月付会员',
-    price: PRICING.monthly.price,
-    originalPrice: PRICING.monthly.original,
-    interval: 'month' as const,
-    features: [
-      'Category ranking',
-      'Score breakdown',
-      'Pro badge',
-      'Advanced filter',
-      'Trader comparison',
-      'Pro groups',
-      '90 days historical data',
-    ],
-  },
-  yearly: {
-    name: 'Pro Yearly',
-    nameCn: 'Pro 年付会员',
-    price: PRICING.yearly.price,
-    originalPrice: PRICING.yearly.original,
-    interval: 'year' as const,
-    features: ['All monthly features', 'Save 50%', 'Priority support'],
-  },
-  lifetime: {
-    name: 'Founding Member Lifetime',
-    nameCn: '创始会员终身',
-    price: PRICING.lifetime.price,
-    originalPrice: null,
-    interval: 'once' as const,
-    spotsTotal: PRICING.lifetime.spots,
-    features: [
-      'All Pro features forever',
-      'Founding member badge',
-      'Priority support',
-      'Future features included',
-    ],
-  },
-}
-
 // 订阅状态映射
 export const SUBSCRIPTION_STATUS_MAP: Record<Stripe.Subscription.Status, string> = {
   active: 'active',

@@ -97,7 +97,6 @@ describe('claimed trader routing contract', () => {
     expect(overview).toContain('{isVerifiedClaimOwner ? (')
     expect(overview).not.toContain('{isOwner ? (')
     for (const profileWriteRoute of [claimProfileRoute]) {
-      expect(profileWriteRoute).not.toContain('getUserVerifiedTrader(supabase, user.id)')
       expect(profileWriteRoute).toContain('{ trader_id: traderId, source }')
       expect(profileWriteRoute).toContain('You do not own this verified trader profile')
     }

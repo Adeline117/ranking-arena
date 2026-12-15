@@ -12,12 +12,6 @@ import type { SpotCoin as SharedSpotCoin } from '@/lib/hooks/useMarketSpot'
 import { useImageLoadState } from '@/lib/hooks/useImageLoadState'
 import { getSymbolLabel } from '@/lib/utils/crypto-icons'
 
-type PriceFlashInfo = {
-  direction: 'up' | 'down'
-  timestamp: number
-}
-type FlashMap = Record<string, PriceFlashInfo>
-
 const COIN_LOGO_SIZE = 22
 
 interface SpotCoin {
@@ -88,36 +82,18 @@ function ChangeCell({ value }: { value: number | null }) {
   )
 }
 
-function FlashPrice({
+function PriceCell({
   value,
-  flash,
   compact = false,
 }: {
   value: string
-  flash?: PriceFlashInfo
-  /** 手机窄屏:闪烁底色的左右内边距收到 2px,把宽度让给数字(#875)。 */
+  /** 手机窄屏:左右内边距收到 2px,把宽度让给数字(#875)。 */
   compact?: boolean
 }) {
-  const bg =
-    flash?.direction === 'up'
-      ? 'var(--color-accent-success-20)'
-      : flash?.direction === 'down'
-        ? 'var(--color-accent-error-20)'
-        : 'transparent'
-  const color =
-    flash?.direction === 'up'
-      ? tokens.colors.accent.success
-      : flash?.direction === 'down'
-        ? tokens.colors.accent.error
-        : undefined
   return (
     <span
       style={{
         fontFamily: tokens.typography.fontFamily.mono.join(','),
-        transition: 'background-color 0.3s ease, color 0.3s ease',
-        backgroundColor: bg,
-        color,
-        borderRadius: tokens.radius.sm,
         padding: compact ? '1px 2px' : '1px 4px',
         fontWeight: tokens.typography.fontWeight.semibold,
       }}
@@ -172,8 +148,6 @@ function CoinLogo({ symbol, image }: { symbol: string; image?: string }) {
   )
 }
 
-const EMPTY_FLASHES: FlashMap = {}
-
 // 手机窄屏只留三列:币种 / 价格 / 涨跌(#875)。序号、成交量、市值、收藏列都不渲染,
 // 不靠横向滚动去够屏外的列;收藏星标改放在币种单元格里。
 const COMPACT_COLUMNS = new Set(['symbol', 'price', 'change24h'])
@@ -204,14 +178,12 @@ export default function SpotMarket({
   spotData,
   onTokenClick,
   initialData,
-  flashes = EMPTY_FLASHES,
   compact = false,
 }: {
   /** 父组件已合并实时价的行;涨跌 Top5 读的是同一批(#823)。 */
   spotData?: SharedSpotCoin[]
   onTokenClick?: (token: SpotCoin) => void
   initialData?: SpotCoin[]
-  flashes?: FlashMap
   /** 手机窄屏:只保留 交易对 / 价格 / 涨跌 三列,收藏星标在交易对单元格内(#875)。 */
   compact?: boolean
 } = {}) {
@@ -377,10 +349,9 @@ export default function SpotMarket({
         width: '16%',
         sortable: true,
         render: (r) => (
-          <FlashPrice
+          <PriceCell
             // 手机端价格列定宽:超长价格降精度,不被单元格切掉(#875)。
             value={compact ? formatCompactTokenPrice(r.price) : formatPrice(r.price)}
-            flash={flashes[r.symbol.toUpperCase()]}
             compact={compact}
           />
         ),
@@ -463,7 +434,7 @@ export default function SpotMarket({
         },
       },
     ],
-    [t, flashes, favorites, toggleFav, compact]
+    [t, favorites, toggleFav, compact]
   )
 
   // 手机窄屏只留三列并按内容定宽,保证价格与涨跌列完整可见(#875)。

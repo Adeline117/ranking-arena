@@ -171,7 +171,6 @@ jest.mock('@/lib/supabase/server', () => ({
   requireAuth: (...args: unknown[]) => mockRequireAuth(...args),
   getAuthUser: jest.fn(),
   getUserHandle: jest.fn(),
-  getUserProfile: jest.fn(),
 }))
 
 jest.mock('@/lib/api', () => ({
@@ -234,7 +233,6 @@ jest.mock('@/lib/api', () => ({
   },
   getAuthUser: jest.fn(),
   getUserHandle: jest.fn(),
-  getUserProfile: jest.fn(),
   checkRateLimit: jest.fn().mockResolvedValue(null),
   RateLimitPresets: { read: {}, write: {} },
 }))

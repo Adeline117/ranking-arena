@@ -1,10 +1,10 @@
 import { Metadata } from 'next'
 import { BASE_URL } from '@/lib/constants/urls'
+import { PRICING } from '@/lib/config/pricing'
 
 export const metadata: Metadata = {
   title: 'Arena Pro',
-  description:
-    'Upgrade to Arena Pro for advanced analytics, unlimited comparison tools, enhanced filters, and 1-year historical performance data. Flexible plans starting from $4.99/month. Limited Founding Member Lifetime access available at $49.99.',
+  description: `Upgrade to Arena Pro for advanced analytics, unlimited comparison tools, enhanced filters, and 1-year historical performance data. Flexible plans starting from $${PRICING.monthly.price}/month. Limited Founding Member Lifetime access available at $${PRICING.lifetime.price}.`,
   alternates: {
     canonical: `${BASE_URL}/pricing`,
   },
@@ -18,8 +18,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: 'Arena Pro',
-    description:
-      'Upgrade to Arena Pro — advanced analytics, enhanced filters, and unlimited comparisons. Starting at $4.99/month.',
+    description: `Upgrade to Arena Pro — advanced analytics, enhanced filters, and unlimited comparisons. Starting at $${PRICING.monthly.price}/month.`,
     url: `${BASE_URL}/pricing`,
     siteName: 'Arena',
     type: 'website',
@@ -28,8 +27,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Arena Pro',
-    description:
-      'Upgrade to Arena Pro — advanced analytics, enhanced filters, and unlimited comparisons. Starting at $4.99/month.',
+    description: `Upgrade to Arena Pro — advanced analytics, enhanced filters, and unlimited comparisons. Starting at $${PRICING.monthly.price}/month.`,
     images: [`${BASE_URL}/og-image.png`],
     creator: '@arenafi',
   },

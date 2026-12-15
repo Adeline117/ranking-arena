@@ -1126,7 +1126,23 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # trigger or caller changes, nothing 192134 guards. Dry-run the 90D segments
 # in a rolled-back transaction first: same md5 per segment, total time back
 # near the pre-#1065 level.
-# 20261214003134 promotes gtrade from shadow to serving (#1098, owner decision
+# 20261214024656 makes the derived headline proof lookup of
+# arena.publication_score_rows_segment_json read the entry evidence first, by
+# primary key, only for a derived board (#1120: on native boards the lookup
+# still fetched every profile attempt/outcome of the trader, about 45% of the
+# cold reads of the scoring read). Byte-identical output (PG17 proof); its
+# preflight pins the 20261213001647 body (66aaeab1). After it, none of
+# 20261130113729, 20261212203429, 20261213001647 may be replayed. No table,
+# index, trigger or caller changes, nothing 192134 guards. Dry-run the 90D
+# segments in a rolled-back transaction first: same md5 per segment.
+# 20261214033129 finishes 20261214024656: the capture of the derived headline
+# proof is read through LATERAL subqueries on the evidence row, so the planner
+# can no longer drive it from the trader's profile attempts (after 024656 the
+# cold 90D read was still ~70 s, 11.2k of 18k reads in that outcome scan).
+# Byte-identical output (PG17 proof, plan asserted with ANALYZE); its
+# preflight pins the 20261214024656 body (3194ff9b). None of the earlier
+# bodies may be replayed after it. No table, index, trigger or caller changes.
+# 20261214003134 (listed after 20261214033129) promotes gtrade from shadow to serving (#1098, owner decision
 # on #708: Arena computes the capital basis and ranks on the resulting ROI).
 # It flips serving_mode and, in the same REPEATABLE READ transaction, refuses
 # unless the publisher's own score bundle (narrowed to gtrade) grades every
@@ -1248,6 +1264,8 @@ POSTDEPLOY_MIGRATIONS=(
   20261212203429_publication_score_rows_copier_count_window_carry.sql
   20261212213409_bitget_bots_derived_7d_window.sql
   20261213001647_publication_score_rows_copier_carry_guarded.sql
+  20261214024656_publication_score_rows_derived_proof_native_gate.sql
+  20261214033129_publication_score_rows_derived_proof_lateral_order.sql
   20261214003134_promote_gtrade_rank_serving.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql

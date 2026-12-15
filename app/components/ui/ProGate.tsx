@@ -22,19 +22,14 @@ import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { tokens } from '@/lib/design-tokens'
 import { trackEvent } from '@/lib/analytics/track'
-import { SUBSCRIPTION_PLANS } from '@/lib/types/premium'
+import { PRICING } from '@/lib/config/pricing'
 import { Box, Text } from '../base'
 import ModalOverlay from './ModalOverlay'
 import { useLanguage } from '../Providers/LanguageProvider'
 import { useSubscription } from '../home/hooks/useSubscription'
 
-/**
- * Price anchor for the upsell card — pulled from the single source of truth
- * (SUBSCRIPTION_PLANS) so it never drifts from the pricing page. Falls back to
- * the known Pro monthly price if the plan list ever changes shape.
- */
-const PRO_PLAN = SUBSCRIPTION_PLANS.find((p) => p.id === 'pro')
-const PRO_PRICE_LABEL = `$${PRO_PLAN?.price.monthly ?? 4.99}`
+/** Price anchor for the upsell card, from the one pricing source. */
+const PRO_PRICE_LABEL = `$${PRICING.monthly.price}`
 
 /**
  * featureKey → default outcome-framed benefit i18n keys. Ports the framing the

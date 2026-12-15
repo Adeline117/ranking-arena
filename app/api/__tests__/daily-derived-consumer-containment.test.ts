@@ -13,7 +13,6 @@ const routeFiles = [
   'app/api/traders/[handle]/equity/route.ts',
   'app/api/traders/[handle]/indicators/route.ts',
   'app/api/trader/[platform]/[trader_key]/history/route.ts',
-  'app/api/recommendations/hot/route.ts',
 ]
 
 describe('unproven daily-derived public consumers', () => {
@@ -103,9 +102,4 @@ describe('unproven daily-derived public consumers', () => {
       history: { '7D': [], '30D': [], '90D': [] },
     })
   })
-
-  // Hot recommendations use the sealed-view probe (lib/recommendations/hot-score.ts);
-  // its fail-closed empty, no-store envelope is asserted in
-  // app/api/recommendations/hot/__tests__/route.test.ts. The route still stays
-  // in `routeFiles` above, so it cannot regain a legacy daily read or cache path.
 })

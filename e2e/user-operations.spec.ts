@@ -231,24 +231,6 @@ test.describe('Notifications API', () => {
 })
 
 // ═══════════════════════════════════════════════
-// 10. USER EXPERIENCE POINTS
-// ═══════════════════════════════════════════════
-
-test.describe('User EXP API', () => {
-  test('GET without auth returns 401', async ({ request }) => {
-    const res = await request.get(`${BASE_URL}/api/user/exp`)
-    expectClientError(res.status())
-  })
-
-  test('POST without auth returns 401', async ({ request }) => {
-    const res = await request.post(`${BASE_URL}/api/user/exp`, {
-      data: { action: 'post' },
-    })
-    expectClientError(res.status())
-  })
-})
-
-// ═══════════════════════════════════════════════
 // 11. PRESENCE
 // ═══════════════════════════════════════════════
 

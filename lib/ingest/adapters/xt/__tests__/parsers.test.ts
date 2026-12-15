@@ -118,7 +118,7 @@ describe('parseXtLeaderboardSeries', () => {
     const parsed = points(chart, 90)
     expect(parsed).toHaveLength(90)
     expect(parsed[0]).toEqual({ ts: '2026-04-18T00:00:00.000Z', value: 0 })
-    expect(parsed.at(-1)).toEqual({ ts: '2026-07-16T00:00:00.000Z', value: 89 })
+    expect(parsed.at(-1)).toEqual({ ts: '2026-07-16T00:00:00.000Z', value: 8900 })
   })
 
   it('uses inclusive UTC-day and bounded future-skew boundaries', () => {
@@ -135,8 +135,8 @@ describe('parseXtLeaderboardSeries', () => {
     )
 
     expect(parsed).toEqual([
-      { ts: '2026-07-10T00:00:00.000Z', value: 1 },
-      { ts: '2026-07-16T12:05:00.000Z', value: 2 },
+      { ts: '2026-07-10T00:00:00.000Z', value: 100 },
+      { ts: '2026-07-16T12:05:00.000Z', value: 200 },
     ])
   })
 
@@ -153,10 +153,25 @@ describe('parseXtLeaderboardSeries', () => {
     )
 
     expect(parsed).toEqual([
-      { ts: '2026-07-10T00:00:00.000Z', value: 1 },
-      { ts: '2026-07-14T00:00:00.000Z', value: 3 },
-      { ts: '2026-07-16T00:00:00.000Z', value: 4 },
+      { ts: '2026-07-10T00:00:00.000Z', value: 100 },
+      { ts: '2026-07-14T00:00:00.000Z', value: 300 },
+      { ts: '2026-07-16T00:00:00.000Z', value: 400 },
     ])
+  })
+
+  it('publishes the recorded row chart as cumulative ROI in percent, ending on the row ROI (#1053)', () => {
+    const board = fixture('leaderboard-fut-7.json') as {
+      result: { items: Array<{ accountId: string; incomeRate: string | number }> }
+    }
+    const row = board.result.items[1]
+    const block = parseXtLeaderboardSeries(
+      board,
+      { ...ctx, scrapedAt: '2026-06-09T12:00:00.000Z' },
+      7
+    ).get(String(row.accountId))?.[0]
+    expect(block?.metric).toBe('roi')
+    expect(Number(row.incomeRate)).toBeCloseTo(0.1298, 6)
+    expect(block?.points.at(-1)?.value).toBeCloseTo(12.98, 6)
   })
 
   it('marks only a valid non-empty chart as a complete replacement snapshot', () => {
@@ -167,7 +182,7 @@ describe('parseXtLeaderboardSeries', () => {
     )
     expect(parsed.get('xt-1')?.[0]).toMatchObject({
       timeframe: 7,
-      metric: 'pnl',
+      metric: 'roi',
       replaceSeries: true,
     })
 

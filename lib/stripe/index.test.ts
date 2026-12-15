@@ -8,7 +8,6 @@ import Stripe from 'stripe'
 import {
   stripe,
   STRIPE_PRICE_IDS,
-  SUBSCRIPTION_PLANS,
   SUBSCRIPTION_STATUS_MAP,
   getOrCreateStripeCustomer,
   createCheckoutSession,
@@ -110,19 +109,6 @@ describe('Constants', () => {
         pro: 'price_api_pro_trimmed',
       })
     })
-  })
-
-  test('SUBSCRIPTION_PLANS should have monthly plan', () => {
-    expect(SUBSCRIPTION_PLANS.monthly).toBeDefined()
-    expect(SUBSCRIPTION_PLANS.monthly.name).toBe('Pro Monthly')
-    expect(SUBSCRIPTION_PLANS.monthly.interval).toBe('month')
-    expect(SUBSCRIPTION_PLANS.monthly.features.length).toBeGreaterThan(0)
-  })
-
-  test('SUBSCRIPTION_PLANS should have yearly plan', () => {
-    expect(SUBSCRIPTION_PLANS.yearly).toBeDefined()
-    expect(SUBSCRIPTION_PLANS.yearly.name).toBe('Pro Yearly')
-    expect(SUBSCRIPTION_PLANS.yearly.interval).toBe('year')
   })
 
   test('SUBSCRIPTION_STATUS_MAP should map all Stripe statuses', () => {

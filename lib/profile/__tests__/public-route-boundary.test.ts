@@ -5,33 +5,6 @@ const root = process.cwd()
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
 
 describe('public profile service-route audience boundary', () => {
-  const ownedRoutes = [
-    {
-      path: 'app/api/users/[handle]/activities/route.ts',
-      childRead: ".from('user_activities')",
-    },
-    {
-      path: 'app/api/users/[handle]/collections/route.ts',
-      childRead: ".from('user_collections')",
-    },
-    {
-      path: 'app/api/users/[handle]/bookmark-folders/route.ts',
-      childRead: ".from('bookmark_folders')",
-    },
-  ]
-
-  it.each(ownedRoutes)('$path authorizes current account state before child reads', (entry) => {
-    const source = read(entry.path)
-    const audienceRead = source.indexOf('readPublicProfileAudienceByHandle(')
-    const activeCheck = source.indexOf("audience.status !== 'active'")
-    const childRead = source.indexOf(entry.childRead)
-
-    expect(audienceRead).toBeGreaterThan(-1)
-    expect(activeCheck).toBeGreaterThan(audienceRead)
-    expect(childRead).toBeGreaterThan(activeCheck)
-    expect(source).toContain("'Cache-Control': 'private, no-store, max-age=0'")
-  })
-
   it('re-authorizes the aggregate route before its fresh public-cohort read', () => {
     const source = read('app/api/users/[handle]/full/route.ts')
     const audienceRead = source.indexOf('readPublicProfileAudienceByHandle(')

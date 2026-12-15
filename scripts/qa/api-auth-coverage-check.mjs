@@ -75,12 +75,8 @@ const PUBLIC_API_ROUTES = new Set([
   'hero-stats',
   // 公开排行/交易员档案（只读）
   'rankings/by-token',
-  'rankings/live',
   'rankings/movers',
   'rankings/platform-stats',
-  // V1 compatibility response: fixed empty no-store payload, no user data or
-  // serving-side recommendation work while legacy daily evidence is quarantined.
-  'recommendations/hot',
   'trader/[platform]/[trader_key]/history',
   'traders/[handle]/badges',
   'traders/[handle]/equity',
@@ -96,8 +92,6 @@ const PUBLIC_API_ROUTES = new Set([
   'bots/[id]',
   'hashtags/[tag]',
   'hashtags/trending',
-  'users/[handle]/activities',
-  'users/[handle]/collections',
   'users/[handle]/full',
   // OG 图/分享卡/SEO（爬虫必须匿名可达）
   'og',

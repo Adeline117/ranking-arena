@@ -174,8 +174,28 @@ describe('readSegmentedPublicationBundle', () => {
     expect(read.bundle.physicalBoards).toEqual([board('a'), board('b')])
     expect(read.snapshotNow.toISOString()).toBe('2026-11-30T12:00:00.000Z')
     expect(read.calls).toBe(4)
+    expect(read.callMs).toHaveLength(read.calls)
+    for (const ms of read.callMs) expect(ms).toBeGreaterThanOrEqual(0)
     const remainder = calls[calls.length - 1]
     expect(remainder.values.slice(3)).toEqual([null, '{"a","b"}', null, null])
+  })
+
+  it('hands the timings of the calls made so far to onFailedRead before failing', async () => {
+    const failed: number[][] = []
+    const { tx } = executor({
+      segment: (args) =>
+        args[3] === null
+          ? { scoreRows: [row('z', 1)], physicalBoards: [board('z')] }
+          : byPlatforms(args),
+    })
+    await expect(
+      readSegmentedPublicationBundle(tx, '90D', {
+        onFailedRead: (callMs) => failed.push(callMs),
+      })
+    ).rejects.toMatchObject({ code: 'segment_incomplete' })
+    expect(failed).toHaveLength(1)
+    expect(failed[0].length).toBeGreaterThanOrEqual(2)
+    for (const ms of failed[0]) expect(ms).toBeGreaterThanOrEqual(0)
   })
 
   it('refuses outside a REPEATABLE READ READ ONLY transaction', async () => {
