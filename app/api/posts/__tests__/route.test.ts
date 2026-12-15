@@ -624,7 +624,6 @@ describe('/api/posts', () => {
       })
       await POST(req)
 
-      // Only the user id: getUserHandle falls back to the email prefix when given one.
       expect(mockGetUserHandle).toHaveBeenCalledWith('user-1')
     })
 
@@ -701,6 +700,39 @@ describe('/api/posts', () => {
         mockSupabase.from.mockReturnValue(mockChain())
       }
     )
+
+    it.each([
+      ['2999-01-01T00:00:00.000Z', 403],
+      ['2000-01-01T00:00:00.000Z', 201],
+    ])('applies a group mute until %s by timestamp (status %s)', async (mutedUntil, status) => {
+      mockGetAuthUser.mockResolvedValue({ id: 'user-1', email: 'test@test.com' })
+      mockGetUserHandle.mockResolvedValue('testuser')
+      mockCreatePost.mockResolvedValue({ id: 'post-new' })
+      const rows: Record<string, unknown> = {
+        groups: { dissolved_at: null },
+        group_members: { muted_until: mutedUntil },
+        group_bans: null,
+      }
+      mockSupabase.from.mockImplementation((table: string) =>
+        table in rows ? mockQueryResult(rows[table]) : mockChain()
+      )
+
+      const res = await POST(
+        new NextRequest('http://localhost/api/posts', {
+          method: 'POST',
+          body: {
+            title: 'Hi',
+            content: 'Group post',
+            group_id: '33333333-3333-4333-8333-333333333333',
+          },
+        })
+      )
+
+      expect(res.status).toBe(status)
+      expect(mockCreatePost).toHaveBeenCalledTimes(status === 201 ? 1 : 0)
+      mockSupabase.from.mockReset()
+      mockSupabase.from.mockReturnValue(mockChain())
+    })
 
     it('creates post successfully with valid input', async () => {
       const mockPost = { id: 'post-new', title: 'My Post', content: 'Great content' }

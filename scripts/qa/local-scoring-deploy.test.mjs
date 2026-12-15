@@ -203,6 +203,71 @@ test('with the gate open: immutable release, build, PM2 start, heartbeat proof, 
   assert.match(again.stderr, /already exists/)
 })
 
+test('keeps the new and the previous release, archives the logs of older ones and removes them (#1217)', (t) => {
+  const ctx = makeRepo(t, { gateOpen: true })
+  const next = (label) => {
+    git(ctx.repo, 'commit', '--quiet', '--allow-empty', '-m', label)
+    const sha = git(ctx.repo, 'rev-parse', 'HEAD')
+    git(ctx.repo, 'update-ref', 'refs/remotes/origin/main', sha)
+    return sha
+  }
+  const first = ctx.sha
+  assert.equal(deploy(ctx, [`--target-sha=${first}`]).status, 0)
+  const second = next('second')
+  const afterSecond = deploy(ctx, [`--target-sha=${second}`])
+  assert.equal(afterSecond.status, 0, afterSecond.stderr + afterSecond.stdout)
+  // Two releases: nothing is superseded yet.
+  assert.ok(existsSync(join(ctx.releaseRoot, first)))
+  assert.doesNotMatch(afterSecond.stdout, /removed superseded release/)
+
+  // Directories the cleanup must not touch.
+  const foreign = join(ctx.releaseRoot, 'not-a-release')
+  mkdirSync(foreign, { recursive: true })
+  const bare = join(ctx.releaseRoot, 'a'.repeat(40))
+  mkdirSync(bare, { recursive: true })
+
+  const third = next('third')
+  const r = deploy(ctx, [`--target-sha=${third}`])
+  assert.equal(r.status, 0, r.stderr + r.stdout)
+  assert.match(r.stdout, new RegExp(`removed superseded release ${first}`))
+  assert.ok(
+    !existsSync(join(ctx.releaseRoot, first)),
+    'the release before the previous one is gone'
+  )
+  assert.match(
+    readFileSync(join(ctx.releaseRoot, 'logs', first, 'scoring-out.log'), 'utf8'),
+    /redis-hset-committed/,
+    'its scoring log was archived first'
+  )
+  assert.ok(
+    existsSync(join(ctx.releaseRoot, second, 'worker', 'dist', 'scoring-worker.mjs')),
+    'previous release kept for rollback'
+  )
+  assert.ok(existsSync(join(ctx.releaseRoot, third, 'worker', 'dist', 'scoring-worker.mjs')))
+  assert.ok(existsSync(foreign), 'a directory that is not named by a commit is kept')
+  assert.ok(existsSync(bare), 'a commit-named directory without the built artifact is kept')
+})
+
+test('a superseded release whose logs cannot be archived is left in place (#1217)', (t) => {
+  const ctx = makeRepo(t, { gateOpen: true })
+  const next = (label) => {
+    git(ctx.repo, 'commit', '--quiet', '--allow-empty', '-m', label)
+    const sha = git(ctx.repo, 'rev-parse', 'HEAD')
+    git(ctx.repo, 'update-ref', 'refs/remotes/origin/main', sha)
+    return sha
+  }
+  const first = ctx.sha
+  assert.equal(deploy(ctx, [`--target-sha=${first}`]).status, 0)
+  assert.equal(deploy(ctx, [`--target-sha=${next('second')}`]).status, 0)
+  // An archive of that name already exists: moving the logs would overwrite it.
+  mkdirSync(join(ctx.releaseRoot, 'logs', first), { recursive: true })
+
+  const r = deploy(ctx, [`--target-sha=${next('third')}`])
+  assert.equal(r.status, 0, r.stderr + r.stdout)
+  assert.match(r.stderr, new RegExp(`logs of ${first} could not be archived; release kept`))
+  assert.ok(existsSync(join(ctx.releaseRoot, first, 'worker', 'logs', 'scoring-out.log')))
+})
+
 test('PM2 is started with the stable interpreter path as given, not its resolution (#681)', (t) => {
   const ctx = makeRepo(t, { gateOpen: true })
   // Homebrew layout: opt/node@22 is a symlink to the versioned Cellar dir.

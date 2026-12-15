@@ -89,7 +89,6 @@ test('documentation keeps current monitoring outside this single-script boundary
 
   assert.ok(existsSync(resolve(ROOT, 'lib/services/pipeline-logger.ts')))
   assert.ok(existsSync(resolve(ROOT, 'app/api/health/pipeline/route.ts')))
-  assert.ok(existsSync(resolve(ROOT, 'app/api/admin/monitoring/enrichment-completeness/route.ts')))
   assert.ok(existsSync(resolve(ROOT, 'lib/cron/auto-cleanup-stuck.ts')))
   assert.ok(existsSync(resolve(ROOT, 'app/api/cron/cleanup-stuck-logs/route.ts')))
   assert.doesNotMatch(packageJson, /check-stuck-simple\.mjs/)

@@ -9,6 +9,7 @@ import Card from '@/app/components/ui/Card'
 import { useUsers } from '../hooks/useUsers'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
+import { isBanned } from '@/lib/moderation/ban-state'
 
 interface UserManagementTabProps {
   accessToken: string | null
@@ -266,7 +267,7 @@ export default function UserManagementTab({ accessToken }: UserManagementTabProp
                       </Text>
                     </td>
                     <td style={{ padding: tokens.spacing[3], textAlign: 'center' }}>
-                      {user.banned_at ? (
+                      {isBanned(user) ? (
                         <Box
                           style={{
                             display: 'inline-block',
@@ -303,7 +304,7 @@ export default function UserManagementTab({ accessToken }: UserManagementTabProp
                       </Text>
                     </td>
                     <td style={{ padding: tokens.spacing[3], textAlign: 'right' }}>
-                      {user.banned_at ? (
+                      {isBanned(user) ? (
                         <Button
                           variant="secondary"
                           size="sm"

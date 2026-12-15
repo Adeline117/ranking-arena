@@ -50,6 +50,7 @@ jest.mock('@/lib/supabase/client', () => ({
 }))
 jest.mock('../components/MemberList', () => ({ __esModule: true, default: () => null }))
 jest.mock('../components/JoinRequestsPanel', () => ({ __esModule: true, default: () => null }))
+jest.mock('../components/BannedMembersPanel', () => ({ __esModule: true, default: () => null }))
 jest.mock('../components/ContentManagement', () => ({
   __esModule: true,
   default: (props: {

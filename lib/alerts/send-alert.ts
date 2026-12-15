@@ -361,22 +361,6 @@ async function flushAlertBuffer(): Promise<void> {
   }
 }
 
-export async function flushAllAlerts(): Promise<void> {
-  if (flushTimer) {
-    clearTimeout(flushTimer)
-    flushTimer = null
-  }
-
-  for (const [, alert] of alertBuffer.entries()) {
-    const aggregatedPayload: AlertPayload = {
-      ...alert.payload,
-      title: alert.count > 1 ? `${alert.payload.title} (x${alert.count})` : alert.payload.title,
-    }
-    await sendAlert(aggregatedPayload)
-  }
-  alertBuffer.clear()
-}
-
 // ============================================
 // 限流告警
 // ============================================
@@ -459,51 +443,4 @@ export async function sendRateLimitedAlert(
   }
 
   return { sent: result.sent, channels: result.channels, rateLimited: false }
-}
-
-// ============================================
-// 批量执行摘要
-// ============================================
-
-export interface ScrapeBatchSummary {
-  totalPlatforms: number
-  successPlatforms: number
-  failedPlatforms: string[]
-  totalDuration: number
-  platformResults: Array<{
-    platform: string
-    success: boolean
-    duration: number
-    traderCount?: number
-    error?: string
-  }>
-}
-
-export async function sendScrapeBatchSummary(summary: ScrapeBatchSummary): Promise<void> {
-  const { totalPlatforms, successPlatforms, failedPlatforms, totalDuration, platformResults } =
-    summary
-
-  const failureRate = failedPlatforms.length / totalPlatforms
-  const level: AlertPayload['level'] =
-    failureRate > 0.3 ? 'critical' : failureRate > 0.1 ? 'warning' : 'info'
-
-  if (level === 'info' && failedPlatforms.length === 0) {
-    return
-  }
-
-  const failedDetails = platformResults
-    .filter((r) => !r.success)
-    .map((r) => `${r.platform}: ${r.error?.substring(0, 50) || '未知错误'}`)
-    .join('\n')
-
-  await sendAlert({
-    title: `抓取批量执行${level === 'critical' ? '严重失败' : level === 'warning' ? '部分失败' : '完成'}`,
-    message: `成功: ${successPlatforms}/${totalPlatforms} 平台\n耗时: ${Math.round(totalDuration / 1000)}s\n\n${failedDetails || '无失败'}`,
-    level,
-    details: {
-      成功率: `${((successPlatforms / totalPlatforms) * 100).toFixed(1)}%`,
-      失败平台: failedPlatforms.join(', ') || '无',
-      总耗时: `${Math.round(totalDuration / 1000)}s`,
-    },
-  })
 }

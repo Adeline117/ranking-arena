@@ -12,7 +12,8 @@ import { hasLocalCryptoIcon, normalizeCoinSymbol } from '@/lib/utils/crypto-icon
 interface TickerCoin {
   symbol: string
   price: number
-  change24h: number
+  /** Null when the feed has no 24h change for the coin (#1218). */
+  change24h: number | null
   image: string
 }
 
@@ -37,7 +38,7 @@ const spotFetcher = async (url: string): Promise<TickerCoin[]> => {
   return data.slice(0, 20).map((c: Record<string, unknown>) => ({
     symbol: c.symbol as string,
     price: c.price as number,
-    change24h: c.change24h as number,
+    change24h: typeof c.change24h === 'number' && Number.isFinite(c.change24h) ? c.change24h : null,
     image: c.image as string,
   }))
 }
@@ -195,8 +196,11 @@ export default function PriceTicker() {
         }}
       >
         {doubled.map((coin, i) => {
+          const change = coin.change24h
           const color =
-            coin.change24h >= 0 ? tokens.colors.accent.success : tokens.colors.accent.error
+            change !== null && change >= 0
+              ? tokens.colors.accent.success
+              : tokens.colors.accent.error
           const localIcon = getCryptoIcon(coin.symbol, coin.image)
           const useLocal = !imgErrors.has(coin.symbol)
           const imgSrc = useLocal ? localIcon : coin.image
@@ -243,26 +247,29 @@ export default function PriceTicker() {
               >
                 {formatPrice(coin.price)}
               </span>
-              <span
-                style={
-                  {
-                    color,
-                    fontWeight: 600,
-                    fontSize: 12,
-                    fontFamily: tokens.typography.fontFamily.mono.join(','),
-                    fontVariantNumeric: 'tabular-nums',
-                    padding: '1px 4px',
-                    borderRadius: 3,
-                    background:
-                      coin.change24h >= 0
-                        ? 'var(--color-accent-success-05)'
-                        : 'var(--color-accent-error-04)',
-                  } as React.CSSProperties
-                }
-              >
-                {coin.change24h >= 0 ? '+' : ''}
-                {coin.change24h?.toFixed(2)}%
-              </span>
+              {/* No 24h change in the feed: show the price alone, never "+%". */}
+              {change !== null && (
+                <span
+                  style={
+                    {
+                      color,
+                      fontWeight: 600,
+                      fontSize: 12,
+                      fontFamily: tokens.typography.fontFamily.mono.join(','),
+                      fontVariantNumeric: 'tabular-nums',
+                      padding: '1px 4px',
+                      borderRadius: 3,
+                      background:
+                        change >= 0
+                          ? 'var(--color-accent-success-05)'
+                          : 'var(--color-accent-error-04)',
+                    } as React.CSSProperties
+                  }
+                >
+                  {change >= 0 ? '+' : ''}
+                  {change.toFixed(2)}%
+                </span>
+              )}
             </span>
           )
         })}

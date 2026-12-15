@@ -18,6 +18,22 @@ export interface SiweAuthResult {
   email: string
 }
 
+/**
+ * Logged-out SIWE for a wallet bound to no account (#955 D-08). The server
+ * consumed the nonce but created nothing; the UI must ask the person whether to
+ * log in and bind, or explicitly create a new wallet-only account (re-sign).
+ */
+export interface SiweWalletUnboundResult {
+  status: 'wallet_unbound'
+  walletAddress: string
+}
+
+export function isSiweWalletUnboundResult(value: unknown): value is SiweWalletUnboundResult {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const candidate = value as Record<string, unknown>
+  return candidate.status === 'wallet_unbound' && typeof candidate.walletAddress === 'string'
+}
+
 export interface CompletedSiweSession {
   snapshot: VerifiedSessionSnapshot
   profile: {

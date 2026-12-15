@@ -1,6 +1,6 @@
 /**
  * Core utility functions for trader data lookups.
- * Used by trader-queries.ts for source resolution.
+ * Source resolution helpers for trader handles.
  * Re-exported through lib/data/trader.ts as the public API.
  */
 

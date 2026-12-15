@@ -228,10 +228,6 @@ export const CORE_CRYPTO_TERMS = [
   '钱包',
 ]
 
-// Kept for any external callers; superset that also treats macro keywords as
-// crypto-relevant (used only where macro-adjacency should count).
-export const CRYPTO_TERMS = [...CORE_CRYPTO_TERMS, ...CATEGORY_KEYWORDS.macro, 'ledger']
-
 // Obvious off-topic markers from generic/aggregator feeds.
 export const NON_CRYPTO_MARKERS = [
   'funeral',

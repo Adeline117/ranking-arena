@@ -231,7 +231,10 @@ async function main() {
 
     // 删帖（清理）+ GET 回查确认 404 —— 2026-07-02 教训：deletePost 0 行
     // 匹配曾静默 no-op 仍回 200，QA 测试帖公开残留生产多日
-    const del = await apiCall(`/api/posts/${postId}`, { method: 'DELETE', headers: apiHeaders })
+    const del = await apiCall(`/api/posts/${postId}/delete`, {
+      method: 'DELETE',
+      headers: apiHeaders,
+    })
     const gone = await apiCall(`/api/posts/${postId}`, { headers: apiHeaders })
     note(
       del.status < 300 && gone.status === 404
@@ -434,7 +437,10 @@ async function main() {
         body: JSON.stringify({ comment_id: cId }),
       })
     if (bPostId) {
-      const del = await apiCall(`/api/posts/${bPostId}`, { method: 'DELETE', headers: bHeaders })
+      const del = await apiCall(`/api/posts/${bPostId}/delete`, {
+        method: 'DELETE',
+        headers: bHeaders,
+      })
       const gone = await apiCall(`/api/posts/${bPostId}`, { method: 'GET', headers: bHeaders })
       note(
         del.status < 300 && gone.status === 404
@@ -526,7 +532,10 @@ async function main() {
         })
       }
       // 清理帖 + 回查 404
-      const del = await apiCall(`/api/posts/${pid}`, { method: 'DELETE', headers: apiHeaders })
+      const del = await apiCall(`/api/posts/${pid}/delete`, {
+        method: 'DELETE',
+        headers: apiHeaders,
+      })
       const gone = await apiCall(`/api/posts/${pid}`, { method: 'GET', headers: apiHeaders })
       note(
         del.status < 300 && gone.status === 404

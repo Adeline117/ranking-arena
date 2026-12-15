@@ -452,6 +452,11 @@ html.has-cookie-consent {
   --color-rank-gold: #ffd700;
   --color-rank-silver: #c0c0c0;
   --color-rank-bronze: #cd7f32;
+  /* Medal colours used as TEXT (rank numbers): same as the decorative ones on
+     dark, darkened on light so "#2" is readable (#1274). */
+  --color-rank-gold-text: #ffd700;
+  --color-rank-silver-text: #c0c0c0;
+  --color-rank-bronze-text: #cd7f32;
 
   /* Pro badge */
   --color-pro-gold-glow: rgba(212, 168, 71, 0.3);
@@ -707,6 +712,10 @@ html.has-cookie-consent {
   --color-rank-gold: #765a00;
   --color-rank-silver: #a0aec0;
   --color-rank-bronze: #cd7f32;
+  /* On #f4f4f8: 5.92 / 5.46 / 6.24 (WCAG AA needs 4.5). */
+  --color-rank-gold-text: #765a00;
+  --color-rank-silver-text: #5a6473;
+  --color-rank-bronze-text: #8a4a10;
 
   /* Pro badge */
   --color-pro-gold-glow: rgba(180, 140, 50, 0.25);

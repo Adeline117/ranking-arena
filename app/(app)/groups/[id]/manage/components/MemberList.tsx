@@ -50,6 +50,7 @@ interface MemberListProps {
   onUnmute: (userId: string) => void
   onSetRole: (userId: string, role: 'admin' | 'member') => void
   onKick: (userId: string, handle: string) => Promise<void> | void
+  onBan: (userId: string, handle: string) => Promise<void> | void
   onNotifyOpen: () => void
   setMembers: React.Dispatch<React.SetStateAction<GroupMember[]>>
   showToast: (msg: string, type: 'error' | 'success' | 'warning' | 'info') => void
@@ -125,6 +126,7 @@ function ScopedMemberList({
   onUnmute: unsafeOnUnmute,
   onSetRole: unsafeOnSetRole,
   onKick: unsafeOnKick,
+  onBan: unsafeOnBan,
   onNotifyOpen: unsafeOnNotifyOpen,
   showToast: unsafeShowToast,
   t,
@@ -229,6 +231,12 @@ function ScopedMemberList({
       if (isCurrent(ownerScope)) return unsafeOnKick(targetUserId, handle)
     },
     [isCurrent, ownerScope, unsafeOnKick]
+  )
+  const onBan = useCallback(
+    (targetUserId: string, handle: string) => {
+      if (isCurrent(ownerScope)) return unsafeOnBan(targetUserId, handle)
+    },
+    [isCurrent, ownerScope, unsafeOnBan]
   )
   const onNotifyOpen = useCallback(() => {
     if (isCurrent(ownerScope)) unsafeOnNotifyOpen()
@@ -639,6 +647,14 @@ function ScopedMemberList({
                     style={{ color: 'var(--color-accent-error)' }}
                   >
                     {t('kick')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onBan(member.user_id, member.handle || 'Unknown')}
+                    style={{ color: 'var(--color-accent-error)' }}
+                  >
+                    {t('ban')}
                   </Button>
                 </Box>
               )}

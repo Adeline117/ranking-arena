@@ -9,26 +9,6 @@ import { sendRateLimitedAlert } from '@/lib/alerts/send-alert'
 import { logger } from '@/lib/logger'
 
 /**
- * 新用户注册通知
- */
-export async function notifyNewUser(handle: string | null, email: string | null): Promise<void> {
-  const displayName = handle || email || '匿名用户'
-  try {
-    await sendRateLimitedAlert(
-      {
-        level: 'info',
-        title: '🆕 新用户注册',
-        message: `${displayName} 刚刚注册了 Arena`,
-      },
-      `new-user:${displayName}`,
-      60000 // 同一用户 1 分钟内不重复
-    )
-  } catch (err) {
-    logger.error('[activity-alerts] 新用户通知失败:', err)
-  }
-}
-
-/**
  * 交易员认领通知
  */
 export async function notifyTraderClaim(

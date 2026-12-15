@@ -343,14 +343,6 @@ export function parseBtccPositionHistory(raw: unknown, _ctx: ParseCtx): ParsedHi
   return out
 }
 
-/**
- * Followers (POST traderBring/follow/page). nickName is a partially-masked
- * email — stored for dedupe/aggregates only, NEVER rendered (spec §6 PII).
- */
-export function parseBtccCopiers(raw: unknown, ctx: ParseCtx): ParsedHistoryRow[] {
-  return parseBtccCopiersV1(raw, ctx)
-}
-
 export function parseBtccHistory(
   raw: unknown,
   kind: HistoryKind,
