@@ -76,8 +76,6 @@ type FollowItem = {
   avatar_url?: string
   bio?: string
   roi?: number | null
-  roi_7d?: number | null
-  roi_30d?: number | null
   pnl?: number | null
   win_rate?: number | null
   followers?: number | null
@@ -821,7 +819,6 @@ export default function FollowingPageClient({ embedded = false }: { embedded?: b
                           }}
                         >
                           <RoiDisplay value={item.roi} label="ROI" />
-                          {item.roi_7d != null && <RoiDisplay value={item.roi_7d} label="7D" />}
                           {isFiniteMetric(item.arena_score) && (
                             <Text size="xs" color="tertiary">
                               Score:{' '}
