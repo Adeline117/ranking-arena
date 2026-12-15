@@ -509,6 +509,113 @@ describe('getCountBaseline — 独立观测周期', () => {
       })
     })
 
+    describe('移动中的榜（#1183）：三轮都被自报人数钉住、同向越界但互不一致', () => {
+      it('下行 104 → 84 → 70（基线 100 的同比例：79 → 64 → 53）：采纳当前这轮', async () => {
+        mockQuery
+          .mockResolvedValueOnce({ rows: passingBaseline })
+          .mockResolvedValueOnce({ rows: [reported(64, 'drop-b'), reported(79, 'drop-a')] })
+
+        const result = await getCountBaseline(19, 7, 100, { ...currentReported, actualCount: 53 })
+
+        expect(result).toEqual({
+          baseline: 53,
+          isBootstrap: false,
+          shifted: true,
+          shiftMovingBoard: true,
+          shiftProvenReportedPopulation: true,
+        })
+        expect(evaluateCount(53, result.baseline).passed).toBe(true)
+      })
+
+      it('上行 130 → 160 → 200：采纳当前这轮，不带下行证明标记', async () => {
+        mockQuery
+          .mockResolvedValueOnce({ rows: passingBaseline })
+          .mockResolvedValueOnce({ rows: [reported(160, 'up-b'), reported(130, 'up-a')] })
+
+        await expect(
+          getCountBaseline(19, 7, 100, { ...currentReported, actualCount: 200 })
+        ).resolves.toEqual({
+          baseline: 200,
+          isBootstrap: false,
+          shifted: true,
+          shiftMovingBoard: true,
+        })
+      })
+
+      it('只有两轮越界（更早一轮还在容差内）：不采纳', async () => {
+        mockQuery
+          .mockResolvedValueOnce({ rows: passingBaseline })
+          .mockResolvedValueOnce({ rows: [reported(79, 'drop-a'), reported(95, 'ok')] })
+
+        const result = await getCountBaseline(19, 7, 100, { ...currentReported, actualCount: 60 })
+
+        expect(result.shifted).toBeUndefined()
+        expect(evaluateCount(60, result.baseline).passed).toBe(false)
+      })
+
+      it('三轮分处基线两侧（来回跳）：不采纳', async () => {
+        mockQuery
+          .mockResolvedValueOnce({ rows: passingBaseline })
+          .mockResolvedValueOnce({ rows: [reported(130, 'up'), reported(70, 'down')] })
+
+        const result = await getCountBaseline(19, 7, 100, { ...currentReported, actualCount: 50 })
+
+        expect(result.shifted).toBeUndefined()
+      })
+
+      it('其中一轮没有人数证明：不采纳', async () => {
+        mockQuery.mockResolvedValueOnce({ rows: passingBaseline }).mockResolvedValueOnce({
+          rows: [
+            reported(64, 'drop-b'),
+            corroborated(79, 'drop-a', {
+              population_proof: null,
+              reported_total_corroborated: null,
+            }),
+          ],
+        })
+
+        const result = await getCountBaseline(19, 7, 100, { ...currentReported, actualCount: 53 })
+
+        expect(result.shifted).toBeUndefined()
+      })
+
+      it('当前这轮没有人数证明：不采纳', async () => {
+        mockQuery
+          .mockResolvedValueOnce({ rows: passingBaseline })
+          .mockResolvedValueOnce({ rows: [reported(64, 'drop-b'), reported(79, 'drop-a')] })
+
+        const result = await getCountBaseline(19, 7, 100, { cycleId: 'now', actualCount: 53 })
+
+        expect(result.shifted).toBeUndefined()
+      })
+
+      it('其中一轮没有独立周期 id（旧快照）：不采纳', async () => {
+        mockQuery.mockResolvedValueOnce({ rows: passingBaseline }).mockResolvedValueOnce({
+          rows: [reported(64, 'drop-b'), { ...reported(79, 'drop-a'), explicit_cycle: false }],
+        })
+
+        const result = await getCountBaseline(19, 7, 100, { ...currentReported, actualCount: 53 })
+
+        expect(result.shifted).toBeUndefined()
+      })
+
+      it('只穷尽、没有交易所总数佐证的三轮：不走这条规则', async () => {
+        const exhaustedOnly = (actual_count: number, cycle_id: string) =>
+          corroborated(actual_count, cycle_id, { reported_total_corroborated: null })
+        mockQuery
+          .mockResolvedValueOnce({ rows: passingBaseline })
+          .mockResolvedValueOnce({ rows: [exhaustedOnly(64, 'b'), exhaustedOnly(79, 'a')] })
+
+        const result = await getCountBaseline(19, 7, 100, {
+          cycleId: 'now',
+          populationProof: 'exhausted',
+          actualCount: 53,
+        })
+
+        expect(result.shiftMovingBoard).toBeUndefined()
+      })
+    })
+
     it('一轮穷尽带佐证、一轮自报总数证明：下行两轮采纳，不标记为全穷尽', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: passingBaseline })
