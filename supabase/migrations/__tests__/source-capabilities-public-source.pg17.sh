@@ -20,7 +20,7 @@ ROLLBACK="$ROOT_DIR/scripts/maintenance/rollbacks/$NAME.rollback.sql"
 BASE="$ROOT_DIR/supabase/migrations/20260804051000_harden_serving_source_capabilities.sql"
 PG_BIN="${PG17_BIN:-/opt/homebrew/opt/postgresql@17/bin}"
 OLD_SHA=8f2bff169655da533a5ee94135617bcfcaff2432c66c15b6647a1ff1274b786e
-NEW_SHA=9951ec2e9644b9c93114eb3cb486149cc5a58f0cc7f883a930d11f984ddd545d
+NEW_SHA=6186177769d19cc636971b5c9fd5efeff838503ae9d2b044404152deb225d694
 
 for executable in initdb pg_ctl psql; do
   [[ -x "$PG_BIN/$executable" ]] || { echo "PostgreSQL 17 executable not found: $PG_BIN/$executable" >&2; exit 1; }
@@ -97,7 +97,8 @@ INSERT INTO arena.sources (id, slug, meta) VALUES
   (2, 'mexc_futures', '{"legacy_platform": " mexc "}'),
   (3, 'okx_futures', '{}'),
   (4, 'gate_futures', '{"legacy_platform": "  "}'),
-  (5, 'bitget_bots_futures', '{"legacy_platform": "bitget_bots_futures"}');
+  (5, 'bitget_bots_futures', '{"legacy_platform": "bitget_bots_futures"}'),
+  (8, 'sentinel_source', '{"legacy_platform": " null "}');
 INSERT INTO arena.sources (id, slug, status, serving_mode) VALUES
   (6, 'retired_source', 'disabled', 'serving'),
   (7, 'shadow_source', 'active', 'shadow');
@@ -133,14 +134,14 @@ assert_equal 'the reviewed body is back' "$OLD_SHA" "$(body_sha)"
 # 2. Apply.
 psql_as postgres -q -f "$MIGRATION"
 assert_equal 'installed body' "$NEW_SHA" "$(body_sha)"
-assert_equal 'publicSource per source (legacy name trimmed, blank and missing fall back to slug)' \
-  'bitget_bots_futures=bitget_bots_futures,btcc_futures=btcc,gate_futures=gate_futures,mexc_futures=mexc,okx_futures=okx_futures' \
-  "$(psql_as anon -Atqc "SELECT string_agg(key || '=' || (value->>'publicSource'), ',' ORDER BY key)
+assert_equal 'publicSource per source (legacy name trimmed, blank and missing fall back to slug, the null sentinel has none)' \
+  'bitget_bots_futures=bitget_bots_futures,btcc_futures=btcc,gate_futures=gate_futures,mexc_futures=mexc,okx_futures=okx_futures,sentinel_source=<null>' \
+  "$(psql_as anon -Atqc "SELECT string_agg(key || '=' || COALESCE(value->>'publicSource', '<null>'), ',' ORDER BY key)
                           FROM jsonb_each(public.arena_source_capabilities())")"
 assert_equal 'nothing else in the output changed' "$BEFORE" \
   "$(psql_as anon -Atqc "SELECT jsonb_object_agg(key, value - 'publicSource')::text
                           FROM jsonb_each(public.arena_source_capabilities())")"
-assert_equal 'inactive and shadow sources stay out' '5' \
+assert_equal 'inactive and shadow sources stay out' '6' \
   "$(psql_as anon -Atqc "SELECT count(*) FROM jsonb_object_keys(public.arena_source_capabilities())")"
 assert_equal 'owner, definer, stable, search_path, grants' 'postgres|t|s|{"search_path=pg_catalog, pg_temp"}|t|t|f' \
   "$(scalar "SELECT proowner::regrole, prosecdef, provolatile, proconfig,

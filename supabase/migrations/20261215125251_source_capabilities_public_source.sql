@@ -7,7 +7,8 @@
 --   name (btcc, mexc, ...), so the website cannot tell which rows belong to a
 --   derived period (#1199, #1264). publicSource is
 --   COALESCE(NULLIF(btrim(meta->>'legacy_platform'), ''), slug), the same
---   expression the publication uses.
+--   expression the publication uses; a source whose legacy_platform is the
+--   historical sentinel string 'null' (excluded from publication) gets null.
 --
 -- What: one key appended to each source's object; every other key, the keys
 --   of the outer object, the signature, owner, settings and grants are those
@@ -37,7 +38,7 @@ BEGIN
   WHERE function_row.oid = pg_catalog.to_regprocedure('public.arena_source_capabilities()');
   IF v_sha256 IS NULL OR v_sha256 NOT IN (
     '8f2bff169655da533a5ee94135617bcfcaff2432c66c15b6647a1ff1274b786e', -- 20260804051000
-    '9951ec2e9644b9c93114eb3cb486149cc5a58f0cc7f883a930d11f984ddd545d'  -- 20261215125251 (replay)
+    '6186177769d19cc636971b5c9fd5efeff838503ae9d2b044404152deb225d694'  -- 20261215125251 (replay)
   ) THEN
     RAISE EXCEPTION 'public.arena_source_capabilities() is not a reviewed body: %', v_sha256;
   END IF;
@@ -58,10 +59,16 @@ AS $function$
         'servingMode', source_row.serving_mode,
         -- source-capabilities-public-source@1 (#1291): the name public ranking
         -- rows carry, the same expression the publication uses.
-        'publicSource', COALESCE(
-          NULLIF(pg_catalog.btrim(source_row.meta->>'legacy_platform'), ''),
-          source_row.slug
-        )
+        -- A legacy_platform of the string 'null' is the historical sentinel the
+        -- publication excludes; such a source has no public name.
+        'publicSource', CASE
+          WHEN pg_catalog.btrim(COALESCE(source_row.meta->>'legacy_platform', '')) = 'null'
+            THEN NULL
+          ELSE COALESCE(
+            NULLIF(pg_catalog.btrim(source_row.meta->>'legacy_platform'), ''),
+            source_row.slug
+          )
+        END
       )
     ),
     '{}'::pg_catalog.jsonb
@@ -91,12 +98,18 @@ BEGIN
   SELECT function_row.* INTO STRICT v_row
   FROM pg_catalog.pg_proc AS function_row
   WHERE function_row.oid = pg_catalog.to_regprocedure('public.arena_source_capabilities()');
-  IF pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_row.prosrc, 'UTF8')), 'hex') <> '9951ec2e9644b9c93114eb3cb486149cc5a58f0cc7f883a930d11f984ddd545d'
+  IF pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_row.prosrc, 'UTF8')), 'hex') <> '6186177769d19cc636971b5c9fd5efeff838503ae9d2b044404152deb225d694'
      OR NOT v_row.prosecdef
      OR v_row.provolatile <> 's'
      OR v_row.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog, pg_temp']::pg_catalog.text[]
      OR v_row.proowner <> 'postgres'::pg_catalog.regrole
-     OR NOT pg_catalog.has_function_privilege('anon', v_row.oid, 'EXECUTE') THEN
+     OR NOT pg_catalog.has_function_privilege('anon', v_row.oid, 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('authenticated', v_row.oid, 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('service_role', v_row.oid, 'EXECUTE')
+     OR EXISTS (
+          SELECT 1 FROM pg_catalog.aclexplode(v_row.proacl) AS grant_row
+          WHERE grant_row.grantee = 0 AND grant_row.privilege_type = 'EXECUTE'
+        ) THEN
     RAISE EXCEPTION 'public.arena_source_capabilities() was not installed as reviewed';
   END IF;
 END

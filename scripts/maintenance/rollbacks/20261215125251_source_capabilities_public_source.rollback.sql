@@ -18,7 +18,7 @@ BEGIN
   WHERE function_row.oid = pg_catalog.to_regprocedure('public.arena_source_capabilities()');
   IF v_sha256 IS NULL OR v_sha256 NOT IN (
     '8f2bff169655da533a5ee94135617bcfcaff2432c66c15b6647a1ff1274b786e', -- 20260804051000
-    '9951ec2e9644b9c93114eb3cb486149cc5a58f0cc7f883a930d11f984ddd545d'  -- 20261215125251 (replay)
+    '6186177769d19cc636971b5c9fd5efeff838503ae9d2b044404152deb225d694'  -- 20261215125251 (replay)
   ) THEN
     RAISE EXCEPTION 'public.arena_source_capabilities() is not a reviewed body: %', v_sha256;
   END IF;
@@ -71,7 +71,13 @@ BEGIN
      OR v_row.provolatile <> 's'
      OR v_row.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog, pg_temp']::pg_catalog.text[]
      OR v_row.proowner <> 'postgres'::pg_catalog.regrole
-     OR NOT pg_catalog.has_function_privilege('anon', v_row.oid, 'EXECUTE') THEN
+     OR NOT pg_catalog.has_function_privilege('anon', v_row.oid, 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('authenticated', v_row.oid, 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('service_role', v_row.oid, 'EXECUTE')
+     OR EXISTS (
+          SELECT 1 FROM pg_catalog.aclexplode(v_row.proacl) AS grant_row
+          WHERE grant_row.grantee = 0 AND grant_row.privilege_type = 'EXECUTE'
+        ) THEN
     RAISE EXCEPTION 'public.arena_source_capabilities() was not installed as reviewed';
   END IF;
 END
