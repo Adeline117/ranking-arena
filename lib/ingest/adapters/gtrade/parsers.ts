@@ -207,7 +207,6 @@ export function gtradePeakOpenCollateralUsd(
 ): GtradeCapitalBasis {
   type Event = {
     seq: number
-    block: number
     ts: number
     key: string
     row: Dict
@@ -243,7 +242,6 @@ export function gtradePeakOpenCollateralUsd(
     if (px === null || px <= 0) return { ok: false, reason: 'missing_collateral_price_usd' }
     events.push({
       seq: events.length,
-      block: num(row.block) ?? 0,
       ts,
       key: `${pair}#${collateralIndex ?? ''}#${tradeIndex}`,
       row,
@@ -252,9 +250,12 @@ export function gtradePeakOpenCollateralUsd(
     })
   }
   // Oldest first. The endpoint lists rows newest first by date and its ids are
-  // not monotonic in date (#1189), so the replay orders by time, then block,
-  // then the reverse of the order the rows were answered in.
-  events.sort((a, b) => a.ts - b.ts || a.block - b.block || b.seq - a.seq)
+  // not monotonic in date (#1189), so the replay orders by time and, inside
+  // one second, by the reverse of the order the rows were answered in. For a
+  // list whose ids fall strictly (the only lists the id-order check used to
+  // let through) this is the id order the replay used before, so no ROI that
+  // was ever computed changes.
+  events.sort((a, b) => a.ts - b.ts || b.seq - a.seq)
 
   const open = new Map<string, number>()
   const seen = new Set<string>()
@@ -528,9 +529,12 @@ export function parseGtradeProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
  * does not determine the value (incomplete trades window, unaccountable or
  * zero capital basis).
  *
- * Registered and versioned: do not change what it returns for a given bundle.
- * A different algorithm is a new `@<n>` with its own registration; the golden
- * test in __tests__/profile-capture-contract.test.ts pins @1.
+ * Registered and versioned: a value it has returned for a bundle never
+ * changes. A different algorithm is a new `@<n>` with its own registration;
+ * the golden test in __tests__/profile-capture-contract.test.ts pins @1.
+ * #1189 corrected the page-order check of the trades evidence (date order, not
+ * id order): bundles @1 could not determine (NULL, never attested) can now be
+ * determined; every bundle that had a value keeps it (roi-basis.test.ts).
  */
 export function gtradePeakOpenCollateralRoiV1(
   payload: unknown,
