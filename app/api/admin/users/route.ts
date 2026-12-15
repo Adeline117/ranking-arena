@@ -8,6 +8,7 @@ import { successWithPagination } from '@/lib/api/response'
 import { ApiError } from '@/lib/api/errors'
 import { createLogger } from '@/lib/utils/logger'
 import { parsePage, parseLimit } from '@/lib/utils/safe-parse'
+import { bannedOrFilter, legacyFlagInactiveOrFilter } from '@/lib/moderation/ban-state'
 
 const logger = createLogger('admin-users')
 
@@ -40,7 +41,7 @@ export const GET = withAdminAuth(
     let query = supabase
       .from('user_profiles')
       .select(
-        'id, handle, email, avatar_url, bio, follower_count, following_count, role, banned_at, banned_reason, banned_by, created_at, updated_at',
+        'id, handle, email, avatar_url, bio, follower_count, following_count, role, banned_at, banned_reason, banned_by, is_banned, ban_expires_at, created_at, updated_at',
         { count: 'exact' }
       )
 
@@ -75,10 +76,14 @@ export const GET = withAdminAuth(
     }
 
     // Apply status filter
+    // Status filter, same rule as isBanned and the SQL checks (#955 D-09): a
+    // set banned_at is a ban until the worker's expiry job clears it, and the
+    // legacy is_banned flag counts while unexpired. Display only.
+    const nowIso = new Date().toISOString()
     if (filter === 'banned') {
-      query = query.not('banned_at', 'is', null)
+      query = query.or(bannedOrFilter(nowIso))
     } else if (filter === 'active') {
-      query = query.is('banned_at', null)
+      query = query.is('banned_at', null).or(legacyFlagInactiveOrFilter(nowIso))
     }
 
     // Apply pagination and ordering
