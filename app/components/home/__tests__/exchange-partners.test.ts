@@ -37,6 +37,15 @@ describe('homepage visible exchange partners', () => {
     ])
   })
 
+  it('orders by active ranked traders, not by published rows with idle-window rows (#955 R-03)', () => {
+    const partners = orderedVisiblePartners([
+      { ...source('gate_futures', 'gateio', 900), activeTraderCount: 200 },
+      { ...source('bybit_copytrade', 'bybit', 500), activeTraderCount: 450 },
+    ])
+
+    expect(partners.map(({ filterSource }) => filterSource)).toEqual(['bybit', 'gateio'])
+  })
+
   it('keeps product surfaces honest, including bot and MT5 variants', () => {
     expect(sourceProductVariant(source('bitget_bots_futures', 'bitget_bots_futures', 20))).toBe(
       'bots-futures'

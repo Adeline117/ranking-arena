@@ -10,80 +10,33 @@ import { useTabsA11y } from '@/lib/hooks/useTabsA11y'
 // Types
 // ============================================
 
-interface JobStat {
-  job_name: string
-  total_runs: number
-  success_count: number
-  error_count: number
-  success_rate: number
-  avg_duration_ms: number
-  last_run_at: string
-}
-
 interface PlatformHealth {
   platform: string
   displayName: string
   lastUpdate: string | null
   ageHours: number | null
   currentCount: number
-  avgCount: number | null
   countRatio: number | null
   status: 'healthy' | 'warning' | 'critical'
-}
-
-interface RecentFailure {
-  job_name: string
-  started_at: string
-  error_message: string | null
-  metadata: Record<string, unknown>
-}
-
-interface EnrichmentPlatform {
-  platform: string
-  totalTraders: number
-  enrichedTraders: number
-  coveragePct: number
-  hasEnrichmentConfig: boolean
-  isNoEnrichment: boolean
-  lastEnrichmentAt: string | null
-}
-
-interface EnrichmentData {
-  ok: boolean
-  period: string
-  summary: {
-    totalPlatforms: number
-    enrichablePlatforms: number
-    noEnrichmentPlatforms: number
-    totalTraders: number
-    totalEnriched: number
-    overallCoveragePct: number
-    enrichableCoveragePct: number
-  }
-  platforms: EnrichmentPlatform[]
 }
 
 interface PipelineData {
   status: string
   timestamp: string
   summary: {
-    totalJobs: number
-    healthyJobs: number
-    failedJobs: number
-    staleJobs: number
-    stuckJobs: number
-    avgSuccessRate7d: number
     platformHealthy: number
     platformWarning: number
     platformCritical: number
     totalPlatforms: number
   }
   platformHealth: PlatformHealth[]
-  stats: JobStat[]
-  recentFailures: RecentFailure[]
 }
 
-type TabId = 'overview' | 'jobs' | 'freshness' | 'failures' | 'enrichment'
+// D-06 (#1224): the job-stats, recent-failures, and enrichment tabs read
+// pipeline_logs / a deleted enrichment API. pipeline_logs has no V1 writer, so
+// those tabs showed numbers frozen when cron stopped. This page now shows only
+// the worker-written registry freshness that /api/health/pipeline serves.
+type TabId = 'overview' | 'freshness'
 
 // ============================================
 // Helpers
@@ -124,28 +77,9 @@ function formatAge(hours: number | null): string {
   return `${Math.round(hours / 24)}d ago`
 }
 
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms}ms`
-  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`
-  return `${(ms / 60000).toFixed(1)}m`
-}
-
 function formatTime(iso: string | null): string {
   if (!iso) return 'N/A'
   return new Date(iso).toLocaleString()
-}
-
-function successRateColor(rate: number): string {
-  if (rate >= 90) return 'var(--color-accent-success)'
-  if (rate >= 70) return 'var(--color-accent-warning)'
-  return 'var(--color-accent-error)'
-}
-
-function coverageColor(pct: number): string {
-  if (pct >= 80) return 'var(--color-accent-success)'
-  if (pct >= 50) return 'var(--color-accent-warning)'
-  if (pct > 0) return 'var(--color-accent-error)'
-  return 'var(--color-text-tertiary)'
 }
 
 // ============================================
@@ -316,15 +250,12 @@ export default function PipelineMonitoringDashboard() {
   const { t } = useLanguage()
   const { email, accessToken, isAdmin, authChecking } = useAdminAuth()
   const [pipelineData, setPipelineData] = useState<PipelineData | null>(null)
-  // /api/health/enrichment was deleted; the enrichment tab renders its
-  // "data unavailable" state rather than polling a 404 every 60s.
-  const [enrichmentData] = useState<EnrichmentData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<TabId>('overview')
-  // B2 tabs a11y: all five sections render into the single content region.
+  // B2 tabs a11y: both sections render into the single content region.
   const tabsA11y = useTabsA11y({
-    tabs: ['overview', 'jobs', 'freshness', 'failures', 'enrichment'] as const,
+    tabs: ['overview', 'freshness'] as const,
     active: activeTab,
     onChange: setActiveTab,
     idPrefix: 'pipeline',
@@ -425,63 +356,44 @@ export default function PipelineMonitoringDashboard() {
         {/* Summary Cards */}
         {d && (
           <div style={sty.summaryGrid}>
-            <div style={sty.card('var(--color-border-primary)')}>
-              <div style={{ ...sty.cardValue, color: statusColor(d.status) }}>
-                {d.summary.avgSuccessRate7d}%
-              </div>
-              <div style={sty.cardLabel}>{t('successRate7d')}</div>
-            </div>
             <div style={sty.card('var(--color-accent-success)')}>
               <div style={{ ...sty.cardValue, color: 'var(--color-accent-success)' }}>
-                {d.summary.healthyJobs}
+                {d.summary.platformHealthy}
               </div>
-              <div style={sty.cardLabel}>{t('healthyJobs')}</div>
-            </div>
-            <div style={sty.card('var(--color-accent-error)')}>
-              <div
-                style={{
-                  ...sty.cardValue,
-                  color:
-                    d.summary.failedJobs > 0
-                      ? 'var(--color-accent-error)'
-                      : 'var(--color-text-primary)',
-                }}
-              >
-                {d.summary.failedJobs}
-              </div>
-              <div style={sty.cardLabel}>{t('failedJobs')}</div>
+              <div style={sty.cardLabel}>{t('statusHealthyLower')}</div>
             </div>
             <div style={sty.card('var(--color-accent-warning)')}>
               <div
                 style={{
                   ...sty.cardValue,
                   color:
-                    d.summary.staleJobs > 0
+                    d.summary.platformWarning > 0
                       ? 'var(--color-accent-warning)'
                       : 'var(--color-text-primary)',
                 }}
               >
-                {d.summary.staleJobs}
+                {d.summary.platformWarning}
               </div>
-              <div style={sty.cardLabel}>{t('staleJobs')}</div>
+              <div style={sty.cardLabel}>{t('statusWarningLower')}</div>
+            </div>
+            <div style={sty.card('var(--color-accent-error)')}>
+              <div
+                style={{
+                  ...sty.cardValue,
+                  color:
+                    d.summary.platformCritical > 0
+                      ? 'var(--color-accent-error)'
+                      : 'var(--color-text-primary)',
+                }}
+              >
+                {d.summary.platformCritical}
+              </div>
+              <div style={sty.cardLabel}>{t('statusCriticalLower')}</div>
             </div>
             <div style={sty.card('var(--color-border-primary)')}>
               <div style={sty.cardValue}>{d.summary.totalPlatforms}</div>
               <div style={sty.cardLabel}>{t('platforms')}</div>
             </div>
-            {enrichmentData && (
-              <div style={sty.card('var(--color-border-secondary)')}>
-                <div
-                  style={{
-                    ...sty.cardValue,
-                    color: coverageColor(enrichmentData.summary.enrichableCoveragePct),
-                  }}
-                >
-                  {enrichmentData.summary.enrichableCoveragePct}%
-                </div>
-                <div style={sty.cardLabel}>{t('enrichmentCoverage')}</div>
-              </div>
-            )}
           </div>
         )}
 
@@ -494,10 +406,7 @@ export default function PipelineMonitoringDashboard() {
           {(
             [
               ['overview', t('tabOverview')],
-              ['jobs', t('tabJobStats')],
               ['freshness', t('tabDataFreshness')],
-              ['failures', t('tabRecentFailures')],
-              ['enrichment', t('tabEnrichment')],
             ] as [TabId, string][]
           ).map(([id, label]) => (
             <button
@@ -507,32 +416,14 @@ export default function PipelineMonitoringDashboard() {
               onClick={() => setActiveTab(id)}
             >
               {label}
-              {id === 'failures' && d && d.recentFailures.length > 0 && (
-                <span
-                  style={{
-                    marginLeft: '6px',
-                    padding: '1px 6px',
-                    borderRadius: '8px',
-                    fontSize: '10px',
-                    fontWeight: 600,
-                    backgroundColor: 'var(--color-accent-error)',
-                    color: tokens.colors.white,
-                  }}
-                >
-                  {d.recentFailures.length}
-                </span>
-              )}
             </button>
           ))}
         </div>
 
         {/* Tab content */}
         <div {...tabsA11y.getSharedPanelProps()}>
-          {activeTab === 'overview' && d && <OverviewTab data={d} enrichment={enrichmentData} />}
-          {activeTab === 'jobs' && d && <JobStatsTab stats={d.stats} />}
+          {activeTab === 'overview' && d && <OverviewTab data={d} />}
           {activeTab === 'freshness' && d && <FreshnessTab platforms={d.platformHealth} />}
-          {activeTab === 'failures' && d && <FailuresTab failures={d.recentFailures} />}
-          {activeTab === 'enrichment' && <EnrichmentTab data={enrichmentData} />}
         </div>
       </div>
     </div>
@@ -543,13 +434,7 @@ export default function PipelineMonitoringDashboard() {
 // Tab: Overview
 // ============================================
 
-function OverviewTab({
-  data,
-  enrichment,
-}: {
-  data: PipelineData
-  enrichment: EnrichmentData | null
-}) {
+function OverviewTab({ data }: { data: PipelineData }) {
   const { t } = useLanguage()
   const healthyPct =
     data.summary.totalPlatforms > 0
@@ -615,211 +500,6 @@ function OverviewTab({
           </div>
         </div>
       </div>
-
-      {/* Top failing jobs */}
-      {data.stats.filter((j) => j.error_count > 0).length > 0 && (
-        <div
-          style={{
-            backgroundColor: 'var(--color-bg-secondary)',
-            borderRadius: tokens.radius.lg,
-            padding: '20px',
-            border: '1px solid var(--color-border-primary)',
-          }}
-        >
-          <div style={{ fontSize: '15px', fontWeight: 600, marginBottom: '12px' }}>
-            {t('jobsWithErrors7d')}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {data.stats
-              .filter((j) => j.error_count > 0)
-              .sort((a, b) => b.error_count - a.error_count)
-              .slice(0, 8)
-              .map((j) => (
-                <div
-                  key={j.job_name}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '6px 0',
-                  }}
-                >
-                  <span style={{ fontSize: '13px', fontWeight: 500 }}>{j.job_name}</span>
-                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                    <span style={{ fontSize: '12px', color: 'var(--color-accent-error)' }}>
-                      {t('nErrors').replace('{n}', String(j.error_count))}
-                    </span>
-                    <span style={{ fontSize: '12px', color: successRateColor(j.success_rate) }}>
-                      {j.success_rate}%
-                    </span>
-                  </div>
-                </div>
-              ))}
-          </div>
-        </div>
-      )}
-
-      {/* Enrichment summary */}
-      {enrichment && (
-        <div
-          style={{
-            backgroundColor: 'var(--color-bg-secondary)',
-            borderRadius: tokens.radius.lg,
-            padding: '20px',
-            border: '1px solid var(--color-border-primary)',
-          }}
-        >
-          <div style={{ fontSize: '15px', fontWeight: 600, marginBottom: '12px' }}>
-            {t('enrichmentCoverage90d')}
-          </div>
-          <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-            <div>
-              <span style={{ fontSize: '24px', fontWeight: 700 }}>
-                {enrichment.summary.totalEnriched.toLocaleString()}
-              </span>
-              <span
-                style={{ color: 'var(--color-text-tertiary)', marginLeft: '6px', fontSize: '13px' }}
-              >
-                {t('tradersEnrichedSuffix').replace(
-                  '{n}',
-                  enrichment.summary.totalTraders.toLocaleString()
-                )}
-              </span>
-            </div>
-            <div>
-              <span
-                style={{
-                  fontSize: '24px',
-                  fontWeight: 700,
-                  color: coverageColor(enrichment.summary.enrichableCoveragePct),
-                }}
-              >
-                {enrichment.summary.enrichableCoveragePct}%
-              </span>
-              <span
-                style={{ color: 'var(--color-text-tertiary)', marginLeft: '6px', fontSize: '13px' }}
-              >
-                {t('enrichableCoverageLower')}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ============================================
-// Tab: Job Stats
-// ============================================
-
-function JobStatsTab({ stats }: { stats: JobStat[] }) {
-  const { t } = useLanguage()
-  const [sortField, setSortField] = useState<
-    'job_name' | 'success_rate' | 'error_count' | 'last_run_at'
-  >('success_rate')
-  const [sortAsc, setSortAsc] = useState(false)
-
-  const sorted = [...stats].sort((a, b) => {
-    const av = a[sortField]
-    const bv = b[sortField]
-    if (typeof av === 'string' && typeof bv === 'string')
-      return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av)
-    return sortAsc ? (av as number) - (bv as number) : (bv as number) - (av as number)
-  })
-
-  const toggleSort = (field: typeof sortField) => {
-    if (sortField === field) setSortAsc(!sortAsc)
-    else {
-      setSortField(field)
-      setSortAsc(false)
-    }
-  }
-
-  const thSortable = (label: string, field: typeof sortField) => (
-    <th
-      scope="col"
-      tabIndex={0}
-      aria-sort={sortField === field ? (sortAsc ? 'ascending' : 'descending') : 'none'}
-      style={{ ...sty.th, cursor: 'pointer', userSelect: 'none' }}
-      onClick={() => toggleSort(field)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          toggleSort(field)
-        }
-      }}
-    >
-      {label} {sortField === field ? (sortAsc ? '▲' : '▼') : ''}
-    </th>
-  )
-
-  return (
-    <div
-      style={{
-        borderRadius: tokens.radius.lg,
-        overflow: 'hidden',
-        border: '1px solid var(--color-border-primary)',
-      }}
-    >
-      <table style={sty.table}>
-        <thead>
-          <tr>
-            {thSortable(t('colJobName'), 'job_name')}
-            <th scope="col" style={sty.th}>
-              {t('colRuns7d')}
-            </th>
-            {thSortable(t('colSuccessRate'), 'success_rate')}
-            {thSortable(t('colErrors'), 'error_count')}
-            <th scope="col" style={sty.th}>
-              {t('colAvgDuration')}
-            </th>
-            {thSortable(t('colLastRun'), 'last_run_at')}
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((j) => (
-            <tr key={j.job_name}>
-              <td style={sty.td}>
-                <span style={{ fontWeight: 500 }}>{j.job_name}</span>
-              </td>
-              <td style={sty.td}>{j.total_runs}</td>
-              <td style={sty.td}>
-                <span style={{ color: successRateColor(j.success_rate), fontWeight: 600 }}>
-                  {j.success_rate}%
-                </span>
-                <div style={sty.barContainer}>
-                  <div style={sty.barFill(j.success_rate, successRateColor(j.success_rate))} />
-                </div>
-              </td>
-              <td style={sty.td}>
-                <span
-                  style={{
-                    color:
-                      j.error_count > 0
-                        ? 'var(--color-accent-error)'
-                        : 'var(--color-text-tertiary)',
-                    fontWeight: j.error_count > 0 ? 600 : 400,
-                  }}
-                >
-                  {j.error_count}
-                </span>
-              </td>
-              <td style={sty.td}>{formatDuration(j.avg_duration_ms)}</td>
-              <td style={sty.td}>
-                <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                  {formatTime(j.last_run_at)}
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {sorted.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '32px', color: 'var(--color-text-tertiary)' }}>
-          {t('noJobStats')}
-        </div>
-      )}
     </div>
   )
 }
@@ -898,9 +578,6 @@ function FreshnessTab({ platforms }: { platforms: PlatformHealth[] }) {
                 {t('colRecentCount')}
               </th>
               <th scope="col" style={sty.th}>
-                {t('colAvgCount')}
-              </th>
-              <th scope="col" style={sty.th}>
                 {t('colRatio')}
               </th>
             </tr>
@@ -940,7 +617,6 @@ function FreshnessTab({ platforms }: { platforms: PlatformHealth[] }) {
                   </span>
                 </td>
                 <td style={sty.td}>{p.currentCount}</td>
-                <td style={sty.td}>{p.avgCount ?? 'N/A'}</td>
                 <td style={sty.td}>
                   <span
                     style={{
@@ -959,231 +635,6 @@ function FreshnessTab({ platforms }: { platforms: PlatformHealth[] }) {
           </tbody>
         </table>
       </div>
-    </div>
-  )
-}
-
-// ============================================
-// Tab: Recent Failures
-// ============================================
-
-function FailuresTab({ failures }: { failures: RecentFailure[] }) {
-  const { t } = useLanguage()
-  if (failures.length === 0) {
-    return (
-      <div style={{ textAlign: 'center', padding: '48px', color: 'var(--color-text-tertiary)' }}>
-        {t('noRecentFailures')}
-      </div>
-    )
-  }
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      {failures.map((f, i) => (
-        <div
-          key={`${f.job_name}-${f.started_at}-${i}`}
-          style={{
-            backgroundColor: 'var(--color-bg-secondary)',
-            border: '1px solid rgba(239, 68, 68, 0.15)',
-            borderRadius: tokens.radius.lg,
-            padding: '14px 18px',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '6px',
-            }}
-          >
-            <span style={{ fontWeight: 600, fontSize: '14px' }}>{f.job_name}</span>
-            <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
-              {formatTime(f.started_at)}
-            </span>
-          </div>
-          {f.error_message && (
-            <div
-              style={{
-                fontSize: '12px',
-                color: 'var(--color-accent-error)',
-                fontFamily: 'monospace',
-                backgroundColor: 'rgba(239, 68, 68, 0.05)',
-                padding: '8px 10px',
-                borderRadius: '6px',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-all',
-                maxHeight: '120px',
-                overflow: 'auto',
-              }}
-            >
-              {f.error_message}
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// ============================================
-// Tab: Enrichment
-// ============================================
-
-function EnrichmentTab({ data }: { data: EnrichmentData | null }) {
-  const { t } = useLanguage()
-  if (!data) {
-    return (
-      <div style={{ textAlign: 'center', padding: '48px', color: 'var(--color-text-tertiary)' }}>
-        {t('enrichmentDataUnavailable')}
-      </div>
-    )
-  }
-
-  // Separate enrichable from non-enrichable
-  const enrichable = data.platforms.filter((p) => p.hasEnrichmentConfig && !p.isNoEnrichment)
-  const noEnrich = data.platforms.filter((p) => p.isNoEnrichment)
-  const noConfig = data.platforms.filter((p) => !p.hasEnrichmentConfig && !p.isNoEnrichment)
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Summary */}
-      <div style={sty.summaryGrid}>
-        <div style={sty.card('var(--color-border-primary)')}>
-          <div style={sty.cardValue}>{data.summary.totalTraders.toLocaleString()}</div>
-          <div style={sty.cardLabel}>{t('totalTraders')}</div>
-        </div>
-        <div style={sty.card('var(--color-accent-success)')}>
-          <div style={{ ...sty.cardValue, color: 'var(--color-accent-success)' }}>
-            {data.summary.totalEnriched.toLocaleString()}
-          </div>
-          <div style={sty.cardLabel}>{t('enriched')}</div>
-        </div>
-        <div style={sty.card('var(--color-border-secondary)')}>
-          <div style={{ ...sty.cardValue, color: coverageColor(data.summary.overallCoveragePct) }}>
-            {data.summary.overallCoveragePct}%
-          </div>
-          <div style={sty.cardLabel}>{t('overallCoverage')}</div>
-        </div>
-        <div style={sty.card('var(--color-border-secondary)')}>
-          <div
-            style={{ ...sty.cardValue, color: coverageColor(data.summary.enrichableCoveragePct) }}
-          >
-            {data.summary.enrichableCoveragePct}%
-          </div>
-          <div style={sty.cardLabel}>{t('enrichableCoverageLabel')}</div>
-        </div>
-        <div style={sty.card('var(--color-border-primary)')}>
-          <div style={sty.cardValue}>{data.summary.enrichablePlatforms}</div>
-          <div style={sty.cardLabel}>{t('enrichablePlatformsLabel')}</div>
-        </div>
-        <div style={sty.card('var(--color-border-primary)')}>
-          <div style={sty.cardValue}>{data.summary.noEnrichmentPlatforms}</div>
-          <div style={sty.cardLabel}>{t('noEnrichmentApi')}</div>
-        </div>
-      </div>
-
-      {/* Enrichable platforms table */}
-      <div>
-        <div style={{ fontSize: '15px', fontWeight: 600, marginBottom: '12px' }}>
-          {t('enrichablePlatformsCount').replace('{n}', String(enrichable.length))}
-        </div>
-        <div
-          style={{
-            borderRadius: tokens.radius.lg,
-            overflow: 'hidden',
-            border: '1px solid var(--color-border-primary)',
-          }}
-        >
-          <table style={sty.table}>
-            <thead>
-              <tr>
-                <th scope="col" style={sty.th}>
-                  {t('colPlatform')}
-                </th>
-                <th scope="col" style={sty.th}>
-                  {t('totalTraders')}
-                </th>
-                <th scope="col" style={sty.th}>
-                  {t('enriched')}
-                </th>
-                <th scope="col" style={sty.th}>
-                  {t('colCoverage')}
-                </th>
-                <th scope="col" style={sty.th}>
-                  {t('colLastEnrichment')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {enrichable
-                .sort((a, b) => a.coveragePct - b.coveragePct)
-                .map((p) => (
-                  <tr key={p.platform}>
-                    <td style={sty.td}>
-                      <span style={{ fontWeight: 600 }}>{p.platform}</span>
-                    </td>
-                    <td style={sty.td}>{p.totalTraders.toLocaleString()}</td>
-                    <td style={sty.td}>{p.enrichedTraders.toLocaleString()}</td>
-                    <td style={sty.td}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span
-                          style={{
-                            color: coverageColor(p.coveragePct),
-                            fontWeight: 600,
-                            minWidth: '42px',
-                          }}
-                        >
-                          {p.coveragePct}%
-                        </span>
-                        <div style={{ flex: 1, ...sty.barContainer }}>
-                          <div style={sty.barFill(p.coveragePct, coverageColor(p.coveragePct))} />
-                        </div>
-                      </div>
-                    </td>
-                    <td style={sty.td}>
-                      <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                        {formatTime(p.lastEnrichmentAt)}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Non-enrichable platforms */}
-      {(noEnrich.length > 0 || noConfig.length > 0) && (
-        <div>
-          <div style={{ fontSize: '15px', fontWeight: 600, marginBottom: '12px' }}>
-            {t('notEnrichableCount').replace('{n}', String(noEnrich.length + noConfig.length))}
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '8px',
-            }}
-          >
-            {[...noEnrich, ...noConfig].map((p) => (
-              <span
-                key={p.platform}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  backgroundColor: 'var(--color-bg-tertiary)',
-                  color: 'var(--color-text-tertiary)',
-                }}
-              >
-                {p.platform}
-                <span style={{ marginLeft: '4px', fontSize: '10px' }}>({p.totalTraders})</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

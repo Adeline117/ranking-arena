@@ -13,7 +13,6 @@ import {
   withRetry,
   RetryPresets,
   isTransientError,
-  getAllCircuitBreakerStats,
 } from '@/lib/utils/circuit-breaker'
 import { createLogger } from '@/lib/utils/logger'
 import { recordScrapeMetrics } from '@/lib/scraper/telemetry'
@@ -40,7 +39,7 @@ function getPlatformCircuitBreaker(platform: string) {
     timeout: 300000, // 5 分钟后尝试恢复
     onStateChange: async (from, to, name) => {
       cronLogger.info(`熔断器 ${name} 状态变化: ${from} -> ${to}`)
-      
+
       // 记录熔断器状态变化
       if (to === 'OPEN') {
         cronLogger.error(`熔断器已打开: ${name} - 平台 ${platform} 连续失败次数过多`)
@@ -56,11 +55,26 @@ function getPlatformCircuitBreaker(platform: string) {
 }
 
 // 平台脚本配置
-export const PLATFORM_SCRIPTS: Record<string, Array<{ name: string; script: string; args: string[] }>> = {
+export const PLATFORM_SCRIPTS: Record<
+  string,
+  Array<{ name: string; script: string; args: string[] }>
+> = {
   binance_futures: [
-    { name: 'binance_futures_7d', script: 'scripts/import/import_binance_futures_api.mjs', args: ['7D'] },
-    { name: 'binance_futures_30d', script: 'scripts/import/import_binance_futures_api.mjs', args: ['30D'] },
-    { name: 'binance_futures_90d', script: 'scripts/import/import_binance_futures_api.mjs', args: ['90D'] },
+    {
+      name: 'binance_futures_7d',
+      script: 'scripts/import/import_binance_futures_api.mjs',
+      args: ['7D'],
+    },
+    {
+      name: 'binance_futures_30d',
+      script: 'scripts/import/import_binance_futures_api.mjs',
+      args: ['30D'],
+    },
+    {
+      name: 'binance_futures_90d',
+      script: 'scripts/import/import_binance_futures_api.mjs',
+      args: ['90D'],
+    },
   ],
   // binance_spot: PERMANENTLY REMOVED (2026-03-14) - repeatedly hangs 45-76min, blocks entire pipeline
   binance_web3: [
@@ -246,7 +260,10 @@ export function createSupabaseAdmin(): SupabaseClient | null {
   try {
     return getSupabaseAdmin()
   } catch (err) {
-    cronLogger.error('[cron/utils] Failed to create Supabase admin client:', err instanceof Error ? err.message : String(err))
+    cronLogger.error(
+      '[cron/utils] Failed to create Supabase admin client:',
+      err instanceof Error ? err.message : String(err)
+    )
     return null
   }
 }
@@ -284,30 +301,26 @@ export async function executeScript(
   let retryCount = 0
 
   // 解析平台和时间窗口
-  const [platform] = name.split('_').slice(0, -1).length > 0
-    ? [name.replace(/_\d+[dD]$/, '')]
-    : [name]
+  const [platform] =
+    name.split('_').slice(0, -1).length > 0 ? [name.replace(/_\d+[dD]$/, '')] : [name]
   const timeWindow = args[0] || '7D'
 
   try {
     cronLogger.info(`开始执行 ${name}...`)
 
     // 使用重试机制执行脚本
-    const { stdout, stderr } = await withRetry(
-      () => executeScriptInternal(scriptConfig, env),
-      {
-        ...RetryPresets.fast,
-        maxRetries: 2, // 脚本执行最多重试 2 次
-        isRetryable: (error) => {
-          // 只重试网络相关错误，不重试脚本逻辑错误
-          return isTransientError(error)
-        },
-        onRetry: (attempt, error, delay) => {
-          retryCount = attempt
-          cronLogger.warn(`${name} 第 ${attempt} 次重试，等待 ${Math.round(delay)}ms`)
-        },
-      }
-    )
+    const { stdout, stderr } = await withRetry(() => executeScriptInternal(scriptConfig, env), {
+      ...RetryPresets.fast,
+      maxRetries: 2, // 脚本执行最多重试 2 次
+      isRetryable: (error) => {
+        // 只重试网络相关错误，不重试脚本逻辑错误
+        return isTransientError(error)
+      },
+      onRetry: (attempt, error, delay) => {
+        retryCount = attempt
+        cronLogger.warn(`${name} 第 ${attempt} 次重试，等待 ${Math.round(delay)}ms`)
+      },
+    })
 
     const duration = Date.now() - startTime
     cronLogger.info(`${name} 完成，耗时 ${duration}ms`)
@@ -376,7 +389,11 @@ function classifyError(error: unknown): string {
   if (message.includes('timeout') || message.includes('timed out')) {
     return 'timeout'
   }
-  if (message.includes('network') || message.includes('econnrefused') || message.includes('enotfound')) {
+  if (
+    message.includes('network') ||
+    message.includes('econnrefused') ||
+    message.includes('enotfound')
+  ) {
     return 'network'
   }
   if (message.includes('rate limit') || message.includes('429') || message.includes('too many')) {
@@ -388,7 +405,11 @@ function classifyError(error: unknown): string {
   if (message.includes('401') || message.includes('unauthorized')) {
     return 'auth'
   }
-  if (message.includes('parse') || message.includes('json') || message.includes('unexpected token')) {
+  if (
+    message.includes('parse') ||
+    message.includes('json') ||
+    message.includes('unexpected token')
+  ) {
     return 'parse_error'
   }
   if (message.includes('validation') || message.includes('invalid')) {
@@ -454,7 +475,9 @@ export async function executePlatformScripts(platform: string): Promise<{
   // 记录执行结果
   const circuitBreakerState = circuitBreaker.getState()
   if (failedScripts.length > 0) {
-    cronLogger.error(`爬虫执行失败: ${platform} - 失败脚本: ${failedScripts.join(', ')} - 熔断器状态: ${circuitBreakerState}`)
+    cronLogger.error(
+      `爬虫执行失败: ${platform} - 失败脚本: ${failedScripts.join(', ')} - 熔断器状态: ${circuitBreakerState}`
+    )
   } else if (circuitBreakerState === 'OPEN') {
     cronLogger.warn(`平台熔断器已打开: ${platform} - 请求将被阻止`)
   }
@@ -499,29 +522,20 @@ export function getSupportedPlatforms(): string[] {
 }
 
 /**
- * 获取所有 Cron 熔断器状态
- */
-export function getCronCircuitBreakerStats() {
-  return getAllCircuitBreakerStats()
-}
-
-/**
  * 发送爬虫执行摘要告警
  * 用于批量执行后的统计通知
  */
-export async function sendScrapeSummaryAlert(
-  summary: {
-    totalPlatforms: number
-    successPlatforms: number
-    failedPlatforms: number
-    totalScripts: number
-    successScripts: number
-    failedScripts: number
-    duration: number
-    failedDetails?: Array<{ platform: string; scripts: string[] }>
-  }
-): Promise<void> {
-  const { 
+export async function sendScrapeSummaryAlert(summary: {
+  totalPlatforms: number
+  successPlatforms: number
+  failedPlatforms: number
+  totalScripts: number
+  successScripts: number
+  failedScripts: number
+  duration: number
+  failedDetails?: Array<{ platform: string; scripts: string[] }>
+}): Promise<void> {
+  const {
     totalPlatforms,
     successPlatforms,
     failedPlatforms,
@@ -533,9 +547,8 @@ export async function sendScrapeSummaryAlert(
   } = summary
 
   if (failedPlatforms > 0) {
-    const failedList = failedDetails
-      ?.map(d => `${d.platform}: ${d.scripts.join(', ')}`)
-      .join('\n') || '未知'
+    const failedList =
+      failedDetails?.map((d) => `${d.platform}: ${d.scripts.join(', ')}`).join('\n') || '未知'
 
     cronLogger.error(`爬虫批量执行完成 - 有失败
 平台: ${successPlatforms}/${totalPlatforms} 成功
@@ -545,6 +558,8 @@ export async function sendScrapeSummaryAlert(
 失败详情:
 ${failedList}`)
   } else {
-    cronLogger.info(`爬虫批量执行完成: ${successPlatforms}/${totalPlatforms} 平台成功, 耗时 ${Math.round(duration / 1000)}s`)
+    cronLogger.info(
+      `爬虫批量执行完成: ${successPlatforms}/${totalPlatforms} 平台成功, 耗时 ${Math.round(duration / 1000)}s`
+    )
   }
 }

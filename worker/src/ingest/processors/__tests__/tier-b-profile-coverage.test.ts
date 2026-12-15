@@ -90,7 +90,7 @@ jest.mock('@/lib/ingest/field-inventory', () => ({
 }))
 jest.mock('../../queues', () => ({
   getRegionQueue: jest.fn(() => ({ add: (...args: unknown[]) => mockQueueAdd(...args) })),
-  INGEST_JOB: { TIER_B: 'tier-b' },
+  INGEST_JOB: { TIER_B: 'tier-b', DERIVE_BOARDS: 'derive:boards' },
 }))
 
 import { processTierB as processTierBInRegion } from '../tier-b-profiles'
@@ -629,6 +629,46 @@ describe('Tier-B profile coverage accounting', () => {
     // Scheduled pass: half the 6 h cadence. Backfill: 36 h.
     expect(Math.round(scheduledAgeMs / 3_600_000)).toBe(3)
     expect(Math.round(backfillAgeMs / 3_600_000)).toBe(36)
+  })
+
+  it('a coverage backfill that profiled a member asks for a derive at once; a scheduled pass does not (#1185)', async () => {
+    mockParseProfile.mockImplementation((raw: { timeframe: 7 | 30 }) =>
+      profile(raw.timeframe, true)
+    )
+    const deriveRequests = () =>
+      mockQueueAdd.mock.calls.filter(([name]) => name === 'derive:boards')
+
+    await processTierB(job)
+    expect(deriveRequests()).toHaveLength(0)
+
+    await expect(
+      processTierB({ data: { sourceSlug: 'gtrade', coverageBackfill: true } } as Job<TierJobData>)
+    ).resolves.toMatchObject({ tradersCrawled: 1, remaining: 0 })
+    expect(deriveRequests()).toEqual([
+      [
+        'derive:boards',
+        { sourceSlug: 'gtrade' },
+        {
+          priority: 2,
+          jobId: 'derive-after-coverage-gtrade',
+          removeOnComplete: true,
+          removeOnFail: { age: 3600 },
+        },
+      ],
+    ])
+  })
+
+  it('a coverage backfill with nobody left to profile asks for nothing (#1185)', async () => {
+    mockGetLatestPassedNativeCohort.mockResolvedValueOnce({
+      traders: [],
+      missingTimeframes: [],
+    })
+
+    await processTierB({
+      data: { sourceSlug: 'gtrade', coverageBackfill: true },
+    } as Job<TierJobData>)
+
+    expect(mockQueueAdd).not.toHaveBeenCalled()
   })
 
   it('marks the trader only after every requested timeframe succeeds', async () => {

@@ -634,6 +634,23 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:search-published-identities-pg17
 
+      - name: Prove exchange rankings are precomputed equal to the live body and roll back
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:exchange-rankings-precomputed-pg17
+      - name: Prove SIWE nonces are server-side single use
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:siwe-nonces-pg17
+      - name: Prove the SIWE wallet marker backfill and its rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:siwe-wallet-marker-pg17
+      - name: Prove browser roles read the leaderboard view but not its base table
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:revoke-anon-leaderboard-ranks-pg17
+
       - name: Prove the source capabilities refresh moves to six-hourly and rolls back
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin

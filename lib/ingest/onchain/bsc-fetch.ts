@@ -92,11 +92,6 @@ async function rpc<T>(
   throw new Error(`rpc ${method}: exhausted retries`)
 }
 
-export async function getBscHead(opts: RpcOpts = {}): Promise<number> {
-  const hex = await rpc<string>('eth_blockNumber', [], opts)
-  return Number(BigInt(hex))
-}
-
 interface AlchemyTransfer {
   hash: string
   from: string
@@ -232,14 +227,6 @@ export async function scanWalletTransfers(
       truncated: fromAddress.coverage.truncated || toAddress.coverage.truncated,
     },
   }
-}
-
-/** Compatibility wrapper for callers that only need normalized transfers. */
-export async function fetchWalletTransfers(
-  wallet: string,
-  opts: RpcOpts & { sinceMs?: number; maxPages?: number } = {}
-): Promise<NormalizedTransfer[]> {
-  return (await scanWalletTransfers(wallet, opts)).transfers
 }
 
 export type BscTransactionUnresolvedReason = 'not_found' | 'rpc_error' | 'invalid_response'

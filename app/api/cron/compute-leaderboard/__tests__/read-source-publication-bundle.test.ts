@@ -2,17 +2,17 @@
  * @jest-environment node
  */
 
-import { mapArenaScoreRowToTraderRow } from '../arena-score-row-mapper'
+import { mapArenaScoreRowToTraderRow } from '@/lib/rankings/publication/arena-score-row-mapper'
 import { encodeColumnarScoreBundle } from '@/lib/rankings/publication/columnar-score-bundle'
 import {
   SourcePublicationBundleReaderError,
   readSourcePublicationBundle,
   type SourcePublicationBundleReaderErrorCode,
-} from '../read-source-publication-bundle'
+} from '@/lib/rankings/publication/read-source-publication-bundle'
 import {
   DEFAULT_SOURCE_PUBLICATION_MAX_AGE_HOURS,
   SourcePublicationEvidenceError,
-} from '../source-publication-evidence'
+} from '@/lib/rankings/publication/source-publication-evidence'
 
 const NOW = new Date('2026-07-22T00:00:00.000Z')
 

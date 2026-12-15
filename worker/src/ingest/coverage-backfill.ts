@@ -62,3 +62,41 @@ export async function enqueueProfileCoverageBackfill(
     return false
   }
 }
+
+export function deriveAfterCoverageBackfillJobId(sourceSlug: string): string {
+  return `derive-after-coverage-${sourceSlug}`
+}
+
+/**
+ * After a backfill that profiled at least one member: derive the source's
+ * boards again now, instead of leaving the held window on its old cohort
+ * until the next scheduled derive (one tier-A cadence, five hours for
+ * bitget_bots). Same priority as the scheduled derive job. It cannot loop: a
+ * derive that is still short requests another backfill, which finds nobody
+ * left to profile and requests nothing. Never throws.
+ */
+export async function enqueueDeriveAfterCoverageBackfill(
+  src: Pick<SourceRow, 'slug' | 'fetch_region'>
+): Promise<boolean> {
+  try {
+    await enqueueContinuation(
+      getRegionQueue(src.fetch_region),
+      INGEST_JOB.DERIVE_BOARDS,
+      { sourceSlug: src.slug } satisfies TierJobData,
+      {
+        priority: 2,
+        jobId: deriveAfterCoverageBackfillJobId(src.slug),
+        removeOnComplete: true,
+        removeOnFail: { age: 3600 },
+      }
+    )
+    return true
+  } catch (err) {
+    console.warn(
+      `[tier-b] ${src.slug}: derive after coverage backfill enqueue failed ` +
+        `(the next scheduled derive covers it):`,
+      err instanceof Error ? err.message : err
+    )
+    return false
+  }
+}

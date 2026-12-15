@@ -13,7 +13,6 @@ function source(relativePath) {
 const publication = source('lib/ingest/v1-legacy-refresh-jobs-publication.ts')
 const batchDiscover = source('app/api/cron/batch-discover/route.ts')
 const batchFiveMinutes = source('app/api/cron/batch-5min/route.ts')
-const inlineJobs = source('lib/cron/inline-jobs.ts')
 const publicRefresh = source('app/api/trader/[platform]/[trader_key]/refresh/route.ts')
 const legacyDetail = source('app/api/trader/[platform]/[trader_key]/route.ts')
 const pipelineLogger = source('lib/services/pipeline-logger.ts')
@@ -41,9 +40,8 @@ test('batch discovery is an auth-first V1 cron tombstone before queue access', (
   )
 })
 
-test('batch-5min is retired with legacy refresh acquisition while its unused hot-score helper remains inert', () => {
+test('batch-5min is retired with legacy refresh acquisition and its unused inline helper module stays deleted', () => {
   const handler = batchFiveMinutes.slice(batchFiveMinutes.indexOf('export function GET'))
-  const inlineRuntime = inlineJobs.slice(inlineJobs.indexOf('export interface InlineJobResult'))
 
   assert.match(
     handler,
@@ -53,11 +51,10 @@ test('batch-5min is retired with legacy refresh acquisition while its unused hot
     handler,
     /refreshHotScoresInline|runWorkerInline|refresh_jobs|claim_refresh_job/
   )
-  assert.doesNotMatch(
-    inlineRuntime,
-    /runWorkerInline|claim_refresh_job|refresh_jobs|trader_sources|trader_profiles_v2|getConnector|fetchTrader/
-  )
-  assert.match(inlineJobs, /export async function refreshHotScoresInline/)
+  // lib/cron/inline-jobs.ts only held the uncalled refreshHotScoresInline; hot
+  // ordering now uses live interaction counts (#1003). A restored copy would
+  // reintroduce an unscheduled writer for the frozen posts.hot_score column.
+  assert.equal(existsSync(resolve(ROOT, 'lib/cron/inline-jobs.ts')), false)
 })
 
 test('public legacy refresh authenticates before its fixed response without queue admission', () => {

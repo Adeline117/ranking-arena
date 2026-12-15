@@ -29,11 +29,22 @@ jest.mock('crypto', () => ({
   randomBytes: jest.fn(() => ({ toString: () => MOCK_HEX })),
 }))
 
+const mockRpc = jest.fn()
+jest.mock('@/lib/supabase/server', () => ({
+  getSupabaseAdmin: () => ({ rpc: mockRpc }),
+}))
+
+jest.mock('@/lib/logger', () => ({
+  __esModule: true,
+  default: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
+}))
+
 import { GET } from '../route'
 
 describe('GET /api/auth/siwe/nonce', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockRpc.mockResolvedValue({ data: null, error: null })
   })
 
   it('returns 200 with a nonce string', async () => {
@@ -62,5 +73,21 @@ describe('GET /api/auth/siwe/nonce', () => {
       maxAge: 300,
       path: '/',
     })
+  })
+
+  it('records the nonce server-side before handing it to the browser (#1255)', async () => {
+    await GET()
+
+    expect(mockRpc).toHaveBeenCalledWith('issue_siwe_nonce', { p_nonce: MOCK_HEX })
+    expect(mockRpc.mock.invocationCallOrder[0]).toBeLessThan(mockSet.mock.invocationCallOrder[0])
+  })
+
+  it('fails closed without a cookie when the nonce cannot be recorded', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { code: 'XX000' } })
+
+    const response = await GET()
+
+    expect(response.status).toBe(503)
+    expect(mockSet).not.toHaveBeenCalled()
   })
 })
