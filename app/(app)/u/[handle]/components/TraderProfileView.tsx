@@ -404,9 +404,12 @@ function TraderOverviewTab({
         />
       </Box>
 
-      <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[6] }}>
-        {traderSimilar.length > 0 && <SimilarTraders traders={traderSimilar} />}
-      </Box>
+      {/* #1153: no empty sidebar wrapper, so the grid stays a single column. */}
+      {traderSimilar.length > 0 && (
+        <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[6] }}>
+          <SimilarTraders traders={traderSimilar} />
+        </Box>
+      )}
     </Box>
   )
 }
