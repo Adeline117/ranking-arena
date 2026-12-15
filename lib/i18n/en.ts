@@ -6005,6 +6005,7 @@ const en = {
   apiDocsParamPlatformExample: 'Exchange key (e.g. binance_futures, bybit, gmx)',
   apiDocsParamPlatformKey: 'Exchange platform key',
   apiDocsParamPlatformFilter: 'Filter by platform',
+  apiDocsParamRankBoard: 'Rank board: usd (default) or usdx. Each board is ranked separately',
   apiDocsParamTraderKey: 'Trader identifier on the platform',
   apiDocsParamPeriod: '7D, 30D, or 90D (default: 90D)',
   apiDocsParamRange: '{range} (default: {value})',
