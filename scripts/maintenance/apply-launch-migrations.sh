@@ -1228,6 +1228,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # kept. It must be applied BEFORE any website release that selects the column;
 # independent of the scoring worker that writes the key (#1221).
 # lock_timeout 3 s.
+# 20261214210313 moves the stored XT `pnl` chart series (a cumulative return
+# the old parser stored as pnl, #1053) into arena.trader_series_quarantine and
+# deletes them from arena.trader_series / trader_series_weekly. Apply only
+# after the ingest release containing #1126 runs on every node: the old parser
+# writes the rows back, and the preflight requires stored XT roi series rows.
+# Guards pin the reviewed row ranges (251,584 daily / 1,531 weekly on
+# 2026-12-15) and refuse any row that is not a USDT-labelled decimal return.
+# Reversible from the quarantine (rollback file); a replay is a no-op.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1350,6 +1358,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261215021059_revoke_anon_leaderboard_ranks_base_read.sql
   20261215020055_small_board_tier_a_cadence_two_hours.sql
   20261215015225_public_ranked_leaderboard_data_as_of.sql
+  20261214210313_quarantine_xt_board_chart_pnl_series.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql

@@ -663,6 +663,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:public-view-data-as-of-pg17
 
+      - name: Prove the XT pnl series quarantine archives exactly the mislabelled rows
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:xt-pnl-series-quarantine-pg17
+
       - name: Prove the source capabilities refresh moves to six-hourly and rolls back
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
