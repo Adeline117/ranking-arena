@@ -1041,18 +1041,20 @@ function renderBoardSection(summaries) {
  * board-mode source the output is what it always was.
  */
 /**
- * An age for a table cell. When a summary mixes rows aged from their own data
- * time with rows aged from the board watermark, a watermark age is only a
+ * An age for a table cell. When the table shows rows aged from their own data
+ * time next to rows aged from the board watermark, a watermark age is only a
  * lower bound (a derived-board row can be much older) and is shown as '≥'.
- * With no row-time rows at all the cell is exactly as before.
+ * `mixed` is decided over every summary in the table, not one source × window
+ * (review of #1281): the details table lists all of them together. With no
+ * row-time rows at all the cell is exactly as before.
  */
-function ageCell(summary, entry) {
+function ageCell(mixed, entry) {
   if (entry.age_hours == null) return '—'
-  const mixed = (summary.age_basis?.row ?? 0) > 0
   return mixed && entry.age_basis === 'source' ? `≥${entry.age_hours}` : `${entry.age_hours}`
 }
 
 export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
+  const ageBasisMixed = summaries.some((s) => (s.age_basis?.row ?? 0) > 0)
   const profileSummaries = summaries.filter((s) => s.mode !== 'board')
   const boardSummaries = summaries.filter((s) => s.mode === 'board')
   const lines = []
@@ -1116,7 +1118,7 @@ export function renderMarkdown(summaries, { worstPerCombo = 5 } = {}) {
               ? '漂移（交易所自身序列近期经过此值）'
               : '漂移'
       lines.push(
-        `| ${s.platform} | ${s.window} |${modeCell(s)} \`${w.trader_key}\` | ${w.board_position} | ${FIELD_LABEL[w.field]} | ${verdict} | ${formatNumber(w.ours)} | ${formatNumber(w.exchange)} | ${(w.rel * 100).toFixed(1)}% | ${ageCell(s, w)} |`
+        `| ${s.platform} | ${s.window} |${modeCell(s)} \`${w.trader_key}\` | ${w.board_position} | ${FIELD_LABEL[w.field]} | ${verdict} | ${formatNumber(w.ours)} | ${formatNumber(w.exchange)} | ${(w.rel * 100).toFixed(1)}% | ${ageCell(ageBasisMixed, w)} |`
       )
     }
   }

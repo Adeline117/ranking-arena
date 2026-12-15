@@ -772,4 +772,15 @@ test('the summary counts the age basis and marks watermark ages as lower bounds 
     },
   ])
   assert.doesNotMatch(renderMarkdown([plain]), /≥/)
+  // Mixed across the table: a watermark-only summary next to a row-time one.
+  const other = summariseCombo('okx_futures', '7d', [
+    {
+      trader_key: 'c',
+      board_position: 1,
+      age_hours: 26,
+      age_basis: 'row',
+      fields: fields('drift'),
+    },
+  ])
+  assert.match(renderMarkdown([plain, other]), /\| ≥3 \|/)
 })
