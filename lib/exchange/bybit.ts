@@ -48,10 +48,7 @@ function generateSignature(
   apiSecret: string
 ): string {
   const signString = timestamp + apiKey + recvWindow + queryString
-  return crypto
-    .createHmac('sha256', apiSecret)
-    .update(signString)
-    .digest('hex')
+  return crypto.createHmac('sha256', apiSecret).update(signString).digest('hex')
 }
 
 /**
@@ -60,7 +57,13 @@ function generateSignature(
 function createHeaders(config: BybitConfig, queryString: string = ''): Record<string, string> {
   const timestamp = Date.now().toString()
   const recvWindow = '5000'
-  const signature = generateSignature(timestamp, config.apiKey, recvWindow, queryString, config.apiSecret)
+  const signature = generateSignature(
+    timestamp,
+    config.apiKey,
+    recvWindow,
+    queryString,
+    config.apiSecret
+  )
 
   return {
     'X-BAPI-API-KEY': config.apiKey,
@@ -119,13 +122,7 @@ export async function getBybitTrades(
     limit?: number
   } = {}
 ): Promise<BybitTrade[]> {
-  const {
-    category = 'linear',
-    symbol,
-    startTime,
-    endTime,
-    limit = 100,
-  } = options
+  const { category = 'linear', symbol, startTime, endTime, limit = 100 } = options
 
   const params = new URLSearchParams()
   params.set('category', category)
@@ -138,56 +135,6 @@ export async function getBybitTrades(
   const headers = createHeaders(config, queryString)
 
   const url = `${BASE_URL}/v5/execution/list?${queryString}`
-
-  const response = await fetch(url, {
-    method: 'GET',
-    headers,
-  })
-
-  const data = await response.json()
-
-  if (data.retCode !== 0) {
-    throw new Error(`Bybit API error: ${data.retCode} - ${data.retMsg}`)
-  }
-
-  return data.result?.list || []
-}
-
-/**
- * 验证 Bybit API 密钥是否有效
- */
-export async function validateBybitCredentials(config: BybitConfig): Promise<boolean> {
-  try {
-    await getBybitAccount(config)
-    return true
-  } catch (error: unknown) {
-    const err = error as { message?: string }
-    if (err.message?.includes('10003') || err.message?.includes('10004') || err.message?.includes('Invalid')) {
-      return false
-    }
-    // 其他错误可能是网络问题等，抛出
-    throw error
-  }
-}
-
-/**
- * 获取 Bybit 持仓信息
- */
-export async function getBybitPositions(
-  config: BybitConfig,
-  category: 'linear' | 'inverse' = 'linear'
-): Promise<Array<{
-  symbol: string
-  side: string
-  size: string
-  avgPrice: string
-  unrealisedPnl: string
-  leverage: string
-}>> {
-  const queryString = `category=${category}&settleCoin=USDT`
-  const headers = createHeaders(config, queryString)
-
-  const url = `${BASE_URL}/v5/position/list?${queryString}`
 
   const response = await fetch(url, {
     method: 'GET',
@@ -217,9 +164,7 @@ export function calculateBybitTradingStats(trades: BybitTrade[]) {
     }
   }
 
-  const sortedTrades = [...trades].sort((a, b) => 
-    parseInt(a.execTime) - parseInt(b.execTime)
-  )
+  const sortedTrades = [...trades].sort((a, b) => parseInt(a.execTime) - parseInt(b.execTime))
   const firstTrade = sortedTrades[0]
   const lastTrade = sortedTrades[sortedTrades.length - 1]
 
@@ -240,5 +185,3 @@ export function calculateBybitTradingStats(trades: BybitTrade[]) {
     activeSince: new Date(parseInt(firstTrade.execTime)),
   }
 }
-
-

@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext } from 'react'
+import { createContext } from 'react'
 import { DEFAULT_RANK_BOARD, type RankBoard } from '@/lib/rankings/rank-board'
 
 /**
@@ -9,7 +9,3 @@ import { DEFAULT_RANK_BOARD, type RankBoard } from '@/lib/rankings/rank-board'
  * dollar board, i.e. what every table showed before rank boards existed.
  */
 export const RankBoardContext = createContext<RankBoard>(DEFAULT_RANK_BOARD)
-
-export function useRankBoard(): RankBoard {
-  return useContext(RankBoardContext)
-}

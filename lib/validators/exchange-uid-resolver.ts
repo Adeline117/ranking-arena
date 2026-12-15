@@ -9,10 +9,7 @@
 
 import { createHmac } from 'crypto'
 import { logger } from '@/lib/logger'
-import {
-  CEX_API_KEY_CLAIM_PLATFORMS,
-  isCexApiKeyClaimSource,
-} from '@/lib/constants/trader-claim-platforms'
+import { isCexApiKeyClaimSource } from '@/lib/constants/trader-claim-platforms'
 
 // Exact account-credential resolver surface. This is intentionally separate
 // from profile-claim support: resolving an account UID does not prove that it
@@ -497,9 +494,6 @@ export async function resolveExchangeUid(
 
   return { success: false, error: `Unsupported platform for UID resolution: ${platform}` }
 }
-
-/** @deprecated Use claimMethodForSource() for the authoritative claim matrix. */
-export const CEX_VERIFIABLE_PLATFORMS = CEX_API_KEY_CLAIM_PLATFORMS
 
 /**
  * Check if a platform supports CEX API key verification.

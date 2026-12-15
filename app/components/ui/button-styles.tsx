@@ -28,18 +28,6 @@ export const BUTTON_SIZE_STYLES: Record<ButtonSize, React.CSSProperties> = {
   },
 }
 
-export const GLASS_BUTTON_BASE: React.CSSProperties = {
-  border: '1px solid var(--glass-border-medium)',
-  background: 'var(--glass-bg-light)',
-  color: tokens.colors.text.primary,
-  fontWeight: 700,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: tokens.spacing[1.5],
-  transition: 'all 200ms ease',
-}
-
 export function MessageIcon({ size = 16 }: { size?: number }) {
   return (
     <svg

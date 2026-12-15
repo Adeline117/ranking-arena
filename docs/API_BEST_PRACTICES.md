@@ -10,13 +10,13 @@
 import {
   success,
   created,
-  successNoContent,
   unauthorized,
   forbidden,
   notFound,
   badRequest,
   validationError,
   handleError,
+  errorFromApiError,
 } from '@/lib/api/response'
 import { ApiError, ErrorCode } from '@/lib/api/errors'
 ```
@@ -27,19 +27,17 @@ import { ApiError, ErrorCode } from '@/lib/api/errors'
 import { NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import {
-  success,
-  unauthorized,
-  badRequest,
-  handleError,
-} from '@/lib/api/response'
+import { success, unauthorized, badRequest, handleError } from '@/lib/api/response'
 import { ApiError, ErrorCode } from '@/lib/api/errors'
 
 export async function GET(request: NextRequest) {
   try {
     // 1. 认证检查
     const supabase = createServerClient(/* ... */)
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
 
     if (authError || !user) {
       return unauthorized('请先登录')
@@ -54,11 +52,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 3. 业务逻辑
-    const { data, error } = await supabase
-      .from('some_table')
-      .select('*')
-      .eq('id', id)
-      .single()
+    const { data, error } = await supabase.from('some_table').select('*').eq('id', id).single()
 
     if (error) {
       throw ApiError.database('查询失败', error)
@@ -70,7 +64,6 @@ export async function GET(request: NextRequest) {
 
     // 4. 返回成功响应
     return success(data)
-
   } catch (error) {
     // 5. 统一错误处理（自动上报 Sentry）
     return handleError(error, 'api/example')
@@ -80,16 +73,16 @@ export async function GET(request: NextRequest) {
 
 ### 错误类型使用指南
 
-| 场景 | 使用函数 | HTTP 状态码 |
-|------|----------|------------|
-| 未登录 | `unauthorized()` | 401 |
-| 无权限 | `forbidden()` | 403 |
-| 资源不存在 | `notFound()` | 404 |
-| 参数错误 | `badRequest()` | 400 |
-| 验证失败 | `validationError()` | 400 |
-| 数据库错误 | `ApiError.database()` + `handleError()` | 500 |
-| 限流 | `rateLimitError()` | 429 |
-| 第三方服务错误 | `providerError()` | 502 |
+| 场景           | 使用函数                                                    | HTTP 状态码 |
+| -------------- | ----------------------------------------------------------- | ----------- |
+| 未登录         | `unauthorized()`                                            | 401         |
+| 无权限         | `forbidden()`                                               | 403         |
+| 资源不存在     | `notFound()`                                                | 404         |
+| 参数错误       | `badRequest()`                                              | 400         |
+| 验证失败       | `validationError()`                                         | 400         |
+| 数据库错误     | `ApiError.database()` + `handleError()`                     | 500         |
+| 限流           | `errorFromApiError(ApiError.rateLimitExceeded(retryAfter))` | 429         |
+| 第三方服务错误 | `providerError()`                                           | 502         |
 
 ### 成功响应
 
@@ -100,15 +93,12 @@ return success({ trader: traderData })
 // 创建资源 (201)
 return created({ id: newId })
 
-// 删除成功 (204)
-return successNoContent()
-
 // 带分页
 return successWithPagination(items, {
   limit: 20,
   offset: 0,
   has_more: true,
-  total: 100
+  total: 100,
 })
 ```
 
@@ -126,7 +116,7 @@ throw ApiError.rateLimitExceeded(60) // 60秒后重试
 // 自定义错误码
 throw new ApiError('自定义错误消息', {
   code: ErrorCode.OPERATION_FAILED,
-  details: { reason: 'xxx' }
+  details: { reason: 'xxx' },
 })
 ```
 
@@ -148,7 +138,7 @@ try {
       case 'StripeInvalidRequestError':
         return badRequest('请求参数错误')
       case 'StripeRateLimitError':
-        return providerRateLimitError(60, 'Stripe')
+        return errorFromApiError(ApiError.providerRateLimit(60, 'Stripe'))
       default:
         return providerError(error.message)
     }
@@ -214,9 +204,9 @@ import { success, withCache } from '@/lib/api/response'
 
 // 添加缓存头
 return withCache(success(data), {
-  maxAge: 60,              // 客户端缓存 60 秒
+  maxAge: 60, // 客户端缓存 60 秒
   staleWhileRevalidate: 300, // 过期后 300 秒内可用旧数据
-  isPublic: true           // 公开缓存（CDN）
+  isPublic: true, // 公开缓存（CDN）
 })
 ```
 

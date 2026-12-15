@@ -31,14 +31,5 @@ export const STALE_STATIC = 300_000
 /** 30s — real-time prices, market tickers */
 export const REFETCH_REALTIME = 30_000
 
-/** 2min — notifications, unread counters */
-export const REFETCH_STANDARD = 120_000
-
 /** 5min — trader detail/positions, posts, linked accounts */
 export const REFETCH_RELAXED = 300_000
-
-/** 15min — secondary rankings (bots) */
-export const REFETCH_SLOW = 900_000
-
-/** 30-60min — near-static lists (full leaderboard fallback, equity curves) */
-export const REFETCH_STATIC = 1_800_000
