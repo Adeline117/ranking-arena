@@ -22,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       // Check if user exists
       const { data: targetUser, error: userError } = await supabase
         .from('user_profiles')
-        .select('id, handle, banned_at, deleted_at')
+        .select('id, handle, banned_at, is_banned, deleted_at')
         .eq('id', userId)
         .maybeSingle()
 
@@ -30,7 +30,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         throw ApiError.notFound('User not found')
       }
 
-      if (!targetUser.banned_at) {
+      // The legacy is_banned flag alone is also a ban the SQL checks honour.
+      if (!targetUser.banned_at && targetUser.is_banned !== true) {
         throw ApiError.validation('User is not banned')
       }
 
@@ -60,6 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           banned_reason: null,
           banned_by: null,
           ban_expires_at: null,
+          is_banned: false,
         })
         .eq('id', userId)
 

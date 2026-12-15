@@ -122,7 +122,24 @@ describe('admin ban / unban keep the auth-level ban in sync', () => {
     expect(response.status).toBe(200)
     expect(mockUpdateUserById).toHaveBeenCalledWith('user-1', { ban_duration: 'none' })
     expect(mockProfileUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ banned_at: null, ban_expires_at: null })
+      expect.objectContaining({ banned_at: null, ban_expires_at: null, is_banned: false })
+    )
+  })
+
+  it('unban clears a ban held only by the legacy is_banned flag', async () => {
+    profileRow = {
+      id: 'user-1',
+      handle: 'spammer',
+      banned_at: null,
+      is_banned: true,
+      deleted_at: null,
+    }
+
+    const response = await call(unban)
+
+    expect(response.status).toBe(200)
+    expect(mockProfileUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ banned_at: null, is_banned: false })
     )
   })
 
