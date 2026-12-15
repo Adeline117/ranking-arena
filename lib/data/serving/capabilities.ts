@@ -66,6 +66,8 @@ export async function getSourceCapabilities(
       isOnchain: c.isOnchain === true,
       derivedBoardNote: derived.length > 0,
       exchangeName: typeof c.exchangeName === 'string' ? c.exchangeName : slug,
+      publicSource:
+        typeof c.publicSource === 'string' && c.publicSource.trim() !== '' ? c.publicSource : null,
     }
   }
   return out

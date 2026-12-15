@@ -205,6 +205,7 @@
     "qa:derived-proof-native-gate-pg17": "bash supabase/migrations/__tests__/publication-score-rows-derived-proof-native-gate.pg17.sh",
     "qa:derived-proof-lateral-order-pg17": "bash supabase/migrations/__tests__/publication-score-rows-derived-proof-lateral-order.pg17.sh",
     "qa:small-board-cadence-pg17": "bash supabase/migrations/__tests__/small-board-tier-a-cadence-two-hours.pg17.sh",
+    "qa:capabilities-public-source-pg17": "bash supabase/migrations/__tests__/source-capabilities-public-source.pg17.sh",
     "qa:search-published-identities-pg17": "bash supabase/migrations/__tests__/search-reads-published-identities.pg17.sh",
     "qa:exchange-rankings-precomputed-pg17": "bash supabase/migrations/__tests__/exchange-rankings-precomputed.pg17.sh",
     "qa:siwe-nonces-pg17": "bash supabase/migrations/__tests__/siwe-nonces-server-single-use.pg17.sh",

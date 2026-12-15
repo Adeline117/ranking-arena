@@ -197,4 +197,10 @@ export interface SourceCapability {
   isOnchain: boolean
   derivedBoardNote: boolean
   exchangeName: string
+  /**
+   * The name public ranking rows carry for this source (#1291), e.g. 'btcc'
+   * for the registry slug 'btcc_futures'. Null until migration 20261215125251
+   * is applied; a reader must then not guess it from the slug.
+   */
+  publicSource?: string | null
 }

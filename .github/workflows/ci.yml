@@ -636,6 +636,11 @@ jobs:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:small-board-cadence-pg17
 
+      - name: Prove the capabilities carry each source's public name and roll back verbatim
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:capabilities-public-source-pg17
+
       - name: Prove the search RPCs read published identities and roll back verbatim
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
