@@ -5,6 +5,8 @@ import {
   BOARD_TIMING_MAX_AGE_MINUTES,
   PLATFORM_CATALOG,
   WINDOWS,
+  ageHours,
+  ageMinutes,
   alignBoards,
   boardCaptureFacts,
   boardMembership,
@@ -177,7 +179,7 @@ test('a large gap on a published row older than the limit is undetermined, not a
   // htx_futures 90D, 2026-12-15: positions closed after our read flipped the sign.
   const ours = { roi: -5.13, pnl: -239.9, win_rate: 60 }
   const theirs = exchange('a', 5.82, 272.37, { headlineWinRate: 61 })
-  const old = classifyBoardTrader(ours, theirs, 2.4)
+  const old = classifyBoardTrader(ours, theirs, 144)
   assert.equal(old.roi.status, 'timing_undetermined')
   assert.equal(old.roi.gap_kind, 'sign')
   assert.equal(old.roi.kind, undefined)
@@ -185,11 +187,11 @@ test('a large gap on a published row older than the limit is undetermined, not a
   assert.equal(old.win_rate.status, 'match')
   // large_gap and magnitude are excused the same way.
   assert.equal(
-    classifyBoardTrader({ roi: 100, pnl: 1 }, exchange('a', 20, 1), 0.6).roi.gap_kind,
+    classifyBoardTrader({ roi: 100, pnl: 1 }, exchange('a', 20, 1), 36).roi.gap_kind,
     'large_gap'
   )
   assert.equal(
-    classifyBoardTrader({ roi: 99.32, pnl: 1 }, exchange('a', 5.26, 1), 2.6).roi.gap_kind,
+    classifyBoardTrader({ roi: 99.32, pnl: 1 }, exchange('a', 5.26, 1), 156).roi.gap_kind,
     'magnitude'
   )
 })
@@ -197,14 +199,34 @@ test('a large gap on a published row older than the limit is undetermined, not a
 test('within the age limit the profile-mode rules apply unchanged', () => {
   const ours = { roi: -5.13, pnl: -239.9 }
   const theirs = exchange('a', 5.82, 272.37)
-  for (const age of [0, 0.25, 0.5]) {
+  for (const age of [0, 15, 30]) {
     const fresh = classifyBoardTrader(ours, theirs, age)
     assert.deepEqual(fresh, classifyTrader(ours, boardRowStats(theirs)), String(age))
     assert.equal(fresh.roi.status, 'mismatch')
     assert.equal(fresh.roi.kind, 'sign')
   }
   // Just past the limit.
-  assert.equal(classifyBoardTrader(ours, theirs, 0.51).roi.status, 'timing_undetermined')
+  assert.equal(classifyBoardTrader(ours, theirs, 30.02).roi.status, 'timing_undetermined')
+})
+
+test('the age limit is compared on exact minutes, not on the rounded hours shown', () => {
+  const ours = { roi: -5.13, pnl: -239.9 }
+  const theirs = exchange('a', 5.82, 272.37)
+  const read = '2026-12-15T10:00:00.000Z'
+  const at = (updated) => classifyBoardTrader(ours, theirs, ageMinutes(updated, read)).roi.status
+  // 30 minutes exactly: within the limit, judged.
+  assert.equal(ageMinutes('2026-12-15T09:30:00.000Z', read), 30)
+  assert.equal(at('2026-12-15T09:30:00.000Z'), 'mismatch')
+  // 30 minutes and 1 second: past it.
+  assert.equal(at('2026-12-15T09:29:59.000Z'), 'timing_undetermined')
+  // 32 minutes shows as 0.5 h; the rounded figure must not decide.
+  assert.equal(ageHours('2026-12-15T09:28:00.000Z', read), 0.5)
+  assert.equal(at('2026-12-15T09:28:00.000Z'), 'timing_undetermined')
+  // 27 minutes shows as 0.5 h too (rounded up) and is within the limit.
+  assert.equal(ageHours('2026-12-15T09:33:00.000Z', read), 0.5)
+  assert.equal(at('2026-12-15T09:33:00.000Z'), 'mismatch')
+  assert.equal(ageMinutes(null, read), null)
+  assert.equal(at(null), 'timing_undetermined')
 })
 
 test('an unknown age cannot be shown to be within the limit', () => {
@@ -213,10 +235,10 @@ test('an unknown age cannot be shown to be within the limit', () => {
 })
 
 test('a ×100 unit error is never excused by age; match and drift are never changed', () => {
-  const unit = classifyBoardTrader({ roi: 45.21, pnl: 1 }, exchange('a', 0.4521, 1), 12)
+  const unit = classifyBoardTrader({ roi: 45.21, pnl: 1 }, exchange('a', 0.4521, 1), 720)
   assert.equal(unit.roi.status, 'mismatch')
   assert.equal(unit.roi.kind, 'unit_x100')
-  const drift = classifyBoardTrader({ roi: 10, pnl: 100 }, exchange('a', 11.5, 100), 12)
+  const drift = classifyBoardTrader({ roi: 10, pnl: 100 }, exchange('a', 11.5, 100), 720)
   assert.equal(drift.roi.status, 'drift')
   assert.equal(drift.pnl.status, 'match')
 })
@@ -237,7 +259,7 @@ test('undetermined gaps are counted apart: not compared, not match, not mismatch
     trader_key: key,
     board_position: 1,
     age_hours: age,
-    fields: classifyBoardTrader(ours, theirs, age),
+    fields: classifyBoardTrader(ours, theirs, age * 60),
   })
   const summary = summariseCombo(
     'boardsrc',

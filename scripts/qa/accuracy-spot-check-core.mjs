@@ -711,12 +711,13 @@ const TIMING_KINDS = new Set(['sign', 'magnitude', 'large_gap'])
  * on a published row older than BOARD_TIMING_MAX_AGE_MINUTES (or of unknown
  * age) becomes `timing_undetermined`, keeping the would-be kind in `gap_kind`.
  * Match and drift are untouched; a row within the age limit is judged as in
- * profile mode.
+ * profile mode. The age is in minutes and must not be rounded (ageMinutes):
+ * the rounded hours shown in reports would move the boundary by minutes.
  */
-export function classifyBoardTrader(published, boardRow, ageHoursValue) {
+export function classifyBoardTrader(published, boardRow, ageMinutesValue) {
   const fields = classifyTrader(published, boardRowStats(boardRow))
-  const age = toNumber(ageHoursValue)
-  if (age !== null && age * 60 <= BOARD_TIMING_MAX_AGE_MINUTES) return fields
+  const age = toNumber(ageMinutesValue)
+  if (age !== null && age <= BOARD_TIMING_MAX_AGE_MINUTES) return fields
   for (const [field, outcome] of Object.entries(fields)) {
     if (outcome.status !== 'mismatch' || !TIMING_KINDS.has(outcome.kind)) continue
     const { kind, ...rest } = outcome
@@ -725,6 +726,16 @@ export function classifyBoardTrader(published, boardRow, ageHoursValue) {
   return fields
 }
 
+/** Exact age of the published row at the exchange read, in minutes (not
+ *  rounded: this is what the board-mode age limit is compared against). */
+export function ageMinutes(updatedAt, nowIso) {
+  const then = Date.parse(updatedAt ?? '')
+  const now = Date.parse(nowIso ?? '')
+  if (!Number.isFinite(then) || !Number.isFinite(now)) return null
+  return (now - then) / 60_000
+}
+
+/** The same age rounded to 0.1 h, for display. */
 export function ageHours(updatedAt, nowIso) {
   const then = Date.parse(updatedAt ?? '')
   const now = Date.parse(nowIso ?? '')

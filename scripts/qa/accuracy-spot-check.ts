@@ -49,6 +49,7 @@ import {
   PLATFORM_CATALOG,
   WINDOWS,
   ageHours,
+  ageMinutes,
   alignBoards,
   boardCaptureFacts,
   boardMembership,
@@ -668,15 +669,19 @@ async function main(): Promise<void> {
     }
     const alignment = alignBoards(published, board.rows)
     resultsByCombo[index] = alignment.pairs.map((pair) => {
-      const age = ageHours(pair.published.updated_at, board.readAt)
       return {
         trader_key: pair.published.trader_key,
         board_position: pair.published.board_position,
         rank: pair.published.rank,
-        age_hours: age,
+        age_hours: ageHours(pair.published.updated_at, board.readAt),
         updated_at: pair.published.updated_at,
         exchange_read_at: board.readAt,
-        fields: classifyBoardTrader(pair.published, pair.exchange, age),
+        // The age limit is compared on exact minutes, not the rounded hours.
+        fields: classifyBoardTrader(
+          pair.published,
+          pair.exchange,
+          ageMinutes(pair.published.updated_at, board.readAt)
+        ),
       }
     })
     boardByCombo.set(
