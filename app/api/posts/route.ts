@@ -33,7 +33,6 @@ import {
   deleteServerCacheByPrefix,
   CacheTTL,
 } from '@/lib/utils/server-cache'
-import { del as cacheDel } from '@/lib/cache'
 import { fireAndForget, logger } from '@/lib/utils/logger'
 import { notifyPostMentions } from '@/lib/data/post-mentions'
 import { extractAndSyncHashtags } from '@/lib/data/hashtags'
@@ -592,7 +591,6 @@ export const POST = withAuth(
 
     // 创建帖子后清除相关缓存
     deleteServerCacheByPrefix(POSTS_CACHE_PREFIX)
-    fireAndForget(cacheDel('hot_posts:top50'), 'delete-hot-posts-cache')
 
     return success({ post }, 201)
   },
