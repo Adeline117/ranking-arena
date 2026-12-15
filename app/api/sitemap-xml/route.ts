@@ -25,6 +25,7 @@ import {
 } from '@/lib/profile/public-substance'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/supabase/database.types'
 import { filterByTraderLifecycle } from '@/lib/data/trader-lifecycle'
 import { parseWatermarkRows, watermarkBySource } from '@/lib/rankings/source-watermark'
 import { TOP_EXCHANGE_SLUGS } from '@/lib/constants/exchange-slugs'
@@ -132,7 +133,7 @@ function xmlResponse(
 function getSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-  return createClient(url, key, {
+  return createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
 }
@@ -327,9 +328,7 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
     // crawlers (the page is noindex too).
     const page = (await publicCountCohort(
       supabase
-        // Kept: without it publicCountCohort's generic hits TS2589 (type
-        // instantiation excessively deep) on the fully typed builder.
-        .from(PUBLIC_RANKED_LEADERBOARD as never)
+        .from(PUBLIC_RANKED_LEADERBOARD)
         .select('source_trader_id, source, rank')
         .eq('season_id', '90D')
     )
@@ -472,8 +471,7 @@ async function getTraderCount(): Promise<number> {
     // Same predicate as the shard query, or the index would list empty shards.
     const { count, error } = (await publicCountCohort(
       supabase
-        // Kept for the same TS2589 reason as the shard query above.
-        .from(PUBLIC_RANKED_LEADERBOARD as never)
+        .from(PUBLIC_RANKED_LEADERBOARD)
         .select('id', { count: 'exact', head: true })
         .eq('season_id', '90D')
     )) as {
