@@ -245,10 +245,3 @@ export function filterByCategory(source: string, category: CategoryType): boolea
   const tradingCat = toApiCategory(category)
   return _categoryPlatformSets[tradingCat]?.has(source.toLowerCase()) ?? false
 }
-
-// 获取分类的来源列表 — 从 PLATFORM_CATEGORY 动态生成
-export function getSourcesForCategory(category: CategoryType): string[] {
-  if (category === 'all') return []
-  const tradingCat = toApiCategory(category)
-  return Array.from(_categoryPlatformSets[tradingCat] ?? [])
-}

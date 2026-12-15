@@ -26,13 +26,11 @@
 | --------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---- |
 | `/api/traders`                                | GET              | 获取交易员列表                                                                                                                | 可选 |
 | `/api/traders/[handle]`                       | GET              | 获取交易员基本信息                                                                                                            | 否   |
-| `/api/traders/[handle]/full`                  | GET              | 获取交易员完整信息                                                                                                            | 否   |
 | `/api/traders/[handle]/core`                  | GET              | V1 保留 warm serving read；冷 Tier-C bridge 返回 pending，不初始化 provider/ioredis/BullMQ 或读取结果队列                     | 否   |
 | `/api/traders/[handle]/records`               | GET              | V1 保留 warm serving read；冷 Tier-C bridge 返回 pending，不初始化 provider/ioredis/BullMQ 或读取结果队列                     | 否   |
 | `/api/traders/[handle]/equity`                | GET              | 日序列来源未验证，固定返回 `available:false` 空数组与三层 `no-store`；待带 publication proof 的原子发布恢复                   | 否   |
 | `/api/traders/[handle]/indicators`            | GET              | 固定封存响应；不从 legacy daily rows 计算指标                                                                                 | 否   |
 | `/api/traders/[handle]/positions`             | GET              | 获取持仓信息                                                                                                                  | 否   |
-| `/api/traders/[handle]/percentile`            | GET              | 获取排名百分位                                                                                                                | 否   |
 | `/api/traders/claim`                          | GET/POST         | 查询认领状态；提交 Hyperliquid/GMX V2 wallet-signature 认领并进入人工审核                                                     | 是   |
 | `/api/traders/claim/wallet-challenge`         | POST             | 签发绑定用户/来源/trader/domain/nonce/expiry 的一次性钱包 challenge；Redis 不可用时 503 fail closed                           | 是   |
 | `/api/traders/claim/verify-wallet`            | POST             | 旧预验证入口；匿名先返回 401，已登录返回 410，且不读取 body、消费 nonce 或写数据库                                            | 是   |

@@ -9386,6 +9386,7 @@ export type Database = {
           calmar_ratio: number | null
           computed_at: string | null
           copiers: number | null
+          data_as_of: string | null
           execution_score: number | null
           followers: number | null
           handle: string | null

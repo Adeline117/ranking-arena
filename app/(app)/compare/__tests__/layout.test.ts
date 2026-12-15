@@ -62,6 +62,7 @@ describe('compare metadata composite identity', () => {
           if (field === 'source_trader_id') traderId = value
           return query
         }),
+        not: jest.fn(() => query),
         maybeSingle: jest.fn(async () => ({
           data: publicRankedRow(source, traderId),
           error: null,
@@ -128,6 +129,7 @@ describe('compare metadata composite identity', () => {
           if (field === 'source_trader_id') traderId = value
           return query
         }),
+        not: jest.fn(() => query),
         maybeSingle: jest.fn(async () => ({
           data: publicRankedRow(source, traderId, { metrics_estimated: true }),
           error: null,

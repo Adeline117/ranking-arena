@@ -123,13 +123,6 @@ export function getCacheStats(): CacheStats {
   }
 }
 
-export function resetCacheStats(): void {
-  stats.hits = 0
-  stats.misses = 0
-  stats.errors = 0
-  stats.lastError = undefined
-}
-
 // ============================================
 // 缓存操作（带回退）
 // ============================================
@@ -352,33 +345,6 @@ export async function delByPattern(pattern: string): Promise<number> {
   }
 
   return memoryDeleted
-}
-
-/**
- * 按标签删除缓存
- */
-export async function delByTag(tag: string): Promise<number> {
-  const redis = await getRedis()
-
-  if (!redis) return 0
-
-  try {
-    const keys = await redis.smembers(`tag:${tag}`)
-    if (keys.length === 0) return 0
-
-    // 同时删除内存缓存
-    const memoryCache = getMemoryCache()
-    for (const key of keys) {
-      memoryCache.delete(key)
-    }
-
-    await redis.del(...keys, `tag:${tag}`)
-    return keys.length
-  } catch (error) {
-    handleRedisError(error)
-    dataLogger.error('按标签删除失败:', { tag, error })
-    return 0
-  }
 }
 
 /**
@@ -839,39 +805,6 @@ export async function mget<T>(keys: string[]): Promise<(T | null)[]> {
   return results
 }
 
-/**
- * 批量设置
- */
-export async function mset(
-  entries: Array<{ key: string; value: unknown }>,
-  ttlSeconds: number = 60
-): Promise<boolean> {
-  const redis = await getRedis()
-  const memoryCache = getMemoryCache()
-
-  // 写入内存缓存
-  for (const { key, value } of entries) {
-    memoryCache.set(key, value, ttlSeconds)
-  }
-
-  // 写入 Redis (wrap in CacheEntry envelope for format compatibility)
-  if (redis) {
-    try {
-      const pipeline = redis.pipeline()
-      for (const { key, value } of entries) {
-        const entry = wrapCacheEntry(value, ttlSeconds)
-        pipeline.set(key, entry, { ex: ttlSeconds })
-      }
-      await pipeline.exec()
-      return true
-    } catch (error) {
-      handleRedisError(error)
-    }
-  }
-
-  return true
-}
-
 // ============================================
 // 健康检查
 // ============================================
@@ -890,19 +823,6 @@ export async function checkHealth(): Promise<{
     redis: redisOk,
     memory: memoryCache.getStats(),
   }
-}
-
-/**
- * 强制使用内存缓存（用于测试或紧急情况）
- */
-export function forceMemoryOnly(enabled: boolean): void {
-  if (!enabled) {
-    // Try to recover Redis
-    pingRedis().catch((err) => {
-      dataLogger.debug('Redis recovery check failed:', err)
-    })
-  }
-  // Note: when enabled=true, the first recorded Redis failure opens the circuit
 }
 
 // ============================================

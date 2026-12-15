@@ -22,6 +22,26 @@ function mockCount(body: unknown, ok = true) {
 }
 
 describe('IdleWindowTail', () => {
+  it('counts the rank board the list shows (R-02)', async () => {
+    const fetchMock = mockCount({ success: true, data: { count: 3 } })
+    render(
+      <IdleWindowTail
+        timeRange="30D"
+        category="all"
+        board="usdx"
+        expanded={false}
+        onChange={jest.fn()}
+      />
+    )
+    expect(
+      await screen.findByText('3 more accounts with no trading this period')
+    ).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/traders/idle-count?timeRange=30D&board=usdx',
+      expect.anything()
+    )
+  })
+
   it('says how many idle accounts are hidden and asks for the same board scope', async () => {
     const fetchMock = mockCount({ success: true, data: { count: 5016 } })
     const onChange = jest.fn()
@@ -33,7 +53,7 @@ describe('IdleWindowTail', () => {
       await screen.findByText('5,016 more accounts with no trading this period')
     ).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/traders/idle-count?timeRange=7D&category=futures',
+      '/api/traders/idle-count?timeRange=7D&board=usd&category=futures',
       expect.anything()
     )
     fireEvent.click(screen.getByRole('button', { name: 'Show' }))
@@ -46,7 +66,7 @@ describe('IdleWindowTail', () => {
 
     await screen.findByText('12 more accounts with no trading this period')
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/traders/idle-count?timeRange=90D&category=onchain',
+      '/api/traders/idle-count?timeRange=90D&board=usd&category=onchain',
       expect.anything()
     )
   })
@@ -64,7 +84,7 @@ describe('IdleWindowTail', () => {
     )
     await screen.findByText('3 more accounts with no trading this period')
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/traders/idle-count?timeRange=90D&exchange=bybit',
+      '/api/traders/idle-count?timeRange=90D&board=usd&exchange=bybit',
       expect.anything()
     )
   })

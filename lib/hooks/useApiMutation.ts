@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useCallback, useRef } from 'react'
-import { apiRequest } from '@/lib/api/client'
 
 // 错误类型定义
 export type ApiError = {
@@ -112,7 +111,12 @@ function formatErrorMessage(error: ApiError, customMessage?: string): string {
  * Check if an error is a rate limit error
  */
 function isRateLimitError(error: ApiError): boolean {
-  const rateLimitCodes = ['RATE_LIMITED', 'RATE_LIMIT_EXCEEDED', 'PROVIDER_RATE_LIMIT', 'TOO_MANY_REQUESTS']
+  const rateLimitCodes = [
+    'RATE_LIMITED',
+    'RATE_LIMIT_EXCEEDED',
+    'PROVIDER_RATE_LIMIT',
+    'TOO_MANY_REQUESTS',
+  ]
   return rateLimitCodes.includes(error.code)
 }
 
@@ -131,14 +135,16 @@ function formatWaitTime(seconds: number): string {
  * 延迟函数
  */
 function delay(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms))
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**
  * useApiMutation Hook
  */
 export function useApiMutation<TData = unknown, TVariables = void>(
-  mutationFn: (variables: TVariables) => Promise<{ success: boolean; data?: TData; error?: ApiError }>,
+  mutationFn: (
+    variables: TVariables
+  ) => Promise<{ success: boolean; data?: TData; error?: ApiError }>,
   options: MutationOptions<TData, TVariables> = {}
 ): MutationResult<TData, TVariables> {
   const {
@@ -157,15 +163,18 @@ export function useApiMutation<TData = unknown, TVariables = void>(
   const [isSuccess, setIsSuccess] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const [data, setData] = useState<TData | null>(null)
-  
+
   // 防止重复提交
   const isSubmittingRef = useRef(false)
 
-  const showToastMessage = useCallback((message: string, type: 'success' | 'error' | 'warning' | 'info') => {
-    if (showToast && globalShowToast) {
-      globalShowToast(message, type)
-    }
-  }, [showToast])
+  const showToastMessage = useCallback(
+    (message: string, type: 'success' | 'error' | 'warning' | 'info') => {
+      if (showToast && globalShowToast) {
+        globalShowToast(message, type)
+      }
+    },
+    [showToast]
+  )
 
   const reset = useCallback(() => {
     setIsLoading(false)
@@ -175,103 +184,119 @@ export function useApiMutation<TData = unknown, TVariables = void>(
     setData(null)
   }, [])
 
-  const mutateAsync = useCallback(async (variables: TVariables): Promise<TData> => {
-    // 防止重复提交
-    if (isSubmittingRef.current) {
-      throw new Error('请勿重复提交')
-    }
-
-    isSubmittingRef.current = true
-    setIsLoading(true)
-    setIsError(false)
-    setIsSuccess(false)
-    setError(null)
-
-    let lastError: ApiError | null = null
-    let attempt = 0
-
-    try {
-      while (attempt <= retryCount) {
-        try {
-          const result = await mutationFn(variables)
-
-          if (result.success && result.data !== undefined) {
-            setData(result.data)
-            setIsSuccess(true)
-            
-            if (successMessage) {
-              showToastMessage(successMessage, 'success')
-            }
-            
-            onSuccess?.(result.data, variables)
-            onSettled?.(result.data, undefined, variables)
-            
-            return result.data
-          }
-
-          // 处理错误响应
-          lastError = result.error || { code: 'UNKNOWN', message: '未知错误' }
-
-          // 某些错误不应重试
-          const noRetryErrors = ['UNAUTHORIZED', 'FORBIDDEN', 'VALIDATION_ERROR', 'CSRF_INVALID']
-          if (noRetryErrors.includes(lastError.code)) {
-            break
-          }
-
-          // Check if error is explicitly not retryable
-          if (lastError.retryable === false) {
-            break
-          }
-
-          attempt++
-          if (attempt <= retryCount) {
-            // Use retryAfter if available, otherwise use exponential backoff
-            let waitTime = retryDelay * attempt
-            if (isRateLimitError(lastError) && lastError.retryAfter) {
-              // For rate limits, use the server-provided retry time (in seconds, convert to ms)
-              // but cap it at a reasonable maximum
-              waitTime = Math.min(lastError.retryAfter * 1000, 60000)
-            }
-            await delay(waitTime)
-          }
-        } catch (err) {
-          lastError = {
-            code: 'NETWORK_ERROR',
-            message: err instanceof Error ? err.message : '网络错误',
-          }
-          
-          attempt++
-          if (attempt <= retryCount) {
-            await delay(retryDelay * attempt)
-          }
-        }
+  const mutateAsync = useCallback(
+    async (variables: TVariables): Promise<TData> => {
+      // 防止重复提交
+      if (isSubmittingRef.current) {
+        throw new Error('请勿重复提交')
       }
 
-      // 所有重试都失败了
-      setIsError(true)
-      setError(lastError)
-      
-      const formattedMessage = formatErrorMessage(lastError!, errorMessage)
-      showToastMessage(formattedMessage, 'error')
-      
-      onError?.(lastError!, variables)
-      onSettled?.(undefined, lastError!, variables)
-      
-      throw lastError
-    } finally {
-      setIsLoading(false)
-      isSubmittingRef.current = false
-    }
-  }, [mutationFn, retryCount, retryDelay, successMessage, errorMessage, showToastMessage, onSuccess, onError, onSettled])
+      isSubmittingRef.current = true
+      setIsLoading(true)
+      setIsError(false)
+      setIsSuccess(false)
+      setError(null)
 
-  const mutate = useCallback(async (variables: TVariables): Promise<TData | undefined> => {
-    try {
-      return await mutateAsync(variables)
-    } catch (_err) {
-      /* expected: mutate swallows errors, callers use mutateAsync for throws */
-      return undefined
-    }
-  }, [mutateAsync])
+      let lastError: ApiError | null = null
+      let attempt = 0
+
+      try {
+        while (attempt <= retryCount) {
+          try {
+            const result = await mutationFn(variables)
+
+            if (result.success && result.data !== undefined) {
+              setData(result.data)
+              setIsSuccess(true)
+
+              if (successMessage) {
+                showToastMessage(successMessage, 'success')
+              }
+
+              onSuccess?.(result.data, variables)
+              onSettled?.(result.data, undefined, variables)
+
+              return result.data
+            }
+
+            // 处理错误响应
+            lastError = result.error || { code: 'UNKNOWN', message: '未知错误' }
+
+            // 某些错误不应重试
+            const noRetryErrors = ['UNAUTHORIZED', 'FORBIDDEN', 'VALIDATION_ERROR', 'CSRF_INVALID']
+            if (noRetryErrors.includes(lastError.code)) {
+              break
+            }
+
+            // Check if error is explicitly not retryable
+            if (lastError.retryable === false) {
+              break
+            }
+
+            attempt++
+            if (attempt <= retryCount) {
+              // Use retryAfter if available, otherwise use exponential backoff
+              let waitTime = retryDelay * attempt
+              if (isRateLimitError(lastError) && lastError.retryAfter) {
+                // For rate limits, use the server-provided retry time (in seconds, convert to ms)
+                // but cap it at a reasonable maximum
+                waitTime = Math.min(lastError.retryAfter * 1000, 60000)
+              }
+              await delay(waitTime)
+            }
+          } catch (err) {
+            lastError = {
+              code: 'NETWORK_ERROR',
+              message: err instanceof Error ? err.message : '网络错误',
+            }
+
+            attempt++
+            if (attempt <= retryCount) {
+              await delay(retryDelay * attempt)
+            }
+          }
+        }
+
+        // 所有重试都失败了
+        setIsError(true)
+        setError(lastError)
+
+        const formattedMessage = formatErrorMessage(lastError!, errorMessage)
+        showToastMessage(formattedMessage, 'error')
+
+        onError?.(lastError!, variables)
+        onSettled?.(undefined, lastError!, variables)
+
+        throw lastError
+      } finally {
+        setIsLoading(false)
+        isSubmittingRef.current = false
+      }
+    },
+    [
+      mutationFn,
+      retryCount,
+      retryDelay,
+      successMessage,
+      errorMessage,
+      showToastMessage,
+      onSuccess,
+      onError,
+      onSettled,
+    ]
+  )
+
+  const mutate = useCallback(
+    async (variables: TVariables): Promise<TData | undefined> => {
+      try {
+        return await mutateAsync(variables)
+      } catch (_err) {
+        /* expected: mutate swallows errors, callers use mutateAsync for throws */
+        return undefined
+      }
+    },
+    [mutateAsync]
+  )
 
   return {
     mutate,
@@ -283,25 +308,4 @@ export function useApiMutation<TData = unknown, TVariables = void>(
     data,
     reset,
   }
-}
-
-/**
- * 便捷的 POST mutation 创建函数
- */
-export function createPostMutation<TData = unknown, TBody = unknown>(url: string) {
-  return (body: TBody) => apiRequest<TData>(url, { method: 'POST', body })
-}
-
-/**
- * 便捷的 DELETE mutation 创建函数
- */
-export function createDeleteMutation<TData = unknown>(url: string) {
-  return () => apiRequest<TData>(url, { method: 'DELETE' })
-}
-
-/**
- * 便捷的 PATCH mutation 创建函数
- */
-export function createPatchMutation<TData = unknown, TBody = unknown>(url: string) {
-  return (body: TBody) => apiRequest<TData>(url, { method: 'PATCH', body })
 }

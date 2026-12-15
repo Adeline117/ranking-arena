@@ -145,6 +145,7 @@ const ENDPOINTS = [
         description: { key: 'apiDocsParamRange', vars: { range: '1-100', value: '20' } },
       },
       { name: 'platform', required: false, description: { key: 'apiDocsParamPlatformFilter' } },
+      { name: 'board', required: false, description: { key: 'apiDocsParamRankBoard' } },
     ],
     example: {
       curl: `curl "https://www.arenafi.org/api/v3?endpoint=search&q=whale&limit=5"`,

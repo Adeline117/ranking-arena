@@ -28,18 +28,14 @@ test('blocks app mutations without retaining query data', () => {
 })
 
 test('allows only explicitly read-only same-origin POST endpoints', () => {
-  for (const path of [
-    '/api/posts/bookmarks/status',
-    '/api/profile/handle-availability',
-    '/api/traders/sparklines',
-  ]) {
+  for (const path of ['/api/posts/bookmarks/status', '/api/profile/handle-availability']) {
     assert.equal(readOnlyViolation({ method: 'POST', url: `${base}${path}`, baseUrl: base }), null)
   }
 
   assert.equal(
     readOnlyViolation({
       method: 'POST',
-      url: `${base}/api/traders/sparklines/delete`,
+      url: `${base}/api/posts/bookmarks/status/delete`,
       baseUrl: base,
     })?.scope,
     'app'
