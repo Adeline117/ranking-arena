@@ -1152,7 +1152,23 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # the raw pool led with clamped ROI 10000 rows Arena does not rank). Same
 # signature and JSON keys; preflight pins the current body (72d31755).
 # No table, index, trigger or caller changes.
-# 20261214003134 (listed after 20261214213117) promotes gtrade from shadow to serving (#1098, owner decision
+# 20261214205040 releases bitget_bots_futures and bitget_bots_spot into the
+# public ranking for 7D and 30D only (#1137, #719 step 4c). It restates six
+# functions (score rows, score bundle segment, expected set, count-gate
+# pending reader, first-screen / exchange readers; the weekly reader is left
+# to #955) without their
+# source-level bot exclusion; its preflight pins the sha256 of each body it
+# replaces, so it must be regenerated if any of the six is redefined
+# first. It
+# replaces the leaderboard_ranks guard by one that still refuses the two
+# sources in every season except 7D and 30D. It writes no arena.sources row.
+# Apply it only AFTER the website and scoring-worker release that contains
+# #1129 (else the publisher drops every bot row) and after 20261212213409 and
+# 20261214033129. Like every promotion it isolates the newly expected sources
+# from each sealed head (awaiting_first_publication) and refuses unless every
+# season that served before still serves; its evidence preflight refuses
+# unless both sources have a publishable 7D and 30D board at apply time.
+# 20261214003134 (listed after 20261214205040) promotes gtrade from shadow to serving (#1098, owner decision
 # on #708: Arena computes the capital basis and ranks on the resulting ROI).
 # It flips serving_mode and, in the same REPEATABLE READ transaction, refuses
 # unless the publisher's own score bundle (narrowed to gtrade) grades every
@@ -1278,6 +1294,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214033129_publication_score_rows_derived_proof_lateral_order.sql
   20261214210352_source_capabilities_refresh_six_hourly.sql
   20261214213117_weekly_leaders_from_published_ranks.sql
+  20261214205040_promote_bitget_bots_window_rank_serving.sql
   20261214003134_promote_gtrade_rank_serving.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
