@@ -16,6 +16,7 @@ import { publishedRoiBasis } from '@/lib/utils/roi-basis'
 import type { UnifiedTrader, TradingPeriod } from './types'
 import { SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
 import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
+import { rowDataAsOfIso } from '@/lib/utils/data-time'
 // Schema mapping reference: see LEADERBOARD_RANKS_FIELDS and SNAPSHOTS_V2_FIELDS
 // in '@/lib/types/schema-mapping' for the canonical column→field mapping documentation.
 
@@ -208,6 +209,8 @@ export function mapLeaderboardRow(row: Record<string, unknown>): UnifiedTrader {
     roiBasis: publishedRoiBasis(row.roi != null ? Number(row.roi) : null, row.roi_basis),
     // #802: only a verified currency, and only next to a PnL.
     pnlCurrency: publishedPnlCurrency(row.pnl != null ? Number(row.pnl) : null, row.pnl_currency),
+    // #1199: the row's own data time; null when absent or unusable.
+    dataAsOf: rowDataAsOfIso(row.data_as_of),
     lastUpdated: (row.computed_at as string) || null,
   }
 }
