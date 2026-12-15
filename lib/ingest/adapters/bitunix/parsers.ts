@@ -319,15 +319,6 @@ export function parseBitunixPositionHistory(raw: unknown, _ctx: ParseCtx): Parse
   return out
 }
 
-/**
- * 跟單者 (POST trader/follow/list). nickname is a partially-masked email —
- * stored for dedupe/aggregates only, NEVER rendered (spec §6 copier PII).
- * `day` = copy duration in days; followAmount = invested.
- */
-export function parseBitunixCopiers(raw: unknown, ctx: ParseCtx): ParsedHistoryRow[] {
-  return parseBitunixCopiersV1(raw, ctx)
-}
-
 export function parseBitunixHistory(
   raw: unknown,
   kind: HistoryKind,

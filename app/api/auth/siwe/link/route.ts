@@ -4,8 +4,10 @@ import { cookies } from 'next/headers'
 import { isAddress } from 'viem'
 import { z } from 'zod'
 import { getSupabaseAdmin, getProvisioningAuthUser } from '@/lib/supabase/server'
+import { consumeSiweNonce, isSiweMessageFresh } from '@/lib/auth/siwe-nonce'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
 import logger from '@/lib/logger'
+import type { WalletLinkConflictCode } from '@/lib/web3/siwe-link-conflict'
 
 // Must match the verify route's chainId — Base mainnet.
 const EXPECTED_CHAIN_ID = 8453
@@ -16,6 +18,52 @@ const requestSchema = z
     signature: z.string().min(1).max(2_000),
   })
   .strict()
+
+type AdminClient = ReturnType<typeof getSupabaseAdmin>
+
+// A 409 carries a WalletLinkConflictCode (#955 D-08). Only the kind of the
+// owning account is revealed — never its id, handle or email — and only to a
+// caller who has just proved control of this wallet with a fresh signature.
+const WALLET_ACCOUNT_EMAIL_SUFFIX = '@wallet.arena'
+
+function walletOwnedConflict(ownerEmail: string | null | undefined) {
+  const code: WalletLinkConflictCode = ownerEmail
+    ?.toLowerCase()
+    .endsWith(WALLET_ACCOUNT_EMAIL_SUFFIX)
+    ? 'wallet_owned_by_wallet_account'
+    : 'wallet_owned_by_other_account'
+  return NextResponse.json(
+    { error: 'This wallet is already linked to another account', code },
+    { status: 409 }
+  )
+}
+
+/** Re-read the current owner after a unique-violation race, for the reason code only. */
+async function lookupWalletOwnerEmail(
+  supabase: AdminClient,
+  walletAddress: string,
+  userId: string
+): Promise<string | null> {
+  try {
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .select('id, email')
+      .eq('wallet_address', walletAddress)
+      .neq('id', userId)
+      .maybeSingle()
+    if (error) {
+      logger.error('[SIWE link] Conflicting wallet owner lookup failed', {
+        userId,
+        code: error.code,
+      })
+      return null
+    }
+    return data?.email ?? null
+  } catch (lookupError) {
+    logger.error('[SIWE link] Conflicting wallet owner lookup threw', { userId, lookupError })
+    return null
+  }
+}
 
 /**
  * POST /api/auth/siwe/link
@@ -94,11 +142,29 @@ export async function POST(request: NextRequest) {
     if (!isAddress(fields.address)) {
       return NextResponse.json({ error: 'Invalid wallet address' }, { status: 400 })
     }
+    if (!isSiweMessageFresh(fields)) {
+      return NextResponse.json(
+        { error: 'Sign-in message expired. Please try again.' },
+        { status: 401 }
+      )
+    }
     const walletAddress = fields.address.toLowerCase()
 
+    // The cookie only binds the nonce to this browser; the server-side record
+    // is consumed exactly once before any change (#1255).
     cookieStore.delete('siwe-nonce')
 
     const supabase = getSupabaseAdmin()
+    const nonceState = await consumeSiweNonce(supabase, fields.nonce)
+    if (nonceState === 'unavailable') {
+      return NextResponse.json({ error: 'Verification service unavailable' }, { status: 503 })
+    }
+    if (nonceState === 'rejected') {
+      return NextResponse.json(
+        { error: 'Nonce expired or already used. Please try again.' },
+        { status: 401 }
+      )
+    }
 
     // The auth trigger is the only profile provisioner. Linking cannot repair a
     // missing profile from bearer-token or SIWE metadata.
@@ -119,7 +185,10 @@ export async function POST(request: NextRequest) {
     const currentWallet = profile.wallet_address?.toLowerCase() || null
     if (currentWallet && currentWallet !== walletAddress) {
       return NextResponse.json(
-        { error: 'This account is already linked to a different wallet' },
+        {
+          error: 'This account is already linked to a different wallet',
+          code: 'account_has_other_wallet' satisfies WalletLinkConflictCode,
+        },
         { status: 409 }
       )
     }
@@ -128,7 +197,7 @@ export async function POST(request: NextRequest) {
     // be treated as an available wallet.
     const { data: existing, error: existingError } = await supabase
       .from('user_profiles')
-      .select('id')
+      .select('id, email')
       .eq('wallet_address', walletAddress)
       .neq('id', user.id)
       .maybeSingle()
@@ -142,10 +211,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (existing) {
-      return NextResponse.json(
-        { error: 'This wallet is already linked to another account' },
-        { status: 409 }
-      )
+      return walletOwnedConflict(existing.email)
     }
 
     if (!currentWallet) {
@@ -165,10 +231,7 @@ export async function POST(request: NextRequest) {
           code: updateError?.code,
         })
         if (updateError?.code === '23505') {
-          return NextResponse.json(
-            { error: 'This wallet is already linked to another account' },
-            { status: 409 }
-          )
+          return walletOwnedConflict(await lookupWalletOwnerEmail(supabase, walletAddress, user.id))
         }
         return NextResponse.json({ error: 'Failed to link wallet' }, { status: 503 })
       }

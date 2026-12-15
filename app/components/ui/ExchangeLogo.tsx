@@ -49,6 +49,7 @@ const LOCAL_LOGOS: Record<string, string> = {
   synthetix: '/icons/exchanges/synthetix.png',
   mux: '/icons/exchanges/mux.png',
   gains: '/icons/exchanges/gains.png',
+  gtrade: '/icons/exchanges/gains.png', // gTrade is Gains Network's exchange
   btcc: '/icons/exchanges/btcc.png',
   bitunix: '/icons/exchanges/bitunix.png',
   bitmart: '/icons/exchanges/bitmart.png',

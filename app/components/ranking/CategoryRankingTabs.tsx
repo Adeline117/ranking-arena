@@ -6,6 +6,7 @@ import { Box } from '../base'
 import { useLanguage } from '../Providers/LanguageProvider'
 import { useToast } from '../ui/Toast'
 import { PLATFORM_CATEGORY } from '@/lib/types/leaderboard'
+import { toApiCategory } from '@/lib/rankings/leaderboard-filters'
 import { useTabsA11y } from '@/lib/hooks/useTabsA11y'
 
 export type CategoryType = 'all' | 'futures' | 'spot' | 'web3'
@@ -225,13 +226,6 @@ export default function CategoryRankingTabs({
   )
 }
 
-// CategoryType → TradingCategory 映射
-const CATEGORY_TO_TRADING: Record<Exclude<CategoryType, 'all'>, string> = {
-  futures: 'futures',
-  spot: 'spot',
-  web3: 'onchain',
-}
-
 // 从 PLATFORM_CATEGORY 构建分类平台集合（唯一真实来源）
 const _categoryPlatformSets = (() => {
   const sets: Record<string, Set<string>> = {
@@ -248,15 +242,13 @@ const _categoryPlatformSets = (() => {
 // 过滤函数 — 使用 PLATFORM_CATEGORY 作为唯一真实来源
 export function filterByCategory(source: string, category: CategoryType): boolean {
   if (category === 'all') return true
-  const tradingCat = CATEGORY_TO_TRADING[category]
-  if (!tradingCat) return true
+  const tradingCat = toApiCategory(category)
   return _categoryPlatformSets[tradingCat]?.has(source.toLowerCase()) ?? false
 }
 
 // 获取分类的来源列表 — 从 PLATFORM_CATEGORY 动态生成
 export function getSourcesForCategory(category: CategoryType): string[] {
   if (category === 'all') return []
-  const tradingCat = CATEGORY_TO_TRADING[category]
-  if (!tradingCat) return []
+  const tradingCat = toApiCategory(category)
   return Array.from(_categoryPlatformSets[tradingCat] ?? [])
 }

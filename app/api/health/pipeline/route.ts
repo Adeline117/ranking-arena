@@ -1,16 +1,23 @@
 /**
- * Pipeline Health API - designed for external monitoring (OpenClaw)
+ * Pipeline Health API - designed for external monitoring (OpenClaw,
+ * .github/workflows/health-monitor.yml) and the admin pipeline page.
  *
  * GET /api/health/pipeline
- * Returns per-job health status, per-platform data freshness,
- * success rates, recent failures, and an overall pipeline health score.
+ * Returns per-platform fetch freshness from the worker-written registry
+ * (RPC get_platform_freshness → arena.sources × arena.leaderboard_snapshots)
+ * and an overall pipeline health status.
+ *
+ * D-06 (#1224): the former per-job fields (`jobs`, `stats`, `recentFailures`,
+ * summary job counts and 7d success rate, platform `avgCount`) came from
+ * `pipeline_logs`, whose only writer is the cron wrapper that returns 410
+ * under V1. They froze at the moment cron stopped and looked healthy, so they
+ * were removed rather than served stale.
  *
  * Auth: Requires CRON_SECRET or service role key
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { PipelineLogger } from '@/lib/services/pipeline-logger'
-import { DEAD_BLOCKED_PLATFORMS, EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
+import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { tieredGet, tieredSet } from '@/lib/cache/redis-layer'
 import { getFireAndForgetStats, logger } from '@/lib/utils/logger'
@@ -33,7 +40,6 @@ const HANDLER_DEADLINE_MS = 9_500
 const RESPONSE_RESERVE_MS = 250
 const CACHE_READ_DEADLINE_MS = 1_000
 const ADMIN_AUTH_DEADLINE_MS = 3_000
-const FAST_QUERY_DEADLINE_MS = 6_000
 const DATABASE_QUERY_DEADLINE_MS = 7_500
 const PLATFORM_HEALTH_DEADLINE_MS = 8_000
 const COMPUTE_DEADLINE_MS = 9_000
@@ -73,12 +79,6 @@ function buildUnavailableSnapshot(
     status: 'critical' as const,
     timestamp: new Date().toISOString(),
     summary: {
-      totalJobs: 0,
-      healthyJobs: 0,
-      failedJobs: 0,
-      staleJobs: 0,
-      stuckJobs: 0,
-      avgSuccessRate7d: 0,
       platformHealthy: 0,
       platformWarning: 0,
       platformCritical: 0,
@@ -90,9 +90,6 @@ function buildUnavailableSnapshot(
       hotRateLimitedExchanges: 0,
     },
     platformHealth: [],
-    jobs: [],
-    stats: [],
-    recentFailures: [],
     authority: { status: 'unavailable' as const, unavailable: [unavailableAuthority] },
     backgroundFailures: [],
     circuits: { states: {}, open: [], halfOpen: [], total: 0 },
@@ -180,74 +177,36 @@ async function getPlatformHealthData(
 ): Promise<PlatformHealth[]> {
   const supabase = getSupabaseAdmin()
   const now = Date.now()
-  const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString()
 
-  // ROOT CAUSE FIX (2026-04-08): Was firing 62 parallel queries which exhausted
-  // Supabase pool (60 connections). Now uses RPC with GROUP BY (1 query, returns
-  // 1 row per platform — ~31 rows total, fast).
-  //
-  // ROOT CAUSE FIX (2026-04-09): Added per-query 10s deadlines. The RPC
-  // occasionally hangs 30s+ under load and was causing the entire endpoint
-  // (and therefore the external monitor) to time out. Individual queries must
-  // fail fast so the overall response still returns within the monitor budget.
-  const [allLogsRes, lbLatestRes] = await Promise.all([
-    withDeadline(
-      deadline,
-      FAST_QUERY_DEADLINE_MS,
-      {
-        data: [],
-        error: {
-          name: 'PostgrestError',
-          message: 'pipeline log averages query timed out',
-          details: '',
-          hint: '',
-          code: 'HEALTH_TIMEOUT',
-        },
-      },
-      'pipeline_logs records_processed',
-      (signal) =>
-        supabase
-          .from('pipeline_logs')
-          .select('job_name, records_processed')
-          .eq('status', 'success')
-          .gte('started_at', sevenDaysAgo)
-          .not('records_processed', 'is', null)
-          .gt('records_processed', 0)
-          .abortSignal(signal)
-          .then(({ data, error }) => ({ data, error })),
-      parentSignal
-    ),
-    // get_platform_freshness() returns FETCH freshness per source from
-    // arena.leaderboard_snapshots.scraped_at (when last crawled) — not score
-    // freshness, which would false-alert sources that fetched but weren't scored.
-    // (Migrated off retiring trader_latest 2026-06-15; RPC keyed by legacy alias.)
-    withDeadline(
-      deadline,
-      DATABASE_QUERY_DEADLINE_MS,
-      { data: null, error: new Error('platform freshness query timed out') },
-      'platform_freshness',
-      (signal) =>
-        supabase
-          .rpc('get_platform_freshness')
-          .abortSignal(signal)
-          .then(
-            ({
-              data,
-              error,
-            }): {
-              data: PlatformFreshnessRow[] | null
-              error: unknown
-            } => ({ data, error })
-          ),
-      parentSignal
-    ),
-  ])
+  // get_platform_freshness() returns FETCH freshness per source from
+  // arena.leaderboard_snapshots.scraped_at (when last crawled) — not score
+  // freshness, which would false-alert sources that fetched but weren't scored.
+  // (Migrated off retiring trader_latest 2026-06-15; RPC keyed by legacy alias.)
+  // ROOT CAUSE FIX (2026-04-09): the query keeps its own deadline so the
+  // overall response still returns within the external monitor budget.
+  const lbLatestRes = await withDeadline(
+    deadline,
+    DATABASE_QUERY_DEADLINE_MS,
+    { data: null, error: new Error('platform freshness query timed out') },
+    'platform_freshness',
+    (signal) =>
+      supabase
+        .rpc('get_platform_freshness')
+        .abortSignal(signal)
+        .then(
+          ({
+            data,
+            error,
+          }): {
+            data: PlatformFreshnessRow[] | null
+            error: unknown
+          } => ({ data, error })
+        ),
+    parentSignal
+  )
 
   if (lbLatestRes.error || !lbLatestRes.data?.length) {
     throw new Error('active platform freshness authority is unavailable')
-  }
-  if (allLogsRes.error) {
-    throw new Error('pipeline log averages authority is unavailable')
   }
 
   // The RPC returns one row for every active registry source, including
@@ -257,7 +216,6 @@ async function getPlatformHealthData(
   // lifecycle state.
   return buildPlatformHealth({
     freshnessRows: lbLatestRes.data || [],
-    logs: allLogsRes.data || [],
     now,
     getDisplayName: (platform) => {
       const config = EXCHANGE_CONFIG[platform as keyof typeof EXCHANGE_CONFIG]
@@ -341,7 +299,8 @@ export async function GET(req: NextRequest) {
     // discard v5 entries that still contain retired/inactive static sources.
     // v7 (2026-07-28): cache entries must carry an explicit authority verdict;
     // never reuse a snapshot that masked an empty database result as healthy.
-    const CACHE_KEY = 'api:health:pipeline:v7'
+    // v8 (D-06 #1224): frozen pipeline_logs job fields removed from the shape.
+    const CACHE_KEY = 'api:health:pipeline:v8'
     const cached = await withDeadline(
       deadline,
       CACHE_READ_DEADLINE_MS,
@@ -351,17 +310,13 @@ export async function GET(req: NextRequest) {
     )
     if (cached.data !== null) {
       // Defensive: even on cache hit, validate the cached entry isn't degraded.
-      // ANY of the three lists empty == degraded (production has 100+ jobs and
-      // 30+ platforms; legitimately empty is impossible).
+      // An empty platform list == degraded (the active registry has 30+
+      // sources; legitimately empty is impossible).
       const cachedTyped = cached.data as {
-        jobs?: unknown[]
-        stats?: unknown[]
         platformHealth?: unknown[]
         authority?: { status?: string }
       }
       const cachedDegraded =
-        (cachedTyped?.jobs?.length ?? 0) === 0 ||
-        (cachedTyped?.stats?.length ?? 0) === 0 ||
         (cachedTyped?.platformHealth?.length ?? 0) === 0 ||
         cachedTyped?.authority?.status !== 'available'
       if (!cachedDegraded) {
@@ -373,66 +328,20 @@ export async function GET(req: NextRequest) {
     }
 
     const compute = async (parentSignal: AbortSignal) => {
-      // Hard per-query deadlines: if any one query gets stuck, we still return
-      // a (partial) response instead of hanging the monitor's fetch.
-      const [jobStatuses, jobStats, recentFailuresRaw, platformHealth] = await Promise.all([
-        withDeadline(
-          deadline,
-          DATABASE_QUERY_DEADLINE_MS,
-          [],
-          'getJobStatuses',
-          (signal) => PipelineLogger.getJobStatuses(signal),
-          parentSignal
-        ),
-        withDeadline(
-          deadline,
-          DATABASE_QUERY_DEADLINE_MS,
-          [],
-          'getJobStats',
-          (signal) => PipelineLogger.getJobStats(signal),
-          parentSignal
-        ),
-        withDeadline<Awaited<ReturnType<typeof PipelineLogger.getRecentFailures>> | null>(
-          deadline,
-          FAST_QUERY_DEADLINE_MS,
-          null,
-          'getRecentFailures',
-          (signal) => PipelineLogger.getRecentFailures(10, 120, signal, true),
-          parentSignal
-        ),
-        withDeadline<PlatformHealth[] | null>(
-          deadline,
-          PLATFORM_HEALTH_DEADLINE_MS,
-          null,
-          'getPlatformHealthData',
-          (signal) => getPlatformHealthData(deadline, signal),
-          parentSignal
-        ),
-      ])
+      // Hard per-query deadline: if the registry query gets stuck, we still
+      // return a structured response instead of hanging the monitor's fetch.
+      const platformHealth = await withDeadline<PlatformHealth[] | null>(
+        deadline,
+        PLATFORM_HEALTH_DEADLINE_MS,
+        null,
+        'getPlatformHealthData',
+        (signal) => getPlatformHealthData(deadline, signal),
+        parentSignal
+      )
 
       if (platformHealth === null) {
         throw new Error('active platform health computation timed out')
       }
-
-      // Filter out dead/blocked platforms from failure counts
-      const deadSet = new Set<string>([...DEAD_BLOCKED_PLATFORMS])
-      const isDeadPlatformJob = (jobName: string) => {
-        for (const dead of deadSet) {
-          if (jobName.includes(dead)) return true
-        }
-        return false
-      }
-      const recentFailures = (recentFailuresRaw ?? []).filter(
-        (f: { job_name?: string }) => !isDeadPlatformJob(f.job_name || '')
-      )
-
-      // Calculate overall pipeline health (excluding dead platforms)
-      const activeJobs = jobStatuses.filter((j) => !isDeadPlatformJob(j.job_name || ''))
-      const totalJobs = activeJobs.length
-      const healthyJobs = activeJobs.filter((j) => j.health_status === 'healthy').length
-      const failedJobs = activeJobs.filter((j) => j.health_status === 'failed').length
-      const staleJobs = activeJobs.filter((j) => j.health_status === 'stale').length
-      const stuckJobs = activeJobs.filter((j) => j.health_status === 'stuck').length
 
       // Platform health summary
       const platformHealthy = platformHealth.filter((p) => p.status === 'healthy').length
@@ -441,43 +350,15 @@ export async function GET(req: NextRequest) {
       const platformNeverFetched = platformHealth.filter((p) => p.lastUpdate === null).length
       const platformStatus = classifyPlatformHealth(platformHealth)
       const unavailableAuthorities = [
-        ...(jobStatuses.length === 0 ? ['job_statuses'] : []),
-        ...(jobStats.length === 0 ? ['job_stats'] : []),
-        ...(recentFailuresRaw === null ? ['recent_failures'] : []),
         ...(platformHealth.length === 0 ? ['platform_freshness'] : []),
       ]
 
       let overallStatus: 'healthy' | 'degraded' | 'critical' = 'healthy'
-      // Root cause fix: previous thresholds were too aggressive:
-      //   - stuckJobs > 0 → critical (one slow job = critical)
-      //   - failedJobs > 0 → degraded (one transient failure = degraded)
-      // With 60+ cron jobs running continuously, transient failures are expected.
-      // New thresholds: tolerate up to 10% failures as normal, require >2 stuck
-      // jobs for critical (single stuck is often just a slow run).
-      const failedPct = totalJobs > 0 ? failedJobs / totalJobs : 0
-      if (
-        unavailableAuthorities.length > 0 ||
-        platformStatus === 'critical' ||
-        stuckJobs >= 3 ||
-        failedPct > 0.3
-      ) {
+      if (unavailableAuthorities.length > 0 || platformStatus === 'critical') {
         overallStatus = 'critical'
-      } else if (
-        platformStatus === 'degraded' ||
-        failedPct > 0.1 ||
-        stuckJobs >= 1 ||
-        staleJobs > totalJobs * 0.2 ||
-        platformWarning > platformHealth.length * 0.3
-      ) {
+      } else if (platformStatus === 'degraded' || platformWarning > platformHealth.length * 0.3) {
         overallStatus = 'degraded'
       }
-
-      // Average success rate across active jobs only (exclude dead platforms)
-      const activeStats = jobStats.filter((j) => !isDeadPlatformJob(j.job_name || ''))
-      const avgSuccessRate =
-        activeStats.length > 0
-          ? activeStats.reduce((sum, j) => sum + (j.success_rate || 0), 0) / activeStats.length
-          : 0
 
       // Background task failures — surface silent fireAndForget errors that
       // would otherwise only live in the serverless instance's memory. Only
@@ -549,12 +430,6 @@ export async function GET(req: NextRequest) {
         status: overallStatus,
         timestamp: new Date().toISOString(),
         summary: {
-          totalJobs,
-          healthyJobs,
-          failedJobs,
-          staleJobs,
-          stuckJobs,
-          avgSuccessRate7d: Math.round(avgSuccessRate * 10) / 10,
           platformHealthy,
           platformWarning,
           platformCritical,
@@ -566,9 +441,6 @@ export async function GET(req: NextRequest) {
           hotRateLimitedExchanges: hotExchanges.length,
         },
         platformHealth,
-        jobs: jobStatuses,
-        stats: jobStats,
-        recentFailures,
         authority: {
           status:
             unavailableAuthorities.length > 0 ? ('unavailable' as const) : ('available' as const),
@@ -597,9 +469,8 @@ export async function GET(req: NextRequest) {
       })
     }
 
-    // Detect degraded response. ANY of these signals → degraded → skip cache.
-    // Production has 100+ active cron jobs and 30+ platforms, so legitimately
-    // empty jobs[] / stats[] is impossible. Empty == query failure.
+    // Detect degraded response → skip cache. The active registry has 30+
+    // sources, so a legitimately empty platform list is impossible.
     const isDegraded = result.authority.status === 'unavailable'
 
     if (!isDegraded) {

@@ -29,7 +29,10 @@ function useIdleWindowCount(
     setCount(null)
     const params = new URLSearchParams({ timeRange })
     if (exchange) params.set('exchange', exchange)
-    else if (category && category !== 'all') params.set('category', category)
+    // The homepage calls the on-chain tab 'web3'; the API names it 'onchain'
+    // (as the list request does). Sent as-is it was a 400 on every visit (#1207).
+    else if (category && category !== 'all')
+      params.set('category', category === 'web3' ? 'onchain' : category)
     fetch(`/api/traders/idle-count?${params.toString()}`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((body: unknown) => {

@@ -47,6 +47,7 @@ const source: VisibleLeaderboardSource = {
   exchangeName: 'Bybit',
   productType: 'futures',
   traderCount: 576,
+  activeTraderCount: 300,
   cacheUpdatedAt: '2026-07-16T07:00:00.000Z',
 }
 
@@ -72,7 +73,21 @@ describe('ExchangePartners', () => {
     expect(container.querySelectorAll('a')).toHaveLength(2)
     expect(container.querySelector('a[aria-hidden="true"]')).toHaveAttribute('tabindex', '-1')
     expect(screen.getByRole('link')).toHaveAttribute('href', '/?range=30D&exchange=bybit')
-    expect(screen.getByRole('link')).toHaveAccessibleName('Bybit · Futures · 576 Traders')
+    expect(screen.getByRole('link')).toHaveAccessibleName('Bybit · Futures · 300 Traders')
+  })
+
+  it('names no trader count when the active count is unknown (#955 R-03)', () => {
+    mockUseQuery.mockReturnValue({
+      data: [{ ...source, activeTraderCount: null }],
+      isLoading: false,
+      error: null,
+      refetch: mockRefetch,
+    })
+
+    render(<ExchangePartners />)
+    // Never the published rows (idle-window rows included) as a trader count.
+    expect(screen.getByRole('link')).toHaveAccessibleName('Bybit · Futures')
+    expect(screen.getByRole('link')).toHaveAttribute('title', 'Bybit · Futures')
   })
 
   it('defers the shareable URL update until the matching cohort succeeds, then dispatches, tracks, and scrolls', () => {

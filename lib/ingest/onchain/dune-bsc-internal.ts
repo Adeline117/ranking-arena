@@ -227,11 +227,3 @@ export async function scanBscInternalBnb(
     return finish('upstream_error')
   }
 }
-
-/** Compatibility wrapper for callers that have not yet adopted coverage. */
-export async function fetchBscInternalBnb(
-  wallets: string[],
-  opts: Parameters<typeof scanBscInternalBnb>[1] = {}
-): Promise<Map<string, NormalizedTransfer[]>> {
-  return (await scanBscInternalBnb(wallets, opts)).transfersByWallet
-}

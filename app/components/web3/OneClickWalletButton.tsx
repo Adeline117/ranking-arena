@@ -7,6 +7,8 @@
  * - If not connected: opens wallet modal
  * - Once connected: automatically prompts for signature
  * - Shows clear status feedback at each step
+ * - A wallet linked to no account never gets one silently: the user picks
+ *   "log in, then bind" or explicitly creates a wallet account (#955 D-08)
  */
 
 import { useOneClickSiwe, type OneClickStatus } from '@/lib/web3/useOneClickSiwe'
@@ -14,6 +16,7 @@ import { useAccountModal } from '@rainbow-me/rainbowkit'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useWeb3Ready } from '@/lib/web3/provider'
 import { tokens } from '@/lib/design-tokens'
+import { WalletUnboundChoice } from './WalletUnboundChoice'
 
 // ============================================
 // Types
@@ -34,6 +37,8 @@ interface OneClickWalletButtonProps {
   fullWidth?: boolean
   /** Disabled state */
   disabled?: boolean
+  /** Called when the user leaves to log in with another method (e.g. close a modal). */
+  onNavigateAway?: () => void
 }
 
 // ============================================
@@ -132,6 +137,7 @@ function getStatusText(
       return t('siweOneClickSuccess')
     case 'error':
     case 'idle':
+    case 'unbound':
     default:
       if (address) {
         const shortAddr = `${address.slice(0, 6)}...${address.slice(-4)}`
@@ -151,6 +157,7 @@ function getStatusIcon(status: OneClickStatus, address: string | undefined, size
       return <CheckIcon size={size} />
     case 'error':
     case 'idle':
+    case 'unbound':
     default:
       return <WalletIcon size={size} />
   }
@@ -196,17 +203,35 @@ function OneClickWalletButtonInner({
   size = 'md',
   fullWidth = false,
   disabled = false,
+  onNavigateAway,
 }: OneClickWalletButtonProps) {
   const { t } = useLanguage()
   const { openAccountModal } = useAccountModal()
-  const { signIn, status, isLoading, error, reset, address, isConnected } = useOneClickSiwe({
-    autoSign: true,
-    onSuccess,
-    onError,
-  })
+  const { signIn, createAccount, status, isLoading, error, reset, address, isConnected } =
+    useOneClickSiwe({
+      autoSign: true,
+      onSuccess,
+      onError,
+    })
 
   const sizeConfig = sizeStyles[size]
   const isDisabled = disabled || isLoading
+
+  if (status === 'unbound' && address) {
+    return (
+      <div style={{ width: fullWidth ? '100%' : 'auto' }}>
+        <WalletUnboundChoice
+          address={address}
+          creating={isLoading}
+          onCreateAccount={() => {
+            void createAccount()
+          }}
+          onCancel={reset}
+          onLoginInstead={onNavigateAway}
+        />
+      </div>
+    )
+  }
 
   const handleClick = async () => {
     if (isDisabled) return

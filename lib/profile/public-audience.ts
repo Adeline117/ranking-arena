@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/database.types'
 import { getHandleShapeError } from '@/lib/identity/handle-policy'
+import { isBanned } from '@/lib/moderation/ban-state'
 
 export const PUBLIC_PROFILE_AUDIENCE_SELECT =
   'id, handle, deleted_at, banned_at, is_banned, ban_expires_at' as const
@@ -78,12 +79,8 @@ export function isPublicProfileActive(
   now = Date.now()
 ): boolean {
   if (!Number.isFinite(now)) return false
-  if (profile.deleted_at !== null || profile.banned_at !== null) return false
-  if (profile.is_banned !== true) return true
-  if (profile.ban_expires_at === null) return false
-
-  const expiresAt = Date.parse(profile.ban_expires_at)
-  return Number.isFinite(expiresAt) && expiresAt <= now
+  if (profile.deleted_at !== null) return false
+  return !isBanned(profile, now)
 }
 
 export async function readPublicProfileAudienceByHandle(
