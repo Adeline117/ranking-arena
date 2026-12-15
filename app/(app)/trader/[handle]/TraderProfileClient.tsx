@@ -1534,8 +1534,9 @@ export default function TraderProfileClient({
             isRegistered={!!visibleClaimedUser}
             isOwnProfile={isProfilePageOwner}
             // effProfile: on the serving route the legacy profile is empty and the
-            // published Arena follower count lives on the serving profile.
-            followers={effProfile?.followers ?? undefined}
+            // published Arena follower count lives on the serving profile. It is
+            // one account's count, so it is hidden in the all-accounts view.
+            followers={suppressAccountContent ? undefined : (effProfile?.followers ?? undefined)}
             source={visibleSource}
             roi90d={headerAccountMetrics.roi90d}
             headlineWindow={headerAccountMetrics.headlineWindow}
