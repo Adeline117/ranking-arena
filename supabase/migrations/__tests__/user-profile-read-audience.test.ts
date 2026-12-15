@@ -8,6 +8,7 @@ function read(relativePath: string): string {
 const migration = read('supabase/migrations/20260716179100_user_profile_read_audience.sql')
 const serverHelpers = read('lib/supabase/server.ts')
 const publicAudience = read('lib/profile/public-audience.ts')
+const banState = read('lib/moderation/ban-state.ts')
 const recoveryRoute = read('app/api/account/recover/route.ts')
 const sensitiveProfileMigration = read(
   'supabase/migrations/20260612135859_restrict_user_profiles_pii_v2.sql'
@@ -55,15 +56,21 @@ describe('user profile read audience migration', () => {
       serverHelpers.indexOf('async function getUserFromTokenWithProfilePolicy')
     )
     expect(statusHelper).toContain('getSupabaseAdmin()')
-    expect(statusHelper).toContain(".select('banned_at, deleted_at')")
+    expect(statusHelper).toContain(".select('banned_at, is_banned, ban_expires_at, deleted_at')")
+    expect(statusHelper).toContain('isBanned(profile, now) || profile.deleted_at')
     expect(recoveryRoute).toContain('const admin = getSupabaseAdmin()')
     expect(recoveryRoute).toContain(".from('user_profiles')")
   })
 
   it('matches the existing public audience and own-sensitive-profile contracts', () => {
-    expect(publicAudience).toMatch(/profile\.deleted_at !== null \|\| profile\.banned_at !== null/)
-    expect(publicAudience).toContain('profile.is_banned !== true')
-    expect(publicAudience).toContain('expiresAt <= now')
+    // #955 D-09: the ban rule lives in lib/moderation/ban-state.ts and
+    // matches the SQL predicate (banned_at set = banned; legacy is_banned
+    // honoured until ban_expires_at).
+    expect(publicAudience).toContain('if (profile.deleted_at !== null) return false')
+    expect(publicAudience).toContain('return !isBanned(profile, now)')
+    expect(banState).toContain('if (profile.banned_at != null) return true')
+    expect(banState).toContain('if (profile.is_banned !== true) return false')
+    expect(banState).toContain('return expiresAt > nowMs')
 
     expect(sensitiveProfileMigration).toContain(
       'CREATE OR REPLACE FUNCTION get_own_profile_sensitive()'

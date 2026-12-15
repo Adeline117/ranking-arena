@@ -60,6 +60,7 @@ import TraderTabs from '@/app/components/trader/TraderTabs'
 import { headlineWindowFor, type HeadlineWindow } from '@/lib/data/serving/headline-window'
 import DataProvenanceBadge from '@/app/components/trader/DataProvenanceBadge'
 import TraderDataSourceLine from '@/app/components/trader/TraderDataSourceLine'
+import { isDerivedPeriod } from '@/app/components/trader/derived-period'
 import RankedPortfolioNote from '@/app/components/trader/RankedPortfolioNote'
 import { type ExtendedPerformance } from '@/app/components/trader/OverviewPerformanceCard'
 // MarketCorrelationCard removed -- beta_btc/beta_eth/alpha never computed by pipeline (P0-5)
@@ -1741,6 +1742,10 @@ export default function TraderProfileClient({
                         traderKey={visibleTraderKey}
                         handle={visibleData.handle}
                         asOf={headerAccountMetrics.lastUpdated}
+                        derivedPeriod={isDerivedPeriod(
+                          servingViewCapability,
+                          headerAccountMetrics.headlineWindow
+                        )}
                       />
                       {/* #584: a board that ranks one row per trader says so
                           when this trader has more than one portfolio. */}

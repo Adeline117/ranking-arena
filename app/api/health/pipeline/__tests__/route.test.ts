@@ -1,9 +1,6 @@
 const mockVerifyAdminAuthResult = jest.fn()
 const mockTieredGet = jest.fn()
 const mockTieredSet = jest.fn()
-const mockGetJobStatuses = jest.fn()
-const mockGetJobStats = jest.fn()
-const mockGetRecentFailures = jest.fn()
 const mockFrom = jest.fn()
 const mockRpc = jest.fn()
 const mockBuildPlatformHealth = jest.fn()
@@ -21,14 +18,6 @@ jest.mock('@/lib/cache/redis-layer', () => ({
   tieredSet: (...args: unknown[]) => mockTieredSet(...args),
 }))
 
-jest.mock('@/lib/services/pipeline-logger', () => ({
-  PipelineLogger: {
-    getJobStatuses: (...args: unknown[]) => mockGetJobStatuses(...args),
-    getJobStats: (...args: unknown[]) => mockGetJobStats(...args),
-    getRecentFailures: (...args: unknown[]) => mockGetRecentFailures(...args),
-  },
-}))
-
 jest.mock('@/lib/supabase/server', () => ({
   getSupabaseAdmin: () => ({
     from: (...args: unknown[]) => mockFrom(...args),
@@ -42,7 +31,6 @@ jest.mock('@/lib/services/platform-health', () => ({
 }))
 
 jest.mock('@/lib/constants/exchanges', () => ({
-  DEAD_BLOCKED_PLATFORMS: [],
   EXCHANGE_CONFIG: { binance: { name: 'Binance' } },
 }))
 
@@ -86,40 +74,6 @@ jest.mock('next/server', () => {
   return { NextRequest: class {}, NextResponse: MockNextResponse }
 })
 
-function resolvedPipelineLogQuery(result: { data: unknown[]; error: unknown }) {
-  const chain = {
-    select: () => chain,
-    eq: () => chain,
-    gte: () => chain,
-    not: () => chain,
-    gt: () => chain,
-    abortSignal: (signal: AbortSignal) => {
-      observedSupabaseSignals.push(signal)
-      return Promise.resolve(result)
-    },
-    then: (
-      onFulfilled: (value: typeof result) => unknown,
-      onRejected?: (error: unknown) => unknown
-    ) => Promise.resolve(result).then(onFulfilled, onRejected),
-  }
-  return chain
-}
-
-function pendingPipelineLogQuery(pending: Promise<never>) {
-  const chain = {
-    select: () => chain,
-    eq: () => chain,
-    gte: () => chain,
-    not: () => chain,
-    gt: () => chain,
-    abortSignal: (signal: AbortSignal) => {
-      observedSupabaseSignals.push(signal)
-      return pending
-    },
-  }
-  return chain
-}
-
 function abortableQuery<T>(result: Promise<T> | T) {
   return {
     abortSignal(signal: AbortSignal) {
@@ -137,29 +91,6 @@ describe('GET /api/health/pipeline', () => {
     mockVerifyAdminAuthResult.mockResolvedValue({ status: 'authorized' })
     mockTieredGet.mockResolvedValue({ data: null, layer: null })
     mockTieredSet.mockResolvedValue(undefined)
-    mockGetJobStatuses.mockResolvedValue([
-      {
-        job_name: 'fetch-binance',
-        started_at: '2026-07-28T00:00:00.000Z',
-        status: 'success',
-        records_processed: 10,
-        error_message: null,
-        health_status: 'healthy',
-      },
-    ])
-    mockGetJobStats.mockResolvedValue([
-      {
-        job_name: 'fetch-binance',
-        total_runs: 10,
-        success_count: 10,
-        error_count: 0,
-        success_rate: 100,
-        avg_duration_ms: 100,
-        last_run_at: '2026-07-28T00:00:00.000Z',
-      },
-    ])
-    mockGetRecentFailures.mockResolvedValue([])
-    mockFrom.mockReturnValue(resolvedPipelineLogQuery({ data: [], error: null }))
     mockRpc.mockReturnValue(
       abortableQuery({
         data: [{ platform: 'binance', latest: '2026-07-28T00:00:00.000Z' }],
@@ -173,7 +104,6 @@ describe('GET /api/health/pipeline', () => {
         lastUpdate: '2026-07-28T00:00:00.000Z',
         ageHours: 0,
         currentCount: 10,
-        avgCount: 10,
         countRatio: 1,
         status: 'healthy',
       },
@@ -282,107 +212,10 @@ describe('GET /api/health/pipeline', () => {
     )
   })
 
-  it('fails closed and skips cache writes when recent-failure authority rejects', async () => {
-    const internalError = 'permission denied at private-db.internal'
-    mockGetRecentFailures.mockRejectedValueOnce(new Error(internalError))
-
-    const { GET } = await import('../route')
-    const response = await GET({} as never)
-    const body = await response.json()
-
-    expect(response.status).toBe(503)
-    expect(body.error).toEqual({
-      code: 'PIPELINE_HEALTH_UNAVAILABLE',
-      message: 'Pipeline health authority is unavailable',
-    })
-    expect(JSON.stringify(body)).not.toContain('private-db.internal')
-    expect(mockGetRecentFailures).toHaveBeenCalledWith(10, 120, expect.any(AbortSignal), true)
-    expect(mockTieredSet).not.toHaveBeenCalled()
-  })
-
-  it('fails closed when recent-failure authority alone exceeds its phase budget', async () => {
-    jest.useFakeTimers()
-    mockGetRecentFailures.mockReturnValueOnce(new Promise(() => undefined))
-
-    try {
-      const { GET } = await import('../route')
-      const responsePromise = GET({} as never)
-
-      await jest.advanceTimersByTimeAsync(6_000)
-      const response = await responsePromise
-      const body = await response.json()
-
-      expect(response.status).toBe(503)
-      expect(body.status).toBe('critical')
-      expect(body.authority).toEqual({
-        status: 'unavailable',
-        unavailable: ['recent_failures'],
-      })
-      expect(mockGetRecentFailures.mock.calls[0][2]).toBeInstanceOf(AbortSignal)
-      expect((mockGetRecentFailures.mock.calls[0][2] as AbortSignal).aborted).toBe(true)
-      expect(mockTieredSet).not.toHaveBeenCalled()
-      expect(jest.getTimerCount()).toBe(0)
-    } finally {
-      jest.useRealTimers()
-    }
-  })
-
-  it('fails closed and skips cache writes when pipeline log averages reject', async () => {
-    mockFrom.mockReturnValueOnce(
-      resolvedPipelineLogQuery({
-        data: [],
-        error: { message: 'permission denied at private-db.internal' },
-      })
-    )
-
-    const { GET } = await import('../route')
-    const response = await GET({} as never)
-    const body = await response.json()
-
-    expect(response.status).toBe(503)
-    expect(body.error).toEqual({
-      code: 'PIPELINE_HEALTH_UNAVAILABLE',
-      message: 'Pipeline health authority is unavailable',
-    })
-    expect(JSON.stringify(body)).not.toContain('private-db.internal')
-    expect(mockTieredSet).not.toHaveBeenCalled()
-  })
-
-  it('fails closed when pipeline log averages alone exceed their phase budget', async () => {
-    jest.useFakeTimers()
-    const pending = new Promise<never>(() => undefined)
-    mockFrom.mockReturnValueOnce(pendingPipelineLogQuery(pending))
-
-    try {
-      const { GET } = await import('../route')
-      const responsePromise = GET({} as never)
-
-      await jest.advanceTimersByTimeAsync(6_000)
-      const response = await responsePromise
-      const body = await response.json()
-
-      expect(response.status).toBe(503)
-      expect(body.error).toEqual({
-        code: 'PIPELINE_HEALTH_UNAVAILABLE',
-        message: 'Pipeline health authority is unavailable',
-      })
-      expect(observedSupabaseSignals).toHaveLength(2)
-      expect(observedSupabaseSignals.filter((signal) => signal.aborted)).toHaveLength(1)
-      expect(mockTieredSet).not.toHaveBeenCalled()
-      expect(jest.getTimerCount()).toBe(0)
-    } finally {
-      jest.useRealTimers()
-    }
-  })
-
   it('returns a structured critical 503 before the transport deadline when DB work hangs', async () => {
     jest.useFakeTimers()
     const pending = new Promise(() => undefined)
     mockTieredGet.mockReturnValueOnce(pending)
-    mockGetJobStatuses.mockReturnValueOnce(pending)
-    mockGetJobStats.mockReturnValueOnce(pending)
-    mockGetRecentFailures.mockReturnValueOnce(pending)
-    mockFrom.mockReturnValueOnce(resolvedPipelineLogQuery({ data: [], error: null }))
     mockRpc.mockReturnValueOnce(abortableQuery(pending))
 
     try {
@@ -407,12 +240,6 @@ describe('GET /api/health/pipeline', () => {
         code: 'PIPELINE_HEALTH_UNAVAILABLE',
         message: 'Pipeline health authority is unavailable',
       })
-      const pipelineSignals = [
-        mockGetJobStatuses.mock.calls[0][0],
-        mockGetJobStats.mock.calls[0][0],
-        mockGetRecentFailures.mock.calls[0][2],
-      ] as AbortSignal[]
-      expect(pipelineSignals.every((signal) => signal.aborted)).toBe(true)
       expect(observedSupabaseSignals.some((signal) => signal.aborted)).toBe(true)
       expect(jest.getTimerCount()).toBe(0)
     } finally {
@@ -427,9 +254,7 @@ describe('GET /api/health/pipeline', () => {
       () => new Promise((resolve) => setTimeout(() => resolve({ status: 'authorized' }), 2_999))
     )
     mockTieredGet.mockReturnValueOnce(pending)
-    mockGetJobStatuses.mockReturnValueOnce(pending)
-    mockGetJobStats.mockReturnValueOnce(pending)
-    mockGetRecentFailures.mockReturnValueOnce(pending)
+    mockRpc.mockReturnValueOnce(abortableQuery(pending))
 
     try {
       const { GET } = await import('../route')
@@ -446,12 +271,7 @@ describe('GET /api/health/pipeline', () => {
       expect(15_000 - (Date.now() - startedAt)).toBeGreaterThanOrEqual(5_750)
       expect(response.status).toBe(503)
       expect(body.error.code).toBe('PIPELINE_HEALTH_TIMEOUT')
-      const pipelineSignals = [
-        mockGetJobStatuses.mock.calls[0][0],
-        mockGetJobStats.mock.calls[0][0],
-        mockGetRecentFailures.mock.calls[0][2],
-      ] as AbortSignal[]
-      expect(pipelineSignals.every((signal) => signal.aborted)).toBe(true)
+      expect(observedSupabaseSignals.every((signal) => signal.aborted)).toBe(true)
       expect(jest.getTimerCount()).toBe(0)
     } finally {
       jest.useRealTimers()
@@ -459,7 +279,7 @@ describe('GET /api/health/pipeline', () => {
   })
 
   it('does not label an empty database authority result healthy', async () => {
-    mockGetJobStatuses.mockResolvedValueOnce([])
+    mockBuildPlatformHealth.mockReturnValueOnce([])
 
     const { GET } = await import('../route')
     const response = await GET({} as never)
@@ -470,7 +290,7 @@ describe('GET /api/health/pipeline', () => {
     expect(body.status).toBe('critical')
     expect(body.authority).toEqual({
       status: 'unavailable',
-      unavailable: ['job_statuses'],
+      unavailable: ['platform_freshness'],
     })
     expect(mockTieredSet).not.toHaveBeenCalled()
   })
@@ -485,13 +305,47 @@ describe('GET /api/health/pipeline', () => {
     expect(body.status).toBe('healthy')
     expect(body.authority).toEqual({ status: 'available', unavailable: [] })
     expect(mockTieredSet).toHaveBeenCalledWith(
-      'api:health:pipeline:v7',
+      'api:health:pipeline:v8',
       expect.objectContaining({ authority: { status: 'available', unavailable: [] } }),
       'warm',
       ['pipeline-health']
     )
-    expect(mockGetJobStatuses.mock.calls[0][0]).toBeInstanceOf(AbortSignal)
-    expect(mockGetJobStats.mock.calls[0][0]).toBeInstanceOf(AbortSignal)
-    expect(mockGetRecentFailures.mock.calls[0][2]).toBeInstanceOf(AbortSignal)
+    expect(mockRpc).toHaveBeenCalledWith('get_platform_freshness')
+    expect(observedSupabaseSignals[0]).toBeInstanceOf(AbortSignal)
+  })
+
+  it('serves only the live registry view, never frozen pipeline_logs job fields', async () => {
+    // D-06 (#1224): pipeline_logs has no V1 writer; its job counts, success
+    // rate, and failure list froze when cron stopped and looked healthy.
+    const { GET } = await import('../route')
+    const response = await GET({} as never)
+    const body = await response.json()
+
+    expect(mockFrom).not.toHaveBeenCalled()
+    for (const field of ['jobs', 'stats', 'recentFailures']) {
+      expect(body).not.toHaveProperty(field)
+    }
+    for (const field of [
+      'totalJobs',
+      'healthyJobs',
+      'failedJobs',
+      'staleJobs',
+      'stuckJobs',
+      'avgSuccessRate7d',
+    ]) {
+      expect(body.summary).not.toHaveProperty(field)
+    }
+    expect(body.summary).toMatchObject({ platformHealthy: 1, totalPlatforms: 1 })
+  })
+
+  it('degrades the body status when the live registry shows a degraded fleet', async () => {
+    mockClassifyPlatformHealth.mockReturnValueOnce('degraded')
+
+    const { GET } = await import('../route')
+    const response = await GET({} as never)
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.status).toBe('degraded')
   })
 })

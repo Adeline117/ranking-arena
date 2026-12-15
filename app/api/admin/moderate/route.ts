@@ -15,6 +15,7 @@ import {
 } from '@/lib/data/comment-mutation-rollout'
 import { createLogger } from '@/lib/utils/logger'
 import { recordAdminLog } from '@/lib/admin/audit-log'
+import { isBanned } from '@/lib/moderation/ban-state'
 
 const logger = createLogger('api:admin-moderate')
 
@@ -102,7 +103,7 @@ export async function POST(req: NextRequest) {
           // Check user exists and is not already banned
           const { data: targetUser, error: userError } = await supabase
             .from('user_profiles')
-            .select('id, handle, banned_at')
+            .select('id, handle, banned_at, is_banned, ban_expires_at')
             .eq('id', targetId)
             .maybeSingle()
 
@@ -110,7 +111,7 @@ export async function POST(req: NextRequest) {
             throw ApiError.notFound('User not found')
           }
 
-          if (targetUser.banned_at) {
+          if (isBanned(targetUser)) {
             throw ApiError.validation('User is already banned')
           }
 
@@ -124,6 +125,9 @@ export async function POST(req: NextRequest) {
               banned_at: new Date().toISOString(),
               banned_reason: reason || null,
               banned_by: admin.id,
+              // Permanent: clear any expiry left by an earlier temporary ban, or
+              // the worker's expiry job would lift this ban.
+              ban_expires_at: null,
             })
             .eq('id', targetId)
 

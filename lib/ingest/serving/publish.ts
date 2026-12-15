@@ -1224,19 +1224,6 @@ export async function publishDerivedLeaderboardSnapshot(
   })
 }
 
-/** Resolve (or create) a single trader id — Tier-C path for long-tail views. */
-export async function resolveTraderId(src: SourceRow, exchangeTraderId: string): Promise<number> {
-  const { rows } = await getIngestPool().query<{ id: number }>(
-    `INSERT INTO arena.traders (source_id, exchange_trader_id)
-     VALUES ($1, $2)
-     ON CONFLICT (source_id, exchange_trader_id)
-     DO UPDATE SET last_seen_at = now()
-     RETURNING id`,
-    [src.id, exchangeTraderId]
-  )
-  return rows[0].id
-}
-
 /**
  * Attempt-bound profile evidence for one stats block (migration
  * 20261116215328): the complete profile acquisition attempt and the metrics it

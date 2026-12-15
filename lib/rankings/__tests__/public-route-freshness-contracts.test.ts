@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 function source(path: string): string {
@@ -40,19 +40,12 @@ describe('public ranking freshness route contracts', () => {
     expect(main).not.toMatch(/isStale\s*=\s*dataAgeMs/)
   })
 
-  it('platform health never exposes raw score computation time as source freshness', () => {
-    const route = source('app/api/platforms/health/route.ts')
-
-    expect(route).not.toMatch(rawLeaderboardRankRead)
-    expect(route).not.toMatch(/select\([^)]*computed_at/)
-    expect(route).not.toContain('updated_at:computed_at')
-    expect(route).not.toContain('getOrSetWithLock')
-    expect(route).toContain(
-      "freshness_visibility: latestByPlatform.size > 0 ? ('verified' as const) : ('unknown' as const)"
-    )
-    expect(route).toContain("'Cache-Control': 'private, no-store, max-age=0, must-revalidate'")
-    // The /status page reads the registry freshness authority via /api/health
-    // (see lib/config/__tests__/public-fact-wiring.test.ts), not this route.
+  it('the frozen public platform health route stays deleted', () => {
+    // D-06 (#1224): /api/platforms/health reported "freshness" from frozen
+    // pipeline_logs and a platform_health table nothing writes. It had no
+    // caller and was deleted. The /status page reads the registry freshness
+    // authority via /api/health (see lib/config/__tests__/public-fact-wiring.test.ts).
+    expect(existsSync(join(process.cwd(), 'app/api/platforms/health/route.ts'))).toBe(false)
   })
 
   it('the retired composite cache command cannot read or publish source freshness during V1', () => {

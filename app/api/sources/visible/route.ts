@@ -6,8 +6,10 @@ import { withPublic } from '@/lib/api/middleware'
 import { success as apiSuccess, withCache } from '@/lib/api/response'
 import {
   parseVisibleLeaderboardSources,
+  withActiveTraderCounts,
   type LeaderboardTimeRange,
 } from '@/lib/data/visible-leaderboard-sources'
+import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-counts'
 
 const VALID_TIME_RANGES: readonly LeaderboardTimeRange[] = ['7D', '30D', '90D']
 
@@ -23,12 +25,16 @@ export async function GET(request: NextRequest) {
       }
       const timeRange = rawTimeRange as LeaderboardTimeRange
 
-      const { data, error } = await supabase.rpc('arena_visible_sources', {
-        p_season_id: timeRange,
-      })
+      // trader_count is the published row count, idle-window rows included.
+      // The count shown to users is active ranked traders (published - idle,
+      // #955 R-03), read from the sealed per-source counts of the same season.
+      const [{ data, error }, activeCounts] = await Promise.all([
+        supabase.rpc('arena_visible_sources', { p_season_id: timeRange }),
+        readPublishedActiveRankCounts(supabase, timeRange),
+      ])
       if (error) throw new Error(`arena_visible_sources failed: ${error.message}`)
 
-      const sources = parseVisibleLeaderboardSources(data)
+      const sources = withActiveTraderCounts(parseVisibleLeaderboardSources(data), activeCounts)
       return withCache(apiSuccess({ timeRange, sources }), {
         maxAge: 60,
         staleWhileRevalidate: 300,

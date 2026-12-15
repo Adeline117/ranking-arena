@@ -41,8 +41,6 @@ interface HeroStatsResponse {
   /** With `?by=rank_board` (#728): served 90D traders with performance per board. */
   traderCountByRankBoard?: Record<string, number> | null
   sourceBoardCount?: number
-  /** Deprecated compatibility field; not used by this component. */
-  exchangeCount: number
   traderCount: number
   isDefault?: boolean
 }

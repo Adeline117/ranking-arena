@@ -87,6 +87,18 @@ export const MAINTENANCE_SCHEDULES = [
     everyMs: 3600_000,
     standby: false,
   },
+  // The only scheduled writer that clears expired temporary bans and group
+  // mutes: /api/cron/expire-mutes is unscheduled under V1 (#955 D-09).
+  // It alone lifts an expired ban (isBanned and SQL both read banned_at), so
+  // a 7-day temporary ban ends at most about an hour after ban_expires_at.
+  // A run with nothing expired is two small reads. Local-only like flash
+  // news: an SG build without this job would reject an SG copy as unknown.
+  {
+    id: 'maint:moderation-expiry',
+    name: INGEST_JOB.MODERATION_EXPIRY,
+    everyMs: 3600_000,
+    standby: false,
+  },
 ] as const
 
 /** A standby run takes over once the primary is this many cadences late. */

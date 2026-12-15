@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { STALE_STATIC } from '@/lib/hooks/cache-presets'
 import { getScoreColor } from '@/lib/utils/score-colors'
 import { formatROI, formatScoreWhole } from '@/lib/utils/format'
-import { tokens, RANK_COLORS_ARRAY } from '@/lib/design-tokens'
+import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import SidebarCard from './SidebarCard'
 import { TraderAvatar } from '@/app/components/ranking/shared/TraderDisplay'
@@ -22,7 +22,13 @@ type Trader = {
   rank: number
 }
 
-const RANK_COLORS = RANK_COLORS_ARRAY
+// Theme-aware medal colours for the rank NUMBER. The fixed hex medals read
+// 1.27–2.86:1 on the light sidebar; these variables are darkened there (#1274).
+const RANK_COLORS = [
+  'var(--color-rank-gold-text)',
+  'var(--color-rank-silver-text)',
+  'var(--color-rank-bronze-text)',
+] as const
 
 const _PLATFORM_LABELS: Record<string, string> = {
   binance: 'Binance',

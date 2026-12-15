@@ -4,7 +4,6 @@ export interface PlatformHealth {
   lastUpdate: string | null
   ageHours: number | null
   currentCount: number
-  avgCount: number | null
   countRatio: number | null
   status: 'healthy' | 'warning' | 'critical'
 }
@@ -19,14 +18,8 @@ export interface PlatformFreshnessRow {
   computed_at?: string | Date | null
 }
 
-interface PlatformLogRow {
-  job_name: string
-  records_processed: number | null
-}
-
 interface BuildPlatformHealthOptions {
   freshnessRows: PlatformFreshnessRow[]
-  logs: PlatformLogRow[]
   now: number
   getDisplayName?: (platform: string) => string
 }
@@ -38,10 +31,12 @@ interface BuildPlatformHealthOptions {
  * callers must not merge this with historical static allowlists: an active
  * source with no snapshots is represented by latest=null and remains critical,
  * while inactive/retired sources are absent.
+ *
+ * D-06 (#1224): the former `avgCount` averaged `pipeline_logs.records_processed`,
+ * which has no V1 writer, so it was removed instead of serving a frozen value.
  */
 export function buildPlatformHealth({
   freshnessRows,
-  logs,
   now,
   getDisplayName = (platform) => platform,
 }: BuildPlatformHealthOptions): PlatformHealth[] {
@@ -84,12 +79,6 @@ export function buildPlatformHealth({
   return [...activePlatforms]
     .map((platform): PlatformHealth => {
       const latest = latestByPlatform.get(platform)
-      const matchingLogs = logs.filter((log) => log.job_name.includes(platform))
-      const avgCount =
-        matchingLogs.length > 0
-          ? matchingLogs.reduce((sum, log) => sum + (log.records_processed || 0), 0) /
-            matchingLogs.length
-          : null
       const ageHours = latest
         ? Math.round(((now - latest.timestamp) / (1000 * 60 * 60)) * 10) / 10
         : null
@@ -107,9 +96,8 @@ export function buildPlatformHealth({
         lastUpdate: latest?.iso ?? null,
         ageHours,
         // Count queries are intentionally disabled in the health route. Keep
-        // the established response contract while avgCount remains available.
+        // the established response contract.
         currentCount: 0,
-        avgCount: avgCount != null ? Math.round(avgCount) : null,
         countRatio: null,
         status,
       }

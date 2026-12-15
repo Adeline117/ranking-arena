@@ -65,6 +65,7 @@ export type TraderSource =
   | 'okx_wallet'
   // DEX / on-chain perpetuals
   | 'gmx'
+  | 'gtrade'
   | 'dydx'
   | 'hyperliquid'
   | 'gains'
@@ -144,6 +145,7 @@ export const ALL_SOURCES: readonly TraderSource[] = Object.freeze([
   'okx_web3_solana',
   // DEX / on-chain perpetuals
   'gmx',
+  'gtrade',
   'hyperliquid',
   'drift',
   'paradex',
@@ -317,6 +319,7 @@ export const SOURCES_WITH_DATA: TraderSource[] = [
   'xt_spot',
   // Web3 / DEX
   'gmx',
+  'gtrade',
   'hyperliquid',
   'binance_web3',
   'okx_web3_solana',
@@ -597,6 +600,16 @@ export const EXCHANGE_CONFIG: Record<TraderSource, ExchangeConfig> = {
   },
   // DEX / on-chain perpetuals
   gmx: { name: 'GMX', sourceType: 'web3', reliability: 95, trustWeight: 1.0, roiType: 'realized' },
+  // gTrade (Gains Network), ingest source `gtrade`. Its ROI is computed by
+  // Arena (realized net PnL / peak open collateral, #708) and labelled so.
+  // `gains` below is the retired pre-rebuild source and stays retired.
+  gtrade: {
+    name: 'gTrade',
+    sourceType: 'web3',
+    reliability: 95,
+    trustWeight: 1.0,
+    roiType: 'realized',
+  },
   dydx: {
     name: 'dYdX',
     sourceType: 'web3',

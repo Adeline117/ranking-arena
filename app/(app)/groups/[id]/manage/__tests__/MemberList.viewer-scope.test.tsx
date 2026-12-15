@@ -64,6 +64,7 @@ function memberProps(input: {
   accessToken: string | null
   groupId?: string
   onKick?: jest.Mock
+  onBan?: jest.Mock
   setGeneratingInvite?: jest.Mock
   setInviteUrl?: jest.Mock
   setMemberSearch: jest.Mock
@@ -100,6 +101,7 @@ function memberProps(input: {
     onUnmute: jest.fn(),
     onSetRole: jest.fn(),
     onKick: input.onKick ?? jest.fn(),
+    onBan: input.onBan ?? jest.fn(),
     onNotifyOpen: jest.fn(),
     setMembers: jest.fn(),
     showToast: input.showToast ?? jest.fn(),
@@ -204,6 +206,48 @@ describe('MemberList viewer and resource ownership', () => {
     expect(kickB).toHaveBeenCalledWith(ACTOR_B, 'member-b')
   })
 
+  it('offers Ban next to Kick and hands the member to the ban callback, not the kick one', () => {
+    const kick = jest.fn()
+    const ban = jest.fn()
+    render(
+      <MemberList
+        {...memberProps({
+          accessToken: currentAuth.accessToken,
+          onBan: ban,
+          onKick: kick,
+          setMemberSearch: jest.fn(),
+          userId: ACTOR_A,
+        })}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'ban' }))
+
+    expect(ban).toHaveBeenCalledTimes(1)
+    expect(ban).toHaveBeenCalledWith(ACTOR_B, 'member-b')
+    expect(kick).not.toHaveBeenCalled()
+  })
+
+  it('shows no Ban button to an admin looking at another admin', () => {
+    const props = memberProps({
+      accessToken: currentAuth.accessToken,
+      setMemberSearch: jest.fn(),
+      userId: ACTOR_A,
+    })
+    render(
+      <MemberList
+        {...props}
+        members={[{ user_id: ACTOR_B, role: 'admin' as const, handle: 'admin-b' }]}
+        userRole="admin"
+        isOwner={false}
+        createdBy={GROUP_2}
+      />
+    )
+
+    expect(screen.queryByRole('button', { name: 'ban' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'kick' })).not.toBeInTheDocument()
+  })
+
   it('drops old clipboard, toast, and finally writes after A switches to B', async () => {
     const clipboardA = deferred<void>()
     const responseB = deferred<Response>()
@@ -269,7 +313,7 @@ describe('MemberList viewer and resource ownership', () => {
     )
     const suffix = source.slice(source.indexOf('  return (\n'))
     expect(createHash('sha256').update(suffix).digest('hex')).toBe(
-      '361f8d6d68922d527e1a291dd8681dfcd83c0f07e45305f730cec6e3a4d57e21'
+      'cc921fa07046391b97ace3a6c6cade3a0828789a8697a7d0b97e1ff83f199ea8'
     )
   })
 })

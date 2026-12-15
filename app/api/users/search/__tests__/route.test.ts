@@ -2,6 +2,7 @@
 
 const mockGetAuthUser = jest.fn()
 const mockIlike = jest.fn()
+const mockIs = jest.fn()
 let rows: unknown[] = []
 let queryError: { message: string } | null = null
 
@@ -16,7 +17,10 @@ jest.mock('@/lib/supabase/server', () => ({
         return builder
       }
       builder.neq = () => builder
-      builder.is = () => builder
+      builder.is = (...args: unknown[]) => {
+        mockIs(...args)
+        return builder
+      }
       builder.limit = async () => ({ data: queryError ? null : rows, error: queryError })
       return builder
     },
@@ -80,6 +84,24 @@ describe('GET /api/users/search', () => {
     const body = await (await search('a')).json()
 
     expect(body.users).toEqual([{ id: 'u1', handle: 'ok', avatar_url: null }])
+  })
+
+  it('excludes any set banned_at, expired temporary bans included, until the worker clears it (#955 D-09)', async () => {
+    rows = [
+      profile('u1', 'served', {
+        banned_at: '2020-01-01T00:00:00.000Z',
+        ban_expires_at: '2020-01-08T00:00:00.000Z',
+      }),
+      profile('u2', 'serving', {
+        banned_at: '2020-01-01T00:00:00.000Z',
+        ban_expires_at: '2999-01-01T00:00:00.000Z',
+      }),
+    ]
+
+    const body = await (await search('serv')).json()
+
+    expect(mockIs).toHaveBeenCalledWith('banned_at', null)
+    expect(body.users).toEqual([])
   })
 
   it('answers an empty query without touching the database, and a DB failure with 500', async () => {

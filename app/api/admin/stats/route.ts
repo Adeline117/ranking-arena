@@ -7,6 +7,7 @@ import { withAdminAuth } from '@/lib/api/with-admin-auth'
 import { success as apiSuccess } from '@/lib/api/response'
 import { createLogger } from '@/lib/utils/logger'
 import { readServedRankingSources } from '@/lib/data/served-ranking-sources'
+import { bannedOrFilter } from '@/lib/moderation/ban-state'
 
 const logger = createLogger('admin-stats')
 
@@ -54,7 +55,7 @@ export const GET = withAdminAuth(
       supabase
         .from('user_profiles')
         .select('id', { count: 'estimated', head: true })
-        .not('banned_at', 'is', null),
+        .or(bannedOrFilter(new Date().toISOString())),
       supabase.from('posts').select('id', { count: 'estimated', head: true }),
       supabase
         .from('posts')

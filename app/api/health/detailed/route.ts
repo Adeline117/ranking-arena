@@ -16,8 +16,6 @@ import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { readServedRankingSources } from '@/lib/data/served-ranking-sources'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { checkHealth as checkCacheHealth, getCacheStats } from '@/lib/cache'
-import { getSupportedPlatforms } from '@/lib/cron/utils'
-import { DEAD_BLOCKED_PLATFORMS } from '@/lib/constants/exchanges'
 import { getFireAndForgetStats, logger } from '@/lib/utils/logger'
 import { verifyCronSecret } from '@/lib/auth/verify-service-auth'
 import { getAuthFailureStats } from '@/lib/auth/extract-user'
@@ -39,7 +37,6 @@ interface DetailedHealthResponse {
     redis: ServiceStatus
     cache: CacheStatus
     memory: MemoryStatus
-    cron: CronStatus
   }
   metrics: SystemMetrics
   /** Background task failure counters from getFireAndForgetStats() — present only when populated */
@@ -78,18 +75,6 @@ interface MemoryStatus {
   usagePercent: number
 }
 
-interface CronStatus {
-  platforms: string[]
-  lastRuns: CronRunInfo[]
-  status: 'pass' | 'fail' | 'unknown'
-}
-
-interface CronRunInfo {
-  platform: string
-  ran_at: string | null
-  success: boolean | null
-}
-
 interface SystemMetrics {
   requestsPerMinute?: number
   averageResponseTime?: number
@@ -98,91 +83,29 @@ interface SystemMetrics {
 }
 
 /**
- * 检查数据库连接并获取 Cron 运行状态
+ * 检查数据库连接
+ *
+ * D-06 (#1224): the former cron check read `cron_logs`, whose only writer
+ * (`logCronExecution`) has no caller, and reported "no rows = healthy". It was
+ * removed; live ingest state is the worker-side `arena_pipeline_panel` RPC
+ * behind /api/admin/monitoring/arena-pipeline.
  */
-async function checkDatabaseAndCron(): Promise<{
-  database: ServiceStatus
-  cronRuns: CronRunInfo[]
-}> {
+async function checkDatabase(): Promise<ServiceStatus> {
   const start = Date.now()
 
   try {
     const supabase = getSupabaseAdmin() as SupabaseClient
-
-    // 1. 测试数据库连接
     const { error: dbError } = await supabase.from('leaderboard_ranks').select('count').limit(1)
 
     if (dbError) {
-      return {
-        database: { status: 'fail', message: dbError.message, latency: Date.now() - start },
-        cronRuns: [],
-      }
+      return { status: 'fail', message: dbError.message, latency: Date.now() - start }
     }
-
-    // 2. 获取最近的 Cron 运行记录 (filter out dead/blocked platforms)
-    const deadSet = new Set(DEAD_BLOCKED_PLATFORMS as string[])
-    const platforms = getSupportedPlatforms().filter((p) => !deadSet.has(p))
-    const cronRuns: CronRunInfo[] = []
-
-    try {
-      const { data: cronLogs } = await supabase
-        .from('cron_logs')
-        .select('name, ran_at') // cron_logs 无 result 列(旧 select 400)；下方 JSON.parse 已有 '[]' 兜底
-        .order('ran_at', { ascending: false })
-        .limit(20)
-
-      if (cronLogs) {
-        // 为每个平台找到最近的运行记录
-        for (const platform of platforms) {
-          const platformLog = cronLogs.find(
-            (log) => log.name === `fetch-traders-${platform}` || log.name === 'fetch-traders-all'
-          )
-
-          if (platformLog) {
-            let success = true
-            try {
-              // cron_logs has no `result` column (dropped from the select) —
-              // access safely; undefined → '[]' fallback keeps success=true.
-              const result = JSON.parse((platformLog as { result?: string }).result || '[]')
-              success =
-                Array.isArray(result) && result.every((r: { success?: boolean }) => r.success)
-            } catch {
-              success = false
-            }
-
-            cronRuns.push({
-              platform,
-              ran_at: platformLog.ran_at,
-              success,
-            })
-          } else {
-            cronRuns.push({
-              platform,
-              ran_at: null,
-              success: null,
-            })
-          }
-        }
-      }
-    } catch {
-      // cron_logs 表可能不存在，忽略错误
-      for (const platform of platforms) {
-        cronRuns.push({ platform, ran_at: null, success: null })
-      }
-    }
-
-    return {
-      database: { status: 'pass', latency: Date.now() - start },
-      cronRuns,
-    }
+    return { status: 'pass', latency: Date.now() - start }
   } catch (error: unknown) {
     return {
-      database: {
-        status: 'fail',
-        message: error instanceof Error ? error.message : 'Unknown error',
-        latency: Date.now() - start,
-      },
-      cronRuns: [],
+      status: 'fail',
+      message: error instanceof Error ? error.message : 'Unknown error',
+      latency: Date.now() - start,
     }
   }
 }
@@ -252,11 +175,6 @@ function calculateStatus(
     return 'degraded'
   }
 
-  // Cron 失败 = 降级
-  if (checks.cron.status === 'fail') {
-    return 'degraded'
-  }
-
   return 'healthy'
 }
 
@@ -296,26 +214,16 @@ async function getConnectorsSection(request: Request) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   }
 
-  const supabase = getSupabaseAdmin() as SupabaseClient
-
-  const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-
-  const [{ data: logs }, servedSources] = await Promise.all([
-    supabase
-      .from('pipeline_logs')
-      .select(
-        'job_name, status, started_at, ended_at, duration_ms, records_processed, error_message'
-      )
-      .like('job_name', 'batch-fetch-traders%')
-      .gte('started_at', oneDayAgo)
-      .order('started_at', { ascending: false }),
-    // Sources the public board is serving and when each was last published.
-    // A source the public view dropped is absent, so it reports as critical.
-    readServedRankingSources(getSupabaseAdmin()).catch((error: unknown) => {
+  // Sources the public board is serving and when each was last published.
+  // A source the public view dropped is absent, so it reports as critical.
+  // D-06 (#1224): the former `pipeline_groups` field aggregated frozen
+  // `pipeline_logs` rows (no V1 writer) and was removed.
+  const servedSources = await readServedRankingSources(getSupabaseAdmin()).catch(
+    (error: unknown) => {
       logger.error('[health/detailed] served ranking sources unavailable', error)
       return null
-    }),
-  ])
+    }
+  )
 
   if (servedSources === null) {
     return NextResponse.json(
@@ -327,16 +235,6 @@ async function getConnectorsSection(request: Request) {
   const latestByPlatform = new Map<string, string>()
   for (const row of servedSources) {
     latestByPlatform.set(row.source, row.recordedAt)
-  }
-
-  const groupStats = new Map<string, { total: number; success: number; errors: string[] }>()
-  for (const log of logs || []) {
-    const group = log.job_name
-    const stats = groupStats.get(group) || { total: 0, success: 0, errors: [] }
-    stats.total++
-    if (log.status === 'success') stats.success++
-    if (log.error_message) stats.errors.push(log.error_message.slice(0, 100))
-    groupStats.set(group, stats)
   }
 
   const connectors: Record<
@@ -374,16 +272,6 @@ async function getConnectorsSection(request: Request) {
     timestamp: new Date().toISOString(),
     summary: { total: ACTIVE_PLATFORMS.length, healthy, stale, critical },
     connectors,
-    pipeline_groups: Object.fromEntries(
-      Array.from(groupStats.entries()).map(([k, v]) => [
-        k,
-        {
-          runs_24h: v.total,
-          success_rate: v.total > 0 ? Math.round((v.success / v.total) * 100) : 0,
-          recent_errors: v.errors.slice(0, 3),
-        },
-      ])
-    ),
   })
 }
 
@@ -539,33 +427,15 @@ export async function GET(request: NextRequest) {
   // Default: full detailed health check
   try {
     // 并行执行检查
-    const [{ database, cronRuns }, cacheStatus] = await Promise.all([
-      checkDatabaseAndCron(),
-      getCacheStatus(),
-    ])
+    const [database, cacheStatus] = await Promise.all([checkDatabase(), getCacheStatus()])
 
     const memory = getMemoryStatus()
-
-    // 计算 Cron 状态
-    const cronHasFailures = cronRuns.some((r) => r.success === false)
-    const cronHasRecent = cronRuns.some((r) => {
-      if (!r.ran_at) return false
-      const hourAgo = Date.now() - 7 * 60 * 60 * 1000 // 7 小时内（允许 6 小时间隔 + 1 小时容差）
-      return new Date(r.ran_at).getTime() > hourAgo
-    })
-
-    const cronStatus: CronStatus = {
-      platforms: getSupportedPlatforms(),
-      lastRuns: cronRuns,
-      status: cronHasFailures ? 'fail' : cronHasRecent ? 'pass' : 'unknown',
-    }
 
     const checks = {
       database,
       redis: { status: cacheStatus.redis ? 'pass' : 'fail' } as ServiceStatus,
       cache: cacheStatus,
       memory,
-      cron: cronStatus,
     }
 
     // Surface fire-and-forget background failures (inspired by Uptime Kuma's
