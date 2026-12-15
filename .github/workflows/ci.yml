@@ -642,6 +642,10 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:siwe-nonces-pg17
+      - name: Prove the SIWE wallet marker backfill and its rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:siwe-wallet-marker-pg17
       - name: Prove browser roles read the leaderboard view but not its base table
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin

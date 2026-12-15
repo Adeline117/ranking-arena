@@ -1197,6 +1197,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # issue_siwe_nonce / consume_siwe_nonce functions (DELETE ... RETURNING,
 # five-minute expiry, bounded sweep of expired rows). Apply BEFORE the API
 # release that calls them; the old cookie-only routes ignore the table.
+# 20261215021253 backfills app_metadata.siwe_wallet onto wallet-only accounts
+# already bound to their own address (#1255 pre-registration hijack; the
+# verify route now requires that marker for any account found by its
+# <address>@wallet.arena email). Data only: no trigger, function or grant.
+# No release-order constraint: the backfilled accounts are bound and sign in
+# through the wallet_address lookup, so it may run before or after the route.
 # 20261215021059 closes the browser read of the base table (#1258): it
 # revokes SELECT/MAINTAIN on public.leaderboard_ranks (partitions stay owner-only)
 # and EXECUTE on the dead invoker readers get_distinct_sources(text) and
@@ -1322,6 +1328,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214214314_search_reads_published_identities.sql
   20261215012620_exchange_rankings_precomputed.sql
   20261215021901_siwe_nonces_server_single_use.sql
+  20261215021253_siwe_wallet_marker_backfill.sql
   20261215021059_revoke_anon_leaderboard_ranks_base_read.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql

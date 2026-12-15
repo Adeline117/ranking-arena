@@ -22,6 +22,7 @@ import { socialFeatureGuard } from '@/lib/features'
 import { getUserHandle } from '@/lib/supabase/server'
 import logger, { fireAndForget } from '@/lib/logger'
 import { canServiceActorReadPost } from '@/lib/data/service-post-audience'
+import { isMuted } from '@/lib/moderation/ban-state'
 // sanitizeText is dynamically imported inside POST/PUT only — keeps the
 // sanitize-html parser out of the GET handler's module graph at cold-start.
 
@@ -204,7 +205,7 @@ async function assertCanInteractWithPost(
     }
     if (ban) throw ApiError.forbidden('You are banned from this group')
     if (!membership) throw ApiError.forbidden('You must be a member to interact in this group')
-    if (membership.muted_until && new Date(membership.muted_until) > new Date()) {
+    if (isMuted(membership)) {
       throw ApiError.forbidden('You have been muted')
     }
   }

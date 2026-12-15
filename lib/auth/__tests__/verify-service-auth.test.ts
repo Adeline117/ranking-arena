@@ -202,6 +202,15 @@ describe('verifyAdminAuth', () => {
   test.each([
     [{ role: 'admin', banned_at: '2026-07-15T00:00:00.000Z', deleted_at: null }, null],
     [{ role: 'admin', banned_at: null, deleted_at: '2026-07-15T00:00:00.000Z' }, null],
+    [
+      {
+        role: 'admin',
+        banned_at: '2026-07-15T00:00:00.000Z',
+        ban_expires_at: '2999-01-01T00:00:00.000Z',
+        deleted_at: null,
+      },
+      null,
+    ],
     [null, { message: 'profile lookup failed' }],
   ])('rejects non-active human admin JWT status', async (profile, profileError) => {
     mockGetUser.mockResolvedValueOnce({
@@ -268,6 +277,27 @@ describe('verifyAdminAuth', () => {
     await expect(verifyAdminAuthResult(missingSessionRequest)).resolves.toEqual({
       status: 'invalid',
     })
+  })
+
+  test('rejects an admin whose temporary ban expired but banned_at is not yet cleared (#955 D-09)', async () => {
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'user-1', email: 'admin@example.com' } },
+      error: null,
+    })
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: {
+        role: 'admin',
+        banned_at: '2026-07-08T00:00:00.000Z',
+        is_banned: false,
+        ban_expires_at: '2026-07-15T00:00:00.000Z',
+        deleted_at: null,
+      },
+      error: null,
+    })
+
+    await expect(
+      verifyAdminAuthResult(makeRequest({ authorization: 'Bearer valid-admin-jwt-token' }))
+    ).resolves.toEqual({ status: 'invalid' })
   })
 
   test('passes a request abort signal to the admin profile query', async () => {
