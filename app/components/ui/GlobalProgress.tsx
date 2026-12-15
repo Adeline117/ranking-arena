@@ -73,10 +73,10 @@ export function GlobalProgress() {
     const handleClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement
       const anchor = target.closest('a')
-      
+
       if (anchor && anchor.href && !anchor.target && !anchor.download) {
         const url = new URL(anchor.href, window.location.origin)
-        
+
         // 只在内部链接时显示进度条
         if (url.origin === window.location.origin && url.pathname !== pathname) {
           start()
@@ -119,8 +119,8 @@ export function GlobalProgress() {
             width: `${progress}%`,
             background: `linear-gradient(90deg, ${PROGRESS_COLOR}, ${PROGRESS_COLOR}dd)`,
             boxShadow: `0 0 10px ${PROGRESS_COLOR}, 0 0 5px ${PROGRESS_COLOR}`,
-            transition: isComplete 
-              ? 'width 0.2s ease-out, opacity 0.3s ease-out' 
+            transition: isComplete
+              ? 'width 0.2s ease-out, opacity 0.3s ease-out'
               : 'width 0.1s ease-out',
             opacity: isComplete ? 0 : 1,
             borderRadius: '0 2px 2px 0',
@@ -139,7 +139,7 @@ export function GlobalProgress() {
           zIndex: tokens.zIndex.toast,
           pointerEvents: 'none',
           background: `linear-gradient(90deg, transparent, ${PROGRESS_COLOR})`,
-          opacity: isComplete ? 0 : (progress > 10 ? 0.8 : 0),
+          opacity: isComplete ? 0 : progress > 10 ? 0.8 : 0,
           transition: 'opacity 0.3s ease',
           transform: `translateX(${progress - 100}%)`,
         }}
@@ -148,43 +148,4 @@ export function GlobalProgress() {
   )
 }
 
-/**
- * 手动控制进度条的 Hook
- */
-export function useProgress() {
-  const [progress, setProgress] = useState(0)
-  const [isLoading, setIsLoading] = useState(false)
-
-  const start = useCallback(() => {
-    setIsLoading(true)
-    setProgress(0)
-  }, [])
-
-  const set = useCallback((value: number) => {
-    setProgress(Math.min(Math.max(value, 0), 100))
-  }, [])
-
-  const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const complete = useCallback(() => {
-    setProgress(100)
-    if (completeTimerRef.current) clearTimeout(completeTimerRef.current)
-    completeTimerRef.current = setTimeout(() => {
-      setIsLoading(false)
-      setProgress(0)
-      completeTimerRef.current = null
-    }, 300)
-  }, [])
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (completeTimerRef.current) clearTimeout(completeTimerRef.current)
-    }
-  }, [])
-
-  return { progress, isLoading, start, set, complete }
-}
-
 export default GlobalProgress
-

@@ -14,20 +14,23 @@ interface AvatarPreloadProps {
  * Preloads avatar images for faster first-screen rendering
  * Creates link rel="preload" elements in the document head
  */
-export function AvatarPreload({ avatarUrls, maxPreload = 10 }: AvatarPreloadProps): ReactElement | null {
+export function AvatarPreload({
+  avatarUrls,
+  maxPreload = 10,
+}: AvatarPreloadProps): ReactElement | null {
   useEffect(() => {
     if (typeof window === 'undefined') return
 
     // Filter and transform URLs
     const urlsToPreload = avatarUrls
       .slice(0, maxPreload)
-      .map(url => getTraderAvatarUrl(url))
+      .map((url) => getTraderAvatarUrl(url))
       .filter((url): url is string => !!url)
 
     // Create preload links
     const links: HTMLLinkElement[] = []
 
-    urlsToPreload.forEach(url => {
+    urlsToPreload.forEach((url) => {
       // Check if already preloaded
       const existingLink = document.querySelector(`link[rel="preload"][href="${url}"]`)
       if (existingLink) return
@@ -44,7 +47,7 @@ export function AvatarPreload({ avatarUrls, maxPreload = 10 }: AvatarPreloadProp
 
     // Cleanup on unmount
     return () => {
-      links.forEach(link => {
+      links.forEach((link) => {
         if (link.parentNode) {
           link.parentNode.removeChild(link)
         }
@@ -53,27 +56,6 @@ export function AvatarPreload({ avatarUrls, maxPreload = 10 }: AvatarPreloadProp
   }, [avatarUrls, maxPreload])
 
   return null
-}
-
-/**
- * Hook to preload avatar images
- * Can be used in components that fetch trader data
- */
-export function useAvatarPreload(avatarUrls: (string | null | undefined)[], maxPreload = 10): void {
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    const urlsToPreload = avatarUrls
-      .slice(0, maxPreload)
-      .map(url => getTraderAvatarUrl(url))
-      .filter((url): url is string => !!url)
-
-    // Use Image API to preload
-    urlsToPreload.forEach(url => {
-      const img = new Image()
-      img.src = url
-    })
-  }, [avatarUrls, maxPreload])
 }
 
 export default AvatarPreload

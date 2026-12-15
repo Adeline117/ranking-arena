@@ -40,38 +40,3 @@ export function useDebounce<T>(value: T, delay = 300): T {
 
   return debouncedValue
 }
-
-/**
- * 带回调的 debounce Hook
- * @param callback 需要延迟执行的回调函数
- * @param delay 延迟时间（毫秒），默认 300ms
- * @returns debounced 后的函数
- */
-export function useDebouncedCallback<T extends (...args: unknown[]) => unknown>(
-  callback: T,
-  delay = 300
-): T {
-  const [timeoutId, setTimeoutId] = useState<NodeJS.Timeout | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (timeoutId) {
-        clearTimeout(timeoutId)
-      }
-    }
-  }, [timeoutId])
-
-  const debouncedFn = ((...args: Parameters<T>) => {
-    if (timeoutId) {
-      clearTimeout(timeoutId)
-    }
-
-    const newTimeoutId = setTimeout(() => {
-      callback(...args)
-    }, delay)
-
-    setTimeoutId(newTimeoutId)
-  }) as T
-
-  return debouncedFn
-}

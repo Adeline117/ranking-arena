@@ -141,13 +141,6 @@ export async function verifyModeratorOrAdmin(
 }
 
 /**
- * 检查用户是否是管理员或版主
- */
-export function isModeratorOrAdmin(role: string | null | undefined): boolean {
-  return role === 'admin' || role === 'moderator'
-}
-
-/**
  * 获取管理员邮箱列表（用于调试）
  */
 export function getAdminEmails(): string[] {

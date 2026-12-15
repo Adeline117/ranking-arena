@@ -20,11 +20,11 @@ import type { TraderRankingData } from '../utils/ranking'
 // ============================================
 
 export type AnomalyType =
-  | 'statistical_outlier'    // Statistical anomaly (Z-Score or IQR)
-  | 'data_inconsistency'     // Data validation errors
-  | 'suspicious_pattern'     // Suspicious trading patterns
-  | 'time_series_anomaly'    // Time-based anomalies
-  | 'behavioral_anomaly'     // Unusual behavior patterns
+  | 'statistical_outlier' // Statistical anomaly (Z-Score or IQR)
+  | 'data_inconsistency' // Data validation errors
+  | 'suspicious_pattern' // Suspicious trading patterns
+  | 'time_series_anomaly' // Time-based anomalies
+  | 'behavioral_anomaly' // Unusual behavior patterns
 
 export type SeverityLevel = 'low' | 'medium' | 'high' | 'critical'
 
@@ -39,10 +39,10 @@ export interface AnomalyDetail {
 export interface AnomalyResult {
   traderId: string
   isAnomaly: boolean
-  anomalyScore: number      // 0-1, higher = more anomalous
+  anomalyScore: number // 0-1, higher = more anomalous
   anomalyType: AnomalyType[]
   severity: SeverityLevel
-  confidence: number        // 0-1
+  confidence: number // 0-1
   details: AnomalyDetail[]
 }
 
@@ -124,7 +124,7 @@ export function calculateMean(values: number[]): number {
 export function calculateStdDev(values: number[], mean?: number): number {
   if (values.length < 2) return 0
   const m = mean ?? calculateMean(values)
-  const squaredDiffs = values.map(v => Math.pow(v - m, 2))
+  const squaredDiffs = values.map((v) => Math.pow(v - m, 2))
   return Math.sqrt(squaredDiffs.reduce((sum, v) => sum + v, 0) / (values.length - 1))
 }
 
@@ -224,7 +224,7 @@ export function detectByZScore(
   }
 
   // Calculate statistics
-  const values = validValues.map(v => v.value)
+  const values = validValues.map((v) => v.value)
   const mean = calculateMean(values)
   const stdDev = calculateStdDev(values, mean)
 
@@ -263,7 +263,7 @@ export function detectByIQR(
     return results
   }
 
-  const values = validValues.map(v => v.value)
+  const values = validValues.map((v) => v.value)
   const { q1, q3, iqr } = calculateQuartiles(values)
 
   const lowerBound = q1 - multiplier * iqr
@@ -370,7 +370,11 @@ function detectSuspiciousPatterns(trader: TraderRankingData): AnomalyDetail[] {
   }
 
   // Very few trades with high ROI
-  if (trader.trades_count != null && trader.trades_count < THRESHOLDS.TRADES_MIN && trader.roi > 100) {
+  if (
+    trader.trades_count != null &&
+    trader.trades_count < THRESHOLDS.TRADES_MIN &&
+    trader.roi > 100
+  ) {
     details.push({
       field: 'trades_count',
       value: trader.trades_count,
@@ -499,7 +503,7 @@ export function detectEquityCurveAnomaly(
   const returns: number[] = []
   for (let i = 1; i < equityCurve.length; i++) {
     if (equityCurve[i - 1] !== 0) {
-      returns.push((equityCurve[i] - equityCurve[i - 1]) / equityCurve[i - 1] * 100)
+      returns.push(((equityCurve[i] - equityCurve[i - 1]) / equityCurve[i - 1]) * 100)
     }
   }
 
@@ -522,33 +526,4 @@ export function detectEquityCurveAnomaly(
     hasAnomaly: anomalyPoints.length > 0,
     anomalyPoints,
   }
-}
-
-// ============================================
-// Batch Detection
-// ============================================
-
-export function detectAnomaliesForAll(traders: TraderRankingData[]): Map<string, AnomalyResult> {
-  const results = new Map<string, AnomalyResult>()
-
-  for (const trader of traders) {
-    const result = detectMultiDimensional(trader, traders)
-    results.set(trader.id, result)
-  }
-
-  return results
-}
-
-export function getAnomalousTraders(traders: TraderRankingData[]): AnomalyResult[] {
-  const allResults = detectAnomaliesForAll(traders)
-  const anomalous: AnomalyResult[] = []
-
-  for (const result of allResults.values()) {
-    if (result.isAnomaly) {
-      anomalous.push(result)
-    }
-  }
-
-  // Sort by anomaly score (highest first)
-  return anomalous.sort((a, b) => b.anomalyScore - a.anomalyScore)
 }

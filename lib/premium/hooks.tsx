@@ -20,32 +20,11 @@ import {
   type FeatureCheckResult,
   type SubscriptionTier,
   type PremiumFeatureId,
-  SUBSCRIPTION_PLANS,
 } from './index'
 import { logger } from '@/lib/logger'
 import { PRO_FREE_PROMO } from '@/lib/types/premium'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { getAuthSession } from '@/lib/auth'
-
-// ============================================
-// Feature Limits Export (for UI display)
-// ============================================
-
-const freePlan = SUBSCRIPTION_PLANS.find((p) => p.id === 'free')!
-const proPlan = SUBSCRIPTION_PLANS.find((p) => p.id === 'pro')!
-
-export const FEATURE_LIMITS = {
-  free: {
-    maxFollows: freePlan.limits.followLimit,
-    historicalDays: freePlan.limits.historicalDataDays,
-    apiCallsPerDay: freePlan.limits.apiCallsPerDay,
-  },
-  pro: {
-    maxFollows: proPlan.limits.followLimit,
-    historicalDays: proPlan.limits.historicalDataDays,
-    apiCallsPerDay: proPlan.limits.apiCallsPerDay,
-  },
-} as const
 
 // ============================================
 // Context
@@ -435,105 +414,11 @@ export function usePremiumProviderPresent(): boolean {
 }
 
 /**
- * 检查功能访问权限
- */
-export function useFeatureAccess(
-  featureId: PremiumFeatureId
-): FeatureCheckResult & { isLoading: boolean } {
-  const { checkFeature, isLoading } = usePremium()
-  const result = checkFeature(featureId)
-  return { ...result, isLoading }
-}
-
-/**
  * 检查是否为付费用户
  */
 export function useIsPremium(): { isPremium: boolean; isLoading: boolean; tier: SubscriptionTier } {
   const { isPremium, isLoading, tier } = usePremium()
   return { isPremium, isLoading, tier }
-}
-
-/**
- * 关注限额检查
- */
-export function useFollowLimit(): FeatureCheckResult & { isLoading: boolean } {
-  const { subscription, isLoading } = usePremium()
-  const service = useMemo(() => serviceForSubscription(subscription), [subscription])
-  const result = service.checkFollowLimit()
-  return { ...result, isLoading }
-}
-
-/**
- * 历史数据访问检查
- */
-export function useHistoricalDataAccess(
-  requestedDays: number
-): FeatureCheckResult & { isLoading: boolean } {
-  const { subscription, isLoading } = usePremium()
-  const service = useMemo(() => serviceForSubscription(subscription), [subscription])
-  const result = service.checkHistoricalDataAccess(requestedDays)
-  return { ...result, isLoading }
-}
-
-/**
- * 升级建议
- */
-export function useUpgradeSuggestion(): {
-  suggestion: { targetTier: SubscriptionTier; message: string } | null
-  isLoading: boolean
-} {
-  const { subscription, isLoading } = usePremium()
-  const service = useMemo(() => serviceForSubscription(subscription), [subscription])
-  const suggestion = service.getUpgradeSuggestion()
-  return { suggestion, isLoading }
-}
-
-/**
- * 功能配额状态
- */
-export function useFeatureQuota(featureId: PremiumFeatureId): {
-  used: number
-  limit: number
-  remaining: number
-  percentage: number
-  isLoading: boolean
-} {
-  const { subscription, isLoading } = usePremium()
-
-  if (!subscription) {
-    return { used: 0, limit: 0, remaining: 0, percentage: 0, isLoading }
-  }
-
-  const usage = subscription.usage
-  const service = serviceForSubscription(subscription)
-
-  // 根据功能 ID 获取对应的使用量和限制
-  let used = 0
-  let limit = 0
-
-  switch (featureId) {
-    case 'api_access':
-      used = usage.apiCallsToday
-      limit = service.checkFeatureAccess('api_access').remaining + used
-      break
-    case 'trader_comparison':
-      used = usage.comparisonReportsThisMonth
-      limit = service.checkFeatureAccess('trader_comparison').remaining + used
-      break
-    case 'export_data':
-      used = usage.exportsThisMonth
-      limit = service.checkFeatureAccess('export_data').remaining + used
-      break
-    case 'custom_rankings':
-      used = usage.currentCustomRankings
-      limit = service.checkFeatureAccess('custom_rankings').remaining + used
-      break
-  }
-
-  const remaining = Math.max(0, limit - used)
-  const percentage = limit > 0 ? Math.round((used / limit) * 100) : 0
-
-  return { used, limit, remaining, percentage, isLoading }
 }
 
 // ============================================
@@ -579,36 +464,6 @@ export function PremiumGate({ feature, tier, children, fallback = null }: Premiu
       return <>{fallback}</>
     }
   }
-
-  return <>{children}</>
-}
-
-/**
- * 仅付费用户可见
- */
-export function PremiumOnly({
-  children,
-  fallback = null,
-}: {
-  children: ReactNode
-  fallback?: ReactNode
-}) {
-  const { isPremium, isLoading } = usePremium()
-
-  if (isLoading) return null
-  if (!isPremium) return <>{fallback}</>
-
-  return <>{children}</>
-}
-
-/**
- * 仅免费用户可见
- */
-export function FreeOnly({ children }: { children: ReactNode }) {
-  const { isPremium, isLoading } = usePremium()
-
-  if (isLoading) return null
-  if (isPremium) return null
 
   return <>{children}</>
 }
