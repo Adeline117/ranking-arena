@@ -16,8 +16,8 @@ type ReaderKind =
   | 'lookup'
   /** Ranked, not idle: "traders with results". */
   | 'count'
-  /** Ranked rows only; the list semantics are settled in step 2 of #1261. */
-  | 'ranked-only'
+  /** The lookup predicate as a PostgREST query-string term. */
+  | 'lookup-rest'
   /** Not on the shared predicates yet; the entry says why. */
   | 'pending'
 
@@ -31,22 +31,19 @@ const MARKER: Record<Exclude<ReaderKind, 'pending'>, RegExp> = {
   list: /\b(?:publicListCohort|applyPublicCohortFilters)\(/,
   lookup: /\bpublicLookupRows\(/,
   count: /\bpublicCountCohort\(/,
-  'ranked-only': /\brankedRowsOnly\(/,
+  'lookup-rest': /\$\{RANKED_ROWS_ONLY_REST_FILTER\}/,
 }
 
 const READERS: Record<string, Reader> = {
-  // Lists
+  // Lists: the shared cohort, on one rank board.
   'app/api/rankings/route.ts': { kinds: ['list'] },
   'app/api/traders/route.ts': { kinds: ['list'] },
   'app/api/traders/idle-count/route.ts': { kinds: ['list'] },
-  'lib/data/trader/queries.ts': { kinds: ['list', 'lookup', 'ranked-only'] },
+  'app/api/v3/route.ts': { kinds: ['list'] },
+  'app/api/cron/auto-post-twitter/route.ts': { kinds: ['list'] },
+  'app/api/sidebar/top-traders/route.ts': { kinds: ['list'] },
+  'lib/data/trader/queries.ts': { kinds: ['list', 'lookup'] },
   'lib/rankings/public-cohort.ts': { kinds: ['list'] },
-  'app/api/v3/route.ts': { kinds: ['ranked-only'] },
-  'app/api/cron/auto-post-twitter/route.ts': { kinds: ['ranked-only'] },
-  'app/api/sidebar/top-traders/route.ts': {
-    kinds: ['pending'],
-    note: 'own score floor (> 50) and outlier exclusion, no 48 h / ROI bound',
-  },
   // Counts
   'app/(app)/exchange/[slug]/page.tsx': { kinds: ['count'] },
   'app/api/og/exchange/route.tsx': { kinds: ['count'] },
@@ -60,30 +57,13 @@ const READERS: Record<string, Reader> = {
   'lib/alerts/run-trader-alerts.ts': { kinds: ['lookup'] },
   'lib/data/linked-traders.ts': { kinds: ['lookup'] },
   'lib/data/trader/public-profile-ranking.ts': { kinds: ['lookup'] },
-  'app/(app)/compare/layout.tsx': {
-    kinds: ['pending'],
-    note: 'identity lookup with no rank predicate; validated in code afterwards',
-  },
-  'app/(app)/share/rank/[trader_key]/page.tsx': {
-    kinds: ['pending'],
-    note: 'identity lookup with no rank predicate; validated in code afterwards',
-  },
-  'app/api/share/rank-card/route.tsx': {
-    kinds: ['pending'],
-    note: 'identity lookup with no rank predicate',
-  },
-  'app/api/badge/trader/[handle]/route.ts': {
-    kinds: ['pending'],
-    note: 'raw PostgREST query strings, identity lookup with no rank predicate',
-  },
-  'app/api/og/trader/route.tsx': {
-    kinds: ['pending'],
-    note: 'raw PostgREST query string, identity lookup with no rank predicate',
-  },
-  'lib/rankings/token-ranking-snapshot.ts': {
-    kinds: ['pending'],
-    note: 'profile enrichment by identity with no rank predicate',
-  },
+  'app/(app)/compare/layout.tsx': { kinds: ['lookup'] },
+  'app/(app)/share/rank/[trader_key]/page.tsx': { kinds: ['lookup'] },
+  'app/api/share/rank-card/route.tsx': { kinds: ['lookup'] },
+  'lib/rankings/token-ranking-snapshot.ts': { kinds: ['lookup'] },
+  // Lookups over raw PostgREST query strings (edge routes without the client).
+  'app/api/badge/trader/[handle]/route.ts': { kinds: ['lookup-rest'] },
+  'app/api/og/trader/route.tsx': { kinds: ['lookup-rest'] },
   // Not a row reader: asks only whether the season serves anything.
   'app/api/cron/compute-leaderboard-watchdog/route.ts': {
     kinds: ['pending'],
