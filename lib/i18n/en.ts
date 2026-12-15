@@ -5628,6 +5628,10 @@ const en = {
   provenanceTrackedTip:
     'These numbers are taken from the exchange’s public leaderboard page. They have not been verified against the trader’s own account.',
   traderDataSourceBoard: '{exchange} public leaderboard ({type})',
+  traderDataSourceDerived: '{exchange} ({type}) account detail pages',
+  traderDataSourceDerivedTip:
+    'The exchange has no leaderboard for this period. These figures are assembled from each account’s own detail page on the exchange, so they can be older than the time shown.',
+  traderDataSourceBoardTime: 'leaderboard time',
   traderDataSourceTime: 'exchange data as of',
   traderDataSourceTimeUnknown: 'data time unknown',
   traderDataSourceOriginal: 'View on {exchange}',

@@ -5561,6 +5561,10 @@ const ko = {
   provenanceTrackedTip:
     '이 수치는 거래소의 공개 리더보드 페이지에서 가져온 것이며, 트레이더 본인 계정으로 검증되지 않았습니다.',
   traderDataSourceBoard: '{exchange}({type}) 공개 리더보드',
+  traderDataSourceDerived: '{exchange}（{type}）계정 상세 페이지 집계',
+  traderDataSourceDerivedTip:
+    '거래소에 이 기간의 리더보드가 없습니다. 수치는 각 계정의 거래소 상세 페이지 데이터를 집계한 것으로, 표시된 시각보다 오래되었을 수 있습니다.',
+  traderDataSourceBoardTime: '리더보드 시각',
   traderDataSourceTime: '거래소 데이터 시각',
   traderDataSourceTimeUnknown: '데이터 시각 알 수 없음',
   traderDataSourceOriginal: '{exchange}에서 원본 페이지 보기',
