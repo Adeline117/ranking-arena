@@ -22,6 +22,7 @@ import {
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
 import { formatRankOnBoard, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import { RANKED_ROWS_ONLY_REST_FILTER } from '@/lib/rankings/public-cohort'
 
 // 2026-07-11:改回 edge runtime。此前 runtime='nodejs'(为 getSupabaseAdmin)触发
 // next/og@16 在 nodejs runtime 的 pipe-time "u2 is not iterable" bug —— 惰性渲染
@@ -305,7 +306,7 @@ async function fetchTrader(handle: string, sourceHint: string | null) {
   for (const season of ['90D', '30D', '7D']) {
     const data = await restSelectOne(
       'public_ranked_leaderboard',
-      `select=${PUBLIC_RANKING_COLUMNS}&source=eq.${enc(identity.source)}&source_trader_id=eq.${enc(identity.sourceTraderId)}&season_id=eq.${season}`
+      `select=${PUBLIC_RANKING_COLUMNS}&source=eq.${enc(identity.source)}&source_trader_id=eq.${enc(identity.sourceTraderId)}&season_id=eq.${season}&${RANKED_ROWS_ONLY_REST_FILTER}`
     )
     const published = verifiedTraderCard(data, identity.source, identity.sourceTraderId, season)
     if (published) {

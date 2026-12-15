@@ -31,6 +31,7 @@ import {
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
 import { DEFAULT_RANK_BOARD, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import { RANKED_ROWS_ONLY_REST_FILTER } from '@/lib/rankings/public-cohort'
 
 export const runtime = 'edge'
 
@@ -181,7 +182,7 @@ async function readPublished(
   for (const season of SEASONS) {
     const rows = await restSelect(
       'public_ranked_leaderboard',
-      `select=${PUBLIC_RANKING_COLUMNS}&source=eq.${enc(source)}&source_trader_id=eq.${enc(sourceTraderId)}&season_id=eq.${season}`,
+      `select=${PUBLIC_RANKING_COLUMNS}&source=eq.${enc(source)}&source_trader_id=eq.${enc(sourceTraderId)}&season_id=eq.${season}&${RANKED_ROWS_ONLY_REST_FILTER}`,
       2
     )
     if (rows === LOOKUP_ERRORED) {
@@ -280,12 +281,12 @@ async function uniquePublicBadge(
   const lookups = await Promise.all([
     restSelect(
       'public_ranked_leaderboard',
-      `select=${PUBLIC_RANKING_COLUMNS}&handle=ilike.${exactIlike(decoded)}&${seasons}`,
+      `select=${PUBLIC_RANKING_COLUMNS}&handle=ilike.${exactIlike(decoded)}&${seasons}&${RANKED_ROWS_ONLY_REST_FILTER}`,
       limit
     ),
     restSelect(
       'public_ranked_leaderboard',
-      `select=${PUBLIC_RANKING_COLUMNS}&source_trader_id=eq.${encodeURIComponent(decoded)}&${seasons}`,
+      `select=${PUBLIC_RANKING_COLUMNS}&source_trader_id=eq.${encodeURIComponent(decoded)}&${seasons}&${RANKED_ROWS_ONLY_REST_FILTER}`,
       limit
     ),
   ])

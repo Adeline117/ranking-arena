@@ -3718,6 +3718,7 @@ const ko = {
   apiDocsParamPlatformExample: '거래소 키 (예: binance_futures, bybit, gmx)',
   apiDocsParamPlatformKey: '거래소 플랫폼 키',
   apiDocsParamPlatformFilter: '플랫폼으로 필터링',
+  apiDocsParamRankBoard: '랭크 보드: usd(기본값) 또는 usdx. 보드별로 따로 순위를 매깁니다',
   apiDocsParamTraderKey: '플랫폼의 트레이더 식별자',
   apiDocsParamPeriod: '7D, 30D 또는 90D (기본값: 90D)',
   apiDocsParamRange: '{range} (기본값: {value})',

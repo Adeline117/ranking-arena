@@ -3661,6 +3661,7 @@ const zh = {
   apiDocsParamPlatformExample: '交易所键（如 binance_futures、bybit、gmx）',
   apiDocsParamPlatformKey: '交易所平台键',
   apiDocsParamPlatformFilter: '按平台筛选',
+  apiDocsParamRankBoard: '榜别：usd（默认）或 usdx。两个榜各自排名',
   apiDocsParamTraderKey: '交易员在该平台上的标识',
   apiDocsParamPeriod: '7D、30D 或 90D（默认 90D）',
   apiDocsParamRange: '{range}（默认 {value}）',

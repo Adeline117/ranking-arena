@@ -90,7 +90,7 @@ type PublicRankedQueryMock = Record<string, jest.Mock> & {
 
 function publicRankedQuery(response: PublicRankedQueryResponse = {}): PublicRankedQueryMock {
   const query = {} as PublicRankedQueryMock
-  for (const method of ['select', 'eq', 'not', 'or', 'order', 'limit']) {
+  for (const method of ['select', 'eq', 'not', 'or', 'order', 'limit', 'gt', 'gte', 'lte']) {
     query[method] = jest.fn(() => query)
   }
   const settled = {
@@ -342,6 +342,9 @@ describe('GET /api/v3 cache and publication boundaries', () => {
     expect(query.eq).toHaveBeenCalledWith('season_id', '90D')
     expect(query.not).toHaveBeenCalledWith('rank', 'is', null)
     expect(query.or).toHaveBeenCalledWith('handle.ilike.%alice%,source_trader_id.ilike.%alice%')
+    // R-02: a list on ONE rank board (default: dollar), in the shared cohort.
+    expect(query.or).toHaveBeenCalledWith('rank_board.is.null,rank_board.eq.usd')
+    expect(query.gt).toHaveBeenCalledWith('arena_score', 0)
     expect(body.data).toEqual([
       expect.objectContaining({
         platform: 'binance_futures',

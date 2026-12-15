@@ -9,6 +9,7 @@ import {
   parseCompareAccounts,
   type CompareAccountRef,
 } from '@/lib/compare/identity'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 const PUBLIC_COMPARE_RANKING_COLUMNS =
   'handle,source,source_trader_id,season_id,rank,roi,arena_score,pnl,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,rank_board'
@@ -101,13 +102,14 @@ async function buildCompareOgUrl(accounts: CompareAccountRef[]): Promise<string>
           platform: account.source,
         })
         if (!resolved) return null
-        const { data, error } = await supabase
-          .from('public_ranked_leaderboard')
-          .select(PUBLIC_COMPARE_RANKING_COLUMNS)
-          .eq('source', resolved.platform)
-          .eq('source_trader_id', resolved.traderKey)
-          .eq('season_id', '90D')
-          .maybeSingle()
+        const { data, error } = await publicLookupRows(
+          supabase
+            .from('public_ranked_leaderboard')
+            .select(PUBLIC_COMPARE_RANKING_COLUMNS)
+            .eq('source', resolved.platform)
+            .eq('source_trader_id', resolved.traderKey)
+            .eq('season_id', '90D')
+        ).maybeSingle()
         if (error) return null
         return verifyCompareRanking(data, resolved.platform, resolved.traderKey)
       })

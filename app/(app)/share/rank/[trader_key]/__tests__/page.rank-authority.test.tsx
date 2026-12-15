@@ -70,10 +70,12 @@ function publicRankedQuery(result: { data: unknown | null; error: { message: str
   const query = {
     select: jest.fn(),
     eq: jest.fn(),
+    not: jest.fn(),
     maybeSingle: jest.fn().mockResolvedValue(result),
   }
   query.select.mockReturnValue(query)
   query.eq.mockReturnValue(query)
+  query.not.mockReturnValue(query)
   return query
 }
 

@@ -3572,6 +3572,7 @@ const ja = {
   apiDocsParamPlatformExample: '取引所キー（例: binance_futures、bybit、gmx）',
   apiDocsParamPlatformKey: '取引所プラットフォームキー',
   apiDocsParamPlatformFilter: 'プラットフォームで絞り込み',
+  apiDocsParamRankBoard: 'ランクボード: usd（デフォルト）または usdx。ボードごとに別々にランク付け',
   apiDocsParamTraderKey: 'プラットフォーム上のトレーダー識別子',
   apiDocsParamPeriod: '7D、30D、90D（既定: 90D）',
   apiDocsParamRange: '{range}（既定: {value}）',
