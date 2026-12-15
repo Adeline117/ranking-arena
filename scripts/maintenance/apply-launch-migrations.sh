@@ -1142,6 +1142,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # Byte-identical output (PG17 proof, plan asserted with ANALYZE); its
 # preflight pins the 20261214024656 body (3194ff9b). None of the earlier
 # bodies may be replayed after it. No table, index, trigger or caller changes.
+# 20261214210313 moves the stored XT `pnl` chart series (a cumulative return
+# the old parser stored as pnl, #1053) into arena.trader_series_quarantine and
+# deletes them from arena.trader_series / trader_series_weekly. Apply only
+# after the ingest release containing #1126 runs on every node: the old parser
+# writes the rows back, and the preflight requires stored XT roi series rows.
+# Guards pin the reviewed row ranges (251,584 daily / 1,531 weekly on
+# 2026-12-15) and refuse any row that is not a USDT-labelled decimal return.
+# Reversible from the quarantine (rollback file); a replay is a no-op.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1253,6 +1261,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261213001647_publication_score_rows_copier_carry_guarded.sql
   20261214024656_publication_score_rows_derived_proof_native_gate.sql
   20261214033129_publication_score_rows_derived_proof_lateral_order.sql
+  20261214210313_quarantine_xt_board_chart_pnl_series.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
