@@ -13,6 +13,11 @@ const requestSchema = z
   .object({
     message: z.string().min(1).max(10_000),
     signature: z.string().min(1).max(2_000),
+    // Explicit second confirmation from the "create a new account with this
+    // wallet" choice. Only `true` is accepted; it never bypasses any of the
+    // nonce, signature, domain, origin or chain checks below and always needs
+    // a freshly signed message, because every verified nonce is consumed.
+    createAccount: z.literal(true).optional(),
   })
   .strict()
 
@@ -72,6 +77,23 @@ async function requireProfileByWalletEmail(
   }
 
   return data
+}
+
+async function findProfileByWalletEmail(
+  supabase: AdminClient,
+  email: string
+): Promise<{ profile: WalletProfile | null; failed: boolean }> {
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select('id, handle, email, wallet_address')
+    .eq('email', email)
+    .maybeSingle()
+
+  if (error) {
+    logger.error('[SIWE verify] Wallet-account profile lookup failed', { code: error.code })
+    return { profile: null, failed: true }
+  }
+  return { profile: data, failed: false }
 }
 
 async function bindWalletToExistingProfile(
@@ -155,9 +177,15 @@ async function requireVerificationToken(
 /**
  * POST /api/auth/siwe/verify
  *
- * Verifies a SIWE signature, resolves or creates the matching auth identity,
- * requires the database trigger-provisioned profile, and returns a one-time
- * token that the browser must exchange for an exact matching Supabase session.
+ * Verifies a SIWE signature, resolves the matching auth identity, requires the
+ * database trigger-provisioned profile, and returns a one-time token that the
+ * browser must exchange for an exact matching Supabase session.
+ *
+ * A wallet bound to no account does NOT silently get a new account (#955 D-08):
+ * without `createAccount: true` the route answers `{ status: 'wallet_unbound' }`
+ * so the UI can ask whether the person already has an Arena account (log in,
+ * then bind in Settings) or really wants a new wallet-only account. The nonce
+ * is consumed either way, so the confirmation must be a fresh signature.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -178,7 +206,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
-    const { message, signature } = parsedBody.data
+    const { message, signature, createAccount } = parsedBody.data
 
     const cookieStore = await cookies()
     const storedNonce = cookieStore.get('siwe-nonce')?.value
@@ -238,11 +266,36 @@ export async function POST(request: NextRequest) {
     let action: 'existing_user' | 'new_user'
     let profile: WalletProfile
 
+    const walletEmail = `${walletAddress}@wallet.arena`
+    let walletAccount: WalletProfile | null = null
+    if (!walletProfile) {
+      // A wallet-only account created earlier for this exact address (its
+      // wallet was later unlinked) is the same person's own account: signing
+      // in to it again never duplicates anything.
+      const lookup = await findProfileByWalletEmail(supabase, walletEmail)
+      if (lookup.failed) {
+        return NextResponse.json({ error: 'Verification service unavailable' }, { status: 503 })
+      }
+      walletAccount = lookup.profile
+    }
+
     if (walletProfile) {
       action = 'existing_user'
       profile = walletProfile
+    } else if (walletAccount) {
+      try {
+        profile = await bindWalletToExistingProfile(supabase, walletAccount, walletAddress)
+        action = 'existing_user'
+      } catch (bindError) {
+        if (bindError instanceof SiweConflictError) {
+          return NextResponse.json({ error: bindError.message }, { status: 409 })
+        }
+        return NextResponse.json({ error: 'Verification service unavailable' }, { status: 503 })
+      }
+    } else if (!createAccount) {
+      // No account is created without the explicit second confirmation.
+      return NextResponse.json({ status: 'wallet_unbound', walletAddress })
     } else {
-      const walletEmail = `${walletAddress}@wallet.arena`
       const requestedHandle = `0x${walletAddress.slice(2, 8)}`
       const { data: created, error: createError } = await supabase.auth.admin.createUser({
         email: walletEmail,

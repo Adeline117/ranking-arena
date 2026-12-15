@@ -265,7 +265,105 @@ describe('POST /api/auth/siwe/verify', () => {
     expect(response.status).toBe(503)
   })
 
-  it('uses only the trigger-provisioned row for a new wallet user', async () => {
+  it('does not create an account for an unbound wallet without explicit confirmation', async () => {
+    mockMaybeSingle
+      .mockResolvedValueOnce({ data: null, error: null }) // wallet_address lookup
+      .mockResolvedValueOnce({ data: null, error: null }) // wallet-account email lookup
+
+    const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      status: 'wallet_unbound',
+      walletAddress: VALID_ADDRESS,
+    })
+    // The verified nonce is still single-use: the confirmation must re-sign.
+    expect(mockDeleteCookie).toHaveBeenCalledWith('siwe-nonce')
+    expect(mockCreateUser).not.toHaveBeenCalled()
+    expect(mockUpdate).not.toHaveBeenCalled()
+    expect(mockGenerateLink).not.toHaveBeenCalled()
+    expect(mockEq).toHaveBeenCalledWith('wallet_address', VALID_ADDRESS)
+    expect(mockEq).toHaveBeenCalledWith('email', WALLET_EMAIL)
+  })
+
+  it('fails closed when the wallet-account lookup errors for an unbound wallet', async () => {
+    mockMaybeSingle
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: 'XX003', message: 'lookup failed' } })
+
+    const response = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc', createAccount: true })
+    )
+
+    expect(response.status).toBe(503)
+    expect(mockCreateUser).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{ message: 'hello', signature: '0xabc', createAccount: false }, 'false'],
+    [{ message: 'hello', signature: '0xabc', createAccount: 'true' }, 'string'],
+    [{ message: 'hello', signature: '0xabc', createAccount: 1 }, 'number'],
+  ])('accepts only a literal true confirmation (%s: %s)', async (body) => {
+    const response = await POST(makeRequest(body))
+
+    expect(response.status).toBe(400)
+    expect(mockVerify).not.toHaveBeenCalled()
+    expect(mockCreateUser).not.toHaveBeenCalled()
+  })
+
+  it('cannot replay the probe signature as a create confirmation once the nonce is consumed', async () => {
+    mockMaybeSingle
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: null, error: null })
+    const probe = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+    expect(await probe.json()).toMatchObject({ status: 'wallet_unbound' })
+    expect(mockDeleteCookie).toHaveBeenCalledWith('siwe-nonce')
+
+    // Cookie is gone after consumption: the same message+signature is refused
+    // before signature verification or any account mutation.
+    mockGetCookie.mockReturnValue(undefined)
+    const replay = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc', createAccount: true })
+    )
+    expect(replay.status).toBe(400)
+
+    // A newly issued nonce does not match the old signed message either.
+    mockGetCookie.mockReturnValue({ value: 'fresh-nonce' })
+    mockVerify.mockResolvedValueOnce({ success: false, error: 'nonce mismatch', data: null })
+    const staleSignature = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc', createAccount: true })
+    )
+    expect(staleSignature.status).toBe(401)
+    expect(mockVerify).toHaveBeenLastCalledWith({ signature: '0xabc', nonce: 'fresh-nonce' })
+    expect(mockCreateUser).not.toHaveBeenCalled()
+  })
+
+  it('still enforces domain, origin and chain on a create confirmation', async () => {
+    mockVerify.mockResolvedValueOnce({
+      success: true,
+      error: null,
+      data: validFields({ uri: 'https://evil.example' }),
+    })
+    const response = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc', createAccount: true })
+    )
+
+    expect(response.status).toBe(400)
+    expect(mockDeleteCookie).not.toHaveBeenCalled()
+    expect(mockCreateUser).not.toHaveBeenCalled()
+  })
+
+  it('logs a bound wallet in without the confirmation flag and never creates a user', async () => {
+    const response = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc', createAccount: true })
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ action: 'existing_user', userId: 'user-1' })
+    expect(mockCreateUser).not.toHaveBeenCalled()
+  })
+
+  it('uses only the trigger-provisioned row for a confirmed new wallet user', async () => {
     const provisionedProfile = {
       id: 'new-user',
       handle: '0x123456_unique',
@@ -274,6 +372,7 @@ describe('POST /api/auth/siwe/verify', () => {
     }
     const boundProfile = { ...provisionedProfile, wallet_address: VALID_ADDRESS }
     mockMaybeSingle
+      .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: provisionedProfile, error: null })
       .mockResolvedValueOnce({ data: boundProfile, error: null })
@@ -286,7 +385,9 @@ describe('POST /api/auth/siwe/verify', () => {
       error: null,
     })
 
-    const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+    const response = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc', createAccount: true })
+    )
 
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
@@ -296,6 +397,11 @@ describe('POST /api/auth/siwe/verify', () => {
       email: WALLET_EMAIL,
       verificationToken: 'verification-token',
     })
+    expect(mockDeleteCookie).toHaveBeenCalledWith('siwe-nonce')
+    expect(mockCreateUser).toHaveBeenCalledTimes(1)
+    expect(mockCreateUser).toHaveBeenCalledWith(
+      expect.objectContaining({ email: WALLET_EMAIL, email_confirm: true })
+    )
     expect(mockUpdate).toHaveBeenCalledWith({ wallet_address: VALID_ADDRESS })
     expect(mockIs).toHaveBeenCalledWith('wallet_address', null)
     expect(query).not.toHaveProperty('insert')
@@ -306,12 +412,15 @@ describe('POST /api/auth/siwe/verify', () => {
     mockMaybeSingle
       .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: null, error: null })
     mockCreateUser.mockResolvedValue({
       data: { user: { id: 'new-user', email: WALLET_EMAIL } },
       error: null,
     })
 
-    const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+    const response = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc', createAccount: true })
+    )
 
     expect(response.status).toBe(503)
     expect(mockUpdate).not.toHaveBeenCalled()
@@ -325,7 +434,9 @@ describe('POST /api/auth/siwe/verify', () => {
       email: WALLET_EMAIL,
       wallet_address: null,
     }
+    const confirmed = { message: 'hello', signature: '0xabc', createAccount: true }
     mockMaybeSingle
+      .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: provisionedProfile, error: null })
       .mockResolvedValueOnce({ data: null, error: { code: 'XX002', message: 'write failed' } })
@@ -334,7 +445,7 @@ describe('POST /api/auth/siwe/verify', () => {
       error: null,
     })
 
-    expect((await POST(makeRequest({ message: 'hello', signature: '0xabc' }))).status).toBe(503)
+    expect((await POST(makeRequest(confirmed))).status).toBe(503)
 
     jest.clearAllMocks()
     mockCheckRateLimit.mockResolvedValue(null)
@@ -357,6 +468,7 @@ describe('POST /api/auth/siwe/verify', () => {
     })
     mockMaybeSingle
       .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: provisionedProfile, error: null })
       .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: provisionedProfile, error: null })
@@ -365,11 +477,11 @@ describe('POST /api/auth/siwe/verify', () => {
       error: null,
     })
 
-    expect((await POST(makeRequest({ message: 'hello', signature: '0xabc' }))).status).toBe(503)
+    expect((await POST(makeRequest(confirmed))).status).toBe(503)
     expect(mockGenerateLink).not.toHaveBeenCalled()
   })
 
-  it('recovers an already-registered wallet auth user only through its required profile', async () => {
+  it('signs back in to an earlier wallet-only account for this address without creating a user', async () => {
     const unboundProfile = {
       id: 'existing-wallet-user',
       handle: 'wallet-user',
@@ -377,6 +489,38 @@ describe('POST /api/auth/siwe/verify', () => {
       wallet_address: null,
     }
     mockMaybeSingle
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: unboundProfile, error: null })
+      .mockResolvedValueOnce({
+        data: { ...unboundProfile, wallet_address: VALID_ADDRESS },
+        error: null,
+      })
+    mockGetUserById.mockResolvedValue({
+      data: { user: { id: 'existing-wallet-user', email: WALLET_EMAIL } },
+      error: null,
+    })
+
+    const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      action: 'existing_user',
+      userId: 'existing-wallet-user',
+      email: WALLET_EMAIL,
+      verificationToken: 'verification-token',
+    })
+    expect(mockCreateUser).not.toHaveBeenCalled()
+  })
+
+  it('recovers a concurrently registered wallet auth user only through its required profile', async () => {
+    const unboundProfile = {
+      id: 'existing-wallet-user',
+      handle: 'wallet-user',
+      email: WALLET_EMAIL,
+      wallet_address: null,
+    }
+    mockMaybeSingle
+      .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: unboundProfile, error: null })
       .mockResolvedValueOnce({
@@ -392,7 +536,9 @@ describe('POST /api/auth/siwe/verify', () => {
       error: null,
     })
 
-    const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+    const response = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc', createAccount: true })
+    )
 
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
@@ -407,12 +553,15 @@ describe('POST /api/auth/siwe/verify', () => {
     mockMaybeSingle
       .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: null, error: null })
     mockCreateUser.mockResolvedValue({
       data: { user: null },
       error: { code: 'email_exists', message: 'already registered' },
     })
 
-    const response = await POST(makeRequest({ message: 'hello', signature: '0xabc' }))
+    const response = await POST(
+      makeRequest({ message: 'hello', signature: '0xabc', createAccount: true })
+    )
 
     expect(response.status).toBe(503)
     expect(mockGenerateLink).not.toHaveBeenCalled()
