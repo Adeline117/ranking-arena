@@ -193,11 +193,15 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
   const topCohortVerified = !topResult.error && safeTopTraders.length === rawTopTraders.length
   const topTraders = (topCohortVerified ? safeTopTraders : []).slice(0, 10).map((t) => {
     const sourceTraderId = typeof t.source_trader_id === 'string' ? t.source_trader_id : ''
-    // Prefer the real handle; fall back to the wallet address (never a fabricated
-    // "Trader N" that would link to a non-existent /trader/Trader%20N page).
-    const linkTarget = typeof t.handle === 'string' ? t.handle : sourceTraderId
+    // Show the real handle, falling back to the wallet address (never a
+    // fabricated "Trader N").
+    const label = typeof t.handle === 'string' && t.handle ? t.handle : sourceTraderId
+    // Link by the trader id, as the main ranking rows do (#1314): a handle is not
+    // unique and may hold characters ("10,000% ROI …") or a masked e-mail that
+    // the profile lookup cannot resolve, which landed on "Trader not found".
+    const linkTarget = sourceTraderId
     return {
-      displayName: linkTarget ? formatDisplayName(linkTarget, sourceKey) : `#${t.rank}`,
+      displayName: label ? formatDisplayName(label, sourceKey) : `#${t.rank}`,
       linkTarget,
       sourceTraderId,
       arena_score: finiteOrNull(t.arena_score),
