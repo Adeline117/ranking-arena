@@ -1533,7 +1533,9 @@ export default function TraderProfileClient({
             avatarUrl={visibleAvatarUrl}
             isRegistered={!!visibleClaimedUser}
             isOwnProfile={isProfilePageOwner}
-            followers={traderProfile?.followers ?? undefined}
+            // effProfile: on the serving route the legacy profile is empty and the
+            // published Arena follower count lives on the serving profile.
+            followers={effProfile?.followers ?? undefined}
             source={visibleSource}
             roi90d={headerAccountMetrics.roi90d}
             headlineWindow={headerAccountMetrics.headlineWindow}
