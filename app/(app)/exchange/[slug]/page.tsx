@@ -5,7 +5,7 @@ import {
   type PnlSettlementCurrency,
 } from '@/lib/utils/pnl-currency'
 import type { Metadata } from 'next'
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/database.types'
 import { EXCHANGE_CONFIG, resolveExchangeSlug } from '@/lib/constants/exchanges'
@@ -30,6 +30,7 @@ import {
   type ExchangeSchemaInput,
 } from '@/lib/seo/structured-data'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import NotFoundContent from '@/app/components/NotFoundContent'
 
 // Request-rendered so an in-flight pre-publication ISR render cannot repopulate
 // stale ranked traders after the publisher revalidates this path.
@@ -293,9 +294,12 @@ export default async function ExchangeLandingPage({
   const sourceKey = resolveExchangeSlug(slug)
   const config = EXCHANGE_CONFIG[sourceKey as keyof typeof EXCHANGE_CONFIG]
 
-  // 已退役来源没有任何数据，落地页只会是空壳（软 404），直接 404。
+  // 已退役或不存在的来源：原地渲染应用内 404 视图，不抛 notFound()（#1295）。
+  // 页面在 loading.tsx 边界里渲染，外壳已以 HTTP 200 发出，此时抛出的
+  // notFound() 只能在浏览器里处理（React #419）。generateMetadata 对同样的
+  // 来源输出 noindex（#1241），与交易员页的做法一致。
   if (!config || isRetiredSource(sourceKey)) {
-    notFound()
+    return <NotFoundContent inAppShell />
   }
 
   const data = await fetchExchangeData(sourceKey)
