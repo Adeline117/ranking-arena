@@ -94,7 +94,14 @@ BEGIN;
 
 SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 SET LOCAL search_path = pg_catalog, pg_temp;
-SET LOCAL statement_timeout = '2min';
+-- ACCESS EXCLUSIVE on arena.sources is deliberate: a publication that has
+-- already read the source set holds ACCESS SHARE until it seals, so this file
+-- fails fast (lock_timeout) instead of letting that publication seal a head
+-- without gtrade after the flip. A weaker mode would not conflict with it.
+-- The cost is that public rank reads, which read arena.sources, wait while
+-- this transaction runs; statement_timeout bounds that wait to 30 s, after
+-- which the file fails as a whole and is re-run.
+SET LOCAL statement_timeout = '30s';
 SET LOCAL lock_timeout = '3s';
 
 LOCK TABLE arena.sources IN ACCESS EXCLUSIVE MODE;
