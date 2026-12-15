@@ -58,13 +58,3 @@ export interface NotificationListOptions {
   offset?: number
   unread_only?: boolean
 }
-
-export interface CreateNotificationInput {
-  user_id: string
-  type: NotificationType
-  title: string
-  message: string
-  link?: string
-  actor_id?: string
-  reference_id?: string
-}

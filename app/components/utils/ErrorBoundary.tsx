@@ -471,24 +471,4 @@ export function CompactErrorBoundary({
   )
 }
 
-/**
- * 错误边界 HOC
- */
-export function withErrorBoundary<P extends object>(
-  Component: React.ComponentType<P>,
-  options?: {
-    fallback?: ReactNode
-    level?: 'page' | 'section' | 'component'
-    onError?: (error: Error, errorInfo: React.ErrorInfo) => void
-  }
-) {
-  return function WithErrorBoundaryComponent(props: P) {
-    return (
-      <ErrorBoundary fallback={options?.fallback} level={options?.level} onError={options?.onError}>
-        <Component {...props} />
-      </ErrorBoundary>
-    )
-  }
-}
-
 export default ErrorBoundary

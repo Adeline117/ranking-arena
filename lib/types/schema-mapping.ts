@@ -57,28 +57,6 @@ export const SNAPSHOTS_V2_FIELDS = {
   pnl_usd: 'pnl',
 } as const
 
-/**
- * Enrichment tables (trader_equity_curve, trader_stats_detail, etc.)
- * use v1 naming: source + source_trader_id + period/season_id.
- */
-export const ENRICHMENT_FIELDS = {
-  /** DB column `source` → canonical `platform` */
-  source: 'platform',
-  /** DB column `source_trader_id` → canonical `traderKey` */
-  source_trader_id: 'traderKey',
-  /** DB column `season_id` or `period` → canonical `period` */
-  season_id: 'period',
-  period: 'period',
-} as const
-
-/**
- * traders table (unified identity table) already uses canonical names.
- */
-export const TRADERS_TABLE_FIELDS = {
-  platform: 'platform',
-  trader_key: 'traderKey',
-} as const
-
 // ============================================================
 // Canonical types
 // ============================================================

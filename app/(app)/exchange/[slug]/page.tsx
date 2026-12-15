@@ -31,6 +31,7 @@ import {
 } from '@/lib/seo/structured-data'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 import NotFoundContent from '@/app/components/NotFoundContent'
+import { publicCountCohort } from '@/lib/rankings/public-cohort'
 
 // Request-rendered so an in-flight pre-publication ISR render cannot repopulate
 // stale ranked traders after the publisher revalidates this path.
@@ -154,13 +155,13 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
   // The count is the sealed one (20261130122719: published minus idle ranks of
   // the served cohort) when recorded; otherwise the view is counted as before.
   const [topResult, sealedCounts] = await Promise.all([
-    publicCohort
-      .from('public_ranked_leaderboard')
-      .select(PUBLIC_RANKED_EXCHANGE_COLUMNS)
-      .eq('source', sourceKey)
-      .eq('season_id', '90D')
-      .not('rank', 'is', null)
-      .eq('idle_window', false)
+    publicCountCohort(
+      publicCohort
+        .from('public_ranked_leaderboard')
+        .select(PUBLIC_RANKED_EXCHANGE_COLUMNS)
+        .eq('source', sourceKey)
+        .eq('season_id', '90D')
+    )
       .order('arena_score', { ascending: false, nullsFirst: false })
       .order('rank', { ascending: true, nullsFirst: false })
       .limit(10),
@@ -171,13 +172,13 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
   const countResult: { count: number | null; error: unknown } =
     sealedCount !== undefined
       ? { count: sealedCount, error: null }
-      : await publicCohort
-          .from('public_ranked_leaderboard')
-          .select('*', { count: 'exact', head: true })
-          .eq('source', sourceKey)
-          .eq('season_id', '90D')
-          .not('rank', 'is', null)
-          .eq('idle_window', false)
+      : await publicCountCohort(
+          publicCohort
+            .from('public_ranked_leaderboard')
+            .select('*', { count: 'exact', head: true })
+            .eq('source', sourceKey)
+            .eq('season_id', '90D')
+        )
 
   const rawTopTraders = Array.isArray(topResult.data) ? topResult.data : []
   const sanitized = sanitizePublicRankingPayload(

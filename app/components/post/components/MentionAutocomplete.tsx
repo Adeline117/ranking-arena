@@ -76,15 +76,16 @@ export function MentionAutocomplete({
           supabase.auth.getSession().then(({ data }) => data.session?.access_token || null)
         )
 
-    tokenPromise.then(token => {
-      if (token) headers['Authorization'] = `Bearer ${token}`
-      return fetch(`/api/users/search?q=${encodeURIComponent(query)}&limit=5`, {
-        headers,
-        signal: controller.signal,
+    tokenPromise
+      .then((token) => {
+        if (token) headers['Authorization'] = `Bearer ${token}`
+        return fetch(`/api/users/search?q=${encodeURIComponent(query)}&limit=5`, {
+          headers,
+          signal: controller.signal,
+        })
       })
-    })
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         if (!controller.signal.aborted) {
           setUsers(data.users || [])
           setSelectedIndex(0)
@@ -103,11 +104,7 @@ export function MentionAutocomplete({
   if (!mentionInfo || users.length === 0) return null
 
   const handleSelect = (user: MentionUser) => {
-    onSelect(
-      user.handle,
-      mentionInfo.start,
-      cursorPosition
-    )
+    onSelect(user.handle, mentionInfo.start, cursorPosition)
     onClose()
   }
 
@@ -163,18 +160,20 @@ export function MentionAutocomplete({
               style={{ borderRadius: '50%', objectFit: 'cover' }}
             />
           ) : (
-            <div style={{
-              width: 24,
-              height: 24,
-              borderRadius: '50%',
-              background: tokens.colors.accent.primary,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#fff',
-              fontSize: 11,
-              fontWeight: 700,
-            }}>
+            <div
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: '50%',
+                background: tokens.colors.accent.primary,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#fff',
+                fontSize: 11,
+                fontWeight: 700,
+              }}
+            >
               {user.handle?.[0]?.toUpperCase() || '?'}
             </div>
           )}
@@ -183,45 +182,4 @@ export function MentionAutocomplete({
       ))}
     </div>
   )
-}
-
-/**
- * Hook to manage mention autocomplete state.
- * Use with a textarea to track cursor position and trigger autocomplete.
- */
-export function useMentionAutocomplete() {
-  const [showMention, setShowMention] = useState(false)
-  const [cursorPos, setCursorPos] = useState(0)
-
-  const handleTextChange = useCallback((text: string, textarea: HTMLTextAreaElement | null) => {
-    if (!textarea) return
-    const pos = textarea.selectionStart || 0
-    setCursorPos(pos)
-
-    // Check if we're in a @mention context
-    const before = text.slice(0, pos)
-    const hasMention = /@\w{0,30}$/.test(before)
-    setShowMention(hasMention)
-  }, [])
-
-  const handleSelect = useCallback((
-    handle: string,
-    startIndex: number,
-    endIndex: number,
-    text: string,
-    setText: (text: string) => void
-  ) => {
-    // Replace @query with @handle + space
-    const newText = text.slice(0, startIndex) + `@${handle} ` + text.slice(endIndex)
-    setText(newText)
-    setShowMention(false)
-  }, [])
-
-  return {
-    showMention,
-    cursorPos,
-    handleTextChange,
-    handleSelect,
-    closeMention: () => setShowMention(false),
-  }
 }

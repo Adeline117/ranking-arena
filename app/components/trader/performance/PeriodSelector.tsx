@@ -1,6 +1,6 @@
 'use client'
 
-import { ALLTIME_90D_SOURCES, isAllTime90dSource } from '@/lib/utils/all-time-90d'
+import { isAllTime90dSource } from '@/lib/utils/all-time-90d'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { getLocaleFromLanguage } from '@/lib/utils/format'
 import { describeDataTime, formatDataClock } from '@/lib/utils/data-time'
@@ -20,9 +20,6 @@ export const CUMULATIVE_ROI_PLATFORMS = new Set([
   'dydx',
   'btcc',
 ])
-
-// Platforms where 90D data actually uses allTime window (API doesn't support 90D natively)
-export const ALLTIME_90D_PLATFORMS = ALLTIME_90D_SOURCES
 
 // Platforms where ROI is derived from PnL/Equity rather than native ROI API
 export const DERIVED_ROI_PLATFORMS = new Set(['dydx'])

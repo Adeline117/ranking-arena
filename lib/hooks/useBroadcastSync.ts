@@ -176,11 +176,6 @@ export interface UserFollowChangePayload {
   currentUserId: string
 }
 
-export interface AuthChangePayload {
-  userId: string | null
-  handle: string | null
-}
-
 // ============================================
 // 便捷 Hooks
 // ============================================
@@ -204,11 +199,4 @@ export function useUserFollowSync() {
  */
 export function useTraderDataSync() {
   return useBroadcastSync<TraderDataPayload>('trader-data')
-}
-
-/**
- * 认证状态同步 Hook
- */
-export function useAuthSync() {
-  return useBroadcastSync<AuthChangePayload>('auth-state')
 }

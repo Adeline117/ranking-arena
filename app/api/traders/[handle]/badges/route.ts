@@ -13,6 +13,7 @@ import {
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
 import { rankBoardOfRow } from '@/lib/rankings/rank-board'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 const BADGE_PERIOD = '90D'
 const BADGE_CACHE_CONTROL = 'private, no-store, max-age=0, must-revalidate'
@@ -156,14 +157,14 @@ export async function GET(
       async () => {
         // The security-barrier view proves source, history, freshness, and
         // complete score inputs before identity filters are applied here.
-        const { data, error } = await supabase
-          .from('public_ranked_leaderboard')
-          .select(PUBLIC_RANKED_BADGE_COLUMNS)
-          .eq('source', scope.source)
-          .eq('source_trader_id', scope.sourceTraderId)
-          .eq('season_id', scope.period)
-          .not('rank', 'is', null)
-          .maybeSingle()
+        const { data, error } = await publicLookupRows(
+          supabase
+            .from('public_ranked_leaderboard')
+            .select(PUBLIC_RANKED_BADGE_COLUMNS)
+            .eq('source', scope.source)
+            .eq('source_trader_id', scope.sourceTraderId)
+            .eq('season_id', scope.period)
+        ).maybeSingle()
 
         if (error) throw error
         return { scope, row: data }

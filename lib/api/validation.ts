@@ -89,11 +89,15 @@ export function validateNumber(
   }
 
   if (min !== undefined && num < min) {
-    throw new ApiError(`${fieldName} must be at least ${min}`, { code: ErrorCode.VALUE_OUT_OF_RANGE })
+    throw new ApiError(`${fieldName} must be at least ${min}`, {
+      code: ErrorCode.VALUE_OUT_OF_RANGE,
+    })
   }
 
   if (max !== undefined && num > max) {
-    throw new ApiError(`${fieldName} must not exceed ${max}`, { code: ErrorCode.VALUE_OUT_OF_RANGE })
+    throw new ApiError(`${fieldName} must not exceed ${max}`, {
+      code: ErrorCode.VALUE_OUT_OF_RANGE,
+    })
   }
 
   return num
@@ -246,13 +250,15 @@ export function validateWithSchema<T extends z.ZodTypeAny>(
   const result = schema.safeParse(data)
 
   if (!result.success) {
-    const issues = (result.error as { issues?: Array<{ path: (string | number)[]; message: string }> }).issues ?? []
-    const errors = issues
-      .map((e) => `${e.path.join('.')}: ${e.message}`)
-      .join('; ')
+    const issues =
+      (result.error as { issues?: Array<{ path: (string | number)[]; message: string }> }).issues ??
+      []
+    const errors = issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')
 
     throw new ApiError(
-      options.context ? `[${options.context}] Validation failed: ${errors}` : `Validation failed: ${errors}`,
+      options.context
+        ? `[${options.context}] Validation failed: ${errors}`
+        : `Validation failed: ${errors}`,
       {
         code: ErrorCode.VALIDATION_ERROR,
         details: {
@@ -300,7 +306,7 @@ export function validateSearchParams<T extends z.ZodTypeAny>(
   searchParams.forEach((value, key) => {
     if (params[key]) {
       if (Array.isArray(params[key])) {
-        (params[key] as string[]).push(value)
+        ;(params[key] as string[]).push(value)
       } else {
         params[key] = [params[key] as string, value]
       }
@@ -333,11 +339,6 @@ export const PaginationSchema = z.object({
 /** ID param Schema */
 export const IdParamSchema = z.object({
   id: z.string().uuid('Invalid ID format'),
-})
-
-/** Handle param Schema */
-export const HandleParamSchema = z.object({
-  handle: z.string().min(1, 'handle is required'),
 })
 
 /** Sort params Schema */
@@ -518,10 +519,7 @@ export function withQueryValidation<T extends z.ZodTypeAny>(
  * POST /api/posts — create a new post
  */
 export const CreatePostBodySchema = z.object({
-  title: z
-    .string()
-    .min(1, 'Title is required')
-    .max(200, 'Title must be at most 200 characters'),
+  title: z.string().min(1, 'Title is required').max(200, 'Title must be at most 200 characters'),
   content: z
     .string()
     .min(1, 'Content is required')
@@ -570,11 +568,7 @@ export const CreateGroupBodySchema = z.object({
     .string()
     .min(2, 'Group name must be at least 2 characters')
     .max(50, 'Group name must be at most 50 characters'),
-  name_en: z
-    .string()
-    .max(50, 'English name must be at most 50 characters')
-    .optional()
-    .nullable(),
+  name_en: z.string().max(50, 'English name must be at most 50 characters').optional().nullable(),
   description: z
     .string()
     .max(500, 'Description must be at most 500 characters')
@@ -601,11 +595,4 @@ export const LeaderboardQuerySchema = z.object({
 // ============================================
 
 export type Pagination = z.infer<typeof PaginationSchema>
-export type IdParam = z.infer<typeof IdParamSchema>
-export type HandleParam = z.infer<typeof HandleParamSchema>
 export type Sort = z.infer<typeof SortSchema>
-export type CreatePostBody = z.infer<typeof CreatePostBodySchema>
-export type SearchQuery = z.infer<typeof SearchQuerySchema>
-export type CreateCommentBody = z.infer<typeof CreateCommentBodySchema>
-export type CreateGroupBody = z.infer<typeof CreateGroupBodySchema>
-export type LeaderboardQuery = z.infer<typeof LeaderboardQuerySchema>

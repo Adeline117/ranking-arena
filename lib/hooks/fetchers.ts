@@ -8,7 +8,6 @@
  */
 
 import { t } from '@/lib/i18n'
-import { tokenRefreshCoordinator } from '@/lib/auth/token-refresh'
 
 // ============================================
 // 请求超时配置
@@ -87,61 +86,6 @@ export async function fetcher<T>(url: string, options: RequestInit = {}): Promis
       if (!enriched.url) enriched.url = url
       if (!enriched.duration) enriched.duration = Math.round(performance.now() - startTime)
 
-      if (
-        error.name === 'TimeoutError' ||
-        error.message.includes('timeout') ||
-        error.message.includes('超时')
-      ) {
-        throw new Error(t('errorTimeout'))
-      }
-      if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
-        throw new Error(t('errorNetworkFailed'))
-      }
-    }
-    throw error
-  }
-}
-
-export async function fetcherWithAuth<T>(url: string, token?: string): Promise<T> {
-  const headers: HeadersInit = {}
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`
-  }
-
-  try {
-    const response = await fetchWithTimeout(url, {
-      credentials: 'include',
-      headers,
-    })
-
-    // On 401 with a token, attempt refresh via coordinator and retry once
-    if (response.status === 401 && token && typeof window !== 'undefined') {
-      const newToken = await tokenRefreshCoordinator.forceRefresh()
-      if (newToken) {
-        const retryHeaders: HeadersInit = { Authorization: `Bearer ${newToken}` }
-        const retryResponse = await fetchWithTimeout(url, {
-          credentials: 'include',
-          headers: retryHeaders,
-        })
-        if (!retryResponse.ok) {
-          const error = new Error(t('errorRequestFailed')) as Error & { status: number }
-          error.status = retryResponse.status
-          throw error
-        }
-        return retryResponse.json()
-      }
-    }
-
-    if (!response.ok) {
-      const error = new Error(t('errorRequestFailed')) as Error & { status: number }
-      error.status = response.status
-      throw error
-    }
-
-    return response.json()
-  } catch (error) {
-    // 处理超时和网络错误
-    if (error instanceof Error) {
       if (
         error.name === 'TimeoutError' ||
         error.message.includes('timeout') ||

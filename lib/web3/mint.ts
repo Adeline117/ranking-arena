@@ -280,14 +280,6 @@ export function isMintingConfigured(): boolean {
   return !!(CONTRACT_ADDRESSES.membershipNFT && process.env.NFT_MINTER_PRIVATE_KEY)
 }
 
-/**
- * Get minter wallet address (for debugging).
- */
-export function getMinterAddress(): Address | null {
-  const walletClient = getMinterWalletClient()
-  return walletClient?.account?.address ?? null
-}
-
 // ── Helper functions ──
 
 function extractTokenIdFromLogs(

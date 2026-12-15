@@ -302,18 +302,15 @@ boundary 不停止、检查或证明已部署代码、历史通知记录或外�
 
 ## 8. 交易所绑定
 
-| 路由                            | 方法            | 描述                                                               | 认证 |
-| ------------------------------- | --------------- | ------------------------------------------------------------------ | ---- |
-| `/api/exchange/connect`         | POST            | 已退役；固定返回 410，并声明 successor `/api/trader/authorize`     | 否   |
-| `/api/exchange/connections`     | GET             | 获取当前用户的安全连接状态投影                                     | 是   |
-| `/api/exchange/disconnect`      | DELETE          | 按 canonical exchange 原子停用 connection 并撤销匹配 authorization | 是   |
-| `/api/trader/authorize`         | POST/GET/DELETE | 绑定只读 API key、列出安全状态、按 authorization ID 原子撤销       | 是   |
-| `/api/exchange/sync`            | POST            | 用户主动验证私有连接并返回私有账户摘要；不发布榜单数据             | 是   |
-| `/api/exchange/oauth/authorize` | GET             | V1 已退役；固定返回 410                                            | 否   |
-| `/api/exchange/oauth/callback`  | POST            | V1 已退役；固定返回 410                                            | 否   |
-| `/api/exchange/oauth/refresh`   | POST            | V1 已退役；固定返回 410                                            | 否   |
+| 路由                        | 方法            | 描述                                                               | 认证 |
+| --------------------------- | --------------- | ------------------------------------------------------------------ | ---- |
+| `/api/exchange/connect`     | POST            | 已退役；固定返回 410，并声明 successor `/api/trader/authorize`     | 否   |
+| `/api/exchange/connections` | GET             | 获取当前用户的安全连接状态投影                                     | 是   |
+| `/api/exchange/disconnect`  | DELETE          | 按 canonical exchange 原子停用 connection 并撤销匹配 authorization | 是   |
+| `/api/trader/authorize`     | POST/GET/DELETE | 绑定只读 API key、列出安全状态、按 authorization ID 原子撤销       | 是   |
+| `/api/exchange/sync`        | POST            | 用户主动验证私有连接并返回私有账户摘要；不发布榜单数据             | 是   |
 
-V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当前有 exchange-authoritative 只读权限证明的来源。旧 `/api/exchange/connect` 无条件固定 410，`/api/trader/bind-api-key` 与 `/api/trader/sync` 已删除；`POST /api/trader/authorize` 是唯一绑定入口。OAuth authorize/callback/refresh 在 V1 全部无条件固定 410，UI 不展示 OAuth；旧 OAuth 写入没有完整只读证明、认证加密和原子生命周期边界，不能作为安全连接入口。`/api/exchange/verify-ownership` 已删除：CEX key 不能证明榜单身份。`POST /api/trader/authorize` 通过 service-only RPC 同时维护 `user_exchange_connections` 与 `trader_authorizations`；同一 canonical exchange 重绑时，旧 active authorization 会在新绑定提交前被原子撤销。它只保存私有账户连接，不创建 claim/badge、不排队或发布公共 first-party 榜单数据。`POST /api/exchange/sync` 只供已登录 owner 手动验证自己的私有连接并返回私有摘要。`DELETE /api/exchange/disconnect` 与 `DELETE /api/trader/authorize` 使用同一个 service-only 原子撤销边界；任一投影写入失败时整单回滚，不允许留下单边 active credential。为清理既存账户，disconnect 还接受后端已有的 OKX 和旧 connect 确实写过的 MEXC、HTX、WEEX、CoinEx base key；GMX 等钱包源、Gate/KuCoin 和猜测别名在 RPC 前返回 400，不做映射猜测。
+V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当前有 exchange-authoritative 只读权限证明的来源。旧 `/api/exchange/connect` 无条件固定 410，`/api/trader/bind-api-key` 与 `/api/trader/sync` 已删除；`POST /api/trader/authorize` 是唯一绑定入口。OAuth authorize/callback/refresh 三条接口和回调页已删除，UI 不展示 OAuth；旧 OAuth 写入没有完整只读证明、认证加密和原子生命周期边界，不能作为安全连接入口。`/api/exchange/verify-ownership` 已删除：CEX key 不能证明榜单身份。`POST /api/trader/authorize` 通过 service-only RPC 同时维护 `user_exchange_connections` 与 `trader_authorizations`；同一 canonical exchange 重绑时，旧 active authorization 会在新绑定提交前被原子撤销。它只保存私有账户连接，不创建 claim/badge、不排队或发布公共 first-party 榜单数据。`POST /api/exchange/sync` 只供已登录 owner 手动验证自己的私有连接并返回私有摘要。`DELETE /api/exchange/disconnect` 与 `DELETE /api/trader/authorize` 使用同一个 service-only 原子撤销边界；任一投影写入失败时整单回滚，不允许留下单边 active credential。为清理既存账户，disconnect 还接受后端已有的 OKX 和旧 connect 确实写过的 MEXC、HTX、WEEX、CoinEx base key；GMX 等钱包源、Gate/KuCoin 和猜测别名在 RPC 前返回 400，不做映射猜测。
 
 ### 旧版 Portfolio 凭据退役
 

@@ -209,25 +209,6 @@ async function acquireDeliveryLease(
   return acquireInMemoryLease(key, ttlSeconds)
 }
 
-/**
- * Clear dedup state for a key (used for recovery notifications).
- */
-async function clearDedup(key: string): Promise<void> {
-  try {
-    const redis = await getSharedRedis()
-    if (redis) {
-      await redis.del(`alert:dedup:${key}`, `alert:inflight:${key}`)
-    }
-  } catch (err) {
-    logger.error(
-      '[telegram] Redis dedup clear failed:',
-      err instanceof Error ? err.name : 'UnknownError'
-    )
-  }
-  inMemoryDelivered.delete(key)
-  inMemoryInFlight.delete(key)
-}
-
 // ============================================
 // Core Sending
 // ============================================
@@ -378,30 +359,6 @@ export async function sendTelegramAlertDetailed(
 export async function sendTelegramAlert(opts: TelegramAlertOptions): Promise<boolean> {
   const result = await sendTelegramAlertDetailed(opts)
   return result.outcome === 'delivered'
-}
-
-// ============================================
-// Recovery Notifications
-// ============================================
-
-/**
- * Send a recovery notification when a platform returns to normal.
- * Clears the dedup key so the next failure will trigger a new alert.
- */
-export async function sendRecoveryNotification(
-  platform: string,
-  lastErrorType: string,
-  downtimeMinutes: number
-): Promise<boolean> {
-  // Clear dedup so next failure triggers immediately
-  await clearDedup(`${platform}:${lastErrorType}`)
-
-  return sendTelegramAlert({
-    level: 'report',
-    source: platform,
-    title: `✅ ${platform} recovered`,
-    message: `Last error: ${lastErrorType}\nDowntime: ${downtimeMinutes < 60 ? `${downtimeMinutes}m` : `${(downtimeMinutes / 60).toFixed(1)}h`}`,
-  })
 }
 
 // ============================================

@@ -70,13 +70,6 @@ export function successWithPagination<T>(
 }
 
 /**
- * 空成功响应（如 DELETE 操作）
- */
-export function successNoContent(): NextResponse {
-  return new NextResponse(null, { status: 204 })
-}
-
-/**
  * 创建成功响应（201）
  */
 export function created<T>(data: T): NextResponse<ApiSuccessResponse<T>> {
@@ -167,49 +160,6 @@ export function validationError(
  */
 export function badRequest(message = '请求参数错误'): NextResponse<ApiErrorResponse> {
   return error(message, 400, ErrorCode.INVALID_INPUT)
-}
-
-/**
- * 限流错误响应 (429)
- */
-export function rateLimitError(retryAfter?: number): NextResponse<ApiErrorResponse> {
-  const response = error(
-    '请求过于频繁，请稍后再试',
-    429,
-    ErrorCode.RATE_LIMIT_EXCEEDED,
-    retryAfter ? { retryAfter, retryable: true } : { retryable: true }
-  )
-
-  if (retryAfter) {
-    response.headers.set('Retry-After', String(retryAfter))
-  }
-
-  return response
-}
-
-/**
- * 提供商限流错误响应 (429)
- * 用于外部 API 提供商（如 AI 服务）返回的限流错误
- */
-export function providerRateLimitError(
-  retryAfter?: number,
-  providerName?: string
-): NextResponse<ApiErrorResponse> {
-  const message = providerName
-    ? `${providerName} 服务请求频率超限，请稍后再试`
-    : '服务请求频率超限，请稍后再试'
-
-  const response = error(message, 429, ErrorCode.PROVIDER_RATE_LIMIT, {
-    retryAfter,
-    provider: providerName,
-    retryable: true,
-  })
-
-  if (retryAfter) {
-    response.headers.set('Retry-After', String(retryAfter))
-  }
-
-  return response
 }
 
 /**

@@ -42,6 +42,13 @@ export interface ScoredTrader {
   source_trader_id: string
   /** Exchange/protocol snapshot time. Never substitute score computed_at. */
   source_as_of: string
+  /**
+   * The row's own data time (#1199): the oldest observation any published
+   * value of the row rests on. Equal to source_as_of for a row read off a
+   * native board; older for a derived board or a profile-attested metric.
+   * Written into score_factors.data_as_of, not a column of its own.
+   */
+  data_as_of?: string
   arena_score: number | null // NOW the v4 score (served + ranked); filled by the batch pass
   arena_score_v3: number | null // rollback: pre-v4 (ROI+PnL) score; also the serving-population gate
   arena_score_v4: number | null // = arena_score (labeled shadow, kept for continuity)
@@ -102,13 +109,38 @@ export const MIN_ACTIVE_ARENA_SCORE = 0.02
  * |max drawdown| < 2%: the drawdown is kept and shown, scored neutrally.
  * `small_capital: true` (#785) marks a scored row whose implied capital
  * PnL / (ROI/100) is below $1,000: its confidence is capped at 0.6.
+ * `data_as_of` (#1199) is the row's own data time as an ISO timestamp: the
+ * oldest observation its published values rest on (see ScoredTrader). The
+ * board watermark stays in source_as_of; this never replaces it.
  */
+/**
+ * The row's data time (#1199): the older of its own capture time and its board
+ * watermark, as an ISO timestamp (UTC, milliseconds).
+ *
+ * Undefined unless BOTH times parse: a capture time that is present but
+ * unreadable must not fall back to the newer board time, which would date the
+ * row fresher than its data. No time is better than a wrong one.
+ *
+ * Not a derived-board marker: toISOString() drops the microseconds a
+ * timestamptz carries, so a native row's data_as_of can sit a fraction of a
+ * millisecond before its source_as_of. Readers that need "is this row derived"
+ * need their own flag.
+ */
+export function rowDataAsOf(capturedAt: unknown, boardAsOf: unknown): string | undefined {
+  const parse = (value: unknown) => (typeof value === 'string' ? Date.parse(value) : Number.NaN)
+  const captured = parse(capturedAt)
+  const board = parse(boardAsOf)
+  if (!Number.isFinite(captured) || !Number.isFinite(board)) return undefined
+  return new Date(Math.min(captured, board)).toISOString()
+}
+
 export type RankScoreFactors = ArenaScoreV4Result['factors'] & {
   idle_window?: true
   mdd_contradiction?: true
   mdd_zero_unverified?: true
   roi_mdd_implausible?: true
   small_capital?: true
+  data_as_of?: string
 }
 
 /**
@@ -340,6 +372,7 @@ export async function scoreTraders(
       source: t.source,
       source_trader_id: t.source_trader_id,
       source_as_of: t.source_board_as_of,
+      data_as_of: rowDataAsOf(t.captured_at, t.source_board_as_of),
       arena_score: null as number | null, // v4 — filled by the batch pass below (SERVED + RANKED)
       arena_score_v3: finalScore, // rollback + serving-population gate (real ROI/PnL present)
       arena_score_v4: null as number | null, // = arena_score, filled below
@@ -505,6 +538,7 @@ export async function scoreTraders(
               : {}),
           ...(implausibleRoiDrawdownRows.has(t) ? { roi_mdd_implausible: true as const } : {}),
           ...(smallCapitalRows.has(t) ? { small_capital: true as const } : {}),
+          ...(t.data_as_of ? { data_as_of: t.data_as_of } : {}),
         }
       : null
     // Repopulate the 3 existing breakdown sub-scores from v4 factors so the
@@ -524,7 +558,10 @@ export async function scoreTraders(
   for (const t of idleRows) {
     t.arena_score = MIN_RANKED_ARENA_SCORE
     t.arena_score_v4 = MIN_RANKED_ARENA_SCORE
-    t.score_factors = { ...IDLE_WINDOW_SCORE_FACTORS }
+    t.score_factors = {
+      ...IDLE_WINDOW_SCORE_FACTORS,
+      ...(t.data_as_of ? { data_as_of: t.data_as_of } : {}),
+    }
     t.profitability_score = 0
     t.risk_control_score = 0
     t.execution_score = null

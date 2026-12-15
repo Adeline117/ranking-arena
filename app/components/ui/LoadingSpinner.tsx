@@ -1,4 +1,3 @@
-
 import { tokens } from '@/lib/design-tokens'
 import { t } from '@/lib/i18n'
 
@@ -29,12 +28,7 @@ const strokeWidthMap = {
  * 统一的加载指示器组件
  * 支持多种尺寸和自定义颜色
  */
-export function LoadingSpinner({ 
-  size = 'md', 
-  color,
-  className,
-  style,
-}: LoadingSpinnerProps) {
+export function LoadingSpinner({ size = 'md', color, className, style }: LoadingSpinnerProps) {
   const dimension = sizeMap[size]
   const strokeWidth = strokeWidthMap[size]
   const radius = (dimension - strokeWidth) / 2
@@ -88,118 +82,10 @@ export function LoadingSpinner({
 }
 
 /**
- * 全屏加载状态
- */
-export function FullPageSpinner({ message }: { message?: string }) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: 400,
-        gap: tokens.spacing[4],
-      }}
-    >
-      <LoadingSpinner size="xl" />
-      {message && (
-        <p style={{
-          color: tokens.colors.text.secondary,
-          fontSize: tokens.typography.fontSize.sm,
-        }}>
-          {message}
-        </p>
-      )}
-    </div>
-  )
-}
-
-/**
  * 按钮内置加载指示器
  */
 export function ButtonSpinner({ size = 'sm' }: { size?: 'xs' | 'sm' | 'md' }) {
   return <LoadingSpinner size={size} color="currentColor" />
-}
-
-/**
- * 骨架屏加载
- */
-export function SkeletonLoader({ 
-  width = '100%', 
-  height = 20,
-  borderRadius = 8,
-}: { 
-  width?: string | number
-  height?: string | number
-  borderRadius?: number
-}) {
-  return (
-    <div
-      style={{
-        width,
-        height,
-        borderRadius,
-        background: tokens.colors.bg.secondary,
-        position: 'relative' as const,
-        overflow: 'hidden',
-      }}
-      className="skeleton"
-    >
-    </div>
-  )
-}
-
-/**
- * 列表项骨架屏
- */
-export function ListItemSkeleton() {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        gap: tokens.spacing[3],
-        padding: tokens.spacing[4],
-        background: tokens.colors.bg.secondary,
-        borderRadius: tokens.radius.lg,
-        border: `1px solid ${tokens.colors.border.primary}`,
-      }}
-    >
-      <SkeletonLoader width={48} height={48} borderRadius={12} />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: tokens.spacing[2] }}>
-        <SkeletonLoader width="60%" height={16} />
-        <SkeletonLoader width="90%" height={14} />
-        <SkeletonLoader width="40%" height={12} />
-      </div>
-    </div>
-  )
-}
-
-/**
- * 卡片骨架屏
- */
-export function CardSkeleton() {
-  return (
-    <div
-      style={{
-        padding: tokens.spacing[4],
-        background: tokens.colors.bg.secondary,
-        borderRadius: tokens.radius.xl,
-        border: `1px solid ${tokens.colors.border.primary}`,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: tokens.spacing[3],
-      }}
-    >
-      <SkeletonLoader width="70%" height={20} />
-      <SkeletonLoader width="100%" height={60} />
-      <div style={{ display: 'flex', gap: tokens.spacing[2] }}>
-        <SkeletonLoader width={80} height={28} borderRadius={14} />
-        <SkeletonLoader width={80} height={28} borderRadius={14} />
-        <SkeletonLoader width={80} height={28} borderRadius={14} />
-      </div>
-    </div>
-  )
 }
 
 export default LoadingSpinner

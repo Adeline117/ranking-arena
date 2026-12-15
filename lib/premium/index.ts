@@ -204,9 +204,8 @@ class PremiumService {
    */
   checkFollowLimit(): FeatureCheckResult {
     const limits = getFeatureLimits(this.subscription.tier)
-    const remaining = limits.followLimit > 0 
-      ? limits.followLimit - this.subscription.usage.currentFollows 
-      : -1
+    const remaining =
+      limits.followLimit > 0 ? limits.followLimit - this.subscription.usage.currentFollows : -1
     const isLimitReached = limits.followLimit > 0 && remaining <= 0
 
     return {
@@ -239,9 +238,7 @@ class PremiumService {
    */
   getAvailableFeatures(): PremiumFeatureId[] {
     const normalizedTier = normalizeSubscriptionTier(this.subscription.tier)
-    return PREMIUM_FEATURES
-      .filter(f => f.tier.includes(normalizedTier))
-      .map(f => f.id)
+    return PREMIUM_FEATURES.filter((f) => f.tier.includes(normalizedTier)).map((f) => f.id)
   }
 
   /**
@@ -249,7 +246,7 @@ class PremiumService {
    */
   getUpgradeSuggestion(): { targetTier: SubscriptionTier; message: string } | null {
     const normalizedTier = normalizeSubscriptionTier(this.subscription.tier)
-    const currentIndex = SUBSCRIPTION_PLANS.findIndex(p => p.id === normalizedTier)
+    const currentIndex = SUBSCRIPTION_PLANS.findIndex((p) => p.id === normalizedTier)
     if (currentIndex === -1 || currentIndex >= SUBSCRIPTION_PLANS.length - 1) {
       return null
     }
@@ -288,12 +285,6 @@ class PremiumService {
 }
 
 // ============================================
-// 全局实例
-// ============================================
-
-export const premiumService = new PremiumService()
-
-// ============================================
 // 便捷函数
 // ============================================
 
@@ -315,14 +306,7 @@ export function isPro(tier: SubscriptionTier): boolean {
  * 获取订阅计划详情
  */
 export function getPlan(tier: SubscriptionTier) {
-  return SUBSCRIPTION_PLANS.find(p => p.id === tier)
-}
-
-/**
- * 获取功能详情
- */
-export function getFeature(featureId: PremiumFeatureId) {
-  return PREMIUM_FEATURES.find(f => f.id === featureId)
+  return SUBSCRIPTION_PLANS.find((p) => p.id === tier)
 }
 
 // ============================================

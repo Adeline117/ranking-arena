@@ -98,46 +98,6 @@ export function formatDailyTopMovers(movers: TopMover[], date: Date = new Date()
   return { text, ogImageUrl }
 }
 
-/**
- * Generate a weekly recap tweet.
- */
-export function formatWeeklyRecap(stats: {
-  topTrader: TopMover | null
-  totalTraders: number
-  profitablePct: number
-}): TweetContent {
-  const { topTrader, totalTraders, profitablePct } = stats
-
-  const topLine = topTrader
-    ? `Top performer: ${formatTraderName(topTrader)} (${exchangeName(topTrader.source)}) — ${formatRoi(topTrader.roi)} ROI`
-    : 'No top performer data this week'
-
-  const text = [
-    `Arena Weekly Recap`,
-    '',
-    topLine,
-    `${profitablePct.toFixed(0)}% of ${totalTraders.toLocaleString()} tracked traders were profitable`,
-    '',
-    `Full rankings: ${BASE_URL}/rankings`,
-  ].join('\n')
-
-  return { text }
-}
-
-/**
- * Generate OG image URL for a specific exchange.
- */
-export function getExchangeOgUrl(exchange: string): string {
-  return `${BASE_URL}/api/og/exchange?exchange=${encodeURIComponent(exchange)}`
-}
-
-/**
- * Generate OG image URL for daily top movers.
- */
-export function getDailyTopOgUrl(date: Date = new Date()): string {
-  return `${BASE_URL}/api/og/daily-top?date=${date.toISOString().split('T')[0]}`
-}
-
 // ---------------------------------------------------------------------------
 // Twitter API v2 Client
 // ---------------------------------------------------------------------------
