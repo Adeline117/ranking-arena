@@ -11,6 +11,7 @@ import { getIngestPool, probeDatabasePostmasterStart } from '@/lib/ingest/db'
 import { alert } from '@/lib/ingest/alerting'
 import { alertScoringSilence, alertUncoveredRegions } from '../region-coverage'
 import { reportHostDisk } from '../host-disk'
+import { sweepChromeCodeSignClones } from '../chrome-clone-sweep'
 import { checkPostmasterRestartOnce } from '../database-liveness'
 import {
   DEEP_CRAWL_PROGRESS_KEYS,
@@ -38,6 +39,10 @@ export async function processFreshness(_job: Job): Promise<{
   // Before the DB query: region coverage must not depend on it.
   const uncoveredRegions = await alertUncoveredRegions(redis)
   await alertScoringSilence(redis)
+  // Orphaned Chrome code-signing clones (#1201): removed before the free
+  // space is read, so the figure and its pages reflect the cleaned host.
+  // Never throws.
+  await sweepChromeCodeSignClones()
   // Host free space (#725): pages under 15 GiB / 10 GiB; does not need the DB.
   const hostDisk = await reportHostDisk(redis)
   // Database restart backstop (#725); the scoring worker probes every minute.
