@@ -5302,6 +5302,9 @@ const ja = {
   provenanceTrackedTip:
     'これらの数値は取引所の公開ランキングページから取得したもので、トレーダー本人のアカウントでは検証されていません。',
   traderDataSourceBoard: '{exchange}（{type}）公開ランキング',
+  traderDataSourceDerived: '{exchange}（{type}）トレーダー個人ページの集計',
+  traderDataSourceDerivedTip:
+    '取引所にはこの期間のランキングがありません。数値は各トレーダーの取引所個人ページのデータを集計したもので、ランキングより古い場合があります。',
   traderDataSourceTime: '取引所データの時刻',
   traderDataSourceTimeUnknown: 'データ時刻不明',
   traderDataSourceOriginal: '{exchange} で元のページを見る',

@@ -4,6 +4,8 @@ import TraderDataSourceLine, { traderOriginalPageUrl } from '../TraderDataSource
 const dictionary: Record<string, string> = {
   provenanceSource: 'Source',
   traderDataSourceBoard: '{exchange} public leaderboard ({type})',
+  traderDataSourceDerived: '{exchange} ({type}) trader profile pages',
+  traderDataSourceDerivedTip: 'No leaderboard for this period; assembled from profile pages.',
   traderDataSourceTime: 'exchange data as of',
   traderDataSourceTimeUnknown: 'data time unknown',
   traderDataSourceOriginal: 'View on {exchange}',
@@ -116,5 +118,35 @@ describe('traderOriginalPageUrl', () => {
 
   it('uses the handle where the exchange addresses traders by handle', () => {
     expect(traderOriginalPageUrl('etoro', '4321', 'alice')).toContain('/people/alice/')
+  })
+})
+
+describe('TraderDataSourceLine for a period the exchange has no leaderboard for (#1264)', () => {
+  beforeEach(() => {
+    loaded = true
+  })
+
+  const asOf = new Date(Date.now() - 3 * 3_600_000).toISOString()
+
+  it('says the figures come from profile pages instead of naming a leaderboard', () => {
+    render(<TraderDataSourceLine source="okx_futures" traderKey="K1" asOf={asOf} derivedPeriod />)
+
+    const line = screen.getByTestId('trader-data-source')
+    expect(line).toHaveTextContent('Source: OKX (Futures) trader profile pages')
+    expect(line).not.toHaveTextContent('public leaderboard')
+    expect(line.querySelector('[data-derived-period]')).toHaveAttribute(
+      'title',
+      'No leaderboard for this period; assembled from profile pages.'
+    )
+    // The data time and the rest of the line are unchanged.
+    expect(line.querySelector('time')).toHaveAttribute('dateTime', asOf)
+  })
+
+  it('keeps the leaderboard wording for a native period', () => {
+    render(<TraderDataSourceLine source="okx_futures" traderKey="K1" asOf={asOf} />)
+
+    const line = screen.getByTestId('trader-data-source')
+    expect(line).toHaveTextContent('OKX public leaderboard (Futures)')
+    expect(line.querySelector('[data-derived-period]')).toBeNull()
   })
 })

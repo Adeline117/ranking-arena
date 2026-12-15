@@ -60,6 +60,7 @@ export default function TraderDataSourceLine({
   handle,
   asOf,
   sourceAliases,
+  derivedPeriod = false,
 }: {
   source: string | null | undefined
   /**
@@ -70,6 +71,12 @@ export default function TraderDataSourceLine({
   traderKey: string | null | undefined
   handle?: string | null
   asOf: string | null | undefined
+  /**
+   * The exchange has no leaderboard for the period shown; its figures are
+   * assembled from each trader's own profile page (#1264). Decided by the
+   * caller from the source capabilities, never from the source name.
+   */
+  derivedPeriod?: boolean
 }) {
   const { t, language } = useLanguage()
   if (!source) return null
@@ -82,7 +89,11 @@ export default function TraderDataSourceLine({
   const name = exchangeDisplayName(source) ?? source
   const boardType = boardTypeOf(source)
   const typeKey = boardType ? TYPE_KEY[boardType] : null
-  const board = boardTemplate
+  const derivedTemplate = t('traderDataSourceDerived')
+  // Same guard as above for the derived wording; fall back to saying nothing
+  // about a leaderboard rather than claiming one that does not exist.
+  const useDerived = derivedPeriod && derivedTemplate !== 'traderDataSourceDerived'
+  const board = (useDerived ? derivedTemplate : boardTemplate)
     .replace('{exchange}', name)
     .replace('{type}', typeKey ? t(typeKey) : '')
     // A source with no known board type leaves empty brackets behind.
@@ -105,7 +116,18 @@ export default function TraderDataSourceLine({
         lineHeight: 1.6,
       }}
     >
-      {t('provenanceSource')}: {board}
+      {t('provenanceSource')}:{' '}
+      {useDerived ? (
+        <span
+          data-derived-period
+          title={t('traderDataSourceDerivedTip')}
+          style={{ cursor: 'help', textDecoration: 'underline dotted' }}
+        >
+          {board}
+        </span>
+      ) : (
+        board
+      )}
       {' · '}
       {dataTime.iso ? (
         <>
