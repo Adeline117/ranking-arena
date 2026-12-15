@@ -2184,6 +2184,11 @@ const ja = {
   confirmKickMember: '@{handle}を追放してもよろしいですか？',
   kicked: '追放しました',
   kick: '追放',
+  ban: 'BAN',
+  banMember: 'メンバーをBAN',
+  confirmBanMember:
+    '@{handle}はグループから削除され、BANが解除されるまで再参加できません。BANしますか？',
+  memberBanned: 'メンバーをBANしました',
   pageOf: '{current}/{total}ページ',
   searchPostsCommentsAuthors: '投稿、コメント、投稿者を検索...',
   deletedByAdmin: '管理者により削除',

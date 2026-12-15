@@ -2367,6 +2367,11 @@ const en = {
   confirmKickMember: 'Are you sure you want to kick @{handle}?',
   kicked: 'Kicked',
   kick: 'Kick',
+  ban: 'Ban',
+  banMember: 'Ban Member',
+  confirmBanMember:
+    '@{handle} will be removed from the group and cannot rejoin until unbanned. Ban this member?',
+  memberBanned: 'Member banned',
   pageOf: 'Page {current} of {total}',
   searchPostsCommentsAuthors: 'Search posts, comments, or authors...',
   deletedByAdmin: 'Deleted by admin',

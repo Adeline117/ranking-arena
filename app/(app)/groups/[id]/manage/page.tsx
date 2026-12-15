@@ -1240,6 +1240,45 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
     }
   }
 
+  // Ban = remove the member and keep them from rejoining until unbanned.
+  // Authorization, removal and the audit entry are one server-side RPC.
+  const handleBan = async (targetUserId: string, handle: string) => {
+    const requestScope = manageOwnerScope
+    const requestToken = accessToken
+    const requestGroupId = requestScope.groupId
+    const requestIsCurrent = () => isManageScopeCurrent(requestScope)
+    if (!requestToken || !requestGroupId || !canManage || !requestIsCurrent()) return
+    const confirmed = await showDangerConfirm(
+      t('banMember'),
+      t('confirmBanMember').replace('{handle}', handle)
+    )
+    if (!confirmed || !requestIsCurrent()) return
+    try {
+      const res = await fetch(`/api/groups/${requestGroupId}/members/${targetUserId}/ban`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${requestToken}`,
+          'Content-Type': 'application/json',
+          ...getCsrfHeaders(),
+        },
+        body: JSON.stringify({}),
+      })
+      if (!requestIsCurrent()) return
+      if (res.ok) {
+        setMembers((prev) => prev.filter((m) => m.user_id !== targetUserId))
+        showToast(t('memberBanned'), 'success')
+      } else {
+        const data = res.headers.get('content-type')?.includes('application/json')
+          ? await res.json().catch(() => null)
+          : null
+        if (!requestIsCurrent()) return
+        showToast(data?.error || t('operationFailed'), 'error')
+      }
+    } catch {
+      if (requestIsCurrent()) showToast(t('networkError'), 'error')
+    }
+  }
+
   const handleCancelEdit = () => {
     setEditMode(false)
     if (group) {
@@ -1533,6 +1572,7 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
             onUnmute={handleUnmute}
             onSetRole={handleSetRole}
             onKick={handleKick}
+            onBan={handleBan}
             onNotifyOpen={() => setShowNotifyModal(true)}
             setMembers={setMembers}
             showToast={showToast}

@@ -2279,6 +2279,11 @@ const ko = {
   confirmKickMember: '@{handle}님을 강퇴하시겠습니까?',
   kicked: '강퇴됨',
   kick: '강퇴',
+  ban: '차단',
+  banMember: '회원 차단',
+  confirmBanMember:
+    '@{handle}님은 그룹에서 내보내지며 차단이 해제될 때까지 다시 가입할 수 없습니다. 차단하시겠습니까?',
+  memberBanned: '회원을 차단했습니다',
   pageOf: '{current} / {total} 페이지',
   searchPostsCommentsAuthors: '게시글, 댓글 또는 작성자 검색...',
   deletedByAdmin: '관리자에 의해 삭제됨',
