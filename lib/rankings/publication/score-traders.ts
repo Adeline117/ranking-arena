@@ -115,14 +115,23 @@ export const MIN_ACTIVE_ARENA_SCORE = 0.02
  */
 /**
  * The row's data time (#1199): the older of its own capture time and its board
- * watermark, as an ISO timestamp. Undefined when neither parses, so a row never
- * carries a time it cannot stand behind.
+ * watermark, as an ISO timestamp (UTC, milliseconds).
+ *
+ * Undefined unless BOTH times parse: a capture time that is present but
+ * unreadable must not fall back to the newer board time, which would date the
+ * row fresher than its data. No time is better than a wrong one.
+ *
+ * Not a derived-board marker: toISOString() drops the microseconds a
+ * timestamptz carries, so a native row's data_as_of can sit a fraction of a
+ * millisecond before its source_as_of. Readers that need "is this row derived"
+ * need their own flag.
  */
 export function rowDataAsOf(capturedAt: unknown, boardAsOf: unknown): string | undefined {
-  const times = [capturedAt, boardAsOf]
-    .map((value) => (typeof value === 'string' ? Date.parse(value) : Number.NaN))
-    .filter((ms) => Number.isFinite(ms))
-  return times.length === 0 ? undefined : new Date(Math.min(...times)).toISOString()
+  const parse = (value: unknown) => (typeof value === 'string' ? Date.parse(value) : Number.NaN)
+  const captured = parse(capturedAt)
+  const board = parse(boardAsOf)
+  if (!Number.isFinite(captured) || !Number.isFinite(board)) return undefined
+  return new Date(Math.min(captured, board)).toISOString()
 }
 
 export type RankScoreFactors = ArenaScoreV4Result['factors'] & {

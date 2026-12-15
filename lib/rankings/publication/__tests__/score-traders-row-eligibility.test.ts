@@ -92,8 +92,11 @@ describe('row data time (#1199)', () => {
     expect(rowDataAsOf(PROFILE, BOARD)).toBe(PROFILE)
     expect(rowDataAsOf(BOARD, PROFILE)).toBe(PROFILE)
     expect(rowDataAsOf(BOARD, BOARD)).toBe(BOARD)
-    // One side unreadable: the readable one. Neither: no time at all.
-    expect(rowDataAsOf('not a time', BOARD)).toBe(BOARD)
+    // Either side unreadable: no time at all. Falling back to the readable
+    // side could date the row fresher than its data (review of #1221).
+    expect(rowDataAsOf('not a time', BOARD)).toBeUndefined()
+    expect(rowDataAsOf(PROFILE, 'not a time')).toBeUndefined()
+    expect(rowDataAsOf(undefined, BOARD)).toBeUndefined()
     expect(rowDataAsOf(undefined, null)).toBeUndefined()
   })
 
