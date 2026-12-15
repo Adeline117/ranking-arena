@@ -34,6 +34,7 @@ import { useViewerSlotState } from '@/lib/groups/use-viewer-slot-state'
 
 import MemberList from './components/MemberList'
 import JoinRequestsPanel from './components/JoinRequestsPanel'
+import BannedMembersPanel from './components/BannedMembersPanel'
 import ContentManagement from './components/ContentManagement'
 import GroupSettings from './components/GroupSettings'
 import { MuteModal, NotifyModal } from './components/ManageModals'
@@ -1240,6 +1241,48 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
     }
   }
 
+  const [bansReloadKey, setBansReloadKey] = useState(0)
+
+  // Ban = remove the member and keep them from rejoining until unbanned.
+  // Authorization, removal and the audit entry are one server-side RPC.
+  const handleBan = async (targetUserId: string, handle: string) => {
+    const requestScope = manageOwnerScope
+    const requestToken = accessToken
+    const requestGroupId = requestScope.groupId
+    const requestIsCurrent = () => isManageScopeCurrent(requestScope)
+    if (!requestToken || !requestGroupId || !canManage || !requestIsCurrent()) return
+    const confirmed = await showDangerConfirm(
+      t('banMember'),
+      t('confirmBanMember').replace('{handle}', handle)
+    )
+    if (!confirmed || !requestIsCurrent()) return
+    try {
+      const res = await fetch(`/api/groups/${requestGroupId}/members/${targetUserId}/ban`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${requestToken}`,
+          'Content-Type': 'application/json',
+          ...getCsrfHeaders(),
+        },
+        body: JSON.stringify({}),
+      })
+      if (!requestIsCurrent()) return
+      if (res.ok) {
+        setMembers((prev) => prev.filter((m) => m.user_id !== targetUserId))
+        showToast(t('memberBanned'), 'success')
+        setBansReloadKey((key) => key + 1)
+      } else {
+        const data = res.headers.get('content-type')?.includes('application/json')
+          ? await res.json().catch(() => null)
+          : null
+        if (!requestIsCurrent()) return
+        showToast(data?.error || t('operationFailed'), 'error')
+      }
+    } catch {
+      if (requestIsCurrent()) showToast(t('networkError'), 'error')
+    }
+  }
+
   const handleCancelEdit = () => {
     setEditMode(false)
     if (group) {
@@ -1509,6 +1552,18 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
           />
         )}
         {activeTab === 'members' && (
+          <BannedMembersPanel
+            groupId={groupId}
+            canManage={canManage}
+            accessToken={accessToken}
+            userId={userId}
+            language={getLocaleFromLanguage(language)}
+            reloadKey={bansReloadKey}
+            showToast={showToast}
+            t={t}
+          />
+        )}
+        {activeTab === 'members' && (
           <MemberList
             members={members}
             groupId={groupId}
@@ -1533,6 +1588,7 @@ export default function GroupManagePage({ params }: { params: Promise<{ id: stri
             onUnmute={handleUnmute}
             onSetRole={handleSetRole}
             onKick={handleKick}
+            onBan={handleBan}
             onNotifyOpen={() => setShowNotifyModal(true)}
             setMembers={setMembers}
             showToast={showToast}

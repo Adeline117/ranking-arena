@@ -1,11 +1,14 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { Box, Text } from '../base'
 import ProGate from '../ui/ProGate'
 import { useLanguage } from '../Providers/LanguageProvider'
-import { SOURCES_WITH_DATA, EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
+import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
+import { useVisibleLeaderboardSources } from '@/lib/hooks/useVisibleLeaderboardSources'
+import type { LeaderboardTimeRange } from '@/lib/data/visible-leaderboard-sources'
+import { advancedFilterExchangeOptions } from '../home/exchange-partners'
 
 // Sub-components
 import { FilterChipGroup, GradeChipGroup } from './FilterChipGroup'
@@ -47,17 +50,16 @@ interface AdvancedFilterProps {
   onLoadFilter: (filter: SavedFilter) => void
   onDeleteFilter: (filterId: string) => Promise<void>
   isPro: boolean
+  /** The page's timeframe: the exchange options are the sources published for it. */
+  timeRange?: LeaderboardTimeRange
 }
 
 // ── Derived constants ──────────────────────────────────────────────────────
 
-const EXCHANGES: { value: string; label: string }[] = (() => {
-  const unique = [...new Set(SOURCES_WITH_DATA)]
-  return unique.map((src) => ({
-    value: src,
-    label: EXCHANGE_CONFIG[src]?.name || src,
-  }))
-})()
+/** Name for a filter value whose source is not published right now. */
+function exchangeFallbackLabel(value: string): string {
+  return (EXCHANGE_CONFIG as Record<string, { name?: string } | undefined>)[value]?.name || value
+}
 
 const CATEGORY_KEYS = [
   { value: 'futures', labelKey: 'categoryFutures' as const },
@@ -74,8 +76,24 @@ export default function AdvancedFilter({
   onLoadFilter,
   onDeleteFilter,
   isPro,
+  timeRange = '90D',
 }: AdvancedFilterProps) {
   const { t } = useLanguage()
+  // R-06 (#1252): the same source list as the home source strip, not a
+  // hand-kept constant. A hard-coded list offered sources that are not
+  // published (an empty board when picked) and missed newly published ones.
+  const { data: visibleSources } = useVisibleLeaderboardSources(timeRange)
+  const selectedExchanges = currentFilter.exchange
+  const exchangeOptions = useMemo(
+    () =>
+      advancedFilterExchangeOptions(
+        visibleSources ?? [],
+        selectedExchanges ?? [],
+        t,
+        exchangeFallbackLabel
+      ),
+    [visibleSources, selectedExchanges, t]
+  )
   const [isExpanded, setIsExpanded] = useState(true)
 
   const updateFilter = useCallback(
@@ -211,7 +229,7 @@ export default function AdvancedFilter({
           {/* Exchange */}
           <FilterChipGroup
             label={t('exchange')}
-            items={EXCHANGES}
+            items={exchangeOptions}
             selected={currentFilter.exchange}
             onToggle={(v) => toggleArrayItem('exchange', v)}
             compact
