@@ -2291,7 +2291,7 @@ const en = {
     'Quality blends five performance dimensions. Confidence scales the score down when there is not enough data to trust it. The result maps to a percentile — roughly the percentage of traders you beat.',
   scoreV4QualityTitle: 'Quality — Five Dimensions',
   scoreV4QualityDesc:
-    'Quality is split evenly between earnings (PnL + ROI = 50%) and skill (Drawdown + Sharpe + Consistency = 50%). Only the dimensions a trader has data for are included, then re-normalized.',
+    'Quality is split evenly between earnings (PnL + ROI = 50%) and skill (Drawdown + Sharpe + Consistency = 50%). A missing drawdown or consistency counts as zero; a missing Sharpe ratio is left out and the other weights are rescaled.',
   scoreV4DimHeader: 'Dimension',
   scoreV4WeightHeader: 'Weight',
   scoreV4DimPnl: 'PnL — absolute profit, USD (log scale)',
@@ -2304,7 +2304,7 @@ const en = {
     'Confidence scales with sample size — trades / (trades + 50), so 50 trades ≈ 0.5 — and with how many risk metrics are actually available. A thin track record is structurally capped and never reaches the top.',
   scoreV4DisplayTitle: 'The Displayed Score',
   scoreV4DisplayDesc:
-    'The composite (Quality × Confidence) is turned into a percentile: your score is approximately the percentage of traders you beat. It is blended 70/30 with the relative composite so the very best traders do not all pile up against 100.',
+    'The composite (Quality × Confidence) is turned into a percentile: your score is roughly the percentage of traders you beat. It is blended 40/60 with the relative composite, so the very best traders do not all pile up against 100.',
   scoreV4AntiGamingTitle: 'Why It Resists Gaming',
   scoreV4AntiGaming:
     'ROI is compressed — a 300% and a 10,000% return land close together\nPnL rewards real money — small accounts score near zero\nConfidence caps thin track records — a handful of trades cannot buy a top rank',
@@ -3875,9 +3875,10 @@ const en = {
   methodologyKeyPoint1: 'Arena Score (0–100) measures risk-adjusted performance, not raw ROI.',
   methodologyKeyPoint2:
     'We aggregate public data from live CEX, DEX, and on-chain leaderboards. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
-  methodologyKeyPoint3: 'Long-term consistency dominates: 90D is weighted 70%, 30D 25%, and 7D 5%.',
+  methodologyKeyPoint3:
+    'Each leaderboard ranks one time window — 7D, 30D or 90D — and scores are never mixed across windows.',
   methodologyKeyPoint4:
-    'Tanh normalization, outlier checks, and server-side computation guard against gaming.',
+    'Percentile scoring, outlier checks, and server-side computation guard against gaming.',
   methodologySec1Title: 'Data Sources',
   methodologySec1Intro:
     'Arena aggregates publicly available trading data from the exchange leaderboards currently represented in the rankings, including:',
@@ -3908,7 +3909,7 @@ const en = {
   methodologySec3Title: 'Arena Score Algorithm (0-100)',
   methodologySec4Title: 'Time Windows & Composite Score',
   methodologySec4Intro:
-    'Rankings are computed across three time windows. The overall composite score heavily weights long-term consistency:',
+    'Each leaderboard and each trader profile shows one time window at a time (7D, 30D or 90D); scores are not mixed across windows. A composite of the three windows, weighted as below, is offered only through the public API (window=composite):',
   methodologySec4Outro:
     'This weighting rewards traders who maintain strong, consistent performance over months rather than those with short-term spikes.',
   methodologySec5Title: 'Cross-Exchange Normalization',
@@ -3916,10 +3917,10 @@ const en = {
   methodologySec5List:
     "Some report the trader's own PnL, others report followers' copy-trading PnL\nROI may be expressed as a ratio (0.25) or percentage (25%)\nSome exchanges include unrealized PnL, others only realized",
   methodologySec5Outro:
-    'Arena normalizes all values to a consistent format (ROI as percentage, PnL in USD) during data ingestion. Scores from each exchange are also weighted by its data quality and reporting standards.',
+    'Arena normalizes all values to a consistent format (ROI as percentage, PnL in USD) during data ingestion.',
   methodologySec6Title: 'Anti-Gaming Measures',
   methodologySec6List:
-    'Tanh normalization: Caps extreme ROI values — 10,000% ROI scores only marginally higher than 1,000%\nOutlier detection: Statistical checks flag abnormal jumps in ROI or PnL between snapshots\nMinimum requirements: Traders must meet minimum trade count and data availability thresholds\nServer-side computation: Scores are computed on our servers and cannot be self-reported\nData freshness filter: Only data within the freshness threshold contributes to rankings',
+    'Percentile scoring: ROI counts by its rank among traders, so a 10,000% ROI scores barely higher than 1,000%\nOutlier checks: rows with implausible values (ROI at the ±10,000% cap, PnL outside the plausible range, a large ROI with no PnL, or a large ROI and PnL of opposite signs) are flagged\nMinimum data: a trader needs both ROI and PnL for the period to be scored; fewer than 10 trades lowers the score\nServer-side computation: Scores are computed on our servers and cannot be self-reported\nData freshness filter: Only data within the freshness threshold contributes to rankings',
   methodologySec7Title: 'Data Limitations',
   methodologySec7Intro: 'We believe in transparency about what our data can and cannot tell you:',
   methodologySec7List:
