@@ -4,7 +4,7 @@ import CrossExchangePercentileBadge from '../CrossExchangePercentileBadge'
 let mockHeroStats:
   | {
       traderCount: number
-      exchangeCount: number
+      sourceBoardCount?: number
       isDefault?: boolean
       traderCountByRankBoard?: Record<string, number> | null
     }
@@ -22,7 +22,7 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
 
 describe('CrossExchangePercentileBadge denominator authority', () => {
   it('renders nothing when hero stats are the default/fallback payload', () => {
-    mockHeroStats = { traderCount: 9600, exchangeCount: 28, isDefault: true }
+    mockHeroStats = { traderCount: 9600, sourceBoardCount: 28, isDefault: true }
     const { container } = render(<CrossExchangePercentileBadge rank={10} />)
     expect(container).toBeEmptyDOMElement()
   })
@@ -34,7 +34,7 @@ describe('CrossExchangePercentileBadge denominator authority', () => {
   })
 
   it('renders the percentile for a real (non-default) count', () => {
-    mockHeroStats = { traderCount: 1000, exchangeCount: 20, isDefault: false }
+    mockHeroStats = { traderCount: 1000, sourceBoardCount: 20, isDefault: false }
     render(<CrossExchangePercentileBadge rank={10} />)
     expect(screen.getByRole('img')).toBeInTheDocument()
   })
@@ -53,7 +53,7 @@ describe('CrossExchangePercentileBadge counts only traders with performance', ()
 
   it('shows nothing for an idle-window row: its rank is outside the population', () => {
     // 4,000 traders with performance, 5,000 idle rows ranked 4,001..9,000.
-    mockHeroStats = { traderCount: 4000, exchangeCount: 20, isDefault: false }
+    mockHeroStats = { traderCount: 4000, sourceBoardCount: 20, isDefault: false }
     for (const idleRank of [4001, 6000, 9000]) {
       const { container, unmount } = render(<CrossExchangePercentileBadge rank={idleRank} />)
       expect(container).toBeEmptyDOMElement()
@@ -64,7 +64,7 @@ describe('CrossExchangePercentileBadge counts only traders with performance', ()
   it('does not flatter a low-ranked trader by dividing by idle rows', () => {
     // Rank 3,000 of 4,000 with performance is the bottom half: no badge.
     // Over all 9,000 served rows it would have read "top 33%".
-    mockHeroStats = { traderCount: 4000, exchangeCount: 20, isDefault: false }
+    mockHeroStats = { traderCount: 4000, sourceBoardCount: 20, isDefault: false }
     const { container, unmount } = render(<CrossExchangePercentileBadge rank={3000} />)
     expect(container).toBeEmptyDOMElement()
     unmount()
@@ -76,7 +76,7 @@ describe('CrossExchangePercentileBadge counts only traders with performance', ()
 
   it('is unchanged under the old rule, where no row is idle and the count is every served row', () => {
     // Same rank, same count as before the change: same badge or same absence.
-    mockHeroStats = { traderCount: 4000, exchangeCount: 20, isDefault: false }
+    mockHeroStats = { traderCount: 4000, sourceBoardCount: 20, isDefault: false }
     const shown = (rank: number) => {
       const { container, unmount } = render(<CrossExchangePercentileBadge rank={rank} />)
       const visible = container.firstChild !== null
@@ -100,7 +100,7 @@ describe('CrossExchangePercentileBadge for a rank-board rank (#728)', () => {
     // 10,000 traders on both boards, 1,000 on the USDx board.
     mockHeroStats = {
       traderCount: 10000,
-      exchangeCount: 20,
+      sourceBoardCount: 20,
       traderCountByRankBoard: { usd: 9000, usdx: 1000 },
     }
     render(<CrossExchangePercentileBadge rank={100} rankBoard="usdx" />)
@@ -113,7 +113,7 @@ describe('CrossExchangePercentileBadge for a rank-board rank (#728)', () => {
     // USDx rank 600 of 1,000 is not top half; over 10,000 it would read "top 6%".
     mockHeroStats = {
       traderCount: 10000,
-      exchangeCount: 20,
+      sourceBoardCount: 20,
       traderCountByRankBoard: { usd: 9000, usdx: 1000 },
     }
     const { container } = render(<CrossExchangePercentileBadge rank={600} rankBoard="usdx" />)
@@ -122,7 +122,7 @@ describe('CrossExchangePercentileBadge for a rank-board rank (#728)', () => {
 
   it('shows nothing without a board count (RPC missing or failed)', () => {
     for (const traderCountByRankBoard of [null, undefined, { usd: 9000 }]) {
-      mockHeroStats = { traderCount: 10000, exchangeCount: 20, traderCountByRankBoard }
+      mockHeroStats = { traderCount: 10000, sourceBoardCount: 20, traderCountByRankBoard }
       const { container, unmount } = render(
         <CrossExchangePercentileBadge rank={10} rankBoard="usdx" />
       )
@@ -132,7 +132,7 @@ describe('CrossExchangePercentileBadge for a rank-board rank (#728)', () => {
   })
 
   it('keeps the plain request and the overall label for a season-global rank', () => {
-    mockHeroStats = { traderCount: 1000, exchangeCount: 20 }
+    mockHeroStats = { traderCount: 1000, sourceBoardCount: 20 }
     render(<CrossExchangePercentileBadge rank={10} rankBoard={null} />)
     expect(mockQueryKey).toEqual(['hero-stats'])
     expect(screen.getByText('topPercentOverall')).toBeInTheDocument()

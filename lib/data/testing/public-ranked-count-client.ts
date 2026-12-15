@@ -1,6 +1,7 @@
 /**
- * Test double for the two reads countPublicRankedTradersBySource makes: the
- * served-source RPC and exact head counts over the public ranked view.
+ * Test double for the reads countPublicRankedTradersBySource makes: the sealed
+ * per-source counts RPC, the served-source RPC and exact head counts over the
+ * public ranked view.
  */
 
 export interface FakePublicRankedCounts {
@@ -18,6 +19,11 @@ export interface FakePublicRankedCounts {
   recordedAtByCall?: string[]
   /** Sources whose count request fails; 'total' fails the season count. */
   failCountFor?: string[]
+  /**
+   * Rows arena_published_source_rank_counts returns. Absent: the reader is
+   * not installed (an error), so the view is counted.
+   */
+  sealedRows?: Array<Record<string, unknown>>
 }
 
 export function fakePublicRankedCountClient(state: FakePublicRankedCounts) {
@@ -64,6 +70,11 @@ export function fakePublicRankedCountClient(state: FakePublicRankedCounts) {
   const rpcCalls: Array<[string, unknown]> = []
   const rpc = async (name: string, args: unknown) => {
     rpcCalls.push([name, args])
+    if (name === 'arena_published_source_rank_counts') {
+      return state.sealedRows
+        ? { data: state.sealedRows, error: null }
+        : { data: null, error: { message: 'function not found' } }
+    }
     if (name !== 'arena_visible_sources') throw new Error(`Unexpected rpc ${name}`)
     return state.rpcError
       ? { data: null, error: { message: 'rpc failed' } }
@@ -72,7 +83,9 @@ export function fakePublicRankedCountClient(state: FakePublicRankedCounts) {
             filter_source: source,
             trader_count: 0,
             cache_updated_at:
-              state.recordedAtByCall?.[rpcCalls.length - 1] ?? '2026-11-27T00:00:00Z',
+              state.recordedAtByCall?.[
+                rpcCalls.filter(([called]) => called === 'arena_visible_sources').length - 1
+              ] ?? '2026-11-27T00:00:00Z',
           })),
           error: null,
         }
