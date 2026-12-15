@@ -112,6 +112,24 @@ describe('/share/rank/[trader_key] public rank authority', () => {
     expect(JSON.stringify(metadata)).not.toContain('total=')
   })
 
+  it('reads the site-wide 90D period when the link names no window (R-13)', async () => {
+    const query = publicRankedQuery({ data: publicRankedRow({ season_id: '90D' }), error: null })
+    mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => query) })
+    mockResolveTrader.mockResolvedValueOnce({
+      platform: 'bybit',
+      traderKey: 'share-rank-authority-id',
+      handle: 'Verified Trader',
+      avatarUrl: null,
+    })
+
+    await generateMetadata({
+      params: Promise.resolve({ trader_key: 'share-rank-authority' }),
+      searchParams: Promise.resolve({ platform: 'bybit' }),
+    })
+
+    expect(query.eq).toHaveBeenCalledWith('season_id', '90D')
+  })
+
   it('says an idle account had no trading and passes no rank, return or score to the image', async () => {
     const query = publicRankedQuery({
       data: publicRankedRow({ idle_window: true, arena_score: 0.01, roi: 0, pnl: 0 }),
