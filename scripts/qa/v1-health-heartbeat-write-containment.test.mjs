@@ -147,5 +147,8 @@ test('documentation distinguishes the GET history hold from the POST write hold'
   assert.match(docs, /`V1_CRON_EXECUTION_PUBLISHED=false`/)
   assert.match(docs, /GET.*数据库.*前结束/s)
   assert.match(docs, /POST.*body\s*解析或数据库写入前结束/s)
-  assert.match(docs, /heartbeat_history.*availability.*false/s)
+  // The admin panel that carried the heartbeat-history hold was deleted by
+  // D-06 (#1224); the doc must record that instead of describing it as live.
+  assert.match(docs, /enrichment-completeness[^\n]*\n?[^\n]*D-06/)
+  assert.doesNotMatch(docs, /heartbeats:\s*\[\]/)
 })
