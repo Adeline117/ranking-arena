@@ -1142,6 +1142,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # Byte-identical output (PG17 proof, plan asserted with ANALYZE); its
 # preflight pins the 20261214024656 body (3194ff9b). None of the earlier
 # bodies may be replayed after it. No table, index, trigger or caller changes.
+# 20261214210352 moves the refresh-mv-source-capabilities pg_cron job from
+# hourly at :17 to every six hours at :37 of 01/07/13/19 UTC (#1122: ~605 MiB
+# of physical reads per run for a 32 kB view whose reader tolerates staleness).
+# Same job name and command; it refuses unless the job is exactly as
+# 20261117204557 left it. No view, function, table or grant changes.
 # 20261214205040 releases bitget_bots_futures and bitget_bots_spot into the
 # public ranking for 7D and 30D only (#1137, #719 step 4c). It restates six
 # functions (score rows, score bundle segment, expected set, count-gate
@@ -1269,6 +1274,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261213001647_publication_score_rows_copier_carry_guarded.sql
   20261214024656_publication_score_rows_derived_proof_native_gate.sql
   20261214033129_publication_score_rows_derived_proof_lateral_order.sql
+  20261214210352_source_capabilities_refresh_six_hourly.sql
   20261214205040_promote_bitget_bots_window_rank_serving.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql

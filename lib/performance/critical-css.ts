@@ -263,6 +263,7 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
 .ssr-supporting-metrics{display:contents}
 .ssr-metric-cell{display:flex;justify-content:flex-end;align-items:center;min-width:0;text-align:right}
 .ssr-metric-value{color:var(--color-text-secondary);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ssr-field-gap{color:var(--color-text-tertiary);font-size:12px;letter-spacing:-0.4px;cursor:help}
 .ssr-sharpe-cell{display:none}
 .ssr-ranking-empty{padding:48px 16px;text-align:center;color:var(--color-text-tertiary)}
 .ssr-ranking-empty p:first-child{margin-bottom:8px;font-size:14px}

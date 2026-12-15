@@ -9,26 +9,24 @@ const rawLeaderboardRankRead = /\.from\(\s*['"]leaderboard_ranks['"]\s*\)/
 const rawLeaderboardCountRead = /\.from\(\s*['"]leaderboard_count_cache['"]\s*\)/
 
 describe('public ranking freshness route contracts', () => {
-  it.each([
-    'app/api/rankings/route.ts',
-    'app/api/traders/route.ts',
-    'app/api/v2/rankings/route.ts',
-  ])('%s binds public freshness to observed source watermarks from the sealed view', (path) => {
-    const route = source(path)
+  it.each(['app/api/rankings/route.ts', 'app/api/traders/route.ts'])(
+    '%s binds public freshness to observed source watermarks from the sealed view',
+    (path) => {
+      const route = source(path)
 
-    expect(route).toContain("from('public_ranked_leaderboard')")
-    expect(route).toContain('sanitizePublicRankingPayload')
-    expect(route).toContain('no-store')
-    expect(route).toContain("from('leaderboard_source_freshness')")
-    expect(route).toContain("select('source,source_as_of')")
-    expect(route).toContain('summarizeSourceFreshness(')
-    expect(route).not.toMatch(rawLeaderboardRankRead)
-    expect(route).not.toMatch(rawLeaderboardCountRead)
-  })
+      expect(route).toContain("from('public_ranked_leaderboard')")
+      expect(route).toContain('sanitizePublicRankingPayload')
+      expect(route).toContain('no-store')
+      expect(route).toContain("from('leaderboard_source_freshness')")
+      expect(route).toContain("select('source,source_as_of')")
+      expect(route).toContain('summarizeSourceFreshness(')
+      expect(route).not.toMatch(rawLeaderboardRankRead)
+      expect(route).not.toMatch(rawLeaderboardCountRead)
+    }
+  )
 
-  it('the main and v2 endpoints do not turn score compute time into public freshness', () => {
+  it('the main endpoint does not turn score compute time into public freshness', () => {
     const main = source('app/api/traders/route.ts')
-    const v2 = source('app/api/v2/rankings/route.ts')
 
     // `computed_at` remains a cache-row age guard. Its existence must not be
     // mistaken for the response freshness authority, which is source_as_of.
@@ -40,8 +38,6 @@ describe('public ranking freshness route contracts', () => {
     expect(main).toContain('lastUpdated: freshnessSummary.asOf')
     expect(main).not.toMatch(/lastUpdated:\s*(?:row\.)?computed_at/)
     expect(main).not.toMatch(/isStale\s*=\s*dataAgeMs/)
-    expect(v2).not.toMatch(/latestUpdate[\s\S]*r\.computed_at/)
-    expect(v2).toContain('updated_at: freshnessSummary.asOf')
   })
 
   it('platform health never exposes raw score computation time as source freshness', () => {

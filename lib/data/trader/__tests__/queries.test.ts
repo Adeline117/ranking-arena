@@ -514,11 +514,7 @@ describe('getLeaderboard public cohort view', () => {
     expect(leaderboardQuery.select).toHaveBeenCalledWith(
       expect.stringContaining('source_trader_id')
     )
-    expect(leaderboardQuery.not).toHaveBeenCalledWith(
-      'source',
-      'in',
-      '(bingx_spot,bitget_bots_futures,bitget_bots_spot)'
-    )
+    expect(leaderboardQuery.not).toHaveBeenCalledWith('source', 'in', '(bingx_spot)')
     expect(leaderboardQuery.in).toHaveBeenCalledWith('source', ['binance_futures'])
     expect(leaderboardQuery.eq).toHaveBeenCalledWith('source', 'binance_futures')
     // shared public cohort predicate, then the caller's narrower floor
@@ -572,19 +568,16 @@ describe('getLeaderboard public cohort view', () => {
     expect(leaderboardQuery.maybeSingle).not.toHaveBeenCalled()
   })
 
-  it.each(['bingx_spot', 'bitget_bots_futures', 'bitget_bots_spot'])(
-    'does not query quarantined platform %s',
-    async (platform) => {
-      const from = jest.fn()
-      const result = await getLeaderboard({ from } as never, { platform })
-      expect(result).toEqual({
-        traders: [],
-        totalCountIsExact: false,
-        hasMore: false,
-      })
-      expect(from).not.toHaveBeenCalled()
-    }
-  )
+  it.each(['bingx_spot'])('does not query quarantined platform %s', async (platform) => {
+    const from = jest.fn()
+    const result = await getLeaderboard({ from } as never, { platform })
+    expect(result).toEqual({
+      traders: [],
+      totalCountIsExact: false,
+      hasMore: false,
+    })
+    expect(from).not.toHaveBeenCalled()
+  })
 })
 
 function traderDetailSupabase(publicRows: unknown[], freshnessRows: unknown[] = []) {
