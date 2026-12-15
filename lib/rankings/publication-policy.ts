@@ -9,6 +9,10 @@
  */
 
 import { parsePublicActiveRankingSource } from '@/lib/constants/exchanges'
+import {
+  PUBLIC_SERVING_MAX_AGE_MS,
+  SOURCE_WATERMARK_FUTURE_TOLERANCE_MS,
+} from '@/lib/rankings/freshness-thresholds'
 
 // The epoch is NOT rotated for the ROI + PnL row policy (20261122201611).
 // Merging that change must not alter a running deployment, and an epoch the
@@ -34,7 +38,8 @@ export const PUBLIC_RANKING_REDIS_TAG = `rankings:${PUBLIC_RANKING_CACHE_EPOCH}`
  * before the current leaderboard publication invalidated the shared surface.
  */
 export const PUBLIC_RANKING_CACHE_WRITE_FENCE_KEY = 'public-rankings:write-fence:v1'
-export const PUBLIC_RANKING_MAX_COMPUTED_AGE_MS = 48 * 60 * 60 * 1000
+// The public serving window (lib/rankings/freshness-thresholds.ts).
+export const PUBLIC_RANKING_MAX_COMPUTED_AGE_MS = PUBLIC_SERVING_MAX_AGE_MS
 
 /**
  * Row-level eligibility the rank publication WRITER applies.
@@ -107,7 +112,7 @@ export function resolvePublicRankingRowEligibility(
 export function publicRankingRowEligibility(): PublicRankingRowEligibility {
   return resolvePublicRankingRowEligibility().value
 }
-export const PUBLIC_RANKING_FUTURE_TOLERANCE_MS = 5 * 60 * 1000
+export const PUBLIC_RANKING_FUTURE_TOLERANCE_MS = SOURCE_WATERMARK_FUTURE_TOLERANCE_MS
 
 export const PUBLIC_RANKING_SOURCE_QUARANTINES = [
   // okx_web3_solana left this list with #957: population (live-board
