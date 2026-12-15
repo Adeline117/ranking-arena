@@ -53,6 +53,7 @@ describe('homepage visible exchange partners', () => {
 describe('advanced filter exchange options', () => {
   const t = (key: string) => key
   const fallback = (value: string) => `name:${value}`
+  const acceptAll = () => true
 
   it('lists the published sources in strip order, keyed by their filter source', () => {
     const options = advancedFilterExchangeOptions(
@@ -63,7 +64,8 @@ describe('advanced filter exchange options', () => {
       ],
       [],
       t,
-      fallback
+      fallback,
+      acceptAll
     )
     expect(options).toEqual([
       { value: 'bybit', label: 'bybit' },
@@ -96,6 +98,18 @@ describe('advanced filter exchange options', () => {
       fallback
     )
     expect(options).toEqual([])
+  })
+
+  it('leaves out a published source the list request cannot filter by', () => {
+    // The request builder drops a source key /api/traders would refuse; a chip
+    // for it would stay selected over an unfiltered list.
+    const options = advancedFilterExchangeOptions(
+      [source('bybit_copytrade', 'bybit', 576), source('brand_new', 'brand_new_source', 40)],
+      [],
+      t,
+      fallback
+    )
+    expect(options).toEqual([{ value: 'bybit', label: 'bybit' }])
   })
 
   it('keeps an already selected value listed so it can be switched off', () => {

@@ -1,3 +1,4 @@
+import { parsePublicActiveRankingSource } from '@/lib/constants/exchanges'
 import type { VisibleLeaderboardSource } from '@/lib/data/visible-leaderboard-sources'
 
 export type SourceProductVariant =
@@ -77,14 +78,24 @@ export function orderedVisiblePartners(
  * product label. A value the reader has already selected stays listed even
  * when its source is not published right now, so it can still be switched
  * off; `fallbackLabel` names it.
+ *
+ * A published source the list request cannot filter by is left out (see below).
  */
 export function advancedFilterExchangeOptions(
   sources: readonly VisibleLeaderboardSource[],
   selected: readonly string[],
   t: (key: string) => string,
-  fallbackLabel: (value: string) => string
+  fallbackLabel: (value: string) => string,
+  acceptedByListFilter: (filterSource: string) => boolean = (filterSource) =>
+    parsePublicActiveRankingSource(filterSource) !== null
 ): { value: string; label: string }[] {
-  const visible = orderedVisiblePartners(sources)
+  // Only sources the list request can actually filter by. `/api/traders`
+  // accepts a registered public source key and nothing else, and the request
+  // builder drops any other value: offering such a source would leave a chip
+  // selected over an unfiltered list.
+  const visible = orderedVisiblePartners(sources).filter((source) =>
+    acceptedByListFilter(source.filterSource)
+  )
   const boardsPerExchange = new Map<string, number>()
   for (const source of visible) {
     boardsPerExchange.set(
