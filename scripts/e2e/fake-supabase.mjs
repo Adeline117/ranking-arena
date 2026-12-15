@@ -377,13 +377,16 @@ export function buildFixtures(now = new Date(), scenario = 'normal') {
           ...Array.from({ length: TRADERS_PER_PERIOD }, (_, index) =>
             buildRow(period, index, computedIso)
           ),
-          buildSharedRow(period, computedIso),
-          buildNullMetricsRow(period, computedIso),
+          // #1199: these rows carry their own data time (never newer than the
+          // source watermark); every other row has none, like rows written
+          // before the column existed, and shows the source watermark.
+          { ...buildSharedRow(period, computedIso), data_as_of: capturedIso },
+          { ...buildNullMetricsRow(period, computedIso), data_as_of: null },
           buildPartialRow(period, computedIso),
           buildOneMetricMissingRow(period, computedIso, NO_WIN_RATE_TRADER, 4, 'win_rate'),
           buildOneMetricMissingRow(period, computedIso, NO_DRAWDOWN_TRADER, 5, 'max_drawdown'),
           buildIdleRow(period, computedIso),
-          buildAliasRow(period, computedIso),
+          { ...buildAliasRow(period, computedIso), data_as_of: capturedIso },
         ])
   const freshness = PERIODS.flatMap((season_id) =>
     ['binance_futures', 'hyperliquid', ALIAS_TRADER.publicSource].map((source) => ({
