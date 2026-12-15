@@ -1,3 +1,5 @@
+import { traderCanonicalPath } from '@/lib/seo/trader-url'
+
 export type FollowIdentityItem = {
   id: string
   identity_key?: string
@@ -27,5 +29,6 @@ export function removeFollowItemByIdentity<T extends FollowIdentityItem>(
 export function followItemHref(item: FollowIdentityItem): string | null {
   if (item.type === 'user') return `/u/${encodeURIComponent(item.handle)}`
   if (!item.platform) return null
-  return `/trader/${encodeURIComponent(item.handle)}?platform=${encodeURIComponent(item.platform)}`
+  // By id, not handle (#1323): a handle is not unique and may not resolve.
+  return traderCanonicalPath({ sourceTraderId: item.id, source: item.platform })
 }

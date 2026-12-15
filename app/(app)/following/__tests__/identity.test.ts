@@ -24,7 +24,9 @@ describe('following composite UI identity', () => {
   })
 
   it('builds the canonical platform query for trader details', () => {
-    expect(followItemHref(binance)).toBe('/trader/Binance%20trader?platform=binance_futures')
+    // The trader's id, not its display handle (#1323).
+    expect(followItemHref(binance)).toBe('/trader/shared-id?platform=binance_futures')
+    expect(followItemHref(bybit)).toBe('/trader/shared-id?platform=bybit')
   })
 
   it('keeps an unresolved legacy edge removable without routing it to a guessed platform', () => {
