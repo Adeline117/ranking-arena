@@ -205,7 +205,15 @@ export function gtradePeakOpenCollateralUsd(
   rows: readonly unknown[],
   windowStartMs: number
 ): GtradeCapitalBasis {
-  type Event = { id: number; ts: number; key: string; row: Dict; px: number; size: number }
+  type Event = {
+    seq: number
+    block: number
+    ts: number
+    key: string
+    row: Dict
+    px: number
+    size: number
+  }
   const events: Event[] = []
   for (const candidate of rows) {
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
@@ -233,9 +241,20 @@ export function gtradePeakOpenCollateralUsd(
     if (size === null || size < 0) return { ok: false, reason: 'missing_collateral_size' }
     const px = num(row.collateralPriceUsd)
     if (px === null || px <= 0) return { ok: false, reason: 'missing_collateral_price_usd' }
-    events.push({ id, ts, key: `${pair}#${collateralIndex ?? ''}#${tradeIndex}`, row, px, size })
+    events.push({
+      seq: events.length,
+      block: num(row.block) ?? 0,
+      ts,
+      key: `${pair}#${collateralIndex ?? ''}#${tradeIndex}`,
+      row,
+      px,
+      size,
+    })
   }
-  events.sort((a, b) => a.id - b.id)
+  // Oldest first. The endpoint lists rows newest first by date and its ids are
+  // not monotonic in date (#1189), so the replay orders by time, then block,
+  // then the reverse of the order the rows were answered in.
+  events.sort((a, b) => a.ts - b.ts || a.block - b.block || b.seq - a.seq)
 
   const open = new Map<string, number>()
   const seen = new Set<string>()
@@ -547,7 +566,7 @@ export function parseGtradePositions(_raw: unknown, _ctx: ParseCtx): ParsedPosit
 
 /**
  * One trades-table page → order records. dedupeHash = the source's own
- * monotonic row id (also the pagination cursor).
+ * row id (also the pagination cursor; unique, not monotonic in date).
  */
 export function parseGtradeHistory(
   raw: unknown,

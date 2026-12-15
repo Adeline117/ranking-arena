@@ -105,6 +105,30 @@ describe('gtradePeakOpenCollateralUsd', () => {
     })
   })
 
+  // #1189: ids are not monotonic in date and rows arrive newest first.
+  it('replays by time, not by id, and breaks same-second ties by block', () => {
+    const at = (daysAgo: number, id: number, block: number, extra: Record<string, unknown>) => ({
+      ...extra,
+      id,
+      block,
+      date: new Date(AS_OF - daysAgo * DAY_MS).toISOString(),
+    })
+    // Chronologically: open A (1000), close A, open B (400). By id the close
+    // of A would come last and the two positions would overlap (peak 1400).
+    const newestFirst = [
+      at(1, 5, 300, row('TradeOpenedMarket', 0, 2, 400)),
+      at(2, 900, 201, row('TradeClosedMarket', 0, 1, 1000)),
+      at(2, 7, 200, row('TradeOpenedMarket', 0, 1, 1000)),
+    ]
+    expect(gtradePeakOpenCollateralUsd(newestFirst, WINDOW_7D)).toMatchObject({
+      ok: true,
+      peakUsd: 1000,
+    })
+    // Same second, no usable block: the reverse of the answered order.
+    const tied = newestFirst.map((entry) => ({ ...entry, block: undefined }))
+    expect(gtradePeakOpenCollateralUsd(tied, WINDOW_7D)).toMatchObject({ ok: true, peakUsd: 1000 })
+  })
+
   it('does not add sequential positions together', () => {
     const rows = [
       row('TradeOpenedMarket', 6, 1, 500),
