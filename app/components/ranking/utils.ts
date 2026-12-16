@@ -68,9 +68,12 @@ export function parseSourceInfo(src: string, t: (key: string) => string): Source
 }
 
 /**
- * Format display name - truncate wallet addresses
+ * Format display name - truncate wallet addresses.
+ * `traderId` (#1423): a masked or placeholder name ("ama***@gmail.com") reads
+ * "<Exchange> #<id tail>" when the id is known, so a board of such accounts is
+ * not a column of identical "<Exchange> Trader" names.
  */
-export function formatDisplayName(name: string, platform?: string): string {
+export function formatDisplayName(name: string, platform?: string, traderId?: string): string {
   if (!name || name === 'null' || name === 'undefined') return 'Unknown'
 
   let formatted: string
@@ -99,8 +102,7 @@ export function formatDisplayName(name: string, platform?: string): string {
   }
   // Filter out known placeholder / test-data patterns
   else if (/^中台未注册/.test(name)) {
-    const label = platform ? formatPlatformShort(platform) : ''
-    formatted = label ? `${label} Trader` : 'Trader'
+    formatted = anonymousLabel(platform, traderId)
   }
   // Platform-generated placeholder names → show as "Platform #ID"
   else if (name.match(/^(?:XT|MEXC|CoinEx|KuCoin|BingX|Binance)\s+Trader\s+(\w+)$/i)) {
@@ -117,8 +119,7 @@ export function formatDisplayName(name: string, platform?: string): string {
   }
   // Masked emails like "ma***6@gmail.com" or "*******277"
   else if (/^\*+\d+$/.test(name) || /\*{3,}.*@/.test(name)) {
-    const label = platform ? formatPlatformShort(platform) : ''
-    formatted = label ? `${label} Trader` : 'Trader'
+    formatted = anonymousLabel(platform, traderId)
   }
   // Pure numeric IDs
   else if (/^\d+$/.test(name)) {
@@ -137,6 +138,17 @@ export function formatDisplayName(name: string, platform?: string): string {
 }
 
 /** Short platform label for display */
+/** "<Exchange> #<id tail>" with a usable id, else "<Exchange> Trader" (#1423). */
+function anonymousLabel(platform: string | undefined, traderId: string | undefined): string {
+  const label = platform ? formatPlatformShort(platform) : ''
+  const id = traderId?.trim()
+  if (id && !id.includes('*')) {
+    const tail = `#${id.slice(-6)}`
+    return label ? `${label} ${tail}` : tail
+  }
+  return label ? `${label} Trader` : 'Trader'
+}
+
 function formatPlatformShort(platform: string): string {
   // Derive from central EXCHANGE_NAMES, strip " Spot"/" Web3"/" Perps" suffixes for short label.
   // #1410: a profile passes the registry slug (`kucoin_futures`), which

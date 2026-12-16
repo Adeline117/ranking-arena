@@ -134,7 +134,8 @@ export const TraderRow = memo(
     const traderHandle = trader.handle || trader.id
     const href = `/trader/${encodeURIComponent(trader.id)}${trader.source ? `?platform=${encodeURIComponent(trader.source)}` : ''}`
     const displayName =
-      trader.display_name || formatDisplayName(trader.handle || trader.id, trader.source || source)
+      trader.display_name ||
+      formatDisplayName(trader.handle || trader.id, trader.source || source, trader.id)
     const isAddress = traderHandle.startsWith('0x') && traderHandle.length > 20
     const traderSource = trader.source || source || ''
     const sourceInfo = parseSourceInfo(traderSource)

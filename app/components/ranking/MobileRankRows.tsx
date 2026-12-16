@@ -283,7 +283,7 @@ export const TraderMobileRow = memo(
     const traderSource = trader.source || source || ''
     const href = `/trader/${encodeURIComponent(trader.id)}${trader.source ? `?platform=${encodeURIComponent(trader.source)}` : ''}`
     const displayName =
-      trader.display_name || formatDisplayName(traderHandle, trader.source || source)
+      trader.display_name || formatDisplayName(traderHandle, trader.source || source, trader.id)
     const sourceInfo = parseSourceInfo(traderSource)
     const compareAccount: CompareAccountRef = { id: trader.id, source: traderSource }
 

@@ -1091,7 +1091,7 @@ export default function TraderProfileClient({
       validatedActiveAccount.handle ||
       validatedActiveAccount.traderKey
     : unresolvedRequestedAccount?.traderKey || traderProfile?.handle || data.handle
-  const visibleDisplayName = formatDisplayName(visibleHandle, visibleSource)
+  const visibleDisplayName = formatDisplayName(visibleHandle, visibleSource, visibleTraderKey)
   const visibleAvatarUrl = validatedActiveAccount
     ? selectedServingData?.avatar_url || traderProfile?.avatar_url || undefined
     : unresolvedRequestedAccount

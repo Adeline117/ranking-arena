@@ -315,7 +315,7 @@ export default function TraderHeader({
                 minWidth: 0,
               }}
             >
-              {displayNameProp || formatDisplayName(handle, source)}
+              {displayNameProp || formatDisplayName(handle, source, traderId)}
             </Text>
 
             {!isAggregateView && (

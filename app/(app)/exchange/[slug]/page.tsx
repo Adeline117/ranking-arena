@@ -248,7 +248,7 @@ async function fetchExchangeSeasonBoard(
     // the profile lookup cannot resolve, which landed on "Trader not found".
     const linkTarget = sourceTraderId
     return {
-      displayName: label ? formatDisplayName(label, sourceKey) : `#${t.rank}`,
+      displayName: label ? formatDisplayName(label, sourceKey, sourceTraderId) : `#${t.rank}`,
       linkTarget,
       sourceTraderId,
       arena_score: finiteOrNull(t.arena_score),
