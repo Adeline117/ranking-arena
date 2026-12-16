@@ -885,7 +885,13 @@ export async function nominatePublicCohortByName(
     if (params.platform) query = query.eq(LR.source, params.platform)
     const { data, error } = (await query
       .order(LR.rank, { ascending: true })
-      .limit(Math.min(Math.max(params.limit, 1), MAX_PUBLIC_SEARCH_CANDIDATES))
+      // One row per trader per window: read three windows' worth, then dedupe.
+      .limit(
+        Math.min(
+          Math.max(params.limit, 1) * PUBLIC_SEARCH_PERIODS.length,
+          MAX_PUBLIC_SEARCH_CANDIDATES
+        )
+      )
       .abortSignal(AbortSignal.timeout(PUBLIC_SEARCH_NAME_LOOKUP_TIMEOUT_MS))) as {
       data: Array<Record<string, unknown>> | null
       error: { message: string } | null
@@ -896,23 +902,25 @@ export async function nominatePublicCohortByName(
     }
     // A trader on several windows comes back once per window: keep the first.
     const seen = new Set<string>()
-    return (data ?? []).flatMap((row) =>
-      typeof row.source === 'string' &&
-      row.source.length > 0 &&
-      typeof row.source_trader_id === 'string' &&
-      row.source_trader_id.length > 0 &&
-      !seen.has(searchCandidateKey(row.source, row.source_trader_id)) &&
-      seen.add(searchCandidateKey(row.source, row.source_trader_id))
-        ? [
-            {
-              platform: row.source,
-              traderKey: row.source_trader_id,
-              handle: typeof row.handle === 'string' ? row.handle : null,
-              avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
-            },
-          ]
-        : []
-    )
+    return (data ?? [])
+      .flatMap((row) =>
+        typeof row.source === 'string' &&
+        row.source.length > 0 &&
+        typeof row.source_trader_id === 'string' &&
+        row.source_trader_id.length > 0 &&
+        !seen.has(searchCandidateKey(row.source, row.source_trader_id)) &&
+        seen.add(searchCandidateKey(row.source, row.source_trader_id))
+          ? [
+              {
+                platform: row.source,
+                traderKey: row.source_trader_id,
+                handle: typeof row.handle === 'string' ? row.handle : null,
+                avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
+              },
+            ]
+          : []
+      )
+      .slice(0, Math.max(params.limit, 1))
   } catch (err) {
     logger.warn('[search] public cohort name lookup threw', {
       error: err instanceof Error ? err.message : String(err),

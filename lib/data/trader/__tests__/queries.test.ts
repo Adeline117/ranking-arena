@@ -796,6 +796,17 @@ describe('nominatePublicCohortByName', () => {
     return query
   }
 
+  it('reads three windows of rows so duplicates do not crowd out traders (#1432)', async () => {
+    const row = (id: string) => ({ source: 'bybit', source_trader_id: id, handle: id })
+    const query = nameQuery({ data: [row('a'), row('a'), row('a'), row('b'), row('c')] })
+    const supabase = { from: jest.fn(() => query) }
+
+    const result = await nominatePublicCohortByName(supabase as never, { query: 'ab', limit: 2 })
+
+    expect(query.limit).toHaveBeenCalledWith(6)
+    expect(result.map((c) => c.traderKey)).toEqual(['a', 'b'])
+  })
+
   it('nominates ranked traders whose handle contains the query, escaping LIKE wildcards', async () => {
     const query = nameQuery({
       data: [
@@ -821,7 +832,7 @@ describe('nominatePublicCohortByName', () => {
     expect(query.not).toHaveBeenCalledWith('rank', 'is', null)
     expect(query.ilike).toHaveBeenCalledWith('handle', '%da\\_m\\%or%')
     expect(query.order).toHaveBeenCalledWith('rank', { ascending: true })
-    expect(query.limit).toHaveBeenCalledWith(5)
+    expect(query.limit).toHaveBeenCalledWith(15)
     expect(result).toEqual([
       { platform: 'binance_futures', traderKey: '521', handle: 'DAmorné', avatarUrl: 'a' },
       { platform: 'bybit', traderKey: 'b1', handle: null, avatarUrl: null },
