@@ -363,6 +363,54 @@ describe('Tier-B attempt-bound profile evidence', () => {
     expect(mockPublishProfile.mock.calls[0][3]).toEqual({ fullSeries: true, evidence: null })
   })
 
+  it('opens no attempt for a trader the adapter excludes from the contract (#1408)', async () => {
+    const applies = jest.fn(() => false)
+    mockGetAdapter.mockReturnValue({
+      capabilities: {
+        profile: true,
+        positionHistory: false,
+        orders: false,
+        transfers: false,
+        copiers: false,
+      },
+      getProfile: mockGetProfile,
+      getHistory: jest.fn(),
+      parseProfile: mockParseProfile,
+      profileCaptureApplies: applies,
+    })
+    mockGetLatestPassedNativeCohort.mockResolvedValueOnce({
+      traders: [
+        {
+          id: 42,
+          exchange_trader_id: 'T1',
+          meta: { portfolio_id: 'P-meta' },
+          headline_rois: { '90': 1 },
+          board_rows: { '90': { type: 2, portfolioId: 'P-90' } },
+        },
+      ],
+      nativeTimeframes: [90],
+      foundTimeframes: [90],
+      missingTimeframes: [],
+    })
+    await processTierB(job)
+
+    expect(applies).toHaveBeenCalledWith(
+      src,
+      { portfolio_id: 'P-meta' },
+      { type: 2, portfolioId: 'P-90' }
+    )
+    expect(startCalls()).toHaveLength(0)
+    expect(finishCalls()).toHaveLength(0)
+    expect(mockPublishProfile.mock.calls.map((call) => call[3])).toEqual([
+      { fullSeries: true, evidence: null },
+    ])
+    // The adapter still receives the window's board row.
+    expect(mockGetProfile.mock.calls[0][5]).toEqual({
+      intent: 'scheduled_full',
+      boardRow: { type: 2, portfolioId: 'P-90' },
+    })
+  })
+
   it('never opens an attempt for a source without a contract or an uncovered timeframe', async () => {
     mockProfileTimeframes.mockReturnValue([7])
     mockParseProfile.mockReturnValue(profileOf(block(7, 20)))

@@ -225,7 +225,8 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
   (35, 'okx_spot', 'okx', 'active', 'spot'),
   (40, 'bitget_bots_futures', 'bitget_bots', 'active', 'futures'),
   (41, 'bitget_bots_spot', 'bitget_bots', 'active', 'spot'),
-  (42, 'gtrade', 'gtrade', 'active', 'futures');
+  (42, 'gtrade', 'gtrade', 'active', 'futures'),
+  (43, 'bitget_futures', 'bitget', 'active', 'futures');
 INSERT INTO arena.traders (id, source_id, exchange_trader_id) VALUES
   (2301, 23, '1941565'),
   (3401, 34, 'F503A5D5F1F6989F'),
@@ -278,6 +279,11 @@ psql_db -f "$MIGRATIONS/20261204201842_register_bitget_bots_profile_capture_cont
 # register-gtrade-profile-capture-contract.pg17.sh): the code registry holds
 # it, so the database holds the whole code registry only after it.
 psql_db -f "$MIGRATIONS/20261204215228_register_gtrade_profile_capture_contract.sql"
+# bitget_futures @1 by 20261216123944 (proved in
+# register-bitget-futures-profile-capture-contract.pg17.sh): the code
+# registry holds it, so the database holds the whole code registry only
+# after it.
+psql_db -f "$MIGRATIONS/20261216123944_register_bitget_futures_profile_capture_contract.sql"
 REGISTRY_JSON="$(cd "$ROOT_DIR" && npx --no-install tsx -e '
 const {
   PROFILE_CAPTURE_CONTRACTS,
@@ -357,7 +363,7 @@ echo 'btcc-okx-profile-capture.pg17: order and exact registration ok'
 expect_failure_in postgres 'a replay is refused' \
   'source btcc_futures already has a registered profile capture contract' \
   "\\i $MIGRATIONS/$REGISTER"
-expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 17
+expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 18
 
 clone() {
   psql_in template1 -c "CREATE DATABASE $1 TEMPLATE pre_registration"
@@ -583,7 +589,7 @@ echo 'btcc-okx-profile-capture.pg17: complete captures attest pnl, roi for deriv
 expect_failure_in postgres 'the rollback refuses while attempts cite the contracts' \
   'profile attempts cite btcc_futures-profile-capture@1' \
   "\\i $ROLLBACKS/$ROLLBACK"
-expect_count 'a refused rollback changed the registry' "$(registered_count postgres)" 17
+expect_count 'a refused rollback changed the registry' "$(registered_count postgres)" 18
 
 psql_in registered -f "$ROLLBACKS/$ROLLBACK"
 expect_count 'rollback leaves the other contracts' "$(registered_count registered)" 7

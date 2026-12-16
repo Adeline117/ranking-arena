@@ -28,7 +28,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
         // 获取收藏夹信息
         const { data: folder, error: folderError } = await supabase
           .from('bookmark_folders')
-          .select('id, user_id, name, description, avatar_url, is_public, is_default, post_count, created_at')
+          .select(
+            'id, user_id, name, description, avatar_url, is_public, is_default, post_count, created_at'
+          )
           .eq('id', id)
           .single()
 
@@ -75,7 +77,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
         // 获取收藏夹中的帖子
         const { data: bookmarks, error: bookmarksError } = await supabase
           .from('post_bookmarks')
-          .select(`
+          .select(
+            `
             id,
             post_id,
             created_at,
@@ -91,7 +94,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
               bookmark_count,
               created_at
             )
-          `)
+          `
+          )
           .eq('folder_id', id)
           .order('created_at', { ascending: false })
           .range(offset, offset + limit - 1)
@@ -103,7 +107,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         // 格式化帖子列表，并收集需要清理的孤立书签
         const orphanedBookmarkIds: string[] = []
         const posts = (bookmarks || [])
-          .map(b => {
+          .map((b) => {
             // 如果帖子不存在（已删除），记录下来
             const post = b.posts as unknown as Record<string, unknown> | null
             if (!post || !post.id) {
@@ -122,14 +126,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
         if (orphanedBookmarkIds.length > 0) {
           ;(async () => {
             try {
-              await supabase
-                .from('post_bookmarks')
-                .delete()
-                .in('id', orphanedBookmarkIds)
+              await supabase.from('post_bookmarks').delete().in('id', orphanedBookmarkIds)
               // 更新收藏夹的 post_count
               await supabase
                 .from('bookmark_folders')
-                .update({ post_count: Math.max(0, folder.post_count - orphanedBookmarkIds.length) })
+                .update({
+                  post_count: Math.max(0, (folder.post_count ?? 0) - orphanedBookmarkIds.length),
+                })
                 .eq('id', id)
             } catch (err: unknown) {
               logger.error('Error cleaning orphaned bookmarks:', err)
@@ -286,10 +289,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
         }
 
         // 删除收藏夹（收藏记录会通过 CASCADE 自动删除）
-        const { error: deleteError } = await supabase
-          .from('bookmark_folders')
-          .delete()
-          .eq('id', id)
+        const { error: deleteError } = await supabase.from('bookmark_folders').delete().eq('id', id)
 
         if (deleteError) {
           throw deleteError

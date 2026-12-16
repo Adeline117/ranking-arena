@@ -95,6 +95,30 @@ describe('applySourceQuarantine', () => {
     expect(result.every((entry) => entry.quarantine?.[0]?.season === '7D')).toBe(true)
   })
 
+  it('marks an isolated source with no public row quarantined whatever its age (#1398)', () => {
+    const isolation = {
+      season_id: '30D',
+      filter_source: 'btcc',
+      reasons: ['stale'],
+      first_isolated_at: '2026-11-12T00:00:00.000Z',
+      isolated_at: '2026-11-13T10:00:00.000Z',
+    }
+    const withoutRows = (status: PlatformFreshnessStatus['status']) => ({
+      ...platform('btcc', status),
+      recordCount: 0,
+    })
+    for (const status of ['critical', 'stale', 'unknown'] as const) {
+      const [entry] = applySourceQuarantine([withoutRows(status)], [isolation], [], NOW)
+      expect(entry.status).toBe('quarantined')
+    }
+    // Still serving rows: those rows are stale, so the worse status stays.
+    const [serving] = applySourceQuarantine([platform('btcc', 'stale')], [isolation], [], NOW)
+    expect(serving.status).toBe('stale')
+    // Not isolated: an empty source is not hidden.
+    const [unisolated] = applySourceQuarantine([withoutRows('critical')], [], [], NOW)
+    expect(unisolated.status).toBe('critical')
+  })
+
   it('leaves the report unchanged when nothing is isolated', () => {
     const platforms = [platform('binance_futures', 'fresh')]
     expect(applySourceQuarantine(platforms, [], [], NOW)).toEqual(platforms)

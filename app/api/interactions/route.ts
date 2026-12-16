@@ -2,6 +2,7 @@ import { withAuth } from '@/lib/api/middleware'
 import { badRequest, serverError, success } from '@/lib/api/response'
 import { createLogger } from '@/lib/utils/logger'
 import { z } from 'zod'
+import type { Database } from '@/lib/supabase/database.types'
 
 const logger = createLogger('api:interactions')
 
@@ -59,7 +60,7 @@ export const POST = withAuth(
       ...(event.metadata ? { metadata: event.metadata } : {}),
     })
 
-    const insertRows =
+    const insertRows: Database['public']['Tables']['user_interactions']['Insert'][] =
       'type' in data
         ? [
             {
