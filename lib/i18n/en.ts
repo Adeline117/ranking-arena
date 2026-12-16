@@ -336,9 +336,6 @@ const en = {
   categorySpot: 'Spot',
   categoryWeb3: 'On-chain',
   // Trading style tags
-  tagLowDrawdown: 'Low DD',
-  tagHighWinRate: 'High WR',
-  tagHighReturns: 'High ROI',
   // Trader alerts
   traderAlerts: 'Trader Alerts',
   alertSettings: 'Alert Settings',

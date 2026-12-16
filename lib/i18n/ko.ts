@@ -315,9 +315,6 @@ const ko = {
   categorySpot: '현물',
   categoryWeb3: '온체인',
   // Trading style tags
-  tagLowDrawdown: '낮은 낙폭',
-  tagHighWinRate: '높은 승률',
-  tagHighReturns: '높은 수익률',
   // Trader alerts
   traderAlerts: '트레이더 알림',
   alertSettings: '알림 설정',
