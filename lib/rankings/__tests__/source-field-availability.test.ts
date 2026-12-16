@@ -101,6 +101,15 @@ describe('source field availability (#953)', () => {
       }
     })
 
+    it('gtrade: the leaderboard has no drawdown, risk ratio or copier key, but does carry a trade count', () => {
+      const keys = [...keysOf(fixture('gtrade', 'leaderboard-all.json'))]
+      expect(keys.filter((key) => /draw|mdd|sharp|sortino|copier|follow/i.test(key))).toEqual([])
+      // The count is upstream (a publication gap), so trades_count stays unlisted.
+      expect(keys).toContain('count')
+      expect(isFieldNotProvidedBySource('gtrade', 'trades_count')).toBe(false)
+      expect(isFieldNotProvidedBySource('gtrade', 'max_drawdown')).toBe(true)
+    })
+
     it('okx: no drawdown or trade count key in the recorded responses', () => {
       for (const file of ['profile-bundle.json', 'board-page.json', 'board-capture-swap.json']) {
         const keys = [...keysOf(fixture('okx', file))].filter((key) =>

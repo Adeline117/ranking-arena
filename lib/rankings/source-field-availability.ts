@@ -57,6 +57,11 @@ export const SOURCE_FIELDS_NOT_PROVIDED: Readonly<
   // publishes none for it either (the available history is on a different
   // PnL basis than the ranked value).
   gmx: ['max_drawdown', 'sharpe_ratio', 'sortino_ratio', 'copiers'],
+  // On-chain perps (Gains Network). The public leaderboard carries only trade
+  // counts, average win/loss and total PnL: no drawdown, risk ratios or copiers.
+  // Its trade count exists upstream but is not yet published (a gap, so it is
+  // not listed here).
+  gtrade: ['max_drawdown', 'sharpe_ratio', 'sortino_ratio', 'copiers'],
   htx_futures: ['sharpe_ratio', 'sortino_ratio'],
   htx_spot: ['sharpe_ratio', 'sortino_ratio'],
   // Board and profile responses carry no drawdown, Sharpe or trade count;
