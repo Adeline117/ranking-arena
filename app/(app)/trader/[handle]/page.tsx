@@ -32,7 +32,7 @@ import {
   resolveProfileIdentity,
   type Unavailable,
 } from './profile-identity'
-import { traderCanonicalPath } from '@/lib/seo/trader-url'
+import { traderCanonicalPath, traderProfilePath } from '@/lib/seo/trader-url'
 import { scoreDisplayState, withoutScores, type IdleWindows } from './idle-window'
 import { ninetyDayHeadline } from './header-period'
 import { BASE_URL } from '@/lib/constants/urls'
@@ -589,7 +589,7 @@ export async function generateMetadata({
         sourceTraderId: account.traderKey,
         source: account.platform,
       })
-    : `/trader/${encodeURIComponent(decoded)}`
+    : traderProfilePath(decoded)
   const canonicalUrl = `${BASE}${canonicalPath}`
 
   return {

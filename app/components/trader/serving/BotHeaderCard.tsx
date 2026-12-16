@@ -13,6 +13,7 @@ import { tokens } from '@/lib/design-tokens'
 import { Text } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import type { BotHeader } from '@/lib/data/serving/bot-header'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
@@ -113,7 +114,7 @@ export default function BotHeaderCard({ bot, style }: BotHeaderCardProps) {
         <Text size="xs" color="tertiary">
           {t('botOwner')}:{' '}
           <Link
-            href={`/trader/${encodeURIComponent(bot.ownerTraderKey)}${bot.ownerPlatform ? `?platform=${encodeURIComponent(bot.ownerPlatform)}` : ''}`}
+            href={traderProfilePath(bot.ownerTraderKey, bot.ownerPlatform)}
             style={{ color: tokens.colors.accent.brand, fontWeight: 600 }}
           >
             {bot.ownerNickname}

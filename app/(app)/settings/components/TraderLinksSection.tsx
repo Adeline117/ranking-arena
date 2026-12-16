@@ -20,6 +20,7 @@ import {
   type SettingsViewerSnapshot,
 } from '../hooks/settings-viewer-scope'
 import { parseLinkedTraderManagementPayload, type LinkedTrader } from './linked-trader-management'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 type TraderStateOwner = Pick<
   SettingsViewerSnapshot,
@@ -672,7 +673,7 @@ export function TraderLinksSection({ userId }: { userId: string }) {
               }}
             >
               <Link
-                href={`/trader/${encodeURIComponent(trader.trader_id)}?platform=${encodeURIComponent(trader.source)}`}
+                href={traderProfilePath(trader.trader_id, trader.source)}
                 aria-label={`${t('viewProfile')}: ${getLinkedTraderIdentityLabel(trader)}`}
                 style={{
                   display: 'inline-flex',

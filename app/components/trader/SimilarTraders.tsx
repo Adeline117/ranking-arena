@@ -16,6 +16,7 @@ import { formatDisplayName, formatROI } from '@/app/components/ranking/utils'
 import type { TraderProfile } from '@/lib/data/trader'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { avatarSrc, isSvgAvatarSource } from '@/lib/utils/avatar-proxy'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 const MAX_VISIBLE_SIMILAR_TRADERS = 6
 
@@ -234,7 +235,7 @@ function SimilarTradersInner({ traders, layout = 'list' }: SimilarTradersProps) 
         {visibleTraders.map((trader, index) => (
           <Link
             key={trader.handle}
-            href={`/trader/${encodeURIComponent(trader.id || trader.handle)}${trader.source ? `?platform=${encodeURIComponent(trader.source)}` : ''}`}
+            href={traderProfilePath(trader.id || trader.handle, trader.source)}
             style={{ textDecoration: 'none' }}
           >
             <Box

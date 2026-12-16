@@ -21,6 +21,7 @@ import { withPublic } from '@/lib/api/middleware'
 import { success, badRequest } from '@/lib/api/response'
 import { get as cacheGet, set as cacheSet, getOrSetWithLock } from '@/lib/cache'
 import { fireAndForget, createLogger } from '@/lib/utils/logger'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 const logger = createLogger('search-api')
 import { features } from '@/lib/features'
@@ -127,7 +128,7 @@ function materializeSearchTraderResults(
       // Traders are exchange accounts, not Arena users: no "@" (users keep it).
       title: trader.handle || trader.traderKey,
       subtitle,
-      href: `/trader/${encodeURIComponent(trader.traderKey || trader.handle || '')}?platform=${trader.platform}`,
+      href: traderProfilePath(trader.traderKey || trader.handle || '', trader.platform),
       avatar: trader.avatarUrl || null,
       meta: {
         ...(isBot ? { is_bot: true } : {}),

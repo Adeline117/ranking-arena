@@ -15,6 +15,7 @@ import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 import { sendNotification } from '@/lib/data/notifications'
 import { invalidateFollowingCache } from '@/app/api/following/route'
 import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 const logger = createLogger('follow-api')
 
@@ -219,7 +220,7 @@ export const POST = withAuth(
                 type: 'new_follower',
                 title: 'New Follower',
                 message: 'Someone started following your trader profile',
-                link: `/trader/${encodeURIComponent(traderId)}?platform=${encodeURIComponent(source)}`,
+                link: traderProfilePath(traderId, source),
                 actor_id: user.id,
                 reference_id: `${source}:${traderId}`,
               },

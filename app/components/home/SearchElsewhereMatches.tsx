@@ -5,6 +5,7 @@ import { tokens } from '@/lib/design-tokens'
 import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
 import type { Trader } from '../ranking/RankingTableTypes'
 import { useLanguage } from '../Providers/LanguageProvider'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 /**
  * Site-wide search matches for a `?q=` that found nothing on the current
@@ -40,9 +41,7 @@ export default function SearchElsewhereMatches({ traders }: { traders: readonly 
         }}
       >
         {traders.map((trader) => {
-          const href = `/trader/${encodeURIComponent(trader.id)}${
-            trader.source ? `?platform=${encodeURIComponent(trader.source)}` : ''
-          }`
+          const href = traderProfilePath(trader.id, trader.source)
           const platform = trader.source ? (EXCHANGE_NAMES[trader.source] ?? trader.source) : null
           return (
             <li key={`${trader.source ?? ''}:${trader.id}`}>

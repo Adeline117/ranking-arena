@@ -7,6 +7,7 @@
 
 import { type SupabaseClient } from '@supabase/supabase-js'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 // Untyped client for tables not in generated schema
 type UntypedSupabaseClient = SupabaseClient
@@ -432,7 +433,7 @@ export class PushNotificationService {
         type: 'trader_alert',
         alertType,
         traderHandle,
-        url: `/trader/${traderHandle}`,
+        url: traderProfilePath(traderHandle),
       },
       channelId: 'trader_alerts',
       sound: 'alert',
