@@ -245,7 +245,8 @@ async function fetchExchangeSeason(
     traders,
     total: exactCountOrUnknown(countResult, traders.length),
     season,
-    confirmed: true,
+    // A failed count leaves an empty top list unconfirmed: stop the walk there.
+    confirmed: !countResult.error,
   }
 }
 

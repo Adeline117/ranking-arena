@@ -414,4 +414,18 @@ describe('exchange OG window fallback (#1420)', () => {
       consoleError.mockRestore()
     }
   })
+
+  it('stops when an empty window cannot confirm its count', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: null, error: { message: 'timeout' } }))
+
+    try {
+      await GET({ url: 'https://arenafi.org/api/og/exchange?exchange=binance_futures' } as never)
+      expect(mockFrom).toHaveBeenCalledTimes(2)
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
 })
