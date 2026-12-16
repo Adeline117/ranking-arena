@@ -40,6 +40,12 @@ describe('ranking coverage trust copy', () => {
       expect(copy).not.toMatch(/real[- ]?time|实时|リアルタイム|실시간/i)
       expect(copy).not.toMatch(/(?:18|22|25|26|27|30|44|45)\s*\+/)
       expect(copy).not.toMatch(/30\s*(?:minutes?|mins?|分钟|分|분)/i)
+      // No fixed leaderboard recompute cadence: publication can pause, and each
+      // trader row carries its own update time instead. A raw-data fetch
+      // interval (CEX sources every 2 or 5 hours, #1450) is a different fact.
+      expect(copy).not.toMatch(
+        /(?:排行榜|榜单|leaderboard|リーダーボード|리더보드)[^。.\n]{0,20}(?:每\s*(?:两|2)\s*小时|两小时|every\s*(?:two|2)\s*hours?|two-hour|2\s*時間ごと|2\s*시간\s*(?:마다|단위))/i
+      )
       expect(dictionary.methodologySec1List).not.toMatch(/dYdX|Drift|Vertex|Aevo|Kwenta/)
     }
   )
