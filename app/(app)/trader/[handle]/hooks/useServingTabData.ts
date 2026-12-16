@@ -13,7 +13,8 @@
  * historical core evidence is not publicly sealed). Fetching it 3x per profile
  * only produced a skeleton → empty flash, so the same projection is built
  * locally (pure, client-safe) with no network. When the core publication
- * chain is restored, switch back to useTraderCore here.
+ * chain is restored, fetch /core per timeframe again (the removed useTraderCore
+ * hook in git history did exactly that).
  */
 
 import { useMemo } from 'react'
@@ -61,8 +62,7 @@ export interface ServingTabData {
   metaExtras: Record<string, unknown>
   currency: ServingCurrency
   /** 90d registry-driven superset metric grid (sharpe/sortino/mdd/risk ratios,
-   *  incl. DEX Tier-0 derived). NULL-collapses; same data ServingProfilePanel's
-   *  MetricGrid uses, so the default three-tab can render it too (M1/M2 unify). */
+   *  incl. DEX Tier-0 derived). NULL-collapses. */
   gridStats: Record<string, number | string | null>
   gridCapabilityMetrics: string[]
   loading: boolean

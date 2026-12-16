@@ -5,10 +5,7 @@
  * current positions / position history / orders / transfers / copiers, each with
  * keyset "load more" pagination (RecordsTable) or the aggregate copier panel.
  *
- * Extracted from ServingProfilePanel so BOTH the escape-hatch panel AND the
- * DEFAULT three-tab profile can render it — previously orders/transfers/copiers
- * were only wired into the ?threetab=0 escape hatch, so captured records were
- * invisible to normal users (M1 display-wiring fix). Single source of truth for
+ * Rendered on the three-tab profile's Stats tab. Single source of truth for
  * RECORD_COLUMNS / kind tabs. Every sub-tab NULL-collapses + lazy-mounts (its
  * hook only fires when the tab is opened).
  */

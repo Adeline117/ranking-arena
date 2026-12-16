@@ -711,10 +711,9 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
     // page itself returned HTTP 200. The previous code passed
     // servingFirstScreen={null} on first-screen timeout, which flipped the client
     // back into legacy mode. Instead, synthesize a minimal first-screen from the
-    // already-resolved identity so the client stays in serving mode and lets
-    // ServingProfilePanel render its body on its own (the public /core projection
-    // is quarantined, so the panel builds it locally with no request and shows the
-    // under-verification state). entries=[] is a valid empty board, not a missing trader.
+    // already-resolved identity so the client stays in serving mode and renders
+    // the three-tab body on its own. entries=[] is a valid empty board, not a
+    // missing trader.
     const firstScreen: TraderFirstScreen = firstScreenRaw ?? {
       source: servingResolved.source,
       exchangeTraderId: servingResolved.exchangeTraderId,
@@ -885,8 +884,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
 
     // servingFirstScreen is now ALWAYS non-null for serving sources (synthesized
     // above on timeout), so the client stays in serving mode and never falls back
-    // to the legacy 404 path. ServingProfilePanel renders the body from the static
-    // quarantined core projection (no /core request) plus on-demand record tabs.
+    // to the legacy 404 path.
     return (
       <>
         <JsonLd data={servingJsonLd} />

@@ -3,8 +3,8 @@
  * 渲染覆盖契约检查(数据全面度第 2 层:库里有 vs 页面拿得到)
  *
  * 对每个 active serving 源取一个「黄金交易员」(tf90 typed 指标填充最多的),
- * 打真实生产 API `/api/traders/<id>/core?source&tf=90`(交易员详情页
- * useTraderCore 实际消费的端点),断言:**DB 里非空的能力指标,API 响应的
+ * 打真实生产 API `/api/traders/<id>/core?source&tf=90`(/core 解封后交易员详情页
+ * 应消费的端点),断言:**DB 里非空的能力指标,API 响应的
  * stats 里也必须非空** — 抓「数据在库、serving/映射层丢了」的断链
  * (2026-07-03 bybit sortino 断链的自动化形态,该类占显示断链的大头)。
  *
