@@ -572,3 +572,52 @@ describe('an exchange that does not exist (#1295)', () => {
     expect(metadata.robots).toEqual({ index: false, follow: false })
   })
 })
+
+describe('exchange page robots for an empty board (#1388)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('takes a confirmed empty board out of the index but keeps links followed', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toEqual({ index: false, follow: true })
+  })
+
+  it('leaves a board with published traders indexable', async () => {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({ data: [publicRankedRow({ source_trader_id: 'rank-one' })], error: null })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 42, error: null }))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toBeUndefined()
+  })
+
+  it('does not drop the page from the index when the top query fails', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: null, error: { message: 'timeout' } }))
+      .mockReturnValueOnce(makeQuery({ count: null, error: { message: 'timeout' } }))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toBeUndefined()
+  })
+
+  it('does not drop the page from the index when the read throws', async () => {
+    mockFrom.mockImplementation(() => {
+      throw new Error('network down')
+    })
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toBeUndefined()
+    mockFrom.mockReset()
+  })
+})

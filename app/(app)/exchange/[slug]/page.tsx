@@ -72,6 +72,13 @@ interface ExchangeData {
    * explicit unknown, never a visible-page lower bound or an estimated count.
    */
   traderCount: number | null
+  /**
+   * True only when "no top traders" is a confirmed answer (#1388): the source
+   * is outside the public ranking contract, or the top query succeeded and
+   * passed its public proof. A failed or unverified read is never "confirmed
+   * empty", so it never takes the page out of the index.
+   */
+  boardConfirmed: boolean
   topTraders: Array<{
     // Human-readable label (truncated wallet / real handle) — never a fabricated "Trader N".
     displayName: string
@@ -142,6 +149,7 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
       sourceKey,
       sourceType: config.sourceType,
       traderCount: null,
+      boardConfirmed: true,
       topTraders: [],
     }
   }
@@ -221,6 +229,7 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
     sourceKey,
     sourceType: config.sourceType,
     traderCount: exactCountOrUnknown(countResult, topTraders.length),
+    boardConfirmed: topCohortVerified,
     topTraders,
   }
 }
@@ -246,6 +255,11 @@ export async function generateMetadata({
   const displayName = config.name
   const data = await fetchExchangeData(sourceKey).catch(() => null)
   const traderCount = data?.traderCount ?? null
+  // #1388: a confirmed empty board is thin ("no published ranking yet"), so it
+  // leaves the index until the source is back; links still pass (follow). A
+  // failed read (data null, or an unverified/errored top query) keeps the page
+  // indexed: one transient error must not drop it.
+  const confirmedEmpty = data !== null && data.boardConfirmed && data.topTraders.length === 0
   const topTrader = data?.topTraders?.[0]
 
   // Root layout template appends ' | Arena' to the metadata title; keep it out
@@ -288,6 +302,7 @@ export async function generateMetadata({
       site: '@arenafi',
     },
     alternates: { canonical: canonicalUrl },
+    ...(confirmedEmpty ? { robots: { index: false, follow: true } } : {}),
   }
 }
 
