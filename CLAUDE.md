@@ -26,9 +26,8 @@ Live site: https://www.arenafi.org
 - **Cache**: Upstash Redis
 - **Hosting**: Vercel (Edge + Serverless, region: hnd1)
 - **Payments**: Stripe
-- **Auth**: Supabase Auth (email, OAuth, passkey, wallet sign-in). Privy code is present but
-  switched off (`PRIVY_SUPABASE_BRIDGE_READY = false` in `lib/privy/config.ts`): there is one
-  identity, the Supabase user = `user_profiles.id`
+- **Auth**: Supabase Auth (email, OAuth, passkey, wallet sign-in): there is one identity, the
+  Supabase user = `user_profiles.id`
 - **State**: Zustand + React Query
 - **Styling**: Tailwind CSS v4
 - **Charts**: TradingView, lightweight-charts

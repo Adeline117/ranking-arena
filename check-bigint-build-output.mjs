@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 // SWC/Turbopack has previously lowered `bigint ** BigInt(...)` to
 // `Math.pow(bigint, BigInt(...))`. Browsers reject that at module evaluation
-// time, which prevents Privy and the rest of the interactive shell from
+// time, which prevents the interactive shell (wallet and crypto libraries included) from
 // mounting. Keep this check on emitted browser code instead of relying on the
 // source tree or a particular compiler implementation.
 const UNSAFE_BIGINT_POWER =
