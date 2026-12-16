@@ -89,7 +89,11 @@ export default function BotHeaderCard({ bot, style }: BotHeaderCardProps) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: tokens.spacing[4] }}>
         {bot.runtimeDays != null && (
           <Text size="xs" color="tertiary">
-            {t('botRuntime')}: <strong>{bot.runtimeDays}d</strong>
+            {t('botRuntime')}:{' '}
+            <strong>
+              {bot.runtimeDays}
+              {t('activeDaysUnit')}
+            </strong>
           </Text>
         )}
         {bot.profitShareRate != null && (

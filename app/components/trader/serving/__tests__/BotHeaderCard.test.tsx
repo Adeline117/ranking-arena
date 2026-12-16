@@ -40,3 +40,12 @@ describe('BotHeaderCard direction chip', () => {
     expect(screen.queryByText(/^botDirection/)).toBeNull()
   })
 })
+
+describe('BotHeaderCard runtime (#1384)', () => {
+  it('prints the runtime with the translated day unit, not a hard-coded "d"', () => {
+    render(<BotHeaderCard bot={bot('long')} />)
+    // The mock translation returns the key, so the unit must come from i18n.
+    expect(screen.getByText('286activeDaysUnit')).toBeTruthy()
+    expect(screen.queryByText('286d')).toBeNull()
+  })
+})
