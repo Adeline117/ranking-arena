@@ -188,7 +188,6 @@ export async function POST(request: NextRequest) {
         const { data: finished, error: finishError } = await supabase.rpc('finish_stripe_event', {
           p_event_id: event.id,
           p_succeeded: true,
-          p_error: null,
         })
         if (finishError || finished !== true) {
           throw new Error(finishError?.message || 'Stripe event success state was not persisted')

@@ -2,8 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react'
 import { supabase as _supabase } from '@/lib/supabase/client'
-import type { SupabaseClient } from '@supabase/supabase-js'
-const supabase = _supabase as SupabaseClient
+const supabase = _supabase
 import { authedFetch } from '@/lib/api/client'
 import {
   fetchPostCommentsPage,
@@ -73,15 +72,13 @@ const POST_PAGE_SIZE = 20
 const POST_SELECT_FIELDS =
   'id, group_id, title, content, created_at, author_handle, author_id, like_count, dislike_count, comment_count, bookmark_count, repost_count, is_pinned'
 
-// Generic fetch for boolean user interactions such as bookmarks.
-async function fetchUserInteractions(
-  table: string,
+async function fetchUserBookmarks(
   postIds: string[],
   userId: string
 ): Promise<Record<string, boolean>> {
   if (!userId || postIds.length === 0) return {}
   const { data } = await supabase
-    .from(table)
+    .from('post_bookmarks')
     .select('post_id')
     .eq('user_id', userId)
     .in('post_id', postIds)
@@ -167,7 +164,7 @@ async function enrichPostsWithUserState(postsList: Post[], userId: string): Prom
   const postIds = postsList.map((p) => p.id)
   const [reactionMap, bookmarkMap, repostMap] = await Promise.all([
     fetchUserPostReactions(postIds, userId),
-    fetchUserInteractions('post_bookmarks', postIds, userId),
+    fetchUserBookmarks(postIds, userId),
     fetchUserReposts(postIds, userId),
   ])
   postsList.forEach((post) => {

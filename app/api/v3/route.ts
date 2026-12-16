@@ -405,7 +405,6 @@ async function handleTrader(params: URLSearchParams) {
   const detail = await getTraderDetail(supabase, {
     platform: parsed.data.platform,
     traderKey: parsed.data.trader_key,
-    publicProfileHistoryQuarantine: true,
   })
   if (!detail) {
     return { error: 'Trader not found', status: 404 }

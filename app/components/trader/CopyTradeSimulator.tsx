@@ -13,36 +13,48 @@ interface CopyTradeSimulatorProps {
   equityCurve: EquityPoint[]
 }
 
+/**
+ * Value of `investment` copied from `startIdx` to the end of the curve.
+ * `roi` is the cumulative return (%) since the window start, so equity is
+ * proportional to (1 + roi/100) and growth from day s is a ratio, not a
+ * difference: (1+E)/(1+S) - 1. Returns null when the curve is too short or the
+ * start equity is not positive (cumulative return at or below -100%).
+ */
+export function simulateCopyTrade(
+  equityCurve: EquityPoint[] | null | undefined,
+  startIdx: number,
+  investment: number
+) {
+  if (!equityCurve || equityCurve.length < 2) return null
+  const start = equityCurve[startIdx]
+  const end = equityCurve[equityCurve.length - 1]
+  if (!start || !end) return null
+  const startGrowth = 1 + start.roi / 100
+  if (!(startGrowth > 0)) return null
+  const growthFromStart = (roi: number) => (1 + roi / 100) / startGrowth
+
+  const finalValue = investment * growthFromStart(end.roi)
+  return {
+    finalValue,
+    profit: finalValue - investment,
+    returnPct: (growthFromStart(end.roi) - 1) * 100,
+    startDate: start.date,
+    endDate: end.date,
+    portfolioCurve: equityCurve
+      .slice(startIdx)
+      .map((point) => ({ date: point.date, value: investment * growthFromStart(point.roi) })),
+  }
+}
+
 export default function CopyTradeSimulator({ equityCurve }: CopyTradeSimulatorProps) {
   const { t } = useLanguage()
   const [investment, setInvestment] = useState(1000)
   const [startIdx, setStartIdx] = useState(0)
 
-  const simulation = useMemo(() => {
-    if (!equityCurve || equityCurve.length < 2) return null
-
-    const startRoi = equityCurve[startIdx]?.roi ?? 0
-    const endRoi = equityCurve[equityCurve.length - 1]?.roi ?? 0
-    const returnPct = endRoi - startRoi
-    const finalValue = investment * (1 + returnPct / 100)
-    const profit = finalValue - investment
-
-    // Build portfolio value curve from startIdx onward
-    const portfolioCurve = equityCurve.slice(startIdx).map((point) => {
-      const roiFromStart = point.roi - startRoi
-      const value = investment * (1 + roiFromStart / 100)
-      return { date: point.date, value }
-    })
-
-    return {
-      finalValue,
-      profit,
-      returnPct,
-      startDate: equityCurve[startIdx]?.date ?? '',
-      endDate: equityCurve[equityCurve.length - 1]?.date ?? '',
-      portfolioCurve,
-    }
-  }, [equityCurve, investment, startIdx])
+  const simulation = useMemo(
+    () => simulateCopyTrade(equityCurve, startIdx, investment),
+    [equityCurve, investment, startIdx]
+  )
 
   if (!equityCurve || equityCurve.length < 2) return null
 

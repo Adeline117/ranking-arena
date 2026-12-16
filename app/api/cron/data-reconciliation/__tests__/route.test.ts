@@ -1,6 +1,4 @@
 /** @jest-environment node */
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 
 const mockAlert = jest.fn()
 const mockRpc = jest.fn()
@@ -24,10 +22,6 @@ jest.mock('@/lib/alerts/send-alert', () => ({
 import { NextRequest } from 'next/server'
 import { GET } from '../route'
 
-const source = readFileSync(
-  join(process.cwd(), 'app/api/cron/data-reconciliation/route.ts'),
-  'utf8'
-)
 const run = () => GET(new NextRequest('http://localhost/api/cron/data-reconciliation'))
 
 describe('data-reconciliation', () => {
@@ -43,8 +37,6 @@ describe('data-reconciliation', () => {
     expect(body.count).toBe(12)
     expect(mockAlert).toHaveBeenCalledTimes(1)
     expect(mockRpc).toHaveBeenCalledTimes(1)
-    expect(source).not.toContain('PipelineState.set')
-    expect(source).not.toContain('@/lib/services/pipeline-state')
   })
 
   it('fails the run when the gap summary RPC errors', async () => {

@@ -144,7 +144,6 @@ const getCurrentPublicTraderDetail = async (platform: string, traderKey: string)
       getTraderDetail(getReadReplica(), {
         platform,
         traderKey,
-        publicProfileHistoryQuarantine: true,
       }),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), SSR_DETAIL_TIMEOUT_MS)),
     ])
@@ -942,9 +941,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
     findUserHandleByTraderFresh(resolved.platform, resolved.traderKey),
   ])
 
-  const serverTraderData = detailResult
-    ? toTraderPageData(detailResult, { publicProfileHistoryQuarantine: true })
-    : null
+  const serverTraderData = detailResult ? toTraderPageData(detailResult) : null
 
   // Build UnregisteredTraderData for initial render
   const platformDead = isDeadPlatform(resolved.platform)

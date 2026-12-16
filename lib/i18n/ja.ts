@@ -2643,6 +2643,10 @@ const ja = {
   verifiedBadge: '認証済み',
   verifiedTraderProfile: '認証済みトレーダー',
   verifiedTooltip: 'このトレーダーはプロフィールの所有権を認証済みです',
+  rankingVisibilitySourceNotRankable: 'この取引所は公開ランキングの対象外です',
+  rankingVisibilityReadFailed: 'ランキングデータを読み込めませんでした。後でもう一度お試しください',
+  rankingVisibilityNotRanked: '現在ランキング外です',
+  rankingVisibilityUnmatched: 'ランキングデータをこのアカウントに特定できませんでした',
 
   verifiedOnlyGroup: '認証済みトレーダーのみ',
 

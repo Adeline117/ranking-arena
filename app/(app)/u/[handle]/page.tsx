@@ -268,9 +268,9 @@ async function fetchUserProfile(handle: string): Promise<UserProfileData | null>
   let traderSourceId: string | undefined
 
   // followers / following served from the cached columns above.
-  // trader_follows is scoped to a single user so the count stays cheap,
-  // but we switch to estimated to keep page SSR bounded under DB load —
-  // the "following N traders" display is a rounded marketing number.
+  // trader_follows is counted exactly: one user's rows via the user_id index.
+  // ('estimated' returned the planner's guess for the filter, not the number
+  // of traders the user actually follows.)
   followers = (userProfile as { follower_count?: number | null }).follower_count ?? 0
   following = (userProfile as { following_count?: number | null }).following_count ?? 0
 
@@ -279,7 +279,7 @@ async function fetchUserProfile(handle: string): Promise<UserProfileData | null>
       Promise.all([
         supabase
           .from('trader_follows')
-          .select('id', { count: 'estimated', head: true })
+          .select('id', { count: 'exact', head: true })
           .eq('user_id', userProfile.id),
         supabase
           .from('subscriptions')
@@ -301,6 +301,12 @@ async function fetchUserProfile(handle: string): Promise<UserProfileData | null>
         setTimeout(() => resolve([{ count: null }, { data: null }, { data: null }]), SSR_TIMEOUT_MS)
       ),
     ])
+    if ('error' in tradersRes && tradersRes.error) {
+      logger.error('[UserProfile] trader follow count failed', {
+        userId: userProfile.id,
+        error: tradersRes.error.message,
+      })
+    }
     tradersCount = tradersRes.count || 0
     hasPro = hasPro || subscriptionData?.data?.tier === 'pro'
     hasClaimedTrader = !!claimedTraderRes?.data

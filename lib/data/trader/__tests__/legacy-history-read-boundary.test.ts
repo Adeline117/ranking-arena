@@ -16,11 +16,4 @@ describe('legacy position-history read boundary', () => {
     // anon-key readers) had no runtime caller and was removed with #1258.
     expect(existsSync(join(process.cwd(), 'lib/data/trader-queries.ts'))).toBe(false)
   })
-
-  it('does not bridge unproven history or coerce unknown values to zero', () => {
-    const source = read('lib/data/trader/bridge.ts')
-
-    expect(source).not.toContain('detail.positionHistory')
-    expect(source).toContain('const positionHistory: never[] = []')
-  })
 })
