@@ -78,6 +78,43 @@ describe('exchange rankings keep only sources on the public ranking (#1391)', ()
     ])
   })
 
+  it("links each row to its own source page, not the exchange's futures page", async () => {
+    mockCapabilities.mockResolvedValue({
+      binance_futures: capability('binance_futures'),
+      binance_spot: capability('binance_spot'),
+      gate_cfd: capability('gate_cfd'),
+      kucoin_futures: capability('kucoin'),
+    })
+    const all = {
+      data: [
+        countRow('binance_futures', 900),
+        countRow('binance_spot', 300),
+        countRow('gate_cfd', 50),
+        countRow('kucoin', 40),
+      ],
+      error: null,
+    }
+    const published = await readPublishedRankingSources(
+      client({ '7D': all, '30D': all, '90D': all })
+    )
+
+    const rows = keepPublishedRows(
+      rankings(30, ['binance_futures', 'binance_spot', 'gate_cfd', 'kucoin_futures']),
+      published
+    ).rows
+    expect(rows.map((r) => r.exchangeSlug)).toEqual([
+      'binance-futures',
+      'binance-spot',
+      'gate-cfd',
+      'kucoin',
+    ])
+  })
+
+  it('keeps the original links when the mapping is unavailable', () => {
+    const rows = keepPublishedRows(rankings(30, ['binance_spot']), null).rows
+    expect(rows[0].exchangeSlug).toBe('binance')
+  })
+
   it('lists every row when one published-count read fails', async () => {
     const published = await readPublishedRankingSources(
       client({
