@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase/client'
 import { formatPnL, formatROI } from '@/lib/utils/format'
 import LoadingSkeleton from '@/app/components/ui/LoadingSkeleton'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
+import RankingVisibilityNote from '@/app/components/trader/RankingVisibilityNote'
 import { getCsrfHeaders } from '@/lib/api/client'
 import { useToast } from '@/app/components/ui/Toast'
 import {
@@ -35,6 +36,8 @@ interface WatchlistItem {
   rank_board?: string | null
   win_rate?: number | null
   avatar_url?: string | null
+  /** Why rank-derived fields are empty; null when the account is ranked. */
+  ranking_visibility_reason?: string | null
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -532,6 +535,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                               ? ` · ${formatRankOnBoard(item.rank, rankBoardOfRow(item))}`
                               : ''}
                           </div>
+                          <RankingVisibilityNote reason={item.ranking_visibility_reason} />
                         </div>
                         {renderRemoveControl(item)}
                       </div>
@@ -686,6 +690,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                             >
                               {item.handle || item.source_trader_id}
                             </Link>
+                            <RankingVisibilityNote reason={item.ranking_visibility_reason} />
                           </td>
                           <td
                             style={{ padding: '12px 16px', color: 'var(--color-text-secondary)' }}

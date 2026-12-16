@@ -2867,6 +2867,10 @@ const zh = {
   verifiedBadge: '已认证',
   verifiedTraderProfile: '已认证交易员',
   verifiedTooltip: '该交易员已验证其主页所有权',
+  rankingVisibilitySourceNotRankable: '该交易所暂未进入公开榜单',
+  rankingVisibilityReadFailed: '榜单数据读取失败，请稍后重试',
+  rankingVisibilityNotRanked: '目前未上榜',
+  rankingVisibilityUnmatched: '榜单数据无法与该账户唯一对应',
 
   verifiedOnlyGroup: '仅限认证交易员',
 
