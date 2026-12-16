@@ -36,7 +36,6 @@
 | `/api/traders/claim/verify-wallet`            | POST             | 旧预验证入口；匿名先返回 401，已登录返回 410，且不读取 body、消费 nonce 或写数据库                                            | 是   |
 | `/api/traders/linked`                         | GET/PATCH/DELETE | 管理已绑定身份；DELETE 使用 service-only 原子解绑 RPC                                                                         | 是   |
 | `/api/compare`                                | GET              | 对比交易员                                                                                                                    | 可选 |
-| `/api/market`                                 | GET              | 获取市场数据                                                                                                                  | 否   |
 | `/api/market/alpha`                           | GET              | V1 public-egress hold；固定 `410 PUBLIC_EGRESS_NOT_PUBLISHED` 与三层 `no-store`，不读取 query、缓存或请求市场供应商           | 否   |
 | `/api/market/arbitrage`                       | GET              | V1 public-egress hold；固定 `410 PUBLIC_EGRESS_NOT_PUBLISHED` 与三层 `no-store`，不读取请求值、缓存或请求交易所行情           | 否   |
 | `/api/market/candles`                         | GET              | V1 public-egress hold；固定 `410 PUBLIC_EGRESS_NOT_PUBLISHED` 与三层 `no-store`，不读取 query、选择交易所或获取 K 线          | 否   |
