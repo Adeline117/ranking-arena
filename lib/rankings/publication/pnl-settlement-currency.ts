@@ -50,6 +50,7 @@ export {
  *     array element).
  *   - endpoint: the adapter's board request names the unit
  *     (`marker` occurs verbatim in `file`).
+ *   - field_name: every board row's PnL key itself names the unit.
  */
 export type PnlSettlementEvidence =
   | {
@@ -64,6 +65,18 @@ export type PnlSettlementEvidence =
       currency: PnlSettlementCurrency
       file: string
       marker: string
+    }
+  /**
+   * The PnL key of every board row names its unit (`total_pnl_usd`): the
+   * source labels the value itself, and the reviewed contract reads exactly
+   * that key. `pnlKey` ends in `_<currency>` (lower case).
+   */
+  | {
+      kind: 'field_name'
+      currency: PnlSettlementCurrency
+      fixture: string
+      rowsPath: readonly string[]
+      pnlKey: string
     }
   /**
    * Rule 1b: `fixture` snapshots an official document (url, fetched_at_utc,
@@ -124,6 +137,17 @@ export const PNL_SETTLEMENT_EVIDENCE: Readonly<Record<string, PnlSettlementEvide
       currency: 'USDT',
       fixture: 'binance/__tests__/fixtures/pnl-currency-doc-20261201.json',
       officialHost: 'binance.com',
+    },
+    // The board's PnL is total_pnl_usd: the indexer converts each trade's
+    // realized PnL from its collateral (DAI / USDC / ETH) at that trade's
+    // collateralPriceUsd (total_pnl stays in collateral units). The profile
+    // replay reproduces it exactly (gtrade/__tests__/parsers.test.ts).
+    gtrade: {
+      kind: 'field_name',
+      currency: 'USD',
+      fixture: 'gtrade/__tests__/fixtures/leaderboard-all.json',
+      rowsPath: ['90', '*'],
+      pnlKey: 'total_pnl_usd',
     },
     // plu_diff rankings are requested per quote currency: `…:tGLOBAL:USD/hist`.
     bitfinex: {

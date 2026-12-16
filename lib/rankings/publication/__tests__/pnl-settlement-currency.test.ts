@@ -14,6 +14,7 @@ import {
   verifiedRegistryPnlCurrency,
 } from '../pnl-settlement-currency'
 import { classifyPublishableRow, pnlCurrencyByIdentity } from '../publish-season'
+import { getRegisteredMetricSourceContract } from '@/lib/metric-trust'
 import type { ScoredTrader } from '../score-traders'
 
 const ADAPTERS = join(__dirname, '../../../ingest/adapters')
@@ -47,6 +48,21 @@ describe('PNL_SETTLEMENT_EVIDENCE: every entry is backed by the file it names', 
       expect(rows.length).toBeGreaterThan(0)
       for (const row of rows) {
         expect((row as Record<string, unknown>)[evidence.currencyKey]).toBe(evidence.currency)
+      }
+    } else if (evidence.kind === 'field_name') {
+      expect(evidence.pnlKey.endsWith(`_${evidence.currency.toLowerCase()}`)).toBe(true)
+      const pnlFields = getRegisteredMetricSourceContract(_slug)!.fields.filter(
+        (field) => field.metric === 'pnl'
+      )
+      expect(pnlFields.length).toBeGreaterThan(0)
+      for (const field of pnlFields) expect(field.fieldPath).toBe(`[].${evidence.pnlKey}`)
+      const payload = JSON.parse(readFileSync(join(ADAPTERS, evidence.fixture), 'utf8'))
+      const rows = rowsAt(payload, evidence.rowsPath)
+      expect(rows.length).toBeGreaterThan(0)
+      for (const row of rows) {
+        expect(Number.isFinite(Number((row as Record<string, unknown>)[evidence.pnlKey]))).toBe(
+          true
+        )
       }
     } else if (evidence.kind === 'doc') {
       const doc = JSON.parse(readFileSync(join(ADAPTERS, evidence.fixture), 'utf8')) as {
@@ -82,6 +98,7 @@ describe('PNL_SETTLEMENT_EVIDENCE: every entry is backed by the file it names', 
       okx_futures: 'USDT',
       okx_spot: 'USDT',
       bitfinex: 'USD',
+      gtrade: 'USD',
     })
   })
 })
@@ -124,7 +141,6 @@ const UNVERIFIED_PROBES: ReadonlyArray<[slug: string, adapterDir: string]> = [
   ['xt_futures', 'xt'],
   ['phemex_futures', 'phemex'],
   ['hyperliquid', 'hyperliquid'],
-  ['gtrade', 'gtrade'],
   ['okx_web3_solana', 'okx-web3'],
   ['binance_web3_bsc', 'binance-web3'],
 ]
@@ -174,13 +190,15 @@ describe('public board probe: PnL rows that do not name their unit', () => {
     }
   })
 
-  it('gtrade: total_pnl_usd is converted from mixed collateral, contradicting the USDC contract', () => {
+  it('gtrade: total_pnl_usd is USD converted from collateral units, not total_pnl', () => {
     const rows = rowsAt(probeBoard('gtrade', 'gtrade').payload, ['*']) as Array<
       Record<string, number>
     >
     for (const row of rows) expect(row.total_pnl_usd).not.toBe(row.total_pnl)
-    expect(contractPnlCurrency('gtrade')).toBe('USDC')
-    expect(verifiedRegistryPnlCurrency('gtrade')).toBeNull()
+    expect(contractPnlCurrency('gtrade')).toBe('USD')
+    expect(verifiedPnlCurrency({ registrySlugs: ['gtrade'], rowCurrency: 'USD' })).toBe('USD')
+    // Until the registry row is moved to USD (#1341 migration) nothing is shown.
+    expect(verifiedPnlCurrency({ registrySlugs: ['gtrade'], rowCurrency: 'USDC' })).toBeNull()
   })
 
   it('phemex: "USD" sits only on copier/profit-share objects, never on the trader PnL', () => {
@@ -203,8 +221,6 @@ describe('verifiedRegistryPnlCurrency', () => {
     'gate_cfd',
     'gmx',
     'hyperliquid',
-    // Contract USDC, field named total_pnl_usd: contradictory, never verified.
-    'gtrade',
     // ROI-only contract.
     'bybit_copytrade',
     'unknown_source',

@@ -63,7 +63,7 @@ function source(overrides: Partial<SourceRow> = {}): SourceRow {
     positions_topn: 100,
     profile_cache_ttl: '6 hours',
     copier_table_depth: 'none',
-    currency: 'USDC',
+    currency: 'USD',
     page_size: GTRADE_LEADERBOARD_PAGE_SIZE,
     pagination_kind: 'numeric',
     cadence_tier_a: '5 hours',

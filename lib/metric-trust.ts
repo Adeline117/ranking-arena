@@ -225,10 +225,12 @@ function boardHeadlineContract(input: {
   windowKeys: RankingWindowKey[]
   currency: RankingCurrency
   fields: Array<{ metric: 'roi' | 'pnl'; fieldPath: string; provenance?: MetricProvenance }>
+  /** Contract version; '1' unless a migration registered a later one. */
+  version?: string
 }): MetricSourceContract {
   return registeredSourceContract({
     sourceId: input.sourceId,
-    version: '1',
+    version: input.version ?? '1',
     fields: input.fields.map((field) => ({
       metric: field.metric,
       fieldPath: field.fieldPath,
@@ -721,11 +723,14 @@ const SOURCE_CONTRACT_REGISTRY: Readonly<Record<string, MetricSourceContract>> =
   }),
   // gTrade window boards (verbatim /api/leaderboard/{window} array) report
   // USD PnL only; no capital basis is exposed, so there is no ROI field.
+  // v2 (#1341): total_pnl_usd is USD converted from mixed collateral, not
+  // USDC; v1 declared USDC.
   gtrade: boardHeadlineContract({
     sourceId: 'gtrade',
     methodology: 'gtrade',
     windowKeys: ALL_WINDOWS,
-    currency: 'USDC',
+    currency: 'USD',
+    version: '2',
     fields: [{ metric: 'pnl', fieldPath: '[].total_pnl_usd' }],
   }),
   // master-ranking board (window_type 2/3/4 = 7D/30D/90D, all native): roi is
