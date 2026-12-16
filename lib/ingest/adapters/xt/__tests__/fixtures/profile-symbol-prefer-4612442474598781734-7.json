@@ -1,0 +1,8 @@
+{
+  "returnCode": 0,
+  "msgInfo": "success",
+  "error": null,
+  "result": [
+    { "index": 1, "symbol": "btc_usdt", "count": 4, "percentage": "1", "pnl": "3302.88981" }
+  ]
+}
