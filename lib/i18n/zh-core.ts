@@ -333,6 +333,8 @@ const zhCore = {
   ok: '确定',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',
+  rankingExchangeEmptyTitle: '{exchange} 在这个周期没有已发布的排名',
+  rankingExchangeEmptyDesc: '可以切换周期，或清除交易所筛选查看全部交易所。',
   errorTimeout: '请求超时，请稍后重试',
   resetFilters: '重置筛选',
   clearSearch: '清除搜索',

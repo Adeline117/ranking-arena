@@ -3973,6 +3973,8 @@ const ko = {
   historyVerificationTitle: '과거 데이터는 아직 공개되지 않았습니다. 현재 확인 중입니다.',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',
+  rankingExchangeEmptyTitle: '이 기간에 공개된 {exchange} 순위가 없습니다',
+  rankingExchangeEmptyDesc: '기간을 바꾸거나 거래소 필터를 해제해 모든 거래소를 확인하세요.',
   rankingSearchElsewhereTitle:
     '이 페이지에 일치 항목이 없습니다. Arena 전체에서 일치하는 트레이더:',
   roiUnknown: 'ROI 알 수 없음',

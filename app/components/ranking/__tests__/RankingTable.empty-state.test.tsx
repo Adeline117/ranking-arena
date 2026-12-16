@@ -2,7 +2,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { RankingTable } from '../RankingTable'
 
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
-  useLanguage: () => ({ t: (key: string) => key, language: 'en' }),
+  useLanguage: () => ({
+    // Templated keys keep their placeholder so a dropped replacement shows up.
+    t: (key: string) => (key === 'rankingExchangeEmptyTitle' ? 'No {exchange} board' : key),
+    language: 'en',
+  }),
 }))
 jest.mock('@/lib/hooks/useTableKeyboardNav', () => ({
   useTableKeyboardNav: () => ({ containerProps: {}, getRowProps: () => ({}) }),
@@ -59,6 +63,46 @@ describe('RankingTable empty / error states', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'resetFilters' }))
     expect(onResetFilters).toHaveBeenCalledTimes(1)
+  })
+
+  it('an empty exchange-scoped board names the exchange and clears the filter (#1386)', () => {
+    const onClearExchange = jest.fn()
+    const onRetry = jest.fn()
+    render(
+      <RankingTable
+        traders={[]}
+        loading={false}
+        loggedIn
+        exchangeRankOffset={0}
+        emptyExchangeLabel="BTCC"
+        onClearExchange={onClearExchange}
+        onRetry={onRetry}
+      />
+    )
+    expect(screen.getByText('No BTCC board')).toBeInTheDocument()
+    expect(screen.getByText('rankingExchangeEmptyDesc')).toBeInTheDocument()
+    expect(screen.queryByText('rankingsEmptyPeriodTitle')).not.toBeInTheDocument()
+    // A delisted source does not come back on retry: no retry, a real clear.
+    expect(screen.queryByRole('button', { name: 'retry' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'rankingClearExchangeFilter' }))
+    expect(onClearExchange).toHaveBeenCalledTimes(1)
+    expect(onRetry).not.toHaveBeenCalled()
+  })
+
+  it('search or filters still win over the exchange empty state', () => {
+    render(
+      <RankingTable
+        traders={[]}
+        loading={false}
+        loggedIn
+        hasActiveFilters
+        onResetFilters={jest.fn()}
+        emptyExchangeLabel="BTCC"
+        onClearExchange={jest.fn()}
+      />
+    )
+    expect(screen.getByText('rankingNoMatchCriteria')).toBeInTheDocument()
+    expect(screen.queryByText('No BTCC board')).not.toBeInTheDocument()
   })
 
   it('error state shows a heading, the message, and one retry', () => {
