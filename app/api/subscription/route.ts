@@ -8,15 +8,14 @@ import { withAuth } from '@/lib/api/middleware'
 import type { UserSubscription } from '@/lib/premium'
 import { createLogger } from '@/lib/utils/logger'
 import { isExpiredLocalGrant, profileGrantsPro } from '@/lib/premium/local-grant-expiry'
+import { tierFromSubscriptionRow } from '@/lib/premium/resolve-server-tier'
 
 export const dynamic = 'force-dynamic'
 
 const logger = createLogger('subscription-api')
 
 export const GET = withAuth(
-  async ({ user, supabase: sb }) => {
-    const supabase = sb
-
+  async ({ user, supabase }) => {
     // 查询订阅信息 + 关注数并行
     const [subResult, followsResult] = await Promise.all([
       supabase
@@ -72,7 +71,7 @@ export const GET = withAuth(
         })
       }
     } else {
-      tier = subscription.tier as 'free' | 'pro'
+      tier = tierFromSubscriptionRow(subscription.tier)
     }
 
     // Set tier hint cookie so PremiumProvider can skip the idle-callback delay.
@@ -111,8 +110,10 @@ export const GET = withAuth(
     const sub = subscription!
     const userSubscription: UserSubscription = {
       userId: sub.user_id,
-      tier: sub.tier || tier,
-      status: sub.status,
+      // Same normalized tier as the cookie (a legacy 'elite' row is Pro).
+      tier,
+      // The query only admits active/trialing rows.
+      status: sub.status === 'trialing' ? 'trialing' : 'active',
       startDate: sub.created_at || sub.current_period_start || new Date().toISOString(),
       endDate: sub.current_period_end,
       trialEndDate: null,
