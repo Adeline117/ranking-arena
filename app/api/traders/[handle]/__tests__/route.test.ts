@@ -311,10 +311,6 @@ describe('GET /api/traders/[handle]', () => {
     })
     expect(pageData.positionHistory).toHaveLength(1)
     expect(mockGetTraderDetail).toHaveBeenCalledTimes(1)
-    expect(mockGetTraderDetail).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ publicProfileHistoryQuarantine: true })
-    )
     expect(mockToTraderPageData).toHaveBeenCalledWith(expect.anything(), {
       publicProfileHistoryQuarantine: true,
     })

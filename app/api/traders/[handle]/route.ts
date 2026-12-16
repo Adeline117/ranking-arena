@@ -209,7 +209,6 @@ export async function GET(
             const detail = await getTraderDetail(supabase, {
               platform: resolved.platform,
               traderKey: resolved.traderKey,
-              publicProfileHistoryQuarantine: true,
             })
 
             if (!detail) {

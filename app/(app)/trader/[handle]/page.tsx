@@ -144,7 +144,6 @@ const getCurrentPublicTraderDetail = async (platform: string, traderKey: string)
       getTraderDetail(getReadReplica(), {
         platform,
         traderKey,
-        publicProfileHistoryQuarantine: true,
       }),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), SSR_DETAIL_TIMEOUT_MS)),
     ])

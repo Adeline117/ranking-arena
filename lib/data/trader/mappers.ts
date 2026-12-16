@@ -73,58 +73,6 @@ export function normalizeScoreConfidence(value: unknown): NormalizedScoreConfide
 }
 
 // ============================================================
-// Source alias mapping for enrichment tables
-// ============================================================
-
-/**
- * Legacy source name mapping: some tables (equity_curve, position_history, etc.)
- * use old source names like 'binance' instead of 'binance_futures'.
- */
-export const SOURCE_ALIASES: Record<string, string[]> = {
-  binance_futures: ['binance', 'binance_futures'],
-  bitget_futures: ['bitget', 'bitget_futures'],
-  binance_spot: ['binance_spot'],
-  bitget_spot: ['bitget_spot'],
-  bybit: ['bybit'],
-  bybit_spot: ['bybit_spot'],
-  okx_futures: ['okx_futures'],
-  okx_spot: ['okx_spot'],
-  okx_web3: ['okx', 'okx_web3'],
-  okx_wallet: ['okx_wallet'],
-  mexc: ['mexc'],
-  kucoin: ['kucoin'],
-  coinex: ['coinex'],
-  htx_futures: ['htx_futures', 'htx'],
-  weex: ['weex'],
-  phemex: ['phemex'],
-  bingx: ['bingx'],
-  gateio: ['gateio'],
-  xt: ['xt'],
-  lbank: ['lbank'],
-  blofin: ['blofin'],
-  bitmart: ['bitmart'],
-  hyperliquid: ['hyperliquid'],
-  gmx: ['gmx'],
-  dydx: ['dydx'],
-  gains: ['gains'],
-  jupiter_perps: ['jupiter_perps'],
-  aevo: ['aevo'],
-  binance_web3: ['binance_web3'],
-  web3_bot: ['web3_bot'],
-  drift: ['drift'],
-  btcc: ['btcc'],
-  bitunix: ['bitunix'],
-  bitfinex: ['bitfinex'],
-  toobit: ['toobit'],
-  etoro: ['etoro'],
-  kwenta: ['kwenta'],
-}
-
-export function getSourceAliases(platform: string): string[] {
-  return SOURCE_ALIASES[platform] || [platform]
-}
-
-// ============================================================
 // FIELD MAPPING — the single place where v1/v2/lr differences live
 // ============================================================
 

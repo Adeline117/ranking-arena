@@ -653,13 +653,12 @@ describe('getTraderDetail public profile cohort', () => {
     expect(unverified?.trader.pnlCurrency).toBeNull()
   })
 
-  it('does not read retained history, price, PnL, or raw-stat tables for a public profile', async () => {
+  it('does not read retained history, price, PnL, or raw-stat tables', async () => {
     const supabase = traderDetailSupabase([publicRankRow()])
 
     const result = await getTraderDetail(supabase as never, {
       platform: 'binance_futures',
       traderKey: 'trader-1',
-      publicProfileHistoryQuarantine: true,
     })
 
     for (const relation of [

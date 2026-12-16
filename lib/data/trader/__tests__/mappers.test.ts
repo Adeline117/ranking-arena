@@ -7,7 +7,6 @@ import {
   normalizeWinRate,
   publishedWinRatePercent,
   normalizeScoreConfidence,
-  getSourceAliases,
   mapLeaderboardRow,
   mapV1Snapshot,
   mapV2Snapshot,
@@ -75,16 +74,6 @@ describe('normalizeScoreConfidence', () => {
     101,
   ])('keeps invalid confidence %p unknown', (value) => {
     expect(normalizeScoreConfidence(value)).toBeNull()
-  })
-})
-
-describe('getSourceAliases（遗留源名映射）', () => {
-  it('已知平台 → 别名数组（含旧名）', () => {
-    expect(getSourceAliases('binance_futures')).toEqual(['binance', 'binance_futures'])
-    expect(getSourceAliases('okx_web3')).toEqual(['okx', 'okx_web3'])
-  })
-  it('未知平台 → [platform] 兜底', () => {
-    expect(getSourceAliases('brandnew')).toEqual(['brandnew'])
   })
 })
 

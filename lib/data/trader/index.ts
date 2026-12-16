@@ -30,8 +30,6 @@ export {
   mapV2Snapshot,
   normalizeWinRate,
   normalizePeriod,
-  SOURCE_ALIASES,
-  getSourceAliases,
 } from './mappers'
 
 // Queries (public API)
@@ -51,5 +49,5 @@ export { toTraderPageData } from './bridge'
 export { fetchSimilarTraders } from './similar'
 
 // Schema mapping constants (re-export for convenience)
-export { LR, V2, ENRICH } from '@/lib/types/schema-mapping'
+export { LR, V2 } from '@/lib/types/schema-mapping'
 export type { Period, Platform } from '@/lib/types/schema-mapping'
