@@ -312,7 +312,8 @@ export const GET = withPublic(
     const hasMore = commentsWithLookahead.length > limit
     const comments = commentsWithLookahead.slice(0, limit)
 
-    if (!Number.isSafeInteger(post.comment_count) || post.comment_count < 0) {
+    const commentCount = post.comment_count
+    if (commentCount === null || !Number.isSafeInteger(commentCount) || commentCount < 0) {
       logger.error('[comments GET] Post returned an invalid canonical comment count', {
         postId: id,
       })
@@ -320,7 +321,7 @@ export const GET = withPublic(
     }
 
     return successWithPagination(
-      { comments, post: { comment_count: post.comment_count } },
+      { comments, post: { comment_count: commentCount } },
       { limit, offset, has_more: hasMore }
     )
   },

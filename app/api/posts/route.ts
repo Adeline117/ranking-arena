@@ -341,12 +341,13 @@ export const GET = withPublic(
       const { data: pageData, error: pageError } = await supabase.rpc('get_following_posts_page', {
         p_viewer_id: user.id,
         p_limit: limit,
-        p_before_created_at: followingRequest.before_created_at,
-        p_before_id: followingRequest.before_id,
-        p_group_id: followingRequest.group_id,
-        p_group_ids: followingRequest.group_ids,
-        p_author_handle: followingRequest.author_handle,
-        p_language: followingRequest.language,
+        // Omitted = the SQL default (NULL): no cursor / no group filter.
+        p_before_created_at: followingRequest.before_created_at ?? undefined,
+        p_before_id: followingRequest.before_id ?? undefined,
+        p_group_id: followingRequest.group_id ?? undefined,
+        p_group_ids: followingRequest.group_ids ?? undefined,
+        p_author_handle: followingRequest.author_handle ?? undefined,
+        p_language: followingRequest.language ?? undefined,
       })
 
       if (pageError) {

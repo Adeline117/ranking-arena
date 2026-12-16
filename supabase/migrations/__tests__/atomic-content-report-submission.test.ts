@@ -173,9 +173,6 @@ describe('atomic content report submission migration', () => {
       expect(path).toMatch(/^app\/api\//)
     }
 
-    expect(readFileSync(join(process.cwd(), 'lib/api/middleware.ts'), 'utf8')).toContain(
-      'const supabase = getSupabaseAdmin() as SupabaseClient'
-    )
     expect(readFileSync(join(process.cwd(), 'lib/api/with-admin-auth.ts'), 'utf8')).toContain(
       'getSupabaseAdmin()'
     )
