@@ -7,6 +7,10 @@ import ko from '../ko'
 
 const dictionaries = { en, zh, ja, ko }
 
+// A fixed leaderboard cadence, not a raw-data fetch interval (#1450).
+const LEADERBOARD_CADENCE =
+  /(?:排行榜|榜单|排名|leaderboard|rankings?|リーダーボード|ランキング|리더보드|랭킹)[^。.\n]{0,20}(?:每\s*(?:两|2)\s*小时|两小时|every\s*(?:two|2)\s*hours?|two-hour|2\s*時間ごと|2\s*시간\s*(?:마다|단위))/i
+
 describe('ranking coverage trust copy', () => {
   it.each(Object.entries(dictionaries))(
     '%s does not market batch rankings as real-time or use a stale exchange count',
@@ -43,9 +47,7 @@ describe('ranking coverage trust copy', () => {
       // No fixed leaderboard recompute cadence: publication can pause, and each
       // trader row carries its own update time instead. A raw-data fetch
       // interval (CEX sources every 2 or 5 hours, #1450) is a different fact.
-      expect(copy).not.toMatch(
-        /(?:排行榜|榜单|leaderboard|リーダーボード|리더보드)[^。.\n]{0,20}(?:每\s*(?:两|2)\s*小时|两小时|every\s*(?:two|2)\s*hours?|two-hour|2\s*時間ごと|2\s*시간\s*(?:마다|단위))/i
-      )
+      expect(copy).not.toMatch(LEADERBOARD_CADENCE)
       expect(dictionary.methodologySec1List).not.toMatch(/dYdX|Drift|Vertex|Aevo|Kwenta/)
     }
   )
@@ -100,5 +102,28 @@ describe('ranking coverage trust copy', () => {
 
     expect(copy).not.toMatch(/(?:18|22|25|26|27|30|44|45)\s*\+\s*(?:exchange|source)/i)
     expect(copy).not.toMatch(/real[- ]?time crypto trader leaderboard|live leaderboard data/i)
+  })
+})
+
+describe('leaderboard cadence guard (#1450)', () => {
+  it.each([
+    'Rankings updated every 2 hours',
+    '排名每 2 小时更新',
+    '排行榜每 2 小时重算',
+    'リーダーボードは2時間ごとに更新',
+    'ランキングは2時間ごとに更新',
+    '리더보드는 2시간마다 갱신',
+    '랭킹은 2시간마다 갱신',
+  ])('catches %s', (sentence) => {
+    expect(sentence).toMatch(LEADERBOARD_CADENCE)
+  })
+
+  it.each([
+    'CEX 数据：按来源约每 2 小时或每 5 小时抓取一次',
+    'CEX data: Fetched about every 2 or 5 hours, depending on the source',
+    'CEX データ: ソースにより約2時間または5時間ごとに取得',
+    'CEX 데이터: 소스에 따라 약 2시간 또는 5시간마다 수집',
+  ])('allows the fetch interval %s', (sentence) => {
+    expect(sentence).not.toMatch(LEADERBOARD_CADENCE)
   })
 })
