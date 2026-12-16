@@ -72,6 +72,21 @@ describe('PROFILE_STATS_UPSERT_SQL board-attested window metrics (#1399)', () =>
     }
   )
 
+  it('takes win_positions from the same source as total_positions (review of #1405)', () => {
+    const start = PROFILE_STATS_UPSERT_SQL.indexOf('win_positions = CASE')
+    const clause = PROFILE_STATS_UPSERT_SQL.slice(
+      start,
+      PROFILE_STATS_UPSERT_SQL.indexOf('ELSE EXCLUDED.win_positions', start)
+    )
+    expect(
+      clause.startsWith('win_positions = CASE WHEN $20 THEN arena.trader_stats.win_positions')
+    ).toBe(true)
+    expect(clause).toContain(
+      "'total_positions' = ANY (COALESCE(arena.trader_stats.evidence_metrics, ARRAY[]::text[]))"
+    )
+    expect(clause).toContain('THEN arena.trader_stats.win_positions')
+  })
+
   it('keeps the partial-fill retention of win_rate and total_positions first', () => {
     expect(
       clauseOf('win_rate').startsWith(

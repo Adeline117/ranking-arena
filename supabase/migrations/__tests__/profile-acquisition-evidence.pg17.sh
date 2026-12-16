@@ -988,6 +988,26 @@ DO \$\$ BEGIN
   END IF;
 END \$\$;
 
+-- 9d. #1399 review: a kept board trade count keeps its own winning-trade
+--     count too, so the share win_positions / total_positions has one source.
+INSERT INTO arena.raw_objects VALUES
+  (7125, 1, 'tier_a', NULL, 90, clock_timestamp() - interval '20 minutes', 'raw/7125', 1,
+   repeat('8', 64), false, '{}');
+UPDATE arena.trader_stats
+   SET total_positions = 40, win_positions = 30, evidence_raw_object_id = 7125,
+       evidence_source_run_id = repeat('8', 64), evidence_metrics = '{copier_count,total_positions}'
+ WHERE trader_id = 108 AND timeframe = 90;
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
+  12, 31, NULL, 116, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
+DO \$\$ BEGIN
+  IF (SELECT pg_catalog.format('%s/%s', win_positions, total_positions)
+        FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90) IS DISTINCT FROM '30/40' THEN
+    RAISE EXCEPTION 'a kept trade count was paired with the profile winning count: %',
+      (SELECT pg_catalog.format('%s/%s', win_positions, total_positions)
+         FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90);
+  END IF;
+END \$\$;
+
 -- 10. The board capture is older than 48 hours (the trader left the board):
 --     the profile value takes over and the board evidence goes, as before.
 UPDATE arena.trader_stats
