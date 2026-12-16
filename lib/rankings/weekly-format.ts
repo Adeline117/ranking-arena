@@ -1,5 +1,6 @@
 import { formatPercentOneDecimal, getLocaleFromLanguage } from '@/lib/utils/format'
 import { isContradictoryRoiPnl, isContradictoryWinRate } from '@/lib/utils/metric-plausibility'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 const WEEK_WINDOW_DAYS = 7
 
@@ -48,7 +49,7 @@ export function isWeeklyRoiContradictory(row: {
 
 /** Weekly rows pool many exchanges, so the trader id is never a complete route identity. */
 export function weeklyTraderHref(exchangeTraderId: string, source: string): string {
-  return `/trader/${encodeURIComponent(exchangeTraderId)}?platform=${encodeURIComponent(source)}`
+  return traderProfilePath(exchangeTraderId, source)
 }
 
 /**

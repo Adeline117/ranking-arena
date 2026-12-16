@@ -30,6 +30,7 @@ import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
 import ScoreMiniBar from '@/app/components/ranking/ScoreMiniBar'
 import { getStaticTranslation } from '@/lib/i18n/server'
 import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 function getInitial(name: string): string {
   if (!name) return '?'
@@ -154,7 +155,7 @@ export default async function SSRRankingTable({ traders }: Props) {
             derivedLabel !== null &&
             derivedLabel !== 'rowDerivedPeriod' &&
             derivedTip !== 'traderDataSourceDerivedTip'
-          const href = `/trader/${encodeURIComponent(trader.id)}?platform=${encodeURIComponent(trader.source)}`
+          const href = traderProfilePath(trader.id, trader.source)
           // Same name the hydrated rows show, so a masked handle does not flash
           // "******930" before hydration (#1430).
           const name = formatDisplayName(trader.handle, trader.source, trader.id)

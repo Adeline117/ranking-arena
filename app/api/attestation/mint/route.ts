@@ -16,7 +16,6 @@ import {
   checkRateLimit,
   RateLimitPresets,
 } from '@/lib/api'
-import type { SupabaseClient } from '@supabase/supabase-js'
 
 export async function POST(request: NextRequest) {
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.sensitive)
@@ -49,7 +48,7 @@ export async function GET(request: NextRequest) {
   if (rateLimitResponse) return rateLimitResponse
 
   try {
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
     const { searchParams } = new URL(request.url)
     const handle = searchParams.get('handle')
 

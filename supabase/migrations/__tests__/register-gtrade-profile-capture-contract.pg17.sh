@@ -280,6 +280,9 @@ DELETE FROM code_registry WHERE source_slug = 'bitget_futures';
 -- xt_futures is registered later (20261216131438, proved in
 -- register-xt-futures-profile-capture-contract.pg17.sh).
 DELETE FROM code_registry WHERE source_slug = 'xt_futures';
+-- phemex_futures is registered later (20261216145654, proved in
+-- register-phemex-futures-profile-capture-contract.pg17.sh).
+DELETE FROM code_registry WHERE source_slug = 'phemex_futures';
 
 CREATE TEMPORARY TABLE registered AS
 SELECT source.slug AS source_slug, contract.capture_contract, contract.contract_sha256,

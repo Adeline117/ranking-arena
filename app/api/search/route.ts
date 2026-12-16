@@ -21,6 +21,7 @@ import { withPublic } from '@/lib/api/middleware'
 import { success, badRequest } from '@/lib/api/response'
 import { get as cacheGet, set as cacheSet, getOrSetWithLock } from '@/lib/cache'
 import { fireAndForget, createLogger } from '@/lib/utils/logger'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 const logger = createLogger('search-api')
 import { features } from '@/lib/features'
@@ -108,7 +109,11 @@ function materializeSearchTraderResults(
     const exchangeName = searchExchangeName(trader.platform)
     const isBot = trader.traderType === 'bot' || trader.platform === 'web3_bot'
     const roiStr = trader.roi != null && Number.isFinite(trader.roi) ? formatROI(trader.roi) : null
-    const rankStr = trader.rank != null ? `#${trader.rank}` : null
+    // A rank from a shorter window says so (#1432): "#12 (30D)".
+    const rankStr =
+      trader.rank != null
+        ? `#${trader.rank}${trader.period && trader.period !== '90D' ? ` (${trader.period})` : ''}`
+        : null
     const subtitle = [
       exchangeName,
       rankStr,
@@ -127,7 +132,7 @@ function materializeSearchTraderResults(
       // Traders are exchange accounts, not Arena users: no "@" (users keep it).
       title: trader.handle || trader.traderKey,
       subtitle,
-      href: `/trader/${encodeURIComponent(trader.traderKey || trader.handle || '')}?platform=${trader.platform}`,
+      href: traderProfilePath(trader.traderKey || trader.handle || '', trader.platform),
       avatar: trader.avatarUrl || null,
       meta: {
         ...(isBot ? { is_bot: true } : {}),
@@ -835,11 +840,17 @@ export const GET = withPublic(
     if (matchedExchange && !platformFilter) {
       try {
         const { getLeaderboard } = await import('@/lib/data/unified')
-        const { traders: topTraders } = await getLeaderboard(supabase, {
-          platform: matchedExchange,
-          limit: effectiveLimit,
-          period: '90D',
-        })
+        // #1432: a source with only a 30D or 7D board (kucoin, lbank) is
+        // nominated from that board, as its exchange page shows it.
+        let topTraders: Awaited<ReturnType<typeof getLeaderboard>>['traders'] = []
+        for (const period of ['90D', '30D', '7D'] as const) {
+          ;({ traders: topTraders } = await getLeaderboard(supabase, {
+            platform: matchedExchange,
+            limit: effectiveLimit,
+            period,
+          }))
+          if (topTraders.length > 0) break
+        }
         const leaderboardNominations = topTraders
           .map(toNomination)
           .filter((candidate): candidate is SearchTraderNomination => candidate !== null)

@@ -22,6 +22,7 @@ import {
   formatRankOnBoard,
   rankBoardOfRow,
 } from '@/lib/rankings/rank-board'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 interface WatchlistItem {
   source: string
@@ -69,12 +70,6 @@ function formatScore(score: number | null | undefined): string {
 }
 
 type SortKey = 'added' | 'roi' | 'pnl' | 'score' | 'rank'
-
-function traderHref(item: WatchlistItem): string {
-  // Link by the stored account id, like the rankings table: a handle is not
-  // unique per exchange and resolves to a 404 (or another trader) when shared.
-  return `/trader/${encodeURIComponent(item.source_trader_id)}?platform=${encodeURIComponent(item.source)}`
-}
 
 export default function WatchlistClient({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useLanguage()
@@ -490,7 +485,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                   return (
                     <Link
                       key={key}
-                      href={traderHref(item)}
+                      href={traderProfilePath(item.source_trader_id, item.source)}
                       style={{
                         display: 'block',
                         textDecoration: 'none',
@@ -675,12 +670,12 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                             e.currentTarget.style.background = 'transparent'
                           }}
                           onClick={() => {
-                            router.push(traderHref(item))
+                            router.push(traderProfilePath(item.source_trader_id, item.source))
                           }}
                         >
                           <td style={{ padding: '12px 16px' }}>
                             <Link
-                              href={traderHref(item)}
+                              href={traderProfilePath(item.source_trader_id, item.source)}
                               style={{
                                 color: 'var(--color-text-primary)',
                                 fontWeight: tokens.typography.fontWeight.semibold,

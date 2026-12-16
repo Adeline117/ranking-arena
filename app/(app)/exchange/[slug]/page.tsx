@@ -32,7 +32,7 @@ import {
 } from '@/lib/seo/structured-data'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 import NotFoundContent from '@/app/components/NotFoundContent'
-import { traderCanonicalPath } from '@/lib/seo/trader-url'
+import { traderCanonicalPath, traderProfilePath } from '@/lib/seo/trader-url'
 import { publicCountCohort } from '@/lib/rankings/public-cohort'
 
 // Request-rendered so an in-flight pre-publication ISR render cannot repopulate
@@ -582,7 +582,7 @@ export default async function ExchangeLandingPage({
                           />
                           {trader.linkTarget ? (
                             <a
-                              href={`/trader/${encodeURIComponent(trader.linkTarget)}?platform=${encodeURIComponent(sourceKey)}`}
+                              href={traderProfilePath(trader.linkTarget, sourceKey)}
                               className="exch-top-link"
                               title={trader.displayName}
                               style={{

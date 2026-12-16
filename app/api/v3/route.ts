@@ -18,7 +18,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { getLeaderboard, getTraderDetail } from '@/lib/data/unified'
 import { countPublicRankedTradersBySource } from '@/lib/data/public-ranked-source-counts'
 import { quarantineLegacyPositionHistory } from '@/lib/data/trader/history-quarantine'
@@ -160,7 +159,7 @@ async function validateAndTrackApiKey(key: string): Promise<ApiKeyResult> {
 
   // Database keys: validate + increment usage atomically
   try {
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
     const { data, error } = await supabase.rpc('increment_api_key_usage', { p_key: key })
 
     if (error || !data || data.length === 0) {
@@ -368,7 +367,7 @@ async function handleRankings(params: URLSearchParams) {
     return { error: 'Invalid parameters', status: 400 }
   }
 
-  const supabase = getSupabaseAdmin() as SupabaseClient
+  const supabase = getSupabaseAdmin()
   const { platform, period, limit, offset } = parsed.data
   const result = await getLeaderboard(supabase, {
     platform,
@@ -402,7 +401,7 @@ async function handleTrader(params: URLSearchParams) {
     return { error: 'Missing required params: platform, trader_key', status: 400 }
   }
 
-  const supabase = getSupabaseAdmin() as SupabaseClient
+  const supabase = getSupabaseAdmin()
   const detail = await getTraderDetail(supabase, {
     platform: parsed.data.platform,
     traderKey: parsed.data.trader_key,
@@ -425,7 +424,7 @@ async function handleSearch(params: URLSearchParams) {
     return { error: parsed.error.issues[0]?.message || 'Invalid search parameters', status: 400 }
   }
 
-  const supabase = getSupabaseAdmin() as SupabaseClient
+  const supabase = getSupabaseAdmin()
   const { q, limit, platform, board } = parsed.data
   if (platform && !isPublicRankingSourceAllowed(platform)) {
     return {
@@ -612,7 +611,7 @@ async function handleBulk(params: URLSearchParams) {
   }
 
   const { period, limit } = parsed.data
-  const supabase = getSupabaseAdmin() as SupabaseClient
+  const supabase = getSupabaseAdmin()
   const result = await getLeaderboard(supabase, {
     period: period as TradingPeriod,
     limit,

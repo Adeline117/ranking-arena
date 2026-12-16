@@ -1,4 +1,5 @@
 import type { TraderAlertMetric } from './trader-alert-engine'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 export interface TraderAlertDeliveryPayload {
   notificationType:
@@ -30,7 +31,7 @@ export function buildTraderAlertDelivery(input: {
 }): TraderAlertDeliveryPayload {
   const { metric, traderId, source, oldValue, newValue } = input
   const delta = newValue - oldValue
-  const link = `/trader/${encodeURIComponent(traderId)}?platform=${encodeURIComponent(source)}`
+  const link = traderProfilePath(traderId, source)
 
   switch (metric) {
     case 'roi':

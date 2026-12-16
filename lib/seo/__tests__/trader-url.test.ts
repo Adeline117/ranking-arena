@@ -1,4 +1,4 @@
-import { traderCanonicalPath } from '../trader-url'
+import { traderCanonicalPath, traderProfilePath } from '../trader-url'
 
 describe('traderCanonicalPath', () => {
   it('is the exchange-local id plus the platform', () => {
@@ -31,6 +31,24 @@ describe('traderCanonicalPath', () => {
   it('encodes ids that are not path-safe', () => {
     expect(traderCanonicalPath({ sourceTraderId: 'a/b c', source: 'gmx' })).toBe(
       '/trader/a%2Fb%20c?platform=gmx'
+    )
+  })
+})
+
+describe('traderProfilePath', () => {
+  it('encodes both the id and the platform', () => {
+    expect(traderProfilePath('a/b c', 'x&y=z')).toBe('/trader/a%2Fb%20c?platform=x%26y%3Dz')
+  })
+
+  it('drops the platform query when there is no source', () => {
+    expect(traderProfilePath('3355')).toBe('/trader/3355')
+    expect(traderProfilePath('3355', null)).toBe('/trader/3355')
+    expect(traderProfilePath('3355', '')).toBe('/trader/3355')
+  })
+
+  it('is the canonical path when the source is known', () => {
+    expect(traderProfilePath('3355', 'okx_futures')).toBe(
+      traderCanonicalPath({ sourceTraderId: '3355', source: 'okx_futures' })
     )
   })
 })

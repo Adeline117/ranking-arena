@@ -31,6 +31,7 @@ import { avatarSrc } from '@/lib/utils/avatar-proxy'
 import { buildTraderClaimLoginHref } from '@/lib/auth/trader-claim-login'
 import { claimMethodForSource } from '@/lib/constants/trader-claim-platforms'
 import { logger } from '@/lib/logger'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 // ============================================
 // Main Page Component
@@ -149,9 +150,7 @@ export default function ClaimPage() {
     fetchLinkedTraders()
     setTimeout(() => {
       if (selectedTrader) {
-        router.push(
-          `/trader/${encodeURIComponent(selectedTrader.source_trader_id)}?platform=${encodeURIComponent(selectedTrader.source)}`
-        )
+        router.push(traderProfilePath(selectedTrader.source_trader_id, selectedTrader.source))
       }
     }, 2000)
   }

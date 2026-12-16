@@ -23,6 +23,7 @@ import { platformLabel } from '@/lib/constants/platform-labels'
 import { createLogger } from '@/lib/utils/logger'
 import { DEFAULT_RANK_BOARD, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 import { publicLookupRows } from '@/lib/rankings/public-cohort'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 const logger = createLogger('share-rank')
 
@@ -141,7 +142,7 @@ interface ShareTraderData {
 }
 
 function traderDetailPath(data: ShareTraderData): string {
-  return `/trader/${encodeURIComponent(data.verificationTraderId)}?platform=${encodeURIComponent(data.verificationSource)}`
+  return traderProfilePath(data.verificationTraderId, data.verificationSource)
 }
 
 interface Props {

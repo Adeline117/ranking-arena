@@ -1127,6 +1127,21 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # mismatch. The expected set and the serving readers do not read this
 # registry, so every season keeps serving (PG17 proof). It inserts one row and
 # touches no table 192134 guards, so 192134 stays last. lock_timeout 3 s.
+# 20261216145654 registers phemex_futures-profile-capture@1 (#1448, #953;
+# total_positions at 30D / 90D, the per-window tradeData.tradeCount{30|90}d of
+# the public v3/user?userId response, bound by the per-window
+# pnl-rate-chart?period&userId request) as the first profile contract of
+# phemex_futures. It depends on no other registration and is listed after
+# 20261216131438 only to keep the profile registrations together. Either
+# order with the worker is safe: applied first it is inert (the running worker
+# has no contract for phemex_futures and opens no attempt); a worker carrying
+# the contract before it has every phemex_futures attempt start refused and
+# publishes the profile unattested, exactly as today. phemex_futures has no
+# derived window and the contract lists no sort metric, so board derivation is
+# untouched. Refuses a replay, an earlier registration, an adapter or
+# product-type mismatch. The expected set and the serving readers do not read
+# this registry, so every season keeps serving (PG17 proof). It inserts one
+# row and touches no table 192134 guards, so 192134 stays last. lock_timeout 3 s.
 # 20261212203206 registers bitunix_futures as a live board
 # (reported_total_drift, 0.25% of the board, at most 20 rows) in the
 # append-only exhaustion registry (#1060). It needs the declaration 114230
@@ -1383,6 +1398,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261204215228_register_gtrade_profile_capture_contract.sql
   20261216123944_register_bitget_futures_profile_capture_contract.sql
   20261216131438_register_xt_futures_profile_capture_contract.sql
+  20261216145654_register_phemex_profile_capture_contract.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261130114329_usdx_rank_board_columns.sql
   20261130142226_rank_board_hero_counts.sql
