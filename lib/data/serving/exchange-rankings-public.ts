@@ -57,9 +57,13 @@ export function keepPublishedRows(
   const active = published.activeRanks[rankings.timeframe]
   return {
     ...rankings,
-    rows: rankings.rows.filter((row) => {
+    rows: rankings.rows.flatMap((row) => {
       const publicSource = published.publicSourceOf.get(row.source)
-      return publicSource !== undefined && (active.get(publicSource) ?? 0) > 0
+      if (publicSource === undefined || (active.get(publicSource) ?? 0) <= 0) return []
+      // #1394: exchangeSlug is exchange-level (binance, bitget, gate…) and
+      // resolves to that exchange's futures page; link each row to its own
+      // source page instead (binance_spot → /exchange/binance-spot).
+      return [{ ...row, exchangeSlug: publicSource.replace(/_/g, '-') }]
     }),
   }
 }
