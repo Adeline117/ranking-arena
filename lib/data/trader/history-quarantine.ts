@@ -59,15 +59,6 @@ type LegacyHistoryQuarantine = {
   historyCompleteness: HistoryCompleteness
 }
 
-type LegacyFullHistoryQuarantine = {
-  portfolio: never[]
-  positions: never[]
-  equityCurve: never[]
-  assetBreakdown: never[]
-  stats: null
-  historyCompleteness: HistoryCompleteness
-}
-
 type LegacyTimeseriesQuarantine = {
   timeseries: {
     equity_curve: null
@@ -125,26 +116,6 @@ export function quarantineLegacyPositionHistory<T>(payload: T): T | (T & LegacyH
     portfolio: [],
     positionHistory: [],
     positionSummary: null,
-    historyCompleteness: LEGACY_HISTORY_COMPLETENESS_UNKNOWN,
-  }
-}
-
-/** `/full` exposes the same legacy rows under the historical `positions` key. */
-export function quarantineLegacyFullPositions<T>(
-  payload: T
-): T | (T & LegacyFullHistoryQuarantine) {
-  if (!isObjectRecord(payload)) return payload
-  const record = payload as Record<string, unknown>
-  return {
-    ...payload,
-    portfolio: [],
-    positions: [],
-    equityCurve: [],
-    assetBreakdown: [],
-    ...(record.performance === undefined
-      ? {}
-      : { performance: quarantineLegacyPerformance(record.performance) }),
-    stats: null,
     historyCompleteness: LEGACY_HISTORY_COMPLETENESS_UNKNOWN,
   }
 }

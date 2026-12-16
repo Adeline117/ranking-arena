@@ -92,15 +92,3 @@ export const LR = {
   avatar_url: 'avatar_url',
   computed_at: 'computed_at',
 } as const
-
-/**
- * Column name constants for trader_snapshots_v2 table.
- */
-export const V2 = {
-  platform: 'platform',
-  trader_key: 'trader_key',
-  window: 'window',
-  roi_pct: 'roi_pct',
-  pnl_usd: 'pnl_usd',
-  arena_score: 'arena_score',
-} as const
