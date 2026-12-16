@@ -84,7 +84,7 @@ describe('PROFILE_STATS_UPSERT_SQL board-attested window metrics (#1399)', () =>
     expect(clause).toContain(
       "'total_positions' = ANY (COALESCE(arena.trader_stats.evidence_metrics, ARRAY[]::text[]))"
     )
-    expect(clause).toContain('THEN arena.trader_stats.win_positions')
+    expect(clause).toContain('THEN NULL')
   })
 
   it('keeps the partial-fill retention of win_rate and total_positions first', () => {

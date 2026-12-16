@@ -988,8 +988,8 @@ DO \$\$ BEGIN
   END IF;
 END \$\$;
 
--- 9d. #1399 review: a kept board trade count keeps its own winning-trade
---     count too, so the share win_positions / total_positions has one source.
+-- 9d. #1399 review: a kept board trade count clears the winning count (no
+--     count is proven to belong to it), so the share is unavailable, never mixed.
 INSERT INTO arena.raw_objects VALUES
   (7125, 1, 'tier_a', NULL, 90, clock_timestamp() - interval '20 minutes', 'raw/7125', 1,
    repeat('8', 64), false, '{}');
@@ -1001,10 +1001,19 @@ EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
   12, 31, NULL, 116, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
 DO \$\$ BEGIN
   IF (SELECT pg_catalog.format('%s/%s', win_positions, total_positions)
-        FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90) IS DISTINCT FROM '30/40' THEN
-    RAISE EXCEPTION 'a kept trade count was paired with the profile winning count: %',
+        FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90) IS DISTINCT FROM '/40' THEN
+    RAISE EXCEPTION 'a kept trade count kept a winning count of unknown source: %',
       (SELECT pg_catalog.format('%s/%s', win_positions, total_positions)
          FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90);
+  END IF;
+END \$\$;
+
+-- 9e. #1405 review: the row's as_of is the kept board capture time, not the
+--     profile time, so a reader aging the row by as_of sees the kept value's age.
+DO \$\$ BEGIN
+  IF (SELECT stats.as_of FROM arena.trader_stats AS stats WHERE trader_id = 108 AND timeframe = 90)
+     IS DISTINCT FROM (SELECT fetched_at FROM arena.raw_objects WHERE id = 7125) THEN
+    RAISE EXCEPTION 'a kept board metric left the row looking fresher than its capture';
   END IF;
 END \$\$;
 

@@ -67,8 +67,26 @@ export const PROFILE_STATS_UPSERT_SQL = `INSERT INTO arena.trader_stats
          ON CONFLICT (trader_id, timeframe) DO UPDATE SET
            -- A partial fill crawl retains older fill metrics. Its row-level
            -- freshness must therefore be the older observation, never "now".
+           -- A board-attested metric this write keeps (the branches below) is
+           -- as old as its board capture: the row's as_of is then that capture
+           -- time, so a reader aging the row by as_of never shows a kept value
+           -- as fresher than it is.
            as_of = CASE WHEN $20
              THEN LEAST(arena.trader_stats.as_of, EXCLUDED.as_of)
+             WHEN EXISTS (
+                    SELECT 1
+                      FROM pg_catalog.unnest(COALESCE(arena.trader_stats.evidence_metrics, ARRAY[]::text[])) AS kept(metric)
+                     WHERE kept.metric IN ('copier_count', 'sharpe', 'mdd', 'win_rate', 'total_positions')
+                       AND NOT ($21::bigint IS NOT NULL
+                                AND kept.metric = ANY (COALESCE($22::text[], ARRAY[]::text[]))))
+              AND (SELECT board_raw.fetched_at
+                     FROM arena.raw_objects AS board_raw
+                    WHERE board_raw.id = arena.trader_stats.evidence_raw_object_id)
+                  > EXCLUDED.as_of - interval '48 hours'
+             THEN LEAST(EXCLUDED.as_of,
+                        (SELECT board_raw.fetched_at
+                           FROM arena.raw_objects AS board_raw
+                          WHERE board_raw.id = arena.trader_stats.evidence_raw_object_id))
              ELSE EXCLUDED.as_of
            END,
            currency = EXCLUDED.currency,
@@ -114,8 +132,10 @@ export const PROFILE_STATS_UPSERT_SQL = `INSERT INTO arena.trader_stats
                ELSE EXCLUDED.win_rate
              END END,
            -- win_positions is the numerator of total_positions (the page's
-           -- winning-trade share): it follows total_positions' source, so a
-           -- kept board count is never divided into a profile count.
+           -- winning-trade share). When the board total is kept, no winning
+           -- count is proven to belong to it (most boards carry none, and the
+           -- board write keeps an earlier profile count by COALESCE), so the
+           -- share becomes unavailable rather than mixing two sources.
            win_positions = CASE WHEN $20 THEN arena.trader_stats.win_positions ELSE CASE
                WHEN 'total_positions' = ANY (COALESCE(arena.trader_stats.evidence_metrics, ARRAY[]::text[]))
                 AND NOT ($21::bigint IS NOT NULL
@@ -124,7 +144,7 @@ export const PROFILE_STATS_UPSERT_SQL = `INSERT INTO arena.trader_stats
                        FROM arena.raw_objects AS board_raw
                       WHERE board_raw.id = arena.trader_stats.evidence_raw_object_id)
                     > EXCLUDED.as_of - interval '48 hours'
-                 THEN arena.trader_stats.win_positions
+                 THEN NULL
                ELSE EXCLUDED.win_positions
              END END,
            total_positions = CASE WHEN $20 THEN arena.trader_stats.total_positions ELSE CASE
