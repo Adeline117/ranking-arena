@@ -360,6 +360,15 @@ function matchExchangeName(query: string): string | null {
     dydx: 'dydx',
     drift: 'drift',
     etoro: 'etoro',
+    // #1401: the names CJK users type for the same exchanges.
+    币安: 'binance_futures',
+    バイナンス: 'binance_futures',
+    바이낸스: 'binance_futures',
+    欧易: 'okx_futures',
+    火币: 'htx_futures',
+    抹茶: 'mexc',
+    芝麻开门: 'gateio',
+    库币: 'kucoin',
   }
   return aliases[q] || null
 }

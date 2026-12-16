@@ -741,12 +741,19 @@ export async function processTierB(
 
   const topTraders = oldestProfiledFirst(nativeCohort.traders)
   if (topTraders.length === 0) {
-    if (nativeCohort.missingTimeframes.length === 0) {
-      logger.info(
-        coverageBackfill
-          ? `[tier-b] ${src.slug}: coverage backfill found no unprofiled cohort member`
-          : `[tier-b] ${src.slug}: all top-${src.deep_profile_topn} fresh — nothing to crawl`
+    if (coverageBackfill) {
+      // Visible at the default log level (#1397): the derive held its board
+      // for coverage, so a backfill that profiles nobody leaves it held. Every
+      // member carries a recent attempt marker, and a member backed off after
+      // repeated failures carries the same marker as a profiled one.
+      console.log(
+        `[tier-b] ${src.slug}: coverage backfill found no member to profile — every ` +
+          `top-${src.deep_profile_topn} member was attempted within ` +
+          `${Math.round((Date.now() - stalerThan.getTime()) / 3_600_000)}h ` +
+          `(profiled, or backed off after failures); derived coverage stays held`
       )
+    } else if (nativeCohort.missingTimeframes.length === 0) {
+      logger.info(`[tier-b] ${src.slug}: all top-${src.deep_profile_topn} fresh — nothing to crawl`)
     }
     return empty
   }
@@ -790,11 +797,13 @@ export async function processTierB(
       // Every operational error of this trader was a 404/410 "gone" response.
       let traderOnlyGoneErrors = true
       for (const timeframe of timeframes) {
+        const boardRow = trader.board_rows?.[String(timeframe)] ?? null
+        const contractApplies = adapter.profileCaptureApplies?.(src, trader.meta, boardRow) ?? true
         const evidenceAttempt = await beginProfileEvidence(
           src,
           trader.id,
           timeframe,
-          profileContract
+          contractApplies ? profileContract : null
         )
         let stage: 'fetch' | 'raw' | 'parse' | 'publish' = 'fetch'
         let rawObjectId: number | null = null
@@ -808,7 +817,7 @@ export async function processTierB(
             trader.meta,
             {
               intent: 'scheduled_full',
-              boardRow: trader.board_rows?.[String(timeframe)] ?? null,
+              boardRow,
             }
           )
 
