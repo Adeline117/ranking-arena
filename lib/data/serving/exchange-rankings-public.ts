@@ -64,19 +64,35 @@ export function keepPublishedRows(
   }
 }
 
+/** Past this the cached rankings are shown unfiltered, as on any failure. */
+export const PUBLISHED_SOURCES_DEADLINE_MS = 2_500
+
 export async function readPublishedRankingSources(
   supabase: RpcClient
 ): Promise<PublishedRankingSources | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const read = Promise.all([
+    getCachedSourceCapabilitiesWithin(2_000),
+    readPublishedActiveRankCounts(supabase, SEASON_OF[7]),
+    readPublishedActiveRankCounts(supabase, SEASON_OF[30]),
+    readPublishedActiveRankCounts(supabase, SEASON_OF[90]),
+  ]).then(([capabilities, c7, c30, c90]) =>
+    toPublishedRankingSources(capabilities, { 7: c7, 30: c30, 90: c90 })
+  )
   try {
-    const [capabilities, c7, c30, c90] = await Promise.all([
-      getCachedSourceCapabilitiesWithin(2_000),
-      readPublishedActiveRankCounts(supabase, SEASON_OF[7]),
-      readPublishedActiveRankCounts(supabase, SEASON_OF[30]),
-      readPublishedActiveRankCounts(supabase, SEASON_OF[90]),
+    return await Promise.race([
+      read,
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => {
+          console.error('[exchange-rankings] published source read timed out')
+          resolve(null)
+        }, PUBLISHED_SOURCES_DEADLINE_MS)
+      }),
     ])
-    return toPublishedRankingSources(capabilities, { 7: c7, 30: c30, 90: c90 })
   } catch (err) {
     console.error('[exchange-rankings] published source read failed:', err)
     return null
+  } finally {
+    if (timer) clearTimeout(timer)
   }
 }

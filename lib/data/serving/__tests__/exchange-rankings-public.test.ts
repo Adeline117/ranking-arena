@@ -91,6 +91,22 @@ describe('exchange rankings keep only sources on the public ranking (#1391)', ()
     expect(keepPublishedRows(rankings(90, ROWS), published).rows).toHaveLength(ROWS.length)
   })
 
+  it('lists every row when a count read stalls past the deadline', async () => {
+    jest.useFakeTimers()
+    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    try {
+      const stalled = { rpc: jest.fn(() => new Promise(() => {})) } as never
+      const pending = readPublishedRankingSources(stalled)
+      await jest.advanceTimersByTimeAsync(2_500)
+      const published = await pending
+      expect(published).toBeNull()
+      expect(keepPublishedRows(rankings(90, ROWS), published).rows).toHaveLength(ROWS.length)
+    } finally {
+      consoleError.mockRestore()
+      jest.useRealTimers()
+    }
+  })
+
   it('lists every row when the capability matrix is unavailable', async () => {
     mockCapabilities.mockResolvedValue({})
     const ok = { data: [countRow('binance_futures', 1)], error: null }
