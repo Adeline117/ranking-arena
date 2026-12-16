@@ -16,7 +16,6 @@ import { initializeErrorInterceptors } from '@/lib/middleware/error-interceptor'
 import dynamic from 'next/dynamic'
 import { useLoginModal } from '@/lib/hooks/useLoginModal'
 import { PushViewerSync } from '@/app/components/notifications/PushViewerSync'
-const PrivyClientProvider = dynamic(() => import('./PrivyClientProvider'))
 const LoginModal = dynamic(() => import('../auth/LoginModal'), { ssr: false })
 
 // Web3Provider is NO LONGER loaded at root level.
@@ -97,21 +96,19 @@ export default function Providers({ children }: { children: ReactNode }) {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <PrivyClientProvider>
-          <LanguageProvider>
-            <PremiumProviderWithSSRHint>
-              <ToastProvider>
-                <ErrorInterceptorInitializer>
-                  <DialogProvider>
-                    {children}
-                    <PushViewerSync />
-                    <GlobalLoginModal />
-                  </DialogProvider>
-                </ErrorInterceptorInitializer>
-              </ToastProvider>
-            </PremiumProviderWithSSRHint>
-          </LanguageProvider>
-        </PrivyClientProvider>
+        <LanguageProvider>
+          <PremiumProviderWithSSRHint>
+            <ToastProvider>
+              <ErrorInterceptorInitializer>
+                <DialogProvider>
+                  {children}
+                  <PushViewerSync />
+                  <GlobalLoginModal />
+                </DialogProvider>
+              </ErrorInterceptorInitializer>
+            </ToastProvider>
+          </PremiumProviderWithSSRHint>
+        </LanguageProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   )

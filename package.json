@@ -294,7 +294,6 @@
     "@aws-sdk/s3-request-presigner": "^3.1006.0",
     "@bull-board/api": "^9.10.5",
     "@bull-board/express": "^9.10.5",
-    "@privy-io/react-auth": "^3.18.0",
     "@rainbow-me/rainbowkit": "^2.2.10",
     "@sentry/nextjs": "^10.78.0",
     "@simplewebauthn/browser": "^13.3.0",

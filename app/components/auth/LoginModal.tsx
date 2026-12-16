@@ -4,7 +4,7 @@
  * LoginModal - In-place login modal triggered by any protected action.
  *
  * Shows Google (primary), Email OTP, and Wallet login options.
- * Uses Supabase Auth directly (not Privy) so sessions work with useAuthSession.
+ * Uses Supabase Auth directly so sessions work with useAuthSession.
  * Never redirects to /login — stays on current page.
  */
 

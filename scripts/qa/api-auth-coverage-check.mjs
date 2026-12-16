@@ -33,7 +33,6 @@ const AUTH_PATTERNS = [
   /\bverifyAdminAuth\b/, // lib/auth/verify-service-auth.ts
   /\bCRON_SECRET\b/, // 内联 cron Bearer 校验（存量，逐步收敛到 withCron）
   /\bconstructWebhookEvent\b/, // Stripe webhook 签名验证
-  /\bverifyPrivyToken\b/, // Privy Web3 auth
   /\bsignInWithPassword\b/, // 凭证自验证型端点（登录/恢复）
   /\bextractUserFromRequest\b/, // lib/auth/extract-user.ts — Bearer 用户鉴权
   /\bsafeCompare\b/, // lib/auth/verify-service-auth.ts — webhook secret 比较
