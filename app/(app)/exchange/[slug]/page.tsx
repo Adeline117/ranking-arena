@@ -4,6 +4,7 @@ import {
   publishedPnlCurrency,
   type PnlSettlementCurrency,
 } from '@/lib/utils/pnl-currency'
+import { cache } from 'react'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
@@ -72,6 +73,15 @@ interface ExchangeData {
    * explicit unknown, never a visible-page lower bound or an estimated count.
    */
   traderCount: number | null
+  /**
+   * True only when "no top traders" is a confirmed answer (#1388): the source
+   * is outside the public ranking contract, or the top query succeeded and
+   * passed its public proof. A failed or unverified read is never "confirmed
+   * empty", so it never takes the page out of the index.
+   */
+  boardConfirmed: boolean
+  /** The window the top list and count come from (#1388). */
+  season: '90D' | '30D' | '7D'
   topTraders: Array<{
     // Human-readable label (truncated wallet / real handle) — never a fabricated "Trader N".
     displayName: string
@@ -131,7 +141,13 @@ function exactCountOrUnknown(
   return count
 }
 
-async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null> {
+// #1388: generateMetadata and the page body both read the board in the same
+// request; React's per-request cache makes that one read (a confirmed-empty
+// board walks 90D → 30D → 7D, two queries each). The page stays request-
+// rendered (force-dynamic, above), so nothing is cached across requests.
+const fetchExchangeData = cache(fetchExchangeDataUncached)
+
+async function fetchExchangeDataUncached(sourceKey: string): Promise<ExchangeData | null> {
   const config = EXCHANGE_CONFIG[sourceKey as keyof typeof EXCHANGE_CONFIG]
   if (!config) return null
   if (!isPublicRankingSourceAllowed(sourceKey)) {
@@ -142,12 +158,38 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
       sourceKey,
       sourceType: config.sourceType,
       traderCount: null,
+      season: '90D',
+      boardConfirmed: true,
       topTraders: [],
     }
   }
 
   const publicCohort = getExchangeSupabase()
 
+  // #1388: a source publishes the windows it has. Some have no 90D board
+  // (kucoin only 30D, lbank 7D/30D), so the page shows the first window with
+  // published traders, in 90D → 30D → 7D order. "Confirmed empty" needs every
+  // window read to succeed empty; an errored or unverified read stops the walk
+  // and is never confirmed.
+  let last: ExchangeData | null = null
+  for (const season of EXCHANGE_BOARD_SEASONS) {
+    const board = await fetchExchangeSeasonBoard(publicCohort, sourceKey, config, season)
+    if (board.topTraders.length > 0 || !board.boardConfirmed) return board
+    last = board
+  }
+  return last
+}
+
+const EXCHANGE_BOARD_SEASONS = ['90D', '30D', '7D'] as const
+const SEASON_LABEL_KEY = { '90D': 'days90', '30D': 'days30', '7D': 'days7' } as const
+type ExchangeBoardSeason = (typeof EXCHANGE_BOARD_SEASONS)[number]
+
+async function fetchExchangeSeasonBoard(
+  publicCohort: ReturnType<typeof getExchangeSupabase>,
+  sourceKey: string,
+  config: (typeof EXCHANGE_CONFIG)[keyof typeof EXCHANGE_CONFIG],
+  season: ExchangeBoardSeason
+): Promise<ExchangeData> {
   // "N ranked traders" counts traders with performance in the period, the
   // same population as the homepage count (get_hero_stats). Idle-window rows
   // (no ROI and no PnL) are left out of the count AND of the top list: the two
@@ -161,12 +203,12 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
         .from('public_ranked_leaderboard')
         .select(PUBLIC_RANKED_EXCHANGE_COLUMNS)
         .eq('source', sourceKey)
-        .eq('season_id', '90D')
+        .eq('season_id', season)
     )
       .order('arena_score', { ascending: false, nullsFirst: false })
       .order('rank', { ascending: true, nullsFirst: false })
       .limit(10),
-    readPublishedActiveRankCounts(publicCohort, '90D'),
+    readPublishedActiveRankCounts(publicCohort, season),
   ])
   // A source without a sealed row is counted in the view (then 0, cheaply).
   const sealedCount = sealedCounts?.get(sourceKey)
@@ -178,13 +220,13 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
             .from('public_ranked_leaderboard')
             .select('*', { count: 'exact', head: true })
             .eq('source', sourceKey)
-            .eq('season_id', '90D')
+            .eq('season_id', season)
         )
 
   const rawTopTraders = Array.isArray(topResult.data) ? topResult.data : []
   const sanitized = sanitizePublicRankingPayload(
-    { traders: rawTopTraders, period: '90D' },
-    { expectedPeriod: '90D' }
+    { traders: rawTopTraders, period: season },
+    { expectedPeriod: season }
   ) as { traders?: unknown[] }
   const safeTopTraders = Array.isArray(sanitized.traders)
     ? sanitized.traders.filter((row) => hasPositivePublishedRank(row, sourceKey))
@@ -221,6 +263,8 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
     sourceKey,
     sourceType: config.sourceType,
     traderCount: exactCountOrUnknown(countResult, topTraders.length),
+    season,
+    boardConfirmed: topCohortVerified,
     topTraders,
   }
 }
@@ -246,6 +290,11 @@ export async function generateMetadata({
   const displayName = config.name
   const data = await fetchExchangeData(sourceKey).catch(() => null)
   const traderCount = data?.traderCount ?? null
+  // #1388: a confirmed empty board is thin ("no published ranking yet"), so it
+  // leaves the index until the source is back; links still pass (follow). A
+  // failed read (data null, or an unverified/errored top query) keeps the page
+  // indexed: one transient error must not drop it.
+  const confirmedEmpty = data !== null && data.boardConfirmed && data.topTraders.length === 0
   const topTrader = data?.topTraders?.[0]
 
   // Root layout template appends ' | Arena' to the metadata title; keep it out
@@ -288,6 +337,7 @@ export async function generateMetadata({
       site: '@arenafi',
     },
     alternates: { canonical: canonicalUrl },
+    ...(confirmedEmpty ? { robots: { index: false, follow: true } } : {}),
   }
 }
 
@@ -372,6 +422,8 @@ export default async function ExchangeLandingPage({
       )
       .replace(/\{name\}/g, data.displayName)
       .replace('{type}', sourceTypeLabel)
+      // #1388: the window the board comes from, not always 90D.
+      .replace('{period}', t(SEASON_LABEL_KEY[data.season]))
 
   return (
     <>
@@ -476,7 +528,11 @@ export default async function ExchangeLandingPage({
                         letterSpacing: '0.5px',
                       }}
                     >
-                      {t('exchangePageColRoi')}
+                      {/* #1388: the window the list comes from (90D, else 30D, else 7D). */}
+                      {t('exchangePageColRoi').replace(
+                        '{period}',
+                        t(SEASON_LABEL_KEY[data.season])
+                      )}
                     </th>
                     <th
                       className="hide-mobile"
@@ -621,7 +677,9 @@ export default async function ExchangeLandingPage({
         {/* CTA */}
         <div style={{ textAlign: 'center', padding: '24px 0' }}>
           <a
-            href={`/?ex=${encodeURIComponent(sourceKey)}`}
+            // #1388: open the full board on the window this page shows (90D is
+            // the homepage default, so it is left out of the URL).
+            href={`/?ex=${encodeURIComponent(sourceKey)}${data.season === '90D' ? '' : `&range=${data.season}`}`}
             style={{
               display: 'inline-block',
               padding: '12px 32px',

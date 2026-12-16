@@ -1428,14 +1428,15 @@ const ja = {
 
   // 取引所ランディングページ (/exchange/[slug])
   exchangePageTitle: '{name} トップトレーダーとランキング',
-  exchangePageSubtitle: 'Arena 90日公開ランキングに掲載中の{name}（{type}）トレーダー {count} 名。',
+  exchangePageSubtitle:
+    'Arena {period}公開ランキングに掲載中の{name}（{type}）トレーダー {count} 名。',
   exchangePageSubtitleEmpty:
     '{name}（{type}）には現在公開中のランキングがありません。最新の検証済みデータが揃い次第、再開します。',
   exchangePageTop10: 'Arenaスコア別トップ10トレーダー',
   exchangePageColRank: '取引所内ランク',
   exchangePageColTrader: 'トレーダー',
   exchangePageColScore: 'ARENAスコア',
-  exchangePageColRoi: 'ROI（90日）',
+  exchangePageColRoi: 'ROI（{period}）',
   exchangePageColPnl: '損益',
   exchangePageCta: '{name} の完全なランキングを見る',
   exchangePageAboutTitle: '{name} トレーダーランキングについて',

@@ -29,6 +29,7 @@ import type { Database } from '@/lib/supabase/database.types'
 import { filterByTraderLifecycle } from '@/lib/data/trader-lifecycle'
 import { parseWatermarkRows, watermarkBySource } from '@/lib/rankings/source-watermark'
 import { TOP_EXCHANGE_SLUGS } from '@/lib/constants/exchange-slugs'
+import { resolveExchangeSlug } from '@/lib/constants/exchanges'
 import { traderCanonicalPath } from '@/lib/seo/trader-url'
 import { ARTICLES } from '@/app/(app)/learn/articles'
 import { ARENA_BOT_AUTHOR_ID } from '@/lib/data/arena-bot-publication-policy'
@@ -158,8 +159,9 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
 
   const shardId = Number(shard)
 
-  // Shard 0: static pages (no DB)
+  // Shard 0: static pages (one count read, for the exchange landing pages)
   if (shardId === 0) {
+    const exchangeSlugs = await listedExchangeSlugs()
     const urls = [
       { url: '/', priority: 1, freq: 'hourly' },
       { url: '/hot', priority: 0.9, freq: 'hourly' },
@@ -180,7 +182,7 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
       { url: '/rankings/weekly', priority: 0.7, freq: 'daily' },
       // High-SEO exchange landing pages ("binance leaderboard" etc.) — one per
       // prerendered slug, previously absent from the sitemap entirely.
-      ...TOP_EXCHANGE_SLUGS.map((slug) => ({
+      ...exchangeSlugs.map((slug) => ({
         url: `/exchange/${slug}`,
         priority: 0.75,
         freq: 'daily' as const,
@@ -428,6 +430,50 @@ const USER_PROFILE_CANDIDATE_LIMIT = 6000
  * actually returned. Any page error is returned as the result's error so the
  * caller logs it and lists no profile from a partial read.
  */
+/**
+ * Exchange landing pages to list (#1388). A page whose board is confirmed empty
+ * is noindex, so listing it would contradict the page. The page shows the
+ * first window with published traders (90D, else 30D, else 7D), so an exchange
+ * is listed when any of the three windows has active ranked traders. If any of
+ * the three reads fails or is unavailable, all are listed, as before: one
+ * transient error must not drop pages from the sitemap.
+ */
+const EXCHANGE_COUNTS_DEADLINE_MS = 3_000
+
+async function listedExchangeSlugs(): Promise<readonly string[]> {
+  let perSeason: Array<Map<string, number> | null>
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const supabase = getSupabase()
+    // A stalled read must not hold the static shard: past the deadline the
+    // full list is used, as on any other failure.
+    perSeason = await Promise.race([
+      Promise.all(
+        (['90D', '30D', '7D'] as const).map((season) =>
+          readPublishedActiveRankCounts(supabase, season)
+        )
+      ),
+      new Promise<Array<Map<string, number> | null>>((resolve) => {
+        timer = setTimeout(() => {
+          console.error('[sitemap] published source counts read timed out')
+          resolve([null])
+        }, EXCHANGE_COUNTS_DEADLINE_MS)
+      }),
+    ])
+  } catch (err) {
+    console.error('[sitemap] published source counts read threw:', err)
+    return TOP_EXCHANGE_SLUGS
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+  if (perSeason.some((counts) => counts === null)) return TOP_EXCHANGE_SLUGS
+  const seasons = perSeason as Array<Map<string, number>>
+  return TOP_EXCHANGE_SLUGS.filter((slug) => {
+    const source = resolveExchangeSlug(slug)
+    return seasons.some((counts) => (counts.get(source) ?? 0) > 0)
+  })
+}
+
 async function fetchUserProfileCandidates(supabase: ReturnType<typeof getSupabase>) {
   const data: Array<{
     id: string

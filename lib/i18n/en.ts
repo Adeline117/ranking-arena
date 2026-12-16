@@ -1559,14 +1559,14 @@ const en = {
 
   // Exchange landing page (/exchange/[slug])
   exchangePageTitle: '{name} Top Traders & Rankings',
-  exchangePageSubtitle: '{count} {name} ({type}) traders on the Arena 90D public ranking.',
+  exchangePageSubtitle: '{count} {name} ({type}) traders on the Arena {period} public ranking.',
   exchangePageSubtitleEmpty:
     '{name} ({type}) has no published ranking right now. It returns once fresh, verified data is available.',
   exchangePageTop10: 'Top 10 Traders by Arena Score',
   exchangePageColRank: 'RANK ON EXCHANGE',
   exchangePageColTrader: 'TRADER',
   exchangePageColScore: 'ARENA SCORE',
-  exchangePageColRoi: 'ROI (90D)',
+  exchangePageColRoi: 'ROI ({period})',
   exchangePageColPnl: 'PNL',
   exchangePageCta: 'View Full {name} Rankings',
   exchangePageAboutTitle: 'About {name} Trader Rankings',

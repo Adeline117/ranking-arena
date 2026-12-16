@@ -19,7 +19,10 @@ jest.mock('@/lib/i18n/server', () => ({
       (
         ({
           dataUnknown: 'Unknown',
-          exchangePageSubtitle: '{count} ranked traders on {name} ({type}).',
+          exchangePageSubtitle: '{count} ranked traders on {name} ({type}) in the {period} board.',
+          days90: '90D',
+          days30: '30D',
+          days7: '7D',
           exchangePageAboutBody: 'Arena tracks {count} active traders on {name}.',
           exchangePageSubtitleEmpty: '{name} ({type}) has no published ranking right now.',
         }) as Record<string, string>
@@ -155,6 +158,11 @@ describe('exchange landing page public rank authority', () => {
 
   it('says the board is unpublished instead of "0 ranked traders" when it is empty', async () => {
     mockFrom
+      // 90D, 30D and 7D all read back empty (#1388).
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
       .mockReturnValueOnce(makeQuery({ data: [], error: null }))
       .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
 
@@ -188,6 +196,8 @@ describe('exchange landing page public rank authority', () => {
 
     expect(metadata.description).toEqual(expect.stringContaining('42 ranked Binance traders'))
     expect(metadata.description).not.toEqual(expect.stringContaining('Top trader:'))
+    // Rows that fail the public proof are not a confirmed empty board (#1388).
+    expect(metadata.robots).toBeUndefined()
   })
 
   it('does not query raw retained observations for a quarantined exchange', async () => {
@@ -238,6 +248,11 @@ describe('exchange landing page counts traders with performance', () => {
   it('shows no published ranking for an exchange served only through idle rows', async () => {
     // With the predicate both queries come back empty for such an exchange.
     mockFrom
+      // 90D, 30D and 7D all read back empty (#1388).
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
       .mockReturnValueOnce(makeQuery({ data: [], error: null }))
       .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
 
@@ -570,5 +585,142 @@ describe('an exchange that does not exist (#1295)', () => {
       params: Promise.resolve({ slug: 'not-an-exchange' }),
     })
     expect(metadata.robots).toEqual({ index: false, follow: false })
+  })
+})
+
+describe('exchange page robots for an empty board (#1388)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('takes a confirmed empty board out of the index but keeps links followed', async () => {
+    mockFrom
+      // 90D, 30D and 7D all read back empty (#1388).
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toEqual({ index: false, follow: true })
+  })
+
+  it('leaves a board with published traders indexable', async () => {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({ data: [publicRankedRow({ source_trader_id: 'rank-one' })], error: null })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 42, error: null }))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toBeUndefined()
+  })
+
+  it('does not drop the page from the index when the top query fails', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: null, error: { message: 'timeout' } }))
+      .mockReturnValueOnce(makeQuery({ count: null, error: { message: 'timeout' } }))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toBeUndefined()
+  })
+
+  it('falls back to the 30D board when a source has no 90D board (kucoin)', async () => {
+    const thirtyDayCalls: QueryCall[] = []
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(
+        makeQuery(
+          {
+            data: [publicRankedRow({ source_trader_id: 'k-1', season_id: '30D' })],
+            error: null,
+          },
+          thirtyDayCalls
+        )
+      )
+      .mockReturnValueOnce(makeQuery({ count: 12, error: null }))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toBeUndefined()
+    expect(metadata.description).toEqual(expect.stringContaining('12 ranked'))
+    // The 30D rows passed the public proof and are the ones shown.
+    expect(metadata.description).toEqual(expect.stringContaining('Top trader:'))
+    expect(thirtyDayCalls).toContainEqual({ method: 'eq', args: ['season_id', '30D'] })
+  })
+
+  it('names the 30D window in the subtitle when the 90D board is empty', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [publicRankedRow({ source_trader_id: 'k-1', season_id: '30D' })],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 12, error: null }))
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const subtitle = (findElementByType(page, 'page-header')?.props as ElementProps | undefined)
+      ?.subtitle
+
+    expect(subtitle).toContain('in the 30D board')
+    expect(subtitle).not.toContain('90D')
+  })
+
+  it('opens the full rankings on the window the page shows', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [publicRankedRow({ source_trader_id: 'k-1', season_id: '30D' })],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 12, error: null }))
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const hrefs: string[] = []
+    const walk = (node: React.ReactNode): void => {
+      if (Array.isArray(node)) return node.forEach(walk)
+      if (!React.isValidElement(node)) return
+      const props = node.props as { href?: unknown; children?: React.ReactNode }
+      if (typeof props.href === 'string') hrefs.push(props.href)
+      walk(props.children)
+    }
+    walk(page)
+
+    expect(hrefs).toContain('/?ex=binance_futures&range=30D')
+  })
+
+  it('does not confirm an empty board when a later window read fails', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(makeQuery({ data: null, error: { message: 'timeout' } }))
+      .mockReturnValueOnce(makeQuery({ count: null, error: { message: 'timeout' } }))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toBeUndefined()
+  })
+
+  it('does not drop the page from the index when the read throws', async () => {
+    mockFrom.mockImplementation(() => {
+      throw new Error('network down')
+    })
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toBeUndefined()
+    mockFrom.mockReset()
   })
 })
