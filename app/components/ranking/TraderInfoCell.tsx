@@ -187,14 +187,17 @@ export const TraderInfoCell = memo(function TraderInfoCell({
             </time>
           )}
           {showDerived && (
+            // #1363: the tag column is narrow; words here wrapped onto a third
+            // line. One info mark, words in its title and accessible name.
             <span
               className="row-derived-period"
               data-derived-period
-              title={derivedTip}
+              role="img"
+              title={`${derivedLabel}: ${derivedTip}`}
               aria-label={`${derivedLabel}: ${derivedTip}`}
-              style={ROW_DATA_NOTE_STYLE}
+              style={{ ...ROW_DATA_NOTE_STYLE, flex: '0 0 auto', cursor: 'help' }}
             >
-              · {derivedLabel}
+              <span aria-hidden="true">&#9432;</span>
             </span>
           )}
           {/* Verified Badge */}
