@@ -271,6 +271,27 @@ describe('GET /api/traders/[handle]', () => {
     expect(typeof body.error === 'string' || body.error?.code === 'NOT_FOUND').toBe(true)
   })
 
+  it('returns 503 (not 404) when the lookup times out', async () => {
+    jest.useFakeTimers()
+    try {
+      mockResolveTrader.mockReturnValue(new Promise(() => {}))
+
+      const request = mockReq('http://localhost/api/traders/slow')
+      const params = Promise.resolve({ handle: 'slow' })
+
+      const pending = GET(request as any, { params })
+      await jest.advanceTimersByTimeAsync(3_000)
+      const res = await pending
+      const body = await res.json()
+
+      // A 404 makes the profile render "trader does not exist" without retrying.
+      expect(res.status).toBe(503)
+      expect(body.error?.code).not.toBe('NOT_FOUND')
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   // --- Current public-cohort response ---
 
   it('returns a live detail projection with no shared response cache', async () => {
