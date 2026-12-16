@@ -3164,6 +3164,8 @@ const zh = {
   exchangeRankingsEmpty: '该周期暂无交易所数据，请稍后再来。',
   exchangeRankingsNote:
     '人数为交易所自身榜单在所选周期的全部条目，可能多于交易所页展示的 Arena 排行榜人数。',
+  exchangeRankingsProfitableNote:
+    '盈利占比只统计交易所榜单上的交易员；多数交易所只公布排名靠前的交易员，所以这个比例会偏高，不代表该交易所全体用户。',
   exchangeRankingsProductSpot: '现货',
   exchangeRankingsProductFutures: '合约',
   exchangeRankingsProductCfd: 'CFD',

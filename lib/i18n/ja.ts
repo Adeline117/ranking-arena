@@ -2994,6 +2994,8 @@ const ja = {
   exchangeRankingsEmpty: 'このタイムフレームの取引所データはまだありません。後ほどご確認ください。',
   exchangeRankingsNote:
     '人数は選択期間における取引所自身のボードの全掲載数で、各取引所ページに表示されるArenaランキングの人数より多い場合があります。',
+  exchangeRankingsProfitableNote:
+    '黒字率は各取引所のランキングに掲載されたトレーダーのみを集計しています。多くの取引所は上位のトレーダーしか公開しないため、この割合は高めに出やすく、取引所の全ユーザーを表すものではありません。',
   exchangeRankingsProductSpot: '現物',
   exchangeRankingsProductFutures: '先物',
   exchangeRankingsProductCfd: 'CFD',

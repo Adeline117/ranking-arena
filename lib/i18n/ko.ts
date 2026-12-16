@@ -3148,6 +3148,8 @@ const ko = {
   exchangeRankingsEmpty: '이 기간의 거래소 데이터가 아직 없습니다. 잠시 후 다시 확인해 주세요.',
   exchangeRankingsNote:
     '인원은 선택한 기간 동안 거래소 자체 보드의 전체 항목 수로, 각 거래소 페이지에 표시되는 Arena 랭킹 인원보다 많을 수 있습니다.',
+  exchangeRankingsProfitableNote:
+    '수익 비율은 각 거래소 랭킹에 오른 트레이더만 집계합니다. 대부분의 거래소는 상위 트레이더만 공개하므로 이 비율은 높게 나오며 거래소 전체 사용자를 뜻하지 않습니다.',
   exchangeRankingsProductSpot: '현물',
   exchangeRankingsProductFutures: '선물',
   exchangeRankingsProductCfd: 'CFD',

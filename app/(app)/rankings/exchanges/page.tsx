@@ -16,6 +16,10 @@ import {
   type ExchangeRankings,
   type ExchangeRankingsTimeframe,
 } from '@/lib/data/serving/exchange-rankings'
+import {
+  keepPublishedRows,
+  readPublishedRankingSources,
+} from '@/lib/data/serving/exchange-rankings-public'
 import ExchangeRankingsClient from './ExchangeRankingsClient'
 
 // These RPCs read an external serving dataset and can transiently exceed the
@@ -68,16 +72,19 @@ export const metadata: Metadata = {
 const TIMEFRAMES: ExchangeRankingsTimeframe[] = [7, 30, 90]
 
 export default async function ExchangeRankingsPage() {
-  const settled = await Promise.allSettled(
-    TIMEFRAMES.map((timeframe) => getCachedExchangeRankings(timeframe))
-  )
+  const [settled, published] = await Promise.all([
+    Promise.allSettled(TIMEFRAMES.map((timeframe) => getCachedExchangeRankings(timeframe))),
+    // #1391: read fresh (not inside the 30-minute cache) so a delisting or a
+    // return shows up on the next request; null lists every row.
+    readPublishedRankingSources(getReadReplica()),
+  ])
   const byTimeframe = {} as Record<ExchangeRankingsTimeframe, ExchangeRankings | null>
   const failedTimeframes: ExchangeRankingsTimeframe[] = []
 
   settled.forEach((result, index) => {
     const timeframe = TIMEFRAMES[index]
     if (result.status === 'fulfilled') {
-      byTimeframe[timeframe] = result.value
+      byTimeframe[timeframe] = keepPublishedRows(result.value, published)
       return
     }
     byTimeframe[timeframe] = null
