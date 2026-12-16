@@ -429,6 +429,9 @@ DELETE FROM code_registry WHERE source_slug IN ('bitget_bots_futures', 'bitget_b
 -- gtrade is registered later too (20261204215228, proved in
 -- register-gtrade-profile-capture-contract.pg17.sh).
 DELETE FROM code_registry WHERE source_slug = 'gtrade';
+-- xt_futures is registered later (20261216131438, proved in
+-- register-xt-futures-profile-capture-contract.pg17.sh).
+DELETE FROM code_registry WHERE source_slug = 'xt_futures';
 CREATE TEMPORARY TABLE registered AS
 SELECT source.slug AS source_slug, contract.capture_contract, contract.contract_sha256,
        contract.timeframes, contract.attestable_metrics
