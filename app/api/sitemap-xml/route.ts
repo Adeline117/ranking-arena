@@ -432,21 +432,31 @@ const USER_PROFILE_CANDIDATE_LIMIT = 6000
  */
 /**
  * Exchange landing pages to list (#1388). A page whose board is confirmed empty
- * is noindex, so listing it would contradict the page; when the published
- * counts read succeeds, only exchanges with active ranked traders are listed.
- * A failed or unavailable read lists them all, as before: one transient error
- * must not drop pages from the sitemap.
+ * is noindex, so listing it would contradict the page. The page shows the
+ * first window with published traders (90D, else 30D, else 7D), so an exchange
+ * is listed when any of the three windows has active ranked traders. If any of
+ * the three reads fails or is unavailable, all are listed, as before: one
+ * transient error must not drop pages from the sitemap.
  */
 async function listedExchangeSlugs(): Promise<readonly string[]> {
-  let counts: Map<string, number> | null = null
+  let perSeason: Array<Map<string, number> | null>
   try {
-    counts = await readPublishedActiveRankCounts(getSupabase(), '90D')
+    const supabase = getSupabase()
+    perSeason = await Promise.all(
+      (['90D', '30D', '7D'] as const).map((season) =>
+        readPublishedActiveRankCounts(supabase, season)
+      )
+    )
   } catch (err) {
     console.error('[sitemap] published source counts read threw:', err)
+    return TOP_EXCHANGE_SLUGS
   }
-  if (!counts) return TOP_EXCHANGE_SLUGS
-  const published = counts
-  return TOP_EXCHANGE_SLUGS.filter((slug) => (published.get(resolveExchangeSlug(slug)) ?? 0) > 0)
+  if (perSeason.some((counts) => counts === null)) return TOP_EXCHANGE_SLUGS
+  const seasons = perSeason as Array<Map<string, number>>
+  return TOP_EXCHANGE_SLUGS.filter((slug) => {
+    const source = resolveExchangeSlug(slug)
+    return seasons.some((counts) => (counts.get(source) ?? 0) > 0)
+  })
 }
 
 async function fetchUserProfileCandidates(supabase: ReturnType<typeof getSupabase>) {

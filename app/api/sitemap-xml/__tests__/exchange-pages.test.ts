@@ -45,11 +45,16 @@ describe('sitemap exchange landing pages', () => {
     mockCreateClient.mockReturnValue({ rpc: mockRpc })
   })
 
-  it('lists only exchanges with published active traders', async () => {
-    mockRpc.mockResolvedValue({
-      data: [countRow('binance_futures', 1200), countRow('coinex', 0), countRow('bybit', 800)],
+  function countsBySeason(bySeason: Record<string, Array<ReturnType<typeof countRow>>>) {
+    mockRpc.mockImplementation(async (_fn: string, args: { p_season_id: string }) => ({
+      data: bySeason[args.p_season_id] ?? [],
       error: null,
-    })
+    }))
+  }
+
+  it('lists only exchanges with published active traders', async () => {
+    const all = [countRow('binance_futures', 1200), countRow('coinex', 0), countRow('bybit', 800)]
+    countsBySeason({ '90D': all, '30D': all, '7D': all })
 
     const xml = await staticShard()
 
@@ -60,6 +65,38 @@ describe('sitemap exchange landing pages', () => {
     expect(xml).not.toContain('/exchange/hyperliquid</loc>')
     // The rest of the static shard is unchanged.
     expect(xml).toContain('/methodology</loc>')
+  })
+
+  it('lists an exchange that only has a 30D or 7D board (kucoin, lbank)', async () => {
+    countsBySeason({
+      '90D': [countRow('binance_futures', 1200), countRow('mexc', 0), countRow('gateio', 0)],
+      '30D': [countRow('binance_futures', 1100), countRow('mexc', 40), countRow('gateio', 0)],
+      '7D': [countRow('binance_futures', 900), countRow('mexc', 0), countRow('gateio', 15)],
+    })
+
+    const xml = await staticShard()
+
+    expect(xml).toContain('/exchange/binance-futures</loc>')
+    expect(xml).toContain('/exchange/mexc</loc>')
+    expect(xml).toContain('/exchange/gateio</loc>')
+    expect(xml).not.toContain('/exchange/coinex</loc>')
+  })
+
+  it('lists every exchange when one of the three window reads fails', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    mockRpc.mockImplementation(async (_fn: string, args: { p_season_id: string }) =>
+      args.p_season_id === '7D'
+        ? { data: null, error: { message: 'timeout' } }
+        : { data: [countRow('binance_futures', 1200)], error: null }
+    )
+
+    try {
+      const xml = await staticShard()
+      expect(xml).toContain('/exchange/coinex</loc>')
+      expect(xml).toContain('/exchange/hyperliquid</loc>')
+    } finally {
+      consoleError.mockRestore()
+    }
   })
 
   it('lists every exchange when the counts read fails', async () => {
