@@ -5,7 +5,6 @@
 
 import { NextResponse } from 'next/server'
 import { withAuth } from '@/lib/api/middleware'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import type { UserSubscription } from '@/lib/premium'
 import { createLogger } from '@/lib/utils/logger'
 import { isExpiredLocalGrant, profileGrantsPro } from '@/lib/premium/local-grant-expiry'
@@ -16,7 +15,7 @@ const logger = createLogger('subscription-api')
 
 export const GET = withAuth(
   async ({ user, supabase: sb }) => {
-    const supabase = sb as SupabaseClient
+    const supabase = sb
 
     // 查询订阅信息 + 关注数并行
     const [subResult, followsResult] = await Promise.all([
