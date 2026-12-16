@@ -147,6 +147,12 @@ export default async function SSRRankingTable({ traders }: Props) {
               ? sourceFieldGapNote(trader.source, 'max_drawdown')
               : null
           const exchangeLabel = getExchangeLabel(trader.source)
+          const derivedLabel = trader.period_derived === true ? t('rowDerivedPeriod') : null
+          const derivedTip = t('traderDataSourceDerivedTip')
+          const showDerived =
+            derivedLabel !== null &&
+            derivedLabel !== 'rowDerivedPeriod' &&
+            derivedTip !== 'traderDataSourceDerivedTip'
           const href = `/trader/${encodeURIComponent(trader.id)}?platform=${encodeURIComponent(trader.source)}`
 
           return (
@@ -198,6 +204,18 @@ export default async function SSRRankingTable({ traders }: Props) {
                       <span className="rank-idle-window" data-testid="idle-window-label">
                         {' · '}
                         {t('noTradingThisPeriod')}
+                      </span>
+                    )}
+                    {/* #1344: same mark as the interactive mobile row, so the
+                        first paint explains a derived period too. */}
+                    {showDerived && (
+                      <span
+                        className="mrow-tag-derived row-derived-period"
+                        data-derived-period
+                        title={`${derivedLabel}: ${derivedTip}`}
+                      >
+                        {' '}
+                        <span aria-hidden="true">&#9432;</span>
                       </span>
                     )}
                   </span>
