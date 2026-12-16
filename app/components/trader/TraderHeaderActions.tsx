@@ -177,7 +177,7 @@ export function TraderHeaderActions({
     }
   }, [moreOpen])
 
-  const resolvedDisplayName = displayName || formatDisplayName(handle, source)
+  const resolvedDisplayName = displayName || formatDisplayName(handle, source, traderId)
 
   return (
     <Box

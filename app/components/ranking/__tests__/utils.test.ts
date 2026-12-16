@@ -110,3 +110,28 @@ describe('parseSourceInfo', () => {
     expect(info.exchange).toBe('Newexchange')
   })
 })
+
+describe('formatDisplayName with a trader id (#1423)', () => {
+  it('tells masked accounts apart by their id tail', () => {
+    expect(formatDisplayName('ama***@gmail.com', 'binance_futures', '1020034')).toBe(
+      'Binance #020034'
+    )
+    expect(formatDisplayName('*******277', 'binance_futures', '1014523')).toBe('Binance #014523')
+    expect(formatDisplayName('中台未注册trader', 'binance_futures', '99887766')).toBe(
+      'Binance #887766'
+    )
+  })
+
+  it('keeps "<Exchange> Trader" without a usable id', () => {
+    expect(formatDisplayName('ama***@gmail.com', 'binance_futures')).toBe('Binance Trader')
+    expect(formatDisplayName('ama***@gmail.com', 'binance_futures', '  ')).toBe('Binance Trader')
+    // An id that is itself masked is not an identity.
+    expect(formatDisplayName('ama***@gmail.com', 'binance_futures', '10***34')).toBe(
+      'Binance Trader'
+    )
+  })
+
+  it('leaves real names alone', () => {
+    expect(formatDisplayName('Kieffy', 'binance_futures', '1020034')).toBe('Kieffy')
+  })
+})

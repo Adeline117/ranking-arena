@@ -71,7 +71,7 @@ const MEDAL_COLORS = [
 function TopTraderCard({ trader, rank }: { trader: Trader; rank: number }) {
   const handle = trader.handle || trader.id
   const displayName =
-    trader.display_name || formatDisplayName(trader.handle || trader.id, trader.source)
+    trader.display_name || formatDisplayName(trader.handle || trader.id, trader.source, trader.id)
   const isAddress = handle.startsWith('0x') && handle.length > 20
   const roi = trader.roi != null && Number.isFinite(trader.roi) ? trader.roi : null
   const roiColor =
