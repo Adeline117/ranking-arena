@@ -6,7 +6,6 @@ import dynamic from 'next/dynamic'
 import { logger } from '@/lib/logger'
 import { tokenRefreshCoordinator } from '@/lib/auth/token-refresh'
 import { jwtSubject } from '@/lib/auth/token-subject'
-import { PRIVY_SUPABASE_BRIDGE_READY } from '@/lib/privy/config'
 import { safeInternalReturnPath } from '@/lib/auth/safe-return-path'
 import {
   getCurrentAuthOperation,
@@ -26,9 +25,6 @@ const LazyWeb3Boundary = dynamic(
     import('@/app/components/web3/wallet-components').then((m) => ({ default: m.Web3Boundary })),
   { ssr: false }
 )
-const PrivyLoginButton = dynamic(() => import('@/app/components/auth/PrivyLoginButton'), {
-  ssr: false,
-})
 
 interface SocialLoginProps {
   lang: string
@@ -310,17 +306,6 @@ export default function SocialLogin({
             Discord
           </button>
         </div>
-      )}
-
-      {/* Privy One-Click Login - compact */}
-      {PRIVY_SUPABASE_BRIDGE_READY && showOtherOptions && (
-        <PrivyLoginButton
-          redirectUrl={
-            safeInternalReturnPath(searchParams.get('returnUrl') || searchParams.get('redirect')) ||
-            undefined
-          }
-          onError={(msg) => onError(msg)}
-        />
       )}
 
       {/* Passkey (WebAuthn) — passwordless sign-in */}

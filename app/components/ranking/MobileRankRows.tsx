@@ -293,7 +293,13 @@ export const TraderMobileRow = memo(
       {
         source: trader.source || source,
         // #1199: the row's own data time when known, else the source watermark.
-        asOf: trader.data_as_of ?? trader.source_as_of,
+        // #1373: data_as_of is the OLDEST of a row's public values, so on a
+        // native board a profile-captured risk metric drags it hours behind the
+        // board capture that dated ROI/PnL. Only a derived period uses it.
+        asOf:
+          trader.period_derived === true
+            ? (trader.data_as_of ?? trader.source_as_of)
+            : trader.source_as_of,
         evidenceGrade: trader.evidence_grade,
       },
       t,

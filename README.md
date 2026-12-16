@@ -140,24 +140,24 @@ PnlScore    = 40 * tanh(coeff * ln(1 + PnL / base))   (0-40)
 
 ## Tech stack
 
-| Layer         | Technology                                           |
-| ------------- | ---------------------------------------------------- |
-| Framework     | Next.js 16 (App Router), React 19                    |
-| Language      | TypeScript (strict)                                  |
-| Database      | Supabase: PostgreSQL, Auth, Realtime, RLS            |
-| Cache / queue | Upstash Redis, ioredis, BullMQ                       |
-| Exchange data | Custom source adapters, CCXT                         |
-| Styling       | Tailwind CSS v4 with design tokens                   |
-| State         | Zustand, TanStack React Query                        |
-| Charts        | TradingView widgets, lightweight-charts              |
-| Payments      | Stripe (checkout, subscriptions, webhooks, portal)   |
-| Auth          | Supabase Auth, Privy (Web3 wallets)                  |
-| Web3          | viem, wagmi, RainbowKit, EAS attestations            |
-| Validation    | Zod                                                  |
-| Observability | Sentry, structured logging, PipelineLogger           |
-| Mobile        | Capacitor (iOS, Android)                             |
-| Testing       | Jest, `node:test`, Playwright, PostgreSQL 17 scripts |
-| Hosting       | Vercel (app), containerized ingest worker            |
+| Layer         | Technology                                            |
+| ------------- | ----------------------------------------------------- |
+| Framework     | Next.js 16 (App Router), React 19                     |
+| Language      | TypeScript (strict)                                   |
+| Database      | Supabase: PostgreSQL, Auth, Realtime, RLS             |
+| Cache / queue | Upstash Redis, ioredis, BullMQ                        |
+| Exchange data | Custom source adapters, CCXT                          |
+| Styling       | Tailwind CSS v4 with design tokens                    |
+| State         | Zustand, TanStack React Query                         |
+| Charts        | TradingView widgets, lightweight-charts               |
+| Payments      | Stripe (checkout, subscriptions, webhooks, portal)    |
+| Auth          | Supabase Auth (email, OAuth, passkey, wallet sign-in) |
+| Web3          | viem, wagmi, RainbowKit, EAS attestations             |
+| Validation    | Zod                                                   |
+| Observability | Sentry, structured logging, PipelineLogger            |
+| Mobile        | Capacitor (iOS, Android)                              |
+| Testing       | Jest, `node:test`, Playwright, PostgreSQL 17 scripts  |
+| Hosting       | Vercel (app), containerized ingest worker             |
 
 ## Repository layout
 

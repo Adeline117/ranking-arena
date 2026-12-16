@@ -7,6 +7,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { logger } from '@/lib/logger'
 import type { RecordKind, ServingCurrency, SourceCapability, TfAvailability } from './types'
 
 const CURRENCIES: ReadonlySet<string> = new Set(['USDT', 'USDx', 'USDC', 'USD'])
@@ -29,11 +30,23 @@ function intArray(v: unknown): number[] {
   return Array.isArray(v) ? v.map(Number).filter(Number.isFinite) : []
 }
 
+/**
+ * Throws when the RPC fails or returns no matrix. Every caller wraps this in a
+ * Next data cache (unstable_cache); a failure returned as `{}` would be cached
+ * as a valid empty matrix for the whole revalidate window (300 s, 3600 s on
+ * the trader page), so one transient error blanked every capability-driven
+ * surface site-wide (2026-12-16 03:12Z). A thrown error is not cached; each
+ * caller keeps its own `{}` fallback for that request only.
+ */
 export async function getSourceCapabilities(
   supabase: SupabaseClient
 ): Promise<Record<string, SourceCapability>> {
   const { data, error } = await supabase.rpc('arena_source_capabilities')
-  if (error || !data || typeof data !== 'object') return {}
+  if (error || !data || typeof data !== 'object' || Object.keys(data).length === 0) {
+    const reason = error ? error.message : 'empty capability matrix'
+    logger.error('[capabilities] arena_source_capabilities read failed:', reason)
+    throw new Error(`arena_source_capabilities unavailable: ${reason}`)
+  }
 
   const out: Record<string, SourceCapability> = {}
   for (const [slug, rawCap] of Object.entries(data as Record<string, unknown>)) {

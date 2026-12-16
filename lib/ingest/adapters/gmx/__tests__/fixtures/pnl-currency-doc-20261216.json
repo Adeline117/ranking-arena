@@ -1,0 +1,9 @@
+{
+  "_comment": "#1369 rule 1b: GMX's own contract documentation states that protocol USD values are 30-decimal fixed point. periodAccountStats.realizedPnl and its fee/impact components are such values (the adapter divides them by 1e30), so the board PnL is USD whatever the position's collateral token. Fetched read-only without login; quote copied verbatim from the rendered page text.",
+  "source": "gmx",
+  "url": "https://docs.gmx.io/docs/api/contracts/architecture/",
+  "title": "Architecture | GMX Docs",
+  "fetched_at_utc": "2026-12-16T03:20:00.000Z",
+  "http_status": 200,
+  "quote": "Prices are scaled so that multiplying a raw token amount — in the token's native decimals, unchanged — by the price produces the USD value at 30-decimal precision (FLOAT_PRECISION = 10^30):"
+}

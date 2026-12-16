@@ -148,7 +148,8 @@ export default function RankingSection({
   })
 
   // First-paint rows come from the server shell without a per-source capture
-  // time. A row that carries its own data time (#1199) shows that; otherwise,
+  // time. A row with its source time, or a derived-period row with its own
+  // data time (#1199, #1373), shows that; otherwise,
   // until the client list replaces it, it carries the board's own "data as of"
   // — the OLDEST source watermark on the page, so it never claims a row is
   // fresher than it is.
@@ -156,7 +157,7 @@ export default function RankingSection({
     () =>
       lastUpdated
         ? filteredTraders.map((trader) =>
-            trader.data_as_of || trader.source_as_of
+            trader.source_as_of || (trader.period_derived === true && trader.data_as_of)
               ? trader
               : { ...trader, source_as_of: lastUpdated }
           )

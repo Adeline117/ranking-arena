@@ -7,6 +7,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { logRpcError } from './log-rpc-error'
 
 export interface BotHeader {
   botId: string | null
@@ -31,6 +32,7 @@ export async function getBotHeader(
     p_source: params.source,
     p_trader_key: params.traderKey,
   })
+  logRpcError('arena_bot_header', error)
   if (error || !data) return null
   const d = data as Record<string, unknown>
   const str = (k: string) => (typeof d[k] === 'string' ? (d[k] as string) : null)

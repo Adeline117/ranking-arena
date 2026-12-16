@@ -4,7 +4,7 @@
  * ReferralAutoApply — unified, best-effort referral applier.
  *
  * Mounted inside the (app) Providers tree so it runs on EVERY authenticated
- * page (email/OTP signup, OAuth callback landing, and Privy login all
+ * page (email/OTP signup, OAuth callback landing, and wallet login all
  * live under app/(app)/). It bridges the gap where a `?ref` code was captured
  * on an earlier page (e.g. the Provider-less homepage) but the signup happened
  * elsewhere.
@@ -91,7 +91,7 @@ export default function ReferralAutoApply() {
     void tryApplyPendingReferral()
 
     // And when auth transitions to signed-in (covers signup completing while
-    // this component is already mounted — email/OAuth/Privy).
+    // this component is already mounted — email/OAuth/wallet).
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {

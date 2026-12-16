@@ -621,11 +621,14 @@ const SOURCE_CONTRACT_REGISTRY: Readonly<Record<string, MetricSourceContract>> =
   // components: PnL = realizedPnl − realizedFees − realizedSwapFees +
   // realizedPriceImpact + realizedSwapImpact; ROI = that PnL / maxCapital
   // (the GMX leaderboard's pnlBps denominator).
+  // v2 (#1369): the values are USD (1e30 fixed point, whatever the
+  // collateral), not USDC; v1 declared USDC.
   gmx: boardHeadlineContract({
     sourceId: 'gmx',
     methodology: 'gmx',
     windowKeys: ALL_WINDOWS,
-    currency: 'USDC',
+    currency: 'USD',
+    version: '2',
     fields: [
       {
         metric: 'roi',

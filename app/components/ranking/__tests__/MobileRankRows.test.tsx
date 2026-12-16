@@ -78,13 +78,14 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     expect(time.textContent).not.toBe('')
   })
 
-  it("shows the row's own data time in preference to the source watermark (#1199)", () => {
+  it("shows a derived period's own data time, a native period's source watermark (#1373)", () => {
     const { rerender } = render(
       <TraderMobileRow
         trader={{
           ...trader,
           source_as_of: '2026-12-03T08:00:00.000Z',
           data_as_of: '2026-12-02T05:00:00.000Z',
+          period_derived: true,
         }}
         rank={2}
         language="en"
@@ -93,6 +94,23 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     )
     const time = () => screen.getByRole('link').querySelector('time')!
     expect(time()).toHaveAttribute('datetime', '2026-12-02T05:00:00.000Z')
+
+    // Native board: an older data_as_of (a profile-captured risk metric)
+    // never dates the board's ROI/PnL.
+    rerender(
+      <TraderMobileRow
+        trader={{
+          ...trader,
+          source_as_of: '2026-12-03T08:00:00.000Z',
+          data_as_of: '2026-12-02T05:00:00.000Z',
+          period_derived: false,
+        }}
+        rank={2}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    expect(time()).toHaveAttribute('datetime', '2026-12-03T08:00:00.000Z')
 
     rerender(
       <TraderMobileRow

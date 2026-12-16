@@ -51,12 +51,9 @@ const nextConfig = {
       'porto/internal': './lib/stubs/empty.js',
       // ClickHouse client is optional — only used when env vars are set
       '@clickhouse/client': './lib/stubs/empty.js',
-      // Farcaster SDK — optional Privy peer dep, removed from package.json to save 45MB
-      '@farcaster/mini-app-solana': './lib/stubs/empty.js',
-      '@farcaster/miniapp-sdk': './lib/stubs/empty.js',
-      // Solana programs — optional Privy peer deps for wallet funding.
-      // Version conflicts with @solana/kit make these unbuildable;
-      // stubbed out since PrivyClientProvider has lazy-load + error boundary.
+      // Solana programs — optional peer deps (x402, @solana-program/token-2022)
+      // that Arena never calls. Version conflicts with @solana/kit make them
+      // unbuildable, so they are stubbed out.
       '@solana-program/system': './lib/stubs/empty.js',
       '@solana-program/memo': './lib/stubs/empty.js',
       '@solana-program/token': './lib/stubs/empty.js',
@@ -92,7 +89,7 @@ const nextConfig = {
     if (!isServer) {
       config.resolve.alias = {
         ...(config.resolve.alias || {}),
-        // Optional Privy Solana funding programs are not used by Arena.
+        // Optional Solana programs (peer deps) are not used by Arena.
         '@solana-program/system': false,
         '@solana-program/memo': false,
         '@solana-program/token': false,
@@ -117,11 +114,11 @@ const nextConfig = {
     config.plugins.push(
       new webpack.IgnorePlugin({
         resourceRegExp:
-          /^(@react-native-async-storage\/async-storage|@gemini-wallet\/core|porto|porto\/internal|@clickhouse\/client|@farcaster\/mini-app-solana|@farcaster\/miniapp-sdk)$/,
+          /^(@react-native-async-storage\/async-storage|@gemini-wallet\/core|porto|porto\/internal|@clickhouse\/client)$/,
       })
     )
     // Production deliberately uses webpack: Turbopack/SWC has emitted invalid
-    // Math.pow(base, BigInt(exponent)) for noble-curves, breaking Privy at runtime.
+    // Math.pow(base, BigInt(exponent)) for noble-curves, breaking wallet code at runtime.
     return config
   },
 
@@ -463,7 +460,6 @@ const nextConfig = {
       '@walletconnect/core',
       '@walletconnect/utils',
       '@walletconnect/types',
-      '@privy-io/react-auth',
       // @solana/web3.js is 102MB installed — tree-shaking PublicKey etc.
       // avoids pulling Connection/Transaction/etc. into the wallet chunk.
       '@solana/web3.js',

@@ -286,7 +286,12 @@ describe('getSourceCapabilities', () => {
     expect(caps.bitget_bots.publicSource).toBeNull()
   })
 
-  it('returns {} on error', async () => {
-    expect(await getSourceCapabilities(rpcClient(null, { message: 'x' }))).toEqual({})
+  it('throws on an RPC error or an empty matrix, so no cache stores a failure as {}', async () => {
+    await expect(getSourceCapabilities(rpcClient(null, { message: 'x' }))).rejects.toThrow(
+      'arena_source_capabilities unavailable: x'
+    )
+    await expect(getSourceCapabilities(rpcClient({}))).rejects.toThrow(
+      'arena_source_capabilities unavailable: empty capability matrix'
+    )
   })
 })

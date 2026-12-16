@@ -331,9 +331,6 @@ const zh = {
   categorySpot: '现货',
   categoryWeb3: '链上',
   // 交易风格标签
-  tagLowDrawdown: '低回撤',
-  tagHighWinRate: '高胜率',
-  tagHighReturns: '高收益',
   // 交易员提醒
   traderAlerts: '交易员提醒',
   alertSettings: '提醒设置',
@@ -1886,9 +1883,6 @@ const zh = {
   presetHighPnl: '高收益',
   presetConsistent: '稳定盈利',
   presetTopScorers: '顶级评分',
-  privyAccountSyncFailed: '账户同步失败，请重试',
-  privyLoginFailed: '登录失败，请重试',
-  privyQuickLogin: '一键登录（Google / 邮箱 / 钱包）',
   userLabel: '用户',
   loginTooManyAttemptsCode: '尝试次数过多，请重新获取验证码',
   loginIncorrectCredentials: '邮箱或密码不正确，请重试',

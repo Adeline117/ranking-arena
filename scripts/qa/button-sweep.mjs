@@ -101,7 +101,7 @@ const LANGS = ['en', 'zh', 'ja', 'ko']
 
 // 已知可忽略的网络错误（第三方/预期 4xx）
 const NETWORK_WHITELIST = [
-  /google-analytics|googletagmanager|sentry|vitals\.vercel|stripe\.com|privy/,
+  /google-analytics|googletagmanager|sentry|vitals\.vercel|stripe\.com/,
   /\/api\/auth\/.*40[13]/, // 未登录 401/403 是预期
   /\/api\/(user|notifications|watchlist|favorites|subscription).*40[13]/,
 ]

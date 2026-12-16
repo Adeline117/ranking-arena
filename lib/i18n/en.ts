@@ -336,9 +336,6 @@ const en = {
   categorySpot: 'Spot',
   categoryWeb3: 'On-chain',
   // Trading style tags
-  tagLowDrawdown: 'Low DD',
-  tagHighWinRate: 'High WR',
-  tagHighReturns: 'High ROI',
   // Trader alerts
   traderAlerts: 'Trader Alerts',
   alertSettings: 'Alert Settings',
@@ -1933,9 +1930,6 @@ const en = {
   presetHighPnl: 'High PnL',
   presetConsistent: 'Consistent',
   presetTopScorers: 'Top Scorers',
-  privyAccountSyncFailed: 'Account sync failed, please try again',
-  privyLoginFailed: 'Login failed, please try again',
-  privyQuickLogin: 'Quick Login (Google / Email / Wallet)',
   userLabel: 'User',
   loginTooManyAttemptsCode: 'Too many attempts, please request a new code',
   loginIncorrectCredentials: 'Incorrect email or password. Please try again.',

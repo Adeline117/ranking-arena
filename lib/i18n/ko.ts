@@ -315,9 +315,6 @@ const ko = {
   categorySpot: '현물',
   categoryWeb3: '온체인',
   // Trading style tags
-  tagLowDrawdown: '낮은 낙폭',
-  tagHighWinRate: '높은 승률',
-  tagHighReturns: '높은 수익률',
   // Trader alerts
   traderAlerts: '트레이더 알림',
   alertSettings: '알림 설정',
@@ -1880,9 +1877,6 @@ const ko = {
   presetHighPnl: '고수익',
   presetConsistent: '안정 수익',
   presetTopScorers: '최고 점수',
-  privyAccountSyncFailed: '계정 동기화에 실패했습니다. 다시 시도해 주세요',
-  privyLoginFailed: '로그인에 실패했습니다. 다시 시도해 주세요',
-  privyQuickLogin: '빠른 로그인 (Google / 이메일 / 지갑)',
   userLabel: '사용자',
   loginTooManyAttemptsCode: '시도 횟수가 너무 많습니다. 새 코드를 다시 요청하세요',
   loginIncorrectCredentials: '이메일 또는 비밀번호가 올바르지 않습니다. 다시 시도해 주세요.',
