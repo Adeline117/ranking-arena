@@ -121,10 +121,6 @@ interface SnapshotData {
   exchange?: string
   category?: string
   totalTraders: number
-  topTrader: {
-    handle: string
-    roi: number
-  }
   dataCapturedAt: string
   dataDelayMinutes?: number
   viewCount?: number
