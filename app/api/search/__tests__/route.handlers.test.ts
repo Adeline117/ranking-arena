@@ -397,6 +397,24 @@ describe('unified search', () => {
     expect(body.suggestions).toBeUndefined()
   })
 
+  it('treats the Chinese exchange name 币安 as the Binance ranking intent (#1401)', async () => {
+    mockGetLeaderboard.mockResolvedValue({ traders: [trader('high', { arenaScore: 90 })] })
+
+    const { body } = await call(`q=${encodeURIComponent('币安')}`)
+
+    expect(mockGetLeaderboard).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ platform: 'binance_futures', period: '90D' })
+    )
+    expect(body.matchedExchange).toBe('binance_futures')
+  })
+
+  it('keeps a longer query that only mentions 币安 a plain search', async () => {
+    const { body } = await call(`q=${encodeURIComponent('币安大户')}`)
+
+    expect(body.matchedExchange).toBeFalsy()
+  })
+
   it('nominates the leaderboard for an exchange name even when the index found unranked text hits', async () => {
     mockMeiliAvailable.mockReturnValue(true)
     mockMeiliSearch.mockResolvedValue({
