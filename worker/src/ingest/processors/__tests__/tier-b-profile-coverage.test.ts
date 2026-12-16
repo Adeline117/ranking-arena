@@ -664,11 +664,32 @@ describe('Tier-B profile coverage accounting', () => {
       missingTimeframes: [],
     })
 
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
     await processTierB({
       data: { sourceSlug: 'gtrade', coverageBackfill: true },
     } as Job<TierJobData>)
 
     expect(mockQueueAdd).not.toHaveBeenCalled()
+    // Visible at the default level, so a held board's idle backfill shows (#1397).
+    expect(log).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /gtrade: coverage backfill found no member to profile .* within 36h .*backed off after failures/
+      )
+    )
+    log.mockRestore()
+  })
+
+  it('a scheduled pass with nobody stale stays quiet at the default level (#1397)', async () => {
+    mockGetLatestPassedNativeCohort.mockResolvedValueOnce({
+      traders: [],
+      missingTimeframes: [],
+    })
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+
+    await processTierB({ data: { sourceSlug: 'gtrade' } } as Job<TierJobData>)
+
+    expect(log).not.toHaveBeenCalledWith(expect.stringContaining('coverage backfill'))
+    log.mockRestore()
   })
 
   it('marks the trader only after every requested timeframe succeeds', async () => {
