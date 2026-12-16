@@ -2736,7 +2736,7 @@ const en = {
   // Trader rank context
   traderRankOf: 'Ranked #{rank} of {total} on {platform}',
   traderRankTop: 'Top {pct}%',
-  rankedOnExchange: 'Ranked {rank} on {exchange}',
+  rankedOnArena: 'Ranked #{rank} on Arena {period}',
 
   // Footer links
   footerMethodology: 'Methodology',
