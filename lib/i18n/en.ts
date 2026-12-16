@@ -3884,7 +3884,7 @@ const en = {
     "Data is collected from each exchange's official public APIs and public leaderboard pages.",
   methodologySec2Title: 'Update Frequency',
   methodologySec2List:
-    'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours, from any source, is not shown on the leaderboard',
+    'CEX data: Smaller exchanges fetched about every 2 hours, major exchanges about every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours, from any source, is not shown on the leaderboard',
   methodologyAccuracyTitle: 'Accuracy Spot Check',
   methodologyAccuracyIntro:
     'Ranking figures are taken from each exchange’s public leaderboard and refreshed every few hours, so they will differ from what the exchange page shows at this moment. We periodically compare published figures with the current values from the exchanges’ public interfaces. The latest result is below.',
@@ -3927,7 +3927,7 @@ const en = {
     'A: Arena Score weighs long-term consistency (90D = 70%). A trader with spectacular short-term gains but inconsistent history may score lower than a steady performer. Data completeness also affects scores — missing metrics result in a confidence penalty.',
   methodologyFaqQ2: 'Q: How often are rankings updated?',
   methodologyFaqA2:
-    'A: Raw data is typically fetched every 3-6 hours. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
+    'A: Raw data is fetched per source: smaller exchanges about every 2 hours, major exchanges about every 3-6 hours, DEXs about every 4 hours. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
   methodologyFaqQ3: 'Q: Can I compare traders across different exchanges?',
   methodologyFaqA3:
     'A: Yes, that is the primary purpose of Arena Score. However, for the most accurate comparison, we recommend also checking the per-exchange rankings, as data reporting standards vary between platforms.',
