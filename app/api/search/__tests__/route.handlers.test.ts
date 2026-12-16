@@ -374,6 +374,21 @@ describe('click tracking', () => {
 })
 
 describe('unified search', () => {
+  it('nominates a source with only a 30D board from that board, labelling the window (#1432)', async () => {
+    mockGetLeaderboard.mockImplementation(async (_client: unknown, opts: { period: string }) => ({
+      traders: opts.period === '30D' ? [trader('k1', { rank: 12, period: '30D' })] : [],
+    }))
+
+    const { body } = await call('q=binance')
+
+    expect(mockGetLeaderboard.mock.calls.map((c) => (c[1] as { period: string }).period)).toEqual([
+      '90D',
+      '30D',
+    ])
+    expect(body.results.traders.map((t: { id: string }) => t.id)).toEqual(['binance_futures:k1'])
+    expect(body.results.traders[0].subtitle).toContain('#12 (30D)')
+  })
+
   it('treats an exchange name as a ranking intent, falling back to the leaderboard', async () => {
     mockGetLeaderboard.mockResolvedValue({
       traders: [trader('low', { arenaScore: 10, rank: 2 }), trader('high', { arenaScore: 90 })],
