@@ -2,6 +2,7 @@ import type { IngestQueryExecutor } from '@/lib/ingest/db'
 import type { BoardSeriesBlock, ParsedLeaderboardRow, SourceRow } from '@/lib/ingest/core/types'
 import {
   PUBLISH_ROW_CHUNK,
+  publishRowChunks,
   prepareBoardSeriesPublication,
   publishBoardSeriesInTransaction,
   publishAttemptBoundV4LeaderboardSnapshotInTransaction,
@@ -400,20 +401,27 @@ async function resolveDefaultedTraderIdentities(
     .filter((row) => row.traderKindDefaulted === true || row.traderKindFromRoster === true)
     .map((row) => row.exchangeTraderId)
   if (defaultedIds.length === 0) return rows
-  const result = await transaction.query<StoredTraderIdentityRow>(
-    `SELECT trader.exchange_trader_id,
-            trader.trader_kind,
-            trader.bot_strategy
-       FROM arena.traders AS trader
-      WHERE trader.source_id = $1::smallint
-        AND trader.exchange_trader_id = ANY($2::text[])`,
-    [src.id, defaultedIds]
-  )
+  // Chunked like every other per-row statement in the publish transaction: a
+  // whole-board array (hyperliquid ~48k ids) must not reach one statement on
+  // the 2 GB database (#1390).
+  const storedRows: StoredTraderIdentityRow[] = []
+  for (const chunk of publishRowChunks(defaultedIds)) {
+    const result = await transaction.query<StoredTraderIdentityRow>(
+      `SELECT trader.exchange_trader_id,
+              trader.trader_kind,
+              trader.bot_strategy
+         FROM arena.traders AS trader
+        WHERE trader.source_id = $1::smallint
+          AND trader.exchange_trader_id = ANY($2::text[])`,
+      [src.id, chunk]
+    )
+    storedRows.push(...result.rows)
+  }
   const stored = new Map<
     string,
     { traderKind: 'human' | 'bot'; botStrategy: ParsedLeaderboardRow['botStrategy'] }
   >()
-  for (const live of result.rows) {
+  for (const live of storedRows) {
     if (
       typeof live.exchange_trader_id !== 'string' ||
       stored.has(live.exchange_trader_id) ||
@@ -478,21 +486,27 @@ async function lockAndAssertExistingTraderIdentities(
   const expectedByExchangeTraderId = new Map(
     expectedIdentities.map((identity) => [identity.exchangeTraderId, identity])
   )
-  const result = await transaction.query<LockedTraderIdentityRow>(
-    `SELECT trader.exchange_trader_id,
-            trader.trader_kind,
-            trader.bot_strategy
-       FROM arena.traders AS trader
-      WHERE trader.source_id = $1::smallint
-        AND trader.exchange_trader_id = ANY($2::text[])
-      FOR SHARE OF trader`,
-    [sourceId, expectedIdentities.map((identity) => identity.exchangeTraderId)]
-  )
-  if (result.rowCount !== null && result.rowCount !== result.rows.length) {
-    throw publicationFenceError('source_registry_contract_violation')
+  // Chunked (#1390): same rows locked in the same transaction, but no single
+  // statement carries the whole board's id array.
+  const lockedRows: LockedTraderIdentityRow[] = []
+  for (const chunk of publishRowChunks(expectedIdentities)) {
+    const result = await transaction.query<LockedTraderIdentityRow>(
+      `SELECT trader.exchange_trader_id,
+              trader.trader_kind,
+              trader.bot_strategy
+         FROM arena.traders AS trader
+        WHERE trader.source_id = $1::smallint
+          AND trader.exchange_trader_id = ANY($2::text[])
+        FOR SHARE OF trader`,
+      [sourceId, chunk.map((identity) => identity.exchangeTraderId)]
+    )
+    if (result.rowCount !== null && result.rowCount !== result.rows.length) {
+      throw publicationFenceError('source_registry_contract_violation')
+    }
+    lockedRows.push(...result.rows)
   }
   const seen = new Set<string>()
-  for (const live of result.rows) {
+  for (const live of lockedRows) {
     if (
       typeof live.exchange_trader_id !== 'string' ||
       (live.trader_kind !== null && typeof live.trader_kind !== 'string') ||
