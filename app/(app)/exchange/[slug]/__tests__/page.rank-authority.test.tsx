@@ -545,3 +545,30 @@ describe('exchange structured data links each trader by its canonical URL (#1320
     for (const url of urls) expect(url).toMatch(/\/trader\/masked-1\?platform=binance_futures$/)
   })
 })
+
+describe('an exchange that does not exist (#1295)', () => {
+  it('renders the in-app not-found view in place instead of throwing notFound()', async () => {
+    const { notFound } = jest.requireMock('next/navigation') as { notFound: jest.Mock }
+    notFound.mockClear()
+    mockFrom.mockClear()
+
+    const page = await ExchangeLandingPage({
+      params: Promise.resolve({ slug: 'not-an-exchange' }),
+    })
+
+    // A thrown notFound() after the 200 shell is only resolved in the browser
+    // (React #419); the page returns the not-found view instead.
+    expect(notFound).not.toHaveBeenCalled()
+    expect(React.isValidElement(page)).toBe(true)
+    expect((page as React.ReactElement<{ inAppShell?: boolean }>).props.inAppShell).toBe(true)
+    // Nothing about an unknown source is read from the database.
+    expect(mockFrom).not.toHaveBeenCalled()
+  })
+
+  it('marks the same page noindex', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: 'not-an-exchange' }),
+    })
+    expect(metadata.robots).toEqual({ index: false, follow: false })
+  })
+})
