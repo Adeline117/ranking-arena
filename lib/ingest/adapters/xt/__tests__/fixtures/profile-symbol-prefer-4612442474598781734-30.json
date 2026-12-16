@@ -1,0 +1,10 @@
+{
+  "returnCode": 0,
+  "msgInfo": "success",
+  "error": null,
+  "result": [
+    { "index": 1, "symbol": "btc_usdt", "count": 49, "percentage": "0.6125", "pnl": "9911.94346" },
+    { "index": 2, "symbol": "eth_usdt", "count": 19, "percentage": "0.2375", "pnl": "120.0738" },
+    { "index": 3, "symbol": "sol_usdt", "count": 12, "percentage": "0.15", "pnl": "1166.373" }
+  ]
+}
