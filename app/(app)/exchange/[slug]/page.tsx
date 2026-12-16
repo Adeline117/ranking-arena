@@ -171,13 +171,15 @@ async function fetchExchangeDataUncached(sourceKey: string): Promise<ExchangeDat
   // published traders, in 90D → 30D → 7D order. "Confirmed empty" needs every
   // window read to succeed empty; an errored or unverified read stops the walk
   // and is never confirmed.
-  let last: ExchangeData | null = null
+  // A confirmed empty board is reported as the 90D one (the homepage default),
+  // so its copy and "full rankings" link do not name the last window tried.
+  let first: ExchangeData | null = null
   for (const season of EXCHANGE_BOARD_SEASONS) {
     const board = await fetchExchangeSeasonBoard(publicCohort, sourceKey, config, season)
     if (board.topTraders.length > 0 || !board.boardConfirmed) return board
-    last = board
+    first ??= board
   }
-  return last
+  return first
 }
 
 const EXCHANGE_BOARD_SEASONS = ['90D', '30D', '7D'] as const
