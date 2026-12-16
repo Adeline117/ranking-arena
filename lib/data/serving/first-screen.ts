@@ -16,7 +16,8 @@ import {
   type PublicProfileRankingResult,
 } from '@/lib/data/trader/public-profile-ranking'
 import { fetchRankedPortfolioCounts, RANKED_PORTFOLIO_COUNT_KEY } from './ranked-portfolio'
-import type { Money, TraderFirstScreen } from './types'
+import type { Money, SourceCapability, TraderFirstScreen } from './types'
+import { getCachedSourceCapabilitiesWithin } from './cached-capabilities'
 import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
 import { rowDataAsOfIso } from '@/lib/utils/data-time'
 
@@ -34,6 +35,17 @@ interface RpcEntry {
 }
 
 type RankingPeriod = (typeof PUBLIC_PROFILE_RANKING_PERIODS)[number]
+
+function derivedTimeframesOf(
+  capability: Pick<SourceCapability, 'timeframes'> | undefined
+): ReadonlySet<7 | 30 | 90> {
+  const out = new Set<7 | 30 | 90>()
+  if (!capability) return out
+  for (const tf of [7, 30, 90] as const) {
+    if (capability.timeframes[String(tf) as '7' | '30' | '90'] === 'derived') out.add(tf)
+  }
+  return out
+}
 
 function rankingPeriodFor(timeframe: 7 | 30 | 90): RankingPeriod {
   return `${timeframe}D` as RankingPeriod
@@ -129,7 +141,13 @@ function unknownRankingEntry(
  */
 export function overlayPublicFirstScreenRanking(
   firstScreen: TraderFirstScreen,
-  cohort: PublicProfileRankingResult
+  cohort: PublicProfileRankingResult,
+  /**
+   * Timeframes whose figures this source assembles from account detail pages
+   * (capability matrix). Only these are dated by the row's own data time
+   * (#1373); a native board's ROI/PnL keep the board capture time.
+   */
+  derivedTimeframes: ReadonlySet<7 | 30 | 90> = new Set()
 ): TraderFirstScreen {
   const rowsByPeriod = new Map(cohort.rows.map((row) => [row.season_id, row]))
 
@@ -149,10 +167,13 @@ export function overlayPublicFirstScreenRanking(
       if (!Number.isSafeInteger(row.rank) || row.rank <= 0 || roi === null) {
         return unknownRankingEntry(entry, 'unknown', 'public_cohort_unverified')
       }
-      // #1199: the published row's own data time dates the published figures.
-      // NULL/unusable (rows written before the column existed) keeps the
-      // board observation's capture time.
-      const rowDataAsOf = rowDataAsOfIso(row.data_as_of)
+      // #1199/#1373: data_as_of is the OLDEST of the row's public values. On a
+      // native board a profile-captured risk metric drags it behind the board
+      // capture that dated ROI/PnL, so only a derived period uses it.
+      // NULL/unusable keeps the board observation's capture time.
+      const rowDataAsOf = derivedTimeframes.has(entry.timeframe)
+        ? rowDataAsOfIso(row.data_as_of)
+        : null
 
       return {
         ...withPublishedRiskMetrics(entry, {
@@ -269,7 +290,7 @@ export async function getPublicFirstScreen(
    */
   publicSource: string = source
 ): Promise<TraderFirstScreen | null> {
-  const [firstScreen, cohort, portfolioCounts] = await Promise.all([
+  const [firstScreen, cohort, portfolioCounts, capabilities] = await Promise.all([
     getArenaFirstScreen(supabase, source, exchangeTraderId),
     fetchPublicProfileRankingRows(supabase, {
       source: publicSource,
@@ -284,6 +305,9 @@ export async function getPublicFirstScreen(
       )
       return new Map<7 | 30 | 90, number>()
     }),
+    // Best effort (#1373): unknown capabilities date every period by its board
+    // capture, the conservative choice.
+    getCachedSourceCapabilitiesWithin(1_000),
   ])
 
   if (!firstScreen) return null
@@ -300,7 +324,7 @@ export async function getPublicFirstScreen(
   }
 
   return withRankedPortfolioCounts(
-    overlayPublicFirstScreenRanking(firstScreen, cohort),
+    overlayPublicFirstScreenRanking(firstScreen, cohort, derivedTimeframesOf(capabilities[source])),
     portfolioCounts
   )
 }
