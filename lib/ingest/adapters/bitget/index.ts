@@ -61,6 +61,7 @@ import {
   bitgetPositionHistoryTerminalVerifier,
 } from './history-terminal'
 import { BITGET_CFD_PROFILE_URLS } from './profile-capture-contract'
+import { BITGET_FUTURES_CYCLE_DATA_URL } from './futures-profile-capture-contract'
 
 const BASE = 'https://www.bitget.com/v1/trigger/trace/public'
 const TRACE_BASE = 'https://www.bitget.com/v1/trigger/trace'
@@ -703,7 +704,7 @@ const bitgetAdapter: SourceAdapter = {
     // row has none either: bitget_spot has no exchange-provided drawdown, so it
     // has no profile capture contract (./profile-capture-contract.ts).
     const detailUrl = endpoint(src, 'profile', `${BASE}/traderDetailPageV2`)
-    const cycleUrl = endpoint(src, 'cycleData', `${BASE}/cycleData`)
+    const cycleUrl = endpoint(src, 'cycleData', BITGET_FUTURES_CYCLE_DATA_URL)
 
     // detailV2 is timeframe-independent — fetch once per (session, trader)
     // and reuse across the 3 TF calls Tier-B makes back to back.
@@ -722,13 +723,19 @@ const bitgetAdapter: SourceAdapter = {
       body: { triggerUserId: exchangeTraderId, cycleTime: tf },
     })
 
+    // The page url is the cycleData request with the POST body's identity as
+    // the query, so the profile capture manifest binds the trader and the
+    // window it was fetched for (./futures-profile-capture-contract.ts).
+    const cyclePageUrl = new URL(cycleUrl)
+    cyclePageUrl.searchParams.set('triggerUserId', exchangeTraderId)
+    cyclePageUrl.searchParams.set('cycleTime', String(tf))
     const fetchedAt = new Date().toISOString()
     return {
       pages: [
         {
           pageIndex: 1,
           payload: { detailV2, cycleData, timeframe: tf },
-          url: cycleUrl,
+          url: cyclePageUrl.toString(),
           fetchedAt,
         },
       ],
