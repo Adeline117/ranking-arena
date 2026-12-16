@@ -17,6 +17,7 @@ PR #489 规定：`arena.trader_stats` 里的值只有被 attempt-bound 证据认
 | 契约注册   | 迁移 `20261117015119`（postdeploy）                                        | 把代码注册表里的全部契约逐字段写进 `arena.profile_capture_contracts`        |
 | 契约注册   | 迁移 `20261121000026`（postdeploy）                                        | 之后新增的来源各自一个迁移：`bitget_cfd`                                    |
 | 契约注册   | 迁移 `20261204215228`（postdeploy）                                        | `gtrade`：收益率为自算值（`derivation`），周期 7 / 30 / 90                  |
+| 契约注册   | 迁移 `20261216131438`（postdeploy）                                        | `xt_futures`：周期交易笔数，周期 7 / 30 / 90                                |
 | 测试工具   | `lib/ingest/profile-capture/test-helper.ts`                                | 用录制的页面和真实解析器跑一遍 worker 的同一流程                            |
 
 ## 契约格式
@@ -323,6 +324,30 @@ gate_futures 三个周期都是原生榜、没有派生周期，derive-boards �
 `scripts/maintenance/rollbacks/20261204200352_register_gate_futures_profile_capture_contract.rollback.sql`（已有 attempt 引用
 时拒绝）。PG17 证明：`npm run qa:gate-futures-profile-capture-contract-pg17`（serving 连续性和 #508 对照组、三个周期各自认证
 本窗口的次数 23 / 59 / 178、要求更多指标的写入被收窄到 `{total_positions}`、跨周期和跨交易员不能挪用 attempt、回滚）。
+
+xt_futures（`xt_futures-profile-capture@1`，`20261216131438` 注册，登记 7D / 30D / 90D，只认证 `total_positions`，sha256
+`ce66e2e5d89ecc2ed990ff55d428dd39e13ae7401a3ca878e8b4acb57a887d9a`，#1421）：期货榜（`leader-list-v3`）没有交易笔数列，
+发布只输出有证据的交易笔数，xt 90D 前 500 行的交易笔数因此全空。主页按周期请求公开接口（无需登录）
+`GET /fapi/user/v1/public/copy-trade/leader-stats?accountId=&recentDays={7|30|90}`，解析器把 `result.totalTransactions`
+存为交易笔数。录制样本 `profile-stats-{交易员}-{7,30,90}.json`（两个交易员，2026-12-16T21:09:37Z 几秒内实采）：
+4612442474598781734 为 4 / 81 / 344，4612451058478890182 为 2 / 8 / 37；每块都等于本块 `profitCount + lossCount`
+（第一人 90D 206 + 138），`winRate` 是 `profitCount / totalTransactions` 截到 4 位（0.5988 = 206/344），`tradeFrequency` 是
+`totalTransactions / cycleTradeDays`（26.46 = 344/13）。`cycleTradeDays` 是窗口内有交易的天数，不是窗口长度；终身的
+`tradeDays`（668 / 321）三个周期相同。旧样本 `leader-stats-30.json`（`cycleTradeDays` 7、频率 3.43 = 24/7）按这个关系是
+30D 的。`leader-symbol-prefer` 只返回前三个币种（第一人 90D 三个币种之和 287，小于 344），不能拿来核对总数，不进契约。
+
+页 url 原来记成不带周期的 `leader-detail-v2`，契约绑不住周期；现在是本周期的 `leader-stats` 请求，响应既不带交易员也不带
+周期，靠请求投影（`accountId`、`recentDays`）绑定两者；响应哈希覆盖整个采集包（detail、stats、symbolPrefer）。解析器按采集包
+里的 `timeframe` 出块，别的周期的页面在本周期没有块。`leader-stats` 请求失败时采集包里 stats 为空，交易笔数不入库、不认证。
+覆盖 `src.meta.endpoints.base` 的部署会让页面落到未声明端点（`undeclared_endpoint`），不认证。
+
+不认证：ROI / PnL / 回撤 / 胜率（榜单已有证据，列进来会让舍入差异作废整次采集）；跟单人数（`leader-detail-v2` 不分周期）；
+夏普（XT 不给）。xt_spot 共用适配器、已停用，没有契约。XT 主页端点不分账户类型，所有 xt_futures 主页采集都在契约内。
+xt_futures 三个周期都是原生榜，契约不列排序指标，派生榜和可信等级不受影响。登记只写 `arena.profile_capture_contracts`，
+expected 集合、serving 读侧和发布打分读取函数体都不读它，登记前后各周期公开行数不变。worker 与迁移先后都可以。回滚
+`scripts/maintenance/rollbacks/20261216131438_register_xt_futures_profile_capture_contract.rollback.sql`（已有 attempt 引用时拒绝）。
+PG17 证明：`npm run qa:xt-futures-profile-capture-contract-pg17`（serving 连续性和 #508 对照组、三个周期各自认证 4 / 81 / 344、
+另一交易员 30D 认证 8、要求更多指标的写入被收窄、跨周期和跨交易员不能挪用 attempt、拒绝登记的情形、回滚）。
 
 blofin_futures 的回撤同样不认证，原因按 2026-11-21 全榜实测（576 人 × 7/30/90 天）更正如下（此前契约注释写的
 "三个周期完全相同、是终身值"不成立）：
