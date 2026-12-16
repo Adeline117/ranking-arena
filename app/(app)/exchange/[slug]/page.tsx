@@ -677,7 +677,9 @@ export default async function ExchangeLandingPage({
         {/* CTA */}
         <div style={{ textAlign: 'center', padding: '24px 0' }}>
           <a
-            href={`/?ex=${encodeURIComponent(sourceKey)}`}
+            // #1388: open the full board on the window this page shows (90D is
+            // the homepage default, so it is left out of the URL).
+            href={`/?ex=${encodeURIComponent(sourceKey)}${data.season === '90D' ? '' : `&range=${data.season}`}`}
             style={{
               display: 'inline-block',
               padding: '12px 32px',

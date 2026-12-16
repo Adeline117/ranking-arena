@@ -196,6 +196,8 @@ describe('exchange landing page public rank authority', () => {
 
     expect(metadata.description).toEqual(expect.stringContaining('42 ranked Binance traders'))
     expect(metadata.description).not.toEqual(expect.stringContaining('Top trader:'))
+    // Rows that fail the public proof are not a confirmed empty board (#1388).
+    expect(metadata.robots).toBeUndefined()
   })
 
   it('does not query raw retained observations for a quarantined exchange', async () => {
@@ -671,6 +673,32 @@ describe('exchange page robots for an empty board (#1388)', () => {
 
     expect(subtitle).toContain('in the 30D board')
     expect(subtitle).not.toContain('90D')
+  })
+
+  it('opens the full rankings on the window the page shows', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [publicRankedRow({ source_trader_id: 'k-1', season_id: '30D' })],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 12, error: null }))
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const hrefs: string[] = []
+    const walk = (node: React.ReactNode): void => {
+      if (Array.isArray(node)) return node.forEach(walk)
+      if (!React.isValidElement(node)) return
+      const props = node.props as { href?: unknown; children?: React.ReactNode }
+      if (typeof props.href === 'string') hrefs.push(props.href)
+      walk(props.children)
+    }
+    walk(page)
+
+    expect(hrefs).toContain('/?ex=binance_futures&range=30D')
   })
 
   it('does not confirm an empty board when a later window read fails', async () => {
