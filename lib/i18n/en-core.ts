@@ -391,6 +391,9 @@ const enCore = {
   rankingsEmptyPeriodTitle: 'No ranked traders for this period yet',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
+  rankingExchangeEmptyTitle: 'No published {exchange} ranking for this period',
+  rankingExchangeEmptyDesc:
+    'Try another period, or clear the exchange filter to see all exchanges.',
   errorTimeout: 'Request timed out, please try again',
   resetFilters: 'Reset Filters',
   clearSearch: 'Clear search',
