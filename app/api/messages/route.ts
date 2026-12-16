@@ -11,7 +11,6 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { withAuth } from '@/lib/api/middleware'
 import { createLogger, traceMessage } from '@/lib/utils/logger'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { socialFeatureGuard } from '@/lib/features'
 import { parseLimit } from '@/lib/utils/safe-parse'
 import { sendNotification } from '@/lib/data/notifications'
@@ -78,7 +77,7 @@ export const GET = withAuth(
     }
 
     // 构建查询（支持 cursor 分页）
-    let query = (supabase as SupabaseClient)
+    let query = supabase
       .from('direct_messages')
       .select(
         `
@@ -120,7 +119,7 @@ export const GET = withAuth(
     const resultMessages = (messages || []).slice(0, limit).reverse() // reverse back to ascending order
 
     // Enrich with reply previews (parent snippet) + emoji reactions — batched to avoid N+1
-    const sb = supabase as SupabaseClient
+    const sb = supabase
 
     const replyIds = Array.from(
       new Set(resultMessages.map((m) => m.reply_to_id).filter(Boolean))
@@ -253,10 +252,10 @@ export const POST = withAuth(
     }
 
     // Permission check via single RPC call (replaces 5-7 separate queries)
-    const { data: permCheck, error: permError } = await (supabase as SupabaseClient).rpc(
-      'check_dm_permission',
-      { p_sender_id: senderId, p_receiver_id: receiverId }
-    )
+    const { data: permCheck, error: permError } = await supabase.rpc('check_dm_permission', {
+      p_sender_id: senderId,
+      p_receiver_id: receiverId,
+    })
 
     if (permError) {
       logger.error('check_dm_permission RPC error', { error: permError.message })
@@ -367,7 +366,7 @@ export const POST = withAuth(
 
     // Reply target (1:1 DM quote/reply) — verify the parent belongs to this conversation
     if (reply_to_id) {
-      const { data: parentMsg } = await (supabase as SupabaseClient)
+      const { data: parentMsg } = await supabase
         .from('direct_messages')
         .select('id, conversation_id')
         .eq('id', reply_to_id)

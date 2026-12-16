@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser, getSupabaseAdmin, getUserHandle } from '@/lib/supabase/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/supabase/database.types'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
 import { createLogger, fireAndForget } from '@/lib/utils/logger'
 import { sendNotification } from '@/lib/data/notifications'
@@ -36,7 +36,7 @@ export async function POST(
       return NextResponse.json({ error: 'Message too long' }, { status: 400 })
     }
 
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
 
     // Verify membership
     const { data: membership } = await supabase
@@ -50,7 +50,7 @@ export async function POST(
       return NextResponse.json({ error: 'Not a member' }, { status: 403 })
     }
 
-    const msgData: Record<string, unknown> = {
+    const msgData: Database['public']['Tables']['channel_messages']['Insert'] = {
       channel_id: channelId,
       sender_id: user.id,
       content: content?.trim() || '',

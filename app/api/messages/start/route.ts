@@ -10,7 +10,6 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { withAuth } from '@/lib/api/middleware'
 import { traceMessage } from '@/lib/utils/logger'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import logger from '@/lib/logger'
 import { socialFeatureGuard } from '@/lib/features'
 
@@ -56,10 +55,10 @@ export const POST = withAuth(
     }
 
     // Permission check via single RPC call (replaces multiple queries)
-    const { data: permCheck, error: permError } = await (supabase as SupabaseClient).rpc(
-      'check_dm_permission',
-      { p_sender_id: senderId, p_receiver_id: receiverId }
-    )
+    const { data: permCheck, error: permError } = await supabase.rpc('check_dm_permission', {
+      p_sender_id: senderId,
+      p_receiver_id: receiverId,
+    })
 
     if (permError) {
       logger.error('[Start Message API] check_dm_permission RPC error:', permError)

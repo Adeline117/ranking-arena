@@ -7,7 +7,6 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser, getSupabaseAdmin } from '@/lib/supabase/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Json } from '@/lib/supabase/database.types'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
 import { createLogger } from '@/lib/utils/logger'
@@ -79,7 +78,7 @@ export async function GET(
     const { channelId } = await params
     // Cast: channel_message_reactions + channel_messages.reply_to_id are not yet in
     // the generated DB types (new migration). Mirrors the messages route pattern.
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
 
     // Verify membership
     const { data: membership } = await supabase
