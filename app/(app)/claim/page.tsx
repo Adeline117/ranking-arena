@@ -369,5 +369,3 @@ export default function ClaimPage() {
     </div>
   )
 }
-
-// window.ethereum type is already declared globally by @privy-io/react-auth

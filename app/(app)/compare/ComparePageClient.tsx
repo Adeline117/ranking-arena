@@ -214,7 +214,7 @@ function CompareContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loadTraders is stable; including it would cause refetch loops
   }, [authChecked, accessToken, searchParams])
 
-  // Fallback: if Privy SDK hasn't loaded after 3s, stop loading anyway
+  // Safety net: never leave the page in its loading state for more than 3s.
   useEffect(() => {
     const timer = setTimeout(() => {
       if (loading) setLoading(false)

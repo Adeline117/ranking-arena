@@ -23,7 +23,6 @@ const BENIGN_PATTERNS = [
   'cdn-cgi/rum', // Cloudflare analytics — not user-facing
   'sentry.io', // Error monitoring — not user-facing
   'Download the React DevTools', // React dev mode warning
-  'Privy', // Privy wallet SDK warnings
   'hydration', // React hydration warnings in dev
 ]
 

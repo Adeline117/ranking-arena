@@ -334,8 +334,6 @@ test.describe('Auth Pages - Login', () => {
           text.includes('Warning:') ||
           text.includes('supabase') ||
           text.includes('Failed to load resource') ||
-          text.includes('privy') ||
-          text.includes('Privy') ||
           text.includes('websocket') ||
           text.includes('WebSocket') ||
           text.includes('chunk') ||

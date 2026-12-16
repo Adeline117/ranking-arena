@@ -1780,9 +1780,6 @@ const ja = {
   presetHighPnl: '高収益',
   presetConsistent: '安定収益',
   presetTopScorers: 'トップスコア',
-  privyAccountSyncFailed: 'アカウント同期に失敗しました。もう一度お試しください',
-  privyLoginFailed: 'ログインに失敗しました。もう一度お試しください',
-  privyQuickLogin: 'クイックログイン（Google / メール / ウォレット）',
   userLabel: 'ユーザー',
   loginTooManyAttemptsCode: '試行回数が多すぎます。新しいコードを再取得してください',
   loginIncorrectCredentials:

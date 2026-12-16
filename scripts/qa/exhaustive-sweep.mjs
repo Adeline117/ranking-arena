@@ -150,7 +150,7 @@ const NAV_DENY_HREF = [
 ]
 
 const NETWORK_WHITELIST = [
-  /google-analytics|googletagmanager|sentry|vitals\.vercel|stripe\.com|privy|posthog|plausible/,
+  /google-analytics|googletagmanager|sentry|vitals\.vercel|stripe\.com|posthog|plausible/,
   /\/api\/auth\/.*40[13]/,
   /\/api\/(user|notifications|watchlist|favorites|subscription|presence).*40[13]/,
 ]

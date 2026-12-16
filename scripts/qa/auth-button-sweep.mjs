@@ -25,7 +25,7 @@ function note(s) {
   console.log(`    ${s}`)
 }
 
-const WHITELIST = [/google-analytics|googletagmanager|sentry|vitals\.vercel|privy|stripe\.com/]
+const WHITELIST = [/google-analytics|googletagmanager|sentry|vitals\.vercel|stripe\.com/]
 
 async function main() {
   const browser = await chromium.launch({ headless: true })
