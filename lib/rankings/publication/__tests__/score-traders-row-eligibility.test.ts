@@ -244,7 +244,7 @@ describe("cohort admission under 'roi_pnl'", () => {
     )
   })
 
-  it('empties a per-trade 100% win rate without 2 known trades, keeps the row, and logs the count', async () => {
+  it('empties a per-trade 100% win rate with a known count below 2, keeps the row, and logs the count', async () => {
     const rows = byId(
       await publishedCohort(
         [
@@ -263,17 +263,19 @@ describe("cohort admission under 'roi_pnl'", () => {
         'roi_pnl'
       )
     )
-    for (const id of ['perfect-unknown', 'perfect-zero-count', 'perfect-one-trade']) {
+    for (const id of ['perfect-zero-count', 'perfect-one-trade']) {
       expect(rows.get(id)).toMatchObject({ win_rate: null, score_completeness: 'partial' })
     }
     expect(rows.get('perfect-two-trades')).toMatchObject({ win_rate: 100, trades_count: 2 })
+    // An unknown count is not judged: the exchange's own 100% is kept.
+    expect(rows.get('perfect-unknown')).toMatchObject({ win_rate: 100, trades_count: null })
     expect(rows.get('perfect-days')).toMatchObject({
       win_rate: 100,
       win_rate_basis: 'profitable_days',
     })
     expect(rows.get('zero-profitable')).toMatchObject({ win_rate: 0 })
     expect(mockLogger.warn).toHaveBeenCalledWith(
-      '[30D] Refused unsupported 100% win rates (per trade, fewer than 2 known trades; metric emptied, row kept): 3'
+      '[30D] Refused unsupported 100% win rates (per trade, fewer than 2 known trades; metric emptied, row kept): 2'
     )
   })
 
