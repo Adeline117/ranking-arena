@@ -16,20 +16,9 @@ export const TRADER_SOURCES = [
   'mexc',
   'coinex',
 ] as const
-export const TRADER_SOURCES_WITH_WEB3 = ['binance_web3', ...TRADER_SOURCES] as const
 
 /** @deprecated Use UnifiedTrader from '@/lib/types/unified-trader' for application code */
 export type TraderSource = (typeof TRADER_SOURCES)[number]
-/** @deprecated Use UnifiedTrader from '@/lib/types/unified-trader' for application code */
-export type TraderSourceWithWeb3 = (typeof TRADER_SOURCES_WITH_WEB3)[number]
-
-/** @deprecated Use UnifiedTrader from '@/lib/types/unified-trader' for application code */
-export interface TraderSourceRecord {
-  source_trader_id: string
-  handle: string | null
-  profile_url: string | null
-  source: string
-}
 
 /** @deprecated Use UnifiedTrader from lib/types/unified-trader.ts */
 export interface TraderProfile {

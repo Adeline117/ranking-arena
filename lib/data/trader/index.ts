@@ -3,6 +3,16 @@
  * Re-exports everything for a clean public API.
  */
 
+// Legacy detail-view shapes still consumed by trader components.
+export type {
+  TraderProfile,
+  TraderPerformance,
+  TraderStats,
+  PortfolioItem,
+  PositionHistoryItem,
+  TraderFeedItem,
+} from '../trader-types'
+
 // Types
 export type {
   UnifiedTrader,
