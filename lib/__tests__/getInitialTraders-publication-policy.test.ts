@@ -31,6 +31,11 @@ jest.mock('@/lib/cache', () => ({
   },
 }))
 
+const mockCapabilitiesWithin = jest.fn()
+jest.mock('@/lib/data/serving/cached-capabilities', () => ({
+  getCachedSourceCapabilitiesWithin: (...args: unknown[]) => mockCapabilitiesWithin(...args),
+}))
+
 jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
   fireAndForget: jest.fn(),
@@ -186,6 +191,7 @@ describe('SSR public ranking cohort', () => {
     jest.clearAllMocks()
     mockCacheGet.mockResolvedValue(null)
     mockCacheSet.mockResolvedValue(true)
+    mockCapabilitiesWithin.mockResolvedValue({})
     mockReadSharedCacheWriteFence.mockResolvedValue({
       key: 'public-rankings:write-fence:v1',
       token: '7',
@@ -663,6 +669,72 @@ describe('SSR public ranking cohort', () => {
     ).toEqual({ own: '2026-07-23T08:00:00.000Z', null: null, bad: null })
     // The page-level time is still the source watermark.
     expect(result.lastUpdated).toBe('2026-07-24T11:00:00.000Z')
+  })
+
+  describe('derived-period flag (#1344)', () => {
+    const capabilities = {
+      btcc_futures: {
+        timeframes: { '7': 'derived', '30': 'native', '90': 'derived' },
+        publicSource: 'btcc',
+      },
+      binance_futures: {
+        timeframes: { '7': 'native', '30': 'native', '90': 'native' },
+        publicSource: 'binance_futures',
+      },
+    }
+
+    function mockFreshPage() {
+      mockFrom.mockImplementation((relation: string) => {
+        if (relation === 'public_ranked_leaderboard') {
+          return cohortQuery([cohortRow('derived', 1, 'btcc'), cohortRow('native', 2)])
+        }
+        if (relation === 'leaderboard_source_freshness') {
+          return resultQuery([
+            { source: 'btcc', source_as_of: '2026-07-24T11:00:00.000Z' },
+            { source: 'binance_futures', source_as_of: '2026-07-24T11:00:00.000Z' },
+          ])
+        }
+        throw new Error(`unexpected relation ${relation}`)
+      })
+    }
+
+    const flags = (result: Awaited<ReturnType<typeof getInitialTraders>>) =>
+      Object.fromEntries(result.traders.map((trader) => [trader.id, trader.period_derived]))
+
+    it('marks first-screen rows whose source is derived for the window', async () => {
+      mockCapabilitiesWithin.mockResolvedValue(capabilities)
+      mockFreshPage()
+
+      const result = await getInitialTraders('90D', 20, 0)
+
+      expect(flags(result)).toEqual({ derived: true, native: false })
+      // The flag is attached per request, not stored in the Redis entry.
+      const stored = mockCacheSet.mock.calls[0][1] as { traders: Record<string, unknown>[] }
+      expect(stored.traders.every((trader) => !('period_derived' in trader))).toBe(true)
+    })
+
+    it('marks a cache hit from the current capability matrix', async () => {
+      mockCapabilitiesWithin.mockResolvedValue({
+        x: {
+          timeframes: { '7': 'native', '30': 'native', '90': 'derived' },
+          publicSource: 'binance_futures',
+        },
+      })
+      mockCacheGet.mockResolvedValueOnce(validCachedResult('cached'))
+      membershipOnly(['cached'])
+
+      expect(flags(await getInitialTraders('90D', 20, 0))).toEqual({ cached: true })
+    })
+
+    it('marks no row when the capability matrix is unavailable', async () => {
+      mockCapabilitiesWithin.mockResolvedValue({})
+      mockFreshPage()
+
+      const result = await getInitialTraders('90D', 20, 0)
+
+      expect(result.traders).toHaveLength(2)
+      expect(flags(result)).toEqual({ derived: false, native: false })
+    })
   })
 
   it('epochs cache entries that lack the view proof fields', () => {

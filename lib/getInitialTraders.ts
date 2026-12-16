@@ -17,6 +17,8 @@ import { claimedTraderBadgeKey, getClaimedTraderBadgeKeys } from '@/lib/data/cla
 import { logger, fireAndForget } from '@/lib/logger'
 import { sanitizeDisplayName } from '@/lib/utils/profanity'
 import * as cache from '@/lib/cache'
+import { getCachedSourceCapabilitiesWithin } from '@/lib/data/serving/cached-capabilities'
+import { derivedPublicSources } from '@/lib/data/serving/derived-period'
 import {
   summarizeSourceFreshness,
   type SourceFreshnessRow,
@@ -109,6 +111,12 @@ export interface InitialTrader {
   pnl_currency?: string | null
   /** #1199: this row's own data time; null = not known (use the source watermark). */
   data_as_of?: string | null
+  /**
+   * #1344: this window's figures for the row's source were assembled from
+   * account detail pages. Attached per request from the capability cache and
+   * never stored in the Redis entry, so the cache key does not change.
+   */
+  period_derived?: boolean
 }
 
 /**
@@ -464,6 +472,31 @@ export async function refreshHomeInitialTradersCache(
  */
 export const PUBLIC_RANKING_PRIMARY_CACHE_TTL_SECONDS = 300
 
+/**
+ * Longest wait for the shared capability cache on the SSR path (#1344). The
+ * read starts with the request and overlaps the Redis/DB reads; a cold miss
+ * only leaves the first paint unmarked.
+ */
+const DERIVED_PERIOD_CAPABILITY_TIMEOUT_MS = 1_000
+
+/**
+ * Mark each row whose source's figures for this window were assembled from
+ * account detail pages. An unavailable or empty matrix marks no row.
+ */
+function withDerivedPeriodFlags(
+  result: InitialTradersResult,
+  derivedSources: ReadonlySet<string>
+): InitialTradersResult {
+  if (result.traders.length === 0) return result
+  return {
+    ...result,
+    traders: result.traders.map((trader) => ({
+      ...trader,
+      period_derived: derivedSources.has(trader.source),
+    })),
+  }
+}
+
 export async function getInitialTraders(
   timeRange: Period = '90D',
   limit: number = 20,
@@ -481,6 +514,10 @@ export async function getInitialTraders(
   const safeLimit = normalizeInitialPageLimit(limit)
   const safePage = normalizeInitialPage(page)
   const { cacheKey } = homeInitialTradersCacheKeys(timeRange, safePage, safeLimit)
+  // Started now so it overlaps the reads below; never rejects ({} on failure).
+  const derivedSourcesPromise = getCachedSourceCapabilitiesWithin(
+    DERIVED_PERIOD_CAPABILITY_TIMEOUT_MS
+  ).then((capabilities) => derivedPublicSources(capabilities, timeRange))
 
   // ONE Redis round trip: the publication write fence plus the cache entry
   // from a single atomic MGET snapshot. The fence is captured before any
@@ -504,7 +541,7 @@ export async function getInitialTraders(
           safeCached.traders.length > 0 &&
           (await cachedRowsStillInPublicCohort(getSupabaseAdmin(), timeRange, safeCached.traders))
         ) {
-          return safeCached
+          return withDerivedPeriodFlags(safeCached, await derivedSourcesPromise)
         }
       }
     } catch (err) {
@@ -535,7 +572,7 @@ export async function getInitialTraders(
       'cache-set-initial-traders'
     )
   }
-  return result
+  return withDerivedPeriodFlags(result, await derivedSourcesPromise)
 }
 
 /**
