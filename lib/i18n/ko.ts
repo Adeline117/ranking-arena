@@ -2112,7 +2112,6 @@ const ko = {
   aboutStatsTitle: 'Arena 숫자로 보기',
   aboutStatTraders: '9.6K+',
   aboutStatTradersLabel: '추적 트레이더',
-  aboutStatExchanges: '20+',
   aboutContactTitle: '문의하기',
   aboutContactDesc: '질문이나 피드백이 있으시면 Arena DM 또는 이메일로 연락해 주세요.',
   aboutContactLink: '메시지 보내기',

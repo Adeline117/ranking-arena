@@ -2113,7 +2113,6 @@ const zh = {
   aboutStatsTitle: 'Arena 数据一览',
   aboutStatTraders: '9.6K+',
   aboutStatTradersLabel: '追踪交易员',
-  aboutStatExchanges: '20+',
   aboutContactTitle: '联系我们',
   aboutContactDesc: '有问题或反馈？可以通过 Arena 站内私信或邮件联系我们。',
   aboutContactLink: '发送消息',

@@ -2169,7 +2169,6 @@ const en = {
   aboutStatsTitle: 'Arena in Numbers',
   aboutStatTraders: '9.6K+',
   aboutStatTradersLabel: 'Traders Tracked',
-  aboutStatExchanges: '20+',
   aboutContactTitle: 'Contact',
   aboutContactDesc: 'Have questions or feedback? Reach out via DM on Arena or by email.',
   aboutContactLink: 'Send a message',
