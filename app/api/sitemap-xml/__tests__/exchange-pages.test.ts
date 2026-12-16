@@ -113,6 +113,23 @@ describe('sitemap exchange landing pages', () => {
     }
   })
 
+  it('lists every exchange when the counts read stalls past its deadline', async () => {
+    jest.useFakeTimers()
+    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    mockRpc.mockReturnValue(new Promise(() => {}))
+
+    try {
+      const pending = staticShard()
+      await jest.advanceTimersByTimeAsync(3_000)
+      const xml = await pending
+      expect(xml).toContain('/exchange/coinex</loc>')
+      expect(xml).toContain('/exchange/binance-futures</loc>')
+    } finally {
+      consoleError.mockRestore()
+      jest.useRealTimers()
+    }
+  })
+
   it('lists every exchange when the read throws', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation()
     mockRpc.mockRejectedValue(new Error('network down'))

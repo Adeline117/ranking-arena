@@ -438,18 +438,33 @@ const USER_PROFILE_CANDIDATE_LIMIT = 6000
  * the three reads fails or is unavailable, all are listed, as before: one
  * transient error must not drop pages from the sitemap.
  */
+const EXCHANGE_COUNTS_DEADLINE_MS = 3_000
+
 async function listedExchangeSlugs(): Promise<readonly string[]> {
   let perSeason: Array<Map<string, number> | null>
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const supabase = getSupabase()
-    perSeason = await Promise.all(
-      (['90D', '30D', '7D'] as const).map((season) =>
-        readPublishedActiveRankCounts(supabase, season)
-      )
-    )
+    // A stalled read must not hold the static shard: past the deadline the
+    // full list is used, as on any other failure.
+    perSeason = await Promise.race([
+      Promise.all(
+        (['90D', '30D', '7D'] as const).map((season) =>
+          readPublishedActiveRankCounts(supabase, season)
+        )
+      ),
+      new Promise<Array<Map<string, number> | null>>((resolve) => {
+        timer = setTimeout(() => {
+          console.error('[sitemap] published source counts read timed out')
+          resolve([null])
+        }, EXCHANGE_COUNTS_DEADLINE_MS)
+      }),
+    ])
   } catch (err) {
     console.error('[sitemap] published source counts read threw:', err)
     return TOP_EXCHANGE_SLUGS
+  } finally {
+    if (timer) clearTimeout(timer)
   }
   if (perSeason.some((counts) => counts === null)) return TOP_EXCHANGE_SLUGS
   const seasons = perSeason as Array<Map<string, number>>
