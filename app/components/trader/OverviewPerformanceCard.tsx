@@ -237,9 +237,8 @@ export default function OverviewPerformanceCard({
   } = data
   const periodArenaScore = data.arenaScore
   // The default serving layout is now the unified three-tab experience, so
-  // dormant-period feedback must live in this shared performance card too.
-  // The older escape-hatch ServingProfilePanel already had this notice, but it
-  // is not mounted for normal users. Treat missing fields as unknown, require
+  // dormant-period feedback lives in this shared performance card. Treat missing
+  // fields as unknown, require
   // at least one real activity metric, and never turn a non-zero PnL/ROI into a
   // dormant claim.
   const activityMetrics = [roi, pnl, winRate, totalPositions].filter(

@@ -6,8 +6,7 @@
  * and consume the (now @deprecated but still wired) shapes in
  * lib/data/trader-types.ts. This module maps the serving data shapes
  * (core.modules + records + first-screen) onto those legacy props so the
- * serving branch of TraderProfileClient can feed the rich tabs instead of the
- * trimmed ServingProfilePanel.
+ * serving branch of TraderProfileClient can feed the same rich tabs.
  *
  * ROADMAP
  *   Phase 1 (this file): pure mappers — records → PortfolioItem[] /
@@ -226,7 +225,7 @@ export function servingStatsToPerformance(byTf: {
   const s30 = byTf.tf30
   const s90 = byTf.tf90
   // Set only when present so a source that omits a metric NULL-collapses (renders
-  // '--') instead of a misleading 0 — matches the ServingProfilePanel MetricGrid.
+  // '--') instead of a misleading 0.
   const set = (v: unknown): number | undefined => {
     if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
       return undefined
@@ -315,7 +314,7 @@ export function applyServingScoresToPerformance(
 }
 
 /** Merge a serving module's roi + pnl series into [{date, roi, pnl}] (legacy
- *  EquityCurve point), de-duped by day and sorted — same logic as CoreCharts.
+ *  EquityCurve point), de-duped by day and sorted.
  *  The legacy consumers require both values, so incomplete points are omitted
  *  rather than silently converting an unknown field to zero. */
 function mergeRoiPnl(series: Series | undefined): TfChartPoint[] {

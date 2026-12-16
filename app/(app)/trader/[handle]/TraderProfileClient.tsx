@@ -58,6 +58,7 @@ import {
 } from '@/app/components/trader/linked-account-view'
 import TraderTabs from '@/app/components/trader/TraderTabs'
 import { headlineWindowFor, type HeadlineWindow } from '@/lib/data/serving/headline-window'
+import { useBotHeader } from '@/lib/hooks/useBotHeader'
 import DataProvenanceBadge from '@/app/components/trader/DataProvenanceBadge'
 import TraderDataSourceLine from '@/app/components/trader/TraderDataSourceLine'
 import { isDerivedPeriod } from '@/app/components/trader/derived-period'
@@ -106,18 +107,16 @@ const PostFeed = dynamic(() => import('@/app/components/post/PostFeed'), {
 })
 
 const SwipeableView = dynamic(() => import('@/app/components/ui/SwipeableView'), { ssr: false })
-// Serving-mode body (ARENA_DATA_SPEC v1.2 §2.4) — only loaded for sources
-// cut over to the arena.* read path; legacy bundles never pay for it.
-const ServingProfilePanel = dynamic(
-  () => import('@/app/components/trader/serving/ServingProfilePanel'),
-  { ssr: false, loading: () => <RankingSkeleton /> }
-)
+// Bot profile header (spec §1.3) — only rendered for bot traders.
+const BotHeaderCard = dynamic(() => import('@/app/components/trader/serving/BotHeaderCard'), {
+  ssr: false,
+})
 const LinkedAccountTabs = dynamic(() => import('@/app/components/trader/LinkedAccountTabs'), {
   ssr: false,
   loading: () => <div style={{ minHeight: 48 }} />,
 })
-// P4 §2.3 lead-meta strip — same component the ServingProfilePanel uses, so the
-// three-tab Overview surfaces copier-cap / margin-balance / last-trade etc.
+// P4 §2.3 lead-meta strip: the three-tab Overview surfaces copier-cap /
+// margin-balance / last-trade etc.
 const TraderMetaStrip = dynamic(() => import('@/app/components/trader/serving/TraderMetaStrip'), {
   ssr: false,
 })
@@ -125,8 +124,7 @@ const TraderMetaStrip = dynamic(() => import('@/app/components/trader/serving/Tr
 const OnchainInsights = dynamic(() => import('@/app/components/trader/serving/OnchainInsights'), {
   ssr: false,
 })
-// M1: rich serving modules promoted to the DEFAULT three-tab path (were only on
-// the ?threetab=0 escape hatch, invisible to normal users). All NULL-collapse,
+// M1: rich serving modules on the three-tab path. All NULL-collapse,
 // fed by servingTab.metaExtras (90d extras: risk_rating / style / liquidation /
 // ability_scores / hold_histogram).
 const SignalChips = dynamic(() => import('@/app/components/trader/serving/SignalChips'), {
@@ -1207,12 +1205,8 @@ export default function TraderProfileClient({
   const headerExchangeName = exchangeDisplayName(visibleSource)
 
   // P4 three-tab unification (spec §4): every serving source renders the SAME
-  // Overview/Stats/Portfolio tabs as legacy (fed via legacy-adapter), instead of
-  // the trimmed ServingProfilePanel. Now the DEFAULT for serving — browse-verified
-  // across CEX full-surface / board-backfill / onchain (§2.5d). Escape hatch:
-  // ?threetab=0 or NEXT_PUBLIC_SERVING_THREE_TAB=0 falls back to the panel (kept
-  // for instant rollback until the panel code is retired). The hook is called
-  // unconditionally (hooks rule); `enabled` gates every fetch off for legacy.
+  // Overview/Stats/Portfolio tabs as legacy, fed via legacy-adapter. The hook is
+  // called unconditionally (hooks rule); `enabled` gates every fetch off for legacy.
   const visibleIsServing = validatedActiveAccount
     ? selectedServingReady
     : override
@@ -1220,10 +1214,6 @@ export default function TraderProfileClient({
       : legacyPlatformOverride
         ? false
         : isServing
-  const useThreeTab =
-    visibleIsServing &&
-    searchParams.get('threetab') !== '0' &&
-    process.env.NEXT_PUBLIC_SERVING_THREE_TAB !== '0'
   const servingViewFirstScreen = validatedActiveAccount
     ? selectedServingFirstScreen
     : servingFirstScreen
@@ -1240,6 +1230,12 @@ export default function TraderProfileClient({
   // race. Refill a missing matrix for the exact visible serving subject,
   // including legacy-ISR → serving override and linked-account switches.
   const capabilitySource = servingViewFirstScreen?.source ?? visibleData.source
+  const servingIsBot = servingViewFirstScreen?.traderKind === 'bot'
+  const { bot: servingBot } = useBotHeader({
+    source: servingViewFirstScreen?.source ?? '',
+    exchangeTraderId: servingViewFirstScreen?.exchangeTraderId ?? '',
+    enabled: visibleIsServing && servingIsBot && !suppressAccountContent,
+  })
   const { capabilities: clientCapabilities } = useSourceCapabilities(
     visibleIsServing && !exactFirstScreenCapability
   )
@@ -1255,13 +1251,13 @@ export default function TraderProfileClient({
       scores: validatedActiveAccount || override ? undefined : servingScores,
     },
     servingViewCapability ?? null,
-    useThreeTab && !suppressAccountContent
+    visibleIsServing && !suppressAccountContent
   )
   // The public /core projection is quarantined for every timeframe (see
   // lib/data/serving/core-quarantine.ts and useServingTabData, which uses the
   // static projection without a request), so the tabs show one explicit
   // "under verification" state instead of blank charts.
-  const historyUnderVerification = useThreeTab && !suppressAccountContent
+  const historyUnderVerification = visibleIsServing && !suppressAccountContent
   const periodTf = ({ '7D': 7, '30D': 30 } as Record<string, number>)[selectedPeriod] ?? 90
   // The first-screen entry of the period on screen (serving accounts only).
   const rankedPeriodEntry = visibleIsServing
@@ -1282,34 +1278,36 @@ export default function TraderProfileClient({
       })
 
   // Effective tab props: serving-derived under the flag, legacy otherwise.
-  const effProfile = useThreeTab ? servingTab.traderProfile : traderProfile
+  const effProfile = visibleIsServing ? servingTab.traderProfile : traderProfile
   // Score fields stay empty while the period on screen is idle or unknown — the
   // client re-reads this payload, so the server-side stripping alone is not
   // enough to keep a placeholder score out of the breakdown.
-  const effPerformanceRaw = useThreeTab ? servingTab.traderPerformance : traderPerformance
+  const effPerformanceRaw = visibleIsServing ? servingTab.traderPerformance : traderPerformance
   const effPerformance: typeof effPerformanceRaw =
     headerScoreState === 'scored' || !effPerformanceRaw
       ? effPerformanceRaw
       : (withoutScores(
           effPerformanceRaw as unknown as Record<string, unknown>
         ) as unknown as typeof effPerformanceRaw)
-  const effStats = useThreeTab ? servingTab.traderStats : traderStats
-  const effPortfolio = useThreeTab ? servingTab.traderPortfolio : traderPortfolio
-  const effPositionHistory = useThreeTab
+  const effStats = visibleIsServing ? servingTab.traderStats : traderStats
+  const effPortfolio = visibleIsServing ? servingTab.traderPortfolio : traderPortfolio
+  const effPositionHistory = visibleIsServing
     ? servingTab.traderPositionHistory
     : EMPTY_LEGACY_POSITION_HISTORY
-  const effHistoryCompleteness = useThreeTab
+  const effHistoryCompleteness = visibleIsServing
     ? servingTab.historyCompleteness
     : LEGACY_HISTORY_COMPLETENESS_UNKNOWN
-  const effEquityCurve = useThreeTab ? servingTab.traderEquityCurve : traderEquityCurve
-  const effAssetBreakdown = useThreeTab ? servingTab.traderAssetBreakdown : traderAssetBreakdown
+  const effEquityCurve = visibleIsServing ? servingTab.traderEquityCurve : traderEquityCurve
+  const effAssetBreakdown = visibleIsServing
+    ? servingTab.traderAssetBreakdown
+    : traderAssetBreakdown
   // U2-12: serving sources have no similarTraders in traderData (the /core path
   // omits them) → OverviewTab's `traderSimilar.length > 0` guard hid the module.
   // Under three-tab (serving default) use the server-computed list; legacy keeps
   // its React-Query-derived traderSimilar untouched.
   const effSimilar = headerIdleWindow
     ? EMPTY_SIMILAR_TRADERS
-    : useThreeTab
+    : visibleIsServing
       ? validatedActiveAccount || override
         ? EMPTY_SIMILAR_TRADERS
         : (serverSimilarTraders ?? EMPTY_SIMILAR_TRADERS)
@@ -1659,31 +1657,24 @@ export default function TraderProfileClient({
           />
         )}
 
-        {/* Serving mode (spec §2.4): the body below the header reads from
-            arena.* via /core + /records — legacy tabs are not rendered. */}
-        {visibleIsServing && !useThreeTab && !suppressAccountContent && servingViewFirstScreen && (
-          <ServingProfilePanel
-            firstScreen={servingViewFirstScreen}
-            capability={servingViewCapability ?? null}
-          />
+        {visibleIsServing && servingIsBot && servingBot && !suppressAccountContent && (
+          <BotHeaderCard bot={servingBot} style={{ marginBottom: tokens.spacing[3] }} />
         )}
 
-        {/* Tabs — legacy sources always; serving sources under the P4 flag */}
-        {(!visibleIsServing || useThreeTab || suppressAccountContent) && (
-          <TraderTabs
-            activeTab={activeTab}
-            onTabChange={handleTabChange}
-            isPro={isPro}
-            onProRequired={() => {
-              // Modal instead of hard navigation: keep the user on the trader
-              // page while presenting the upsell.
-              trackEvent('paywall_blocked', { source: 'trader_detail_tab' })
-              setProUpsellOpen(true)
-            }}
-            extraTabs={visibleClaimedUser ? ['posts'] : undefined}
-            hideTabs={suppressAccountContent ? ['stats', 'portfolio'] : undefined}
-          />
-        )}
+        {/* Tabs — the same Overview/Stats/Portfolio tabs for every source */}
+        <TraderTabs
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          isPro={isPro}
+          onProRequired={() => {
+            // Modal instead of hard navigation: keep the user on the trader
+            // page while presenting the upsell.
+            trackEvent('paywall_blocked', { source: 'trader_detail_tab' })
+            setProUpsellOpen(true)
+          }}
+          extraTabs={visibleClaimedUser ? ['posts'] : undefined}
+          hideTabs={suppressAccountContent ? ['stats', 'portfolio'] : undefined}
+        />
         <ProUpsellModal
           open={proUpsellOpen}
           onClose={() => setProUpsellOpen(false)}
@@ -1691,286 +1682,281 @@ export default function TraderProfileClient({
         />
 
         {/* Tab Content — dims while loading account switch */}
-        {(!visibleIsServing || useThreeTab || suppressAccountContent) && (
-          <div
-            style={{
-              opacity: traderLoading && !isPrimaryAccount ? 0.5 : 1,
-              transition: 'opacity 0.2s ease',
-              pointerEvents: traderLoading && !isPrimaryAccount ? 'none' : 'auto',
-            }}
-          >
-            <div id="trader-tab-content">
-              <SwipeableView
-                activeIndex={tabKeys.indexOf(activeTab)}
-                onIndexChange={(i) => {
-                  const nextTab = tabKeys[i]
-                  if (suppressAccountContent && (nextTab === 'stats' || nextTab === 'portfolio')) {
-                    return
-                  }
-                  handleTabChange(nextTab)
-                }}
+        <div
+          style={{
+            opacity: traderLoading && !isPrimaryAccount ? 0.5 : 1,
+            transition: 'opacity 0.2s ease',
+            pointerEvents: traderLoading && !isPrimaryAccount ? 'none' : 'auto',
+          }}
+        >
+          <div id="trader-tab-content">
+            <SwipeableView
+              activeIndex={tabKeys.indexOf(activeTab)}
+              onIndexChange={(i) => {
+                const nextTab = tabKeys[i]
+                if (suppressAccountContent && (nextTab === 'stats' || nextTab === 'portfolio')) {
+                  return
+                }
+                handleTabChange(nextTab)
+              }}
+            >
+              {/* Overview Tab — always mounted (primary tab, avoids skeleton flash on swipe-back) */}
+              <Box
+                id="panel-overview"
+                role="tabpanel"
+                aria-labelledby="tab-overview"
+                style={{ minHeight: 200 }}
+                className="tab-pane-enter"
               >
-                {/* Overview Tab — always mounted (primary tab, avoids skeleton flash on swipe-back) */}
-                <Box
-                  id="panel-overview"
-                  role="tabpanel"
-                  aria-labelledby="tab-overview"
-                  style={{ minHeight: 200 }}
-                  className="tab-pane-enter"
-                >
-                  {/* A1 data-authenticity provenance (Myfxbook model). The
+                {/* A1 data-authenticity provenance (Myfxbook model). The
                       verification value is sourced from the active read-only
                       API authorization for the account currently on screen. */}
-                  {!suppressAccountContent && (
-                    <Box style={{ marginBottom: tokens.spacing[3] }}>
-                      <DataProvenanceBadge
-                        verified={visibleIsVerifiedData}
-                        // Tracked chip doubles as the verify-upgrade entry (A1
-                        // adoption pull) — same URL shape as ClaimTraderButton.
-                        claimHref={
-                          visibleIsVerifiedData
-                            ? undefined
-                            : buildTraderClaimReturnPath({
-                                traderId: visibleData.source_trader_id,
-                                source: visibleData.source,
-                                handle: visibleData.handle,
-                              })
-                        }
-                      />
-                      {/* #954: which exchange board the numbers come from, the
+                {!suppressAccountContent && (
+                  <Box style={{ marginBottom: tokens.spacing[3] }}>
+                    <DataProvenanceBadge
+                      verified={visibleIsVerifiedData}
+                      // Tracked chip doubles as the verify-upgrade entry (A1
+                      // adoption pull) — same URL shape as ClaimTraderButton.
+                      claimHref={
+                        visibleIsVerifiedData
+                          ? undefined
+                          : buildTraderClaimReturnPath({
+                              traderId: visibleData.source_trader_id,
+                              source: visibleData.source,
+                              handle: visibleData.handle,
+                            })
+                      }
+                    />
+                    {/* #954: which exchange board the numbers come from, the
                           exchange data time, and the trader's page there. */}
-                      <TraderDataSourceLine
-                        source={visibleSource}
-                        sourceAliases={visibleData.source_aliases}
-                        traderKey={visibleTraderKey}
-                        handle={visibleData.handle}
-                        asOf={headerAccountMetrics.lastUpdated}
-                        derivedPeriod={isDerivedPeriod(
-                          servingViewCapability,
-                          headerAccountMetrics.headlineWindow
-                        )}
-                      />
-                      {/* #584: a board that ranks one row per trader says so
+                    <TraderDataSourceLine
+                      source={visibleSource}
+                      sourceAliases={visibleData.source_aliases}
+                      traderKey={visibleTraderKey}
+                      handle={visibleData.handle}
+                      asOf={headerAccountMetrics.lastUpdated}
+                      derivedPeriod={isDerivedPeriod(
+                        servingViewCapability,
+                        headerAccountMetrics.headlineWindow
+                      )}
+                    />
+                    {/* #584: a board that ranks one row per trader says so
                           when this trader has more than one portfolio. */}
-                      <RankedPortfolioNote extras={rankedPeriodEntry?.extras} />
-                    </Box>
-                  )}
-                  {/* §2.3 lead-meta strip — serving only; NULL-collapses to
+                    <RankedPortfolioNote extras={rankedPeriodEntry?.extras} />
+                  </Box>
+                )}
+                {/* §2.3 lead-meta strip — serving only; NULL-collapses to
                       null when no meta fields resolve (legacy renders nothing). */}
-                  {useThreeTab && !suppressAccountContent && (
-                    <Box style={{ marginBottom: tokens.spacing[3] }}>
-                      <TraderMetaStrip
+                {visibleIsServing && !suppressAccountContent && (
+                  <Box style={{ marginBottom: tokens.spacing[3] }}>
+                    <TraderMetaStrip
+                      extras={servingTab.metaExtras}
+                      currency={servingTab.currency}
+                    />
+                    {/* M1: risk rating / style tags / last-liquidation chips +
+                          MEXC ability radar — surfaced on the default path. Both
+                          NULL-collapse when the source lacks the extras. */}
+                    <SignalChips source={visibleData.source} extras={servingTab.metaExtras} />
+                    {/* M2-2a: eToro Copiers-Card — the "should I copy" commercial
+                          facts, grouped instead of dumped into the metric grid. */}
+                    <Box style={{ marginTop: tokens.spacing[3] }}>
+                      <CopyTradingCard
                         extras={servingTab.metaExtras}
                         currency={servingTab.currency}
                       />
-                      {/* M1: risk rating / style tags / last-liquidation chips +
-                          MEXC ability radar — surfaced on the default path. Both
-                          NULL-collapse when the source lacks the extras. */}
-                      <SignalChips source={visibleData.source} extras={servingTab.metaExtras} />
-                      {/* M2-2a: eToro Copiers-Card — the "should I copy" commercial
-                          facts, grouped instead of dumped into the metric grid. */}
-                      <Box style={{ marginTop: tokens.spacing[3] }}>
-                        <CopyTradingCard
-                          extras={servingTab.metaExtras}
-                          currency={servingTab.currency}
-                        />
-                      </Box>
-                      <AbilityRadar extras={servingTab.metaExtras} />
                     </Box>
-                  )}
-                  <OverviewTab
-                    data={visibleData}
-                    traderProfile={effProfile}
-                    traderPerformance={effPerformance}
-                    traderEquityCurve={
-                      effEquityCurve as
-                        | import('@/app/(app)/u/[handle]/components/types').EquityCurveData
-                        | undefined
-                    }
-                    traderSimilar={effSimilar}
-                    positionSummary={
-                      traderPositionSummary as
-                        | {
-                            avgLeverage: number | null
-                            longPositions: number | null
-                            shortPositions: number | null
-                          }
-                        | null
-                        | undefined
-                    }
-                    selectedPeriod={selectedPeriod}
-                    hasMultipleAccounts={
-                      hasMultipleAccounts || linkedAccountScope.mode === 'aggregate'
-                    }
-                    activeAccount={activeAccount}
-                    aggregatedData={aggregatedData}
-                    linkedAccounts={linkedAccounts}
-                    suppressAccountContent={suppressAccountContent}
-                    accountContentStatus={accountContentStatus}
-                    currentUserId={currentUserId}
-                    isVerifiedClaimOwner={isVerifiedClaimOwner}
-                    isVerifiedTrader={isVerifiedTrader}
-                    verifiedTraderProfile={authorizationClaimSource?.profile ?? null}
-                    claimedUser={visibleClaimedUser}
-                    historyUnderVerification={historyUnderVerification}
-                    publishedEntries={servingViewFirstScreen?.entries}
-                    publishedSourceNames={[visibleSource, ...(visibleData.source_aliases ?? [])]}
-                    // Same scope as the header's idle state: only the
-                    // server-resolved account carries idle windows.
-                    publishedIdleWindows={
-                      isPrimaryAccount && !override && !validatedActiveAccount
-                        ? serverData.idle_windows
-                        : undefined
-                    }
-                    recentTradesEnabled={
-                      useThreeTab && Boolean(servingViewCapability?.surfaces?.orders)
-                    }
-                    onTabChange={handleTabChange}
-                  />
-                </Box>
+                    <AbilityRadar extras={servingTab.metaExtras} />
+                  </Box>
+                )}
+                <OverviewTab
+                  data={visibleData}
+                  traderProfile={effProfile}
+                  traderPerformance={effPerformance}
+                  traderEquityCurve={
+                    effEquityCurve as
+                      | import('@/app/(app)/u/[handle]/components/types').EquityCurveData
+                      | undefined
+                  }
+                  traderSimilar={effSimilar}
+                  positionSummary={
+                    traderPositionSummary as
+                      | {
+                          avgLeverage: number | null
+                          longPositions: number | null
+                          shortPositions: number | null
+                        }
+                      | null
+                      | undefined
+                  }
+                  selectedPeriod={selectedPeriod}
+                  hasMultipleAccounts={
+                    hasMultipleAccounts || linkedAccountScope.mode === 'aggregate'
+                  }
+                  activeAccount={activeAccount}
+                  aggregatedData={aggregatedData}
+                  linkedAccounts={linkedAccounts}
+                  suppressAccountContent={suppressAccountContent}
+                  accountContentStatus={accountContentStatus}
+                  currentUserId={currentUserId}
+                  isVerifiedClaimOwner={isVerifiedClaimOwner}
+                  isVerifiedTrader={isVerifiedTrader}
+                  verifiedTraderProfile={authorizationClaimSource?.profile ?? null}
+                  claimedUser={visibleClaimedUser}
+                  historyUnderVerification={historyUnderVerification}
+                  publishedEntries={servingViewFirstScreen?.entries}
+                  publishedSourceNames={[visibleSource, ...(visibleData.source_aliases ?? [])]}
+                  // Same scope as the header's idle state: only the
+                  // server-resolved account carries idle windows.
+                  publishedIdleWindows={
+                    isPrimaryAccount && !override && !validatedActiveAccount
+                      ? serverData.idle_windows
+                      : undefined
+                  }
+                  recentTradesEnabled={
+                    visibleIsServing && Boolean(servingViewCapability?.surfaces?.orders)
+                  }
+                  onTabChange={handleTabChange}
+                />
+              </Box>
 
-                {/* Stats Tab — not mounted until first visit (prevents skeleton flash in SwipeableView) */}
-                <Box
-                  id="panel-stats"
-                  role="tabpanel"
-                  aria-labelledby="tab-stats"
-                  style={{ minHeight: 200 }}
-                  className="tab-pane-enter"
-                >
-                  {!suppressAccountContent && visitedTabs.has('stats') ? (
-                    <Box
-                      style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[4] }}
-                    >
-                      {/* §2.5d on-chain insights — serving only; NULL-collapses
+              {/* Stats Tab — not mounted until first visit (prevents skeleton flash in SwipeableView) */}
+              <Box
+                id="panel-stats"
+                role="tabpanel"
+                aria-labelledby="tab-stats"
+                style={{ minHeight: 200 }}
+                className="tab-pane-enter"
+              >
+                {!suppressAccountContent && visitedTabs.has('stats') ? (
+                  <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[4] }}>
+                    {/* §2.5d on-chain insights — serving only; NULL-collapses
                           when the source has no token/calendar extras. */}
-                      {useThreeTab && (
-                        <OnchainInsights
-                          extras={servingTab.metaExtras}
-                          currency={servingTab.currency}
-                        />
-                      )}
-                      {/* M1: holding-duration histogram (MEXC etc.) on default
+                    {visibleIsServing && (
+                      <OnchainInsights
+                        extras={servingTab.metaExtras}
+                        currency={servingTab.currency}
+                      />
+                    )}
+                    {/* M1: holding-duration histogram (MEXC etc.) on default
                           Stats tab. NULL-collapses when no hold_histogram. */}
-                      {useThreeTab && <HoldingDistribution extras={servingTab.metaExtras} />}
-                      {/* M2-2d: asset-preference weights (top traded instruments). */}
-                      {useThreeTab && <AssetPreference extras={servingTab.metaExtras} />}
-                      {/* Holder tag: win% NULL-collapses in the grid for a
+                    {visibleIsServing && <HoldingDistribution extras={servingTab.metaExtras} />}
+                    {/* M2-2d: asset-preference weights (top traded instruments). */}
+                    {visibleIsServing && <AssetPreference extras={servingTab.metaExtras} />}
+                    {/* Holder tag: win% NULL-collapses in the grid for a
                           confirmed zero-close-trade wallet (win_rate null +
                           total_positions 0), so the grid gives no signal there.
                           Surface the same "Holder" chip as the rankings so the
                           detail page reads intentional, not "missing win%". */}
-                      {useThreeTab &&
-                        servingTab.gridStats.win_rate == null &&
-                        servingTab.gridStats.total_positions === 0 && (
-                          <div style={{ margin: `${tokens.spacing[2]} 0` }}>
-                            <span title={t('holderTooltip')} style={HOLDER_CHIP_STYLE}>
-                              {t('holderBadge')}
-                            </span>
-                          </div>
-                        )}
-                      {/* M1/M2: registry superset metric grid (sharpe/sortino/mdd/
+                    {visibleIsServing &&
+                      servingTab.gridStats.win_rate == null &&
+                      servingTab.gridStats.total_positions === 0 && (
+                        <div style={{ margin: `${tokens.spacing[2]} 0` }}>
+                          <span title={t('holderTooltip')} style={HOLDER_CHIP_STYLE}>
+                            {t('holderBadge')}
+                          </span>
+                        </div>
+                      )}
+                    {/* M1/M2: registry superset metric grid (sharpe/sortino/mdd/
                           risk ratios — incl. DEX Tier-0 derived). Was escape-hatch
                           only; NULL-collapses per source capability. */}
-                      {useThreeTab && (
-                        <MetricGrid
-                          stats={servingTab.gridStats}
-                          capabilityMetrics={servingTab.gridCapabilityMetrics}
-                          currency={servingTab.currency}
-                        />
-                      )}
-                      {/* M1: doc-required record surfaces (positions/history/
-                          orders/transfers/copiers) on the DEFAULT Stats tab —
-                          not just the ?threetab=0 escape hatch. NULL-collapses. */}
-                      {useThreeTab && (
-                        <ServingRecordsSection
-                          source={visibleData.source}
-                          exchangeTraderId={visibleData.source_trader_id}
-                          capability={servingViewCapability ?? null}
-                          tf={90}
-                          exchangeName={servingViewCapability?.exchangeName}
-                          excludeKinds={['positions', 'position_history']}
-                        />
-                      )}
-                      <StatsTab
-                        visited
-                        stats={effStats}
-                        traderHandle={effProfile?.handle || visibleData.handle}
-                        assetBreakdown={effAssetBreakdown}
-                        equityCurve={effEquityCurve}
-                        positionHistory={effPositionHistory}
-                        historyCompleteness={effHistoryCompleteness}
-                        isPro={isPro}
-                        onUnlock={handlePricingRedirect}
-                        historyUnderVerification={historyUnderVerification}
+                    {visibleIsServing && (
+                      <MetricGrid
+                        stats={servingTab.gridStats}
+                        capabilityMetrics={servingTab.gridCapabilityMetrics}
+                        currency={servingTab.currency}
                       />
-                    </Box>
-                  ) : null}
-                </Box>
-
-                {/* Portfolio Tab — not mounted until first visit (prevents skeleton flash in SwipeableView) */}
-                <Box
-                  id="panel-portfolio"
-                  role="tabpanel"
-                  aria-labelledby="tab-portfolio"
-                  style={{ minHeight: 200 }}
-                  className="tab-pane-enter"
-                >
-                  {!suppressAccountContent && visitedTabs.has('portfolio') ? (
-                    <PortfolioTab
+                    )}
+                    {/* M1: doc-required record surfaces (positions/history/
+                          orders/transfers/copiers) on the Stats tab. NULL-collapses. */}
+                    {visibleIsServing && (
+                      <ServingRecordsSection
+                        source={visibleData.source}
+                        exchangeTraderId={visibleData.source_trader_id}
+                        capability={servingViewCapability ?? null}
+                        tf={90}
+                        exchangeName={servingViewCapability?.exchangeName}
+                        excludeKinds={['positions', 'position_history']}
+                      />
+                    )}
+                    <StatsTab
                       visited
-                      portfolio={effPortfolio}
+                      stats={effStats}
+                      traderHandle={effProfile?.handle || visibleData.handle}
+                      assetBreakdown={effAssetBreakdown}
+                      equityCurve={effEquityCurve}
                       positionHistory={effPositionHistory}
                       historyCompleteness={effHistoryCompleteness}
-                      source={visibleData.source}
                       isPro={isPro}
                       onUnlock={handlePricingRedirect}
                       historyUnderVerification={historyUnderVerification}
                     />
-                  ) : null}
-                </Box>
-
-                {/* Posts Tab (only for claimed traders) — lazy mount on first visit */}
-                {visibleClaimedUser && (
-                  <Box
-                    id="panel-posts"
-                    role="tabpanel"
-                    aria-labelledby="tab-posts"
-                    style={{ minHeight: 200 }}
-                    className="tab-pane-enter"
-                  >
-                    {visitedTabs.has('posts') && (
-                      <Box
-                        bg="secondary"
-                        p={4}
-                        radius="lg"
-                        border="primary"
-                        style={{ maxWidth: 900 }}
-                      >
-                        <Box
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            marginBottom: tokens.spacing[4],
-                          }}
-                        >
-                          <Text size="lg" weight="black">
-                            {t('posts')}
-                          </Text>
-                        </Box>
-                        <PostFeed
-                          authorHandle={visibleClaimedUser.handle}
-                          variant="compact"
-                          showSortButtons
-                        />
-                      </Box>
-                    )}
                   </Box>
-                )}
-              </SwipeableView>
-            </div>
+                ) : null}
+              </Box>
+
+              {/* Portfolio Tab — not mounted until first visit (prevents skeleton flash in SwipeableView) */}
+              <Box
+                id="panel-portfolio"
+                role="tabpanel"
+                aria-labelledby="tab-portfolio"
+                style={{ minHeight: 200 }}
+                className="tab-pane-enter"
+              >
+                {!suppressAccountContent && visitedTabs.has('portfolio') ? (
+                  <PortfolioTab
+                    visited
+                    portfolio={effPortfolio}
+                    positionHistory={effPositionHistory}
+                    historyCompleteness={effHistoryCompleteness}
+                    source={visibleData.source}
+                    isPro={isPro}
+                    onUnlock={handlePricingRedirect}
+                    historyUnderVerification={historyUnderVerification}
+                  />
+                ) : null}
+              </Box>
+
+              {/* Posts Tab (only for claimed traders) — lazy mount on first visit */}
+              {visibleClaimedUser && (
+                <Box
+                  id="panel-posts"
+                  role="tabpanel"
+                  aria-labelledby="tab-posts"
+                  style={{ minHeight: 200 }}
+                  className="tab-pane-enter"
+                >
+                  {visitedTabs.has('posts') && (
+                    <Box
+                      bg="secondary"
+                      p={4}
+                      radius="lg"
+                      border="primary"
+                      style={{ maxWidth: 900 }}
+                    >
+                      <Box
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          marginBottom: tokens.spacing[4],
+                        }}
+                      >
+                        <Text size="lg" weight="black">
+                          {t('posts')}
+                        </Text>
+                      </Box>
+                      <PostFeed
+                        authorHandle={visibleClaimedUser.handle}
+                        variant="compact"
+                        showSortButtons
+                      />
+                    </Box>
+                  )}
+                </Box>
+              )}
+            </SwipeableView>
           </div>
-        )}
+        </div>
 
         <style>{`
           .profile-tabs::-webkit-scrollbar { display: none; }

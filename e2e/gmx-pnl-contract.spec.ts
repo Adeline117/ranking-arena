@@ -148,24 +148,4 @@ test.describe('GMX profile under history quarantine', () => {
     expect(coreCalls).toEqual([])
     expect(failures).toEqual([])
   })
-
-  test('rollback panel switches periods without requesting /core', async ({ page }) => {
-    const failures = collectFirstPartyFailures(page)
-    await openGmxProfile(page, '&threetab=0')
-
-    await expectSealedRanking(page, 90)
-
-    const button7 = page.getByRole('button', { name: '7D period' }).first()
-    await button7.click()
-    await expect(button7).toHaveAttribute('aria-pressed', 'true')
-    await expectSealedRanking(page, 7)
-
-    const button30 = page.getByRole('button', { name: '30D period' }).first()
-    await button30.click()
-    await expect(button30).toHaveAttribute('aria-pressed', 'true')
-    await expectSealedRanking(page, 30)
-
-    expect(coreCalls).toEqual([])
-    expect(failures).toEqual([])
-  })
 })
