@@ -13,7 +13,6 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser, getSupabaseAdmin, getUserHandle } from '@/lib/supabase/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
 import { createLogger, fireAndForget } from '@/lib/utils/logger'
 import { sendNotification } from '@/lib/data/notifications'
@@ -63,7 +62,7 @@ export async function POST(
       return NextResponse.json({ error: 'Invalid emoji' }, { status: 400 })
     }
 
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
 
     // Verify caller is a member of the channel
     const { data: membership } = await supabase
