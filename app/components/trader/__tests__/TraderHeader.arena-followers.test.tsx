@@ -29,6 +29,14 @@ describe('TraderHeader Arena follower count', () => {
     expect(screen.getByText(/42 arenaFollowers/)).toBeInTheDocument()
   })
 
+  it('uses the singular label for exactly one follower (#1351)', () => {
+    const view = render(<TraderHeader {...props} followers={1} />)
+    expect(screen.getByText(/1 arenaFollowerSingular/)).toBeInTheDocument()
+
+    view.rerender(<TraderHeader {...props} followers={2} />)
+    expect(screen.getByText(/2 arenaFollowers/)).toBeInTheDocument()
+  })
+
   it('shows nothing for a zero count', () => {
     render(<TraderHeader {...props} followers={0} />)
     expect(screen.queryByText(/arenaFollowers/)).not.toBeInTheDocument()

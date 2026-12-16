@@ -17,6 +17,7 @@ const en = {
   bookshelf: 'Bookshelf',
   followers: 'Followers',
   arenaFollowers: 'Arena Followers',
+  arenaFollowerSingular: 'Arena Follower',
   bio: 'Bio',
   performance: 'Performance',
   stats: 'Stats',

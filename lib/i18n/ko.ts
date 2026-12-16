@@ -17,6 +17,7 @@ const ko = {
   bookshelf: '책장',
   followers: '팔로워',
   arenaFollowers: 'Arena 팔로워',
+  arenaFollowerSingular: 'Arena 팔로워',
   bio: '소개',
   performance: '성과',
   stats: '통계',

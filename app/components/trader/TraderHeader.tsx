@@ -231,7 +231,9 @@ export default function TraderHeader({
     subtitleParts.push(`${linkedAccountCount} ${t('verifiedAccounts')}`)
   }
   if (followerCount > 0)
-    subtitleParts.push(`${followerCount.toLocaleString('en-US')} ${t('arenaFollowers')}`)
+    subtitleParts.push(
+      `${followerCount.toLocaleString('en-US')} ${t(followerCount === 1 ? 'arenaFollowerSingular' : 'arenaFollowers')}`
+    )
   // copiers removed — only show platform internal followers
   if (aum !== undefined && aum > 0) subtitleParts.push(`${t('aumLabel')} ${formatAum(aum)}`)
   if (activeDays !== null && activeDays >= 7) subtitleParts.push(formatActiveDays(activeDays, t))

@@ -17,6 +17,7 @@ const ja = {
   bookshelf: '本棚',
   followers: 'フォロワー',
   arenaFollowers: 'Arena フォロワー',
+  arenaFollowerSingular: 'Arena フォロワー',
   bio: '自己紹介',
   performance: 'パフォーマンス',
   stats: '統計',
