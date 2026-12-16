@@ -201,7 +201,8 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status) VALUES
   (41, 'bitget_bots_spot', 'bitget_bots', 'active'),
   (42, 'gtrade', 'gtrade', 'active'),
   (43, 'bitget_futures', 'bitget', 'active'),
-  (44, 'xt_futures', 'xt', 'active');
+  (44, 'xt_futures', 'xt', 'active'),
+  (45, 'phemex_futures', 'phemex', 'active');
 INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
   (11, 'okx_spot', 'okx', 'active', 'spot');
 INSERT INTO arena.traders (id, source_id, exchange_trader_id)
@@ -264,6 +265,10 @@ psql_in postgres -f "$MIGRATIONS/20261216123944_register_bitget_futures_profile_
 # register-xt-futures-profile-capture-contract.pg17.sh): the code registry
 # holds it, so the database holds the whole code registry only after it.
 psql_in postgres -f "$MIGRATIONS/20261216131438_register_xt_futures_profile_capture_contract.sql"
+# phemex_futures @1 by 20261216145654 (proved in
+# register-phemex-futures-profile-capture-contract.pg17.sh): the code registry
+# holds it, so the database holds the whole code registry only after it.
+psql_in postgres -f "$MIGRATIONS/20261216145654_register_phemex_profile_capture_contract.sql"
 REGISTRY_JSON="$(cd "$ROOT_DIR" && npx --no-install tsx -e '
 const {
   PROFILE_CAPTURE_CONTRACTS,
