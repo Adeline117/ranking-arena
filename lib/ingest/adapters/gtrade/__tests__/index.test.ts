@@ -300,7 +300,7 @@ describe('gtrade profile transport', () => {
     )
   })
 
-  it('yields RAW evidence before rejecting a close whose open is still missing', async () => {
+  it('keeps the history and only counts a close whose open never appears (#1355)', async () => {
     const fetchMock = jest.fn(async (input: string | URL | Request) => {
       const url = String(input)
       if (url.includes('/stats?')) return response({ totalTrades: 1 })
@@ -323,6 +323,7 @@ describe('gtrade profile transport', () => {
       })
     })
     global.fetch = fetchMock as unknown as typeof fetch
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 
     const pages = []
     let failure: unknown = null
@@ -342,9 +343,11 @@ describe('gtrade profile transport', () => {
 
     expect(pages).toHaveLength(1)
     expect(pages[0].payload).toMatchObject({ tradesSnapshot: { rawPages: [{ pageIndex: 1 }] } })
-    expect(failure).toEqual(
-      expect.objectContaining({ message: expect.stringContaining('missing 1 opening events') })
+    expect(failure).toBeNull()
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('1 close(s) without an opening event left out')
     )
+    warn.mockRestore()
   })
 
   it('yields RAW evidence but rejects a page-capped prefix even when its positions pair', async () => {
