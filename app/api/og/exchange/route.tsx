@@ -162,11 +162,29 @@ function exactCountOrUnknown(
   return count
 }
 
-async function fetchExchangeData(
-  exchange: string
-): Promise<{ traders: TopTrader[]; total: number | null }> {
-  const publicCohort = getSupabaseAdmin()
+type OgSeason = '90D' | '30D' | '7D'
+type OgBoard = { traders: TopTrader[]; total: number | null; season: OgSeason; confirmed: boolean }
 
+// #1420: like the exchange page (#1388), show the first window with published
+// traders (90D, else 30D, else 7D); kucoin has only a 30D board and the card
+// read "0 ranked traders". An errored or unverified read stops the walk and
+// renders the neutral card.
+async function fetchExchangeData(exchange: string): Promise<OgBoard> {
+  const publicCohort = getSupabaseAdmin()
+  let first: OgBoard | null = null
+  for (const season of ['90D', '30D', '7D'] as const) {
+    const board = await fetchExchangeSeason(publicCohort, exchange, season)
+    if (board.traders.length > 0 || !board.confirmed) return board
+    first ??= board
+  }
+  return first as OgBoard
+}
+
+async function fetchExchangeSeason(
+  publicCohort: ReturnType<typeof getSupabaseAdmin>,
+  exchange: string,
+  season: OgSeason
+): Promise<OgBoard> {
   // The card's total and its top traders are traders with performance in the
   // period: idle-window rows (no ROI and no PnL) are in neither query, as on
   // the exchange page this image belongs to.
@@ -176,7 +194,7 @@ async function fetchExchangeData(
         .from('public_ranked_leaderboard')
         .select(PUBLIC_RANKED_OG_COLUMNS)
         .eq('source', exchange)
-        .eq('season_id', '90D')
+        .eq('season_id', season)
     )
       .order('rank', { ascending: true, nullsFirst: false })
       .order('arena_score', { ascending: false, nullsFirst: false })
@@ -186,7 +204,7 @@ async function fetchExchangeData(
         .from('public_ranked_leaderboard')
         .select('*', { count: 'exact', head: true })
         .eq('source', exchange)
-        .eq('season_id', '90D')
+        .eq('season_id', season)
     ),
   ])
 
@@ -199,8 +217,8 @@ async function fetchExchangeData(
 
   const rawTopTraders = Array.isArray(topResult.data) ? topResult.data : []
   const sanitized = sanitizePublicRankingPayload(
-    { traders: rawTopTraders, period: '90D' },
-    { expectedPeriod: '90D' }
+    { traders: rawTopTraders, period: season },
+    { expectedPeriod: season }
   ) as { traders?: unknown[] }
   const safeTopTraders = Array.isArray(sanitized.traders)
     ? sanitized.traders.filter((row) => hasPositivePublishedRank(row, exchange))
@@ -210,7 +228,7 @@ async function fetchExchangeData(
   // trustworthy. Render a neutral card instead of filling the three slots
   // from a potentially shifted or partial ranking page.
   if (topResult.error || safeTopTraders.length !== rawTopTraders.length) {
-    return { traders: [], total: null }
+    return { traders: [], total: null, season, confirmed: false }
   }
 
   const traders: TopTrader[] = safeTopTraders.slice(0, OG_TRADER_CARD_LIMIT).map((t) => ({
@@ -223,7 +241,12 @@ async function fetchExchangeData(
     rankBoard: rankBoardOfRow(t),
   }))
 
-  return { traders, total: exactCountOrUnknown(countResult, traders.length) }
+  return {
+    traders,
+    total: exactCountOrUnknown(countResult, traders.length),
+    season,
+    confirmed: true,
+  }
 }
 
 const MEDAL_COLORS = ['#FFD700', '#C0C0C0', '#CD7F32']
@@ -251,7 +274,7 @@ export async function GET(request: NextRequest) {
       exchange.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
     const platformColor = PLATFORM_COLORS[exchange] || C.purpleLight
 
-    const { traders, total } = await fetchExchangeData(exchange)
+    const { traders, total, season } = await fetchExchangeData(exchange)
     // One source = one rank board; a USDx board is named and gets no medals
     // (its rank 1 is not the dollar board's rank 1).
     const usdxBoard = traders.some((trader) => trader.rankBoard === 'usdx')
@@ -354,7 +377,7 @@ export async function GET(request: NextRequest) {
               }}
             >
               <span style={{ fontSize: 14, fontWeight: 700, color: C.dim, letterSpacing: '1px' }}>
-                {usdxBoard ? '90D RANKINGS · USDx BOARD' : '90D RANKINGS'}
+                {usdxBoard ? `${season} RANKINGS · USDx BOARD` : `${season} RANKINGS`}
               </span>
             </div>
           </div>

@@ -367,3 +367,51 @@ describe('exchange OG counts traders with performance', () => {
     expect(style?.minWidth).toBe(32)
   })
 })
+
+describe('exchange OG window fallback (#1420)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockImageTree = null
+  })
+
+  it('shows the 30D board when the source has no 90D board', async () => {
+    const thirtyDayCalls: QueryCall[] = []
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(
+        makeQuery(
+          {
+            data: [publicRankedRow({ source_trader_id: 'k-1', handle: 'K One', season_id: '30D' })],
+            error: null,
+          },
+          thirtyDayCalls
+        )
+      )
+      .mockReturnValueOnce(makeQuery({ count: 106, error: null }))
+
+    await GET({ url: 'https://arenafi.org/api/og/exchange?exchange=binance_futures' } as never)
+
+    const text = collectText(mockImageTree).join(' ')
+    expect(text).toContain('106 ranked traders')
+    expect(text).toContain('30D RANKINGS')
+    expect(text).not.toContain('90D RANKINGS')
+    expect(text).toContain('K One')
+    expect(thirtyDayCalls).toContainEqual({ method: 'eq', args: ['season_id', '30D'] })
+  })
+
+  it('stops at a failed read and renders the neutral card without reading other windows', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: null, error: { message: 'timeout' } }))
+      .mockReturnValueOnce(makeQuery({ count: null, error: { message: 'timeout' } }))
+
+    try {
+      await GET({ url: 'https://arenafi.org/api/og/exchange?exchange=binance_futures' } as never)
+      expect(mockFrom).toHaveBeenCalledTimes(2)
+      expect(collectText(mockImageTree).join(' ')).toContain('90D RANKINGS')
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+})
