@@ -28,6 +28,7 @@ export function traderCanonicalPath(trader: { sourceTraderId: string; source: st
  * bare key alone, which can match a different exchange's account.
  */
 export function traderProfilePath(id: string, source?: string | null): string {
+  // eslint-disable-next-line no-restricted-syntax -- the one sanctioned spelling
   const path = `/trader/${encodeURIComponent(id)}`
   return source ? `${path}?platform=${encodeURIComponent(source)}` : path
 }
