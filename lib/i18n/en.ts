@@ -2930,6 +2930,10 @@ const en = {
   verifiedBadge: 'Verified',
   verifiedTraderProfile: 'Verified Trader',
   verifiedTooltip: 'This trader has verified ownership of their profile',
+  rankingVisibilitySourceNotRankable: 'This exchange is not on the public rankings',
+  rankingVisibilityReadFailed: 'Could not load ranking data. Try again later',
+  rankingVisibilityNotRanked: 'Not currently ranked',
+  rankingVisibilityUnmatched: 'Ranking data could not be matched to this account',
 
   verifiedOnlyGroup: 'Verified traders only',
 

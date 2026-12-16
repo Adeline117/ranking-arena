@@ -2848,6 +2848,10 @@ const ko = {
   verifiedBadge: '인증됨',
   verifiedTraderProfile: '인증된 트레이더',
   verifiedTooltip: '이 트레이더는 프로필 소유권을 인증했습니다',
+  rankingVisibilitySourceNotRankable: '이 거래소는 공개 랭킹 대상이 아닙니다',
+  rankingVisibilityReadFailed: '랭킹 데이터를 불러오지 못했습니다. 잠시 후 다시 시도하세요',
+  rankingVisibilityNotRanked: '현재 랭킹에 없습니다',
+  rankingVisibilityUnmatched: '랭킹 데이터를 이 계정과 일치시킬 수 없습니다',
 
   verifiedOnlyGroup: '인증된 트레이더만',
 
