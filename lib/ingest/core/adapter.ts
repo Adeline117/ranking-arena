@@ -72,6 +72,20 @@ export interface SourceAdapter {
    * though the same adapter also serves its SPOT leaderboard).
    */
   supportsSurface?(src: SourceRow, surface: keyof SurfaceCapabilities): boolean
+  /**
+   * Optional per-trader refinement of the source's profile capture contract
+   * (#1408). The contract declares one set of required endpoints; an adapter
+   * whose source has accounts read through other endpoints returns false for
+   * them, and Tier-B then opens no attempt for that profile: it is published
+   * without evidence, exactly as before the contract existed, instead of
+   * recording an attempt that can only end processing_failed. Absent = the
+   * contract applies to every trader of the source.
+   */
+  profileCaptureApplies?(
+    src: SourceRow,
+    traderMeta: Record<string, unknown> | null | undefined,
+    boardRow: Record<string, unknown> | null | undefined
+  ): boolean
   /** Declarative "should-have" metric contract (see ExpectedMetrics in
    *  types.ts): metrics the exchange provides and our parsers must emit.
    *  Locked by the expected-metrics-parity test + the fill-rate sentinel.

@@ -1,5 +1,6 @@
 import { SOURCE_TYPE_MAP, EXCHANGE_NAMES } from '@/lib/constants/exchanges'
 import { tokens } from '@/lib/design-tokens'
+import { exchangeDisplayName } from '@/app/components/trader/exchange-display-name'
 import { t } from '@/lib/i18n'
 import { sanitizeDisplayName } from '@/lib/utils/profanity'
 
@@ -149,8 +150,11 @@ function anonymousLabel(platform: string | undefined, traderId: string | undefin
 }
 
 function formatPlatformShort(platform: string): string {
-  // Derive from central EXCHANGE_NAMES, strip " Spot"/" Web3"/" Perps" suffixes for short label
-  const name = EXCHANGE_NAMES[platform]
+  // Derive from central EXCHANGE_NAMES, strip " Spot"/" Web3"/" Perps" suffixes for short label.
+  // #1410: a profile passes the registry slug (`kucoin_futures`), which
+  // EXCHANGE_NAMES knows only as `kucoin`; resolve it like the header does
+  // (#825) and never show the raw slug ("kucoin_futures Trader").
+  const name = EXCHANGE_NAMES[platform] ?? exchangeDisplayName(platform)
   if (!name) return platform
   return name.replace(/ (?:Spot|Web3|Perps|Network|Protocol)$/i, '')
 }

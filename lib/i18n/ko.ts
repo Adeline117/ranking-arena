@@ -2661,7 +2661,7 @@ const ko = {
   // Trader rank context
   traderRankOf: '{platform}에서 {total}명 중 #{rank}위',
   traderRankTop: '상위 {pct}%',
-  rankedOnExchange: '{exchange}에서 {rank}위',
+  rankedOnArena: 'Arena {period} 랭킹 {rank}위',
 
   // Footer links
   footerMethodology: '평가 방법',
