@@ -311,9 +311,6 @@ describe('GET /api/traders/[handle]', () => {
     })
     expect(pageData.positionHistory).toHaveLength(1)
     expect(mockGetTraderDetail).toHaveBeenCalledTimes(1)
-    expect(mockToTraderPageData).toHaveBeenCalledWith(expect.anything(), {
-      publicProfileHistoryQuarantine: true,
-    })
     expect(res.headers.get('Cache-Control')).toBe('private, no-store, max-age=0')
     expect(res.headers.get('CDN-Cache-Control')).toBe('no-store')
     expect(res.headers.get('X-Arena-Consistency-Proof')).toBeNull()

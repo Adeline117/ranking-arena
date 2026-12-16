@@ -216,7 +216,7 @@ export async function GET(
             }
 
             return {
-              pageData: toTraderPageData(detail, { publicProfileHistoryQuarantine: true }),
+              pageData: toTraderPageData(detail),
               resolved: { platform: resolved.platform, traderKey: resolved.traderKey },
             }
           })(),
