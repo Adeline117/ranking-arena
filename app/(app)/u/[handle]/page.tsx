@@ -25,6 +25,7 @@ import {
   type ProfileSubstanceFields,
 } from '@/lib/profile/public-substance'
 import { fetchPublicProfileRankingRows } from '@/lib/data/trader/public-profile-ranking'
+import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 
 // Account moderation/deletion state is a request-time public audience boundary.
 // Do not let an ISR payload keep serving a profile after that state changes.
@@ -275,20 +276,15 @@ async function fetchUserProfile(handle: string): Promise<UserProfileData | null>
   following = (userProfile as { following_count?: number | null }).following_count ?? 0
 
   try {
-    const [tradersRes, subscriptionData, claimedTraderRes] = await Promise.race([
+    const [tradersRes, tierResult, claimedTraderRes] = await Promise.race([
       Promise.all([
         supabase
           .from('trader_follows')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', userProfile.id),
-        supabase
-          .from('subscriptions')
-          .select('tier, status')
-          .eq('user_id', userProfile.id)
-          .in('status', ['active', 'trialing'])
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        // The same tier rule the server-side Pro gate uses (elite counts,
+        // an expired local grant does not).
+        resolveServerTier(supabase, userProfile.id),
         supabase
           .from('verified_traders')
           .select('id, trader_id, source')
@@ -297,8 +293,8 @@ async function fetchUserProfile(handle: string): Promise<UserProfileData | null>
           .limit(1)
           .maybeSingle(),
       ]),
-      new Promise<[{ count: null }, { data: null }, { data: null }]>((resolve) =>
-        setTimeout(() => resolve([{ count: null }, { data: null }, { data: null }]), SSR_TIMEOUT_MS)
+      new Promise<[{ count: null }, null, { data: null }]>((resolve) =>
+        setTimeout(() => resolve([{ count: null }, null, { data: null }]), SSR_TIMEOUT_MS)
       ),
     ])
     if ('error' in tradersRes && tradersRes.error) {
@@ -308,7 +304,8 @@ async function fetchUserProfile(handle: string): Promise<UserProfileData | null>
       })
     }
     tradersCount = tradersRes.count || 0
-    hasPro = hasPro || subscriptionData?.data?.tier === 'pro'
+    // On a failed or timed-out lookup keep the profile flag read above.
+    if (tierResult?.ok) hasPro = tierResult.tier === 'pro'
     hasClaimedTrader = !!claimedTraderRes?.data
 
     // If user has a claimed trader, fetch the trader handle
