@@ -310,3 +310,18 @@ describe('futuresProfilePortfolioId', () => {
     expect(futuresProfilePortfolioId({ bitget_trader_type: 2 }, null)).toBeNull()
   })
 })
+
+describe('profileCaptureApplies (#1408)', () => {
+  const applies = bitgetAdapter.profileCaptureApplies!
+  it('opens attempts only for bitget_futures type 1 accounts', () => {
+    expect(applies(src, { bitget_trader_type: 1 }, { type: 1, traderUid: 't' })).toBe(true)
+    expect(applies(src, { bitget_trader_type: 1 }, null)).toBe(true)
+    expect(applies(src, null, { type: 2, portfolioId: 'p' })).toBe(false)
+    expect(applies(src, { bitget_trader_type: 2, portfolio_id: 'm' }, null)).toBe(false)
+  })
+  it('leaves the other bitget sources to their own contracts', () => {
+    const cfd = { ...src, slug: 'bitget_cfd' }
+    expect(applies(cfd, null, { type: 2, portfolioId: 'p' })).toBe(true)
+    expect(applies({ ...src, slug: 'bitget_spot' }, null, null)).toBe(true)
+  })
+})

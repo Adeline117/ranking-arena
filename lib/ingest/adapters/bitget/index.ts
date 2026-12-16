@@ -568,6 +568,18 @@ const bitgetAdapter: SourceAdapter = {
     copiers: true, // POST trace/trader/followerList (top-50 only, PII rules apply)
   },
 
+  /**
+   * bitget_futures-profile-capture@1 declares the trace family's endpoints
+   * (type 1 accounts). A type 2 UTA portfolio reads uta/performance, which the
+   * contract does not declare: no attempt is opened for it (#1408), and its
+   * profile is published without evidence as before. Other bitget sources
+   * keep their own contracts unchanged.
+   */
+  profileCaptureApplies(src, traderMeta, boardRow) {
+    if (src.slug !== 'bitget_futures') return true
+    return futuresProfilePortfolioId(traderMeta, boardRow) === null
+  },
+
   historyTerminalVerifier(src, kind) {
     return src.slug === 'bitget_futures' &&
       src.product_type === 'futures' &&
