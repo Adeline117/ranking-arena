@@ -6,7 +6,6 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser, getSupabaseAdmin } from '@/lib/supabase/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
 import { createLogger } from '@/lib/utils/logger'
 import { socialFeatureGuard } from '@/lib/features'
@@ -32,7 +31,7 @@ export async function POST(
     const { channelId } = await params
     if (!channelId) return NextResponse.json({ error: 'Missing channelId' }, { status: 400 })
 
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
 
     // Caller must be a member of the channel.
     const { data: membership } = await supabase

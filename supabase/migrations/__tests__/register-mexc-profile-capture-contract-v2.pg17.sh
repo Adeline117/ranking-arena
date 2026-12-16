@@ -292,7 +292,9 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type,
   (35, 'okx_spot', 'okx', 'active', 'spot', '{90}', '{7,30}', '{}'),
   (40, 'bitget_bots_futures', 'bitget_bots', 'active', 'futures', '{30}', '{}', '{}'),
   (41, 'bitget_bots_spot', 'bitget_bots', 'active', 'spot', '{30}', '{}', '{}'),
-  (42, 'gtrade', 'gtrade', 'active', 'futures', '{7,30,90}', '{}', '{}');
+  (42, 'gtrade', 'gtrade', 'active', 'futures', '{7,30,90}', '{}', '{}'),
+  (43, 'bitget_futures', 'bitget', 'active', 'futures', '{7,30,90}', '{}', '{}'),
+  (44, 'xt_futures', 'xt', 'active', 'futures', '{7,30,90}', '{}', '{}');
 INSERT INTO arena.leaderboard_capture_contracts
 SELECT id, adapter_slug, 'arena.ingest.leaderboard-acquisition-manifest@3',
        'arena.ingest.leaderboard-acquisition-attempt-binding@1', true
@@ -617,6 +619,15 @@ psql_in postgres -f "$MIGRATIONS/20261204201842_register_bitget_bots_profile_cap
 # register-gtrade-profile-capture-contract.pg17.sh): the code registry holds
 # it, so the database holds the whole code registry only after it.
 psql_in postgres -f "$MIGRATIONS/20261204215228_register_gtrade_profile_capture_contract.sql"
+# bitget_futures @1 by 20261216123944 (proved in
+# register-bitget-futures-profile-capture-contract.pg17.sh): the code
+# registry holds it, so the database holds the whole code registry only
+# after it.
+psql_in postgres -f "$MIGRATIONS/20261216123944_register_bitget_futures_profile_capture_contract.sql"
+# xt_futures @1 by 20261216131438 (proved in
+# register-xt-futures-profile-capture-contract.pg17.sh): the code registry
+# holds it, so the database holds the whole code registry only after it.
+psql_in postgres -f "$MIGRATIONS/20261216131438_register_xt_futures_profile_capture_contract.sql"
 REGISTRY_JSON="$(cd "$ROOT_DIR" && npx --no-install tsx -e '
 const {
   PROFILE_CAPTURE_CONTRACTS,
@@ -751,7 +762,7 @@ echo "$NAME: order and exact registration ok"
 # source. Each refuses the whole migration; nothing lands.
 # ---------------------------------------------------------------------------
 expect_failure_in postgres 'a replay is refused' "$REFUSED" "\\i $MIGRATIONS/$REGISTER"
-expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 15
+expect_count 'a refused replay changed the registry' "$(registered_count postgres)" 17
 expect_count 'a refused replay changed the mexc_futures rows' \
   "$(mexc_rows postgres)" "$V1_ROW | $V2_ROW"
 

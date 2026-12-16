@@ -1,0 +1,27 @@
+{
+  "returnCode": 0,
+  "msgInfo": "success",
+  "error": null,
+  "result": {
+    "recentRate": "0.1355",
+    "totalEarnings": "3233.42753063",
+    "maxRetraction": 0.0151,
+    "followersEarnings": "9.73587",
+    "winRate": "1",
+    "totalTransactions": 4,
+    "profitCount": 4,
+    "lossCount": 0,
+    "avgProfitAmount": "825.7224525",
+    "avgLossAmount": "0",
+    "pnlRate": "--",
+    "avgHoldTime": "396312.5",
+    "weeklyTradeFrequency": 0,
+    "tradeFrequency": 4.0,
+    "followerTradeAmount": null,
+    "followerMargin": "270584.58937387",
+    "tradeDays": 668,
+    "lastTradeTime": 1797307657032,
+    "cycleTradeDays": 1,
+    "estimatedRoi": null
+  }
+}

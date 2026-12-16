@@ -274,6 +274,12 @@ SELECT
   ARRAY(SELECT value::smallint FROM jsonb_array_elements_text(item->'timeframes') WITH ORDINALITY AS t(value, ord) ORDER BY ord) AS timeframes,
   ARRAY(SELECT value FROM jsonb_array_elements_text(item->'attestable_metrics') WITH ORDINALITY AS m(value, ord) ORDER BY ord) AS attestable_metrics
 FROM jsonb_array_elements(:'registry'::jsonb) AS item;
+-- bitget_futures is registered later (20261216123944, proved in
+-- register-bitget-futures-profile-capture-contract.pg17.sh).
+DELETE FROM code_registry WHERE source_slug = 'bitget_futures';
+-- xt_futures is registered later (20261216131438, proved in
+-- register-xt-futures-profile-capture-contract.pg17.sh).
+DELETE FROM code_registry WHERE source_slug = 'xt_futures';
 
 CREATE TEMPORARY TABLE registered AS
 SELECT source.slug AS source_slug, contract.capture_contract, contract.contract_sha256,

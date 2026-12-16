@@ -2736,7 +2736,7 @@ const en = {
   // Trader rank context
   traderRankOf: 'Ranked #{rank} of {total} on {platform}',
   traderRankTop: 'Top {pct}%',
-  rankedOnExchange: 'Ranked {rank} on {exchange}',
+  rankedOnArena: 'Ranked #{rank} on Arena {period}',
 
   // Footer links
   footerMethodology: 'Methodology',
@@ -2930,6 +2930,10 @@ const en = {
   verifiedBadge: 'Verified',
   verifiedTraderProfile: 'Verified Trader',
   verifiedTooltip: 'This trader has verified ownership of their profile',
+  rankingVisibilitySourceNotRankable: 'This exchange is not on the public rankings',
+  rankingVisibilityReadFailed: 'Could not load ranking data. Try again later',
+  rankingVisibilityNotRanked: 'Not currently ranked',
+  rankingVisibilityUnmatched: 'Ranking data could not be matched to this account',
 
   verifiedOnlyGroup: 'Verified traders only',
 

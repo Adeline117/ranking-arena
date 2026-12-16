@@ -2514,7 +2514,7 @@ const ja = {
   // Trader rank context
   traderRankOf: '{platform} で {total} 人中 #{rank} 位',
   traderRankTop: '上位 {pct}%',
-  rankedOnExchange: '{exchange} で {rank} 位',
+  rankedOnArena: 'Arena {period}ランキング {rank} 位',
 
   // Footer links
   footerMethodology: '評価方法',
@@ -2643,6 +2643,10 @@ const ja = {
   verifiedBadge: '認証済み',
   verifiedTraderProfile: '認証済みトレーダー',
   verifiedTooltip: 'このトレーダーはプロフィールの所有権を認証済みです',
+  rankingVisibilitySourceNotRankable: 'この取引所は公開ランキングの対象外です',
+  rankingVisibilityReadFailed: 'ランキングデータを読み込めませんでした。後でもう一度お試しください',
+  rankingVisibilityNotRanked: '現在ランキング外です',
+  rankingVisibilityUnmatched: 'ランキングデータをこのアカウントに特定できませんでした',
 
   verifiedOnlyGroup: '認証済みトレーダーのみ',
 

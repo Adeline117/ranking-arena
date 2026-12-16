@@ -33,6 +33,7 @@ const mockAssertTierAExecutionClaimedWrite = jest.fn((value: unknown) => {
 
 jest.mock('@/lib/ingest/serving/publish', () => ({
   PUBLISH_ROW_CHUNK: 5_000,
+  publishRowChunks: jest.requireActual('@/lib/ingest/serving/publish').publishRowChunks,
   prepareBoardSeriesPublication: (...args: unknown[]) => mockPrepareBoardSeries(...args),
   publishBoardSeriesInTransaction: (...args: unknown[]) => mockPublishBoardSeries(...args),
   publishLeaderboardSnapshotInTransaction: (...args: unknown[]) => mockPublishSnapshot(...args),
@@ -309,7 +310,7 @@ function harness(options?: {
   snapshotBindingRowCount?: number | null
   onCommit?: jest.Mock
 }) {
-  const query = jest.fn(async (text: string) => {
+  const query = jest.fn(async (text: string, params?: unknown[]) => {
     validateWorkerDbFencedWriteStatement(text)
     if (text.includes('FROM arena.sources AS source')) {
       return {
@@ -318,7 +319,13 @@ function harness(options?: {
       }
     }
     if (text.includes('FROM arena.traders AS trader')) {
-      const rows = options?.liveTraderRows ?? []
+      // Like the database: only rows whose id is in this statement's array.
+      const requested = Array.isArray(params?.[1]) ? new Set(params[1] as unknown[]) : null
+      const rows = (options?.liveTraderRows ?? []).filter(
+        (row) =>
+          requested === null ||
+          requested.has((row as { exchange_trader_id?: unknown }).exchange_trader_id)
+      )
       return {
         rows,
         rowCount: options?.traderRowCount === undefined ? rows.length : options.traderRowCount,
@@ -878,6 +885,53 @@ describe('Tier-A trader identity fence (#770)', () => {
       )
     ).rejects.toMatchObject({ code: 'source_registry_contract_violation' })
     expect(withClaimedWrite).not.toHaveBeenCalled()
+  })
+
+  it('reads and locks a board larger than one chunk in bounded statements (#1390)', async () => {
+    const ids = Array.from({ length: 12_001 }, (_, index) => String(9_000_000 + index))
+    const stored = ids.map((id) => ({
+      exchange_trader_id: id,
+      trader_kind: 'human',
+      bot_strategy: null,
+    }))
+    const { context, execution, query } = claimedHarness({ liveTraderRows: stored })
+    const input = trustedInput({
+      rows: ids.map((id, index) => boardRow(id, { traderKindDefaulted: true, rank: index + 1 })),
+    })
+
+    await expect(
+      publishClaimedTrustedLeaderboardSnapshot(input, context, execution)
+    ).resolves.toEqual({ snapshotId: 88 })
+
+    const traderReads = query.mock.calls.filter(([sql]) =>
+      String(sql).includes('FROM arena.traders AS trader')
+    )
+    const sizes = traderReads.map(([, params]) => (params as unknown[][])[1].length)
+    // 3 identity reads + 3 locking reads, none above PUBLISH_ROW_CHUNK.
+    expect(sizes).toEqual([5_000, 5_000, 2_001, 5_000, 5_000, 2_001])
+    expect(traderReads.slice(3).every(([sql]) => String(sql).includes('FOR SHARE OF trader'))).toBe(
+      true
+    )
+    expect(mockPublicationWrite).toHaveBeenCalledTimes(1)
+  })
+
+  it('still rejects a stored identity mismatch found in a later chunk (#1390)', async () => {
+    const ids = Array.from({ length: 6_000 }, (_, index) => String(8_000_000 + index))
+    const stored = ids.map((id, index) => ({
+      exchange_trader_id: id,
+      trader_kind: index === 5_500 ? 'bot' : 'human',
+      bot_strategy: index === 5_500 ? 'ai' : null,
+    }))
+    const { context, execution } = claimedHarness({ liveTraderRows: stored })
+
+    await expect(
+      publishClaimedTrustedLeaderboardSnapshot(
+        trustedInput({ rows: ids.map((id, index) => boardRow(id, { rank: index + 1 })) }),
+        context,
+        execution
+      )
+    ).rejects.toMatchObject({ code: 'trader_identity_mismatch' })
+    expect(mockPublicationWrite).not.toHaveBeenCalled()
   })
 
   it('refuses a defaulted marker on a non-default identity', async () => {

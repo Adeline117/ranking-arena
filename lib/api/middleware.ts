@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { User, type SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/supabase/database.types'
 import { getAuthUser, getSupabaseAdmin } from '@/lib/supabase/server'
 import {
   checkRateLimitFull,
@@ -34,7 +35,7 @@ interface ApiContext {
   /** 认证用户（如果需要认证） */
   user?: User | null
   /** Supabase 管理员客户端 */
-  supabase: SupabaseClient
+  supabase: SupabaseClient<Database>
   /** 请求对象 */
   request: NextRequest
   /** API 版本上下文 */
@@ -247,7 +248,7 @@ export function withApiMiddleware<T>(
         }
 
         // 4. 获取 Supabase 客户端
-        const supabase = getSupabaseAdmin() as SupabaseClient
+        const supabase = getSupabaseAdmin()
 
         // 5. 执行处理函数（传入版本上下文）
         const result = await handler({ user, supabase, request, version: versionContext })

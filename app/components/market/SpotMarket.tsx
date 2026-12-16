@@ -1,5 +1,6 @@
 'use client'
 
+import type { SpotCoin } from '@/lib/data/market-spot'
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import Image from 'next/image'
 import { tokens } from '@/lib/design-tokens'
@@ -13,20 +14,6 @@ import { useImageLoadState } from '@/lib/hooks/useImageLoadState'
 import { getSymbolLabel } from '@/lib/utils/crypto-icons'
 
 const COIN_LOGO_SIZE = 22
-
-interface SpotCoin {
-  id: string
-  symbol: string
-  name: string
-  image: string
-  price: number
-  change24h: number
-  high24h: number
-  low24h: number
-  volume24h: number
-  marketCap: number
-  rank: number
-}
 
 /**
  * 成交量/市值:上游对没有成交数据的币种返回 0,显示「—」而不是「$0.00」(#875)。
@@ -108,7 +95,7 @@ function PriceCell({
  * (本地 SVG → 首字母兜底)(#823)。图片尚未加载完(屏幕下方的懒加载行)时,
  * 底下先垫同一种首字母占位,不留空白(#875)。
  */
-function CoinLogo({ symbol, image }: { symbol: string; image?: string }) {
+function CoinLogo({ symbol, image }: { symbol: string; image?: string | null }) {
   const { state, imgProps } = useImageLoadState()
   if (!image || state === 'failed') return <CryptoIcon symbol={symbol} size={COIN_LOGO_SIZE} />
   return (

@@ -17,7 +17,6 @@ const membershipRoute = readFileSync(
   join(process.cwd(), 'app/api/groups/[id]/membership/route.ts'),
   'utf8'
 )
-const apiMiddleware = readFileSync(join(process.cwd(), 'lib/api/middleware.ts'), 'utf8')
 
 describe('group creation and membership server-write boundary', () => {
   it('fails closed before taking both bounded table locks in runtime order', () => {
@@ -97,7 +96,6 @@ describe('group creation and membership server-write boundary', () => {
     expect(membershipRoute).toContain("'mutate_group_membership_atomic'")
     expect(membershipRoute).toContain("'redeem_group_invite_atomic'")
     expect(membershipRoute).not.toMatch(/\.from\(['"]group_members['"]\)/)
-    expect(apiMiddleware).toContain('const supabase = getSupabaseAdmin() as SupabaseClient')
     expect(migration).toContain("NOTIFY pgrst, 'reload schema';")
   })
 })

@@ -20,6 +20,10 @@
 #                  register-mexc-profile-capture-contract-v3.pg17.sh)
 #   20261204200352 register_gate_futures_profile_capture_contract (its own proof
 #                  is register-gate-futures-profile-capture-contract.pg17.sh)
+#   20261216123944 register_bitget_futures_profile_capture_contract (its own
+#                  proof is register-bitget-futures-profile-capture-contract.pg17.sh)
+#   20261216131438 register_xt_futures_profile_capture_contract (its own proof
+#                  is register-xt-futures-profile-capture-contract.pg17.sh)
 #
 # Proves:
 #   order    - the registration refuses to run before the ledger;
@@ -184,7 +188,9 @@ INSERT INTO arena.sources (id, slug, adapter_slug, status) VALUES
   (13, 'gate_futures', 'gate', 'active'),
   (40, 'bitget_bots_futures', 'bitget_bots', 'active'),
   (41, 'bitget_bots_spot', 'bitget_bots', 'active'),
-  (42, 'gtrade', 'gtrade', 'active');
+  (42, 'gtrade', 'gtrade', 'active'),
+  (43, 'bitget_futures', 'bitget', 'active'),
+  (44, 'xt_futures', 'xt', 'active');
 INSERT INTO arena.sources (id, slug, adapter_slug, status, product_type) VALUES
   (11, 'okx_spot', 'okx', 'active', 'spot');
 INSERT INTO arena.traders (id, source_id, exchange_trader_id)
@@ -264,6 +270,15 @@ psql_in postgres -f "$MIGRATIONS/20261204201842_register_bitget_bots_profile_cap
 # register-gtrade-profile-capture-contract.pg17.sh): the code registry holds
 # it, so the database holds the whole code registry only after it.
 psql_in postgres -f "$MIGRATIONS/20261204215228_register_gtrade_profile_capture_contract.sql"
+# bitget_futures @1 by 20261216123944 (proved in
+# register-bitget-futures-profile-capture-contract.pg17.sh): the code
+# registry holds it, so the database holds the whole code registry only
+# after it.
+psql_in postgres -f "$MIGRATIONS/20261216123944_register_bitget_futures_profile_capture_contract.sql"
+# xt_futures @1 by 20261216131438 (proved in
+# register-xt-futures-profile-capture-contract.pg17.sh): the code registry
+# holds it, so the database holds the whole code registry only after it.
+psql_in postgres -f "$MIGRATIONS/20261216131438_register_xt_futures_profile_capture_contract.sql"
 REGISTRY_JSON="$(cd "$ROOT_DIR" && npx --no-install tsx -e '
 const {
   PROFILE_CAPTURE_CONTRACTS,

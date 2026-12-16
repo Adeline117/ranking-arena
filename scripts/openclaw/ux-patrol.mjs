@@ -144,7 +144,6 @@ async function checkAPIs() {
       check: (d) => Array.isArray(d.data?.traders) && d.data.traders.length > 0,
       cacheTraders: true,
     },
-    { path: '/api/market', check: (d) => Array.isArray(d.rows) && d.rows.length > 0 },
     { path: '/api/market/spot', check: (d) => Array.isArray(d) && d.length > 0 },
   ]
 

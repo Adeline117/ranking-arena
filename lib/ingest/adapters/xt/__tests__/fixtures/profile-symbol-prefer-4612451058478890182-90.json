@@ -1,0 +1,12 @@
+{
+  "returnCode": 0,
+  "msgInfo": "success",
+  "error": null,
+  "result": [
+    { "index": 1, "symbol": "btc_usdt", "count": 25, "percentage": "0.6756", "pnl": "254.27776" },
+    { "index": 2, "symbol": "eth_usdt", "count": 9, "percentage": "0.2432", "pnl": "-344.8186" },
+    { "index": 3, "symbol": "gram_usdt", "count": 1, "percentage": "0.027", "pnl": "378.406" },
+    { "index": 4, "symbol": "aave_usdt", "count": 1, "percentage": "0.027", "pnl": "478.643" },
+    { "index": 5, "symbol": "others", "count": 1, "percentage": "0.027", "pnl": "-118.66321" }
+  ]
+}

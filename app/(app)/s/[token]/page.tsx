@@ -8,7 +8,6 @@
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import SnapshotViewerClient from './SnapshotViewerClient'
 
@@ -31,12 +30,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: string | null
     time_range: string
     total_traders: number
-    top_trader_handle: string
-    top_trader_roi: number
+    top_trader_handle: string | null
+    top_trader_roi: number | null
     data_captured_at: string
   } | null = null
   try {
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
     const { data } = await Promise.race([
       supabase
         .from('ranking_snapshots')
@@ -74,7 +73,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title =
     snapshot.title ||
     `${timeRangeLabels[snapshot.time_range] || snapshot.time_range} Leaderboard Snapshot`
-  const description = `Top ${snapshot.total_traders} traders. #1: ${snapshot.top_trader_handle} with ${snapshot.top_trader_roi >= 0 ? '+' : ''}${snapshot.top_trader_roi?.toFixed(1)}% ROI. Captured on ${new Date(snapshot.data_captured_at).toLocaleDateString()}.`
+  const { top_trader_handle: topHandle, top_trader_roi: topRoi } = snapshot
+  // A snapshot may have no top trader recorded; never print "null"/"undefined".
+  const topLine =
+    topHandle && topRoi !== null
+      ? ` #1: ${topHandle} with ${topRoi >= 0 ? '+' : ''}${topRoi.toFixed(1)}% ROI.`
+      : ''
+  const description = `Top ${snapshot.total_traders} traders.${topLine} Captured on ${new Date(snapshot.data_captured_at).toLocaleDateString()}.`
 
   return {
     title: `${title}`,
@@ -107,7 +112,7 @@ export default async function SnapshotViewerPage({ params }: PageProps) {
   let traders: Record<string, unknown>[] | null = null
 
   try {
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
 
     // Fetch snapshot metadata with timeout
     const { data: snapshotData, error: snapshotError } = await Promise.race([
@@ -121,8 +126,6 @@ export default async function SnapshotViewerPage({ params }: PageProps) {
           exchange,
           category,
           total_traders,
-          top_trader_handle,
-          top_trader_roi,
           data_captured_at,
           data_delay_minutes,
           is_public,
@@ -208,10 +211,6 @@ export default async function SnapshotViewerPage({ params }: PageProps) {
     exchange: snap.exchange as string,
     category: snap.category as string,
     totalTraders: snap.total_traders as number,
-    topTrader: {
-      handle: snap.top_trader_handle as string,
-      roi: snap.top_trader_roi as number,
-    },
     dataCapturedAt: snap.data_captured_at as string,
     dataDelayMinutes: snap.data_delay_minutes as number,
     viewCount: snap.view_count as number,

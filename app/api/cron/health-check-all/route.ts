@@ -13,7 +13,6 @@
 import { NextRequest } from 'next/server'
 import { runFullHealthCheck } from '@/lib/harness/health-checks'
 import { sendRateLimitedAlert } from '@/lib/alerts/send-alert'
-import { PipelineState } from '@/lib/services/pipeline-state'
 import { logger } from '@/lib/logger'
 import { withCron } from '@/lib/api/with-cron'
 
@@ -41,16 +40,6 @@ export const GET = withCron(
         )
       ),
     ])
-
-    // Store result for dashboard
-    await PipelineState.set('health:latest', {
-      score: report.score,
-      overall: report.overall,
-      checked_at: report.checked_at,
-      pass: report.checks.filter((c) => c.status === 'pass').length,
-      warn: report.checks.filter((c) => c.status === 'warn').length,
-      fail: report.checks.filter((c) => c.status === 'fail').length,
-    })
 
     // Alert on degraded/critical
     if (report.overall !== 'healthy') {

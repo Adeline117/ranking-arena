@@ -7,7 +7,7 @@ import CryptoIcon from '@/app/components/common/CryptoIcon'
 import ErrorState from '@/app/components/ui/ErrorState'
 import Link from 'next/link'
 import { formatTokenPrice } from '@/lib/utils/format'
-import { selectTopMovers } from '@/lib/utils/market-movers'
+import { selectTopMovers, type MoverRow } from '@/lib/utils/market-movers'
 import type { SpotCoin } from '@/lib/hooks/useMarketSpot'
 
 interface CoinRow {
@@ -297,7 +297,7 @@ const UpdatedAgoLabel = memo(function UpdatedAgoLabel({
   )
 })
 
-function toCoinRow(s: SpotCoin): CoinRow {
+function toCoinRow(s: MoverRow<SpotCoin>): CoinRow {
   return {
     symbol: s.symbol.toUpperCase(),
     // Keep full precision; CoinItem formats via formatTokenPrice exactly like the table.

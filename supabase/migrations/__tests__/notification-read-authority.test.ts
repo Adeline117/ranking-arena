@@ -7,7 +7,6 @@ function read(relativePath: string): string {
 
 const migration = read('supabase/migrations/20260717220000_notification_read_authority.sql')
 const notificationsRoute = read('app/api/notifications/route.ts')
-const apiMiddleware = read('lib/api/middleware.ts')
 const notificationData = read('lib/data/notifications.ts')
 
 describe('notification read authority migration', () => {
@@ -73,7 +72,6 @@ describe('notification read authority migration', () => {
 
   it('preserves the authenticated service-client HTTP path', () => {
     expect(notificationsRoute).toContain('export const GET = withAuth(')
-    expect(apiMiddleware).toContain('const supabase = getSupabaseAdmin() as SupabaseClient')
     expect(notificationData).toContain("supabase.rpc('get_user_notifications'")
   })
 })

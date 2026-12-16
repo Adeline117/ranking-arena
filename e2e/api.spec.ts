@@ -39,16 +39,6 @@ test.describe('API 端点测试', () => {
     }
   })
 
-  test('GET /api/market 返回市场数据', async ({ request }) => {
-    const response = await request.get('/api/market')
-
-    // 市场 API 可能不存在或返回错误
-    if (response.ok()) {
-      const data = await response.json()
-      expect(data).toBeDefined()
-    }
-  })
-
   test('GET /api/traders/[handle] 返回交易员详情', async ({ request }) => {
     // 首先获取一个真实的交易员 handle
     const tradersResponse = await request.get('/api/traders')

@@ -14,21 +14,8 @@ import { useQuery } from '@tanstack/react-query'
 import { fetcher } from './fetchers'
 import { STALE_REALTIME, REFETCH_REALTIME } from './cache-presets'
 
-export interface SpotCoin {
-  id: string
-  symbol: string
-  name: string
-  image: string
-  price: number
-  change1h?: number
-  change24h: number
-  change7d?: number
-  high24h: number
-  low24h: number
-  volume24h: number
-  marketCap: number
-  rank: number
-}
+export type { SpotCoin } from '@/lib/data/market-spot'
+import type { SpotCoin } from '@/lib/data/market-spot'
 
 /**
  * @param initialData SSR-fetched spot coins (from page.tsx getSpotMarketData).
