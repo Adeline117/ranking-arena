@@ -10,6 +10,7 @@
 import type { CSSProperties } from 'react'
 import type { InitialTrader } from '@/lib/getInitialTraders'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
+import { formatDisplayName } from '@/app/components/ranking/utils'
 import { getScoreColor } from '@/lib/utils/score-colors'
 import {
   formatDrawdown,
@@ -154,6 +155,9 @@ export default async function SSRRankingTable({ traders }: Props) {
             derivedLabel !== 'rowDerivedPeriod' &&
             derivedTip !== 'traderDataSourceDerivedTip'
           const href = `/trader/${encodeURIComponent(trader.id)}?platform=${encodeURIComponent(trader.source)}`
+          // Same name the hydrated rows show, so a masked handle does not flash
+          // "******930" before hydration (#1430).
+          const name = formatDisplayName(trader.handle, trader.source, trader.id)
 
           return (
             <a
@@ -162,7 +166,7 @@ export default async function SSRRankingTable({ traders }: Props) {
               className={`ssr-ranking-entry ssr-ranking-grid mrow${rank <= 3 ? ` ssr-ranking-entry-rank-${rank} mrow-top mrow-top-${rank}` : ''}`}
               aria-label={t('rankingEntryAria')
                 .replace('{rank}', String(rank))
-                .replace('{name}', trader.handle)
+                .replace('{name}', name)
                 .replace(
                   '{score}',
                   score != null
@@ -192,11 +196,11 @@ export default async function SSRRankingTable({ traders }: Props) {
                       {...(rank === 1 ? { fetchPriority: 'high' as const } : {})}
                     />
                   ) : (
-                    getInitial(trader.handle)
+                    getInitial(name)
                   )}
                 </span>
                 <span className="ssr-trader-copy mrow-copy">
-                  <span className="ssr-trader-name mrow-name">{trader.handle}</span>
+                  <span className="ssr-trader-name mrow-name">{name}</span>
                   <span className="ssr-source-tag mrow-tag">
                     {exchangeLabel ? `${exchangeLabel} · ` : ''}
                     {getSourceTypeLabel(trader.source_type)}
