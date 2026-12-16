@@ -797,11 +797,13 @@ export async function processTierB(
       // Every operational error of this trader was a 404/410 "gone" response.
       let traderOnlyGoneErrors = true
       for (const timeframe of timeframes) {
+        const boardRow = trader.board_rows?.[String(timeframe)] ?? null
+        const contractApplies = adapter.profileCaptureApplies?.(src, trader.meta, boardRow) ?? true
         const evidenceAttempt = await beginProfileEvidence(
           src,
           trader.id,
           timeframe,
-          profileContract
+          contractApplies ? profileContract : null
         )
         let stage: 'fetch' | 'raw' | 'parse' | 'publish' = 'fetch'
         let rawObjectId: number | null = null
@@ -815,7 +817,7 @@ export async function processTierB(
             trader.meta,
             {
               intent: 'scheduled_full',
-              boardRow: trader.board_rows?.[String(timeframe)] ?? null,
+              boardRow,
             }
           )
 
