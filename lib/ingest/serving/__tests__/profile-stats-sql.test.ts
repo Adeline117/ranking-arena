@@ -1,4 +1,8 @@
-import { BOARD_COPIER_COUNT_KEEP_HOURS, PROFILE_STATS_UPSERT_SQL } from '../profile-stats-sql'
+import {
+  BOARD_COPIER_COUNT_KEEP_HOURS,
+  BOARD_EVIDENCED_KEEP_HOURS,
+  PROFILE_STATS_UPSERT_SQL,
+} from '../profile-stats-sql'
 
 /**
  * Static guard for the profile stats upsert. The executable proof against a
@@ -37,8 +41,47 @@ describe('PROFILE_STATS_UPSERT_SQL board-attested copier count (#1057)', () => {
   })
 
   it('changes no other column to a retained value', () => {
-    for (const column of ['roi', 'pnl', 'sharpe', 'mdd', 'copier_pnl', 'aum', 'volume']) {
+    for (const column of ['roi', 'pnl', 'copier_pnl', 'aum', 'volume']) {
       expect(PROFILE_STATS_UPSERT_SQL).toMatch(new RegExp(`${column} = EXCLUDED\\.${column}\\b`))
     }
+  })
+})
+
+describe('PROFILE_STATS_UPSERT_SQL board-attested window metrics (#1399)', () => {
+  const clauseOf = (column: string) => {
+    const start = PROFILE_STATS_UPSERT_SQL.indexOf(`${column} = CASE`)
+    expect(start).toBeGreaterThan(-1)
+    const next = PROFILE_STATS_UPSERT_SQL.indexOf(
+      ',\n           ',
+      PROFILE_STATS_UPSERT_SQL.indexOf(`ELSE EXCLUDED.${column}`, start)
+    )
+    return PROFILE_STATS_UPSERT_SQL.slice(start, next)
+  }
+
+  it.each(['sharpe', 'mdd', 'win_rate', 'total_positions'])(
+    '%s keeps a recent board-attested value the profile does not attest',
+    (column) => {
+      const clause = clauseOf(column)
+      expect(clause).toContain(
+        `'${column}' = ANY (COALESCE(arena.trader_stats.evidence_metrics, ARRAY[]::text[]))`
+      )
+      expect(clause).toContain(`'${column}' = ANY (COALESCE($22::text[], ARRAY[]::text[]))`)
+      expect(clause).toContain(`> EXCLUDED.as_of - interval '${BOARD_EVIDENCED_KEEP_HOURS} hours'`)
+      expect(clause).toContain(`THEN arena.trader_stats.${column}`)
+      expect(clause).toContain(`ELSE EXCLUDED.${column}`)
+    }
+  )
+
+  it('keeps the partial-fill retention of win_rate and total_positions first', () => {
+    expect(
+      clauseOf('win_rate').startsWith(
+        'win_rate = CASE WHEN $20 THEN arena.trader_stats.win_rate ELSE CASE'
+      )
+    ).toBe(true)
+    expect(
+      clauseOf('total_positions').startsWith(
+        'total_positions = CASE WHEN $20 THEN arena.trader_stats.total_positions ELSE CASE'
+      )
+    ).toBe(true)
   })
 })

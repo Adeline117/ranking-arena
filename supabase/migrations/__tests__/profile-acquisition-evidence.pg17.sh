@@ -905,10 +905,9 @@ BEGIN
   END IF;
 END \$\$;
 
--- 7. #1057: a board attested the copier count (and the Sharpe) an hour ago.
---    A profile publish that does not attest the copier count keeps the board
---    value, so the board trigger keeps its evidence; the Sharpe it changes is
---    still stripped, as before.
+-- 7. #1057 / #1399: a board attested the copier count and the Sharpe an hour
+--    ago. A profile publish that attests neither keeps both board values, so
+--    the board trigger keeps the evidence of both.
 INSERT INTO arena.raw_objects VALUES
   (7120, 1, 'tier_a', NULL, 90, clock_timestamp() - interval '1 hour', 'raw/7120', 1,
    repeat('c', 64), false, '{}'),
@@ -926,8 +925,8 @@ UPDATE arena.trader_stats
 EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
   NULL, 31, NULL, 117, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
 DO \$\$ BEGIN
-  IF public.board_state() IS DISTINCT FROM '120|1.7|7120|{copier_count}' THEN
-    RAISE EXCEPTION 'a profile publish replaced a board-attested copier count: %', public.board_state();
+  IF public.board_state() IS DISTINCT FROM '120|1.5|7120|{copier_count,sharpe}' THEN
+    RAISE EXCEPTION 'a profile publish replaced a board-attested value: %', public.board_state();
   END IF;
 END \$\$;
 
@@ -935,7 +934,7 @@ END \$\$;
 EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
   NULL, 31, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
 DO \$\$ BEGIN
-  IF public.board_state() IS DISTINCT FROM '120|1.7|7120|{copier_count}' THEN
+  IF public.board_state() IS DISTINCT FROM '120|1.5|7120|{copier_count,sharpe}' THEN
     RAISE EXCEPTION 'a profile without a copier count erased the board value: %', public.board_state();
   END IF;
 END \$\$;
@@ -945,10 +944,47 @@ SELECT public.capture(108, 90, '{"pnl":{"value":900},"mdd":{"value":20}}', 7122)
 EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
   NULL, 31, NULL, 116, NULL, NULL, NULL, NULL, NULL, '{}', false, :writer3_seq, '{mdd,pnl}');
 DO \$\$ BEGIN
-  IF public.board_state() IS DISTINCT FROM '120|1.7|7120|{copier_count}'
+  IF public.board_state() IS DISTINCT FROM '120|1.5|7120|{copier_count,sharpe}'
      OR public.writer_state() IS DISTINCT FROM '{mdd,pnl}' THEN
     RAISE EXCEPTION 'an attested publish replaced the board copier count: % %',
       public.board_state(), public.writer_state();
+  END IF;
+END \$\$;
+
+-- 9b. #1399: a publish whose capture attests the drawdown writes its own
+--     value, and the trigger strips the board evidence of the changed
+--     drawdown; an unattested board metric (the Sharpe) is kept, and so is
+--     the copier count.
+UPDATE arena.trader_stats
+   SET mdd = 25, evidence_metrics = '{copier_count,sharpe,mdd}'
+ WHERE trader_id = 108 AND timeframe = 90;
+SELECT public.capture(108, 90, '{"mdd":{"value":20}}', 7123) AS writer4_seq \gset
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
+  NULL, 31, NULL, 116, NULL, NULL, NULL, NULL, NULL, '{}', false, :writer4_seq, '{mdd}');
+DO \$\$ BEGIN
+  IF public.board_state() IS DISTINCT FROM '120|1.5|7120|{copier_count,sharpe}'
+     OR (SELECT mdd FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90) <> 20 THEN
+    RAISE EXCEPTION 'a capture attesting the drawdown did not write it: % mdd=%', public.board_state(),
+      (SELECT mdd FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90);
+  END IF;
+END \$\$;
+
+-- 9c. #1399: a board-attested drawdown the profile does not attest is kept.
+--     A new board write (a fresh RAW) attests it, as step 7 does.
+INSERT INTO arena.raw_objects VALUES
+  (7124, 1, 'tier_a', NULL, 90, clock_timestamp() - interval '30 minutes', 'raw/7124', 1,
+   repeat('9', 64), false, '{}');
+UPDATE arena.trader_stats
+   SET mdd = 25, evidence_raw_object_id = 7124, evidence_source_run_id = repeat('9', 64),
+       evidence_metrics = '{copier_count,sharpe,mdd}'
+ WHERE trader_id = 108 AND timeframe = 90;
+EXECUTE profile_upsert(108, 90, now(), 'USDT', 10, 900, 1.7, 20, 55,
+  NULL, 31, NULL, 116, NULL, NULL, NULL, NULL, NULL, '{}', false, NULL, NULL);
+DO \$\$ BEGIN
+  IF public.board_state() IS DISTINCT FROM '120|1.5|7124|{copier_count,mdd,sharpe}'
+     OR (SELECT mdd FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90) <> 25 THEN
+    RAISE EXCEPTION 'a profile publish replaced a board-attested drawdown: % mdd=%', public.board_state(),
+      (SELECT mdd FROM arena.trader_stats WHERE trader_id = 108 AND timeframe = 90);
   END IF;
 END \$\$;
 
