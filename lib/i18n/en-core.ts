@@ -410,6 +410,10 @@ const enCore = {
   publicLeaderboardData: 'Public leaderboard data',
   verifiedCaptureData: 'Verified capture',
   rowDataAsOf: 'as of {time}',
+  // #1344: row marker + its explanation (same text as the trader page).
+  rowDerivedPeriod: 'From detail pages',
+  traderDataSourceDerivedTip:
+    'The exchange has no leaderboard for this period. These figures are assembled from each account’s own detail page on the exchange, so they can be older than the time shown.',
   scoreConfidenceUnknown: 'Score data completeness unknown',
   scoreRingColorHint:
     'Ring color shows the score band: 90+ purple, 70–89 green, 50–69 amber, 30–49 orange, under 30 grey',

@@ -81,6 +81,14 @@ export const TraderInfoCell = memo(function TraderInfoCell({
     i18nT as (key: string) => string,
     language
   )
+  // #1344: this period's figures come from account detail pages. The server
+  // decides (capability matrix); a missing translation shows nothing.
+  const derivedLabel = trader.period_derived === true ? i18nT('rowDerivedPeriod') : null
+  const derivedTip = i18nT('traderDataSourceDerivedTip')
+  const showDerived =
+    derivedLabel !== null &&
+    derivedLabel !== 'rowDerivedPeriod' &&
+    derivedTip !== 'traderDataSourceDerivedTip'
   return (
     <Box style={TRADER_INFO_STYLE}>
       {/* Fixed size for ALL ranks: realtime reorders across the rank-3 boundary must
@@ -177,6 +185,17 @@ export const TraderInfoCell = memo(function TraderInfoCell({
             >
               {provenance.short}
             </time>
+          )}
+          {showDerived && (
+            <span
+              className="row-derived-period"
+              data-derived-period
+              title={derivedTip}
+              aria-label={`${derivedLabel}: ${derivedTip}`}
+              style={ROW_DATA_NOTE_STYLE}
+            >
+              · {derivedLabel}
+            </span>
           )}
           {/* Verified Badge */}
           {trader.is_verified && (

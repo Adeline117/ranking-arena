@@ -352,6 +352,10 @@ const zhCore = {
   publicLeaderboardData: '公开榜单数据',
   verifiedCaptureData: '已核验采集',
   rowDataAsOf: '截至 {time}',
+  // #1344: row marker + its explanation (same text as the trader page).
+  rowDerivedPeriod: '详情页汇总',
+  traderDataSourceDerivedTip:
+    '交易所没有这个周期的榜单。这些数值由各账户在交易所的详情页数据汇总而来，可能比这里显示的时间更早。',
   scoreConfidenceUnknown: '评分数据完整度未知',
   scoreRingColorHint:
     '圆圈颜色表示评分档位：90 以上紫色，70–89 绿色，50–69 棕黄色，30–49 橙色，30 以下灰色',

@@ -1622,6 +1622,8 @@ const zh = {
   publicLeaderboardData: '公开榜单数据',
   verifiedCaptureData: '已核验采集',
   rowDataAsOf: '截至 {time}',
+  // #1344: row marker — this period's figures come from account detail pages.
+  rowDerivedPeriod: '详情页汇总',
   noTradingThisPeriod: '本周期无交易',
   winRateContradictionRejected: '交易所报告的胜率为 0，但本周期盈利，数值自相矛盾，暂不显示',
   pnlCurrencyUnverified: '盈亏的结算币种尚未通过来源核验，暂不展示',
