@@ -258,7 +258,11 @@ export function applyCountGateHold(
  * Isolated sources leave the season's expected set, so without this they
  * would silently vanish from the report. List every isolated source with its
  * seasons, reasons and isolation start. A source that is otherwise fresh
- * becomes `quarantined`; stale/critical/unknown stays the worse status.
+ * becomes `quarantined`; stale/critical/unknown stays the worse status while
+ * the source still has public rows, since those rows are what is stale.
+ * An isolated source with no public row serves nothing that can be stale, so
+ * it is `quarantined` too (#1398: btcc's native 30D was isolated, its derived
+ * 7D/90D windows kept a frozen watermark and held the health check at 503).
  */
 export function applySourceQuarantine(
   platforms: readonly PlatformFreshnessStatus[],
@@ -283,7 +287,10 @@ export function applySourceQuarantine(
     bySource.delete(platform.platform)
     return {
       ...platform,
-      status: platform.status === 'fresh' ? ('quarantined' as const) : platform.status,
+      status:
+        platform.status === 'fresh' || platform.recordCount === 0
+          ? ('quarantined' as const)
+          : platform.status,
       quarantine: quarantine.sort((a, b) => a.season.localeCompare(b.season)),
     }
   })

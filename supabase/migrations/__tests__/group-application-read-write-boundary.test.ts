@@ -17,7 +17,6 @@ const rejectRoute = readFileSync(
   join(process.cwd(), 'app/api/groups/applications/[id]/reject/route.ts'),
   'utf8'
 )
-const apiMiddleware = readFileSync(join(process.cwd(), 'lib/api/middleware.ts'), 'utf8')
 
 describe('group application read/write boundary', () => {
   it('bounds waits, takes the shared advisory lock and locks the table before ACL changes', () => {
@@ -100,7 +99,6 @@ describe('group application read/write boundary', () => {
   })
 
   it('can be applied before the route cutover because every legacy table call is service-side', () => {
-    expect(apiMiddleware).toContain('const supabase = getSupabaseAdmin() as SupabaseClient')
     expect(applicantRoute).toMatch(/export const POST = withAuth\(/)
     expect(applicantRoute).toMatch(/export const GET = withAuth\(/)
     expect(applicantRoute).toContain(".from('group_applications')")

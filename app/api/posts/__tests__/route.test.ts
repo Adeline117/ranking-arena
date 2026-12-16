@@ -409,7 +409,8 @@ describe('/api/posts', () => {
         p_before_created_at: cursorCreatedAt,
         p_before_id: cursorId,
         p_group_id: groupId,
-        p_group_ids: null,
+        // Omitted (SQL default NULL) rather than sent as null.
+        p_group_ids: undefined,
         p_author_handle: 'alice',
         p_language: 'en',
       })

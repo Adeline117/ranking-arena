@@ -76,7 +76,7 @@ export async function POST(
       const { role } = body
 
       // 验证角色值
-      if (!role || !['admin', 'member'].includes(role)) {
+      if (role !== 'admin' && role !== 'member') {
         return NextResponse.json({ error: 'Invalid role' }, { status: 400 })
       }
 

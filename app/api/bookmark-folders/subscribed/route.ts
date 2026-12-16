@@ -18,7 +18,8 @@ export const GET = withAuth(
       // 获取用户订阅的收藏夹
       const { data: subscriptions, error } = await supabase
         .from('folder_subscriptions')
-        .select(`
+        .select(
+          `
           id,
           created_at,
           bookmark_folders (
@@ -31,7 +32,8 @@ export const GET = withAuth(
             created_at,
             user_id
           )
-        `)
+        `
+        )
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1)
@@ -46,9 +48,15 @@ export const GET = withAuth(
       }
 
       // 收集所有收藏夹所有者的 ID
-      const ownerIds = subscriptions
-        ?.map(s => ((s.bookmark_folders as unknown as Record<string, unknown> | null)?.user_id) as string | undefined)
-        .filter(Boolean) || []
+      const ownerIds =
+        subscriptions
+          ?.map(
+            (s) =>
+              (s.bookmark_folders as unknown as Record<string, unknown> | null)?.user_id as
+                | string
+                | undefined
+          )
+          .filter((id): id is string => typeof id === 'string' && id.length > 0) || []
 
       // 获取所有者信息
       let ownerMap: Record<string, { handle: string; avatar_url: string | null }> = {}
@@ -59,16 +67,19 @@ export const GET = withAuth(
           .in('id', ownerIds)
 
         if (owners) {
-          ownerMap = owners.reduce((acc, owner) => {
-            acc[owner.id] = { handle: owner.handle, avatar_url: owner.avatar_url }
-            return acc
-          }, {} as Record<string, { handle: string; avatar_url: string | null }>)
+          ownerMap = owners.reduce(
+            (acc, owner) => {
+              acc[owner.id] = { handle: owner.handle, avatar_url: owner.avatar_url }
+              return acc
+            },
+            {} as Record<string, { handle: string; avatar_url: string | null }>
+          )
         }
       }
 
       // 格式化返回数据
       const folders = (subscriptions || [])
-        .map(s => {
+        .map((s) => {
           const folder = s.bookmark_folders as unknown as Record<string, unknown> | null
           if (!folder || !folder.is_public) return null
 

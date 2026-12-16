@@ -2676,7 +2676,7 @@ const zh = {
   // Trader rank context
   traderRankOf: '在 {platform} 排名第 {rank} / 共 {total} 人',
   traderRankTop: '前 {pct}%',
-  rankedOnExchange: '在 {exchange} 排名第 {rank}',
+  rankedOnArena: 'Arena {period}榜第 {rank} 名',
 
   // Footer links
   footerMethodology: '评分方法',
