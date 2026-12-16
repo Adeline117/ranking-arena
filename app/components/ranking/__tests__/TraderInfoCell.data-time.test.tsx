@@ -43,8 +43,19 @@ function rowTime(overrides: Partial<Trader>) {
 }
 
 describe('desktop ranking row data time (#1199)', () => {
-  it("shows the row's own data time when it has one", () => {
-    expect(rowTime({ data_as_of: ROW_DATA_TIME })).toHaveAttribute('datetime', ROW_DATA_TIME)
+  it("shows a derived period's own data time (#1373)", () => {
+    expect(rowTime({ data_as_of: ROW_DATA_TIME, period_derived: true })).toHaveAttribute(
+      'datetime',
+      ROW_DATA_TIME
+    )
+  })
+
+  it('shows the source watermark on a native period even with an older data time (#1373)', () => {
+    expect(rowTime({ data_as_of: ROW_DATA_TIME })).toHaveAttribute('datetime', SOURCE_WATERMARK)
+    expect(rowTime({ data_as_of: ROW_DATA_TIME, period_derived: false })).toHaveAttribute(
+      'datetime',
+      SOURCE_WATERMARK
+    )
   })
 
   it('falls back to the source watermark when the row has no data time', () => {
