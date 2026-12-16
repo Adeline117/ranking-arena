@@ -29,6 +29,7 @@ import type { Database } from '@/lib/supabase/database.types'
 import { filterByTraderLifecycle } from '@/lib/data/trader-lifecycle'
 import { parseWatermarkRows, watermarkBySource } from '@/lib/rankings/source-watermark'
 import { TOP_EXCHANGE_SLUGS } from '@/lib/constants/exchange-slugs'
+import { resolveExchangeSlug } from '@/lib/constants/exchanges'
 import { traderCanonicalPath } from '@/lib/seo/trader-url'
 import { ARTICLES } from '@/app/(app)/learn/articles'
 import { ARENA_BOT_AUTHOR_ID } from '@/lib/data/arena-bot-publication-policy'
@@ -158,8 +159,9 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
 
   const shardId = Number(shard)
 
-  // Shard 0: static pages (no DB)
+  // Shard 0: static pages (one count read, for the exchange landing pages)
   if (shardId === 0) {
+    const exchangeSlugs = await listedExchangeSlugs()
     const urls = [
       { url: '/', priority: 1, freq: 'hourly' },
       { url: '/hot', priority: 0.9, freq: 'hourly' },
@@ -180,7 +182,7 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
       { url: '/rankings/weekly', priority: 0.7, freq: 'daily' },
       // High-SEO exchange landing pages ("binance leaderboard" etc.) — one per
       // prerendered slug, previously absent from the sitemap entirely.
-      ...TOP_EXCHANGE_SLUGS.map((slug) => ({
+      ...exchangeSlugs.map((slug) => ({
         url: `/exchange/${slug}`,
         priority: 0.75,
         freq: 'daily' as const,
@@ -428,6 +430,25 @@ const USER_PROFILE_CANDIDATE_LIMIT = 6000
  * actually returned. Any page error is returned as the result's error so the
  * caller logs it and lists no profile from a partial read.
  */
+/**
+ * Exchange landing pages to list (#1388). A page whose board is confirmed empty
+ * is noindex, so listing it would contradict the page; when the published
+ * counts read succeeds, only exchanges with active ranked traders are listed.
+ * A failed or unavailable read lists them all, as before: one transient error
+ * must not drop pages from the sitemap.
+ */
+async function listedExchangeSlugs(): Promise<readonly string[]> {
+  let counts: Map<string, number> | null = null
+  try {
+    counts = await readPublishedActiveRankCounts(getSupabase(), '90D')
+  } catch (err) {
+    console.error('[sitemap] published source counts read threw:', err)
+  }
+  if (!counts) return TOP_EXCHANGE_SLUGS
+  const published = counts
+  return TOP_EXCHANGE_SLUGS.filter((slug) => (published.get(resolveExchangeSlug(slug)) ?? 0) > 0)
+}
+
 async function fetchUserProfileCandidates(supabase: ReturnType<typeof getSupabase>) {
   const data: Array<{
     id: string
