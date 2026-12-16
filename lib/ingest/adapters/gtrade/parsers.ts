@@ -64,6 +64,12 @@ function winRatePct(row: Dict): number | null {
   return Math.min((wins / total) * 100, 100)
 }
 
+/** A non-negative integer count, else null. */
+function positionCount(value: unknown): number | null {
+  const n = num(value)
+  return n !== null && Number.isSafeInteger(n) && n >= 0 ? n : null
+}
+
 // ── Leaderboard ──
 
 /** Lineage of the board PnL in a verbatim /api/leaderboard/{window} response. */
@@ -110,6 +116,11 @@ export function parseGtradeLeaderboardPage(raw: unknown, _ctx: ParseCtx): Parsed
       headlineRoi: null, // no capital basis exposed → NULL collapses in UI
       headlinePnl,
       headlineWinRate: winRatePct(item),
+      // The window's closed trades and winners, the indexer's own fields
+      // (count = count_win + count_loss on every row); winRatePct reads the same
+      // pair, so a published win rate always has its trade count beside it.
+      headlineTotalPositions: positionCount(item.count),
+      headlineWinPositions: positionCount(item.count_win),
       ...(verbatim && headlinePnl !== null
         ? { headlineMetricSources: { pnl: { fieldPath: GTRADE_BOARD_PNL_FIELD_PATH } } }
         : {}),

@@ -100,6 +100,31 @@ describe('parseGtradeLeaderboardPage', () => {
     expect((page.rows[0].raw as Record<string, unknown>).count).toBe(42)
   })
 
+  it('carries the board trade count and winners beside every win rate', () => {
+    for (const tf of ['7', '30', '90']) {
+      const page = parseGtradeLeaderboardPage(
+        { timeframe: Number(tf), rows: byTf[tf], reportedTotal: 25 },
+        ctx
+      )
+      for (const row of page.rows) {
+        const raw = row.raw as Record<string, unknown>
+        const [count, wins, losses] = [raw.count, raw.count_win, raw.count_loss].map(Number)
+        expect(count).toBe(wins + losses)
+        expect(row.headlineTotalPositions).toBe(count)
+        expect(row.headlineWinPositions).toBe(wins)
+        expect(row.headlineWinRate).toBeCloseTo((wins / count) * 100, 6)
+      }
+    }
+    const malformed = parseGtradeLeaderboardPage(
+      [{ address: '0xabc', count: -1, count_win: 1.5, total_pnl_usd: 1 }],
+      ctx
+    )
+    expect(malformed.rows[0]).toMatchObject({
+      headlineTotalPositions: null,
+      headlineWinPositions: null,
+    })
+  })
+
   it('skips rows without a 0x identity', () => {
     const page = parseGtradeLeaderboardPage(
       { timeframe: 7, rows: [{ address: 'bogus' }, ...byTf['7']], reportedTotal: 5 },
