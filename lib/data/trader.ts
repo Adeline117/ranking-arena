@@ -2,7 +2,6 @@
  * Trader Data — public API for trader detail pages.
  * Re-exports from focused modules:
  * - trader-types.ts: Type definitions
- * - trader-utils.ts: Source lookup utilities (findTraderAcrossSources)
  *
  * The browser-client query functions (trader-queries.ts) had no runtime caller
  * and read public.leaderboard_ranks with the anon key; they were removed with
@@ -27,11 +26,3 @@ export type {
 export type { DataResult } from '@/lib/types/result'
 
 export { TRADER_SOURCES, TRADER_SOURCES_WITH_WEB3 } from './trader-types'
-
-// Re-export utility functions
-export {
-  findTraderAcrossSources,
-  findTradersAcrossSources,
-  getTraderArenaFollowersCountBatch,
-  clearSourceCache,
-} from './trader-utils'
