@@ -29,10 +29,6 @@ jest.mock('@tanstack/react-query', () => ({
   useQuery: () => ({ data: undefined, error: null, isLoading: false }),
 }))
 
-jest.mock('@/app/components/home/hooks/useSubscription', () => ({
-  useSubscription: () => ({ isPro: false }),
-}))
-
 jest.mock('@/app/components/ui/Toast', () => ({
   useToast: () => ({ showToast: mockShowToast }),
 }))
@@ -41,7 +37,6 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   useLanguage: () => ({ t: mockTranslate }),
 }))
 
-jest.mock('@/lib/hooks/traderFetcher', () => ({ traderFetcher: jest.fn() }))
 jest.mock('@/lib/logger', () => ({
   logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }))
@@ -190,9 +185,7 @@ describe('useUserProfile viewer and provisioning ownership', () => {
 
   it('fails closed when the trigger-provisioned own profile is missing', async () => {
     mockProfileMaybeSingle.mockResolvedValue({ data: null, error: null })
-    const hook = renderHook(() =>
-      useUserProfile({ handle: 'user-a', serverProfile: null, serverTraderData: null })
-    )
+    const hook = renderHook(() => useUserProfile({ handle: 'user-a', serverProfile: null }))
 
     await waitFor(() => expect(mockProfileMaybeSingle).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('loadUserDataFailed', 'error'))
@@ -205,9 +198,7 @@ describe('useUserProfile viewer and provisioning ownership', () => {
 
   it('recovers a canonical custom handle after the server profile read times out', async () => {
     mockProfileMaybeSingle.mockResolvedValue(profileRow('user-a', 'chosen-handle'))
-    const hook = renderHook(() =>
-      useUserProfile({ handle: 'chosen-handle', serverProfile: null, serverTraderData: null })
-    )
+    const hook = renderHook(() => useUserProfile({ handle: 'chosen-handle', serverProfile: null }))
 
     await waitFor(() => expect(hook.result.current.profile?.handle).toBe('chosen-handle'))
     expect(hook.result.current.profile?.id).toBe('user-a')
@@ -216,9 +207,7 @@ describe('useUserProfile viewer and provisioning ownership', () => {
 
   it('does not turn an arbitrary missing public route into the viewer own profile', async () => {
     mockProfileMaybeSingle.mockResolvedValue(profileRow('user-a', 'chosen-handle'))
-    const hook = renderHook(() =>
-      useUserProfile({ handle: 'missing-user', serverProfile: null, serverTraderData: null })
-    )
+    const hook = renderHook(() => useUserProfile({ handle: 'missing-user', serverProfile: null }))
 
     await waitFor(() => expect(mockProfileMaybeSingle).toHaveBeenCalledTimes(1))
     expect(hook.result.current.profile).toBeNull()
@@ -231,10 +220,9 @@ describe('useUserProfile viewer and provisioning ownership', () => {
     mockProfileMaybeSingle
       .mockReturnValueOnce(profileA.promise)
       .mockResolvedValueOnce(profileRow('user-b'))
-    const hook = renderHook(
-      ({ handle }) => useUserProfile({ handle, serverProfile: null, serverTraderData: null }),
-      { initialProps: { handle: 'user-a' } }
-    )
+    const hook = renderHook(({ handle }) => useUserProfile({ handle, serverProfile: null }), {
+      initialProps: { handle: 'user-a' },
+    })
     await waitFor(() => expect(mockProfileMaybeSingle).toHaveBeenCalledTimes(1))
 
     const transition = beginViewerTransition('user-b')
@@ -258,9 +246,7 @@ describe('useUserProfile viewer and provisioning ownership', () => {
   it('invalidates A before React rerenders and exposes no A identity after logout', async () => {
     const profileA = deferred<ReturnType<typeof profileRow>>()
     mockProfileMaybeSingle.mockReturnValue(profileA.promise)
-    const hook = renderHook(() =>
-      useUserProfile({ handle: 'user-a', serverProfile: null, serverTraderData: null })
-    )
+    const hook = renderHook(() => useUserProfile({ handle: 'user-a', serverProfile: null }))
     await waitFor(() => expect(mockProfileMaybeSingle).toHaveBeenCalledTimes(1))
 
     beginViewerTransition(null)
@@ -280,9 +266,7 @@ describe('useUserProfile viewer and provisioning ownership', () => {
 
   it('hides an already recovered A profile synchronously on logout', async () => {
     mockProfileMaybeSingle.mockResolvedValue(profileRow('user-a'))
-    const hook = renderHook(() =>
-      useUserProfile({ handle: 'user-a', serverProfile: null, serverTraderData: null })
-    )
+    const hook = renderHook(() => useUserProfile({ handle: 'user-a', serverProfile: null }))
     await waitFor(() => expect(hook.result.current.profile?.id).toBe('user-a'))
 
     setAnonymousViewer()
@@ -298,9 +282,7 @@ describe('useUserProfile viewer and provisioning ownership', () => {
     const scope = synchronizeViewerScope(true, 'user-a')
     mockAuth = authFor('user-a', scope.sessionGeneration, jwt('user-b'))
 
-    const hook = renderHook(() =>
-      useUserProfile({ handle: 'user-a', serverProfile: null, serverTraderData: null })
-    )
+    const hook = renderHook(() => useUserProfile({ handle: 'user-a', serverProfile: null }))
 
     await act(async () => Promise.resolve())
     expect(mockProfileMaybeSingle).not.toHaveBeenCalled()
@@ -313,9 +295,7 @@ describe('useUserProfile viewer and provisioning ownership', () => {
     mockProfileMaybeSingle
       .mockReturnValueOnce(oldTokenProfile.promise)
       .mockResolvedValueOnce(profileRow('user-a'))
-    const hook = renderHook(() =>
-      useUserProfile({ handle: 'user-a', serverProfile: null, serverTraderData: null })
-    )
+    const hook = renderHook(() => useUserProfile({ handle: 'user-a', serverProfile: null }))
     await waitFor(() => expect(mockProfileMaybeSingle).toHaveBeenCalledTimes(1))
 
     const generation = mockAuth.sessionGeneration
@@ -334,9 +314,7 @@ describe('useUserProfile viewer and provisioning ownership', () => {
   it('aborts and ignores a slow own-profile response after unmount', async () => {
     const slowProfile = deferred<ReturnType<typeof profileRow>>()
     mockProfileMaybeSingle.mockReturnValue(slowProfile.promise)
-    const hook = renderHook(() =>
-      useUserProfile({ handle: 'user-a', serverProfile: null, serverTraderData: null })
-    )
+    const hook = renderHook(() => useUserProfile({ handle: 'user-a', serverProfile: null }))
     await waitFor(() => expect(mockProfileQuery.abortSignal).toHaveBeenCalledTimes(1))
     const signal = mockProfileQuery.abortSignal.mock.calls[0][0] as AbortSignal
 
@@ -356,9 +334,7 @@ describe('useUserProfile viewer and provisioning ownership', () => {
       .mockReturnValueOnce(blockA.promise)
       .mockResolvedValueOnce({ data: [], error: null })
     const target = serverProfile('target-user', 'target')
-    const hook = renderHook(() =>
-      useUserProfile({ handle: 'target', serverProfile: target, serverTraderData: null })
-    )
+    const hook = renderHook(() => useUserProfile({ handle: 'target', serverProfile: target }))
     await waitFor(() => expect(mockBlockExecute).toHaveBeenCalledTimes(1))
 
     const transition = beginViewerTransition('user-b')

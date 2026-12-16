@@ -27,7 +27,6 @@ describe('public trader-profile ranking authority', () => {
 
   it('does not use a cross-request ranked payload cache as a publication proof', () => {
     const traderPage = source('app/(app)/trader/[handle]/page.tsx')
-    const userPage = source('app/(app)/u/[handle]/page.tsx')
     const legacyRoute = source('app/api/trader/[platform]/[trader_key]/route.ts')
     const canonicalRoute = source('app/api/traders/[handle]/route.ts')
 
@@ -35,7 +34,6 @@ describe('public trader-profile ranking authority', () => {
     expect(traderPage).not.toContain('cachedGetTraderDetailISR')
     expect(traderPage).not.toContain('cachedServingScores')
     expect(traderPage).not.toContain('cachedLeaderboardMeta')
-    expect(userPage).toContain("cache: 'no-store'")
     expect(legacyRoute).not.toContain('tieredGet<PublicTraderDetailResponse>')
     expect(legacyRoute).not.toContain('tieredSet(cacheKey')
     expect(canonicalRoute).not.toContain('tieredGetOrSet(')

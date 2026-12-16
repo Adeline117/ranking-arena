@@ -6,36 +6,28 @@ import { tokens, alpha } from '@/lib/design-tokens'
 import { DynamicFollowListModal as FollowListModal } from '@/app/components/ui/Dynamic'
 
 import { features } from '@/lib/features'
-import type { ServerProfile, TraderPageData, ProfileTabKey } from './components/types'
+import type { ServerProfile, ProfileTabKey } from './components/types'
 import { userProfileStyles } from './components/profileStyles'
 import ProfileNotFound from './components/ProfileNotFound'
-import { TraderLoading, TraderError } from './components/TraderLoadingError'
-import TraderProfileView from './components/TraderProfileView'
 import UserProfileHeader from './components/UserProfileHeader'
 import UserProfileTabs from './components/UserProfileTabs'
 import UserProfileContent from './components/UserProfileContent'
 import { useUserProfile } from './hooks/useUserProfile'
 
 // Re-export types for backward compatibility
-export type { ServerProfile, TraderPageData, ProfileTabKey }
+export type { ServerProfile, ProfileTabKey }
 
 interface UserProfileClientProps {
   handle: string
   serverProfile: ServerProfile | null
-  serverTraderData?: TraderPageData | null
 }
 
-export default function UserProfileClient({
-  handle,
-  serverProfile,
-  serverTraderData,
-}: UserProfileClientProps) {
+export default function UserProfileClient({ handle, serverProfile }: UserProfileClientProps) {
   const {
     email,
     currentUserId,
     profile,
     mounted,
-    isPro,
     isOwnProfile,
     t,
 
@@ -48,12 +40,8 @@ export default function UserProfileClient({
     activeProfileTab,
     handleProfileTabChange,
 
-    isTrader,
-    traderData,
-    isTraderDataLoading,
-    isTraderDataError,
     isBlocked,
-  } = useUserProfile({ handle, serverProfile, serverTraderData })
+  } = useUserProfile({ handle, serverProfile })
 
   // Not found state
   if (!profile) {
@@ -74,34 +62,7 @@ export default function UserProfileClient({
     )
   }
 
-  // Trader loading state
-  if (isTraderDataLoading) {
-    return <TraderLoading email={email} />
-  }
-
-  // Trader error state
-  if (isTraderDataError) {
-    return <TraderError email={email} />
-  }
-
-  // Trader mode: identical to TraderPageClient layout
-  if (isTrader) {
-    return (
-      <TraderProfileView
-        email={email}
-        handle={handle}
-        profile={profile}
-        serverProfile={serverProfile}
-        currentUserId={currentUserId}
-        isPro={isPro}
-        activeTab={activeProfileTab}
-        onTabChange={handleProfileTabChange}
-        traderData={traderData}
-      />
-    )
-  }
-
-  // Non-trader mode: user profile layout
+  // User profile layout
   return (
     <Box
       className="user-profile-page"
@@ -142,11 +103,7 @@ export default function UserProfileClient({
         />
 
         {/* Tabs */}
-        <UserProfileTabs
-          activeTab={activeProfileTab}
-          onTabChange={handleProfileTabChange}
-          isVerifiedTrader={profile.isVerifiedTrader}
-        />
+        <UserProfileTabs activeTab={activeProfileTab} onTabChange={handleProfileTabChange} />
 
         {/* Tab Content — tabpanel for the UserProfileTabs tablist (B2 a11y) */}
         <div
@@ -159,8 +116,6 @@ export default function UserProfileClient({
             handle={handle}
             isOwnProfile={isOwnProfile}
             activeTab={activeProfileTab}
-            traderData={traderData}
-            isVerifiedTrader={profile.isVerifiedTrader}
           />
         </div>
 

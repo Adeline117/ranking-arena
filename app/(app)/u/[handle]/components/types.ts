@@ -67,10 +67,11 @@ export type TraderPageData = {
   lastUpdated?: string | null
 }
 
-export type ProfileTabKey = 'overview' | 'stats' | 'portfolio'
+// Trading data (stats, portfolio) lives on /trader/[handle]; the user page
+// has posts only.
+export type ProfileTabKey = 'overview'
 
 export interface UserProfileClientProps {
   handle: string
   serverProfile: ServerProfile | null
-  serverTraderData?: TraderPageData | null
 }

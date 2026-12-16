@@ -38,7 +38,7 @@ const PRO_PRICE_LABEL = `$${PRICING.monthly.price}`
  * the caller doesn't hand-pass `benefits`. Add new gates here as they appear.
  */
 const DEFAULT_BENEFIT_KEYS: Record<string, string[]> = {
-  // trader stats blur (TraderProfileClient / StatsPage / TraderProfileView)
+  // trader stats blur (TraderProfileClient / StatsPage)
   upgradeProStatsDesc: [
     'gateBenefitScoreSubScores',
     'gateBenefitScoreFormula',

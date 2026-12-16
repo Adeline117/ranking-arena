@@ -1,13 +1,9 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { STALE_STANDARD } from '@/lib/hooks/cache-presets'
-import { traderFetcher } from '@/lib/hooks/traderFetcher'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
-import { useSubscription } from '@/app/components/home/hooks/useSubscription'
 import { useToast } from '@/app/components/ui/Toast'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { logger } from '@/lib/logger'
@@ -16,19 +12,12 @@ import {
   isProfileViewerCurrent,
   type ProfileViewerSnapshot,
 } from './profile-viewer-scope'
-import {
-  PUBLIC_PROFILE_HISTORY_QUERY_EPOCH,
-  quarantineLegacyPositionHistory,
-} from '@/lib/data/trader/history-quarantine'
 
-import type { ServerProfile, ProfileTabKey, TraderPageData } from '../components/types'
-
-// #31: traderFetcher extracted to lib/hooks/traderFetcher.ts (shared with TraderProfileClient)
+import type { ServerProfile, ProfileTabKey } from '../components/types'
 
 interface UseUserProfileProps {
   handle: string
   serverProfile: ServerProfile | null
-  serverTraderData?: TraderPageData | null
 }
 
 type ProfileStateOwner = Pick<
@@ -62,11 +51,10 @@ function sameProfileOwner(
   )
 }
 
-export function useUserProfile({ handle, serverProfile, serverTraderData }: UseUserProfileProps) {
+export function useUserProfile({ handle, serverProfile }: UseUserProfileProps) {
   const router = useRouter()
   const { showToast } = useToast()
   const { t } = useLanguage()
-  const { isPro } = useSubscription()
 
   const auth = useAuthSession()
   const authRef = useRef(auth)
@@ -109,35 +97,8 @@ export function useUserProfile({ handle, serverProfile, serverTraderData }: UseU
     }
   }, [])
 
-  // Trader data - React Query with server fallback
-  const isTrader = !!serverProfile?.traderHandle
-  const traderUrl = isTrader
-    ? `/api/traders/${encodeURIComponent(serverProfile!.traderHandle!)}`
-    : ''
-  const {
-    data: traderData,
-    error: traderError,
-    isLoading: traderLoading,
-  } = useQuery<TraderPageData>({
-    queryKey: ['user-trader-data', PUBLIC_PROFILE_HISTORY_QUERY_EPOCH, serverProfile?.traderHandle],
-    queryFn: () => traderFetcher(traderUrl),
-    enabled: isTrader,
-    refetchOnWindowFocus: false,
-    refetchInterval: 0,
-    staleTime: STALE_STANDARD,
-    retry: 2,
-    initialData: serverTraderData
-      ? (quarantineLegacyPositionHistory(serverTraderData) as TraderPageData)
-      : undefined,
-  })
-
   // Tabs
-  const urlTab = searchParams.get('tab')
-  const [activeProfileTab, setActiveProfileTab] = useState<ProfileTabKey>(
-    urlTab && ['overview', 'stats', 'portfolio'].includes(urlTab)
-      ? (urlTab as ProfileTabKey)
-      : 'overview'
-  )
+  const [activeProfileTab, setActiveProfileTab] = useState<ProfileTabKey>('overview')
 
   const updateUrl = useCallback(
     (tab: string) => {
@@ -265,10 +226,6 @@ export function useUserProfile({ handle, serverProfile, serverTraderData }: UseU
   const isOwnProfile = currentUserId === profile?.id
   const followingCount = (profile?.following || 0) + (profile?.followingTraders || 0)
 
-  // Trader loading/error states
-  const isTraderDataLoading = isTrader && traderLoading && !serverTraderData
-  const isTraderDataError = isTrader && traderError && !traderData
-
   // Block check: bidirectional
   const [blockState, setBlockState] = useState<BlockState | null>(null)
   const blockStateBelongsToRender =
@@ -342,7 +299,6 @@ export function useUserProfile({ handle, serverProfile, serverTraderData }: UseU
     currentUserId,
     profile,
     mounted,
-    isPro,
     isOwnProfile,
     isBlocked,
     router,
@@ -358,11 +314,5 @@ export function useUserProfile({ handle, serverProfile, serverTraderData }: UseU
     // Tab state
     activeProfileTab,
     handleProfileTabChange,
-
-    // Trader state
-    isTrader,
-    traderData,
-    isTraderDataLoading,
-    isTraderDataError,
   }
 }

@@ -140,8 +140,6 @@ const en = {
   // Trader profile
   similarTraders: 'Similar Traders',
   noSimilarTraders: 'No similar traders found',
-  traderNotRegistered: 'Trader Not Registered',
-  traderNotRegisteredDesc: 'This trader has not claimed this account',
   claimYourProfileShort: 'Is this your account? Claim to customize your profile.',
   loginToClaim: 'Log in to Claim',
   activeDays: 'Active',
@@ -560,11 +558,7 @@ const en = {
   loadUserDataFailed: 'Failed to load user data',
   failedToLoad: 'Failed to Load',
   posts: 'Posts',
-  sortLatest: 'Latest',
-  sortHot: 'Hot',
-  repostFromLabel: 'Reposted from',
   pinnedLabel: 'Pinned',
-  postFirstUpdate: 'Post your first update!',
   stepViewRankingDesc: 'Rankings from current CEX, DEX, and on-chain leaderboards',
   skip: 'Skip',
   complete: 'Done',
@@ -1855,7 +1849,6 @@ const en = {
 
   // Trader page
   loadFailedRetryMsg: 'Failed to load, please try again',
-  noPerformanceData: 'No performance data available',
   noStatsData: 'No statistics available',
   noPortfolioData: 'No portfolio data available',
   viewOnExchange: 'View positions on {exchange}',

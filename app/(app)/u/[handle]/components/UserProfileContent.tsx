@@ -4,21 +4,10 @@ import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { tokens } from '@/lib/design-tokens'
 import { Box, Text } from '@/app/components/base'
-import { RankingSkeleton } from '@/app/components/ui/Skeleton'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
 import { features } from '@/lib/features'
-import { LEGACY_HISTORY_COMPLETENESS_UNKNOWN } from '@/lib/data/trader/history-quarantine'
-import type { ServerProfile, ProfileTabKey, TraderPageData } from './types'
-
-const EMPTY_LEGACY_POSITION_HISTORY: NonNullable<TraderPageData['positionHistory']> = []
-
-const StatsPage = dynamic(() => import('@/app/components/trader/stats/StatsPage'), {
-  loading: () => <RankingSkeleton />,
-})
-const PortfolioTable = dynamic(() => import('@/app/components/trader/PortfolioTable'), {
-  loading: () => <RankingSkeleton />,
-})
+import type { ServerProfile, ProfileTabKey } from './types'
 
 const PostFeed = dynamic(() => import('@/app/components/post/PostFeed'), {
   ssr: false,
@@ -36,8 +25,6 @@ interface UserProfileContentProps {
   handle: string
   isOwnProfile: boolean
   activeTab: ProfileTabKey
-  traderData: TraderPageData | null | undefined
-  isVerifiedTrader?: boolean
 }
 
 export default function UserProfileContent({
@@ -45,31 +32,13 @@ export default function UserProfileContent({
   handle,
   isOwnProfile,
   activeTab,
-  traderData,
-  isVerifiedTrader = false,
 }: UserProfileContentProps) {
   const router = useRouter()
   const { t } = useLanguage()
 
-  // Stats + Portfolio tabs are hidden for non-trader users; if one is forced via
-  // ?tab= URL, fall back to overview rather than rendering a dead-end panel.
-  const effectiveTab: ProfileTabKey =
-    !isVerifiedTrader && activeTab !== 'overview' ? 'overview' : activeTab
-
-  // Legacy public-profile history is unavailable until it has a serving
-  // completeness proof. Keep it absent, rather than letting a stale hydration
-  // payload draw a curve or render price/PnL rows.
-  const legacyHistoryComplete = traderData?.historyCompleteness?.state === 'complete'
-  const traderStats = legacyHistoryComplete ? (traderData?.stats ?? null) : null
-  const traderPortfolio = legacyHistoryComplete ? (traderData?.portfolio ?? []) : []
-  const traderPositionHistory = EMPTY_LEGACY_POSITION_HISTORY
-  const traderEquityCurve = legacyHistoryComplete ? traderData?.equityCurve : undefined
-  const traderAssetBreakdown = legacyHistoryComplete ? traderData?.assetBreakdown : undefined
-  const traderProfile = traderData?.profile ?? null
-
   return (
-    <Box key={effectiveTab} style={{ animation: 'fadeInUp 0.4s ease-out forwards' }}>
-      {effectiveTab === 'overview' && (
+    <Box key={activeTab} style={{ animation: 'fadeInUp 0.4s ease-out forwards' }}>
+      {activeTab === 'overview' && (
         <Box className="profile-content" style={{ maxWidth: 900 }}>
           {features.social ? (
             /* Posts — only shown when social features are enabled */
@@ -126,49 +95,6 @@ export default function UserProfileContent({
               </Text>
             </Box>
           )}
-        </Box>
-      )}
-
-      {effectiveTab === 'stats' && (
-        <Box style={{ maxWidth: 900 }}>
-          {traderStats ? (
-            <StatsPage
-              stats={traderStats}
-              traderHandle={traderProfile?.handle || profile.handle || ''}
-              assetBreakdown={traderAssetBreakdown}
-              equityCurve={traderEquityCurve}
-              positionHistory={traderPositionHistory}
-              historyCompleteness={LEGACY_HISTORY_COMPLETENESS_UNKNOWN}
-              isPro={true}
-              onUnlock={() => router.push('/pricing')}
-            />
-          ) : (
-            <Box
-              style={{
-                padding: tokens.spacing[6],
-                background: tokens.colors.bg.secondary,
-                borderRadius: tokens.radius.xl,
-                border: `1px solid ${tokens.colors.border.primary}`,
-                textAlign: 'center',
-              }}
-            >
-              <Text size="sm" color="tertiary">
-                {t('userProfileNoStatsYet')}
-              </Text>
-            </Box>
-          )}
-        </Box>
-      )}
-
-      {effectiveTab === 'portfolio' && (
-        <Box style={{ maxWidth: 900 }}>
-          <PortfolioTable
-            items={traderPortfolio}
-            history={traderPositionHistory}
-            historyCompleteness={LEGACY_HISTORY_COMPLETENESS_UNKNOWN}
-            isPro={true}
-            onUnlock={() => router.push('/pricing')}
-          />
         </Box>
       )}
     </Box>

@@ -5,7 +5,6 @@ import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { getReadReplica } from '@/lib/supabase/read-replica'
 import UserProfileClient from './UserProfileClient'
 import { logger } from '@/lib/logger'
-import { quarantineLegacyPositionHistory } from '@/lib/data/trader/history-quarantine'
 import { BASE_URL } from '@/lib/constants/urls'
 // M1 unified profile: claimed/bound traders render the SAME rich serving client
 // as /trader/[handle] (was a legacy-only TraderProfileView — "claim 后页面变穷").
@@ -350,26 +349,6 @@ async function fetchUserProfile(handle: string): Promise<UserProfileData | null>
   }
 }
 
-async function fetchTraderData(traderHandle: string) {
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-    const res = await fetch(`${baseUrl}/api/traders/${encodeURIComponent(traderHandle)}`, {
-      // The response includes rank-derived metrics. Do not let this server-side
-      // fetch cache outlive the current public-cohort proof.
-      cache: 'no-store',
-    })
-    if (!res.ok) return null
-    const json = await res.json()
-    // Unwrap API envelope { success, data } to get the raw trader data
-    if (json && typeof json === 'object' && 'data' in json && 'success' in json) {
-      return quarantineLegacyPositionHistory(json.data)
-    }
-    return quarantineLegacyPositionHistory(json)
-  } catch {
-    return null
-  }
-}
-
 /**
  * M1 unified profile: resolve the claimed/bound trader against the arena.*
  * serving read path. Success → the /u page renders the SAME TraderProfileClient
@@ -499,12 +478,6 @@ export default async function UserHomePage({ params }: { params: Promise<{ handl
     }
   }
 
-  // If user is a trader, fetch their trading data (legacy fallback path)
-  let traderData = null
-  if (profile?.traderHandle) {
-    traderData = await fetchTraderData(profile.traderHandle)
-  }
-
   // JSON-LD structured data for search engines
   const personSchema = profile
     ? {
@@ -531,7 +504,7 @@ export default async function UserHomePage({ params }: { params: Promise<{ handl
         />
       )}
       <Suspense>
-        <UserProfileClient handle={handle} serverProfile={profile} serverTraderData={traderData} />
+        <UserProfileClient handle={handle} serverProfile={profile} />
       </Suspense>
     </>
   )

@@ -140,8 +140,6 @@ const ko = {
   // Trader profile
   similarTraders: '비슷한 트레이더',
   noSimilarTraders: '비슷한 트레이더를 찾을 수 없습니다',
-  traderNotRegistered: '미등록 트레이더',
-  traderNotRegisteredDesc: '이 트레이더는 아직 이 계정을 인증하지 않았습니다',
   claimYourProfileShort: '본인의 계정인가요? 인증하여 프로필을 커스터마이즈하세요.',
   loginToClaim: '로그인하여 인증하기',
   activeDays: '활동',
@@ -524,11 +522,7 @@ const ko = {
   loadUserDataFailed: '사용자 데이터 로드 실패',
   failedToLoad: '로드 실패',
   posts: '게시글',
-  sortLatest: '최신',
-  sortHot: '인기',
-  repostFromLabel: '리포스트 출처',
   pinnedLabel: '고정됨',
-  postFirstUpdate: '첫 번째 업데이트를 게시하세요!',
   stepViewRankingDesc: '현재 CEX, DEX 및 온체인 리더보드의 순위 데이터',
   skip: '건너뛰기',
   complete: '완료',
@@ -1803,7 +1797,6 @@ const ko = {
 
   // Trader page
   loadFailedRetryMsg: '로드 실패, 다시 시도해 주세요',
-  noPerformanceData: '성과 데이터가 없습니다',
   noStatsData: '통계 데이터가 없습니다',
   noPortfolioData: '포트폴리오 데이터가 없습니다',
   viewOnExchange: '{exchange}에서 포지션 보기',
