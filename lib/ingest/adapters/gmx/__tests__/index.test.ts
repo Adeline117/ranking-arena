@@ -21,7 +21,7 @@ const src: SourceRow = {
   positions_topn: 50,
   profile_cache_ttl: '6 hours',
   copier_table_depth: 'none',
-  currency: 'USDC',
+  currency: 'USD',
   page_size: 50_000,
   pagination_kind: 'numeric',
   cadence_tier_a: '4 hours',

@@ -99,6 +99,7 @@ describe('PNL_SETTLEMENT_EVIDENCE: every entry is backed by the file it names', 
       okx_spot: 'USDT',
       bitfinex: 'USD',
       gtrade: 'USD',
+      gmx: 'USD',
     })
   })
 })
@@ -201,6 +202,12 @@ describe('public board probe: PnL rows that do not name their unit', () => {
     expect(verifiedPnlCurrency({ registrySlugs: ['gtrade'], rowCurrency: 'USDC' })).toBeNull()
   })
 
+  it('gmx: the 1e30 board amounts are USD; nothing is shown until the registry row is USD', () => {
+    expect(contractPnlCurrency('gmx')).toBe('USD')
+    expect(verifiedPnlCurrency({ registrySlugs: ['gmx'], rowCurrency: 'USD' })).toBe('USD')
+    expect(verifiedPnlCurrency({ registrySlugs: ['gmx'], rowCurrency: 'USDC' })).toBeNull()
+  })
+
   it('phemex: "USD" sits only on copier/profit-share objects, never on the trader PnL', () => {
     const rows = rowsAt(probeBoard('phemex_futures', 'phemex').payload, ['data', 'rows', '*'])
     for (const row of rows as Array<Record<string, unknown>>) {
@@ -219,7 +226,6 @@ describe('verifiedRegistryPnlCurrency', () => {
     // USDx and USDC sources: the unit is only in an adapter comment.
     'bybit_mt5',
     'gate_cfd',
-    'gmx',
     'hyperliquid',
     // ROI-only contract.
     'bybit_copytrade',

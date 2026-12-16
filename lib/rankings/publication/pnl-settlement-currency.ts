@@ -149,6 +149,15 @@ export const PNL_SETTLEMENT_EVIDENCE: Readonly<Record<string, PnlSettlementEvide
       rowsPath: ['90', '*'],
       pnlKey: 'total_pnl_usd',
     },
+    // Rule 1b: GMX v2 keeps every USD amount as 30-decimal fixed point;
+    // realizedPnl and its fee/impact components are such amounts, so the
+    // board PnL is USD whatever the position's collateral token (#1369).
+    gmx: {
+      kind: 'doc',
+      currency: 'USD',
+      fixture: 'gmx/__tests__/fixtures/pnl-currency-doc-20261216.json',
+      officialHost: 'docs.gmx.io',
+    },
     // plu_diff rankings are requested per quote currency: `…:tGLOBAL:USD/hist`.
     bitfinex: {
       kind: 'endpoint',

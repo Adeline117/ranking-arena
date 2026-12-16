@@ -47,7 +47,7 @@ const src = {
   slug: 'gmx',
   adapter_slug: 'gmx',
   leaderboard_url: 'https://app.gmx.io/#/leaderboard',
-  currency: 'USDC',
+  currency: 'USD',
   tf_label_map: {},
   timeframes_native: [7, 30, 90],
   page_size: GMX_LEADERBOARD_PAGE_SIZE,
@@ -86,7 +86,7 @@ function evidence(result: LeaderboardCapture) {
     (page) =>
       gmxAdapter.parseLeaderboard(page.payload, {
         sourceSlug: 'gmx',
-        currency: 'USDC',
+        currency: 'USD',
         tfLabelMap: {},
         scrapedAt: '2026-11-18T05:00:00.000Z',
         meta: {},

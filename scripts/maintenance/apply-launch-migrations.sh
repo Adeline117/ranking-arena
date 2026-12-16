@@ -1194,6 +1194,13 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # refused. Applied 2026-12-16 01:37Z: the 02:00Z publication kept gtrade in
 # all three windows with pnl_currency USD. No rollback file (retirements are
 # append-only); roll back forward with a v3.
+#
+# 20261215191650 does the same for gmx (#1369): its board values are GMX v2
+# 1e30 fixed-point USD (docs.gmx.io), not USDC. arena.sources gmx USDC -> USD
+# and contract v2 (roi + pnl, USD) replacing v1 (20261118114212). Apply it
+# after the worker release whose lib/metric-trust.ts registers gmx v2, outside
+# a gmx capture and the even-hour publication; PASSED USDC boards stay
+# trust-bound, as measured with gtrade. No rollback file; roll back forward.
 # 20261214214314 fixes both search RPCs (#1160): they failed in production on
 # every call (similarity() is in the extensions schema, off their search_path)
 # and read the frozen trader_sources. They now read the new materialized view
@@ -1378,6 +1385,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261214210313_quarantine_xt_board_chart_pnl_series.sql
   20261215125251_source_capabilities_public_source.sql
   20261215162651_gtrade_pnl_currency_usd_contract_v2.sql
+  20261215191650_gmx_pnl_currency_usd_contract_v2.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
