@@ -58,6 +58,7 @@ import {
 } from '@/app/components/trader/linked-account-view'
 import TraderTabs from '@/app/components/trader/TraderTabs'
 import { headlineWindowFor, type HeadlineWindow } from '@/lib/data/serving/headline-window'
+import { useBotHeader } from '@/lib/hooks/useBotHeader'
 import DataProvenanceBadge from '@/app/components/trader/DataProvenanceBadge'
 import TraderDataSourceLine from '@/app/components/trader/TraderDataSourceLine'
 import { isDerivedPeriod } from '@/app/components/trader/derived-period'
@@ -112,6 +113,10 @@ const ServingProfilePanel = dynamic(
   () => import('@/app/components/trader/serving/ServingProfilePanel'),
   { ssr: false, loading: () => <RankingSkeleton /> }
 )
+// Bot profile header (spec §1.3) — only rendered for bot traders.
+const BotHeaderCard = dynamic(() => import('@/app/components/trader/serving/BotHeaderCard'), {
+  ssr: false,
+})
 const LinkedAccountTabs = dynamic(() => import('@/app/components/trader/LinkedAccountTabs'), {
   ssr: false,
   loading: () => <div style={{ minHeight: 48 }} />,
@@ -1240,6 +1245,12 @@ export default function TraderProfileClient({
   // race. Refill a missing matrix for the exact visible serving subject,
   // including legacy-ISR → serving override and linked-account switches.
   const capabilitySource = servingViewFirstScreen?.source ?? visibleData.source
+  const servingIsBot = servingViewFirstScreen?.traderKind === 'bot'
+  const { bot: servingBot } = useBotHeader({
+    source: servingViewFirstScreen?.source ?? '',
+    exchangeTraderId: servingViewFirstScreen?.exchangeTraderId ?? '',
+    enabled: visibleIsServing && servingIsBot && !suppressAccountContent,
+  })
   const { capabilities: clientCapabilities } = useSourceCapabilities(
     visibleIsServing && !exactFirstScreenCapability
   )
@@ -1666,6 +1677,10 @@ export default function TraderProfileClient({
             firstScreen={servingViewFirstScreen}
             capability={servingViewCapability ?? null}
           />
+        )}
+
+        {visibleIsServing && servingIsBot && servingBot && !suppressAccountContent && (
+          <BotHeaderCard bot={servingBot} style={{ marginBottom: tokens.spacing[3] }} />
         )}
 
         {/* Tabs — legacy sources always; serving sources under the P4 flag */}
