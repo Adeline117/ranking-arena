@@ -18,7 +18,9 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const handler = withPublic(
     async () => {
-      const capabilities = await getCachedSourceCapabilities()
+      // A failed read is logged in getSourceCapabilities and not cached; this
+      // request answers "unknown" ({}) and the next one retries the RPC.
+      const capabilities = await getCachedSourceCapabilities().catch(() => ({}))
       return apiSuccess(capabilities, 200, METRIC_AUTHORITY_NO_STORE_HEADERS)
     },
     { name: 'sources-capabilities', rateLimit: 'public' }
