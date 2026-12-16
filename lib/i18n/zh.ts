@@ -331,9 +331,6 @@ const zh = {
   categorySpot: '现货',
   categoryWeb3: '链上',
   // 交易风格标签
-  tagLowDrawdown: '低回撤',
-  tagHighWinRate: '高胜率',
-  tagHighReturns: '高收益',
   // 交易员提醒
   traderAlerts: '交易员提醒',
   alertSettings: '提醒设置',
