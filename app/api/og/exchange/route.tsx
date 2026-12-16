@@ -24,6 +24,7 @@ import {
 } from '@/lib/rankings/public-response-cache'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 import { publicCountCohort } from '@/lib/rankings/public-cohort'
+import { formatDisplayName } from '@/app/components/ranking/utils'
 
 export const runtime = 'nodejs' // requires Node.js for getSupabaseAdmin()
 
@@ -443,11 +444,20 @@ export async function GET(request: NextRequest) {
           {traders.length > 0 ? (
             <div style={{ display: 'flex', gap: 16, flex: 1, alignItems: 'stretch' }}>
               {traders.map((trader, i) => {
-                const isMedalRank = !usdxBoard && trader.rank <= MEDAL_COLORS.length
-                const rankColor = isMedalRank ? (MEDAL_COLORS[trader.rank - 1] ?? C.dim) : C.dim
+                // #1443: the card is this exchange's board, so its badge is the
+                // place on that board, as on the exchange page (#694); the stored
+                // `rank` is the cross-exchange rank and read as "#3798" here.
+                const boardRank = i + 1
+                const isMedalRank = !usdxBoard && boardRank <= MEDAL_COLORS.length
+                const rankColor = isMedalRank ? (MEDAL_COLORS[boardRank - 1] ?? C.dim) : C.dim
                 const roiColor = trader.roi != null && trader.roi >= 0 ? C.success : C.error
                 const roiStr = trader.roi != null ? formatROI(trader.roi) : '--'
-                const traderName = trader.handle?.trim() || trader.source_trader_id
+                // Same name the exchange page shows: no raw masked e-mail.
+                const traderName = formatDisplayName(
+                  trader.handle?.trim() || trader.source_trader_id,
+                  exchange,
+                  trader.source_trader_id
+                )
                 // Only an already-inline source can be present at index i.
                 const avatarSrc = avatarDataUrls[i] ?? null
 
@@ -462,19 +472,17 @@ export async function GET(request: NextRequest) {
                       borderRadius: 16,
                       gap: 16,
                       background:
-                        isMedalRank && trader.rank === 1
+                        isMedalRank && boardRank === 1
                           ? 'rgba(212,175,55,0.08)'
                           : 'rgba(255,255,255,0.03)',
                       border:
-                        isMedalRank && trader.rank === 1
+                        isMedalRank && boardRank === 1
                           ? '1px solid rgba(212,175,55,0.25)'
                           : '1px solid rgba(255,255,255,0.08)',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      {/* #1310: a pill that grows with the number. The stored
-                          cross-exchange rank (#824, #1332) overflowed a fixed
-                          32px circle; same "#n" form as the trader image. */}
+                      {/* #1310: a pill that grows with the number; "#n" form. */}
                       <div
                         style={{
                           minWidth: 32,
@@ -490,7 +498,7 @@ export async function GET(request: NextRequest) {
                         }}
                       >
                         <span style={{ fontSize: 14, fontWeight: 900, color: rankColor }}>
-                          {`#${trader.rank}`}
+                          {`#${boardRank}`}
                         </span>
                       </div>
                       {avatarSrc ? (
