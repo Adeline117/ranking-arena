@@ -8,7 +8,6 @@
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import SnapshotViewerClient from './SnapshotViewerClient'
 
@@ -36,7 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     data_captured_at: string
   } | null = null
   try {
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
     const { data } = await Promise.race([
       supabase
         .from('ranking_snapshots')
@@ -113,7 +112,7 @@ export default async function SnapshotViewerPage({ params }: PageProps) {
   let traders: Record<string, unknown>[] | null = null
 
   try {
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
 
     // Fetch snapshot metadata with timeout
     const { data: snapshotData, error: snapshotError } = await Promise.race([
