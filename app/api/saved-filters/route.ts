@@ -9,6 +9,7 @@ import { withAuth } from '@/lib/api/middleware'
 import { hasFeatureAccess } from '@/lib/types/premium'
 import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 import { createLogger } from '@/lib/utils/logger'
+import { LEADERBOARD_GRADES } from '@/lib/rankings/leaderboard-filters'
 
 export const runtime = 'nodejs'
 
@@ -29,8 +30,11 @@ const FilterConfigSchema = z
     min_pnl: z.number().min(-1e12).max(1e12).optional(),
     min_score: z.number().min(0).max(100).optional(),
     min_win_rate: z.number().min(0).max(100).optional(),
+    grade: z.enum(LEADERBOARD_GRADES).optional(),
   })
-  .passthrough()
+  // Unknown keys are dropped rather than stored: the client's FilterConfig
+  // (app/components/premium/AdvancedFilter.tsx) has exactly these fields.
+  .strip()
 
 // Zod schema for POST /api/saved-filters
 const SaveFilterSchema = z.object({
