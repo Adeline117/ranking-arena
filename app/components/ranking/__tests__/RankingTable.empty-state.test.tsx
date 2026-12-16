@@ -61,6 +61,47 @@ describe('RankingTable empty / error states', () => {
     expect(onResetFilters).toHaveBeenCalledTimes(1)
   })
 
+  it('an empty exchange-scoped board names the exchange and clears the filter (#1386)', () => {
+    const onClearExchange = jest.fn()
+    const onRetry = jest.fn()
+    render(
+      <RankingTable
+        traders={[]}
+        loading={false}
+        loggedIn
+        exchangeRankOffset={0}
+        emptyExchangeLabel="BTCC"
+        onClearExchange={onClearExchange}
+        onRetry={onRetry}
+      />
+    )
+    // The mock returns keys, so the title is the key with {exchange} filled.
+    expect(screen.getByText('rankingExchangeEmptyTitle')).toBeInTheDocument()
+    expect(screen.getByText('rankingExchangeEmptyDesc')).toBeInTheDocument()
+    expect(screen.queryByText('rankingsEmptyPeriodTitle')).not.toBeInTheDocument()
+    // A delisted source does not come back on retry: no retry, a real clear.
+    expect(screen.queryByRole('button', { name: 'retry' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'rankingClearExchangeFilter' }))
+    expect(onClearExchange).toHaveBeenCalledTimes(1)
+    expect(onRetry).not.toHaveBeenCalled()
+  })
+
+  it('search or filters still win over the exchange empty state', () => {
+    render(
+      <RankingTable
+        traders={[]}
+        loading={false}
+        loggedIn
+        hasActiveFilters
+        onResetFilters={jest.fn()}
+        emptyExchangeLabel="BTCC"
+        onClearExchange={jest.fn()}
+      />
+    )
+    expect(screen.getByText('rankingNoMatchCriteria')).toBeInTheDocument()
+    expect(screen.queryByText('rankingExchangeEmptyTitle')).not.toBeInTheDocument()
+  })
+
   it('error state shows a heading, the message, and one retry', () => {
     render(<RankingTable traders={[]} loading={false} loggedIn error="boom" onRetry={jest.fn()} />)
     expect(screen.getByText('failedToLoadRankings')).toBeInTheDocument()

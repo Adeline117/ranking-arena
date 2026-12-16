@@ -4010,6 +4010,9 @@ const en = {
   historyVerificationTitle: 'Historical data is not published yet. It is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
+  rankingExchangeEmptyTitle: 'No published {exchange} ranking for this period',
+  rankingExchangeEmptyDesc:
+    'Try another period, or clear the exchange filter to see all exchanges.',
   rankingSearchElsewhereTitle: 'No match on this page. Matching traders across Arena:',
   roiUnknown: 'ROI unknown',
   timeRangeAria: 'Time range',

@@ -3904,6 +3904,8 @@ const zh = {
   historyVerificationTitle: '历史数据暂未公开，这部分还在核对中。',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',
+  rankingExchangeEmptyTitle: '{exchange} 在这个周期没有已发布的排名',
+  rankingExchangeEmptyDesc: '可以切换周期，或清除交易所筛选查看全部交易所。',
   rankingSearchElsewhereTitle: '当前页没有匹配，以下是全站匹配的交易员：',
   roiUnknown: 'ROI 未知',
   timeRangeAria: '时间范围',

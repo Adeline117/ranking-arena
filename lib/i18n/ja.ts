@@ -3831,6 +3831,9 @@ const ja = {
   historyVerificationTitle: '履歴データはまだ公開されていません。現在確認中です。',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',
+  rankingExchangeEmptyTitle: 'この期間の {exchange} ランキングは公開されていません',
+  rankingExchangeEmptyDesc:
+    '期間を切り替えるか、取引所の絞り込みを解除してすべての取引所を表示してください。',
   rankingSearchElsewhereTitle: 'このページに一致なし。Arena 全体で一致したトレーダー：',
   roiUnknown: 'ROI 不明',
   timeRangeAria: '期間',

@@ -1,5 +1,6 @@
 'use client'
 
+import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
 import { useState, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import type { Trader } from '../ranking/RankingTableTypes'
@@ -304,6 +305,10 @@ export default function RankingSection({
           exchangeRankOffset={
             selectedExchange ? Math.max(0, currentPage - 1) * RANKING_PAGE_SIZE : null
           }
+          emptyExchangeLabel={
+            selectedExchange ? (EXCHANGE_NAMES[selectedExchange] ?? selectedExchange) : null
+          }
+          onClearExchange={clearExchange}
         />
       </RankBoardContext.Provider>
 

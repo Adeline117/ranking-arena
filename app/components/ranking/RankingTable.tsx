@@ -143,6 +143,14 @@ function RankingTableInner(props: {
    * board (#694). null/undefined keeps the persisted rank.
    */
   exchangeRankOffset?: number | null
+  /**
+   * Display name of the exchange the board is filtered to (#1386). An empty
+   * exchange-scoped board says so and offers clearing the filter, instead of
+   * the generic "empty period, retry" state.
+   */
+  emptyExchangeLabel?: string | null
+  /** Clears the exchange filter (paired with emptyExchangeLabel). */
+  onClearExchange?: () => void
 }) {
   const {
     traders: tradersRaw,
@@ -173,6 +181,8 @@ function RankingTableInner(props: {
     isStale = false,
     onResetFilters,
     exchangeRankOffset,
+    emptyExchangeLabel = null,
+    onClearExchange,
   } = props
   const { t, language } = useLanguage()
 
@@ -1204,17 +1214,21 @@ function RankingTableInner(props: {
                 title={
                   debouncedSearch.trim() || hasActiveFilters
                     ? t('rankingNoMatchCriteria')
-                    : // Single empty state for the board (RankingSection no longer
-                      // renders a second one). The request succeeded but no rows
-                      // are published: stale sources = refreshing, else empty period.
-                      isStale
-                      ? t('rankingsRefreshingTitle')
-                      : t('rankingsEmptyPeriodTitle')
+                    : emptyExchangeLabel
+                      ? t('rankingExchangeEmptyTitle').replace('{exchange}', emptyExchangeLabel)
+                      : // Single empty state for the board (RankingSection no longer
+                        // renders a second one). The request succeeded but no rows
+                        // are published: stale sources = refreshing, else empty period.
+                        isStale
+                        ? t('rankingsRefreshingTitle')
+                        : t('rankingsEmptyPeriodTitle')
                 }
                 description={
                   debouncedSearch.trim() || hasActiveFilters
                     ? t('rankingBroadenFilters')
-                    : t('rankingsRefreshingDesc')
+                    : emptyExchangeLabel
+                      ? t('rankingExchangeEmptyDesc')
+                      : t('rankingsRefreshingDesc')
                 }
                 action={
                   debouncedSearch.trim() || hasActiveFilters
@@ -1229,11 +1243,15 @@ function RankingTableInner(props: {
                           if (hasActiveFilters && onResetFilters) onResetFilters()
                         },
                       }
-                    : // Unfiltered + empty = soft fetch failure → offer a real retry
-                      // instead of the "try refreshing" copy asking the user to reload.
-                      onRetry
-                      ? { label: t('retry'), onClick: onRetry }
-                      : undefined
+                    : emptyExchangeLabel && onClearExchange
+                      ? // #1386: a delisted source or a missing period does not
+                        // come back on retry; clearing the filter does help.
+                        { label: t('rankingClearExchangeFilter'), onClick: onClearExchange }
+                      : // Unfiltered + empty = soft fetch failure → offer a real retry
+                        // instead of the "try refreshing" copy asking the user to reload.
+                        onRetry
+                        ? { label: t('retry'), onClick: onRetry }
+                        : undefined
                 }
               />
             ) : viewMode === 'card' ? (
