@@ -8,6 +8,7 @@ import {
   ageHours,
   ageMinutes,
   publishedRowTime,
+  derivedPeriodsByPlatform,
   alignBoards,
   boardCaptureFacts,
   boardMembership,
@@ -692,20 +693,26 @@ test('the age of a published row is taken from its own data time when it has one
   const board = '2026-12-15T07:03:21.549Z'
   // A derived-board row: the board watermark says 3 h, the data is 26 h old.
   const derived = { updated_at: board, data_as_of: '2026-12-14T08:00:00.000Z' }
-  assert.deepEqual(publishedRowTime(derived), { at: '2026-12-14T08:00:00.000Z', basis: 'row' })
-  assert.equal(ageHours(publishedRowTime(derived).at, read), 26)
+  assert.deepEqual(publishedRowTime(derived, null, true), {
+    at: '2026-12-14T08:00:00.000Z',
+    basis: 'row',
+  })
+  assert.equal(ageHours(publishedRowTime(derived, null, true).at, read), 26)
   // No own time yet, or an unreadable one: the source watermark, and it says so.
-  assert.deepEqual(publishedRowTime({ updated_at: board }), { at: board, basis: 'source' })
-  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: null }), {
+  assert.deepEqual(publishedRowTime({ updated_at: board }, null, true), {
     at: board,
     basis: 'source',
   })
-  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: 'not a time' }), {
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: null }, null, true), {
     at: board,
     basis: 'source',
   })
-  assert.deepEqual(publishedRowTime({}), { at: null, basis: 'unknown' })
-  assert.equal(ageHours(publishedRowTime({}).at, read), null)
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: 'not a time' }, null, true), {
+    at: board,
+    basis: 'source',
+  })
+  assert.deepEqual(publishedRowTime({}, null, true), { at: null, basis: 'unknown' })
+  assert.equal(ageHours(publishedRowTime({}, null, true).at, read), null)
 })
 
 test('a data time later than the watermark or the read, or not a full instant, is not used (review of #1281)', () => {
@@ -713,22 +720,25 @@ test('a data time later than the watermark or the read, or not a full instant, i
   const board = '2026-12-15T07:00:00.000Z'
   const source = { at: board, basis: 'source' }
   assert.deepEqual(
-    publishedRowTime({ updated_at: board, data_as_of: '2026-12-15T11:00:00.000Z' }, read),
+    publishedRowTime({ updated_at: board, data_as_of: '2026-12-15T11:00:00.000Z' }, read, true),
     source
   )
   assert.deepEqual(
-    publishedRowTime({ updated_at: board, data_as_of: '2026-12-15T08:00:00.000Z' }, read),
+    publishedRowTime({ updated_at: board, data_as_of: '2026-12-15T08:00:00.000Z' }, read, true),
     source
   )
-  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: '2026' }, read), source)
-  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: '2026-12-14' }, read), source)
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: '2026' }, read, true), source)
+  assert.deepEqual(
+    publishedRowTime({ updated_at: board, data_as_of: '2026-12-14' }, read, true),
+    source
+  )
   // Equal to the watermark (a native-board row) is fine.
-  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: board }, read), {
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: board }, read, true), {
     at: board,
     basis: 'row',
   })
   // No watermark: still bounded by the read.
-  assert.deepEqual(publishedRowTime({ data_as_of: '2026-12-15T10:30:00.000Z' }, read), {
+  assert.deepEqual(publishedRowTime({ data_as_of: '2026-12-15T10:30:00.000Z' }, read, true), {
     at: null,
     basis: 'unknown',
   })
@@ -783,4 +793,48 @@ test('the summary counts the age basis and marks watermark ages as lower bounds 
     },
   ])
   assert.match(renderMarkdown([plain, other]), /\| ≥3 \|/)
+})
+
+test('on a native period the board watermark dates the row, whatever its data_as_of (#1199)', () => {
+  const board = '2026-12-16T01:12:00.000Z'
+  const row = { updated_at: board, data_as_of: '2026-12-15T10:30:00.000Z' }
+  assert.deepEqual(publishedRowTime(row, '2026-12-16T03:00:00.000Z', false), {
+    at: board,
+    basis: 'source',
+  })
+  assert.deepEqual(publishedRowTime(row, '2026-12-16T03:00:00.000Z', null), {
+    at: board,
+    basis: 'source',
+  })
+  assert.deepEqual(publishedRowTime(row, '2026-12-16T03:00:00.000Z', true), {
+    at: '2026-12-15T10:30:00.000Z',
+    basis: 'row',
+  })
+})
+
+test('derived periods are read from the public capabilities by public name', () => {
+  const map = derivedPeriodsByPlatform({
+    mexc_futures: {
+      publicSource: 'mexc',
+      timeframes: { 7: 'native', 30: 'derived', 90: 'derived' },
+    },
+    btcc_futures: {
+      publicSource: 'btcc',
+      timeframes: { 7: 'derived', 30: 'native', 90: 'derived' },
+    },
+    blofin_futures: {
+      publicSource: 'blofin',
+      timeframes: { 7: 'native', 30: 'native', 90: 'native' },
+    },
+    unknown_slug: { publicSource: null, timeframes: { 7: 'derived' } },
+    a_bot: { publicSource: 'bots', timeframes: { 7: 'native' } },
+    b_bot: { publicSource: 'bots', timeframes: { 7: 'derived' } },
+  })
+  assert.deepEqual([...map.get('mexc')].sort(), ['30', '90'])
+  assert.deepEqual([...map.get('btcc')].sort(), ['7', '90'])
+  assert.equal(map.has('blofin'), false)
+  assert.deepEqual([...map.get('bots')], ['7'])
+  assert.equal(map.size, 3)
+  assert.equal(derivedPeriodsByPlatform({}).size, 0)
+  assert.equal(derivedPeriodsByPlatform(null).size, 0)
 })
