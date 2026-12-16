@@ -11,10 +11,13 @@
 export interface MarketRow {
   id: string
   symbol: string
-  price: number
-  change24h: number
-  marketCap: number
+  price: number | null
+  change24h: number | null
+  marketCap: number | null
 }
+
+/** A row selectTopMovers kept: price and 24h change are finite. */
+export type MoverRow<T extends MarketRow> = T & { price: number; change24h: number }
 
 export interface RealtimeQuote {
   price?: number | null
@@ -49,8 +52,10 @@ export function mergeRealtimePrices<T extends MarketRow>(
 export function selectTopMovers<T extends MarketRow>(
   rows: readonly T[] | undefined,
   limit = 5
-): { gainers: T[]; losers: T[] } {
-  const valid = (rows ?? []).filter((r) => finite(r.change24h) && finite(r.price) && r.price > 0)
+): { gainers: MoverRow<T>[]; losers: MoverRow<T>[] } {
+  const valid = (rows ?? []).filter(
+    (r): r is MoverRow<T> => finite(r.change24h) && finite(r.price) && r.price > 0
+  )
   const byCap = (a: T, b: T) => (b.marketCap || 0) - (a.marketCap || 0)
   const gainers = valid
     .filter((r) => r.change24h > 0)
