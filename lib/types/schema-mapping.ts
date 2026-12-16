@@ -92,26 +92,3 @@ export const LR = {
   avatar_url: 'avatar_url',
   computed_at: 'computed_at',
 } as const
-
-/**
- * Column name constants for trader_snapshots_v2 table.
- */
-export const V2 = {
-  platform: 'platform',
-  trader_key: 'trader_key',
-  window: 'window',
-  roi_pct: 'roi_pct',
-  pnl_usd: 'pnl_usd',
-  arena_score: 'arena_score',
-} as const
-
-/**
- * Column name constants for enrichment tables
- * (trader_equity_curve, trader_stats_detail, trader_position_history, etc.)
- */
-export const ENRICH = {
-  source: 'source',
-  source_trader_id: 'source_trader_id',
-  season_id: 'season_id',
-  period: 'period',
-} as const

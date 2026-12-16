@@ -1,6 +1,5 @@
 import {
   LEGACY_HISTORY_COMPLETENESS_UNKNOWN,
-  quarantineLegacyFullPositions,
   quarantineLegacyPositionHistory,
   quarantineLegacyTraderTimeseries,
 } from '../history-quarantine'
@@ -51,25 +50,6 @@ describe('legacy history response quarantine', () => {
     expect(cached.positionHistory).toHaveLength(1)
   })
 
-  it('clears the historical full-route positions alias', () => {
-    expect(
-      quarantineLegacyFullPositions({
-        portfolio: [{ market: 'ETHUSDT', price: 100, pnl: 42 }],
-        positions: [{ symbol: 'ETHUSDT' }],
-        equityCurve: [{ date: '2026-08-17', roi: 9, pnl: 42 }],
-        assetBreakdown: [{ symbol: 'ETH', weightPct: 100 }],
-        stats: { raw: 42 },
-      })
-    ).toEqual({
-      portfolio: [],
-      positions: [],
-      equityCurve: [],
-      assetBreakdown: [],
-      stats: null,
-      historyCompleteness: LEGACY_HISTORY_COMPLETENESS_UNKNOWN,
-    })
-  })
-
   it('nulls the deprecated timeseries transport without making a zero baseline', () => {
     const payload = quarantineLegacyTraderTimeseries({
       timeseries: {
@@ -87,7 +67,6 @@ describe('legacy history response quarantine', () => {
 
   it.each([null, undefined, 'cached', 7, []])('leaves non-record payload %p unchanged', (value) => {
     expect(quarantineLegacyPositionHistory(value)).toBe(value)
-    expect(quarantineLegacyFullPositions(value)).toBe(value)
     expect(quarantineLegacyTraderTimeseries(value)).toBe(value)
   })
 })
