@@ -1,5 +1,6 @@
 'use client'
 
+import type { SpotCoin } from '@/lib/data/market-spot'
 import { useRef } from 'react'
 // CSS animations replace framer-motion (~40KB bundle savings)
 import Image from 'next/image'
@@ -7,19 +8,7 @@ import { tokens } from '@/lib/design-tokens'
 import { useModalA11y } from '@/lib/hooks/useModalA11y'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
-interface TokenInfo {
-  id: string
-  symbol: string
-  name: string
-  image: string
-  price: number
-  change24h: number
-  marketCap: number
-  volume24h: number
-  high24h: number
-  low24h: number
-  rank: number
-}
+type TokenInfo = SpotCoin
 
 function formatNum(n: number | null | undefined): string {
   if (n == null) return '--'
@@ -30,7 +19,8 @@ function formatNum(n: number | null | undefined): string {
   return `$${n.toFixed(2)}`
 }
 
-function formatPrice(n: number): string {
+function formatPrice(n: number | null): string {
+  if (n == null || !Number.isFinite(n)) return '—'
   if (n >= 1)
     return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   return `$${n.toPrecision(4)}`
@@ -183,7 +173,7 @@ export default function TokenSidePanel({
                       marginLeft: 4,
                     }}
                   >
-                    #{token.rank}
+                    #{token.rank ?? '—'}
                   </span>
                 </div>
                 <button
@@ -276,7 +266,10 @@ export default function TokenSidePanel({
                 >
                   {t('fundamentalData')}
                 </div>
-                <StatRow label={t('marketRank')} value={`${token.rank}`} />
+                <StatRow
+                  label={t('marketRank')}
+                  value={token.rank != null ? `${token.rank}` : '—'}
+                />
                 <StatRow label={t('tokenMarketCap')} value={formatNum(token.marketCap)} />
                 <StatRow label={t('tokenVolume24h')} value={formatNum(token.volume24h)} />
                 <StatRow label={t('tokenHigh24h')} value={formatPrice(token.high24h)} />
