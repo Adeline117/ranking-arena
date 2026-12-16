@@ -187,13 +187,19 @@ describe('xt_futures profile capture contract', () => {
     }
   )
 
-  it('leader-symbol-prefer lists only the top three symbols, so it is no cross-check', () => {
-    const rows = preferOf(TRADER_A, 90).result as Json[]
-    expect(rows).toHaveLength(3)
-    const sum = rows.reduce((acc, row) => acc + Number(row.count), 0)
-    expect(sum).toBe(287)
-    expect(sum).toBeLessThan(Number((statsOf(TRADER_A, 90).result as Json).totalTransactions))
-  })
+  it.each([
+    [TRADER_A, 30, 3, 80, 81],
+    [TRADER_A, 90, 3, 287, 344],
+    [TRADER_B, 90, 5, 37, 37],
+  ] as const)(
+    'leader-symbol-prefer of %s %sd lists %s symbols (%s of %s trades): no cross-check',
+    (trader, tf, symbols, sum, total) => {
+      const rows = preferOf(trader, tf).result as Json[]
+      expect(rows).toHaveLength(symbols)
+      expect(rows.reduce((acc, row) => acc + Number(row.count), 0)).toBe(sum)
+      expect(Number((statsOf(trader, tf).result as Json).totalTransactions)).toBe(total)
+    }
+  )
 
   it('binds the trader and the window into the request projection', async () => {
     // The same response body under another request: only the request differs.

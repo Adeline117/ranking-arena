@@ -23,9 +23,11 @@
  * (26.46 = 344 / 13). cycleTradeDays is the number of days in the window with
  * a trade, not the window length, so the count belongs to the requested
  * window; tradeDays (668 / 321) is the lifetime figure and stays the same in
- * all three windows. leader-symbol-prefer lists only the top three symbols, so
- * its per-symbol counts (sum 287 for the first trader's 90D) are no
- * cross-check of the total and are not part of the contract.
+ * all three windows. leader-symbol-prefer does not always list every symbol
+ * (the first trader's 30D and 90D list three, summing to 80 of 81 and 287 of
+ * 344; the second trader's 90D lists five, summing to 37 of 37), so its
+ * per-symbol counts are no cross-check of the total and are not part of the
+ * contract.
  *
  * Surface: getProfile returns ONE bundle page per timeframe
  *   { detail, stats, symbolPrefer, timeframe }

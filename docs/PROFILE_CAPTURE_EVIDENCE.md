@@ -334,7 +334,7 @@ xt_futures（`xt_futures-profile-capture@1`，`20261216131438` 注册，登记 7
 （第一人 90D 206 + 138），`winRate` 是 `profitCount / totalTransactions` 截到 4 位（0.5988 = 206/344），`tradeFrequency` 是
 `totalTransactions / cycleTradeDays`（26.46 = 344/13）。`cycleTradeDays` 是窗口内有交易的天数，不是窗口长度；终身的
 `tradeDays`（668 / 321）三个周期相同。旧样本 `leader-stats-30.json`（`cycleTradeDays` 7、频率 3.43 = 24/7）按这个关系是
-30D 的。`leader-symbol-prefer` 只返回前三个币种（第一人 90D 三个币种之和 287，小于 344），不能拿来核对总数，不进契约。
+30D 的。`leader-symbol-prefer` 不一定列全所有币种（第一人 30D、90D 各列 3 个，和 80 < 81、287 < 344；第二人 90D 列 5 个，和 37 = 37），不能拿来核对总数，不进契约。
 
 页 url 原来记成不带周期的 `leader-detail-v2`，契约绑不住周期；现在是本周期的 `leader-stats` 请求，响应既不带交易员也不带
 周期，靠请求投影（`accountId`、`recentDays`）绑定两者；响应哈希覆盖整个采集包（detail、stats、symbolPrefer）。解析器按采集包
