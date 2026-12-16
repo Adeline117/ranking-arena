@@ -1435,7 +1435,7 @@ const ja = {
   exchangePageColRank: '取引所内ランク',
   exchangePageColTrader: 'トレーダー',
   exchangePageColScore: 'ARENAスコア',
-  exchangePageColRoi: 'ROI（90日）',
+  exchangePageColRoi: 'ROI（{period}）',
   exchangePageColPnl: '損益',
   exchangePageCta: '{name} の完全なランキングを見る',
   exchangePageAboutTitle: '{name} トレーダーランキングについて',

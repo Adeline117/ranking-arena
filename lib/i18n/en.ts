@@ -1566,7 +1566,7 @@ const en = {
   exchangePageColRank: 'RANK ON EXCHANGE',
   exchangePageColTrader: 'TRADER',
   exchangePageColScore: 'ARENA SCORE',
-  exchangePageColRoi: 'ROI (90D)',
+  exchangePageColRoi: 'ROI ({period})',
   exchangePageColPnl: 'PNL',
   exchangePageCta: 'View Full {name} Rankings',
   exchangePageAboutTitle: 'About {name} Trader Rankings',

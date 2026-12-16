@@ -1516,7 +1516,7 @@ const ko = {
   exchangePageColRank: '거래소 내 순위',
   exchangePageColTrader: '트레이더',
   exchangePageColScore: 'ARENA 점수',
-  exchangePageColRoi: 'ROI(90일)',
+  exchangePageColRoi: 'ROI({period})',
   exchangePageColPnl: '손익',
   exchangePageCta: '{name} 전체 랭킹 보기',
   exchangePageAboutTitle: '{name} 트레이더 랭킹 소개',

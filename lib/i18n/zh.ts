@@ -1579,7 +1579,7 @@ const zh = {
   exchangePageColRank: '所内排名',
   exchangePageColTrader: '交易员',
   exchangePageColScore: 'ARENA 评分',
-  exchangePageColRoi: 'ROI（90天）',
+  exchangePageColRoi: 'ROI（{period}）',
   exchangePageColPnl: '盈亏',
   exchangePageCta: '查看完整 {name} 排行榜',
   exchangePageAboutTitle: '关于 {name} 交易员排行榜',

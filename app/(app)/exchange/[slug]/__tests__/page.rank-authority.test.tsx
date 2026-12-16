@@ -155,6 +155,11 @@ describe('exchange landing page public rank authority', () => {
 
   it('says the board is unpublished instead of "0 ranked traders" when it is empty', async () => {
     mockFrom
+      // 90D, 30D and 7D all read back empty (#1388).
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
       .mockReturnValueOnce(makeQuery({ data: [], error: null }))
       .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
 
@@ -238,6 +243,11 @@ describe('exchange landing page counts traders with performance', () => {
   it('shows no published ranking for an exchange served only through idle rows', async () => {
     // With the predicate both queries come back empty for such an exchange.
     mockFrom
+      // 90D, 30D and 7D all read back empty (#1388).
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
       .mockReturnValueOnce(makeQuery({ data: [], error: null }))
       .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
 
@@ -580,6 +590,11 @@ describe('exchange page robots for an empty board (#1388)', () => {
 
   it('takes a confirmed empty board out of the index but keeps links followed', async () => {
     mockFrom
+      // 90D, 30D and 7D all read back empty (#1388).
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
       .mockReturnValueOnce(makeQuery({ data: [], error: null }))
       .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
 
@@ -602,6 +617,43 @@ describe('exchange page robots for an empty board (#1388)', () => {
 
   it('does not drop the page from the index when the top query fails', async () => {
     mockFrom
+      .mockReturnValueOnce(makeQuery({ data: null, error: { message: 'timeout' } }))
+      .mockReturnValueOnce(makeQuery({ count: null, error: { message: 'timeout' } }))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toBeUndefined()
+  })
+
+  it('falls back to the 30D board when a source has no 90D board (kucoin)', async () => {
+    const thirtyDayCalls: QueryCall[] = []
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(
+        makeQuery(
+          {
+            data: [publicRankedRow({ source_trader_id: 'k-1', season_id: '30D' })],
+            error: null,
+          },
+          thirtyDayCalls
+        )
+      )
+      .mockReturnValueOnce(makeQuery({ count: 12, error: null }))
+
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'binance' }) })
+
+    expect(metadata.robots).toBeUndefined()
+    expect(metadata.description).toEqual(expect.stringContaining('12 ranked'))
+    // The 30D rows passed the public proof and are the ones shown.
+    expect(metadata.description).toEqual(expect.stringContaining('Top trader:'))
+    expect(thirtyDayCalls).toContainEqual({ method: 'eq', args: ['season_id', '30D'] })
+  })
+
+  it('does not confirm an empty board when a later window read fails', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
       .mockReturnValueOnce(makeQuery({ data: null, error: { message: 'timeout' } }))
       .mockReturnValueOnce(makeQuery({ count: null, error: { message: 'timeout' } }))
 

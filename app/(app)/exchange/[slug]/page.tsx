@@ -79,6 +79,8 @@ interface ExchangeData {
    * empty", so it never takes the page out of the index.
    */
   boardConfirmed: boolean
+  /** The window the top list and count come from (#1388). */
+  season: '90D' | '30D' | '7D'
   topTraders: Array<{
     // Human-readable label (truncated wallet / real handle) — never a fabricated "Trader N".
     displayName: string
@@ -149,6 +151,7 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
       sourceKey,
       sourceType: config.sourceType,
       traderCount: null,
+      season: '90D',
       boardConfirmed: true,
       topTraders: [],
     }
@@ -156,6 +159,30 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
 
   const publicCohort = getExchangeSupabase()
 
+  // #1388: a source publishes the windows it has. Some have no 90D board
+  // (kucoin only 30D, lbank 7D/30D), so the page shows the first window with
+  // published traders, in 90D → 30D → 7D order. "Confirmed empty" needs every
+  // window read to succeed empty; an errored or unverified read stops the walk
+  // and is never confirmed.
+  let last: ExchangeData | null = null
+  for (const season of EXCHANGE_BOARD_SEASONS) {
+    const board = await fetchExchangeSeasonBoard(publicCohort, sourceKey, config, season)
+    if (board.topTraders.length > 0 || !board.boardConfirmed) return board
+    last = board
+  }
+  return last
+}
+
+const EXCHANGE_BOARD_SEASONS = ['90D', '30D', '7D'] as const
+const SEASON_LABEL_KEY = { '90D': 'days90', '30D': 'days30', '7D': 'days7' } as const
+type ExchangeBoardSeason = (typeof EXCHANGE_BOARD_SEASONS)[number]
+
+async function fetchExchangeSeasonBoard(
+  publicCohort: ReturnType<typeof getExchangeSupabase>,
+  sourceKey: string,
+  config: (typeof EXCHANGE_CONFIG)[keyof typeof EXCHANGE_CONFIG],
+  season: ExchangeBoardSeason
+): Promise<ExchangeData> {
   // "N ranked traders" counts traders with performance in the period, the
   // same population as the homepage count (get_hero_stats). Idle-window rows
   // (no ROI and no PnL) are left out of the count AND of the top list: the two
@@ -169,12 +196,12 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
         .from('public_ranked_leaderboard')
         .select(PUBLIC_RANKED_EXCHANGE_COLUMNS)
         .eq('source', sourceKey)
-        .eq('season_id', '90D')
+        .eq('season_id', season)
     )
       .order('arena_score', { ascending: false, nullsFirst: false })
       .order('rank', { ascending: true, nullsFirst: false })
       .limit(10),
-    readPublishedActiveRankCounts(publicCohort, '90D'),
+    readPublishedActiveRankCounts(publicCohort, season),
   ])
   // A source without a sealed row is counted in the view (then 0, cheaply).
   const sealedCount = sealedCounts?.get(sourceKey)
@@ -186,13 +213,13 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
             .from('public_ranked_leaderboard')
             .select('*', { count: 'exact', head: true })
             .eq('source', sourceKey)
-            .eq('season_id', '90D')
+            .eq('season_id', season)
         )
 
   const rawTopTraders = Array.isArray(topResult.data) ? topResult.data : []
   const sanitized = sanitizePublicRankingPayload(
-    { traders: rawTopTraders, period: '90D' },
-    { expectedPeriod: '90D' }
+    { traders: rawTopTraders, period: season },
+    { expectedPeriod: season }
   ) as { traders?: unknown[] }
   const safeTopTraders = Array.isArray(sanitized.traders)
     ? sanitized.traders.filter((row) => hasPositivePublishedRank(row, sourceKey))
@@ -229,6 +256,7 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
     sourceKey,
     sourceType: config.sourceType,
     traderCount: exactCountOrUnknown(countResult, topTraders.length),
+    season,
     boardConfirmed: topCohortVerified,
     topTraders,
   }
@@ -491,7 +519,11 @@ export default async function ExchangeLandingPage({
                         letterSpacing: '0.5px',
                       }}
                     >
-                      {t('exchangePageColRoi')}
+                      {/* #1388: the window the list comes from (90D, else 30D, else 7D). */}
+                      {t('exchangePageColRoi').replace(
+                        '{period}',
+                        t(SEASON_LABEL_KEY[data.season])
+                      )}
                     </th>
                     <th
                       className="hide-mobile"
