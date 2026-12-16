@@ -359,7 +359,6 @@ const eslintConfig = defineConfig([
       'lib/hooks/**',
       // 存量豁免（迁移到 @/lib/utils/format 后逐个删除）
       'lib/utils/arena-score.ts',
-      'lib/utils/index.ts',
       'lib/utils/portfolio-builder.ts',
       // 被限制模块自身
       'lib/utils/money.ts',
