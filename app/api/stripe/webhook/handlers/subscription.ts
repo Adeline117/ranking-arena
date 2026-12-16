@@ -107,7 +107,9 @@ export async function handleSubscriptionCanceled(subscription: Stripe.Subscripti
       const { error } = await getSupabase().rpc('update_user_api_tier', {
         p_user_id: profile.id,
         p_api_tier: 'free',
-        p_stripe_subscription_id: null,
+        // update_user_api_tier(p_stripe_subscription_id text) has no DEFAULT and NULL
+        // clears the stored id; the type generator never marks RPC arguments nullable.
+        p_stripe_subscription_id: null as unknown as string,
         p_daily_limit: API_TIER_LIMITS.free,
       })
       if (error) throw new Error(`Failed to downgrade API tier: ${error.message}`)
@@ -266,7 +268,9 @@ export async function updateUserSubscription(
       p_stripe_customer_id: subscription.customer as string,
       p_plan: plan,
       p_period_start: periodStart,
-      p_period_end: periodEnd,
+      // p_period_end timestamptz has no DEFAULT; NULL = no period end. The type
+      // generator never marks RPC arguments nullable.
+      p_period_end: periodEnd as string,
       p_cancel_at_period_end: subscription.cancel_at_period_end,
     })
 

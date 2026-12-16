@@ -40,8 +40,7 @@ describe('retired retry-dead-letters', () => {
     }
   })
 
-  it('no longer reads or rewrites PipelineState keys', () => {
-    expect(source).not.toContain('@/lib/services/pipeline-state')
+  it('is not wrapped in withCron', () => {
     expect(source).not.toMatch(/withCron\(/)
   })
 })

@@ -10,7 +10,6 @@
  */
 
 import { getSupabaseAdmin } from '@/lib/supabase/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 
 // ── Types ────────────────────────────────────────────────────────
@@ -215,7 +214,7 @@ export async function checkAPIHealth(baseUrl: string): Promise<HealthCheck[]> {
 // ── Data Quality Checks ──────────────────────────────────────────
 
 export async function checkDataQuality(): Promise<HealthCheck[]> {
-  const supabase = getSupabaseAdmin() as SupabaseClient
+  const supabase = getSupabaseAdmin()
   const checks: HealthCheck[] = []
 
   // Run all checks in parallel
@@ -368,7 +367,9 @@ export async function checkDataQuality(): Promise<HealthCheck[]> {
         .limit(1)
         .maybeSingle()
 
-      const age = latest ? Date.now() - new Date(latest.computed_at).getTime() : Infinity
+      const age = latest?.computed_at
+        ? Date.now() - new Date(latest.computed_at).getTime()
+        : Infinity
       const ageHours = age / 3600000
 
       return {
