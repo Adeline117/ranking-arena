@@ -22,6 +22,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import { platformLabel } from '@/lib/constants/platform-labels'
 import { createLogger } from '@/lib/utils/logger'
 import { DEFAULT_RANK_BOARD, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 const logger = createLogger('share-rank')
 
@@ -148,10 +149,18 @@ interface Props {
   searchParams: Promise<{ platform?: string; window?: string }>
 }
 
+/**
+ * A share link without `window` reads the site-wide default period (90D, as
+ * the homepage, search, badges and exchange pages). The site's own share
+ * buttons always name the window; only hand-typed or old links land here
+ * (ledger R-13).
+ */
+const DEFAULT_SHARE_WINDOW = '90d'
+
 async function resolveTraderForShare(
   traderKey: string,
   platform?: string,
-  windowParam = '7d'
+  windowParam = DEFAULT_SHARE_WINDOW
 ): Promise<{ data: ShareTraderData | null }> {
   try {
     const supabase = getSupabaseAdmin()
@@ -163,7 +172,7 @@ async function resolveTraderForShare(
       '30D': '30D',
       '90D': '90D',
     }
-    const seasonId = seasonMap[windowParam] ?? '7D'
+    const seasonId = seasonMap[windowParam] ?? '90D'
 
     // Use unified resolveTrader with timeout — this is the call that hangs
     // during compute-leaderboard cron contention
@@ -179,13 +188,14 @@ async function resolveTraderForShare(
 
     const rankResult = isPublicRankingSourceAllowed(resolved.platform)
       ? await Promise.race([
-          supabase
-            .from('public_ranked_leaderboard')
-            .select(PUBLIC_SHARE_RANK_COLUMNS)
-            .eq('source', resolved.platform)
-            .eq('source_trader_id', resolved.traderKey)
-            .eq('season_id', seasonId)
-            .maybeSingle(),
+          publicLookupRows(
+            supabase
+              .from('public_ranked_leaderboard')
+              .select(PUBLIC_SHARE_RANK_COLUMNS)
+              .eq('source', resolved.platform)
+              .eq('source_trader_id', resolved.traderKey)
+              .eq('season_id', seasonId)
+          ).maybeSingle(),
           new Promise<{ data: null; error: null }>((resolve) =>
             setTimeout(() => resolve({ data: null, error: null }), SSR_TIMEOUT_MS)
           ),
@@ -245,7 +255,7 @@ async function resolveTraderForShare(
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { trader_key } = await params
   if (trader_key.length > 300) return { title: 'Not Found' }
-  const { platform, window: windowParam = '7d' } = await searchParams
+  const { platform, window: windowParam = DEFAULT_SHARE_WINDOW } = await searchParams
   const decoded = decodeURIComponent(trader_key)
 
   const { data } = await resolveTraderForShare(decoded, platform, windowParam)
@@ -327,7 +337,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function ShareRankPage({ params, searchParams }: Props) {
   const { trader_key } = await params
-  const { platform, window: windowParam = '7d' } = await searchParams
+  const { platform, window: windowParam = DEFAULT_SHARE_WINDOW } = await searchParams
   const decoded = decodeURIComponent(trader_key)
 
   const { data } = await resolveTraderForShare(decoded, platform, windowParam)

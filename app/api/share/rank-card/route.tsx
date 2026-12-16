@@ -13,6 +13,7 @@ import {
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 export const runtime = 'edge'
 
@@ -186,13 +187,14 @@ export async function GET(request: NextRequest) {
       { status: 404, headers: publicRankingResponseRejectionHeaders() }
     )
   }
-  const { data: candidate } = await sb
-    .from('public_ranked_leaderboard')
-    .select(PUBLIC_RANK_CARD_COLUMNS)
-    .eq('source', tr.source)
-    .eq('source_trader_id', tr.source_trader_id)
-    .eq('season_id', sId)
-    .maybeSingle()
+  const { data: candidate } = await publicLookupRows(
+    sb
+      .from('public_ranked_leaderboard')
+      .select(PUBLIC_RANK_CARD_COLUMNS)
+      .eq('source', tr.source)
+      .eq('source_trader_id', tr.source_trader_id)
+      .eq('season_id', sId)
+  ).maybeSingle()
 
   // A valid global rank may be rendered, but no generation-bound denominator
   // is available on this image path. Deliberately omit “Top X%” rather than

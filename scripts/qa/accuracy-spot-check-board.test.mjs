@@ -7,6 +7,7 @@ import {
   WINDOWS,
   ageHours,
   ageMinutes,
+  publishedRowTime,
   alignBoards,
   boardCaptureFacts,
   boardMembership,
@@ -684,4 +685,102 @@ test('without a board-mode source the markdown is unchanged: no mode headings', 
   assert.doesNotMatch(markdown, /逐人详情比对|整榜比对/)
   assert.doesNotMatch(markdown, /模式/)
   assert.ok(markdown.startsWith('| 来源 | 周期 | 抽样 |'))
+})
+
+test('the age of a published row is taken from its own data time when it has one (#1199)', () => {
+  const read = '2026-12-15T10:00:00.000Z'
+  const board = '2026-12-15T07:03:21.549Z'
+  // A derived-board row: the board watermark says 3 h, the data is 26 h old.
+  const derived = { updated_at: board, data_as_of: '2026-12-14T08:00:00.000Z' }
+  assert.deepEqual(publishedRowTime(derived), { at: '2026-12-14T08:00:00.000Z', basis: 'row' })
+  assert.equal(ageHours(publishedRowTime(derived).at, read), 26)
+  // No own time yet, or an unreadable one: the source watermark, and it says so.
+  assert.deepEqual(publishedRowTime({ updated_at: board }), { at: board, basis: 'source' })
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: null }), {
+    at: board,
+    basis: 'source',
+  })
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: 'not a time' }), {
+    at: board,
+    basis: 'source',
+  })
+  assert.deepEqual(publishedRowTime({}), { at: null, basis: 'unknown' })
+  assert.equal(ageHours(publishedRowTime({}).at, read), null)
+})
+
+test('a data time later than the watermark or the read, or not a full instant, is not used (review of #1281)', () => {
+  const read = '2026-12-15T10:00:00.000Z'
+  const board = '2026-12-15T07:00:00.000Z'
+  const source = { at: board, basis: 'source' }
+  assert.deepEqual(
+    publishedRowTime({ updated_at: board, data_as_of: '2026-12-15T11:00:00.000Z' }, read),
+    source
+  )
+  assert.deepEqual(
+    publishedRowTime({ updated_at: board, data_as_of: '2026-12-15T08:00:00.000Z' }, read),
+    source
+  )
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: '2026' }, read), source)
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: '2026-12-14' }, read), source)
+  // Equal to the watermark (a native-board row) is fine.
+  assert.deepEqual(publishedRowTime({ updated_at: board, data_as_of: board }, read), {
+    at: board,
+    basis: 'row',
+  })
+  // No watermark: still bounded by the read.
+  assert.deepEqual(publishedRowTime({ data_as_of: '2026-12-15T10:30:00.000Z' }, read), {
+    at: null,
+    basis: 'unknown',
+  })
+})
+
+test('the summary counts the age basis and marks watermark ages as lower bounds only when mixed', () => {
+  const field = (status) => ({ roi: { status, ours: 1, exchange: 2, rel: 0.5, kind: 'large_gap' } })
+  const fields = (status) => ({
+    ...field(status),
+    pnl: { status: 'match' },
+    win_rate: { status: 'both_missing' },
+    max_drawdown: { status: 'both_missing' },
+  })
+  const mixed = summariseCombo('mexc', '30d', [
+    {
+      trader_key: 'a',
+      board_position: 1,
+      age_hours: 26,
+      age_basis: 'row',
+      fields: fields('drift'),
+    },
+    {
+      trader_key: 'b',
+      board_position: 2,
+      age_hours: 3,
+      age_basis: 'source',
+      fields: fields('drift'),
+    },
+  ])
+  assert.deepEqual(mixed.age_basis, { row: 1, source: 1, unknown: 0 })
+  const md = renderMarkdown([mixed])
+  assert.match(md, /\| ≥3 \|/)
+  assert.match(md, /\| 26 \|/)
+  const plain = summariseCombo('mexc', '30d', [
+    {
+      trader_key: 'b',
+      board_position: 2,
+      age_hours: 3,
+      age_basis: 'source',
+      fields: fields('drift'),
+    },
+  ])
+  assert.doesNotMatch(renderMarkdown([plain]), /≥/)
+  // Mixed across the table: a watermark-only summary next to a row-time one.
+  const other = summariseCombo('okx_futures', '7d', [
+    {
+      trader_key: 'c',
+      board_position: 1,
+      age_hours: 26,
+      age_basis: 'row',
+      fields: fields('drift'),
+    },
+  ])
+  assert.match(renderMarkdown([plain, other]), /\| ≥3 \|/)
 })

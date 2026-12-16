@@ -148,9 +148,9 @@ describe('exchange OG rank authority', () => {
 
     const badges = rankBadges()
     expect(badges.map((badge) => String((badge.props as ElementProps).children))).toEqual([
-      '1',
-      '12',
-      '2',
+      '#1',
+      '#12',
+      '#2',
     ])
 
     const colors = badges.map((badge) => (badge.props as ElementProps).style?.color)
@@ -338,7 +338,32 @@ describe('exchange OG counts traders with performance', () => {
     // Old rule (full rows, none idle): same card as before.
     expect(collectText(mockImageTree)).toContain('42 ranked traders')
     expect(rankBadges().map((badge) => String((badge.props as ElementProps).children))).toEqual([
-      '1',
+      '#1',
     ])
+  })
+
+  it('draws a multi-digit rank in a pill that grows with the number (#1310)', async () => {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [publicRankedRow({ source_trader_id: 'far', handle: 'Far', rank: 1332 })],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 1, error: null }))
+
+    await GET({ url: 'https://arenafi.org/api/og/exchange?exchange=binance_futures' } as never)
+
+    const [badge] = rankBadges()
+    expect(String((badge.props as ElementProps).children)).toBe('#1332')
+    // The badge's direct parent is the pill.
+    const pill = collectElements(mockImageTree).find((element) => {
+      const children = (element.props as ElementProps).children
+      return Array.isArray(children) ? children.includes(badge) : children === badge
+    })
+    const style = (pill?.props as ElementProps | undefined)?.style
+    // No fixed width: the box grows with the text instead of clipping it.
+    expect(style?.width).toBeUndefined()
+    expect(style?.minWidth).toBe(32)
   })
 })

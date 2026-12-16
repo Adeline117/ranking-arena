@@ -130,6 +130,33 @@ describe('GET /api/traders/claim/status', () => {
     })
   })
 
+  it('looks a wallet claim up by its canonical lowercase address', async () => {
+    const mixed = '0xAbCdEf0123456789aBcDeF0123456789AbCdEf01'
+    mockLimit.mockResolvedValue({
+      data: [{ id: 'v', user_id: 'owner-id', display_name: null, bio: null }],
+      error: null,
+    })
+
+    const response = await GET(request(`trader_id=${mixed}&source=hyperliquid`))
+
+    expect(mockEq).toHaveBeenNthCalledWith(1, 'trader_id', mixed.toLowerCase())
+    // The echo stays the requested value so the client's identity check holds.
+    await expect(response.json()).resolves.toMatchObject({
+      data: { trader_id: mixed, source: 'hyperliquid', is_verified: true },
+    })
+  })
+
+  it('reports a malformed wallet address as unclaimed without querying', async () => {
+    const response = await GET(request('trader_id=not-an-address&source=gmx'))
+
+    expectNoStore(response)
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      data: { trader_id: 'not-an-address', source: 'gmx', is_verified: false },
+    })
+    expect(mockFrom).not.toHaveBeenCalled()
+  })
+
   it('disables caching on validation and internal error responses', async () => {
     const validationResponse = await GET(request('source=bybit'))
     expectNoStore(validationResponse)

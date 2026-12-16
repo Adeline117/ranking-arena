@@ -1,3 +1,5 @@
+import { traderCanonicalPath } from '@/lib/seo/trader-url'
+
 export type FollowIdentityItem = {
   id: string
   identity_key?: string
@@ -24,8 +26,25 @@ export function removeFollowItemByIdentity<T extends FollowIdentityItem>(
   return items.filter((item) => followItemIdentity(item) !== targetIdentity)
 }
 
+/**
+ * Undo one optimistic removal against the current list: put the item back at
+ * the index it had, unless the list already holds it again (a refetch landed
+ * while the request was in flight).
+ */
+export function restoreFollowItem<T extends FollowIdentityItem>(
+  items: T[],
+  item: T,
+  index: number
+): T[] {
+  const identity = followItemIdentity(item)
+  if (items.some((existing) => followItemIdentity(existing) === identity)) return items
+  const at = Math.min(Math.max(index, 0), items.length)
+  return [...items.slice(0, at), item, ...items.slice(at)]
+}
+
 export function followItemHref(item: FollowIdentityItem): string | null {
   if (item.type === 'user') return `/u/${encodeURIComponent(item.handle)}`
   if (!item.platform) return null
-  return `/trader/${encodeURIComponent(item.handle)}?platform=${encodeURIComponent(item.platform)}`
+  // By id, not handle (#1323): a handle is not unique and may not resolve.
+  return traderCanonicalPath({ sourceTraderId: item.id, source: item.platform })
 }

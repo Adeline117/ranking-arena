@@ -10,7 +10,7 @@
  * Each chain may have different contract deployments.
  */
 
-import { createPublicClient, http, type Chain, type PublicClient } from 'viem'
+import { type Chain } from 'viem'
 import { base, baseSepolia, arbitrum, optimism, polygon } from 'viem/chains'
 import { COPY_TRADING_ADDRESSES } from './copy-trading'
 
@@ -119,87 +119,10 @@ export const CHAIN_CONFIGS: Record<SupportedChainId, ChainConfig> = {
   },
 }
 
-// ── Client Management ──
-
-const clients = new Map<SupportedChainId, PublicClient>()
-
-/**
- * Get a public client for a specific chain.
- */
-export function getPublicClient(chainId: SupportedChainId): PublicClient {
-  const cached = clients.get(chainId)
-  if (cached) return cached
-
-  const config = CHAIN_CONFIGS[chainId]
-  if (!config) {
-    throw new Error(`Unsupported chain ID: ${chainId}`)
-  }
-
-  const client = createPublicClient({
-    chain: config.chain,
-    transport: http(config.rpcUrl),
-  })
-
-  clients.set(chainId, client)
-  return client
-}
-
-/**
- * Get the default chain for Arena features.
- */
-export function getDefaultChain(): ChainConfig {
-  return isProduction ? CHAIN_CONFIGS[CHAIN_IDS.BASE] : CHAIN_CONFIGS[CHAIN_IDS.BASE_SEPOLIA]
-}
-
-/**
- * Get all supported chains.
- */
-export function getSupportedChains(): ChainConfig[] {
-  return Object.values(CHAIN_CONFIGS).filter((c) => c.isSupported)
-}
-
-/**
- * Get all production chains.
- */
-export function getProductionChains(): ChainConfig[] {
-  return Object.values(CHAIN_CONFIGS).filter((c) => !c.isTestnet && c.isSupported)
-}
-
-/**
- * Check if a chain is supported.
- */
-export function isChainSupported(chainId: number): chainId is SupportedChainId {
-  const config = CHAIN_CONFIGS[chainId as SupportedChainId]
-  return config?.isSupported ?? false
-}
-
-/**
- * Get chain config by ID.
- */
-export function getChainConfig(chainId: SupportedChainId): ChainConfig | null {
-  return CHAIN_CONFIGS[chainId] ?? null
-}
-
 /**
  * Get explorer URL for a transaction.
  */
 export function getTxExplorerUrl(chainId: SupportedChainId, txHash: string): string {
   const config = CHAIN_CONFIGS[chainId]
   return `${config?.explorerUrl || 'https://basescan.org'}/tx/${txHash}`
-}
-
-/**
- * Get explorer URL for an address.
- */
-export function getAddressExplorerUrl(chainId: SupportedChainId, address: string): string {
-  const config = CHAIN_CONFIGS[chainId]
-  return `${config?.explorerUrl || 'https://basescan.org'}/address/${address}`
-}
-
-/**
- * Format chain name for display.
- */
-export function formatChainName(chainId: SupportedChainId): string {
-  const config = CHAIN_CONFIGS[chainId]
-  return config?.name || `Chain ${chainId}`
 }

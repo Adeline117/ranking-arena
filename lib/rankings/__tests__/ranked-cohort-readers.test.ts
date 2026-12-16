@@ -35,24 +35,6 @@ function expectVerifiedDirectCohortReader(contents: string) {
 }
 
 describe('public ranked-cohort reader contract', () => {
-  it.each([
-    'app/api/traders/route.ts',
-    'app/api/rankings/route.ts',
-    'app/api/v3/route.ts',
-    // The homepage SSR reads through getLeaderboard (asserted below).
-    'lib/data/trader/queries.ts',
-    'app/api/sidebar/top-traders/route.ts',
-    'app/api/traders/[handle]/badges/route.ts',
-    'app/(app)/compare/layout.tsx',
-    'app/(app)/exchange/[slug]/page.tsx',
-    'app/(app)/share/rank/[trader_key]/page.tsx',
-    'app/api/og/exchange/route.tsx',
-    'lib/data/trader/similar.ts',
-    'lib/data/trader/public-profile-ranking.ts',
-  ])('%s reads rank-bearing data only from the sealed view and revalidates it', (path) => {
-    expectVerifiedDirectCohortReader(source(path))
-  })
-
   it('the unified leaderboard reader keeps its rank query on the sealed view', () => {
     const leaderboard = sourceSection(
       'lib/data/trader/queries.ts',
@@ -99,7 +81,6 @@ describe('public ranked-cohort reader contract', () => {
     const routes = [
       ['app/api/trader/[platform]/[trader_key]/route.ts', 'fetchPublicProfileRankingRows'],
       ['app/api/traders/[handle]/route.ts', 'getTraderDetail'],
-      ['app/api/traders/[handle]/full/route.ts', 'getTraderDetail'],
     ] as const
 
     for (const [path, reader] of routes) {

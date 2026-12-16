@@ -14,6 +14,7 @@ import { PageErrorBoundary } from './components/utils/ErrorBoundary'
 import { BASE_URL } from '@/lib/constants/urls'
 import { HOMEPAGE_TRUST_COPY, formatLiveSourceBoardCoverage } from '@/lib/config/product-facts'
 import { generateTraderItemListSchema } from '@/lib/seo/structured-data'
+import { traderCanonicalPath } from '@/lib/seo/trader-url'
 import type { Period } from '@/lib/utils/arena-score'
 
 export const metadata: Metadata = {
@@ -238,6 +239,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Hom
             totalCountIsExact && totalCount !== null ? totalCount : traders.slice(0, 20).length,
           traders: traders.slice(0, 20).map((t) => ({
             handle: t.handle,
+            url: `${BASE_URL}${traderCanonicalPath({ sourceTraderId: t.id, source: t.source })}`,
             arenaScore: t.arena_score,
             roi: t.roi,
           })),

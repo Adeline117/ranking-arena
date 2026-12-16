@@ -5,7 +5,7 @@ import {
   type PnlSettlementCurrency,
 } from '@/lib/utils/pnl-currency'
 import type { Metadata } from 'next'
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/database.types'
 import { EXCHANGE_CONFIG, resolveExchangeSlug } from '@/lib/constants/exchanges'
@@ -30,6 +30,8 @@ import {
   type ExchangeSchemaInput,
 } from '@/lib/seo/structured-data'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
+import NotFoundContent from '@/app/components/NotFoundContent'
+import { traderCanonicalPath } from '@/lib/seo/trader-url'
 import { publicCountCohort } from '@/lib/rankings/public-cohort'
 
 // Request-rendered so an in-flight pre-publication ISR render cannot repopulate
@@ -194,11 +196,15 @@ async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null
   const topCohortVerified = !topResult.error && safeTopTraders.length === rawTopTraders.length
   const topTraders = (topCohortVerified ? safeTopTraders : []).slice(0, 10).map((t) => {
     const sourceTraderId = typeof t.source_trader_id === 'string' ? t.source_trader_id : ''
-    // Prefer the real handle; fall back to the wallet address (never a fabricated
-    // "Trader N" that would link to a non-existent /trader/Trader%20N page).
-    const linkTarget = typeof t.handle === 'string' ? t.handle : sourceTraderId
+    // Show the real handle, falling back to the wallet address (never a
+    // fabricated "Trader N").
+    const label = typeof t.handle === 'string' && t.handle ? t.handle : sourceTraderId
+    // Link by the trader id, as the main ranking rows do (#1314): a handle is not
+    // unique and may hold characters ("10,000% ROI …") or a masked e-mail that
+    // the profile lookup cannot resolve, which landed on "Trader not found".
+    const linkTarget = sourceTraderId
     return {
-      displayName: linkTarget ? formatDisplayName(linkTarget, sourceKey) : `#${t.rank}`,
+      displayName: label ? formatDisplayName(label, sourceKey) : `#${t.rank}`,
       linkTarget,
       sourceTraderId,
       arena_score: finiteOrNull(t.arena_score),
@@ -294,9 +300,12 @@ export default async function ExchangeLandingPage({
   const sourceKey = resolveExchangeSlug(slug)
   const config = EXCHANGE_CONFIG[sourceKey as keyof typeof EXCHANGE_CONFIG]
 
-  // 已退役来源没有任何数据，落地页只会是空壳（软 404），直接 404。
+  // 已退役或不存在的来源：原地渲染应用内 404 视图，不抛 notFound()（#1295）。
+  // 页面在 loading.tsx 边界里渲染，外壳已以 HTTP 200 发出，此时抛出的
+  // notFound() 只能在浏览器里处理（React #419）。generateMetadata 对同样的
+  // 来源输出 noindex（#1241），与交易员页的做法一致。
   if (!config || isRetiredSource(sourceKey)) {
-    notFound()
+    return <NotFoundContent inAppShell />
   }
 
   const data = await fetchExchangeData(sourceKey)
@@ -327,6 +336,11 @@ export default async function ExchangeLandingPage({
           traderCount: publishedCount,
           topTraders: data.topTraders.map((t) => ({
             handle: t.displayName,
+            ...(t.sourceTraderId
+              ? {
+                  url: `${BASE_URL}${traderCanonicalPath({ sourceTraderId: t.sourceTraderId, source: sourceKey })}`,
+                }
+              : {}),
             arenaScore: t.arena_score,
             roi: t.roi,
           })),

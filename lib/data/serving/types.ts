@@ -73,6 +73,11 @@ export interface TraderFirstScreen {
      */
     headlinePnl: Money | null
     headlineWinRate: number | null
+    /**
+     * Arena follower count from the published ranking row (the scorer's
+     * count_trader_account_followers), only for a verified timeframe.
+     */
+    arenaFollowers?: number | null
     /** Board-card extras (lib/data/serving/board-extras.ts). `win_rate` / `mdd`
      *  here are the PUBLISHED ranking values in percent (or absent) — the
      *  exchange's raw values are replaced in overlayPublicFirstScreenRanking. */
@@ -192,4 +197,10 @@ export interface SourceCapability {
   isOnchain: boolean
   derivedBoardNote: boolean
   exchangeName: string
+  /**
+   * The name public ranking rows carry for this source (#1291), e.g. 'btcc'
+   * for the registry slug 'btcc_futures'. Null until migration 20261215125251
+   * is applied; a reader must then not guess it from the slug.
+   */
+  publicSource?: string | null
 }

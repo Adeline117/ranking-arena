@@ -166,6 +166,10 @@ export function overlayPublicFirstScreenRanking(
         // worker verified for it (public_ranked_leaderboard.pnl_currency).
         // Without one it stays unknown; a raw RPC currency never labels it.
         headlinePnl: publishedPnlMoney(row.pnl, row.pnl_currency),
+        arenaFollowers:
+          Number.isSafeInteger(row.followers) && (row.followers as number) >= 0
+            ? (row.followers as number)
+            : null,
       }
     }),
   }

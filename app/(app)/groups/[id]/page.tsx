@@ -38,6 +38,7 @@ import {
   parseMembershipAck,
 } from './membership-client'
 import { buildGroupLoginHref } from './login-intent'
+import GroupNotFound from './not-found'
 import {
   advanceGroupDetailResourceScope,
   canonicalGroupDetailId,
@@ -287,6 +288,10 @@ function GroupDetailScopedPage({
   const [rawLoading, setLoading] = useState(true)
   const loading = rawLoading || !ownerReady
   const [error, setError] = useState<string | null>(null)
+  // Set when the load found no such group (missing row or malformed id). Kept
+  // apart from `error`, whose text is a translation: comparing against the
+  // current translation would stop matching after a language switch (#1248).
+  const [groupMissing, setGroupMissing] = useState(false)
   const [joining, setJoining] = useState(false)
   const [proUpsellOpen, unsafeSetProUpsellOpen] = useState(false)
   const membershipOperationRef = useRef<symbol | null>(null)
@@ -570,6 +575,7 @@ function GroupDetailScopedPage({
       if (!requestIsCurrent()) return
       setLoading(true)
       setError(null)
+      setGroupMissing(false)
 
       try {
         // Parallelize all independent queries (was sequential waterfall)
@@ -608,7 +614,8 @@ function GroupDetailScopedPage({
         if (groupErr) {
           const isInvalidId =
             groupErr.code === '22P02' || groupErr.message?.includes('invalid input syntax')
-          setError(isInvalidId ? t('groupNotFound') : t('loadFailed'))
+          if (isInvalidId) setGroupMissing(true)
+          else setError(t('loadFailed'))
           return
         }
         if (previewResult.error) throw previewResult.error
@@ -983,6 +990,18 @@ function GroupDetailScopedPage({
               <PostSkeleton key={i} />
             ))}
           </Box>
+        </Box>
+      </PageWrapper>
+    )
+  }
+
+  // The group does not exist (or the id is malformed): that is not a failed
+  // operation, so it gets the not-found view rather than a red error (#1248).
+  if (groupMissing || (!error && !group)) {
+    return (
+      <PageWrapper>
+        <Box as="main">
+          <GroupNotFound />
         </Box>
       </PageWrapper>
     )

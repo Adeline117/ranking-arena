@@ -79,15 +79,6 @@ export interface ArticleSchema {
   image?: string[]
 }
 
-export interface CommentSchema {
-  '@context': 'https://schema.org'
-  '@type': 'Comment'
-  text: string
-  author: PersonReference
-  datePublished: string
-  parentItem?: { '@id': string }
-}
-
 export interface BreadcrumbListSchema {
   '@context': 'https://schema.org'
   '@type': 'BreadcrumbList'
@@ -463,16 +454,18 @@ export interface ExchangeSchemaInput {
   slug: string
   sourceType: string
   traderCount: number
-  topTraders?: Array<{
-    handle: string
-    arenaScore?: number | null
-    roi?: number | null
-  }>
+  topTraders?: RankedTraderInput[]
 }
 
 /** A single ranked trader for ItemList structured data. */
 export interface RankedTraderInput {
   handle: string
+  /**
+   * Canonical profile URL (traderCanonicalPath). The handle is only the label:
+   * it is not unique and may not resolve (#1320). Without it the item keeps the
+   * old handle-based URL.
+   */
+  url?: string
   arenaScore?: number | null
   roi?: number | null
 }
@@ -486,7 +479,7 @@ function traderListItems(traders: RankedTraderInput[]) {
     '@type': 'ListItem',
     position: index + 1,
     name: trader.handle,
-    url: `${BASE_URL}/trader/${encodeURIComponent(trader.handle)}`,
+    url: trader.url ?? `${BASE_URL}/trader/${encodeURIComponent(trader.handle)}`,
     ...(trader.arenaScore != null
       ? {
           description: `Arena Score: ${formatScoreWhole(trader.arenaScore)}${trader.roi != null ? ` | ROI: ${trader.roi >= 0 ? '+' : ''}${trader.roi.toFixed(1)}%` : ''}`,

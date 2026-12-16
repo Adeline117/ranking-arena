@@ -67,6 +67,7 @@ function matches(row: Row, column: string, filter: string): boolean {
   const value = row[column]
   if (filter.startsWith('eq.')) return String(value) === filter.slice(3)
   if (filter.startsWith('in.(')) return filter.slice(4, -1).split(',').includes(String(value))
+  if (filter === 'not.is.null') return value !== null && value !== undefined
   if (filter.startsWith('ilike.')) {
     // The route escapes wildcards, so the pattern is a literal, case-insensitive.
     const literal = filter.slice(6).replace(/\\(.)/g, '$1')

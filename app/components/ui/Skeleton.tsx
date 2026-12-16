@@ -80,16 +80,6 @@ export function Skeleton({
   )
 }
 
-export function SkeletonLine({
-  width = '100%',
-  height = '16px',
-}: {
-  width?: string | number
-  height?: string | number
-}) {
-  return <Skeleton width={width} height={height} variant="rounded" animation="shimmer" />
-}
-
 export function SkeletonText({ lines = 3, spacing = 8 }: { lines?: number; spacing?: number }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: spacing }}>
@@ -502,75 +492,6 @@ export function PostSkeleton() {
         <Skeleton width="50px" height="20px" />
         <Skeleton width="50px" height="20px" />
         <Skeleton width="50px" height="20px" />
-      </div>
-    </Box>
-  )
-}
-
-export function ProfileSkeleton() {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[6] }}>
-      {/* Header */}
-      <Box
-        className="glass-card"
-        p={6}
-        radius="xl"
-        style={{ display: 'flex', gap: tokens.spacing[6], alignItems: 'center' }}
-      >
-        <SkeletonAvatar size={96} />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: tokens.spacing[3] }}>
-          <Skeleton width="200px" height="28px" />
-          <Skeleton width="150px" height="16px" />
-          <div style={{ display: 'flex', gap: tokens.spacing[4], marginTop: tokens.spacing[2] }}>
-            <Skeleton width="80px" height="14px" />
-            <Skeleton width="80px" height="14px" />
-            <Skeleton width="80px" height="14px" />
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: tokens.spacing[2] }}>
-          <SkeletonButton width="100px" height="40px" />
-          <SkeletonButton width="100px" height="40px" />
-        </div>
-      </Box>
-
-      {/* Stats Cards */}
-      <div
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: tokens.spacing[4] }}
-      >
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Box key={i} className="glass-card" p={4} radius="xl">
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: tokens.spacing[2],
-                alignItems: 'center',
-              }}
-            >
-              <Skeleton width="60px" height="32px" />
-              <Skeleton width="80px" height="12px" />
-            </div>
-          </Box>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// 通知列表骨架屏
-export function NotificationSkeleton() {
-  return (
-    <Box
-      className="glass-card"
-      p={3}
-      radius="lg"
-      style={{ display: 'flex', alignItems: 'flex-start', gap: tokens.spacing[3] }}
-    >
-      <SkeletonAvatar size={40} />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: tokens.spacing[2] }}>
-        <Skeleton width="80%" height="14px" />
-        <Skeleton width="60%" height="12px" />
-        <Skeleton width="40%" height="10px" />
       </div>
     </Box>
   )

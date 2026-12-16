@@ -347,7 +347,9 @@ describe('exchange landing page shows the rank within the exchange (#694)', () =
     // The name is its own element inside the link, so the ellipsis can apply.
     const [link] = byClass(tbody, 'exch-top-link')
     expect(link.type).toBe('a')
-    expect(link.props.href).toBe('/trader/Fixed-Explorer-Alpha?platform=binance_futures')
+    // Linked by the trader id, as the main ranking rows are; the handle is only
+    // the label (#1314).
+    expect(link.props.href).toBe('/trader/fixed?platform=binance_futures')
     const [name] = byClass(link, 'exch-top-name')
     expect(collectText(name)).toBe('Fixed-Explorer-Alpha')
     // The chevron is a desktop cue only.
@@ -462,5 +464,111 @@ describe('exchange landing page PnL follows the verified-currency rule (#875)', 
       expect(text(cell)).toBe('—')
       expect(cell.props.title).toBe('pnlCurrencyUnverified')
     }
+  })
+})
+
+describe('exchange top-ten links (#1314)', () => {
+  const textOf = (node: React.ReactNode): string => {
+    if (node === null || node === undefined || typeof node === 'boolean') return ''
+    if (typeof node === 'string' || typeof node === 'number') return String(node)
+    if (Array.isArray(node)) return node.map(textOf).join('')
+    if (!React.isValidElement(node)) return ''
+    return textOf((node.props as { children?: React.ReactNode }).children)
+  }
+
+  it('links a trader whose handle the profile lookup cannot resolve by its id', async () => {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [
+            publicRankedRow({
+              handle: '10,000% ROI TOURNAMENT',
+              source_trader_id: '98765',
+              rank: 7,
+            }),
+          ],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 1, error: null }))
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const links: React.ReactElement<{ href?: string; className?: string }>[] = []
+    const walk = (node: React.ReactNode) => {
+      if (Array.isArray(node)) node.forEach(walk)
+      else if (React.isValidElement(node)) {
+        const el = node as React.ReactElement<{
+          href?: string
+          className?: string
+          children?: React.ReactNode
+        }>
+        if (el.props.className === 'exch-top-link') links.push(el)
+        walk(el.props.children)
+      }
+    }
+    walk(page)
+
+    expect(links).toHaveLength(1)
+    expect(links[0].props.href).toBe('/trader/98765?platform=binance_futures')
+    expect(textOf(links[0])).toContain('10,000% ROI TOURNAMENT')
+  })
+})
+
+describe('exchange structured data links each trader by its canonical URL (#1320)', () => {
+  it('uses /trader/{id}?platform= for every listed trader, not the display name', async () => {
+    mockFrom
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [
+            publicRankedRow({ handle: 'has***@gmail.com', source_trader_id: 'masked-1', rank: 3 }),
+          ],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 1, error: null }))
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    // Structured data is passed to <JsonLd data={…}> as objects.
+    const schemas: unknown[] = []
+    const walk = (node: React.ReactNode) => {
+      if (Array.isArray(node)) node.forEach(walk)
+      else if (React.isValidElement(node)) {
+        const props = node.props as { data?: unknown; children?: React.ReactNode }
+        if (props.data !== undefined) schemas.push(props.data)
+        walk(props.children)
+      }
+    }
+    walk(page)
+
+    const urls = JSON.stringify(schemas).match(/https:[^"]*\/trader\/[^"]*/g) ?? []
+    expect(urls.length).toBeGreaterThan(0)
+    for (const url of urls) expect(url).toMatch(/\/trader\/masked-1\?platform=binance_futures$/)
+  })
+})
+
+describe('an exchange that does not exist (#1295)', () => {
+  it('renders the in-app not-found view in place instead of throwing notFound()', async () => {
+    const { notFound } = jest.requireMock('next/navigation') as { notFound: jest.Mock }
+    notFound.mockClear()
+    mockFrom.mockClear()
+
+    const page = await ExchangeLandingPage({
+      params: Promise.resolve({ slug: 'not-an-exchange' }),
+    })
+
+    // A thrown notFound() after the 200 shell is only resolved in the browser
+    // (React #419); the page returns the not-found view instead.
+    expect(notFound).not.toHaveBeenCalled()
+    expect(React.isValidElement(page)).toBe(true)
+    expect((page as React.ReactElement<{ inAppShell?: boolean }>).props.inAppShell).toBe(true)
+    // Nothing about an unknown source is read from the database.
+    expect(mockFrom).not.toHaveBeenCalled()
+  })
+
+  it('marks the same page noindex', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: 'not-an-exchange' }),
+    })
+    expect(metadata.robots).toEqual({ index: false, follow: false })
   })
 })

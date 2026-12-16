@@ -136,12 +136,6 @@ export function usePullToRefresh({
   }
 }
 
-// ============================================
-// useSwipeActions - 滑动操作
-// ============================================
-
-export type SwipeDirection = 'left' | 'right' | 'up' | 'down'
-
 export type UseSwipeActionsOptions = {
   onSwipeLeft?: () => void
   onSwipeRight?: () => void

@@ -136,6 +136,13 @@ export default function TraderHeader({
   const [userId, setUserId] = useState<string | null>(externalUserId ?? null)
   const [mounted, setMounted] = useState(false)
   const [followerCount, setFollowerCount] = useState(followers)
+  // The count can arrive after mount (serving data loads client-side); adopt a
+  // changed prop instead of keeping the value captured at first render.
+  const [followersProp, setFollowersProp] = useState(followers)
+  if (followers !== followersProp) {
+    setFollowersProp(followers)
+    setFollowerCount(followers)
+  }
   // #34: Track follower count changes for animation
   const [followerAnimating, setFollowerAnimating] = useState(false)
   const prevFollowerCountRef = useRef(followers)

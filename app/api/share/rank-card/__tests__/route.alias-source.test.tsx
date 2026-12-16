@@ -88,8 +88,18 @@ function viewQuery(rows: Record<string, unknown>[]) {
     filters.push([column, value])
     return chain
   })
+  // The lookup predicate (publicLookupRows): ranked rows only.
+  let rankedOnly = false
+  chain.not = jest.fn((column: string, operator: string, value: unknown) => {
+    if (column === 'rank' && operator === 'is' && value === null) rankedOnly = true
+    return chain
+  })
   chain.maybeSingle = jest.fn(async () => {
-    const match = rows.find((row) => filters.every(([column, value]) => row[column] === value))
+    const match = rows.find(
+      (row) =>
+        filters.every(([column, value]) => row[column] === value) &&
+        (!rankedOnly || row.rank != null)
+    )
     return {
       data: match
         ? Object.fromEntries(columns.filter((c) => c in match).map((c) => [c, match[c]]))

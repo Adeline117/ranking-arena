@@ -10,7 +10,6 @@ describe('claimed trader routing contract', () => {
   const client = source('app/(app)/trader/[handle]/TraderProfileClient.tsx')
   const overview = source('app/components/trader/tabs/OverviewTab.tsx')
   const claimProfileRoute = source('app/api/traders/claim/profile/route.ts')
-  const claimStatusRoute = source('app/api/traders/claim/status/route.ts')
   const traderDetailRoute = source('app/api/traders/[handle]/route.ts')
 
   it('never resolves claim ownership from a source-blind URL handle', () => {
@@ -41,17 +40,14 @@ describe('claimed trader routing contract', () => {
     expect(overview).toContain('currentData={verifiedTraderProfile ?? {}}')
     expect(overview).not.toContain('currentData={{}}')
 
-    // The claim-status route matches every spelling of the board (behaviour
-    // covered in app/api/traders/claim/status/__tests__/route.test.ts).
+    // The claim-status route's lookup, echo and no-store headers are covered by
+    // behaviour tests in app/api/traders/claim/status/__tests__/route.test.ts.
     expect(traderDetailRoute).toContain(".eq('source', source)")
-    for (const exactProfileRead of [claimStatusRoute, traderDetailRoute]) {
-      expect(exactProfileRead).toContain(".eq('trader_id', traderId)")
-      expect(exactProfileRead).toContain('trader_id: traderId')
-      expect(exactProfileRead).toContain('source,')
-      expect(exactProfileRead).toContain('display_name: verified.display_name')
-      expect(exactProfileRead).toContain('bio: verified.bio')
-    }
-    expect(claimStatusRoute).toContain("response.headers.set('Cache-Control', 'private, no-store")
+    expect(traderDetailRoute).toContain(".eq('trader_id', traderId)")
+    expect(traderDetailRoute).toContain('trader_id: traderId')
+    expect(traderDetailRoute).toContain('source,')
+    expect(traderDetailRoute).toContain('display_name: verified.display_name')
+    expect(traderDetailRoute).toContain('bio: verified.bio')
   })
 
   it('does not issue an ISR server redirect that can discard an explicit platform variant', () => {
