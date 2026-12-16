@@ -190,11 +190,16 @@ export function hasUnverifiedZeroDrawdown(row: { max_drawdown: number | null }):
 
 /**
  * Unsupported perfect win rate ('roi_pnl' only): a per-trade 100% (no
- * win_rate_basis) without at least 2 known trades (trades_count null or 0 =
- * unknown). One lucky trade, or a count we cannot see, is no evidence of
- * "never lost", so the value is refused like an out-of-range one: emptied,
- * the row kept, counted in the log. A profitable-days rate is not a trade
- * count and is not judged by one.
+ * win_rate_basis) whose known trade count is below 2 (0 or 1). One lucky
+ * trade is no evidence of "never lost", so the value is refused like an
+ * out-of-range one: emptied, the row kept, counted in the log. A profitable-
+ * days rate is not a trade count and is not judged by one.
+ *
+ * An UNKNOWN count (trades_count null) is not judged: most exchanges publish a
+ * win rate without a trade count, and their 100% is the exchange's own value,
+ * which Arena keeps rather than discards. Emptying it on an unknown count
+ * removed ~1,000 exchange-provided rates per window (2026-12-16 02:00Z round).
+ * The rule only acts on a count the row actually carries.
  *
  * A 0% or 100% rate whose sign disagrees with the window's PnL is NOT refused:
  * the rate counts closed trades while ROI/PnL include the open position, so
@@ -209,7 +214,8 @@ export function hasUnsupportedPerfectWinRate(row: {
     row.win_rate !== null &&
     row.win_rate >= 100 &&
     row.win_rate_basis === null &&
-    (row.trades_count === null || row.trades_count < 2)
+    row.trades_count !== null &&
+    row.trades_count < 2
   )
 }
 
