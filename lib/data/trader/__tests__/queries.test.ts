@@ -231,6 +231,46 @@ describe('withTimeout', () => {
 })
 
 describe('public search cohort materialization', () => {
+  it('shows a trader from its longest published window (#1432)', async () => {
+    const query = publicSearchQuery({
+      data: [
+        publicRankRow({ source_trader_id: 'thirty-only', season_id: '30D', rank: 5, roi: 8 }),
+        publicRankRow({ source_trader_id: 'thirty-only', season_id: '7D', rank: 2, roi: 3 }),
+        publicRankRow({ source_trader_id: 'both', season_id: '7D', rank: 9, roi: 1 }),
+        publicRankRow({ source_trader_id: 'both', season_id: '90D', rank: 40, roi: 50 }),
+      ],
+    })
+    const supabase = { from: jest.fn(() => query) }
+
+    const result = await materializePublicSearchTraders(supabase as never, [
+      { platform: 'binance_futures', traderKey: 'thirty-only', handle: null, avatarUrl: null },
+      { platform: 'binance_futures', traderKey: 'both', handle: null, avatarUrl: null },
+    ])
+
+    expect(result.map((t) => [t.traderKey, t.period, t.rank, t.roi])).toEqual([
+      ['thirty-only', '30D', 5, 8],
+      ['both', '90D', 40, 50],
+    ])
+  })
+
+  it('does not fall through to a shorter window when the longer one is ambiguous', async () => {
+    const query = publicSearchQuery({
+      data: [
+        publicRankRow({ source_trader_id: 'dup', season_id: '90D', rank: 3 }),
+        publicRankRow({ source_trader_id: 'dup', season_id: '90D', rank: 4 }),
+        publicRankRow({ source_trader_id: 'dup', season_id: '30D', rank: 1 }),
+      ],
+    })
+    const supabase = { from: jest.fn(() => query) }
+
+    const [trader] = await materializePublicSearchTraders(supabase as never, [
+      { platform: 'binance_futures', traderKey: 'dup', handle: null, avatarUrl: null },
+    ])
+
+    expect(trader.rank).toBeNull()
+    expect(trader.roi).toBeNull()
+  })
+
   it('projects rank metrics only from the current sealed view', async () => {
     const query = publicSearchQuery({
       data: [
@@ -257,7 +297,7 @@ describe('public search cohort materialization', () => {
 
     expect(supabase.from).toHaveBeenCalledWith('public_ranked_leaderboard')
     expect(supabase.from).not.toHaveBeenCalledWith('leaderboard_ranks')
-    expect(query.eq).toHaveBeenCalledWith('season_id', '90D')
+    expect(query.in).toHaveBeenCalledWith('season_id', ['90D', '30D', '7D'])
     expect(query.not).toHaveBeenCalledWith('rank', 'is', null)
     expect(result).toHaveLength(1)
     expect(result[0]).toMatchObject({
@@ -746,7 +786,7 @@ describe('getTraderDetail public profile cohort', () => {
 describe('nominatePublicCohortByName', () => {
   function nameQuery(response: { data?: unknown; error?: unknown } = {}) {
     const query: Record<string, jest.Mock> = {}
-    for (const method of ['select', 'eq', 'not', 'ilike', 'order', 'limit']) {
+    for (const method of ['select', 'eq', 'in', 'not', 'ilike', 'order', 'limit']) {
       query[method] = jest.fn(() => query)
     }
     query.abortSignal = jest.fn().mockResolvedValue({
@@ -763,6 +803,8 @@ describe('nominatePublicCohortByName', () => {
         { source: '', source_trader_id: 'x', handle: 'bad' },
         { source: 'bybit', source_trader_id: 7, handle: 'bad id' },
         { source: 'bybit', source_trader_id: 'b1', handle: null, avatar_url: null },
+        // The same trader on a second window is nominated once (#1432).
+        { source: 'binance_futures', source_trader_id: '521', handle: 'DAmorné', avatar_url: 'a' },
       ],
     })
     const supabase = { from: jest.fn(() => query) }
@@ -774,7 +816,7 @@ describe('nominatePublicCohortByName', () => {
     })
 
     expect(supabase.from).toHaveBeenCalledWith('public_ranked_leaderboard')
-    expect(query.eq).toHaveBeenCalledWith('season_id', '90D')
+    expect(query.in).toHaveBeenCalledWith('season_id', ['90D', '30D', '7D'])
     expect(query.eq).toHaveBeenCalledWith('source', 'binance_futures')
     expect(query.not).toHaveBeenCalledWith('rank', 'is', null)
     expect(query.ilike).toHaveBeenCalledWith('handle', '%da\\_m\\%or%')

@@ -52,6 +52,12 @@ const PUBLIC_SEARCH_RANKING_COLUMNS =
   'season_id,source,source_trader_id,handle,avatar_url,rank,arena_score,roi,pnl,win_rate,max_drawdown,trades_count,followers,copiers,profitability_score,risk_control_score,execution_score,score_completeness,metrics_estimated,is_outlier,computed_at,trading_style,avg_holding_hours,sharpe_ratio,sortino_ratio,profit_factor,calmar_ratio,trader_type,source_type,rank_change,is_new,idle_window,mdd_contradiction,win_rate_basis,pnl_currency,roi_basis'
 
 const PUBLIC_SEARCH_PERIOD: TradingPeriod = '90D'
+/**
+ * #1432: a source may publish only a 30D or 7D board (kucoin, lbank); search
+ * reads all three and shows each trader from its longest published window, so
+ * such a trader is findable. The result carries the window it came from.
+ */
+const PUBLIC_SEARCH_PERIODS = ['90D', '30D', '7D'] as const satisfies readonly TradingPeriod[]
 const MAX_PUBLIC_SEARCH_CANDIDATES = 200
 
 /**
@@ -833,7 +839,7 @@ function isExactPublicSearchRow(
     isRecord(row) &&
     typeof row.source === 'string' &&
     typeof row.source_trader_id === 'string' &&
-    row.season_id === PUBLIC_SEARCH_PERIOD &&
+    (PUBLIC_SEARCH_PERIODS as readonly unknown[]).includes(row.season_id) &&
     typeof row.rank === 'number' &&
     Number.isSafeInteger(row.rank) &&
     row.rank > 0 &&
@@ -851,7 +857,7 @@ function isExactPublicSearchRow(
 const PUBLIC_SEARCH_NAME_LOOKUP_TIMEOUT_MS = 3_000
 
 /**
- * Nominates traders by name straight from the public 90D cohort.
+ * Nominates traders by name straight from the public cohort (90D, 30D, 7D).
  *
  * Meilisearch / fuzzy nominations come from identity indexes that can lag the
  * published cohort (new sources, a stale index), so a query can return only
@@ -874,7 +880,7 @@ export async function nominatePublicCohortByName(
       supabase
         .from(PUBLIC_RANKED_LEADERBOARD)
         .select('source,source_trader_id,handle,avatar_url')
-        .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
+        .in(LR.season_id, [...PUBLIC_SEARCH_PERIODS])
     ).ilike('handle', pattern)
     if (params.platform) query = query.eq(LR.source, params.platform)
     const { data, error } = (await query
@@ -888,11 +894,15 @@ export async function nominatePublicCohortByName(
       logger.warn('[search] public cohort name lookup failed', { error: error.message })
       return []
     }
+    // A trader on several windows comes back once per window: keep the first.
+    const seen = new Set<string>()
     return (data ?? []).flatMap((row) =>
       typeof row.source === 'string' &&
       row.source.length > 0 &&
       typeof row.source_trader_id === 'string' &&
-      row.source_trader_id.length > 0
+      row.source_trader_id.length > 0 &&
+      !seen.has(searchCandidateKey(row.source, row.source_trader_id)) &&
+      seen.add(searchCandidateKey(row.source, row.source_trader_id))
         ? [
             {
               platform: row.source,
@@ -934,6 +944,7 @@ export async function materializePublicSearchTraders(
   const candidateKeys = new Set(
     publicCandidates.map((candidate) => searchCandidateKey(candidate.platform, candidate.traderKey))
   )
+  // Keyed by `${season}|${candidate}`; a candidate takes its longest window.
   const publicRowsByCandidate = new Map<string, Record<string, unknown>>()
   const ambiguousCandidateKeys = new Set<string>()
 
@@ -945,7 +956,7 @@ export async function materializePublicSearchTraders(
         supabase
           .from(PUBLIC_RANKED_LEADERBOARD)
           .select(PUBLIC_SEARCH_RANKING_COLUMNS)
-          .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
+          .in(LR.season_id, [...PUBLIC_SEARCH_PERIODS])
           .in(LR.source, sources)
           .in(LR.source_trader_id, traderKeys)
       )
@@ -953,19 +964,23 @@ export async function materializePublicSearchTraders(
       if (error) {
         logger.warn('[search] public cohort lookup failed', { error: error.message })
       } else {
-        const sanitized = sanitizePublicRankingPayload(
-          { traders: data ?? [], period: PUBLIC_SEARCH_PERIOD },
-          { expectedPeriod: PUBLIC_SEARCH_PERIOD }
-        ) as { traders?: unknown[] }
-        for (const row of sanitized.traders ?? []) {
-          if (!isExactPublicSearchRow(row, candidateKeys)) continue
-          const key = searchCandidateKey(row.source, row.source_trader_id)
-          if (publicRowsByCandidate.has(key)) {
-            ambiguousCandidateKeys.add(key)
-            publicRowsByCandidate.delete(key)
-            continue
+        const rows = Array.isArray(data) ? (data as unknown[]) : []
+        for (const period of PUBLIC_SEARCH_PERIODS) {
+          // The payload proof is per period: sanitize each window's rows apart.
+          const sanitized = sanitizePublicRankingPayload(
+            { traders: rows.filter((row) => isRecord(row) && row.season_id === period), period },
+            { expectedPeriod: period }
+          ) as { traders?: unknown[] }
+          for (const row of sanitized.traders ?? []) {
+            if (!isExactPublicSearchRow(row, candidateKeys) || row.season_id !== period) continue
+            const key = `${period}|${searchCandidateKey(row.source, row.source_trader_id)}`
+            if (publicRowsByCandidate.has(key)) {
+              ambiguousCandidateKeys.add(key)
+              publicRowsByCandidate.delete(key)
+              continue
+            }
+            if (!ambiguousCandidateKeys.has(key)) publicRowsByCandidate.set(key, row)
           }
-          if (!ambiguousCandidateKeys.has(key)) publicRowsByCandidate.set(key, row)
         }
       }
     } catch (err) {
@@ -976,9 +991,15 @@ export async function materializePublicSearchTraders(
   }
 
   return normalizedCandidates.map((candidate) => {
-    const row = publicRowsByCandidate.get(
-      searchCandidateKey(candidate.platform, candidate.traderKey)
+    const candidateKey = searchCandidateKey(candidate.platform, candidate.traderKey)
+    // An ambiguous longer window proves nothing; it does not fall through to a
+    // shorter one either, as the account's identity is then in question.
+    const period = PUBLIC_SEARCH_PERIODS.find(
+      (p) =>
+        ambiguousCandidateKeys.has(`${p}|${candidateKey}`) ||
+        publicRowsByCandidate.has(`${p}|${candidateKey}`)
     )
+    const row = period ? publicRowsByCandidate.get(`${period}|${candidateKey}`) : undefined
     if (!row) return identityOnlySearchTrader(candidate)
 
     const publicTrader = mapLeaderboardRow(row)
