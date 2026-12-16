@@ -299,6 +299,15 @@ export const TraderMobileRow = memo(
       t,
       language
     )
+    // #1344: this period's figures come from account detail pages. A narrow
+    // row shows only the info mark; its title and the row's label carry the
+    // words, and the trader page explains it in full.
+    const derivedLabel = trader.period_derived === true ? t('rowDerivedPeriod') : null
+    const derivedTip = t('traderDataSourceDerivedTip')
+    const showDerived =
+      derivedLabel !== null &&
+      derivedLabel !== 'rowDerivedPeriod' &&
+      derivedTip !== 'traderDataSourceDerivedTip'
     const score = isIdleWindow ? null : normalizeFiniteScore(trader.arena_score)
     const roi = normalizeFiniteScore(trader.roi)
     const roiBasis = publishedRoiBasis(roi, trader.roi_basis)
@@ -363,7 +372,7 @@ export const TraderMobileRow = memo(
           href={href}
           prefetch={false}
           className={`mrow${rank <= 3 ? ` mrow-top mrow-top-${rank}` : ''}${isSelected ? ' mrow-selected' : ''}`}
-          aria-label={`#${rank} ${displayName}, ${scoreAria}, ${roiAria}`}
+          aria-label={`#${rank} ${displayName}, ${scoreAria}, ${roiAria}${showDerived ? `, ${derivedLabel}` : ''}`}
           data-rank={rank}
         >
           <span className="mrow-rank">{rank}</span>
@@ -381,7 +390,7 @@ export const TraderMobileRow = memo(
               <span className="mrow-name">
                 <HighlightedName text={displayName} query={searchQuery} />
               </span>
-              <span className={`mrow-tag${provenance ? ' mrow-tag-split' : ''}`}>
+              <span className={`mrow-tag${provenance || showDerived ? ' mrow-tag-split' : ''}`}>
                 <span className="mrow-tag-src">
                   {sourceInfo.exchange}
                   <span className="mrow-tag-type"> · {sourceInfo.type}</span>
@@ -405,6 +414,16 @@ export const TraderMobileRow = memo(
                     >
                       {provenance.short}
                     </time>
+                  </span>
+                )}
+                {showDerived && (
+                  <span
+                    className="mrow-tag-derived row-derived-period"
+                    data-derived-period
+                    title={`${derivedLabel}: ${derivedTip}`}
+                  >
+                    {' '}
+                    <span aria-hidden="true">&#9432;</span>
                   </span>
                 )}
               </span>

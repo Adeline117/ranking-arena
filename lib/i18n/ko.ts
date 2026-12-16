@@ -1560,6 +1560,8 @@ const ko = {
   publicLeaderboardData: '공개 랭킹 데이터',
   verifiedCaptureData: '검증된 수집 데이터',
   rowDataAsOf: '{time} 기준',
+  // #1344: row marker — this period's figures come from account detail pages.
+  rowDerivedPeriod: '상세 페이지 집계',
   noTradingThisPeriod: '이 기간 거래 없음',
   winRateContradictionRejected:
     '이 기간에 수익이 있는데 거래소가 보고한 승률이 0%여서 표시하지 않습니다',

@@ -48,6 +48,8 @@ import { claimedTraderBadgeKey, getClaimedTraderBadgeKeys } from '@/lib/data/cla
 import { SOURCE_TYPE_MAP, parsePublicActiveRankingSource } from '@/lib/constants/exchanges'
 import type { PublicTradersListResponse } from '@/lib/contracts/traders-list'
 import { rowDataAsOfIso } from '@/lib/utils/data-time'
+import { getCachedSourceCapabilitiesWithin } from '@/lib/data/serving/cached-capabilities'
+import { derivedPublicSources } from '@/lib/data/serving/derived-period'
 import {
   sourceFreshnessStatusMap,
   summarizeSourceFreshness,
@@ -96,6 +98,12 @@ const MAX_PUBLIC_RANK = 50_000
  * ~cursor × limit distinct Redis values (audit 2026-11-12 P2-4).
  */
 const CACHEABLE_LIMIT = 50
+/**
+ * Longest wait for the shared capability cache before rows go out unmarked
+ * (#1344). A warm entry answers in milliseconds; a cold miss (~30s RPC) must
+ * not hold the list.
+ */
+const DERIVED_PERIOD_CAPABILITY_TIMEOUT_MS = 1_500
 /** Most exchanges one `fex` filter may name (bounds the SQL IN list). */
 const MAX_FILTER_SOURCES = 64
 
@@ -806,18 +814,25 @@ async function buildPublicTradersResponse(
   //    evidence, shown as the row's data level (L2 "verified capture").
   //    A failed read is logged and leaves every row at L1 — it never hides a
   //    row and never claims a grade the database did not return.
-  const [mirroredTraders, claimedKeys, freshnessResult, evidenceResult] = await Promise.all([
-    attachAvatarMirrors(supabase, dedupedTraders),
-    getClaimedTraderBadgeKeys(supabase),
-    supabase
-      .from('leaderboard_source_freshness')
-      .select('source,source_as_of')
-      .eq('season_id', timeRange),
-    supabase
-      .from('public_ranked_leaderboard_source_evidence')
-      .select('source,evidence_grade')
-      .eq('season_id', timeRange),
-  ])
+  //  - derived-period sources (#1344): public names whose figures for this
+  //    window were assembled from account detail pages. Read from the shared
+  //    capability cache, bounded; an unavailable matrix marks no row.
+  const [mirroredTraders, claimedKeys, freshnessResult, evidenceResult, derivedSources] =
+    await Promise.all([
+      attachAvatarMirrors(supabase, dedupedTraders),
+      getClaimedTraderBadgeKeys(supabase),
+      supabase
+        .from('leaderboard_source_freshness')
+        .select('source,source_as_of')
+        .eq('season_id', timeRange),
+      supabase
+        .from('public_ranked_leaderboard_source_evidence')
+        .select('source,evidence_grade')
+        .eq('season_id', timeRange),
+      getCachedSourceCapabilitiesWithin(DERIVED_PERIOD_CAPABILITY_TIMEOUT_MS).then((capabilities) =>
+        derivedPublicSources(capabilities, timeRange)
+      ),
+    ])
   if (evidenceResult.error) {
     logger.error('public_ranked_leaderboard_source_evidence query error:', evidenceResult.error)
   }
@@ -888,6 +903,9 @@ async function buildPublicTradersResponse(
     updated_at: freshnessBySource.get(String(t.source))?.updated_at ?? null,
     is_stale: freshnessBySource.get(String(t.source))?.is_stale ?? true,
     evidence_grade: evidenceGradeBySource.get(String(t.source)) ?? null,
+    // #1344: this window's figures for the row's source were assembled from
+    // account detail pages (the exchange has no leaderboard for it).
+    period_derived: derivedSources.has(String(t.source)),
   }))
 
   return {

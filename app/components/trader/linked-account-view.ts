@@ -424,6 +424,12 @@ function parseCapability(value: unknown): SourceCapability | null | Invalid {
     isOnchain: capability.isOnchain,
     derivedBoardNote: capability.derivedBoardNote,
     exchangeName: capability.exchangeName,
+    // Public ranking-row name (#1291); absent or blank means not yet known,
+    // and a reader must then not guess it from the registry slug.
+    publicSource:
+      typeof capability.publicSource === 'string' && capability.publicSource.trim() !== ''
+        ? capability.publicSource
+        : null,
   }
 }
 

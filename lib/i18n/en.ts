@@ -1610,6 +1610,8 @@ const en = {
   publicLeaderboardData: 'Public leaderboard data',
   verifiedCaptureData: 'Verified capture',
   rowDataAsOf: 'as of {time}',
+  // #1344: row marker — this period's figures come from account detail pages.
+  rowDerivedPeriod: 'From detail pages',
   noTradingThisPeriod: 'No trading this period',
   winRateContradictionRejected:
     'The exchange reported a 0% win rate despite a profit this period, so it is not shown',

@@ -302,3 +302,24 @@ describe('SSRRankingTable responsive layout', () => {
     })
   })
 })
+
+describe('SSRRankingTable derived-period mark (#1344)', () => {
+  it('marks only rows whose period was assembled from detail pages', async () => {
+    const [plain, wallet] = traders
+    const derived: InitialTrader = {
+      ...plain,
+      id: 'derived-id',
+      handle: 'Derived',
+      rank: 3,
+      period_derived: true,
+    }
+    const notDerived: InitialTrader = { ...wallet, period_derived: false }
+    render(await SSRRankingTable({ traders: [derived, notDerived, plain] }))
+
+    const marks = document.querySelectorAll('[data-derived-period]')
+    expect(marks).toHaveLength(1)
+    const row = marks[0].closest('a')
+    expect(row?.getAttribute('href')).toContain('derived-id')
+    expect(marks[0].getAttribute('title')).toContain('From detail pages')
+  })
+})

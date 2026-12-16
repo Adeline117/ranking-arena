@@ -26,7 +26,6 @@ describe('serving metric authority cache boundary', () => {
   it.each([
     'app/api/traders/[handle]/first-screen/route.ts',
     'app/api/traders/[handle]/core/route.ts',
-    'app/api/sources/capabilities/route.ts',
   ])('%s never publishes metric payloads through SWR', (path) => {
     const route = source(path)
     expect(route).toContain('METRIC_AUTHORITY_NO_STORE_HEADERS')
@@ -34,12 +33,12 @@ describe('serving metric authority cache boundary', () => {
     expect(route).not.toContain('stale-while-revalidate=')
   })
 
-  it.each([
-    'app/api/traders/[handle]/first-screen/route.ts',
-    'app/api/sources/capabilities/route.ts',
-  ])('%s epochs the expensive capability cache', (path) => {
-    const route = source(path)
-    expect(route).toContain("servingMetricAuthorityCacheKey('arena-source-capabilities')")
-    expect(route).not.toContain("['arena-source-capabilities']")
-  })
+  it.each(['app/api/traders/[handle]/first-screen/route.ts'])(
+    '%s epochs the expensive capability cache',
+    (path) => {
+      const route = source(path)
+      expect(route).toContain("servingMetricAuthorityCacheKey('arena-source-capabilities')")
+      expect(route).not.toContain("['arena-source-capabilities']")
+    }
+  )
 })

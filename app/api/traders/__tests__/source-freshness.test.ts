@@ -49,6 +49,11 @@ jest.mock('@/lib/data/avatar-mirrors', () => ({
   attachAvatarMirrors: jest.fn(async (_supabase: unknown, traders: unknown[]) => traders),
 }))
 
+const mockCapabilitiesWithin = jest.fn()
+jest.mock('@/lib/data/serving/cached-capabilities', () => ({
+  getCachedSourceCapabilitiesWithin: (...args: unknown[]) => mockCapabilitiesWithin(...args),
+}))
+
 jest.mock('@/lib/api/traders-response-schema', () => ({
   validateTradersResponse: jest.fn(),
 }))
@@ -238,6 +243,7 @@ describe('GET /api/traders public ranked cohort', () => {
       async (_key: string, fetcher: () => Promise<unknown>) => await fetcher()
     )
     mockCacheSet.mockResolvedValue(true)
+    mockCapabilitiesWithin.mockResolvedValue({})
     mockReadSharedCacheWriteFence.mockResolvedValue({
       key: 'public-rankings:write-fence:v1',
       token: '7',
@@ -374,6 +380,83 @@ describe('GET /api/traders public ranked cohort', () => {
       expect(row.updated_at).toBe('2026-07-18T11:00:00.000Z')
       expect(row.computed_at).toBe('2026-07-18T11:55:00.000Z')
     }
+  })
+
+  describe('derived-period flag (#1344)', () => {
+    const capabilities = {
+      btcc_futures: {
+        timeframes: { '7': 'derived', '30': 'native', '90': 'derived' },
+        publicSource: 'btcc',
+      },
+      mexc_futures: {
+        timeframes: { '7': 'native', '30': 'derived', '90': 'derived' },
+        publicSource: null,
+      },
+      binance_futures: {
+        timeframes: { '7': 'native', '30': 'native', '90': 'native' },
+        publicSource: 'binance_futures',
+      },
+    }
+
+    function mockTables(timeRange: string) {
+      const rankingQuery = publicRankedPageQuery([
+        publicRankedRow({ source: 'btcc', source_trader_id: 'b', rank: 1, season_id: timeRange }),
+        publicRankedRow({ source: 'mexc', source_trader_id: 'm', rank: 2, season_id: timeRange }),
+        publicRankedRow({ source_trader_id: 'n', rank: 3, season_id: timeRange }),
+      ])
+      mockFrom.mockImplementation((table: string) => {
+        if (table === 'public_ranked_leaderboard') return rankingQuery
+        if (table === 'leaderboard_source_freshness') {
+          return queryResult(
+            ['btcc', 'mexc', 'binance_futures'].map((source) => ({
+              source,
+              source_as_of: '2026-07-18T11:00:00.000Z',
+            }))
+          )
+        }
+        if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
+        if (table === 'verified_traders') return queryResult([])
+        throw new Error(`unexpected table ${table}`)
+      })
+    }
+
+    async function flags(timeRange: string) {
+      const body = await (
+        await GET({
+          nextUrl: new URL(`http://localhost/api/traders?timeRange=${timeRange}`),
+        } as never)
+      ).json()
+      return Object.fromEntries(
+        (body.traders as Array<{ id: string; period_derived: unknown }>).map((row) => [
+          row.id,
+          row.period_derived,
+        ])
+      )
+    }
+
+    it('marks rows whose public source is derived for the requested window only', async () => {
+      mockCapabilitiesWithin.mockResolvedValue(capabilities)
+      mockTables('7D')
+      // mexc's capability has no public name yet, so its rows are never guessed.
+      expect(await flags('7D')).toEqual({ b: true, m: false, n: false })
+      mockTables('30D')
+      expect(await flags('30D')).toEqual({ b: false, m: false, n: false })
+    })
+
+    it('marks no row and still serves the list when capabilities are unavailable', async () => {
+      mockCapabilitiesWithin.mockResolvedValue({})
+      mockTables('90D')
+      const response = await GET({
+        nextUrl: new URL('http://localhost/api/traders?timeRange=90D'),
+      } as never)
+      const body = await response.json()
+      expect(response.status).toBe(200)
+      expect(body.traders.map((row: { period_derived: unknown }) => row.period_derived)).toEqual([
+        false,
+        false,
+        false,
+      ])
+    })
   })
 
   it('logs a failed evidence read and serves the rows without claiming a grade', async () => {

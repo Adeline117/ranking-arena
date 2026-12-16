@@ -177,6 +177,10 @@ export interface Trader {
   /** #1199: when the data behind THIS row was captured (can be older than the
    *  source watermark). Shown in preference to source_as_of; null = unknown. */
   data_as_of?: string | null
+  /** #1344: this period's figures for the row's source were assembled from
+   *  each account's detail page (the exchange has no leaderboard for it).
+   *  Server-decided from the capability matrix; absent/false = not marked. */
+  period_derived?: boolean
   /** Publication evidence grade of this row's source for the period
    *  ('attempt_bound' = L2 verified capture). Unknown → shown as L1. */
   evidence_grade?: string | null

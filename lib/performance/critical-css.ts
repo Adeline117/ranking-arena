@@ -340,6 +340,8 @@ footer,.sidebar-contained{content-visibility:auto;contain-intrinsic-size:auto 30
   .mrow-tag-split{display:flex}
   .mrow-tag-src{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .mrow-tag-time{flex:0 0 auto;white-space:pre}
+  /* #1344: the derived-period mark is one glyph and never cut either. */
+  .mrow-tag-derived{flex:0 0 auto;white-space:pre}
   @media(max-width:379px){.mrow-tag-split .mrow-tag-type{display:none}}
   .mrow-score-cell{display:flex;align-items:center;justify-content:center;min-width:0}
   /* !important only to beat ScoreMiniBar's inline display:flex in the SSR cell. */

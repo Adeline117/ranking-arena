@@ -1476,6 +1476,8 @@ const ja = {
   publicLeaderboardData: '公開ランキングデータ',
   verifiedCaptureData: '検証済み取得データ',
   rowDataAsOf: '{time} 時点',
+  // #1344: row marker — this period's figures come from account detail pages.
+  rowDerivedPeriod: '詳細ページ集計',
   noTradingThisPeriod: 'この期間は取引なし',
   winRateContradictionRejected:
     'この期間は利益が出ているのに取引所の報告勝率が 0% のため、表示していません',

@@ -66,6 +66,12 @@ export interface PublicTradersListTrader {
   is_verified?: boolean
   updated_at: string | null
   is_stale: boolean
+  /**
+   * #1344: this window's figures for the row's source were assembled from
+   * each account's detail page (no exchange leaderboard for the window).
+   * False when not derived or when the capability matrix was unavailable.
+   */
+  period_derived: boolean
 }
 
 export interface PublicTradersListResponse {

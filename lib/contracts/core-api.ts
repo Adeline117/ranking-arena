@@ -93,6 +93,8 @@ export const TradersListRowSchema = z.object({
   mdd_contradiction: z.boolean().optional(),
   // Publication evidence grade of the row's source ('attempt_bound' = L2).
   evidence_grade: optionalNullableString,
+  // #1344: this window's figures were assembled from account detail pages.
+  period_derived: z.boolean().optional(),
 })
 
 export type TradersListRow = z.infer<typeof TradersListRowSchema>
