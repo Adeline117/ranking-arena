@@ -1187,9 +1187,10 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # (20261116203816). Apply it after 20261214003134 and after the worker
 # release whose lib/metric-trust.ts registers gtrade v2; between the two the
 # worker's contract parity check fails for gtrade only. Boards captured in
-# USDC stop counting as bound evidence, so apply right after a gtrade Tier-A
-# capture and outside the even-hour publication; gtrade is published again
-# from its next capture.
+# USDC stop counting as bound evidence: apply right after the worker release
+# and before the next gtrade Tier-A capture, outside the even-hour
+# publication; until that capture the publisher isolates gtrade alone. No
+# rollback file (retirements are append-only); roll back forward with a v3.
 # 20261214214314 fixes both search RPCs (#1160): they failed in production on
 # every call (similarity() is in the extensions schema, off their search_path)
 # and read the frozen trader_sources. They now read the new materialized view

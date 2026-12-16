@@ -25,9 +25,15 @@
 --   gtrade stays in every set. Its latest board attempts were opened in USDC;
 --   trust requires the attempt's source_currency to equal the source's, so the
 --   boards captured before this file stop counting as bound evidence and
---   gtrade is published again from the next Tier-A capture (at most one
---   capture cycle away). Apply it right after a gtrade capture completes and
---   outside the even-hour scoring publication.
+--   gtrade is published again from the next Tier-A capture. Until then the
+--   publisher isolates gtrade alone (sources_isolated alert); every other
+--   source publishes as before. Apply it right after the worker release and
+--   BEFORE the next gtrade capture, outside the even-hour publication, so the
+--   gap is one capture at most.
+--
+-- No rollback file: retirements are append-only, so v1 cannot be made current
+-- again. A rollback is a forward migration (v3 = the v1 row in USDC, retiring
+-- v2, currency back to USDC) together with the previous worker release.
 --
 -- POSTDEPLOY, after 20261214003134 (whose preflight requires USDC) and after
 -- the worker release whose lib/metric-trust.ts registers gtrade v2 (USD).
