@@ -160,10 +160,6 @@ function positionKey(row: TradeRow): string | null {
   return pair === null || tradeIndex === null ? null : `${pair}#${tradeIndex}`
 }
 
-function isTerminalClose(action: unknown): boolean {
-  return action === 'TradeClosedMarket' || action === 'TradeClosedLIQ'
-}
-
 /** Lineage label of the ROI this parser derives (never exchange-provided). */
 export const GTRADE_ROI_BASIS = 'peak_open_collateral_usd'
 
@@ -329,8 +325,8 @@ export function unmatchedGtradeCloseKeys(rows: unknown[], cursor: string | null)
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue
     const row = candidate as TradeRow
     const key = positionKey(row)
-    if (row.action === 'TradeOpenedMarket' && key !== null) opened.add(key)
-    if (!isTerminalClose(row.action)) continue
+    if (isOpenAction(row.action) && key !== null) opened.add(key)
+    if (!isCloseAction(row.action)) continue
     const closedAt = typeof row.date === 'string' ? Date.parse(row.date) : Number.NaN
     if (!Number.isFinite(closedAt) || key === null) {
       closed.add('[invalid-close]')
@@ -621,9 +617,11 @@ export function parseGtradeHistory(
  * M3-3b (DEX Tier-1, 链上重组): rebuild closed positions from the flat trades
  * table. Actions carrying the same `pair + tradeIndex` belong to ONE position
  * (verified on the live fixture: open/increase/decrease/close all share it).
- * A row is emitted only for COMPLETE pairs — a TradeOpenedMarket AND a
- * TradeClosedMarket both inside the fetched window — so entry/exit are honest,
- * never guessed. Realized PnL sums every realizing action in the group
+ * A row is emitted only for COMPLETE pairs — an open (market or limit) AND a
+ * close (market, TP, SL or liquidation) both inside the fetched window — so
+ * entry/exit are honest, never guessed. A close without its open (opened
+ * before the fetched horizon, or an open the indexer never recorded, #1355)
+ * is left out, not reconstructed. Realized PnL sums every realizing action in the group
  * (partial decreases realize too — the same identity the board reconciles on).
  */
 function gtradePositionHistory(rows: TradeRow[]): ParsedHistoryRow[] {
@@ -639,8 +637,8 @@ function gtradePositionHistory(rows: TradeRow[]): ParsedHistoryRow[] {
     }
     g.all.push(row)
     g.realized += realizedUsd(row)
-    if (row.action === 'TradeOpenedMarket') g.open = row
-    if (isTerminalClose(row.action)) g.close = row
+    if (isOpenAction(row.action)) g.open = row
+    if (isCloseAction(row.action)) g.close = row
   }
 
   const out: ParsedHistoryRow[] = []
