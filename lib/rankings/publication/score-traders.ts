@@ -189,6 +189,31 @@ export function hasUnverifiedZeroDrawdown(row: { max_drawdown: number | null }):
 }
 
 /**
+ * Unsupported perfect win rate ('roi_pnl' only): a per-trade 100% (no
+ * win_rate_basis) without at least 2 known trades (trades_count null or 0 =
+ * unknown). One lucky trade, or a count we cannot see, is no evidence of
+ * "never lost", so the value is refused like an out-of-range one: emptied,
+ * the row kept, counted in the log. A profitable-days rate is not a trade
+ * count and is not judged by one.
+ *
+ * A 0% or 100% rate whose sign disagrees with the window's PnL is NOT refused:
+ * the rate counts closed trades while ROI/PnL include the open position, so
+ * the two can legitimately point different ways.
+ */
+export function hasUnsupportedPerfectWinRate(row: {
+  win_rate: number | null
+  win_rate_basis: string | null
+  trades_count: number | null
+}): boolean {
+  return (
+    row.win_rate !== null &&
+    row.win_rate >= 100 &&
+    row.win_rate_basis === null &&
+    (row.trades_count === null || row.trades_count < 2)
+  )
+}
+
+/**
  * Idle window ('roi_pnl' only): ROI is 0 and PnL is 0. There is no performance
  * to rank, so the row takes no part in any dimension of the score (it is not
  * in the percentile cohort either) and gets the floor score. This is not
@@ -304,8 +329,10 @@ export async function scoreTraders(
   let maxDrawdownNulled = 0
   // Rows whose reported 0% drawdown contradicts a losing window ('roi_pnl').
   const contradictoryDrawdownKeys = new Set<string>()
+  // Per-trade 100% win rates without 2 known trades ('roi_pnl').
+  const unsupportedWinRateKeys = new Set<string>()
   const scored = rankEligibleTraders.map((t) => {
-    const normalizedWinRate = normalizeRankWinRate(t.win_rate)
+    let normalizedWinRate = normalizeRankWinRate(t.win_rate)
     let normalizedMaxDrawdown = normalizeRankDrawdown(t.max_drawdown)
     if (t.win_rate != null && normalizedWinRate === null) winRateNulled += 1
     if (t.max_drawdown != null && normalizedMaxDrawdown === null) maxDrawdownNulled += 1
@@ -319,6 +346,17 @@ export async function scoreTraders(
     const normalizedSharpe = normalizeRankSharpe(t.sharpe_ratio)
     const normalizedProfitFactor = normalizeRankProfitFactor(t.profit_factor)
     const normalizedTradesCount = normalizeRankTradesCount(t.trades_count)
+    if (
+      rowEligibility === 'roi_pnl' &&
+      hasUnsupportedPerfectWinRate({
+        win_rate: normalizedWinRate,
+        win_rate_basis: t.win_rate_basis ?? null,
+        trades_count: normalizedTradesCount,
+      })
+    ) {
+      normalizedWinRate = null
+      unsupportedWinRateKeys.add(`${t.source}\u0000${t.source_trader_id}`)
+    }
 
     const scoreResult = calculateArenaScore(
       {
@@ -415,6 +453,12 @@ export async function scoreTraders(
   if (winRateNulled > 0 || maxDrawdownNulled > 0) {
     logger.warn(
       `[${season}] Emptied out-of-range risk metrics (row kept): win_rate=${winRateNulled}, max_drawdown=${maxDrawdownNulled}`
+    )
+  }
+
+  if (unsupportedWinRateKeys.size > 0) {
+    logger.warn(
+      `[${season}] Refused unsupported 100% win rates (per trade, fewer than 2 known trades; metric emptied, row kept): ${unsupportedWinRateKeys.size}`
     )
   }
 

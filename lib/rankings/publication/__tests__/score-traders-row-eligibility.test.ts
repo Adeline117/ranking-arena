@@ -244,6 +244,49 @@ describe("cohort admission under 'roi_pnl'", () => {
     )
   })
 
+  it('empties a per-trade 100% win rate without 2 known trades, keeps the row, and logs the count', async () => {
+    const rows = byId(
+      await publishedCohort(
+        [
+          ...filler(),
+          traderRow('perfect-unknown', { win_rate: 100, trades_count: null }),
+          traderRow('perfect-zero-count', { win_rate: 100, trades_count: 0 }),
+          traderRow('perfect-one-trade', { win_rate: 100, trades_count: 1 }),
+          traderRow('perfect-two-trades', { win_rate: 100, trades_count: 2 }),
+          traderRow('perfect-days', {
+            win_rate: 100,
+            trades_count: null,
+            win_rate_basis: 'profitable_days',
+          }),
+          traderRow('zero-profitable', { win_rate: 0, trades_count: null }),
+        ],
+        'roi_pnl'
+      )
+    )
+    for (const id of ['perfect-unknown', 'perfect-zero-count', 'perfect-one-trade']) {
+      expect(rows.get(id)).toMatchObject({ win_rate: null, score_completeness: 'partial' })
+    }
+    expect(rows.get('perfect-two-trades')).toMatchObject({ win_rate: 100, trades_count: 2 })
+    expect(rows.get('perfect-days')).toMatchObject({
+      win_rate: 100,
+      win_rate_basis: 'profitable_days',
+    })
+    expect(rows.get('zero-profitable')).toMatchObject({ win_rate: 0 })
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      '[30D] Refused unsupported 100% win rates (per trade, fewer than 2 known trades; metric emptied, row kept): 3'
+    )
+  })
+
+  it("'four_metrics' keeps a per-trade 100% win rate whatever the trade count", async () => {
+    const rows = byId(
+      await publishedCohort(
+        [...filler(), traderRow('perfect-unknown', { win_rate: 100, trades_count: null })],
+        'four_metrics'
+      )
+    )
+    expect(rows.get('perfect-unknown')).toMatchObject({ win_rate: 100 })
+  })
+
   it('ranks the two blofin row shapes with the metric empty and never reads a carried value', async () => {
     // #534: a blofin idle-window account has board max_drawdown NULL (the
     // carried value lives in extras.carried_mdd, which the scorer never sees).
@@ -304,7 +347,7 @@ describe('null and 0 are different through the publication scorer', () => {
       await publishedCohort(
         [
           ...others(),
-          traderRow('dd-zero', { max_drawdown: 0, win_rate: 100 }),
+          traderRow('dd-zero', { max_drawdown: 0, win_rate: 100, trades_count: 20 }),
           traderRow('dd-missing', { max_drawdown: null }),
         ],
         'roi_pnl'
@@ -686,7 +729,13 @@ describe('contradictory drawdown: a losing window with a 0% max drawdown', () =>
     traderRow('l2', { roi: -30, pnl: -4_000, win_rate: 30, max_drawdown: 60 }),
     // A profit with no drawdown in the window is possible: a real value, kept,
     // but scored neutrally (see the mdd_zero_unverified block).
-    traderRow('profit-zero-dd', { roi: 12, pnl: 1_500, win_rate: 100, max_drawdown: 0 }),
+    traderRow('profit-zero-dd', {
+      roi: 12,
+      pnl: 1_500,
+      win_rate: 100,
+      max_drawdown: 0,
+      trades_count: 20,
+    }),
     // A loss with no drawdown is not.
     traderRow('loss-zero-dd', { roi: -12, pnl: -1_500, win_rate: 60, max_drawdown: 0 }),
     // ROI is positive but the account lost money: still a losing window.
@@ -924,11 +973,35 @@ describe('mdd_zero_unverified: every 0% drawdown of a scored row, whatever the w
     traderRow('p3', { roi: 6, pnl: 900, win_rate: 48, max_drawdown: 35 }),
     traderRow('l1', { roi: -9, pnl: -300, win_rate: 41, max_drawdown: 44 }),
     // Same ROI, PnL and win rate; only the drawdown differs.
-    traderRow('zero-wr-below', { roi: 40, pnl: 60_000, win_rate: 92.56, max_drawdown: 0 }),
-    traderRow('null-dd', { roi: 40, pnl: 60_000, win_rate: 92.56, max_drawdown: null }),
-    traderRow('small-real-dd', { roi: 40, pnl: 60_000, win_rate: 92.56, max_drawdown: 0.5 }),
+    traderRow('zero-wr-below', {
+      roi: 40,
+      pnl: 60_000,
+      win_rate: 92.56,
+      max_drawdown: 0,
+      trades_count: 20,
+    }),
+    traderRow('null-dd', {
+      roi: 40,
+      pnl: 60_000,
+      win_rate: 92.56,
+      max_drawdown: null,
+      trades_count: 20,
+    }),
+    traderRow('small-real-dd', {
+      roi: 40,
+      pnl: 60_000,
+      win_rate: 92.56,
+      max_drawdown: 0.5,
+      trades_count: 20,
+    }),
     traderRow('zero-wr-null', { roi: 40, pnl: 60_000, win_rate: null, max_drawdown: 0 }),
-    traderRow('zero-wr-100', { roi: 40, pnl: 60_000, win_rate: 100, max_drawdown: 0 }),
+    traderRow('zero-wr-100', {
+      roi: 40,
+      pnl: 60_000,
+      win_rate: 100,
+      max_drawdown: 0,
+      trades_count: 20,
+    }),
     // Stored as 0.00 drawdown, so it is a zero.
     traderRow('rounds-to-zero', {
       source: 'binance_futures',
