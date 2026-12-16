@@ -1,7 +1,7 @@
 import type { SourceRow } from '../../../core/types'
 import type { FetchSession, ReplayRequestTemplate } from '../../../fetch/types'
 import { captureHistoryAcquisition } from '../../../history-acquisition'
-import { bitgetAdapter } from '../index'
+import { bitgetAdapter, futuresProfilePortfolioId } from '../index'
 
 const TRADER_ID = 'bitget-trader-1'
 
@@ -288,5 +288,25 @@ describe('Bitget history termination', () => {
       evidence_state: 'rejected',
       scan_terminal_state: 'unknown',
     })
+  })
+})
+
+describe('futuresProfilePortfolioId', () => {
+  const uta = { bitget_trader_type: 2, portfolio_id: 'meta' }
+  it('follows the ranked board row of the window', () => {
+    // The ranked row is the trader's type 1 account: the trace family, even
+    // when traders.meta last saw the UTA portfolio.
+    expect(futuresProfilePortfolioId(uta, { type: 1, traderUid: 't' })).toBeNull()
+    expect(futuresProfilePortfolioId(null, { type: 2, portfolioId: 'board' })).toBe('board')
+    expect(futuresProfilePortfolioId({ bitget_trader_type: 1 }, { type: 2, portfolioId: 14 })).toBe(
+      '14'
+    )
+  })
+  it('falls back to traders.meta without a usable board row', () => {
+    expect(futuresProfilePortfolioId(uta, null)).toBe('meta')
+    expect(futuresProfilePortfolioId(uta, {})).toBe('meta')
+    expect(futuresProfilePortfolioId(uta, { type: 2, portfolioId: '' })).toBe('meta')
+    expect(futuresProfilePortfolioId({ bitget_trader_type: 1 }, null)).toBeNull()
+    expect(futuresProfilePortfolioId({ bitget_trader_type: 2 }, null)).toBeNull()
   })
 })

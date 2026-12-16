@@ -469,6 +469,33 @@ export function cfdProfilePortfolioId(
   return traderMeta?.portfolio_id ? String(traderMeta.portfolio_id) : null
 }
 
+/**
+ * The UTA portfolio a futures profile request reads, or null for the trace
+ * family (type 1, keyed by traderUid). A trader may lead a type 1
+ * copy-trading account and a type 2 UTA portfolio; the board keeps the
+ * best-ranked of them per window (identity_merge), so the window's board row
+ * decides which account the profile reads and the profile's values belong to
+ * the ranked row. traders.meta holds the last row written, of any window, and
+ * is the fallback when no board row is given (interactive and series paths).
+ */
+export function futuresProfilePortfolioId(
+  traderMeta: Record<string, unknown> | null | undefined,
+  boardRow: Record<string, unknown> | null | undefined
+): string | null {
+  const rowType = boardRow ? Number(boardRow.type) : NaN
+  if (rowType === 1) return null
+  const ranked = boardRow?.portfolioId
+  if (
+    rowType === 2 &&
+    ((typeof ranked === 'string' && ranked !== '') || typeof ranked === 'number')
+  ) {
+    return String(ranked)
+  }
+  return Number(traderMeta?.bitget_trader_type) === 2 && traderMeta?.portfolio_id
+    ? String(traderMeta.portfolio_id)
+    : null
+}
+
 async function getCfdProfile(
   session: FetchSession,
   fetcher: ReturnType<typeof pageFetcher>,
@@ -631,10 +658,7 @@ const bitgetAdapter: SourceAdapter = {
 
     // UTA portfolio traders (type=2): different endpoint family keyed by
     // portfolioId — the trace family rejects their traderUid with 30081.
-    const portfolioId =
-      Number(traderMeta?.bitget_trader_type) === 2 && traderMeta?.portfolio_id
-        ? String(traderMeta.portfolio_id)
-        : null
+    const portfolioId = futuresProfilePortfolioId(traderMeta, options?.boardRow)
     if (portfolioId !== null) {
       const utaDetails = await cachedDetailV2(session, `uta:${portfolioId}`, () =>
         replayJson(session, fetcher, {
