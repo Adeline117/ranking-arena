@@ -83,7 +83,7 @@ const run = (timeframe: RankingTimeframe, input: Partial<{ pages: RawPage[] }> =
   pages: input.pages ?? pages(timeframe),
   parseProfile: parseGtradeProfile,
   exchangeTraderId: TRADER,
-  ctx: { currency: 'USDC', scrapedAt: '2026-06-12T00:00:00.000Z' },
+  ctx: { currency: 'USD', scrapedAt: '2026-06-12T00:00:00.000Z' },
 })
 
 describe('gtrade profile capture contract', () => {

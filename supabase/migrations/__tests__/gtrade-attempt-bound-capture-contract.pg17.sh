@@ -277,18 +277,24 @@ psql_db main -q -f "$TARGET"
 echo "ok: migration applies"
 
 # ── Rows equal the code registry ──
+# This file writes contract v1 (USDC). 20261215162651 (#1341) later moved the
+# registry to v2 (USD) and retires v1; its own proof compares v2 with the
+# registry. Here every v1 field must equal the registry's except the version
+# and the currency, which are pinned to what this file wrote.
 
 EXPECTED_JSON="$(cd "$ROOT_DIR" && npx --no-install tsx -e '
 import { getRegisteredMetricSourceContract } from "./lib/metric-trust"
 import { GTRADE_LEADERBOARD_EXHAUSTION, GTRADE_LEADERBOARD_PAGE_SIZE } from "./lib/ingest/adapters/gtrade"
 const contract = getRegisteredMetricSourceContract("gtrade")!
 const metrics = contract.fields.map((f) => ({
-  source: "gtrade", version: contract.version, metric: f.metric, field_path: f.fieldPath,
+  source: "gtrade", version: "1", metric: f.metric, field_path: f.fieldPath,
   provenance: f.provenance, methodology_version: f.methodologyVersion, metric_set_id: f.metricSetId,
   timeframes: f.windowKeys.map((w) => Number(w.slice(0, -1))).sort((a, b) => a - b),
-  value_unit: f.valueUnit, currencies: [...f.currencies].sort(),
+  value_unit: f.valueUnit, currencies: ["USDC"],
   required_raw_roles: [...f.requiredRawRoles].sort(), scope: f.sourcePayloadScope,
   freshness_ms: f.maxFreshnessMs, lag_ms: f.maxWindowEndLagMs }))
+if (contract.version !== "2" || f0(contract) !== "USD") throw new Error("registry is no longer gtrade v2 USD; revisit this pin")
+function f0(c: typeof contract) { return c.fields[0].currencies.join(",") }
 console.log(JSON.stringify({
   metrics,
   declaration: GTRADE_LEADERBOARD_EXHAUSTION,

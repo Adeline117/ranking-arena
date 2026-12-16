@@ -11,7 +11,7 @@ import type { ParseCtx } from '../../../core/types'
 
 const ctx: ParseCtx = {
   sourceSlug: 'gtrade',
-  currency: 'USDC',
+  currency: 'USD',
   tfLabelMap: {},
   scrapedAt: '2026-06-12T00:00:00.000Z',
   meta: {},

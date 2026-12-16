@@ -10,7 +10,7 @@ jest.mock('../../db', () => ({
 
 import { publishProfile } from '../publish'
 
-const src = { id: 34, slug: 'gtrade', currency: 'USDC' } as SourceRow
+const src = { id: 34, slug: 'gtrade', currency: 'USD' } as SourceRow
 
 function profile(extras: Record<string, unknown>): ParsedProfile {
   return {

@@ -7,7 +7,7 @@ const ADDRESS = '0x0000000000000000000000000000000000000001'
 const DAY_MS = 86_400_000
 const parseCtx: ParseCtx = {
   sourceSlug: 'gtrade',
-  currency: 'USDC',
+  currency: 'USD',
   tfLabelMap: {},
   scrapedAt: '2026-07-15T12:00:00.000Z',
   meta: {},
@@ -29,7 +29,7 @@ const src: SourceRow = {
   positions_topn: 0,
   profile_cache_ttl: '1 hour',
   copier_table_depth: 'none',
-  currency: 'USDC',
+  currency: 'USD',
   page_size: 25,
   pagination_kind: 'api_cursor',
   cadence_tier_a: '2 hours',

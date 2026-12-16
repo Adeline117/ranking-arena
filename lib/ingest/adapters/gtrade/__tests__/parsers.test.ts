@@ -26,7 +26,7 @@ function fixture(name: string): Record<string, unknown> {
 // (newest 2026-06-11T23:12Z, oldest 2026-06-06T21:49Z).
 const ctx: ParseCtx = {
   sourceSlug: 'gtrade',
-  currency: 'USDC',
+  currency: 'USD',
   tfLabelMap: {},
   scrapedAt: '2026-06-12T00:00:00.000Z',
   meta: {},

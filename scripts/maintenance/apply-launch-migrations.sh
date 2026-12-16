@@ -1181,6 +1181,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # contract, and the scoring/website release of #1073 (the basis label).
 # Drops no constraint, takes no lock on public.leaderboard_ranks, adds no
 # trigger, touches nothing 192134 guards and leaves bitfinex in shadow.
+# 20261215162651 moves gtrade's board PnL to its real unit (#1341): the
+# arena.sources currency USDC -> USD (guarded by the old value) and metric
+# contract v2 (USD) replacing v1 through the retirement mechanism
+# (20261116203816). Apply it after 20261214003134 and after the worker
+# release whose lib/metric-trust.ts registers gtrade v2; between the two the
+# worker's contract parity check fails for gtrade only. Boards captured in
+# USDC stop counting as bound evidence: apply right after the worker release
+# and before the next gtrade Tier-A capture, outside the even-hour
+# publication; until that capture the publisher isolates gtrade alone. No
+# rollback file (retirements are append-only); roll back forward with a v3.
 # 20261214214314 fixes both search RPCs (#1160): they failed in production on
 # every call (similarity() is in the extensions schema, off their search_path)
 # and read the frozen trader_sources. They now read the new materialized view
@@ -1364,6 +1374,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261215015225_public_ranked_leaderboard_data_as_of.sql
   20261214210313_quarantine_xt_board_chart_pnl_series.sql
   20261215125251_source_capabilities_public_source.sql
+  20261215162651_gtrade_pnl_currency_usd_contract_v2.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql

@@ -411,7 +411,7 @@ const RECIPES: Record<string, Recipe> = {
   },
 
   gtrade: () => {
-    const g = ctx('gtrade', { currency: 'USDC', scrapedAt: '2026-06-12T00:00:00.000Z' })
+    const g = ctx('gtrade', { currency: 'USD', scrapedAt: '2026-06-12T00:00:00.000Z' })
     const byTf = fixture('gtrade', 'leaderboard-all.json') as Record<
       string,
       Array<Record<string, unknown>>
