@@ -488,8 +488,39 @@ describe('parseExactTraderFirstScreenResponse', () => {
 
     expect(
       parseExactTraderFirstScreenResponse({ ...raw, capability }, expected)?.capability
-    ).toEqual(capability)
+    ).toEqual({ ...capability, publicSource: null })
     expect(parseExactTraderFirstScreenResponse({ ...raw, capability: {} }, expected)).toBeNull()
+  })
+
+  it('carries the public source name of a capability and never invents one', () => {
+    const raw = response()
+    const capability = {
+      timeframes: { '7': 'derived', '30': 'native', '90': 'derived' },
+      inceptionTf: false,
+      metrics: ['roi', 'pnl'],
+      surfaces: {
+        positions: false,
+        position_history: false,
+        orders: false,
+        transfers: false,
+        copiers: false,
+      },
+      copierDepth: 'none',
+      currency: 'USDT',
+      isOnchain: false,
+      derivedBoardNote: true,
+      exchangeName: 'BTCC',
+    }
+    const parse = (publicSource: unknown) =>
+      parseExactTraderFirstScreenResponse(
+        { ...raw, capability: { ...capability, publicSource } },
+        expected
+      )?.capability?.publicSource
+
+    expect(parse('btcc')).toBe('btcc')
+    expect(parse(null)).toBeNull()
+    expect(parse('   ')).toBeNull()
+    expect(parse(42)).toBeNull()
   })
 
   it('rejects non-finite entry metrics and never sanitizes them to zero', () => {
