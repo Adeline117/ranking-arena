@@ -27,14 +27,6 @@ jest.mock('../components/ProfileNotFound', () => ({
   __esModule: true,
   default: () => null,
 }))
-jest.mock('../components/TraderLoadingError', () => ({
-  TraderLoading: () => null,
-  TraderError: () => null,
-}))
-jest.mock('../components/TraderProfileView', () => ({
-  __esModule: true,
-  default: () => null,
-}))
 jest.mock('../components/UserProfileHeader', () => ({
   __esModule: true,
   default: ({ onFollowingClick }: { onFollowingClick: () => void }) => (
@@ -80,7 +72,6 @@ function useProfileFixture() {
     currentUserId: mockIsOwnProfile ? mockProfile.id : 'viewer-user',
     profile: mockProfile,
     mounted: true,
-    isPro: false,
     isOwnProfile: mockIsOwnProfile,
     t: (key: string) => key,
     modalType,
@@ -90,10 +81,6 @@ function useProfileFixture() {
     followingCount: mockProfile.following,
     activeProfileTab: 'overview' as const,
     handleProfileTabChange: jest.fn(),
-    isTrader: false,
-    traderData: null,
-    isTraderDataLoading: false,
-    isTraderDataError: false,
     isBlocked: false,
   }
 }

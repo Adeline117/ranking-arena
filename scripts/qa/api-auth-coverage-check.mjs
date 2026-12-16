@@ -91,7 +91,6 @@ const PUBLIC_API_ROUTES = new Set([
   'bots/[id]',
   'hashtags/[tag]',
   'hashtags/trending',
-  'users/[handle]/full',
   // OG 图/分享卡/SEO（爬虫必须匿名可达）
   'og',
   'og/compare',

@@ -136,8 +136,6 @@ const zh = {
   // 交易员主页
   similarTraders: '相似交易员',
   noSimilarTraders: '暂无相似交易员',
-  traderNotRegistered: '交易员未入驻',
-  traderNotRegisteredDesc: '该交易员尚未认领此账号',
   claimYourProfileShort: '这是你的交易账号吗？认领后可以自定义主页。',
   loginToClaim: '登录后认领',
   activeDays: '活跃',
@@ -551,11 +549,7 @@ const zh = {
   loadUserDataFailed: '加载用户数据失败',
   failedToLoad: '加载失败',
   posts: '动态',
-  sortLatest: '最新',
-  sortHot: '热门',
-  repostFromLabel: '转发自',
   pinnedLabel: '置顶',
-  postFirstUpdate: '发布你的第一条动态吧！',
   stepViewRankingDesc: '汇总当前 CEX、DEX 与链上榜单的排名数据',
   skip: '跳过',
   complete: '完成',
@@ -1810,7 +1804,6 @@ const zh = {
 
   // 交易员页面
   loadFailedRetryMsg: '加载失败，请稍后重试',
-  noPerformanceData: '暂无绩效数据',
   noStatsData: '暂无统计数据',
   noPortfolioData: '暂无持仓数据',
   viewOnExchange: '前往 {exchange} 查看持仓',

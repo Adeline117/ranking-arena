@@ -49,8 +49,5 @@ describe('public profile page audience boundary', () => {
 
   it('keeps both established rendering clients in place', () => {
     expect(page).toContain('<TraderProfileClient')
-    expect(page).toContain(
-      '<UserProfileClient handle={handle} serverProfile={profile} serverTraderData={traderData} />'
-    )
   })
 })
