@@ -334,6 +334,19 @@ describe('gTrade position-history completeness', () => {
     expect(unmatchedGtradeCloseKeys([close, open], null)).toEqual([])
   })
 
+  it('pairs limit opens and TP / SL closes like market ones (#1355)', () => {
+    const limitOpen = { ...open, action: 'TradeOpenedLimit' }
+    for (const action of ['TradeClosedTP', 'TradeClosedSL', 'TradeClosedLIQ']) {
+      const closeRow = { ...close, action }
+      expect(unmatchedGtradeCloseKeys([closeRow, limitOpen], null)).toEqual([])
+      const rows = parseGtradeHistory({ data: [closeRow, limitOpen] }, 'position_history', ctx)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toMatchObject({ entryPrice: 2_000, exitPrice: 2_100 })
+    }
+    // A close without any open is left out, never reconstructed.
+    expect(parseGtradeHistory({ data: [close] }, 'position_history', ctx)).toEqual([])
+  })
+
   it('ignores old closes at or before the incremental cursor', () => {
     expect(unmatchedGtradeCloseKeys([close], close.date)).toEqual([])
   })

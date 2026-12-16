@@ -402,10 +402,15 @@ const gtradeAdapter: SourceAdapter = {
       if (!outcome.snapshot.meta.complete) {
         throw new Error(`[gtrade] position history incomplete: ${outcome.reason}`)
       }
+      // A complete snapshot covers the whole 180-day horizon (or all of the
+      // history), so a close whose open is still missing will never pair:
+      // its open is older than the horizon or the indexer never recorded it
+      // (#1355: 41 of 789 closes of one live wallet). Retrying cannot help, so
+      // the paired positions are kept and the unpaired closes only counted.
       const unmatched = unmatchedGtradeCloseKeys(outcome.snapshot.trades, cursor)
       if (unmatched.length > 0) {
-        throw new Error(
-          `[gtrade] position history prefix is missing ${unmatched.length} opening events`
+        console.warn(
+          `[gtrade] position history for ${exchangeTraderId}: ${unmatched.length} close(s) without an opening event left out`
         )
       }
       return
