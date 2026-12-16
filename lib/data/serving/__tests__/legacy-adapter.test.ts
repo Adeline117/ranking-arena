@@ -394,6 +394,19 @@ describe('serving → legacy adapter', () => {
     expect(ab['7D']).toEqual([])
   })
 
+  it('shows the winning share as unavailable when winners are unknown or exceed the total', () => {
+    expect(
+      servingToStats({ win_positions: null, total_positions: 40 }, null).trading
+        ?.profitableTradesPct
+    ).toBeNull()
+    expect(
+      servingToStats({ win_positions: 50, total_positions: 40 }, null).trading?.profitableTradesPct
+    ).toBeNull()
+    expect(
+      servingToStats({ win_positions: 0, total_positions: 40 }, null).trading?.profitableTradesPct
+    ).toBe(0)
+  })
+
   it('maps serving stats+extras → legacy TraderStats', () => {
     const s = servingToStats(
       { win_positions: 70, total_positions: 100, sharpe: 2.1, mdd: 12, volume: 5000 },
