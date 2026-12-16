@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase as _supabase } from '@/lib/supabase/client'
-import type { Session, SupabaseClient } from '@supabase/supabase-js'
-const supabase = _supabase as SupabaseClient
+import type { Session } from '@supabase/supabase-js'
+const supabase = _supabase
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useToast } from '@/app/components/ui/Toast'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
