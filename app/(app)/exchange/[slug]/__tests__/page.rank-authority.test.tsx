@@ -701,6 +701,30 @@ describe('exchange page robots for an empty board (#1388)', () => {
     expect(hrefs).toContain('/?ex=binance_futures&range=30D')
   })
 
+  it('links a confirmed empty board to the default 90D rankings', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const hrefs: string[] = []
+    const walk = (node: React.ReactNode): void => {
+      if (Array.isArray(node)) return node.forEach(walk)
+      if (!React.isValidElement(node)) return
+      const props = node.props as { href?: unknown; children?: React.ReactNode }
+      if (typeof props.href === 'string') hrefs.push(props.href)
+      walk(props.children)
+    }
+    walk(page)
+
+    expect(hrefs).toContain('/?ex=binance_futures')
+    expect(hrefs.some((href) => href.includes('range='))).toBe(false)
+  })
+
   it('does not confirm an empty board when a later window read fails', async () => {
     mockFrom
       .mockReturnValueOnce(makeQuery({ data: [], error: null }))
