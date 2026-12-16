@@ -1260,6 +1260,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # (#1291): the public name ranking rows carry, so the website can match a row to
 # its source's derived periods. One key appended; preflight pins the
 # 20260804051000 body. No table or grant change; apply before the website reads it.
+# 20261215193535 lets public.arena_bot_header accept the derived 7D window the
+# Bitget bot sources carry since 20261212213409 (#1381): its canonical_source
+# required timeframes_derived = '{}' and returned NULL for every bot. One
+# predicate; preflight pins the 20261130110208 body (md5 93097211...). Reads
+# still only the non-derived 30D snapshot. No table or grant change.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1386,6 +1391,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261215125251_source_capabilities_public_source.sql
   20261215162651_gtrade_pnl_currency_usd_contract_v2.sql
   20261215191650_gmx_pnl_currency_usd_contract_v2.sql
+  20261215193535_bot_header_accept_derived_7d_window.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
