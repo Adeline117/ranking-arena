@@ -20,6 +20,7 @@ import {
   useCapacitorKeyboard,
   useCapacitorAppLifecycle,
 } from '@/lib/hooks/useCapacitor'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 export default function CapacitorProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -82,7 +83,7 @@ export default function CapacitorProvider({ children }: { children: React.ReactN
             if (data?.url) {
               router.push(data.url)
             } else if (data?.traderId) {
-              router.push(`/trader/${data.traderId}`)
+              router.push(traderProfilePath(data.traderId))
             } else if (data?.postId) {
               router.push(`/post/${data.postId}`)
             } else if (data?.groupId) {
@@ -130,7 +131,9 @@ export default function CapacitorProvider({ children }: { children: React.ReactN
 
         if (getNativePlatform() === 'android') {
           const theme = document.documentElement.getAttribute('data-theme')
-          await StatusBar.setBackgroundColor({ color: theme === 'light' ? 'var(--color-on-accent)' : 'var(--color-bg-primary)' })
+          await StatusBar.setBackgroundColor({
+            color: theme === 'light' ? 'var(--color-on-accent)' : 'var(--color-bg-primary)',
+          })
         }
       } catch {
         // Intentionally swallowed: Capacitor plugin not available on this platform

@@ -59,6 +59,7 @@ import {
   readStoredMobileMetric,
   applyMobileMetric,
 } from './mobile-metric'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 // ── Secondary-metric preference (shared constants live in mobile-metric.ts) ──
 
@@ -281,7 +282,7 @@ export const TraderMobileRow = memo(
     const rankingPeriod = useRankingPeriod()
     const traderHandle = trader.handle || trader.id
     const traderSource = trader.source || source || ''
-    const href = `/trader/${encodeURIComponent(trader.id)}${trader.source ? `?platform=${encodeURIComponent(trader.source)}` : ''}`
+    const href = traderProfilePath(trader.id, trader.source)
     const displayName =
       trader.display_name || formatDisplayName(traderHandle, trader.source || source, trader.id)
     const sourceInfo = parseSourceInfo(traderSource)

@@ -5,7 +5,18 @@ import nextTs from 'eslint-config-next/typescript'
 // Shared no-restricted-syntax selectors. Flat config REPLACES a rule wholesale
 // per matching file, so scoped blocks must re-list every selector they keep —
 // hence these arrays instead of inline literals.
+// Trader profile links have one spelling (lib/seo/trader-url.ts). Listed on
+// its own so the app/api block, which keeps only cast rules, can add it too.
+const traderLinkRestrictedSyntax = [
+  {
+    selector: "TemplateLiteral[quasis.0.value.raw='/trader/']",
+    message:
+      'Hand-written trader profile link. Use traderProfilePath(id, source) from lib/seo/trader-url.',
+  },
+]
+
 const baseRestrictedSyntax = [
+  ...traderLinkRestrictedSyntax,
   {
     selector:
       "CallExpression[callee.property.name='catch'] > ArrowFunctionExpression[body.type='BlockStatement'][body.body.length=0]",
@@ -236,7 +247,7 @@ const eslintConfig = defineConfig([
   {
     files: ['lib/hooks/useAuthSession.ts', 'app/api/**/*.ts'],
     rules: {
-      'no-restricted-syntax': ['warn', ...castRestrictedSyntax],
+      'no-restricted-syntax': ['warn', ...castRestrictedSyntax, ...traderLinkRestrictedSyntax],
     },
   },
   // ============================================

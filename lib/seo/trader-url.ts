@@ -18,5 +18,17 @@
  * and the bare form would merge different traders.
  */
 export function traderCanonicalPath(trader: { sourceTraderId: string; source: string }): string {
-  return `/trader/${encodeURIComponent(trader.sourceTraderId)}?platform=${encodeURIComponent(trader.source)}`
+  return traderProfilePath(trader.sourceTraderId, trader.source)
+}
+
+/**
+ * Link to a trader profile — the only place that spells `/trader/...` (eslint
+ * rejects hand-written `/trader/${...}` templates). Both parts are encoded.
+ * Pass the source whenever the caller has it; without it the page resolves the
+ * bare key alone, which can match a different exchange's account.
+ */
+export function traderProfilePath(id: string, source?: string | null): string {
+  // eslint-disable-next-line no-restricted-syntax -- the one sanctioned spelling
+  const path = `/trader/${encodeURIComponent(id)}`
+  return source ? `${path}?platform=${encodeURIComponent(source)}` : path
 }
