@@ -1186,11 +1186,14 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # contract v2 (USD) replacing v1 through the retirement mechanism
 # (20261116203816). Apply it after 20261214003134 and after the worker
 # release whose lib/metric-trust.ts registers gtrade v2; between the two the
-# worker's contract parity check fails for gtrade only. Boards captured in
-# USDC stop counting as bound evidence: apply right after the worker release
-# and before the next gtrade Tier-A capture, outside the even-hour
-# publication; until that capture the publisher isolates gtrade alone. No
-# rollback file (retirements are append-only); roll back forward with a v3.
+# worker's contract parity check fails for gtrade only. Boards already
+# PASSED stay trust-bound: the publication trust rule
+# (rank_publication_native_trust_evidence) does not compare currencies; the
+# attempt source_currency = source currency check runs only when a capture's
+# observations are written, so only a capture in flight at apply time is
+# refused. Applied 2026-12-16 01:37Z: the 02:00Z publication kept gtrade in
+# all three windows with pnl_currency USD. No rollback file (retirements are
+# append-only); roll back forward with a v3.
 # 20261214214314 fixes both search RPCs (#1160): they failed in production on
 # every call (similarity() is in the extensions schema, off their search_path)
 # and read the frozen trader_sources. They now read the new materialized view
