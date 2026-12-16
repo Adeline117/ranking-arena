@@ -52,6 +52,11 @@ export interface PublicRankingsTrader {
    * values rest on. Earlier than updated_at on a derived board or where a
    * metric comes from a profile capture; null on rows written before the
    * scoring worker recorded it.
+   * It is the oldest time of ANY published value, so on a native board it is
+   * pulled back by profile-attested risk metrics (Sharpe, drawdown) while the
+   * row's ROI and PnL come from the board capture: there, the time of ROI and
+   * PnL is updated_at. Display or age ROI/PnL with data_as_of only for a
+   * derived period (capabilities timeframes[tf] === 'derived').
    * On the composite board (window=composite) a row is the 90D row and this is
    * the 90D row's time; the 30D and 7D scores folded into the composite score
    * can rest on other times.
