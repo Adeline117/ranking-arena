@@ -147,7 +147,8 @@ export const GET = withAuth(
       const bPinned = b.member_settings?.is_pinned || false
       if (aPinned && !bPinned) return -1
       if (!aPinned && bPinned) return 1
-      return new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime()
+      // A conversation with no message yet sorts last (epoch 0).
+      return new Date(b.last_message_at ?? 0).getTime() - new Date(a.last_message_at ?? 0).getTime()
     })
 
     return NextResponse.json({ conversations: enhancedConversations })
