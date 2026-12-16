@@ -66,9 +66,14 @@ describe('desktop row derived-period note', () => {
   it('shows the note with its explanation beside the source and time', () => {
     const container = renderDesktop({ period_derived: true })
     const note = container.querySelector('[data-derived-period]')
-    expect(note).toHaveTextContent('From detail pages')
+    // #1363: only a mark is visible (words wrapped the narrow column); the
+    // words are its accessible name and title.
+    expect(note?.textContent?.trim()).toBe('ⓘ')
+    expect(note).toHaveAccessibleName(/^From detail pages: /)
     // Same explanation as the trader page (traderDataSourceDerivedTip).
-    expect(note?.getAttribute('title')).toMatch(/no leaderboard for this period/)
+    expect(note?.getAttribute('title')).toMatch(
+      /^From detail pages: .*no leaderboard for this period/
+    )
     expect(note?.parentElement).toContainElement(container.querySelector('time'))
   })
 
