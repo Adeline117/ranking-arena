@@ -216,16 +216,16 @@
 | trades_count                    | 主页 `profile-bundle.json` `stats.data[].profitDays` / `lossDays` 是天数；没有笔数                          | 存 `extras.profit_days` 等     | 无               | **A**                                                          |
 | copiers                         | 榜 `board.ranks[].copyTraderNum`                                                                            | `headlineCopierCount`          | 部分（38% 为空） | **U**（推测与派生榜不写榜单证据有关，需数据库取证，见第 4 节） |
 
-### 2.12 phemex（适配器 `phemex`）
+### 2.12 phemex（`phemex_futures`，适配器 `phemex`）
 
-没有主页契约。
+主页契约：`phemex_futures-profile-capture@1`（30 / 90；只列 `total_positions`，登记迁移 `20261216145654` 待应用，#1448）。
 
-| 字段             | (a) 交易所响应                                                                   | (b) 解析              | (d) 公开           | 结论  |
-| ---------------- | -------------------------------------------------------------------------------- | --------------------- | ------------------ | ----- |
-| max_drawdown     | 榜 `recommend-p1.json` `data.rows[].mdd{30,90,180}d`                             | `headlineMdd`         | 有                 | 通    |
-| sharpe / sortino | 夹具里没有                                                                       | 无                    | 无                 | **A** |
-| trades_count     | 主页 `user-detail.json` `data.tradeData.tradeCount{30,90,180}d`（周期值）        | 主页 `totalPositions` | 无（没有主页契约） | **C** |
-| copiers          | 榜 `data.rows[].followerCount`（解析器取这个）；另有 `copyTradeData.copierCount` | `headlineCopierCount` | 有                 | 通    |
+| 字段             | (a) 交易所响应                                                                   | (b) 解析              | (d) 公开       | 结论                |
+| ---------------- | -------------------------------------------------------------------------------- | --------------------- | -------------- | ------------------- |
+| max_drawdown     | 榜 `recommend-p1.json` `data.rows[].mdd{30,90,180}d`                             | `headlineMdd`         | 有             | 通                  |
+| sharpe / sortino | 夹具里没有                                                                       | 无                    | 无             | **A**               |
+| trades_count     | 主页 `user-detail.json` `data.tradeData.tradeCount{30,90,180}d`（周期值）        | 主页 `totalPositions` | 待登记迁移应用 | **C**（契约已写好） |
+| copiers          | 榜 `data.rows[].followerCount`（解析器取这个）；另有 `copyTradeData.copierCount` | `headlineCopierCount` | 有             | 通                  |
 
 ### 2.13 xt（`xt_futures`，适配器 `xt`；`xt_spot` 已停用）
 
@@ -313,7 +313,7 @@
 | 6    | bitunix / htx 交易笔数                               | 80 + 23                    | C    | 只有胜、负两个数，需先定求和值是否算交易所字段（bybit 的同类值已判定不算）                                                                                                                                                                                                                                                                                       |
 | 7    | binance_web3 交易笔数                                | 52                         | U    | 未知项 U2                                                                                                                                                                                                                                                                                                                                                        |
 | 8    | gmx 交易笔数                                         | 41                         | B    | 榜单提升 `wins + losses`（或 `closedCount`，两者关系待核对）为 `headlineTotalPositions`                                                                                                                                                                                                                                                                          |
-| 10   | phemex / xt 交易笔数                                 | 9 + 7                      | C    | xt：契约 `xt_futures-profile-capture@1` 已写好、登记迁移 `20261216131438` 待应用（#1421），认证 `leader-stats` 的 `result.totalTransactions`；phemex 仍需主页契约 + 登记迁移                                                                                                                                                                                     |
+| 10   | phemex / xt 交易笔数                                 | 9 + 7                      | C    | xt：契约 `xt_futures-profile-capture@1` 已写好、登记迁移 `20261216131438` 待应用（#1421），认证 `leader-stats` 的 `result.totalTransactions`；phemex：契约 `phemex_futures-profile-capture@1` 已写好、登记迁移 `20261216145654` 待应用（#1448），认证 `v3/user` 的 `data.tradeData.tradeCount{30\|90}d`                                                          |
 | 11   | btcc 回撤 / 笔数 / 跟单人数（派生周期）              | 1                          | C/B  | 契约加 `mdd`、`total_positions`。btcc 自 12-14 起被交易所的人机验证挡住（#1145），此项暂时无从推进                                                                                                                                                                                                                                                               |
 | 13   | bybit_mt5 / lbank / coinex / gtrade 的榜单未提升字段 | 12-04 为 0                 | B/C  | 见 2.16                                                                                                                                                                                                                                                                                                                                                          |
 

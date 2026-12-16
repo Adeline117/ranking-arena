@@ -19,6 +19,7 @@ PR #489 规定：`arena.trader_stats` 里的值只有被 attempt-bound 证据认
 | 契约注册   | 迁移 `20261204215228`（postdeploy）                                        | `gtrade`：收益率为自算值（`derivation`），周期 7 / 30 / 90                  |
 | 契约注册   | 迁移 `20261216123944`（postdeploy）                                        | `bitget_futures`：type 1 账户的周期交易次数，周期 7 / 30 / 90               |
 | 契约注册   | 迁移 `20261216131438`（postdeploy）                                        | `xt_futures`：周期交易笔数，周期 7 / 30 / 90                                |
+| 契约注册   | 迁移 `20261216145654`（postdeploy）                                        | `phemex_futures`：周期交易笔数，周期 30 / 90                                |
 | 测试工具   | `lib/ingest/profile-capture/test-helper.ts`                                | 用录制的页面和真实解析器跑一遍 worker 的同一流程                            |
 
 ## 契约格式
@@ -349,6 +350,33 @@ expected 集合、serving 读侧和发布打分读取函数体都不读它，登
 `scripts/maintenance/rollbacks/20261216131438_register_xt_futures_profile_capture_contract.rollback.sql`（已有 attempt 引用时拒绝）。
 PG17 证明：`npm run qa:xt-futures-profile-capture-contract-pg17`（serving 连续性和 #508 对照组、三个周期各自认证 4 / 81 / 344、
 另一交易员 30D 认证 8、要求更多指标的写入被收窄、跨周期和跨交易员不能挪用 attempt、拒绝登记的情形、回滚）。
+
+phemex_futures（`phemex_futures-profile-capture@1`，`20261216145654` 注册，登记 30D / 90D，只认证 `total_positions`，sha256
+`8267ba9ffaf72a8052086edb27b3e618e28936b88a676231e395e1a99f87f7f1`，#1448）：榜单（`v3/user/recommend`）没有交易笔数列，
+发布只输出有证据的交易笔数，phemex 90D 前 500 行的交易笔数因此全空。phemex 只有 30D、90D 两个原生周期（没有 7D 榜）。
+主页的 `GET /phemex-lb/public/data/v3/user?lang=en&userId=` 一份响应同时带所有周期，按周期分字段，解析器把
+`data.tradeData.tradeCount{30|90}d` 存为本周期的交易笔数。录制样本 `user-detail.json`（交易员 2874961，2026-06-11 实采）：
+`tradeCount30d` 31、`tradeCount90d` 119、`tradeCount180d` 419，终身 `totalTradeCount` 1071，字段名自带周期、随周期递增；
+`tradeWinCount90d / tradeCount90d` = 77/119 恰好等于 `tradeWinRate90d` 0.64705882，180D 的 239/419 恰好等于
+`tradeWinRate180d`；`accountData.tradeCount30d` 也是 31。30D 是唯一对不齐的块：`tradeWinRate30d` 0.7813 ≈ 25/32，比笔数 31
+多一笔（`tradeWinCount30d` 25）。胜率不认证，所以不影响契约，这里如实记下。样本只有这一个交易员、一份响应；没有向交易所
+发新请求（该接口要先用浏览器暖会话，裸请求被 CloudFront 403）。
+
+周期绑定：`v3/user` 不带周期参数，契约路径最后一级是 `byTimeframe`（30 → `tradeCount30d`，90 → `tradeCount90d`，与 bybit
+同一机制），按 attempt 的周期取键；解析器按采集包里的 `timeframe` 取同一个键，30D 采集不会读到 90D 的键（manifest 里记的是
+解析出的具体路径，PG17 证明逐周期断言）。页 url 原来记成不带查询的 `v3/user`，契约绑不住交易员和周期；现在是本周期的
+`user/pnl-rate-chart?period={30|90}&userId=` 请求，请求投影（`period`、`userId`）同时绑定两者；响应哈希覆盖整个采集包
+（user、pnlRateChart、pnlChart、symbolMetric、timeframe）。别的周期的页面在本周期没有块（`stats_block_missing`）。
+覆盖 `src.meta.endpoints.pnlRateChart` 的部署会让页面落到未声明端点（`undeclared_endpoint`），不认证。
+
+不认证：ROI / PnL / 回撤 / 胜率（榜单已有证据，列进来会让舍入差异作废整次采集）；跟单人数（`copyTradeData.copierCount`
+不分周期）；夏普（phemex 不给）。phemex_futures 两个周期都是原生榜，契约不列排序指标，派生榜和可信等级不受影响。登记只写
+`arena.profile_capture_contracts`，expected 集合、serving 读侧和发布打分读取函数体都不读它，登记前后各周期公开行数不变。
+worker 与迁移先后都可以。回滚
+`scripts/maintenance/rollbacks/20261216145654_register_phemex_profile_capture_contract.rollback.sql`（已有 attempt 引用时拒绝）。
+PG17 证明：`npm run qa:phemex-futures-profile-capture-contract-pg17`（serving 连续性和 #508 对照组、30D / 90D 各自认证
+31 / 119 并断言读的是本周期的键、7D 不能开 attempt、要求更多指标的写入被收窄、跨周期和跨交易员不能挪用 attempt、拒绝登记
+的情形、回滚；第二个交易员没有录制样本，用同一份响应在它自己的请求下跑一次，只用来证明跨交易员不能挪用）。
 
 blofin_futures 的回撤同样不认证，原因按 2026-11-21 全榜实测（576 人 × 7/30/90 天）更正如下（此前契约注释写的
 "三个周期完全相同、是终身值"不成立）：
