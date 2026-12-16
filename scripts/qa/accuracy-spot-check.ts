@@ -61,6 +61,7 @@ import {
   classifyTrader,
   executionOrder,
   lookbackHoursFor,
+  derivedPeriodsByPlatform,
   publishedRowTime,
   recentRange,
   renderMarkdown,
@@ -70,6 +71,7 @@ import {
 } from './accuracy-spot-check-core.mjs'
 
 const RANKINGS_URL = 'https://www.arenafi.org/api/rankings'
+const CAPABILITIES_URL = 'https://www.arenafi.org/api/sources/capabilities'
 const USER_AGENT = 'accuracy-spot-check/1.0'
 const HOST_GAP_MS = 1_100
 /** The public rankings API allows 30 requests a minute (x-ratelimit-limit). */
@@ -556,6 +558,22 @@ async function main(): Promise<void> {
   }
   const boardMode = new Set(args.boardPlatforms)
 
+  // Which public platforms' periods are derived boards (#1199): only there is a
+  // row's own data time the time of its ROI and PnL. Unknown = watermark.
+  let derivedPeriods = new Map<string, Set<string>>()
+  try {
+    const response = await guardedFetch(CAPABILITIES_URL)
+    const body = (await response.json()) as { data?: unknown }
+    derivedPeriods = derivedPeriodsByPlatform(body?.data)
+  } catch (error) {
+    console.error(`[spot-check] capabilities unavailable, ages use the watermark: ${String(error)}`)
+  }
+  if (derivedPeriods.size === 0) {
+    console.error('[spot-check] no derived periods known; every age uses the board watermark')
+  }
+  const isDerived = (platform: string, window: string) =>
+    derivedPeriods.get(platform)?.has(String(windowDays(window))) === true
+
   // 1. Samples, from the public API only.
   const combos: Array<{
     entry: (typeof PLATFORM_CATALOG)[number]
@@ -672,7 +690,11 @@ async function main(): Promise<void> {
     }
     const alignment = alignBoards(published, board.rows)
     resultsByCombo[index] = alignment.pairs.map((pair) => {
-      const rowTime = publishedRowTime(pair.published, board.readAt)
+      const rowTime = publishedRowTime(
+        pair.published,
+        board.readAt,
+        isDerived(combo.entry.platform, combo.window)
+      )
       return {
         trader_key: pair.published.trader_key,
         board_position: pair.published.board_position,
@@ -761,7 +783,7 @@ async function main(): Promise<void> {
           })
           continue
         }
-        const rowTime = publishedRowTime(trader, scrapedAt)
+        const rowTime = publishedRowTime(trader, scrapedAt, isDerived(entry.platform, window))
         const age = ageHours(rowTime.at, scrapedAt)
         const seriesRange = (metric: string) =>
           recentRange(

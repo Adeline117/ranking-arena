@@ -748,13 +748,23 @@ export function ageMinutes(updatedAt, nowIso) {
 const ISO_UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/
 
 /**
+ * Only a derived period's ROI and PnL date from data_as_of. On a native
+ * board they come from the board capture (updated_at); data_as_of there is
+ * pulled back by profile-attested risk metrics (Sharpe, drawdown), which the
+ * check does not compare as headline figures, and would overstate the age by
+ * many hours (blofin 7D: board 2 h old, row times 17 h, #1199). `derived` is
+ * whether the source's period is derived per the public capabilities; when it
+ * is not known (false or null) the watermark is used.
+ *
  * @param {{ updated_at?: string | null, data_as_of?: string | null } | null | undefined} row
  * @param {string | null} [readAt] when the exchange side was read
+ * @param {boolean | null} [derived]
  * @returns {{ at: string | null, basis: 'row' | 'source' | 'unknown' }}
  */
-export function publishedRowTime(row, readAt = null) {
+export function publishedRowTime(row, readAt = null, derived = null) {
   const source = typeof row?.updated_at === 'string' ? row.updated_at : null
   const fallback = { at: source, basis: source === null ? 'unknown' : 'source' }
+  if (derived !== true) return fallback
   const own = typeof row?.data_as_of === 'string' ? row.data_as_of : null
   if (own === null || !ISO_UTC_INSTANT.test(own)) return fallback
   const ownMs = Date.parse(own)
@@ -771,6 +781,27 @@ export function publishedRowTime(row, readAt = null) {
 }
 
 /** The same age rounded to 0.1 h, for display. */
+/**
+ * Public platform name → the periods ('7' | '30' | '90') its source has as
+ * derived boards, from the public capabilities object
+ * ({ [slug]: { publicSource, timeframes: { '7': 'native' | 'derived' | ... } } }).
+ * A public name behind several slugs is derived for a period when any is.
+ */
+export function derivedPeriodsByPlatform(capabilities) {
+  const out = new Map()
+  if (!capabilities || typeof capabilities !== 'object') return out
+  for (const capability of Object.values(capabilities)) {
+    const platform = capability?.publicSource
+    if (typeof platform !== 'string' || platform === '') continue
+    for (const [period, state] of Object.entries(capability?.timeframes ?? {})) {
+      if (state !== 'derived') continue
+      if (!out.has(platform)) out.set(platform, new Set())
+      out.get(platform).add(period)
+    }
+  }
+  return out
+}
+
 export function ageHours(updatedAt, nowIso) {
   const then = Date.parse(updatedAt ?? '')
   const now = Date.parse(nowIso ?? '')
