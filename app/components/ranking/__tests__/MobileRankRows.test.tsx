@@ -78,6 +78,33 @@ describe('Mobile compact ranking rows (owner 2026-11-13)', () => {
     expect(time.textContent).not.toBe('')
   })
 
+  it("shows the row's own data time in preference to the source watermark (#1199)", () => {
+    const { rerender } = render(
+      <TraderMobileRow
+        trader={{
+          ...trader,
+          source_as_of: '2026-12-03T08:00:00.000Z',
+          data_as_of: '2026-12-02T05:00:00.000Z',
+        }}
+        rank={2}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    const time = () => screen.getByRole('link').querySelector('time')!
+    expect(time()).toHaveAttribute('datetime', '2026-12-02T05:00:00.000Z')
+
+    rerender(
+      <TraderMobileRow
+        trader={{ ...trader, source_as_of: '2026-12-03T08:00:00.000Z', data_as_of: null }}
+        rank={2}
+        language="en"
+        parseSourceInfo={parseSourceInfo}
+      />
+    )
+    expect(time()).toHaveAttribute('datetime', '2026-12-03T08:00:00.000Z')
+  })
+
   it('renders a row without a capture time as one plain source label', () => {
     render(
       <TraderMobileRow trader={trader} rank={2} language="en" parseSourceInfo={parseSourceInfo} />

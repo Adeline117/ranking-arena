@@ -292,7 +292,8 @@ export const TraderMobileRow = memo(
     const provenance = describeRowProvenance(
       {
         source: trader.source || source,
-        asOf: trader.source_as_of,
+        // #1199: the row's own data time when known, else the source watermark.
+        asOf: trader.data_as_of ?? trader.source_as_of,
         evidenceGrade: trader.evidence_grade,
       },
       t,

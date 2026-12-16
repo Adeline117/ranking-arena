@@ -93,6 +93,9 @@ export interface UnifiedTrader {
   roiBasis?: string | null
   /** #802: public_ranked_leaderboard.pnl_currency; null/absent = not verified. */
   pnlCurrency?: string | null
+  /** #1199: public_ranked_leaderboard.data_as_of — this row's own data time;
+   *  null/absent = not known for the row (fall back to the source watermark). */
+  dataAsOf?: string | null
   lastUpdated: string | null
 }
 

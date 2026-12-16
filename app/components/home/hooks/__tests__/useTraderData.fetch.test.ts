@@ -381,6 +381,28 @@ describe('指纹去重', () => {
     expect(result.current.isStale).toBe(false)
     expect(result.current.traders[0].roi).toBe(99)
   })
+
+  it('a refresh that changes only a row data time still reaches the rows (#1336)', async () => {
+    const { result } = setup({ initialTraders: [ssrTrader], initialTotalCount: 1 })
+    const payload = (dataAsOf: string) => ({
+      traders: [apiTrader('t-1', { arena_score: 50, roi: 10, data_as_of: dataAsOf })],
+      lastUpdated: '2026-07-03T00:00:00Z',
+      isStale: false,
+    })
+
+    mockPayloadOnce(payload('2026-07-02T20:00:00Z'))
+    await act(async () => {
+      await result.current.fetchPage(0)
+    })
+    expect(result.current.traders[0].data_as_of).toBe('2026-07-02T20:00:00Z')
+
+    // Scores, ROI and the page watermark are identical; only the row time moved.
+    mockPayloadOnce(payload('2026-07-02T23:00:00Z'))
+    await act(async () => {
+      await result.current.fetchPage(0)
+    })
+    expect(result.current.traders[0].data_as_of).toBe('2026-07-02T23:00:00Z')
+  })
 })
 
 // ---------------------------------------------------------------------------

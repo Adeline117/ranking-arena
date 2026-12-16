@@ -87,6 +87,8 @@ export const TradersListRowSchema = z.object({
   // Public-ranking row flags (see RankingTableTypes.Trader).
   // Source watermark of the row's exchange (when its data was captured).
   updated_at: optionalNullableString,
+  // #1199: this row's own data time; absent/null = fall back to updated_at.
+  data_as_of: optionalNullableString,
   idle_window: z.boolean().optional(),
   mdd_contradiction: z.boolean().optional(),
   // Publication evidence grade of the row's source ('attempt_bound' = L2).

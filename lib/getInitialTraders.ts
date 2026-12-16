@@ -107,6 +107,8 @@ export interface InitialTrader {
   roi_basis?: string | null
   /** #802: verified settlement currency of pnl; null = not verified. */
   pnl_currency?: string | null
+  /** #1199: this row's own data time; null = not known (use the source watermark). */
+  data_as_of?: string | null
 }
 
 /**
@@ -195,6 +197,7 @@ function mapUnifiedToInitial(t: UnifiedTrader): InitialTrader | null {
     win_rate_basis: t.winRateBasis ?? null,
     roi_basis: t.roiBasis ?? null,
     pnl_currency: t.pnlCurrency ?? null,
+    data_as_of: t.dataAsOf ?? null,
   }
 }
 
@@ -411,13 +414,15 @@ function normalizeInitialPage(value: number): number {
  * v7 (2026-08-16): includes page-scoped source-watermark proof and normalized
  * page size; cached rows are rechecked against the public serving window
  * (48 hours, lib/rankings/freshness-thresholds.ts).
+ * v9 (2026-12-15): rows carry their own data time (`data_as_of`, #1199), so
+ * cached v8 rows without it do not show only the source watermark for a TTL.
  */
 export function homeInitialTradersCacheKeys(timeRange: Period, page: number, limit = 50) {
   const safePage = normalizeInitialPage(page)
   const safeLimit = normalizeInitialPageLimit(limit)
   return {
     cacheKey: publicRankingCacheKey(
-      `home-initial-traders-v8:${timeRange}:n${safeLimit}:p${safePage}`
+      `home-initial-traders-v9:${timeRange}:n${safeLimit}:p${safePage}`
     ),
   }
 }

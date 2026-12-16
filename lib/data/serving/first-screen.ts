@@ -18,6 +18,7 @@ import {
 import { fetchRankedPortfolioCounts, RANKED_PORTFOLIO_COUNT_KEY } from './ranked-portfolio'
 import type { Money, TraderFirstScreen } from './types'
 import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
+import { rowDataAsOfIso } from '@/lib/utils/data-time'
 
 function numOrNull(v: unknown): number | null {
   if (v === null || v === undefined) return null
@@ -148,6 +149,10 @@ export function overlayPublicFirstScreenRanking(
       if (!Number.isSafeInteger(row.rank) || row.rank <= 0 || roi === null) {
         return unknownRankingEntry(entry, 'unknown', 'public_cohort_unverified')
       }
+      // #1199: the published row's own data time dates the published figures.
+      // NULL/unusable (rows written before the column existed) keeps the
+      // board observation's capture time.
+      const rowDataAsOf = rowDataAsOfIso(row.data_as_of)
 
       return {
         ...withPublishedRiskMetrics(entry, {
@@ -161,6 +166,8 @@ export function overlayPublicFirstScreenRanking(
         rankBoard: typeof row.rank_board === 'string' ? row.rank_board : null,
         rankingVisibility: 'verified',
         rankingVisibilityReason: null,
+        provenance:
+          rowDataAsOf !== null ? { ...entry.provenance, asOf: rowDataAsOf } : entry.provenance,
         headlineRoi: roi,
         // #802: the published PnL only with the settlement currency the scoring
         // worker verified for it (public_ranked_leaderboard.pnl_currency).

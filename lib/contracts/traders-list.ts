@@ -58,6 +58,8 @@ export interface PublicTradersListTrader {
   /** #802: verified settlement currency of pnl (USDT/USDC/USDx/USD); null = not verified. */
   pnl_currency?: string | null
   computed_at: string | null
+  /** #1199: this row's own data time; null = not known for the row (use updated_at). */
+  data_as_of?: string | null
   anti_gaming_flags: AntiGamingFlagCode[]
   is_verified_data: boolean
   /** Present (true) only for a claimed trader profile. */

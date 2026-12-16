@@ -7,9 +7,10 @@
  * Any other or unknown grade falls back to L1 — the note never claims more
  * than the published evidence.
  *
- * `asOf` is the SOURCE watermark — when the exchange data behind the row was
- * captured (leaderboard_source_freshness.source_as_of) — never Arena's own
- * re-score time. Returns null when that time is unknown: a row then shows no
+ * `asOf` is when the exchange data behind the row was captured: the row's own
+ * data time (public_ranked_leaderboard.data_as_of, #1199) when known, else the
+ * SOURCE watermark (leaderboard_source_freshness.source_as_of) — never Arena's
+ * own re-score time. Returns null when that time is unknown: a row then shows no
  * note at all rather than a guessed or relative-to-now one.
  */
 import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'

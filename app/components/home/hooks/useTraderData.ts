@@ -594,7 +594,12 @@ export function useTraderData(options: UseTraderDataOptions = {}) {
         // together define the visible ranking state. A freshness-only change
         // must reach the footer even when every score remains identical.
         const traderFingerprint = parsed.traders
-          .map((t) => `${t.id}:${t.arena_score}:${t.roi}:${t.is_verified ? 'v' : ''}`)
+          // Row times are visible state too (#1336): a refresh that changes only a
+          // row's data time must not be skipped as "identical".
+          .map(
+            (t) =>
+              `${t.id}:${t.arena_score}:${t.roi}:${t.is_verified ? 'v' : ''}:${t.data_as_of ?? ''}:${t.source_as_of ?? ''}`
+          )
           .join('|')
         const fingerprint = `${requestKey}::${traderFingerprint}::freshness:${parsed.lastUpdated ?? 'unknown'}:${parsed.isStale ? 'stale' : 'fresh'}::paging:${parsed.totalCount ?? 'unknown'}:${parsed.totalCountIsExact ? 'exact' : 'unknown'}:${parsed.hasMore ? 'more' : 'terminal'}::categories:${parsed.categoryCountsAreExact ? JSON.stringify(parsed.categoryCounts) : 'unknown'}`
         loadedPageRef.current = pageIndex

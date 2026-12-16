@@ -639,15 +639,41 @@ describe('SSR public ranking cohort', () => {
     }
   })
 
+  it("carries each row's own data time to the first screen, null when unknown (#1199)", async () => {
+    const cohort = cohortQuery([
+      { ...cohortRow('own', 1), data_as_of: '2026-07-23T08:00:00+00:00' },
+      { ...cohortRow('null', 2), data_as_of: null },
+      { ...cohortRow('bad', 3), data_as_of: 'garbage' },
+    ])
+    mockFrom.mockImplementation((relation: string) => {
+      if (relation === 'public_ranked_leaderboard') return cohort
+      if (relation === 'leaderboard_source_freshness') {
+        return resultQuery([
+          { source: 'binance_futures', source_as_of: '2026-07-24T11:00:00.000Z' },
+        ])
+      }
+      throw new Error(`unexpected relation ${relation}`)
+    })
+
+    const result = await fetchLeaderboardFromDB('90D', 20, 0)
+
+    expect(cohort.select).toHaveBeenCalledWith(expect.stringContaining('data_as_of'))
+    expect(
+      Object.fromEntries(result.traders.map((trader) => [trader.id, trader.data_as_of]))
+    ).toEqual({ own: '2026-07-23T08:00:00.000Z', null: null, bad: null })
+    // The page-level time is still the source watermark.
+    expect(result.lastUpdated).toBe('2026-07-24T11:00:00.000Z')
+  })
+
   it('epochs cache entries that lack the view proof fields', () => {
     expect(homeInitialTradersCacheKeys('90D', 2)).toEqual({
-      cacheKey: 'public-rank-policy-v7:home-initial-traders-v8:90D:n50:p2',
+      cacheKey: 'public-rank-policy-v7:home-initial-traders-v9:90D:n50:p2',
     })
   })
 
   it('keeps cache pages isolated by their normalized page size', () => {
     expect(homeInitialTradersCacheKeys('90D', 2, 20)).toEqual({
-      cacheKey: 'public-rank-policy-v7:home-initial-traders-v8:90D:n20:p2',
+      cacheKey: 'public-rank-policy-v7:home-initial-traders-v9:90D:n20:p2',
     })
   })
 })

@@ -174,6 +174,9 @@ export interface Trader {
   /** When the exchange data behind this row was captured (the source
    *  watermark, not Arena's re-score time). Drives the per-row data note. */
   source_as_of?: string | null
+  /** #1199: when the data behind THIS row was captured (can be older than the
+   *  source watermark). Shown in preference to source_as_of; null = unknown. */
+  data_as_of?: string | null
   /** Publication evidence grade of this row's source for the period
    *  ('attempt_bound' = L2 verified capture). Unknown → shown as L1. */
   evidence_grade?: string | null

@@ -49,6 +49,10 @@ export function areTraderPropsEqual(
     prev.trader.is_verified === next.trader.is_verified &&
     // 回撤矛盾标记决定回撤格的说明文字，不比较会让说明停在旧值。
     prev.trader.mdd_contradiction === next.trader.mdd_contradiction &&
+    // 行的数据时间(#1199)：首屏行先带整榜时间，客户端刷新后换成逐行时间；
+    // 不比较会让行一直显示首屏的旧时间。
+    prev.trader.data_as_of === next.trader.data_as_of &&
+    prev.trader.source_as_of === next.trader.source_as_of &&
     prev.rank === next.rank &&
     prev.language === next.language &&
     prev.searchQuery === next.searchQuery

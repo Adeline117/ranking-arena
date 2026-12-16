@@ -333,6 +333,49 @@ describe('GET /api/traders public ranked cohort', () => {
     expect(evidenceQuery.eq).toHaveBeenCalledWith('season_id', '90D')
   })
 
+  it("passes each row's own data time through and leaves the source watermark alone (#1199)", async () => {
+    const rankingQuery = publicRankedPageQuery([
+      publicRankedRow({
+        source_trader_id: 'own-time',
+        rank: 1,
+        data_as_of: '2026-07-17T09:30:00+00:00',
+      }),
+      publicRankedRow({ source_trader_id: 'null-time', rank: 2, data_as_of: null }),
+      publicRankedRow({ source_trader_id: 'bad-time', rank: 3, data_as_of: 'not-a-time' }),
+      publicRankedRow({ source_trader_id: 'no-column', rank: 4 }),
+    ])
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'public_ranked_leaderboard') return rankingQuery
+      if (table === 'leaderboard_source_freshness') {
+        return queryResult([
+          { source: 'binance_futures', source_as_of: '2026-07-18T11:00:00.000Z' },
+        ])
+      }
+      if (table === 'public_ranked_leaderboard_source_evidence') return queryResult([])
+      if (table === 'verified_traders') return queryResult([])
+      throw new Error(`unexpected table ${table}`)
+    })
+
+    const body = await (
+      await GET({ nextUrl: new URL('http://localhost/api/traders?timeRange=90D') } as never)
+    ).json()
+
+    expect(rankingQuery.select).toHaveBeenCalledWith(expect.stringContaining('data_as_of'))
+    const byId = new Map(
+      (body.traders as Array<Record<string, unknown>>).map((row) => [row.id, row])
+    )
+    expect(byId.get('own-time')).toEqual(
+      expect.objectContaining({ data_as_of: '2026-07-17T09:30:00.000Z' })
+    )
+    expect(byId.get('null-time')!.data_as_of).toBeNull()
+    expect(byId.get('bad-time')!.data_as_of).toBeNull()
+    expect(byId.get('no-column')!.data_as_of).toBeNull()
+    for (const row of byId.values()) {
+      expect(row.updated_at).toBe('2026-07-18T11:00:00.000Z')
+      expect(row.computed_at).toBe('2026-07-18T11:55:00.000Z')
+    }
+  })
+
   it('logs a failed evidence read and serves the rows without claiming a grade', async () => {
     const rankingQuery = publicRankedPageQuery([
       publicRankedRow({ source_trader_id: 'ungraded', handle: 'Ungraded', rank: 1 }),

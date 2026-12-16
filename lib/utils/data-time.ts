@@ -60,6 +60,17 @@ export function describeDataTime(
 }
 
 /**
+ * A ranking row's own data time (public_ranked_leaderboard.data_as_of, #1199)
+ * as an ISO string, or null when it is missing or unusable. Null means "not
+ * known for this row" — callers fall back to the source watermark, never to
+ * Arena's own score time.
+ */
+export function rowDataAsOfIso(value: unknown, nowMs: number = Date.now()): string | null {
+  if (typeof value !== 'string') return null
+  return describeDataTime(value, nowMs).iso
+}
+
+/**
  * Clock label that never implies "today" for an older timestamp: a value from
  * the viewer's current local day renders as a time only, anything else also
  * carries the date (and the year when it differs).

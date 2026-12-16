@@ -47,6 +47,7 @@ import { attachAvatarMirrors } from '@/lib/data/avatar-mirrors'
 import { claimedTraderBadgeKey, getClaimedTraderBadgeKeys } from '@/lib/data/claimed-trader-badges'
 import { SOURCE_TYPE_MAP, parsePublicActiveRankingSource } from '@/lib/constants/exchanges'
 import type { PublicTradersListResponse } from '@/lib/contracts/traders-list'
+import { rowDataAsOfIso } from '@/lib/utils/data-time'
 import {
   sourceFreshnessStatusMap,
   summarizeSourceFreshness,
@@ -196,7 +197,7 @@ function leaderboardFiltersFromQuery(query: ParsedTradersQuery): LeaderboardFilt
 // Select only the response fields plus row-level publication proof required to
 // validate Redis payloads at read time. These proof fields never leave the API.
 const PUBLIC_RANKED_LEADERBOARD_COLUMNS =
-  'source_trader_id, handle, roi, pnl, win_rate, max_drawdown, trades_count, followers, copiers, source, source_type, avatar_url, arena_score, rank, rank_change, is_new, profitability_score, risk_control_score, execution_score, score_completeness, metrics_estimated, trading_style, avg_holding_hours, style_confidence, computed_at, season_id, sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio, trader_type, is_outlier, idle_window, mdd_contradiction, win_rate_basis, rank_board, pnl_currency,roi_basis'
+  'source_trader_id, handle, roi, pnl, win_rate, max_drawdown, trades_count, followers, copiers, source, source_type, avatar_url, arena_score, rank, rank_change, is_new, profitability_score, risk_control_score, execution_score, score_completeness, metrics_estimated, trading_style, avg_holding_hours, style_confidence, computed_at, season_id, sharpe_ratio, sortino_ratio, profit_factor, calmar_ratio, trader_type, is_outlier, idle_window, mdd_contradiction, win_rate_basis, rank_board, pnl_currency,roi_basis, data_as_of'
 
 interface TradersCacheKeyParams {
   timeRange: Period
@@ -745,6 +746,10 @@ async function buildPublicTradersResponse(
     idle_window: row.idle_window === true,
     mdd_contradiction: row.mdd_contradiction === true,
     computed_at: (row.computed_at as string) || null,
+    // #1199: this row's own data time (the oldest capture behind its values).
+    // Null for rows written before the column existed or with an unusable
+    // value; the client then shows the source watermark (`updated_at`).
+    data_as_of: rowDataAsOfIso(row.data_as_of),
     // Trust-facing anti-gaming flags — derived at read time from serving-row
     // fields (no pipeline/migration change). Empty [] for the ~97% of rows
     // with plausible metrics.

@@ -148,14 +148,17 @@ export default function RankingSection({
   })
 
   // First-paint rows come from the server shell without a per-source capture
-  // time. Until the client list replaces them, they carry the board's own
-  // "data as of" — the OLDEST source watermark on the page, so it never claims
-  // a row is fresher than it is.
+  // time. A row that carries its own data time (#1199) shows that; otherwise,
+  // until the client list replaces it, it carries the board's own "data as of"
+  // — the OLDEST source watermark on the page, so it never claims a row is
+  // fresher than it is.
   const rowsWithDataTime = useMemo(
     () =>
       lastUpdated
         ? filteredTraders.map((trader) =>
-            trader.source_as_of ? trader : { ...trader, source_as_of: lastUpdated }
+            trader.data_as_of || trader.source_as_of
+              ? trader
+              : { ...trader, source_as_of: lastUpdated }
           )
         : filteredTraders,
     [filteredTraders, lastUpdated]
