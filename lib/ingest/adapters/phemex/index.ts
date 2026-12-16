@@ -21,7 +21,9 @@
  *              carousel). Not part of the board population; no longer
  *              appended to the Tier-A capture.
  *   profile:   GET v3/user + user/pnl-rate-chart?period={30,90} +
- *              user/pnl-chart?period={30,90} + v3/user/symbol-metric
+ *              user/pnl-chart?period={30,90} + v3/user/symbol-metric; the
+ *              page url is the pnl-rate-chart request (phemex_futures
+ *              profile contract)
  *   positions: GET position/current/v2?pageNum&pageSize&userId
  *   history:   GET position/closed/v2?pageNum&pageSize&userId
  *   Commentary tab: SKIPPED (spec §11.19). No public copier table.
@@ -53,8 +55,9 @@ import {
   parsePhemexProfile,
 } from './parsers'
 import { fetchPositionPages } from '../../core/position-snapshot'
+import { PHEMEX_PNL_RATE_CHART_URL, PHEMEX_PUBLIC_DATA_BASE } from './profile-capture-contract'
 
-const BASE = 'https://api10.phemex.com/phemex-lb/public/data'
+const BASE = PHEMEX_PUBLIC_DATA_BASE
 
 function endpoint(src: SourceRow, key: string, fallback: string): string {
   const endpoints = (src.meta.endpoints ?? {}) as Record<string, string>
@@ -194,9 +197,8 @@ const phemexAdapter: SourceAdapter = {
     const get = (url: string) => replayJson(session, fetcher, { url, method: 'GET', headers: {} })
 
     const user = await get(`${endpoint(src, 'user', `${BASE}/v3/user`)}?lang=en&userId=${id}`)
-    const pnlRateChart = await get(
-      `${endpoint(src, 'pnlRateChart', `${BASE}/user/pnl-rate-chart`)}?period=${tf}&userId=${id}`
-    )
+    const pnlRateChartUrl = `${endpoint(src, 'pnlRateChart', PHEMEX_PNL_RATE_CHART_URL)}?period=${tf}&userId=${id}`
+    const pnlRateChart = await get(pnlRateChartUrl)
     const pnlChart = await get(
       `${endpoint(src, 'pnlChart', `${BASE}/user/pnl-chart`)}?period=${tf}&userId=${id}`
     )
@@ -210,7 +212,11 @@ const phemexAdapter: SourceAdapter = {
         {
           pageIndex: 1,
           payload: { user, pnlRateChart, pnlChart, symbolMetric, timeframe: tf },
-          url: `${BASE}/v3/user`,
+          // The exact per-TF pnl-rate-chart request: its query (period,
+          // userId) binds the trader and the window, which the v3/user
+          // response holds for every window at once
+          // (phemex_futures-profile-capture@1, ./profile-capture-contract.ts).
+          url: pnlRateChartUrl,
           fetchedAt,
         },
       ],

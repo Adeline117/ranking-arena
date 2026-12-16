@@ -40,6 +40,7 @@ import {
 } from '../adapters/bitget/bots-profile-capture-contract'
 import { GATE_FUTURES_PROFILE_CAPTURE } from '../adapters/gate/profile-capture-contract'
 import { MEXC_FUTURES_PROFILE_CAPTURE } from '../adapters/mexc/profile-capture-contract'
+import { PHEMEX_FUTURES_PROFILE_CAPTURE } from '../adapters/phemex/profile-capture-contract'
 import { XT_FUTURES_PROFILE_CAPTURE } from '../adapters/xt/profile-capture-contract'
 import {
   OKX_FUTURES_PROFILE_CAPTURE,
@@ -466,6 +467,7 @@ export const PROFILE_CAPTURE_CONTRACTS: ReadonlyMap<string, ProfileCaptureContra
     GATE_FUTURES_PROFILE_CAPTURE,
     GTRADE_PROFILE_CAPTURE,
     XT_FUTURES_PROFILE_CAPTURE,
+    PHEMEX_FUTURES_PROFILE_CAPTURE,
   ].map((contract) => [contract.sourceSlug, contract])
 )
 
