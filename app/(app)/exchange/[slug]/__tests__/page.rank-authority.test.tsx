@@ -19,7 +19,10 @@ jest.mock('@/lib/i18n/server', () => ({
       (
         ({
           dataUnknown: 'Unknown',
-          exchangePageSubtitle: '{count} ranked traders on {name} ({type}).',
+          exchangePageSubtitle: '{count} ranked traders on {name} ({type}) in the {period} board.',
+          days90: '90D',
+          days30: '30D',
+          days7: '7D',
           exchangePageAboutBody: 'Arena tracks {count} active traders on {name}.',
           exchangePageSubtitleEmpty: '{name} ({type}) has no published ranking right now.',
         }) as Record<string, string>
@@ -648,6 +651,26 @@ describe('exchange page robots for an empty board (#1388)', () => {
     // The 30D rows passed the public proof and are the ones shown.
     expect(metadata.description).toEqual(expect.stringContaining('Top trader:'))
     expect(thirtyDayCalls).toContainEqual({ method: 'eq', args: ['season_id', '30D'] })
+  })
+
+  it('names the 30D window in the subtitle when the 90D board is empty', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(
+        makeQuery({
+          data: [publicRankedRow({ source_trader_id: 'k-1', season_id: '30D' })],
+          error: null,
+        })
+      )
+      .mockReturnValueOnce(makeQuery({ count: 12, error: null }))
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const subtitle = (findElementByType(page, 'page-header')?.props as ElementProps | undefined)
+      ?.subtitle
+
+    expect(subtitle).toContain('in the 30D board')
+    expect(subtitle).not.toContain('90D')
   })
 
   it('does not confirm an empty board when a later window read fails', async () => {

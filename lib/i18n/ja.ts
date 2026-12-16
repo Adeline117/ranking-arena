@@ -1428,7 +1428,8 @@ const ja = {
 
   // 取引所ランディングページ (/exchange/[slug])
   exchangePageTitle: '{name} トップトレーダーとランキング',
-  exchangePageSubtitle: 'Arena 90日公開ランキングに掲載中の{name}（{type}）トレーダー {count} 名。',
+  exchangePageSubtitle:
+    'Arena {period}公開ランキングに掲載中の{name}（{type}）トレーダー {count} 名。',
   exchangePageSubtitleEmpty:
     '{name}（{type}）には現在公開中のランキングがありません。最新の検証済みデータが揃い次第、再開します。',
   exchangePageTop10: 'Arenaスコア別トップ10トレーダー',

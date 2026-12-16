@@ -4,6 +4,7 @@ import {
   publishedPnlCurrency,
   type PnlSettlementCurrency,
 } from '@/lib/utils/pnl-currency'
+import { cache } from 'react'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
@@ -140,7 +141,13 @@ function exactCountOrUnknown(
   return count
 }
 
-async function fetchExchangeData(sourceKey: string): Promise<ExchangeData | null> {
+// #1388: generateMetadata and the page body both read the board in the same
+// request; React's per-request cache makes that one read (a confirmed-empty
+// board walks 90D → 30D → 7D, two queries each). The page stays request-
+// rendered (force-dynamic, above), so nothing is cached across requests.
+const fetchExchangeData = cache(fetchExchangeDataUncached)
+
+async function fetchExchangeDataUncached(sourceKey: string): Promise<ExchangeData | null> {
   const config = EXCHANGE_CONFIG[sourceKey as keyof typeof EXCHANGE_CONFIG]
   if (!config) return null
   if (!isPublicRankingSourceAllowed(sourceKey)) {
@@ -415,6 +422,8 @@ export default async function ExchangeLandingPage({
       )
       .replace(/\{name\}/g, data.displayName)
       .replace('{type}', sourceTypeLabel)
+      // #1388: the window the board comes from, not always 90D.
+      .replace('{period}', t(SEASON_LABEL_KEY[data.season]))
 
   return (
     <>

@@ -1573,7 +1573,7 @@ const zh = {
 
   // 交易所落地页 (/exchange/[slug])
   exchangePageTitle: '{name} 顶级交易员与排行榜',
-  exchangePageSubtitle: 'Arena 90 天公开排行榜收录 {name}（{type}）交易员 {count} 名。',
+  exchangePageSubtitle: 'Arena {period}公开排行榜收录 {name}（{type}）交易员 {count} 名。',
   exchangePageSubtitleEmpty: '{name}（{type}）目前没有已发布的排行榜，待数据更新并通过核验后恢复。',
   exchangePageTop10: '按 Arena 评分排名的前 10 位交易员',
   exchangePageColRank: '所内排名',
