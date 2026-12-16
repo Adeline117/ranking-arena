@@ -123,6 +123,8 @@ function SortIndicator({ active, dir }: { active: boolean; dir: SortDir }) {
   )
 }
 
+const PROFITABLE_NOTE_ID = 'exchange-rankings-profitable-note'
+
 function SortableTh({
   sortableKey,
   label,
@@ -132,6 +134,8 @@ function SortableTh({
   sortDir,
   onSort,
   sortByLabel,
+  hint,
+  hintId,
 }: {
   sortableKey: SortKey
   label: string
@@ -141,6 +145,9 @@ function SortableTh({
   sortDir: SortDir
   onSort: (k: SortKey) => void
   sortByLabel: string
+  /** Scope note shown on hover and linked to the footnote for screen readers. */
+  hint?: string
+  hintId?: string
 }) {
   const active = sortableKey === sortKey
   const ariaSort = !active ? 'none' : sortDir === 'asc' ? 'ascending' : 'descending'
@@ -161,13 +168,18 @@ function SortableTh({
         type="button"
         onClick={() => onSort(sortableKey)}
         aria-label={`${sortByLabel} ${label}`}
+        aria-describedby={hint ? hintId : undefined}
+        title={hint}
         style={{
           ...SORT_BTN_STYLE,
           justifyContent: align === 'left' ? 'flex-start' : 'flex-end',
           width: '100%',
         }}
       >
-        <span>{label}</span>
+        <span>
+          {label}
+          {hint ? <span aria-hidden="true"> ⓘ</span> : null}
+        </span>
         <SortIndicator active={active} dir={sortDir} />
       </button>
     </th>
@@ -282,13 +294,16 @@ export default function ExchangeRankingsClient({
     sortableKey: SortKey,
     label: string,
     align: 'left' | 'right',
-    frozen?: boolean
+    frozen?: boolean,
+    hint?: string
   ) => (
     <SortableTh
       sortableKey={sortableKey}
       label={label}
       align={align}
       frozen={frozen}
+      hint={hint}
+      hintId={hint ? PROFITABLE_NOTE_ID : undefined}
       sortKey={sortKey}
       sortDir={sortDir}
       onSort={onSort}
@@ -453,7 +468,15 @@ export default function ExchangeRankingsClient({
                   {renderTh('rankedTraders', t('exchangeRankingsColTraders'), 'right')}
                   {renderTh('medianRoi', t('exchangeRankingsColMedianRoi'), 'right')}
                   {renderTh('topDecileRoi', t('exchangeRankingsColTopDecileRoi'), 'right')}
-                  {renderTh('pctProfitable', t('exchangeRankingsColProfitable'), 'right')}
+                  {/* #1391: exchange boards list only their top traders, so the share
+                      runs high; say what it counts instead of hiding it. */}
+                  {renderTh(
+                    'pctProfitable',
+                    t('exchangeRankingsColProfitable'),
+                    'right',
+                    false,
+                    t('exchangeRankingsProfitableNote')
+                  )}
                   {renderTh('copierPnl', t('exchangeRankingsColCopierPnl'), 'right')}
                   {/* #822: no bot-share column. Most adapters never classify bots
                       (trader_kind is hard-coded 'human'), so 0% meant "not
@@ -573,6 +596,14 @@ export default function ExchangeRankingsClient({
         style={{ display: 'block', marginTop: tokens.spacing[3], opacity: 0.8 }}
       >
         {t('exchangeRankingsNote')}
+      </Text>
+      <Text
+        id={PROFITABLE_NOTE_ID}
+        size="xs"
+        color="tertiary"
+        style={{ display: 'block', marginTop: tokens.spacing[1], opacity: 0.8 }}
+      >
+        {t('exchangeRankingsProfitableNote')}
       </Text>
       {oldestAsOf && (
         <ProvenanceFooter

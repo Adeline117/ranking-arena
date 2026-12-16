@@ -3238,6 +3238,8 @@ const en = {
   exchangeRankingsEmpty: 'No exchange data for this timeframe yet — check back soon.',
   exchangeRankingsNote:
     "Trader counts cover every entry on the exchange's own board for the selected period, so they can exceed the Arena ranking shown on each exchange page.",
+  exchangeRankingsProfitableNote:
+    "% profitable counts only the traders on each exchange's own leaderboard. Most exchanges publish only their top-ranked traders, so this share runs high and does not describe all of the exchange's users.",
   exchangeRankingsProductSpot: 'Spot',
   exchangeRankingsProductFutures: 'Futures',
   exchangeRankingsProductCfd: 'CFD',

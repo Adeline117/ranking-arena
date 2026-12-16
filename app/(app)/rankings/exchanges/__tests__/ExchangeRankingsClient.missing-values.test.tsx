@@ -80,3 +80,19 @@ describe('ExchangeRankingsClient missing values (#822)', () => {
     expect(container.querySelector('tbody')).not.toHaveTextContent('7.6%')
   })
 })
+
+describe('ExchangeRankingsClient profitable-share scope note (#1391)', () => {
+  it('says what the profitable share counts, on the column and below the table', () => {
+    const { container } = renderRows([exchangeRow('wallet', { pctProfitable: 100 })])
+    const sortButton = within(container).getByRole('button', {
+      name: 'sortBy exchangeRankingsColProfitable',
+    })
+    expect(sortButton).toHaveAttribute('title', 'exchangeRankingsProfitableNote')
+    const noteId = sortButton.getAttribute('aria-describedby')
+    expect(noteId).toBeTruthy()
+    const note = container.querySelector(`#${noteId}`)
+    expect(note).toHaveTextContent('exchangeRankingsProfitableNote')
+    // The figure itself is still shown, never hidden per source.
+    expect(cellsOf(container, 'wallet')[4]).toHaveTextContent('100')
+  })
+})
