@@ -595,10 +595,11 @@ export function useTraderData(options: UseTraderDataOptions = {}) {
         // must reach the footer even when every score remains identical.
         const traderFingerprint = parsed.traders
           // Row times are visible state too (#1336): a refresh that changes only a
-          // row's data time must not be skipped as "identical".
+          // row's data time must not be skipped as "identical". Same for the
+          // derived-period marker (#1344).
           .map(
             (t) =>
-              `${t.id}:${t.arena_score}:${t.roi}:${t.is_verified ? 'v' : ''}:${t.data_as_of ?? ''}:${t.source_as_of ?? ''}`
+              `${t.id}:${t.arena_score}:${t.roi}:${t.is_verified ? 'v' : ''}:${t.data_as_of ?? ''}:${t.source_as_of ?? ''}:${t.period_derived ? 'd' : ''}`
           )
           .join('|')
         const fingerprint = `${requestKey}::${traderFingerprint}::freshness:${parsed.lastUpdated ?? 'unknown'}:${parsed.isStale ? 'stale' : 'fresh'}::paging:${parsed.totalCount ?? 'unknown'}:${parsed.totalCountIsExact ? 'exact' : 'unknown'}:${parsed.hasMore ? 'more' : 'terminal'}::categories:${parsed.categoryCountsAreExact ? JSON.stringify(parsed.categoryCounts) : 'unknown'}`

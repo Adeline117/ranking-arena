@@ -403,6 +403,27 @@ describe('指纹去重', () => {
     })
     expect(result.current.traders[0].data_as_of).toBe('2026-07-02T23:00:00Z')
   })
+
+  it('a refresh that changes only the derived-period marker still reaches the rows (#1344)', async () => {
+    const { result } = setup({ initialTraders: [ssrTrader], initialTotalCount: 1 })
+    const payload = (periodDerived: boolean) => ({
+      traders: [apiTrader('t-1', { arena_score: 50, roi: 10, period_derived: periodDerived })],
+      lastUpdated: '2026-07-03T00:00:00Z',
+      isStale: false,
+    })
+
+    mockPayloadOnce(payload(false))
+    await act(async () => {
+      await result.current.fetchPage(0)
+    })
+    expect(result.current.traders[0].period_derived).toBe(false)
+
+    mockPayloadOnce(payload(true))
+    await act(async () => {
+      await result.current.fetchPage(0)
+    })
+    expect(result.current.traders[0].period_derived).toBe(true)
+  })
 })
 
 // ---------------------------------------------------------------------------

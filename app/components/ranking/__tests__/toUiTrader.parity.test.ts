@@ -169,3 +169,16 @@ describe('pnl_currency (#802)', () => {
     expect(TradersListRowSchema.safeParse({ ...ssrRow, pnl_currency: 'USDx' }).success).toBe(true)
   })
 })
+
+describe('period_derived (#1344)', () => {
+  it('maps the server flag identically from both paths and only a true flag marks', () => {
+    expect(toUiTrader({ ...ssrRow, period_derived: true }).period_derived).toBe(true)
+    expect(toUiTrader({ ...apiRow, period_derived: true }).period_derived).toBe(true)
+    expect(toUiTrader({ ...apiRow, period_derived: false }).period_derived).toBe(false)
+    expect(toUiTrader(apiRow).period_derived).toBe(false)
+  })
+
+  it('is accepted by the /api/traders row schema', () => {
+    expect(TradersListRowSchema.safeParse({ ...apiRow, period_derived: true }).success).toBe(true)
+  })
+})

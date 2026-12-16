@@ -53,6 +53,8 @@ export function areTraderPropsEqual(
     // 不比较会让行一直显示首屏的旧时间。
     prev.trader.data_as_of === next.trader.data_as_of &&
     prev.trader.source_as_of === next.trader.source_as_of &&
+    // 派生周期说明(#1344)随周期切换和能力表变化，不比较会让说明停在旧值。
+    prev.trader.period_derived === next.trader.period_derived &&
     prev.rank === next.rank &&
     prev.language === next.language &&
     prev.searchQuery === next.searchQuery
