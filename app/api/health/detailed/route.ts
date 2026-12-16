@@ -14,7 +14,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { readServedRankingSources } from '@/lib/data/served-ranking-sources'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { checkHealth as checkCacheHealth, getCacheStats } from '@/lib/cache'
 import { getFireAndForgetStats, logger } from '@/lib/utils/logger'
 import { verifyCronSecret } from '@/lib/auth/verify-service-auth'
@@ -94,7 +93,7 @@ async function checkDatabase(): Promise<ServiceStatus> {
   const start = Date.now()
 
   try {
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
     const { error: dbError } = await supabase.from('leaderboard_ranks').select('count').limit(1)
 
     if (dbError) {

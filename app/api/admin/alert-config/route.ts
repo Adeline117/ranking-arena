@@ -6,7 +6,6 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin, verifyAdmin } from '@/lib/admin/auth'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
 import { createLogger } from '@/lib/utils/logger'
 import { recordAdminLog } from '@/lib/admin/audit-log'
@@ -25,7 +24,7 @@ export async function GET(req: NextRequest) {
     })
     if (rateLimitResponse) return rateLimitResponse
 
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
     const authHeader = req.headers.get('authorization')
 
     const admin = await verifyAdmin(supabase, authHeader)
@@ -48,7 +47,8 @@ export async function GET(req: NextRequest) {
     for (const config of configs || []) {
       configMap[config.key] = {
         value: config.value,
-        enabled: config.enabled,
+        // A null flag is an unset alert: treat it as disabled.
+        enabled: config.enabled ?? false,
       }
     }
 
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
     })
     if (rateLimitResponse) return rateLimitResponse
 
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
     const authHeader = req.headers.get('authorization')
 
     const admin = await verifyAdmin(supabase, authHeader)

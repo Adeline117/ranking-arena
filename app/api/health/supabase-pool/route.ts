@@ -11,7 +11,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { env } from '@/lib/env'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { createLogger } from '@/lib/utils/logger'
 import { safeParseInt } from '@/lib/utils/safe-parse'
 import { verifyCronSecret } from '@/lib/auth/verify-service-auth'
@@ -22,7 +21,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const MAX_CONNECTIONS = 100 // Supabase default pool size
-const WARNING_THRESHOLD = 0.70 // 70%
+const WARNING_THRESHOLD = 0.7 // 70%
 const CRITICAL_THRESHOLD = 0.85 // 85%
 
 export async function GET(request: NextRequest) {
@@ -37,7 +36,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const supabase = getSupabaseAdmin() as SupabaseClient
+    const supabase = getSupabaseAdmin()
 
     // Query active connections via pg_stat_activity
     const { data, error } = await supabase.rpc('get_active_connections')
@@ -89,12 +88,16 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch detailed connection breakdown for diagnostics
-    let connectionStats: Array<{ state: string; count: number; oldest_query_seconds: number }> | null = null
+    let connectionStats: Array<{
+      state: string
+      count: number
+      oldest_query_seconds: number
+    }> | null = null
     if (status !== 'healthy') {
       // Only fetch details when pool is under pressure (saves a query in normal case)
       try {
         const { data: statsData } = await supabase.rpc('get_connection_stats')
-        if (statsData) connectionStats = statsData as typeof connectionStats
+        if (statsData) connectionStats = statsData
       } catch {
         // Non-critical — main count is enough
       }
@@ -111,9 +114,6 @@ export async function GET(request: NextRequest) {
   } catch (err) {
     log.error('Error', { error: err instanceof Error ? err.message : String(err) })
     // SECURITY: Do not leak internal error details to client
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

@@ -82,6 +82,28 @@ describe('GET /api/subscription', () => {
     expect(response.headers.get('Set-Cookie')).toContain('arena_tier=pro')
   })
 
+  it('reports a legacy elite subscription as Pro in both the body and the cookie', async () => {
+    subscriptionResult = {
+      data: {
+        user_id: 'user-1',
+        tier: 'elite',
+        status: 'trialing',
+        plan: 'monthly',
+        created_at: '2026-11-01T00:00:00.000Z',
+        current_period_end: '2026-12-01T00:00:00.000Z',
+        cancel_at_period_end: false,
+        stripe_subscription_id: 'sub_1',
+      },
+      error: null,
+    }
+
+    const { body, response } = await call()
+
+    expect(body.subscription.tier).toBe('pro')
+    expect(body.subscription.status).toBe('trialing')
+    expect(response.headers.get('Set-Cookie')).toContain('arena_tier=pro')
+  })
+
   it('returns free with a free cookie when there is no subscription or Pro profile', async () => {
     profileResult = { data: { subscription_tier: 'free' }, error: null }
 

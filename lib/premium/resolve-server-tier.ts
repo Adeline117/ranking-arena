@@ -3,6 +3,14 @@ import { logger } from '@/lib/logger'
 import type { SubscriptionTier } from '@/lib/types/premium'
 import { isExpiredLocalGrant, profileGrantsPro } from './local-grant-expiry'
 
+/**
+ * Membership tier of a live subscriptions row. 'elite' is a legacy paid tier;
+ * every paid tier maps to Pro access.
+ */
+export function tierFromSubscriptionRow(tier: string | null): SubscriptionTier {
+  return tier === 'pro' || tier === 'elite' ? 'pro' : 'free'
+}
+
 export type ServerTierResult =
   | { ok: true; tier: SubscriptionTier }
   | { ok: false; reason: 'lookup_failed' }
@@ -35,9 +43,7 @@ export async function resolveServerTier(
   }
   const afterExpiredLocalGrant = isExpiredLocalGrant(subscription)
   if (subscription && !afterExpiredLocalGrant) {
-    // 'elite' is a legacy paid tier; every paid tier maps to Pro access.
-    const paid = subscription.tier === 'pro' || subscription.tier === 'elite'
-    return { ok: true, tier: paid ? 'pro' : 'free' }
+    return { ok: true, tier: tierFromSubscriptionRow(subscription.tier) }
   }
 
   const { data: profile, error: profileError } = await supabase
