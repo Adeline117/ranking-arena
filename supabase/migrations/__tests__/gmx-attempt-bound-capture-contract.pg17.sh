@@ -243,15 +243,22 @@ echo "ok: migration applies"
 
 # ── Rows equal the code registry ──
 
+# This file writes contract v1 (USDC). 20261215191650 (#1369) later moved the
+# registry to v2 (USD) and retires v1; its own proof compares v2 with the
+# registry. Here every v1 field must equal the registry's except the version
+# and the currency, which are pinned to what this file wrote.
 EXPECTED_JSON="$(cd "$ROOT_DIR" && npx --no-install tsx -e '
 import { getRegisteredMetricSourceContract } from "./lib/metric-trust"
 import { GMX_LEADERBOARD_EXHAUSTION, GMX_LEADERBOARD_PAGE_SIZE } from "./lib/ingest/adapters/gmx"
 const contract = getRegisteredMetricSourceContract("gmx")!
+if (contract.version !== "2" || contract.fields.some((f) => f.currencies.join(",") !== "USD")) {
+  throw new Error("registry is no longer gmx v2 USD; revisit this pin")
+}
 const metrics = contract.fields.map((f) => ({
-  source: "gmx", version: contract.version, metric: f.metric, field_path: f.fieldPath,
+  source: "gmx", version: "1", metric: f.metric, field_path: f.fieldPath,
   provenance: f.provenance, methodology_version: f.methodologyVersion, metric_set_id: f.metricSetId,
   timeframes: f.windowKeys.map((w) => Number(w.slice(0, -1))).sort((a, b) => a - b),
-  value_unit: f.valueUnit, currencies: [...f.currencies].sort(),
+  value_unit: f.valueUnit, currencies: ["USDC"],
   required_raw_roles: [...f.requiredRawRoles].sort(), scope: f.sourcePayloadScope,
   freshness_ms: f.maxFreshnessMs, lag_ms: f.maxWindowEndLagMs }))
 console.log(JSON.stringify({
