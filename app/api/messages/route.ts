@@ -16,6 +16,7 @@ import { parseLimit } from '@/lib/utils/safe-parse'
 import { sendNotification } from '@/lib/data/notifications'
 import { getUserHandle } from '@/lib/supabase/server'
 import { fireAndForget } from '@/lib/utils/logger'
+import { parseDmPermission } from './contracts'
 
 const logger = createLogger('messages-api')
 
@@ -252,7 +253,7 @@ export const POST = withAuth(
     }
 
     // Permission check via single RPC call (replaces 5-7 separate queries)
-    const { data: permCheck, error: permError } = await supabase.rpc('check_dm_permission', {
+    const { data: permData, error: permError } = await supabase.rpc('check_dm_permission', {
       p_sender_id: senderId,
       p_receiver_id: receiverId,
     })
@@ -261,9 +262,14 @@ export const POST = withAuth(
       logger.error('check_dm_permission RPC error', { error: permError.message })
       return NextResponse.json({ error: 'Failed to check permissions' }, { status: 500 })
     }
+    const permCheck = parseDmPermission(permData)
+    if (!permCheck) {
+      logger.error('check_dm_permission returned an unexpected shape', { senderId, receiverId })
+      return NextResponse.json({ error: 'Failed to check permissions' }, { status: 500 })
+    }
 
-    if (!permCheck?.allowed) {
-      const reason = permCheck?.reason
+    if (!permCheck.allowed) {
+      const reason = permCheck.reason
       traceMessage({
         event: 'failed',
         senderId,
@@ -288,7 +294,7 @@ export const POST = withAuth(
             error: `You are not mutual followers. You can only send ${NON_MUTUAL_MESSAGE_LIMIT} messages before they reply.`,
             error_code: 'PERMISSION_DENIED',
             limit_reached: true,
-            sent_count: permCheck?.sent_count,
+            sent_count: permCheck.sent_count,
           },
           { status: 403 }
         )

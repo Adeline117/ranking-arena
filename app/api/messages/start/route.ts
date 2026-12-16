@@ -12,6 +12,7 @@ import { withAuth } from '@/lib/api/middleware'
 import { traceMessage } from '@/lib/utils/logger'
 import logger from '@/lib/logger'
 import { socialFeatureGuard } from '@/lib/features'
+import { parseDmPermission } from '../contracts'
 
 // Zod schema for POST /api/messages/start
 const StartConversationSchema = z.object({
@@ -55,7 +56,7 @@ export const POST = withAuth(
     }
 
     // Permission check via single RPC call (replaces multiple queries)
-    const { data: permCheck, error: permError } = await supabase.rpc('check_dm_permission', {
+    const { data: permData, error: permError } = await supabase.rpc('check_dm_permission', {
       p_sender_id: senderId,
       p_receiver_id: receiverId,
     })
@@ -65,11 +66,17 @@ export const POST = withAuth(
       return NextResponse.json({ error: 'Failed to check permissions' }, { status: 500 })
     }
 
-    if (!permCheck) {
+    if (!permData) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
+    const permCheck = parseDmPermission(permData)
+    if (!permCheck) {
+      // Fail closed: an unrecognized result must never open a conversation.
+      logger.error('[Start Message API] check_dm_permission returned an unexpected shape')
+      return NextResponse.json({ error: 'Failed to check permissions' }, { status: 500 })
+    }
 
-    const canMessage = permCheck.allowed !== false
+    const canMessage = permCheck.allowed
     const isMutualFollow = permCheck.is_mutual || false
 
     let messageLimit = null

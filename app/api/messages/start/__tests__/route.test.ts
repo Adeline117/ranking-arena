@@ -125,4 +125,19 @@ describe('POST /api/messages/start', () => {
       expect(mockFrom).not.toHaveBeenCalled()
     }
   )
+  test.each([
+    ['allowed missing', { is_mutual: true }],
+    ['allowed not boolean', { allowed: 'yes' }],
+    ['scalar result', 'allowed'],
+  ])('fails closed when the permission result is malformed (%s)', async (_label, data) => {
+    mockRpc.mockResolvedValue({ data, error: null })
+
+    const { POST } = await import('../route')
+    const response = await POST({
+      json: async () => ({ receiverId: '22222222-2222-4222-8222-222222222222' }),
+    } as NextRequest)
+
+    expect(response.status).toBe(500)
+    expect(mockFrom).not.toHaveBeenCalled()
+  })
 })
