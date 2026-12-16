@@ -219,7 +219,10 @@ export function useServingTabData(
         avatarMirrorUrl: avatarSrc,
         source,
         copierCount: typeof copierExtra === 'number' ? copierExtra : null,
-        arenaFollowers: best?.arenaFollowers ?? null,
+        // Account-level, the same in every period, but only present on a period
+        // whose ranking is verified: take it from whichever entry carries it.
+        arenaFollowers:
+          entries?.find((e) => typeof e.arenaFollowers === 'number')?.arenaFollowers ?? null,
       }),
       traderPerformance,
       traderEquityCurve,
