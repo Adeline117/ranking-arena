@@ -226,15 +226,6 @@
       ]
     },
     {
-      "source": "/api/track",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "private, no-store"
-        }
-      ]
-    },
-    {
       "source": "/sw.js",
       "headers": [
         {
