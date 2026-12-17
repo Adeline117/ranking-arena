@@ -33,8 +33,5 @@
 | `compute-leaderboard-watchdog` | 待定                       | 从数据库按赛季检查封存是否超过 3 小时                                             | worker 已有心跳与发布告警；这个路由的价值在于独立于 worker 主机                                      |
 | `worker-heartbeat-check`       | 待定                       | worker 版本漂移、SG 节点磁盘、心跳表不可读告警                                    | 部分已由 worker 覆盖；同样是为了独立于 worker 主机                                                   |
 | `health-check-all`             | 待定                       | 站外综合巡检（页面、接口、数据质量）                                              | 要不要保留站外巡检、放 GitHub Actions 还是删除                                                       |
-| `data-reconciliation`          | 待定（倾向删除）           | 统计 `trader_sources` 里没有新封存的交易员                                        | 该表人群已冻结；按来源判断陈旧已由 worker 新鲜度哨兵负责                                             |
-| `generate-profiles`            | 待定（倾向删除）           | 给冻结表 `trader_profiles_v2` 生成简介                                            | 要保留就得在 `arena.*` 上重写                                                                        |
-| `warm-cache`                   | 待定（倾向删除）           | 预热首页榜单缓存                                                                  | 首页读取未命中时会自己回源                                                                           |
 | `meta-monitor`                 | 待定（随 cron 清理删除）   | 只看 Vercel cron 写进 `pipeline_logs` 的记录                                      | 策略文件写明 worker 不在监控范围；cron 清完后一起删                                                  |
 | `health-check`                 | 不是定时任务               | 给外部监控的公开地址，转调 `/api/health`                                          | 保留，可考虑挪出 cron 目录                                                                           |

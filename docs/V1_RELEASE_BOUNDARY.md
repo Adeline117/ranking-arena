@@ -134,7 +134,7 @@ API-key issuance and live API documentation access are owner-controlled during V
 ## Data Pipeline
 
 The checked-in V1 source configuration contains **0 Vercel schedules**. The
-repository's 20 cron/worker route implementations are not operational authority,
+repository's 17 cron/worker route implementations are not operational authority,
 evidence of deployment, or permission to invoke a route. This source-only
 containment deliberately makes no claim about any deployed control plane or host.
 
