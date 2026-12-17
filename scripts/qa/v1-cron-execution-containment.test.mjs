@@ -18,8 +18,6 @@ const pipelineLogger = source('lib/services/pipeline-logger.ts')
 
 const directCronIngresses = [
   { path: 'app/api/cron/compute-leaderboard/route.ts', methods: ['GET'] },
-  { path: 'app/api/cron/sync-meilisearch/route.ts', methods: ['GET'] },
-  { path: 'app/api/cron/check-data-freshness/route.ts', methods: ['GET'] },
   { path: 'app/api/cron/cleanup-data/route.ts', methods: ['GET'] },
 ]
 

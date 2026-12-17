@@ -6,8 +6,7 @@
  * set `banned_at` as banned until it is cleared here, so TypeScript and SQL
  * never disagree about whether an account is active. Group mutes are read by
  * timestamp (`isMuted`) and only tidied here. The ingest worker's `maint:moderation-expiry` job is the
- * scheduled caller; the unscheduled /api/cron/expire-mutes route calls the
- * same function. No `server-only` imports — the Supabase client and logger
+ * only caller. No `server-only` imports — the Supabase client and logger
  * are injected so both runtimes (and unit tests) supply their own.
  *
  * Writes, each bounded and with the expiry predicate repeated in the UPDATE so

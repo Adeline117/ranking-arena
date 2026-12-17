@@ -25,8 +25,6 @@ export interface StuckCronJob {
 export const META_MONITOR_EXPECTED_INTERVALS: Readonly<Record<string, number>> = Object.freeze({
   'worker-heartbeat-check': 15,
   'generate-profiles': 720,
-  'flash-news-fetch': 60,
-  'cleanup-deleted-accounts': 1440,
   'daily-digest': 1440,
   'subscription-expiry': 1440,
   'reconcile-subscriptions': 1440,
