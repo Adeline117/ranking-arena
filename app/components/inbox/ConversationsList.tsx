@@ -26,9 +26,12 @@ import {
 } from '@/lib/realtime/owned-channel'
 
 // Lazy load: modal only opens on user action
-const CreateGroupModal = dynamic(() => import('@/app/components/features/CreateGroupModal'), {
-  ssr: false,
-})
+const CreateGroupChatModal = dynamic(
+  () => import('@/app/components/features/CreateGroupChatModal'),
+  {
+    ssr: false,
+  }
+)
 import { Skeleton, SkeletonAvatar } from '@/app/components/ui/Skeleton'
 import ErrorMessage from '@/app/components/ui/ErrorMessage'
 
@@ -717,7 +720,7 @@ export default function ConversationsList({
           </svg>
         </button>
       </div>
-      <CreateGroupModal isOpen={showCreateGroup} onClose={() => setShowCreateGroup(false)} />
+      <CreateGroupChatModal isOpen={showCreateGroup} onClose={() => setShowCreateGroup(false)} />
 
       {authPending ? (
         <ConversationListSkeleton label={t('loading')} rows={4} />

@@ -2159,6 +2159,11 @@ const zh = {
   // Group channels
   groupChat: '群聊',
   createGroupChat: '创建群聊',
+  groupChatName: '群聊名称',
+  groupChatDescription: '群聊简介',
+  groupChatNamePlaceholder: '例如：BTC 短线交流',
+  groupChatNameRequired: '请输入群聊名称',
+  createGroupChatFailed: '创建群聊失败',
   dissolveGroup: '解散群聊',
   groupOwner: '群主',
   groupAdmin: '管理员',

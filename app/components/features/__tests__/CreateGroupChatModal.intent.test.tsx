@@ -33,7 +33,7 @@ jest.mock('@/app/components/ui/LoadingSpinner', () => ({
 }))
 jest.mock('@/lib/api/client', () => ({ getCsrfHeaders: () => ({}) }))
 
-import CreateGroupModal from '../CreateGroupModal'
+import CreateGroupChatModal from '../CreateGroupChatModal'
 
 type FetchResult = {
   ok: boolean
@@ -63,7 +63,7 @@ async function prepareUnchangedGroup() {
   })
   fireEvent.click(screen.getByRole('button', { name: 'member' }))
   fireEvent.click(screen.getByRole('button', { name: 'next' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'groupName' }), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'groupChatName' }), {
     target: { value: 'Stable group' },
   })
 }
@@ -73,7 +73,7 @@ async function submitGroup() {
   await waitFor(() => expect(screen.getByRole('button', { name: 'createGroup' })).toBeEnabled())
 }
 
-describe('CreateGroupModal creation intent', () => {
+describe('CreateGroupChatModal creation intent', () => {
   beforeEach(() => {
     jest.useFakeTimers()
     jest.clearAllMocks()
@@ -105,18 +105,18 @@ describe('CreateGroupModal creation intent', () => {
 
   it('reuses one UUID across response loss, manual close/reopen and token refresh', async () => {
     const onClose = jest.fn()
-    const view = render(<CreateGroupModal isOpen onClose={onClose} />)
+    const view = render(<CreateGroupChatModal isOpen onClose={onClose} />)
     await prepareUnchangedGroup()
 
     await submitGroup()
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenCalledTimes(1)
-    view.rerender(<CreateGroupModal isOpen={false} onClose={onClose} />)
-    view.rerender(<CreateGroupModal isOpen onClose={onClose} />)
+    view.rerender(<CreateGroupChatModal isOpen={false} onClose={onClose} />)
+    view.rerender(<CreateGroupChatModal isOpen onClose={onClose} />)
 
     await submitGroup()
     mockAuthState = { ...mockAuthState, accessToken: 'token-a-2' }
-    view.rerender(<CreateGroupModal isOpen onClose={onClose} />)
+    view.rerender(<CreateGroupChatModal isOpen onClose={onClose} />)
     await submitGroup()
 
     const bodies = requestBodies()
@@ -125,7 +125,7 @@ describe('CreateGroupModal creation intent', () => {
   })
 
   it('rotates the UUID when the canonical actor changes', async () => {
-    const view = render(<CreateGroupModal isOpen onClose={jest.fn()} />)
+    const view = render(<CreateGroupChatModal isOpen onClose={jest.fn()} />)
     await prepareUnchangedGroup()
     await submitGroup()
 
@@ -133,7 +133,7 @@ describe('CreateGroupModal creation intent', () => {
       accessToken: 'token-b-1',
       userId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     }
-    view.rerender(<CreateGroupModal isOpen onClose={jest.fn()} />)
+    view.rerender(<CreateGroupChatModal isOpen onClose={jest.fn()} />)
     await submitGroup()
 
     const bodies = requestBodies()
@@ -170,12 +170,12 @@ describe('CreateGroupModal creation intent', () => {
     }))
     fetchMock.mockImplementationOnce(() => failedRequest())
 
-    const view = render(<CreateGroupModal isOpen onClose={onClose} />)
+    const view = render(<CreateGroupChatModal isOpen onClose={onClose} />)
     await prepareUnchangedGroup()
     await submitGroup()
     fireEvent.click(screen.getByRole('button', { name: 'createGroup' }))
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
-    view.rerender(<CreateGroupModal isOpen onClose={onClose} />)
+    view.rerender(<CreateGroupChatModal isOpen onClose={onClose} />)
     await submitGroup()
 
     const wrongSuccessAndRetry = requestBodies()
@@ -184,9 +184,9 @@ describe('CreateGroupModal creation intent', () => {
     expect(wrongSuccessAndRetry[2].channelId).not.toBe(wrongSuccessAndRetry[1].channelId)
 
     mockAuthState = { accessToken: 'token-pending', userId: null }
-    view.rerender(<CreateGroupModal isOpen onClose={onClose} />)
+    view.rerender(<CreateGroupChatModal isOpen onClose={onClose} />)
     await submitGroup()
     expect(requestBodies()).toHaveLength(3)
-    expect(mockShowToast).toHaveBeenLastCalledWith('createGroupFailed', 'error')
+    expect(mockShowToast).toHaveBeenLastCalledWith('createGroupChatFailed', 'error')
   })
 })
