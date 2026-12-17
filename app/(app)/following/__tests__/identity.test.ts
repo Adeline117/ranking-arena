@@ -1,5 +1,6 @@
 import {
   followItemHref,
+  followItemName,
   followItemIdentity,
   removeFollowItemByIdentity,
   restoreFollowItem,
@@ -69,5 +70,25 @@ describe('following composite UI identity', () => {
       const current = [gate, bybit]
       expect(restoreFollowItem(current, gate, 1)).toBe(current)
     })
+  })
+})
+
+describe('followItemName (#1520)', () => {
+  it('shows a followed trader the way the rankings do', () => {
+    expect(
+      followItemName({
+        id: '1020034',
+        type: 'trader',
+        source: 'kucoin',
+        handle: 'ama***@gmail.com',
+      })
+    ).toBe('KuCoin #020034')
+    expect(followItemName({ id: 't1', type: 'trader', source: 'bybit', handle: 'Whale' })).toBe(
+      'Whale'
+    )
+  })
+
+  it('keeps an Arena user handle as written', () => {
+    expect(followItemName({ id: 'u1', type: 'user', handle: 'ama_trader' })).toBe('ama_trader')
   })
 })

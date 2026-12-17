@@ -1,3 +1,4 @@
+import { formatDisplayName } from '@/app/components/ranking/utils'
 import { traderCanonicalPath } from '@/lib/seo/trader-url'
 
 export type FollowIdentityItem = {
@@ -47,4 +48,10 @@ export function followItemHref(item: FollowIdentityItem): string | null {
   if (!item.platform) return null
   // By id, not handle (#1323): a handle is not unique and may not resolve.
   return traderCanonicalPath({ sourceTraderId: item.id, source: item.platform })
+}
+
+/** A followed trader reads as the rankings show it; an Arena user keeps their handle (#1520). */
+export function followItemName(item: FollowIdentityItem): string {
+  if (item.type === 'user') return item.handle
+  return formatDisplayName(item.handle || item.id, item.source ?? undefined, item.id)
 }
