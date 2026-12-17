@@ -1157,7 +1157,7 @@ export default function ChannelPage({ params }: { params: Promise<{ channelId: s
           </Box>
           <button
             onClick={() => setReplyingTo(null)}
-            aria-label="Cancel reply"
+            aria-label={t('cancel')}
             style={{
               width: 28,
               height: 28,
@@ -1312,7 +1312,7 @@ export default function ChannelPage({ params }: { params: Promise<{ channelId: s
           />
           <button
             onClick={handleSend}
-            aria-label="Send message"
+            aria-label={t('send')}
             disabled={(!newMessage.trim() && !pendingAttachment) || sending}
             style={{
               width: 42,
@@ -1404,7 +1404,7 @@ export default function ChannelPage({ params }: { params: Promise<{ channelId: s
                   setCtxMenu(null)
                   inputRef.current?.focus()
                 }}
-                aria-label="Reply"
+                aria-label={t('reply')}
                 className="hover-bg-tertiary"
                 style={{
                   display: 'flex',
@@ -1445,7 +1445,7 @@ export default function ChannelPage({ params }: { params: Promise<{ channelId: s
                     })
                     setCtxMenu(null)
                   }}
-                  aria-label="Copy text"
+                  aria-label={t('copyText')}
                   className="hover-bg-tertiary"
                   style={{
                     display: 'flex',
