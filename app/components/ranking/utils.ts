@@ -133,8 +133,9 @@ export function formatDisplayName(name: string, platform?: string, traderId?: st
     formatted = name
   }
 
-  // Apply profanity filter to all display names
-  return sanitizeDisplayName(formatted)
+  // Apply profanity filter to all display names. A placeholder name ("User",
+  // "Trader") sanitizes to empty: show the exchange and id tail instead of a blank.
+  return sanitizeDisplayName(formatted) || anonymousLabel(platform, traderId)
 }
 
 /** Short platform label for display */

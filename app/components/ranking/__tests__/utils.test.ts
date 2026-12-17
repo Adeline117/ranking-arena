@@ -50,10 +50,11 @@ describe('formatDisplayName', () => {
     expect(unknown).toBe('Newdex Futures Trader')
   })
 
-  it('边界：无 platform 的占位名 → ""（sanitizeDisplayName 剥离裸 "trader"；调用方回退地址）', () => {
-    // 记录交互行为：formatDisplayName 返回裸 "Trader"，profanity 过滤把占位名 'trader' 清空。
-    // 生产不可达（所有调用点都传 platform），但锁住行为防未来误改。
-    expect(formatDisplayName('中台未注册trader')).toBe('')
+  it('占位名不显示为空白：退回「交易所 #ID 尾号」或 Trader（#1506）', () => {
+    // 调用点都不回退空串，空白名字会让行、title 与头像首字母一起变空。
+    expect(formatDisplayName('中台未注册trader')).toBe('Trader')
+    expect(formatDisplayName('User', 'mexc', '85123451')).toBe('MEXC #123451')
+    expect(formatDisplayName('trader', 'kucoin')).toBe('KuCoin Trader')
   })
 
   it('超长名（>60）→ 截断 57+...', () => {
