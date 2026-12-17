@@ -170,4 +170,15 @@ describe('trader OG card for serving-only traders on alias sources', () => {
     expect(mockRpc).not.toHaveBeenCalled()
     expect(text).not.toContain('+45.6%')
   })
+
+  it('shows an exchange-masked e-mail as the exchange and id tail (#1515)', async () => {
+    mockRpc.mockResolvedValue({ data: resolverRow({ nickname: 'ama***@gmail.com' }), error: null })
+
+    const text = await renderCard(`handle=${TRADER_ID}&source=blofin`, [
+      boardRow({ handle: 'ama***@gmail.com' }),
+    ])
+
+    expect(text.join(' ')).toContain(`#${TRADER_ID.slice(-6)}`)
+    expect(text.join(' ')).not.toContain('ama***@gmail.com')
+  })
 })
