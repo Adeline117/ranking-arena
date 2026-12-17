@@ -134,7 +134,8 @@ describe('/api/follow', () => {
   ) {
     const from = jest.fn(() => {
       let deleting = false
-      const filters: Array<{ kind: 'eq' | 'is' | 'in'; field: string; value: unknown }> = []
+      const filters: Array<{ kind: 'eq' | 'is' | 'in' | 'ilike'; field: string; value: unknown }> =
+        []
       const chain = {
         delete: jest.fn(() => {
           deleting = true
@@ -152,6 +153,10 @@ describe('/api/follow', () => {
           filters.push({ kind: 'is', field, value })
           return chain
         }),
+        ilike: jest.fn((field: string, value: unknown) => {
+          filters.push({ kind: 'ilike', field, value })
+          return chain
+        }),
         then: (resolve: (value: { data: null; error: null }) => void) => {
           if (deleting) {
             for (let index = rows.length - 1; index >= 0; index--) {
@@ -161,7 +166,10 @@ describe('/api/follow', () => {
                   ? row[field] === null && value === null
                   : kind === 'in'
                     ? Array.isArray(value) && value.includes(row[field])
-                    : row[field] === value
+                    : kind === 'ilike'
+                      ? typeof row[field] === 'string' &&
+                        String(row[field]).toLowerCase() === String(value).toLowerCase()
+                      : row[field] === value
               )
               if (matches) rows.splice(index, 1)
             }
@@ -486,6 +494,64 @@ describe('/api/follow', () => {
       expect(res.status).toBe(200)
       expect(body.data?.following ?? body.following).toBe(true)
       expect(inserted).toEqual([])
+    })
+
+    const MIXED_CASE_ADDRESS = '0xAbCdEf0123456789aBcDeF0123456789AbCdEf01'
+
+    it('stores an EVM address follow in the spelling the source publishes', async () => {
+      mockGetAuthUser.mockResolvedValue(mockUser)
+      const inserted: unknown[] = []
+      const handler: ProxyHandler<object> = {
+        get(_target, prop) {
+          if (prop === 'then')
+            return (resolve: (v: unknown) => void) => resolve({ data: [], error: null, count: 0 })
+          if (prop === 'catch' || prop === 'finally') return undefined
+          if (prop === 'insert')
+            return jest.fn((row: unknown) => {
+              inserted.push(row)
+              return new Proxy({}, handler)
+            })
+          return jest.fn(() => new Proxy({}, handler))
+        },
+      }
+      mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => new Proxy({}, handler)) })
+
+      const req = new NextRequest('http://localhost/api/follow', {
+        method: 'POST',
+        body: { traderId: MIXED_CASE_ADDRESS, source: 'hyperliquid', action: 'follow' },
+      })
+      const res = await POST(req)
+
+      expect(res.status).toBe(200)
+      expect(inserted).toEqual([
+        {
+          user_id: mockUser.id,
+          trader_id: MIXED_CASE_ADDRESS,
+          source: 'hyperliquid',
+        },
+      ])
+    })
+
+    it('unfollow removes an edge stored under another letter case of the same address', async () => {
+      mockGetAuthUser.mockResolvedValue(mockUser)
+      const rows = [
+        {
+          user_id: mockUser.id,
+          trader_id: MIXED_CASE_ADDRESS.toLowerCase(),
+          source: 'hyperliquid',
+        },
+        { user_id: mockUser.id, trader_id: 't1', source: 'hyperliquid' },
+      ]
+      mockGetSupabaseAdmin.mockReturnValue(createStatefulUnfollowSupabase(rows))
+
+      const req = new NextRequest('http://localhost/api/follow', {
+        method: 'POST',
+        body: { traderId: MIXED_CASE_ADDRESS, source: 'hyperliquid', action: 'unfollow' },
+      })
+      const res = await POST(req)
+
+      expect(res.status).toBe(200)
+      expect(rows).toEqual([{ user_id: mockUser.id, trader_id: 't1', source: 'hyperliquid' }])
     })
 
     it('uses explicit IS NULL semantics for a legacy unfollow', async () => {

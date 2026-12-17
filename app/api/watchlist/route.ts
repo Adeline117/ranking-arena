@@ -22,6 +22,7 @@ import {
   publishedTraderIdentity,
 } from '@/lib/rankings/published-trader-cohort'
 import { publicLookupRows } from '@/lib/rankings/public-cohort'
+import { isCaseInsensitiveTraderKey } from '@/lib/validators/wallet-identity'
 
 const log = createLogger('api:watchlist')
 const PUBLIC_WATCHLIST_RANKING_COLUMNS =
@@ -325,12 +326,15 @@ export const DELETE = withAuth(
       return badRequest('source and source_trader_id required')
     }
 
-    const { error } = await supabase
+    const deleteQuery = supabase
       .from('trader_watchlist')
       .delete()
       .eq('user_id', user.id)
       .in('source', (await resolveSourceNameForms(supabase, source)).forms)
-      .eq('source_trader_id', source_trader_id)
+    // An EVM address saved under another letter case is the same trader.
+    const { error } = await (isCaseInsensitiveTraderKey(source_trader_id)
+      ? deleteQuery.ilike('source_trader_id', source_trader_id.trim())
+      : deleteQuery.eq('source_trader_id', source_trader_id))
 
     if (error) {
       if (isTableMissing(error)) {

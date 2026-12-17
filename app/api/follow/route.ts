@@ -15,6 +15,7 @@ import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 import { sendNotification } from '@/lib/data/notifications'
 import { invalidateFollowingCache } from '@/app/api/following/route'
 import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
+import { isCaseInsensitiveTraderKey } from '@/lib/validators/wallet-identity'
 import { traderProfilePath } from '@/lib/seo/trader-url'
 
 const logger = createLogger('follow-api')
@@ -60,11 +61,12 @@ export const GET = withAuth(
     // The trader page sends the registry slug, list pages the public name;
     // an edge written under either spelling is the same follow.
     const { forms } = await resolveSourceNameForms(supabase, source)
-    const { data: rows, error } = await supabase
-      .from('trader_follows')
-      .select('id')
-      .eq('user_id', user.id)
-      .eq('trader_id', traderId)
+    const query = supabase.from('trader_follows').select('id').eq('user_id', user.id)
+    const { data: rows, error } = await (
+      isCaseInsensitiveTraderKey(traderId)
+        ? query.ilike('trader_id', traderId.trim())
+        : query.eq('trader_id', traderId)
+    )
       .in('source', forms)
       .limit(1)
     const data = rows?.[0] ?? null
@@ -105,6 +107,8 @@ export const POST = withAuth(
       throw ApiError.validation('Invalid input', { errors: parsed.error.flatten() })
     }
     const { traderId, action } = parsed.data
+    // An EVM address followed under another letter case is the same trader.
+    const caseInsensitiveKey = isCaseInsensitiveTraderKey(traderId)
     // Store follows under the public source name: that is the name the
     // leaderboard, the following page and the scorer's follower count match
     // on. `forms` also covers edges written under the registry slug.
@@ -148,13 +152,14 @@ export const POST = withAuth(
 
       // Already followed under another spelling of the same board: do not
       // add a second edge for one trader.
-      if (sourceNames && sourceNames.forms.length > 1) {
-        const { data: existing, error: existingError } = await supabase
-          .from('trader_follows')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('trader_id', traderId)
-          .in('source', sourceNames.forms)
+      if ((sourceNames && sourceNames.forms.length > 1) || caseInsensitiveKey) {
+        const existingQuery = supabase.from('trader_follows').select('id').eq('user_id', user.id)
+        const { data: existing, error: existingError } = await (
+          caseInsensitiveKey
+            ? existingQuery.ilike('trader_id', traderId.trim())
+            : existingQuery.eq('trader_id', traderId)
+        )
+          .in('source', sourceNames?.forms ?? [source])
           .limit(1)
         if (existingError) {
           logger.error('Follow duplicate lookup failed', {
@@ -234,11 +239,10 @@ export const POST = withAuth(
       return { following: true }
     } else {
       // 取消关注
-      let deleteQuery = supabase
-        .from('trader_follows')
-        .delete()
-        .eq('user_id', user.id)
-        .eq('trader_id', traderId)
+      let deleteQuery = supabase.from('trader_follows').delete().eq('user_id', user.id)
+      deleteQuery = caseInsensitiveKey
+        ? deleteQuery.ilike('trader_id', traderId.trim())
+        : deleteQuery.eq('trader_id', traderId)
       deleteQuery =
         sourceNames === null
           ? deleteQuery.is('source', null)
