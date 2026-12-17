@@ -23,10 +23,8 @@
 > each apply only to their explicitly listed handler/entrypoints; none claims every
 > source writer or helper is disabled. The `avatar-mirror` worker is no longer one of
 > these holds: it is a bounded, opt-in mirror job (#951, see below).
-> `V1_REFERRAL_PROGRAM_PUBLISHED=false` is a separate browser-safe source hold for
-> referral API ingress, presentation, and new referral-link propagation. It leaves a
-> V1 status view only and does not prove or alter deployed code, historical records, or
-> external reward state.
+> The referral program was removed (#1457); existing referral history is not a
+> promise of automatic rewards.
 
 ## 一、系统全景（历史 / 设计语义）
 
@@ -167,7 +165,7 @@ direct service-auth cron ingress handler：`GET /api/cron/batch-5min`、`GET
 /api/cron/check-data-freshness`、`GET /api/cron/cleanup-data`、`GET
 /api/cron/cleanup-stuck-logs`、`GET /api/cron/detect-contracts`、`GET`/`POST
 /api/cron/fetch-funding-rates`、`GET`/`POST /api/cron/fetch-market-data`、`GET`/`POST
-/api/cron/fetch-open-interest`、`GET /api/cron/qualify-referrals` 与 `GET
+/api/cron/fetch-open-interest` 与 `GET
 /api/cron/smoke-test`。每一入口均 auth-first：缺失或无效 service authentication 返回 `401`；
 valid service secret 固定返回 `410 CRON_EXECUTION_NOT_PUBLISHED`。两条路径均带
 `Cache-Control`、`CDN-Cache-Control`、`Vercel-CDN-Cache-Control` 三层 `no-store`，且在

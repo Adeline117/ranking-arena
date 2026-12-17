@@ -87,7 +87,7 @@ const SKIP_ROUTE_PREFIXES = ['/_next', '/favicon.ico', '/api/health']
 const CRON_ROUTE_PREFIXES = ['/api/cron', '/api/v1/cron'] as const
 
 // Exact route handoffs that own their response contract. In particular, the
-// retired Phemex acquisition route, referral-attribution hold, direct admin
+// retired Phemex acquisition route, direct admin
 // subscription-sync hold, public avatar compatibility route, public egress
 // holds, and code-quality evaluator hold must reply before any global Redis
 // rate limit or bot guard can intervene.
@@ -138,12 +138,6 @@ const PUBLIC_EGRESS_DYNAMIC_PATH_PATTERNS = [
   /^\/api\/portfolio\/0x[a-fA-F0-9]{40}$/,
   /^\/api\/v1\/portfolio\/0x[a-fA-F0-9]{40}$/,
 ] as const
-const REFERRAL_PROGRAM_BYPASS_PATHS = new Set([
-  '/api/referral',
-  '/api/referral/apply',
-  '/api/v1/referral',
-  '/api/v1/referral/apply',
-])
 const INTERNAL_NOTIFICATION_DELIVERY_BYPASS_PATHS = new Set([
   '/api/notifications/send',
   '/api/v1/notifications/send',
@@ -372,10 +366,6 @@ export function isPublicEgressProxyBypassPath(pathname: string): boolean {
   )
 }
 
-export function isReferralProgramProxyBypassPath(pathname: string): boolean {
-  return REFERRAL_PROGRAM_BYPASS_PATHS.has(pathname)
-}
-
 export function isInternalNotificationDeliveryProxyBypassPath(pathname: string): boolean {
   return INTERNAL_NOTIFICATION_DELIVERY_BYPASS_PATHS.has(pathname)
 }
@@ -398,7 +388,6 @@ export function shouldSkip(pathname: string): boolean {
     isAvatarProxyBypassPath(pathname) ||
     isAdminSubscriptionSyncProxyBypassPath(pathname) ||
     isPublicEgressProxyBypassPath(pathname) ||
-    isReferralProgramProxyBypassPath(pathname) ||
     isInternalNotificationDeliveryProxyBypassPath(pathname) ||
     isRankingsExportProxyBypassPath(pathname) ||
     isHealthEvaluateReportProxyBypassPath(pathname) ||
@@ -568,7 +557,6 @@ async function ipFloorCheck(req: NextRequest, pathname: string): Promise<NextRes
     isAvatarProxyBypassPath(pathname) ||
     isAdminSubscriptionSyncProxyBypassPath(pathname) ||
     isPublicEgressProxyBypassPath(pathname) ||
-    isReferralProgramProxyBypassPath(pathname) ||
     isInternalNotificationDeliveryProxyBypassPath(pathname) ||
     isRankingsExportProxyBypassPath(pathname) ||
     isHealthEvaluateReportProxyBypassPath(pathname) ||

@@ -181,7 +181,7 @@ worker、生产验证或历史部署陈述不可用于推断当前运行状态�
 /api/cron/check-data-freshness`、`GET /api/cron/cleanup-data`、`GET
 /api/cron/cleanup-stuck-logs`、`GET /api/cron/detect-contracts`、`GET`/`POST
 /api/cron/fetch-funding-rates`、`GET`/`POST /api/cron/fetch-market-data`、`GET`/`POST
-/api/cron/fetch-open-interest`、`GET /api/cron/qualify-referrals` 与 `GET
+/api/cron/fetch-open-interest` 与 `GET
 /api/cron/smoke-test`。
 
 这些入口均 auth-first：缺失或无效 service authentication 固定返回 `401`；valid service

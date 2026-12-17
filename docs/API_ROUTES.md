@@ -143,32 +143,22 @@ UI/read RPC、adapter 与未列 writer 不在此 worker boundary 内。
 
 ## 2. 用户管理
 
-| 路由                                                   | 方法     | 描述                                                                                                                                                                  | 认证 |
-| ------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| `/api/users/[handle]/follow?list=followers\|following` | GET      | 获取用户粉丝或关注列表                                                                                                                                                | 否   |
-| `/api/users/[handle]/bookmark-folders`                 | GET      | 获取用户收藏夹                                                                                                                                                        | 否   |
-| `/api/users/follow`                                    | GET/POST | 查询或修改关注状态                                                                                                                                                    | 是   |
-| `/api/follow`                                          | GET/POST | 查询或修改关注状态                                                                                                                                                    | 是   |
-| `/api/following`                                       | GET      | 获取当前用户关注列表                                                                                                                                                  | 是   |
-| `/api/avatar`                                          | GET      | V1 匿名 fixed `410` source hold；三层 `no-store`，不解析 query/DNS/fetch/logging                                                                                      | 否   |
-| `/api/v1/avatar`                                       | GET      | rewrite alias → `/api/avatar`；同一 V1 匿名 fixed `410`/三层 `no-store` source hold                                                                                   | 否   |
-| `/api/upload-profile-image`                            | POST     | 上传已认证用户的资料图片                                                                                                                                              | 是   |
-| `/api/referral`                                        | GET/POST | V1 auth-first hold；无认证 401，认证后固定 410 `REFERRAL_PROGRAM_NOT_PUBLISHED`，三层 `no-store`；不解析 endpoint query/body、不限流、不读取/生成推荐码或读写推荐记录 | 是   |
-| `/api/referral/apply`                                  | POST     | V1 auth-first hold；无认证 401，认证后固定 410 `REFERRAL_PROGRAM_NOT_PUBLISHED`，三层 `no-store`；不解析 body、不限流、不写 attribution/reward 或推荐记录             | 是   |
+| 路由                                                   | 方法     | 描述                                                                                | 认证 |
+| ------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------- | ---- |
+| `/api/users/[handle]/follow?list=followers\|following` | GET      | 获取用户粉丝或关注列表                                                              | 否   |
+| `/api/users/[handle]/bookmark-folders`                 | GET      | 获取用户收藏夹                                                                      | 否   |
+| `/api/users/follow`                                    | GET/POST | 查询或修改关注状态                                                                  | 是   |
+| `/api/follow`                                          | GET/POST | 查询或修改关注状态                                                                  | 是   |
+| `/api/following`                                       | GET      | 获取当前用户关注列表                                                                | 是   |
+| `/api/avatar`                                          | GET      | V1 匿名 fixed `410` source hold；三层 `no-store`，不解析 query/DNS/fetch/logging    | 否   |
+| `/api/v1/avatar`                                       | GET      | rewrite alias → `/api/avatar`；同一 V1 匿名 fixed `410`/三层 `no-store` source hold | 否   |
+| `/api/upload-profile-image`                            | POST     | 上传已认证用户的资料图片                                                            | 是   |
 
-### V1 推荐计划展示边界
+### 推荐计划（已删除）
 
-固定、非环境的 `V1_REFERRAL_PROGRAM_PUBLISHED=false` 同时封存本源码中的 referral
-API 和展示/新链接传播：`GET`/`POST /api/referral` 与 `POST /api/referral/apply` 都先完成
-认证；无认证返回 `401`，认证通过固定返回 `410 REFERRAL_PROGRAM_NOT_PUBLISHED`，两条路径均有
-`Cache-Control`、`CDN-Cache-Control`、`Vercel-CDN-Cache-Control` 三层 `no-store`。认证之后
-它们不解析 endpoint query/body、不做 rate limit，也不读取、生成或写入推荐码、attribution、reward
-或其他推荐记录（认证本身的身份校验除外）。
-
-`/referral` 页面与 Settings 的 Referral card 已删除（#820，旧链接 301 到首页）；付款成功页的推荐
-交叉推广，以及 rank-share URL/card 的 `ref` 参数均不再提供邀请、链接复制、进度或 Pro 奖励承诺；
-已有推荐历史不构成自动发奖承诺。这是 source-only boundary，不改变或证明任何已部署代码、历史记录或外部
-状态。
+推荐返利整条链已删除（#1457）：`/api/referral`、`/api/referral/apply`、`qualify-referrals` cron、
+自动应用组件和登录页的邀请码应用都不再存在，旧路径返回 404。`/referral` 页面旧链接仍 301 到首页
+（#820）。已有推荐历史不构成自动发奖承诺；已有 `plan='referral_grant'` 的订阅行仍按自身周期到期。
 
 ---
 
@@ -349,7 +339,6 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 | `/api/cron/fetch-funding-rates`           | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/fetch-market-data`             | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/fetch-open-interest`           | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/qualify-referrals`             | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/smoke-test`                    | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/aggregate-daily-snapshots`     | GET/POST | 未调度 auth-first tombstone；401/410/no-store；等待 provenance-bound 原子 publisher                                                                                                                 | Cron Token |
 | `/api/cron/cleanup-violations`            | GET/POST | 未调度 auth-first tombstone；401/410/no-store；无自动修复 replacement                                                                                                                               | Cron Token |
@@ -392,7 +381,6 @@ direct service-auth cron ingress handler 纳入本节边界；它不因此概括
 - `GET` / `POST /api/cron/fetch-funding-rates`
 - `GET` / `POST /api/cron/fetch-market-data`
 - `GET` / `POST /api/cron/fetch-open-interest`
-- `GET /api/cron/qualify-referrals`
 - `GET /api/cron/smoke-test`
 
 每个入口均 auth-first：缺失或无效 service authentication 返回 `401`；有效 service secret 固定返回

@@ -18,7 +18,7 @@ import { sendRateLimitedAlert } from '@/lib/alerts/send-alert'
 import { getStripe, STRIPE_API_PRICE_IDS, STRIPE_PRICE_IDS } from '@/lib/stripe'
 import { classifyActiveProSubscription, getProPlan } from '@/lib/stripe/reconciliation'
 import { updateUserSubscription } from '@/app/api/stripe/webhook/handlers/subscription'
-import { isNonStripeProGrant } from '@/lib/referral/grant-identity'
+import { isNonStripeProGrant } from '@/lib/premium/grant-identity'
 import { expireLocalProGrants } from '@/lib/premium/expire-local-grants'
 
 export const runtime = 'nodejs'

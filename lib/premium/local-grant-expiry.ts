@@ -1,4 +1,4 @@
-import { isNonStripeProGrant, type SubscriptionIdentityRow } from '@/lib/referral/grant-identity'
+import { isNonStripeProGrant, type SubscriptionIdentityRow } from '@/lib/premium/grant-identity'
 
 /**
  * Read-side expiry for locally granted (non-Stripe) Pro rows.

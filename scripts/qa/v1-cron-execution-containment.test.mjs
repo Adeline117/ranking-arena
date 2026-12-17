@@ -29,7 +29,6 @@ const directCronIngresses = [
   { path: 'app/api/cron/fetch-funding-rates/route.ts', methods: ['GET', 'POST'] },
   { path: 'app/api/cron/fetch-market-data/route.ts', methods: ['GET', 'POST'] },
   { path: 'app/api/cron/fetch-open-interest/route.ts', methods: ['GET', 'POST'] },
-  { path: 'app/api/cron/qualify-referrals/route.ts', methods: ['GET'] },
   { path: 'app/api/cron/smoke-test/route.ts', methods: ['GET'] },
 ]
 
