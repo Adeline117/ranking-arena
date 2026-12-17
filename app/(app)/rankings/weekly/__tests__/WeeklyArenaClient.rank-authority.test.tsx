@@ -466,7 +466,7 @@ describe('WeeklyArenaClient avatar and exchange logo placeholders (#875)', () =>
 
   it('shows the trader initial while an avatar is still loading and after it fails', () => {
     const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
-    const avatar = slot(tableRow(container, 'Mexctrader-2C1NXc').cells[1], 'avatar')
+    const avatar = slot(tableRow(container, 'MEXC #2C1NXc').cells[1], 'avatar')
     expect(initialOf(avatar)).toBe('M')
     expect(avatar.querySelector('img')).not.toBeNull()
 
@@ -477,7 +477,7 @@ describe('WeeklyArenaClient avatar and exchange logo placeholders (#875)', () =>
 
   it('hides the initial once the avatar has loaded', () => {
     const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
-    const avatar = slot(tableRow(container, 'Mexctrader-2C1NXc').cells[1], 'avatar')
+    const avatar = slot(tableRow(container, 'MEXC #2C1NXc').cells[1], 'avatar')
     fireEvent.load(avatar.querySelector('img')!)
     expect(initialOf(avatar)).toBeNull()
     expect(avatar.querySelector('img')).not.toBeNull()
@@ -503,5 +503,22 @@ describe('WeeklyArenaClient avatar and exchange logo placeholders (#875)', () =>
     }
     // The exchange name stays as text next to the desktop logo.
     expect(row.cells[2]).toHaveTextContent('LBank')
+  })
+})
+
+describe('WeeklyArenaClient trader names (#1506)', () => {
+  it('shows exchange-masked UIDs and e-mails the way the other rankings do', () => {
+    const rows = [
+      weeklyRow('mexc', '85123451', '85*****1', { roi: 30, exchangeName: 'MEXC' }),
+      weeklyRow('kucoin', '1020034', 'ama***@gmail.com', { roi: 20, exchangeName: 'KuCoin' }),
+      weeklyRow('lbank', 'l-id', 'Vip Whale', { roi: 10, exchangeName: 'LBank' }),
+    ]
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+
+    expect(container).toHaveTextContent('MEXC #123451')
+    expect(container).toHaveTextContent('KuCoin #020034')
+    expect(container).toHaveTextContent('Vip Whale')
+    expect(container.textContent).not.toContain('85*****1')
+    expect(container.textContent).not.toContain('ama***@gmail.com')
   })
 })
