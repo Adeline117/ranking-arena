@@ -1760,10 +1760,6 @@ export default function TraderProfileClient({
                     )}
                     <StatsTab
                       visited
-                      stats={null}
-                      traderHandle={effProfile?.handle || visibleData.handle}
-                      assetBreakdown={undefined}
-                      equityCurve={undefined}
                       positionHistory={effPositionHistory}
                       historyCompleteness={effHistoryCompleteness}
                       isPro={isPro}

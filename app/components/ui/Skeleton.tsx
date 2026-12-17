@@ -136,7 +136,7 @@ export function SkeletonCard() {
  * ChartSkeleton — structured skeleton for dynamic chart fallbacks.
  *
  * Replaces bare animated divs (`<div style={{minHeight:200}}/>`) on
- * Suspense fallbacks for EquityCurveSection, DailyReturnsChart, etc.
+ * Suspense fallbacks for dynamically imported charts.
  * Hints at chart structure (title + gridlines + wave) so users know
  * it's a chart loading, not just a blank box.
  */
