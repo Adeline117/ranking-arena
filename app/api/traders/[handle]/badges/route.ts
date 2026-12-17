@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { checkRateLimit, RateLimitPresets } from '@/lib/api'
-import { resolveTrader } from '@/lib/data/unified'
+import { resolveTraderIdentity } from '@/lib/data/trader/resolve-identity'
 import { calculateBadges, type EarnedBadge } from '@/lib/badges'
 import { getOrSetWithLock } from '@/lib/cache'
 import { logger } from '@/lib/logger'
@@ -136,10 +136,18 @@ export async function GET(
 
   // Resolution establishes only a canonical identity. It does not establish
   // ranking eligibility; that boundary is the view read below.
-  const resolved = await resolveTrader(supabase, { handle })
-  if (!resolved) {
+  const resolution = await resolveTraderIdentity(supabase, { handle })
+  if (resolution.status === 'error') {
+    // A failed lookup has no answer; a 404 would claim the trader is gone.
+    return NextResponse.json(
+      { error: 'Trader lookup temporarily unavailable' },
+      { status: 503, headers: { 'Retry-After': '5' } }
+    )
+  }
+  if (resolution.status !== 'found') {
     return NextResponse.json({ error: 'Trader not found' }, { status: 404 })
   }
+  const resolved = resolution.identity
   if (!isPublicRankingSourceAllowed(resolved.platform)) {
     return badgeResponse([], 'partial', 'source_not_publicly_rankable')
   }

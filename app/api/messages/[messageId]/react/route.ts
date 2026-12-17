@@ -11,7 +11,6 @@
 import { NextResponse } from 'next/server'
 import { success } from '@/lib/api'
 import { withAuth } from '@/lib/api/middleware'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { socialFeatureGuard } from '@/lib/features'
 import { sendNotification } from '@/lib/data/notifications'
 import { getUserHandle } from '@/lib/supabase/server'
@@ -48,7 +47,7 @@ export const POST = withAuth(
     if (guard) return guard
 
     const messageId = extractMessageId(request.url)
-    const sb = supabase as SupabaseClient
+    const sb = supabase
 
     let body: Record<string, unknown>
     try {

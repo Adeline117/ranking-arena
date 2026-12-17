@@ -1606,6 +1606,7 @@ const ko = {
   pollOptionsLabel: '투표 옵션 (최소 2개, 최대 6개)',
   pollOptionPlaceholder: '옵션',
   addPollOption: '옵션 추가',
+  pollPresetSentiment: '매수 / 매도 / 관망 템플릿 사용',
   pollTypeLabel: '투표 유형',
   singleChoice: '단일 선택',
   multipleChoice: '복수 선택',
@@ -2661,7 +2662,7 @@ const ko = {
   // Trader rank context
   traderRankOf: '{platform}에서 {total}명 중 #{rank}위',
   traderRankTop: '상위 {pct}%',
-  rankedOnExchange: '{exchange}에서 {rank}위',
+  rankedOnArena: 'Arena {period} 랭킹 {rank}위',
 
   // Footer links
   footerMethodology: '평가 방법',
@@ -2848,6 +2849,10 @@ const ko = {
   verifiedBadge: '인증됨',
   verifiedTraderProfile: '인증된 트레이더',
   verifiedTooltip: '이 트레이더는 프로필 소유권을 인증했습니다',
+  rankingVisibilitySourceNotRankable: '이 거래소는 공개 랭킹 대상이 아닙니다',
+  rankingVisibilityReadFailed: '랭킹 데이터를 불러오지 못했습니다. 잠시 후 다시 시도하세요',
+  rankingVisibilityNotRanked: '현재 랭킹에 없습니다',
+  rankingVisibilityUnmatched: '랭킹 데이터를 이 계정과 일치시킬 수 없습니다',
 
   verifiedOnlyGroup: '인증된 트레이더만',
 
@@ -3844,7 +3849,7 @@ const ko = {
   methodologySec1Outro: '데이터는 각 거래소의 공식 공개 API와 공개 리더보드 페이지에서 수집합니다.',
   methodologySec2Title: '업데이트 빈도',
   methodologySec2List:
-    'CEX 데이터: 보통 3-6시간마다 갱신\nDEX 데이터: 보통 4시간마다 갱신\n리더보드: 각 소스의 최신 가용 데이터로 계산, 트레이더마다 최근 업데이트 시각 표시\n신선도 임계값: 모든 소스에서 48시간을 초과한 데이터는 리더보드에 표시되지 않습니다',
+    'CEX 데이터: 소스에 따라 약 2시간 또는 5시간마다 수집\nDEX 데이터: 약 5시간마다 수집\n리더보드: 각 소스의 최신 가용 데이터로 계산, 트레이더마다 최근 업데이트 시각 표시\n신선도 임계값: 모든 소스에서 48시간을 초과한 데이터는 리더보드에 표시되지 않습니다',
   methodologyAccuracyTitle: '정확성 표본 점검',
   methodologyAccuracyIntro:
     '순위 수치는 각 거래소의 공개 리더보드에서 가져오며 몇 시간마다 갱신됩니다. 그래서 지금 거래소 페이지에 보이는 값과 차이가 납니다. 공개된 수치를 거래소 공개 인터페이스의 현재 값과 주기적으로 대조하며, 아래는 가장 최근 결과입니다.',
@@ -3888,7 +3893,7 @@ const ko = {
     'A: Arena Score는 장기 일관성을 중시합니다(90일 = 70%). 단기 수익이 뛰어나지만 기록이 일관되지 않은 트레이더는 꾸준한 트레이더보다 점수가 낮을 수 있습니다. 데이터 완전성도 점수에 영향을 미치며, 지표 누락은 신뢰도 페널티로 이어집니다.',
   methodologyFaqQ2: 'Q: 순위는 얼마나 자주 업데이트되나요?',
   methodologyFaqA2:
-    'A: 원시 데이터는 보통 3-6시간마다 가져옵니다. 리더보드는 각 소스의 최신 가용 데이터로 계산하며 트레이더마다 최근 업데이트 시각을 표시합니다.',
+    'A: 원시 데이터는 소스에 따라 약 2시간 또는 5시간마다 수집합니다(온체인 DEX 데이터는 약 5시간마다). 리더보드는 각 소스의 최신 가용 데이터로 계산하며 트레이더마다 최근 업데이트 시각을 표시합니다.',
   methodologyFaqQ3: 'Q: 서로 다른 거래소의 트레이더를 비교할 수 있나요?',
   methodologyFaqA3:
     'A: 예, 그것이 Arena Score의 주요 목적입니다. 다만 가장 정확한 비교를 위해서는 플랫폼마다 데이터 보고 기준이 다르므로 거래소별 순위도 함께 확인하시길 권장합니다.',

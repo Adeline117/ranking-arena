@@ -324,9 +324,6 @@ async function installBrowserState(page: Page, authenticated: boolean, locale: T
   await page.route('**/api/subscription', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
   })
-  await page.route('**/api/track', async (route) => {
-    await route.fulfill({ status: 204, body: '' })
-  })
 }
 
 test.describe('homepage first-paint layout handoff', () => {

@@ -265,28 +265,6 @@ async function main() {
     )
     note('OK bookmark persisted and was removed')
 
-    const voted = await call(aSession, `/api/posts/${postId}/vote`, {
-      method: 'POST',
-      body: JSON.stringify({ choice: 'bull' }),
-    })
-    assert(
-      voted.status < 300 && voted.body?.data?.vote === 'bull',
-      `vote add failed (${voted.status})`
-    )
-    const voteOn = await call(aSession, `/api/posts/${postId}`, { method: 'GET' })
-    assert(voteOn.body?.data?.post?.user_vote === 'bull', 'post GET read-back missed bull vote')
-    const unvoted = await call(aSession, `/api/posts/${postId}/vote`, {
-      method: 'POST',
-      body: JSON.stringify({ choice: 'bull' }),
-    })
-    assert(
-      unvoted.status < 300 && unvoted.body?.data?.vote === null,
-      `vote removal failed (${unvoted.status})`
-    )
-    const voteOff = await call(aSession, `/api/posts/${postId}`, { method: 'GET' })
-    assert(voteOff.body?.data?.post?.user_vote === null, 'post GET read-back retains removed vote')
-    note('OK poll vote persisted and was removed')
-
     const liked = await call(aSession, `/api/posts/${postId}/comments/like`, {
       method: 'POST',
       body: JSON.stringify({ comment_id: commentId, type: 'like' }),

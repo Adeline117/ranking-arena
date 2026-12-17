@@ -12,10 +12,9 @@ import TraderProfileClient, {
   type UnregisteredTraderData,
 } from '@/app/(app)/trader/[handle]/TraderProfileClient'
 import { resolveServingTrader } from '@/lib/data/serving/resolve'
-import { getPublicFirstScreen } from '@/lib/data/serving/first-screen'
+import { getPublicFirstScreen, synthesizeFirstScreen } from '@/lib/data/serving/first-screen'
 import { getSourceCapabilities } from '@/lib/data/serving/capabilities'
 import { getDataMode } from '@/lib/constants/serving-cutover'
-import { getTraderAvatarSrc } from '@/lib/utils/avatar'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import { ErrorBoundary } from '@/app/components/utils/ErrorBoundary'
 import { getVerifiedTraderKeys, verifiedTraderKey } from '@/lib/data/verified-traders'
@@ -25,6 +24,7 @@ import {
   type ProfileSubstanceFields,
 } from '@/lib/profile/public-substance'
 import { fetchPublicProfileRankingRows } from '@/lib/data/trader/public-profile-ranking'
+import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 
 // Account moderation/deletion state is a request-time public audience boundary.
 // Do not let an ISR payload keep serving a profile after that state changes.
@@ -268,27 +268,22 @@ async function fetchUserProfile(handle: string): Promise<UserProfileData | null>
   let traderSourceId: string | undefined
 
   // followers / following served from the cached columns above.
-  // trader_follows is scoped to a single user so the count stays cheap,
-  // but we switch to estimated to keep page SSR bounded under DB load —
-  // the "following N traders" display is a rounded marketing number.
+  // trader_follows is counted exactly: one user's rows via the user_id index.
+  // ('estimated' returned the planner's guess for the filter, not the number
+  // of traders the user actually follows.)
   followers = (userProfile as { follower_count?: number | null }).follower_count ?? 0
   following = (userProfile as { following_count?: number | null }).following_count ?? 0
 
   try {
-    const [tradersRes, subscriptionData, claimedTraderRes] = await Promise.race([
+    const [tradersRes, tierResult, claimedTraderRes] = await Promise.race([
       Promise.all([
         supabase
           .from('trader_follows')
-          .select('id', { count: 'estimated', head: true })
+          .select('id', { count: 'exact', head: true })
           .eq('user_id', userProfile.id),
-        supabase
-          .from('subscriptions')
-          .select('tier, status')
-          .eq('user_id', userProfile.id)
-          .in('status', ['active', 'trialing'])
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        // The same tier rule the server-side Pro gate uses (elite counts,
+        // an expired local grant does not).
+        resolveServerTier(supabase, userProfile.id),
         supabase
           .from('verified_traders')
           .select('id, trader_id, source')
@@ -297,12 +292,19 @@ async function fetchUserProfile(handle: string): Promise<UserProfileData | null>
           .limit(1)
           .maybeSingle(),
       ]),
-      new Promise<[{ count: null }, { data: null }, { data: null }]>((resolve) =>
-        setTimeout(() => resolve([{ count: null }, { data: null }, { data: null }]), SSR_TIMEOUT_MS)
+      new Promise<[{ count: null }, null, { data: null }]>((resolve) =>
+        setTimeout(() => resolve([{ count: null }, null, { data: null }]), SSR_TIMEOUT_MS)
       ),
     ])
+    if ('error' in tradersRes && tradersRes.error) {
+      logger.error('[UserProfile] trader follow count failed', {
+        userId: userProfile.id,
+        error: tradersRes.error.message,
+      })
+    }
     tradersCount = tradersRes.count || 0
-    hasPro = hasPro || subscriptionData?.data?.tier === 'pro'
+    // On a failed or timed-out lookup keep the profile flag read above.
+    if (tierResult?.ok) hasPro = tierResult.tier === 'pro'
     hasClaimedTrader = !!claimedTraderRes?.data
 
     // If user has a claimed trader, fetch the trader handle
@@ -411,8 +413,13 @@ export default async function UserHomePage({ params }: { params: Promise<{ handl
             servingResolved.exchangeTraderId,
             servingResolved.publicSource
           ),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), SSR_TIMEOUT_MS)),
-        ]).catch(() => null),
+          new Promise<'failed'>((resolve) => setTimeout(() => resolve('failed'), SSR_TIMEOUT_MS)),
+        ]).catch((err: unknown) => {
+          logger.error('[UserProfile] first screen read failed', {
+            error: err instanceof Error ? err.message : String(err),
+          })
+          return 'failed' as const
+        }),
         getSourceCapabilities(getReadReplica()).catch(
           () => ({}) as Awaited<ReturnType<typeof getSourceCapabilities>>
         ),
@@ -420,21 +427,10 @@ export default async function UserHomePage({ params }: { params: Promise<{ handl
       // Synthesize a minimal first-screen on timeout — same root-cause fix as
       // /trader/page.tsx: never fall back to the legacy 404 path for a serving
       // trader; the client renders the static quarantined core projection (no /core request).
-      const firstScreen: TraderFirstScreen = firstScreenRaw ?? {
-        source: servingResolved.source,
-        exchangeTraderId: servingResolved.exchangeTraderId,
-        nickname: servingResolved.nickname,
-        avatarMirrorUrl: servingResolved.avatarMirrorUrl,
-        avatarOriginUrl: servingResolved.avatarOriginUrl,
-        avatarSrc: getTraderAvatarSrc({
-          avatarMirrorUrl: servingResolved.avatarMirrorUrl,
-          avatarOriginUrl: servingResolved.avatarOriginUrl,
-        }),
-        walletAddress: null,
-        traderKind: 'human',
-        botStrategy: null,
-        entries: [],
-      }
+      const firstScreen: TraderFirstScreen =
+        firstScreenRaw === 'failed' || firstScreenRaw === null
+          ? synthesizeFirstScreen(servingResolved, { readFailed: firstScreenRaw === 'failed' })
+          : firstScreenRaw
       const entries = firstScreen.entries ?? []
       const best =
         entries.find((e) => e.timeframe === 90) ??

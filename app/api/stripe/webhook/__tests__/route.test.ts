@@ -160,7 +160,6 @@ describe('POST /api/stripe/webhook', () => {
         {
           p_event_id: 'evt_test_retryable',
           p_succeeded: true,
-          p_error: null,
         },
       ],
     ])
@@ -204,7 +203,6 @@ describe('POST /api/stripe/webhook', () => {
     expect(mockRpc).toHaveBeenLastCalledWith('finish_stripe_event', {
       p_event_id: 'evt_test_retryable',
       p_succeeded: true,
-      p_error: null,
     })
   })
 

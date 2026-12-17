@@ -105,6 +105,7 @@ jest.mock('@/lib/data/serving/resolve', () => ({
 
 const mockGetPublicFirstScreen = jest.fn()
 jest.mock('@/lib/data/serving/first-screen', () => ({
+  ...jest.requireActual('@/lib/data/serving/first-screen'),
   getPublicFirstScreen: (...args: unknown[]) => mockGetPublicFirstScreen(...args),
 }))
 
@@ -288,5 +289,29 @@ describe('GET /api/traders/[handle]/first-screen boundary contract', () => {
       'canonical-account-id',
       'bitunix'
     )
+  })
+})
+
+describe('GET /api/traders/[handle]/first-screen read failure', () => {
+  it('answers 503 instead of an empty board when the first-screen read fails', async () => {
+    mockResolveServingTrader.mockResolvedValueOnce({
+      source: 'bitunix_futures',
+      exchangeTraderId: 'canonical-account-id',
+      nickname: 'Alias Trader',
+      avatarMirrorUrl: null,
+      avatarOriginUrl: null,
+      publicSource: 'bitunix',
+    })
+    mockGetPublicFirstScreen.mockRejectedValueOnce(new Error('arena_first_screen failed: boom'))
+    mockGetSourceCapabilities.mockResolvedValueOnce({})
+
+    const response = await GET(
+      new NextRequest(
+        'http://localhost/api/traders/canonical-account-id/first-screen?source=bitunix_futures'
+      ),
+      { params: Promise.resolve({ handle: 'canonical-account-id' }) }
+    )
+
+    expect(response.status).toBe(503)
   })
 })

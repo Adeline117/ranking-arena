@@ -182,15 +182,6 @@
       ]
     },
     {
-      "source": "/api/referral/:path*",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "private, no-store"
-        }
-      ]
-    },
-    {
       "source": "/api/trader-alerts/:path*",
       "headers": [
         {
@@ -218,15 +209,6 @@
     },
     {
       "source": "/api/posts/upload-:path*",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "private, no-store"
-        }
-      ]
-    },
-    {
-      "source": "/api/track",
       "headers": [
         {
           "key": "Cache-Control",

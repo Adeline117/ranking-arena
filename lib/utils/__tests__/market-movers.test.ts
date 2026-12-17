@@ -1,4 +1,4 @@
-import { mergeRealtimePrices, selectTopMovers, type MarketRow } from '../market-movers'
+import { selectTopMovers, type MarketRow } from '../market-movers'
 
 const row = (symbol: string, change24h: number, price = 1, marketCap = 1): MarketRow => ({
   id: symbol.toLowerCase(),
@@ -43,21 +43,5 @@ describe('selectTopMovers (#823)', () => {
     const rows = [row('A', 2, 1, 10), row('B', 2, 1, 50), row('C', Number.NaN), row('D', 3, 0)]
     expect(selectTopMovers(rows).gainers.map((r) => r.symbol)).toEqual(['B', 'A'])
     expect(selectTopMovers(undefined)).toEqual({ gainers: [], losers: [] })
-  })
-})
-
-describe('mergeRealtimePrices (#823)', () => {
-  it('overrides price and change from the realtime map so Top5 and table share one source', () => {
-    const rows = [row('BTC', -1, 60000), row('ETH', 1, 1700)]
-    const merged = mergeRealtimePrices(rows, { BTC: { price: 61000, change24h: 2.5 } })
-    expect(merged[0]).toMatchObject({ symbol: 'BTC', price: 61000, change24h: 2.5 })
-    expect(merged[1]).toBe(rows[1])
-    expect(selectTopMovers(merged).gainers.map((r) => r.symbol)).toEqual(['BTC', 'ETH'])
-  })
-
-  it('keeps the spot value when a realtime field is missing or not finite', () => {
-    const rows = [row('SOL', 4, 70)]
-    const merged = mergeRealtimePrices(rows, { SOL: { price: Number.NaN, change24h: null } })
-    expect(merged[0]).toBe(rows[0])
   })
 })

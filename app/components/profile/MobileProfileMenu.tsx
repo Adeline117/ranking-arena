@@ -6,8 +6,7 @@ import Link from 'next/link'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { supabase as _supabase } from '@/lib/supabase/client'
-import type { SupabaseClient } from '@supabase/supabase-js'
-const supabase = _supabase as SupabaseClient
+const supabase = _supabase
 import { features } from '@/lib/features'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 

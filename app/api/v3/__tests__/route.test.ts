@@ -491,10 +491,6 @@ describe('GET /api/v3 cache and publication boundaries', () => {
       reason: 'history_evidence_not_bound',
     })
     expect(cachedDetail.positionHistory).toHaveLength(1)
-    expect(mockGetTraderDetail).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ publicProfileHistoryQuarantine: true })
-    )
   })
 
   // History uses the V1 fail-closed 503 contract (route.ts `endpoint === 'history'`).

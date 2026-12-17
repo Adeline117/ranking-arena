@@ -35,6 +35,7 @@ import {
   CHEVRON_COLLAPSED_STYLE,
   LINK_BASE_STYLE,
 } from './TraderRowStyles'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 // ── Lazy-loaded panels ─────────────────────────────────────────────────────
 
@@ -132,9 +133,10 @@ export const TraderRow = memo(
       !isIdleWindow &&
       (profitabilityScore != null || riskControlScore != null || executionScore != null)
     const traderHandle = trader.handle || trader.id
-    const href = `/trader/${encodeURIComponent(trader.id)}${trader.source ? `?platform=${encodeURIComponent(trader.source)}` : ''}`
+    const href = traderProfilePath(trader.id, trader.source)
     const displayName =
-      trader.display_name || formatDisplayName(trader.handle || trader.id, trader.source || source)
+      trader.display_name ||
+      formatDisplayName(trader.handle || trader.id, trader.source || source, trader.id)
     const isAddress = traderHandle.startsWith('0x') && traderHandle.length > 20
     const traderSource = trader.source || source || ''
     const sourceInfo = parseSourceInfo(traderSource)

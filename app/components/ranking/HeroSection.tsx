@@ -8,6 +8,7 @@ import { formatROI, formatDisplayName } from './utils'
 import type { Trader } from './RankingTable'
 import { selectTopPublishedRankTraders } from './RankingTableTypes'
 import { tokens } from '@/lib/design-tokens'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
@@ -71,7 +72,7 @@ const MEDAL_COLORS = [
 function TopTraderCard({ trader, rank }: { trader: Trader; rank: number }) {
   const handle = trader.handle || trader.id
   const displayName =
-    trader.display_name || formatDisplayName(trader.handle || trader.id, trader.source)
+    trader.display_name || formatDisplayName(trader.handle || trader.id, trader.source, trader.id)
   const isAddress = handle.startsWith('0x') && handle.length > 20
   const roi = trader.roi != null && Number.isFinite(trader.roi) ? trader.roi : null
   const roiColor =
@@ -82,7 +83,7 @@ function TopTraderCard({ trader, rank }: { trader: Trader; rank: number }) {
         : tokens.colors.accent.error
   const roiAria =
     roi != null ? t('roiValueAria').replace('{value}', formatROI(roi)) : t('roiUnknown')
-  const href = `/trader/${encodeURIComponent(trader.id)}${trader.source ? `?platform=${encodeURIComponent(trader.source)}` : ''}`
+  const href = traderProfilePath(trader.id, trader.source)
   const medalColor = MEDAL_COLORS[rank - 1] || tokens.colors.text.tertiary
 
   return (

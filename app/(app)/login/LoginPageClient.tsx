@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase as _supabase } from '@/lib/supabase/client'
-import type { Session, SupabaseClient } from '@supabase/supabase-js'
-const supabase = _supabase as SupabaseClient
+import type { Session } from '@supabase/supabase-js'
+const supabase = _supabase
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useToast } from '@/app/components/ui/Toast'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
@@ -18,8 +18,6 @@ import {
   validateHandle,
 } from './components/loginHelpers'
 import { trackEvent } from '@/lib/analytics/track'
-import { peekPendingReferral } from '@/lib/referral/pending'
-import { isV1ReferralProgramPublished } from '@/lib/referral/v1-publication'
 import SocialLogin from './components/SocialLogin'
 import RegisterForm from './components/RegisterForm'
 import LoginForm from './components/LoginForm'
@@ -794,30 +792,6 @@ export default function LoginPageClient() {
             throw attributionError
           }
           logger.warn('Profile attribution failed (non-fatal):', attributionError)
-        }
-      }
-
-      // Referral attribution stays fully dormant while its checked-in V1
-      // publication hold is active. In particular, do not inspect pending
-      // storage or issue a request that could only receive a tombstone.
-      if (isV1ReferralProgramPublished()) {
-        assertAttemptCurrent(attempt, identity)
-        const refCode = searchParams.get('ref') || peekPendingReferral()
-        if (refCode) {
-          try {
-            await exactSessionJsonRequest(
-              identity,
-              '/api/referral/apply',
-              { code: refCode },
-              {
-                signal: attempt.controller.signal,
-              }
-            )
-            assertAttemptCurrent(attempt, identity)
-          } catch (refErr) {
-            if (isCancellation(refErr) || !isAttemptCurrent(attempt)) throw refErr
-            logger.error('Referral apply failed (non-fatal):', refErr)
-          }
         }
       }
 

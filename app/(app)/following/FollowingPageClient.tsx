@@ -14,6 +14,7 @@ import ErrorState from '@/app/components/ui/ErrorState'
 import Avatar from '@/app/components/ui/Avatar'
 import { useToast } from '@/app/components/ui/Toast'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
+import RankingVisibilityNote from '@/app/components/trader/RankingVisibilityNote'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import PullToRefreshWrapper from '@/app/components/ui/PullToRefreshWrapper'
 import { getCsrfHeaders } from '@/lib/api/client'
@@ -89,6 +90,8 @@ type FollowItem = {
   arena_score?: number | null
   /** Rank board of arena_score (#728); null = publication not split. */
   rank_board?: string | null
+  /** Why rank-derived fields are empty; null when the account is ranked. */
+  ranking_visibility_reason?: string | null
   followed_at?: string
 }
 
@@ -824,6 +827,7 @@ export default function FollowingPageClient({ embedded = false }: { embedded?: b
                           }}
                         >
                           <RoiDisplay value={item.roi} label="ROI" />
+                          <RankingVisibilityNote reason={item.ranking_visibility_reason} />
                           {isFiniteMetric(item.arena_score) && (
                             <Text size="xs" color="tertiary">
                               Score:{' '}

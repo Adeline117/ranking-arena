@@ -417,14 +417,19 @@ export function servingToStats(stats: Stats | null, extras: Row | null): TraderS
   // dashes ("—") on absent data instead of lying about a zero average.
   const avgProfit = numOrNull(e.avg_profit ?? e.avgProfit)
   const avgLoss = numOrNull(e.avg_loss ?? e.avgLoss)
-  const winPos = num(stats?.win_positions)
+  const winPos = numOrNull(stats?.win_positions)
   const totalPos = num(stats?.total_positions)
   if (avgProfit != null || avgLoss != null || totalPos) {
     out.trading = {
       totalTrades12M: totalPos,
       avgProfit,
       avgLoss,
-      profitableTradesPct: totalPos ? (winPos / totalPos) * 100 : 0,
+      // Unknown winners (null) or a count that cannot belong to this total
+      // shows as unavailable, never as 0 % or above 100 %.
+      profitableTradesPct:
+        totalPos && winPos != null && winPos >= 0 && winPos <= totalPos
+          ? (winPos / totalPos) * 100
+          : null,
     }
   }
   const tradesPerWeek = numOrNull(e.trades_per_week ?? e.weekly_trades)

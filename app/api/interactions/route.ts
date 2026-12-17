@@ -2,12 +2,12 @@ import { withAuth } from '@/lib/api/middleware'
 import { badRequest, serverError, success } from '@/lib/api/response'
 import { createLogger } from '@/lib/utils/logger'
 import { z } from 'zod'
+import type { Database } from '@/lib/supabase/database.types'
 
 const logger = createLogger('api:interactions')
 
 const SingleEventSchema = z.object({
-  // 'click' included for lib/tracking.ts consumers (e.g. FollowingPageClient);
-  // /api/track already writes 'click' rows to the same user_interactions table.
+  // 'click' included for lib/tracking.ts consumers (e.g. FollowingPageClient).
   action: z.enum(['like', 'dislike', 'view', 'click', 'share', 'bookmark', 'follow', 'unfollow']),
   target_type: z.enum(['post', 'comment', 'trader', 'group', 'user']),
   target_id: z.string().min(1).max(255),
@@ -59,7 +59,7 @@ export const POST = withAuth(
       ...(event.metadata ? { metadata: event.metadata } : {}),
     })
 
-    const insertRows =
+    const insertRows: Database['public']['Tables']['user_interactions']['Insert'][] =
       'type' in data
         ? [
             {

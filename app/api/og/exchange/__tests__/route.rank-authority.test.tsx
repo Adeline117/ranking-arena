@@ -121,7 +121,7 @@ describe('exchange OG rank authority', () => {
     mockImageTree = null
   })
 
-  it('renders persisted safe-integer ranks from the public cohort and reserves medals for actual top three', async () => {
+  it('badges each card with its place on this exchange board and gives medals to the top three (#1443)', async () => {
     const topQueryCalls: QueryCall[] = []
     const countQueryCalls: QueryCall[] = []
     mockFrom
@@ -147,18 +147,15 @@ describe('exchange OG rank authority', () => {
     await GET({ url: 'https://arenafi.org/api/og/exchange?exchange=binance_futures' } as never)
 
     const badges = rankBadges()
+    // Stored ranks 1/12/2 are cross-exchange; the card shows the board place.
     expect(badges.map((badge) => String((badge.props as ElementProps).children))).toEqual([
       '#1',
-      '#12',
       '#2',
+      '#3',
     ])
 
     const colors = badges.map((badge) => (badge.props as ElementProps).style?.color)
-    expect(colors[0]).toBe('#FFD700')
-    expect(colors[1]).not.toBe('#FFD700')
-    expect(colors[1]).not.toBe('#C0C0C0')
-    expect(colors[1]).not.toBe('#CD7F32')
-    expect(colors[2]).toBe('#C0C0C0')
+    expect(colors).toEqual(['#FFD700', '#C0C0C0', '#CD7F32'])
 
     const text = collectText(mockImageTree)
     expect(text).toContain('42 ranked traders')
@@ -341,12 +338,81 @@ describe('exchange OG counts traders with performance', () => {
       '#1',
     ])
   })
+})
 
-  it('draws a multi-digit rank in a pill that grows with the number (#1310)', async () => {
+describe('exchange OG window fallback (#1420)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockImageTree = null
+  })
+
+  it('shows the 30D board when the source has no 90D board', async () => {
+    const thirtyDayCalls: QueryCall[] = []
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 0, error: null }))
+      .mockReturnValueOnce(
+        makeQuery(
+          {
+            data: [publicRankedRow({ source_trader_id: 'k-1', handle: 'K One', season_id: '30D' })],
+            error: null,
+          },
+          thirtyDayCalls
+        )
+      )
+      .mockReturnValueOnce(makeQuery({ count: 106, error: null }))
+
+    await GET({ url: 'https://arenafi.org/api/og/exchange?exchange=binance_futures' } as never)
+
+    const text = collectText(mockImageTree).join(' ')
+    expect(text).toContain('106 ranked traders')
+    expect(text).toContain('30D RANKINGS')
+    expect(text).not.toContain('90D RANKINGS')
+    expect(text).toContain('K One')
+    expect(thirtyDayCalls).toContainEqual({ method: 'eq', args: ['season_id', '30D'] })
+  })
+
+  it('stops at a failed read and renders the neutral card without reading other windows', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: null, error: { message: 'timeout' } }))
+      .mockReturnValueOnce(makeQuery({ count: null, error: { message: 'timeout' } }))
+
+    try {
+      await GET({ url: 'https://arenafi.org/api/og/exchange?exchange=binance_futures' } as never)
+      expect(mockFrom).toHaveBeenCalledTimes(2)
+      expect(collectText(mockImageTree).join(' ')).toContain('90D RANKINGS')
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+
+  it('stops when an empty window cannot confirm its count', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: null, error: { message: 'timeout' } }))
+
+    try {
+      await GET({ url: 'https://arenafi.org/api/og/exchange?exchange=binance_futures' } as never)
+      expect(mockFrom).toHaveBeenCalledTimes(2)
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+})
+
+describe('exchange OG trader names (#1443)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockImageTree = null
+  })
+
+  it('shows a masked handle the way the exchange page does', async () => {
     mockFrom
       .mockReturnValueOnce(
         makeQuery({
-          data: [publicRankedRow({ source_trader_id: 'far', handle: 'Far', rank: 1332 })],
+          data: [publicRankedRow({ source_trader_id: '1020034', handle: 'ama***@gmail.com' })],
           error: null,
         })
       )
@@ -354,16 +420,8 @@ describe('exchange OG counts traders with performance', () => {
 
     await GET({ url: 'https://arenafi.org/api/og/exchange?exchange=binance_futures' } as never)
 
-    const [badge] = rankBadges()
-    expect(String((badge.props as ElementProps).children)).toBe('#1332')
-    // The badge's direct parent is the pill.
-    const pill = collectElements(mockImageTree).find((element) => {
-      const children = (element.props as ElementProps).children
-      return Array.isArray(children) ? children.includes(badge) : children === badge
-    })
-    const style = (pill?.props as ElementProps | undefined)?.style
-    // No fixed width: the box grows with the text instead of clipping it.
-    expect(style?.width).toBeUndefined()
-    expect(style?.minWidth).toBe(32)
+    const text = collectText(mockImageTree).join(' ')
+    expect(text).toContain('Binance #0200')
+    expect(text).not.toContain('ama***@gmail.com')
   })
 })

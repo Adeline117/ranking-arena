@@ -26,7 +26,7 @@ import {
 import { withPublic, withAuth } from '@/lib/api/middleware'
 import { badRequest, forbidden, notFound, serverError } from '@/lib/api/response'
 import { socialFeatureGuard } from '@/lib/features'
-import { getPosts, createPost, getUserPostReactions, getUserPostVotes } from '@/lib/data/posts'
+import { getPosts, createPost, getUserPostReactions } from '@/lib/data/posts'
 import {
   getServerCache,
   setServerCache,
@@ -98,9 +98,11 @@ const FollowingPostSchema = z
     group_name_en: z.string().nullable(),
     poll_enabled: z.boolean(),
     poll_id: z.string().uuid().nullable(),
-    poll_bull: z.number().int().nonnegative(),
-    poll_bear: z.number().int().nonnegative(),
-    poll_wait: z.number().int().nonnegative(),
+    // 旧「看涨/看跌/观望」计数列（台账 C-12）：信息流 RPC 仍会返回，应用不再使用，
+    // 解析后丢弃；数据侧删列改 RPC 后这三个键可以一起删掉。
+    poll_bull: z.number().int().nonnegative().optional(),
+    poll_bear: z.number().int().nonnegative().optional(),
+    poll_wait: z.number().int().nonnegative().optional(),
     like_count: z.number().int().nonnegative(),
     dislike_count: z.number().int().nonnegative(),
     comment_count: z.number().int().nonnegative(),
@@ -341,12 +343,13 @@ export const GET = withPublic(
       const { data: pageData, error: pageError } = await supabase.rpc('get_following_posts_page', {
         p_viewer_id: user.id,
         p_limit: limit,
-        p_before_created_at: followingRequest.before_created_at,
-        p_before_id: followingRequest.before_id,
-        p_group_id: followingRequest.group_id,
-        p_group_ids: followingRequest.group_ids,
-        p_author_handle: followingRequest.author_handle,
-        p_language: followingRequest.language,
+        // Omitted = the SQL default (NULL): no cursor / no group filter.
+        p_before_created_at: followingRequest.before_created_at ?? undefined,
+        p_before_id: followingRequest.before_id ?? undefined,
+        p_group_id: followingRequest.group_id ?? undefined,
+        p_group_ids: followingRequest.group_ids ?? undefined,
+        p_author_handle: followingRequest.author_handle ?? undefined,
+        p_language: followingRequest.language ?? undefined,
       })
 
       if (pageError) {
@@ -375,24 +378,22 @@ export const GET = withPublic(
         )
       }
       const page = parsedPage.data
-      posts = page.posts as unknown as Awaited<ReturnType<typeof getPosts>>
+      posts = page.posts.map(
+        ({ poll_bull: _bull, poll_bear: _bear, poll_wait: _wait, ...post }) => post
+      ) as unknown as Awaited<ReturnType<typeof getPosts>>
 
       // Attach user state
       let userReactions: Map<string, 'up' | 'down'> = new Map()
-      let userVotes: Map<string, 'bull' | 'bear' | 'wait'> = new Map()
       if (user && posts.length > 0) {
-        const postIds = posts.map((p) => p.id)
-        const [reactions, votes] = await Promise.all([
-          getUserPostReactions(supabase, postIds, user.id),
-          getUserPostVotes(supabase, postIds, user.id),
-        ])
-        userReactions = reactions
-        userVotes = votes
+        userReactions = await getUserPostReactions(
+          supabase,
+          posts.map((p) => p.id),
+          user.id
+        )
       }
       const postsWithUserState = posts.map((post) => ({
         ...post,
         user_reaction: userReactions.get(post.id) || null,
-        user_vote: userVotes.get(post.id) || null,
       }))
       return setPostsReadCachePolicy(
         successWithPagination(
@@ -433,28 +434,21 @@ export const GET = withPublic(
       setServerCache(cacheKey, posts, CacheTTL.SHORT)
     }
 
-    // 如果用户已登录，获取用户的点赞和投票状态（并行获取）
+    // 如果用户已登录，获取用户的点赞状态
     let userReactions: Map<string, 'up' | 'down'> = new Map()
-    let userVotes: Map<string, 'bull' | 'bear' | 'wait'> = new Map()
 
     if (user && posts.length > 0) {
-      const postIds = posts.map((p) => p.id)
-
-      // Parallel获取用户反应和投票状态
-      const [reactions, votes] = await Promise.all([
-        getUserPostReactions(supabase, postIds, user.id),
-        getUserPostVotes(supabase, postIds, user.id),
-      ])
-
-      userReactions = reactions
-      userVotes = votes
+      userReactions = await getUserPostReactions(
+        supabase,
+        posts.map((p) => p.id),
+        user.id
+      )
     }
 
     // 添加用户状态到帖子
     const postsWithUserState = posts.map((post) => ({
       ...post,
       user_reaction: userReactions.get(post.id) || null,
-      user_vote: userVotes.get(post.id) || null,
     }))
 
     return setPostsReadCachePolicy(

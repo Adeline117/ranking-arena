@@ -24,25 +24,17 @@ export type {
 } from './types'
 
 // Mappers
+export { mapLeaderboardRow, normalizeWinRate, normalizePeriod } from './mappers'
+
+// Identity resolution
 export {
-  mapLeaderboardRow,
-  mapV1Snapshot,
-  mapV2Snapshot,
-  normalizeWinRate,
-  normalizePeriod,
-  SOURCE_ALIASES,
-  getSourceAliases,
-} from './mappers'
+  resolveTraderIdentity,
+  type TraderIdentity,
+  type TraderIdentityResolution,
+} from './resolve-identity'
 
 // Queries (public API)
-export {
-  getLeaderboard,
-  getTraderDetail,
-  searchTraders,
-  resolveTrader,
-  safeQuery,
-  withTimeout,
-} from './queries'
+export { getLeaderboard, getTraderDetail, searchTraders, safeQuery, withTimeout } from './queries'
 
 // Bridge
 export { toTraderPageData } from './bridge'
@@ -51,5 +43,5 @@ export { toTraderPageData } from './bridge'
 export { fetchSimilarTraders } from './similar'
 
 // Schema mapping constants (re-export for convenience)
-export { LR, V2, ENRICH } from '@/lib/types/schema-mapping'
+export { LR } from '@/lib/types/schema-mapping'
 export type { Period, Platform } from '@/lib/types/schema-mapping'

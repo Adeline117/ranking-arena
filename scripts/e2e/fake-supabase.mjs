@@ -238,6 +238,22 @@ export function callRpc(name, args, now = new Date()) {
     return [ALIAS_TRADER.servingSource, ALIAS_TRADER.publicSource]
   }
   if (name === 'arena_resolve_trader') {
+    // The claimable wallet is a live but unranked account: only the serving
+    // resolver knows it (identity resolution no longer reads trader_sources).
+    if (
+      args?.p_handle === CLAIM_WALLET_TRADER.address &&
+      (args?.p_source == null || args.p_source === CLAIM_WALLET_TRADER.source)
+    ) {
+      return {
+        source: CLAIM_WALLET_TRADER.source,
+        publicSource: CLAIM_WALLET_TRADER.source,
+        fetchRegion: 'vps_sg',
+        exchangeTraderId: CLAIM_WALLET_TRADER.address,
+        nickname: null,
+        avatarMirrorUrl: null,
+        avatarOriginUrl: null,
+      }
+    }
     const matches =
       isAliasSource &&
       (args?.p_handle === ALIAS_TRADER.id || args?.p_handle === ALIAS_TRADER.handle)
@@ -421,13 +437,6 @@ export function buildFixtures(now = new Date(), scenario = 'normal') {
         avatar_url: null,
         is_active: true,
       })),
-      // A wallet identity that can be claimed (see CLAIM_WALLET_TRADER).
-      {
-        source: CLAIM_WALLET_TRADER.source,
-        source_trader_id: CLAIM_WALLET_TRADER.address,
-        handle: null,
-        avatar_url: null,
-      },
     ],
   }
 }

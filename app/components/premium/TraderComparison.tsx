@@ -20,6 +20,7 @@ import {
   normalizeDrawdownMagnitude,
 } from '@/lib/utils/format'
 import { compareAccountKey, type CompareAccountRef } from '@/lib/compare/identity'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 /** Chart colors used for score bars. */
 const CHART_COLORS = [
@@ -176,10 +177,6 @@ function traderAccount(trader: TraderCompareData): CompareAccountRef {
 
 function traderIdentity(trader: TraderCompareData): string {
   return compareAccountKey(traderAccount(trader))
-}
-
-function traderHref(trader: TraderCompareData): string {
-  return `/trader/${encodeURIComponent(trader.id)}?platform=${encodeURIComponent(trader.source)}`
 }
 
 export default function TraderComparison({
@@ -368,7 +365,7 @@ export default function TraderComparison({
         </button>
       )}
 
-      <Link href={traderHref(trader)}>
+      <Link href={traderProfilePath(trader.id, trader.source)}>
         {(() => {
           const proxyAvatarUrl = getTraderAvatarUrl(trader.avatar_url)
           return (
@@ -430,7 +427,7 @@ export default function TraderComparison({
         })()}
       </Link>
 
-      <Link href={traderHref(trader)} style={{ textDecoration: 'none' }}>
+      <Link href={traderProfilePath(trader.id, trader.source)} style={{ textDecoration: 'none' }}>
         <Text
           size="sm"
           weight="bold"

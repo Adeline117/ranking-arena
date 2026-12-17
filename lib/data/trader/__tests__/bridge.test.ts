@@ -155,40 +155,6 @@ describe('score confidence provenance', () => {
   })
 })
 
-describe('持仓数交叉校验', () => {
-  it('enrichment winning > 周期 trades(终身数据混入)→ 用 winRate×trades 重算', () => {
-    const d = detail({
-      trader: { winRate: 60, tradesCount: 100 },
-      stats: stats({ winningPositions: 500 }), // 500 > 100 → 是终身数据
-    })
-    expect(perf(d).winning_positions).toBe(60) // 60%×100
-  })
-
-  it('enrichment 合理 → 直接用', () => {
-    const d = detail({
-      trader: { winRate: 60, tradesCount: 100 },
-      stats: stats({ winningPositions: 55 }),
-    })
-    expect(perf(d).winning_positions).toBe(55)
-  })
-
-  it('enrichment total >> 周期 trades(2 倍以上)→ 用周期 trades', () => {
-    const d = detail({
-      trader: { tradesCount: 100 },
-      stats: stats({ totalPositions: 500 }), // 500 > 200
-    })
-    expect(perf(d).total_positions).toBe(100)
-  })
-
-  it('total < winning(自相矛盾)→ 用周期 trades 保一致', () => {
-    const d = detail({
-      trader: { winRate: 60, tradesCount: 100 },
-      stats: stats({ winningPositions: 90, totalPositions: 50 }), // 50 < 90 矛盾
-    })
-    expect(perf(d).total_positions).toBe(100)
-  })
-})
-
 describe('profile 映射', () => {
   it('handle 缺失回退 traderKey;followers null 保持 unknown', () => {
     const d = detail({ trader: { handle: null, followers: null } })
@@ -210,78 +176,8 @@ describe('profile 映射', () => {
   })
 })
 
-describe('avgHoldingTime 格式化(m/h/d/w)', () => {
-  const holdingOf = (hours: number) => {
-    const d = detail({ trader: { avgHoldingHours: hours }, stats: stats() })
-    const s = toTraderPageData(d).stats as { additionalStats: { avgHoldingTime: string } }
-    return s.additionalStats.avgHoldingTime
-  }
-
-  it('<1h → 分钟;<24h → 小时;<168h → 天;>=168h → 周', () => {
-    expect(holdingOf(0.5)).toBe('30m')
-    expect(holdingOf(5.25)).toBe('5.3h')
-    expect(holdingOf(48)).toBe('2.0d')
-    expect(holdingOf(336)).toBe('2.0w')
-  })
-})
-
 describe('集合映射', () => {
-  it('equityCurve 缺 roi/pnl → 不向只接受完整数值的旧消费者发送该点', () => {
-    const d = detail({
-      equityCurve: {
-        '90D': [{ date: '2026-07-01', roi: null, pnl: null }],
-        '30D': [],
-        '7D': [],
-      },
-    })
-    const ec = toTraderPageData(d).equityCurve as { '90D': Array<{ roi: number; pnl: number }> }
-    expect(ec['90D']).toEqual([])
-  })
-
-  it('equityCurve 不用已知 ROI 或 PnL 伪造缺失的另一列', () => {
-    const d = detail({
-      equityCurve: {
-        '90D': [
-          { date: '2026-07-01', roi: 4.5, pnl: null },
-          { date: '2026-07-02', roi: null, pnl: 120 },
-        ],
-        '30D': [],
-        '7D': [],
-      },
-    })
-    const ec = toTraderPageData(d).equityCurve as { '90D': Array<{ roi: number; pnl: number }> }
-    expect(ec['90D']).toEqual([])
-  })
-
-  it('equityCurve 保留实测 0 和完整数值点', () => {
-    const d = detail({
-      equityCurve: {
-        '90D': [
-          { date: '2026-07-01', roi: 0, pnl: 0 },
-          { date: '2026-07-02', roi: 4.5, pnl: 120 },
-        ],
-        '30D': [],
-        '7D': [],
-      },
-    })
-    const ec = toTraderPageData(d).equityCurve as { '90D': Array<{ roi: number; pnl: number }> }
-    expect(ec['90D']).toEqual([
-      { date: '2026-07-01', roi: 0, pnl: 0 },
-      { date: '2026-07-02', roi: 4.5, pnl: 120 },
-    ])
-  })
-
-  it('keeps portfolio fallback but quarantines legacy position history', () => {
-    const d = detail({
-      portfolio: [{ symbol: 'BTCUSDT', direction: null, pnlUsd: 100, entryPrice: null }],
-      positionHistory: [{ symbol: 'ETHUSDT', direction: null, pnlUsd: null, pnlPct: null }],
-    })
-    const out = toTraderPageData(d)
-    expect((out.portfolio as Array<{ direction: string }>)[0].direction).toBe('long')
-    expect(out.positionHistory).toEqual([])
-  })
-
-  it('public profile mode removes legacy curves, stats, and price/PnL portfolio values', () => {
+  it('never publishes legacy curves, stats, or price/PnL portfolio values', () => {
     const d = detail({
       equityCurve: {
         '90D': [{ date: '2026-08-17', roi: 9, pnl: 42 }],
@@ -293,7 +189,7 @@ describe('集合映射', () => {
       positionSummary: { totalUnrealizedPnl: 42 },
     })
 
-    const out = toTraderPageData(d, { publicProfileHistoryQuarantine: true })
+    const out = toTraderPageData(d)
 
     expect(out).toMatchObject({
       equityCurve: undefined,

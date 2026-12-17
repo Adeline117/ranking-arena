@@ -26,6 +26,7 @@ import {
 } from '@/app/(app)/settings/hooks/settings-viewer-scope'
 import { useViewerOwnedState } from '@/lib/state/viewer-owned-state'
 import { TRADER_ALERTS_PUBLISHED } from '@/lib/alerts/trader-alert-publication'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 interface TraderAlert {
   id: string
@@ -96,13 +97,6 @@ function isTraderAlert(value: unknown): value is TraderAlert {
     typeof alert.alert_rank_change === 'boolean' &&
     typeof alert.enabled === 'boolean'
   )
-}
-
-function profileHref(alert: TraderAlert): string {
-  const params = new URLSearchParams()
-  if (alert.source) params.set('platform', alert.source)
-  const query = params.toString()
-  return `/trader/${encodeURIComponent(alert.trader_id)}${query ? `?${query}` : ''}`
 }
 
 export default function TraderAlertsManager() {
@@ -360,7 +354,7 @@ export default function TraderAlertsManager() {
           >
             <Box style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
               <Link
-                href={profileHref(alert)}
+                href={traderProfilePath(alert.trader_id, alert.source)}
                 style={{
                   color: tokens.colors.text.primary,
                   fontWeight: tokens.typography.fontWeight.semibold,

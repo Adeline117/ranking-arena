@@ -5,7 +5,6 @@ import dynamic from 'next/dynamic'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase/client'
 import { Box, Text } from '../base'
-import { knownExchangeName } from '@/app/components/trader/exchange-display-name'
 import { formatDisplayName } from '@/app/components/ranking/utils'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useToast } from '@/app/components/ui/Toast'
@@ -237,19 +236,17 @@ export default function TraderHeader({
   // copiers removed — only show platform internal followers
   if (aum !== undefined && aum > 0) subtitleParts.push(`${t('aumLabel')} ${formatAum(aum)}`)
   if (activeDays !== null && activeDays >= 7) subtitleParts.push(formatActiveDays(activeDays, t))
-  // #825: serving slugs (`blofin_futures`) resolve to their exchange too.
-  const rankExchangeName = knownExchangeName(source)
-  if (!isAggregateView && rank != null && rank > 0 && rankExchangeName) {
+  // #1409: `rank` is the trader's place on Arena's cross-exchange board for
+  // the headline window, not a place within the exchange (a KuCoin trader read
+  // "ranked 3,677 on KuCoin" with 106 KuCoin traders on the board).
+  if (!isAggregateView && rank != null && rank > 0) {
+    const windowKey =
+      headlineWindow === '7d' ? 'days7' : headlineWindow === '30d' ? 'days30' : 'days90'
     subtitleParts.push(
-      t('rankedOnExchange')
+      t('rankedOnArena')
+        .replace('{rank}', rank.toLocaleString('en-US'))
         // A USDx-board rank restarts at 1 (#728): name the board.
-        .replace(
-          '{rank}',
-          rankBoard === 'usdx'
-            ? `USDx ${rank.toLocaleString('en-US')}`
-            : rank.toLocaleString('en-US')
-        )
-        .replace('{exchange}', rankExchangeName)
+        .replace('{period}', rankBoard === 'usdx' ? `${t(windowKey)} USDx` : t(windowKey))
     )
   }
 
@@ -318,7 +315,7 @@ export default function TraderHeader({
                 minWidth: 0,
               }}
             >
-              {displayNameProp || formatDisplayName(handle, source)}
+              {displayNameProp || formatDisplayName(handle, source, traderId)}
             </Text>
 
             {!isAggregateView && (

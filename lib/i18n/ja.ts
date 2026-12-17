@@ -1521,6 +1521,7 @@ const ja = {
   pollOptionsLabel: '投票オプション（最小2、最大6）',
   pollOptionPlaceholder: 'オプション',
   addPollOption: 'オプションを追加',
+  pollPresetSentiment: '強気 / 弱気 / 様子見 のテンプレートを使う',
   pollTypeLabel: '投票タイプ',
   singleChoice: '単一選択',
   multipleChoice: '複数選択',
@@ -2514,7 +2515,7 @@ const ja = {
   // Trader rank context
   traderRankOf: '{platform} で {total} 人中 #{rank} 位',
   traderRankTop: '上位 {pct}%',
-  rankedOnExchange: '{exchange} で {rank} 位',
+  rankedOnArena: 'Arena {period}ランキング {rank} 位',
 
   // Footer links
   footerMethodology: '評価方法',
@@ -2643,6 +2644,10 @@ const ja = {
   verifiedBadge: '認証済み',
   verifiedTraderProfile: '認証済みトレーダー',
   verifiedTooltip: 'このトレーダーはプロフィールの所有権を認証済みです',
+  rankingVisibilitySourceNotRankable: 'この取引所は公開ランキングの対象外です',
+  rankingVisibilityReadFailed: 'ランキングデータを読み込めませんでした。後でもう一度お試しください',
+  rankingVisibilityNotRanked: '現在ランキング外です',
+  rankingVisibilityUnmatched: 'ランキングデータをこのアカウントに特定できませんでした',
 
   verifiedOnlyGroup: '認証済みトレーダーのみ',
 
@@ -3703,7 +3708,7 @@ const ja = {
   methodologySec1Outro: 'データは各取引所の公式公開 API と公開ランキングページから収集しています。',
   methodologySec2Title: '更新頻度',
   methodologySec2List:
-    'CEX データ: 通常3〜6時間ごとに更新\nDEX データ: 通常4時間ごとに更新\nリーダーボード: 各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示\n鮮度のしきい値: どのソースでも48時間を超えたデータはランキングに表示されません',
+    'CEX データ: ソースにより約2時間または5時間ごとに取得\nDEX データ: 約5時間ごとに取得\nリーダーボード: 各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示\n鮮度のしきい値: どのソースでも48時間を超えたデータはランキングに表示されません',
   methodologyAccuracyTitle: '正確性の抜き取り確認',
   methodologyAccuracyIntro:
     'ランキングの数値は各取引所の公開ランキングから取得し、数時間ごとに更新しています。そのため、いま取引所のページに表示されている値とは差が出ます。公開した数値と取引所の公開インターフェースの現在値を定期的に照合しており、以下が直近の結果です。',
@@ -3747,7 +3752,7 @@ const ja = {
     'A: Arena Score は長期的な一貫性を重視します（90日＝70%）。短期的に目覚ましい利益を上げても履歴が不安定なトレーダーは、安定したトレーダーよりスコアが低くなる場合があります。データの完全性もスコアに影響し、指標の欠如は信頼度ペナルティにつながります。',
   methodologyFaqQ2: 'Q: ランキングはどのくらいの頻度で更新されますか？',
   methodologyFaqA2:
-    'A: 生データは通常3〜6時間ごとに取得します。リーダーボードは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。',
+    'A: 生データはソースごとに約2時間または5時間ごとに取得します（オンチェーンの DEX データは約5時間ごと）。リーダーボードは各ソースの最新の利用可能なデータから計算し、各トレーダーに最終更新時刻を表示します。',
   methodologyFaqQ3: 'Q: 異なる取引所のトレーダーを比較できますか？',
   methodologyFaqA3:
     'A: はい、それが Arena Score の主な目的です。ただし、最も正確に比較するには、データ報告基準がプラットフォームによって異なるため、取引所別のランキングも併せて確認することをお勧めします。',

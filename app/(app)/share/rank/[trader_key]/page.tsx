@@ -11,7 +11,7 @@
 import type { Metadata } from 'next'
 import { redirect, notFound } from 'next/navigation'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
-import { resolveTrader as resolveTraderUnified } from '@/lib/data/unified'
+import { resolveTraderIdentity } from '@/lib/data/trader/resolve-identity'
 import { getVerifiedTraderKeys, verifiedTraderKey } from '@/lib/data/verified-traders'
 import { createOgVerificationProof } from '@/lib/utils/og-verification-proof'
 import {
@@ -23,6 +23,7 @@ import { platformLabel } from '@/lib/constants/platform-labels'
 import { createLogger } from '@/lib/utils/logger'
 import { DEFAULT_RANK_BOARD, rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 import { publicLookupRows } from '@/lib/rankings/public-cohort'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 const logger = createLogger('share-rank')
 
@@ -109,8 +110,9 @@ function verifiedShareRank(
   }
 }
 
-// SSR timeout: during cron contention, resolveTrader can block on row locks
-// for 30+ seconds. Race against this timeout so users see a fast 404 instead.
+// SSR timeout: during cron contention, identity resolution can block on row
+// locks for 30+ seconds. Race against this timeout so the request fails fast;
+// a timed-out or failed lookup is "unavailable", never a 404.
 const SSR_TIMEOUT_MS = 3000
 
 interface ShareTraderData {
@@ -141,7 +143,7 @@ interface ShareTraderData {
 }
 
 function traderDetailPath(data: ShareTraderData): string {
-  return `/trader/${encodeURIComponent(data.verificationTraderId)}?platform=${encodeURIComponent(data.verificationSource)}`
+  return traderProfilePath(data.verificationTraderId, data.verificationSource)
 }
 
 interface Props {
@@ -161,7 +163,7 @@ async function resolveTraderForShare(
   traderKey: string,
   platform?: string,
   windowParam = DEFAULT_SHARE_WINDOW
-): Promise<{ data: ShareTraderData | null }> {
+): Promise<{ data: ShareTraderData | null; unavailable?: true }> {
   try {
     const supabase = getSupabaseAdmin()
     const seasonMap: Record<string, string> = {
@@ -174,14 +176,18 @@ async function resolveTraderForShare(
     }
     const seasonId = seasonMap[windowParam] ?? '90D'
 
-    // Use unified resolveTrader with timeout — this is the call that hangs
-    // during compute-leaderboard cron contention
-    const resolved = await Promise.race([
-      resolveTraderUnified(supabase, { handle: traderKey, platform }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), SSR_TIMEOUT_MS)),
+    // Identity resolution with a timeout — this is the call that hangs during
+    // compute-leaderboard cron contention.
+    const resolution = await Promise.race([
+      resolveTraderIdentity(supabase, { handle: traderKey, platform }),
+      new Promise<{ status: 'error' }>((resolve) =>
+        setTimeout(() => resolve({ status: 'error' }), SSR_TIMEOUT_MS)
+      ),
     ])
 
-    if (!resolved) return { data: null }
+    if (resolution.status === 'error') return { data: null, unavailable: true }
+    if (resolution.status !== 'found') return { data: null }
+    const resolved = resolution.identity
 
     const effectivePlatform = platform || resolved.platform
     const platLabel = platformLabel(effectivePlatform)
@@ -248,7 +254,7 @@ async function resolveTraderForShare(
       '[share/rank] resolve failed:',
       error instanceof Error ? error.message : String(error)
     )
-    return { data: null }
+    return { data: null, unavailable: true }
   }
 }
 
@@ -340,7 +346,9 @@ export default async function ShareRankPage({ params, searchParams }: Props) {
   const { platform, window: windowParam = DEFAULT_SHARE_WINDOW } = await searchParams
   const decoded = decodeURIComponent(trader_key)
 
-  const { data } = await resolveTraderForShare(decoded, platform, windowParam)
+  const { data, unavailable } = await resolveTraderForShare(decoded, platform, windowParam)
+  // A failed lookup has no answer: surface an error, never a cacheable 404.
+  if (unavailable) throw new Error('share/rank: trader lookup unavailable')
   if (!data) notFound()
 
   redirect(traderDetailPath(data))

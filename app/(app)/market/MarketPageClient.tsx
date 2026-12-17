@@ -99,7 +99,7 @@ function MobileMoversTab({
   initialSpotData,
 }: {
   spotData?: SpotCoin[]
-  initialSpotData?: SpotCoinSSR[]
+  initialSpotData?: SpotCoin[]
 }) {
   const { t } = useLanguage()
   return (
@@ -161,7 +161,7 @@ function MobileSectorsTab({ spotData }: { spotData?: SpotCoin[] }) {
     const grouped: Record<string, { totalCap: number; weightedChange: number }> = {}
     for (const c of spotData) {
       const cat = MOBILE_SECTOR_CATEGORY_MAP[c.symbol]
-      if (!cat || c.change24h == null || c.marketCap <= 0) continue
+      if (!cat || c.change24h == null || c.marketCap == null || c.marketCap <= 0) continue
       if (!grouped[cat]) grouped[cat] = { totalCap: 0, weightedChange: 0 }
       grouped[cat].totalCap += c.marketCap
       grouped[cat].weightedChange += c.change24h * c.marketCap
@@ -253,24 +253,12 @@ function MarketPageContent({
   initialSpotData,
   initialSpotDataUpdatedAt,
 }: {
-  initialSpotData?: SpotCoinSSR[]
+  initialSpotData?: SpotCoin[]
   initialSpotDataUpdatedAt?: number
 }) {
   const { t } = useLanguage()
   const [email, setEmail] = useState<string | null>(null)
-  const [selectedToken, setSelectedToken] = useState<{
-    id: string
-    symbol: string
-    name: string
-    image: string
-    price: number
-    change24h: number
-    marketCap: number
-    volume24h: number
-    high24h: number
-    low24h: number
-    rank: number
-  } | null>(null)
+  const [selectedToken, setSelectedToken] = useState<SpotCoin | null>(null)
   const isMobile = useIsMobile()
 
   // Single shared fetch for /api/market/spot — data passed as props to all children.
@@ -305,24 +293,9 @@ function MarketPageContent({
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null))
   }, [])
 
-  const handleTokenClick = useCallback(
-    (token: {
-      id: string
-      symbol: string
-      name: string
-      image: string
-      price: number
-      change24h: number
-      marketCap: number
-      volume24h: number
-      high24h: number
-      low24h: number
-      rank: number
-    }) => {
-      setSelectedToken(token)
-    },
-    []
-  )
+  const handleTokenClick = useCallback((token: SpotCoin) => {
+    setSelectedToken(token)
+  }, [])
 
   const handleClosePanel = useCallback(() => {
     setSelectedToken(null)
@@ -455,20 +428,6 @@ function MarketPageContent({
   )
 }
 
-export interface SpotCoinSSR {
-  id: string
-  symbol: string
-  name: string
-  image: string
-  price: number
-  change24h: number
-  high24h: number
-  low24h: number
-  volume24h: number
-  marketCap: number
-  rank: number
-}
-
 /** 首屏行情加载失败时的整页报错;单独成组件以便取当前语言的文案(#897)。 */
 function MarketLoadError() {
   const { t } = useLanguage()
@@ -488,7 +447,7 @@ export default function MarketPage({
   initialSpotDataUpdatedAt,
   initialError,
 }: {
-  initialSpotData?: SpotCoinSSR[]
+  initialSpotData?: SpotCoin[]
   initialSpotDataUpdatedAt?: number
   initialError?: boolean
 }) {

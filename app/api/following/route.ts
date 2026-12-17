@@ -18,10 +18,14 @@ import { withAuth } from '@/lib/api/middleware'
 import { tieredGet, tieredSet, tieredDel } from '@/lib/cache/redis-layer'
 import { features } from '@/lib/features'
 import { isPublicProfileActive } from '@/lib/profile/public-audience'
+import { isPublicRankingSourceAllowed } from '@/lib/rankings/publication-policy'
 import {
-  isPublicRankingSourceAllowed,
-  sanitizePublicRankingPayload,
-} from '@/lib/rankings/publication-policy'
+  PUBLISHED_LIST_COHORT_PERIOD,
+  type PublishedRankedRow,
+  buildPublishedTraderCohort,
+  finiteNumberOrNull,
+  publishedTraderIdentity,
+} from '@/lib/rankings/published-trader-cohort'
 import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
 import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
@@ -37,7 +41,6 @@ const FOLLOW_EDGE_PAGE_SIZE = 500
 const MATERIALIZATION_CHUNK_SIZE = 100
 const MATERIALIZATION_CONCURRENCY = 3
 const QUERY_TIMEOUT_MS = 15000
-const FOLLOWING_RANKING_PERIOD = '90D'
 const PUBLIC_FOLLOWING_RANKING_COLUMNS =
   'source_trader_id,handle,source,avatar_url,roi,pnl,win_rate,followers,arena_score,rank,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
 
@@ -132,110 +135,6 @@ type TraderMaterializedData = {
 }
 
 type RankingVisibility = 'verified' | 'partial' | 'unknown'
-
-type PublicFollowingRankedRow = Record<string, unknown> & {
-  source: string
-  source_trader_id: string
-  rank: number
-}
-
-type FollowingPublicRankingCohort = {
-  /** Complete, proof-checked rows keyed by their composite source identity. */
-  verifiedByIdentity: Map<string, PublicFollowingRankedRow[]>
-  /** Same rows grouped for pre-composite legacy follows with no source. */
-  verifiedByRawId: Map<string, PublicFollowingRankedRow[]>
-  /** Raw view rows let us distinguish absent ranks from an invalid response. */
-  rawByIdentity: Map<string, number>
-  rawByRawId: Map<string, number>
-  unavailable: boolean
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function hasPositivePublishedRank(row: unknown): row is PublicFollowingRankedRow {
-  return (
-    isRecord(row) &&
-    typeof row.source === 'string' &&
-    isPublicRankingSourceAllowed(row.source) &&
-    typeof row.source_trader_id === 'string' &&
-    row.source_trader_id.length > 0 &&
-    typeof row.rank === 'number' &&
-    Number.isSafeInteger(row.rank) &&
-    row.rank > 0
-  )
-}
-
-function appendMapValue<T>(map: Map<string, T[]>, key: string, value: T): void {
-  const values = map.get(key)
-  if (values) values.push(value)
-  else map.set(key, [value])
-}
-
-function incrementMapValue(map: Map<string, number>, key: string): void {
-  map.set(key, (map.get(key) ?? 0) + 1)
-}
-
-/**
- * The view should only return publishable rows, but query/caching/schema drift
- * must never turn a malformed row into a performance claim. We retain enough
- * raw identity information to label that one followed account partial while
- * leaving unrelated follows usable.
- */
-function buildFollowingPublicRankingCohort(
-  value: unknown,
-  unavailable = false
-): FollowingPublicRankingCohort {
-  const rawRows = Array.isArray(value) ? value : []
-  const rawByIdentity = new Map<string, number>()
-  const rawByRawId = new Map<string, number>()
-
-  for (const row of rawRows) {
-    if (
-      !isRecord(row) ||
-      typeof row.source !== 'string' ||
-      typeof row.source_trader_id !== 'string' ||
-      row.source_trader_id.length === 0
-    ) {
-      continue
-    }
-    incrementMapValue(
-      rawByIdentity,
-      traderRowIdentity({ source: row.source, source_trader_id: row.source_trader_id })
-    )
-    incrementMapValue(rawByRawId, row.source_trader_id)
-  }
-
-  const sanitized = sanitizePublicRankingPayload(
-    { traders: rawRows, period: FOLLOWING_RANKING_PERIOD },
-    { expectedPeriod: FOLLOWING_RANKING_PERIOD }
-  ) as { traders?: unknown[] }
-  const safeRows = Array.isArray(sanitized.traders)
-    ? sanitized.traders.filter(hasPositivePublishedRank)
-    : []
-  const verifiedByIdentity = new Map<string, PublicFollowingRankedRow[]>()
-  const verifiedByRawId = new Map<string, PublicFollowingRankedRow[]>()
-
-  for (const row of safeRows) {
-    appendMapValue(verifiedByIdentity, traderRowIdentity(row), row)
-    appendMapValue(verifiedByRawId, row.source_trader_id, row)
-  }
-
-  return {
-    verifiedByIdentity,
-    verifiedByRawId,
-    rawByIdentity,
-    rawByRawId,
-    unavailable,
-  }
-}
-
-function finiteNumberOrNull(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null
-  const parsed = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(parsed) ? parsed : null
-}
 
 async function fetchAllPages<Row>(
   loadPage: (from: number, to: number) => Promise<{ data: Row[] | null; error: unknown }>
@@ -380,14 +279,6 @@ async function fetchFollowingCandidates(userId: string): Promise<FollowingCandid
   }
 }
 
-function traderCandidateIdentity(candidate: TraderFollowCandidate): string {
-  return `${candidate.source ?? '__legacy_null__'}:${candidate.traderId}`
-}
-
-function traderRowIdentity(row: { source: string; source_trader_id: string }): string {
-  return `${row.source}:${row.source_trader_id}`
-}
-
 function traderFollowItemIdentity(source: string | null, traderId: string): string {
   return source === null ? `trader:legacy-null:${traderId}` : `trader:source:${source}:${traderId}`
 }
@@ -433,7 +324,7 @@ async function materializeFollowingItems(
 
   if (candidates.traders.length > 0) {
     const traderIds = [...new Set(candidates.traders.map((candidate) => candidate.traderId))]
-    let publicCohort = buildFollowingPublicRankingCohort([], false)
+    let publicCohort = buildPublishedTraderCohort([], false)
     try {
       const rows = await fetchRowsInChunks(traderIds, 'public_ranked_leaderboard', async (chunk) =>
         publicLookupRows(
@@ -441,10 +332,10 @@ async function materializeFollowingItems(
             .from('public_ranked_leaderboard')
             .select(PUBLIC_FOLLOWING_RANKING_COLUMNS)
             .in('source_trader_id', chunk)
-            .eq('season_id', FOLLOWING_RANKING_PERIOD)
+            .eq('season_id', PUBLISHED_LIST_COHORT_PERIOD)
         ).abortSignal(AbortSignal.timeout(QUERY_TIMEOUT_MS))
       )
-      publicCohort = buildFollowingPublicRankingCohort(rows)
+      publicCohort = buildPublishedTraderCohort(rows)
     } catch (error) {
       // The follow edge is still a real user-owned relationship. A transient
       // ranking read cannot resurrect raw metrics, but it also should not hide
@@ -452,10 +343,10 @@ async function materializeFollowingItems(
       logger.warn('Published ranking cohort unavailable for following materialization', {
         error: error instanceof Error ? error.message : String(error),
       })
-      publicCohort = buildFollowingPublicRankingCohort([], true)
+      publicCohort = buildPublishedTraderCohort([], true)
     }
 
-    const materializeRankedRow = (row: PublicFollowingRankedRow): TraderMaterializedData => ({
+    const materializeRankedRow = (row: PublishedRankedRow): TraderMaterializedData => ({
       handle:
         typeof row.handle === 'string' && row.handle.length > 0 ? row.handle : row.source_trader_id,
       source: row.source,
@@ -478,11 +369,15 @@ async function materializeFollowingItems(
       const rawRows =
         candidate.source === null
           ? (publicCohort.rawByRawId.get(candidate.traderId) ?? 0)
-          : (publicCohort.rawByIdentity.get(traderCandidateIdentity(candidate)) ?? 0)
+          : (publicCohort.rawByIdentity.get(
+              publishedTraderIdentity(candidate.source, candidate.traderId)
+            ) ?? 0)
       const verifiedRows =
         candidate.source === null
           ? (publicCohort.verifiedByRawId.get(candidate.traderId) ?? [])
-          : (publicCohort.verifiedByIdentity.get(traderCandidateIdentity(candidate)) ?? [])
+          : (publicCohort.verifiedByIdentity.get(
+              publishedTraderIdentity(candidate.source, candidate.traderId)
+            ) ?? [])
 
       let data: TraderMaterializedData | undefined
       let rankingVisibility: RankingVisibility

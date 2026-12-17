@@ -17,6 +17,7 @@ import {
 } from '@/lib/data/trader/public-profile-ranking'
 import { fetchRankedPortfolioCounts, RANKED_PORTFOLIO_COUNT_KEY } from './ranked-portfolio'
 import type { Money, SourceCapability, TraderFirstScreen } from './types'
+import type { ServingResolved } from './resolve'
 import { getCachedSourceCapabilitiesWithin } from './cached-capabilities'
 import { publishedPnlCurrency } from '@/lib/utils/pnl-currency'
 import { rowDataAsOfIso } from '@/lib/utils/data-time'
@@ -235,7 +236,10 @@ async function getArenaFirstScreen(
     p_trader: exchangeTraderId,
   })
   logRpcError('arena_first_screen', error)
-  if (error || !data) return null
+  // A failed read is not "this trader has no first screen": callers must be
+  // able to say the data could not be loaded instead of rendering blanks.
+  if (error) throw new Error(`arena_first_screen failed: ${error.message}`)
+  if (!data) return null
   const d = data as Record<string, unknown>
   if (typeof d.source !== 'string' || typeof d.exchangeTraderId !== 'string') return null
 
@@ -334,3 +338,34 @@ export async function getPublicFirstScreen(
  * the same sealed-cohort reader, never the raw arena_first_screen mapper.
  */
 export const getFirstScreen = getPublicFirstScreen
+
+/**
+ * The first screen of a resolved serving trader whose own first-screen read
+ * returned nothing. entries=[] keeps the client in serving mode (never the
+ * legacy 404 path). `readFailed` marks a read that errored or timed out, which
+ * the page discloses instead of presenting the blanks as "no data".
+ */
+export function synthesizeFirstScreen(
+  resolved: Pick<
+    ServingResolved,
+    'source' | 'exchangeTraderId' | 'nickname' | 'avatarMirrorUrl' | 'avatarOriginUrl'
+  >,
+  options: { readFailed: boolean }
+): TraderFirstScreen {
+  return {
+    source: resolved.source,
+    exchangeTraderId: resolved.exchangeTraderId,
+    nickname: resolved.nickname,
+    avatarMirrorUrl: resolved.avatarMirrorUrl,
+    avatarOriginUrl: resolved.avatarOriginUrl,
+    avatarSrc: getTraderAvatarSrc({
+      avatarMirrorUrl: resolved.avatarMirrorUrl,
+      avatarOriginUrl: resolved.avatarOriginUrl,
+    }),
+    walletAddress: null,
+    traderKind: 'human',
+    botStrategy: null,
+    entries: [],
+    ...(options.readFailed ? { readFailed: true } : {}),
+  }
+}

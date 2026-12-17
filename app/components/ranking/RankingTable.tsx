@@ -20,6 +20,7 @@ import dynamic from 'next/dynamic'
 import { DynamicScoreRulesModal as ScoreRulesModal } from '../ui/Dynamic'
 import InfoTooltip from '../ui/InfoTooltip'
 import { CategoryType } from './CategoryRankingTabs'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 // Lazy-load non-LCP components to reduce initial bundle
 const Pagination = dynamic(() => import('../ui/Pagination'), { ssr: false })
@@ -755,7 +756,7 @@ function RankingTableInner(props: {
     (index: number) => {
       const trader = paginatedTraders[index]
       if (!trader) return ''
-      return `/trader/${encodeURIComponent(trader.id)}${trader.source ? `?platform=${encodeURIComponent(trader.source)}` : ''}`
+      return traderProfilePath(trader.id, trader.source)
     },
     [paginatedTraders]
   )

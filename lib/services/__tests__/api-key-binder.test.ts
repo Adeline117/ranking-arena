@@ -1,11 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/database.types'
-import {
-  bindApiKey,
-  disconnectApiKey,
-  isDisconnectableAccountExchange,
-  revokeApiKey,
-} from '../api-key-binder'
+import { bindApiKey, disconnectApiKey, isDisconnectableAccountExchange } from '../api-key-binder'
 import { validateExchangeApiKey } from '@/lib/validators/api-key-validator'
 import { encryptAuthorizationCredential } from '@/lib/exchange/authorization-credentials'
 
@@ -187,25 +182,6 @@ describe('API key account lifecycle revocation contract', () => {
     jest.clearAllMocks()
   })
 
-  it('revokes by authorization ID through exactly one atomic RPC', async () => {
-    const { client, rpc } = createSupabaseFixture({ data: true, error: null })
-
-    await expect(
-      revokeApiKey(
-        client,
-        '11111111-1111-4111-8111-111111111111',
-        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-      )
-    ).resolves.toEqual({ success: true })
-
-    expect(rpc).toHaveBeenCalledTimes(1)
-    expect(rpc).toHaveBeenCalledWith('revoke_trader_account_connection_v1', {
-      p_user_id: '11111111-1111-4111-8111-111111111111',
-      p_authorization_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-      p_exchange: null,
-    })
-  })
-
   it('disconnects by canonical exchange through exactly one atomic RPC', async () => {
     const { client, rpc } = createSupabaseFixture({ data: true, error: null })
 
@@ -267,11 +243,7 @@ describe('API key account lifecycle revocation contract', () => {
     const { client } = createSupabaseFixture({ data: false, error: null })
 
     await expect(
-      revokeApiKey(
-        client,
-        '11111111-1111-4111-8111-111111111111',
-        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
-      )
+      disconnectApiKey(client, '11111111-1111-4111-8111-111111111111', 'binance')
     ).resolves.toEqual({
       success: false,
       error: 'Account connection not found',

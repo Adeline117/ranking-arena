@@ -16,10 +16,7 @@ import {
   createPost,
   getUserPostReaction,
   togglePostReaction,
-  getUserPostVote,
-  togglePostVote,
   getUserPostReactions,
-  getUserPostVotes,
 } from './posts'
 
 // Type for mock Supabase resolve callback
@@ -398,121 +395,6 @@ describe('togglePostReaction', () => {
   })
 })
 
-describe('getUserPostVote', () => {
-  test('should return null when no vote found', async () => {
-    const mockSupabase = createMockSupabase()
-
-    mockSupabase.maybeSingle.mockResolvedValueOnce({ data: null, error: null })
-
-    const result = await getUserPostVote(
-      mockSupabase as unknown as SupabaseClient,
-      'post1',
-      'user1'
-    )
-    expect(result).toBeNull()
-  })
-
-  test('should return vote choice when found', async () => {
-    const mockSupabase = createMockSupabase()
-
-    mockSupabase.maybeSingle.mockResolvedValueOnce({ data: { choice: 'bull' }, error: null })
-
-    const result = await getUserPostVote(
-      mockSupabase as unknown as SupabaseClient,
-      'post1',
-      'user1'
-    )
-    expect(result).toBe('bull')
-  })
-})
-
-describe('togglePostVote', () => {
-  test('should add new vote through the atomic RPC', async () => {
-    const mockSupabase = createMockSupabase()
-
-    mockSupabase.rpc.mockResolvedValueOnce({
-      data: {
-        status: 'added',
-        action: 'added',
-        vote: 'bull',
-        poll: { bull: 1, bear: 0, wait: 0 },
-      },
-      error: null,
-    })
-
-    const result = await togglePostVote(
-      mockSupabase as unknown as SupabaseClient,
-      'post1',
-      'user1',
-      'bull'
-    )
-    expect(mockSupabase.rpc).toHaveBeenCalledWith('toggle_post_vote_atomic', {
-      p_actor_id: 'user1',
-      p_post_id: 'post1',
-      p_choice: 'bull',
-    })
-    expect(result.action).toBe('added')
-    expect(result.vote).toBe('bull')
-    expect(result.poll).toEqual({ bull: 1, bear: 0, wait: 0 })
-  })
-
-  test('should remove an existing same vote through the atomic RPC', async () => {
-    const mockSupabase = createMockSupabase()
-
-    mockSupabase.rpc.mockResolvedValueOnce({
-      data: {
-        status: 'removed',
-        action: 'removed',
-        vote: null,
-        poll: { bull: 0, bear: 0, wait: 0 },
-      },
-      error: null,
-    })
-
-    const result = await togglePostVote(
-      mockSupabase as unknown as SupabaseClient,
-      'post1',
-      'user1',
-      'bull'
-    )
-    expect(result.action).toBe('removed')
-    expect(result.vote).toBeNull()
-  })
-
-  test.each([
-    null,
-    { status: 'unexpected' },
-    {
-      status: 'added',
-      action: 'added',
-      vote: 'bear',
-      poll: { bull: 1, bear: 0, wait: 0 },
-    },
-    {
-      status: 'added',
-      action: 'added',
-      vote: 'bull',
-      poll: { bull: -1, bear: 0, wait: 0 },
-    },
-  ])('fails closed for malformed vote acknowledgement %#', async (data) => {
-    const mockSupabase = createMockSupabase()
-    mockSupabase.rpc.mockResolvedValueOnce({ data, error: null })
-
-    await expect(
-      togglePostVote(mockSupabase as unknown as SupabaseClient, 'post1', 'user1', 'bull')
-    ).rejects.toThrow('invalid acknowledgement')
-  })
-
-  test('surfaces a canonical vote audience denial', async () => {
-    const mockSupabase = createMockSupabase()
-    mockSupabase.rpc.mockResolvedValueOnce({ data: { status: 'not_found' }, error: null })
-
-    await expect(
-      togglePostVote(mockSupabase as unknown as SupabaseClient, 'post1', 'user1', 'bull')
-    ).rejects.toMatchObject({ kind: 'not_found' })
-  })
-})
-
 describe('getUserPostReactions', () => {
   test('should return map of user reactions', async () => {
     const mockSupabase = createMockSupabase()
@@ -536,31 +418,5 @@ describe('getUserPostReactions', () => {
     )
     expect(result.get('post1')).toBe('up')
     expect(result.get('post2')).toBe('down')
-  })
-})
-
-describe('getUserPostVotes', () => {
-  test('should return map of user votes', async () => {
-    const mockSupabase = createMockSupabase()
-
-    mockSupabase.eq.mockReturnValueOnce({
-      ...mockSupabase,
-      then: (resolve: MockResolve<unknown>) =>
-        resolve({
-          data: [
-            { post_id: 'post1', choice: 'bull' },
-            { post_id: 'post2', choice: 'bear' },
-          ],
-          error: null,
-        }),
-    })
-
-    const result = await getUserPostVotes(
-      mockSupabase as unknown as SupabaseClient,
-      ['post1', 'post2'],
-      'user1'
-    )
-    expect(result.get('post1')).toBe('bull')
-    expect(result.get('post2')).toBe('bear')
   })
 })

@@ -1,9 +1,5 @@
 jest.mock('@/lib/i18n', () => ({ t: (k: string) => k }))
 jest.mock('@/lib/design-tokens', () => ({ tokens: { colors: { text: { tertiary: '#999' } } } }))
-jest.mock('@/lib/constants/exchanges', () => ({
-  SOURCE_TYPE_MAP: { binance_futures: 'futures', okx_spot: 'spot' },
-  EXCHANGE_NAMES: { binance_futures: 'Binance', mexc: 'MEXC' },
-}))
 jest.mock('@/lib/utils/format', () => ({
   formatROI: (x: number) => `${x}%`,
   formatPnL: (x: number) => `$${x}`,
@@ -44,6 +40,14 @@ describe('formatDisplayName', () => {
 
   it('中台未注册占位 + platform → "{Platform} Trader"', () => {
     expect(formatDisplayName('中台未注册trader', 'binance_futures')).toBe('Binance Trader')
+  })
+
+  it('names the exchange of a registry slug, never the raw slug (#1410)', () => {
+    expect(formatDisplayName('ama***@gmail.com', 'kucoin_futures')).toBe('KuCoin Trader')
+    expect(formatDisplayName('12345678', 'bybit_copytrade')).toBe('Bybit #345678')
+    const unknown = formatDisplayName('ma***6@gmail.com', 'newdex_futures')
+    expect(unknown).not.toContain('_')
+    expect(unknown).toBe('Newdex Futures Trader')
   })
 
   it('边界：无 platform 的占位名 → ""（sanitizeDisplayName 剥离裸 "trader"；调用方回退地址）', () => {
@@ -108,5 +112,30 @@ describe('parseSourceInfo', () => {
   it('未知 source → 首字母大写兜底 + futures 默认', () => {
     const info = parseSourceInfo('newexchange_spot', t)
     expect(info.exchange).toBe('Newexchange')
+  })
+})
+
+describe('formatDisplayName with a trader id (#1423)', () => {
+  it('tells masked accounts apart by their id tail', () => {
+    expect(formatDisplayName('ama***@gmail.com', 'binance_futures', '1020034')).toBe(
+      'Binance #020034'
+    )
+    expect(formatDisplayName('*******277', 'binance_futures', '1014523')).toBe('Binance #014523')
+    expect(formatDisplayName('中台未注册trader', 'binance_futures', '99887766')).toBe(
+      'Binance #887766'
+    )
+  })
+
+  it('keeps "<Exchange> Trader" without a usable id', () => {
+    expect(formatDisplayName('ama***@gmail.com', 'binance_futures')).toBe('Binance Trader')
+    expect(formatDisplayName('ama***@gmail.com', 'binance_futures', '  ')).toBe('Binance Trader')
+    // An id that is itself masked is not an identity.
+    expect(formatDisplayName('ama***@gmail.com', 'binance_futures', '10***34')).toBe(
+      'Binance Trader'
+    )
+  })
+
+  it('leaves real names alone', () => {
+    expect(formatDisplayName('Kieffy', 'binance_futures', '1020034')).toBe('Kieffy')
   })
 })

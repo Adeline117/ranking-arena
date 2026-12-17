@@ -34,8 +34,8 @@ environment toggle or a claim about a deployed process:
 /api/cron/batch-5min`, `GET /api/cron/check-data-freshness`, `GET
 /api/cron/cleanup-data`, `GET /api/cron/cleanup-stuck-logs`, `GET
 /api/cron/detect-contracts`, `GET`/`POST /api/cron/fetch-funding-rates`, `GET`/`POST
-/api/cron/fetch-market-data`, `GET`/`POST /api/cron/fetch-open-interest`, `GET
-/api/cron/qualify-referrals`, and `GET /api/cron/smoke-test`. Each authenticates
+/api/cron/fetch-market-data`, `GET`/`POST /api/cron/fetch-open-interest`, and `GET
+/api/cron/smoke-test`. Each authenticates
   first: missing or invalid service authentication returns `401`; a valid service
   secret returns `410 CRON_EXECUTION_NOT_PUBLISHED`. Both paths carry
   `Cache-Control`, `CDN-Cache-Control`, and `Vercel-CDN-Cache-Control` `no-store`
@@ -62,16 +62,8 @@ environment toggle or a claim about a deployed process:
   Redis reads. Covered direct ingest scripts likewise do not initiate ingest. This
   source boundary neither stops nor proves a running host, persisted queue, or
   external schedule.
-- `V1_REFERRAL_PROGRAM_PUBLISHED=false` separately holds `GET`/`POST
-/api/referral` and `POST /api/referral/apply`. They authenticate first: missing or
-  invalid authentication returns `401`; an authenticated account receives `410
-REFERRAL_PROGRAM_NOT_PUBLISHED`. Both responses carry `Cache-Control`,
-  `CDN-Cache-Control`, and `Vercel-CDN-Cache-Control` `no-store`, before endpoint
-  query/body parsing, rate limiting, referral-code issuance, or endpoint-specific
-  referral reads/writes. The same source hold leaves `/referral`, Settings, pricing
-  success, and rank-share referral propagation status-only; historic referral data is
-  not an automatic-reward promise. This is source-only and does not stop, inspect, or
-  prove deployed code, historical records, or external reward state.
+- The referral program was removed (#1457): its endpoints, cron, and client code no
+  longer exist; historic referral data is not an automatic-reward promise.
 
 The checked-in legacy-refresh boundary, including the client-safe fixed-false
 `V1_LEGACY_REFRESH_JOBS_PUBLISHED` marker, holds the legacy `refresh_jobs` path.
@@ -155,7 +147,7 @@ API-key issuance and live API documentation access are owner-controlled during V
 ## Data Pipeline
 
 The checked-in V1 source configuration contains **0 Vercel schedules**. The
-repository's 53 cron/worker route implementations are not operational authority,
+repository's 49 cron/worker route implementations are not operational authority,
 evidence of deployment, or permission to invoke a route. This source-only
 containment deliberately makes no claim about any deployed control plane or host.
 

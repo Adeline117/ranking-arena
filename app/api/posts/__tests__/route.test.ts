@@ -109,7 +109,6 @@ jest.mock('@/lib/supabase/server', () => ({
 const mockGetPosts = jest.fn()
 const mockCreatePost = jest.fn()
 const mockGetUserPostReactions = jest.fn()
-const mockGetUserPostVotes = jest.fn()
 const mockCacheGet = jest.fn().mockResolvedValue(null)
 const mockCacheSet = jest.fn().mockResolvedValue(undefined)
 const mockCacheDel = jest.fn().mockResolvedValue(undefined)
@@ -118,7 +117,6 @@ jest.mock('@/lib/data/posts', () => ({
   getPosts: (...args: unknown[]) => mockGetPosts(...args),
   createPost: (...args: unknown[]) => mockCreatePost(...args),
   getUserPostReactions: (...args: unknown[]) => mockGetUserPostReactions(...args),
-  getUserPostVotes: (...args: unknown[]) => mockGetUserPostVotes(...args),
 }))
 
 jest.mock('@/lib/utils/server-cache', () => ({
@@ -179,7 +177,6 @@ describe('/api/posts', () => {
     mockGetAuthUser.mockResolvedValue(null)
     mockGetPosts.mockResolvedValue([])
     mockGetUserPostReactions.mockResolvedValue(new Map())
-    mockGetUserPostVotes.mockResolvedValue(new Map())
   })
 
   // --- GET: List Posts ---
@@ -230,7 +227,6 @@ describe('/api/posts', () => {
       mockGetPosts.mockResolvedValue(mockPosts)
       mockGetAuthUser.mockResolvedValue({ id: 'user-1' })
       mockGetUserPostReactions.mockResolvedValue(new Map([['post-1', 'up']]))
-      mockGetUserPostVotes.mockResolvedValue(new Map([['post-1', 'bull']]))
 
       const req = new NextRequest('http://localhost/api/posts', {
         headers: { authorization: 'Bearer test-token' },
@@ -240,7 +236,7 @@ describe('/api/posts', () => {
 
       expect(res.status).toBe(200)
       expect(body.data.posts[0].user_reaction).toBe('up')
-      expect(body.data.posts[0].user_vote).toBe('bull')
+      expect(body.data.posts[0]).not.toHaveProperty('user_vote')
       expect(res.headers.get('Cache-Control')).toBe('private, no-store, max-age=0')
       expect(res.headers.get('CDN-Cache-Control')).toBe('no-store')
       expect(res.headers.get('Vercel-CDN-Cache-Control')).toBe('no-store')
@@ -257,7 +253,7 @@ describe('/api/posts', () => {
 
       expect(res.status).toBe(200)
       expect(body.data.posts[0].user_reaction).toBeNull()
-      expect(body.data.posts[0].user_vote).toBeNull()
+      expect(body.data.posts[0]).not.toHaveProperty('user_vote')
     })
 
     it('handles group_id filter', async () => {
@@ -409,7 +405,8 @@ describe('/api/posts', () => {
         p_before_created_at: cursorCreatedAt,
         p_before_id: cursorId,
         p_group_id: groupId,
-        p_group_ids: null,
+        // Omitted (SQL default NULL) rather than sent as null.
+        p_group_ids: undefined,
         p_author_handle: 'alice',
         p_language: 'en',
       })
@@ -420,6 +417,11 @@ describe('/api/posts', () => {
           user_reaction: 'up',
         }),
       ])
+      // 旧「看涨/看跌/观望」计数（C-12）由 RPC 返回但不再出现在接口响应里
+      for (const key of ['poll_bull', 'poll_bear', 'poll_wait', 'user_vote']) {
+        expect(body.data.posts[0]).not.toHaveProperty(key)
+      }
+      expect(body.data.posts[0].poll_id).toBeNull()
       expect(body.data.following_count).toBe(7)
       expect(body.data.next_cursor).toEqual(nextCursor)
       expect(body.meta.pagination).toEqual(

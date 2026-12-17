@@ -9,15 +9,15 @@ jest.mock('viem', () => ({
   verifyMessage: jest.fn().mockResolvedValue(true),
 }))
 
-jest.mock('@/lib/data/unified', () => ({
-  resolveTrader: jest.fn(),
+jest.mock('@/lib/data/trader/resolve-identity', () => ({
+  resolveTraderIdentity: jest.fn(),
 }))
 
 jest.mock('@/lib/logger', () => ({
   logger: { error: jest.fn(), info: jest.fn(), warn: jest.fn() },
 }))
 
-import { resolveTrader } from '@/lib/data/unified'
+import { resolveTraderIdentity } from '@/lib/data/trader/resolve-identity'
 import { logger } from '@/lib/logger'
 import { createWalletClaimChallenge, verifyWalletOwnership } from '../wallet-verification'
 import {
@@ -27,7 +27,7 @@ import {
 
 type ServiceClient = Parameters<typeof verifyWalletOwnership>[0]
 
-const mockedResolveTrader = jest.mocked(resolveTrader)
+const mockedResolveTrader = jest.mocked(resolveTraderIdentity)
 const mockedLogger = jest.mocked(logger)
 
 const checksumEvm = '0xAbCdEf0123456789aBCdEf0123456789AbCdEf01'
@@ -53,10 +53,13 @@ describe('authenticated wallet claim challenges', () => {
     store = createWalletChallengeStore()
     supabase = store.client as unknown as ServiceClient
     mockedResolveTrader.mockResolvedValue({
-      platform: 'hyperliquid',
-      traderKey: canonicalEvm,
-      handle: null,
-      avatarUrl: null,
+      status: 'found',
+      identity: {
+        platform: 'hyperliquid',
+        traderKey: canonicalEvm,
+        handle: null,
+        avatarUrl: null,
+      },
     })
   })
 
@@ -220,6 +223,20 @@ describe('authenticated wallet claim challenges', () => {
     )
   })
 
+  it('fails closed with a 503 when the trader identity lookup errors', async () => {
+    const challenge = await createWalletClaimChallenge(
+      supabase,
+      'user-1',
+      'hyperliquid',
+      canonicalEvm
+    )
+    mockedResolveTrader.mockResolvedValueOnce({ status: 'error' })
+
+    await expect(
+      verifyWalletOwnership(supabase, 'user-1', verifyInput(challenge.challenge_id))
+    ).rejects.toMatchObject({ statusCode: 503 })
+  })
+
   it('releases only its own reservation after a downstream verification failure so retry can succeed', async () => {
     const challenge = await createWalletClaimChallenge(
       supabase,
@@ -227,7 +244,7 @@ describe('authenticated wallet claim challenges', () => {
       'hyperliquid',
       canonicalEvm
     )
-    mockedResolveTrader.mockResolvedValueOnce(null)
+    mockedResolveTrader.mockResolvedValueOnce({ status: 'not_found' })
     const input = verifyInput(challenge.challenge_id)
 
     await expect(verifyWalletOwnership(supabase, 'user-1', input)).rejects.toThrow(
@@ -409,10 +426,13 @@ describe('chain-specific wallet identity verification', () => {
       checksumEvm
     )
     mockedResolveTrader.mockResolvedValue({
-      platform: 'hyperliquid',
-      traderKey: canonicalEvm,
-      handle: null,
-      avatarUrl: null,
+      status: 'found',
+      identity: {
+        platform: 'hyperliquid',
+        traderKey: canonicalEvm,
+        handle: null,
+        avatarUrl: null,
+      },
     })
 
     await expect(

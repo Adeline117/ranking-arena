@@ -51,6 +51,8 @@ export interface TraderFirstScreen {
   walletAddress: string | null
   traderKind: 'human' | 'bot'
   botStrategy: 'martingale' | 'grid' | 'ai' | null
+  /** Set only on a synthesized first screen whose read errored or timed out. */
+  readFailed?: true
   entries: Array<{
     timeframe: 7 | 30 | 90
     /**

@@ -374,6 +374,21 @@ describe('click tracking', () => {
 })
 
 describe('unified search', () => {
+  it('nominates a source with only a 30D board from that board, labelling the window (#1432)', async () => {
+    mockGetLeaderboard.mockImplementation(async (_client: unknown, opts: { period: string }) => ({
+      traders: opts.period === '30D' ? [trader('k1', { rank: 12, period: '30D' })] : [],
+    }))
+
+    const { body } = await call('q=binance')
+
+    expect(mockGetLeaderboard.mock.calls.map((c) => (c[1] as { period: string }).period)).toEqual([
+      '90D',
+      '30D',
+    ])
+    expect(body.results.traders.map((t: { id: string }) => t.id)).toEqual(['binance_futures:k1'])
+    expect(body.results.traders[0].subtitle).toContain('#12 (30D)')
+  })
+
   it('treats an exchange name as a ranking intent, falling back to the leaderboard', async () => {
     mockGetLeaderboard.mockResolvedValue({
       traders: [trader('low', { arenaScore: 10, rank: 2 }), trader('high', { arenaScore: 90 })],
@@ -395,6 +410,24 @@ describe('unified search', () => {
       'binance_futures:low',
     ])
     expect(body.suggestions).toBeUndefined()
+  })
+
+  it('treats the Chinese exchange name 币安 as the Binance ranking intent (#1401)', async () => {
+    mockGetLeaderboard.mockResolvedValue({ traders: [trader('high', { arenaScore: 90 })] })
+
+    const { body } = await call(`q=${encodeURIComponent('币安')}`)
+
+    expect(mockGetLeaderboard).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ platform: 'binance_futures', period: '90D' })
+    )
+    expect(body.matchedExchange).toBe('binance_futures')
+  })
+
+  it('keeps a longer query that only mentions 币安 a plain search', async () => {
+    const { body } = await call(`q=${encodeURIComponent('币安大户')}`)
+
+    expect(body.matchedExchange).toBeFalsy()
   })
 
   it('nominates the leaderboard for an exchange name even when the index found unranked text hits', async () => {

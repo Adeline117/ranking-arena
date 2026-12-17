@@ -15,7 +15,10 @@
  *                     in ONE big-limit request, placeholders dropped by the parser.
  *                     No attempt-bound capture: the board cannot be proven
  *                     complete (see captureLeaderboard).
- *   profile (both): GET .../leader-detail-v2?accountId — identity + overview
+ *   profile (both): GET .../leader-detail-v2?accountId — identity + overview,
+ *                   plus .../leader-stats and .../leader-symbol-prefer
+ *                   ?accountId&recentDays per window; the page url is the
+ *                   leader-stats request (xt_futures profile contract)
  *
  * The "View All Traders" link (spec §11.13) is the SPA route to these full
  * boards — leader-list-v2's bare form only returns the featured top-10, so we
@@ -59,10 +62,11 @@ import {
   parseXtLeaderboardSeries,
   parseXtProfile,
 } from './parsers'
+import { XT_FUTURES_COPY_TRADE_BASE } from './profile-capture-contract'
 
 const ORIGIN = 'https://www.xt.com'
 const BASES: Record<string, string> = {
-  futures: `${ORIGIN}/fapi/user/v1/public/copy-trade`,
+  futures: XT_FUTURES_COPY_TRADE_BASE,
   spot: `${ORIGIN}/sapi/v4/account/public/copy-trade`,
 }
 const HEADERS = { accept: 'application/json' }
@@ -190,9 +194,10 @@ const xtAdapter: SourceAdapter = {
     // profitCount/lossCount/avgProfit/avgLoss/avgHoldTime/tradeFrequency/
     // followerMargin/followersEarnings — the img65 fields the thin detail-v2 lacks.
     // leader-symbol-prefer = 市场偏好 donut (img64). recentDays = TF.
+    const statsUrl = `${base(src)}/leader-stats?accountId=${exchangeTraderId}&recentDays=${tf}`
     const [stats, symbolPrefer] = await Promise.all([
       replayJson(session, fetcher, {
-        url: `${base(src)}/leader-stats?accountId=${exchangeTraderId}&recentDays=${tf}`,
+        url: statsUrl,
         method: 'GET',
         headers: HEADERS,
       }).catch(() => null),
@@ -208,7 +213,11 @@ const xtAdapter: SourceAdapter = {
         {
           pageIndex: 1,
           payload: { detail, stats, symbolPrefer, timeframe: tf },
-          url: `${base(src)}/leader-detail-v2`,
+          // The exact per-TF leader-stats request: its query (accountId,
+          // recentDays) binds the trader and the window, which the response
+          // does not echo (xt_futures-profile-capture@1,
+          // ./profile-capture-contract.ts).
+          url: statsUrl,
           fetchedAt,
         },
       ],

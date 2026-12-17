@@ -19,8 +19,9 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { withPublic } from '@/lib/api/middleware'
 import { createLogger } from '@/lib/utils/logger'
-import { resolveTrader, getTraderDetail, toTraderPageData } from '@/lib/data/unified'
-import { ApiError } from '@/lib/api/errors'
+import { getTraderDetail, toTraderPageData } from '@/lib/data/unified'
+import { resolveTraderIdentity } from '@/lib/data/trader/resolve-identity'
+import { ApiError, ErrorCode } from '@/lib/api/errors'
 import { success as apiSuccess, unauthorized as apiUnauthorized } from '@/lib/api/response'
 import { getAggregatedStats, findUserByTrader } from '@/lib/data/linked-traders'
 import { serializePublicLinkedAggregate } from '@/lib/data/linked-trader-public'
@@ -194,22 +195,30 @@ export async function GET(
 
       const fetchTraderData = async () => {
         // 3s timeout for the entire resolve+detail chain.
-        // Non-existent traders were taking 31s as resolveTrader searches multiple sources.
+        // Non-existent traders were taking 31s as the old resolver searched multiple sources.
+        // A timeout is a 503, not a 404: the client retries transient errors but
+        // renders "trader does not exist" for a 404.
+        let timeoutId: ReturnType<typeof setTimeout> | undefined
         const result = await Promise.race([
           (async () => {
-            const resolved = await resolveTrader(supabase, {
+            const resolution = await resolveTraderIdentity(supabase, {
               handle: decodedHandle,
               platform: sourceParam || undefined,
             })
 
-            if (!resolved) {
+            if (resolution.status === 'error') {
+              throw new ApiError('Trader lookup temporarily unavailable', {
+                code: ErrorCode.SERVICE_UNAVAILABLE,
+              })
+            }
+            if (resolution.status !== 'found') {
               throw ApiError.notFound('Trader not found')
             }
+            const resolved = resolution.identity
 
             const detail = await getTraderDetail(supabase, {
               platform: resolved.platform,
               traderKey: resolved.traderKey,
-              publicProfileHistoryQuarantine: true,
             })
 
             if (!detail) {
@@ -217,14 +226,22 @@ export async function GET(
             }
 
             return {
-              pageData: toTraderPageData(detail, { publicProfileHistoryQuarantine: true }),
+              pageData: toTraderPageData(detail),
               resolved: { platform: resolved.platform, traderKey: resolved.traderKey },
             }
           })(),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(ApiError.notFound('Trader lookup timed out')), 3_000)
-          ),
-        ])
+          new Promise<never>((_, reject) => {
+            timeoutId = setTimeout(
+              () =>
+                reject(
+                  new ApiError('Trader lookup timed out', {
+                    code: ErrorCode.SERVICE_UNAVAILABLE,
+                  })
+                ),
+              3_000
+            )
+          }),
+        ]).finally(() => clearTimeout(timeoutId))
         return result
       }
 

@@ -21,7 +21,7 @@ import {
   recordStripeCheckoutManualReview,
 } from '@/lib/stripe/lifetime-entitlement'
 import type { Json } from '@/lib/supabase/database.types'
-import { isLifetimeSubscriptionRow, isNonStripeProGrant } from '@/lib/referral/grant-identity'
+import { isLifetimeSubscriptionRow, isNonStripeProGrant } from '@/lib/premium/grant-identity'
 
 const LIFETIME_RESERVATION_TTL_SECONDS = 60 * 60
 const LIFETIME_PRICE_CENTS = Math.round(PRICING.lifetime.price * 100)

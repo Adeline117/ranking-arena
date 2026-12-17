@@ -73,7 +73,6 @@ describe('retired trader-alert cron route', () => {
     expect(route).not.toContain('runTraderAlerts')
     expect(route).not.toContain('getSupabaseAdmin')
     expect(route).not.toContain('PipelineLogger')
-    expect(route).not.toContain('getPushNotificationService')
     expect(route).not.toContain('sendEmail')
     expect(route).not.toContain('createHash')
     expect(monitor).not.toContain("'check-trader-alerts'")

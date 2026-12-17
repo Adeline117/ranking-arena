@@ -35,10 +35,6 @@ function serveHealthy(req, res, { pageWarnings = false, emptyRankings = false } 
     })
     return
   }
-  if (url.pathname === '/api/market') {
-    sendJson(res, { rows: [{ symbol: 'BTC' }] })
-    return
-  }
   if (url.pathname === '/api/market/spot') {
     sendJson(res, [{ symbol: 'BTC' }])
     return

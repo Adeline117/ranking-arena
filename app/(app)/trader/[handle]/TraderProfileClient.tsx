@@ -1091,7 +1091,7 @@ export default function TraderProfileClient({
       validatedActiveAccount.handle ||
       validatedActiveAccount.traderKey
     : unresolvedRequestedAccount?.traderKey || traderProfile?.handle || data.handle
-  const visibleDisplayName = formatDisplayName(visibleHandle, visibleSource)
+  const visibleDisplayName = formatDisplayName(visibleHandle, visibleSource, visibleTraderKey)
   const visibleAvatarUrl = validatedActiveAccount
     ? selectedServingData?.avatar_url || traderProfile?.avatar_url || undefined
     : unresolvedRequestedAccount
@@ -1567,6 +1567,21 @@ export default function TraderProfileClient({
             isAggregateView={suppressAccountContent}
           />
         </div>
+
+        {/* The first-screen read errored or timed out: the blank header numbers
+            mean "not loaded", not "no data" (#1483). */}
+        {headerFirstScreen?.readFailed && (
+          <p
+            role="status"
+            style={{
+              margin: `${tokens.spacing[2]} 0 0`,
+              fontSize: tokens.typography.fontSize.sm,
+              color: tokens.colors.text.secondary,
+            }}
+          >
+            {t('rankingVisibilityReadFailed')}
+          </p>
+        )}
 
         {/* Rank sparkline — 7-day rank trajectory. Rendered only with real
             points (#825). It used to reserve a 24px row for every ranked trader

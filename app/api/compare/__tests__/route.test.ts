@@ -92,8 +92,13 @@ jest.mock('@/lib/types/premium', () => ({
   getFeatureLimits: jest.fn().mockReturnValue({ comparisonReportsPerMonth: 100 }),
 }))
 
-jest.mock('@/lib/data/unified', () => ({
-  resolveTrader: (...args: unknown[]) => mockResolveTrader(...args),
+// mockResolveTrader returns an identity, null (not found), or a full resolution.
+jest.mock('@/lib/data/trader/resolve-identity', () => ({
+  resolveTraderIdentity: async (...args: unknown[]) => {
+    const value = await mockResolveTrader(...args)
+    if (value && typeof value === 'object' && 'status' in value) return value
+    return value ? { status: 'found', identity: value } : { status: 'not_found' }
+  },
 }))
 
 jest.mock('@/lib/data/trader/public-profile-ranking', () => {
@@ -500,6 +505,28 @@ describe('GET /api/compare', () => {
     expect(body.data.traders[0]).toMatchObject({ id: 't1', source: 'binance_futures' })
     expect(body.data.missingAccounts).toEqual([{ id: 'missing', source: 'bybit' }])
     expect(body.data.foundCount).toBe(1)
+  })
+
+  it('answers 503, not a missing account, when an identity lookup errors', async () => {
+    mockResolveTrader
+      .mockResolvedValueOnce({ platform: 'bybit', traderKey: 't1', handle: null, avatarUrl: null })
+      .mockResolvedValueOnce({ status: 'error' })
+
+    const res = await GET(
+      new NextRequest('http://localhost/api/compare?ids=t1,t2&platforms=bybit,okx_futures')
+    )
+
+    expect(res.status).toBe(503)
+  })
+
+  it('treats an ambiguous identity as a missing account', async () => {
+    mockResolveTrader.mockResolvedValueOnce({ status: 'ambiguous' })
+
+    const res = await GET(new NextRequest('http://localhost/api/compare?ids=t1&platforms=bybit'))
+    const body = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(body.data.missingAccounts).toEqual([{ id: 't1', source: 'bybit' }])
   })
 
   it('returns 500 when identity resolution fails', async () => {

@@ -10,6 +10,7 @@ import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import SidebarCard from './SidebarCard'
 import { TraderAvatar } from '@/app/components/ranking/shared/TraderDisplay'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 type Trader = {
   source: string
@@ -155,7 +156,7 @@ export default function TopTraders() {
               <Link
                 prefetch={true}
                 key={`${trader.source}-${trader.source_trader_id}`}
-                href={`/trader/${encodeURIComponent(trader.source_trader_id)}?platform=${trader.source}`}
+                href={traderProfilePath(trader.source_trader_id, trader.source)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',

@@ -61,6 +61,7 @@ import {
   bitgetPositionHistoryTerminalVerifier,
 } from './history-terminal'
 import { BITGET_CFD_PROFILE_URLS } from './profile-capture-contract'
+import { BITGET_FUTURES_CYCLE_DATA_URL } from './futures-profile-capture-contract'
 
 const BASE = 'https://www.bitget.com/v1/trigger/trace/public'
 const TRACE_BASE = 'https://www.bitget.com/v1/trigger/trace'
@@ -469,6 +470,33 @@ export function cfdProfilePortfolioId(
   return traderMeta?.portfolio_id ? String(traderMeta.portfolio_id) : null
 }
 
+/**
+ * The UTA portfolio a futures profile request reads, or null for the trace
+ * family (type 1, keyed by traderUid). A trader may lead a type 1
+ * copy-trading account and a type 2 UTA portfolio; the board keeps the
+ * best-ranked of them per window (identity_merge), so the window's board row
+ * decides which account the profile reads and the profile's values belong to
+ * the ranked row. traders.meta holds the last row written, of any window, and
+ * is the fallback when no board row is given (interactive and series paths).
+ */
+export function futuresProfilePortfolioId(
+  traderMeta: Record<string, unknown> | null | undefined,
+  boardRow: Record<string, unknown> | null | undefined
+): string | null {
+  const rowType = boardRow ? Number(boardRow.type) : NaN
+  if (rowType === 1) return null
+  const ranked = boardRow?.portfolioId
+  if (
+    rowType === 2 &&
+    ((typeof ranked === 'string' && ranked !== '') || typeof ranked === 'number')
+  ) {
+    return String(ranked)
+  }
+  return Number(traderMeta?.bitget_trader_type) === 2 && traderMeta?.portfolio_id
+    ? String(traderMeta.portfolio_id)
+    : null
+}
+
 async function getCfdProfile(
   session: FetchSession,
   fetcher: ReturnType<typeof pageFetcher>,
@@ -538,6 +566,18 @@ const bitgetAdapter: SourceAdapter = {
     // balance/transfer endpoint candidates demand an auth token (00005).
     transfers: false,
     copiers: true, // POST trace/trader/followerList (top-50 only, PII rules apply)
+  },
+
+  /**
+   * bitget_futures-profile-capture@1 declares the trace family's endpoints
+   * (type 1 accounts). A type 2 UTA portfolio reads uta/performance, which the
+   * contract does not declare: no attempt is opened for it (#1408), and its
+   * profile is published without evidence as before. Other bitget sources
+   * keep their own contracts unchanged.
+   */
+  profileCaptureApplies(src, traderMeta, boardRow) {
+    if (src.slug !== 'bitget_futures') return true
+    return futuresProfilePortfolioId(traderMeta, boardRow) === null
   },
 
   historyTerminalVerifier(src, kind) {
@@ -631,10 +671,7 @@ const bitgetAdapter: SourceAdapter = {
 
     // UTA portfolio traders (type=2): different endpoint family keyed by
     // portfolioId — the trace family rejects their traderUid with 30081.
-    const portfolioId =
-      Number(traderMeta?.bitget_trader_type) === 2 && traderMeta?.portfolio_id
-        ? String(traderMeta.portfolio_id)
-        : null
+    const portfolioId = futuresProfilePortfolioId(traderMeta, options?.boardRow)
     if (portfolioId !== null) {
       const utaDetails = await cachedDetailV2(session, `uta:${portfolioId}`, () =>
         replayJson(session, fetcher, {
@@ -679,7 +716,7 @@ const bitgetAdapter: SourceAdapter = {
     // row has none either: bitget_spot has no exchange-provided drawdown, so it
     // has no profile capture contract (./profile-capture-contract.ts).
     const detailUrl = endpoint(src, 'profile', `${BASE}/traderDetailPageV2`)
-    const cycleUrl = endpoint(src, 'cycleData', `${BASE}/cycleData`)
+    const cycleUrl = endpoint(src, 'cycleData', BITGET_FUTURES_CYCLE_DATA_URL)
 
     // detailV2 is timeframe-independent — fetch once per (session, trader)
     // and reuse across the 3 TF calls Tier-B makes back to back.
@@ -698,13 +735,19 @@ const bitgetAdapter: SourceAdapter = {
       body: { triggerUserId: exchangeTraderId, cycleTime: tf },
     })
 
+    // The page url is the cycleData request with the POST body's identity as
+    // the query, so the profile capture manifest binds the trader and the
+    // window it was fetched for (./futures-profile-capture-contract.ts).
+    const cyclePageUrl = new URL(cycleUrl)
+    cyclePageUrl.searchParams.set('triggerUserId', exchangeTraderId)
+    cyclePageUrl.searchParams.set('cycleTime', String(tf))
     const fetchedAt = new Date().toISOString()
     return {
       pages: [
         {
           pageIndex: 1,
           payload: { detailV2, cycleData, timeframe: tf },
-          url: cycleUrl,
+          url: cyclePageUrl.toString(),
           fetchedAt,
         },
       ],

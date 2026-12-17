@@ -23,14 +23,13 @@ import { withPublic } from '@/lib/api/middleware'
 import { ApiError, ErrorCode } from '@/lib/api/errors'
 import { error as apiError, success as apiSuccess } from '@/lib/api/response'
 import { resolveServingTrader } from '@/lib/data/serving/resolve'
-import { getPublicFirstScreen } from '@/lib/data/serving/first-screen'
+import { getPublicFirstScreen, synthesizeFirstScreen } from '@/lib/data/serving/first-screen'
 import { getSourceCapabilities } from '@/lib/data/serving/capabilities'
 import {
   METRIC_AUTHORITY_NO_STORE_HEADERS,
   servingMetricAuthorityCacheKey,
 } from '@/lib/data/serving/cache-policy'
 import { getDataMode } from '@/lib/constants/serving-cutover'
-import { getTraderAvatarSrc } from '@/lib/utils/avatar'
 import { getReadReplica } from '@/lib/supabase/read-replica'
 import { logger } from '@/lib/logger'
 import { getVerifiedTraderKeys, verifiedTraderKey } from '@/lib/data/verified-traders'
@@ -131,28 +130,23 @@ export async function GET(
           // normalized on the server; until the deployed resolver reports it,
           // fall back to the name the request used.
           resolved.publicSource ?? source
-        ),
+        ).catch((err: unknown) => {
+          // The read failed: there is no answer, which is not an empty board.
+          logger.error('[first-screen] read failed', {
+            error: err instanceof Error ? err.message : String(err),
+          })
+          throw new ApiError('First screen temporarily unavailable', {
+            code: ErrorCode.SERVICE_UNAVAILABLE,
+          })
+        }),
         cachedCapabilities(),
         getVerifiedTraderKeys(supabase),
       ])
 
       // Same synthesis the page's server component does on a first-screen miss:
       // the identity is already resolved, entries=[] is a valid empty board.
-      const firstScreen: TraderFirstScreen = firstScreenRaw ?? {
-        source: resolved.source,
-        exchangeTraderId: resolved.exchangeTraderId,
-        nickname: resolved.nickname,
-        avatarMirrorUrl: resolved.avatarMirrorUrl,
-        avatarOriginUrl: resolved.avatarOriginUrl,
-        avatarSrc: getTraderAvatarSrc({
-          avatarMirrorUrl: resolved.avatarMirrorUrl,
-          avatarOriginUrl: resolved.avatarOriginUrl,
-        }),
-        walletAddress: null,
-        traderKind: 'human',
-        botStrategy: null,
-        entries: [],
-      }
+      const firstScreen: TraderFirstScreen =
+        firstScreenRaw ?? synthesizeFirstScreen(resolved, { readFailed: false })
 
       return apiSuccess<TraderFirstScreenResponse>(
         {

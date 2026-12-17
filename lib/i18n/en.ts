@@ -1658,6 +1658,7 @@ const en = {
   pollOptionsLabel: 'Poll options (min 2, max 6)',
   pollOptionPlaceholder: 'Option',
   addPollOption: 'Add option',
+  pollPresetSentiment: 'Use Bullish / Bearish / Wait',
   pollTypeLabel: 'Poll type',
   singleChoice: 'Single',
   multipleChoice: 'Multiple',
@@ -2736,7 +2737,7 @@ const en = {
   // Trader rank context
   traderRankOf: 'Ranked #{rank} of {total} on {platform}',
   traderRankTop: 'Top {pct}%',
-  rankedOnExchange: 'Ranked {rank} on {exchange}',
+  rankedOnArena: 'Ranked #{rank} on Arena {period}',
 
   // Footer links
   footerMethodology: 'Methodology',
@@ -2930,6 +2931,10 @@ const en = {
   verifiedBadge: 'Verified',
   verifiedTraderProfile: 'Verified Trader',
   verifiedTooltip: 'This trader has verified ownership of their profile',
+  rankingVisibilitySourceNotRankable: 'This exchange is not on the public rankings',
+  rankingVisibilityReadFailed: 'Could not load ranking data. Try again later',
+  rankingVisibilityNotRanked: 'Not currently ranked',
+  rankingVisibilityUnmatched: 'Ranking data could not be matched to this account',
 
   verifiedOnlyGroup: 'Verified traders only',
 
@@ -3880,7 +3885,7 @@ const en = {
     "Data is collected from each exchange's official public APIs and public leaderboard pages.",
   methodologySec2Title: 'Update Frequency',
   methodologySec2List:
-    'CEX data: Typically refreshed every 3-6 hours\nDEX data: Typically refreshed every 4 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours, from any source, is not shown on the leaderboard',
+    'CEX data: Fetched about every 2 or 5 hours, depending on the source\nDEX data: Fetched about every 5 hours\nLeaderboard: Computed from the latest available data from each source; every trader shows when it was last updated\nStale threshold: Data older than 48 hours, from any source, is not shown on the leaderboard',
   methodologyAccuracyTitle: 'Accuracy Spot Check',
   methodologyAccuracyIntro:
     'Ranking figures are taken from each exchange’s public leaderboard and refreshed every few hours, so they will differ from what the exchange page shows at this moment. We periodically compare published figures with the current values from the exchanges’ public interfaces. The latest result is below.',
@@ -3923,7 +3928,7 @@ const en = {
     'A: Arena Score weighs long-term consistency (90D = 70%). A trader with spectacular short-term gains but inconsistent history may score lower than a steady performer. Data completeness also affects scores — missing metrics result in a confidence penalty.',
   methodologyFaqQ2: 'Q: How often are rankings updated?',
   methodologyFaqA2:
-    'A: Raw data is typically fetched every 3-6 hours. The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
+    'A: Raw data is fetched per source, about every 2 or 5 hours (on-chain DEX data about every 5 hours). The leaderboard is computed from the latest available data from each source, and every trader shows when it was last updated.',
   methodologyFaqQ3: 'Q: Can I compare traders across different exchanges?',
   methodologyFaqA3:
     'A: Yes, that is the primary purpose of Arena Score. However, for the most accurate comparison, we recommend also checking the per-exchange rankings, as data reporting standards vary between platforms.',

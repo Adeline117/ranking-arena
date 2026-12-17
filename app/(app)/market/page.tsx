@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
-import { unstable_cache } from 'next/cache'
 import MarketPageClient from './MarketPageClient'
 import { BASE_URL } from '@/lib/constants/urls'
+import { getSpotSnapshot, type SpotSnapshot } from '@/lib/data/market-spot'
+import { createLogger } from '@/lib/utils/logger'
+
+const logger = createLogger('market-page')
 
 export const revalidate = 60 // ISR: 1 min
 
@@ -38,76 +41,15 @@ export const metadata: Metadata = {
   },
 }
 
-interface SpotCoinSSR {
-  id: string
-  symbol: string
-  name: string
-  image: string
-  price: number
-  change24h: number
-  high24h: number
-  low24h: number
-  volume24h: number
-  marketCap: number
-  rank: number
-}
-
-interface SpotMarketSnapshot {
-  coins: SpotCoinSSR[]
-  fetchedAt: number
-}
-
-// Prefetch spot market data server-side via CoinGecko
-const getSpotMarketData = unstable_cache(
-  async (): Promise<SpotMarketSnapshot> => {
-    try {
-      const url =
-        'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=false&price_change_percentage=24h'
-
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 8000)
-
-      const res = await fetch(url, {
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      })
-      clearTimeout(timeoutId)
-
-      if (!res.ok) return { coins: [], fetchedAt: 0 }
-
-      const raw = await res.json()
-      if (!Array.isArray(raw)) return { coins: [], fetchedAt: 0 }
-
-      return {
-        coins: raw.map((c: Record<string, unknown>) => ({
-          id: String(c.id ?? ''),
-          symbol: String(c.symbol ?? '').toUpperCase(),
-          name: String(c.name ?? ''),
-          image: typeof c.image === 'string' ? c.image.replace('/large/', '/small/') : '',
-          price: Number(c.current_price) || 0,
-          change24h: Number(c.price_change_percentage_24h) || 0,
-          high24h: Number(c.high_24h) || 0,
-          low24h: Number(c.low_24h) || 0,
-          volume24h: Number(c.total_volume) || 0,
-          marketCap: Number(c.market_cap) || 0,
-          rank: Number(c.market_cap_rank) || 0,
-        })),
-        // Stored inside unstable_cache with the payload, so server markup and
-        // browser hydration share one truthful collection timestamp.
-        fetchedAt: Date.now(),
-      }
-    } catch {
-      return { coins: [], fetchedAt: 0 }
-    }
-  },
-  // Version the cache key because the cached value changed from an array to a
-  // snapshot object; a rolling deploy must never deserialize the old shape.
-  ['market-spot-ssr-v2'],
-  { revalidate: 60, tags: ['market'] }
-)
-
 export default async function MarketPage() {
-  const initialSpotSnapshot = await getSpotMarketData()
+  // Same cached snapshot GET /api/market/spot serves, so the first screen and
+  // the client's refetch read one provider chain and one cache entry.
+  const initialSpotSnapshot: SpotSnapshot = await getSpotSnapshot().catch((e: unknown) => {
+    logger.error('Spot snapshot unavailable for first screen', {
+      error: e instanceof Error ? e.message : String(e),
+    })
+    return { coins: [], fetchedAt: 0 }
+  })
   const hasData = initialSpotSnapshot.coins.length > 0
 
   return (

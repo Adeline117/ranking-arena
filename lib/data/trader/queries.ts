@@ -11,21 +11,13 @@ import {
   publicLookupRows,
   publicListCohort,
 } from '@/lib/rankings/public-cohort'
-import type {
-  UnifiedTrader,
-  TraderDetail,
-  TradingPeriod,
-  EquityPoint,
-  AssetWeight,
-  TraderPosition,
-} from './types'
+import type { UnifiedTrader, TraderDetail, TradingPeriod, TraderPosition } from './types'
 import { SOURCE_TYPE_MAP, DEAD_BLOCKED_PLATFORMS } from '@/lib/constants/exchanges'
-import { isRetiredSource } from '@/lib/constants/retired-sources'
 import { logger } from '@/lib/logger'
 import { logRpcError } from '@/lib/data/serving/log-rpc-error'
-import { mapLeaderboardRow, normalizePeriod, getSourceAliases } from './mappers'
+import { mapLeaderboardRow, normalizePeriod } from './mappers'
 import { fetchSimilarTraders } from './similar'
-import { LR, ENRICH } from '@/lib/types/schema-mapping'
+import { LR } from '@/lib/types/schema-mapping'
 import { SSR_HEAVY_QUERY_TIMEOUT_MS } from '@/lib/constants/timeouts'
 import { type DataResult, success, failure } from '@/lib/types/result'
 import {
@@ -35,7 +27,6 @@ import {
 } from '@/lib/rankings/publication-policy'
 import {
   fetchPublicProfileRankingRows,
-  PUBLIC_PROFILE_RANKING_COLUMNS,
   PUBLIC_PROFILE_RANKING_PERIODS,
 } from './public-profile-ranking'
 import { summarizeSourceFreshness, type SourceFreshnessRow } from '@/lib/rankings/source-freshness'
@@ -52,6 +43,12 @@ const PUBLIC_SEARCH_RANKING_COLUMNS =
   'season_id,source,source_trader_id,handle,avatar_url,rank,arena_score,roi,pnl,win_rate,max_drawdown,trades_count,followers,copiers,profitability_score,risk_control_score,execution_score,score_completeness,metrics_estimated,is_outlier,computed_at,trading_style,avg_holding_hours,sharpe_ratio,sortino_ratio,profit_factor,calmar_ratio,trader_type,source_type,rank_change,is_new,idle_window,mdd_contradiction,win_rate_basis,pnl_currency,roi_basis'
 
 const PUBLIC_SEARCH_PERIOD: TradingPeriod = '90D'
+/**
+ * #1432: a source may publish only a 30D or 7D board (kucoin, lbank); search
+ * reads all three and shows each trader from its longest published window, so
+ * such a trader is findable. The result carries the window it came from.
+ */
+const PUBLIC_SEARCH_PERIODS = ['90D', '30D', '7D'] as const satisfies readonly TradingPeriod[]
 const MAX_PUBLIC_SEARCH_CANDIDATES = 200
 
 /**
@@ -318,16 +315,9 @@ export async function getTraderDetail(
   params: {
     platform: string
     traderKey: string
-    /**
-     * Public profile routes cannot publish unsealed legacy history. This is
-     * opt-in rather than the default because `/api/compare` remains outside
-     * the public-profile containment scope.
-     */
-    publicProfileHistoryQuarantine?: boolean
   }
 ): Promise<TraderDetail | null> {
-  const { platform, traderKey, publicProfileHistoryQuarantine = false } = params
-  const sourceAliases = getSourceAliases(platform)
+  const { platform, traderKey } = params
 
   // --- Phase 1: Fetch ranked cohort + identity/profile in parallel ---
   // Profile queries do not establish rank authority. Run them alongside the
@@ -489,82 +479,14 @@ export async function getTraderDetail(
     lastUpdated: sourceAsOf,
   }
 
-  // --- Phase 2: Fetch enrichment data in parallel ---
-  // Enrichment tables use v1 naming: source + source_trader_id
-  // Merge 3 equity_curve + 3 asset_breakdown queries into 2 (6→2, saves 4 round trips)
+  // --- Phase 2: tracked-since and similar traders in parallel ---
   // Each query carries AbortSignal so PostgREST requests are cancelled on timeout.
   const phase2Signal = AbortSignal.timeout(SSR_HEAVY_QUERY_TIMEOUT_MS)
-  // Preserve the default detail behavior for compare, but make public-profile
-  // containment an actual read fence rather than a post-read cosmetic filter.
-  // `null` is an unavailable value; no historical metric is replaced with 0.
-  const unavailableLegacyEnrichment = <T>(): Promise<DataResult<T | null>> =>
-    Promise.resolve(success<T | null>(null))
-  const [
-    allEquityCurveResult,
-    allAssetBreakdownResult,
-    statsDetailResult,
-    portfolioResult,
-    trackedSinceResult,
-    similarTradersResult,
-    positionSummaryResult,
-  ] = await withTimeout(
+  // Equity curve, asset breakdown, stats, portfolio and position summary are
+  // not read: their legacy tables have no writer, and every public caller
+  // publishes them as unavailable (see history-quarantine.ts).
+  const [trackedSinceResult, similarTradersResult] = await withTimeout(
     Promise.all([
-      // Equity curves — all periods in single query, split client-side
-      publicProfileHistoryQuarantine
-        ? unavailableLegacyEnrichment()
-        : safeQuery(() =>
-            supabase
-              .from('trader_equity_curve')
-              .select('period, data_date, roi_pct, pnl_usd')
-              .in(ENRICH.source, sourceAliases)
-              .eq(ENRICH.source_trader_id, traderKey)
-              .in('period', ['90D', '30D', '7D'])
-              .order('data_date', { ascending: true })
-              .limit(130)
-              .abortSignal(phase2Signal)
-          ),
-      // Asset breakdowns — all periods in single query, split client-side
-      publicProfileHistoryQuarantine
-        ? unavailableLegacyEnrichment()
-        : safeQuery(() =>
-            supabase
-              .from('trader_asset_breakdown')
-              .select('period, symbol, weight_pct')
-              .in(ENRICH.source, sourceAliases)
-              .eq(ENRICH.source_trader_id, traderKey)
-              .in('period', ['90D', '30D', '7D'])
-              .order('weight_pct', { ascending: false })
-              .limit(60)
-              .abortSignal(phase2Signal)
-          ),
-      // Stats detail (all periods) — enrichment tables use v1 naming
-      publicProfileHistoryQuarantine
-        ? unavailableLegacyEnrichment()
-        : safeQuery(() =>
-            supabase
-              .from('trader_stats_detail')
-              .select(
-                'sharpe_ratio, copiers_pnl, copiers_count, winning_positions, total_positions, total_trades, profitable_trades_pct, avg_holding_time_hours, avg_profit, avg_loss, largest_win, largest_loss, aum, period'
-              )
-              .in(ENRICH.source, sourceAliases)
-              .eq(ENRICH.source_trader_id, traderKey)
-              .order('captured_at', { ascending: false })
-              .limit(3)
-              .abortSignal(phase2Signal)
-          ),
-      // Portfolio — enrichment tables use v1 naming
-      publicProfileHistoryQuarantine
-        ? unavailableLegacyEnrichment()
-        : safeQuery(() =>
-            supabase
-              .from('trader_portfolio')
-              .select('symbol, direction, invested_pct, entry_price, pnl')
-              .in(ENRICH.source, sourceAliases)
-              .eq(ENRICH.source_trader_id, traderKey)
-              .order('captured_at', { ascending: false })
-              .limit(50)
-              .abortSignal(phase2Signal)
-          ),
       // Tracked since — migrated off retiring trader_snapshots_v2 to
       // trader_sources.created_at (when this trader identity was first recorded).
       safeQuery(() =>
@@ -579,120 +501,9 @@ export async function getTraderDetail(
       ),
       // Similar traders (by arena score range)
       fetchSimilarTraders(supabase, platform, traderKey, trader.arenaScore, trader.roi),
-      // Position summary (avg leverage, long/short counts)
-      publicProfileHistoryQuarantine
-        ? unavailableLegacyEnrichment()
-        : safeQuery(() =>
-            supabase
-              .from('trader_position_summary')
-              .select(
-                'avg_leverage, long_positions, short_positions, total_positions, total_margin_usd, total_unrealized_pnl'
-              )
-              .eq('platform', platform)
-              .eq('trader_key', traderKey)
-              .abortSignal(phase2Signal)
-              .maybeSingle()
-          ),
     ]),
     SSR_HEAVY_QUERY_TIMEOUT_MS + 1000 // outer fallback: AbortSignal should fire first
   )
-
-  // Map equity curves — split merged result by period
-  type EqRow = { period: string; data_date: string; roi_pct: number | null; pnl_usd: number | null }
-  const allEqRows = (unwrap(allEquityCurveResult) || []) as EqRow[]
-  const mapEquity = (period: string): EquityPoint[] =>
-    allEqRows
-      .filter((r) => r.period === period)
-      .map((r) => ({ date: r.data_date, roi: r.roi_pct, pnl: r.pnl_usd }))
-
-  const equityCurve: Record<TradingPeriod, EquityPoint[]> = {
-    '90D': mapEquity('90D'),
-    '30D': mapEquity('30D'),
-    '7D': mapEquity('7D'),
-  }
-
-  // Map asset breakdowns — split merged result by period
-  type AbRow = { period: string; symbol: string; weight_pct: number }
-  const allAbRows = (unwrap(allAssetBreakdownResult) || []) as AbRow[]
-  const mapAssets = (period: string): AssetWeight[] =>
-    allAbRows
-      .filter((r) => r.period === period)
-      .map((r) => ({ symbol: r.symbol, weightPct: r.weight_pct }))
-
-  const assetBreakdown: Record<TradingPeriod, AssetWeight[]> = {
-    '90D': mapAssets('90D'),
-    '30D': mapAssets('30D'),
-    '7D': mapAssets('7D'),
-  }
-
-  // Map stats detail (prefer 90D)
-  type StatsRow = {
-    sharpe_ratio: number | null
-    copiers_pnl: number | null
-    copiers_count: number | null
-    winning_positions: number | null
-    total_positions: number | null
-    total_trades: number | null
-    profitable_trades_pct: number | null
-    avg_holding_time_hours: number | null
-    avg_profit: number | null
-    avg_loss: number | null
-    largest_win: number | null
-    largest_loss: number | null
-    aum: number | null
-    period: string | null
-  }
-  const statsRows = (unwrap(statsDetailResult) || []) as StatsRow[]
-  // Prefer 90D row with actual data (non-null fields) over empty newer rows
-  const hasData = (s: StatsRow) =>
-    s.avg_profit != null ||
-    s.largest_win != null ||
-    s.sharpe_ratio != null ||
-    s.winning_positions != null ||
-    s.total_trades != null
-  const statsPrimary =
-    statsRows.find((s) => s.period === '90D' && hasData(s)) ||
-    statsRows.find((s) => s.period === '90D') ||
-    statsRows.find((s) => hasData(s)) ||
-    statsRows[0] ||
-    null
-
-  const stats = statsPrimary
-    ? {
-        sharpeRatio: statsPrimary.sharpe_ratio,
-        copiersPnl: statsPrimary.copiers_pnl,
-        copiersCount: statsPrimary.copiers_count,
-        winningPositions: statsPrimary.winning_positions,
-        // Fallback: total_positions → total_trades (131K rows have total_trades but not total_positions)
-        totalPositions: statsPrimary.total_positions ?? statsPrimary.total_trades,
-        avgHoldingHours: statsPrimary.avg_holding_time_hours,
-        avgProfit: statsPrimary.avg_profit,
-        avgLoss: statsPrimary.avg_loss,
-        largestWin: statsPrimary.largest_win,
-        largestLoss: statsPrimary.largest_loss,
-        aum: statsPrimary.aum,
-      }
-    : null
-
-  // Map portfolio
-  type PortRow = {
-    symbol: string | null
-    direction: string | null
-    invested_pct: number | null
-    entry_price: number | null
-    pnl: number | null
-  }
-  const portfolio: TraderPosition[] = ((unwrap(portfolioResult) || []) as PortRow[]).map((r) => ({
-    symbol: r.symbol || '',
-    direction: r.direction || null,
-    openTime: null,
-    closeTime: null,
-    entryPrice: r.entry_price,
-    exitPrice: null,
-    pnlUsd: r.pnl,
-    pnlPct: null,
-    status: 'open',
-  }))
 
   // Legacy closed-position rows have no terminal acquisition evidence bound to
   // them. They stay quarantined until the arena.position_history authority can
@@ -704,37 +515,18 @@ export async function getTraderDetail(
     ((unwrap(trackedSinceResult) as Record<string, unknown> | null)?.created_at as string | null) ??
     null
 
-  // Position summary (live positions: avg leverage, long/short)
-  const posSummary = unwrap(positionSummaryResult) as {
-    avg_leverage?: number | null
-    long_positions?: number | null
-    short_positions?: number | null
-    total_positions?: number | null
-    total_margin_usd?: number | null
-    total_unrealized_pnl?: number | null
-  } | null
-
   return {
     trader,
     periods,
-    equityCurve,
-    assetBreakdown,
-    stats,
-    portfolio,
+    equityCurve: { '90D': [], '30D': [], '7D': [] },
+    assetBreakdown: { '90D': [], '30D': [], '7D': [] },
+    stats: null,
+    portfolio: [],
     positionHistory,
     similarTraders: similarTradersResult || [],
     trackedSince,
     bio: (profileV2?.bio as string) || null,
-    positionSummary: posSummary
-      ? {
-          avgLeverage: posSummary.avg_leverage ?? null,
-          longPositions: posSummary.long_positions ?? null,
-          shortPositions: posSummary.short_positions ?? null,
-          totalPositions: posSummary.total_positions ?? null,
-          totalMarginUsd: posSummary.total_margin_usd ?? null,
-          totalUnrealizedPnl: posSummary.total_unrealized_pnl ?? null,
-        }
-      : null,
+    positionSummary: null,
   }
 }
 
@@ -833,7 +625,7 @@ function isExactPublicSearchRow(
     isRecord(row) &&
     typeof row.source === 'string' &&
     typeof row.source_trader_id === 'string' &&
-    row.season_id === PUBLIC_SEARCH_PERIOD &&
+    (PUBLIC_SEARCH_PERIODS as readonly unknown[]).includes(row.season_id) &&
     typeof row.rank === 'number' &&
     Number.isSafeInteger(row.rank) &&
     row.rank > 0 &&
@@ -851,7 +643,7 @@ function isExactPublicSearchRow(
 const PUBLIC_SEARCH_NAME_LOOKUP_TIMEOUT_MS = 3_000
 
 /**
- * Nominates traders by name straight from the public 90D cohort.
+ * Nominates traders by name straight from the public cohort (90D, 30D, 7D).
  *
  * Meilisearch / fuzzy nominations come from identity indexes that can lag the
  * published cohort (new sources, a stale index), so a query can return only
@@ -874,12 +666,18 @@ export async function nominatePublicCohortByName(
       supabase
         .from(PUBLIC_RANKED_LEADERBOARD)
         .select('source,source_trader_id,handle,avatar_url')
-        .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
+        .in(LR.season_id, [...PUBLIC_SEARCH_PERIODS])
     ).ilike('handle', pattern)
     if (params.platform) query = query.eq(LR.source, params.platform)
     const { data, error } = (await query
       .order(LR.rank, { ascending: true })
-      .limit(Math.min(Math.max(params.limit, 1), MAX_PUBLIC_SEARCH_CANDIDATES))
+      // One row per trader per window: read three windows' worth, then dedupe.
+      .limit(
+        Math.min(
+          Math.max(params.limit, 1) * PUBLIC_SEARCH_PERIODS.length,
+          MAX_PUBLIC_SEARCH_CANDIDATES
+        )
+      )
       .abortSignal(AbortSignal.timeout(PUBLIC_SEARCH_NAME_LOOKUP_TIMEOUT_MS))) as {
       data: Array<Record<string, unknown>> | null
       error: { message: string } | null
@@ -888,21 +686,27 @@ export async function nominatePublicCohortByName(
       logger.warn('[search] public cohort name lookup failed', { error: error.message })
       return []
     }
-    return (data ?? []).flatMap((row) =>
-      typeof row.source === 'string' &&
-      row.source.length > 0 &&
-      typeof row.source_trader_id === 'string' &&
-      row.source_trader_id.length > 0
-        ? [
-            {
-              platform: row.source,
-              traderKey: row.source_trader_id,
-              handle: typeof row.handle === 'string' ? row.handle : null,
-              avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
-            },
-          ]
-        : []
-    )
+    // A trader on several windows comes back once per window: keep the first.
+    const seen = new Set<string>()
+    return (data ?? [])
+      .flatMap((row) =>
+        typeof row.source === 'string' &&
+        row.source.length > 0 &&
+        typeof row.source_trader_id === 'string' &&
+        row.source_trader_id.length > 0 &&
+        !seen.has(searchCandidateKey(row.source, row.source_trader_id)) &&
+        seen.add(searchCandidateKey(row.source, row.source_trader_id))
+          ? [
+              {
+                platform: row.source,
+                traderKey: row.source_trader_id,
+                handle: typeof row.handle === 'string' ? row.handle : null,
+                avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
+              },
+            ]
+          : []
+      )
+      .slice(0, Math.max(params.limit, 1))
   } catch (err) {
     logger.warn('[search] public cohort name lookup threw', {
       error: err instanceof Error ? err.message : String(err),
@@ -934,6 +738,7 @@ export async function materializePublicSearchTraders(
   const candidateKeys = new Set(
     publicCandidates.map((candidate) => searchCandidateKey(candidate.platform, candidate.traderKey))
   )
+  // Keyed by `${season}|${candidate}`; a candidate takes its longest window.
   const publicRowsByCandidate = new Map<string, Record<string, unknown>>()
   const ambiguousCandidateKeys = new Set<string>()
 
@@ -945,7 +750,7 @@ export async function materializePublicSearchTraders(
         supabase
           .from(PUBLIC_RANKED_LEADERBOARD)
           .select(PUBLIC_SEARCH_RANKING_COLUMNS)
-          .eq(LR.season_id, PUBLIC_SEARCH_PERIOD)
+          .in(LR.season_id, [...PUBLIC_SEARCH_PERIODS])
           .in(LR.source, sources)
           .in(LR.source_trader_id, traderKeys)
       )
@@ -953,19 +758,23 @@ export async function materializePublicSearchTraders(
       if (error) {
         logger.warn('[search] public cohort lookup failed', { error: error.message })
       } else {
-        const sanitized = sanitizePublicRankingPayload(
-          { traders: data ?? [], period: PUBLIC_SEARCH_PERIOD },
-          { expectedPeriod: PUBLIC_SEARCH_PERIOD }
-        ) as { traders?: unknown[] }
-        for (const row of sanitized.traders ?? []) {
-          if (!isExactPublicSearchRow(row, candidateKeys)) continue
-          const key = searchCandidateKey(row.source, row.source_trader_id)
-          if (publicRowsByCandidate.has(key)) {
-            ambiguousCandidateKeys.add(key)
-            publicRowsByCandidate.delete(key)
-            continue
+        const rows = Array.isArray(data) ? (data as unknown[]) : []
+        for (const period of PUBLIC_SEARCH_PERIODS) {
+          // The payload proof is per period: sanitize each window's rows apart.
+          const sanitized = sanitizePublicRankingPayload(
+            { traders: rows.filter((row) => isRecord(row) && row.season_id === period), period },
+            { expectedPeriod: period }
+          ) as { traders?: unknown[] }
+          for (const row of sanitized.traders ?? []) {
+            if (!isExactPublicSearchRow(row, candidateKeys) || row.season_id !== period) continue
+            const key = `${period}|${searchCandidateKey(row.source, row.source_trader_id)}`
+            if (publicRowsByCandidate.has(key)) {
+              ambiguousCandidateKeys.add(key)
+              publicRowsByCandidate.delete(key)
+              continue
+            }
+            if (!ambiguousCandidateKeys.has(key)) publicRowsByCandidate.set(key, row)
           }
-          if (!ambiguousCandidateKeys.has(key)) publicRowsByCandidate.set(key, row)
         }
       }
     } catch (err) {
@@ -976,9 +785,15 @@ export async function materializePublicSearchTraders(
   }
 
   return normalizedCandidates.map((candidate) => {
-    const row = publicRowsByCandidate.get(
-      searchCandidateKey(candidate.platform, candidate.traderKey)
+    const candidateKey = searchCandidateKey(candidate.platform, candidate.traderKey)
+    // An ambiguous longer window proves nothing; it does not fall through to a
+    // shorter one either, as the account's identity is then in question.
+    const period = PUBLIC_SEARCH_PERIODS.find(
+      (p) =>
+        ambiguousCandidateKeys.has(`${p}|${candidateKey}`) ||
+        publicRowsByCandidate.has(`${p}|${candidateKey}`)
     )
+    const row = period ? publicRowsByCandidate.get(`${period}|${candidateKey}`) : undefined
     if (!row) return identityOnlySearchTrader(candidate)
 
     const publicTrader = mapLeaderboardRow(row)
@@ -1211,295 +1026,4 @@ export async function getSearchSuggestions(
     )
     return []
   }
-}
-
-/**
- * Resolve a trader handle/ID to their canonical identity.
- * Used by: trader detail page to find the right trader
- *
- * Resolution chain:
- * 1. trader_sources by handle/source_trader_id (pure identity)
- * 2. public_ranked_leaderboard by handle/source_trader_id (sealed publication)
- * 3. trader_profiles_v2 by trader_key/display_name (pure identity)
- *
- * A handle or source key shared by multiple identities is intentionally not
- * resolved. The resolver feeds public profile, badge, equity, positions, and
- * compare routes, so choosing a candidate from a raw score would both expose
- * an unverified ranking authority and associate the request with the wrong
- * account. Callers can provide `platform` when they have an explicit source.
- */
-export async function resolveTrader(
-  supabase: SupabaseClient<Database>,
-  params: {
-    handle: string
-    platform?: string
-  }
-): Promise<{
-  platform: string
-  traderKey: string
-  handle: string | null
-  avatarUrl: string | null
-} | null> {
-  // Candidate queries are intentionally bounded so a malformed/common handle
-  // cannot create an unbounded public request. Fetch one sentinel row beyond
-  // the maximum and fail closed if it appears: a truncated result can never
-  // establish that an identity is unique.
-  const MAX_RESOLVE_IDENTITY_CANDIDATES = 100
-  // Sanitize handle for PostgREST .or() filter safety — reject chars that break filter syntax.
-  // Do NOT decode here — callers are responsible for decoding (page.tsx already decodes).
-  // Only strip characters that actually break PostgREST .or() syntax: commas and parentheses.
-  // Dots are safe in PostgREST filters and must be preserved (many handles contain dots).
-  let decodedHandle = params.handle.replace(/[(),]/g, '')
-
-  // ETH-address normalization: incoming URLs sometimes carry mixed-case
-  // checksum addresses (0x880Ac484...) but the DB always stores lowercase.
-  // Postgres .eq() is case-sensitive → lookup misses → notFound() → 404.
-  // Lowercase any handle matching ETH address shape before querying.
-  // This is safe because lowercase ETH addresses are still valid identifiers.
-  if (/^0x[a-fA-F0-9]{40}$/.test(decodedHandle)) {
-    decodedHandle = decodedHandle.toLowerCase()
-  }
-
-  const platformFilter = params.platform
-  // Only characters that break PostgREST `.or()` syntax are removed. These
-  // filters are exact `.eq` matches, so `_`, `%`, `\`, `[`, `]` carry no LIKE
-  // meaning; stripping them turned "crypto_king" into "cryptoking" and the
-  // trader could never be resolved.
-  const sanitizedForFilter = decodedHandle.replace(/[,()"]/g, '')
-
-  type ResolvedIdentity = {
-    platform: string
-    traderKey: string
-    handle: string | null
-    avatarUrl: string | null
-  }
-
-  const identityKey = (identity: Pick<ResolvedIdentity, 'platform' | 'traderKey'>) =>
-    JSON.stringify([identity.platform, identity.traderKey])
-
-  const sourceIdentity = (value: unknown): ResolvedIdentity | null => {
-    if (!isRecord(value)) return null
-    const platform = value.source
-    const traderKey = value.source_trader_id
-    if (
-      typeof platform !== 'string' ||
-      platform.length === 0 ||
-      platform !== platform.trim() ||
-      typeof traderKey !== 'string' ||
-      traderKey.length === 0 ||
-      traderKey !== traderKey.trim() ||
-      (platformFilter !== undefined && platform !== platformFilter)
-    ) {
-      return null
-    }
-    return {
-      platform,
-      traderKey,
-      handle: typeof value.handle === 'string' && value.handle.length > 0 ? value.handle : null,
-      avatarUrl:
-        typeof value.avatar_url === 'string' && value.avatar_url.length > 0
-          ? value.avatar_url
-          : null,
-    }
-  }
-
-  const profileIdentity = (value: unknown): ResolvedIdentity | null => {
-    if (!isRecord(value)) return null
-    const platform = value.platform
-    const traderKey = value.trader_key
-    if (
-      typeof platform !== 'string' ||
-      platform.length === 0 ||
-      platform !== platform.trim() ||
-      typeof traderKey !== 'string' ||
-      traderKey.length === 0 ||
-      traderKey !== traderKey.trim() ||
-      (platformFilter !== undefined && platform !== platformFilter)
-    ) {
-      return null
-    }
-    return {
-      platform,
-      traderKey,
-      handle:
-        typeof value.display_name === 'string' && value.display_name.length > 0
-          ? value.display_name
-          : null,
-      avatarUrl:
-        typeof value.avatar_url === 'string' && value.avatar_url.length > 0
-          ? value.avatar_url
-          : null,
-    }
-  }
-
-  const exactlyMatchesRequestedIdentity = (identity: ResolvedIdentity) =>
-    identity.traderKey === sanitizedForFilter || identity.handle === sanitizedForFilter
-
-  const uniqueIdentity = (
-    rows: readonly unknown[],
-    toIdentity: (value: unknown) => ResolvedIdentity | null
-  ): ResolvedIdentity | 'ambiguous' | null => {
-    const identities = new Map<string, ResolvedIdentity>()
-    for (const row of rows) {
-      const identity = toIdentity(row)
-      if (!identity || !exactlyMatchesRequestedIdentity(identity)) continue
-      identities.set(identityKey(identity), identity)
-    }
-    if (identities.size === 0) return null
-    if (identities.size > 1) return 'ambiguous'
-    return [...identities.values()][0] ?? null
-  }
-
-  const publicIdentity = (value: unknown): ResolvedIdentity | null => {
-    const identity = sourceIdentity(value)
-    return identity && isPublicRankingSourceAllowed(identity.platform) ? identity : null
-  }
-
-  const sanitizedPublicIdentity = (value: unknown): ResolvedIdentity | 'ambiguous' | null => {
-    if (!Array.isArray(value)) return null
-
-    // Keep the period order fixed so a returned handle/avatar is deterministic
-    // when the same safely-published identity appears in multiple windows.
-    const safeRows: unknown[] = []
-    for (const period of ['90D', '30D', '7D'] as const) {
-      const rawRows = value.filter((row) => isRecord(row) && row.season_id === period)
-      const sanitized = sanitizePublicRankingPayload(
-        { traders: rawRows, period },
-        { expectedPeriod: period }
-      ) as { traders?: unknown[] }
-      safeRows.push(...(sanitized.traders ?? []))
-    }
-
-    return uniqueIdentity(safeRows, publicIdentity)
-  }
-
-  // Steps 1+2 combined: Try trader_sources by handle OR source_trader_id (single query)
-  {
-    let query = supabase
-      .from('trader_sources')
-      .select('source, source_trader_id, handle, avatar_url')
-      .or(`handle.eq.${sanitizedForFilter},source_trader_id.eq.${sanitizedForFilter}`)
-
-    if (platformFilter) {
-      query = query.eq('source', platformFilter)
-    }
-
-    const { data: rawCandidates, error: candidatesError } = await query.limit(
-      MAX_RESOLVE_IDENTITY_CANDIDATES + 1
-    )
-    if (candidatesError) {
-      // Never collapse a query error into "not found" — that 404s a valid
-      // trader with no signal (the exact latent bug resolve.ts already fixed).
-      logger.error('[resolveTrader] trader_sources candidate query failed', {
-        handle: decodedHandle,
-        error: candidatesError.message,
-      })
-    }
-    // Never resolve to a RETIRED source. One exchange_trader_id can collide
-    // across sources (e.g. okx_web3 RETIRED + okx_futures live); this query has
-    // NO deterministic ORDER BY, so without filtering it would non-
-    // deterministically return the retired row → generateMetadata's
-    // isRetiredSource() check 404'd a valid serving trader (~1406 ids affected).
-    const candidates = (rawCandidates ?? []).filter(
-      (candidate: unknown) =>
-        isRecord(candidate) &&
-        typeof candidate.source === 'string' &&
-        !isRetiredSource(candidate.source)
-    )
-    if ((rawCandidates?.length ?? 0) > MAX_RESOLVE_IDENTITY_CANDIDATES) {
-      logger.warn('[resolveTrader] trader_sources candidate query exceeded safe ambiguity bound', {
-        handle: decodedHandle,
-        platform: platformFilter ?? null,
-      })
-      return null
-    }
-    const resolvedSourceIdentity = uniqueIdentity(candidates, sourceIdentity)
-    if (resolvedSourceIdentity === 'ambiguous') {
-      logger.warn('[resolveTrader] ambiguous trader_sources identity', {
-        handle: decodedHandle,
-        platform: platformFilter ?? null,
-      })
-      return null
-    }
-    if (resolvedSourceIdentity) {
-      return resolvedSourceIdentity
-    }
-  }
-
-  // The sealed view may recover a legacy identity absent from trader_sources.
-  // It is intentionally read in parallel with the pure identity profile table;
-  // neither branch may use a raw leaderboard row or raw arena score as a
-  // tie-breaker.
-  {
-    let publicRankQuery = publicLookupRows(
-      supabase
-        .from(PUBLIC_RANKED_LEADERBOARD)
-        .select(PUBLIC_PROFILE_RANKING_COLUMNS)
-        .or(`${LR.source_trader_id}.eq.${sanitizedForFilter},${LR.handle}.eq.${sanitizedForFilter}`)
-        .in(LR.season_id, PUBLIC_PROFILE_RANKING_PERIODS)
-    )
-
-    let profileQuery = supabase
-      .from('trader_profiles_v2')
-      .select('platform, trader_key, display_name, avatar_url')
-      .or(`trader_key.eq.${sanitizedForFilter},display_name.eq.${sanitizedForFilter}`)
-
-    if (platformFilter) {
-      publicRankQuery = publicRankQuery.eq(LR.source, platformFilter)
-      profileQuery = profileQuery.eq('platform', platformFilter)
-    }
-
-    // Fetch a small bounded candidate set rather than `maybeSingle()`: a
-    // database limit of one would hide an ambiguous identity and make the
-    // chosen row depend on an unstated physical order.
-    const [publicRankResult, profileResult] = await Promise.all([
-      publicRankQuery.limit(MAX_RESOLVE_IDENTITY_CANDIDATES + 1),
-      profileQuery.limit(MAX_RESOLVE_IDENTITY_CANDIDATES + 1),
-    ])
-
-    if (publicRankResult.error || profileResult.error) {
-      logger.error('[resolveTrader] fallback lookup failed', {
-        handle: decodedHandle,
-        publicRankError: publicRankResult.error?.message,
-        profileError: profileResult.error?.message,
-      })
-    }
-
-    if (
-      (publicRankResult.data?.length ?? 0) > MAX_RESOLVE_IDENTITY_CANDIDATES ||
-      (profileResult.data?.length ?? 0) > MAX_RESOLVE_IDENTITY_CANDIDATES
-    ) {
-      logger.warn('[resolveTrader] fallback candidate query exceeded safe ambiguity bound', {
-        handle: decodedHandle,
-        platform: platformFilter ?? null,
-      })
-      return null
-    }
-
-    const resolvedPublicIdentity = sanitizedPublicIdentity(publicRankResult.data ?? [])
-    if (resolvedPublicIdentity === 'ambiguous') {
-      logger.warn('[resolveTrader] ambiguous published identity', {
-        handle: decodedHandle,
-        platform: platformFilter ?? null,
-      })
-      return null
-    }
-    if (resolvedPublicIdentity) {
-      return resolvedPublicIdentity
-    }
-
-    const resolvedProfileIdentity = uniqueIdentity(profileResult.data ?? [], profileIdentity)
-    if (resolvedProfileIdentity === 'ambiguous') {
-      logger.warn('[resolveTrader] ambiguous trader_profiles_v2 identity', {
-        handle: decodedHandle,
-        platform: platformFilter ?? null,
-      })
-      return null
-    }
-    if (resolvedProfileIdentity) {
-      return resolvedProfileIdentity
-    }
-  }
-
-  return null
 }

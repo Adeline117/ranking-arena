@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase/client'
 import { formatPnL, formatROI } from '@/lib/utils/format'
 import LoadingSkeleton from '@/app/components/ui/LoadingSkeleton'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
+import RankingVisibilityNote from '@/app/components/trader/RankingVisibilityNote'
 import { getCsrfHeaders } from '@/lib/api/client'
 import { useToast } from '@/app/components/ui/Toast'
 import {
@@ -21,6 +22,7 @@ import {
   formatRankOnBoard,
   rankBoardOfRow,
 } from '@/lib/rankings/rank-board'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 interface WatchlistItem {
   source: string
@@ -35,6 +37,8 @@ interface WatchlistItem {
   rank_board?: string | null
   win_rate?: number | null
   avatar_url?: string | null
+  /** Why rank-derived fields are empty; null when the account is ranked. */
+  ranking_visibility_reason?: string | null
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -66,12 +70,6 @@ function formatScore(score: number | null | undefined): string {
 }
 
 type SortKey = 'added' | 'roi' | 'pnl' | 'score' | 'rank'
-
-function traderHref(item: WatchlistItem): string {
-  // Link by the stored account id, like the rankings table: a handle is not
-  // unique per exchange and resolves to a 404 (or another trader) when shared.
-  return `/trader/${encodeURIComponent(item.source_trader_id)}?platform=${encodeURIComponent(item.source)}`
-}
 
 export default function WatchlistClient({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useLanguage()
@@ -487,7 +485,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                   return (
                     <Link
                       key={key}
-                      href={traderHref(item)}
+                      href={traderProfilePath(item.source_trader_id, item.source)}
                       style={{
                         display: 'block',
                         textDecoration: 'none',
@@ -532,6 +530,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                               ? ` · ${formatRankOnBoard(item.rank, rankBoardOfRow(item))}`
                               : ''}
                           </div>
+                          <RankingVisibilityNote reason={item.ranking_visibility_reason} />
                         </div>
                         {renderRemoveControl(item)}
                       </div>
@@ -671,12 +670,12 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                             e.currentTarget.style.background = 'transparent'
                           }}
                           onClick={() => {
-                            router.push(traderHref(item))
+                            router.push(traderProfilePath(item.source_trader_id, item.source))
                           }}
                         >
                           <td style={{ padding: '12px 16px' }}>
                             <Link
-                              href={traderHref(item)}
+                              href={traderProfilePath(item.source_trader_id, item.source)}
                               style={{
                                 color: 'var(--color-text-primary)',
                                 fontWeight: tokens.typography.fontWeight.semibold,
@@ -686,6 +685,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
                             >
                               {item.handle || item.source_trader_id}
                             </Link>
+                            <RankingVisibilityNote reason={item.ranking_visibility_reason} />
                           </td>
                           <td
                             style={{ padding: '12px 16px', color: 'var(--color-text-secondary)' }}

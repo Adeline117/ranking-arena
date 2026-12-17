@@ -1,10 +1,9 @@
 import { createLogger } from '@/lib/utils/logger'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 
 export const logger = createLogger('stripe-webhook')
 
-export const getSupabase = () => getSupabaseAdmin() as SupabaseClient
+export const getSupabase = () => getSupabaseAdmin()
 
 export type StripeWebhookEventContext = {
   id: string

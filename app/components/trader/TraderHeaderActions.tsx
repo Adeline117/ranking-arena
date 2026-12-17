@@ -17,6 +17,7 @@ import { trackEvent } from '@/lib/analytics/track'
 import type { CompareAccountRef } from '@/lib/compare/identity'
 import { useToast } from '@/app/components/ui/Toast'
 import { TRADER_ALERTS_PUBLISHED } from '@/lib/alerts/trader-alert-publication'
+import { traderProfilePath } from '@/lib/seo/trader-url'
 
 interface TraderHeaderActionsProps {
   traderId: string
@@ -154,9 +155,7 @@ export function TraderHeaderActions({
   const actionsRef = useRef<HTMLDivElement>(null)
   const moreButtonRef = useRef<HTMLButtonElement>(null)
   const secondaryActionsId = useId()
-  const loginReturnPath = `/trader/${encodeURIComponent(routeKey || handle)}${
-    source ? `?platform=${encodeURIComponent(source)}` : ''
-  }`
+  const loginReturnPath = traderProfilePath(routeKey || handle, source)
 
   useEffect(() => {
     if (!moreOpen) return
@@ -177,7 +176,7 @@ export function TraderHeaderActions({
     }
   }, [moreOpen])
 
-  const resolvedDisplayName = displayName || formatDisplayName(handle, source)
+  const resolvedDisplayName = displayName || formatDisplayName(handle, source, traderId)
 
   return (
     <Box

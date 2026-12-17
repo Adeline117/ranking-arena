@@ -24,6 +24,7 @@ import {
 } from '@/lib/rankings/public-response-cache'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 import { publicCountCohort } from '@/lib/rankings/public-cohort'
+import { formatDisplayName } from '@/app/components/ranking/utils'
 
 export const runtime = 'nodejs' // requires Node.js for getSupabaseAdmin()
 
@@ -162,11 +163,29 @@ function exactCountOrUnknown(
   return count
 }
 
-async function fetchExchangeData(
-  exchange: string
-): Promise<{ traders: TopTrader[]; total: number | null }> {
-  const publicCohort = getSupabaseAdmin()
+type OgSeason = '90D' | '30D' | '7D'
+type OgBoard = { traders: TopTrader[]; total: number | null; season: OgSeason; confirmed: boolean }
 
+// #1420: like the exchange page (#1388), show the first window with published
+// traders (90D, else 30D, else 7D); kucoin has only a 30D board and the card
+// read "0 ranked traders". An errored or unverified read stops the walk and
+// renders the neutral card.
+async function fetchExchangeData(exchange: string): Promise<OgBoard> {
+  const publicCohort = getSupabaseAdmin()
+  let first: OgBoard | null = null
+  for (const season of ['90D', '30D', '7D'] as const) {
+    const board = await fetchExchangeSeason(publicCohort, exchange, season)
+    if (board.traders.length > 0 || !board.confirmed) return board
+    first ??= board
+  }
+  return first as OgBoard
+}
+
+async function fetchExchangeSeason(
+  publicCohort: ReturnType<typeof getSupabaseAdmin>,
+  exchange: string,
+  season: OgSeason
+): Promise<OgBoard> {
   // The card's total and its top traders are traders with performance in the
   // period: idle-window rows (no ROI and no PnL) are in neither query, as on
   // the exchange page this image belongs to.
@@ -176,7 +195,7 @@ async function fetchExchangeData(
         .from('public_ranked_leaderboard')
         .select(PUBLIC_RANKED_OG_COLUMNS)
         .eq('source', exchange)
-        .eq('season_id', '90D')
+        .eq('season_id', season)
     )
       .order('rank', { ascending: true, nullsFirst: false })
       .order('arena_score', { ascending: false, nullsFirst: false })
@@ -186,7 +205,7 @@ async function fetchExchangeData(
         .from('public_ranked_leaderboard')
         .select('*', { count: 'exact', head: true })
         .eq('source', exchange)
-        .eq('season_id', '90D')
+        .eq('season_id', season)
     ),
   ])
 
@@ -199,8 +218,8 @@ async function fetchExchangeData(
 
   const rawTopTraders = Array.isArray(topResult.data) ? topResult.data : []
   const sanitized = sanitizePublicRankingPayload(
-    { traders: rawTopTraders, period: '90D' },
-    { expectedPeriod: '90D' }
+    { traders: rawTopTraders, period: season },
+    { expectedPeriod: season }
   ) as { traders?: unknown[] }
   const safeTopTraders = Array.isArray(sanitized.traders)
     ? sanitized.traders.filter((row) => hasPositivePublishedRank(row, exchange))
@@ -210,7 +229,7 @@ async function fetchExchangeData(
   // trustworthy. Render a neutral card instead of filling the three slots
   // from a potentially shifted or partial ranking page.
   if (topResult.error || safeTopTraders.length !== rawTopTraders.length) {
-    return { traders: [], total: null }
+    return { traders: [], total: null, season, confirmed: false }
   }
 
   const traders: TopTrader[] = safeTopTraders.slice(0, OG_TRADER_CARD_LIMIT).map((t) => ({
@@ -223,7 +242,13 @@ async function fetchExchangeData(
     rankBoard: rankBoardOfRow(t),
   }))
 
-  return { traders, total: exactCountOrUnknown(countResult, traders.length) }
+  return {
+    traders,
+    total: exactCountOrUnknown(countResult, traders.length),
+    season,
+    // A failed count leaves an empty top list unconfirmed: stop the walk there.
+    confirmed: !countResult.error,
+  }
 }
 
 const MEDAL_COLORS = ['#FFD700', '#C0C0C0', '#CD7F32']
@@ -251,7 +276,7 @@ export async function GET(request: NextRequest) {
       exchange.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
     const platformColor = PLATFORM_COLORS[exchange] || C.purpleLight
 
-    const { traders, total } = await fetchExchangeData(exchange)
+    const { traders, total, season } = await fetchExchangeData(exchange)
     // One source = one rank board; a USDx board is named and gets no medals
     // (its rank 1 is not the dollar board's rank 1).
     const usdxBoard = traders.some((trader) => trader.rankBoard === 'usdx')
@@ -354,7 +379,7 @@ export async function GET(request: NextRequest) {
               }}
             >
               <span style={{ fontSize: 14, fontWeight: 700, color: C.dim, letterSpacing: '1px' }}>
-                {usdxBoard ? '90D RANKINGS · USDx BOARD' : '90D RANKINGS'}
+                {usdxBoard ? `${season} RANKINGS · USDx BOARD` : `${season} RANKINGS`}
               </span>
             </div>
           </div>
@@ -419,11 +444,20 @@ export async function GET(request: NextRequest) {
           {traders.length > 0 ? (
             <div style={{ display: 'flex', gap: 16, flex: 1, alignItems: 'stretch' }}>
               {traders.map((trader, i) => {
-                const isMedalRank = !usdxBoard && trader.rank <= MEDAL_COLORS.length
-                const rankColor = isMedalRank ? (MEDAL_COLORS[trader.rank - 1] ?? C.dim) : C.dim
+                // #1443: the card is this exchange's board, so its badge is the
+                // place on that board, as on the exchange page (#694); the stored
+                // `rank` is the cross-exchange rank and read as "#3798" here.
+                const boardRank = i + 1
+                const isMedalRank = !usdxBoard && boardRank <= MEDAL_COLORS.length
+                const rankColor = isMedalRank ? (MEDAL_COLORS[boardRank - 1] ?? C.dim) : C.dim
                 const roiColor = trader.roi != null && trader.roi >= 0 ? C.success : C.error
                 const roiStr = trader.roi != null ? formatROI(trader.roi) : '--'
-                const traderName = trader.handle?.trim() || trader.source_trader_id
+                // Same name the exchange page shows: no raw masked e-mail.
+                const traderName = formatDisplayName(
+                  trader.handle?.trim() || trader.source_trader_id,
+                  exchange,
+                  trader.source_trader_id
+                )
                 // Only an already-inline source can be present at index i.
                 const avatarSrc = avatarDataUrls[i] ?? null
 
@@ -438,19 +472,17 @@ export async function GET(request: NextRequest) {
                       borderRadius: 16,
                       gap: 16,
                       background:
-                        isMedalRank && trader.rank === 1
+                        isMedalRank && boardRank === 1
                           ? 'rgba(212,175,55,0.08)'
                           : 'rgba(255,255,255,0.03)',
                       border:
-                        isMedalRank && trader.rank === 1
+                        isMedalRank && boardRank === 1
                           ? '1px solid rgba(212,175,55,0.25)'
                           : '1px solid rgba(255,255,255,0.08)',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      {/* #1310: a pill that grows with the number. The stored
-                          cross-exchange rank (#824, #1332) overflowed a fixed
-                          32px circle; same "#n" form as the trader image. */}
+                      {/* #1310: a pill that grows with the number; "#n" form. */}
                       <div
                         style={{
                           minWidth: 32,
@@ -466,7 +498,7 @@ export async function GET(request: NextRequest) {
                         }}
                       >
                         <span style={{ fontSize: 14, fontWeight: 900, color: rankColor }}>
-                          {`#${trader.rank}`}
+                          {`#${boardRank}`}
                         </span>
                       </div>
                       {avatarSrc ? (

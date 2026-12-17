@@ -1499,6 +1499,7 @@ const zh = {
   pollOptionsLabel: '投票选项（至少2个，最多6个）',
   pollOptionPlaceholder: '选项',
   addPollOption: '添加选项',
+  pollPresetSentiment: '使用 看多 / 看空 / 观望 模板',
   pollTypeLabel: '投票类型',
   singleChoice: '单选',
   multipleChoice: '多选',
@@ -2676,7 +2677,7 @@ const zh = {
   // Trader rank context
   traderRankOf: '在 {platform} 排名第 {rank} / 共 {total} 人',
   traderRankTop: '前 {pct}%',
-  rankedOnExchange: '在 {exchange} 排名第 {rank}',
+  rankedOnArena: 'Arena {period}榜第 {rank} 名',
 
   // Footer links
   footerMethodology: '评分方法',
@@ -2867,6 +2868,10 @@ const zh = {
   verifiedBadge: '已认证',
   verifiedTraderProfile: '已认证交易员',
   verifiedTooltip: '该交易员已验证其主页所有权',
+  rankingVisibilitySourceNotRankable: '该交易所暂未进入公开榜单',
+  rankingVisibilityReadFailed: '榜单数据读取失败，请稍后重试',
+  rankingVisibilityNotRanked: '目前未上榜',
+  rankingVisibilityUnmatched: '榜单数据无法与该账户唯一对应',
 
   verifiedOnlyGroup: '仅限认证交易员',
 
@@ -3778,7 +3783,7 @@ const zh = {
   methodologySec1Outro: '数据来自各交易所的官方公开接口和公开排行榜页面。',
   methodologySec2Title: '更新频率',
   methodologySec2List:
-    'CEX 数据：通常每 3-6 小时刷新\nDEX 数据：通常每 4 小时刷新\n排行榜：基于各来源最新可用数据计算，每位交易员都标注最近更新时间\n过期阈值：任何来源的数据超过 48 小时就不再上榜',
+    'CEX 数据：按来源约每 2 小时或每 5 小时抓取一次\nDEX 数据：约每 5 小时抓取一次\n排行榜：基于各来源最新可用数据计算，每位交易员都标注最近更新时间\n过期阈值：任何来源的数据超过 48 小时就不再上榜',
   methodologyAccuracyTitle: '准确性抽查',
   methodologyAccuracyIntro:
     '榜单数字取自各交易所的公开榜单，每隔数小时更新一次，所以和你此刻在交易所页面上看到的数值会有差异。我们定期把榜单上的数字与交易所公开接口的当前值逐项对比，下面是最近一次的结果。',
@@ -3820,7 +3825,7 @@ const zh = {
     '答：Arena Score 侧重长期一致性（90 天 = 70%）。短期表现出色但历史不稳定的交易者可能得分低于稳定表现的交易者。数据完整性也会影响评分 —— 缺少指标会导致置信度惩罚。',
   methodologyFaqQ2: '问：排名多久更新一次？',
   methodologyFaqA2:
-    '答：原始数据通常每 3-6 小时获取一次。排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间。',
+    '答：原始数据按来源抓取，约每 2 小时或每 5 小时一次（链上 DEX 数据约每 5 小时）。排行榜基于各来源最新可用数据计算，每位交易员都标注最近更新时间。',
   methodologyFaqQ3: '问：可以比较不同交易所的交易者吗？',
   methodologyFaqA3:
     '答：可以，这正是 Arena Score 的主要目的。但为了最准确的比较，我们建议同时查看各交易所的排名，因为数据报告标准因平台而异。',

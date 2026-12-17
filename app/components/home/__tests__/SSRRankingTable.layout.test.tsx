@@ -323,3 +323,13 @@ describe('SSRRankingTable derived-period mark (#1344)', () => {
     expect(marks[0].getAttribute('title')).toContain('From detail pages')
   })
 })
+
+describe('SSRRankingTable trader names (#1430)', () => {
+  it('shows a masked handle as the name the hydrated row shows', async () => {
+    const masked: InitialTrader = { ...traders[0], id: '1014523930', handle: '******930' }
+    const { container } = render(await SSRRankingTable({ traders: [masked] }))
+
+    expect(container.querySelector('.mrow-name')?.textContent).toBe('Binance #523930')
+    expect(container.textContent).not.toContain('******930')
+  })
+})
