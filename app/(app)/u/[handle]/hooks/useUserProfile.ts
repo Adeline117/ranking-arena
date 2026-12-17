@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState, useRef, useCallback } from 'react'
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
+import { useEffect, useState, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { useToast } from '@/app/components/ui/Toast'
@@ -13,7 +13,7 @@ import {
   type ProfileViewerSnapshot,
 } from './profile-viewer-scope'
 
-import type { ServerProfile, ProfileTabKey } from '../components/types'
+import type { ServerProfile } from '../components/types'
 
 interface UseUserProfileProps {
   handle: string
@@ -84,8 +84,6 @@ export function useUserProfile({ handle, serverProfile }: UseUserProfileProps) {
   routeRef.current = { handle, hasServerProfile: serverProfile !== null }
   const profileIdRef = useRef(profile?.id ?? null)
   profileIdRef.current = profile?.id ?? null
-  const searchParams = useSearchParams()
-  const pathname = usePathname()
 
   useEffect(() => {
     mountedRef.current = true
@@ -96,31 +94,6 @@ export function useUserProfile({ handle, serverProfile }: UseUserProfileProps) {
       blockOperationRef.current += 1
     }
   }, [])
-
-  // Tabs
-  const [activeProfileTab, setActiveProfileTab] = useState<ProfileTabKey>('overview')
-
-  const updateUrl = useCallback(
-    (tab: string) => {
-      const params = new URLSearchParams(searchParams.toString())
-      if (tab === 'overview') {
-        params.delete('tab')
-      } else {
-        params.set('tab', tab)
-      }
-      const qs = params.toString()
-      router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { scroll: false })
-    },
-    [searchParams, pathname, router]
-  )
-
-  const handleProfileTabChange = useCallback(
-    (tab: ProfileTabKey) => {
-      setActiveProfileTab(tab)
-      updateUrl(tab)
-    },
-    [updateUrl]
-  )
 
   // SSR can time out and return no profile for the signed-in user's own route.
   // Recover by reading the trigger-provisioned row only. The browser must never
@@ -312,7 +285,5 @@ export function useUserProfile({ handle, serverProfile }: UseUserProfileProps) {
     followingCount,
 
     // Tab state
-    activeProfileTab,
-    handleProfileTabChange,
   }
 }

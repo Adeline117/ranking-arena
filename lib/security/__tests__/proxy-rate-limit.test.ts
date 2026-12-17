@@ -29,7 +29,7 @@ describe('classifyProxyStrictRateLimit', () => {
     }
   )
 
-  it.each(['/api/cron/warm-cache', '/api/webhook/provider', '/api/stripe/webhook'])(
+  it.each(['/api/cron/cleanup-data', '/api/webhook/provider', '/api/stripe/webhook'])(
     'keeps service-auth route %s outside the proxy tier',
     (pathname) => {
       expect(classifyProxyStrictRateLimit(pathname, 'POST')).toBeNull()

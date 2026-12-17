@@ -409,8 +409,8 @@ function normalizeInitialPage(value: number): number {
 
 /**
  * Single source of truth for the SSR homepage cache keys — shared by the
- * reader (getInitialTraders) and the warm-cache writers so they can never
- * drift onto different keys again.
+ * reader (getInitialTraders) and its tests so they can never drift onto
+ * different keys again.
  * v3 (2026-07-12): shape gained rank_change/is_new — bumped so 2h-TTL v2
  * entries (without the new fields) don't serve arrow-less rows for hours.
  * v4 (2026-07-18): lastUpdated is the oldest live source-data watermark,
@@ -433,34 +433,6 @@ export function homeInitialTradersCacheKeys(timeRange: Period, page: number, lim
       `home-initial-traders-v9:${timeRange}:n${safeLimit}:p${safePage}`
     ),
   }
-}
-
-/**
- * Force-refresh the SSR homepage cache (warm-cache cron + compute-leaderboard
- * post-processing). Both callers previously ran fetchLeaderboardFromDB and
- * DROPPED the result — cache.set only lived inside getInitialTraders, so the
- * "warm" was a no-op DB query and the log line lied. Returns rows cached.
- */
-export async function refreshHomeInitialTradersCache(
-  timeRange: Period = '90D',
-  limit = 50
-): Promise<number> {
-  const writeFence = await cache.readSharedCacheWriteFence(PUBLIC_RANKING_CACHE_WRITE_FENCE_KEY)
-  if (!writeFence) throw new Error('SSR homepage cache write fence was not available')
-  const safeLimit = normalizeInitialPageLimit(limit)
-  const result = await fetchLeaderboardFromDB(timeRange, safeLimit, 0)
-  if (result.traders.length === 0) return 0
-  const { cacheKey } = homeInitialTradersCacheKeys(timeRange, 0, safeLimit)
-  const written = await cache.set(cacheKey, result, {
-    ttl: PUBLIC_RANKING_PRIMARY_CACHE_TTL_SECONDS,
-    tags: [PUBLIC_RANKING_REDIS_TAG, `season:${timeRange}`],
-    skipMemory: true,
-    writeFence,
-  })
-  if (!written) {
-    throw new Error('SSR homepage Redis cache write was not confirmed')
-  }
-  return result.traders.length
 }
 
 /**
