@@ -60,6 +60,7 @@ import TraderTabs from '@/app/components/trader/TraderTabs'
 import { headlineWindowFor, type HeadlineWindow } from '@/lib/data/serving/headline-window'
 import { useBotHeader } from '@/lib/hooks/useBotHeader'
 import DataProvenanceBadge from '@/app/components/trader/DataProvenanceBadge'
+import { earlierValuesAsOf } from '@/lib/utils/data-time'
 import TraderDataSourceLine from '@/app/components/trader/TraderDataSourceLine'
 import { isDerivedPeriod } from '@/app/components/trader/derived-period'
 import RankedPortfolioNote from '@/app/components/trader/RankedPortfolioNote'
@@ -1735,7 +1736,12 @@ export default function TraderProfileClient({
                       traderKey={visibleTraderKey}
                       handle={visibleData.handle}
                       asOf={headerAccountMetrics.lastUpdated}
-                      oldestValueAsOf={rankedPeriodEntry?.provenance?.oldestValueAsOf}
+                      // Checked against the same period's own board time first:
+                      // the line's time may come from the headline window.
+                      oldestValueAsOf={earlierValuesAsOf(
+                        rankedPeriodEntry?.provenance?.asOf,
+                        rankedPeriodEntry?.provenance?.oldestValueAsOf
+                      )}
                       derivedPeriod={isDerivedPeriod(
                         servingViewCapability,
                         headerAccountMetrics.headlineWindow
