@@ -84,6 +84,13 @@
     "sha256": "d7abe67c260f221c2de91ff5b4e06182f9f1a2f370c82c9d93bba72edde9d722"
   },
   {
+    "count": 8,
+    "path": "supabase/migrations/20261216221541_drop_dead_market_tables_and_functions.sql",
+    "review": "Reviewed 2026-12-17 by the author (#1544, ledger #955). Three DROP FUNCTION and four DROP TABLE, all RESTRICT: funding_rates, open_interest, market_benchmarks, market_conditions (writers deleted in #1490, no reader, last write 2026-11-17) and get_latest_funding_rates, get_latest_open_interest, get_data_gap_summary (no caller). The other matches are RAISE messages. Preflight caps row counts at the 2026-12-17 values, pins the three bodies by md5 and refuses any outside dependent. The tables were pg_dumped first; the rollback recreates structure, policies, grants and functions and restores data from that dump. Local PG17: apply, three refusals, rollback and restore verified.",
+    "rule": "drop",
+    "sha256": "df488254e56138e4f934b3e515fd49d93eadf0592d1890e7de20898e7e1bca8f"
+  },
+  {
     "count": 9,
     "path": "supabase/migrations/20261216222443_feed_rpcs_live_engagement_drop_posts_hot_score.sql",
     "review": "Reviewed 2026-12-17 by the author (#1546, ledger #955 item 1). Five DROP FUNCTION (both calculate_hot_score overloads, refresh_hot_scores, refresh_hot_scores_incremental, search_posts_with_weight: no caller, no trigger, no cron), three DROP INDEX on posts.hot_score and one DROP COLUMN posts.hot_score (no writer since 2026-03, website stopped reading it in #1519), all RESTRICT. Before the drops the two live feed RPCs are rewritten to stop reading the column; preflight pins all seven bodies by md5 and refuses any dependent other than the column default and the three indexes. posts(id, hot_score) and the bodies were exported first; the rollback restores column, indexes, bodies and exact grants. Local PG17: outputs compared, rollback md5 and grants match production.",

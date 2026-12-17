@@ -1422,33 +1422,6 @@ export type Database = {
         }
         Relationships: []
       }
-      funding_rates: {
-        Row: {
-          created_at: string | null
-          funding_rate: number
-          funding_time: string
-          id: string
-          platform: string
-          symbol: string
-        }
-        Insert: {
-          created_at?: string | null
-          funding_rate: number
-          funding_time: string
-          id?: string
-          platform: string
-          symbol: string
-        }
-        Update: {
-          created_at?: string | null
-          funding_rate?: number
-          funding_time?: string
-          id?: string
-          platform?: string
-          symbol?: string
-        }
-        Relationships: []
-      }
       gifts: {
         Row: {
           amount: number
@@ -3632,78 +3605,6 @@ export type Database = {
         }
         Relationships: []
       }
-      market_benchmarks: {
-        Row: {
-          close_price: number
-          created_at: string | null
-          daily_return_pct: number | null
-          date: string
-          high_price: number | null
-          id: string
-          low_price: number | null
-          open_price: number | null
-          symbol: string
-          volume: number | null
-        }
-        Insert: {
-          close_price: number
-          created_at?: string | null
-          daily_return_pct?: number | null
-          date: string
-          high_price?: number | null
-          id?: string
-          low_price?: number | null
-          open_price?: number | null
-          symbol: string
-          volume?: number | null
-        }
-        Update: {
-          close_price?: number
-          created_at?: string | null
-          daily_return_pct?: number | null
-          date?: string
-          high_price?: number | null
-          id?: string
-          low_price?: number | null
-          open_price?: number | null
-          symbol?: string
-          volume?: number | null
-        }
-        Relationships: []
-      }
-      market_conditions: {
-        Row: {
-          condition: string
-          created_at: string | null
-          date: string
-          id: string
-          rsi_14: number | null
-          symbol: string
-          trend_strength: number | null
-          volatility_regime: string | null
-        }
-        Insert: {
-          condition: string
-          created_at?: string | null
-          date: string
-          id?: string
-          rsi_14?: number | null
-          symbol: string
-          trend_strength?: number | null
-          volatility_regime?: string | null
-        }
-        Update: {
-          condition?: string
-          created_at?: string | null
-          date?: string
-          id?: string
-          rsi_14?: number | null
-          symbol?: string
-          trend_strength?: number | null
-          volatility_regime?: string | null
-        }
-        Relationships: []
-      }
       message_reactions: {
         Row: {
           created_at: string | null
@@ -3805,36 +3706,6 @@ export type Database = {
           id?: string
           state?: string
           user_id?: string
-        }
-        Relationships: []
-      }
-      open_interest: {
-        Row: {
-          created_at: string | null
-          id: string
-          open_interest_contracts: number | null
-          open_interest_usd: number
-          platform: string
-          symbol: string
-          timestamp: string
-        }
-        Insert: {
-          created_at?: string | null
-          id?: string
-          open_interest_contracts?: number | null
-          open_interest_usd: number
-          platform: string
-          symbol: string
-          timestamp: string
-        }
-        Update: {
-          created_at?: string | null
-          id?: string
-          open_interest_contracts?: number | null
-          open_interest_usd?: number
-          platform?: string
-          symbol?: string
-          timestamp?: string
         }
         Relationships: []
       }
@@ -10467,15 +10338,6 @@ export type Database = {
         Args: { p_content: string; p_images: Json; p_poll_id: string }
         Returns: number
       }
-      get_data_gap_summary: {
-        Args: { p_max_age_hours?: number }
-        Returns: {
-          avg_gap_hours: number
-          gap_count: number
-          max_gap_hours: number
-          source: string
-        }[]
-      }
       get_distinct_sources:
         | {
             Args: never
@@ -10634,25 +10496,6 @@ export type Database = {
         Returns: {
           rank_board: string | null
           trader_count: number
-        }[]
-      }
-      get_latest_funding_rates: {
-        Args: never
-        Returns: {
-          funding_rate: number
-          funding_time: string
-          platform: string
-          symbol: string
-        }[]
-      }
-      get_latest_open_interest: {
-        Args: never
-        Returns: {
-          open_interest_contracts: number
-          open_interest_usd: number
-          platform: string
-          symbol: string
-          timestamp: string
         }[]
       }
       get_latest_prev_snapshots: {

@@ -324,6 +324,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261215162651_gtrade_pnl_currency_usd_contract_v2.sql',
     '20261215191650_gmx_pnl_currency_usd_contract_v2.sql',
     '20261215193535_bot_header_accept_derived_7d_window.sql',
+    '20261216221541_drop_dead_market_tables_and_functions.sql',
     '20261216222443_feed_rpcs_live_engagement_drop_posts_hot_score.sql',
     '20261130131613_drop_zero_reference_legacy_tables.sql',
     '20261122204058_resolve_trader_public_source.sql',
@@ -390,7 +391,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261113151848_sync_user_profile_email_from_auth.sql',
     '20261113151849_auth_user_has_password_rpc.sql',
   ])
-  assert.equal(new Set(all).size, 330)
+  assert.equal(new Set(all).size, 331)
   assert.equal(predeploy[0], '20260716111600_atomic_group_application_review.sql')
   assert.deepEqual(predeploy.slice(-120), [
     '20260718120000_leaderboard_source_freshness.sql',
