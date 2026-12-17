@@ -122,7 +122,7 @@ a table or endpoint is in use.
 ## Data Pipeline
 
 `vercel.json` has no Vercel `crons` property and disables Git-triggered Vercel
-deployment under the V1 source quarantine. The repository still contains 53
+deployment under the V1 source quarantine. The repository still contains 50
 cron/worker route implementations, but none is automatically scheduled by Vercel in
 checked-in source. Do not infer a live schedule or deployment state from a route
 name, historic configuration, or old runbook; these source-only changes do not prove
