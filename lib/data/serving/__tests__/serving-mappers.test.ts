@@ -10,7 +10,7 @@ jest.mock('@/lib/data/trader/public-profile-ranking', () => ({
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { projectBoardExtras } from '../board-extras'
-import { getFirstScreen, getPublicFirstScreen } from '../first-screen'
+import { getFirstScreen, getPublicFirstScreen, synthesizeFirstScreen } from '../first-screen'
 import { isFresh, tfToInt } from '../core'
 import { getSourceCapabilities } from '../capabilities'
 
@@ -224,9 +224,11 @@ describe('getPublicFirstScreen', () => {
     expect(fs?.entries[0]).toMatchObject({ rank: 4, headlineRoi: 12.34 })
   })
 
-  it('returns null on RPC null (unknown trader) and on error', async () => {
+  it('returns null for an unknown trader but throws when the read fails', async () => {
     expect(await getFirstScreen(rpcClient(null), 'bitget_futures', 'nope')).toBeNull()
-    expect(await getFirstScreen(rpcClient(null, { message: 'x' }), 's', 't')).toBeNull()
+    await expect(getFirstScreen(rpcClient(null, { message: 'x' }), 's', 't')).rejects.toThrow(
+      'arena_first_screen failed'
+    )
   })
 })
 
@@ -293,5 +295,25 @@ describe('getSourceCapabilities', () => {
     await expect(getSourceCapabilities(rpcClient({}))).rejects.toThrow(
       'arena_source_capabilities unavailable: empty capability matrix'
     )
+  })
+})
+
+describe('synthesizeFirstScreen', () => {
+  const resolved = {
+    source: 'bybit',
+    exchangeTraderId: 'uid-1',
+    nickname: 'Alice',
+    avatarMirrorUrl: null,
+    avatarOriginUrl: null,
+  }
+
+  it('builds an empty serving board from the resolved identity', () => {
+    const fs = synthesizeFirstScreen(resolved, { readFailed: false })
+    expect(fs).toMatchObject({ source: 'bybit', exchangeTraderId: 'uid-1', entries: [] })
+    expect(fs.readFailed).toBeUndefined()
+  })
+
+  it('marks a failed read so the page can say so', () => {
+    expect(synthesizeFirstScreen(resolved, { readFailed: true }).readFailed).toBe(true)
   })
 })
