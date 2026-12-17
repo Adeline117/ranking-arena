@@ -14,8 +14,13 @@ jest.mock('@/lib/supabase/server', () => ({
   getSupabaseAdmin: () => mockGetSupabaseAdmin(),
 }))
 
-jest.mock('@/lib/data/unified', () => ({
-  resolveTrader: (...args: unknown[]) => mockResolveTrader(...args),
+// mockResolveTrader returns an identity, null (not found), or a full resolution.
+jest.mock('@/lib/data/trader/resolve-identity', () => ({
+  resolveTraderIdentity: async (...args: unknown[]) => {
+    const value = await mockResolveTrader(...args)
+    if (value && typeof value === 'object' && 'status' in value) return value
+    return value ? { status: 'found', identity: value } : { status: 'not_found' }
+  },
 }))
 
 jest.mock('@/lib/data/verified-traders', () => ({
@@ -210,6 +215,15 @@ describe('/share/rank/[trader_key] public rank authority', () => {
     })
 
     await expect(ShareRankPage(shareProps('missing-trader'))).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(redirect).not.toHaveBeenCalled()
+  })
+
+  it('fails as an error, not a 404, when the identity lookup errors', async () => {
+    mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn() })
+    mockResolveTrader.mockResolvedValueOnce({ status: 'error' })
+
+    await expect(ShareRankPage(shareProps('flaky-trader'))).rejects.toThrow(/unavailable/)
+    expect(notFound).not.toHaveBeenCalled()
     expect(redirect).not.toHaveBeenCalled()
   })
 })
