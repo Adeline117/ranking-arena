@@ -425,7 +425,7 @@ export default function ReportModal({
                       setImages((prev) => prev.filter((_, j) => j !== i))
                       if (removed) void cleanupEvidence(removed.evidenceRef)
                     }}
-                    aria-label={`Remove image ${i + 1}`}
+                    aria-label={`${t('remove')} ${t('image')} ${i + 1}`}
                     style={{
                       position: 'absolute',
                       top: tokens.spacing[0.5],

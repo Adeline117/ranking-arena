@@ -1712,6 +1712,7 @@ const ja = {
   foundingMemberBannerText: 'ファウンディングメンバー — $49.99で永久アクセス',
   foundingMemberBannerCta: '今すぐ取得',
 
+  breadcrumbNav: 'パンくずリスト',
   searchResults: '検索結果',
   searchFailed: '検索に失敗しました。もう一度お試しください',
   searchFailedTitle: '検索に失敗しました',

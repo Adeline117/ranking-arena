@@ -1812,6 +1812,7 @@ const zh = {
   foundingMemberBannerCta: '立即获取',
 
   // 搜索页
+  breadcrumbNav: '面包屑导航',
   searchResults: '搜索结果',
   searchFailed: '搜索失败，请稍后重试',
   searchFailedTitle: '搜索失败',
