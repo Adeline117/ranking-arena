@@ -39,7 +39,7 @@ jest.mock('@/app/components/base', () => ({
   ),
 }))
 
-import { deriveDailyRoiPointChanges, OverviewTab } from '../tabs/OverviewTab'
+import { OverviewTab } from '../tabs/OverviewTab'
 
 const linkedAccounts: OverviewTabProps['linkedAccounts'] = [
   {
@@ -83,18 +83,7 @@ const baseProps: OverviewTabProps = {
   },
   traderProfile: { id: 'primary', handle: 'Primary', source: 'bybit' },
   traderPerformance: { roi_90d: 99, pnl: 999, arena_score: 88 },
-  traderEquityCurve: {
-    '90D': [
-      { date: '2026-01-01', roi: 0, pnl: 0 },
-      { date: '2026-01-02', roi: 1, pnl: 1 },
-      { date: '2026-01-03', roi: 2, pnl: 2 },
-    ],
-    '30D': [],
-    '7D': [],
-  },
   traderSimilar: [],
-  positionSummary: null,
-  selectedPeriod: '90D',
   hasMultipleAccounts: true,
   activeAccount: 'all',
   aggregatedData: { combinedPnl: null, bestRoi: null, weightedScore: null },
@@ -109,24 +98,10 @@ const baseProps: OverviewTabProps = {
 }
 
 describe('OverviewTab account scope', () => {
-  it('derives cumulative ROI changes as percentage-point deltas', () => {
-    expect(
-      deriveDailyRoiPointChanges([
-        { date: '2026-07-27', roi: 10 },
-        { date: '2026-07-28', roi: 11 },
-        { date: '2026-07-29', roi: 9.5 },
-      ])
-    ).toEqual([
-      { date: '2026-07-28', returnPct: 1 },
-      { date: '2026-07-29', returnPct: -1.5 },
-    ])
-  })
-
   it('shows linked evidence but never primary performance or charts in All accounts scope', () => {
     render(<OverviewTab {...baseProps} />)
 
     expect(screen.queryByTestId('primary-performance')).not.toBeInTheDocument()
-    expect(screen.queryByText('noChartDataAvailable')).not.toBeInTheDocument()
     expect(screen.queryByText('traderAccountDataUnavailable')).not.toBeInTheDocument()
     expect(screen.getByTestId('dynamic-module')).toBeInTheDocument()
   })
@@ -174,7 +149,6 @@ describe('OverviewTab account scope', () => {
     )
 
     expect(screen.queryByTestId('primary-performance')).not.toBeInTheDocument()
-    expect(screen.queryByText('noChartDataAvailable')).not.toBeInTheDocument()
     expect(screen.getByText('historyVerificationTitle')).toBeInTheDocument()
     // #825: rank and ROI live in the header and metric cards, not repeated here.
     expect(screen.getByTestId('history-verification-notice').textContent).toBe(
@@ -215,7 +189,7 @@ describe('OverviewTab account scope', () => {
     expect(onTabChange).toHaveBeenCalledWith('stats')
   })
 
-  it('keeps similar traders in the sidebar while the charts are shown', () => {
+  it('keeps similar traders in the sidebar when history is not under verification', () => {
     render(
       <OverviewTab
         {...baseProps}

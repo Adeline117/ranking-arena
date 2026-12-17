@@ -22,18 +22,9 @@ export type { ExtendedPerformance }
 export interface OverviewPerformanceCardProps {
   performance: ExtendedPerformance
   profitableWeeksPct?: number
-  equityCurve?: Array<{ date: string; roi: number; pnl: number }>
-  /** Full equity curve data for all periods (7D/30D/90D) — used to switch sparkline on period change */
-  allEquityCurves?: Partial<Record<Period, Array<{ date: string; roi: number; pnl: number }>>>
   lastUpdated?: string
   // Data source for period mapping notes
   source?: string
-  /** Live position summary (avg leverage, long/short counts) */
-  positionSummary?: {
-    avgLeverage: number | null
-    longPositions: number | null
-    shortPositions: number | null
-  } | null
   /**
    * #847: the page already shows Arena Score / ROI / PnL / win rate / max
    * drawdown for this period in its headline metric cards, so the card does
@@ -57,11 +48,8 @@ function resolveValidScoreFallback(
 export default function OverviewPerformanceCard({
   performance,
   profitableWeeksPct,
-  equityCurve,
-  allEquityCurves,
   lastUpdated,
   source,
-  positionSummary,
   headlineShownAbove = false,
 }: OverviewPerformanceCardProps) {
   void profitableWeeksPct
@@ -247,13 +235,6 @@ export default function OverviewPerformanceCard({
   const isDormantPeriod =
     activityMetrics.length > 0 && activityMetrics.every((value) => Number(value) === 0)
 
-  // 生成 sparkline 数据 — 使用当前 period 对应的 equity curve，过滤掉 null/NaN 值
-  const periodCurve = allEquityCurves?.[period] ?? equityCurve
-  const sparklineRawData = (periodCurve?.map((d) => d.roi) || []).filter(
-    (v) => v != null && !isNaN(v as number)
-  ) as number[]
-  const sparklineData = sparklineRawData.length >= 2 ? sparklineRawData : []
-
   return (
     <div ref={cardRef}>
       <Box
@@ -332,7 +313,7 @@ export default function OverviewPerformanceCard({
                 pnl={pnl}
                 pnlCurrency={pnlCurrency}
                 pnlDisclosure={pnlDisclosure}
-                sparklineData={sparklineData}
+                sparklineData={[]}
                 isVisible={isVisible}
               />
             )}
@@ -350,9 +331,6 @@ export default function OverviewPerformanceCard({
               alpha={alpha}
               tradesCount={tradesCount}
               avgHoldingTimeHours={avgHoldingTimeHours}
-              avgLeverage={positionSummary?.avgLeverage ?? undefined}
-              longPositions={positionSummary?.longPositions ?? undefined}
-              shortPositions={positionSummary?.shortPositions ?? undefined}
               isVisible={isVisible}
               hideHeadlineRepeats={headlineShownAbove}
             />

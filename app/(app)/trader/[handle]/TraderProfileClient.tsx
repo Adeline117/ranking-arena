@@ -1705,10 +1705,7 @@ export default function TraderProfileClient({
                   data={visibleData}
                   traderProfile={effProfile}
                   traderPerformance={effPerformance}
-                  traderEquityCurve={undefined}
                   traderSimilar={effSimilar}
-                  positionSummary={null}
-                  selectedPeriod={selectedPeriod}
                   hasMultipleAccounts={
                     hasMultipleAccounts || linkedAccountScope.mode === 'aggregate'
                   }
