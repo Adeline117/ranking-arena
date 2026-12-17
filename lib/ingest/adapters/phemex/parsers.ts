@@ -53,6 +53,30 @@ import { positionEnvelopeRows } from '../../core/position-snapshot'
 
 type Dict = Record<string, unknown>
 
+/**
+ * Phemex avatar CDN base (verified live 2026-12-17: the copy-trading page loads
+ * `https://static.phemex.com/pubimg/` + the API's relative `avatar` path).
+ */
+export const PHEMEX_AVATAR_BASE = 'https://static.phemex.com/pubimg/'
+
+/**
+ * Resolve the API's `avatar` field to an absolute URL (#1551).
+ * - absolute http(s) URLs are kept as-is;
+ * - relative `prod/avatar/u-<userId>/...` paths are custom uploads and are
+ *   prefixed with PHEMEX_AVATAR_BASE (a leading slash is stripped);
+ * - anything else (bare hash filenames are exchange-wide default portraits,
+ *   empty strings, non-strings) is null, so the UI keeps the initial-letter
+ *   fallback, matching the #951 handling of other exchanges' defaults.
+ */
+export function phemexAvatarUrl(avatar: unknown): string | null {
+  if (typeof avatar !== 'string') return null
+  const trimmed = avatar.trim()
+  if (!trimmed) return null
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  const path = trimmed.replace(/^\/+/, '')
+  return path.startsWith('prod/avatar/') ? PHEMEX_AVATAR_BASE + path : null
+}
+
 function num(v: unknown): number | null {
   if (v === null || v === undefined || v === '') return null
   const n = Number(v)
@@ -131,9 +155,7 @@ function cardRow(item: Dict, positionalRank: number, tf: number): ParsedLeaderbo
     exchangeTraderId: String(item.userId),
     rank: positionalRank, // positional; re-anchored across pages by the caller
     nickname: (item.nickName as string) ?? null,
-    // avatar is a RELATIVE path on an unidentified CDN — kept in raw only.
-    avatarUrlOrigin:
-      typeof item.avatar === 'string' && item.avatar.startsWith('http') ? item.avatar : null,
+    avatarUrlOrigin: phemexAvatarUrl(item.avatar),
     walletAddress: null,
     traderKind: ai ? 'bot' : 'human',
     botStrategy: ai ? 'ai' : null,
@@ -333,10 +355,7 @@ export function parsePhemexProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
     stats,
     series,
     nickname: user ? ((user.nickName as string) ?? null) : null,
-    avatarUrlOrigin:
-      user && typeof user.avatar === 'string' && user.avatar.startsWith('http')
-        ? user.avatar
-        : null,
+    avatarUrlOrigin: user ? phemexAvatarUrl(user.avatar) : null,
   }
 }
 
