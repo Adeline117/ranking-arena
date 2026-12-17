@@ -118,7 +118,7 @@ export function formatDisplayName(name: string, platform?: string, traderId?: st
     formatted = `${label} #${name.slice(-6)}`
   }
   // Masked emails like "ma***6@gmail.com" or "*******277"
-  else if (/^\*+\d+$/.test(name) || /\*{3,}.*@/.test(name)) {
+  else if (/^\d*\*{3,}\d*$/.test(name) || /^\*+\d+$/.test(name) || /\*{3,}.*@/.test(name)) {
     formatted = anonymousLabel(platform, traderId)
   }
   // Pure numeric IDs
@@ -133,8 +133,9 @@ export function formatDisplayName(name: string, platform?: string, traderId?: st
     formatted = name
   }
 
-  // Apply profanity filter to all display names
-  return sanitizeDisplayName(formatted)
+  // Apply profanity filter to all display names. A placeholder name ("User",
+  // "Trader") sanitizes to empty: show the exchange and id tail instead of a blank.
+  return sanitizeDisplayName(formatted) || anonymousLabel(platform, traderId)
 }
 
 /** Short platform label for display */
