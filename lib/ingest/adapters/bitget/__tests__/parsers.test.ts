@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import {
+  bitgetHistorySide,
   parseBitgetHistory,
   parseBitgetLeaderboardPage,
   parseBitgetPositions,
@@ -369,6 +370,26 @@ describe('parseBitgetHistory (live-captured fixtures, 2026-06-11)', () => {
     expect(new Set(rows.map((r) => r.dedupeHash)).size).toBe(20)
     const again = parseBitgetHistory(fixture('position-history-p1.json'), 'position_history', ctx)
     expect(again[0].dedupeHash).toBe(first.dedupeHash)
+  })
+
+  it('reads historyList position 0 as short and 1 as long, agreeing with positionDesc (#1557)', () => {
+    const rows = parseBitgetHistory(fixture('position-history-p1.json'), 'position_history', ctx)
+    const sides = rows.map((r) => (r.kind === 'position_history' ? r.side : 'wrong-kind'))
+    expect(sides.filter((s) => s === 'short')).toHaveLength(13)
+    expect(sides.filter((s) => s === 'long')).toHaveLength(7)
+    for (const r of rows) {
+      if (r.kind !== 'position_history') continue
+      expect(r.side).toBe(r.raw.positionDesc === '空仓' ? 'short' : 'long')
+    }
+  })
+
+  it('leaves the side unknown when position and positionDesc disagree or the code is unknown', () => {
+    expect(bitgetHistorySide({ position: 0, positionDesc: '多仓' })).toBeNull()
+    expect(bitgetHistorySide({ position: 2 })).toBeNull()
+    expect(bitgetHistorySide({ position: '' })).toBeNull()
+    expect(bitgetHistorySide({ position: '0' })).toBe('short')
+    expect(bitgetHistorySide({ holdSide: 2 })).toBe('short')
+    expect(bitgetHistorySide({})).toBeNull()
   })
 
   it('replays the evidence envelope without changing source-row semantics', () => {

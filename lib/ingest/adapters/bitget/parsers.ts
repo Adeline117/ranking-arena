@@ -368,13 +368,39 @@ export function parseBitgetProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
   }
 }
 
-/** holdSide/position: 1 = long (多仓), 2 = short (空仓) — verified against
- *  positionDesc on historyList rows from the same account. */
+/** Open positions (traderPosition) `holdSide`: 1 = long, 2 = short. */
 function bitgetSide(v: unknown): 'long' | 'short' | null {
   const n = num(v)
   if (n === 1) return 'long'
   if (n === 2) return 'short'
   return null
+}
+
+const BITGET_HISTORY_SIDE_DESC: Readonly<Record<string, 'long' | 'short'>> = Object.freeze({
+  多仓: 'long',
+  空仓: 'short',
+})
+
+/**
+ * 历史带单 (historyList) rows use a different encoding from open positions:
+ * `position` 0 = 空仓 (short), 1 = 多仓 (long) — the live capture
+ * position-history-p1.json has 13 rows `0/空仓` and 7 rows `1/多仓` (#1557).
+ * Reading it with the holdSide 1/2 code made every short null. When
+ * `positionDesc` is present it must agree, else the side is unknown.
+ * Rows without `position` keep the older holdSide 1/2 reading.
+ */
+export function bitgetHistorySide(row: Readonly<Record<string, unknown>>): 'long' | 'short' | null {
+  let side: 'long' | 'short' | null
+  if (row.position !== null && row.position !== undefined) {
+    const n = row.position === '' ? null : num(row.position)
+    side = n === 0 ? 'short' : n === 1 ? 'long' : null
+  } else {
+    side = bitgetSide(row.holdSide)
+  }
+  if (side === null) return null
+  const desc = row.positionDesc
+  if (desc === null || desc === undefined) return side
+  return typeof desc === 'string' && BITGET_HISTORY_SIDE_DESC[desc] === side ? side : null
 }
 
 /**
@@ -458,7 +484,7 @@ export function parseBitgetPositionHistory(raw: unknown, _ctx: ParseCtx): Parsed
     const sourceFactId = sourceIdentity(item.orderNo)
     const sourceLifecycleMarker = parsedClosedAt === null ? null : sourceMarker(item.closeTime)
     const sourceReturn = num(item.returnRate)
-    const parsedSide = bitgetSide(item.position ?? item.holdSide)
+    const parsedSide = bitgetHistorySide(item)
     const leverage = num(item.openLevel)
     const size = num(item.closeDealCount ?? item.openDealCount)
     const sizeField =
