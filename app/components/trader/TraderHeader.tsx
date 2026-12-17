@@ -180,6 +180,7 @@ export default function TraderHeader({
   // #1541: an exchange-masked name ("ama***@gmail.com") is no use on the
   // clipboard — copy the trader id it stands for instead.
   const copyText = handle.includes('*') && traderId && !traderId.includes('*') ? traderId : handle
+  const shownName = displayNameProp || formatDisplayName(handle, source, traderId)
 
   const copyHandle = useCallback(() => {
     navigator.clipboard
@@ -289,7 +290,9 @@ export default function TraderHeader({
         {/* Avatar — compact 48px, scrolls to top on click */}
         <TraderHeaderAvatar
           traderId={traderId}
-          handle={handle}
+          // #1562: alt text and the initial follow the shown name, not a
+          // masked exchange name ("ama***@gmail.com" → "A" vs "KuCoin #…").
+          handle={shownName}
           avatarUrl={avatarUrl}
           claimedAvatarUrl={claimedAvatarUrl}
           proBadgeTier={proBadgeTier}
@@ -319,7 +322,7 @@ export default function TraderHeader({
                 minWidth: 0,
               }}
             >
-              {displayNameProp || formatDisplayName(handle, source, traderId)}
+              {shownName}
             </Text>
 
             {!isAggregateView && (
