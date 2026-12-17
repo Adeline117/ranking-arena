@@ -1,4 +1,5 @@
 import { formatScoreWhole } from '@/lib/utils/format'
+import { publicTraderName } from './public-trader-name'
 import type { Metadata } from 'next'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
@@ -277,7 +278,7 @@ function toSummarySimilar(traders: unknown): TraderSummarySimilar[] {
     const handle = text(trader.handle)
     return [
       {
-        name: handle ?? id,
+        name: publicTraderName(handle ?? id, source, id),
         href: traderCanonicalPath({ sourceTraderId: id, source }),
         roi: num(trader.roi_90d),
         arenaScore: num(trader.arena_score),
@@ -526,7 +527,7 @@ export async function generateMetadata({
       ? { handle: legacy.handle, platform: legacy.platform, traderKey: legacy.traderKey }
       : null
 
-  const name = account?.handle || decoded
+  const name = publicTraderName(account?.handle || decoded, account?.platform, account?.traderKey)
   const exchange = account ? EXCHANGE_DISPLAY[account.platform] || account.platform : 'Crypto'
 
   // ---------- fetch leaderboard stats (best-effort, never fails metadata) ----------
@@ -842,7 +843,11 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
     })}`
     const servingJsonLd = generateTraderProfilePageSchema({
       url: servingCanonicalUrl,
-      handle: servingTraderData.handle,
+      handle: publicTraderName(
+        servingTraderData.handle,
+        publicSource,
+        servingResolved.exchangeTraderId
+      ),
       id: servingResolved.exchangeTraderId,
       bio: undefined,
       avatarUrl: servingTraderData.avatar_url ?? undefined,
@@ -854,7 +859,14 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
       { name: 'Arena', url: BASE_URL },
       // 榜单在首页；/rankings 是 308 重定向。
       { name: 'Rankings', url: `${BASE_URL}/` },
-      { name: servingTraderData.handle, url: servingCanonicalUrl },
+      {
+        name: publicTraderName(
+          servingTraderData.handle,
+          publicSource,
+          servingResolved.exchangeTraderId
+        ),
+        url: servingCanonicalUrl,
+      },
     ])
 
     // Server-rendered summary: the numbers already resolved above, as real HTML
@@ -866,7 +878,11 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
     const summaryRow = servingScores.find((row) => row.season_id === summarySeason)
     const servingSummary = (
       <TraderServerSummary
-        name={servingTraderData.handle}
+        name={publicTraderName(
+          servingTraderData.handle,
+          publicSource,
+          servingResolved.exchangeTraderId
+        )}
         exchange={EXCHANGE_DISPLAY[publicSource] || publicSource}
         windowLabel={t(SUMMARY_WINDOW_KEY[summaryWindow])}
         metrics={{
@@ -1006,7 +1022,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
   })}`
   const traderSchemaInput: TraderSchemaInput = {
     url: legacyCanonicalUrl,
-    handle: traderData.handle,
+    handle: publicTraderName(traderData.handle, resolved.platform, resolved.traderKey),
     id: traderData.source_trader_id ?? decodedHandle,
     bio: undefined,
     avatarUrl: traderData.avatar_url ?? undefined,
@@ -1019,7 +1035,10 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
   const breadcrumbJsonLd = generateBreadcrumbSchema([
     { name: 'Arena', url: BASE_URL },
     { name: 'Rankings', url: `${BASE_URL}/` },
-    { name: traderData.handle, url: legacyCanonicalUrl },
+    {
+      name: publicTraderName(traderData.handle, resolved.platform, resolved.traderKey),
+      url: legacyCanonicalUrl,
+    },
   ])
 
   // Legacy header values are 90D-only (see traderData above). In an idle 90D
@@ -1052,7 +1071,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
   const { t, lang } = await getServerTranslation()
   const legacySummary = (
     <TraderServerSummary
-      name={traderData.handle}
+      name={publicTraderName(traderData.handle, resolved.platform, resolved.traderKey)}
       exchange={EXCHANGE_DISPLAY[resolved.platform] || resolved.platform}
       windowLabel={t(SUMMARY_WINDOW_KEY['90d'])}
       metrics={{
