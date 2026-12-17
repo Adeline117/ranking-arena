@@ -232,14 +232,14 @@ owner 授权由处理会话自行决定第四节里挂着的产品取舍，并�
 
 **交数据侧的后续**（需要迁移或生产只读核对，本会话不做）
 
-- 删表或列：`post_votes`、`toggle_post_vote_atomic`、`posts.poll_*`、`get_following_posts_page` 的对应列；邀请返利相关表和列；`ranking_snapshots`、`snapshot_traders`、`increment_snapshot_view_count`；`push_subscriptions`；`funding_rates`、`market_benchmarks`、`market_conditions`、`open_interest`；`trader_activities`；`chat_channels.conversation_id`。
+- 删表或列：`post_votes`、`toggle_post_vote_atomic`、`posts.poll_*`、`get_following_posts_page` 的对应列；邀请返利相关表和列；`ranking_snapshots`、`snapshot_traders`、`increment_snapshot_view_count`；`push_subscriptions`；`trader_activities`；`chat_channels.conversation_id`。
 - 生产里 `trader_follows`、`trader_watchlist` 大小写重复的 EVM 地址行去重。
 - 凭据表统一（S11）。
 - 确认生产有无 `elite` 档位行。
 - 补基线迁移（D-15）。
 - S7 后续：以后整体重新生成类型时，要把 `p_label`、`p_display_order`、`p_encrypted_passphrase`、`p_authorization_id`、`p_exchange` 和返回值 `promoted_link_id` 的 `| null` 补回来。
 
-**仍未处理**：D-12 剩余（「仍需要」类 8 个等 worker 解冻后搬入；「待定」类 8 个等产品方向，见 `docs/CRON_REGISTRY.md`）；R-10（需改 worker）；T17 剩余（serving/legacy 两条路径收成一条后才能继续明显缩小）；D-15（数据侧）。数据侧待办新增：`posts.hot_score`：生产只读核查（数据会话，12-16）发现个性化信息流 `get_personalized_feed` 仍以 0.7 权重按这个冻结分数排序，`get_following_posts_page` 也输出它，所以要先按 `lib/posts/hot-rank.ts` 的口径改写这两个 RPC，再删列、删 3 个索引和 4 个死函数（同时改 `scripts/qa/schema-contract-check.mjs` 的登记）；改法已定，迁移由数据会话写、删除没有读取方的 `funding_rates`、`market_benchmarks`、`market_conditions`、`open_interest` 四张表；删除已无调用方的 RPC `get_data_gap_summary`（#1538 删掉了唯一调用它的 data-reconciliation）。
+**仍未处理**：D-12 剩余（「仍需要」类 8 个等 worker 解冻后搬入；「待定」类 8 个等产品方向，见 `docs/CRON_REGISTRY.md`）；R-10（需改 worker）；T17 剩余（serving/legacy 两条路径收成一条后才能继续明显缩小）；D-15（数据侧）。数据侧三项清理已完成（数据会话，12-16 应用到生产）：#1545 删除没有读取方的 `funding_rates`、`market_benchmarks`、`market_conditions`、`open_interest` 四张表和 `get_latest_funding_rates`、`get_latest_open_interest`、`get_data_gap_summary` 三个函数（删前已备份）；#1547 按 `lib/posts/hot-rank.ts` 的口径改写 `get_following_posts_page` 和 `get_personalized_feed`，再删除 `posts.hot_score`、3 个索引和 5 个死函数。应用前在同一事务里对比过改前改后的 `get_following_posts_page` 输出，除热度分外字段一致；应用后公开榜单行数不变，相关接口均返回 200。
 
 ### 线上全量接口探测（2026-12-13，#1074）
 
