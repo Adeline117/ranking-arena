@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { BASE_URL } from '@/lib/constants/urls'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
-import { resolveTrader } from '@/lib/data/unified'
+import { resolveTraderIdentity } from '@/lib/data/trader/resolve-identity'
 import { sanitizePublicRankingPayload } from '@/lib/rankings/publication-policy'
 import { rankBoardOfRow, type RankBoard } from '@/lib/rankings/rank-board'
 import {
@@ -97,11 +97,13 @@ async function buildCompareOgUrl(accounts: CompareAccountRef[]): Promise<string>
     const supabase = getSupabaseAdmin()
     const rows = await Promise.all(
       accounts.map(async (account) => {
-        const resolved = await resolveTrader(supabase, {
+        const resolution = await resolveTraderIdentity(supabase, {
           handle: account.id,
           platform: account.source,
         })
-        if (!resolved) return null
+        // Not found, ambiguous, or a failed lookup: no verified card.
+        if (resolution.status !== 'found') return null
+        const resolved = resolution.identity
         const { data, error } = await publicLookupRows(
           supabase
             .from('public_ranked_leaderboard')

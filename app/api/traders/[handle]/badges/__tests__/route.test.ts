@@ -37,8 +37,12 @@ jest.mock('@/lib/supabase/server', () => ({
   getSupabaseAdmin: () => ({ from: mockFrom }),
 }))
 
-jest.mock('@/lib/data/unified', () => ({
-  resolveTrader: (...args: unknown[]) => mockResolveTrader(...args),
+jest.mock('@/lib/data/trader/resolve-identity', () => ({
+  resolveTraderIdentity: async (...args: unknown[]) => {
+    const value = await mockResolveTrader(...args)
+    if (value && typeof value === 'object' && 'status' in value) return value
+    return value ? { status: 'found', identity: value } : { status: 'not_found' }
+  },
 }))
 
 jest.mock('@/lib/cache', () => ({
@@ -179,5 +183,38 @@ describe('GET /api/traders/[handle]/badges', () => {
       ranking_visibility_reasons: ['source_not_publicly_rankable'],
     })
     expect(mockFrom).not.toHaveBeenCalled()
+  })
+
+  it('answers 503, not 404, when the identity lookup errors', async () => {
+    mockResolveTrader.mockResolvedValue({ status: 'error' })
+    const response = await GET(
+      new Request('https://arena.test/api/traders/trader-one/badges') as never,
+      { params: Promise.resolve({ handle: 'trader-one' }) }
+    )
+    expect(response.status).toBe(503)
+    expect(mockFrom).not.toHaveBeenCalled()
+  })
+
+  it('answers 404 for an ambiguous handle', async () => {
+    mockResolveTrader.mockResolvedValue({ status: 'ambiguous' })
+    const response = await GET(
+      new Request('https://arena.test/api/traders/shared/badges') as never,
+      { params: Promise.resolve({ handle: 'shared' }) }
+    )
+    expect(response.status).toBe(404)
+  })
+
+  it('serves an unranked trader the resolver found instead of 404', async () => {
+    mockFrom.mockImplementation((relation: string) => {
+      if (relation === 'public_ranked_leaderboard') return makeQuery({ data: null, error: null })
+      if (relation === 'user_profiles') return makeQuery({ data: null, error: null })
+      throw new Error(`unexpected relation ${relation}`)
+    })
+    mockCalculateBadges.mockReturnValue([])
+    const response = await GET(
+      new Request('https://arena.test/api/traders/new-trader/badges') as never,
+      { params: Promise.resolve({ handle: 'new-trader' }) }
+    )
+    expect(response.status).toBe(200)
   })
 })

@@ -9,7 +9,8 @@ import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
 import TraderProfileClient, { type UnregisteredTraderData } from './TraderProfileClient'
 import { ErrorBoundary } from '@/app/components/utils/ErrorBoundary'
 import TraderNotFound from './not-found'
-import { resolveTrader, getTraderDetail, toTraderPageData } from '@/lib/data/unified'
+import { getTraderDetail, toTraderPageData } from '@/lib/data/unified'
+import { resolveTraderIdentity } from '@/lib/data/trader/resolve-identity'
 import { isDeadPlatform } from '@/lib/constants/exchanges'
 import { isRetiredSource } from '@/lib/constants/retired-sources'
 import { getDataMode } from '@/lib/constants/serving-cutover'
@@ -67,13 +68,12 @@ const EXCHANGE_DISPLAY: Record<string, string> = Object.fromEntries(
 
 const cachedResolveTraderISR = unstable_cache(
   async (handle: string, platform: string | undefined) => {
-    const result = await resolveTrader(getReadReplica(), { handle, platform })
-    if (!result) {
-      // Throw so unstable_cache does NOT cache null results.
-      // A transient DB timeout should not cause 5 minutes of 404s.
-      throw new Error('TRADER_RESOLVE_NULL')
-    }
-    return result
+    const result = await resolveTraderIdentity(getReadReplica(), { handle, platform })
+    // Throw so unstable_cache caches neither a miss nor a failure: a transient
+    // DB error must not cause 5 minutes of 404s.
+    if (result.status === 'error') throw new Error('TRADER_RESOLVE_ERROR')
+    if (result.status !== 'found') throw new Error('TRADER_RESOLVE_NULL')
+    return result.identity
   },
   ['trader-resolve'],
   { revalidate: 300, tags: ['trader-profile'] }
@@ -83,7 +83,7 @@ const cachedResolveTraderISR = unstable_cache(
 // Both generateMetadata and the page component call this — one DB round-trip.
 // Catches the TRADER_RESOLVE_NULL sentinel so callers get null (not an exception).
 //
-// Timeout (3s): during compute-leaderboard cron contention, resolveTrader
+// Timeout (3s): during compute-leaderboard cron contention, identity resolution
 // can take 30+ seconds (the underlying queries against `traders` and
 // `leaderboard_ranks` block on the same row locks the cron is upserting).
 // Without a timeout, the ENTIRE page.tsx await chain stalls at the resolve
@@ -113,13 +113,16 @@ const cachedResolveTrader = cache(
       ])
       return result
     } catch (err) {
-      // TRADER_RESOLVE_NULL = trader genuinely not found (thrown to prevent unstable_cache
-      // from caching null). Convert to null so callers can check normally.
+      // TRADER_RESOLVE_NULL = no unique trader (not found or ambiguous; thrown so
+      // unstable_cache does not cache null). Convert to null so callers can check.
       if (err instanceof Error && err.message === 'TRADER_RESOLVE_NULL') {
         return null
       }
       // Real DB failures — return unavailable so page doesn't 404 valid traders
-      logger.error('[trader/page] resolveTrader failed:', err instanceof Error ? err.message : err)
+      logger.error(
+        '[trader/page] resolveTraderIdentity failed:',
+        err instanceof Error ? err.message : err
+      )
       return LOOKUP_UNAVAILABLE
     }
   }

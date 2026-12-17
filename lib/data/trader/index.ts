@@ -26,15 +26,15 @@ export type {
 // Mappers
 export { mapLeaderboardRow, normalizeWinRate, normalizePeriod } from './mappers'
 
-// Queries (public API)
+// Identity resolution
 export {
-  getLeaderboard,
-  getTraderDetail,
-  searchTraders,
-  resolveTrader,
-  safeQuery,
-  withTimeout,
-} from './queries'
+  resolveTraderIdentity,
+  type TraderIdentity,
+  type TraderIdentityResolution,
+} from './resolve-identity'
+
+// Queries (public API)
+export { getLeaderboard, getTraderDetail, searchTraders, safeQuery, withTimeout } from './queries'
 
 // Bridge
 export { toTraderPageData } from './bridge'
