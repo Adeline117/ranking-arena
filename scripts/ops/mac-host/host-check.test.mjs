@@ -129,3 +129,12 @@ test('pm2 jlist parsing skips a version-mismatch notice before the JSON', () => 
   assert.deepEqual(offlinePm2Processes(out), ['arena-worker'])
   assert.throws(() => offlinePm2Processes('no json here'), /no JSON array/)
 })
+
+test('pm2 jlist parsing skips bracketed [PM2][WARN] notices and reads an empty list', () => {
+  const rows = JSON.stringify([{ name: 'arena-ingest-worker', pm2_env: { status: 'stopped' } }])
+  assert.deepEqual(
+    offlinePm2Processes(`[PM2][WARN] Current process list is not synchronized\n${rows}\n`),
+    ['arena-ingest-worker']
+  )
+  assert.deepEqual(offlinePm2Processes('[PM2][WARN] no processes\n[]\n'), [])
+})
