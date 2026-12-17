@@ -9,7 +9,6 @@
           "/u/*",
           "/groups/*",
           "/post/*",
-          "/s/*",
           "/search",
           "/rankings"
         ]

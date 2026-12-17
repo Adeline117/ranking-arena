@@ -245,7 +245,14 @@ async function main() {
 
   // ---------- Step 4: watchlist 加/移除 ----------
   newBucket('4-watchlist')
-  await goto('/s/BTC')
+  // The watchlist button lives on a trader page: open the first ranked trader.
+  await goto('/')
+  const traderHref = await page
+    .locator('a[href^="/trader/"]')
+    .first()
+    .getAttribute('href', { timeout: 5000 })
+    .catch(() => null)
+  if (traderHref) await goto(traderHref)
   const watchBtn = page
     .locator(
       'button[aria-label*="watchlist" i], button:has-text("Watchlist"), button[aria-label*="自选"], button:has-text("自选")'
