@@ -38,8 +38,10 @@ const chipBase: React.CSSProperties = {
 
 const chipActive: React.CSSProperties = {
   ...chipBase,
-  background: 'var(--color-accent-primary, #8B6FA8)',
-  border: '1px solid var(--color-accent-primary, #8B6FA8)',
+  // Deep brand surface: white 13px text stays above WCAG AA in both themes
+  // (accent-primary is 2.98:1 in dark).
+  background: 'var(--color-brand-deep)',
+  border: '1px solid var(--color-brand-deep)',
   color: '#fff',
 }
 
