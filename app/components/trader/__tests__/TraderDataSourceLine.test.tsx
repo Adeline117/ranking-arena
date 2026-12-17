@@ -10,6 +10,7 @@ const dictionary: Record<string, string> = {
   traderDataSourceTime: 'exchange data as of',
   traderDataSourceTimeUnknown: 'data time unknown',
   traderDataSourceOriginal: 'View on {exchange}',
+  traderDataSourceEarlierValues: 'Some metrics were captured earlier, oldest {time}',
   exchangePageTypeFutures: 'Futures',
   exchangePageTypeSpot: 'Spot',
   exchangePageTypeDefi: 'DeFi / On-Chain',
@@ -166,5 +167,44 @@ describe('TraderDataSourceLine for a period the exchange has no leaderboard for 
     expect(line).toHaveTextContent('OKX public leaderboard (Futures)')
     expect(line).toHaveTextContent('exchange data as of')
     expect(line.querySelector('[data-derived-period]')).toBeNull()
+  })
+
+  it('notes metrics captured well before the board time (#1460)', () => {
+    const asOf = new Date(Date.now() - 1 * 3_600_000).toISOString()
+    const oldest = new Date(Date.now() - 5 * 3_600_000).toISOString()
+    const { rerender } = render(
+      <TraderDataSourceLine
+        source="binance_futures"
+        traderKey="4321"
+        asOf={asOf}
+        oldestValueAsOf={oldest}
+      />
+    )
+    expect(screen.getByTestId('trader-data-source')).toHaveTextContent(
+      /Some metrics were captured earlier, oldest 5 hours? ago/
+    )
+
+    // Ten minutes older is the same capture round: no note.
+    rerender(
+      <TraderDataSourceLine
+        source="binance_futures"
+        traderKey="4321"
+        asOf={asOf}
+        oldestValueAsOf={new Date(Date.parse(asOf) - 10 * 60_000).toISOString()}
+      />
+    )
+    expect(screen.getByTestId('trader-data-source')).not.toHaveTextContent('captured earlier')
+
+    // A derived period's time is already the row's oldest value.
+    rerender(
+      <TraderDataSourceLine
+        source="binance_futures"
+        traderKey="4321"
+        asOf={asOf}
+        oldestValueAsOf={oldest}
+        derivedPeriod
+      />
+    )
+    expect(screen.getByTestId('trader-data-source')).not.toHaveTextContent('captured earlier')
   })
 })

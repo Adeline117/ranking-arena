@@ -12,10 +12,9 @@ import TraderProfileClient, {
   type UnregisteredTraderData,
 } from '@/app/(app)/trader/[handle]/TraderProfileClient'
 import { resolveServingTrader } from '@/lib/data/serving/resolve'
-import { getPublicFirstScreen } from '@/lib/data/serving/first-screen'
+import { getPublicFirstScreen, synthesizeFirstScreen } from '@/lib/data/serving/first-screen'
 import { getSourceCapabilities } from '@/lib/data/serving/capabilities'
 import { getDataMode } from '@/lib/constants/serving-cutover'
-import { getTraderAvatarSrc } from '@/lib/utils/avatar'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import { ErrorBoundary } from '@/app/components/utils/ErrorBoundary'
 import { getVerifiedTraderKeys, verifiedTraderKey } from '@/lib/data/verified-traders'
@@ -414,8 +413,13 @@ export default async function UserHomePage({ params }: { params: Promise<{ handl
             servingResolved.exchangeTraderId,
             servingResolved.publicSource
           ),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), SSR_TIMEOUT_MS)),
-        ]).catch(() => null),
+          new Promise<'failed'>((resolve) => setTimeout(() => resolve('failed'), SSR_TIMEOUT_MS)),
+        ]).catch((err: unknown) => {
+          logger.error('[UserProfile] first screen read failed', {
+            error: err instanceof Error ? err.message : String(err),
+          })
+          return 'failed' as const
+        }),
         getSourceCapabilities(getReadReplica()).catch(
           () => ({}) as Awaited<ReturnType<typeof getSourceCapabilities>>
         ),
@@ -423,21 +427,10 @@ export default async function UserHomePage({ params }: { params: Promise<{ handl
       // Synthesize a minimal first-screen on timeout — same root-cause fix as
       // /trader/page.tsx: never fall back to the legacy 404 path for a serving
       // trader; the client renders the static quarantined core projection (no /core request).
-      const firstScreen: TraderFirstScreen = firstScreenRaw ?? {
-        source: servingResolved.source,
-        exchangeTraderId: servingResolved.exchangeTraderId,
-        nickname: servingResolved.nickname,
-        avatarMirrorUrl: servingResolved.avatarMirrorUrl,
-        avatarOriginUrl: servingResolved.avatarOriginUrl,
-        avatarSrc: getTraderAvatarSrc({
-          avatarMirrorUrl: servingResolved.avatarMirrorUrl,
-          avatarOriginUrl: servingResolved.avatarOriginUrl,
-        }),
-        walletAddress: null,
-        traderKind: 'human',
-        botStrategy: null,
-        entries: [],
-      }
+      const firstScreen: TraderFirstScreen =
+        firstScreenRaw === 'failed' || firstScreenRaw === null
+          ? synthesizeFirstScreen(servingResolved, { readFailed: firstScreenRaw === 'failed' })
+          : firstScreenRaw
       const entries = firstScreen.entries ?? []
       const best =
         entries.find((e) => e.timeframe === 90) ??

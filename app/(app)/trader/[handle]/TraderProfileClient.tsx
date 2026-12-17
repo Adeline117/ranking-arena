@@ -60,6 +60,7 @@ import TraderTabs from '@/app/components/trader/TraderTabs'
 import { headlineWindowFor, type HeadlineWindow } from '@/lib/data/serving/headline-window'
 import { useBotHeader } from '@/lib/hooks/useBotHeader'
 import DataProvenanceBadge from '@/app/components/trader/DataProvenanceBadge'
+import { earlierValuesAsOf } from '@/lib/utils/data-time'
 import TraderDataSourceLine from '@/app/components/trader/TraderDataSourceLine'
 import { isDerivedPeriod } from '@/app/components/trader/derived-period'
 import RankedPortfolioNote from '@/app/components/trader/RankedPortfolioNote'
@@ -1568,6 +1569,21 @@ export default function TraderProfileClient({
           />
         </div>
 
+        {/* The first-screen read errored or timed out: the blank header numbers
+            mean "not loaded", not "no data" (#1483). */}
+        {headerFirstScreen?.readFailed && (
+          <p
+            role="status"
+            style={{
+              margin: `${tokens.spacing[2]} 0 0`,
+              fontSize: tokens.typography.fontSize.sm,
+              color: tokens.colors.text.secondary,
+            }}
+          >
+            {t('rankingVisibilityReadFailed')}
+          </p>
+        )}
+
         {/* Rank sparkline — 7-day rank trajectory. Rendered only with real
             points (#825). It used to reserve a 24px row for every ranked trader
             (CLS fix 2026-07-10), but public rank history has no publication
@@ -1735,6 +1751,12 @@ export default function TraderProfileClient({
                       traderKey={visibleTraderKey}
                       handle={visibleData.handle}
                       asOf={headerAccountMetrics.lastUpdated}
+                      // Checked against the same period's own board time first:
+                      // the line's time may come from the headline window.
+                      oldestValueAsOf={earlierValuesAsOf(
+                        rankedPeriodEntry?.provenance?.asOf,
+                        rankedPeriodEntry?.provenance?.oldestValueAsOf
+                      )}
                       derivedPeriod={isDerivedPeriod(
                         servingViewCapability,
                         headerAccountMetrics.headlineWindow

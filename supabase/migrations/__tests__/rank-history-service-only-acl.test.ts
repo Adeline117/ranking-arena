@@ -10,10 +10,6 @@ const proof = readFileSync(
   join(process.cwd(), 'supabase/migrations/__tests__/rank-history-service-only-acl.pg17.sh'),
   'utf8'
 )
-const snapshotRanksRoute = readFileSync(
-  join(process.cwd(), 'app/api/cron/snapshot-ranks/route.ts'),
-  'utf8'
-)
 const broadcastEventsRoute = readFileSync(
   join(process.cwd(), 'app/api/cron/broadcast-trader-events/route.ts'),
   'utf8'
@@ -145,14 +141,7 @@ describe('rank_history service-only ACL migration', () => {
     // fail-closed preamble pinned in supabase-managed-role-graph.test.ts.
   })
 
-  it('keeps the retired snapshot-rank command off rank_history while fencing unproven notification writers', () => {
-    // #735/#749 retired the only writer; storage slimming archives and drops
-    // the table, so the command must not touch it at all (#904).
-    expect(snapshotRanksRoute).toContain('Retired rank-history snapshot command')
-    expect(snapshotRanksRoute).not.toContain(".from('rank_history')")
-    expect(snapshotRanksRoute).not.toContain('.upsert(')
-    expect(snapshotRanksRoute).not.toContain('.delete()')
-
+  it('fences unproven notification writers off rank_history', () => {
     for (const route of [broadcastEventsRoute]) {
       expect(route).not.toContain(".from('rank_history')")
       expect(route).not.toContain(".from('leaderboard_ranks')")

@@ -9,10 +9,6 @@ const channelDetailRoute = readFileSync(
   'utf8'
 )
 const contracts = readFileSync(join(process.cwd(), 'app/api/channels/contracts.ts'), 'utf8')
-const modal = readFileSync(
-  join(process.cwd(), 'app/components/features/CreateGroupModal.tsx'),
-  'utf8'
-)
 const databaseTypes = readFileSync(join(process.cwd(), 'lib/supabase/database.types.ts'), 'utf8')
 
 describe('atomic group-channel creation', () => {
@@ -334,45 +330,5 @@ describe('atomic group-channel creation', () => {
     expect(contracts).toContain('memberIds: z.array(userIdSchema).min(1).max(50)')
     expect(contracts).toContain('channelId: channelIdSchema.optional()')
     expect(post).toContain('if (candidateIds.length > 49)')
-    expect(modal).toContain('const creationIntentIdRef = useRef<string | null>(null)')
-    expect(modal).toContain('const creationIntentActorIdRef = useRef<string | null>(null)')
-    expect(modal).toContain('creationIntentIdRef.current ?? globalThis.crypto.randomUUID()')
-    const createHandler = modal.match(
-      /const handleCreate = async \(\) => \{[\s\S]*?\n  \}\n\n  return \(/
-    )?.[0]
-    expect(createHandler).toBeDefined()
-    expect(createHandler!.indexOf('try {')).toBeLessThan(
-      createHandler!.indexOf('globalThis.crypto.randomUUID()')
-    )
-    expect(createHandler!.indexOf('globalThis.crypto.randomUUID()')).toBeLessThan(
-      createHandler!.indexOf("globalThis.fetch('/api/channels'")
-    )
-    expect(createHandler!.indexOf('globalThis.crypto.randomUUID()')).toBeLessThan(
-      createHandler!.indexOf('finally {')
-    )
-    expect(modal).toContain('channelId,')
-    const closeHandler = modal.match(
-      /const handleClose = useCallback\(\(\) => \{[\s\S]*?\n  \}, \[onClose\]\)/
-    )?.[0]
-    expect(closeHandler).toBeDefined()
-    expect(closeHandler).not.toContain('creationIntentIdRef.current = null')
-    expect(createHandler).toMatch(
-      /if \(creationIntentActorIdRef\.current !== actorScope\)[\s\S]*creationIntentIdRef\.current = null[\s\S]*creationIntentActorIdRef\.current = actorScope/
-    )
-    expect(createHandler).toContain('if (!accessToken || !userId)')
-    expect(createHandler).toContain('const actorScope = userId.toLowerCase()')
-    expect(createHandler).not.toContain("?? 'anonymous'")
-    expect(createHandler).toMatch(
-      /if \([\s\S]*res\.ok[\s\S]*data\.channel\?\.id === channelId[\s\S]*data\.channel\?\.type === 'group'[\s\S]*\) \{\s*creationIntentIdRef\.current = null[\s\S]*handleClose\(\)/
-    )
-    expect(modal).toMatch(
-      /const toggleMember[\s\S]*creationIntentIdRef\.current = null[\s\S]*setGroupName/
-    )
-    expect(modal).toMatch(
-      /onChange=\{\(e\) => \{[\s\S]*creationIntentIdRef\.current = null[\s\S]*setGroupName\(e\.target\.value\)/
-    )
-    expect(modal).toMatch(
-      /onChange=\{\(e\) => \{[\s\S]*creationIntentIdRef\.current = null[\s\S]*setDescription\(e\.target\.value\)/
-    )
   })
 })

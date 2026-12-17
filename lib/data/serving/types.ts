@@ -19,6 +19,12 @@ export interface Provenance {
   asOf: string
   /** Derived board / derived timeframe (MEXC/BTCC, computed 90d). */
   derived?: boolean
+  /**
+   * #1460: capture time of the OLDEST published value on a native period's
+   * row (public data_as_of). `asOf` stays the board's time; this only lets the
+   * page say that some metrics were captured earlier.
+   */
+  oldestValueAsOf?: string
 }
 
 /**
@@ -51,6 +57,8 @@ export interface TraderFirstScreen {
   walletAddress: string | null
   traderKind: 'human' | 'bot'
   botStrategy: 'martingale' | 'grid' | 'ai' | null
+  /** Set only on a synthesized first screen whose read errored or timed out. */
+  readFailed?: true
   entries: Array<{
     timeframe: 7 | 30 | 90
     /**

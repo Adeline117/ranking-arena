@@ -23,6 +23,8 @@ import {
   formatROI,
 } from '@/lib/utils/format'
 import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
+import { earlierValuesAsOf } from '@/lib/utils/data-time'
+import { formatTimeAgo, type Locale } from '@/lib/utils/date'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 import RoiBasisQualifier from '@/app/components/ui/RoiBasisQualifier'
@@ -87,9 +89,12 @@ export default function PublishedPeriodMetrics({
   entries,
   idleWindows,
   platform,
+  language,
   t,
 }: {
   entries: readonly Entry[] | null | undefined
+  /** Viewer language for the relative time of the earlier-values note. */
+  language?: Locale
   /**
    * Windows ('7D' / '30D' / '90D') in which the trader did not trade. The
    * ranking still carries a tail rank and zero ROI/PnL for such a window; the
@@ -186,6 +191,13 @@ export default function PublishedPeriodMetrics({
     },
   ]
 
+  const earlierTemplate = t('traderDataSourceEarlierValues')
+  const earliest =
+    (entries ?? [])
+      .map((entry) => earlierValuesAsOf(entry.provenance?.asOf, entry.provenance?.oldestValueAsOf))
+      .filter((iso): iso is string => iso !== null)
+      .sort()[0] ?? null
+
   return (
     <section
       data-testid="published-period-metrics"
@@ -273,6 +285,13 @@ export default function PublishedPeriodMetrics({
         }}
       >
         {t('publishedPeriodMetricsNote')}
+        {earliest && earlierTemplate !== 'traderDataSourceEarlierValues' && (
+          // #1460: some value in a period was captured before that period's time.
+          <span data-earlier-values suppressHydrationWarning>
+            {' '}
+            {earlierTemplate.replace('{time}', formatTimeAgo(earliest, language))}
+          </span>
+        )}
       </p>
     </section>
   )

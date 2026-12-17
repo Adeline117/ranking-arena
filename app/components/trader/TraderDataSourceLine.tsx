@@ -6,7 +6,7 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { SOURCE_TYPE_MAP } from '@/lib/constants/exchanges'
 import { exchangeDisplayName, knownExchangeKey } from './exchange-display-name'
 import { getCopyTradeUrl, getDexUrl } from '@/lib/utils/copy-trade'
-import { describeDataTime } from '@/lib/utils/data-time'
+import { describeDataTime, earlierValuesAsOf } from '@/lib/utils/data-time'
 import { formatTimeAgo } from '@/lib/utils/date'
 
 const TYPE_KEY = {
@@ -60,6 +60,7 @@ export default function TraderDataSourceLine({
   traderKey,
   handle,
   asOf,
+  oldestValueAsOf,
   sourceAliases,
   derivedPeriod = false,
 }: {
@@ -72,6 +73,8 @@ export default function TraderDataSourceLine({
   traderKey: string | null | undefined
   handle?: string | null
   asOf: string | null | undefined
+  /** #1460: capture time of the row's oldest published value (native period). */
+  oldestValueAsOf?: string | null
   /**
    * The exchange has no leaderboard for the period shown; its figures are
    * assembled from each trader's own profile page (#1264). Decided by the
@@ -101,6 +104,8 @@ export default function TraderDataSourceLine({
     .replace(/\s*[（(]\s*[）)]/, '')
 
   const dataTime = describeDataTime(asOf)
+  const earlier = useDerived ? null : earlierValuesAsOf(asOf, oldestValueAsOf)
+  const earlierTemplate = t('traderDataSourceEarlierValues')
   let url: string | null = null
   for (const name of [source, ...(sourceAliases ?? [])]) {
     url = traderOriginalPageUrl(name, traderKey ?? '', handle)
@@ -140,6 +145,15 @@ export default function TraderDataSourceLine({
         </>
       ) : (
         t('traderDataSourceTimeUnknown')
+      )}
+      {earlier && earlierTemplate !== 'traderDataSourceEarlierValues' && (
+        <>
+          {' · '}
+          {/* #1460: a metric on this row was captured before the board time. */}
+          <span data-earlier-values suppressHydrationWarning>
+            {earlierTemplate.replace('{time}', formatTimeAgo(earlier, language))}
+          </span>
+        </>
       )}
       {url && (
         <>

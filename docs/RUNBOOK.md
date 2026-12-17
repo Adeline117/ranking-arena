@@ -750,8 +750,8 @@ are not publication authority.
 
 ### Daily-snapshot containment gate
 
-`aggregate-daily-snapshots`, `cleanup-violations`, and `scan-data-quality` remain
-unscheduled auth-first 401/410 tombstones. Do not invoke a legacy backfill, cleanup,
+`aggregate-daily-snapshots` remains an unscheduled auth-first 401/410 tombstone;
+`cleanup-violations` and `scan-data-quality` were deleted (#1486). Do not invoke a legacy backfill, cleanup,
 scan, general-purpose SQL RPC, retired Vercel schedule, or `exec_sql` path. Recent
 rows and nonzero counts do not prove trustworthy history: `trader_daily_snapshots`
 lacks season, generation, cohort, and publication-proof identity, so Movers and all

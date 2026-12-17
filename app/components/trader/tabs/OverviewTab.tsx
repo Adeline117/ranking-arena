@@ -184,7 +184,7 @@ export const OverviewTab = React.memo(function OverviewTab({
   recentTradesEnabled = false,
   onTabChange,
 }: OverviewTabProps) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const isAggregateView = hasMultipleAccounts && activeAccount === 'all'
   const showSimilarTraders = !suppressAccountContent && traderSimilar.length > 0
   // With no charts the main column is short, so similar traders move into it
@@ -263,6 +263,7 @@ export const OverviewTab = React.memo(function OverviewTab({
               <>
                 <PublishedPeriodMetrics
                   entries={publishedEntries}
+                  language={language}
                   idleWindows={publishedIdleWindows}
                   platform={publishedSourceNames ?? data.source}
                   t={t}
