@@ -150,7 +150,7 @@ describe('Bitget position-history source fact contract (#1502)', () => {
   })
 
   it('agrees with the parser on identity, lifecycle, side and economics', () => {
-    const raw = row({ position: 2 })
+    const raw = row({ position: 0, positionDesc: '空仓' })
     const fact = verifiedEvidence(artifact([raw])).ledger.source_facts[0].fact
     const [parsed] = parseBitgetPositionHistory(
       { code: '00000', data: { rows: [raw] } },
@@ -171,6 +171,17 @@ describe('Bitget position-history source fact contract (#1502)', () => {
       realizedPnl: parsed.realizedPnl,
     })
     expect(parsed.side).toBe('short')
+  })
+
+  it('verifies every row of the live capture, 13 short and 7 long (#1557)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const capture = require('./fixtures/position-history-p1.json') as {
+      data: { rows: Record<string, unknown>[] }
+    }
+    const evidence = verifiedEvidence(artifact(capture.data.rows))
+    const sides = evidence.ledger.source_facts.map((entry) => entry.fact.side)
+    expect(sides.filter((side) => side === 'short')).toHaveLength(13)
+    expect(sides.filter((side) => side === 'long')).toHaveLength(7)
   })
 
   it('preserves genuine zero while leaving absent numeric evidence unknown', () => {
@@ -212,7 +223,12 @@ describe('Bitget position-history source fact contract (#1502)', () => {
     ],
     [
       'unknown side marker',
-      { position: 3 },
+      { position: 2 },
+      'candidate_unavailable:bitget_source_fact_identity_or_lifecycle_invalid',
+    ],
+    [
+      'side code contradicting positionDesc',
+      { position: 0 },
       'candidate_unavailable:bitget_source_fact_identity_or_lifecycle_invalid',
     ],
     [

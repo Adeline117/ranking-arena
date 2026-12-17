@@ -4,6 +4,7 @@ import type {
   ReviewedPositionHistorySourceFactContract,
 } from '../../position-history-source-facts'
 import { BITGET_POSITION_HISTORY_TERMINAL_VERIFIER_CONTRACT } from './history-terminal'
+import { bitgetHistorySide } from './parsers'
 
 export const BITGET_POSITION_HISTORY_SOURCE_FACT_CONTRACT =
   'arena.ingest.position-history-source-facts.bitget.position_history@1' as const
@@ -58,16 +59,6 @@ function positiveEpochEvidence(value: unknown): Readonly<{ iso: string; scalar: 
   }
 }
 
-/**
- * `position`: 1 = long (多仓), 2 = short (空仓) — the same reviewed field and
- * mapping as `parseBitgetPositionHistory`. Any other marker is not a fact.
- */
-function bitgetSide(value: unknown): 'long' | 'short' | null {
-  if (value === 1 || value === '1') return 'long'
-  if (value === 2 || value === '2') return 'short'
-  return null
-}
-
 /** Same precedence as `parseBitgetPositionHistory`, so ledger and parser agree. */
 function bitgetSymbol(raw: Readonly<Record<string, unknown>>): string | null {
   for (const field of ['symbolDisplayName', 'productCode', 'symbolId'] as const) {
@@ -84,7 +75,8 @@ function inspectBitgetPositionHistoryCandidate(input: {
   const raw = input.rawCandidate
   const orderNo = canonicalIdentity(raw.orderNo)
   const symbol = bitgetSymbol(raw)
-  const side = bitgetSide(raw.position)
+  // historyList: position 0 = 空仓, 1 = 多仓, checked against positionDesc (#1557).
+  const side = bitgetHistorySide(raw)
   const openedAt = positiveEpochEvidence(raw.openTime)
   const closedAt = positiveEpochEvidence(raw.closeTime)
   if (
