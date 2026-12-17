@@ -1228,6 +1228,9 @@ const en = {
   bindServerErrorRetry:
     'The connection service is temporarily unavailable. Please try again later.',
   loadFailedRetryShort: 'Failed to load, please retry',
+  myPostsProfileLoadFailedTitle: 'Could not load your profile',
+  myPostsProfileLoadFailedDesc:
+    'Your session is still active. Retry the profile lookup to open your posts.',
   settingsProfileLoadFailed:
     'Your profile could not be loaded. Profile, security, notification and privacy settings need it and will return once it loads; everything else still works.',
   completeBind2: 'Complete Binding',

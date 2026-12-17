@@ -1222,6 +1222,8 @@ const zh = {
     'API Key 或 Secret 无效。请确认密钥填写正确、已开启「只读」权限，且未设置 IP 白名单限制。',
   bindServerErrorRetry: '绑定服务暂时不可用，请稍后重试。',
   loadFailedRetryShort: '加载失败，请重试',
+  myPostsProfileLoadFailedTitle: '个人资料加载失败',
+  myPostsProfileLoadFailedDesc: '你仍处于登录状态。重试加载资料即可打开你的帖子。',
   settingsProfileLoadFailed:
     '个人资料暂时加载不出来。资料、安全、通知和隐私设置需要它，加载成功后会恢复；其余设置可以照常使用。',
   completeBind2: '完成绑定',

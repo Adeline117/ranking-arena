@@ -8,6 +8,7 @@ import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { supabase } from '@/lib/supabase/client'
 import { PostFeedPageSkeleton } from '@/app/components/ui/PageSkeleton'
 import ErrorState from '@/app/components/ui/ErrorState'
+import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
 /**
  * /my-posts — Redirects to user's profile page.
@@ -18,6 +19,7 @@ export default function MyPostsPage() {
   if (!features.social) redirect('/')
 
   const router = useRouter()
+  const { t } = useLanguage()
   const {
     authChecked,
     loading: authLoading,
@@ -71,8 +73,8 @@ export default function MyPostsPage() {
   if (loadFailed) {
     return (
       <ErrorState
-        title="Could not load your profile"
-        description="Your session is still active. Retry the profile lookup to open your posts."
+        title={t('myPostsProfileLoadFailedTitle')}
+        description={t('myPostsProfileLoadFailedDesc')}
         retry={() => setRetryGeneration((generation) => generation + 1)}
       />
     )

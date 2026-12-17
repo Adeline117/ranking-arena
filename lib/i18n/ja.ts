@@ -1109,6 +1109,9 @@ const ja = {
   bindServerErrorRetry:
     '連携サービスが一時的に利用できません。しばらくしてから再度お試しください。',
   loadFailedRetryShort: '読み込みに失敗しました。再試行してください',
+  myPostsProfileLoadFailedTitle: 'プロフィールを読み込めませんでした',
+  myPostsProfileLoadFailedDesc:
+    'ログイン状態は維持されています。プロフィールを再読み込みすると投稿を開けます。',
   settingsProfileLoadFailed:
     'プロフィールを読み込めませんでした。プロフィール・セキュリティ・通知・プライバシー設定は読み込み後に表示されます。その他の設定はそのまま使えます。',
   completeBind2: '連携を完了',
