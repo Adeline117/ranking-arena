@@ -252,7 +252,7 @@ export function PostDetailModal({
         >
           <button
             onClick={() => onToggleReaction(post.id, 'up')}
-            aria-label={`Like (${post.likes})`}
+            aria-label={`${post.likes} ${t('likes')}`}
             style={{
               display: 'flex',
               alignItems: 'center',

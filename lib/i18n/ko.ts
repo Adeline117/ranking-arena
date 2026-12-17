@@ -1809,6 +1809,7 @@ const ko = {
   foundingMemberBannerCta: '지금 받기',
 
   // Search page
+  breadcrumbNav: '탐색 경로',
   searchResults: '검색 결과',
   searchFailed: '검색 실패, 다시 시도해 주세요',
   searchFailedTitle: '검색 실패',

@@ -161,7 +161,7 @@ export default function RankTrendSparkline({
         viewBox={`0 0 ${width} ${height}`}
         style={{ cursor: 'crosshair', overflow: 'visible' }}
         role="img"
-        aria-label={`Arena score trend over 30D: ${first.toFixed(1)} to ${last.toFixed(1)}, ${isUp ? 'up' : 'down'} ${Math.abs(last - first).toFixed(1)}`}
+        aria-label={`${t('rankTrendTooltip')}: ${first.toFixed(1)} → ${last.toFixed(1)}`}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         onTouchMove={handleTouchMove}

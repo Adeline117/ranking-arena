@@ -52,7 +52,7 @@ export default function Breadcrumb({ items, jsonLd = false }: BreadcrumbProps) {
 
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label={t('breadcrumbNav')}
       style={{
         padding: `${tokens.spacing[2]} 0`,
         fontSize: tokens.typography.fontSize.xs,

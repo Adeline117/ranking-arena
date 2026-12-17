@@ -17,4 +17,10 @@ describe('Breadcrumb link spacing (#907)', () => {
     }
     expect(screen.getByText('Aptt')).toHaveAttribute('aria-current', 'page')
   })
+
+  it('names the breadcrumb landmark through the translation key (#1577)', () => {
+    render(<Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Here' }]} />)
+
+    expect(screen.getByRole('navigation', { name: 'breadcrumbNav' })).toBeInTheDocument()
+  })
 })

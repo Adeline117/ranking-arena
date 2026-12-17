@@ -1861,6 +1861,7 @@ const en = {
   foundingMemberBannerCta: 'Get it now',
 
   // Search page
+  breadcrumbNav: 'Breadcrumb',
   searchResults: 'Search Results',
   searchFailed: 'Search failed, please try again',
   searchFailedTitle: 'Search Failed',

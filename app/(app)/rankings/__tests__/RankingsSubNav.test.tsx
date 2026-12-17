@@ -26,7 +26,7 @@ describe('rankings breadcrumb', () => {
     pathname = path
     render(<RankingsSubNav />)
 
-    const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+    const trail = within(screen.getByRole('navigation', { name: 'breadcrumbNav' }))
     const entries = trail.getAllByRole('listitem').map((item) => item.textContent ?? '')
     expect(entries).toHaveLength(3)
     expect(entries[0]).toContain('home')

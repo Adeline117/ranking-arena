@@ -183,7 +183,7 @@ export default function SearchDropdown({
       ref={containerRef}
       id="search-dropdown-listbox"
       role="listbox"
-      aria-label="Search results"
+      aria-label={t('searchResults')}
       className="dropdown-enter"
       style={{
         position: 'absolute',
