@@ -35,7 +35,7 @@ export function AvatarUploadSection({
           <Box style={{ position: 'relative', display: 'inline-block' }}>
             <Image
               src={avatarUrl}
-              alt="Avatar preview"
+              alt={t('image')}
               width={120}
               height={120}
               style={{
