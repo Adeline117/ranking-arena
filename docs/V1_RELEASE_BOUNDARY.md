@@ -21,8 +21,8 @@ This source revision also has narrow, immutable publication holds; none is an
 environment toggle or a claim about a deployed process:
 
 - For the documented ranking-command chain, `V1_CRON_EXECUTION_PUBLISHED=false`
-  guards two direct endpoints: `GET /api/cron/compute-leaderboard` and
-  `GET`/`POST /api/hooks/post-deploy`. Each
+  guards `GET`/`POST /api/hooks/post-deploy` (the `compute-leaderboard` route was
+  deleted, D-12 #1496; the worker publishes seasons). Each
   authenticates before doing work: missing or invalid service authentication returns
   `401`; valid authentication returns `410` with `CRON_EXECUTION_NOT_PUBLISHED`; both
   responses carry the three `no-store` headers before request parsing, locks, pipeline
@@ -134,7 +134,7 @@ API-key issuance and live API documentation access are owner-controlled during V
 ## Data Pipeline
 
 The checked-in V1 source configuration contains **0 Vercel schedules**. The
-repository's 21 cron/worker route implementations are not operational authority,
+repository's 20 cron/worker route implementations are not operational authority,
 evidence of deployment, or permission to invoke a route. This source-only
 containment deliberately makes no claim about any deployed control plane or host.
 

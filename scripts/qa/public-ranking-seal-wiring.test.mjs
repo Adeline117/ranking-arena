@@ -9,7 +9,7 @@
 // 接线方式（session/rank-seal-wiring-20261112）：发布编排在
 // lib/rankings/publication/publish-season.ts，由 arena-worker 的
 // score:compute 任务在进程内调用（受 V1_RANKING_COMMAND_CHAIN_PUBLISHED 控制）；
-// compute-leaderboard 路由仍是墓碑，不是发布入口。
+// compute-leaderboard 路由已删除（D-12 #1496），发布只走 worker 调用的编排器。
 //
 // 原守卫只看路由：V1_CRON_EXECUTION_PUBLISHED 为 true 时要求路由调用封存。
 // 这与正确的接线不符——唯一的发布入口是 worker，路由打开 cron 常量后依然
@@ -32,7 +32,6 @@ const VIEW_MIGRATION =
   'supabase/migrations/20260816184500_public_ranked_leaderboard_source_freshness_gate.sql'
 const SEAL_MIGRATION =
   'supabase/migrations/20260724235000_leaderboard_publication_mutation_fence.sql'
-const ROUTE = 'app/api/cron/compute-leaderboard/route.ts'
 const ORCHESTRATOR = 'lib/rankings/publication/publish-season.ts'
 const WORKER_ENTRY = 'worker/src/index.ts'
 
@@ -150,26 +149,12 @@ function assertWorkerPublishes(source) {
   )
 }
 
-function assertRouteIsTombstoneOrOrchestrated(route) {
-  const tombstone = /v1CronExecutionGate\(request\) \?\? v1CronExecutionUnavailableResponse\(\)/
-  if (tombstone.test(route) && !/from\s*\(|\.upsert\(|\.insert\(/.test(route)) return
-  assert.match(
-    route,
-    /publishLeaderboardSeason\(/,
-    'compute-leaderboard 若恢复执行，只能调用同一个发布编排器，否则公开榜单永远为空'
-  )
-}
-
 test('编排器按协议顺序、在同一事务内完成一次发布', () => {
   assertOrchestratorProtocol(read(ORCHESTRATOR))
 })
 
 test('worker 算分任务调用编排器，而不是墓碑路由', () => {
   assertWorkerPublishes(read(WORKER_ENTRY))
-})
-
-test('compute-leaderboard 路由仍是墓碑，或只调用编排器', () => {
-  assertRouteIsTombstoneOrOrchestrated(read(ROUTE))
 })
 
 test('只有编排器写 leaderboard_ranks.rank_publication_id', () => {
@@ -216,14 +201,6 @@ test('守卫在接线缺失时会失败', () => {
       ),
     /发布编排器|墓碑/
   )
-  assert.throws(
-    () =>
-      assertRouteIsTombstoneOrOrchestrated(
-        "export async function GET() { await supabase.from('leaderboard_ranks').upsert(rows) }"
-      ),
-    /只能调用同一个发布编排器/
-  )
-  assert.doesNotThrow(() => assertRouteIsTombstoneOrOrchestrated(read(ROUTE)))
   const synthetic = {
     'a.ts': "await supabase\n  .from('leaderboard_ranks')\n  .delete().in('id', ids)",
     'b.ts': "await supabase.from('leaderboard_ranks').upsert(rows)",

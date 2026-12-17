@@ -37,6 +37,7 @@ import {
   isWeeklyWinRateContradictory,
   weeklyTraderHref,
 } from '@/lib/rankings/weekly-format'
+import { formatDisplayName } from '@/app/components/ranking/utils'
 import type {
   BitmartWeeklyCategoryKey,
   WeeklyLeaderRow,
@@ -147,7 +148,8 @@ function sortValue(row: RankedWeeklyLeaderRow, key: SortKey): number | string | 
     case 'rank':
       return row.pooledRank
     case 'trader':
-      return (row.nickname ?? row.exchangeTraderId).toLowerCase()
+      // Sort by the name the row shows, not the masked original (#1506).
+      return weeklyTraderName(row).toLowerCase()
     case 'exchange':
       return row.exchangeName.toLowerCase()
     case 'roi':
@@ -289,12 +291,20 @@ function InitialBackedImage({
   )
 }
 
+/**
+ * #1506: the name every other ranking shows — a masked UID or e-mail from the
+ * exchange ("85*****1", "ama***@gmail.com") reads "<Exchange> #<id tail>".
+ */
+function weeklyTraderName(row: WeeklyLeaderRow): string {
+  return formatDisplayName(row.nickname ?? row.exchangeTraderId, row.source, row.exchangeTraderId)
+}
+
 function TraderAvatar({ row, size }: { row: WeeklyLeaderRow; size: number }) {
   return (
     <InitialBackedImage
       kind="avatar"
       src={row.avatarSrc || null}
-      initial={(row.nickname ?? row.exchangeTraderId).slice(0, 1).toUpperCase()}
+      initial={weeklyTraderName(row).slice(0, 1).toUpperCase()}
       size={size}
       radius="50%"
     />
@@ -349,7 +359,7 @@ function PodiumCard({
         <Text
           size="sm"
           weight="bold"
-          title={row.nickname ?? row.exchangeTraderId}
+          title={weeklyTraderName(row)}
           style={{
             maxWidth: '100%',
             overflow: 'hidden',
@@ -357,7 +367,7 @@ function PodiumCard({
             whiteSpace: 'nowrap',
           }}
         >
-          {row.nickname ?? row.exchangeTraderId}
+          {weeklyTraderName(row)}
         </Text>
         <Box style={{ display: 'inline-flex', alignItems: 'center', gap: tokens.spacing[1] }}>
           <ExchangeLogo source={row.source} name={row.exchangeName} size={14} />
@@ -726,7 +736,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                         >
                           <Link
                             href={weeklyTraderHref(row.exchangeTraderId, row.source)}
-                            data-trader-name={row.nickname ?? row.exchangeTraderId}
+                            data-trader-name={weeklyTraderName(row)}
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -748,7 +758,7 @@ export default function WeeklyArenaClient({ data }: WeeklyArenaClientProps) {
                                 verticalAlign: 'middle',
                               }}
                             >
-                              {row.nickname ?? row.exchangeTraderId}
+                              {weeklyTraderName(row)}
                             </Text>
                             {row.traderKind === 'bot' && (
                               <Text size="xs" color="tertiary">

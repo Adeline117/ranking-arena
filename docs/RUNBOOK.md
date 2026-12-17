@@ -525,7 +525,7 @@ considered.
 The retired `compute-leaderboard` design was a serving-row writer. For the documented
 ranking-command chain, the fixed, non-environment
 `V1_CRON_EXECUTION_PUBLISHED=false` source gate guards these endpoints:
-`GET /api/cron/compute-leaderboard` and `GET`/`POST /api/hooks/post-deploy`. Each is auth-first: invalid or missing service
+`GET`/`POST /api/hooks/post-deploy` (the `compute-leaderboard` route was deleted, D-12 #1496). Each is auth-first: invalid or missing service
 authentication receives `401`; valid authentication receives `410`
 `CRON_EXECUTION_NOT_PUBLISHED`; both paths carry three `no-store` headers and end
 before parameters, locks, pipeline logs, stores, cache, or provider work. This
@@ -564,7 +564,7 @@ serving write and follows the same separate release-plan requirements as a manua
 leaderboard recompute.
 
 Sources: `lib/utils/arena-score.ts`,
-`app/api/cron/compute-leaderboard/score-traders.ts`
+`lib/rankings/publication/score-traders.ts`
 
 ---
 
