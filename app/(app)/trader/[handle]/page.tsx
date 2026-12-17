@@ -24,6 +24,7 @@ import { headlineWindowFor } from '@/lib/data/serving/headline-window'
 import { fetchSimilarTraders } from '@/lib/data/trader/similar'
 import { getSourceCapabilities } from '@/lib/data/serving/capabilities'
 import { getTraderAvatarSrc } from '@/lib/utils/avatar'
+import { raceWithFallback } from '@/lib/utils/race-with-fallback'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import TraderServerSummary, { type TraderSummarySimilar } from './TraderServerSummary'
 import { getServerTranslation } from '@/lib/i18n/server'
@@ -306,12 +307,16 @@ const getCurrentPublicFirstScreen = async (
   publicSource: string
 ): Promise<TraderFirstScreen | null | 'failed'> => {
   try {
-    return await Promise.race([
+    return await raceWithFallback<TraderFirstScreen | null | 'failed'>(
       getPublicFirstScreen(getReadReplica(), source, traderId, publicSource),
-      new Promise<'failed'>((resolve) =>
-        setTimeout(() => resolve('failed'), SSR_DETAIL_TIMEOUT_MS)
-      ),
-    ])
+      SSR_DETAIL_TIMEOUT_MS,
+      'failed',
+      () =>
+        logger.warn('[trader/page] first screen timed out', {
+          source,
+          timeoutMs: SSR_DETAIL_TIMEOUT_MS,
+        })
+    )
   } catch (err) {
     logger.error(
       '[trader/page] getCurrentPublicFirstScreen failed:',
@@ -327,13 +332,20 @@ const cachedCapabilitiesISR = unstable_cache(
   ['arena-source-capabilities'],
   { revalidate: 3600 }
 )
-const cachedCapabilities = async () => {
+const cachedCapabilities = async (): Promise<
+  Awaited<ReturnType<typeof cachedCapabilitiesISR>> | Record<string, never>
+> => {
   try {
-    return await Promise.race([
-      cachedCapabilitiesISR(),
-      new Promise<Record<string, never>>((resolve) => setTimeout(() => resolve({}), 2_000)),
-    ])
-  } catch {
+    // The client refills a missing matrix (useSourceCapabilities).
+    return await raceWithFallback<
+      Awaited<ReturnType<typeof cachedCapabilitiesISR>> | Record<string, never>
+    >(cachedCapabilitiesISR(), 2_000, {}, () =>
+      logger.warn('[trader/page] source capabilities timed out after 2s')
+    )
+  } catch (err) {
+    logger.error('[trader/page] source capabilities read failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
     return {}
   }
 }
@@ -694,7 +706,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
         cachedCapabilities(),
         findUserHandleByTraderFresh(servingResolved.source, servingResolved.exchangeTraderId),
         getVerifiedTraderKeys(getReadReplica()),
-        Promise.race([
+        raceWithFallback(
           getCurrentPublicServingScores(publicSource, servingResolved.exchangeTraderId).catch(
             (e) => {
               logger.warn('[trader/page] getCurrentPublicServingScores failed', {
@@ -704,8 +716,14 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
               return []
             }
           ),
-          new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 2_000)),
-        ]),
+          2_000,
+          [],
+          // Sub-scores and trading style are left out; nothing refills them.
+          () =>
+            logger.warn('[trader/page] serving scores timed out after 2s', {
+              source: servingResolved.source,
+            })
+        ),
       ])
 
     // ROOT-CAUSE FIX (2026-06-11): a serving-only trader (exists only in arena.*,
