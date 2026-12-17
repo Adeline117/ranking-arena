@@ -235,7 +235,7 @@ describe('GET /api/traders/[handle]', () => {
     const params = Promise.resolve({ handle: 'x' })
 
     const res = await GET(request as any, { params })
-    // Should not be 400 (it'll be 404 since resolveTrader returns null)
+    // Should not be 400 (it'll be 404 since the resolver finds nothing)
     expect(res.status).not.toBe(400)
   })
 
