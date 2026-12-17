@@ -199,10 +199,23 @@ function useScrollVisibility(): boolean {
   return isVisible
 }
 
-function isActivePath(href: string, pathname: string): boolean {
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path).toLowerCase()
+  } catch {
+    return path.toLowerCase()
+  }
+}
+
+export function isActivePath(href: string, pathname: string): boolean {
   if (href === '/') return pathname === '/' || pathname.startsWith('/rankings')
   if (href.startsWith('/u/') || href === '/settings') {
-    return pathname.startsWith('/u/') || pathname === '/settings'
+    // "Me" is the viewer's own profile and settings — not every /u/ page (#1534).
+    if (pathname === '/settings' || pathname.startsWith('/settings/')) return true
+    if (!href.startsWith('/u/')) return false
+    const own = decodePath(href)
+    const current = decodePath(pathname)
+    return current === own || current.startsWith(own + '/')
   }
   return pathname.startsWith(href)
 }
