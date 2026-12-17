@@ -23,10 +23,8 @@
 > each apply only to their explicitly listed handler/entrypoints; none claims every
 > source writer or helper is disabled. The `avatar-mirror` worker is no longer one of
 > these holds: it is a bounded, opt-in mirror job (#951, see below).
-> `V1_REFERRAL_PROGRAM_PUBLISHED=false` is a separate browser-safe source hold for
-> referral API ingress, presentation, and new referral-link propagation. It leaves a
-> V1 status view only and does not prove or alter deployed code, historical records, or
-> external reward state.
+> The referral program was removed (#1457); existing referral history is not a
+> promise of automatic rewards.
 
 ## 一、系统全景（历史 / 设计语义）
 

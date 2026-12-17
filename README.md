@@ -227,15 +227,15 @@ local PostgreSQL 17 instance and run migrations and scorer checks against it.
 The following points reflect this source revision; they are documented in full in
 [docs/V1_RELEASE_BOUNDARY.md](docs/V1_RELEASE_BOUNDARY.md).
 
-| Area                | Status                                                                                                                                                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Scheduling          | 0 Vercel schedules; the 53 cron/worker route implementations are not scheduled by Vercel                                                                                                                                                                                       |
-| Ingest              | 26 registered ingest adapters, loaded by the ingest worker                                                                                                                                                                                                                     |
-| Freshness           | Authority is `leaderboard_source_freshness.source_as_of`; `npm run check:freshness` reads it with owner-approved credentials                                                                                                                                                   |
-| Legacy backfills    | Retained `backfill-*.ts` entrypoints report `RETIRED` and exit 2                                                                                                                                                                                                               |
-| OpenClaw monitoring | Observation only; no auto-fix or release authority during V1 NO-GO                                                                                                                                                                                                             |
-| Position history    | `trader_position_history`: Frozen forensic archive; no application reads and never ranking authority                                                                                                                                                                           |
-| Referral program    | `V1_REFERRAL_PROGRAM_PUBLISHED=false`: new invitations and rewards are unavailable; existing referral history is not a promise of automatic rewards. This hold is source-only and does not stop, inspect, or prove deployed code, historical records, or external reward state |
+| Area                | Status                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Scheduling          | 0 Vercel schedules; the 53 cron/worker route implementations are not scheduled by Vercel                                     |
+| Ingest              | 26 registered ingest adapters, loaded by the ingest worker                                                                   |
+| Freshness           | Authority is `leaderboard_source_freshness.source_as_of`; `npm run check:freshness` reads it with owner-approved credentials |
+| Legacy backfills    | Retained `backfill-*.ts` entrypoints report `RETIRED` and exit 2                                                             |
+| OpenClaw monitoring | Observation only; no auto-fix or release authority during V1 NO-GO                                                           |
+| Position history    | `trader_position_history`: Frozen forensic archive; no application reads and never ranking authority                         |
+| Referral program    | Removed (#1457): no invitation or reward endpoints; existing referral history is not a promise of automatic rewards          |
 
 ## Documentation
 

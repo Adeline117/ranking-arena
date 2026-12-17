@@ -62,16 +62,8 @@ environment toggle or a claim about a deployed process:
   Redis reads. Covered direct ingest scripts likewise do not initiate ingest. This
   source boundary neither stops nor proves a running host, persisted queue, or
   external schedule.
-- `V1_REFERRAL_PROGRAM_PUBLISHED=false` separately holds `GET`/`POST
-/api/referral` and `POST /api/referral/apply`. They authenticate first: missing or
-  invalid authentication returns `401`; an authenticated account receives `410
-REFERRAL_PROGRAM_NOT_PUBLISHED`. Both responses carry `Cache-Control`,
-  `CDN-Cache-Control`, and `Vercel-CDN-Cache-Control` `no-store`, before endpoint
-  query/body parsing, rate limiting, referral-code issuance, or endpoint-specific
-  referral reads/writes. The same source hold leaves `/referral`, Settings, pricing
-  success, and rank-share referral propagation status-only; historic referral data is
-  not an automatic-reward promise. This is source-only and does not stop, inspect, or
-  prove deployed code, historical records, or external reward state.
+- The referral program was removed (#1457): its endpoints, cron, and client code no
+  longer exist; historic referral data is not an automatic-reward promise.
 
 The checked-in legacy-refresh boundary, including the client-safe fixed-false
 `V1_LEGACY_REFRESH_JOBS_PUBLISHED` marker, holds the legacy `refresh_jobs` path.
