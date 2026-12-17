@@ -510,6 +510,16 @@ describe('unified search', () => {
     ])
   })
 
+  it('titles an exchange-masked e-mail the way the rankings show it (#1512)', async () => {
+    mockSearchTraders.mockResolvedValue([
+      trader('1020034', { platform: 'kucoin', handle: 'ama***@gmail.com' }),
+    ])
+
+    const { body } = await call('q=kucoin')
+
+    expect(body.results.traders[0].title).toBe('KuCoin #020034')
+  })
+
   it('formats trader subtitles and keeps posts, users and groups', async () => {
     mockSearchTraders.mockResolvedValue([trader('k', { roi: 1500, rank: 3, arenaScore: 72.4 })])
     tableResults.set('posts', {

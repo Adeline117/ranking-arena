@@ -35,6 +35,7 @@ jest.mock('../similar', () => ({
 
 import {
   getLeaderboard,
+  getSearchSuggestions,
   getTraderDetail,
   materializePublicSearchTraders,
   nominatePublicCohortByName,
@@ -860,5 +861,23 @@ describe('nominatePublicCohortByName', () => {
     await expect(
       nominatePublicCohortByName(throwing as never, { query: 'damor', limit: 0 })
     ).resolves.toEqual([])
+  })
+})
+
+describe('getSearchSuggestions (#1512)', () => {
+  it('drops exchange-masked names and weak matches', async () => {
+    const supabase = {
+      rpc: jest.fn().mockResolvedValue({
+        data: [
+          { suggested_query: 'zz小恒', similarity_score: 0.6 },
+          { suggested_query: 'ama***@gmail.com', similarity_score: 0.5 },
+          { suggested_query: '85*****1', similarity_score: 0.4 },
+          { suggested_query: 'zzk', similarity_score: 0.1 },
+        ],
+        error: null,
+      }),
+    }
+
+    await expect(getSearchSuggestions(supabase as never, 'zzqxw')).resolves.toEqual(['zz小恒'])
   })
 })
