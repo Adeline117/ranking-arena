@@ -5,7 +5,7 @@
  * frontend (OverviewTab / StatsTab / PortfolioTab). Those tabs are prop-driven
  * and consume the (now @deprecated but still wired) shapes in
  * lib/data/trader-types.ts. This module maps the serving data shapes
- * (core.modules + records + first-screen) onto those legacy props so the
+ * (records + first-screen + leaderboard scores) onto those legacy props so the
  * serving branch of TraderProfileClient can feed the same rich tabs.
  *
  * ROADMAP
@@ -23,38 +23,13 @@
  * Missing fields NULL-collapse (legacy components already tolerate undefined).
  */
 
-import type { PortfolioItem, TraderProfile, TraderStats } from '@/lib/data/trader-types'
+import type { PortfolioItem, TraderProfile } from '@/lib/data/trader-types'
 import type { PositionHistoryEntry } from '@/lib/data/trader-view-contracts'
 import type { ExtendedPerformance } from '@/lib/data/trader-view-contracts'
 import { normalizeScoreConfidence } from '@/lib/data/trader/mappers'
 import { parseWinRateBasis } from '@/lib/utils/win-rate-basis'
 
 type Row = Record<string, unknown>
-type SeriesPoint = { ts: string; value: number }
-type Series = Record<string, SeriesPoint[]>
-type Stats = Record<string, number | string | null>
-
-/** Per-timeframe {date, roi, pnl} shape the legacy Stats/Overview tabs consume
- *  (EquityCurveData) and the per-tf asset weights (AssetBreakdownData). */
-export interface TfChartPoint {
-  date: string
-  roi: number
-  pnl: number
-}
-export interface EquityCurveByTf {
-  '7D': TfChartPoint[]
-  '30D': TfChartPoint[]
-  '90D': TfChartPoint[]
-}
-export interface AssetWeight {
-  symbol: string
-  weightPct: number
-}
-export interface AssetBreakdownByTf {
-  '7D': AssetWeight[]
-  '30D': AssetWeight[]
-  '90D': AssetWeight[]
-}
 
 export interface ServingScoreRowLike {
   season_id: string
@@ -74,13 +49,6 @@ export interface ServingScoreRowLike {
 const num = (v: unknown): number => {
   const n = typeof v === 'string' ? Number(v) : (v as number)
   return Number.isFinite(n) ? n : 0
-}
-/** Like num() but returns null (not 0) for missing/non-finite input, so
- *  callers can distinguish "genuinely absent" from "measured zero". */
-const numOrNull = (v: unknown): number | null => {
-  if (v == null || (typeof v === 'string' && v.trim() === '')) return null
-  const n = typeof v === 'string' ? Number(v) : (v as number)
-  return Number.isFinite(n) ? n : null
 }
 const str = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v))
 
@@ -203,79 +171,6 @@ export function servingToTraderProfile(input: ServingProfileInput): TraderProfil
   }
 }
 
-/**
- * Per-timeframe serving stats → legacy TraderPerformance. Pass the stats blob
- * for each timeframe you have (any subset); the matching roi / pnl / win_rate
- * slots are filled and the rest NULL-collapse.
- */
-export function servingStatsToPerformance(byTf: {
-  tf7?: Record<string, number | string | null> | null
-  tf30?: Record<string, number | string | null> | null
-  tf90?: Record<string, number | string | null> | null
-  // Sortino/Calmar/Volatility live in trader_stats.EXTRAS (not typed columns)
-  // for every CEX that provides them (bybit/blofin/…). The Overview
-  // MetricBadgesGrid reads sortino_ratio_{7d,30d,90d}/calmar; passing only stats
-  // dashed them (audit 2026-07-03: read s90.sortino from stats, always undefined).
-  extras7?: Record<string, unknown> | null
-  extras30?: Record<string, unknown> | null
-  extras90?: Record<string, unknown> | null
-}): ExtendedPerformance {
-  const perf: ExtendedPerformance = {}
-  const s7 = byTf.tf7
-  const s30 = byTf.tf30
-  const s90 = byTf.tf90
-  // Set only when present so a source that omits a metric NULL-collapses (renders
-  // '--') instead of a misleading 0.
-  const set = (v: unknown): number | undefined => {
-    if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
-      return undefined
-    }
-    const n = Number(v)
-    return Number.isFinite(n) ? n : undefined
-  }
-  // Risk ratios from extras (per-TF). sortino/calmar are never typed columns.
-  const ex = (o: Record<string, unknown> | null | undefined, k: string): number | undefined =>
-    set(o?.[k])
-  if (s7) {
-    perf.roi_7d = set(s7.roi)
-    perf.pnl_7d = set(s7.pnl)
-    perf.win_rate_7d = set(s7.win_rate)
-    perf.max_drawdown_7d = set(s7.mdd)
-    perf.sharpe_ratio_7d = set(s7.sharpe)
-    perf.sortino_ratio_7d = ex(byTf.extras7, 'sortino')
-    perf.calmar_ratio_7d = ex(byTf.extras7, 'calmar')
-    perf.winning_positions_7d = set(s7.win_positions)
-    perf.total_positions_7d = set(s7.total_positions)
-  }
-  if (s30) {
-    perf.roi_30d = set(s30.roi)
-    perf.pnl_30d = set(s30.pnl)
-    perf.win_rate_30d = set(s30.win_rate)
-    perf.max_drawdown_30d = set(s30.mdd)
-    perf.sharpe_ratio_30d = set(s30.sharpe)
-    perf.sortino_ratio_30d = ex(byTf.extras30, 'sortino')
-    perf.calmar_ratio_30d = ex(byTf.extras30, 'calmar')
-    perf.winning_positions_30d = set(s30.win_positions)
-    perf.total_positions_30d = set(s30.total_positions)
-  }
-  if (s90) {
-    perf.roi_90d = set(s90.roi)
-    perf.pnl = set(s90.pnl)
-    perf.win_rate = set(s90.win_rate)
-    perf.max_drawdown = set(s90.mdd)
-    perf.sharpe_ratio = set(s90.sharpe)
-    // 90d-primary, fall back to shorter TFs (risk ratios are often only computed
-    // on a subset of timeframes) — mirrors the registry MetricGrid cross-TF fill.
-    perf.sortino_ratio =
-      ex(byTf.extras90, 'sortino') ?? ex(byTf.extras30, 'sortino') ?? ex(byTf.extras7, 'sortino')
-    perf.calmar_ratio =
-      ex(byTf.extras90, 'calmar') ?? ex(byTf.extras30, 'calmar') ?? ex(byTf.extras7, 'calmar')
-    perf.winning_positions = set(s90.win_positions)
-    perf.total_positions = set(s90.total_positions)
-  }
-  return perf
-}
-
 /** Attach each leaderboard score row to its matching timeframe without 90D leakage. */
 export function applyServingScoresToPerformance(
   performance: ExtendedPerformance,
@@ -311,138 +206,4 @@ export function applyServingScoresToPerformance(
     }
   }
   return performance
-}
-
-/** Merge a serving module's roi + pnl series into [{date, roi, pnl}] (legacy
- *  EquityCurve point), de-duped by day and sorted.
- *  The legacy consumers require both values, so incomplete points are omitted
- *  rather than silently converting an unknown field to zero. */
-function mergeRoiPnl(series: Series | undefined): TfChartPoint[] {
-  if (!series) return []
-  const roi = series.roi ?? series.roi_trading ?? []
-  const pnl = series.pnl ?? series.cumulative_pnl ?? series.pnl_trading ?? []
-  const accountValue = series.account_value ?? series.equity ?? []
-  type PartialPoint = { date: string; roi: number | null; pnl: number | null }
-  const byDate = new Map<string, PartialPoint>()
-  for (const p of roi) {
-    const value = numOrNull(p.value)
-    if (value == null) continue
-    const date = p.ts.slice(0, 10)
-    const row = byDate.get(date) ?? { date, roi: null, pnl: null }
-    row.roi = value
-    byDate.set(date, row)
-  }
-  for (const p of pnl) {
-    const value = numOrNull(p.value)
-    if (value == null) continue
-    const date = p.ts.slice(0, 10)
-    const row = byDate.get(date) ?? { date, roi: null, pnl: null }
-    row.pnl = value
-    byDate.set(date, row)
-  }
-
-  // Some sources (e.g. hyperliquid) expose only a pnl + account_value series and
-  // no matching roi observation. Derive roi from pnl against the deployed
-  // principal at each point: base_t = account_value_t − pnl_t (net capital,
-  // deposit-aware — a plain account_value_0 base blows up when the account
-  // started tiny then took a large deposit). Exact source observations always
-  // win, including a measured zero; derivation only fills a missing same-day ROI.
-  const avByDate = new Map<string, number>()
-  for (const p of accountValue) {
-    const value = numOrNull(p.value)
-    if (value != null) avByDate.set(p.ts.slice(0, 10), value)
-  }
-  for (const row of byDate.values()) {
-    if (row.roi != null || row.pnl == null) continue
-    const accountValueAtDate = avByDate.get(row.date)
-    if (accountValueAtDate == null) continue
-    const base = accountValueAtDate - row.pnl
-    if (base > 0) row.roi = (row.pnl / base) * 100
-  }
-
-  return Array.from(byDate.values())
-    .filter(
-      (point): point is TfChartPoint =>
-        point.roi != null &&
-        Number.isFinite(point.roi) &&
-        point.pnl != null &&
-        Number.isFinite(point.pnl)
-    )
-    .sort((a, b) => a.date.localeCompare(b.date))
-}
-
-/** Per-timeframe serving series → legacy EquityCurveData ({7D,30D,90D}). */
-export function servingSeriesToEquityCurve(byTf: {
-  tf7?: Series | null
-  tf30?: Series | null
-  tf90?: Series | null
-}): EquityCurveByTf {
-  return {
-    '7D': mergeRoiPnl(byTf.tf7 ?? undefined),
-    '30D': mergeRoiPnl(byTf.tf30 ?? undefined),
-    '90D': mergeRoiPnl(byTf.tf90 ?? undefined),
-  }
-}
-
-/** extras.trading_preferences.assets → [{symbol, weightPct}]. */
-function extrasToAssets(extras: Row | null | undefined): AssetWeight[] {
-  const tp = (extras?.trading_preferences ?? null) as { assets?: unknown } | null
-  const raw = Array.isArray(tp?.assets) ? (tp!.assets as Row[]) : []
-  return raw
-    .filter((a) => typeof a.asset === 'string' && Number.isFinite(Number(a.volume)))
-    .map((a) => ({ symbol: String(a.asset), weightPct: Number(a.volume) }))
-}
-
-/** Per-timeframe serving extras → legacy AssetBreakdownData. */
-export function servingToAssetBreakdown(byTf: {
-  tf7?: Row | null
-  tf30?: Row | null
-  tf90?: Row | null
-}): AssetBreakdownByTf {
-  return {
-    '7D': extrasToAssets(byTf.tf7),
-    '30D': extrasToAssets(byTf.tf30),
-    '90D': extrasToAssets(byTf.tf90),
-  }
-}
-
-/** 90d serving stats + extras → legacy TraderStats (trade-quality block +
- *  additionalStats). Missing fields NULL-collapse (tabs tolerate undefined). */
-export function servingToStats(stats: Stats | null, extras: Row | null): TraderStats {
-  const e = extras ?? {}
-  const out: TraderStats = {}
-  // U2-5: keep avg win/loss NULL when the source never provided it. Previously
-  // `num()` collapsed a missing field to 0, which the UI then rendered as a
-  // misleading "0.00% / 0.00%" next to real position PnL. numOrNull → the KPI
-  // dashes ("—") on absent data instead of lying about a zero average.
-  const avgProfit = numOrNull(e.avg_profit ?? e.avgProfit)
-  const avgLoss = numOrNull(e.avg_loss ?? e.avgLoss)
-  const winPos = numOrNull(stats?.win_positions)
-  const totalPos = num(stats?.total_positions)
-  if (avgProfit != null || avgLoss != null || totalPos) {
-    out.trading = {
-      totalTrades12M: totalPos,
-      avgProfit,
-      avgLoss,
-      // Unknown winners (null) or a count that cannot belong to this total
-      // shows as unavailable, never as 0 % or above 100 %.
-      profitableTradesPct:
-        totalPos && winPos != null && winPos >= 0 && winPos <= totalPos
-          ? (winPos / totalPos) * 100
-          : null,
-    }
-  }
-  const tradesPerWeek = numOrNull(e.trades_per_week ?? e.weekly_trades)
-  const sharpe = numOrNull(stats?.sharpe)
-  const mdd = numOrNull(stats?.mdd)
-  const volume = numOrNull(stats?.volume)
-  out.additionalStats = {
-    tradesPerWeek: tradesPerWeek ?? undefined,
-    avgHoldingTime: typeof e.avg_holding_time === 'string' ? e.avg_holding_time : undefined,
-    riskScore: numOrNull(e.risk_rating) ?? undefined,
-    volume90d: volume ?? undefined,
-    maxDrawdown: mdd ?? undefined,
-    sharpeRatio: sharpe ?? undefined,
-  }
-  return out
 }

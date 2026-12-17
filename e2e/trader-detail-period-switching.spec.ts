@@ -1,14 +1,9 @@
 /**
  * E2E tests for trader-detail period switching (7D / 30D / 90D).
  *
- * Lock in the period-store → URL sync → chart data cascade before the
- * TraderProfileClient Suspense refactor. The cascade is:
+ * Lock in the period-store → URL sync:
  *
  *   usePeriodStore(period) → useEffect(router.replace) → URL param update
- *                                    ↓
- *                         traderEquityCurve[period] re-slice
- *                                    ↓
- *                         DrawdownChart + CopyTradeSimulator re-render
  */
 
 import { test, expect } from '@playwright/test'
@@ -23,8 +18,11 @@ test.describe('交易员详情页 - 周期切换 (period switch)', () => {
     // Navigate to first trader from the ranking. Filter out .ssr-row
     // links — those get display:none'd after Phase 2 hydration.
     const traderLinks = page.locator('a[href*="/trader/"]:not(.ssr-row)')
-    await traderLinks.first().waitFor({ state: 'visible', timeout: 30_000 }).catch(() => {})
-    if (await traderLinks.count() === 0) {
+    await traderLinks
+      .first()
+      .waitFor({ state: 'visible', timeout: 30_000 })
+      .catch(() => {})
+    if ((await traderLinks.count()) === 0) {
       test.skip()
       return
     }
@@ -66,8 +64,11 @@ test.describe('交易员详情页 - 周期切换 (period switch)', () => {
     await page.waitForLoadState('domcontentloaded')
 
     const traderLinks = page.locator('a[href*="/trader/"]:not(.ssr-row)')
-    await traderLinks.first().waitFor({ state: 'visible', timeout: 30_000 }).catch(() => {})
-    if (await traderLinks.count() === 0) {
+    await traderLinks
+      .first()
+      .waitFor({ state: 'visible', timeout: 30_000 })
+      .catch(() => {})
+    if ((await traderLinks.count()) === 0) {
       test.skip()
       return
     }

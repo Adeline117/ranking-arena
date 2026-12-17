@@ -25,7 +25,6 @@ import { fetcher } from '@/lib/hooks/fetchers'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import type { ApiSuccessResponse } from '@/lib/types/index'
 import { tokens, alpha as colorAlpha } from '@/lib/design-tokens'
-import { HOLDER_CHIP_STYLE } from '@/app/components/ranking/TraderRowStyles'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useSubscription } from '@/app/components/home/hooks/useSubscription'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
@@ -49,7 +48,6 @@ import LinkedAccountStatus from '@/app/components/trader/LinkedAccountStatus'
 import {
   isExactSourceNotServingError,
   parseExactTraderFirstScreenResponse,
-  parseExactRankHistory,
   resolveLinkedAccountViewScope,
   serverSummaryMatchesView,
   resolveTraderHeaderAccountMetrics,
@@ -72,7 +70,6 @@ import { getAvatarGradient } from '@/lib/utils/avatar'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 // JSON-LD structured data is emitted by the server component (page.tsx).
 // Do NOT emit it here — that causes duplicate ProfilePage + BreadcrumbList.
-import { RankSparkline } from '@/app/components/ranking/RankSparkline'
 import {
   LEGACY_HISTORY_COMPLETENESS_UNKNOWN,
   PUBLIC_PROFILE_HISTORY_QUERY_EPOCH,
@@ -116,34 +113,6 @@ const LinkedAccountTabs = dynamic(() => import('@/app/components/trader/LinkedAc
   ssr: false,
   loading: () => <div style={{ minHeight: 48 }} />,
 })
-// P4 §2.3 lead-meta strip: the three-tab Overview surfaces copier-cap /
-// margin-balance / last-trade etc.
-const TraderMetaStrip = dynamic(() => import('@/app/components/trader/serving/TraderMetaStrip'), {
-  ssr: false,
-})
-// P4 §2.5d on-chain insights (token PnL distribution / top tokens / PnL calendar)
-const OnchainInsights = dynamic(() => import('@/app/components/trader/serving/OnchainInsights'), {
-  ssr: false,
-})
-// M1: rich serving modules on the three-tab path. All NULL-collapse,
-// fed by servingTab.metaExtras (90d extras: risk_rating / style / liquidation /
-// ability_scores / hold_histogram).
-const SignalChips = dynamic(() => import('@/app/components/trader/serving/SignalChips'), {
-  ssr: false,
-})
-const AbilityRadar = dynamic(() => import('@/app/components/trader/serving/AbilityRadar'), {
-  ssr: false,
-})
-const HoldingDistribution = dynamic(
-  () => import('@/app/components/trader/serving/HoldingDistribution'),
-  { ssr: false }
-)
-// Registry-driven superset metric grid (sharpe/sortino/mdd/risk ratios — incl.
-// DEX Tier-0 derived). Was escape-hatch only; promoted to the default Stats tab
-// so the captured risk metrics are actually visible. NULL-collapses.
-const MetricGrid = dynamic(() => import('@/app/components/trader/serving/MetricGrid'), {
-  ssr: false,
-})
 // M1: records section (positions/position-history/orders/transfers/copiers with
 // keyset pagination) — the doc's required record surfaces. Was escape-hatch-only;
 // promoted to the DEFAULT Stats tab so captured orders/transfers/copiers are
@@ -152,16 +121,6 @@ const ServingRecordsSection = dynamic(
   () => import('@/app/components/trader/serving/ServingRecordsSection'),
   { ssr: false }
 )
-// M2-2a: eToro "Copiers Card" — copy-trading commercials (copiers/principal/
-// min-copy/profit-share/growth) on the Overview decision zone. NULL-collapses.
-const CopyTradingCard = dynamic(() => import('@/app/components/trader/serving/CopyTradingCard'), {
-  ssr: false,
-})
-// M2-2d: asset-preference weights (eToro Trading-Card top instruments) — was
-// escape-hatch-only, so normal users never saw it. NULL-collapses.
-const AssetPreference = dynamic(() => import('@/app/components/trader/serving/AssetPreference'), {
-  ssr: false,
-})
 // ExchangeLinksBar — static import (no client-only deps). Previously dynamic
 // with ssr:false, which caused a 30-80px CLS pop-in above the fold on every
 // trader page load. Static import eliminates the flash + reduces chunk count.
@@ -250,6 +209,7 @@ const serverSnapshot = () => false
 
 const EMPTY_SIMILAR_TRADERS: NonNullable<TraderPageData['similarTraders']> = []
 const EMPTY_LEGACY_POSITION_HISTORY: NonNullable<TraderPageData['positionHistory']> = []
+const EMPTY_LEGACY_PORTFOLIO: NonNullable<TraderPageData['portfolio']> = []
 
 // #31: traderFetcher extracted to lib/hooks/traderFetcher.ts (shared with useUserProfile)
 
@@ -780,7 +740,7 @@ export default function TraderProfileClient({
   // which would defeat React.memo in StatsTab / PortfolioTab.
   const handlePricingRedirect = useCallback(() => router.push('/pricing'), [router])
 
-  // ── P7: Merged trader detail fetch (bundles claim + rank_history) ──
+  // ── P7: trader detail fetch ──
   // Linked membership intentionally uses its own exact, no-store live request.
   //
   // The URL only depends on `data` + `activeAccount` (parsed inline, no lookup),
@@ -803,28 +763,15 @@ export default function TraderProfileClient({
     isPrimaryAccount && baseIdentityReady && !override && !legacyPlatformOverride
   const traderApiUrl = (() => {
     if (!isPrimaryAccount && !validatedActiveAccount) return null
-    const base = effectivePlatform
+    return effectivePlatform
       ? `/api/traders/${encodeURIComponent(effectiveRouteKey)}?source=${encodeURIComponent(effectivePlatform)}`
       : `/api/traders/${encodeURIComponent(effectiveRouteKey)}`
-    // Only bundle extras for the primary account (not when switching linked accounts)
-    if (primaryUsesServerDetail) {
-      const separator = base.includes('?') ? '&' : '?'
-      return `${base}${separator}include=rank_history`
-    }
-    return base
   })()
   const shouldFetchLegacyTrader =
     (primaryUsesServerDetail && !isServing) ||
     Boolean(validatedActiveAccount && selectedServingNotFound)
   type TraderDataWithExtras = TraderPageData & {
     claim_status?: ExactTraderClaimData
-    rank_history?: {
-      history: { date: string; rank: number; arena_score: number }[]
-      platform?: string
-      trader_key?: string
-      period?: string
-      _error?: string
-    }
   }
   // Server-rendered props can originate from an HTML payload produced before
   // this browser loaded the current client bundle. Treat them exactly like a
@@ -906,20 +853,11 @@ export default function TraderProfileClient({
   // Claim ownership is never authorized from this longer-lived profile query.
   // Every visitor uses the dedicated exact, no-store status boundary below.
   const bundledClaimData = undefined
-  const rawBundledRankHistory = primaryUsesServerDetail ? traderData?.rank_history : undefined
-  const parsedBundledRankHistory =
-    !traderDataIsPlaceholder && rawBundledRankHistory?._error === undefined
-      ? parseExactRankHistory(rawBundledRankHistory, data.source, data.source_trader_id)
-      : null
-  const bundledRankHistory = parsedBundledRankHistory
-    ? { history: parsedBundledRankHistory }
-    : undefined
-
   // U3-1c: A 404 from the supplementary /api/traders fetch must NOT blank an
   // already-SSR-rendered page. Reaching this client means the server DID resolve
   // the trader (else generateMetadata would have 404'd before streaming) and
   // shipped identity/scores in `serverData`. The supplementary fetch only ADDS
-  // claim/rank_history — a 404 means those extras are unavailable, not
+  // legacy detail extras — a 404 means those extras are unavailable, not
   // that the trader is missing. Warn once so the degradation stays observable.
   useEffect(() => {
     const status = (traderError as (Error & { status?: number }) | null)?.status
@@ -930,7 +868,7 @@ export default function TraderProfileClient({
       (serverData?.source_trader_id || serverData?.handle)
     ) {
       console.warn(
-        '[trader] supplementary /api/traders 404 — keeping SSR-rendered data (claim/rank_history unavailable)',
+        '[trader] supplementary /api/traders 404 — keeping SSR-rendered data (detail extras unavailable)',
         { handle: serverData?.handle, source: serverData?.source }
       )
     }
@@ -1027,15 +965,7 @@ export default function TraderProfileClient({
   })
   const isProfilePageOwner = isProfileOwner || isVerifiedClaimOwner
 
-  // Rank history for the sparkline comes only from the first-screen bundle.
-  // /api/trader/rank-history has no published history to serve (it always
-  // answers an empty list), so the page no longer asks it on every visit.
   const accountDetailReady = (isPrimaryAccount && baseIdentityReady) || selectedDetailReady
-  const rankSparklineData =
-    suppressAccountMetrics || !accountDetailReady
-      ? []
-      : (bundledRankHistory?.history.map((h) => ({ rank: h.rank })) ?? [])
-
   // Stable references for derived SWR data — memoize so child components
   // wrapped in React.memo can bail out of re-render when traderData
   // identity changes but the underlying field hasn't.
@@ -1046,30 +976,6 @@ export default function TraderProfileClient({
   const traderPerformance = useMemo(
     () => scopedTraderData?.performance ?? null,
     [scopedTraderData?.performance]
-  )
-  // A pre-quarantine client cache can outlive a route deployment. Gate every
-  // legacy-history consumer on the explicit evidence state as a second line of
-  // defense; absence is never rendered as a flat zero-valued chart or position.
-  const legacyHistoryComplete = scopedTraderData?.historyCompleteness?.state === 'complete'
-  const traderStats = useMemo(
-    () => (legacyHistoryComplete ? (scopedTraderData?.stats ?? null) : null),
-    [legacyHistoryComplete, scopedTraderData?.stats]
-  )
-  const traderPortfolio = useMemo(
-    () => (legacyHistoryComplete ? (scopedTraderData?.portfolio ?? []) : []),
-    [legacyHistoryComplete, scopedTraderData?.portfolio]
-  )
-  const traderEquityCurve = useMemo(
-    () => (legacyHistoryComplete ? scopedTraderData?.equityCurve : undefined),
-    [legacyHistoryComplete, scopedTraderData?.equityCurve]
-  )
-  const traderAssetBreakdown = useMemo(
-    () => (legacyHistoryComplete ? scopedTraderData?.assetBreakdown : undefined),
-    [legacyHistoryComplete, scopedTraderData?.assetBreakdown]
-  )
-  const traderPositionSummary = useMemo(
-    () => (legacyHistoryComplete ? (scopedTraderData?.positionSummary ?? null) : null),
-    [legacyHistoryComplete, scopedTraderData?.positionSummary]
   )
   const traderSimilar = useMemo(
     () => scopedTraderData?.similarTraders ?? [],
@@ -1290,18 +1196,14 @@ export default function TraderProfileClient({
       : (withoutScores(
           effPerformanceRaw as unknown as Record<string, unknown>
         ) as unknown as typeof effPerformanceRaw)
-  const effStats = visibleIsServing ? servingTab.traderStats : traderStats
-  const effPortfolio = visibleIsServing ? servingTab.traderPortfolio : traderPortfolio
+  // Legacy current positions have no publication proof (history-quarantine).
+  const effPortfolio = visibleIsServing ? servingTab.traderPortfolio : EMPTY_LEGACY_PORTFOLIO
   const effPositionHistory = visibleIsServing
     ? servingTab.traderPositionHistory
     : EMPTY_LEGACY_POSITION_HISTORY
   const effHistoryCompleteness = visibleIsServing
     ? servingTab.historyCompleteness
     : LEGACY_HISTORY_COMPLETENESS_UNKNOWN
-  const effEquityCurve = visibleIsServing ? servingTab.traderEquityCurve : traderEquityCurve
-  const effAssetBreakdown = visibleIsServing
-    ? servingTab.traderAssetBreakdown
-    : traderAssetBreakdown
   // U2-12: serving sources have no similarTraders in traderData (the /core path
   // omits them) → OverviewTab's `traderSimilar.length > 0` guard hid the module.
   // Under three-tab (serving default) use the server-computed list; legacy keeps
@@ -1336,7 +1238,7 @@ export default function TraderProfileClient({
   // Distinct from transient errors — only shows when the server confirms the trader is missing.
   // U3-1c: NEVER show a full-page 404 when the server already resolved this trader
   // and shipped identity in `serverData`. A supplementary /api/traders 404 in that
-  // case means only the claim/rank_history extras are unavailable — the
+  // case means only the detail extras are unavailable — the
   // page must degrade to the SSR-rendered content, not dead-end (this was 92% of
   // search clicks). The genuine "trader does not exist" case is 404'd server-side
   // in generateMetadata, before this client ever renders.
@@ -1584,32 +1486,6 @@ export default function TraderProfileClient({
           </p>
         )}
 
-        {/* Rank sparkline — 7-day rank trajectory. Rendered only with real
-            points (#825). It used to reserve a 24px row for every ranked trader
-            (CLS fix 2026-07-10), but public rank history has no publication
-            proof and both /api/trader/rank-history and the bundled payload
-            return an empty history (lib/rankings/public-rank-history.ts), so
-            that row was a permanent blank gap between the header and the
-            metric cards. When a published history projection exists, bundle
-            it server-side so the row is present on the first frame. */}
-        {!suppressAccountMetrics && rankSparklineData.length >= 2 && (
-          <Box
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: tokens.spacing[2],
-              marginTop: tokens.spacing[2],
-              marginBottom: tokens.spacing[1],
-              minHeight: 24,
-            }}
-          >
-            <Text size="xs" color="tertiary">
-              {t('rankTrend')}
-            </Text>
-            <RankSparkline data={rankSparklineData} width={80} height={24} />
-          </Box>
-        )}
-
         {/* Core metrics directly under the header (#694); they used to be
             reachable only at the bottom of the page. Missing values show "—". */}
         {!suppressAccountMetrics && (
@@ -1767,50 +1643,11 @@ export default function TraderProfileClient({
                     <RankedPortfolioNote extras={rankedPeriodEntry?.extras} />
                   </Box>
                 )}
-                {/* §2.3 lead-meta strip — serving only; NULL-collapses to
-                      null when no meta fields resolve (legacy renders nothing). */}
-                {visibleIsServing && !suppressAccountContent && (
-                  <Box style={{ marginBottom: tokens.spacing[3] }}>
-                    <TraderMetaStrip
-                      extras={servingTab.metaExtras}
-                      currency={servingTab.currency}
-                    />
-                    {/* M1: risk rating / style tags / last-liquidation chips +
-                          MEXC ability radar — surfaced on the default path. Both
-                          NULL-collapse when the source lacks the extras. */}
-                    <SignalChips source={visibleData.source} extras={servingTab.metaExtras} />
-                    {/* M2-2a: eToro Copiers-Card — the "should I copy" commercial
-                          facts, grouped instead of dumped into the metric grid. */}
-                    <Box style={{ marginTop: tokens.spacing[3] }}>
-                      <CopyTradingCard
-                        extras={servingTab.metaExtras}
-                        currency={servingTab.currency}
-                      />
-                    </Box>
-                    <AbilityRadar extras={servingTab.metaExtras} />
-                  </Box>
-                )}
                 <OverviewTab
                   data={visibleData}
                   traderProfile={effProfile}
                   traderPerformance={effPerformance}
-                  traderEquityCurve={
-                    effEquityCurve as
-                      | import('@/app/(app)/u/[handle]/components/types').EquityCurveData
-                      | undefined
-                  }
                   traderSimilar={effSimilar}
-                  positionSummary={
-                    traderPositionSummary as
-                      | {
-                          avgLeverage: number | null
-                          longPositions: number | null
-                          shortPositions: number | null
-                        }
-                      | null
-                      | undefined
-                  }
-                  selectedPeriod={selectedPeriod}
                   hasMultipleAccounts={
                     hasMultipleAccounts || linkedAccountScope.mode === 'aggregate'
                   }
@@ -1851,43 +1688,6 @@ export default function TraderProfileClient({
               >
                 {!suppressAccountContent && visitedTabs.has('stats') ? (
                   <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[4] }}>
-                    {/* §2.5d on-chain insights — serving only; NULL-collapses
-                          when the source has no token/calendar extras. */}
-                    {visibleIsServing && (
-                      <OnchainInsights
-                        extras={servingTab.metaExtras}
-                        currency={servingTab.currency}
-                      />
-                    )}
-                    {/* M1: holding-duration histogram (MEXC etc.) on default
-                          Stats tab. NULL-collapses when no hold_histogram. */}
-                    {visibleIsServing && <HoldingDistribution extras={servingTab.metaExtras} />}
-                    {/* M2-2d: asset-preference weights (top traded instruments). */}
-                    {visibleIsServing && <AssetPreference extras={servingTab.metaExtras} />}
-                    {/* Holder tag: win% NULL-collapses in the grid for a
-                          confirmed zero-close-trade wallet (win_rate null +
-                          total_positions 0), so the grid gives no signal there.
-                          Surface the same "Holder" chip as the rankings so the
-                          detail page reads intentional, not "missing win%". */}
-                    {visibleIsServing &&
-                      servingTab.gridStats.win_rate == null &&
-                      servingTab.gridStats.total_positions === 0 && (
-                        <div style={{ margin: `${tokens.spacing[2]} 0` }}>
-                          <span title={t('holderTooltip')} style={HOLDER_CHIP_STYLE}>
-                            {t('holderBadge')}
-                          </span>
-                        </div>
-                      )}
-                    {/* M1/M2: registry superset metric grid (sharpe/sortino/mdd/
-                          risk ratios — incl. DEX Tier-0 derived). Was escape-hatch
-                          only; NULL-collapses per source capability. */}
-                    {visibleIsServing && (
-                      <MetricGrid
-                        stats={servingTab.gridStats}
-                        capabilityMetrics={servingTab.gridCapabilityMetrics}
-                        currency={servingTab.currency}
-                      />
-                    )}
                     {/* M1: doc-required record surfaces (positions/history/
                           orders/transfers/copiers) on the Stats tab. NULL-collapses. */}
                     {visibleIsServing && (
@@ -1902,10 +1702,6 @@ export default function TraderProfileClient({
                     )}
                     <StatsTab
                       visited
-                      stats={effStats}
-                      traderHandle={effProfile?.handle || visibleData.handle}
-                      assetBreakdown={effAssetBreakdown}
-                      equityCurve={effEquityCurve}
                       positionHistory={effPositionHistory}
                       historyCompleteness={effHistoryCompleteness}
                       isPro={isPro}

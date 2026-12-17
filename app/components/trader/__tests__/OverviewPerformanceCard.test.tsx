@@ -31,20 +31,8 @@ jest.mock('../performance/PeriodSelector', () => ({
 }))
 
 jest.mock('../performance/HeroMetrics', () => ({
-  HeroMetrics: ({
-    pnl,
-    pnlCurrency,
-    pnlDisclosure,
-  }: {
-    pnl?: number
-    pnlCurrency?: string | null
-    pnlDisclosure?: { windowDurationDays: number }
-  }) => (
-    <output
-      data-testid="period-pnl"
-      data-window={pnlDisclosure?.windowDurationDays}
-      data-currency={pnlCurrency ?? 'none'}
-    >
+  HeroMetrics: ({ pnl, pnlCurrency }: { pnl?: number; pnlCurrency?: string | null }) => (
+    <output data-testid="period-pnl" data-currency={pnlCurrency ?? 'none'}>
       {pnl}
     </output>
   ),
@@ -88,20 +76,6 @@ describe('OverviewPerformanceCard period switching', () => {
     pnl: 900,
     pnl_30d: 300,
     pnl_7d: 70,
-    pnlDisclosures: {
-      '30D': {
-        kind: 'gmx_realized_net_completed_utc_days' as const,
-        windowFrom: 1,
-        windowTo: 2,
-        windowDurationDays: 30 as const,
-      },
-      '90D': {
-        kind: 'gmx_realized_net_completed_utc_days' as const,
-        windowFrom: 1,
-        windowTo: 2,
-        windowDurationDays: 90 as const,
-      },
-    },
   }
 
   it('honors the latest click in a rapid 90D to 30D to 90D sequence', () => {
@@ -118,7 +92,6 @@ describe('OverviewPerformanceCard period switching', () => {
       'true'
     )
     expect(screen.getByTestId('period-pnl')).toHaveTextContent('900')
-    expect(screen.getByTestId('period-pnl')).toHaveAttribute('data-window', '90')
   })
 
   it('shows an empty 90D tab instead of 30D numbers when the trader has no 90D row', () => {
@@ -282,14 +255,6 @@ describe('OverviewPerformanceCard period switching', () => {
     render(<OverviewPerformanceCard performance={performance} headlineShownAbove />)
 
     expect(screen.queryByTestId('period-pnl')).not.toBeInTheDocument()
-    // The formula disclosure of the 90D PnL is not a repeat and stays.
-    expect(screen.getByRole('note', { name: 'gmxRealizedNetPnlSummary' })).toBeInTheDocument()
     expect(screen.getByTestId('period-scores')).toBeInTheDocument()
-  })
-
-  it('shows no disclosure block without a disclosed formula (#847)', () => {
-    render(<OverviewPerformanceCard performance={{ pnl: 900, roi_90d: 10 }} headlineShownAbove />)
-
-    expect(screen.queryByTestId('headline-disclosures')).not.toBeInTheDocument()
   })
 })

@@ -224,7 +224,6 @@ const eslintConfig = defineConfig([
       'app/components/ranking/RankingFilters.tsx',
       'app/components/post/components/PostDetailView.tsx',
       'app/components/trader/AdvancedMetricsCard.tsx',
-      'app/components/trader/CopyTradeSimulator.tsx',
       'app/components/home/RankingControls.tsx',
       'app/components/utils/ErrorBoundary.tsx',
       'app/components/home/SSRRankingTable.tsx',
@@ -322,11 +321,7 @@ const eslintConfig = defineConfig([
   {
     files: [
       'app/components/trader/serving/CopierAggregatePanel.tsx',
-      'app/components/trader/serving/CopyTradingCard.tsx',
-      'app/components/trader/serving/MetricGrid.tsx',
-      'app/components/trader/serving/OnchainInsights.tsx',
       'app/components/trader/serving/RecordsTable.tsx',
-      'app/components/trader/serving/TraderMetaStrip.tsx',
       'lib/data/serving/first-screen.ts',
       'lib/data/serving/records.ts',
     ],

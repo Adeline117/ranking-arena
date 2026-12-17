@@ -10,10 +10,6 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
 
 const baseProps = {
   visited: true,
-  stats: undefined,
-  traderHandle: 'trader-a',
-  assetBreakdown: undefined,
-  equityCurve: undefined,
   positionHistory: [],
   isPro: true,
   onUnlock: jest.fn(),
@@ -43,15 +39,7 @@ describe('StatsTab history completeness', () => {
   })
 
   it('shows only the verification placeholder when quarantined history has no records', () => {
-    render(
-      <StatsTab
-        {...baseProps}
-        stats={{} as never}
-        equityCurve={{ '90D': [], '30D': [], '7D': [] }}
-        historyCompleteness={null}
-        historyUnderVerification
-      />
-    )
+    render(<StatsTab {...baseProps} historyCompleteness={null} historyUnderVerification />)
 
     expect(screen.getByText('historyVerificationTitle')).toBeInTheDocument()
     expect(screen.queryByTestId('stats-page')).not.toBeInTheDocument()

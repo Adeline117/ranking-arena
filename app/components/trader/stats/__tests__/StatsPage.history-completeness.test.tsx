@@ -11,8 +11,6 @@ jest.mock('@/app/components/ui/ProGate', () => ({
   ),
 }))
 jest.mock('../components/TradingSection', () => ({ TradingSection: () => null }))
-jest.mock('../components/EquityCurveSection', () => ({ EquityCurveSection: () => null }))
-jest.mock('../components/BreakdownSection', () => ({ BreakdownSection: () => null }))
 
 describe('StatsPage history completeness', () => {
   it.each([
@@ -22,13 +20,7 @@ describe('StatsPage history completeness', () => {
     'keeps the %s disclosure visible outside the Pro gate',
     async (state, reason, title) => {
       render(
-        <StatsPage
-          stats={undefined}
-          traderHandle="trader-a"
-          positionHistory={[]}
-          historyCompleteness={{ state, reason }}
-          isPro={false}
-        />
+        <StatsPage positionHistory={[]} historyCompleteness={{ state, reason }} isPro={false} />
       )
 
       const notice = await screen.findByRole('status', { name: title })
@@ -47,13 +39,7 @@ describe('StatsPage history completeness', () => {
     },
   ])('does not label trusted or legacy history as incomplete', async (historyCompleteness) => {
     render(
-      <StatsPage
-        stats={undefined}
-        traderHandle="trader-a"
-        positionHistory={[]}
-        historyCompleteness={historyCompleteness}
-        isPro={false}
-      />
+      <StatsPage positionHistory={[]} historyCompleteness={historyCompleteness} isPro={false} />
     )
 
     await screen.findByTestId('pro-gate')

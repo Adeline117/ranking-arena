@@ -604,53 +604,6 @@ export function traderDetailMatchesRequestedRoute(
   )
 }
 
-export interface ExactRankHistoryPoint {
-  date: string
-  rank: number
-  arena_score: number
-}
-
-/** Reject cached/malformed rank history that does not echo the visible subject. */
-export function parseExactRankHistory(
-  value: unknown,
-  platform: string,
-  traderKey: string
-): ExactRankHistoryPoint[] | null {
-  const root = record(value)
-  if (
-    root?.platform !== platform ||
-    root.trader_key !== traderKey ||
-    root.period !== '90D' ||
-    // A matching identity alone cannot authenticate historical observations.
-    // Legacy rank_history responses omit this proof marker and are deliberately
-    // rejected so a browser/React Query cache cannot replay old sparklines.
-    root.ranking_visibility !== 'verified' ||
-    !Array.isArray(root.history)
-  ) {
-    return null
-  }
-
-  const history: ExactRankHistoryPoint[] = []
-  for (const value of root.history) {
-    const point = record(value)
-    if (
-      !point ||
-      typeof point.date !== 'string' ||
-      point.date.length === 0 ||
-      point.date !== point.date.trim() ||
-      typeof point.rank !== 'number' ||
-      !Number.isInteger(point.rank) ||
-      point.rank <= 0 ||
-      typeof point.arena_score !== 'number' ||
-      !Number.isFinite(point.arena_score)
-    ) {
-      return null
-    }
-    history.push({ date: point.date, rank: point.rank, arena_score: point.arena_score })
-  }
-  return history
-}
-
 export function resolveTraderHeaderAccountMetrics(
   suppressAccountMetrics: boolean,
   metrics: TraderHeaderAccountMetrics

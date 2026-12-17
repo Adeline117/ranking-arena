@@ -17,7 +17,6 @@ import OverviewPerformanceCard, {
 } from '@/app/components/trader/OverviewPerformanceCard'
 import { ChartSkeleton } from '@/app/components/ui/Skeleton'
 import type { TraderProfile, TraderPerformance } from '@/lib/data/trader'
-import type { EquityCurveData } from '@/app/(app)/u/[handle]/components/types'
 import type { UnregisteredTraderData } from '@/app/(app)/trader/[handle]/TraderProfileClient'
 import { buildTraderClaimLoginHref } from '@/lib/auth/trader-claim-login'
 import { claimMethodForSource } from '@/lib/constants/trader-claim-platforms'
@@ -27,63 +26,14 @@ import PublishedPeriodMetrics from '@/app/components/trader/PublishedPeriodMetri
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import RecentActivityCard from '@/app/components/trader/serving/RecentActivityCard'
 
-/** Valid equity curve period keys. */
-type EquityCurvePeriod = keyof EquityCurveData
-
-export function deriveDailyRoiPointChanges(
-  curve: Array<{ date: string; roi: number }>
-): Array<{ date: string; returnPct: number }> {
-  const changes: Array<{ date: string; returnPct: number }> = []
-  for (let index = 1; index < curve.length; index += 1) {
-    const current = curve[index]
-    const previous = curve[index - 1]
-    if (!Number.isFinite(current.roi) || !Number.isFinite(previous.roi)) continue
-    changes.push({ date: current.date, returnPct: current.roi - previous.roi })
-  }
-  return changes
-}
-
 const AdvancedMetricsCard = dynamic(() => import('@/app/components/trader/AdvancedMetricsCard'), {
   ssr: false,
 })
-const DailyReturnsChart = dynamic(
-  () =>
-    import('@/app/components/trader/charts/DailyReturnsChart').then((m) => ({
-      default: m.DailyReturnsChart,
-    })),
-  {
-    ssr: false,
-    loading: () => <ChartSkeleton variant="bar" />,
-  }
-)
-const DrawdownChart = dynamic(
-  () =>
-    import('@/app/components/trader/charts/DrawdownChart').then((m) => ({
-      default: m.DrawdownChart,
-    })),
-  {
-    ssr: false,
-    loading: () => <ChartSkeleton />,
-  }
-)
-const EquityCurveSection = dynamic(
-  () =>
-    import('@/app/components/trader/stats/components/EquityCurveSection').then((m) => ({
-      default: m.EquityCurveSection,
-    })),
-  {
-    ssr: false,
-    loading: () => <ChartSkeleton />,
-  }
-)
 const TradingStyleRadar = dynamic(() => import('@/app/components/trader/TradingStyleRadar'), {
   ssr: false,
   loading: () => <ChartSkeleton showTitle={false} height={260} />,
 })
 const SimilarTraders = dynamic(() => import('@/app/components/trader/SimilarTraders'), {
-  ssr: false,
-})
-const CopyTradeSimulator = dynamic(() => import('@/app/components/trader/CopyTradeSimulator'), {
   ssr: false,
 })
 const ClaimTraderButton = dynamic(() => import('@/app/components/trader/ClaimTraderButton'), {
@@ -107,15 +57,7 @@ export interface OverviewTabProps {
   // From SWR trader data (memoized slices)
   traderProfile: TraderProfile | null
   traderPerformance: TraderPerformance | null
-  traderEquityCurve: EquityCurveData | undefined
   traderSimilar: (TraderProfile & { roi_90d?: number; arena_score?: number })[]
-  positionSummary:
-    | { avgLeverage: number | null; longPositions: number | null; shortPositions: number | null }
-    | null
-    | undefined
-
-  // Period
-  selectedPeriod: string
 
   // Multi-account
   hasMultipleAccounts: boolean
@@ -162,10 +104,7 @@ export const OverviewTab = React.memo(function OverviewTab({
   data,
   traderProfile,
   traderPerformance,
-  traderEquityCurve,
   traderSimilar,
-  positionSummary,
-  selectedPeriod,
   hasMultipleAccounts,
   activeAccount,
   aggregatedData,
@@ -278,10 +217,7 @@ export const OverviewTab = React.memo(function OverviewTab({
             ) : traderPerformance ? (
               <OverviewPerformanceCard
                 performance={traderPerformance as ExtendedPerformance}
-                equityCurve={traderEquityCurve?.['90D']}
-                allEquityCurves={traderEquityCurve}
                 source={(traderProfile?.source as string) || data.source}
-                positionSummary={positionSummary}
                 headlineShownAbove
               />
             ) : (
@@ -315,119 +251,6 @@ export const OverviewTab = React.memo(function OverviewTab({
                 </Text>
               </Box>
             )}
-
-            {/* Equity Curve Chart */}
-            {historyUnderVerification ? null : traderEquityCurve ? (
-              <SectionErrorBoundary>
-                <EquityCurveSection
-                  equityCurve={traderEquityCurve}
-                  traderHandle={(traderProfile?.handle as string) || data.handle}
-                  delay={0}
-                />
-              </SectionErrorBoundary>
-            ) : (
-              <Box
-                style={{
-                  padding: tokens.spacing[6],
-                  textAlign: 'center',
-                  color: tokens.colors.text.tertiary,
-                  background: tokens.colors.bg.secondary,
-                  borderRadius: tokens.radius.xl,
-                  border: `1px solid ${tokens.colors.border.primary}`,
-                }}
-              >
-                <Text size="sm" color="tertiary">
-                  {t('noChartDataAvailable')}
-                </Text>
-              </Box>
-            )}
-
-            {/* Drawdown Chart */}
-            {(() => {
-              if (historyUnderVerification) return null
-              const curve =
-                traderEquityCurve?.[selectedPeriod as EquityCurvePeriod] ??
-                traderEquityCurve?.['90D']
-              if (!curve || curve.length <= 2) return null
-              return (
-                <Box
-                  className="glass-card"
-                  style={{
-                    padding: tokens.spacing[5],
-                    background: tokens.colors.bg.secondary,
-                    borderRadius: tokens.radius.xl,
-                    border: `1px solid ${alpha(tokens.colors.border.primary, 38)}`,
-                  }}
-                >
-                  <Text
-                    size="sm"
-                    weight="bold"
-                    style={{
-                      color: 'var(--color-text-secondary)',
-                      marginBottom: tokens.spacing[3],
-                    }}
-                  >
-                    {t('drawdownChart')} ({selectedPeriod})
-                  </Text>
-                  <SectionErrorBoundary>
-                    <DrawdownChart equityCurve={curve} />
-                  </SectionErrorBoundary>
-                </Box>
-              )
-            })()}
-
-            {/* Copy-Trade Simulator */}
-            {(() => {
-              if (historyUnderVerification) return null
-              const simCurve =
-                traderEquityCurve?.[selectedPeriod as EquityCurvePeriod] ??
-                traderEquityCurve?.['90D']
-              if (!simCurve || simCurve.length <= 2) return null
-              return (
-                <SectionErrorBoundary>
-                  <CopyTradeSimulator equityCurve={simCurve} />
-                </SectionErrorBoundary>
-              )
-            })()}
-
-            {/* Daily Returns Distribution */}
-            {(() => {
-              if (historyUnderVerification) return null
-              const curve =
-                traderEquityCurve?.[selectedPeriod as EquityCurvePeriod] ??
-                traderEquityCurve?.['90D']
-              if (!curve || curve.length <= 5) return null
-              // The series is cumulative ROI, not account value. A ratio of
-              // consecutive cumulative percentages fabricates returns (10→11
-              // would become 10%). Publish the exact percentage-point delta.
-              const dailyReturns = deriveDailyRoiPointChanges(curve)
-              if (dailyReturns.length <= 5) return null
-              return (
-                <Box
-                  className="glass-card"
-                  style={{
-                    padding: tokens.spacing[5],
-                    background: tokens.colors.bg.secondary,
-                    borderRadius: tokens.radius.xl,
-                    border: `1px solid ${alpha(tokens.colors.border.primary, 38)}`,
-                  }}
-                >
-                  <Text
-                    size="sm"
-                    weight="bold"
-                    style={{
-                      color: 'var(--color-text-secondary)',
-                      marginBottom: tokens.spacing[3],
-                    }}
-                  >
-                    {t('dailyReturnsDistribution')} ({selectedPeriod})
-                  </Text>
-                  <SectionErrorBoundary>
-                    <DailyReturnsChart data={dailyReturns} />
-                  </SectionErrorBoundary>
-                </Box>
-              )
-            })()}
 
             {/* Advanced Metrics */}
             {(() => {

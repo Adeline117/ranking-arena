@@ -75,27 +75,6 @@ describe('useServingTabData history completeness', () => {
     expect(view.result.current.historyCompleteness).toEqual(completeness)
   })
 
-  it('builds the quarantined core projection locally, with no /core network or skeleton', () => {
-    const fetchSpy = jest.fn()
-    const originalFetch = global.fetch
-    global.fetch = fetchSpy as never
-    try {
-      ;(useTraderRecords as jest.Mock).mockImplementation(() => recordsResult(null))
-      const view = renderHook(() =>
-        useServingTabData(
-          { source: 'gmx', exchangeTraderId: 'trader-a', nickname: 'Trader A', avatarSrc: null },
-          capability,
-          true
-        )
-      )
-      expect(view.result.current.loading).toBe(false)
-      expect(view.result.current.gridStats).toEqual(expect.any(Object))
-      expect(fetchSpy).not.toHaveBeenCalled()
-    } finally {
-      global.fetch = originalFetch
-    }
-  })
-
   it('updates the memoized result when evidence weakens', () => {
     let completeness: HistoryCompleteness = {
       state: 'partial',
