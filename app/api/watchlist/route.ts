@@ -13,96 +13,29 @@ import { ErrorCode } from '@/lib/api/errors'
 import { createLogger } from '@/lib/utils/logger'
 import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
 import type { TypedSupabaseClient } from '@/lib/supabase/typed-client'
+import { isPublicRankingSourceAllowed } from '@/lib/rankings/publication-policy'
 import {
-  isPublicRankingSourceAllowed,
-  sanitizePublicRankingPayload,
-} from '@/lib/rankings/publication-policy'
+  PUBLISHED_LIST_COHORT_PERIOD,
+  buildPublishedTraderCohort,
+  finiteNumberOrNull,
+  isRecord,
+  publishedTraderIdentity,
+} from '@/lib/rankings/published-trader-cohort'
 import { publicLookupRows } from '@/lib/rankings/public-cohort'
 
 const log = createLogger('api:watchlist')
-const WATCHLIST_RANKING_PERIOD = '90D'
 const PUBLIC_WATCHLIST_RANKING_COLUMNS =
   'source,source_trader_id,roi,pnl,rank,arena_score,win_rate,avatar_url,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,rank_board'
 
 type WatchlistRankingVisibility = 'verified' | 'partial' | 'unknown'
-
-type PublicWatchlistRankedRow = Record<string, unknown> & {
-  source: string
-  source_trader_id: string
-  rank: number
-}
-
-type WatchlistRankingCohort = {
-  verifiedByIdentity: Map<string, PublicWatchlistRankedRow[]>
-  rawByIdentity: Map<string, number>
-  unavailable: boolean
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function watchlistIdentity(source: unknown, traderId: unknown): string | null {
   return typeof source === 'string' &&
     source.length > 0 &&
     typeof traderId === 'string' &&
     traderId.length > 0
-    ? `${source}\u0000${traderId}`
+    ? publishedTraderIdentity(source, traderId)
     : null
-}
-
-function hasPositivePublishedRank(row: unknown): row is PublicWatchlistRankedRow {
-  return (
-    isRecord(row) &&
-    typeof row.source === 'string' &&
-    isPublicRankingSourceAllowed(row.source) &&
-    typeof row.source_trader_id === 'string' &&
-    row.source_trader_id.length > 0 &&
-    typeof row.rank === 'number' &&
-    Number.isSafeInteger(row.rank) &&
-    row.rank > 0
-  )
-}
-
-function appendMapValue<T>(map: Map<string, T[]>, key: string, value: T): void {
-  const values = map.get(key)
-  if (values) values.push(value)
-  else map.set(key, [value])
-}
-
-function incrementMapValue(map: Map<string, number>, key: string): void {
-  map.set(key, (map.get(key) ?? 0) + 1)
-}
-
-function buildWatchlistRankingCohort(value: unknown, unavailable = false): WatchlistRankingCohort {
-  const rawRows = Array.isArray(value) ? value : []
-  const rawByIdentity = new Map<string, number>()
-  for (const row of rawRows) {
-    if (!isRecord(row)) continue
-    const identity = watchlistIdentity(row.source, row.source_trader_id)
-    if (identity) incrementMapValue(rawByIdentity, identity)
-  }
-
-  const sanitized = sanitizePublicRankingPayload(
-    { traders: rawRows, period: WATCHLIST_RANKING_PERIOD },
-    { expectedPeriod: WATCHLIST_RANKING_PERIOD }
-  ) as { traders?: unknown[] }
-  const verifiedByIdentity = new Map<string, PublicWatchlistRankedRow[]>()
-  const safeRows = Array.isArray(sanitized.traders)
-    ? sanitized.traders.filter(hasPositivePublishedRank)
-    : []
-  for (const row of safeRows) {
-    const identity = watchlistIdentity(row.source, row.source_trader_id)
-    if (identity) appendMapValue(verifiedByIdentity, identity, row)
-  }
-
-  return { verifiedByIdentity, rawByIdentity, unavailable }
-}
-
-function finiteNumberOrNull(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null
-  const parsed = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(parsed) ? parsed : null
 }
 
 function unknownWatchlistRankingFields(
@@ -143,7 +76,7 @@ async function enrichWatchlistWithPublicRankings(
       item.source_trader_id.length > 0
   )
 
-  let cohort = buildWatchlistRankingCohort([])
+  let cohort = buildPublishedTraderCohort([])
   if (publicItems.length > 0) {
     const sources = [...new Set(publicItems.map((item) => item.source as string))]
     const traderIds = [...new Set(publicItems.map((item) => item.source_trader_id as string))]
@@ -152,22 +85,22 @@ async function enrichWatchlistWithPublicRankings(
         supabase
           .from('public_ranked_leaderboard')
           .select(PUBLIC_WATCHLIST_RANKING_COLUMNS)
-          .eq('season_id', WATCHLIST_RANKING_PERIOD)
+          .eq('season_id', PUBLISHED_LIST_COHORT_PERIOD)
           .in('source', sources)
           .in('source_trader_id', traderIds)
       ).limit(200)
       if (error || !Array.isArray(data)) {
         if (error)
           log.warn('Published watchlist ranking cohort unavailable', { error: error.message })
-        cohort = buildWatchlistRankingCohort([], true)
+        cohort = buildPublishedTraderCohort([], true)
       } else {
-        cohort = buildWatchlistRankingCohort(data)
+        cohort = buildPublishedTraderCohort(data)
       }
     } catch (error) {
       log.warn('Published watchlist ranking cohort unavailable', {
         error: error instanceof Error ? error.message : String(error),
       })
-      cohort = buildWatchlistRankingCohort([], true)
+      cohort = buildPublishedTraderCohort([], true)
     }
   }
 
