@@ -239,7 +239,7 @@ owner 授权由处理会话自行决定第四节里挂着的产品取舍，并�
 - 补基线迁移（D-15）。
 - S7 后续：以后整体重新生成类型时，要把 `p_label`、`p_display_order`、`p_encrypted_passphrase`、`p_authorization_id`、`p_exchange` 和返回值 `promoted_link_id` 的 `| null` 补回来。
 
-**仍未处理**：D-12 剩余（「仍需要」类 8 个等 worker 解冻后搬入；「待定」类 8 个等产品方向，见 `docs/CRON_REGISTRY.md`）；R-10（需改 worker）；T17 剩余（serving/legacy 两条路径收成一条后才能继续明显缩小）；D-15（数据侧）。数据侧待办新增：删除 `posts.hot_score` 列（同时改 `scripts/qa/schema-contract-check.mjs` 的登记）、删除没有读取方的 `funding_rates`、`market_benchmarks`、`market_conditions`、`open_interest` 四张表；删除已无调用方的 RPC `get_data_gap_summary`（#1538 删掉了唯一调用它的 data-reconciliation）。
+**仍未处理**：D-12 剩余（「仍需要」类 8 个等 worker 解冻后搬入；「待定」类 8 个等产品方向，见 `docs/CRON_REGISTRY.md`）；R-10（需改 worker）；T17 剩余（serving/legacy 两条路径收成一条后才能继续明显缩小）；D-15（数据侧）。数据侧待办新增：`posts.hot_score`：生产只读核查（数据会话，12-16）发现个性化信息流 `get_personalized_feed` 仍以 0.7 权重按这个冻结分数排序，`get_following_posts_page` 也输出它，所以要先按 `lib/posts/hot-rank.ts` 的口径改写这两个 RPC，再删列、删 3 个索引和 4 个死函数（同时改 `scripts/qa/schema-contract-check.mjs` 的登记）；改法已定，迁移由数据会话写、删除没有读取方的 `funding_rates`、`market_benchmarks`、`market_conditions`、`open_interest` 四张表；删除已无调用方的 RPC `get_data_gap_summary`（#1538 删掉了唯一调用它的 data-reconciliation）。
 
 ### 线上全量接口探测（2026-12-13，#1074）
 
