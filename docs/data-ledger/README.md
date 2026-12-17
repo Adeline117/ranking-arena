@@ -202,9 +202,11 @@ owner 授权由处理会话自行决定第四节里挂着的产品取舍，并�
 | D-12 | 第一批：删除 11 个只剩 410 或空壳的 cron                                                                                | #1488      | 已合并 |
 | D-12 | 第二批：删除 11 个目标已死的 cron                                                                                       | #1490      | 已合并 |
 | T10  | 首屏、分数、能力表超时与 Tier-C 缺 `REDIS_URL` 记日志                                                                   | #1493      | 已合并 |
-| D-12 | 第三批：删除 6 个已由 worker 替代的 cron                                                                                | #1499      | 见 PR  |
-| D-12 | 第四批：删除 compute-leaderboard 墓碑，11 个发布库测试搬到 `lib/rankings/publication`                                   | #1496 分支 | 见 PR  |
+| D-12 | 第三批：删除 6 个已由 worker 替代的 cron                                                                                | #1499      | 已合并 |
+| D-12 | 第四批：删除 compute-leaderboard 墓碑，11 个发布库测试搬到 `lib/rankings/publication`                                   | #1508      | 见 PR  |
 | D-12 | 新增 `docs/CRON_REGISTRY.md` 登记全部剩余路由，`scripts/qa/cron-registry.test.mjs` 保证与目录一致                       | #1497 分支 | 见 PR  |
+| D-12 | 第五批：删除 warm-cache、generate-profiles、data-reconciliation（「待定·倾向删除」三项，我按授权决定删）                | #1510 分支 | 见 PR  |
+| D-13 | 新增测试：健康检查请求的每个接口都必须有路由文件                                                                        | #1501      | 已合并 |
 
 **复核后更正**
 
@@ -231,7 +233,7 @@ owner 授权由处理会话自行决定第四节里挂着的产品取舍，并�
 - 补基线迁移（D-15）。
 - S7 后续：以后整体重新生成类型时，要把 `p_label`、`p_display_order`、`p_encrypted_passphrase`、`p_authorization_id`、`p_exchange` 和返回值 `promoted_link_id` 的 `| null` 补回来。
 
-**仍未处理**：D-12 剩余（「仍需要」类 8 个等 worker 解冻后搬入；「待定」类 11 个等产品方向，见 `docs/CRON_REGISTRY.md`）、R-10（需改 worker）、T17（客户端大文件拆分，T3 合并后可开始）、D-15（数据侧）、T1 / C-02 等第四节第 1、3 条仍待 owner。
+**仍未处理**：D-12 剩余（「仍需要」类 8 个等 worker 解冻后搬入；「待定」类 8 个等产品方向，见 `docs/CRON_REGISTRY.md`）、R-10（需改 worker）、T17（客户端大文件拆分，T3 合并后可开始）、D-15（数据侧）、T1 / C-02 等第四节第 1、3 条仍待 owner。
 
 ### 线上全量接口探测（2026-12-13，#1074）
 
