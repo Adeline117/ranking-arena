@@ -35,21 +35,13 @@ export function walletIdentitiesMatch(left: string, right: string, platform: str
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/
 
 /**
- * Canonical database spelling of a trader key on any source: an EVM-shaped
- * address is stored lowercase (the resolver lowercases it the same way), every
- * other key is kept as written.
+ * An EVM address names one account whatever its letter case, but sources store
+ * it in their own spelling (gmx keeps the checksum form, hyperliquid lowercases).
+ * Rows keep the spelling they were written with, so it matches the source's
+ * public ranking row; lookups of such a key must ignore case. A hex address has
+ * no LIKE wildcards, so `ilike` with the key itself is an exact,
+ * case-insensitive match.
  */
-export function canonicalTraderKey(key: string): string {
-  const value = key.trim()
-  return EVM_ADDRESS.test(value) ? value.toLowerCase() : value
-}
-
-/**
- * Spellings to match when reading or deleting rows: the canonical key, plus the
- * key as written for rows stored before writes were canonicalized.
- */
-export function traderKeyLookupForms(key: string): string[] {
-  const canonical = canonicalTraderKey(key)
-  const raw = key.trim()
-  return raw === canonical ? [canonical] : [raw, canonical]
+export function isCaseInsensitiveTraderKey(key: string): boolean {
+  return EVM_ADDRESS.test(key.trim())
 }
