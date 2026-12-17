@@ -39,8 +39,13 @@ describe('public product fact wiring', () => {
   })
 
   it('promises no fixed leaderboard recompute cadence in any locale or public metadata', () => {
+    // A leaderboard cadence, not a raw-data fetch interval: CEX sources are
+    // fetched every 2 or 5 hours (#1450) and the methodology page says so.
     const cadence =
-      /(每\s*(两|2)\s*小时|两小时重算|every\s*(two|2)\s*hours|recompute[ds]?\s+every|2時間ごと|2시간마다|2시간 단위|Two-Hour)/i
+      /(?:排行榜|榜单|排名|leaderboard|rankings?|リーダーボード|ランキング|리더보드|랭킹)[^。.\n]{0,20}(?:每\s*(?:两|2)\s*小时|两小时|every\s*(?:two|2)\s*hours?|two-hour|2\s*時間ごと|2\s*시간\s*(?:마다|단위))|两小时重算|recompute[ds]?\s+every|Two-Hour/i
+    expect(cadence.test('Rankings updated every 2 hours')).toBe(true)
+    expect(cadence.test('排名每 2 小时更新')).toBe(true)
+    expect(cadence.test('CEX 数据：按来源约每 2 小时或每 5 小时抓取一次')).toBe(false)
     for (const path of [
       'lib/i18n/zh.ts',
       'lib/i18n/en.ts',
