@@ -17,10 +17,15 @@ interface ImageUploaderProps {
 }
 
 export function ImageUploader({
-  images, uploading, uploadProgress,
+  images,
+  uploading,
+  uploadProgress,
   fileInputRef,
-  onUpload, onRemove, onInsert,
-  language: _language, t,
+  onUpload,
+  onRemove,
+  onInsert,
+  language: _language,
+  t,
 }: ImageUploaderProps): React.ReactElement {
   return (
     <Box>
@@ -55,7 +60,7 @@ export function ImageUploader({
               height: 100,
               borderRadius: tokens.radius.md,
               overflow: 'hidden',
-              border: ('1px solid ' + tokens.colors.border.primary),
+              border: '1px solid ' + tokens.colors.border.primary,
             }}
           >
             <img
@@ -96,7 +101,8 @@ export function ImageUploader({
               >
                 ↵
               </button>
-              <button aria-label="Close"
+              <button
+                aria-label={t('close')}
                 onClick={() => onRemove(index)}
                 title={t('deleteButton')}
                 style={{
@@ -125,7 +131,7 @@ export function ImageUploader({
               width: 100,
               height: 100,
               borderRadius: tokens.radius.md,
-              border: ('2px dashed ' + tokens.colors.border.primary),
+              border: '2px dashed ' + tokens.colors.border.primary,
               background: tokens.colors.bg.secondary,
               display: 'flex',
               flexDirection: 'column',
@@ -137,18 +143,47 @@ export function ImageUploader({
             }}
           >
             {uploading ? (
-              <Box style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '0 8px' }}>
-                <Text size="xs" color="secondary">{uploadProgress ? `${uploadProgress}%` : t('uploadingImage')}</Text>
+              <Box
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 4,
+                  padding: '0 8px',
+                }}
+              >
+                <Text size="xs" color="secondary">
+                  {uploadProgress ? `${uploadProgress}%` : t('uploadingImage')}
+                </Text>
                 {typeof uploadProgress === 'number' && uploadProgress > 0 && (
-                  <Box style={{ width: '100%', height: 3, background: tokens.colors.bg.tertiary, borderRadius: 2, overflow: 'hidden' }}>
-                    <Box style={{ width: `${uploadProgress}%`, height: '100%', background: tokens.colors.accent.primary, transition: 'width 0.2s ease' }} />
+                  <Box
+                    style={{
+                      width: '100%',
+                      height: 3,
+                      background: tokens.colors.bg.tertiary,
+                      borderRadius: 2,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <Box
+                      style={{
+                        width: `${uploadProgress}%`,
+                        height: '100%',
+                        background: tokens.colors.accent.primary,
+                        transition: 'width 0.2s ease',
+                      }}
+                    />
                   </Box>
                 )}
               </Box>
             ) : (
               <>
-                <Text size="2xl" color="secondary" style={{ lineHeight: 1 }}>+</Text>
-                <Text size="xs" color="secondary">{t('addImage')}</Text>
+                <Text size="2xl" color="secondary" style={{ lineHeight: 1 }}>
+                  +
+                </Text>
+                <Text size="xs" color="secondary">
+                  {t('addImage')}
+                </Text>
               </>
             )}
           </label>

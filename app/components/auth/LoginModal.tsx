@@ -265,7 +265,7 @@ export default function LoginModal({ open, onClose, message }: LoginModalProps) 
         {/* Close button */}
         <button
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t('close')}
           style={{
             position: 'absolute',
             top: 12,

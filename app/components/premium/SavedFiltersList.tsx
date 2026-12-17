@@ -4,6 +4,7 @@ import React, { memo } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { Box, Text } from '../base'
 import type { SavedFilter } from './AdvancedFilter'
+import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
 export interface SavedFiltersListProps {
   label: string
@@ -21,6 +22,7 @@ export const SavedFiltersList = memo(function SavedFiltersList({
   onLoadFilter,
   onDeleteFilter,
 }: SavedFiltersListProps) {
+  const { t } = useLanguage()
   if (savedFilters.length === 0) return null
 
   return (
@@ -29,7 +31,7 @@ export const SavedFiltersList = memo(function SavedFiltersList({
         {label}
       </Text>
       <Box style={{ display: 'flex', flexWrap: 'wrap', gap: tokens.spacing[2] }}>
-        {savedFilters.map(filter => (
+        {savedFilters.map((filter) => (
           <Box
             key={filter.id}
             style={{
@@ -56,7 +58,7 @@ export const SavedFiltersList = memo(function SavedFiltersList({
               {filter.name}
             </button>
             <button
-              aria-label="Close"
+              aria-label={`${t('delete')} ${filter.name}`}
               onClick={() => onDeleteFilter(filter.id)}
               style={{
                 background: 'transparent',

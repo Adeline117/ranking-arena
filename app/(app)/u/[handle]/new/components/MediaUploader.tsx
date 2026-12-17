@@ -176,7 +176,7 @@ export function ImageUploader({
                   {'\u21b5'}
                 </button>
                 <button
-                  aria-label="Close"
+                  aria-label={t('close')}
                   onClick={() => onRemoveImage(index)}
                   title={t('delete')}
                   style={{
@@ -338,7 +338,7 @@ export function VideoUploader({
             </Box>
             {/* Delete button */}
             <button
-              aria-label="Close"
+              aria-label={t('close')}
               onClick={onRemoveVideo}
               title={t('deleteVideo')}
               style={{

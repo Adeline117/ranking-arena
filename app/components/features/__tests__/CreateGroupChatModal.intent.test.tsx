@@ -109,7 +109,7 @@ describe('CreateGroupChatModal creation intent', () => {
     await prepareUnchangedGroup()
 
     await submitGroup()
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'close' }))
     expect(onClose).toHaveBeenCalledTimes(1)
     view.rerender(<CreateGroupChatModal isOpen={false} onClose={onClose} />)
     view.rerender(<CreateGroupChatModal isOpen onClose={onClose} />)

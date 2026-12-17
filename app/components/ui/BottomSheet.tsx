@@ -3,6 +3,7 @@
 import { useEffect, useRef, useCallback, useState, type ReactNode } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { useModalA11y } from '@/lib/hooks/useModalA11y'
+import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
 type SnapPoint = 'closed' | 'half' | 'full'
 
@@ -39,6 +40,7 @@ export default function BottomSheet({
   showHandle = true,
   maxHeightVh = 90,
 }: BottomSheetProps) {
+  const { t } = useLanguage()
   const [snap, setSnap] = useState<SnapPoint>(open ? initialSnap : 'closed')
   const [dragOffset, setDragOffset] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
@@ -224,7 +226,7 @@ export default function BottomSheet({
             </span>
             <button
               onClick={handleClose}
-              aria-label="Close"
+              aria-label={t('close')}
               className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
               style={{
                 width: 44,

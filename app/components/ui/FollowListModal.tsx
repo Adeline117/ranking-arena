@@ -172,7 +172,7 @@ export default function FollowListModal({
           </Box>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('close')}
             style={{
               background: 'transparent',
               border: 'none',

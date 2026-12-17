@@ -294,7 +294,7 @@ export default function BookmarkModal({
               {t('newBookmarkFolder')}
             </Button>
             <button
-              aria-label="Close"
+              aria-label={t('close')}
               onClick={onClose}
               style={{
                 background: 'transparent',

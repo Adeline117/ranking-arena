@@ -15,8 +15,13 @@ interface VideoUploaderProps {
 }
 
 export function VideoUploader({
-  videos, videoUploading, videoUploadProgress,
-  videoInputRef, onUpload, onRemove, t,
+  videos,
+  videoUploading,
+  videoUploadProgress,
+  videoInputRef,
+  onUpload,
+  onRemove,
+  t,
 }: VideoUploaderProps): React.ReactElement {
   return (
     <Box>
@@ -50,7 +55,7 @@ export function VideoUploader({
               height: 120,
               borderRadius: tokens.radius.md,
               overflow: 'hidden',
-              border: ('2px solid ' + tokens.colors.accent.brand),
+              border: '2px solid ' + tokens.colors.accent.brand,
               background: tokens.colors.black,
             }}
           >
@@ -99,7 +104,8 @@ export function VideoUploader({
               {video.fileSize ? (video.fileSize / 1024 / 1024).toFixed(1) : '?'}MB
             </Box>
             {/* Delete button */}
-            <button aria-label="Close"
+            <button
+              aria-label={t('close')}
               onClick={onRemove}
               title={t('deleteVideo')}
               style={{
@@ -132,7 +138,7 @@ export function VideoUploader({
               width: 200,
               height: 120,
               borderRadius: tokens.radius.md,
-              border: ('2px dashed ' + tokens.colors.border.primary),
+              border: '2px dashed ' + tokens.colors.border.primary,
               background: tokens.colors.bg.secondary,
               display: 'flex',
               flexDirection: 'column',
@@ -145,7 +151,9 @@ export function VideoUploader({
           >
             {videoUploading ? (
               <Box style={{ textAlign: 'center' }}>
-                <Text size="xs" color="secondary">{t('uploadingProgress').replace('{percent}', String(videoUploadProgress))}</Text>
+                <Text size="xs" color="secondary">
+                  {t('uploadingProgress').replace('{percent}', String(videoUploadProgress))}
+                </Text>
                 {/* Progress bar */}
                 <Box
                   style={{
@@ -169,9 +177,15 @@ export function VideoUploader({
               </Box>
             ) : (
               <>
-                <Text size="2xl" color="secondary" style={{ lineHeight: 1 }}>Video</Text>
-                <Text size="xs" color="secondary" style={{ marginTop: 4 }}>{t('addVideo')}</Text>
-                <Text size="xs" color="tertiary" style={{ marginTop: 2 }}>MP4, WebM, MOV</Text>
+                <Text size="2xl" color="secondary" style={{ lineHeight: 1 }}>
+                  Video
+                </Text>
+                <Text size="xs" color="secondary" style={{ marginTop: 4 }}>
+                  {t('addVideo')}
+                </Text>
+                <Text size="xs" color="tertiary" style={{ marginTop: 2 }}>
+                  MP4, WebM, MOV
+                </Text>
               </>
             )}
           </label>

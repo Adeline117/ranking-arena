@@ -91,7 +91,7 @@ export default function ContentManagement({
         </svg>
         {contentSearch && (
           <button
-            aria-label="Close"
+            aria-label={t('close')}
             onClick={() => setContentSearch('')}
             style={{
               position: 'absolute',

@@ -46,14 +46,22 @@ export default function MarketDetailDrawer({ selectedMarket, onClose }: MarketDe
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <Box style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: tokens.spacing[6] }}>
+        <Box
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: tokens.spacing[6],
+          }}
+        >
           <Box style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[3] }}>
             <CryptoIcon symbol={selectedMarket} size={48} />
             <Text size="xl" weight="black" style={{ color: tokens.colors.text.primary }}>
               {selectedMarket}
             </Text>
           </Box>
-          <button aria-label="Close"
+          <button
+            aria-label={t('close')}
             onClick={onClose}
             style={{
               background: tokens.colors.bg.tertiary,

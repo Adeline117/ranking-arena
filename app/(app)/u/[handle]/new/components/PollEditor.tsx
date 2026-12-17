@@ -147,7 +147,7 @@ export function PollEditor({
                   />
                   {pollOptions.length > 2 && (
                     <button
-                      aria-label="Close"
+                      aria-label={t('close')}
                       onClick={() => setPollOptions(pollOptions.filter((_, i) => i !== index))}
                       style={{
                         width: 28,

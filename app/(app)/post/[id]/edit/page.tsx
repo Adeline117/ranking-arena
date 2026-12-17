@@ -213,7 +213,7 @@ function renderContentWithControls(
               ↓
             </button>
             <button
-              aria-label="Close"
+              aria-label={t('close')}
               onClick={(e) => {
                 e.stopPropagation()
                 onRemoveImage(part.url!)
@@ -1029,7 +1029,7 @@ export default function EditPostPage() {
                         ↵
                       </button>
                       <button
-                        aria-label="Close"
+                        aria-label={t('close')}
                         type="button"
                         onClick={() => removeImage(index)}
                         style={{

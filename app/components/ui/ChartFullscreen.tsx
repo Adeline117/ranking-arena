@@ -3,6 +3,7 @@
 import { useCallback, type ReactNode } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { useModalA11y } from '@/lib/hooks/useModalA11y'
+import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
 interface ChartFullscreenProps {
   open: boolean
@@ -16,6 +17,7 @@ interface ChartFullscreenProps {
  * Forces landscape orientation hint, hides all chrome
  */
 export default function ChartFullscreen({ open, onClose, children, title }: ChartFullscreenProps) {
+  const { t } = useLanguage()
   useModalA11y({ open, onClose })
 
   const handleFullscreen = useCallback(() => {
@@ -101,7 +103,7 @@ export default function ChartFullscreen({ open, onClose, children, title }: Char
           {/* Close */}
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('close')}
             style={{
               background: 'none',
               border: `1px solid var(--color-border-primary)`,

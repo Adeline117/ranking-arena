@@ -40,7 +40,7 @@ export default function MediaPreview({ preview, onClose, t }: MediaPreviewProps)
     >
       <button
         onClick={onClose}
-        aria-label="Close preview"
+        aria-label={t('close')}
         style={{
           position: 'absolute',
           top: 16,

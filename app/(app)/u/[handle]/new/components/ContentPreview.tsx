@@ -213,7 +213,7 @@ export function renderContentWithControls(
               {'\u2193'}
             </button>
             <button
-              aria-label="Close"
+              aria-label={t('close')}
               onClick={(e) => {
                 e.stopPropagation()
                 onRemoveImage(part.url!)
