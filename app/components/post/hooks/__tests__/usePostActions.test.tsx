@@ -28,9 +28,6 @@ const initialPost: PostWithUserState = {
   author_id: 'author-1',
   author_handle: 'author',
   poll_enabled: false,
-  poll_bull: 0,
-  poll_bear: 0,
-  poll_wait: 0,
   like_count: 10,
   dislike_count: 2,
   comment_count: 0,
@@ -41,7 +38,6 @@ const initialPost: PostWithUserState = {
   is_pinned: false,
   created_at: '2026-07-08T00:00:00.000Z',
   user_reaction: null,
-  user_vote: null,
 }
 
 type ViewerProps = {

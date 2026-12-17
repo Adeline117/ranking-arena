@@ -1606,6 +1606,7 @@ const ko = {
   pollOptionsLabel: '투표 옵션 (최소 2개, 최대 6개)',
   pollOptionPlaceholder: '옵션',
   addPollOption: '옵션 추가',
+  pollPresetSentiment: '매수 / 매도 / 관망 템플릿 사용',
   pollTypeLabel: '투표 유형',
   singleChoice: '단일 선택',
   multipleChoice: '복수 선택',

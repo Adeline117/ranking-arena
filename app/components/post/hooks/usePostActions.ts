@@ -9,7 +9,7 @@ import { logger } from '@/lib/logger'
 import { haptic } from '@/lib/utils/haptics'
 import { getNetworkErrorMessage } from '@/lib/utils/network-error'
 import { trackEvent } from '@/lib/analytics/track'
-import { type PollChoice, type PostWithUserState } from '@/lib/types'
+import { type PostWithUserState } from '@/lib/types'
 import {
   bookmarkPostTarget,
   consumePostBookmarkLogin,
@@ -79,7 +79,6 @@ interface EditDeletePinState {
 export interface PostActionsReturn
   extends CustomPollState, BookmarkRepostState, EditDeletePinState {
   toggleReaction: (postId: string, reactionType: 'up' | 'down') => Promise<void>
-  _toggleVote: (postId: string, choice: PollChoice) => Promise<void>
 }
 
 export function usePostActions({
@@ -488,76 +487,6 @@ export function usePostActions({
           }
         }
         logger.error('[PostFeed] toggleReaction error:', err)
-        showToast(getNetworkErrorMessage(err, t), 'error')
-      } finally {
-        lockRef.current.delete(key)
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      accessToken,
-      captureRenderedScope,
-      openPost?.id,
-      openPostAliasesPosts,
-      scopeIsCurrent,
-      showToast,
-    ]
-  )
-
-  // Built-in poll voting
-  const _toggleVote = useCallback(
-    async (postId: string, choice: PollChoice) => {
-      const capturedScope = captureRenderedScope()
-      if (!scopeIsCurrent(capturedScope)) return
-      if (!accessToken) {
-        const { useLoginModal } = await import('@/lib/hooks/useLoginModal')
-        if (scopeIsCurrent(capturedScope)) useLoginModal.getState().openLoginModal()
-        return
-      }
-      const key = `${capturedScope.viewerKey}\u0000${capturedScope.sessionGeneration}\u0000vote-${postId}-${choice}`
-      if (lockRef.current.has(key)) return
-      lockRef.current.add(key)
-      try {
-        const response = await fetch(`/api/posts/${postId}/vote`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-            ...getCsrfHeaders(),
-          },
-          body: JSON.stringify({ choice }),
-        })
-        const json = await response.json()
-        if (!scopeIsCurrent(capturedScope)) return
-        if (response.ok && json.success) {
-          const result = json.data
-          setPosts((prev) =>
-            prev.map((p) =>
-              p.id === postId
-                ? {
-                    ...p,
-                    poll_bull: result.poll.bull,
-                    poll_bear: result.poll.bear,
-                    poll_wait: result.poll.wait,
-                    user_vote: result.vote,
-                  }
-                : p
-            )
-          )
-          if (!openPostAliasesPosts && openPost?.id === postId)
-            setOpenPost({
-              ...openPost!,
-              poll_bull: result.poll.bull,
-              poll_bear: result.poll.bear,
-              poll_wait: result.poll.wait,
-              user_vote: result.vote,
-            })
-        } else {
-          showToast(json.error || json.message || t('voteFailed'), 'error')
-        }
-      } catch (err) {
-        if (!scopeIsCurrent(capturedScope)) return
-        logger.error('[PostFeed] toggleVote error:', err)
         showToast(getNetworkErrorMessage(err, t), 'error')
       } finally {
         lockRef.current.delete(key)
@@ -1112,7 +1041,6 @@ export function usePostActions({
 
   return {
     toggleReaction,
-    _toggleVote,
     customPoll: pollOwnerScopeKeyRef.current === scopeKey ? customPoll : null,
     customPollUserVotes: pollOwnerScopeKeyRef.current === scopeKey ? customPollUserVotes : [],
     loadingCustomPoll: pollOwnerScopeKeyRef.current === scopeKey ? loadingCustomPoll : false,

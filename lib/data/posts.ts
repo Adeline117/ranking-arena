@@ -58,9 +58,7 @@ export interface Post {
   group_name?: string
   group_name_en?: string
   poll_enabled: boolean
-  poll_bull: number
-  poll_bear: number
-  poll_wait: number
+  poll_id?: string | null
   like_count: number
   dislike_count: number
   comment_count: number
@@ -136,9 +134,6 @@ interface PostRow {
   group_id?: string
   poll_enabled?: boolean
   poll_id?: string | null
-  poll_bull?: number
-  poll_bear?: number
-  poll_wait?: number
   like_count?: number
   dislike_count?: number
   comment_count?: number
@@ -229,9 +224,7 @@ function toPostWithAuthor(
     group_name: extractGroupName(row.groups),
     group_name_en: extractGroupNameEn(row.groups),
     poll_enabled: row.poll_enabled || false,
-    poll_bull: row.poll_bull || 0,
-    poll_bear: row.poll_bear || 0,
-    poll_wait: row.poll_wait || 0,
+    poll_id: row.poll_id ?? null,
     like_count: row.like_count || 0,
     dislike_count: row.dislike_count || 0,
     comment_count: row.comment_count || 0,
@@ -254,7 +247,7 @@ function toPostWithAuthor(
 
 const POST_SELECT_FIELDS = `
   id, title, content, author_id, author_handle, group_id,
-  poll_enabled, poll_id, poll_bull, poll_bear, poll_wait,
+  poll_enabled, poll_id,
   like_count, dislike_count, comment_count, bookmark_count,
   repost_count, view_count, hot_score, is_pinned, images,
   created_at, updated_at, original_post_id,
@@ -754,93 +747,6 @@ export async function togglePostReaction(
 }
 
 /**
- * 获取用户对帖子的投票
- */
-export async function getUserPostVote(
-  supabase: SupabaseClient,
-  postId: string,
-  userId: string
-): Promise<'bull' | 'bear' | 'wait' | null> {
-  const { data, error } = await supabase
-    .from('post_votes')
-    .select('choice')
-    .eq('post_id', postId)
-    .eq('user_id', userId)
-    .maybeSingle()
-
-  if (error || !data) return null
-  return data.choice as 'bull' | 'bear' | 'wait'
-}
-
-/**
- * 投票
- */
-export async function togglePostVote(
-  supabase: SupabaseClient,
-  postId: string,
-  userId: string,
-  choice: 'bull' | 'bear' | 'wait'
-): Promise<{
-  action: 'added' | 'removed' | 'changed'
-  vote: 'bull' | 'bear' | 'wait' | null
-  poll: { bull: number; bear: number; wait: number }
-}> {
-  const { data, error } = await supabase.rpc('toggle_post_vote_atomic', {
-    p_actor_id: userId,
-    p_post_id: postId,
-    p_choice: choice,
-  })
-
-  if (error) throw error
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    throw new PostInteractionMutationError('invalid_ack')
-  }
-
-  const result = data as Record<string, unknown>
-  if (result.status === 'not_found') throw new PostInteractionMutationError('not_found')
-  if (result.status === 'invalid') throw new PostInteractionMutationError('invalid')
-  const action = result.action
-  const vote = result.vote
-  const poll = result.poll
-  const validAction = action === 'added' || action === 'removed' || action === 'changed'
-  const validVote =
-    (action === 'removed' && vote === null) ||
-    ((action === 'added' || action === 'changed') && vote === choice)
-  if (
-    result.status !== action ||
-    !validAction ||
-    !validVote ||
-    !poll ||
-    typeof poll !== 'object' ||
-    Array.isArray(poll)
-  ) {
-    throw new PostInteractionMutationError('invalid_ack')
-  }
-
-  const counts = poll as Record<string, unknown>
-  if (
-    !Number.isSafeInteger(counts.bull) ||
-    (counts.bull as number) < 0 ||
-    !Number.isSafeInteger(counts.bear) ||
-    (counts.bear as number) < 0 ||
-    !Number.isSafeInteger(counts.wait) ||
-    (counts.wait as number) < 0
-  ) {
-    throw new PostInteractionMutationError('invalid_ack')
-  }
-
-  return {
-    action,
-    vote: vote as 'bull' | 'bear' | 'wait' | null,
-    poll: {
-      bull: counts.bull as number,
-      bear: counts.bear as number,
-      wait: counts.wait as number,
-    },
-  }
-}
-
-/**
  * 批量获取用户对帖子的反应状态
  */
 export async function getUserPostReactions(
@@ -858,29 +764,6 @@ export async function getUserPostReactions(
   if (!error && data) {
     data.forEach((d: { post_id: string; reaction_type: string }) => {
       map.set(d.post_id, d.reaction_type as 'up' | 'down')
-    })
-  }
-  return map
-}
-
-/**
- * 批量获取用户对帖子的投票状态
- */
-export async function getUserPostVotes(
-  supabase: SupabaseClient,
-  postIds: string[],
-  userId: string
-): Promise<Map<string, 'bull' | 'bear' | 'wait'>> {
-  const { data, error } = await supabase
-    .from('post_votes')
-    .select('post_id, choice')
-    .in('post_id', postIds)
-    .eq('user_id', userId)
-
-  const map = new Map<string, 'bull' | 'bear' | 'wait'>()
-  if (!error && data) {
-    data.forEach((d: { post_id: string; choice: string }) => {
-      map.set(d.post_id, d.choice as 'bull' | 'bear' | 'wait')
     })
   }
   return map
