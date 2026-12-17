@@ -23,7 +23,7 @@ import { execSync } from 'node:child_process'
 const CRITICAL_COLUMNS = {
   user_profiles: ['handle', 'referral_code', 'referred_by', 'last_export_at', 'search_history'],
   user_exchange_connections: ['last_sync_at', 'last_sync_status', 'last_sync_error'],
-  posts: ['like_count', 'dislike_count', 'hot_score', 'author_handle'],
+  posts: ['like_count', 'dislike_count', 'author_handle'],
   trader_follows: ['trader_id', 'user_id'],
 }
 
