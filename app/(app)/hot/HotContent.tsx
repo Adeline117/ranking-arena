@@ -241,9 +241,24 @@ export default function HotContent({ initialPosts }: HotContentProps) {
                         </Box>
                       )}
                       {loadingPosts ? (
-                        <Box style={{ padding: tokens.spacing[4], textAlign: 'center' }}>
-                          <Text color="tertiary">{t('loading')}</Text>
-                        </Box>
+                        // #1504: hold about a screen of rows while posts load, so
+                        // the list arriving does not push the content below it.
+                        <div
+                          role="status"
+                          aria-busy="true"
+                          data-testid="hot-posts-loading"
+                          style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+                        >
+                          <span className="sr-only">{t('loading')}</span>
+                          {Array.from({ length: 8 }, (_, i) => (
+                            <div
+                              key={i}
+                              className="skeleton"
+                              aria-hidden="true"
+                              style={{ height: 72, borderRadius: tokens.radius.lg }}
+                            />
+                          ))}
+                        </div>
                       ) : visibleHot.length === 0 ? (
                         !postsError && (
                           <div className="empty-state" style={{ padding: '64px 24px' }}>

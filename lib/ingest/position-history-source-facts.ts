@@ -11,6 +11,8 @@ import { binancePositionHistorySourceFactContract } from './adapters/binance/pos
 import { binancePositionHistoryTerminalVerifier } from './adapters/binance/history-terminal'
 import { okxPositionHistorySourceFactContract } from './adapters/okx/position-history-source-facts'
 import { okxPositionHistoryTerminalVerifier } from './adapters/okx/history-terminal'
+import { bitgetPositionHistorySourceFactContract } from './adapters/bitget/position-history-source-facts'
+import { bitgetPositionHistoryTerminalVerifier } from './adapters/bitget/history-terminal'
 
 export const POSITION_HISTORY_SOURCE_FACT_LEDGER_CONTRACT =
   'arena.ingest.position-history-source-fact-ledger@1' as const
@@ -159,6 +161,11 @@ const reviewedSourceFactRegistry: readonly ReviewedSourceFactRegistryEntry[] = O
   Object.freeze({
     sourceFactContract: okxPositionHistorySourceFactContract,
     terminalVerifier: okxPositionHistoryTerminalVerifier,
+    activeForBuild: true,
+  }),
+  Object.freeze({
+    sourceFactContract: bitgetPositionHistorySourceFactContract,
+    terminalVerifier: bitgetPositionHistoryTerminalVerifier,
     activeForBuild: true,
   }),
 ])
