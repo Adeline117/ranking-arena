@@ -13,7 +13,13 @@ jest.mock('@/app/components/Providers/LanguageProvider', () => ({
 }))
 jest.mock('@/app/components/ui/Toast', () => ({ useToast: () => ({ showToast: jest.fn() }) }))
 jest.mock('../TraderHeaderBadges', () => ({ TraderHeaderBadges: () => null }))
-jest.mock('../TraderHeaderAvatar', () => ({ TraderHeaderAvatar: () => null }))
+const avatarHandles: string[] = []
+jest.mock('../TraderHeaderAvatar', () => ({
+  TraderHeaderAvatar: ({ handle }: { handle: string }) => {
+    avatarHandles.push(handle)
+    return null
+  },
+}))
 jest.mock('../TraderHeaderActions', () => ({ TraderHeaderActions: () => null }))
 
 import TraderHeader from '../TraderHeader'
@@ -46,5 +52,14 @@ describe('TraderHeader copy button (#1541)', () => {
     })
 
     expect(writeText).toHaveBeenCalledWith('Whale')
+  })
+
+  it('gives the avatar the shown name, not the masked one (#1562)', () => {
+    avatarHandles.length = 0
+    render(<TraderHeader handle="ama***@gmail.com" traderId="1020034" source="kucoin" />)
+
+    expect(avatarHandles.length).toBeGreaterThan(0)
+    expect(avatarHandles.every((h) => !h.includes('*'))).toBe(true)
+    expect(avatarHandles.at(-1)).toMatch(/^KuCoin #/)
   })
 })
