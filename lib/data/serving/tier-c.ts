@@ -53,12 +53,20 @@ export interface TierCBridge {
 export type TierCBridgeProvider = (region: IngestRegion) => Promise<TierCBridge | null>
 
 const bridges = new Map<IngestRegion, { queue: Queue; redis: Redis }>()
+let missingRedisUrlReported = false
 
 async function getBridge(region: IngestRegion): Promise<TierCBridge | null> {
   const existing = bridges.get(region)
   if (existing) return existing
   const url = process.env.REDIS_URL
-  if (!url) return null
+  if (!url) {
+    // Without the bridge every cold Tier-C read stays pending; say so once.
+    if (!missingRedisUrlReported) {
+      missingRedisUrlReported = true
+      logger.error('[tier-c] REDIS_URL is not set; cold Tier-C reads stay pending')
+    }
+    return null
+  }
   try {
     // Dynamic imports: only serving-mode cold paths pay this cost.
     const [{ Queue: BullQueue }, { default: IORedis }] = await Promise.all([
