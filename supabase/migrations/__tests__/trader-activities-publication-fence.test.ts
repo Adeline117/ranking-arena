@@ -13,10 +13,6 @@ const legacyV1Migration = readFileSync(
   join(migrationDir, '20260223050000_trader_activities.sql'),
   'utf8'
 )
-const cronRoute = readFileSync(
-  join(process.cwd(), 'app/api/cron/generate-activities/route.ts'),
-  'utf8'
-)
 
 const sha256 = (value: string): string => createHash('sha256').update(value, 'utf8').digest('hex')
 
@@ -121,14 +117,9 @@ describe('trader_activities publication fence migration', () => {
     expect(migration).toContain('trader_activities retains an unsafe direct table ACL')
   })
 
-  it('keeps only the maintenance surface required by server readers and cron retention', () => {
-    // The two /api/feed readers were removed with the routes (#1050); the
-    // cron retention route is the remaining server-side user of the table.
-    expect(cronRoute).toContain(".from('trader_activities')")
-    expect(cronRoute).toContain('getSupabaseAdmin()')
-
-    expect(cronRoute).toContain('.delete()')
-    expect(cronRoute).toContain(".lt('occurred_at'")
+  it('keeps only the service-role maintenance surface', () => {
+    // The /api/feed readers (#1050) and the retention cron (#1486) are gone;
+    // the table awaits its drop on the data side.
     expect(migration).toContain('trader_activities service role CRUD ACL is incomplete')
     expect(migration).toContain('trader_activities service role retained unnecessary % capability')
   })
