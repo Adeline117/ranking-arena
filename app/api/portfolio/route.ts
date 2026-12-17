@@ -18,19 +18,6 @@ import { retiredPortfolioWrite, withPrivateNoStore } from './retired'
 
 export const dynamic = 'force-dynamic'
 
-interface LegacyPortfolioDeletionRpcClient {
-  rpc(
-    functionName: 'delete_legacy_portfolio_v1',
-    args: {
-      p_user_id: string
-      p_portfolio_id: string
-    }
-  ): Promise<{
-    data: unknown
-    error: { code?: string; message?: string } | null
-  }>
-}
-
 export async function GET(request: NextRequest) {
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.read)
   if (rateLimitResponse) return withPrivateNoStore(rateLimitResponse)
@@ -77,7 +64,7 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    const supabase = getSupabaseAdmin() as unknown as LegacyPortfolioDeletionRpcClient
+    const supabase = getSupabaseAdmin()
     const { data: deleted, error } = await supabase.rpc('delete_legacy_portfolio_v1', {
       p_user_id: user.id,
       p_portfolio_id: id,

@@ -9674,6 +9674,13 @@ export type Database = {
         Args: { p_claim_id: string; p_reviewer_id: string }
         Returns: Json
       }
+      activate_trader_claim_v2: {
+        Args: {
+          p_claim_id: string
+          p_reviewer_id: string
+        }
+        Returns: Json
+      }
       add_channel_members_atomic: {
         Args: {
           p_actor_id: string
@@ -9939,6 +9946,21 @@ export type Database = {
         }
         Returns: Json
       }
+      bind_trader_account_connection_v1: {
+        Args: {
+          p_encrypted_api_key: string
+          p_encrypted_api_secret: string
+          p_encrypted_passphrase: string | null
+          p_label: string | null
+          p_permissions: Json
+          p_platform: string
+          p_sync_frequency: string
+          p_trader_id: string
+          p_user_id: string
+          p_verified_at: string
+        }
+        Returns: string
+      }
       bulk_enrich_sync_v2: { Args: { updates: Json }; Returns: number }
       bulk_update_snapshot_metrics: { Args: { updates: Json }; Returns: number }
       bytea_to_text: { Args: { data: string }; Returns: string }
@@ -10047,6 +10069,35 @@ export type Database = {
       cancel_group_subscription_atomic: {
         Args: { p_actor_id: string; p_subscription_id: string }
         Returns: Json
+      }
+      cancel_trader_claim_v2: {
+        Args: {
+          p_claim_id: string
+          p_user_id: string
+        }
+        Returns: {
+          created_at: string
+          handle: string | null
+          id: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source: string
+          status: string
+          submission_version: number
+          trader_id: string
+          updated_at: string | null
+          user_id: string
+          verification_data: Json | null
+          verification_method: string
+          verified_at: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'trader_claims'
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       cast_post_poll_vote_atomic: {
         Args: {
@@ -10298,6 +10349,13 @@ export type Database = {
       delete_direct_message_atomic: {
         Args: { p_actor_id: string; p_message_id: string }
         Returns: Json
+      }
+      delete_legacy_portfolio_v1: {
+        Args: {
+          p_portfolio_id: string
+          p_user_id: string
+        }
+        Returns: boolean
       }
       delete_own_comment: {
         Args: { p_comment_id: string; p_post_id: string; p_user_id: string }
@@ -11478,6 +11536,36 @@ export type Database = {
       refresh_materialized_views: { Args: never; Returns: undefined }
       refresh_popular_tokens_mv: { Args: never; Returns: undefined }
       refresh_source_capabilities_mv: { Args: never; Returns: undefined }
+      reject_trader_claim_v2: {
+        Args: {
+          p_claim_id: string
+          p_reject_reason: string
+          p_reviewer_id: string
+        }
+        Returns: {
+          created_at: string
+          handle: string | null
+          id: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source: string
+          status: string
+          submission_version: number
+          trader_id: string
+          updated_at: string | null
+          user_id: string
+          verification_data: Json | null
+          verification_method: string
+          verified_at: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'trader_claims'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       release_leaderboard_lock: { Args: { season: string }; Returns: boolean }
       release_lifetime_membership_reservation_atomic: {
         Args: {
@@ -11597,6 +11685,14 @@ export type Database = {
         }
         Returns: Json
       }
+      revoke_trader_account_connection_v1: {
+        Args: {
+          p_authorization_id: string | null
+          p_exchange: string | null
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       rollup_api_key_usage: { Args: never; Returns: undefined }
       safe_log1p: { Args: { x: number }; Returns: number }
       scan_data_quality_anomalies: {
@@ -11703,6 +11799,32 @@ export type Database = {
       }
       set_primary_linked_trader: {
         Args: { p_link_id: string; p_user_id: string }
+        Returns: {
+          created_at: string | null
+          display_order: number | null
+          id: string
+          is_primary: boolean | null
+          label: string | null
+          market_type: string | null
+          source: string
+          trader_id: string
+          updated_at: string | null
+          user_id: string
+          verification_method: string
+          verified_at: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'user_linked_traders'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_primary_linked_trader_v2: {
+        Args: {
+          p_link_id: string
+          p_user_id: string
+        }
         Returns: {
           created_at: string | null
           display_order: number | null
@@ -11851,6 +11973,41 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      submit_trader_claim_v2: {
+        Args: {
+          p_challenge_id: string
+          p_challenge_issued_at: string
+          p_message_digest: string
+          p_signature_digest: string
+          p_source: string
+          p_trader_id: string
+          p_user_id: string
+          p_verified_at: string
+        }
+        Returns: {
+          created_at: string
+          handle: string | null
+          id: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source: string
+          status: string
+          submission_version: number
+          trader_id: string
+          updated_at: string | null
+          user_id: string
+          verification_data: Json | null
+          verification_method: string
+          verified_at: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'trader_claims'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       sync_current_pro_projection_atomic: {
         Args: { p_user_id: string }
         Returns: boolean
@@ -11900,9 +12057,51 @@ export type Database = {
           removed_trader_id: string
         }[]
       }
+      unlink_linked_trader_v2: {
+        Args: {
+          p_link_id: string
+          p_user_id: string
+        }
+        Returns: {
+          promoted_link_id: string | null
+          remaining_count: number
+          removed_source: string
+          removed_trader_id: string
+        }[]
+      }
       update_group_channel_atomic: {
         Args: { p_actor_id: string; p_channel_id: string; p_updates: Json }
         Returns: Json
+      }
+      update_linked_trader_metadata_v1: {
+        Args: {
+          p_display_order: number | null
+          p_label: string | null
+          p_link_id: string
+          p_update_display_order: boolean
+          p_update_label: boolean
+          p_user_id: string
+        }
+        Returns: {
+          created_at: string | null
+          display_order: number | null
+          id: string
+          is_primary: boolean | null
+          label: string | null
+          market_type: string | null
+          source: string
+          trader_id: string
+          updated_at: string | null
+          user_id: string
+          verification_method: string
+          verified_at: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'user_linked_traders'
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       update_own_comment: {
         Args: {

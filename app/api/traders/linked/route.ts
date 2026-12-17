@@ -26,49 +26,6 @@ const PRIVATE_NO_STORE_HEADERS = {
   Pragma: 'no-cache',
 } as const
 
-interface LinkedTraderSingleRowRpcBuilder {
-  single(): Promise<{
-    data: Record<string, unknown> | null
-    error: { code?: string; message?: string } | null
-  }>
-}
-
-interface LinkedTraderMutationRpcClient {
-  rpc(
-    functionName: 'set_primary_linked_trader_v2',
-    args: {
-      p_user_id: string
-      p_link_id: string
-    }
-  ): LinkedTraderSingleRowRpcBuilder
-  rpc(
-    functionName: 'update_linked_trader_metadata_v1',
-    args: {
-      p_user_id: string
-      p_link_id: string
-      p_update_label: boolean
-      p_label: string | null
-      p_update_display_order: boolean
-      p_display_order: number | null
-    }
-  ): LinkedTraderSingleRowRpcBuilder
-  rpc(
-    functionName: 'unlink_linked_trader_v2',
-    args: {
-      p_user_id: string
-      p_link_id: string
-    }
-  ): Promise<{
-    data: Array<{
-      remaining_count: number
-      removed_trader_id: string
-      removed_source: string
-      promoted_link_id: string | null
-    }> | null
-    error: { code?: string; message?: string } | null
-  }>
-}
-
 function withPrivateNoStore<T extends Response>(response: T): T {
   for (const [name, value] of Object.entries(PRIVATE_NO_STORE_HEADERS)) {
     response.headers.set(name, value)
@@ -197,8 +154,7 @@ export async function PATCH(request: NextRequest) {
         throw ApiError.validation('Primary selection cannot be combined with other updates')
       }
 
-      const mutationRpc = supabase as unknown as LinkedTraderMutationRpcClient
-      const { data, error } = await mutationRpc
+      const { data, error } = await supabase
         .rpc('set_primary_linked_trader_v2', {
           p_link_id: id,
           p_user_id: user.id,
@@ -234,8 +190,7 @@ export async function PATCH(request: NextRequest) {
     // Phase B removes service-role table DML so immutable deployments cannot
     // bypass unlink/primary invariants. Metadata edits use the only narrow,
     // owner-scoped definer RPC instead of a direct table update.
-    const mutationRpc = supabase as unknown as LinkedTraderMutationRpcClient
-    const { data, error } = await mutationRpc
+    const { data, error } = await supabase
       .rpc('update_linked_trader_metadata_v1', {
         p_user_id: user.id,
         p_link_id: id,
@@ -272,8 +227,7 @@ export async function DELETE(request: NextRequest) {
     rejectUnknownFields(body, new Set(['id']))
     const id = requireLinkedTraderId(body)
 
-    const mutationRpc = supabase as unknown as LinkedTraderMutationRpcClient
-    const { data, error } = await mutationRpc.rpc('unlink_linked_trader_v2', {
+    const { data, error } = await supabase.rpc('unlink_linked_trader_v2', {
       p_link_id: id,
       p_user_id: user.id,
     })
