@@ -211,6 +211,7 @@ const serverSnapshot = () => false
 
 const EMPTY_SIMILAR_TRADERS: NonNullable<TraderPageData['similarTraders']> = []
 const EMPTY_LEGACY_POSITION_HISTORY: NonNullable<TraderPageData['positionHistory']> = []
+const EMPTY_LEGACY_PORTFOLIO: NonNullable<TraderPageData['portfolio']> = []
 
 // #31: traderFetcher extracted to lib/hooks/traderFetcher.ts (shared with useUserProfile)
 
@@ -1008,30 +1009,6 @@ export default function TraderProfileClient({
     () => scopedTraderData?.performance ?? null,
     [scopedTraderData?.performance]
   )
-  // A pre-quarantine client cache can outlive a route deployment. Gate every
-  // legacy-history consumer on the explicit evidence state as a second line of
-  // defense; absence is never rendered as a flat zero-valued chart or position.
-  const legacyHistoryComplete = scopedTraderData?.historyCompleteness?.state === 'complete'
-  const traderStats = useMemo(
-    () => (legacyHistoryComplete ? (scopedTraderData?.stats ?? null) : null),
-    [legacyHistoryComplete, scopedTraderData?.stats]
-  )
-  const traderPortfolio = useMemo(
-    () => (legacyHistoryComplete ? (scopedTraderData?.portfolio ?? []) : []),
-    [legacyHistoryComplete, scopedTraderData?.portfolio]
-  )
-  const traderEquityCurve = useMemo(
-    () => (legacyHistoryComplete ? scopedTraderData?.equityCurve : undefined),
-    [legacyHistoryComplete, scopedTraderData?.equityCurve]
-  )
-  const traderAssetBreakdown = useMemo(
-    () => (legacyHistoryComplete ? scopedTraderData?.assetBreakdown : undefined),
-    [legacyHistoryComplete, scopedTraderData?.assetBreakdown]
-  )
-  const traderPositionSummary = useMemo(
-    () => (legacyHistoryComplete ? (scopedTraderData?.positionSummary ?? null) : null),
-    [legacyHistoryComplete, scopedTraderData?.positionSummary]
-  )
   const traderSimilar = useMemo(
     () => scopedTraderData?.similarTraders ?? [],
     [scopedTraderData?.similarTraders]
@@ -1251,18 +1228,14 @@ export default function TraderProfileClient({
       : (withoutScores(
           effPerformanceRaw as unknown as Record<string, unknown>
         ) as unknown as typeof effPerformanceRaw)
-  const effStats = visibleIsServing ? servingTab.traderStats : traderStats
-  const effPortfolio = visibleIsServing ? servingTab.traderPortfolio : traderPortfolio
+  // Legacy current positions have no publication proof (history-quarantine).
+  const effPortfolio = visibleIsServing ? servingTab.traderPortfolio : EMPTY_LEGACY_PORTFOLIO
   const effPositionHistory = visibleIsServing
     ? servingTab.traderPositionHistory
     : EMPTY_LEGACY_POSITION_HISTORY
   const effHistoryCompleteness = visibleIsServing
     ? servingTab.historyCompleteness
     : LEGACY_HISTORY_COMPLETENESS_UNKNOWN
-  const effEquityCurve = visibleIsServing ? servingTab.traderEquityCurve : traderEquityCurve
-  const effAssetBreakdown = visibleIsServing
-    ? servingTab.traderAssetBreakdown
-    : traderAssetBreakdown
   // U2-12: serving sources have no similarTraders in traderData (the /core path
   // omits them) → OverviewTab's `traderSimilar.length > 0` guard hid the module.
   // Under three-tab (serving default) use the server-computed list; legacy keeps
@@ -1732,22 +1705,9 @@ export default function TraderProfileClient({
                   data={visibleData}
                   traderProfile={effProfile}
                   traderPerformance={effPerformance}
-                  traderEquityCurve={
-                    effEquityCurve as
-                      | import('@/app/(app)/u/[handle]/components/types').EquityCurveData
-                      | undefined
-                  }
+                  traderEquityCurve={undefined}
                   traderSimilar={effSimilar}
-                  positionSummary={
-                    traderPositionSummary as
-                      | {
-                          avgLeverage: number | null
-                          longPositions: number | null
-                          shortPositions: number | null
-                        }
-                      | null
-                      | undefined
-                  }
+                  positionSummary={null}
                   selectedPeriod={selectedPeriod}
                   hasMultipleAccounts={
                     hasMultipleAccounts || linkedAccountScope.mode === 'aggregate'
@@ -1803,10 +1763,10 @@ export default function TraderProfileClient({
                     )}
                     <StatsTab
                       visited
-                      stats={effStats}
+                      stats={null}
                       traderHandle={effProfile?.handle || visibleData.handle}
-                      assetBreakdown={effAssetBreakdown}
-                      equityCurve={effEquityCurve}
+                      assetBreakdown={undefined}
+                      equityCurve={undefined}
                       positionHistory={effPositionHistory}
                       historyCompleteness={effHistoryCompleteness}
                       isPro={isPro}
