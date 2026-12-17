@@ -57,12 +57,25 @@ export function findPm2DaemonPid(psOutput) {
 
 /** Names of PM2 processes that are not online, from `pm2 jlist` JSON. */
 export function offlinePm2Processes(jlistOutput) {
-  const list = JSON.parse(jlistOutput)
+  // A PM2 version mismatch prints a notice before the JSON array.
+  const start = jlistOutput.indexOf('[')
+  if (start < 0) throw new Error('pm2 jlist printed no JSON array')
+  const list = JSON.parse(jlistOutput.slice(start))
   return list.filter((p) => p?.pm2_env?.status !== 'online').map((p) => p.name)
 }
 
+// launchd and cron start jobs with a PATH that lacks Homebrew, where pm2 and
+// redis-cli live.
+const RUN_PATH = ['/opt/homebrew/bin', '/usr/local/bin', process.env.PATH ?? '/usr/bin:/bin'].join(
+  ':'
+)
+
 function defaultRun(command, args) {
-  return execFileSync(command, args, { encoding: 'utf8', timeout: 10_000 })
+  return execFileSync(command, args, {
+    encoding: 'utf8',
+    timeout: 10_000,
+    env: { ...process.env, PATH: RUN_PATH },
+  })
 }
 
 export function runHostCheck({
@@ -90,13 +103,19 @@ export function runHostCheck({
     }
   })
 
+  // Read once: pm2-processes below must not run `pm2 jlist` when no daemon
+  // exists, because that command starts one (and the check is read-only).
+  let daemonPid = null
   check('pm2-session', () => {
     const pid = findPm2DaemonPid(run('ps', ['-axo', 'pid=,command=']))
+    daemonPid = pid
     if (pid === null) return { ok: false, detail: 'PM2 God Daemon not running' }
     const started = parseProcessStart(run('ps', ['-o', 'lstart=', '-p', String(pid)]))
     const login = parseLatestConsoleLogin(run('last', ['-20', 'console']), now)
     if (started === null) return { ok: false, detail: `cannot read start time of pid ${pid}` }
-    if (login === null) return { ok: true, detail: `pid ${pid}; no console login recorded` }
+    if (login === null) {
+      return { ok: false, detail: `pid ${pid}; cannot read the current console login to compare` }
+    }
     return {
       ok: started.getTime() >= login.getTime(),
       detail:
@@ -112,6 +131,9 @@ export function runHostCheck({
   })
 
   check('pm2-processes', () => {
+    if (daemonPid === null) {
+      return { ok: false, detail: 'skipped: no PM2 daemon (pm2 jlist would start one)' }
+    }
     const offline = offlinePm2Processes(run('pm2', ['jlist']))
     return {
       ok: offline.length === 0,
