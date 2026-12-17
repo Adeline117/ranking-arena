@@ -109,7 +109,6 @@ export class PipelineLogger {
 
     // Discovery & enrichment
     'enrich-gmx',
-    'generate-profiles',
     'link-entities',
 
     // Market data
