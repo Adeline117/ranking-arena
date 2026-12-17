@@ -1,5 +1,6 @@
 'use client'
 
+import { formatDisplayName } from '@/app/components/ranking/utils'
 import Link from 'next/link'
 import { tokens } from '@/lib/design-tokens'
 import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
@@ -46,7 +47,7 @@ export default function SearchElsewhereMatches({ traders }: { traders: readonly 
           return (
             <li key={`${trader.source ?? ''}:${trader.id}`}>
               <Link href={href} style={{ color: tokens.colors.accent.primary }}>
-                {trader.handle || trader.id}
+                {formatDisplayName(trader.handle || trader.id, trader.source, trader.id)}
                 {platform ? ` · ${platform}` : ''}
               </Link>
             </li>
