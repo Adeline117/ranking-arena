@@ -341,6 +341,9 @@ export function CommentThread({
               href={authorHref}
               onClick={(e) => e.stopPropagation()}
               style={{
+                // #1531: center the text in the 44px mobile tap box (globals.css).
+                display: 'inline-flex',
+                alignItems: 'center',
                 fontSize: 13,
                 fontWeight: 700,
                 color: tokens.colors.text.primary,
