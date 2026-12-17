@@ -180,7 +180,7 @@ export default function FeedbackWidget() {
           announceBottomOverlayOpen('feedback')
           setOpen(true)
         }}
-        aria-label="Feedback"
+        aria-label={t('feedbackTitle')}
         aria-expanded={open}
         style={{
           position: 'fixed',

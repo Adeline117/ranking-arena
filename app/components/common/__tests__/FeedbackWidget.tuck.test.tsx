@@ -28,7 +28,7 @@ describe('FeedbackWidget launcher on phones', () => {
 
   it('tucks away while scrolling down and returns on scroll up', () => {
     render(<FeedbackWidget />)
-    const btn = screen.getByRole('button', { name: 'Feedback' })
+    const btn = screen.getByRole('button', { name: 'feedbackTitle' })
     expect(btn).not.toHaveClass('feedback-launch-button--tucked')
     scrollTo(400)
     expect(btn).toHaveClass('feedback-launch-button--tucked')
