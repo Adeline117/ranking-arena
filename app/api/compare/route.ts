@@ -3,10 +3,10 @@
  * Pro 会员功能：批量获取多traders allowed for comparison数据用于对比
  */
 
-import { success, error } from '@/lib/api'
+import { success, error, ErrorCode } from '@/lib/api'
 import { hasFeatureAccess, getFeatureLimits, PRO_FREE_PROMO } from '@/lib/types/premium'
 import logger from '@/lib/logger'
-import { resolveTrader } from '@/lib/data/unified'
+import { resolveTraderIdentity, type TraderIdentity } from '@/lib/data/trader/resolve-identity'
 import { mapLeaderboardRow } from '@/lib/data/trader/mappers'
 import {
   fetchPublicProfileRankingRows,
@@ -54,12 +54,7 @@ interface TraderCompareData {
   ranking_visibility_reason: string | null
 }
 
-type ResolvedCompareTrader = {
-  platform: string
-  traderKey: string
-  handle: string | null
-  avatarUrl: string | null
-}
+type ResolvedCompareTrader = TraderIdentity
 
 function finiteOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
@@ -168,13 +163,16 @@ export const GET = withAuth(
     // ── Sealed current-ranking data only ──
     async function fetchTraderCompare(
       account: CompareAccountRef
-    ): Promise<TraderCompareData | null> {
+    ): Promise<TraderCompareData | null | 'unavailable'> {
       const identity = compareAccountKey(account)
-      const resolved = await resolveTrader(supabase, {
+      const resolution = await resolveTraderIdentity(supabase, {
         handle: account.id,
         platform: account.source,
       })
-      if (!resolved) return null
+      // A failed lookup has no answer: never report the account as missing.
+      if (resolution.status === 'error') return 'unavailable'
+      if (resolution.status !== 'found') return null
+      const resolved = resolution.identity
 
       const scope = comparePublicCohortScope(resolved)
       try {
@@ -195,6 +193,9 @@ export const GET = withAuth(
 
     // Fetch all traders in parallel from the sealed current cohort.
     const detailResults = await Promise.all(accounts.map(fetchTraderCompare))
+    if (detailResults.includes('unavailable')) {
+      return error('Trader lookup temporarily unavailable', 503, ErrorCode.SERVICE_UNAVAILABLE)
+    }
 
     // 按请求的复合身份顺序排序
     const sortedData = accounts
