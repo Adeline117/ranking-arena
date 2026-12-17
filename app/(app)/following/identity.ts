@@ -55,3 +55,16 @@ export function followItemName(item: FollowIdentityItem): string {
   if (item.type === 'user') return item.handle
   return formatDisplayName(item.handle || item.id, item.source ?? undefined, item.id)
 }
+
+/**
+ * #1552: search what the row shows. A masked exchange name ("ama***@gmail.com")
+ * is never shown, so it must not be searchable either; the trader id is.
+ */
+export function followItemMatches(item: FollowIdentityItem, query: string): boolean {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  const haystacks = [followItemName(item)]
+  if (item.handle && !item.handle.includes('*')) haystacks.push(item.handle)
+  if (item.type === 'trader') haystacks.push(item.id)
+  return haystacks.some((h) => h.toLowerCase().includes(q))
+}
