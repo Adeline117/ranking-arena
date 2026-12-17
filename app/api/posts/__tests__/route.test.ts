@@ -417,6 +417,11 @@ describe('/api/posts', () => {
           user_reaction: 'up',
         }),
       ])
+      // 旧「看涨/看跌/观望」计数（C-12）由 RPC 返回但不再出现在接口响应里
+      for (const key of ['poll_bull', 'poll_bear', 'poll_wait', 'user_vote']) {
+        expect(body.data.posts[0]).not.toHaveProperty(key)
+      }
+      expect(body.data.posts[0].poll_id).toBeNull()
       expect(body.data.following_count).toBe(7)
       expect(body.data.next_cursor).toEqual(nextCursor)
       expect(body.meta.pagination).toEqual(

@@ -13,9 +13,6 @@ export interface Post {
   group_id?: string | null
   poll_enabled: boolean
   poll_id?: string | null
-  poll_bull: number
-  poll_bear: number
-  poll_wait: number
   like_count: number
   dislike_count: number
   comment_count: number

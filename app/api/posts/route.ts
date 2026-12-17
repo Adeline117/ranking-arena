@@ -98,9 +98,11 @@ const FollowingPostSchema = z
     group_name_en: z.string().nullable(),
     poll_enabled: z.boolean(),
     poll_id: z.string().uuid().nullable(),
-    poll_bull: z.number().int().nonnegative(),
-    poll_bear: z.number().int().nonnegative(),
-    poll_wait: z.number().int().nonnegative(),
+    // 旧「看涨/看跌/观望」计数列（台账 C-12）：信息流 RPC 仍会返回，应用不再使用，
+    // 解析后丢弃；数据侧删列改 RPC 后这三个键可以一起删掉。
+    poll_bull: z.number().int().nonnegative().optional(),
+    poll_bear: z.number().int().nonnegative().optional(),
+    poll_wait: z.number().int().nonnegative().optional(),
     like_count: z.number().int().nonnegative(),
     dislike_count: z.number().int().nonnegative(),
     comment_count: z.number().int().nonnegative(),
@@ -376,7 +378,9 @@ export const GET = withPublic(
         )
       }
       const page = parsedPage.data
-      posts = page.posts as unknown as Awaited<ReturnType<typeof getPosts>>
+      posts = page.posts.map(
+        ({ poll_bull: _bull, poll_bear: _bear, poll_wait: _wait, ...post }) => post
+      ) as unknown as Awaited<ReturnType<typeof getPosts>>
 
       // Attach user state
       let userReactions: Map<string, 'up' | 'down'> = new Map()

@@ -58,9 +58,7 @@ export interface Post {
   group_name?: string
   group_name_en?: string
   poll_enabled: boolean
-  poll_bull: number
-  poll_bear: number
-  poll_wait: number
+  poll_id?: string | null
   like_count: number
   dislike_count: number
   comment_count: number
@@ -136,9 +134,6 @@ interface PostRow {
   group_id?: string
   poll_enabled?: boolean
   poll_id?: string | null
-  poll_bull?: number
-  poll_bear?: number
-  poll_wait?: number
   like_count?: number
   dislike_count?: number
   comment_count?: number
@@ -229,9 +224,7 @@ function toPostWithAuthor(
     group_name: extractGroupName(row.groups),
     group_name_en: extractGroupNameEn(row.groups),
     poll_enabled: row.poll_enabled || false,
-    poll_bull: row.poll_bull || 0,
-    poll_bear: row.poll_bear || 0,
-    poll_wait: row.poll_wait || 0,
+    poll_id: row.poll_id ?? null,
     like_count: row.like_count || 0,
     dislike_count: row.dislike_count || 0,
     comment_count: row.comment_count || 0,
@@ -254,7 +247,7 @@ function toPostWithAuthor(
 
 const POST_SELECT_FIELDS = `
   id, title, content, author_id, author_handle, group_id,
-  poll_enabled, poll_id, poll_bull, poll_bear, poll_wait,
+  poll_enabled, poll_id,
   like_count, dislike_count, comment_count, bookmark_count,
   repost_count, view_count, hot_score, is_pinned, images,
   created_at, updated_at, original_post_id,

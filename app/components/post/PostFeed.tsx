@@ -547,9 +547,7 @@ export default function PostFeed(props: PostFeedProps = {}): React.ReactNode {
                 hot_score: post.hot_score || 0,
                 is_pinned: post.is_pinned || false,
                 poll_enabled: post.poll_enabled || false,
-                poll_bull: post.poll_bull || 0,
-                poll_bear: post.poll_bear || 0,
-                poll_wait: post.poll_wait || 0,
+                poll_id: post.poll_id ?? null,
                 user_reaction: post.user_reaction,
               })
               setComments([])
