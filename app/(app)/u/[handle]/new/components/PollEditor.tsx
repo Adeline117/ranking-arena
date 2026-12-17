@@ -37,8 +37,7 @@ export function PollEditor({
         style={{
           padding: tokens.spacing[4],
           borderRadius: tokens.radius.md,
-          border:
-            '1px solid ' + pollEnabled ? tokens.colors.accent.brand : tokens.colors.border.primary,
+          border: `1px solid ${pollEnabled ? tokens.colors.accent.brand : tokens.colors.border.primary}`,
           background: pollEnabled ? 'var(--color-accent-primary-10)' : tokens.colors.bg.secondary,
           transition: `all ${tokens.transition.base}`,
         }}
