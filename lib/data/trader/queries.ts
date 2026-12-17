@@ -1016,9 +1016,13 @@ export async function getSearchSuggestions(
     })
     logRpcError('search_did_you_mean', error)
     if (error || !data) return []
-    return (data as Array<{ suggested_query: string; similarity_score: number }>)
-      .filter((d) => d.similarity_score > 0.2)
-      .map((d) => d.suggested_query)
+    return (
+      (data as Array<{ suggested_query: string; similarity_score: number }>)
+        // A masked e-mail/UID ("ama***@gmail.com") is not a name anyone can search
+        // for, and it repeats the exchange's mask in the UI (#1512).
+        .filter((d) => d.similarity_score > 0.2 && !d.suggested_query.includes('*'))
+        .map((d) => d.suggested_query)
+    )
   } catch (err) {
     logger.debug(
       '[search] did-you-mean RPC failed:',
