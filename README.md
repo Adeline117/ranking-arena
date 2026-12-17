@@ -229,7 +229,7 @@ The following points reflect this source revision; they are documented in full i
 
 | Area                | Status                                                                                                                       |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Scheduling          | 0 Vercel schedules; the 38 cron/worker route implementations are not scheduled by Vercel                                     |
+| Scheduling          | 0 Vercel schedules; the 27 cron/worker route implementations are not scheduled by Vercel                                     |
 | Ingest              | 26 registered ingest adapters, loaded by the ingest worker                                                                   |
 | Freshness           | Authority is `leaderboard_source_freshness.source_as_of`; `npm run check:freshness` reads it with owner-approved credentials |
 | Legacy backfills    | Retained `backfill-*.ts` entrypoints report `RETIRED` and exit 2                                                             |

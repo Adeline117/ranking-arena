@@ -44,8 +44,8 @@ compatibility path。它无论传入何种参数，均只向 stderr 输出
 worker、meta-monitor、deployment、数据或任何外部状态。下方历史诊断、监控或 pipeline 记录不能作为
 当前运行或数据状态的证据；未来任何诊断或修复工作均须由 owner 在独立 ADR-023 计划中重新定义并保全
 单独证据。此边界不退休或评估 `lib/services/pipeline-logger.ts`、`/api/health/pipeline`、admin
-monitoring readers（其中 enrichment-completeness 已由 D-06 #1224 删除）、`lib/cron/auto-cleanup-stuck.ts`，或已单独 held 的
-`/api/cron/cleanup-stuck-logs`。
+monitoring readers（其中 enrichment-completeness 已由 D-06 #1224 删除）。`lib/cron/auto-cleanup-stuck.ts` 与
+`/api/cron/cleanup-stuck-logs` 已由 D-12 #1489 删除。
 
 ## V1 archive service-role diagnostic CLIs source containment（2026-08-17）
 

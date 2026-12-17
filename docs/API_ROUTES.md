@@ -75,8 +75,7 @@ rate limit 仍可能使用 Redis，因此这里不声称路由完全不读 Redis
 已运行的 host、持久化 queue 或外部 schedule。固定的
 已登记的 legacy-refresh source boundary（含 client-safe 固定 false 的
 `V1_LEGACY_REFRESH_JOBS_PUBLISHED` marker）另行封存 legacy `refresh_jobs`：
-`batch-discover` 为 auth-first `401/410`，`batch-5min` 由第 9 节精确列出的 direct
-service-auth cron ingress boundary 单独封存，public trader refresh 不接纳 job，legacy detail
+`batch-discover`、`batch-5min` 两个 cron 已删除（D-12 #1489），public trader refresh 不接纳 job，legacy detail
 固定 `refresh_job: null`。
 
 ### V1 legacy proxy/import acquisition source boundary
@@ -324,20 +323,10 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 | `/api/cron/broadcast-trader-events`   | GET      | V1 auth-first tombstone；401/410/no-store；不读取交易员事件、不写通知或发推送                                                                                                                       | Cron Token |
 | `/api/cron/weekly-digest`             | GET      | V1 auth-first tombstone；401/410/no-store；不读取订阅者数据、不发送个性化邮件                                                                                                                       | Cron Token |
 | `/api/cron/compute-leaderboard`       | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或发布排名                                                        | Cron Token |
-| `/api/cron/precompute-composite`      | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或写缓存                                                          | Cron Token |
 | `/api/cron/sync-meilisearch`          | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或调用搜索提供方                                                  | Cron Token |
-| `/api/cron/pipeline-evaluate`         | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/pipeline log/数据/状态或发送告警                                         | Cron Token |
-| `/api/cron/batch-discover`            | GET      | V1 legacy refresh-job auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不创建 jobs 或调用 RPC                                                         | Cron Token |
 | `/api/cron/backfill-avatars`          | GET      | V1 avatar-backfill auth-first tombstone；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不解析参数、不访问数据库、logging 或 upstream fetch                          | Cron Token |
-| `/api/cron/batch-5min`                | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/check-data-freshness`      | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/cleanup-data`              | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/cleanup-stuck-logs`        | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/detect-contracts`          | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/fetch-funding-rates`       | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/fetch-market-data`         | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/fetch-open-interest`       | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/smoke-test`                | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/aggregate-daily-snapshots` | GET/POST | 未调度 auth-first tombstone；401/410/no-store；等待 provenance-bound 原子 publisher                                                                                                                 | Cron Token |
 
 ### V1 ranking-command source boundary
@@ -347,9 +336,7 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 `/api/cron/*` 路由：
 
 - `GET /api/cron/compute-leaderboard`
-- `GET /api/cron/precompute-composite`
 - `GET /api/cron/sync-meilisearch`
-- `GET /api/cron/pipeline-evaluate`
 - `GET` / `POST /api/hooks/post-deploy`
 
 上述入口均先验证服务认证；缺失或无效认证返回 `401`，认证有效时固定返回 `410`
@@ -364,18 +351,11 @@ BullMQ 或 HTTP 初始化前退出，scheduler/caller 会在 BullMQ、Redis 或 
 
 ### V1 direct service-auth cron ingress source boundary
 
-同一个固定、非环境的 `V1_CRON_EXECUTION_PUBLISHED=false` source gate 只将下列十个
-direct service-auth cron ingress handler 纳入本节边界；它不因此概括其他 `/api/cron/*` 路由：
+同一个固定、非环境的 `V1_CRON_EXECUTION_PUBLISHED=false` source gate 只将下列两个
+direct service-auth cron ingress handler 纳入本节边界（原列表中的其余八个已由 D-12 #1489 删除）；它不因此概括其他 `/api/cron/*` 路由：
 
-- `GET /api/cron/batch-5min`
 - `GET /api/cron/check-data-freshness`
 - `GET /api/cron/cleanup-data`
-- `GET /api/cron/cleanup-stuck-logs`
-- `GET /api/cron/detect-contracts`
-- `GET` / `POST /api/cron/fetch-funding-rates`
-- `GET` / `POST /api/cron/fetch-market-data`
-- `GET` / `POST /api/cron/fetch-open-interest`
-- `GET /api/cron/smoke-test`
 
 每个入口均 auth-first：缺失或无效 service authentication 返回 `401`；有效 service secret 固定返回
 `410 CRON_EXECUTION_NOT_PUBLISHED`。两条路径均带 `Cache-Control`、`CDN-Cache-Control`、

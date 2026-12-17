@@ -21,21 +21,17 @@ This source revision also has narrow, immutable publication holds; none is an
 environment toggle or a claim about a deployed process:
 
 - For the documented ranking-command chain, `V1_CRON_EXECUTION_PUBLISHED=false`
-  guards five direct endpoints: `GET /api/cron/compute-leaderboard`,
-  `GET /api/cron/precompute-composite`, `GET /api/cron/sync-meilisearch`,
-  `GET /api/cron/pipeline-evaluate`, and `GET`/`POST /api/hooks/post-deploy`. Each
+  guards three direct endpoints: `GET /api/cron/compute-leaderboard`,
+  `GET /api/cron/sync-meilisearch`, and `GET`/`POST /api/hooks/post-deploy`. Each
   authenticates before doing work: missing or invalid service authentication returns
   `401`; valid authentication returns `410` with `CRON_EXECUTION_NOT_PUBLISHED`; both
   responses carry the three `no-store` headers before request parsing, locks, pipeline
   logs, stores, cache, or provider access. This ranking-command list does not classify
   other cron routes.
 - The same fixed, non-environment `V1_CRON_EXECUTION_PUBLISHED=false` source gate
-  separately holds exactly ten direct service-auth cron ingress handlers: `GET
-/api/cron/batch-5min`, `GET /api/cron/check-data-freshness`, `GET
-/api/cron/cleanup-data`, `GET /api/cron/cleanup-stuck-logs`, `GET
-/api/cron/detect-contracts`, `GET`/`POST /api/cron/fetch-funding-rates`, `GET`/`POST
-/api/cron/fetch-market-data`, `GET`/`POST /api/cron/fetch-open-interest`, and `GET
-/api/cron/smoke-test`. Each authenticates
+  separately holds two direct service-auth cron ingress handlers: `GET
+/api/cron/check-data-freshness` and `GET /api/cron/cleanup-data` (the other eight
+  once listed here were deleted, D-12 #1489). Each authenticates
   first: missing or invalid service authentication returns `401`; a valid service
   secret returns `410 CRON_EXECUTION_NOT_PUBLISHED`. Both paths carry
   `Cache-Control`, `CDN-Cache-Control`, and `Vercel-CDN-Cache-Control` `no-store`
@@ -67,9 +63,7 @@ environment toggle or a claim about a deployed process:
 
 The checked-in legacy-refresh boundary, including the client-safe fixed-false
 `V1_LEGACY_REFRESH_JOBS_PUBLISHED` marker, holds the legacy `refresh_jobs` path.
-`batch-discover` is auth-first `401/410` with three
-`no-store` headers. `batch-5min` is separately covered by the bounded direct
-service-auth cron ingress hold above. The public trader-refresh POST is auth-first
+The `batch-discover` and `batch-5min` crons were deleted (D-12 #1489). The public trader-refresh POST is auth-first
 `401/410` without parsing a body, rate limiting, or touching the queue; legacy detail
 returns `refresh_job: null`, and its compatibility hook neither posts nor polls.
 This source boundary cannot stop or prove a running host, persisted queue, or external
@@ -147,7 +141,7 @@ API-key issuance and live API documentation access are owner-controlled during V
 ## Data Pipeline
 
 The checked-in V1 source configuration contains **0 Vercel schedules**. The
-repository's 38 cron/worker route implementations are not operational authority,
+repository's 27 cron/worker route implementations are not operational authority,
 evidence of deployment, or permission to invoke a route. This source-only
 containment deliberately makes no claim about any deployed control plane or host.
 

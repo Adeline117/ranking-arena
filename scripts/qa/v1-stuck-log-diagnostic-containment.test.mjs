@@ -82,15 +82,11 @@ test('documentation keeps current monitoring outside this single-script boundary
     assert.match(document, /lib\/services\/pipeline-logger\.ts/)
     assert.match(document, /\/api\/health\/pipeline/)
     assert.match(document, /enrichment-completeness/)
-    assert.match(document, /lib\/cron\/auto-cleanup-stuck\.ts/)
-    assert.match(document, /\/api\/cron\/cleanup-stuck-logs/)
     assert.doesNotMatch(document, /all monitoring.*stopped/i)
   }
 
   assert.ok(existsSync(resolve(ROOT, 'lib/services/pipeline-logger.ts')))
   assert.ok(existsSync(resolve(ROOT, 'app/api/health/pipeline/route.ts')))
-  assert.ok(existsSync(resolve(ROOT, 'lib/cron/auto-cleanup-stuck.ts')))
-  assert.ok(existsSync(resolve(ROOT, 'app/api/cron/cleanup-stuck-logs/route.ts')))
   assert.doesNotMatch(packageJson, /check-stuck-simple\.mjs/)
   assert.doesNotMatch(ciWorkflow, /check-stuck-simple\.mjs/)
   assert.match(packageJson, /"qa:sweep-unit": "node --test scripts\/qa\/\*\.test\.mjs"/)
