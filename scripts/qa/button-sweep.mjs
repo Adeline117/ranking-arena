@@ -79,7 +79,6 @@ const STATIC_ROUTES = [
   '/admin/pro-metrics',
   '/admin/reports',
   // 硬编码 token/tag 动态路由
-  '/s/BTC', // /s/[token]
   '/hashtag/btc', // /hashtag/[tag]
   '/exchange/binance', // /exchange/[slug]
   '/u/arena_bot', // /u/[handle]
