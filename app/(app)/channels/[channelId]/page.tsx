@@ -879,7 +879,7 @@ export default function ChannelPage({ params }: { params: Promise<{ channelId: s
                         key={r.emoji}
                         onClick={() => handleToggleReaction(msg.id, r.emoji)}
                         className="interactive-scale"
-                        aria-label={`React ${r.emoji}`}
+                        aria-label={t('reactWithEmoji').replace('{emoji}', r.emoji)}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -1379,7 +1379,7 @@ export default function ChannelPage({ params }: { params: Promise<{ channelId: s
                     key={emoji}
                     onClick={() => handleToggleReaction(ctxMsg.id, emoji)}
                     className="interactive-scale"
-                    aria-label={`React ${emoji}`}
+                    aria-label={t('reactWithEmoji').replace('{emoji}', emoji)}
                     style={{
                       width: 32,
                       height: 32,

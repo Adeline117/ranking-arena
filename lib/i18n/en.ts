@@ -3216,6 +3216,8 @@ const en = {
   postBookmark: 'Bookmark',
   postRemoveBookmark: 'Remove bookmark',
   postSticker: 'Sticker',
+  accountSwitcherGroup: 'Account switcher',
+  reactWithEmoji: 'React {emoji}',
   postEmoji: 'Emoji',
   postMention: '@Mention',
   postSwitchToGrid: 'Switch to grid',

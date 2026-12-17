@@ -3019,6 +3019,8 @@ const zh = {
   postBookmark: '收藏',
   postRemoveBookmark: '取消收藏',
   postSticker: '贴纸',
+  accountSwitcherGroup: '切换账号',
+  reactWithEmoji: '用 {emoji} 回应',
   postEmoji: '表情',
   postMention: '@提及用户',
   postSwitchToGrid: '切换为瀑布流',
