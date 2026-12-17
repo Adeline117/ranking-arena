@@ -61,7 +61,6 @@ export interface PostWithAuthor extends Post {
 
 export interface PostWithUserState extends PostWithAuthor {
   user_reaction?: 'up' | 'down' | null
-  user_vote?: PollChoice | null
 }
 
 export interface CreatePostInput {
@@ -84,5 +83,4 @@ export interface PostListOptions {
   sort_order?: 'asc' | 'desc'
 }
 
-export type PollChoice = 'bull' | 'bear' | 'wait'
 export type ReactionType = 'up' | 'down'

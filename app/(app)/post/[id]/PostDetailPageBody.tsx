@@ -43,7 +43,6 @@ function toUserStatePost(p: PostWithAuthor): Post {
         }
       : null,
     user_reaction: null,
-    user_vote: null,
   }
 }
 
@@ -53,7 +52,7 @@ function toUserStatePost(p: PostWithAuthor): Post {
  * Receives the server-fetched post (PostWithAuthor) and renders the SAME
  * single-post UI used in the feed via <PostDetailView asPage>, but inline
  * (no modal, no global feed query). Initial render is seeded from the server
- * prop so there is no refetch flash; per-user state (reaction/vote/bookmark)
+ * prop so there is no refetch flash; per-user state (reaction/bookmark/poll)
  * and comments hydrate client-side after mount.
  */
 export default function PostDetailPageBody({ post: initialPost }: { post: PostWithAuthor }) {
@@ -81,12 +80,11 @@ export default function PostDetailPageBody({ post: initialPost }: { post: PostWi
     like: 0,
     comment: 0,
     bookmark: 0,
-    vote: 0,
   })
   const post =
     postOwnerScopeKeyRef.current === null || postOwnerScopeKeyRef.current === scopeKey
       ? postState
-      : { ...postState, user_reaction: null, user_vote: null }
+      : { ...postState, user_reaction: null }
   const setPost = useCallback<React.Dispatch<React.SetStateAction<Post>>>((action) => {
     setPostState((previous) => {
       const current = authScopeRef.current
@@ -94,7 +92,7 @@ export default function PostDetailPageBody({ post: initialPost }: { post: PostWi
       const ownedPrevious =
         postOwnerScopeKeyRef.current === null || postOwnerScopeKeyRef.current === ownerScopeKey
           ? previous
-          : { ...previous, user_reaction: null, user_vote: null }
+          : { ...previous, user_reaction: null }
       const next = typeof action === 'function' ? action(ownedPrevious) : action
       if (
         next.like_count !== ownedPrevious.like_count ||
@@ -108,9 +106,6 @@ export default function PostDetailPageBody({ post: initialPost }: { post: PostWi
       }
       if (next.bookmark_count !== ownedPrevious.bookmark_count) {
         postFieldRevisionRef.current.bookmark += 1
-      }
-      if (next.user_vote !== ownedPrevious.user_vote) {
-        postFieldRevisionRef.current.vote += 1
       }
       postOwnerScopeKeyRef.current = ownerScopeKey
       return next
@@ -199,7 +194,7 @@ export default function PostDetailPageBody({ post: initialPost }: { post: PostWi
     t,
   })
 
-  // Hydrate per-user reaction/vote (server prop is fetched with admin client and
+  // Hydrate per-user reaction (server prop is fetched with admin client and
   // has no viewer state), comments, bookmarks, and any custom poll — after mount.
   const hydratedScopeKeyRef = useRef<string | null>(null)
   const hydrationGenerationRef = useRef(0)
@@ -255,9 +250,6 @@ export default function PostDetailPageBody({ post: initialPost }: { post: PostWi
               : {}),
             ...(postFieldRevisionRef.current.bookmark === hydrationRevision.bookmark
               ? { bookmark_count: p.bookmark_count ?? prev.bookmark_count }
-              : {}),
-            ...(postFieldRevisionRef.current.vote === hydrationRevision.vote
-              ? { user_vote: p.user_vote }
               : {}),
           }))
           if (applyBookmarkHydration && typeof p.bookmark_count === 'number') {

@@ -16,9 +16,7 @@ import {
   createPost,
   getUserPostReaction,
   togglePostReaction,
-  getUserPostVote,
   getUserPostReactions,
-  getUserPostVotes,
 } from './posts'
 
 // Type for mock Supabase resolve callback
@@ -397,34 +395,6 @@ describe('togglePostReaction', () => {
   })
 })
 
-describe('getUserPostVote', () => {
-  test('should return null when no vote found', async () => {
-    const mockSupabase = createMockSupabase()
-
-    mockSupabase.maybeSingle.mockResolvedValueOnce({ data: null, error: null })
-
-    const result = await getUserPostVote(
-      mockSupabase as unknown as SupabaseClient,
-      'post1',
-      'user1'
-    )
-    expect(result).toBeNull()
-  })
-
-  test('should return vote choice when found', async () => {
-    const mockSupabase = createMockSupabase()
-
-    mockSupabase.maybeSingle.mockResolvedValueOnce({ data: { choice: 'bull' }, error: null })
-
-    const result = await getUserPostVote(
-      mockSupabase as unknown as SupabaseClient,
-      'post1',
-      'user1'
-    )
-    expect(result).toBe('bull')
-  })
-})
-
 describe('getUserPostReactions', () => {
   test('should return map of user reactions', async () => {
     const mockSupabase = createMockSupabase()
@@ -448,31 +418,5 @@ describe('getUserPostReactions', () => {
     )
     expect(result.get('post1')).toBe('up')
     expect(result.get('post2')).toBe('down')
-  })
-})
-
-describe('getUserPostVotes', () => {
-  test('should return map of user votes', async () => {
-    const mockSupabase = createMockSupabase()
-
-    mockSupabase.eq.mockReturnValueOnce({
-      ...mockSupabase,
-      then: (resolve: MockResolve<unknown>) =>
-        resolve({
-          data: [
-            { post_id: 'post1', choice: 'bull' },
-            { post_id: 'post2', choice: 'bear' },
-          ],
-          error: null,
-        }),
-    })
-
-    const result = await getUserPostVotes(
-      mockSupabase as unknown as SupabaseClient,
-      ['post1', 'post2'],
-      'user1'
-    )
-    expect(result.get('post1')).toBe('bull')
-    expect(result.get('post2')).toBe('bear')
   })
 })

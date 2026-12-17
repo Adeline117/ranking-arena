@@ -41,7 +41,6 @@ const initialPost: PostWithUserState = {
   is_pinned: false,
   created_at: '2026-07-08T00:00:00.000Z',
   user_reaction: null,
-  user_vote: null,
 }
 
 type ViewerProps = {

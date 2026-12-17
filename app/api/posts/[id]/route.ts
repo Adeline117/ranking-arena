@@ -5,7 +5,7 @@
 
 import { NextRequest } from 'next/server'
 import { getSupabaseAdmin, getAuthUser, success, notFound, handleError } from '@/lib/api'
-import { getPostById, getUserPostReaction, getUserPostVote } from '@/lib/data/posts'
+import { getPostById, getUserPostReaction } from '@/lib/data/posts'
 import { updateCount } from '@/lib/services/counters'
 import { socialFeatureGuard } from '@/lib/features'
 
@@ -35,24 +35,15 @@ export async function GET(request: NextRequest, context: RouteContext) {
     // 增加浏览次数（fire-and-forget，原子操作）
     updateCount(supabase, 'increment_view_count', { post_id: id }, 'Increment view count')
 
-    // 如果用户已登录，并行获取用户的点赞和投票状态
-    let user_reaction: 'up' | 'down' | null = null
-    let user_vote: 'bull' | 'bear' | 'wait' | null = null
-
-    if (user) {
-      const [reaction, vote] = await Promise.all([
-        getUserPostReaction(supabase, id, user.id),
-        getUserPostVote(supabase, id, user.id),
-      ])
-      user_reaction = reaction
-      user_vote = vote
-    }
+    // 如果用户已登录，获取用户的点赞状态（投票状态由 /poll-vote 单独返回）
+    const user_reaction: 'up' | 'down' | null = user
+      ? await getUserPostReaction(supabase, id, user.id)
+      : null
 
     return success({
       post: {
         ...post,
         user_reaction,
-        user_vote,
       },
     })
   } catch (error: unknown) {

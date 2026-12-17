@@ -754,25 +754,6 @@ export async function togglePostReaction(
 }
 
 /**
- * 获取用户对帖子的投票
- */
-export async function getUserPostVote(
-  supabase: SupabaseClient,
-  postId: string,
-  userId: string
-): Promise<'bull' | 'bear' | 'wait' | null> {
-  const { data, error } = await supabase
-    .from('post_votes')
-    .select('choice')
-    .eq('post_id', postId)
-    .eq('user_id', userId)
-    .maybeSingle()
-
-  if (error || !data) return null
-  return data.choice as 'bull' | 'bear' | 'wait'
-}
-
-/**
  * 批量获取用户对帖子的反应状态
  */
 export async function getUserPostReactions(
@@ -790,29 +771,6 @@ export async function getUserPostReactions(
   if (!error && data) {
     data.forEach((d: { post_id: string; reaction_type: string }) => {
       map.set(d.post_id, d.reaction_type as 'up' | 'down')
-    })
-  }
-  return map
-}
-
-/**
- * 批量获取用户对帖子的投票状态
- */
-export async function getUserPostVotes(
-  supabase: SupabaseClient,
-  postIds: string[],
-  userId: string
-): Promise<Map<string, 'bull' | 'bear' | 'wait'>> {
-  const { data, error } = await supabase
-    .from('post_votes')
-    .select('post_id, choice')
-    .in('post_id', postIds)
-    .eq('user_id', userId)
-
-  const map = new Map<string, 'bull' | 'bear' | 'wait'>()
-  if (!error && data) {
-    data.forEach((d: { post_id: string; choice: string }) => {
-      map.set(d.post_id, d.choice as 'bull' | 'bear' | 'wait')
     })
   }
   return map

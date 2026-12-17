@@ -197,7 +197,7 @@ export default function PostFeed(props: PostFeedProps = {}): React.ReactNode {
           }
         : undefined,
     // initialPosts are prefetched server-side ANONYMOUSLY (no viewer_id), so they
-    // carry no per-user state (user_reaction/user_vote). Marking initialData as
+    // carry no per-user state (user_reaction). Marking initialData as
     // stale (updatedAt 0) makes React Query refetch once auth is initialized —
     // the client fetch sends the Bearer token so the like button hydrates its
     // "already liked" highlight (U9-1). initialPosts still render instantly (LCP).
@@ -551,7 +551,6 @@ export default function PostFeed(props: PostFeedProps = {}): React.ReactNode {
                 poll_bear: post.poll_bear || 0,
                 poll_wait: post.poll_wait || 0,
                 user_reaction: post.user_reaction,
-                user_vote: post.user_vote,
               })
               setComments([])
             } else if (result.status === 404) {

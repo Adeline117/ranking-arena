@@ -26,7 +26,7 @@ import {
 import { withPublic, withAuth } from '@/lib/api/middleware'
 import { badRequest, forbidden, notFound, serverError } from '@/lib/api/response'
 import { socialFeatureGuard } from '@/lib/features'
-import { getPosts, createPost, getUserPostReactions, getUserPostVotes } from '@/lib/data/posts'
+import { getPosts, createPost, getUserPostReactions } from '@/lib/data/posts'
 import {
   getServerCache,
   setServerCache,
@@ -380,20 +380,16 @@ export const GET = withPublic(
 
       // Attach user state
       let userReactions: Map<string, 'up' | 'down'> = new Map()
-      let userVotes: Map<string, 'bull' | 'bear' | 'wait'> = new Map()
       if (user && posts.length > 0) {
-        const postIds = posts.map((p) => p.id)
-        const [reactions, votes] = await Promise.all([
-          getUserPostReactions(supabase, postIds, user.id),
-          getUserPostVotes(supabase, postIds, user.id),
-        ])
-        userReactions = reactions
-        userVotes = votes
+        userReactions = await getUserPostReactions(
+          supabase,
+          posts.map((p) => p.id),
+          user.id
+        )
       }
       const postsWithUserState = posts.map((post) => ({
         ...post,
         user_reaction: userReactions.get(post.id) || null,
-        user_vote: userVotes.get(post.id) || null,
       }))
       return setPostsReadCachePolicy(
         successWithPagination(
@@ -434,28 +430,21 @@ export const GET = withPublic(
       setServerCache(cacheKey, posts, CacheTTL.SHORT)
     }
 
-    // 如果用户已登录，获取用户的点赞和投票状态（并行获取）
+    // 如果用户已登录，获取用户的点赞状态
     let userReactions: Map<string, 'up' | 'down'> = new Map()
-    let userVotes: Map<string, 'bull' | 'bear' | 'wait'> = new Map()
 
     if (user && posts.length > 0) {
-      const postIds = posts.map((p) => p.id)
-
-      // Parallel获取用户反应和投票状态
-      const [reactions, votes] = await Promise.all([
-        getUserPostReactions(supabase, postIds, user.id),
-        getUserPostVotes(supabase, postIds, user.id),
-      ])
-
-      userReactions = reactions
-      userVotes = votes
+      userReactions = await getUserPostReactions(
+        supabase,
+        posts.map((p) => p.id),
+        user.id
+      )
     }
 
     // 添加用户状态到帖子
     const postsWithUserState = posts.map((post) => ({
       ...post,
       user_reaction: userReactions.get(post.id) || null,
-      user_vote: userVotes.get(post.id) || null,
     }))
 
     return setPostsReadCachePolicy(
