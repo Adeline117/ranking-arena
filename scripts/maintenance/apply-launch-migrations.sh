@@ -1308,6 +1308,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # required timeframes_derived = '{}' and returned NULL for every bot. One
 # predicate; preflight pins the 20261130110208 body (md5 93097211...). Reads
 # still only the non-derived 30D snapshot. No table or grant change.
+# 20261216222443 rewrites get_following_posts_page (hot_score output becomes
+# live engagement) and get_personalized_feed (hot component becomes the
+# hot-rank.ts key) so neither reads posts.hot_score, then drops that column,
+# its three indexes and four dead functions (#1546). Bodies pinned by md5;
+# every DROP RESTRICT. Either order with the website is safe.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1438,6 +1443,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261215162651_gtrade_pnl_currency_usd_contract_v2.sql
   20261215191650_gmx_pnl_currency_usd_contract_v2.sql
   20261215193535_bot_header_accept_derived_7d_window.sql
+  20261216222443_feed_rpcs_live_engagement_drop_posts_hot_score.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
