@@ -1,0 +1,148 @@
+{
+  "base": "https://www.arenafi.org",
+  "at": "2026-12-17T08:19:13.994Z",
+  "rows": [
+    {
+      "label": "H1 排名卡图片是否接受任意数字",
+      "path": "/api/og/rank?name=AuditFake&platform=binance_futures&rank=1&total=10000&roi=99999&score=100&pnl=123456789&window=90d",
+      "status": 200,
+      "type": "image/png",
+      "note": "图片 93489 字节"
+    },
+    {
+      "label": "H2 详情页 core 接口",
+      "path": "/api/traders/5204689871982847232/core?platform=binance_futures&period=90D",
+      "status": 200,
+      "type": "application/json",
+      "bytes": 268,
+      "note": "{\"success\":true,\"data\":{\"timeframe\":90,\"stats\":{},\"currency\":\"USDT\",\"series\":{},\"extras\":{},\"provenance\":{\"source\":\"historical_core_publication_unavailable\",\"asOf\":\"1970-01-01T00:00:00.000Z\"},\"cacheState\":\"quarantined\"},\"meta\":{\"timestamp\":\"2026-12-17T08:19:03.309Z\"}}"
+    },
+    {
+      "label": "H3 详情页 records 接口",
+      "path": "/api/traders/5204689871982847232/records?platform=binance_futures",
+      "status": 400,
+      "type": "application/json",
+      "bytes": 50,
+      "note": "{\"success\":false,\"error\":\"Invalid kind parameter\"}"
+    },
+    {
+      "label": "H4 排名走势接口",
+      "path": "/api/trader/rank-history?platform=binance_futures&trader_key=5204689871982847232",
+      "status": 200,
+      "type": "application/json",
+      "bytes": 352,
+      "note": "{\"history\":[],\"platform\":\"binance_futures\",\"trader_key\":\"5204689871982847232\",\"period\":\"90D\",\"ranking_visibility\":\"partial\",\"ranking_visibility_reason\":\"historical_rank_evidence_unavailable\",\"ranking_visibility_reasons\":[\"historical_rank_evidence_unavailable\"],\"history_completeness\":{\"state\":\"unknown\",\"reason\":\"historical_rank_evidence_unavailable\"}}"
+    },
+    {
+      "label": "H5 movers",
+      "path": "/api/rankings/movers",
+      "status": 200,
+      "type": "application/json",
+      "bytes": 170,
+      "note": "{\"risers\":[],\"fallers\":[],\"period\":\"90D\",\"available\":false,\"code\":\"MOVERS_NOT_PUBLISHED\",\"reason\":\"snapshot_provenance_unverified\",\"snapshotDate\":null,\"compareDate\":null}"
+    },
+    {
+      "label": "H6 热帖接口",
+      "path": "/api/posts?limit=3&sort_by=hot_score",
+      "status": 200,
+      "type": "application/json",
+      "bytes": 2394,
+      "note": "{\"success\":true,\"data\":{\"posts\":[{\"id\":\"74a084d7-8e8e-46f8-b4dc-2c056a8ae8dd\",\"title\":\"\",\"content\":\"short $BTC at 72429 closed at 74628 lost 432u\",\"author_id\":\"ee16d6a5-466e-4c14-827a-f35ddcb4f749\",\"author_handle\":\"defichad\",\"author_avatar_url\":\"https://api.dicebear.com/7.x/adventurer/svg?seed=defichad\",\"author_is_pro\":false,\"author_show_pro_badge\":true,\"group_id\":null,\"poll_enabled\":false,\"poll_id\":null,\"like_count\""
+    },
+    {
+      "label": "H7 热门话题",
+      "path": "/api/hashtags/trending",
+      "status": 200,
+      "type": "application/json",
+      "bytes": 87,
+      "note": "{\"success\":true,\"data\":{\"hashtags\":[]},\"meta\":{\"timestamp\":\"2026-12-17T08:14:14.210Z\"}}"
+    },
+    {
+      "label": "H8 行情现货",
+      "path": "/api/market/spot",
+      "status": 200,
+      "type": "application/json",
+      "bytes": 31215,
+      "note": "[{\"id\":\"bitcoin\",\"symbol\":\"BTC\",\"name\":\"Bitcoin\",\"image\":\"https://coin-images.coingecko.com/coins/images/1/small/bitcoin.png?1696501400\",\"price\":45161,\"change1h\":0.2292,\"change24h\":1.6412,\"change7d\":-7.4193,\"high24h\":45263,\"low24h\":42516,\"volume24h\":32187334859,\"marketCap\":908718186361,\"rank\":1},{\"id\":\"ethereum\",\"symbol\":\"ETH\",\"name\":\"Ethereum\",\"image\":\"https://coin-images.coingecko.com/coins/images/279/small/ethereu"
+    },
+    {
+      "label": "H9 交易所对比榜数据页",
+      "path": "/rankings/exchanges",
+      "status": 200,
+      "type": "text/html; charset=utf-8",
+      "bytes": 313137,
+      "note": "title=Exchange Rankings — Copy Trading Leaderboards Compared；含\"Coming Soon\": false；含\"not supported/暂不支持\": false"
+    },
+    {
+      "label": "H10 周榜",
+      "path": "/rankings/weekly",
+      "status": 200,
+      "type": "text/html; charset=utf-8",
+      "bytes": 451139,
+      "note": "title=Weekly Cross-Exchange ROI Arena — This Week’s Top Traders；含\"Coming Soon\": false；含\"not supported/暂不支持\": false"
+    },
+    {
+      "label": "H11 sitemap 是否含社交页",
+      "path": "/sitemap.xml",
+      "status": 200,
+      "type": "application/xml",
+      "bytes": 523,
+      "note": "含 /hot: false；含 /groups: false；含 /post/: false；含 sitemap 分片数: 5"
+    },
+    {
+      "label": "H12 认领状态（CEX 交易员）",
+      "path": "/claim?trader=5204689871982847232&source=binance_futures&step=verify",
+      "status": 200,
+      "type": "text/html; charset=utf-8",
+      "bytes": 108513,
+      "note": "title=Claim Your Crypto Trader Profile | Arena；含\"Coming Soon\": false；含\"not supported/暂不支持\": false"
+    },
+    {
+      "label": "H13 徽章接口",
+      "path": "/api/badge/trader/5204689871982847232?platform=binance_futures",
+      "status": 200,
+      "type": "image/svg+xml; charset=utf-8",
+      "note": "图片 1658 字节"
+    },
+    {
+      "label": "H14 榜单接口 90D 前 3",
+      "path": "/api/traders?timeRange=90D&limit=3",
+      "status": 200,
+      "type": "application/json",
+      "bytes": 3955,
+      "note": "{\"traders\":[{\"id\":\"5219911688676500225\",\"handle\":\"DAmorné\",\"roi\":222.5193,\"pnl\":29791.73,\"win_rate\":88.22,\"win_rate_basis\":null,\"roi_basis\":null,\"pnl_currency\":\"USDT\",\"max_drawdown\":0.89,\"trades_count\":297,\"followers\":0,\"copiers\":748,\"source\":\"binance_futures\",\"source_type\":\"futures\",\"avatar_url\":\"https://iknktzifjdyujdccyhsv.supabase.co/storage/v1/object/public/trader-avatars/binance_futures/62c1fd990d48e3a0ba76b286"
+    },
+    {
+      "label": "H15 hot 页面",
+      "path": "/hot",
+      "status": 200,
+      "type": "text/html; charset=utf-8",
+      "bytes": 241558,
+      "note": "title=Hot Posts &amp; Trending Discussions | Arena；含\"Coming Soon\": false；含\"not supported/暂不支持\": false"
+    },
+    {
+      "label": "H16 groups 页面",
+      "path": "/groups",
+      "status": 200,
+      "type": "text/html; charset=utf-8",
+      "bytes": 289845,
+      "note": "title=Trading Groups &amp; Community | Arena；含\"Coming Soon\": false；含\"not supported/暂不支持\": false"
+    },
+    {
+      "label": "H17 cron 墓碑（无鉴权）",
+      "path": "/api/cron/weekly-digest",
+      "status": 401,
+      "type": "application/json",
+      "bytes": 24,
+      "note": "{\"error\":\"Unauthorized\"}"
+    },
+    {
+      "label": "H18 可见来源",
+      "path": "/api/sources/visible?timeRange=90D",
+      "status": 200,
+      "type": "application/json",
+      "bytes": 5630,
+      "note": "{\"success\":true,\"data\":{\"timeRange\":\"90D\",\"sources\":[{\"registrySlug\":\"binance_futures\",\"filterSource\":\"binance_futures\",\"exchangeSlug\":\"binance\",\"exchangeName\":\"Binance\",\"productType\":\"futures\",\"traderCount\":999,\"cacheUpdatedAt\":\"2026-12-17T08:10:37.76587+00:00\",\"activeTraderCount\":999},{\"registrySlug\":\"binance_spot\",\"filterSource\":\"binance_spot\",\"exchangeSlug\":\"binance\",\"exchangeName\":\"Binance\",\"productType\":\"spot\","
+    }
+  ]
+}

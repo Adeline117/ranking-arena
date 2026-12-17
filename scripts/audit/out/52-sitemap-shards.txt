@@ -1,0 +1,5 @@
+https://www.arenafi.org/api/sitemap-xml?shard=0 urls=31 hot=1 groups=1 post=0 learn=9 trader=0
+https://www.arenafi.org/api/sitemap-xml?shard=1 urls=5000 hot=0 groups=0 post=0 learn=0 trader=5000
+https://www.arenafi.org/api/sitemap-xml?shard=2 urls=5000 hot=0 groups=0 post=0 learn=0 trader=5000
+https://www.arenafi.org/api/sitemap-xml?shard=3 urls=752 hot=0 groups=0 post=0 learn=0 trader=752
+https://www.arenafi.org/api/sitemap-xml?shard=999 urls=206 hot=0 groups=0 post=155 learn=0 trader=0
