@@ -70,7 +70,7 @@ export default function ChartFullscreen({ open, onClose, children, title }: Char
           {/* Rotate hint */}
           <button
             onClick={handleFullscreen}
-            aria-label="Fullscreen"
+            aria-label={t('traderFullscreen')}
             style={{
               background: 'none',
               border: `1px solid var(--color-border-primary)`,
