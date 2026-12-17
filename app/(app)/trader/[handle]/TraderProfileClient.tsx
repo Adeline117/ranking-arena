@@ -48,7 +48,6 @@ import LinkedAccountStatus from '@/app/components/trader/LinkedAccountStatus'
 import {
   isExactSourceNotServingError,
   parseExactTraderFirstScreenResponse,
-  parseExactRankHistory,
   resolveLinkedAccountViewScope,
   serverSummaryMatchesView,
   resolveTraderHeaderAccountMetrics,
@@ -71,7 +70,6 @@ import { getAvatarGradient } from '@/lib/utils/avatar'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 // JSON-LD structured data is emitted by the server component (page.tsx).
 // Do NOT emit it here — that causes duplicate ProfilePage + BreadcrumbList.
-import { RankSparkline } from '@/app/components/ranking/RankSparkline'
 import {
   LEGACY_HISTORY_COMPLETENESS_UNKNOWN,
   PUBLIC_PROFILE_HISTORY_QUERY_EPOCH,
@@ -742,7 +740,7 @@ export default function TraderProfileClient({
   // which would defeat React.memo in StatsTab / PortfolioTab.
   const handlePricingRedirect = useCallback(() => router.push('/pricing'), [router])
 
-  // ── P7: Merged trader detail fetch (bundles claim + rank_history) ──
+  // ── P7: trader detail fetch ──
   // Linked membership intentionally uses its own exact, no-store live request.
   //
   // The URL only depends on `data` + `activeAccount` (parsed inline, no lookup),
@@ -765,28 +763,15 @@ export default function TraderProfileClient({
     isPrimaryAccount && baseIdentityReady && !override && !legacyPlatformOverride
   const traderApiUrl = (() => {
     if (!isPrimaryAccount && !validatedActiveAccount) return null
-    const base = effectivePlatform
+    return effectivePlatform
       ? `/api/traders/${encodeURIComponent(effectiveRouteKey)}?source=${encodeURIComponent(effectivePlatform)}`
       : `/api/traders/${encodeURIComponent(effectiveRouteKey)}`
-    // Only bundle extras for the primary account (not when switching linked accounts)
-    if (primaryUsesServerDetail) {
-      const separator = base.includes('?') ? '&' : '?'
-      return `${base}${separator}include=rank_history`
-    }
-    return base
   })()
   const shouldFetchLegacyTrader =
     (primaryUsesServerDetail && !isServing) ||
     Boolean(validatedActiveAccount && selectedServingNotFound)
   type TraderDataWithExtras = TraderPageData & {
     claim_status?: ExactTraderClaimData
-    rank_history?: {
-      history: { date: string; rank: number; arena_score: number }[]
-      platform?: string
-      trader_key?: string
-      period?: string
-      _error?: string
-    }
   }
   // Server-rendered props can originate from an HTML payload produced before
   // this browser loaded the current client bundle. Treat them exactly like a
@@ -868,20 +853,11 @@ export default function TraderProfileClient({
   // Claim ownership is never authorized from this longer-lived profile query.
   // Every visitor uses the dedicated exact, no-store status boundary below.
   const bundledClaimData = undefined
-  const rawBundledRankHistory = primaryUsesServerDetail ? traderData?.rank_history : undefined
-  const parsedBundledRankHistory =
-    !traderDataIsPlaceholder && rawBundledRankHistory?._error === undefined
-      ? parseExactRankHistory(rawBundledRankHistory, data.source, data.source_trader_id)
-      : null
-  const bundledRankHistory = parsedBundledRankHistory
-    ? { history: parsedBundledRankHistory }
-    : undefined
-
   // U3-1c: A 404 from the supplementary /api/traders fetch must NOT blank an
   // already-SSR-rendered page. Reaching this client means the server DID resolve
   // the trader (else generateMetadata would have 404'd before streaming) and
   // shipped identity/scores in `serverData`. The supplementary fetch only ADDS
-  // claim/rank_history — a 404 means those extras are unavailable, not
+  // legacy detail extras — a 404 means those extras are unavailable, not
   // that the trader is missing. Warn once so the degradation stays observable.
   useEffect(() => {
     const status = (traderError as (Error & { status?: number }) | null)?.status
@@ -892,7 +868,7 @@ export default function TraderProfileClient({
       (serverData?.source_trader_id || serverData?.handle)
     ) {
       console.warn(
-        '[trader] supplementary /api/traders 404 — keeping SSR-rendered data (claim/rank_history unavailable)',
+        '[trader] supplementary /api/traders 404 — keeping SSR-rendered data (detail extras unavailable)',
         { handle: serverData?.handle, source: serverData?.source }
       )
     }
@@ -989,15 +965,7 @@ export default function TraderProfileClient({
   })
   const isProfilePageOwner = isProfileOwner || isVerifiedClaimOwner
 
-  // Rank history for the sparkline comes only from the first-screen bundle.
-  // /api/trader/rank-history has no published history to serve (it always
-  // answers an empty list), so the page no longer asks it on every visit.
   const accountDetailReady = (isPrimaryAccount && baseIdentityReady) || selectedDetailReady
-  const rankSparklineData =
-    suppressAccountMetrics || !accountDetailReady
-      ? []
-      : (bundledRankHistory?.history.map((h) => ({ rank: h.rank })) ?? [])
-
   // Stable references for derived SWR data — memoize so child components
   // wrapped in React.memo can bail out of re-render when traderData
   // identity changes but the underlying field hasn't.
@@ -1270,7 +1238,7 @@ export default function TraderProfileClient({
   // Distinct from transient errors — only shows when the server confirms the trader is missing.
   // U3-1c: NEVER show a full-page 404 when the server already resolved this trader
   // and shipped identity in `serverData`. A supplementary /api/traders 404 in that
-  // case means only the claim/rank_history extras are unavailable — the
+  // case means only the detail extras are unavailable — the
   // page must degrade to the SSR-rendered content, not dead-end (this was 92% of
   // search clicks). The genuine "trader does not exist" case is 404'd server-side
   // in generateMetadata, before this client ever renders.
@@ -1516,32 +1484,6 @@ export default function TraderProfileClient({
           >
             {t('rankingVisibilityReadFailed')}
           </p>
-        )}
-
-        {/* Rank sparkline — 7-day rank trajectory. Rendered only with real
-            points (#825). It used to reserve a 24px row for every ranked trader
-            (CLS fix 2026-07-10), but public rank history has no publication
-            proof and both /api/trader/rank-history and the bundled payload
-            return an empty history (lib/rankings/public-rank-history.ts), so
-            that row was a permanent blank gap between the header and the
-            metric cards. When a published history projection exists, bundle
-            it server-side so the row is present on the first frame. */}
-        {!suppressAccountMetrics && rankSparklineData.length >= 2 && (
-          <Box
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: tokens.spacing[2],
-              marginTop: tokens.spacing[2],
-              marginBottom: tokens.spacing[1],
-              minHeight: 24,
-            }}
-          >
-            <Text size="xs" color="tertiary">
-              {t('rankTrend')}
-            </Text>
-            <RankSparkline data={rankSparklineData} width={80} height={24} />
-          </Box>
         )}
 
         {/* Core metrics directly under the header (#694); they used to be

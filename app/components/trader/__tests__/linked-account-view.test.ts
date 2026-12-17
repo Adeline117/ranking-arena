@@ -4,7 +4,6 @@ import {
   parseExactTraderFirstScreenResponse,
   resolveLinkedAccountViewScope,
   serverSummaryMatchesView,
-  parseExactRankHistory,
   resolveTraderHeaderAccountMetrics,
   traderDetailMatchesLinkedAccount,
   traderDetailMatchesRequestedRoute,
@@ -680,49 +679,6 @@ describe('isExactSourceNotServingError', () => {
     })
     expect(isExactSourceNotServingError(wrongPlatform, expected)).toBe(false)
     expect(isExactSourceNotServingError(wrongHandle, expected)).toBe(false)
-  })
-})
-
-describe('parseExactRankHistory', () => {
-  const payload = {
-    platform: 'bitunix_futures',
-    trader_key: 'secondary',
-    period: '90D',
-    ranking_visibility: 'verified',
-    history: [{ date: '2026-07-29', rank: 7, arena_score: 88 }],
-  }
-
-  it('publishes history only for the exact echoed subject', () => {
-    expect(parseExactRankHistory(payload, 'bitunix_futures', 'secondary')).toEqual(payload.history)
-    expect(parseExactRankHistory(payload, 'bitunix', 'secondary')).toBeNull()
-    expect(parseExactRankHistory(payload, 'bitunix_futures', 'primary')).toBeNull()
-  })
-
-  it('rejects malformed points instead of partially publishing them', () => {
-    expect(
-      parseExactRankHistory(
-        { ...payload, history: [{ date: '2026-07-29', rank: 0, arena_score: 88 }] },
-        'bitunix_futures',
-        'secondary'
-      )
-    ).toBeNull()
-  })
-
-  it('rejects legacy or partial history even when its subject is exact', () => {
-    expect(
-      parseExactRankHistory(
-        { ...payload, ranking_visibility: 'partial' },
-        'bitunix_futures',
-        'secondary'
-      )
-    ).toBeNull()
-    expect(
-      parseExactRankHistory(
-        { ...payload, ranking_visibility: undefined },
-        'bitunix_futures',
-        'secondary'
-      )
-    ).toBeNull()
   })
 })
 
