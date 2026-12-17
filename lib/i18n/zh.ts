@@ -1499,6 +1499,7 @@ const zh = {
   pollOptionsLabel: '投票选项（至少2个，最多6个）',
   pollOptionPlaceholder: '选项',
   addPollOption: '添加选项',
+  pollPresetSentiment: '使用 看多 / 看空 / 观望 模板',
   pollTypeLabel: '投票类型',
   singleChoice: '单选',
   multipleChoice: '多选',

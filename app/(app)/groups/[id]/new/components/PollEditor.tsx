@@ -4,6 +4,7 @@ import { Box, Text } from '@/app/components/base'
 import { tokens } from '@/lib/design-tokens'
 import type { PollOption } from '../types'
 import { POLL_DURATION_OPTIONS } from '../types'
+import { PollPresetButtons } from '@/app/components/post/components/PollPresetButtons'
 
 interface PollEditorProps {
   pollOptions: PollOption[]
@@ -31,6 +32,7 @@ export function PollEditor({
         <Text size="xs" weight="bold" style={{ marginBottom: tokens.spacing[2], display: 'block' }}>
           {t('pollOptionsLabel')}
         </Text>
+        <PollPresetButtons setPollOptions={setPollOptions} setPollType={setPollType} t={t} />
         {pollOptions.map((option, index) => (
           <Box
             key={index}

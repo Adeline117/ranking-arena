@@ -122,7 +122,7 @@ a table or endpoint is in use.
 ## Data Pipeline
 
 `vercel.json` has no Vercel `crons` property and disables Git-triggered Vercel
-deployment under the V1 source quarantine. The repository still contains 50
+deployment under the V1 source quarantine. The repository still contains 49
 cron/worker route implementations, but none is automatically scheduled by Vercel in
 checked-in source. Do not infer a live schedule or deployment state from a route
 name, historic configuration, or old runbook; these source-only changes do not prove
@@ -143,8 +143,8 @@ separately holds exactly ten direct service-auth cron ingress handlers: `GET
 /api/cron/batch-5min`, `GET /api/cron/check-data-freshness`, `GET
 /api/cron/cleanup-data`, `GET /api/cron/cleanup-stuck-logs`, `GET
 /api/cron/detect-contracts`, `GET`/`POST /api/cron/fetch-funding-rates`, `GET`/`POST
-/api/cron/fetch-market-data`, `GET`/`POST /api/cron/fetch-open-interest`, `GET
-/api/cron/qualify-referrals`, and `GET /api/cron/smoke-test`. Missing or invalid
+/api/cron/fetch-market-data`, `GET`/`POST /api/cron/fetch-open-interest`, and `GET
+/api/cron/smoke-test`. Missing or invalid
 service authentication receives `401`; a valid service secret receives `410
 CRON_EXECUTION_NOT_PUBLISHED`. Both paths carry `Cache-Control`,
 `CDN-Cache-Control`, and `Vercel-CDN-Cache-Control` `no-store` headers and return

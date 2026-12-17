@@ -1521,6 +1521,7 @@ const ja = {
   pollOptionsLabel: '投票オプション（最小2、最大6）',
   pollOptionPlaceholder: 'オプション',
   addPollOption: 'オプションを追加',
+  pollPresetSentiment: '強気 / 弱気 / 様子見 のテンプレートを使う',
   pollTypeLabel: '投票タイプ',
   singleChoice: '単一選択',
   multipleChoice: '複数選択',

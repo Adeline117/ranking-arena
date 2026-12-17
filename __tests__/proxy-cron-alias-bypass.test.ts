@@ -274,30 +274,6 @@ describe('rankings-export hold bypass paths', () => {
   })
 })
 
-describe('referral-program hold bypass paths', () => {
-  it.each(['/api/referral', '/api/referral/apply', '/api/v1/referral', '/api/v1/referral/apply'])(
-    'hands %s directly to its authentication-first hold',
-    (pathname) => {
-      expect(isReferralProgramProxyBypassPath(pathname)).toBe(true)
-      expect(shouldSkip(pathname)).toBe(true)
-    }
-  )
-
-  it.each([
-    '/api/referrals',
-    '/api/referral-code',
-    '/api/referral/apply-history',
-    '/api/referral/apply/child',
-    '/api/v1/referrals',
-    '/api/v1/referral-code',
-    '/api/v1/referral/apply-history',
-    '/api/v1/referral/apply/child',
-  ])('does not bypass proxy work for adjacent referral path %s', (pathname) => {
-    expect(isReferralProgramProxyBypassPath(pathname)).toBe(false)
-    expect(shouldSkip(pathname)).toBe(false)
-  })
-})
-
 describe('internal notification-delivery hold bypass paths', () => {
   it.each(['/api/notifications/send', '/api/v1/notifications/send'])(
     'hands %s directly to its service-authentication-first hold',

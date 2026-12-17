@@ -40,7 +40,6 @@ export const ANALYTICS_EVENTS = {
   groupJoin: 'group_join',
   share: 'share',
   tipShare: 'tip_share',
-  copyReferralLink: 'copy_referral_link',
 } as const
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EVENTS]

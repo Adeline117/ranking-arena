@@ -484,7 +484,6 @@ export const PostListItem = memo(
       prev.post.dislike_count === next.post.dislike_count &&
       prev.post.comment_count === next.post.comment_count &&
       prev.post.user_reaction === next.post.user_reaction &&
-      prev.post.user_vote === next.post.user_vote &&
       prev.post.is_pinned === next.post.is_pinned &&
       prev.isMasonry === next.isMasonry &&
       prev.language === next.language &&

@@ -172,7 +172,7 @@ incident workaround: `GET /api/cron/batch-5min`, `GET
 /api/cron/check-data-freshness`, `GET /api/cron/cleanup-data`, `GET
 /api/cron/cleanup-stuck-logs`, `GET /api/cron/detect-contracts`, `GET`/`POST
 /api/cron/fetch-funding-rates`, `GET`/`POST /api/cron/fetch-market-data`, `GET`/`POST
-/api/cron/fetch-open-interest`, `GET /api/cron/qualify-referrals`, and `GET
+/api/cron/fetch-open-interest`, and `GET
 /api/cron/smoke-test`.
 
 The same fixed, non-environment `V1_CRON_EXECUTION_PUBLISHED=false` source gate is

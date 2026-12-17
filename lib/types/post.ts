@@ -13,9 +13,6 @@ export interface Post {
   group_id?: string | null
   poll_enabled: boolean
   poll_id?: string | null
-  poll_bull: number
-  poll_bear: number
-  poll_wait: number
   like_count: number
   dislike_count: number
   comment_count: number
@@ -61,7 +58,6 @@ export interface PostWithAuthor extends Post {
 
 export interface PostWithUserState extends PostWithAuthor {
   user_reaction?: 'up' | 'down' | null
-  user_vote?: PollChoice | null
 }
 
 export interface CreatePostInput {
@@ -84,5 +80,4 @@ export interface PostListOptions {
   sort_order?: 'asc' | 'desc'
 }
 
-export type PollChoice = 'bull' | 'bear' | 'wait'
 export type ReactionType = 'up' | 'down'

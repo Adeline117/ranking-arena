@@ -320,9 +320,9 @@ export default function EditPostPage() {
           // 2026-07-04 修 U8-1:此前 select 含 10 个生产不存在的列(image_url/
           // image_urls/link_url/link_title/link_description/link_image/poll_options/
           // poll_votes/poll_end_at/tags)→ PGRST 42703 → 编辑页对所有人 100% 打不开。
-          // 只 select 生产实存的列(REST 探针核实);poll 用真实的 poll_bull/bear/wait/enabled。
+          // 只 select 生产实存的列(REST 探针核实);投票只认 poll_id（自定义投票，C-12）。
           .select(
-            'id, title, content, author_handle, author_id, images, poll_enabled, poll_id, poll_bull, poll_bear, poll_wait, group_id, visibility, created_at, updated_at'
+            'id, title, content, author_handle, author_id, images, poll_enabled, poll_id, group_id, visibility, created_at, updated_at'
           )
           .eq('id', postId)
           .single()
