@@ -21,17 +21,17 @@ This source revision also has narrow, immutable publication holds; none is an
 environment toggle or a claim about a deployed process:
 
 - For the documented ranking-command chain, `V1_CRON_EXECUTION_PUBLISHED=false`
-  guards three direct endpoints: `GET /api/cron/compute-leaderboard`,
-  `GET /api/cron/sync-meilisearch`, and `GET`/`POST /api/hooks/post-deploy`. Each
+  guards two direct endpoints: `GET /api/cron/compute-leaderboard` and
+  `GET`/`POST /api/hooks/post-deploy`. Each
   authenticates before doing work: missing or invalid service authentication returns
   `401`; valid authentication returns `410` with `CRON_EXECUTION_NOT_PUBLISHED`; both
   responses carry the three `no-store` headers before request parsing, locks, pipeline
   logs, stores, cache, or provider access. This ranking-command list does not classify
   other cron routes.
 - The same fixed, non-environment `V1_CRON_EXECUTION_PUBLISHED=false` source gate
-  separately holds two direct service-auth cron ingress handlers: `GET
-/api/cron/check-data-freshness` and `GET /api/cron/cleanup-data` (the other eight
-  once listed here were deleted, D-12 #1489). Each authenticates
+  separately holds one direct service-auth cron ingress handler: `GET
+/api/cron/cleanup-data` (the other nine once listed here were deleted, D-12 #1489,
+  #1494). Each authenticates
   first: missing or invalid service authentication returns `401`; a valid service
   secret returns `410 CRON_EXECUTION_NOT_PUBLISHED`. Both paths carry
   `Cache-Control`, `CDN-Cache-Control`, and `Vercel-CDN-Cache-Control` `no-store`
@@ -102,16 +102,9 @@ still render, and other avatar-related API paths/helpers, adapters, and unlisted
 writers remain outside this boundary. This source-only change cannot clear an old CDN
 cache, stop older deployed code, or prove external state.
 
-A separate source-only tombstone covers the canonical `GET /api/cron/backfill-avatars`
-route and its `/api/v1/cron/backfill-avatars` rewrite alias, which resolves to the same
-handler. It is auth-first: missing or invalid service authentication returns `401`; valid
-authentication returns `410 CRON_EXECUTION_NOT_PUBLISHED`. Both responses carry the
-three `no-store` headers and return before parameter parsing, database access, logging,
-or upstream fetch. This endpoint contract cannot stop, inspect, or prove an already
-deployed host, external scheduler, or healthcheck. The handler itself does not cover
-the separate avatar-proxy route, other avatar-related API paths/helpers, UI/read RPCs,
-adapters, or unlisted writers; the separate `avatar-mirror` worker boundary below does
-not expand that handler's scope.
+The former `/api/cron/backfill-avatars` tombstone and its `/api/v1/cron/backfill-avatars`
+rewrite alias were deleted (D-12 #1494); avatar mirroring is the worker's
+`maint:avatar-mirror` job.
 
 The checked-in `avatar-mirror` worker job is a bounded mirror again (#951), no longer a
 no-op. An hourly, local-only schedule behind a global lease copies exchange avatars of
@@ -141,7 +134,7 @@ API-key issuance and live API documentation access are owner-controlled during V
 ## Data Pipeline
 
 The checked-in V1 source configuration contains **0 Vercel schedules**. The
-repository's 27 cron/worker route implementations are not operational authority,
+repository's 21 cron/worker route implementations are not operational authority,
 evidence of deployment, or permission to invoke a route. This source-only
 containment deliberately makes no claim about any deployed control plane or host.
 

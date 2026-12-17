@@ -65,7 +65,6 @@ test('Flash News CLI source boundary is documented, sweep-covered, and does not 
     assert.match(document, /`scripts\/backfill-flash-news-translate\.mjs`/)
     assert.match(document, /`scripts\/purge-flash-news-noncrypto\.mjs`/)
     assert.match(document, /`scripts\/dedup-hot-posts\.mjs`/)
-    assert.match(document, /`app\/api\/cron\/flash-news-fetch`/)
     assert.match(document, /source-only/)
   }
 })

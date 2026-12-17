@@ -23,11 +23,7 @@ LEGACY_PROXY_IMPORT_NOT_PUBLISHED` 与三层 `no-store`，不作 upstream fetch�
 `GET /api/proxy/phemex` 先鉴权，随后固定 `410
 LEGACY_PROXY_ACQUISITION_NOT_PUBLISHED`。
 
-独立的 canonical `GET /api/cron/backfill-avatars` 及其
-`/api/v1/cron/backfill-avatars` rewrite alias 解析到同一 tombstone handler：先校验 service
-authentication，缺失或无效认证返回 `401`；有效认证返回 `410
-CRON_EXECUTION_NOT_PUBLISHED`。两条路径均有三层 `no-store`，并在参数解析、数据库、logging 或
-upstream fetch 前结束；它不是 backfill 操作说明。
+原 `/api/cron/backfill-avatars` 墓碑及其 `/api/v1/cron/backfill-avatars` rewrite alias 已删除（D-12 #1494）；头像镜像由 worker 的 `maint:avatar-mirror` 任务负责。
 
 独立的匿名 `GET /api/avatar` 及其 `/api/v1/avatar` rewrite alias 解析到同一固定 `410`
 source-only response：两条路径都有 `Cache-Control`、`CDN-Cache-Control`、

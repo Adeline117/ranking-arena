@@ -57,10 +57,15 @@ export function findPm2DaemonPid(psOutput) {
 
 /** Names of PM2 processes that are not online, from `pm2 jlist` JSON. */
 export function offlinePm2Processes(jlistOutput) {
-  // A PM2 version mismatch prints a notice before the JSON array.
-  const start = jlistOutput.indexOf('[')
-  if (start < 0) throw new Error('pm2 jlist printed no JSON array')
-  const list = JSON.parse(jlistOutput.slice(start))
+  // PM2 can print notices before the JSON, some starting with a bracket
+  // ("[PM2][WARN] ..."); the JSON array is always the last line.
+  const line = jlistOutput
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith('[{') || l === '[]')
+    .pop()
+  if (line === undefined) throw new Error('pm2 jlist printed no JSON array')
+  const list = JSON.parse(line)
   return list.filter((p) => p?.pm2_env?.status !== 'online').map((p) => p.name)
 }
 

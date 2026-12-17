@@ -17,12 +17,9 @@ authentication returns `410 LEGACY_PROXY_ACQUISITION_NOT_PUBLISHED`. Both paths 
 the same three no-store headers and finish before URL/query parsing, logging, or an
 upstream request.
 
-The canonical `GET /api/cron/backfill-avatars` route and its
-`/api/v1/cron/backfill-avatars` rewrite alias resolve to the same source-only tombstone
-handler. It authenticates first: missing or invalid service authentication returns
-`401`; valid authentication returns `410 CRON_EXECUTION_NOT_PUBLISHED`. Both paths
-carry the same three `no-store` headers and return before parameter parsing, database
-access, logging, or upstream fetch. It is not a cron-invocation or backfill procedure.
+The former `/api/cron/backfill-avatars` tombstone (and its `/api/v1/cron/backfill-avatars`
+rewrite alias) was deleted (D-12 #1494); avatar mirroring is the worker's
+`maint:avatar-mirror` job.
 
 Anonymous `GET /api/avatar` and its `/api/v1/avatar` rewrite alias are a separate
 source-only hold. Both resolve to one fixed `410` response with `Cache-Control`,

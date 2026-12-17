@@ -21,7 +21,7 @@ const SHORT_EVM_PORTFOLIO_ADDRESS = `0x${'a'.repeat(39)}`
 const LONG_EVM_PORTFOLIO_ADDRESS = `0x${'a'.repeat(41)}`
 
 describe('cron proxy bypass paths', () => {
-  it.each(['/api/cron/backfill-avatars', '/api/v1/cron/backfill-avatars'])(
+  it.each(['/api/cron/cleanup-data', '/api/v1/cron/cleanup-data'])(
     'bypasses proxy work for %s',
     (pathname) => {
       expect(shouldSkip(pathname)).toBe(true)
@@ -29,9 +29,9 @@ describe('cron proxy bypass paths', () => {
   )
 
   it.each([
-    '/api/cronical/backfill-avatars',
-    '/api/v1/cronical/backfill-avatars',
-    '/api/v1/cron-backfill-avatars',
+    '/api/cronical/cleanup-data',
+    '/api/v1/cronical/cleanup-data',
+    '/api/v1/cron-cleanup-data',
   ])('does not bypass proxy work for adjacent non-cron path %s', (pathname) => {
     expect(shouldSkip(pathname)).toBe(false)
   })

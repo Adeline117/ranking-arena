@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+
 jest.mock('@/lib/supabase/server', () => ({
   getSupabaseAdmin: jest.fn(),
 }))
@@ -44,5 +47,23 @@ describe('API health checks', () => {
       status: 'warn',
       details: 'Published ranking aggregate unavailable',
     })
+  })
+})
+
+describe('API health check targets', () => {
+  it('requests only API paths that have a route file', async () => {
+    const requested: string[] = []
+    global.fetch = jest.fn((input: string | URL | Request) => {
+      requested.push(new URL(String(input)).pathname)
+      return Promise.resolve(new Response('{}', { status: 200 }))
+    }) as typeof fetch
+
+    await checkAPIHealth('https://example.test')
+
+    expect(requested.length).toBeGreaterThan(0)
+    const missing = requested.filter(
+      (pathname) => !existsSync(join(process.cwd(), 'app', pathname, 'route.ts'))
+    )
+    expect(missing).toEqual([])
   })
 })

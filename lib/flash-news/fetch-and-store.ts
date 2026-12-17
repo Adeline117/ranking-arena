@@ -1,7 +1,7 @@
 /**
  * Fetch crypto news from RSS feeds and store new items in `flash_news`.
  *
- * Shared by the (unscheduled) /api/cron/flash-news-fetch route and the ingest
+ * Used by the ingest
  * worker's `maint:flash-news` job: `vercel.json` has no crons under V1, so the
  * worker is the only scheduled writer of `flash_news` (#955 R-05). It must not
  * import `server-only` modules — the Supabase client, logger, fetch and
