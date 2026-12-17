@@ -31,7 +31,7 @@ export async function generateMetadata({
     } else if (!error) {
       // 查询成功但没有这个小组（或匿名不可见）：不让 200 的空壳被收录。
       // 查询出错时不下结论，沿用默认元数据。
-      return { title: 'Group Not Found', robots: { index: false, follow: false } }
+      return { title: 'Group Not Found · Arena', robots: { index: false, follow: false } }
     }
   } catch {
     // Intentionally swallowed: metadata generation failure is non-critical, default metadata used
