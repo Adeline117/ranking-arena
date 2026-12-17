@@ -90,4 +90,18 @@ describe('SimilarTraders metrics (#825)', () => {
 
     expect(getByText('arenaScore 42')).toBeInTheDocument()
   })
+
+  it('tells masked accounts apart by their id tail (#1475)', () => {
+    const { getByText } = render(
+      <SimilarTraders
+        traders={[
+          { id: '1020034', handle: 'ama***@gmail.com', source: 'binance_futures' },
+          { id: '1014523', handle: 'mar***@proton.me', source: 'binance_futures' },
+        ]}
+      />
+    )
+
+    expect(getByText('Binance #020034')).toBeInTheDocument()
+    expect(getByText('Binance #014523')).toBeInTheDocument()
+  })
 })
