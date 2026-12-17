@@ -278,7 +278,7 @@ function toSummarySimilar(traders: unknown): TraderSummarySimilar[] {
     const handle = text(trader.handle)
     return [
       {
-        name: handle ?? id,
+        name: publicTraderName(handle ?? id, source, id),
         href: traderCanonicalPath({ sourceTraderId: id, source }),
         roi: num(trader.roi_90d),
         arenaScore: num(trader.arena_score),
