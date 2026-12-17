@@ -91,9 +91,8 @@ data, or any external state. Historical diagnostic, monitoring, or pipeline reco
 are not current runtime or data-state evidence. A future diagnostic or remediation
 requires an independently approved ADR-023 owner plan and separate evidence. This
 boundary does not retire or assess `lib/services/pipeline-logger.ts`,
-`/api/health/pipeline`, admin monitoring readers (enrichment-completeness was later deleted by D-06 #1224),
-`lib/cron/auto-cleanup-stuck.ts`, or the separately held
-`/api/cron/cleanup-stuck-logs`.
+`/api/health/pipeline`, or admin monitoring readers (enrichment-completeness was later deleted by D-06 #1224).
+`lib/cron/auto-cleanup-stuck.ts` and `/api/cron/cleanup-stuck-logs` were deleted (D-12 #1489).
 
 ### V1 archive service-role diagnostic CLI source boundary
 
@@ -168,12 +167,9 @@ UI/read RPCs, adapters, and unlisted writers remain outside this runbook's concl
 ### V1 direct service-auth cron ingress source boundary
 
 Do not invoke the separately bounded direct service-auth cron ingress handlers as an
-incident workaround: `GET /api/cron/batch-5min`, `GET
-/api/cron/check-data-freshness`, `GET /api/cron/cleanup-data`, `GET
-/api/cron/cleanup-stuck-logs`, `GET /api/cron/detect-contracts`, `GET`/`POST
-/api/cron/fetch-funding-rates`, `GET`/`POST /api/cron/fetch-market-data`, `GET`/`POST
-/api/cron/fetch-open-interest`, and `GET
-/api/cron/smoke-test`.
+incident workaround: `GET /api/cron/check-data-freshness` and `GET
+/api/cron/cleanup-data`. The other eight handlers once held here were deleted
+(D-12 #1489).
 
 The same fixed, non-environment `V1_CRON_EXECUTION_PUBLISHED=false` source gate is
 auth-first for exactly those ten handlers: missing or invalid service authentication
@@ -754,8 +750,8 @@ are not publication authority.
 
 ### Daily-snapshot containment gate
 
-`aggregate-daily-snapshots`, `cleanup-violations`, and `scan-data-quality` remain
-unscheduled auth-first 401/410 tombstones. Do not invoke a legacy backfill, cleanup,
+`aggregate-daily-snapshots` remains an unscheduled auth-first 401/410 tombstone;
+`cleanup-violations` and `scan-data-quality` were deleted (#1486). Do not invoke a legacy backfill, cleanup,
 scan, general-purpose SQL RPC, retired Vercel schedule, or `exec_sql` path. Recent
 rows and nonzero counts do not prove trustworthy history: `trader_daily_snapshots`
 lacks season, generation, cohort, and publication-proof identity, so Movers and all

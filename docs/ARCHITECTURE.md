@@ -151,8 +151,7 @@ schedules；这只是源码候选，不证明或改变任何已部署 provider�
 或 rollback 作为替代路径。
 
 在已记录的 ranking-command chain 中，`V1_CRON_EXECUTION_PUBLISHED=false` 让
-`/api/cron/compute-leaderboard`、`/api/cron/precompute-composite`、
-`/api/cron/sync-meilisearch`、`/api/cron/pipeline-evaluate` 和
+`/api/cron/compute-leaderboard`、`/api/cron/sync-meilisearch` 和
 `/api/hooks/post-deploy` 在 auth-first 之后固定返回 401/410 与三层 `no-store`，且不进入
 参数、锁、pipeline log、cache、data 或 provider 工作。本段不概括其他 cron。独立的
 `V1_RANKING_COMMAND_CHAIN_PUBLISHED` 为 `false` 时让源码中的 legacy downstream
@@ -160,13 +159,9 @@ worker/scheduler/caller chain 在 dotenv、DB、Redis、BullMQ 或 HTTP 工作�
 该常量已于 2026-11-16 上线窗口改为 `true`（放行评分 worker，compute-leaderboard 路由仍是墓碑）。
 两者都不能停止已运行的 process 或 checkout 外已有的 schedule。
 
-同一个固定、非环境的 `V1_CRON_EXECUTION_PUBLISHED=false` source gate 还单独封存精确十个
-direct service-auth cron ingress handler：`GET /api/cron/batch-5min`、`GET
-/api/cron/check-data-freshness`、`GET /api/cron/cleanup-data`、`GET
-/api/cron/cleanup-stuck-logs`、`GET /api/cron/detect-contracts`、`GET`/`POST
-/api/cron/fetch-funding-rates`、`GET`/`POST /api/cron/fetch-market-data`、`GET`/`POST
-/api/cron/fetch-open-interest` 与 `GET
-/api/cron/smoke-test`。每一入口均 auth-first：缺失或无效 service authentication 返回 `401`；
+同一个固定、非环境的 `V1_CRON_EXECUTION_PUBLISHED=false` source gate 还单独封存两个
+direct service-auth cron ingress handler：`GET /api/cron/check-data-freshness` 与 `GET
+/api/cron/cleanup-data`（原列表中的其余八个已由 D-12 #1489 删除）。每一入口均 auth-first：缺失或无效 service authentication 返回 `401`；
 valid service secret 固定返回 `410 CRON_EXECUTION_NOT_PUBLISHED`。两条路径均带
 `Cache-Control`、`CDN-Cache-Control`、`Vercel-CDN-Cache-Control` 三层 `no-store`，且在
 query/body 解析、lock、`PipelineLogger`、database、cache、provider 或 network 工作前结束。
@@ -176,8 +171,7 @@ query/body 解析、lock、`PipelineLogger`、database、cache、provider 或 ne
 `withCron`（`lib/api/with-cron.ts`）的第一条语句，因此 25 个 `withCron` 路由在有效密钥下同样
 固定 `410`；直接调用 gate 的路由共 19 个（含上述十个、ranking-command chain 四个、
 `batch-discover`、`backfill-avatars`、`/api/hooks/post-deploy`、`/api/health/heartbeat`、
-`/api/health/evaluate-report`）。另有若干自定义 `401`/`410` 墓碑（如 `compute-derived-metrics`、
-`retry-dead-letters`、`ensure-partitions`）。`vercel.json` 没有 `crons`，所以即使把该常量改为
+`/api/health/evaluate-report`）。只剩 410 的墓碑路由已按台账 D-12 删除（#1486）。`vercel.json` 没有 `crons`，所以即使把该常量改为
 true，这些路由也没有任何调度者；恢复计划必须同时定义调度来源。唯一独立于该 gate 运行的监控是
 `.github/workflows/public-freshness-probe.yml`（只读公开 `/api/health`）。
 
@@ -192,8 +186,7 @@ Tier-C 的分支以 pending 降级，不初始化 provider/ioredis/BullMQ bridge
 读取。该门禁不能停止或证明 host/queue/external schedule。
 已登记的 legacy-refresh source boundary（含 client-safe 固定 false 的
 `V1_LEGACY_REFRESH_JOBS_PUBLISHED` marker）已单独封存 legacy `refresh_jobs`：
-`batch-discover` 为 auth-first `401/410` tombstone，`batch-5min` 由上方精确列出的 direct
-service-auth cron ingress boundary 单独封存，
+`batch-discover`、`batch-5min` 两个 cron 已删除（D-12 #1489），
 public trader refresh 不再接纳 job，legacy detail 固定 `refresh_job: null`。它不涵盖
 legacy proxy/import path；后者由下面独立且范围有限的审查封存。
 

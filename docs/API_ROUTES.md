@@ -75,8 +75,7 @@ rate limit 仍可能使用 Redis，因此这里不声称路由完全不读 Redis
 已运行的 host、持久化 queue 或外部 schedule。固定的
 已登记的 legacy-refresh source boundary（含 client-safe 固定 false 的
 `V1_LEGACY_REFRESH_JOBS_PUBLISHED` marker）另行封存 legacy `refresh_jobs`：
-`batch-discover` 为 auth-first `401/410`，`batch-5min` 由第 9 节精确列出的 direct
-service-auth cron ingress boundary 单独封存，public trader refresh 不接纳 job，legacy detail
+`batch-discover`、`batch-5min` 两个 cron 已删除（D-12 #1489），public trader refresh 不接纳 job，legacy detail
 固定 `refresh_job: null`。
 
 ### V1 legacy proxy/import acquisition source boundary
@@ -298,18 +297,17 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 
 ### 旧版 Portfolio 凭据退役
 
-| 路由                                      | 方法   | 描述                                                                                                                                      | 认证       |
-| ----------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `/api/portfolio`                          | GET    | 仅列出 owner 的 `id/exchange/label/created_at` 清理元数据；不返回密文                                                                     | 是         |
-| `/api/portfolio?id=[uuid]`                | DELETE | 调用 service-only owner-filtered RPC；删除 parent 并由 FK 级联 positions/snapshots                                                        | 是         |
-| `/api/portfolio`                          | POST   | V1 已退役；解析 body 或写入凭据前固定返回 410                                                                                             | 否         |
-| `/api/portfolio/sync`                     | POST   | V1 已退役；读取/解密凭据或访问交易所前固定返回 410                                                                                        | 否         |
-| `/api/portfolio/positions`                | GET    | V1 已退役；固定返回 410                                                                                                                   | 否         |
-| `/api/portfolio/snapshots`                | GET    | V1 已退役；固定返回 410                                                                                                                   | 否         |
-| `/api/settings/export`                    | POST   | owner data export；`account.legacy_portfolios` 含白名单 metadata/positions/snapshots，无密文                                              | 是 + CSRF  |
-| `/api/portfolio/[address]`                | GET    | V1 public-egress source-only hold；固定 `410 PUBLIC_EGRESS_NOT_PUBLISHED` 与三层 `no-store`，不读取动态地址、缓存或 EVM portfolio adapter | 否         |
-| `/api/portfolio/suggestions`              | GET    | 已下线；所有 tier 固定返回 403，不提供组合建议                                                                                            | 不适用     |
-| `/api/cron/aggregate-portfolio-snapshots` | GET    | 认证 compatibility no-op；返回 `status=retired`、`snapshots=0`，且不在 Vercel schedule 中                                                 | Cron Token |
+| 路由                         | 方法   | 描述                                                                                                                                      | 认证      |
+| ---------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `/api/portfolio`             | GET    | 仅列出 owner 的 `id/exchange/label/created_at` 清理元数据；不返回密文                                                                     | 是        |
+| `/api/portfolio?id=[uuid]`   | DELETE | 调用 service-only owner-filtered RPC；删除 parent 并由 FK 级联 positions/snapshots                                                        | 是        |
+| `/api/portfolio`             | POST   | V1 已退役；解析 body 或写入凭据前固定返回 410                                                                                             | 否        |
+| `/api/portfolio/sync`        | POST   | V1 已退役；读取/解密凭据或访问交易所前固定返回 410                                                                                        | 否        |
+| `/api/portfolio/positions`   | GET    | V1 已退役；固定返回 410                                                                                                                   | 否        |
+| `/api/portfolio/snapshots`   | GET    | V1 已退役；固定返回 410                                                                                                                   | 否        |
+| `/api/settings/export`       | POST   | owner data export；`account.legacy_portfolios` 含白名单 metadata/positions/snapshots，无密文                                              | 是 + CSRF |
+| `/api/portfolio/[address]`   | GET    | V1 public-egress source-only hold；固定 `410 PUBLIC_EGRESS_NOT_PUBLISHED` 与三层 `no-store`，不读取动态地址、缓存或 EVM portfolio adapter | 否        |
+| `/api/portfolio/suggestions` | GET    | 已下线；所有 tier 固定返回 403，不提供组合建议                                                                                            | 不适用    |
 
 所有响应均不得暴露旧 API key 密文。`POST /api/settings/export` 不接受 caller-supplied user id；server 只把已认证 user id 传给 service-only `export_legacy_portfolio_data_v1(uuid)`。输出键为 `account.legacy_portfolios = { portfolios, positions, snapshots }`，manifest 对应三个同名前缀数据集；每组最多 250,000 行。portfolio 只含 `id/exchange/label/created_at`，positions 与 snapshots 只含用户可移植的严格白名单业务字段，numeric 以 text 保真；不含 `user_id` 或任何 API key/passphrase ciphertext，child `portfolio_id` 必须属于同一 owner 的导出 parent set。exact bridge SHA 会早于 Portfolio migration 部署，因此 migration 前已认证 export 必须返回 500 fail closed，不能降级为省略 `legacy_portfolios` 的“成功”导出；migration 后才以 HTTP 200、完整三项 manifest/owner rows、零密文/跨 owner 数据及每组超限返回 413 作为可用证明。Arena owner-delete 只清除 Arena 副本及其 child rows，不会调用交易所撤销 key；用户必须另在对应交易所 revoke/rotate。migration 部署后 production 必须核对 exact ledger、三表 table/column ACL、唯一 service metadata policy、两个 service-only RPC、数据保留、export owner scope/字段白名单/上限、跨 owner delete false、delete cascade 与 rollback。
 
@@ -319,31 +317,17 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 
 ## 9. 定时任务 (Cron)
 
-| 路由                                      | 方法     | 描述                                                                                                                                                                                                | 认证       |
-| ----------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `/api/cron/check-trader-alerts`           | GET/POST | V1 auth-first tombstone；401/410/no-store；不评估、不发推送或邮件                                                                                                                                   | Cron Token |
-| `/api/cron/broadcast-trader-events`       | GET      | V1 auth-first tombstone；401/410/no-store；不读取交易员事件、不写通知或发推送                                                                                                                       | Cron Token |
-| `/api/cron/weekly-digest`                 | GET      | V1 auth-first tombstone；401/410/no-store；不读取订阅者数据、不发送个性化邮件                                                                                                                       | Cron Token |
-| `/api/cron/compute-leaderboard`           | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或发布排名                                                        | Cron Token |
-| `/api/cron/precompute-composite`          | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或写缓存                                                          | Cron Token |
-| `/api/cron/sync-meilisearch`              | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或调用搜索提供方                                                  | Cron Token |
-| `/api/cron/pipeline-evaluate`             | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/pipeline log/数据/状态或发送告警                                         | Cron Token |
-| `/api/cron/batch-discover`                | GET      | V1 legacy refresh-job auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不创建 jobs 或调用 RPC                                                         | Cron Token |
-| `/api/cron/backfill-avatars`              | GET      | V1 avatar-backfill auth-first tombstone；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不解析参数、不访问数据库、logging 或 upstream fetch                          | Cron Token |
-| `/api/cron/batch-5min`                    | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/check-data-freshness`          | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/cleanup-data`                  | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/cleanup-stuck-logs`            | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/detect-contracts`              | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/fetch-funding-rates`           | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/fetch-market-data`             | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/fetch-open-interest`           | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/smoke-test`                    | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/aggregate-daily-snapshots`     | GET/POST | 未调度 auth-first tombstone；401/410/no-store；等待 provenance-bound 原子 publisher                                                                                                                 | Cron Token |
-| `/api/cron/cleanup-violations`            | GET/POST | 未调度 auth-first tombstone；401/410/no-store；无自动修复 replacement                                                                                                                               | Cron Token |
-| `/api/cron/scan-data-quality`             | GET/POST | 未调度 auth-first tombstone；401/410/no-store；需 exact versioned scanner                                                                                                                           | Cron Token |
-| `/api/cron/sync-authorized-traders`       | GET      | V1 兼容认证 no-op；不扫描授权、不创建公共 first-party 作业                                                                                                                                          | Cron Token |
-| `/api/cron/aggregate-portfolio-snapshots` | GET      | V1 兼容认证 no-op；不读取旧凭据、不写 snapshots，且未被 Vercel 调度                                                                                                                                 | Cron Token |
+| 路由                                  | 方法     | 描述                                                                                                                                                                                                | 认证       |
+| ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `/api/cron/check-trader-alerts`       | GET/POST | V1 auth-first tombstone；401/410/no-store；不评估、不发推送或邮件                                                                                                                                   | Cron Token |
+| `/api/cron/broadcast-trader-events`   | GET      | V1 auth-first tombstone；401/410/no-store；不读取交易员事件、不写通知或发推送                                                                                                                       | Cron Token |
+| `/api/cron/weekly-digest`             | GET      | V1 auth-first tombstone；401/410/no-store；不读取订阅者数据、不发送个性化邮件                                                                                                                       | Cron Token |
+| `/api/cron/compute-leaderboard`       | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或发布排名                                                        | Cron Token |
+| `/api/cron/sync-meilisearch`          | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或调用搜索提供方                                                  | Cron Token |
+| `/api/cron/backfill-avatars`          | GET      | V1 avatar-backfill auth-first tombstone；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不解析参数、不访问数据库、logging 或 upstream fetch                          | Cron Token |
+| `/api/cron/check-data-freshness`      | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
+| `/api/cron/cleanup-data`              | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
+| `/api/cron/aggregate-daily-snapshots` | GET/POST | 未调度 auth-first tombstone；401/410/no-store；等待 provenance-bound 原子 publisher                                                                                                                 | Cron Token |
 
 ### V1 ranking-command source boundary
 
@@ -352,9 +336,7 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 `/api/cron/*` 路由：
 
 - `GET /api/cron/compute-leaderboard`
-- `GET /api/cron/precompute-composite`
 - `GET /api/cron/sync-meilisearch`
-- `GET /api/cron/pipeline-evaluate`
 - `GET` / `POST /api/hooks/post-deploy`
 
 上述入口均先验证服务认证；缺失或无效认证返回 `401`，认证有效时固定返回 `410`
@@ -369,18 +351,11 @@ BullMQ 或 HTTP 初始化前退出，scheduler/caller 会在 BullMQ、Redis 或 
 
 ### V1 direct service-auth cron ingress source boundary
 
-同一个固定、非环境的 `V1_CRON_EXECUTION_PUBLISHED=false` source gate 只将下列十个
-direct service-auth cron ingress handler 纳入本节边界；它不因此概括其他 `/api/cron/*` 路由：
+同一个固定、非环境的 `V1_CRON_EXECUTION_PUBLISHED=false` source gate 只将下列两个
+direct service-auth cron ingress handler 纳入本节边界（原列表中的其余八个已由 D-12 #1489 删除）；它不因此概括其他 `/api/cron/*` 路由：
 
-- `GET /api/cron/batch-5min`
 - `GET /api/cron/check-data-freshness`
 - `GET /api/cron/cleanup-data`
-- `GET /api/cron/cleanup-stuck-logs`
-- `GET /api/cron/detect-contracts`
-- `GET` / `POST /api/cron/fetch-funding-rates`
-- `GET` / `POST /api/cron/fetch-market-data`
-- `GET` / `POST /api/cron/fetch-open-interest`
-- `GET /api/cron/smoke-test`
 
 每个入口均 auth-first：缺失或无效 service authentication 返回 `401`；有效 service secret 固定返回
 `410 CRON_EXECUTION_NOT_PUBLISHED`。两条路径均带 `Cache-Control`、`CDN-Cache-Control`、

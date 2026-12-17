@@ -16,10 +16,6 @@ const snapshotsRoute = readFileSync(
   join(process.cwd(), 'app/api/portfolio/snapshots/route.ts'),
   'utf8'
 )
-const cronRoute = readFileSync(
-  join(process.cwd(), 'app/api/cron/aggregate-portfolio-snapshots/route.ts'),
-  'utf8'
-)
 const vercel = readFileSync(join(process.cwd(), 'vercel.json'), 'utf8')
 const packageJson = readFileSync(join(process.cwd(), 'package.json'), 'utf8')
 const ci = readFileSync(join(process.cwd(), '.github/workflows/ci.yml'), 'utf8')
@@ -79,8 +75,6 @@ describe('legacy portfolio V1 retirement', () => {
     expect(syncRoute).toContain("return retiredPortfolioWrite('sync')")
     expect(positionsRoute).toContain("retiredPortfolioCapability('positions')")
     expect(snapshotsRoute).toContain("retiredPortfolioCapability('snapshots')")
-    expect(cronRoute).toContain("status: 'retired'")
-    expect(cronRoute).not.toContain('getSupabaseAdmin')
     expect(vercel).not.toContain('/api/cron/aggregate-portfolio-snapshots')
     expect(existsSync(join(process.cwd(), 'lib/portfolio/exchange-sync.ts'))).toBe(false)
     expect(existsSync(join(process.cwd(), 'lib/exchange/secure-encryption.ts'))).toBe(false)

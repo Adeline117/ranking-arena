@@ -11,8 +11,6 @@ function source(relativePath) {
 }
 
 const publication = source('lib/ingest/v1-legacy-refresh-jobs-publication.ts')
-const batchDiscover = source('app/api/cron/batch-discover/route.ts')
-const batchFiveMinutes = source('app/api/cron/batch-5min/route.ts')
 const publicRefresh = source('app/api/trader/[platform]/[trader_key]/refresh/route.ts')
 const legacyDetail = source('app/api/trader/[platform]/[trader_key]/route.ts')
 const pipelineLogger = source('lib/services/pipeline-logger.ts')
@@ -25,36 +23,6 @@ test('legacy refresh-job publication is fixed false and has no environment overr
   for (const header of ['Cache-Control', 'CDN-Cache-Control', 'Vercel-CDN-Cache-Control']) {
     assert.match(publication, new RegExp(`['"]${header}['"]`))
   }
-})
-
-test('batch discovery is an auth-first V1 cron tombstone before queue access', () => {
-  const handler = batchDiscover.slice(batchDiscover.indexOf('export function GET'))
-
-  assert.match(
-    handler,
-    /v1CronExecutionGate\(request\) \?\? v1CronExecutionUnavailableResponse\(\)/
-  )
-  assert.doesNotMatch(
-    handler,
-    /getSupabaseAdmin|PipelineLogger|refresh_jobs|release_stale_locks|\.rpc\(|\.from\(/
-  )
-})
-
-test('batch-5min is retired with legacy refresh acquisition and its unused inline helper module stays deleted', () => {
-  const handler = batchFiveMinutes.slice(batchFiveMinutes.indexOf('export function GET'))
-
-  assert.match(
-    handler,
-    /v1CronExecutionGate\(request\) \?\? v1CronExecutionUnavailableResponse\(\)/
-  )
-  assert.doesNotMatch(
-    handler,
-    /refreshHotScoresInline|runWorkerInline|refresh_jobs|claim_refresh_job/
-  )
-  // lib/cron/inline-jobs.ts only held the uncalled refreshHotScoresInline; hot
-  // ordering now uses live interaction counts (#1003). A restored copy would
-  // reintroduce an unscheduled writer for the frozen posts.hot_score column.
-  assert.equal(existsSync(resolve(ROOT, 'lib/cron/inline-jobs.ts')), false)
 })
 
 test('public legacy refresh authenticates before its fixed response without queue admission', () => {

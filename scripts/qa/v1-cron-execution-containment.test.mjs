@@ -18,18 +18,9 @@ const pipelineLogger = source('lib/services/pipeline-logger.ts')
 
 const directCronIngresses = [
   { path: 'app/api/cron/compute-leaderboard/route.ts', methods: ['GET'] },
-  { path: 'app/api/cron/precompute-composite/route.ts', methods: ['GET'] },
   { path: 'app/api/cron/sync-meilisearch/route.ts', methods: ['GET'] },
-  { path: 'app/api/cron/pipeline-evaluate/route.ts', methods: ['GET'] },
-  { path: 'app/api/cron/batch-5min/route.ts', methods: ['GET'] },
   { path: 'app/api/cron/check-data-freshness/route.ts', methods: ['GET'] },
   { path: 'app/api/cron/cleanup-data/route.ts', methods: ['GET'] },
-  { path: 'app/api/cron/cleanup-stuck-logs/route.ts', methods: ['GET'] },
-  { path: 'app/api/cron/detect-contracts/route.ts', methods: ['GET'] },
-  { path: 'app/api/cron/fetch-funding-rates/route.ts', methods: ['GET', 'POST'] },
-  { path: 'app/api/cron/fetch-market-data/route.ts', methods: ['GET', 'POST'] },
-  { path: 'app/api/cron/fetch-open-interest/route.ts', methods: ['GET', 'POST'] },
-  { path: 'app/api/cron/smoke-test/route.ts', methods: ['GET'] },
 ]
 
 const postDeployHook = source('app/api/hooks/post-deploy/route.ts')
