@@ -17,7 +17,7 @@ jest.mock('../components/utils/ErrorBoundary', () => ({
   PageErrorBoundary: ({ children }: { children: unknown }) => children,
 }))
 
-import { parseHomeRankingQuery } from '../page'
+import { homeItemListTraders, parseHomeRankingQuery } from '../page'
 
 describe('homepage ranking URL boundary', () => {
   it('maps the public one-based page and range to the exact SSR reader cohort', () => {
@@ -91,5 +91,17 @@ describe('homepage ranking URL boundary', () => {
     expect(parseHomeRankingQuery({}).isCanonical).toBe(true)
     expect(parseHomeRankingQuery({ page: '1' }).isCanonical).toBe(false)
     expect(parseHomeRankingQuery({ range: '90D' }).isCanonical).toBe(false)
+  })
+})
+
+describe('homepage ItemList names (#1524)', () => {
+  it('names masked accounts the way the ranking rows do', () => {
+    const items = homeItemListTraders([
+      { id: '1020034', handle: 'ama***@gmail.com', source: 'kucoin', arena_score: 40, roi: 9.5 },
+      { id: 'w1', handle: 'Whale', source: 'bybit', arena_score: 30, roi: 1 },
+    ])
+
+    expect(items.map((item) => item.handle)).toEqual(['KuCoin #020034', 'Whale'])
+    expect(items[0].url).toContain('/trader/1020034')
   })
 })
