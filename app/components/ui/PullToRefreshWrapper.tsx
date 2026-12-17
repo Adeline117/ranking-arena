@@ -3,6 +3,7 @@
 import { ReactNode } from 'react'
 import { usePullToRefresh, PullToRefreshState } from '@/lib/hooks/useMobileGestures'
 import { tokens } from '@/lib/design-tokens'
+import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
 interface PullToRefreshWrapperProps {
   onRefresh: () => Promise<void>
@@ -17,6 +18,7 @@ function PullIndicator({
   state: PullToRefreshState
   pullDistance: number
 }) {
+  const { t } = useLanguage()
   if (state === 'idle') return null
 
   return (
@@ -45,7 +47,7 @@ function PullIndicator({
         <span
           style={{ fontSize: tokens.typography.fontSize.sm, color: tokens.colors.text.secondary }}
         >
-          Release to refresh
+          {t('releaseToRefreshText')}
         </span>
       ) : (
         <svg
