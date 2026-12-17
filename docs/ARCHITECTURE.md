@@ -149,8 +149,7 @@ schedules；这只是源码候选，不证明或改变任何已部署 provider�
 或 rollback 作为替代路径。
 
 在已记录的 ranking-command chain 中，`V1_CRON_EXECUTION_PUBLISHED=false` 让
-`/api/cron/compute-leaderboard` 和
-`/api/hooks/post-deploy` 在 auth-first 之后固定返回 401/410 与三层 `no-store`，且不进入
+`/api/hooks/post-deploy`（`compute-leaderboard` 路由已由 D-12 #1496 删除，赛季由 worker 发布）在 auth-first 之后固定返回 401/410 与三层 `no-store`，且不进入
 参数、锁、pipeline log、cache、data 或 provider 工作。本段不概括其他 cron。独立的
 `V1_RANKING_COMMAND_CHAIN_PUBLISHED` 为 `false` 时让源码中的 legacy downstream
 worker/scheduler/caller chain 在 dotenv、DB、Redis、BullMQ 或 HTTP 工作前退出/返回；

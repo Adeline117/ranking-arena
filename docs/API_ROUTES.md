@@ -315,7 +315,6 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 | `/api/cron/check-trader-alerts`       | GET/POST | V1 auth-first tombstone；401/410/no-store；不评估、不发推送或邮件                                                                                                                                   | Cron Token |
 | `/api/cron/broadcast-trader-events`   | GET      | V1 auth-first tombstone；401/410/no-store；不读取交易员事件、不写通知或发推送                                                                                                                       | Cron Token |
 | `/api/cron/weekly-digest`             | GET      | V1 auth-first tombstone；401/410/no-store；不读取订阅者数据、不发送个性化邮件                                                                                                                       | Cron Token |
-| `/api/cron/compute-leaderboard`       | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或发布排名                                                        | Cron Token |
 | `/api/cron/cleanup-data`              | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/aggregate-daily-snapshots` | GET/POST | 未调度 auth-first tombstone；401/410/no-store；等待 provenance-bound 原子 publisher                                                                                                                 | Cron Token |
 
@@ -325,7 +324,6 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 `V1_CRON_EXECUTION_PUBLISHED=false` 守卫；它不是环境开关。本小节不概括其他
 `/api/cron/*` 路由：
 
-- `GET /api/cron/compute-leaderboard`
 - `GET` / `POST /api/hooks/post-deploy`
 
 上述入口均先验证服务认证；缺失或无效认证返回 `401`，认证有效时固定返回 `410`

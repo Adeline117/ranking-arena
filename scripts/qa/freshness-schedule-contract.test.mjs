@@ -41,7 +41,7 @@ test('quarantines every Vercel schedule under the V1 NO-GO', () => {
 })
 
 test('documents V1 schedule quarantine without treating routes as scheduled work', () => {
-  assert.equal(cronRouteCount, 21)
+  assert.equal(cronRouteCount, 20)
   assert.equal(adapterImportCount, 26)
   assert.match(readme, /\bV1\s+NO-GO\b/)
   assert.match(readme, /\b(?:0|zero)\s+Vercel schedules?\b/i)

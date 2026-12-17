@@ -122,14 +122,15 @@ a table or endpoint is in use.
 ## Data Pipeline
 
 `vercel.json` has no Vercel `crons` property and disables Git-triggered Vercel
-deployment under the V1 source quarantine. The repository still contains 21
+deployment under the V1 source quarantine. The repository still contains 20
 cron/worker route implementations, but none is automatically scheduled by Vercel in
 checked-in source. Do not infer a live schedule or deployment state from a route
 name, historic configuration, or old runbook; these source-only changes do not prove
 the deployed control-plane state.
 
 For the documented ranking-command chain, the fixed source gate
-`V1_CRON_EXECUTION_PUBLISHED=false` guards `GET /api/cron/compute-leaderboard` and `GET`/`POST /api/hooks/post-deploy`. It is not
+`V1_CRON_EXECUTION_PUBLISHED=false` guards `GET`/`POST /api/hooks/post-deploy` (the
+`compute-leaderboard` route was deleted, D-12 #1496; the worker publishes seasons). It is not
 an environment flag. Invalid or missing service authentication receives `401`; valid
 authentication receives `410` `CRON_EXECUTION_NOT_PUBLISHED`; both paths have three
 `no-store` headers and return before parsing parameters, acquiring locks, or touching
