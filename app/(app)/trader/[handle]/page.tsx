@@ -19,7 +19,7 @@ import {
   SERVING_RESOLVE_ERRORED,
   type ServingResolved,
 } from '@/lib/data/serving/resolve'
-import { getPublicFirstScreen } from '@/lib/data/serving/first-screen'
+import { getPublicFirstScreen, synthesizeFirstScreen } from '@/lib/data/serving/first-screen'
 import { headlineWindowFor } from '@/lib/data/serving/headline-window'
 import { fetchSimilarTraders } from '@/lib/data/trader/similar'
 import { getSourceCapabilities } from '@/lib/data/serving/capabilities'
@@ -304,18 +304,20 @@ const getCurrentPublicFirstScreen = async (
   source: string,
   traderId: string,
   publicSource: string
-): Promise<TraderFirstScreen | null> => {
+): Promise<TraderFirstScreen | null | 'failed'> => {
   try {
     return await Promise.race([
       getPublicFirstScreen(getReadReplica(), source, traderId, publicSource),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), SSR_DETAIL_TIMEOUT_MS)),
+      new Promise<'failed'>((resolve) =>
+        setTimeout(() => resolve('failed'), SSR_DETAIL_TIMEOUT_MS)
+      ),
     ])
   } catch (err) {
     logger.error(
       '[trader/page] getCurrentPublicFirstScreen failed:',
       err instanceof Error ? err.message : String(err)
     )
-    return null
+    return 'failed'
   }
 }
 
@@ -716,21 +718,10 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
     // already-resolved identity so the client stays in serving mode and renders
     // the three-tab body on its own. entries=[] is a valid empty board, not a
     // missing trader.
-    const firstScreen: TraderFirstScreen = firstScreenRaw ?? {
-      source: servingResolved.source,
-      exchangeTraderId: servingResolved.exchangeTraderId,
-      nickname: servingResolved.nickname,
-      avatarMirrorUrl: servingResolved.avatarMirrorUrl,
-      avatarOriginUrl: servingResolved.avatarOriginUrl,
-      avatarSrc: getTraderAvatarSrc({
-        avatarMirrorUrl: servingResolved.avatarMirrorUrl,
-        avatarOriginUrl: servingResolved.avatarOriginUrl,
-      }),
-      walletAddress: null,
-      traderKind: 'human',
-      botStrategy: null,
-      entries: [],
-    }
+    const firstScreen: TraderFirstScreen =
+      firstScreenRaw === 'failed' || firstScreenRaw === null
+        ? synthesizeFirstScreen(servingResolved, { readFailed: firstScreenRaw === 'failed' })
+        : firstScreenRaw
 
     // Tier-A hero numbers: prefer the 90d board entry (matches rankings).
     const entries = firstScreen.entries ?? []

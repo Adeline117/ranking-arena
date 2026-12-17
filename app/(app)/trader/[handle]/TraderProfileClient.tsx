@@ -1568,6 +1568,21 @@ export default function TraderProfileClient({
           />
         </div>
 
+        {/* The first-screen read errored or timed out: the blank header numbers
+            mean "not loaded", not "no data" (#1483). */}
+        {headerFirstScreen?.readFailed && (
+          <p
+            role="status"
+            style={{
+              margin: `${tokens.spacing[2]} 0 0`,
+              fontSize: tokens.typography.fontSize.sm,
+              color: tokens.colors.text.secondary,
+            }}
+          >
+            {t('rankingVisibilityReadFailed')}
+          </p>
+        )}
+
         {/* Rank sparkline — 7-day rank trajectory. Rendered only with real
             points (#825). It used to reserve a 24px row for every ranked trader
             (CLS fix 2026-07-10), but public rank history has no publication
