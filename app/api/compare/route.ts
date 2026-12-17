@@ -3,7 +3,8 @@
  * Pro 会员功能：批量获取多traders allowed for comparison数据用于对比
  */
 
-import { success, error, ErrorCode } from '@/lib/api'
+import { success, error } from '@/lib/api'
+import { ErrorCode } from '@/lib/api/errors'
 import { hasFeatureAccess, getFeatureLimits, PRO_FREE_PROMO } from '@/lib/types/premium'
 import logger from '@/lib/logger'
 import { resolveTraderIdentity, type TraderIdentity } from '@/lib/data/trader/resolve-identity'
