@@ -17,6 +17,7 @@
  */
 
 import { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/supabase/database.types'
 import { encryptAuthorizationCredential } from '@/lib/exchange/authorization-credentials'
 import {
   validateExchangeApiKey,
@@ -47,43 +48,6 @@ export interface BindApiKeyResult {
   permissions?: string[]
   error?: string
   errorCode?: 'invalid_request' | 'validation_failed' | 'storage_failed'
-}
-
-interface AtomicBindingRpcError {
-  code?: string
-  message?: string
-}
-
-interface AtomicAccountLifecycleRpcClient {
-  rpc(
-    functionName: 'bind_trader_account_connection_v1',
-    args: {
-      p_user_id: string
-      p_platform: string
-      p_trader_id: string
-      p_encrypted_api_key: string
-      p_encrypted_api_secret: string
-      p_encrypted_passphrase: string | null
-      p_permissions: string[]
-      p_verified_at: string
-      p_label: string | null
-      p_sync_frequency: 'realtime' | '5min' | '15min' | '1hour'
-    }
-  ): Promise<{
-    data: unknown
-    error: AtomicBindingRpcError | null
-  }>
-  rpc(
-    functionName: 'revoke_trader_account_connection_v1',
-    args: {
-      p_user_id: string
-      p_authorization_id: string | null
-      p_exchange: string | null
-    }
-  ): Promise<{
-    data: unknown
-    error: AtomicBindingRpcError | null
-  }>
 }
 
 /** Platforms that support API key binding */
@@ -123,7 +87,7 @@ const DISCONNECTABLE_ACCOUNT_EXCHANGES = [
  * Validates the key, encrypts credentials, and stores the authorization.
  */
 export async function bindApiKey(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   userId: string,
   input: BindApiKeyInput
 ): Promise<BindApiKeyResult> {
@@ -199,14 +163,10 @@ export async function bindApiKey(
     }
   }
 
-  // 5. Project both credential records in one database transaction. This RPC
-  // is intentionally schema-ahead of generated production types; keep the
-  // narrow cast local until the migration is live and types are regenerated.
+  // 5. Project both credential records in one database transaction.
   const now = new Date().toISOString()
-  const rpcClient = supabase as unknown as AtomicAccountLifecycleRpcClient
-
   try {
-    const { data: authorizationId, error: bindingError } = await rpcClient.rpc(
+    const { data: authorizationId, error: bindingError } = await supabase.rpc(
       'bind_trader_account_connection_v1',
       {
         p_user_id: userId,
@@ -260,7 +220,7 @@ export async function bindApiKey(
 
 /** Disconnect by canonical exchange while closing every credential projection. */
 export async function disconnectApiKey(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   userId: string,
   exchange: string
 ): Promise<{ success: boolean; error?: string; errorCode?: 'not_found' | 'storage_failed' }> {
@@ -280,14 +240,12 @@ export async function disconnectApiKey(
 }
 
 async function revokeAccountConnection(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   userId: string,
   selector: { authorizationId: string | null; exchange: string | null }
 ): Promise<{ success: boolean; error?: string; errorCode?: 'not_found' | 'storage_failed' }> {
-  const rpcClient = supabase as unknown as AtomicAccountLifecycleRpcClient
-
   try {
-    const { data, error } = await rpcClient.rpc('revoke_trader_account_connection_v1', {
+    const { data, error } = await supabase.rpc('revoke_trader_account_connection_v1', {
       p_user_id: userId,
       p_authorization_id: selector.authorizationId,
       p_exchange: selector.exchange,
