@@ -277,7 +277,8 @@ function SimilarTradersInner({ traders, layout = 'list' }: SimilarTradersProps) 
                     fontSize: 13,
                   }}
                 >
-                  {trader.display_name || formatDisplayName(trader.handle || '', trader.source)}
+                  {trader.display_name ||
+                    formatDisplayName(trader.handle || '', trader.source, trader.id)}
                 </Text>
                 <Box style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   {trader.roi_90d != null && (
