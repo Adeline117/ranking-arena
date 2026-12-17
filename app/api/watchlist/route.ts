@@ -18,6 +18,7 @@ import {
   sanitizePublicRankingPayload,
 } from '@/lib/rankings/publication-policy'
 import { publicLookupRows } from '@/lib/rankings/public-cohort'
+import { canonicalTraderKey, traderKeyLookupForms } from '@/lib/validators/wallet-identity'
 
 const log = createLogger('api:watchlist')
 const WATCHLIST_RANKING_PERIOD = '90D'
@@ -342,7 +343,7 @@ export const POST = withAuth(
       {
         user_id: user.id,
         source: publicName,
-        source_trader_id,
+        source_trader_id: canonicalTraderKey(source_trader_id),
         handle: handle || null,
       },
       {
@@ -397,7 +398,8 @@ export const DELETE = withAuth(
       .delete()
       .eq('user_id', user.id)
       .in('source', (await resolveSourceNameForms(supabase, source)).forms)
-      .eq('source_trader_id', source_trader_id)
+      // Also removes a row stored before keys were canonicalized.
+      .in('source_trader_id', traderKeyLookupForms(source_trader_id))
 
     if (error) {
       if (isTableMissing(error)) {
