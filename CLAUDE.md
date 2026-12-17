@@ -122,7 +122,7 @@ a table or endpoint is in use.
 ## Data Pipeline
 
 `vercel.json` has no Vercel `crons` property and disables Git-triggered Vercel
-deployment under the V1 source quarantine. The repository still contains 49
+deployment under the V1 source quarantine. The repository still contains 38
 cron/worker route implementations, but none is automatically scheduled by Vercel in
 checked-in source. Do not infer a live schedule or deployment state from a route
 name, historic configuration, or old runbook; these source-only changes do not prove
@@ -130,8 +130,7 @@ the deployed control-plane state.
 
 For the documented ranking-command chain, the fixed source gate
 `V1_CRON_EXECUTION_PUBLISHED=false` guards `GET /api/cron/compute-leaderboard`,
-`GET /api/cron/precompute-composite`, `GET /api/cron/sync-meilisearch`,
-`GET /api/cron/pipeline-evaluate`, and `GET`/`POST /api/hooks/post-deploy`. It is not
+`GET /api/cron/sync-meilisearch`, and `GET`/`POST /api/hooks/post-deploy`. It is not
 an environment flag. Invalid or missing service authentication receives `401`; valid
 authentication receives `410` `CRON_EXECUTION_NOT_PUBLISHED`; both paths have three
 `no-store` headers and return before parsing parameters, acquiring locks, or touching
@@ -139,12 +138,8 @@ pipeline logs, cache, data, or providers. This ranking-command list does not cla
 other cron routes.
 
 The same fixed, non-environment `V1_CRON_EXECUTION_PUBLISHED=false` source gate
-separately holds exactly ten direct service-auth cron ingress handlers: `GET
-/api/cron/batch-5min`, `GET /api/cron/check-data-freshness`, `GET
-/api/cron/cleanup-data`, `GET /api/cron/cleanup-stuck-logs`, `GET
-/api/cron/detect-contracts`, `GET`/`POST /api/cron/fetch-funding-rates`, `GET`/`POST
-/api/cron/fetch-market-data`, `GET`/`POST /api/cron/fetch-open-interest`, and `GET
-/api/cron/smoke-test`. Missing or invalid
+separately holds exactly two direct service-auth cron ingress handlers: `GET
+/api/cron/check-data-freshness` and `GET /api/cron/cleanup-data`. Missing or invalid
 service authentication receives `401`; a valid service secret receives `410
 CRON_EXECUTION_NOT_PUBLISHED`. Both paths carry `Cache-Control`,
 `CDN-Cache-Control`, and `Vercel-CDN-Cache-Control` `no-store` headers and return
@@ -170,9 +165,7 @@ serving-read branches; an unavailable cold Tier-C path is pending without bridge
 provider/ioredis/BullMQ/result-queue access. Their public rate limiter may still use
 Redis, so do not describe those routes as making zero Redis reads.
 The checked-in legacy-refresh boundary includes the client-safe fixed-false
-`V1_LEGACY_REFRESH_JOBS_PUBLISHED` marker: its producer is an auth-first cron tombstone,
-`batch-5min` is separately covered by the bounded direct service-auth cron ingress
-hold above,
+`V1_LEGACY_REFRESH_JOBS_PUBLISHED` marker: its cron producers were deleted (#1489),
 and public refresh admission is auth-first `401/410` without body/rate-limit/queue
 work. Legacy detail returns `refresh_job: null` and its compatibility hook cannot post
 or poll.
