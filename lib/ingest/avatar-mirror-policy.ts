@@ -50,6 +50,9 @@ export const AVATAR_MIRROR_ALLOWED_HOSTS: ReadonlySet<string> = new Set([
   's2.blofin.com',
   // LBank
   'www.lbank.com',
+  // Phemex: the parser resolves relative prod/avatar/ paths onto this CDN
+  // (#1551; ai-trader-list.json fixture, page network log 2026-12-17).
+  'static.phemex.com',
   // Others observed in fixtures
   'a.static-global.com',
   'static-app.bb-os.com',

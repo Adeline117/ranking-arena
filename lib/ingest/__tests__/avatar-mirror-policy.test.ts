@@ -23,6 +23,7 @@ describe('avatar mirror host allowlist', () => {
     'https://gavatar.staticimgs.com/x',
     'https://PUBLIC.BNBSTATIC.COM/a.png',
     'https://static.okx.com:443/cdn/a.png',
+    'https://static.phemex.com/pubimg/prod/avatar/u-7102890/690de4e3.jpg',
   ])('allows %s', (raw) => expect(isAllowedAvatarMirrorUrl(new URL(raw))).toBe(true))
 
   it.each([
