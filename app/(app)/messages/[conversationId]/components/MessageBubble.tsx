@@ -573,7 +573,7 @@ export default function MessageBubble({
           {onReply && (
             <button
               onClick={handleReply}
-              aria-label="Reply"
+              aria-label={t('reply')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -610,7 +610,7 @@ export default function MessageBubble({
           {msg.content && !msg.content.startsWith('[') && (
             <button
               onClick={handleCopyText}
-              aria-label="Copy text"
+              aria-label={t('copyText')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -647,7 +647,7 @@ export default function MessageBubble({
           {isMine && onDelete && (
             <button
               onClick={handleDelete}
-              aria-label="Delete message"
+              aria-label={t('delete')}
               style={{
                 display: 'flex',
                 alignItems: 'center',

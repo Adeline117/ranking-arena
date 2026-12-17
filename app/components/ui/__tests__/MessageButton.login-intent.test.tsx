@@ -62,7 +62,7 @@ describe('MessageButton login intent', () => {
       />
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    fireEvent.click(screen.getByRole('button', { name: 'directMessage' }))
 
     await waitFor(() =>
       expect(mockPush).toHaveBeenCalledWith(

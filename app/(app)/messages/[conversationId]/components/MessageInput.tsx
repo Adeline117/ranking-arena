@@ -229,7 +229,7 @@ export default function MessageInput({
           </Box>
           <button
             onClick={onCancelReply}
-            aria-label="Cancel reply"
+            aria-label={t('cancel')}
             style={{
               width: 28,
               height: 28,
@@ -358,7 +358,7 @@ export default function MessageInput({
           </Box>
           <button
             onClick={() => setPendingAttachment(null)}
-            aria-label="Remove attachment"
+            aria-label={t('remove')}
             style={{
               width: 28,
               height: 28,

@@ -180,7 +180,7 @@ export default function MessageButton({
   return (
     <button
       onClick={handleClick}
-      aria-label="Send message"
+      aria-label={t('directMessage')}
       className="interactive-scale"
       disabled={isLoading}
       style={{
