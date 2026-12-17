@@ -63,7 +63,7 @@ async function prepareUnchangedGroup() {
   })
   fireEvent.click(screen.getByRole('button', { name: 'member' }))
   fireEvent.click(screen.getByRole('button', { name: 'next' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'groupName' }), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'groupChatName' }), {
     target: { value: 'Stable group' },
   })
 }
@@ -187,6 +187,6 @@ describe('CreateGroupModal creation intent', () => {
     view.rerender(<CreateGroupModal isOpen onClose={onClose} />)
     await submitGroup()
     expect(requestBodies()).toHaveLength(3)
-    expect(mockShowToast).toHaveBeenLastCalledWith('createGroupFailed', 'error')
+    expect(mockShowToast).toHaveBeenLastCalledWith('createGroupChatFailed', 'error')
   })
 })

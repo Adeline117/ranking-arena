@@ -98,7 +98,7 @@ export default function CreateGroupModal({ isOpen, onClose }: CreateGroupModalPr
     submittingRef.current = true
 
     if (!groupName.trim()) {
-      showToast(t('groupNamePlaceholder'), 'warning')
+      showToast(t('groupChatNameRequired'), 'warning')
       submittingRef.current = false
       return
     }
@@ -108,7 +108,7 @@ export default function CreateGroupModal({ isOpen, onClose }: CreateGroupModalPr
       return
     }
     if (!accessToken || !userId) {
-      showToast(t('createGroupFailed'), 'error')
+      showToast(t('createGroupChatFailed'), 'error')
       submittingRef.current = false
       return
     }
@@ -146,7 +146,7 @@ export default function CreateGroupModal({ isOpen, onClose }: CreateGroupModalPr
         showToast(data.error || 'Failed', 'error')
       }
     } catch {
-      showToast(t('createGroupFailed'), 'error')
+      showToast(t('createGroupChatFailed'), 'error')
     } finally {
       setCreating(false)
       submittingRef.current = false
@@ -357,7 +357,7 @@ export default function CreateGroupModal({ isOpen, onClose }: CreateGroupModalPr
             <>
               <Box style={{ marginBottom: 16 }}>
                 <Text size="sm" weight="bold" style={{ marginBottom: 6 }}>
-                  {t('groupName')} <span style={{ color: 'var(--color-accent-error)' }}>*</span>
+                  {t('groupChatName')} <span style={{ color: 'var(--color-accent-error)' }}>*</span>
                 </Text>
                 <input
                   type="text"
@@ -366,9 +366,9 @@ export default function CreateGroupModal({ isOpen, onClose }: CreateGroupModalPr
                     creationIntentIdRef.current = null
                     setGroupName(e.target.value)
                   }}
-                  placeholder={t('groupNamePlaceholder')}
+                  placeholder={t('groupChatNamePlaceholder')}
                   maxLength={50}
-                  aria-label={t('groupName')}
+                  aria-label={t('groupChatName')}
                   style={{
                     width: '100%',
                     padding: '10px 14px',
@@ -386,7 +386,7 @@ export default function CreateGroupModal({ isOpen, onClose }: CreateGroupModalPr
               </Box>
               <Box style={{ marginBottom: 16 }}>
                 <Text size="sm" weight="bold" style={{ marginBottom: 6 }}>
-                  {t('groupDescription')}
+                  {t('groupChatDescription')}
                 </Text>
                 <textarea
                   value={description}
