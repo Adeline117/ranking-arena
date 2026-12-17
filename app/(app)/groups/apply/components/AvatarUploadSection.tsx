@@ -25,9 +25,7 @@ export function AvatarUploadSection({
 
   return (
     <Box>
-      <label style={labelStyle}>
-        {t('groupAvatar')}
-      </label>
+      <label style={labelStyle}>{t('groupAvatar')}</label>
       <Text size="xs" color="tertiary" style={{ marginBottom: tokens.spacing[2] }}>
         {t('avatarUploadDesc')}
       </Text>
@@ -45,14 +43,15 @@ export function AvatarUploadSection({
                 height: 120,
                 borderRadius: tokens.radius.lg,
                 objectFit: 'cover',
-                border: ('1px solid ' + tokens.colors.border.primary),
+                border: '1px solid ' + tokens.colors.border.primary,
               }}
               onError={(e) => {
-                (e.target as HTMLImageElement).style.display = 'none'
+                ;(e.target as HTMLImageElement).style.display = 'none'
               }}
               unoptimized
             />
-            <Button aria-label="Close"
+            <Button
+              aria-label={t('close')}
               type="button"
               variant="text"
               size="sm"

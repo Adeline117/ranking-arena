@@ -337,7 +337,7 @@ export default function TraderComparison({
     <>
       {showRemoveButton && onRemove && (
         <button
-          aria-label="Close"
+          aria-label={t('close')}
           onClick={() => onRemove(traderAccount(trader))}
           style={{
             position: 'absolute',

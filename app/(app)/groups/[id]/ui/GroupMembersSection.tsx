@@ -40,9 +40,10 @@ interface GroupInfoModalProps {
 
 // Shared close button component
 function CloseButton({ onClick }: { onClick: () => void }): React.ReactElement {
+  const { t } = useLanguage()
   return (
     <button
-      aria-label="Close"
+      aria-label={t('close')}
       onClick={onClick}
       style={{
         background: 'transparent',

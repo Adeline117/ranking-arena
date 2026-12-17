@@ -110,7 +110,7 @@ function InboxPanelInner(): React.ReactElement | null {
           {t('inbox')}
         </span>
         <button
-          aria-label="Close"
+          aria-label={t('close')}
           onClick={closePanel}
           className="hover-bg-secondary"
           style={{

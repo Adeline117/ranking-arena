@@ -105,7 +105,7 @@ export function PostDetailModal({
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('close')}
             style={{
               border: 'none',
               background: 'transparent',

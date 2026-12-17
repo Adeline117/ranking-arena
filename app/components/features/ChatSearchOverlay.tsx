@@ -218,7 +218,7 @@ export default function ChatSearchOverlay({
       >
         <button
           onClick={onClose}
-          aria-label="Close search"
+          aria-label={t('close')}
           style={{
             width: 36,
             height: 36,

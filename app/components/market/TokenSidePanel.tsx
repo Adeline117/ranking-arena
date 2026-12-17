@@ -70,7 +70,7 @@ export default function TokenSidePanel({
         <>
           <div
             onClick={onClose}
-            aria-label="Close panel"
+            aria-label={t('close')}
             style={{
               position: 'fixed',
               inset: 0,
@@ -178,7 +178,7 @@ export default function TokenSidePanel({
                 </div>
                 <button
                   onClick={onClose}
-                  aria-label="Close panel"
+                  aria-label={t('close')}
                   style={{
                     background: 'none',
                     border: 'none',

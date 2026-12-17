@@ -176,7 +176,7 @@ export default function CreateGroupChatModal({ isOpen, onClose }: CreateGroupCha
             {t('createGroupChat')}
           </Text>
           <button
-            aria-label="Close"
+            aria-label={t('close')}
             onClick={handleClose}
             style={{
               width: 32,

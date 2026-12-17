@@ -84,7 +84,7 @@ export function ScoreRulesModal({ isOpen, onClose }: ScoreRulesModalProps) {
           </Text>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('close')}
             style={{
               width: 32,
               height: 32,

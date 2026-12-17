@@ -195,7 +195,7 @@ export default function ChatSettingsDrawer({
       {/* Overlay */}
       <Box
         onClick={onClose}
-        aria-label="Close settings"
+        aria-label={t('close')}
         style={{
           position: 'fixed',
           inset: 0,

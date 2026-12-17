@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { tokens } from '@/lib/design-tokens'
 import { useModalA11y } from '@/lib/hooks/useModalA11y'
+import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
 interface PostModalProps {
   children: React.ReactNode
@@ -15,6 +16,7 @@ interface PostModalProps {
  * Manages body scroll lock and portal rendering
  */
 export function PostModal({ children, onClose }: PostModalProps) {
+  const { t } = useLanguage()
   const [mounted, setMounted] = useState(false)
   const modalRef = useRef<HTMLDivElement>(null)
 
@@ -61,7 +63,7 @@ export function PostModal({ children, onClose }: PostModalProps) {
       >
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <button
-            aria-label="Close"
+            aria-label={t('close')}
             onClick={onClose}
             style={{
               border: 'none',
