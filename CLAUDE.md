@@ -128,6 +128,10 @@ checked-in source. Do not infer a live schedule or deployment state from a route
 name, historic configuration, or old runbook; these source-only changes do not prove
 the deployed control-plane state.
 
+Every remaining route, its category and where it goes next are listed in
+`docs/CRON_REGISTRY.md`; `scripts/qa/cron-registry.test.mjs` keeps that list equal to
+the `app/api/cron/` directories.
+
 For the documented ranking-command chain, the fixed source gate
 `V1_CRON_EXECUTION_PUBLISHED=false` guards `GET`/`POST /api/hooks/post-deploy` (the
 `compute-leaderboard` route was deleted, D-12 #1496; the worker publishes seasons). It is not
