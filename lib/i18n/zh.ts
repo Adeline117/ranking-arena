@@ -2612,7 +2612,7 @@ const zh = {
   searchTryTraderHandle: '尝试使用交易员的用户名或平台名称搜索',
   searchPostsSection: '动态/帖子',
   searchDidYouMean: '你是否要找:',
-  searchShowingTopTraders: '显示顶级交易员来自',
+  searchShowingTopTraders: '以下为该交易所排名靠前的交易员：',
   searchNoSectionResults: '未找到{type}',
   searchFailedToast: '搜索失败',
 
