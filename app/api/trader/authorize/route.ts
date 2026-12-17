@@ -7,7 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser, getSupabaseAdmin } from '@/lib/supabase/server'
-import { bindApiKey, revokeApiKey } from '@/lib/services/api-key-binder'
+import { bindApiKey } from '@/lib/services/api-key-binder'
 import { logger } from '@/lib/logger'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
 
@@ -184,97 +184,6 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     logger.apiError('/api/trader/authorize', error, {})
     // SECURITY: Do not leak internal error details to client
-    return privateJson({ error: 'Internal server error' }, { status: 500 })
-  }
-}
-
-/**
- * GET /api/trader/authorize
- *
- * List user's authorizations
- */
-export async function GET(request: NextRequest) {
-  const rateLimitResp = await checkRateLimit(request, RateLimitPresets.read)
-  if (rateLimitResp) return withPrivateNoStore(rateLimitResp)
-
-  try {
-    const auth = await getStrictUser(request)
-    if (!auth) {
-      return privateJson({ error: 'Unauthorized' }, { status: 401 })
-    }
-    const user = auth
-    const supabase = getSupabaseAdmin()
-
-    // Return only the safe status projection; encrypted credentials and OAuth
-    // tokens never leave the service boundary.
-    const { data: authorizations, error } = await supabase
-      .from('trader_authorizations')
-      .select(
-        'id, platform, trader_id, status, permissions, label, sync_frequency, read_only_verified_at, last_sync_at, last_sync_status, verification_error, created_at'
-      )
-      .eq('user_id', user.id)
-      .eq('status', 'active')
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      logger.dbError('fetch-authorizations', error, { userId: user.id })
-      return privateJson({ error: 'Failed to fetch authorizations' }, { status: 500 })
-    }
-
-    return privateJson({
-      authorizations: authorizations || [],
-    })
-  } catch (error) {
-    logger.apiError('/api/trader/authorize', error, {})
-    return privateJson({ error: 'Internal server error' }, { status: 500 })
-  }
-}
-
-/**
- * DELETE /api/trader/authorize?id=<authorization_id>
- *
- * Revoke authorization
- */
-export async function DELETE(request: NextRequest) {
-  const rateLimitResp = await checkRateLimit(request, RateLimitPresets.write)
-  if (rateLimitResp) return withPrivateNoStore(rateLimitResp)
-
-  try {
-    const auth = await getStrictUser(request)
-    if (!auth) {
-      return privateJson({ error: 'Unauthorized' }, { status: 401 })
-    }
-    const user = auth
-
-    // Get authorization ID from query
-    const { searchParams } = new URL(request.url)
-    const authorizationId = searchParams.get('id')
-
-    if (!authorizationId) {
-      return privateJson({ error: 'Missing authorization ID' }, { status: 400 })
-    }
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(authorizationId)) {
-      return privateJson({ error: 'Invalid authorization ID' }, { status: 400 })
-    }
-
-    const revoked = await revokeApiKey(getSupabaseAdmin(), user.id, authorizationId)
-    if (!revoked.success) {
-      if (revoked.errorCode === 'not_found') {
-        return privateJson({ error: 'Authorization not found' }, { status: 404 })
-      }
-      logger.error('[Authorize] Atomic authorization revocation failed', {
-        userId: user.id,
-        authorizationId,
-      })
-      return privateJson({ error: 'Failed to revoke authorization' }, { status: 500 })
-    }
-
-    return privateJson({
-      success: true,
-      message: 'Authorization revoked',
-    })
-  } catch (error) {
-    logger.apiError('/api/trader/authorize', error, {})
     return privateJson({ error: 'Internal server error' }, { status: 500 })
   }
 }

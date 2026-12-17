@@ -410,7 +410,6 @@ const nextConfig = {
     '@aws-sdk/client-s3',
     '@aws-sdk/s3-request-presigner',
     'sharp',
-    'web-push',
     'resend',
     'nodemailer',
     '@sentry/profiling-node',
@@ -667,6 +666,8 @@ const nextConfig = {
       { source: '/disclaimer', destination: '/terms#disclaimer', permanent: true },
       // /referral only said the program is unavailable (#820) — page removed.
       { source: '/referral', destination: '/', permanent: true },
+      // Ranking-snapshot share page removed (#1465): its writer was already gone.
+      { source: '/s/:token', destination: '/', permanent: true },
       // Bot-ranking feature removed 2026-07-06 (owner call): the /rankings/bots +
       // /bot/[id] leaderboard was a one-time 2026-02-11 seed with no ingest
       // pipeline (frozen/garbage performance). Redirect old links/SEO to home.

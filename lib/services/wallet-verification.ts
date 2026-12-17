@@ -13,7 +13,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { isDexWalletPlatform } from '@/lib/constants/wallet-platforms'
 import { logger } from '@/lib/logger'
-import { resolveTrader } from '@/lib/data/unified'
+import { resolveTraderIdentity } from '@/lib/data/trader/resolve-identity'
 import type { Database } from '@/lib/supabase/database.types'
 import { canonicalizeWalletIdentity, walletIdentitiesMatch } from '@/lib/validators/wallet-identity'
 
@@ -396,15 +396,17 @@ export async function verifyWalletOwnership(
       throw new Error('Wallet signature verification failed. Please try signing again.')
     }
 
-    // Look up trader via unified resolveTrader()
-    const resolved = await resolveTrader(supabase, {
+    const resolution = await resolveTraderIdentity(supabase, {
       handle: traderKeyToCheck,
       platform,
     })
 
-    if (!resolved) {
+    // A failed lookup is not "this account does not exist": fail closed 503.
+    if (resolution.status === 'error') throw walletChallengeUnavailable()
+    if (resolution.status !== 'found') {
       throw new Error('Trader account was not found in Arena.')
     }
+    const resolved = resolution.identity
 
     if (!walletIdentitiesMatch(canonicalWalletAddress, resolved.traderKey, platform)) {
       logger.warn('[verify-wallet] Wallet address mismatch', {

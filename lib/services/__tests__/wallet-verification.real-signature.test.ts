@@ -9,21 +9,21 @@
 
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 
-jest.mock('@/lib/data/unified', () => ({
-  resolveTrader: jest.fn(),
+jest.mock('@/lib/data/trader/resolve-identity', () => ({
+  resolveTraderIdentity: jest.fn(),
 }))
 
 jest.mock('@/lib/logger', () => ({
   logger: { error: jest.fn(), info: jest.fn(), warn: jest.fn() },
 }))
 
-import { resolveTrader } from '@/lib/data/unified'
+import { resolveTraderIdentity } from '@/lib/data/trader/resolve-identity'
 import { createWalletClaimChallenge, verifyWalletOwnership } from '../wallet-verification'
 import { createWalletChallengeStore } from '@/lib/services/testing/wallet-claim-challenge-store'
 
 type ServiceClient = Parameters<typeof verifyWalletOwnership>[0]
 
-const mockedResolveTrader = jest.mocked(resolveTrader)
+const mockedResolveTrader = jest.mocked(resolveTraderIdentity)
 let supabase: ServiceClient
 
 describe('wallet claim with a real signature', () => {
@@ -34,11 +34,14 @@ describe('wallet claim with a real signature', () => {
     jest.clearAllMocks()
     supabase = createWalletChallengeStore().client as unknown as ServiceClient
     mockedResolveTrader.mockResolvedValue({
-      platform: 'hyperliquid',
-      traderKey,
-      handle: null,
-      avatarUrl: null,
-    } as never)
+      status: 'found',
+      identity: {
+        platform: 'hyperliquid',
+        traderKey,
+        handle: null,
+        avatarUrl: null,
+      },
+    })
   })
 
   async function claimWith(signer: ReturnType<typeof privateKeyToAccount>) {

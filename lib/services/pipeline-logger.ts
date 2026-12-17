@@ -128,9 +128,6 @@ export class PipelineLogger {
     'sync-meilisearch',
 
     // Social & notifications
-    'auto-post-market-summary',
-    'auto-post-insights',
-    'auto-post-twitter',
     'daily-digest',
 
     // Subscriptions

@@ -9,8 +9,12 @@ jest.mock('@/lib/supabase/server', () => ({
   getSupabaseAdmin: jest.fn(() => ({ from: (...args: unknown[]) => mockFrom(...args) })),
 }))
 
-jest.mock('@/lib/data/unified', () => ({
-  resolveTrader: (...args: unknown[]) => mockResolveTrader(...args),
+jest.mock('@/lib/data/trader/resolve-identity', () => ({
+  resolveTraderIdentity: async (...args: unknown[]) => {
+    const value = await mockResolveTrader(...args)
+    if (value && typeof value === 'object' && 'status' in value) return value
+    return value ? { status: 'found', identity: value } : { status: 'not_found' }
+  },
 }))
 
 import { generateMetadata } from '../layout'
@@ -112,6 +116,15 @@ describe('compare metadata composite identity', () => {
       images: Array<{ url: string }>
     }
     expect(openGraph.url).toBe('https://arena.test/compare')
+    expect(openGraph.images[0].url).toBe('https://arena.test/og-image.png')
+  })
+
+  it('falls back to the static card when an identity lookup errors', async () => {
+    mockResolveTrader.mockResolvedValueOnce({ status: 'error' })
+    const metadata = await generateMetadata({
+      searchParams: Promise.resolve({ ids: 'a,b', platforms: 'bybit,binance_futures' }),
+    })
+    const openGraph = metadata.openGraph as { images: Array<{ url: string }> }
     expect(openGraph.images[0].url).toBe('https://arena.test/og-image.png')
   })
 

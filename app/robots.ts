@@ -18,7 +18,6 @@ export default function robots(): MetadataRoute.Robots {
           '/my-posts',
           '/logout',
           '/offline',
-          '/s/',
           '/favorites',
           '/following',
           '/portfolio',

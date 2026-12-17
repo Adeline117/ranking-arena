@@ -95,7 +95,6 @@ describe('ranking coverage trust copy', () => {
       'app/(app)/methodology/page.tsx',
       'app/api/email/welcome/route.ts',
       'app/api/og/exchange/route.tsx',
-      'lib/services/twitter-bot.ts',
       'lib/seo/structured-data.ts',
     ]
     const copy = files.map((file) => readFileSync(join(process.cwd(), file), 'utf8')).join('\n')
