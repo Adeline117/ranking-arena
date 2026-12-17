@@ -7,7 +7,7 @@ import { logger } from '@/lib/logger'
 import { delByPattern } from '@/lib/cache'
 import { CachePattern } from '@/lib/cache/keys'
 import { filterServiceReadablePostRows } from '@/lib/data/service-post-audience'
-import { HOT_CANDIDATE_POOL_SIZE, sortByHotRank } from '@/lib/posts/hot-rank'
+import { HOT_CANDIDATE_POOL_SIZE, postEngagement, sortByHotRank } from '@/lib/posts/hot-rank'
 export {
   canServiceActorReadPost,
   filterServiceReadablePostRows,
@@ -140,7 +140,6 @@ interface PostRow {
   bookmark_count?: number
   repost_count?: number
   view_count?: number
-  hot_score?: number
   is_pinned?: boolean
   images?: string[]
   created_at: string
@@ -231,7 +230,9 @@ function toPostWithAuthor(
     bookmark_count: row.bookmark_count || 0,
     repost_count: row.repost_count || 0,
     view_count: row.view_count || 0,
-    hot_score: row.hot_score || 0,
+    // The posts.hot_score column has had no writer since 2026-03 (C-02); the
+    // value callers see is the same live engagement the hot sort uses.
+    hot_score: postEngagement(row),
     is_pinned: row.is_pinned || false,
     images: row.images || null,
     created_at: row.created_at,
@@ -249,7 +250,7 @@ const POST_SELECT_FIELDS = `
   id, title, content, author_id, author_handle, group_id,
   poll_enabled, poll_id,
   like_count, dislike_count, comment_count, bookmark_count,
-  repost_count, view_count, hot_score, is_pinned, images,
+  repost_count, view_count, is_pinned, images,
   created_at, updated_at, original_post_id,
   visibility, is_sensitive, content_warning, language,
   status, deleted_at,

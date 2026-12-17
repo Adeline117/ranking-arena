@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { filterServiceReadablePostRows, getPosts } from '../posts'
+import { postEngagement } from '@/lib/posts/hot-rank'
 
 type QueryResult = { data: unknown; error: Error | null }
 type PostsClient = Parameters<typeof getPosts>[0]
@@ -349,5 +350,38 @@ describe('getPosts service-role fail-closed boundary', () => {
 
     expect(result.map((post) => post.id)).toEqual(['post-40'])
     expect(rpc).toHaveBeenCalledTimes(45)
+  })
+
+  it('returns live engagement as hot_score, not the frozen column value', async () => {
+    const post = {
+      id: 'post-frozen',
+      title: 'Post',
+      content: '',
+      author_id: 'author-1',
+      author_handle: 'author-1',
+      group_id: null,
+      visibility: 'public',
+      status: 'active',
+      deleted_at: null,
+      created_at: '2026-07-15T00:00:00.000Z',
+      like_count: 3,
+      comment_count: 2,
+      repost_count: 1,
+      hot_score: 9999,
+      original_post_id: null,
+    }
+    const client = {
+      rpc: jest.fn(() => Promise.resolve({ data: true, error: null })),
+      from: jest.fn((table: string) => {
+        if (table === 'posts') return query({ data: [post], error: null })
+        if (table === 'user_profiles') return query({ data: [], error: null })
+        throw new Error(`unexpected table ${table}`)
+      }),
+    } as unknown as PostsClient
+
+    const [result] = await getPosts(client, { sort_by: 'created_at', limit: 1 })
+
+    expect(result.hot_score).toBe(postEngagement(post))
+    expect(result.hot_score).not.toBe(9999)
   })
 })
