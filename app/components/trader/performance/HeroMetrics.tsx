@@ -7,25 +7,20 @@ import { Sparkline } from '@/app/components/ui/Sparkline'
 import Metric from '@/app/components/ui/Metric'
 import VerifiedPnlMetric from '@/app/components/ranking/VerifiedPnlMetric'
 import InfoTooltip from '../../ui/InfoTooltip'
-import PnlContractNotice from '../serving/PnlContractNotice'
 import { isValidScore } from './ScoreBar'
 import { getScoreColor } from '@/lib/utils/score-colors'
 import { NULL_DISPLAY, formatScoreWhole } from '@/lib/utils/format'
-import { roiDisclosureCopyKeys } from '@/lib/data/serving/pnl-contract'
-import type { RoiDisclosure, GmxRealizedNetDisclosure } from '@/lib/data/serving/pnl-contract'
 
 export interface HeroMetricsProps {
   /** Period Arena Score — the primary hero figure. Invalid/absent → em-dash. */
   arenaScore?: number | null
   roi: number | undefined
-  roiDisclosure?: RoiDisclosure
   pnl: number | undefined
   /**
    * #802: verified settlement currency of `pnl`. Without one the amount is
    * withheld ("—" + pnlCurrencyUnverified); the unit is never guessed as "$".
    */
   pnlCurrency?: string | null
-  pnlDisclosure?: GmxRealizedNetDisclosure
   sparklineData: number[]
   isVisible: boolean
 }
@@ -33,10 +28,8 @@ export interface HeroMetricsProps {
 export function HeroMetrics({
   arenaScore,
   roi,
-  roiDisclosure,
   pnl,
   pnlCurrency,
-  pnlDisclosure,
   sparklineData,
   isVisible,
 }: HeroMetricsProps) {
@@ -166,13 +159,11 @@ export function HeroMetrics({
             gap: 4,
           }}
         >
-          {t(roiDisclosure ? roiDisclosureCopyKeys(roiDisclosure).label : 'roi')}
+          {t('roi')}
           <InfoTooltip
             text={
-              roiDisclosure
-                ? t(roiDisclosureCopyKeys(roiDisclosure).tooltip)
-                : t('roiTooltip').replace('{range}', '') ||
-                  "Return on Investment: Total percentage gain or loss on the trader's portfolio."
+              t('roiTooltip').replace('{range}', '') ||
+              "Return on Investment: Total percentage gain or loss on the trader's portfolio."
             }
             size={11}
           />
@@ -238,11 +229,8 @@ export function HeroMetrics({
             gap: 4,
           }}
         >
-          {t(pnlDisclosure ? 'gmxRealizedNetPnlLabel' : 'pnl')}
-          <InfoTooltip
-            text={t(pnlDisclosure ? 'gmxRealizedNetPnlTooltip' : 'pnlTooltip')}
-            size={11}
-          />
+          {t('pnl')}
+          <InfoTooltip text={t('pnlTooltip')} size={11} />
         </Text>
         {/* Secondary supporting figure — demoted below the ROI hero. */}
         <VerifiedPnlMetric
@@ -252,7 +240,6 @@ export function HeroMetrics({
           size="lg"
           style={enterStyle(200)}
         />
-        {pnlDisclosure && <PnlContractNotice disclosure={pnlDisclosure} compact />}
       </Box>
     </Box>
   )

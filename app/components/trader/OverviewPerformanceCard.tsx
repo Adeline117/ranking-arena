@@ -11,9 +11,6 @@ import { isValidScore } from './performance/ScoreBar'
 import type { Period } from './performance/PeriodSelector'
 import { usePeriodStore } from '@/lib/stores/periodStore'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
-import InfoTooltip from '@/app/components/ui/InfoTooltip'
-import PnlContractNotice from './serving/PnlContractNotice'
-import { roiDisclosureCopyKeys } from '@/lib/data/serving/pnl-contract'
 import type { ExtendedPerformance } from '@/lib/data/trader-view-contracts'
 
 // Defined in lib so lib/data/serving can build it without importing app/.
@@ -28,7 +25,7 @@ export interface OverviewPerformanceCardProps {
   /**
    * #847: the page already shows Arena Score / ROI / PnL / win rate / max
    * drawdown for this period in its headline metric cards, so the card does
-   * not repeat them. Formula disclosures of those values stay as notes.
+   * not repeat them.
    */
   headlineShownAbove?: boolean
 }
@@ -108,10 +105,8 @@ export default function OverviewPerformanceCard({
       case '7D':
         return {
           roi: performance.roi_7d,
-          roiDisclosure: performance.roiDisclosures?.['7D'],
           pnl: performance.pnl_7d,
           pnlCurrency: performance.pnl_currency_7d,
-          pnlDisclosure: performance.pnlDisclosures?.['7D'],
           winRate: performance.win_rate_7d,
           winRateBasis: performance.winRateBases?.['7D'],
           maxDrawdown: performance.max_drawdown_7d,
@@ -134,10 +129,8 @@ export default function OverviewPerformanceCard({
       case '30D':
         return {
           roi: performance.roi_30d,
-          roiDisclosure: performance.roiDisclosures?.['30D'],
           pnl: performance.pnl_30d,
           pnlCurrency: performance.pnl_currency_30d,
-          pnlDisclosure: performance.pnlDisclosures?.['30D'],
           winRate: performance.win_rate_30d,
           winRateBasis: performance.winRateBases?.['30D'],
           maxDrawdown: performance.max_drawdown_30d,
@@ -161,10 +154,8 @@ export default function OverviewPerformanceCard({
       default: {
         const data90 = {
           roi: performance.roi_90d,
-          roiDisclosure: performance.roiDisclosures?.['90D'],
           pnl: only90(performance.pnl),
           pnlCurrency: only90(performance.pnl_currency),
-          pnlDisclosure: only90(performance.pnlDisclosures?.['90D']),
           winRate: only90(performance.win_rate),
           winRateBasis: only90(performance.winRateBases?.['90D']),
           maxDrawdown: only90(performance.max_drawdown),
@@ -203,10 +194,8 @@ export default function OverviewPerformanceCard({
   const data = getData()
   const {
     roi,
-    roiDisclosure,
     pnl,
     pnlCurrency,
-    pnlDisclosure,
     winRate,
     winRateBasis,
     maxDrawdown,
@@ -286,33 +275,12 @@ export default function OverviewPerformanceCard({
             }}
           >
             {/* ROI & PnL - 主指标区 Hero Metrics */}
-            {headlineShownAbove ? (
-              (roiDisclosure || pnlDisclosure) && (
-                <Box data-testid="headline-disclosures" style={{ marginBottom: tokens.spacing[4] }}>
-                  {roiDisclosure && (
-                    <Text
-                      size="xs"
-                      color="tertiary"
-                      style={{ display: 'flex', alignItems: 'center', gap: tokens.spacing[1] }}
-                    >
-                      {t(roiDisclosureCopyKeys(roiDisclosure).label)}
-                      <InfoTooltip
-                        text={t(roiDisclosureCopyKeys(roiDisclosure).tooltip)}
-                        size={11}
-                      />
-                    </Text>
-                  )}
-                  {pnlDisclosure && <PnlContractNotice disclosure={pnlDisclosure} compact />}
-                </Box>
-              )
-            ) : (
+            {headlineShownAbove ? null : (
               <HeroMetrics
                 arenaScore={periodArenaScore}
                 roi={roi}
-                roiDisclosure={roiDisclosure}
                 pnl={pnl}
                 pnlCurrency={pnlCurrency}
-                pnlDisclosure={pnlDisclosure}
                 sparklineData={[]}
                 isVisible={isVisible}
               />
