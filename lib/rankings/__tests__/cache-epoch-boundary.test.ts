@@ -50,16 +50,9 @@ describe('public ranking cache epoch boundary', () => {
     }
   )
 
-  it('the retired composite cache command cannot read a ranking cache key during V1', () => {
-    const route = source('app/api/cron/precompute-composite/route.ts')
-
-    expect(route).toContain('v1CronExecutionGate(request) ?? v1CronExecutionUnavailableResponse()')
-    expect(route).not.toContain('publicRankingCacheKey')
-  })
-
   // Movers is an uncached containment stub (ranked-cohort-readers.test.ts) and
-  // precompute-composite is a retired V1 cron (asserted above); neither holds
-  // a derivative ranking cache key.
+  // the precompute-composite cron was deleted (#1489); neither holds a
+  // derivative ranking cache key.
 
   it('quarantines legacy platform aggregates rather than replaying an epoch cache', () => {
     const contents = source('app/api/rankings/platform-stats/route.ts')

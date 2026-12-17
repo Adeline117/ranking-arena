@@ -48,15 +48,6 @@ describe('public ranking freshness route contracts', () => {
     expect(existsSync(join(process.cwd(), 'app/api/platforms/health/route.ts'))).toBe(false)
   })
 
-  it('the retired composite cache command cannot read or publish source freshness during V1', () => {
-    const route = source('app/api/cron/precompute-composite/route.ts')
-
-    expect(route).toContain('v1CronExecutionGate(request) ?? v1CronExecutionUnavailableResponse()')
-    expect(route).not.toContain('leaderboard_source_freshness')
-    expect(route).not.toContain('publicRankingCacheKey')
-    expect(route).not.toContain('request.nextUrl')
-  })
-
   it('SSR v7 derives its timestamp from the observed page sources and revalidates cached proof', () => {
     const ssr = source('lib/getInitialTraders.ts')
 

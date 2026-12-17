@@ -105,7 +105,6 @@ export class PipelineLogger {
     'compute-leaderboard',
     'pipeline-fetch',
     'fetch-details',
-    'precompute-composite',
     'backfill-data',
 
     // Discovery & enrichment
