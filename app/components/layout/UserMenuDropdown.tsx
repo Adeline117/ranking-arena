@@ -163,7 +163,7 @@ export default function UserMenuDropdown({
           }}
         >
           {/* Account Switcher - wrapped in group for ARIA menu compliance */}
-          <div role="group" aria-label="Account switcher">
+          <div role="group" aria-label={t('accountSwitcherGroup')}>
             <AccountSwitcher onClose={() => setShowUserMenu(false)} />
           </div>
           <Box

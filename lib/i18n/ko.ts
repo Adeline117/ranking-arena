@@ -3008,6 +3008,8 @@ const ko = {
   postBookmark: '북마크',
   postRemoveBookmark: '북마크 해제',
   postSticker: '스티커',
+  accountSwitcherGroup: '계정 전환',
+  reactWithEmoji: '{emoji}(으)로 반응',
   postEmoji: '이모티콘',
   postMention: '@멘션',
   postSwitchToGrid: '그리드 보기로 전환',

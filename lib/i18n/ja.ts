@@ -2851,6 +2851,8 @@ const ja = {
   postBookmark: 'ブックマーク',
   postRemoveBookmark: 'ブックマーク解除',
   postSticker: 'スタンプ',
+  accountSwitcherGroup: 'アカウント切り替え',
+  reactWithEmoji: '{emoji} でリアクション',
   postEmoji: '絵文字',
   postMention: '@メンション',
   postSwitchToGrid: 'グリッド表示に切替',
