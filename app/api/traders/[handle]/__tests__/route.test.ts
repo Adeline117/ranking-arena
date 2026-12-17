@@ -108,8 +108,16 @@ const mockToTraderPageData = jest
   .fn()
   .mockReturnValue({ performance: null, profile: null, equityCurve: null })
 
+// mockResolveTrader returns an identity, null (not found), or a full resolution.
+jest.mock('@/lib/data/trader/resolve-identity', () => ({
+  resolveTraderIdentity: async (...args: unknown[]) => {
+    const value = await mockResolveTrader(...args)
+    if (value && typeof value === 'object' && 'status' in value) return value
+    return value ? { status: 'found', identity: value } : { status: 'not_found' }
+  },
+}))
+
 jest.mock('@/lib/data/unified', () => ({
-  resolveTrader: (...args: unknown[]) => mockResolveTrader(...args),
   getTraderDetail: (...args: unknown[]) => mockGetTraderDetail(...args),
   toTraderPageData: (...args: unknown[]) => mockToTraderPageData(...args),
 }))
@@ -269,6 +277,29 @@ describe('GET /api/traders/[handle]', () => {
     expect(body.success).toBe(false)
     expect(body.error).toBeDefined()
     expect(typeof body.error === 'string' || body.error?.code === 'NOT_FOUND').toBe(true)
+  })
+
+  it('returns 503 (not 404) when the identity lookup errors', async () => {
+    mockResolveTrader.mockResolvedValue({ status: 'error' })
+
+    const request = mockReq('http://localhost/api/traders/flaky')
+    const params = Promise.resolve({ handle: 'flaky' })
+
+    const res = await GET(request as any, { params })
+    const body = await res.json()
+
+    expect(res.status).toBe(503)
+    expect(body.error?.code).not.toBe('NOT_FOUND')
+    expect(mockGetTraderDetail).not.toHaveBeenCalled()
+  })
+
+  it('returns 404 for an ambiguous handle without a source', async () => {
+    mockResolveTrader.mockResolvedValue({ status: 'ambiguous' })
+
+    const request = mockReq('http://localhost/api/traders/shared')
+    const res = await GET(request as any, { params: Promise.resolve({ handle: 'shared' }) })
+
+    expect(res.status).toBe(404)
   })
 
   it('returns 503 (not 404) when the lookup times out', async () => {
