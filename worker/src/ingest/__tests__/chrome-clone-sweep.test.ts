@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import {
   CHROME_CLONE_MIN_AGE_MS,
   chromeCodeSignCloneRoot,
+  darwinUserTempDir,
   sweepChromeCodeSignClones,
 } from '../chrome-clone-sweep'
 
@@ -38,6 +39,28 @@ describe('chrome code_sign_clone sweep (#1201)', () => {
       '/var/folders/s1/abc/X/com.google.Chrome.code_sign_clone'
     )
     expect(CHROME_CLONE_MIN_AGE_MS).toBe(2 * 3_600_000)
+  })
+
+  it('resolves the temp dir from confstr, not $TMPDIR (#1522)', () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+    Object.defineProperty(process, 'platform', { value: 'darwin' })
+    try {
+      expect(darwinUserTempDir(() => '/var/folders/s1/abc/T/\n')).toBe('/var/folders/s1/abc/T/')
+      expect(darwinUserTempDir(() => '')).toBeNull()
+      expect(
+        darwinUserTempDir(() => {
+          throw new Error('getconf missing')
+        })
+      ).toBeNull()
+    } finally {
+      Object.defineProperty(process, 'platform', platform)
+    }
+    Object.defineProperty(process, 'platform', { value: 'linux' })
+    try {
+      expect(darwinUserTempDir(() => '/var/folders/s1/abc/T/')).toBeNull()
+    } finally {
+      Object.defineProperty(process, 'platform', platform)
+    }
   })
 
   it('removes an orphan older than two hours and keeps a recent one', async () => {
@@ -117,6 +140,23 @@ describe('chrome code_sign_clone sweep (#1201)', () => {
       failed: 0,
       skipped: 'no_clone_directory',
     })
+  })
+
+  it('on macOS says once per process that the clone directory was not found (#1522)', async () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+    Object.defineProperty(process, 'platform', { value: 'darwin' })
+    try {
+      await jest.isolateModulesAsync(async () => {
+        const fresh = await import('../chrome-clone-sweep')
+        const missing = join(root, 'missing')
+        await fresh.sweepChromeCodeSignClones({ root: missing, log })
+        await fresh.sweepChromeCodeSignClones({ root: missing, log })
+      })
+    } finally {
+      Object.defineProperty(process, 'platform', platform)
+    }
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0][0]).toMatch(/found no clone directory at .*missing; nothing swept/)
   })
 
   it('does not ask for the open-file list when nothing is old enough', async () => {
