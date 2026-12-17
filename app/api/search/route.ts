@@ -22,6 +22,7 @@ import { success, badRequest } from '@/lib/api/response'
 import { get as cacheGet, set as cacheSet, getOrSetWithLock } from '@/lib/cache'
 import { fireAndForget, createLogger } from '@/lib/utils/logger'
 import { traderProfilePath } from '@/lib/seo/trader-url'
+import { formatDisplayName } from '@/app/components/ranking/utils'
 
 const logger = createLogger('search-api')
 import { features } from '@/lib/features'
@@ -130,7 +131,12 @@ function materializeSearchTraderResults(
       id: `${trader.platform}:${trader.traderKey}`,
       type: 'trader' as const,
       // Traders are exchange accounts, not Arena users: no "@" (users keep it).
-      title: trader.handle || trader.traderKey,
+      // Same name the rankings show: masked e-mails/UIDs read "<Exchange> #<id tail>" (#1512).
+      title: formatDisplayName(
+        trader.handle || trader.traderKey,
+        trader.platform,
+        trader.traderKey
+      ),
       subtitle,
       href: traderProfilePath(trader.traderKey || trader.handle || '', trader.platform),
       avatar: trader.avatarUrl || null,
