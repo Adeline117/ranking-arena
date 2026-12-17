@@ -4256,7 +4256,6 @@ export type Database = {
           dislike_count: number | null
           group_id: string | null
           hashtags: string[] | null
-          hot_score: number | null
           id: string
           images: string[] | null
           impression_count: number | null
@@ -4304,7 +4303,6 @@ export type Database = {
           dislike_count?: number | null
           group_id?: string | null
           hashtags?: string[] | null
-          hot_score?: number | null
           id?: string
           images?: string[] | null
           impression_count?: number | null
@@ -4352,7 +4350,6 @@ export type Database = {
           dislike_count?: number | null
           group_id?: string | null
           hashtags?: string[] | null
-          hot_score?: number | null
           id?: string
           images?: string[] | null
           impression_count?: number | null
@@ -10439,7 +10436,6 @@ export type Database = {
           dislike_count: number | null
           group_id: string | null
           hashtags: string[] | null
-          hot_score: number | null
           id: string
           images: string[] | null
           impression_count: number | null
@@ -11365,8 +11361,6 @@ export type Database = {
         }
         Returns: Json
       }
-      refresh_hot_scores: { Args: never; Returns: undefined }
-      refresh_hot_scores_incremental: { Args: never; Returns: number }
       refresh_leaderboard_count_cache: { Args: never; Returns: undefined }
       refresh_leaderboard_count_cache_for_seasons: {
         Args: { p_season_ids: string[] }
@@ -11562,43 +11556,6 @@ export type Database = {
         Returns: {
           similarity_score: number
           suggested_query: string
-        }[]
-      }
-      search_posts_with_weight: {
-        Args: {
-          result_limit?: number
-          result_offset?: number
-          search_query: string
-          weight_factor?: number
-        }
-        Returns: {
-          author_handle: string
-          author_id: string
-          author_weight: number
-          bookmark_count: number
-          comment_count: number
-          content: string
-          created_at: string
-          dislike_count: number
-          group_id: string
-          group_name: string
-          group_name_en: string
-          hot_score: number
-          id: string
-          images: string[]
-          is_pinned: boolean
-          like_count: number
-          original_post_id: string
-          poll_bear: number
-          poll_bull: number
-          poll_enabled: boolean
-          poll_id: string
-          poll_wait: number
-          repost_count: number
-          title: string
-          updated_at: string
-          view_count: number
-          weighted_score: number
         }[]
       }
       search_traders_fuzzy: {
