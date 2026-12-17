@@ -15,6 +15,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import { HOMEPAGE_TRUST_COPY, formatLiveSourceBoardCoverage } from '@/lib/config/product-facts'
 import { generateTraderItemListSchema } from '@/lib/seo/structured-data'
 import { traderCanonicalPath } from '@/lib/seo/trader-url'
+import { formatDisplayName } from '@/app/components/ranking/utils'
 import type { Period } from '@/lib/utils/arena-score'
 
 export const metadata: Metadata = {
@@ -152,6 +153,27 @@ function canonicalClientCohortKey(
 }
 
 /**
+ * ItemList entries for the homepage JSON-LD, named the way the ranking rows
+ * are: an exchange-masked e-mail or UID reads "<Exchange> #<id tail>" (#1524).
+ */
+export function homeItemListTraders(
+  traders: ReadonlyArray<{
+    id: string
+    handle: string
+    source: string
+    arena_score?: number | null
+    roi?: number | null
+  }>
+) {
+  return traders.map((t) => ({
+    handle: formatDisplayName(t.handle, t.source, t.id),
+    url: `${BASE_URL}${traderCanonicalPath({ sourceTraderId: t.id, source: t.source })}`,
+    arenaScore: t.arena_score,
+    roi: t.roi,
+  }))
+}
+
+/**
  * Parse the only homepage query dimensions that the server ranking shell owns.
  *
  * `page` is intentionally human/URL one-based (`?page=2` is the second page),
@@ -237,12 +259,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Hom
           // With no same-cohort count proof, describe only these concrete rows.
           numberOfItems:
             totalCountIsExact && totalCount !== null ? totalCount : traders.slice(0, 20).length,
-          traders: traders.slice(0, 20).map((t) => ({
-            handle: t.handle,
-            url: `${BASE_URL}${traderCanonicalPath({ sourceTraderId: t.id, source: t.source })}`,
-            arenaScore: t.arena_score,
-            roi: t.roi,
-          })),
+          traders: homeItemListTraders(traders.slice(0, 20)),
         })
       : null
 
