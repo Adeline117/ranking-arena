@@ -1308,6 +1308,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # required timeframes_derived = '{}' and returned NULL for every bot. One
 # predicate; preflight pins the 20261130110208 body (md5 93097211...). Reads
 # still only the non-derived 30D snapshot. No table or grant change.
+# 20261216221541 drops four market tables with no writer or reader since #1490
+# (funding_rates, open_interest, market_benchmarks, market_conditions) and three
+# functions with no caller (get_latest_funding_rates, get_latest_open_interest,
+# get_data_gap_summary) (#1544). Back up the tables first; preflight refuses if a
+# row count grew, a body md5 changed or anything else depends on them. RESTRICT.
 POSTDEPLOY_MIGRATIONS=(
   20261111135144_freeze_legacy_position_history_relations_prod_creator.sql
   20260716192000_social_edge_write_contract.sql
@@ -1438,6 +1443,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261215162651_gtrade_pnl_currency_usd_contract_v2.sql
   20261215191650_gmx_pnl_currency_usd_contract_v2.sql
   20261215193535_bot_header_accept_derived_7d_window.sql
+  20261216221541_drop_dead_market_tables_and_functions.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
