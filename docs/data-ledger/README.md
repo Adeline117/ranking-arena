@@ -207,11 +207,11 @@ owner 授权由处理会话自行决定第四节里挂着的产品取舍，并�
 | D-12     | 第三批：删除 6 个已由 worker 替代的 cron                                                                                | #1499 | 已合并 |
 | D-12     | 第四批：删除 compute-leaderboard 墓碑，11 个发布库测试搬到 `lib/rankings/publication`                                   | #1508 | 已合并 |
 | D-12     | 新增 `docs/CRON_REGISTRY.md` 登记全部剩余路由，`scripts/qa/cron-registry.test.mjs` 保证与目录一致                       | #1529 | 已合并 |
-| D-12     | 第五批：删除 warm-cache、generate-profiles、data-reconciliation（「待定·倾向删除」三项，我按授权决定删）                | #1538 | 见 PR  |
+| D-12     | 第五批：删除 warm-cache、generate-profiles、data-reconciliation（「待定·倾向删除」三项，我按授权决定删）                | #1538 | 已合并 |
 | C-02     | 帖子接口不再读冻结的 `hot_score` 列，返回值改为实时互动数                                                               | #1519 | 已合并 |
 | S14      | 自选页改用共享 `useWatchlist`；自选写接口返回与 GET 相同的排名字段                                                      | #1525 | 已合并 |
 | T1 / T17 | 删除详情页只能收到封存空结构的组件、映射与图表（54 个文件，−7547 行）；`TraderProfileClient.tsx` 2023→1819 行           | #1532 | 已合并 |
-| T1       | 删除 #1532 之后无人调用的 v2 特征提取与链上质量读取函数                                                                 | #1540 | 见 PR  |
+| T1       | 删除 #1532 之后无人调用的 v2 特征提取与链上质量读取函数                                                                 | #1540 | 已合并 |
 | D-13     | 新增测试：健康检查请求的每个接口都必须有路由文件                                                                        | #1501 | 已合并 |
 
 **复核后更正**
@@ -239,7 +239,7 @@ owner 授权由处理会话自行决定第四节里挂着的产品取舍，并�
 - 补基线迁移（D-15）。
 - S7 后续：以后整体重新生成类型时，要把 `p_label`、`p_display_order`、`p_encrypted_passphrase`、`p_authorization_id`、`p_exchange` 和返回值 `promoted_link_id` 的 `| null` 补回来。
 
-**仍未处理**：D-12 剩余（「仍需要」类 8 个等 worker 解冻后搬入；「待定」类 8 个等产品方向，见 `docs/CRON_REGISTRY.md`）；R-10（需改 worker）；T17 剩余（serving/legacy 两条路径收成一条后才能继续明显缩小）；D-15（数据侧）。数据侧待办新增：删除 `posts.hot_score` 列（同时改 `scripts/qa/schema-contract-check.mjs` 的登记）、删除没有读取方的 `funding_rates`、`market_benchmarks`、`market_conditions`、`open_interest` 四张表。
+**仍未处理**：D-12 剩余（「仍需要」类 8 个等 worker 解冻后搬入；「待定」类 8 个等产品方向，见 `docs/CRON_REGISTRY.md`）；R-10（需改 worker）；T17 剩余（serving/legacy 两条路径收成一条后才能继续明显缩小）；D-15（数据侧）。数据侧待办新增：删除 `posts.hot_score` 列（同时改 `scripts/qa/schema-contract-check.mjs` 的登记）、删除没有读取方的 `funding_rates`、`market_benchmarks`、`market_conditions`、`open_interest` 四张表；删除已无调用方的 RPC `get_data_gap_summary`（#1538 删掉了唯一调用它的 data-reconciliation）。
 
 ### 线上全量接口探测（2026-12-13，#1074）
 
