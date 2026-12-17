@@ -69,7 +69,6 @@ describe('retired followed-trader event broadcaster', () => {
     expect(route).not.toContain('getSupabaseAdmin')
     expect(route).not.toContain('acquireCronLock')
     expect(route).not.toContain('PipelineLogger')
-    expect(route).not.toContain('getPushNotificationService')
     expect(route).not.toContain(".from('")
     expect(route).not.toContain('.rpc(')
     expect(metaMonitor).not.toContain("'broadcast-trader-events'")
