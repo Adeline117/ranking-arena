@@ -259,7 +259,7 @@ export default function PostListItem(props: PostListItemProps) {
                 style={{
                   fontSize: 11,
                   fontWeight: 700,
-                  color: tokens.colors.accent?.primary || ARENA_PURPLE,
+                  color: 'var(--color-brand-text)',
                   background: 'var(--color-accent-primary-10)',
                   padding: '1px 6px',
                   borderRadius: tokens.radius.sm,
