@@ -167,6 +167,9 @@ export function PostDetailModal({
             <Link
               href={`/u/${encodeURIComponent(post.author_handle)}`}
               style={{
+                // #1531: center the text in the 44px mobile tap box (globals.css).
+                display: 'inline-flex',
+                alignItems: 'center',
                 color: 'var(--color-text-secondary)',
                 textDecoration: 'none',
                 fontWeight: 700,
@@ -393,6 +396,9 @@ export function PostDetailModal({
                       <Link
                         href={`/u/${encodeURIComponent(comment.author_handle)}`}
                         style={{
+                          // #1531: center the text in the 44px mobile tap box (globals.css).
+                          display: 'inline-flex',
+                          alignItems: 'center',
                           fontSize: 12,
                           fontWeight: 700,
                           color: 'var(--color-text-secondary)',

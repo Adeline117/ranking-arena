@@ -365,6 +365,9 @@ export default function PostDetailModal({ postId, onClose }: PostDetailModalProp
             href={`/u/${encodeURIComponent(post.author_handle)}`}
             onClick={(e) => e.stopPropagation()}
             style={{
+              // #1531: center the text in the 44px mobile tap box (globals.css).
+              display: 'inline-flex',
+              alignItems: 'center',
               color: tokens.colors.text.secondary,
               textDecoration: 'none',
               fontWeight: tokens.typography.fontWeight.semibold,
@@ -551,6 +554,9 @@ export default function PostDetailModal({ postId, onClose }: PostDetailModalProp
                         href={`/u/${encodeURIComponent(comment.author_handle)}`}
                         onClick={(e) => e.stopPropagation()}
                         style={{
+                          // #1531: center the text in the 44px mobile tap box (globals.css).
+                          display: 'inline-flex',
+                          alignItems: 'center',
                           fontSize: tokens.typography.fontSize.xs,
                           fontWeight: tokens.typography.fontWeight.bold,
                           color: tokens.colors.text.secondary,
