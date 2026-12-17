@@ -163,7 +163,72 @@ R-05、R-07、R-04 三行由负责数据侧的会话完成，以下生产情况�
 - T3：旧解析器带「多身份即不解析」的安全逻辑，仍被详情页兜底、对比、徽章、钱包验证使用；统一到 `arena_resolve_trader` 需专门设计与回归，本轮未做。
 - `lib/services/pipeline-logger.ts` 的类型转换保留：要先把 `metadata` 改成 `Json`，记在 #1406。
 
-**仍未处理**（按台账编号）：C-21（需迁移）、C-25（另一会话在改同一组路由）、D-12（cron 路由在 V1 封堵中）、D-15（需补基线迁移）、R-10（需改 worker）、S7（依赖发布窗口）、S10、S11、S14、T3、T10 其余部分、T17；C-12、C-14、D-11 待 owner 决定。
+**仍未处理**（按台账编号）：C-21（需迁移）、C-25（另一会话在改同一组路由）、D-12（cron 路由在 V1 封堵中）、D-15（需补基线迁移）、R-10（需改 worker）、S7（依赖发布窗口）、S10、S11、S14、T3、T10 其余部分、T17；C-12、C-14、D-11 待 owner 决定。（第四轮处理结果见下一节。）
+
+### 2026-12-16 第四轮：owner 授权后逐条处理
+
+owner 授权由处理会话自行决定第四节里挂着的产品取舍，并把剩余条目做完。决定和结果如下；「已合并」指已进 main（用 `git merge-base --is-ancestor` 核对过），是否上线以下一轮网站发布为准。
+
+**本轮代为决定的取舍**
+
+| 条目                | 决定                                                         | 理由                                                                                              |
+| ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| C-12 两套投票       | 只留自定义投票，加一键「看涨 / 看跌 / 观望」预设             | 两套并存，计数口径不同；预设保留了旧情绪投票的用法                                                |
+| C-14 推送           | 删除整套 Web Push                                            | 没有任何客户端订阅入口，服务端发送无调用方                                                        |
+| D-11 邀请返利       | 删除                                                         | 整条链在 V1 被封，没有发放方                                                                      |
+| R-11 榜单快照分享   | 删除 `/s/[token]`，旧链接 301 到首页                         | 写入方早已删除，页面只服务旧链接                                                                  |
+| C-25 机器人自动发帖 | 删除三个自动发帖路由与 twitter-bot                           | owner 2026-07-10 已定「bot 帖子删掉」；数据会话核实隔离迁移已在生产生效（被 20261111132447 替代） |
+| S14 关注与自选      | 保留两个产品，只合并重复代码                                 | 关注是社交关系、计入关注者数；自选是私有清单                                                      |
+| S11 授权接口        | 删除无人调用的 GET/DELETE，保留 POST 与 `/api/exchange/sync` | 只有 POST 有调用方；sync 是本人私有刷新                                                           |
+| elite 档位          | TS 侧继续按 Pro 计                                           | 与结账接口一致；生产有无 elite 行仍待数据侧确认                                                   |
+
+**已处理**
+
+| 条目 | 处理                                                                                                                    | PR    | 状态   |
+| ---- | ----------------------------------------------------------------------------------------------------------------------- | ----- | ------ |
+| C-12 | 删除旧投票接口与 `user_vote`/`poll_*` 读取，新增情绪预设                                                                | #1462 | 已合并 |
+| T3   | 解析器统一为 `resolveTraderIdentity`（found / not_found / ambiguous / error），查询出错一律 503；删除旧 `resolveTrader` | #1463 | 已合并 |
+| D-11 | 删除邀请返利全链（前端自动应用、接口、cron、proxy 放行、文档）                                                          | #1464 | 已合并 |
+| R-11 | 删除快照分享页，旧链接 301                                                                                              | #1466 | 已合并 |
+| C-14 | 删除 Web Push 订阅接口、服务、工具与 `web-push` 依赖                                                                    | #1468 | 已合并 |
+| C-25 | 删除三个自动发帖 cron 与 twitter-bot                                                                                    | #1470 | 已合并 |
+| S11  | 删除 `/api/trader/authorize` 的 GET/DELETE 与 `revokeApiKey`                                                            | #1472 | 已合并 |
+| —    | 发帖页投票开关边框：运算符优先级导致边框从未生效                                                                        | #1474 | 已合并 |
+| C-21 | 「群聊」与「交易群组」文案和组件名分开（四语言）                                                                        | #1478 | 已合并 |
+| S14  | 关注与自选共用 `lib/rankings/published-trader-cohort.ts`                                                                | #1482 | 已合并 |
+| T10  | 首屏读取失败标记 `readFailed` 并在头部说明，首屏接口返回 503                                                            | #1484 | 已合并 |
+| S7   | 10 个认领/关联/绑定 RPC 补进类型文件、删除类型转换（数据会话完成；生产已有这些函数，只授予 service_role）               | #1487 | 已合并 |
+| S10  | EVM 地址按来源拼写原样存，查询、去重、取关忽略大小写                                                                    | #1480 | 见 PR  |
+| D-12 | 第一批：删除 11 个只剩 410 或空壳的 cron                                                                                | #1488 | 见 PR  |
+| D-12 | 第二批：删除 11 个目标已死的 cron                                                                                       | #1490 | 见 PR  |
+| T10  | 首屏、分数、能力表超时与 Tier-C 缺 `REDIS_URL` 记日志                                                                   | #1493 | 见 PR  |
+
+**复核后更正**
+
+- S10 第一版曾打算把 EVM 地址统一转小写再存。核对适配器后发现 gmx 子图返回校验和大小写且原样当 id，统一小写会让新关注边与榜单行对不上，改为「原样存、查询忽略大小写」。
+- T10「能力表超时导致记录面全部不请求」已过时：客户端用 `useSourceCapabilities` 补读。
+- D-13、D-14 已在此前修掉（f3baa48ce、e634cc8f8、5d4ba3591）。D-13 要求的「清单路径都有路由文件」测试没有加。
+- D-16 的价格页终身名额：读取失败时显示的是「名额有限 · 共 200」，不会显示假的已售数；结账时的名额校验在服务端加锁。不改。
+- R-10 原文说的未调用失效函数 `revalidateRankingPages` 已随 compute-leaderboard 清理删除；「worker 发布后统一失效」需要改 worker，V1 冻结中，未做。
+
+**D-12 cron 归类（49 个，归类时的 main）**
+
+- 已由 worker 替代 → 删：`backfill-avatars`、`check-data-freshness`、`cleanup-deleted-accounts`、`expire-mutes`、`flash-news-fetch`、`sync-meilisearch`（后四个与 worker 调用同一函数或同一任务）；`compute-leaderboard`（目录下另有 13 个测 `lib/rankings/publication` 的测试，要先搬走）；`compute-derived-metrics`、`ensure-partitions`（已在第一批删除）。
+- 不需要 → 删：第一、二批共 22 个。
+- 仍需要、worker 里没有对应任务 → 将来搬进 `MAINTENANCE_SCHEDULES`（`worker/src/ingest/maintenance-standby.ts`，V1 冻结中）：`cleanup-data`（清理 public 下临时数据，要先逐表核实还有没有写入方）、`cleanup-report-evidence`、`reconcile-subscriptions`、`subscription-expiry`（本地赠送部分已由 `maint:grant-expiry` 覆盖；到期提醒、Stripe 核实降级、移出 Pro 群没有覆盖）、`recount-follow-counts`（注销账号级联删关注边时被关注者计数不更新）、`daily-digest`（web 侧告警缓冲只有它在读）、`stripe-readiness`、`weekly-metrics`（与关着的 openclaw 脚本重复）。
+- 待产品方向：`check-trader-alerts`、`broadcast-trader-events`、`weekly-digest`（提醒产品整体暂停）、`aggregate-daily-snapshots`（每日快照生产方）、`compute-leaderboard-watchdog`、`worker-heartbeat-check`、`health-check-all`（是否保留独立于 worker 主机的站外巡检）、`data-reconciliation`、`generate-profiles`、`warm-cache`（倾向删除）。
+- `health-check` 不是定时任务，是给外部监控用的公开地址，保留。`meta-monitor` 只看 Vercel cron 的日志，cron 清完后一起删。
+
+**交数据侧的后续**（需要迁移或生产只读核对，本会话不做）
+
+- 删表或列：`post_votes`、`toggle_post_vote_atomic`、`posts.poll_*`、`get_following_posts_page` 的对应列；邀请返利相关表和列；`ranking_snapshots`、`snapshot_traders`、`increment_snapshot_view_count`；`push_subscriptions`；`funding_rates`、`market_benchmarks`、`market_conditions`、`open_interest`；`trader_activities`；`chat_channels.conversation_id`。
+- 生产里 `trader_follows`、`trader_watchlist` 大小写重复的 EVM 地址行去重。
+- 凭据表统一（S11）。
+- 确认生产有无 `elite` 档位行。
+- 补基线迁移（D-15）。
+- S7 后续：以后整体重新生成类型时，要把 `p_label`、`p_display_order`、`p_encrypted_passphrase`、`p_authorization_id`、`p_exchange` 和返回值 `promoted_link_id` 的 `| null` 补回来。
+
+**仍未处理**：D-12 剩余（第三批：worker 已替代的 6 个；`compute-leaderboard` 测试搬家；「仍需要」类等 worker 解冻）、R-10（需改 worker）、T17（客户端大文件拆分，T3 合并后可开始）、D-15（数据侧）、T1 / C-02 等第四节第 1、3 条仍待 owner。
 
 ### 线上全量接口探测（2026-12-13，#1074）
 
@@ -342,8 +407,8 @@ R-05、R-07、R-04 三行由负责数据侧的会话完成，以下生产情况�
 1. **详情页正文（T1）**：解封并接回数据，还是承认 V1 不做、删掉恒空组件。
 2. **首页快讯（R-05、D-04）**：已按「搬进 worker 恢复更新」处理（#1180），不再需要决定。
 3. **帖子热度（C-02）**：恢复受控刷新，还是退役该列、改为按互动数现算。
-4. **半关功能的去留**：提醒（S2）、跟单配置（S3）、推送（C-14）、邀请返利（D-11）、Privy（D-07）、避雷榜（S12）、榜单快照分享（R-11）、入群审核（C-05）、两套投票（C-12）。
-5. **只读取证授权**：以下结论需要一次生产只读核对才能定论——来源内部名与公开名不一致的数量（T2）、`trader_sources` 是否有库内同步（T3、R-07）、无建表迁移的表的真实结构（根源 7）、`trader_watchlist` 是否存在（S6）、机器人帖隔离迁移是否已应用（C-25）。
+4. **半关功能的去留**：提醒（S2）、跟单配置（S3）、推送（C-14）、邀请返利（D-11）、Privy（D-07）、避雷榜（S12）、榜单快照分享（R-11）、入群审核（C-05）、两套投票（C-12）。（2026-12-16：推送、邀请返利、Privy、快照分享已删除，投票只留自定义投票，见第四轮；提醒、跟单配置、避雷榜、入群审核仍待定。）
+5. **只读取证授权**：以下结论需要一次生产只读核对才能定论——来源内部名与公开名不一致的数量（T2）、`trader_sources` 是否有库内同步（T3、R-07）、无建表迁移的表的真实结构（根源 7）、`trader_watchlist` 是否存在（S6）、机器人帖隔离迁移是否已应用（C-25）。（C-25 已由数据会话核实：已生效。）
 
 ## 五、与其他任务的边界
 
