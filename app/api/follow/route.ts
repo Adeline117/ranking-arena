@@ -15,6 +15,7 @@ import { resolveServerTier } from '@/lib/premium/resolve-server-tier'
 import { sendNotification } from '@/lib/data/notifications'
 import { invalidateFollowingCache } from '@/app/api/following/route'
 import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
+import { canonicalTraderKey, traderKeyLookupForms } from '@/lib/validators/wallet-identity'
 import { traderProfilePath } from '@/lib/seo/trader-url'
 
 const logger = createLogger('follow-api')
@@ -64,7 +65,7 @@ export const GET = withAuth(
       .from('trader_follows')
       .select('id')
       .eq('user_id', user.id)
-      .eq('trader_id', traderId)
+      .in('trader_id', traderKeyLookupForms(traderId))
       .in('source', forms)
       .limit(1)
     const data = rows?.[0] ?? null
@@ -104,7 +105,11 @@ export const POST = withAuth(
     if (!parsed.success) {
       throw ApiError.validation('Invalid input', { errors: parsed.error.flatten() })
     }
-    const { traderId, action } = parsed.data
+    const { action } = parsed.data
+    // New edges store the canonical key; reads and deletes also match the key as
+    // written so a mixed-case EVM address followed earlier is still found.
+    const traderId = canonicalTraderKey(parsed.data.traderId)
+    const traderKeyForms = traderKeyLookupForms(parsed.data.traderId)
     // Store follows under the public source name: that is the name the
     // leaderboard, the following page and the scorer's follower count match
     // on. `forms` also covers edges written under the registry slug.
@@ -148,13 +153,13 @@ export const POST = withAuth(
 
       // Already followed under another spelling of the same board: do not
       // add a second edge for one trader.
-      if (sourceNames && sourceNames.forms.length > 1) {
+      if ((sourceNames && sourceNames.forms.length > 1) || traderKeyForms.length > 1) {
         const { data: existing, error: existingError } = await supabase
           .from('trader_follows')
           .select('id')
           .eq('user_id', user.id)
-          .eq('trader_id', traderId)
-          .in('source', sourceNames.forms)
+          .in('trader_id', traderKeyForms)
+          .in('source', sourceNames?.forms ?? [source])
           .limit(1)
         if (existingError) {
           logger.error('Follow duplicate lookup failed', {
@@ -238,7 +243,7 @@ export const POST = withAuth(
         .from('trader_follows')
         .delete()
         .eq('user_id', user.id)
-        .eq('trader_id', traderId)
+        .in('trader_id', traderKeyForms)
       deleteQuery =
         sourceNames === null
           ? deleteQuery.is('source', null)

@@ -488,6 +488,60 @@ describe('/api/follow', () => {
       expect(inserted).toEqual([])
     })
 
+    const MIXED_CASE_ADDRESS = '0xAbCdEf0123456789aBcDeF0123456789AbCdEf01'
+
+    it('stores a mixed-case EVM address follow under the lowercase key', async () => {
+      mockGetAuthUser.mockResolvedValue(mockUser)
+      const inserted: unknown[] = []
+      const handler: ProxyHandler<object> = {
+        get(_target, prop) {
+          if (prop === 'then')
+            return (resolve: (v: unknown) => void) => resolve({ data: [], error: null, count: 0 })
+          if (prop === 'catch' || prop === 'finally') return undefined
+          if (prop === 'insert')
+            return jest.fn((row: unknown) => {
+              inserted.push(row)
+              return new Proxy({}, handler)
+            })
+          return jest.fn(() => new Proxy({}, handler))
+        },
+      }
+      mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => new Proxy({}, handler)) })
+
+      const req = new NextRequest('http://localhost/api/follow', {
+        method: 'POST',
+        body: { traderId: MIXED_CASE_ADDRESS, source: 'hyperliquid', action: 'follow' },
+      })
+      const res = await POST(req)
+
+      expect(res.status).toBe(200)
+      expect(inserted).toEqual([
+        {
+          user_id: mockUser.id,
+          trader_id: MIXED_CASE_ADDRESS.toLowerCase(),
+          source: 'hyperliquid',
+        },
+      ])
+    })
+
+    it('unfollow removes an edge stored with the mixed-case address before canonicalization', async () => {
+      mockGetAuthUser.mockResolvedValue(mockUser)
+      const rows = [
+        { user_id: mockUser.id, trader_id: MIXED_CASE_ADDRESS, source: 'hyperliquid' },
+        { user_id: mockUser.id, trader_id: 't1', source: 'hyperliquid' },
+      ]
+      mockGetSupabaseAdmin.mockReturnValue(createStatefulUnfollowSupabase(rows))
+
+      const req = new NextRequest('http://localhost/api/follow', {
+        method: 'POST',
+        body: { traderId: MIXED_CASE_ADDRESS, source: 'hyperliquid', action: 'unfollow' },
+      })
+      const res = await POST(req)
+
+      expect(res.status).toBe(200)
+      expect(rows).toEqual([{ user_id: mockUser.id, trader_id: 't1', source: 'hyperliquid' }])
+    })
+
     it('uses explicit IS NULL semantics for a legacy unfollow', async () => {
       mockGetAuthUser.mockResolvedValue(mockUser)
       const rows = [
