@@ -1180,6 +1180,9 @@ const ko = {
     'API Key 또는 Secret이 유효하지 않습니다. 키가 올바른지, 읽기 전용 권한이 활성화되어 있는지, IP 화이트리스트 제한이 없는지 확인해 주세요.',
   bindServerErrorRetry: '연결 서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   loadFailedRetryShort: '불러오기 실패, 다시 시도해 주세요',
+  myPostsProfileLoadFailedTitle: '프로필을 불러오지 못했습니다',
+  myPostsProfileLoadFailedDesc:
+    '로그인 상태는 유지되어 있습니다. 프로필을 다시 불러오면 게시물을 열 수 있습니다.',
   settingsProfileLoadFailed:
     '프로필을 불러오지 못했습니다. 프로필·보안·알림·개인정보 설정은 불러온 뒤 다시 표시되며, 나머지 설정은 그대로 사용할 수 있습니다.',
   completeBind2: '연동 완료',

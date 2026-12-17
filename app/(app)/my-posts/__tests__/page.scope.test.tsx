@@ -4,6 +4,17 @@ import type { AuthSessionReturn } from '@/lib/hooks/useAuthSession'
 const mockReplace = jest.fn()
 const mockMaybeSingle = jest.fn()
 let mockAuth: AuthSessionReturn
+let mockLanguage: 'en' | 'zh' = 'en'
+
+jest.mock('@/app/components/Providers/LanguageProvider', () => ({
+  useLanguage: () => {
+    const dict =
+      mockLanguage === 'zh'
+        ? jest.requireActual('@/lib/i18n/zh').default
+        : jest.requireActual('@/lib/i18n/en').default
+    return { language: mockLanguage, t: (key: string) => dict[key] ?? key }
+  },
+}))
 
 jest.mock('next/navigation', () => ({
   redirect: jest.fn(),
@@ -122,6 +133,17 @@ describe('/my-posts viewer routing', () => {
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith('/u/alice')
     })
+  })
+
+  it('shows the profile lookup failure in the reader language (#1570)', async () => {
+    mockLanguage = 'zh'
+    mockAuth = authState({ authChecked: true, loading: false, userId: 'user-a' })
+    mockMaybeSingle.mockResolvedValue({ data: null, error: { message: 'temporary failure' } })
+
+    render(<MyPostsPage />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('个人资料加载失败')
+    mockLanguage = 'en'
   })
 
   it('sends a genuine missing handle to profile setup', async () => {
