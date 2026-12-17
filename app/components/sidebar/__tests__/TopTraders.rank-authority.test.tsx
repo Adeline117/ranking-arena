@@ -88,4 +88,40 @@ describe('TopTraders rank authority', () => {
     expect(avatars[1]).toHaveTextContent('T')
     expect(container.querySelector('img')).not.toBeInTheDocument()
   })
+
+  it('shows masked e-mails and bare numeric ids as exchange and id tail (#1512)', () => {
+    mockUseQuery.mockReturnValue({
+      data: {
+        traders: [
+          {
+            source: 'mexc',
+            source_trader_id: '1528301581889822722_160287535335',
+            handle: 'gt***2@gmail.com',
+            avatar_url: null,
+            roi: 10,
+            arena_score: 99,
+            rank: 1,
+          },
+          {
+            source: 'binance_futures',
+            source_trader_id: '4410277123',
+            handle: null,
+            avatar_url: null,
+            roi: 8,
+            arena_score: 95,
+            rank: 2,
+          },
+        ],
+      },
+      error: null,
+      isLoading: false,
+      refetch: jest.fn(),
+    })
+
+    render(<TopTraders />)
+
+    expect(screen.getByText('MEXC #535335')).toBeInTheDocument()
+    expect(screen.getByText('Binance #277123')).toBeInTheDocument()
+    expect(screen.queryByText('gt***2@gmail.com')).not.toBeInTheDocument()
+  })
 })

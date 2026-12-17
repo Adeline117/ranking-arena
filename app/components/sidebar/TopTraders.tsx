@@ -11,6 +11,7 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import SidebarCard from './SidebarCard'
 import { TraderAvatar } from '@/app/components/ranking/shared/TraderDisplay'
 import { traderProfilePath } from '@/lib/seo/trader-url'
+import { formatDisplayName } from '@/app/components/ranking/utils'
 
 type Trader = {
   source: string
@@ -140,17 +141,13 @@ export default function TopTraders() {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
           {traders.map((trader) => {
-            const isAddress = (s: string) => /^0x[0-9a-fA-F]{10,}$/.test(s)
-            const isLongNumeric = (s: string) => /^\d{7,}$/.test(s)
-            const formatAddr = (s: string) => `${s.slice(0, 6)}...${s.slice(-4)}`
-            const formatId = (s: string) =>
-              isAddress(s) ? formatAddr(s) : isLongNumeric(s) ? `Trader ${s.slice(-6)}` : s
-            const displayName =
-              trader.handle && !isAddress(trader.handle) && !isLongNumeric(trader.handle)
-                ? trader.handle
-                : trader.handle
-                  ? formatId(trader.handle)
-                  : formatId(trader.source_trader_id)
+            // Same name the rankings show (#1512): masked e-mails/UIDs, wallets
+            // and bare numeric ids all go through the shared formatter.
+            const displayName = formatDisplayName(
+              trader.handle || trader.source_trader_id,
+              trader.source,
+              trader.source_trader_id
+            )
             const _roiStr = trader.roi != null ? formatROI(trader.roi) : null
             return (
               <Link
