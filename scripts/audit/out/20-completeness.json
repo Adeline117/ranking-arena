@@ -1,0 +1,772 @@
+[
+  {
+    "season": "7D",
+    "source": "binance_futures",
+    "n": 999,
+    "roi": 999,
+    "pnl": 999,
+    "win_rate": 993,
+    "mdd": 999,
+    "score": 999
+  },
+  {
+    "season": "7D",
+    "source": "binance_spot",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 0,
+    "mdd": 913,
+    "score": 1000
+  },
+  {
+    "season": "7D",
+    "source": "binance_web3",
+    "n": 98,
+    "roi": 98,
+    "pnl": 98,
+    "win_rate": 98,
+    "mdd": 0,
+    "score": 98
+  },
+  {
+    "season": "7D",
+    "source": "bingx",
+    "n": 998,
+    "roi": 998,
+    "pnl": 998,
+    "win_rate": 974,
+    "mdd": 994,
+    "score": 998
+  },
+  {
+    "season": "7D",
+    "source": "bitget_bots_futures",
+    "n": 188,
+    "roi": 188,
+    "pnl": 188,
+    "win_rate": 0,
+    "mdd": 0,
+    "score": 188
+  },
+  {
+    "season": "7D",
+    "source": "bitget_bots_spot",
+    "n": 116,
+    "roi": 116,
+    "pnl": 116,
+    "win_rate": 0,
+    "mdd": 0,
+    "score": 116
+  },
+  {
+    "season": "7D",
+    "source": "bitget_cfd",
+    "n": 204,
+    "roi": 204,
+    "pnl": 204,
+    "win_rate": 193,
+    "mdd": 193,
+    "score": 204
+  },
+  {
+    "season": "7D",
+    "source": "bitget_futures",
+    "n": 872,
+    "roi": 872,
+    "pnl": 872,
+    "win_rate": 870,
+    "mdd": 779,
+    "score": 872
+  },
+  {
+    "season": "7D",
+    "source": "bitget_spot",
+    "n": 999,
+    "roi": 999,
+    "pnl": 999,
+    "win_rate": 999,
+    "mdd": 0,
+    "score": 999
+  },
+  {
+    "season": "7D",
+    "source": "bitunix",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 160,
+    "mdd": 1000,
+    "score": 1000
+  },
+  {
+    "season": "7D",
+    "source": "blofin",
+    "n": 320,
+    "roi": 320,
+    "pnl": 320,
+    "win_rate": 37,
+    "mdd": 110,
+    "score": 320
+  },
+  {
+    "season": "7D",
+    "source": "blofin_spot",
+    "n": 131,
+    "roi": 131,
+    "pnl": 131,
+    "win_rate": 3,
+    "mdd": 108,
+    "score": 131
+  },
+  {
+    "season": "7D",
+    "source": "bybit",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 993,
+    "score": 1000
+  },
+  {
+    "season": "7D",
+    "source": "bybit_mt5",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 999,
+    "score": 1000
+  },
+  {
+    "season": "7D",
+    "source": "gate_cfd",
+    "n": 531,
+    "roi": 531,
+    "pnl": 531,
+    "win_rate": 531,
+    "mdd": 0,
+    "score": 531
+  },
+  {
+    "season": "7D",
+    "source": "gateio",
+    "n": 908,
+    "roi": 908,
+    "pnl": 908,
+    "win_rate": 886,
+    "mdd": 901,
+    "score": 908
+  },
+  {
+    "season": "7D",
+    "source": "gmx",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 195,
+    "mdd": 0,
+    "score": 1000
+  },
+  {
+    "season": "7D",
+    "source": "gtrade",
+    "n": 22,
+    "roi": 22,
+    "pnl": 22,
+    "win_rate": 21,
+    "mdd": 0,
+    "score": 22
+  },
+  {
+    "season": "7D",
+    "source": "lbank",
+    "n": 182,
+    "roi": 182,
+    "pnl": 182,
+    "win_rate": 182,
+    "mdd": 177,
+    "score": 182
+  },
+  {
+    "season": "7D",
+    "source": "mexc",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 918,
+    "score": 1000
+  },
+  {
+    "season": "7D",
+    "source": "okx_futures",
+    "n": 152,
+    "roi": 152,
+    "pnl": 152,
+    "win_rate": 0,
+    "mdd": 0,
+    "score": 152
+  },
+  {
+    "season": "7D",
+    "source": "okx_spot",
+    "n": 113,
+    "roi": 113,
+    "pnl": 113,
+    "win_rate": 0,
+    "mdd": 0,
+    "score": 113
+  },
+  {
+    "season": "7D",
+    "source": "okx_web3_solana",
+    "n": 996,
+    "roi": 996,
+    "pnl": 996,
+    "win_rate": 996,
+    "mdd": 0,
+    "score": 996
+  },
+  {
+    "season": "7D",
+    "source": "toobit_futures",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 695,
+    "score": 1000
+  },
+  {
+    "season": "7D",
+    "source": "xt",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 33,
+    "score": 1000
+  },
+  {
+    "season": "30D",
+    "source": "binance_futures",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 997,
+    "mdd": 998,
+    "score": 1000
+  },
+  {
+    "season": "30D",
+    "source": "binance_spot",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 0,
+    "mdd": 968,
+    "score": 1000
+  },
+  {
+    "season": "30D",
+    "source": "binance_web3",
+    "n": 135,
+    "roi": 135,
+    "pnl": 135,
+    "win_rate": 135,
+    "mdd": 0,
+    "score": 135
+  },
+  {
+    "season": "30D",
+    "source": "bingx",
+    "n": 999,
+    "roi": 999,
+    "pnl": 999,
+    "win_rate": 991,
+    "mdd": 999,
+    "score": 999
+  },
+  {
+    "season": "30D",
+    "source": "bitget_bots_futures",
+    "n": 188,
+    "roi": 188,
+    "pnl": 188,
+    "win_rate": 0,
+    "mdd": 188,
+    "score": 188
+  },
+  {
+    "season": "30D",
+    "source": "bitget_bots_spot",
+    "n": 116,
+    "roi": 116,
+    "pnl": 116,
+    "win_rate": 0,
+    "mdd": 116,
+    "score": 116
+  },
+  {
+    "season": "30D",
+    "source": "bitget_cfd",
+    "n": 215,
+    "roi": 215,
+    "pnl": 215,
+    "win_rate": 208,
+    "mdd": 209,
+    "score": 215
+  },
+  {
+    "season": "30D",
+    "source": "bitget_futures",
+    "n": 970,
+    "roi": 970,
+    "pnl": 970,
+    "win_rate": 968,
+    "mdd": 808,
+    "score": 970
+  },
+  {
+    "season": "30D",
+    "source": "bitget_spot",
+    "n": 999,
+    "roi": 999,
+    "pnl": 999,
+    "win_rate": 999,
+    "mdd": 0,
+    "score": 999
+  },
+  {
+    "season": "30D",
+    "source": "bitunix",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 204,
+    "mdd": 1000,
+    "score": 1000
+  },
+  {
+    "season": "30D",
+    "source": "blofin",
+    "n": 320,
+    "roi": 320,
+    "pnl": 320,
+    "win_rate": 100,
+    "mdd": 159,
+    "score": 320
+  },
+  {
+    "season": "30D",
+    "source": "blofin_spot",
+    "n": 150,
+    "roi": 150,
+    "pnl": 150,
+    "win_rate": 6,
+    "mdd": 121,
+    "score": 150
+  },
+  {
+    "season": "30D",
+    "source": "bybit",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 999,
+    "score": 1000
+  },
+  {
+    "season": "30D",
+    "source": "bybit_mt5",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 970,
+    "score": 1000
+  },
+  {
+    "season": "30D",
+    "source": "gate_cfd",
+    "n": 531,
+    "roi": 531,
+    "pnl": 531,
+    "win_rate": 531,
+    "mdd": 0,
+    "score": 531
+  },
+  {
+    "season": "30D",
+    "source": "gateio",
+    "n": 666,
+    "roi": 666,
+    "pnl": 666,
+    "win_rate": 653,
+    "mdd": 656,
+    "score": 666
+  },
+  {
+    "season": "30D",
+    "source": "gmx",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 406,
+    "mdd": 0,
+    "score": 1000
+  },
+  {
+    "season": "30D",
+    "source": "gtrade",
+    "n": 24,
+    "roi": 24,
+    "pnl": 24,
+    "win_rate": 23,
+    "mdd": 0,
+    "score": 24
+  },
+  {
+    "season": "30D",
+    "source": "kucoin",
+    "n": 134,
+    "roi": 134,
+    "pnl": 134,
+    "win_rate": 0,
+    "mdd": 0,
+    "score": 134
+  },
+  {
+    "season": "30D",
+    "source": "lbank",
+    "n": 178,
+    "roi": 178,
+    "pnl": 178,
+    "win_rate": 178,
+    "mdd": 153,
+    "score": 178
+  },
+  {
+    "season": "30D",
+    "source": "mexc",
+    "n": 275,
+    "roi": 275,
+    "pnl": 275,
+    "win_rate": 274,
+    "mdd": 196,
+    "score": 275
+  },
+  {
+    "season": "30D",
+    "source": "okx_futures",
+    "n": 152,
+    "roi": 152,
+    "pnl": 152,
+    "win_rate": 0,
+    "mdd": 0,
+    "score": 152
+  },
+  {
+    "season": "30D",
+    "source": "okx_spot",
+    "n": 113,
+    "roi": 113,
+    "pnl": 113,
+    "win_rate": 0,
+    "mdd": 0,
+    "score": 113
+  },
+  {
+    "season": "30D",
+    "source": "okx_web3_solana",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 0,
+    "score": 1000
+  },
+  {
+    "season": "30D",
+    "source": "phemex",
+    "n": 217,
+    "roi": 217,
+    "pnl": 217,
+    "win_rate": 185,
+    "mdd": 157,
+    "score": 217
+  },
+  {
+    "season": "30D",
+    "source": "toobit_futures",
+    "n": 999,
+    "roi": 999,
+    "pnl": 999,
+    "win_rate": 999,
+    "mdd": 709,
+    "score": 999
+  },
+  {
+    "season": "30D",
+    "source": "xt",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 22,
+    "score": 1000
+  },
+  {
+    "season": "90D",
+    "source": "binance_futures",
+    "n": 999,
+    "roi": 999,
+    "pnl": 999,
+    "win_rate": 994,
+    "mdd": 998,
+    "score": 999
+  },
+  {
+    "season": "90D",
+    "source": "binance_spot",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 0,
+    "mdd": 982,
+    "score": 1000
+  },
+  {
+    "season": "90D",
+    "source": "binance_web3",
+    "n": 224,
+    "roi": 224,
+    "pnl": 224,
+    "win_rate": 224,
+    "mdd": 0,
+    "score": 224
+  },
+  {
+    "season": "90D",
+    "source": "bingx",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 993,
+    "mdd": 916,
+    "score": 1000
+  },
+  {
+    "season": "90D",
+    "source": "bitget_cfd",
+    "n": 214,
+    "roi": 214,
+    "pnl": 214,
+    "win_rate": 206,
+    "mdd": 208,
+    "score": 214
+  },
+  {
+    "season": "90D",
+    "source": "bitget_futures",
+    "n": 967,
+    "roi": 967,
+    "pnl": 967,
+    "win_rate": 967,
+    "mdd": 852,
+    "score": 967
+  },
+  {
+    "season": "90D",
+    "source": "bitget_spot",
+    "n": 999,
+    "roi": 999,
+    "pnl": 999,
+    "win_rate": 999,
+    "mdd": 0,
+    "score": 999
+  },
+  {
+    "season": "90D",
+    "source": "bitunix",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 275,
+    "mdd": 1000,
+    "score": 1000
+  },
+  {
+    "season": "90D",
+    "source": "blofin",
+    "n": 320,
+    "roi": 320,
+    "pnl": 320,
+    "win_rate": 198,
+    "mdd": 231,
+    "score": 320
+  },
+  {
+    "season": "90D",
+    "source": "blofin_spot",
+    "n": 156,
+    "roi": 156,
+    "pnl": 156,
+    "win_rate": 14,
+    "mdd": 128,
+    "score": 156
+  },
+  {
+    "season": "90D",
+    "source": "bybit",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 995,
+    "score": 1000
+  },
+  {
+    "season": "90D",
+    "source": "bybit_mt5",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 925,
+    "score": 1000
+  },
+  {
+    "season": "90D",
+    "source": "gate_cfd",
+    "n": 524,
+    "roi": 524,
+    "pnl": 524,
+    "win_rate": 524,
+    "mdd": 0,
+    "score": 524
+  },
+  {
+    "season": "90D",
+    "source": "gateio",
+    "n": 566,
+    "roi": 566,
+    "pnl": 566,
+    "win_rate": 556,
+    "mdd": 555,
+    "score": 566
+  },
+  {
+    "season": "90D",
+    "source": "gmx",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 697,
+    "mdd": 0,
+    "score": 1000
+  },
+  {
+    "season": "90D",
+    "source": "gtrade",
+    "n": 25,
+    "roi": 25,
+    "pnl": 25,
+    "win_rate": 24,
+    "mdd": 0,
+    "score": 25
+  },
+  {
+    "season": "90D",
+    "source": "htx_futures",
+    "n": 539,
+    "roi": 539,
+    "pnl": 539,
+    "win_rate": 539,
+    "mdd": 340,
+    "score": 539
+  },
+  {
+    "season": "90D",
+    "source": "htx_spot",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 999,
+    "score": 1000
+  },
+  {
+    "season": "90D",
+    "source": "mexc",
+    "n": 275,
+    "roi": 275,
+    "pnl": 275,
+    "win_rate": 275,
+    "mdd": 164,
+    "score": 275
+  },
+  {
+    "season": "90D",
+    "source": "okx_futures",
+    "n": 152,
+    "roi": 152,
+    "pnl": 152,
+    "win_rate": 152,
+    "mdd": 0,
+    "score": 152
+  },
+  {
+    "season": "90D",
+    "source": "okx_spot",
+    "n": 114,
+    "roi": 114,
+    "pnl": 114,
+    "win_rate": 114,
+    "mdd": 0,
+    "score": 114
+  },
+  {
+    "season": "90D",
+    "source": "okx_web3_solana",
+    "n": 1000,
+    "roi": 1000,
+    "pnl": 1000,
+    "win_rate": 1000,
+    "mdd": 0,
+    "score": 1000
+  },
+  {
+    "season": "90D",
+    "source": "phemex",
+    "n": 214,
+    "roi": 214,
+    "pnl": 214,
+    "win_rate": 209,
+    "mdd": 144,
+    "score": 214
+  },
+  {
+    "season": "90D",
+    "source": "toobit_futures",
+    "n": 998,
+    "roi": 998,
+    "pnl": 998,
+    "win_rate": 998,
+    "mdd": 685,
+    "score": 998
+  },
+  {
+    "season": "90D",
+    "source": "xt",
+    "n": 998,
+    "roi": 998,
+    "pnl": 998,
+    "win_rate": 998,
+    "mdd": 32,
+    "score": 998
+  }
+]

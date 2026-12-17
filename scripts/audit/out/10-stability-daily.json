@@ -1,0 +1,2882 @@
+[
+  {
+    "slug": "binance_futures",
+    "day": "2026-12-10",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_futures",
+    "day": "2026-12-11",
+    "attempts": "17",
+    "ok_snapshots": "14",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_futures",
+    "day": "2026-12-12",
+    "attempts": "14",
+    "ok_snapshots": "13",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "binance_futures",
+    "day": "2026-12-13",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_futures",
+    "day": "2026-12-14",
+    "attempts": "18",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_futures",
+    "day": "2026-12-15",
+    "attempts": "18",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "binance_futures",
+    "day": "2026-12-16",
+    "attempts": "23",
+    "ok_snapshots": "11",
+    "count_check_failed": "0",
+    "processing_failed": "9",
+    "partial": "0",
+    "no_outcome": "2"
+  },
+  {
+    "slug": "binance_futures",
+    "day": "2026-12-17",
+    "attempts": "5",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "2"
+  },
+  {
+    "slug": "binance_spot",
+    "day": "2026-12-10",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_spot",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_spot",
+    "day": "2026-12-12",
+    "attempts": "13",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_spot",
+    "day": "2026-12-13",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_spot",
+    "day": "2026-12-14",
+    "attempts": "17",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_spot",
+    "day": "2026-12-15",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_spot",
+    "day": "2026-12-16",
+    "attempts": "23",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "9",
+    "partial": "0",
+    "no_outcome": "2"
+  },
+  {
+    "slug": "binance_spot",
+    "day": "2026-12-17",
+    "attempts": "4",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "day": "2026-12-10",
+    "attempts": "15",
+    "ok_snapshots": "13",
+    "count_check_failed": "2",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "day": "2026-12-12",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "day": "2026-12-13",
+    "attempts": "15",
+    "ok_snapshots": "13",
+    "count_check_failed": "2",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "13",
+    "count_check_failed": "2",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "day": "2026-12-15",
+    "attempts": "15",
+    "ok_snapshots": "13",
+    "count_check_failed": "2",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "day": "2026-12-16",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_futures",
+    "day": "2026-12-10",
+    "attempts": "23",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_futures",
+    "day": "2026-12-11",
+    "attempts": "23",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_futures",
+    "day": "2026-12-12",
+    "attempts": "25",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "bingx_futures",
+    "day": "2026-12-13",
+    "attempts": "26",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "1",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_futures",
+    "day": "2026-12-14",
+    "attempts": "28",
+    "ok_snapshots": "9",
+    "count_check_failed": "5",
+    "processing_failed": "0",
+    "partial": "1",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_futures",
+    "day": "2026-12-15",
+    "attempts": "20",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "bingx_futures",
+    "day": "2026-12-16",
+    "attempts": "30",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "6",
+    "partial": "0",
+    "no_outcome": "2"
+  },
+  {
+    "slug": "bingx_futures",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_spot",
+    "day": "2026-12-10",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_spot",
+    "day": "2026-12-11",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_spot",
+    "day": "2026-12-12",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_spot",
+    "day": "2026-12-13",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_spot",
+    "day": "2026-12-14",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_spot",
+    "day": "2026-12-15",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_spot",
+    "day": "2026-12-16",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bingx_spot",
+    "day": "2026-12-17",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitfinex",
+    "day": "2026-12-10",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitfinex",
+    "day": "2026-12-11",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitfinex",
+    "day": "2026-12-12",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitfinex",
+    "day": "2026-12-13",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitfinex",
+    "day": "2026-12-14",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitfinex",
+    "day": "2026-12-15",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitfinex",
+    "day": "2026-12-16",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitfinex",
+    "day": "2026-12-17",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "day": "2026-12-10",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "day": "2026-12-11",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "day": "2026-12-12",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "day": "2026-12-13",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "day": "2026-12-14",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "day": "2026-12-15",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "day": "2026-12-16",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "day": "2026-12-17",
+    "attempts": "1",
+    "ok_snapshots": "1",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "day": "2026-12-10",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "day": "2026-12-11",
+    "attempts": "7",
+    "ok_snapshots": "4",
+    "count_check_failed": "3",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "day": "2026-12-12",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "day": "2026-12-13",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "day": "2026-12-14",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "day": "2026-12-15",
+    "attempts": "5",
+    "ok_snapshots": "3",
+    "count_check_failed": "2",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "day": "2026-12-16",
+    "attempts": "5",
+    "ok_snapshots": "2",
+    "count_check_failed": "3",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "day": "2026-12-17",
+    "attempts": "1",
+    "ok_snapshots": "0",
+    "count_check_failed": "1",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_cfd",
+    "day": "2026-12-10",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_cfd",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "13",
+    "count_check_failed": "2",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_cfd",
+    "day": "2026-12-12",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_cfd",
+    "day": "2026-12-13",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_cfd",
+    "day": "2026-12-14",
+    "attempts": "17",
+    "ok_snapshots": "12",
+    "count_check_failed": "3",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_cfd",
+    "day": "2026-12-15",
+    "attempts": "18",
+    "ok_snapshots": "18",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_cfd",
+    "day": "2026-12-16",
+    "attempts": "42",
+    "ok_snapshots": "33",
+    "count_check_failed": "0",
+    "processing_failed": "9",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_cfd",
+    "day": "2026-12-17",
+    "attempts": "13",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "bitget_futures",
+    "day": "2026-12-10",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_futures",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_futures",
+    "day": "2026-12-12",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_futures",
+    "day": "2026-12-13",
+    "attempts": "17",
+    "ok_snapshots": "14",
+    "count_check_failed": "3",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_futures",
+    "day": "2026-12-14",
+    "attempts": "17",
+    "ok_snapshots": "14",
+    "count_check_failed": "1",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_futures",
+    "day": "2026-12-15",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_futures",
+    "day": "2026-12-16",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_futures",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_spot",
+    "day": "2026-12-10",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_spot",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_spot",
+    "day": "2026-12-12",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_spot",
+    "day": "2026-12-13",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_spot",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_spot",
+    "day": "2026-12-15",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitget_spot",
+    "day": "2026-12-16",
+    "attempts": "24",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "9",
+    "partial": "0",
+    "no_outcome": "2"
+  },
+  {
+    "slug": "bitget_spot",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitmart_futures",
+    "day": "2026-12-10",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitmart_futures",
+    "day": "2026-12-11",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitmart_futures",
+    "day": "2026-12-12",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitmart_futures",
+    "day": "2026-12-13",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitmart_futures",
+    "day": "2026-12-14",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitmart_futures",
+    "day": "2026-12-15",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitmart_futures",
+    "day": "2026-12-16",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitmart_futures",
+    "day": "2026-12-17",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitunix_futures",
+    "day": "2026-12-10",
+    "attempts": "18",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "1",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitunix_futures",
+    "day": "2026-12-11",
+    "attempts": "20",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitunix_futures",
+    "day": "2026-12-12",
+    "attempts": "19",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitunix_futures",
+    "day": "2026-12-13",
+    "attempts": "20",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "1",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitunix_futures",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitunix_futures",
+    "day": "2026-12-15",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bitunix_futures",
+    "day": "2026-12-16",
+    "attempts": "23",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "9",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "bitunix_futures",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_futures",
+    "day": "2026-12-10",
+    "attempts": "17",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_futures",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_futures",
+    "day": "2026-12-12",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_futures",
+    "day": "2026-12-13",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_futures",
+    "day": "2026-12-14",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "1",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_futures",
+    "day": "2026-12-15",
+    "attempts": "19",
+    "ok_snapshots": "18",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "1",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_futures",
+    "day": "2026-12-16",
+    "attempts": "43",
+    "ok_snapshots": "33",
+    "count_check_failed": "0",
+    "processing_failed": "9",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_futures",
+    "day": "2026-12-17",
+    "attempts": "13",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "blofin_spot",
+    "day": "2026-12-10",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_spot",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_spot",
+    "day": "2026-12-12",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_spot",
+    "day": "2026-12-13",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_spot",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_spot",
+    "day": "2026-12-15",
+    "attempts": "18",
+    "ok_snapshots": "18",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_spot",
+    "day": "2026-12-16",
+    "attempts": "42",
+    "ok_snapshots": "33",
+    "count_check_failed": "0",
+    "processing_failed": "9",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "blofin_spot",
+    "day": "2026-12-17",
+    "attempts": "13",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "btcc_futures",
+    "day": "2026-12-10",
+    "attempts": "6",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "1",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "btcc_futures",
+    "day": "2026-12-11",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "btcc_futures",
+    "day": "2026-12-12",
+    "attempts": "5",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "1",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "btcc_futures",
+    "day": "2026-12-13",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "btcc_futures",
+    "day": "2026-12-14",
+    "attempts": "11",
+    "ok_snapshots": "2",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "btcc_futures",
+    "day": "2026-12-15",
+    "attempts": "15",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "btcc_futures",
+    "day": "2026-12-16",
+    "attempts": "15",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "2",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "btcc_futures",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_copytrade",
+    "day": "2026-12-10",
+    "attempts": "19",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "1",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_copytrade",
+    "day": "2026-12-11",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_copytrade",
+    "day": "2026-12-12",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_copytrade",
+    "day": "2026-12-13",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_copytrade",
+    "day": "2026-12-14",
+    "attempts": "17",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_copytrade",
+    "day": "2026-12-15",
+    "attempts": "19",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "2",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_copytrade",
+    "day": "2026-12-16",
+    "attempts": "25",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "9",
+    "partial": "0",
+    "no_outcome": "2"
+  },
+  {
+    "slug": "bybit_copytrade",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_mt5",
+    "day": "2026-12-10",
+    "attempts": "15",
+    "ok_snapshots": "14",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_mt5",
+    "day": "2026-12-11",
+    "attempts": "14",
+    "ok_snapshots": "14",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_mt5",
+    "day": "2026-12-12",
+    "attempts": "15",
+    "ok_snapshots": "14",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "bybit_mt5",
+    "day": "2026-12-13",
+    "attempts": "14",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_mt5",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "bybit_mt5",
+    "day": "2026-12-15",
+    "attempts": "18",
+    "ok_snapshots": "14",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "4"
+  },
+  {
+    "slug": "bybit_mt5",
+    "day": "2026-12-16",
+    "attempts": "23",
+    "ok_snapshots": "11",
+    "count_check_failed": "0",
+    "processing_failed": "9",
+    "partial": "0",
+    "no_outcome": "2"
+  },
+  {
+    "slug": "bybit_mt5",
+    "day": "2026-12-17",
+    "attempts": "7",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "3"
+  },
+  {
+    "slug": "coinex_futures",
+    "day": "2026-12-10",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "coinex_futures",
+    "day": "2026-12-11",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "coinex_futures",
+    "day": "2026-12-12",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "coinex_futures",
+    "day": "2026-12-13",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "coinex_futures",
+    "day": "2026-12-14",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "coinex_futures",
+    "day": "2026-12-15",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "coinex_futures",
+    "day": "2026-12-16",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "coinex_futures",
+    "day": "2026-12-17",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_cfd",
+    "day": "2026-12-10",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_cfd",
+    "day": "2026-12-11",
+    "attempts": "19",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_cfd",
+    "day": "2026-12-12",
+    "attempts": "15",
+    "ok_snapshots": "14",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_cfd",
+    "day": "2026-12-13",
+    "attempts": "12",
+    "ok_snapshots": "13",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_cfd",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "12",
+    "count_check_failed": "3",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_cfd",
+    "day": "2026-12-15",
+    "attempts": "18",
+    "ok_snapshots": "18",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_cfd",
+    "day": "2026-12-16",
+    "attempts": "43",
+    "ok_snapshots": "33",
+    "count_check_failed": "0",
+    "processing_failed": "9",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_cfd",
+    "day": "2026-12-17",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_futures",
+    "day": "2026-12-10",
+    "attempts": "21",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_futures",
+    "day": "2026-12-11",
+    "attempts": "17",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_futures",
+    "day": "2026-12-12",
+    "attempts": "16",
+    "ok_snapshots": "11",
+    "count_check_failed": "1",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_futures",
+    "day": "2026-12-13",
+    "attempts": "20",
+    "ok_snapshots": "14",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_futures",
+    "day": "2026-12-14",
+    "attempts": "24",
+    "ok_snapshots": "14",
+    "count_check_failed": "1",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_futures",
+    "day": "2026-12-15",
+    "attempts": "22",
+    "ok_snapshots": "12",
+    "count_check_failed": "3",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gate_futures",
+    "day": "2026-12-16",
+    "attempts": "24",
+    "ok_snapshots": "13",
+    "count_check_failed": "0",
+    "processing_failed": "6",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "gate_futures",
+    "day": "2026-12-17",
+    "attempts": "6",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gmx",
+    "day": "2026-12-10",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gmx",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gmx",
+    "day": "2026-12-12",
+    "attempts": "15",
+    "ok_snapshots": "13",
+    "count_check_failed": "2",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gmx",
+    "day": "2026-12-13",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gmx",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gmx",
+    "day": "2026-12-15",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gmx",
+    "day": "2026-12-16",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gmx",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gtrade",
+    "day": "2026-12-10",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gtrade",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gtrade",
+    "day": "2026-12-12",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gtrade",
+    "day": "2026-12-13",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gtrade",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gtrade",
+    "day": "2026-12-15",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gtrade",
+    "day": "2026-12-16",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "gtrade",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_futures",
+    "day": "2026-12-10",
+    "attempts": "7",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_futures",
+    "day": "2026-12-11",
+    "attempts": "7",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_futures",
+    "day": "2026-12-12",
+    "attempts": "6",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_futures",
+    "day": "2026-12-13",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_futures",
+    "day": "2026-12-14",
+    "attempts": "7",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_futures",
+    "day": "2026-12-15",
+    "attempts": "8",
+    "ok_snapshots": "6",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_futures",
+    "day": "2026-12-16",
+    "attempts": "14",
+    "ok_snapshots": "11",
+    "count_check_failed": "0",
+    "processing_failed": "3",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_futures",
+    "day": "2026-12-17",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_spot",
+    "day": "2026-12-10",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_spot",
+    "day": "2026-12-11",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_spot",
+    "day": "2026-12-12",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_spot",
+    "day": "2026-12-13",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_spot",
+    "day": "2026-12-14",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_spot",
+    "day": "2026-12-15",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_spot",
+    "day": "2026-12-16",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "htx_spot",
+    "day": "2026-12-17",
+    "attempts": "1",
+    "ok_snapshots": "1",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "hyperliquid",
+    "day": "2026-12-10",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "hyperliquid",
+    "day": "2026-12-11",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "hyperliquid",
+    "day": "2026-12-12",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "hyperliquid",
+    "day": "2026-12-13",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "hyperliquid",
+    "day": "2026-12-14",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "hyperliquid",
+    "day": "2026-12-15",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "hyperliquid",
+    "day": "2026-12-16",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "hyperliquid",
+    "day": "2026-12-17",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "kucoin_futures",
+    "day": "2026-12-10",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "kucoin_futures",
+    "day": "2026-12-11",
+    "attempts": "5",
+    "ok_snapshots": "3",
+    "count_check_failed": "2",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "kucoin_futures",
+    "day": "2026-12-12",
+    "attempts": "5",
+    "ok_snapshots": "4",
+    "count_check_failed": "1",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "kucoin_futures",
+    "day": "2026-12-13",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "kucoin_futures",
+    "day": "2026-12-14",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "kucoin_futures",
+    "day": "2026-12-15",
+    "attempts": "6",
+    "ok_snapshots": "6",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "kucoin_futures",
+    "day": "2026-12-16",
+    "attempts": "14",
+    "ok_snapshots": "11",
+    "count_check_failed": "0",
+    "processing_failed": "3",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "kucoin_futures",
+    "day": "2026-12-17",
+    "attempts": "4",
+    "ok_snapshots": "3",
+    "count_check_failed": "1",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "lbank_futures",
+    "day": "2026-12-10",
+    "attempts": "10",
+    "ok_snapshots": "10",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "lbank_futures",
+    "day": "2026-12-11",
+    "attempts": "10",
+    "ok_snapshots": "10",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "lbank_futures",
+    "day": "2026-12-12",
+    "attempts": "10",
+    "ok_snapshots": "10",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "lbank_futures",
+    "day": "2026-12-13",
+    "attempts": "8",
+    "ok_snapshots": "8",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "lbank_futures",
+    "day": "2026-12-14",
+    "attempts": "12",
+    "ok_snapshots": "10",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "2",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "lbank_futures",
+    "day": "2026-12-15",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "lbank_futures",
+    "day": "2026-12-16",
+    "attempts": "32",
+    "ok_snapshots": "22",
+    "count_check_failed": "0",
+    "processing_failed": "6",
+    "partial": "1",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "lbank_futures",
+    "day": "2026-12-17",
+    "attempts": "10",
+    "ok_snapshots": "7",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "1",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "mexc_futures",
+    "day": "2026-12-10",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "mexc_futures",
+    "day": "2026-12-11",
+    "attempts": "7",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "mexc_futures",
+    "day": "2026-12-12",
+    "attempts": "5",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "mexc_futures",
+    "day": "2026-12-13",
+    "attempts": "4",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "mexc_futures",
+    "day": "2026-12-14",
+    "attempts": "8",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "mexc_futures",
+    "day": "2026-12-15",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "mexc_futures",
+    "day": "2026-12-16",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "mexc_futures",
+    "day": "2026-12-17",
+    "attempts": "1",
+    "ok_snapshots": "1",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_futures",
+    "day": "2026-12-10",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_futures",
+    "day": "2026-12-11",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_futures",
+    "day": "2026-12-12",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_futures",
+    "day": "2026-12-13",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_futures",
+    "day": "2026-12-14",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_futures",
+    "day": "2026-12-15",
+    "attempts": "6",
+    "ok_snapshots": "6",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_futures",
+    "day": "2026-12-16",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_futures",
+    "day": "2026-12-17",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_spot",
+    "day": "2026-12-10",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_spot",
+    "day": "2026-12-11",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_spot",
+    "day": "2026-12-12",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_spot",
+    "day": "2026-12-13",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_spot",
+    "day": "2026-12-14",
+    "attempts": "5",
+    "ok_snapshots": "5",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_spot",
+    "day": "2026-12-15",
+    "attempts": "6",
+    "ok_snapshots": "6",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_spot",
+    "day": "2026-12-16",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_spot",
+    "day": "2026-12-17",
+    "attempts": "4",
+    "ok_snapshots": "4",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_web3_solana",
+    "day": "2026-12-10",
+    "attempts": "16",
+    "ok_snapshots": "12",
+    "count_check_failed": "3",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_web3_solana",
+    "day": "2026-12-11",
+    "attempts": "16",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_web3_solana",
+    "day": "2026-12-12",
+    "attempts": "14",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "okx_web3_solana",
+    "day": "2026-12-13",
+    "attempts": "14",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_web3_solana",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "okx_web3_solana",
+    "day": "2026-12-15",
+    "attempts": "19",
+    "ok_snapshots": "13",
+    "count_check_failed": "2",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "1"
+  },
+  {
+    "slug": "okx_web3_solana",
+    "day": "2026-12-16",
+    "attempts": "20",
+    "ok_snapshots": "14",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "2"
+  },
+  {
+    "slug": "okx_web3_solana",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "phemex_futures",
+    "day": "2026-12-10",
+    "attempts": "10",
+    "ok_snapshots": "10",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "phemex_futures",
+    "day": "2026-12-11",
+    "attempts": "12",
+    "ok_snapshots": "10",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "phemex_futures",
+    "day": "2026-12-12",
+    "attempts": "10",
+    "ok_snapshots": "10",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "phemex_futures",
+    "day": "2026-12-13",
+    "attempts": "8",
+    "ok_snapshots": "8",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "phemex_futures",
+    "day": "2026-12-14",
+    "attempts": "12",
+    "ok_snapshots": "10",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "phemex_futures",
+    "day": "2026-12-15",
+    "attempts": "14",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "phemex_futures",
+    "day": "2026-12-16",
+    "attempts": "28",
+    "ok_snapshots": "22",
+    "count_check_failed": "0",
+    "processing_failed": "6",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "phemex_futures",
+    "day": "2026-12-17",
+    "attempts": "8",
+    "ok_snapshots": "8",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "toobit_futures",
+    "day": "2026-12-10",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "toobit_futures",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "toobit_futures",
+    "day": "2026-12-12",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "toobit_futures",
+    "day": "2026-12-13",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "toobit_futures",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "toobit_futures",
+    "day": "2026-12-15",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "toobit_futures",
+    "day": "2026-12-16",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "toobit_futures",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_futures",
+    "day": "2026-12-10",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_futures",
+    "day": "2026-12-11",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_futures",
+    "day": "2026-12-12",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_futures",
+    "day": "2026-12-13",
+    "attempts": "12",
+    "ok_snapshots": "12",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_futures",
+    "day": "2026-12-14",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_futures",
+    "day": "2026-12-15",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_futures",
+    "day": "2026-12-16",
+    "attempts": "15",
+    "ok_snapshots": "15",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_futures",
+    "day": "2026-12-17",
+    "attempts": "3",
+    "ok_snapshots": "3",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_spot",
+    "day": "2026-12-10",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_spot",
+    "day": "2026-12-11",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_spot",
+    "day": "2026-12-12",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_spot",
+    "day": "2026-12-13",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_spot",
+    "day": "2026-12-14",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_spot",
+    "day": "2026-12-15",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_spot",
+    "day": "2026-12-16",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  },
+  {
+    "slug": "xt_spot",
+    "day": "2026-12-17",
+    "attempts": "0",
+    "ok_snapshots": "0",
+    "count_check_failed": "0",
+    "processing_failed": "0",
+    "partial": "0",
+    "no_outcome": "0"
+  }
+]

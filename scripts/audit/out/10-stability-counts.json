@@ -1,0 +1,1460 @@
+[
+  {
+    "slug": "binance_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 13371
+  },
+  {
+    "slug": "binance_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 13428
+  },
+  {
+    "slug": "binance_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 13541
+  },
+  {
+    "slug": "binance_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 13618
+  },
+  {
+    "slug": "binance_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 13662
+  },
+  {
+    "slug": "binance_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 13694
+  },
+  {
+    "slug": "binance_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 13707
+  },
+  {
+    "slug": "binance_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 13715
+  },
+  {
+    "slug": "binance_spot",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 2427
+  },
+  {
+    "slug": "binance_spot",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 2423
+  },
+  {
+    "slug": "binance_spot",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 2425
+  },
+  {
+    "slug": "binance_spot",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 2425
+  },
+  {
+    "slug": "binance_spot",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 2423
+  },
+  {
+    "slug": "binance_spot",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 2423
+  },
+  {
+    "slug": "binance_spot",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 2426
+  },
+  {
+    "slug": "binance_spot",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 2420
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 278
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 274
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 274
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 267
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 244
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 240
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 231
+  },
+  {
+    "slug": "binance_web3_bsc",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 224
+  },
+  {
+    "slug": "bingx_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 1122
+  },
+  {
+    "slug": "bingx_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 1054
+  },
+  {
+    "slug": "bingx_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 996
+  },
+  {
+    "slug": "bingx_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 1003
+  },
+  {
+    "slug": "bingx_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 1088
+  },
+  {
+    "slug": "bingx_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 1084
+  },
+  {
+    "slug": "bingx_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 1092
+  },
+  {
+    "slug": "bingx_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 1090
+  },
+  {
+    "slug": "bitfinex",
+    "timeframe": 30,
+    "day": "2026-12-10",
+    "n": 163
+  },
+  {
+    "slug": "bitfinex",
+    "timeframe": 30,
+    "day": "2026-12-11",
+    "n": 163
+  },
+  {
+    "slug": "bitfinex",
+    "timeframe": 30,
+    "day": "2026-12-12",
+    "n": 164
+  },
+  {
+    "slug": "bitfinex",
+    "timeframe": 30,
+    "day": "2026-12-13",
+    "n": 162
+  },
+  {
+    "slug": "bitfinex",
+    "timeframe": 30,
+    "day": "2026-12-14",
+    "n": 166
+  },
+  {
+    "slug": "bitfinex",
+    "timeframe": 30,
+    "day": "2026-12-15",
+    "n": 163
+  },
+  {
+    "slug": "bitfinex",
+    "timeframe": 30,
+    "day": "2026-12-16",
+    "n": 165
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "timeframe": 30,
+    "day": "2026-12-10",
+    "n": 200
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "timeframe": 30,
+    "day": "2026-12-11",
+    "n": 200
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "timeframe": 30,
+    "day": "2026-12-12",
+    "n": 200
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "timeframe": 30,
+    "day": "2026-12-13",
+    "n": 200
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "timeframe": 30,
+    "day": "2026-12-14",
+    "n": 200
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "timeframe": 30,
+    "day": "2026-12-15",
+    "n": 200
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "timeframe": 30,
+    "day": "2026-12-16",
+    "n": 200
+  },
+  {
+    "slug": "bitget_bots_futures",
+    "timeframe": 30,
+    "day": "2026-12-17",
+    "n": 200
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "timeframe": 30,
+    "day": "2026-12-10",
+    "n": 140
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "timeframe": 30,
+    "day": "2026-12-11",
+    "n": 133
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "timeframe": 30,
+    "day": "2026-12-12",
+    "n": 137
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "timeframe": 30,
+    "day": "2026-12-13",
+    "n": 139
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "timeframe": 30,
+    "day": "2026-12-14",
+    "n": 135
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "timeframe": 30,
+    "day": "2026-12-15",
+    "n": 124
+  },
+  {
+    "slug": "bitget_bots_spot",
+    "timeframe": 30,
+    "day": "2026-12-16",
+    "n": 127
+  },
+  {
+    "slug": "bitget_cfd",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 217
+  },
+  {
+    "slug": "bitget_cfd",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 214
+  },
+  {
+    "slug": "bitget_cfd",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 189
+  },
+  {
+    "slug": "bitget_cfd",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 186
+  },
+  {
+    "slug": "bitget_cfd",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 221
+  },
+  {
+    "slug": "bitget_cfd",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 224
+  },
+  {
+    "slug": "bitget_cfd",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 220
+  },
+  {
+    "slug": "bitget_cfd",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 221
+  },
+  {
+    "slug": "bitget_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 1433
+  },
+  {
+    "slug": "bitget_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 1403
+  },
+  {
+    "slug": "bitget_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 1420
+  },
+  {
+    "slug": "bitget_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 1440
+  },
+  {
+    "slug": "bitget_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 1266
+  },
+  {
+    "slug": "bitget_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 1212
+  },
+  {
+    "slug": "bitget_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 1184
+  },
+  {
+    "slug": "bitget_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 1174
+  },
+  {
+    "slug": "bitget_spot",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 5414
+  },
+  {
+    "slug": "bitget_spot",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 5413
+  },
+  {
+    "slug": "bitget_spot",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 5411
+  },
+  {
+    "slug": "bitget_spot",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 5411
+  },
+  {
+    "slug": "bitget_spot",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 5411
+  },
+  {
+    "slug": "bitget_spot",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 5410
+  },
+  {
+    "slug": "bitget_spot",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 5408
+  },
+  {
+    "slug": "bitget_spot",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 5405
+  },
+  {
+    "slug": "bitunix_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 4872
+  },
+  {
+    "slug": "bitunix_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 4881
+  },
+  {
+    "slug": "bitunix_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 4874
+  },
+  {
+    "slug": "bitunix_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 4870
+  },
+  {
+    "slug": "bitunix_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 4876
+  },
+  {
+    "slug": "bitunix_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 4869
+  },
+  {
+    "slug": "bitunix_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 4875
+  },
+  {
+    "slug": "bitunix_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 4874
+  },
+  {
+    "slug": "blofin_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 324
+  },
+  {
+    "slug": "blofin_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 322
+  },
+  {
+    "slug": "blofin_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 323
+  },
+  {
+    "slug": "blofin_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 323
+  },
+  {
+    "slug": "blofin_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 320
+  },
+  {
+    "slug": "blofin_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 320
+  },
+  {
+    "slug": "blofin_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 321
+  },
+  {
+    "slug": "blofin_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 320
+  },
+  {
+    "slug": "blofin_spot",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 157
+  },
+  {
+    "slug": "blofin_spot",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 157
+  },
+  {
+    "slug": "blofin_spot",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 157
+  },
+  {
+    "slug": "blofin_spot",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 157
+  },
+  {
+    "slug": "blofin_spot",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 157
+  },
+  {
+    "slug": "blofin_spot",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 157
+  },
+  {
+    "slug": "blofin_spot",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 157
+  },
+  {
+    "slug": "blofin_spot",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 156
+  },
+  {
+    "slug": "btcc_futures",
+    "timeframe": 30,
+    "day": "2026-12-10",
+    "n": 1905
+  },
+  {
+    "slug": "btcc_futures",
+    "timeframe": 30,
+    "day": "2026-12-11",
+    "n": 1905
+  },
+  {
+    "slug": "btcc_futures",
+    "timeframe": 30,
+    "day": "2026-12-12",
+    "n": 1906
+  },
+  {
+    "slug": "btcc_futures",
+    "timeframe": 30,
+    "day": "2026-12-13",
+    "n": 1907
+  },
+  {
+    "slug": "btcc_futures",
+    "timeframe": 30,
+    "day": "2026-12-14",
+    "n": 1907
+  },
+  {
+    "slug": "bybit_copytrade",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 6967
+  },
+  {
+    "slug": "bybit_copytrade",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 6976
+  },
+  {
+    "slug": "bybit_copytrade",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 6971
+  },
+  {
+    "slug": "bybit_copytrade",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 6975
+  },
+  {
+    "slug": "bybit_copytrade",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 6977
+  },
+  {
+    "slug": "bybit_copytrade",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 6968
+  },
+  {
+    "slug": "bybit_copytrade",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 6991
+  },
+  {
+    "slug": "bybit_copytrade",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 6999
+  },
+  {
+    "slug": "bybit_mt5",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 32920
+  },
+  {
+    "slug": "bybit_mt5",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 32933
+  },
+  {
+    "slug": "bybit_mt5",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 32944
+  },
+  {
+    "slug": "bybit_mt5",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 32954
+  },
+  {
+    "slug": "bybit_mt5",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 32967
+  },
+  {
+    "slug": "bybit_mt5",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 32973
+  },
+  {
+    "slug": "bybit_mt5",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 32982
+  },
+  {
+    "slug": "bybit_mt5",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 32989
+  },
+  {
+    "slug": "gate_cfd",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 510
+  },
+  {
+    "slug": "gate_cfd",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 498
+  },
+  {
+    "slug": "gate_cfd",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 456
+  },
+  {
+    "slug": "gate_cfd",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 458
+  },
+  {
+    "slug": "gate_cfd",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 521
+  },
+  {
+    "slug": "gate_cfd",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 533
+  },
+  {
+    "slug": "gate_cfd",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 527
+  },
+  {
+    "slug": "gate_cfd",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 531
+  },
+  {
+    "slug": "gate_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 542
+  },
+  {
+    "slug": "gate_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 549
+  },
+  {
+    "slug": "gate_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 561
+  },
+  {
+    "slug": "gate_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 579
+  },
+  {
+    "slug": "gate_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 578
+  },
+  {
+    "slug": "gate_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 544
+  },
+  {
+    "slug": "gate_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 541
+  },
+  {
+    "slug": "gate_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 566
+  },
+  {
+    "slug": "gmx",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 4989
+  },
+  {
+    "slug": "gmx",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 4989
+  },
+  {
+    "slug": "gmx",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 5010
+  },
+  {
+    "slug": "gmx",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 5014
+  },
+  {
+    "slug": "gmx",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 5010
+  },
+  {
+    "slug": "gmx",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 4997
+  },
+  {
+    "slug": "gmx",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 4993
+  },
+  {
+    "slug": "gmx",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 4998
+  },
+  {
+    "slug": "gtrade",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 25
+  },
+  {
+    "slug": "gtrade",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 25
+  },
+  {
+    "slug": "gtrade",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 25
+  },
+  {
+    "slug": "gtrade",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 25
+  },
+  {
+    "slug": "gtrade",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 25
+  },
+  {
+    "slug": "gtrade",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 25
+  },
+  {
+    "slug": "gtrade",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 25
+  },
+  {
+    "slug": "gtrade",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 25
+  },
+  {
+    "slug": "htx_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 477
+  },
+  {
+    "slug": "htx_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 474
+  },
+  {
+    "slug": "htx_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 483
+  },
+  {
+    "slug": "htx_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 501
+  },
+  {
+    "slug": "htx_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 504
+  },
+  {
+    "slug": "htx_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 527
+  },
+  {
+    "slug": "htx_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 541
+  },
+  {
+    "slug": "htx_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 542
+  },
+  {
+    "slug": "htx_spot",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 1290
+  },
+  {
+    "slug": "htx_spot",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 1302
+  },
+  {
+    "slug": "htx_spot",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 1303
+  },
+  {
+    "slug": "htx_spot",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 1352
+  },
+  {
+    "slug": "htx_spot",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 1357
+  },
+  {
+    "slug": "htx_spot",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 1358
+  },
+  {
+    "slug": "htx_spot",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 1363
+  },
+  {
+    "slug": "htx_spot",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 1364
+  },
+  {
+    "slug": "kucoin_futures",
+    "timeframe": 30,
+    "day": "2026-12-10",
+    "n": 78
+  },
+  {
+    "slug": "kucoin_futures",
+    "timeframe": 30,
+    "day": "2026-12-11",
+    "n": 93
+  },
+  {
+    "slug": "kucoin_futures",
+    "timeframe": 30,
+    "day": "2026-12-12",
+    "n": 123
+  },
+  {
+    "slug": "kucoin_futures",
+    "timeframe": 30,
+    "day": "2026-12-13",
+    "n": 129
+  },
+  {
+    "slug": "kucoin_futures",
+    "timeframe": 30,
+    "day": "2026-12-14",
+    "n": 123
+  },
+  {
+    "slug": "kucoin_futures",
+    "timeframe": 30,
+    "day": "2026-12-15",
+    "n": 111
+  },
+  {
+    "slug": "kucoin_futures",
+    "timeframe": 30,
+    "day": "2026-12-16",
+    "n": 115
+  },
+  {
+    "slug": "kucoin_futures",
+    "timeframe": 30,
+    "day": "2026-12-17",
+    "n": 134
+  },
+  {
+    "slug": "lbank_futures",
+    "timeframe": 30,
+    "day": "2026-12-10",
+    "n": 191
+  },
+  {
+    "slug": "lbank_futures",
+    "timeframe": 30,
+    "day": "2026-12-11",
+    "n": 191
+  },
+  {
+    "slug": "lbank_futures",
+    "timeframe": 30,
+    "day": "2026-12-12",
+    "n": 195
+  },
+  {
+    "slug": "lbank_futures",
+    "timeframe": 30,
+    "day": "2026-12-13",
+    "n": 192
+  },
+  {
+    "slug": "lbank_futures",
+    "timeframe": 30,
+    "day": "2026-12-14",
+    "n": 191
+  },
+  {
+    "slug": "lbank_futures",
+    "timeframe": 30,
+    "day": "2026-12-15",
+    "n": 189
+  },
+  {
+    "slug": "lbank_futures",
+    "timeframe": 30,
+    "day": "2026-12-16",
+    "n": 182
+  },
+  {
+    "slug": "lbank_futures",
+    "timeframe": 30,
+    "day": "2026-12-17",
+    "n": 185
+  },
+  {
+    "slug": "mexc_futures",
+    "timeframe": 7,
+    "day": "2026-12-10",
+    "n": 6637
+  },
+  {
+    "slug": "mexc_futures",
+    "timeframe": 7,
+    "day": "2026-12-11",
+    "n": 6661
+  },
+  {
+    "slug": "mexc_futures",
+    "timeframe": 7,
+    "day": "2026-12-12",
+    "n": 6690
+  },
+  {
+    "slug": "mexc_futures",
+    "timeframe": 7,
+    "day": "2026-12-13",
+    "n": 6681
+  },
+  {
+    "slug": "mexc_futures",
+    "timeframe": 7,
+    "day": "2026-12-14",
+    "n": 6633
+  },
+  {
+    "slug": "mexc_futures",
+    "timeframe": 7,
+    "day": "2026-12-15",
+    "n": 6656
+  },
+  {
+    "slug": "mexc_futures",
+    "timeframe": 7,
+    "day": "2026-12-16",
+    "n": 6606
+  },
+  {
+    "slug": "mexc_futures",
+    "timeframe": 7,
+    "day": "2026-12-17",
+    "n": 6433
+  },
+  {
+    "slug": "okx_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 160
+  },
+  {
+    "slug": "okx_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 153
+  },
+  {
+    "slug": "okx_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 155
+  },
+  {
+    "slug": "okx_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 160
+  },
+  {
+    "slug": "okx_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 155
+  },
+  {
+    "slug": "okx_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 155
+  },
+  {
+    "slug": "okx_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 153
+  },
+  {
+    "slug": "okx_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 154
+  },
+  {
+    "slug": "okx_spot",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 111
+  },
+  {
+    "slug": "okx_spot",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 110
+  },
+  {
+    "slug": "okx_spot",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 110
+  },
+  {
+    "slug": "okx_spot",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 112
+  },
+  {
+    "slug": "okx_spot",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 109
+  },
+  {
+    "slug": "okx_spot",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 109
+  },
+  {
+    "slug": "okx_spot",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 111
+  },
+  {
+    "slug": "okx_spot",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 114
+  },
+  {
+    "slug": "okx_web3_solana",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 6298
+  },
+  {
+    "slug": "okx_web3_solana",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 5146
+  },
+  {
+    "slug": "okx_web3_solana",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 5189
+  },
+  {
+    "slug": "okx_web3_solana",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 5424
+  },
+  {
+    "slug": "okx_web3_solana",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 5609
+  },
+  {
+    "slug": "okx_web3_solana",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 5549
+  },
+  {
+    "slug": "okx_web3_solana",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 4574
+  },
+  {
+    "slug": "okx_web3_solana",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 4536
+  },
+  {
+    "slug": "phemex_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 223
+  },
+  {
+    "slug": "phemex_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 222
+  },
+  {
+    "slug": "phemex_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 220
+  },
+  {
+    "slug": "phemex_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 223
+  },
+  {
+    "slug": "phemex_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 223
+  },
+  {
+    "slug": "phemex_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 215
+  },
+  {
+    "slug": "phemex_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 216
+  },
+  {
+    "slug": "phemex_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 219
+  },
+  {
+    "slug": "toobit_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 2748
+  },
+  {
+    "slug": "toobit_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 2751
+  },
+  {
+    "slug": "toobit_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 2757
+  },
+  {
+    "slug": "toobit_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 2759
+  },
+  {
+    "slug": "toobit_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 2767
+  },
+  {
+    "slug": "toobit_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 2777
+  },
+  {
+    "slug": "toobit_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 2786
+  },
+  {
+    "slug": "toobit_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 2786
+  },
+  {
+    "slug": "xt_futures",
+    "timeframe": 90,
+    "day": "2026-12-10",
+    "n": 1978
+  },
+  {
+    "slug": "xt_futures",
+    "timeframe": 90,
+    "day": "2026-12-11",
+    "n": 1977
+  },
+  {
+    "slug": "xt_futures",
+    "timeframe": 90,
+    "day": "2026-12-12",
+    "n": 1978
+  },
+  {
+    "slug": "xt_futures",
+    "timeframe": 90,
+    "day": "2026-12-13",
+    "n": 1978
+  },
+  {
+    "slug": "xt_futures",
+    "timeframe": 90,
+    "day": "2026-12-14",
+    "n": 1978
+  },
+  {
+    "slug": "xt_futures",
+    "timeframe": 90,
+    "day": "2026-12-15",
+    "n": 1978
+  },
+  {
+    "slug": "xt_futures",
+    "timeframe": 90,
+    "day": "2026-12-16",
+    "n": 1979
+  },
+  {
+    "slug": "xt_futures",
+    "timeframe": 90,
+    "day": "2026-12-17",
+    "n": 1979
+  }
+]

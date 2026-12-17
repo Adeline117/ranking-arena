@@ -1,0 +1,1820 @@
+[
+  {
+    "schema": "arena",
+    "name": "bingx_rank_quarantine_batches",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "bingx_rank_quarantine_rows",
+    "kind": "r",
+    "est_rows": "213"
+  },
+  {
+    "schema": "arena",
+    "name": "bots",
+    "kind": "r",
+    "est_rows": "1665"
+  },
+  {
+    "schema": "arena",
+    "name": "copier_records",
+    "kind": "p",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "copier_snapshot_publications",
+    "kind": "r",
+    "est_rows": "152884"
+  },
+  {
+    "schema": "arena",
+    "name": "copier_snapshot_rows",
+    "kind": "r",
+    "est_rows": "879734"
+  },
+  {
+    "schema": "arena",
+    "name": "copier_snapshot_trust_publications",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "copier_snapshot_trust_rows",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "data_contract_quarantine_batches",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "derived_leaderboard_entry_evidence",
+    "kind": "r",
+    "est_rows": "104827"
+  },
+  {
+    "schema": "arena",
+    "name": "derived_leaderboard_evidence",
+    "kind": "r",
+    "est_rows": "468"
+  },
+  {
+    "schema": "arena",
+    "name": "exchanges",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "first_party_snapshots",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "ingest_cursors",
+    "kind": "r",
+    "est_rows": "89467"
+  },
+  {
+    "schema": "arena",
+    "name": "ingest_worker_activations",
+    "kind": "r",
+    "est_rows": "193"
+  },
+  {
+    "schema": "arena",
+    "name": "ingest_worker_authorities",
+    "kind": "r",
+    "est_rows": "2"
+  },
+  {
+    "schema": "arena",
+    "name": "ingest_worker_instances",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "ingest_worker_write_guards",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "arena",
+    "name": "latest_leaderboard_acquisition_attempts",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "latest_terminal_leaderboard_acquisitions",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_acquisition_attempt_states",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_acquisition_attempts",
+    "kind": "r",
+    "est_rows": "10591"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_acquisition_exhaustion_evidence",
+    "kind": "r",
+    "est_rows": "3466"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_acquisition_outcomes",
+    "kind": "r",
+    "est_rows": "10164"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_capture_contracts",
+    "kind": "r",
+    "est_rows": "4"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_count_cache_quarantine",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_entries",
+    "kind": "p",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_exhaustion_contracts",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_publication_source_idle_counts",
+    "kind": "r",
+    "est_rows": "79"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_publication_source_isolation_events",
+    "kind": "r",
+    "est_rows": "2152"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_publication_source_isolations",
+    "kind": "r",
+    "est_rows": "4"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_publication_unsupported_sources",
+    "kind": "r",
+    "est_rows": "815"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_cleanup_receipts",
+    "kind": "r",
+    "est_rows": "815"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_generation_batch_receipts",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_generation_claims",
+    "kind": "r",
+    "est_rows": "815"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_generation_heads",
+    "kind": "r",
+    "est_rows": "3"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_generation_manifest_bindings",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_generation_publication_plan_sources",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_generation_publication_plans",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_generation_source_fence_receipts",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_generation_stage_batches",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_generation_stage_rows",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_manifest_attestation_chunks",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_manifest_attestations",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_mutation_fences",
+    "kind": "r",
+    "est_rows": "89"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_publication_source_evidence",
+    "kind": "r",
+    "est_rows": "16186"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_publications",
+    "kind": "r",
+    "est_rows": "815"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_rank_season_mutation_fences",
+    "kind": "r",
+    "est_rows": "3"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_ranks_quarantine",
+    "kind": "r",
+    "est_rows": "169"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_score_input_manifests",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_snapshots",
+    "kind": "r",
+    "est_rows": "13025"
+  },
+  {
+    "schema": "arena",
+    "name": "leaderboard_snapshots_quarantine",
+    "kind": "r",
+    "est_rows": "792"
+  },
+  {
+    "schema": "arena",
+    "name": "metric_completeness_daily",
+    "kind": "r",
+    "est_rows": "6840"
+  },
+  {
+    "schema": "arena",
+    "name": "metric_fill_trend",
+    "kind": "r",
+    "est_rows": "6438"
+  },
+  {
+    "schema": "arena",
+    "name": "metric_rankable_input_sets_shadow",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "metric_rankable_observations",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "metric_rankable_score_inputs_shadow",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "metric_source_contract_retirements",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "metric_source_contracts",
+    "kind": "r",
+    "est_rows": "51"
+  },
+  {
+    "schema": "arena",
+    "name": "metric_trust_artifacts",
+    "kind": "r",
+    "est_rows": "78655824"
+  },
+  {
+    "schema": "arena",
+    "name": "metric_trust_observations",
+    "kind": "r",
+    "est_rows": "39323328"
+  },
+  {
+    "schema": "arena",
+    "name": "metric_trust_runs",
+    "kind": "r",
+    "est_rows": "5908"
+  },
+  {
+    "schema": "arena",
+    "name": "mv_source_capabilities",
+    "kind": "m",
+    "est_rows": "34"
+  },
+  {
+    "schema": "arena",
+    "name": "mv_source_capabilities_legacy_20260703",
+    "kind": "m",
+    "est_rows": "34"
+  },
+  {
+    "schema": "arena",
+    "name": "okx_web3_rank_quarantine_batches",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "okx_web3_rank_quarantine_rows",
+    "kind": "r",
+    "est_rows": "2989"
+  },
+  {
+    "schema": "arena",
+    "name": "order_records",
+    "kind": "p",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "position_history",
+    "kind": "p",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "positions_current",
+    "kind": "r",
+    "est_rows": "9419"
+  },
+  {
+    "schema": "arena",
+    "name": "profile_acquisition_attempts",
+    "kind": "r",
+    "est_rows": "340131"
+  },
+  {
+    "schema": "arena",
+    "name": "profile_acquisition_outcomes",
+    "kind": "r",
+    "est_rows": "342002"
+  },
+  {
+    "schema": "arena",
+    "name": "profile_cache",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "arena",
+    "name": "profile_capture_contracts",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "public_ranked_leaderboard_serving_heads",
+    "kind": "r",
+    "est_rows": "3"
+  },
+  {
+    "schema": "arena",
+    "name": "public_ranked_leaderboard_serving_sources",
+    "kind": "r",
+    "est_rows": "79"
+  },
+  {
+    "schema": "arena",
+    "name": "raw_object_gc_queue",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "arena",
+    "name": "raw_objects",
+    "kind": "r",
+    "est_rows": "2922497"
+  },
+  {
+    "schema": "arena",
+    "name": "raw_orphan_gc_queue",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "arena",
+    "name": "raw_retention_settings",
+    "kind": "r",
+    "est_rows": "1"
+  },
+  {
+    "schema": "arena",
+    "name": "record_surface_publications",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "score_inputs",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "source_registry_quarantine",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "source_secrets",
+    "kind": "r",
+    "est_rows": "28"
+  },
+  {
+    "schema": "arena",
+    "name": "sources",
+    "kind": "r",
+    "est_rows": "36"
+  },
+  {
+    "schema": "arena",
+    "name": "staging_rejects",
+    "kind": "r",
+    "est_rows": "672"
+  },
+  {
+    "schema": "arena",
+    "name": "tier_a_execution_claims",
+    "kind": "r",
+    "est_rows": "5657"
+  },
+  {
+    "schema": "arena",
+    "name": "tier_a_execution_heads",
+    "kind": "r",
+    "est_rows": "32"
+  },
+  {
+    "schema": "arena",
+    "name": "tier_a_execution_window_receipts",
+    "kind": "r",
+    "est_rows": "6870"
+  },
+  {
+    "schema": "arena",
+    "name": "tier_a_execution_window_republishes",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "tier_a_execution_write_guards",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "arena",
+    "name": "token_assets",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "token_history_coverage_evidence",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "token_ranking_publication_head",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "token_trade_contract_assets",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "token_trade_fact_authority_shadow",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "token_trade_fact_evidence",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "token_trade_fx_evidence",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "token_trade_source_contracts",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "trader_history_continuation",
+    "kind": "r",
+    "est_rows": "2084"
+  },
+  {
+    "schema": "arena",
+    "name": "trader_lifecycle",
+    "kind": "r",
+    "est_rows": "323230"
+  },
+  {
+    "schema": "arena",
+    "name": "trader_lifecycle_refresh_state",
+    "kind": "r",
+    "est_rows": "1"
+  },
+  {
+    "schema": "arena",
+    "name": "trader_series",
+    "kind": "p",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "trader_series_quarantine",
+    "kind": "r",
+    "est_rows": "404585"
+  },
+  {
+    "schema": "arena",
+    "name": "trader_series_weekly",
+    "kind": "r",
+    "est_rows": "4622499"
+  },
+  {
+    "schema": "arena",
+    "name": "trader_stats",
+    "kind": "r",
+    "est_rows": "817622"
+  },
+  {
+    "schema": "arena",
+    "name": "trader_stats_cleared_mdd",
+    "kind": "r",
+    "est_rows": "7386"
+  },
+  {
+    "schema": "arena",
+    "name": "trader_stats_quarantine",
+    "kind": "r",
+    "est_rows": "1095"
+  },
+  {
+    "schema": "arena",
+    "name": "traders",
+    "kind": "r",
+    "est_rows": "331182"
+  },
+  {
+    "schema": "arena",
+    "name": "transfer_history",
+    "kind": "p",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "trust_evidence_retention_active_xacts",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "arena",
+    "name": "trust_evidence_retention_purged_runs",
+    "kind": "r",
+    "est_rows": "684"
+  },
+  {
+    "schema": "arena",
+    "name": "trust_evidence_retention_purges",
+    "kind": "r",
+    "est_rows": "21964"
+  },
+  {
+    "schema": "arena",
+    "name": "trust_evidence_retention_settings",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "trust_scorecard_daily",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "arena",
+    "name": "upstream_field_inventory",
+    "kind": "r",
+    "est_rows": "7262"
+  },
+  {
+    "schema": "public",
+    "name": "account_bindings",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "account_recovery_tokens",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "admin_logs",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "advanced_alert_conditions",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "alert_config",
+    "kind": "r",
+    "est_rows": "3"
+  },
+  {
+    "schema": "public",
+    "name": "alert_history",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "analytics_daily",
+    "kind": "r",
+    "est_rows": "15"
+  },
+  {
+    "schema": "public",
+    "name": "api_key_usage_daily",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "api_keys",
+    "kind": "r",
+    "est_rows": "2"
+  },
+  {
+    "schema": "public",
+    "name": "authorization_sync_logs",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "avoid_votes",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "backup_codes",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "blocked_users",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "bookmark_folders",
+    "kind": "r",
+    "est_rows": "4"
+  },
+  {
+    "schema": "public",
+    "name": "bot_subscriptions",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "channel_members",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "channel_message_reactions",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "channel_message_reads",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "channel_messages",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "chat_channels",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "collection_items",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "comment_likes",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "comments",
+    "kind": "r",
+    "est_rows": "355"
+  },
+  {
+    "schema": "public",
+    "name": "content_reports",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "conversation_members",
+    "kind": "r",
+    "est_rows": "1"
+  },
+  {
+    "schema": "public",
+    "name": "conversations",
+    "kind": "r",
+    "est_rows": "1"
+  },
+  {
+    "schema": "public",
+    "name": "copy_trade_configs",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "copy_trade_logs",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "cron_logs",
+    "kind": "r",
+    "est_rows": "1"
+  },
+  {
+    "schema": "public",
+    "name": "db_cache",
+    "kind": "r",
+    "est_rows": "4"
+  },
+  {
+    "schema": "public",
+    "name": "direct_messages",
+    "kind": "r",
+    "est_rows": "11"
+  },
+  {
+    "schema": "public",
+    "name": "directory_ratings",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "exchange_rankings_precomputed",
+    "kind": "m",
+    "est_rows": "3"
+  },
+  {
+    "schema": "public",
+    "name": "feedback",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "flash_news",
+    "kind": "r",
+    "est_rows": "43624"
+  },
+  {
+    "schema": "public",
+    "name": "folder_subscriptions",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "follows",
+    "kind": "r",
+    "est_rows": "90"
+  },
+  {
+    "schema": "public",
+    "name": "gifts",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "group_application_operation_results",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "group_applications",
+    "kind": "r",
+    "est_rows": "3"
+  },
+  {
+    "schema": "public",
+    "name": "group_audit_log",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "group_bans",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "group_edit_application_operation_results",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "group_edit_applications",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "group_invite_redemptions",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "group_invites",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "group_join_requests",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "group_member_directory",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "group_member_moderation_directory",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "group_members",
+    "kind": "r",
+    "est_rows": "211"
+  },
+  {
+    "schema": "public",
+    "name": "group_mute_operations",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "group_pass_refund_revocation_acks",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "group_payment_consumptions",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "group_rules",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "group_subscription_stats",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "group_subscriptions",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "group_trial_consumptions",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "groups",
+    "kind": "r",
+    "est_rows": "23"
+  },
+  {
+    "schema": "public",
+    "name": "hashtags",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "hot_topics",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "institutions",
+    "kind": "r",
+    "est_rows": "606"
+  },
+  {
+    "schema": "public",
+    "name": "kol_applications",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "leaderboard_count_cache",
+    "kind": "r",
+    "est_rows": "76"
+  },
+  {
+    "schema": "public",
+    "name": "leaderboard_ranks",
+    "kind": "p",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "leaderboard_source_freshness",
+    "kind": "r",
+    "est_rows": "89"
+  },
+  {
+    "schema": "public",
+    "name": "ledger_entries",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "liquidation_stats",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "liquidations",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "login_sessions",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "manipulation_alert_history",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "manipulation_alerts",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "message_reactions",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "notifications",
+    "kind": "r",
+    "est_rows": "233"
+  },
+  {
+    "schema": "public",
+    "name": "oauth_states",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "own_group_memberships",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "payment_history",
+    "kind": "r",
+    "est_rows": "1"
+  },
+  {
+    "schema": "public",
+    "name": "pipeline_job_stats",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "pipeline_job_status",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "pipeline_logs",
+    "kind": "r",
+    "est_rows": "23480"
+  },
+  {
+    "schema": "public",
+    "name": "pipeline_metrics",
+    "kind": "r",
+    "est_rows": "126"
+  },
+  {
+    "schema": "public",
+    "name": "pipeline_rejected_writes",
+    "kind": "r",
+    "est_rows": "2"
+  },
+  {
+    "schema": "public",
+    "name": "pipeline_state",
+    "kind": "r",
+    "est_rows": "110"
+  },
+  {
+    "schema": "public",
+    "name": "platform_health",
+    "kind": "r",
+    "est_rows": "19"
+  },
+  {
+    "schema": "public",
+    "name": "poll_votes",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "polls",
+    "kind": "r",
+    "est_rows": "12"
+  },
+  {
+    "schema": "public",
+    "name": "post_bookmarks",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "post_comments",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "post_emoji_reactions",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "post_hashtags",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "post_likes",
+    "kind": "r",
+    "est_rows": "68"
+  },
+  {
+    "schema": "public",
+    "name": "post_reactions",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "post_votes",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "posts",
+    "kind": "r",
+    "est_rows": "1521"
+  },
+  {
+    "schema": "public",
+    "name": "pro_entitlement_grants",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "pro_official_group_members",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "pro_official_groups",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "product_events",
+    "kind": "r",
+    "est_rows": "58551"
+  },
+  {
+    "schema": "public",
+    "name": "product_metric_epochs",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "project_cache",
+    "kind": "r",
+    "est_rows": "16"
+  },
+  {
+    "schema": "public",
+    "name": "public_ranked_leaderboard",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "public_ranked_leaderboard_source_evidence",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "public_user_profiles",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "push_subscriptions",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "quiz_results",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "ranking_snapshots",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "reading_progress",
+    "kind": "r",
+    "est_rows": "10"
+  },
+  {
+    "schema": "public",
+    "name": "reading_statistics",
+    "kind": "r",
+    "est_rows": "5"
+  },
+  {
+    "schema": "public",
+    "name": "referral_attributions",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "referral_rewards",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "report_evidence_uploads",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "report_moderation_operations",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "reports",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "reposts",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "reviews",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "saved_filters",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "score_backtest_runs",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "scrape_telemetry",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "search_analytics",
+    "kind": "r",
+    "est_rows": "1026"
+  },
+  {
+    "schema": "public",
+    "name": "search_published_identities",
+    "kind": "m",
+    "est_rows": "22867"
+  },
+  {
+    "schema": "public",
+    "name": "siwe_nonces",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "snapshot_traders",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_charge_refund_tombstone_events",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_charge_refund_tombstones",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_entitlement_effects",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_entitlement_payments",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_entitlement_refund_events",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_events",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_legacy_lifetime_seat_claims",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_lifetime_seat_reservations",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_manual_reviews",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_payment_ownerships",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_subscription_state_events",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "stripe_trial_entitlements",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "subscriptions",
+    "kind": "r",
+    "est_rows": "2"
+  },
+  {
+    "schema": "public",
+    "name": "tip_checkout_legacy_completion_audits",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "tip_completion_notification_deliveries",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "tips",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "tools",
+    "kind": "r",
+    "est_rows": "196"
+  },
+  {
+    "schema": "public",
+    "name": "trader_activities",
+    "kind": "r",
+    "est_rows": "6938"
+  },
+  {
+    "schema": "public",
+    "name": "trader_alert_deliveries",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "trader_alert_logs",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "trader_alert_states",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "trader_alerts",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "trader_anomalies",
+    "kind": "r",
+    "est_rows": "771"
+  },
+  {
+    "schema": "public",
+    "name": "trader_asset_breakdown",
+    "kind": "r",
+    "est_rows": "372558"
+  },
+  {
+    "schema": "public",
+    "name": "trader_attestations",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "trader_authorizations",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "trader_avoid_scores",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "trader_claims",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "trader_daily_snapshots",
+    "kind": "r",
+    "est_rows": "846185"
+  },
+  {
+    "schema": "public",
+    "name": "trader_equity_curve",
+    "kind": "r",
+    "est_rows": "3028327"
+  },
+  {
+    "schema": "public",
+    "name": "trader_follows",
+    "kind": "r",
+    "est_rows": "3"
+  },
+  {
+    "schema": "public",
+    "name": "trader_frequently_traded",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "trader_links",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "trader_portfolio",
+    "kind": "r",
+    "est_rows": "1462944"
+  },
+  {
+    "schema": "public",
+    "name": "trader_position_seen",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "trader_position_summary",
+    "kind": "r",
+    "est_rows": "498"
+  },
+  {
+    "schema": "public",
+    "name": "trader_positions_history",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "trader_positions_live",
+    "kind": "r",
+    "est_rows": "1206"
+  },
+  {
+    "schema": "public",
+    "name": "trader_profiles_v2",
+    "kind": "r",
+    "est_rows": "20187"
+  },
+  {
+    "schema": "public",
+    "name": "trader_roi_history",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "trader_sources",
+    "kind": "r",
+    "est_rows": "240088"
+  },
+  {
+    "schema": "public",
+    "name": "trader_stats_detail",
+    "kind": "r",
+    "est_rows": "1951994"
+  },
+  {
+    "schema": "public",
+    "name": "trader_timeseries",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "trader_watchlist",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "translation_cache",
+    "kind": "r",
+    "est_rows": "1717"
+  },
+  {
+    "schema": "public",
+    "name": "user_2fa_secrets",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "user_activities",
+    "kind": "r",
+    "est_rows": "390"
+  },
+  {
+    "schema": "public",
+    "name": "user_activity_days",
+    "kind": "r",
+    "est_rows": "98"
+  },
+  {
+    "schema": "public",
+    "name": "user_collections",
+    "kind": "r",
+    "est_rows": "6"
+  },
+  {
+    "schema": "public",
+    "name": "user_exchange_connections",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "user_follow_counts",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "user_follows",
+    "kind": "r",
+    "est_rows": "1"
+  },
+  {
+    "schema": "public",
+    "name": "user_interactions",
+    "kind": "r",
+    "est_rows": "33"
+  },
+  {
+    "schema": "public",
+    "name": "user_levels",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "user_linked_traders",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "user_passkeys",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "user_portfolio_snapshots",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "user_portfolios",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "user_positions",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "user_preferences",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "user_profiles",
+    "kind": "r",
+    "est_rows": "204"
+  },
+  {
+    "schema": "public",
+    "name": "user_strikes",
+    "kind": "r",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "user_subscription_status",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "users",
+    "kind": "r",
+    "est_rows": "20"
+  },
+  {
+    "schema": "public",
+    "name": "verified_data_authorizations",
+    "kind": "v",
+    "est_rows": "-1"
+  },
+  {
+    "schema": "public",
+    "name": "verified_traders",
+    "kind": "r",
+    "est_rows": "0"
+  },
+  {
+    "schema": "public",
+    "name": "wallet_claim_challenges",
+    "kind": "r",
+    "est_rows": "-1"
+  }
+]

@@ -1,0 +1,49 @@
+{
+  "rows": [
+    {
+      "项目": "trader_claims 总行数",
+      "数值": 0
+    },
+    {
+      "项目": "trader_claims 状态=verified",
+      "数值": 0
+    },
+    {
+      "项目": "verified_traders 行数（已认领交易员）",
+      "数值": 0
+    },
+    {
+      "项目": "user_linked_traders 行数",
+      "数值": 0
+    },
+    {
+      "项目": "user_exchange_connections 行数（绑定的交易所 API key）",
+      "数值": 0
+    },
+    {
+      "项目": "user_exchange_connections 其中 is_active",
+      "数值": 0
+    },
+    {
+      "项目": "trader_authorizations 行数",
+      "数值": 0
+    },
+    {
+      "项目": "trader_attestations 行数",
+      "数值": 0
+    },
+    {
+      "项目": "account_bindings 行数",
+      "数值": 0
+    },
+    {
+      "项目": "arena.first_party_snapshots 行数（第一方账户快照）",
+      "数值": 0
+    },
+    {
+      "项目": "arena.first_party_snapshots 涉及交易员数",
+      "数值": 0
+    }
+  ],
+  "statuses": []
+}

@@ -1,0 +1,462 @@
+{
+  "base": "https://www.arenafi.org",
+  "at": "2026-12-17T08:11:30.070Z",
+  "rows": [
+    {
+      "path": "/",
+      "status": 200,
+      "final": "/",
+      "bytes": 539216,
+      "title": "Arena | Crypto Trader Rankings &amp; Community",
+      "noindex": ""
+    },
+    {
+      "path": "/rankings",
+      "status": 200,
+      "final": "/",
+      "bytes": 539216,
+      "title": "Arena | Crypto Trader Rankings &amp; Community",
+      "noindex": ""
+    },
+    {
+      "path": "/rankings/exchanges",
+      "status": 200,
+      "final": "/rankings/exchanges",
+      "bytes": 313497,
+      "title": "Exchange Rankings — Copy Trading Leaderboards Compared",
+      "noindex": ""
+    },
+    {
+      "path": "/rankings/weekly",
+      "status": 200,
+      "final": "/rankings/weekly",
+      "bytes": 451801,
+      "title": "Weekly Cross-Exchange ROI Arena — This Week’s Top Traders",
+      "noindex": ""
+    },
+    {
+      "path": "/search?q=btc",
+      "status": 200,
+      "final": "/search?q=btc",
+      "bytes": 127747,
+      "title": "&quot;btc&quot; - Search Results | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/compare",
+      "status": 200,
+      "final": "/compare",
+      "bytes": 131713,
+      "title": "Compare Traders | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/methodology",
+      "status": 200,
+      "final": "/methodology",
+      "bytes": 125816,
+      "title": "Arena Score Methodology — How We Rank Traders | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/claim",
+      "status": 200,
+      "final": "/claim",
+      "bytes": 108880,
+      "title": "Claim Your Crypto Trader Profile | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/login",
+      "status": 200,
+      "final": "/login",
+      "bytes": 102685,
+      "title": "Login | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/pricing",
+      "status": 200,
+      "final": "/pricing",
+      "bytes": 119262,
+      "title": "Pricing | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/about",
+      "status": 200,
+      "final": "/about",
+      "bytes": 124497,
+      "title": "About Arena — Crypto Trader Rankings &amp; Community Platform | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/help",
+      "status": 200,
+      "final": "/help",
+      "bytes": 132216,
+      "title": "Help Center | FAQs &amp; Support | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/status",
+      "status": 200,
+      "final": "/status",
+      "bytes": 110547,
+      "title": "System Status | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/api-docs",
+      "status": 200,
+      "final": "/api-docs",
+      "bytes": 185081,
+      "title": "API Documentation — Arena Data API | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/learn",
+      "status": 200,
+      "final": "/learn",
+      "bytes": 135233,
+      "title": "Learn | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/market",
+      "status": 200,
+      "final": "/market",
+      "bytes": 527014,
+      "title": "Crypto Market Overview | Live Prices, Gainers &amp; Losers | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/hot",
+      "status": 200,
+      "final": "/hot",
+      "bytes": 241925,
+      "title": "Hot Posts &amp; Trending Discussions | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/groups",
+      "status": 200,
+      "final": "/groups",
+      "bytes": 290212,
+      "title": "Trading Groups &amp; Community | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/channels",
+      "status": 200,
+      "final": "/inbox?tab=messages&chat=group",
+      "bytes": 146506,
+      "title": "Inbox | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/messages",
+      "status": 200,
+      "final": "/messages",
+      "bytes": 118030,
+      "title": "Messages | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/inbox",
+      "status": 200,
+      "final": "/inbox",
+      "bytes": 146448,
+      "title": "Inbox | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/notifications",
+      "status": 200,
+      "final": "/notifications",
+      "bytes": 121919,
+      "title": "Notifications | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/following",
+      "status": 200,
+      "final": "/saved?tab=following",
+      "bytes": 118196,
+      "title": "Saved | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/favorites",
+      "status": 200,
+      "final": "/favorites",
+      "bytes": 115341,
+      "title": "Bookmarks | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/watchlist",
+      "status": 200,
+      "final": "/saved?tab=traders",
+      "bytes": 118196,
+      "title": "Saved | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/saved",
+      "status": 200,
+      "final": "/saved",
+      "bytes": 118196,
+      "title": "Saved | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/portfolio",
+      "status": 200,
+      "final": "/portfolio",
+      "bytes": 115367,
+      "title": "Portfolio | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/my-posts",
+      "status": 200,
+      "final": "/my-posts",
+      "bytes": 131032,
+      "title": "My Posts | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/settings",
+      "status": 200,
+      "final": "/settings",
+      "bytes": 113400,
+      "title": "Settings | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/settings/linked-accounts",
+      "status": 200,
+      "final": "/settings/linked-accounts",
+      "bytes": 113360,
+      "title": "Settings | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/exchange/binance_futures",
+      "status": 200,
+      "final": "/exchange/binance_futures",
+      "bytes": 243419,
+      "title": "Binance Top Traders &amp; Rankings | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/exchange/auth",
+      "status": 200,
+      "final": "/exchange/auth",
+      "bytes": 108155,
+      "title": "Arena | Crypto Trader Leaderboard",
+      "noindex": ""
+    },
+    {
+      "path": "/trader/authorize",
+      "status": 200,
+      "final": "/claim",
+      "bytes": 108880,
+      "title": "Claim Your Crypto Trader Profile | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/library",
+      "status": 200,
+      "final": "/learn",
+      "bytes": 135233,
+      "title": "Learn | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/institutions",
+      "status": 404,
+      "final": "/institutions",
+      "bytes": 102862,
+      "title": "Arena | Crypto Trader Leaderboard",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/tools",
+      "status": 404,
+      "final": "/tools",
+      "bytes": 102862,
+      "title": "Arena | Crypto Trader Leaderboard",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/directory",
+      "status": 404,
+      "final": "/directory",
+      "bytes": 102862,
+      "title": "Arena | Crypto Trader Leaderboard",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/terms",
+      "status": 200,
+      "final": "/terms",
+      "bytes": 124203,
+      "title": "Terms of Service | User Agreement &amp; Guidelines | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/privacy",
+      "status": 200,
+      "final": "/privacy",
+      "bytes": 123408,
+      "title": "Privacy Policy | How We Protect Your Data | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/dmca",
+      "status": 200,
+      "final": "/dmca",
+      "bytes": 112164,
+      "title": "DMCA &amp; Copyright Policy | Arena",
+      "noindex": ""
+    },
+    {
+      "path": "/admin",
+      "status": 200,
+      "final": "/admin",
+      "bytes": 120428,
+      "title": "Admin Dashboard | Arena",
+      "noindex": "noindex"
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "final": "/sitemap.xml",
+      "bytes": 523,
+      "title": "",
+      "noindex": ""
+    },
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "final": "/robots.txt",
+      "bytes": 483,
+      "title": "",
+      "noindex": ""
+    },
+    {
+      "path": "/api/health",
+      "status": 200,
+      "final": "/api/health",
+      "bytes": 5886,
+      "note": "{\"status\":\"healthy\",\"stale\":false,\"timestamp\":\"2026-12-17T08:11:18.340Z\",\"version\":\"0.1.0\",\"commit\":\"c423874020696c290cba475a9cd0ac2ad8b752b"
+    },
+    {
+      "path": "/api/platforms",
+      "status": 200,
+      "final": "/api/platforms",
+      "bytes": 2468,
+      "note": "{\"platforms\":[{\"id\":\"binance_futures\",\"name\":\"Binance\",\"type\":\"futures\",\"reliability\":88},{\"id\":\"bybit\",\"name\":\"Bybit\",\"type\":\"futures\",\"rel"
+    },
+    {
+      "path": "/api/hero-stats",
+      "status": 200,
+      "final": "/api/hero-stats",
+      "bytes": 43,
+      "note": "{\"sourceBoardCount\":25,\"traderCount\":10752}"
+    },
+    {
+      "path": "/api/sources/visible?timeRange=90D",
+      "status": 200,
+      "final": "/api/sources/visible?timeRange=90D",
+      "bytes": 5630,
+      "note": "{\"success\":true,\"data\":{\"timeRange\":\"90D\",\"sources\":[{\"registrySlug\":\"binance_futures\",\"filterSource\":\"binance_futures\",\"exchangeSlug\":\"bina"
+    },
+    {
+      "path": "/api/rankings?window=90d&limit=1",
+      "status": 200,
+      "final": "/api/rankings?window=90d&limit=1",
+      "bytes": 1457,
+      "note": "{\"success\":true,\"data\":{\"traders\":[{\"platform\":\"binance_futures\",\"trader_key\":\"5219911688676500225\",\"display_name\":\"DAmorné\",\"avatar_url\":\"h"
+    },
+    {
+      "path": "/api/rankings?window=30d&limit=1",
+      "status": 200,
+      "final": "/api/rankings?window=30d&limit=1",
+      "bytes": 1414,
+      "note": "{\"success\":true,\"data\":{\"traders\":[{\"platform\":\"gateio\",\"trader_key\":\"32251\",\"display_name\":\"Trader兴哥复利先生\",\"avatar_url\":\"https://iknktzifjdy"
+    },
+    {
+      "path": "/api/rankings?window=7d&limit=1",
+      "status": 200,
+      "final": "/api/rankings?window=7d&limit=1",
+      "bytes": 1446,
+      "note": "{\"success\":true,\"data\":{\"traders\":[{\"platform\":\"binance_futures\",\"trader_key\":\"5350033272355577601\",\"display_name\":\"龙宫\",\"avatar_url\":\"https:"
+    },
+    {
+      "path": "/api/posts?limit=1",
+      "status": 200,
+      "final": "/api/posts?limit=1",
+      "bytes": 1436,
+      "note": "{\"success\":true,\"data\":{\"posts\":[{\"id\":\"3f512867-1ee0-4e60-955c-2c69de2855b3\",\"title\":\"Comparing Arena Score methodology across exchanges..."
+    },
+    {
+      "path": "/api/groups",
+      "status": 200,
+      "final": "/api/groups",
+      "bytes": 1806,
+      "note": "{\"success\":true,\"data\":{\"groups\":[{\"id\":\"133090b0-4a49-4864-86d3-c242a8a576e2\",\"name\":\"交易书籍推荐\",\"name_en\":\"Trading Books Club\",\"description\":"
+    },
+    {
+      "path": "/api/hot",
+      "status": 404,
+      "final": "/api/hot",
+      "bytes": 102495,
+      "note": "<!DOCTYPE html><html data-dpl-id=\"dpl_6XWVZsmYaB2PQFGkowbqAL1cZP3D\" lang=\"en\" dir=\"ltr\" data-theme=\"dark\" translate=\"no\" class=\"__variable_6"
+    },
+    {
+      "path": "/api/market",
+      "status": 404,
+      "final": "/api/market",
+      "bytes": 102495,
+      "note": "<!DOCTYPE html><html data-dpl-id=\"dpl_6XWVZsmYaB2PQFGkowbqAL1cZP3D\" lang=\"en\" dir=\"ltr\" data-theme=\"dark\" translate=\"no\" class=\"__variable_6"
+    },
+    {
+      "path": "/api/flash-news",
+      "status": 200,
+      "final": "/api/flash-news",
+      "bytes": 18246,
+      "note": "{\"success\":true,\"data\":{\"news\":[{\"id\":\"c11356e5-5e3b-4d11-80db-9663a41d82f7\",\"title\":\"Drupal says attackers are exploiting critical JSON:API"
+    },
+    {
+      "path": "/api/search?q=btc",
+      "status": 200,
+      "final": "/api/search?q=btc",
+      "bytes": 3966,
+      "note": "{\"success\":true,\"data\":{\"query\":\"btc\",\"results\":{\"traders\":[{\"id\":\"bitunix:284182187\",\"type\":\"trader\",\"title\":\"btc\",\"subtitle\":\"Bitunix\",\"hr"
+    },
+    {
+      "path": "/api/institutions",
+      "status": 404,
+      "final": "/api/institutions",
+      "bytes": 102495,
+      "note": "<!DOCTYPE html><html data-dpl-id=\"dpl_6XWVZsmYaB2PQFGkowbqAL1cZP3D\" lang=\"en\" dir=\"ltr\" data-theme=\"dark\" translate=\"no\" class=\"__variable_6"
+    },
+    {
+      "path": "/api/tools",
+      "status": 404,
+      "final": "/api/tools",
+      "bytes": 102495,
+      "note": "<!DOCTYPE html><html data-dpl-id=\"dpl_6XWVZsmYaB2PQFGkowbqAL1cZP3D\" lang=\"en\" dir=\"ltr\" data-theme=\"dark\" translate=\"no\" class=\"__variable_6"
+    },
+    {
+      "path": "/api/library",
+      "status": 404,
+      "final": "/api/library",
+      "bytes": 102495,
+      "note": "<!DOCTYPE html><html data-dpl-id=\"dpl_6XWVZsmYaB2PQFGkowbqAL1cZP3D\" lang=\"en\" dir=\"ltr\" data-theme=\"dark\" translate=\"no\" class=\"__variable_6"
+    }
+  ]
+}
