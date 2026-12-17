@@ -413,8 +413,8 @@ V1 开关、同一台主机、同一个告警通道。当前 28 个 `withCron` �
 
 - **数据类任务**（采集、打分发布、分区维护、新鲜度哨兵、日报）只在 ingest/arena
   worker 内由 BullMQ 调度，主节点 + SG 备节点（maintenance-standby）。
-- **监控类任务**（compute-leaderboard-watchdog、worker-heartbeat-check、meta-monitor、
-  data-reconciliation）不得与 worker 同主机、同开关：由 **Vercel crons** 调度，
+- **监控类任务**（compute-leaderboard-watchdog、worker-heartbeat-check、meta-monitor；
+  data-reconciliation 已于 D-12 #1510 删除）不得与 worker 同主机、同开关：由 **Vercel crons** 调度，
   通过 worker 写入的心跳/进度水位与封存时间判断，不反向触发 worker。
 - **最外层死人开关**：`public-freshness-probe.yml`（GitHub Actions）每 30 分钟探公开
   API，并 ping 外部心跳检查服务；它停跑由外部服务告警。三层互不共享开关和主机。
