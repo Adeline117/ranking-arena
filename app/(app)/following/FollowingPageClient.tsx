@@ -24,6 +24,7 @@ import { features } from '@/lib/features'
 import { traderCountLabel } from '@/lib/utils/trader-count'
 import {
   followItemHref,
+  followItemName,
   followItemIdentity,
   removeFollowItemByIdentity,
   restoreFollowItem,
@@ -768,7 +769,7 @@ export default function FollowingPageClient({ embedded = false }: { embedded?: b
                     {/* 头像 */}
                     <Avatar
                       userId={item.id}
-                      name={item.handle}
+                      name={followItemName(item)}
                       avatarUrl={item.avatar_url}
                       size={48}
                       style={{ flexShrink: 0 }}
@@ -788,7 +789,7 @@ export default function FollowingPageClient({ embedded = false }: { embedded?: b
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          {item.handle}
+                          {followItemName(item)}
                         </Text>
                         {/* 类型标签 */}
                         <span

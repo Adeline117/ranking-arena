@@ -18,7 +18,7 @@
  * When the open-file list cannot be read, nothing is removed.
  */
 
-import { execFile } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { lstat, readdir, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -26,10 +26,34 @@ import { join, resolve } from 'node:path'
 export const CHROME_CLONE_MIN_AGE_MS = 2 * 3_600_000
 const CLONE_NAME = /^code_sign_clone\.[A-Za-z0-9]+$/
 
-/** `$TMPDIR` is `<DARWIN_USER_DIR>/../T/`; the clones live beside it in X. */
-export function chromeCodeSignCloneRoot(temporaryDirectory: string = tmpdir()): string {
+/**
+ * The per-user temp dir as Chrome itself resolves it: confstr
+ * DARWIN_USER_TEMP_DIR (`<DARWIN_USER_DIR>/T/`), independent of $TMPDIR.
+ * The PM2-managed ingest worker runs without $TMPDIR, so `os.tmpdir()` there
+ * is `/tmp` and the clone root came out as `/X/...`: the sweep skipped
+ * silently and never removed a single clone in production (#1522).
+ */
+export function darwinUserTempDir(
+  readConf: () => string = () =>
+    execFileSync('getconf', ['DARWIN_USER_TEMP_DIR'], { encoding: 'utf8', timeout: 5_000 })
+): string | null {
+  if (process.platform !== 'darwin') return null
+  try {
+    const value = readConf().trim()
+    return value.startsWith('/') ? value : null
+  } catch {
+    return null
+  }
+}
+
+/** The clones live beside the per-user temp dir `T/`, in `X/`. */
+export function chromeCodeSignCloneRoot(
+  temporaryDirectory: string = darwinUserTempDir() ?? tmpdir()
+): string {
   return resolve(temporaryDirectory, '..', 'X', 'com.google.Chrome.code_sign_clone')
 }
+
+let reportedMissingRoot = false
 
 /**
  * Every path any process has open, one `n<path>` line each (`lsof -nP -Fn`).
@@ -88,6 +112,15 @@ export async function sweepChromeCodeSignClones(
     root = await realpath(options.root ?? chromeCodeSignCloneRoot())
     names = (await readdir(root)).filter((name) => CLONE_NAME.test(name))
   } catch {
+    // Expected on Linux. On macOS a wrong root looks exactly like "Chrome
+    // never ran", which is how #1522 hid for a day: say it once per process.
+    if (process.platform === 'darwin' && !reportedMissingRoot) {
+      reportedMissingRoot = true
+      log(
+        `[host-disk] chrome clone sweep found no clone directory at ` +
+          `${options.root ?? chromeCodeSignCloneRoot()}; nothing swept`
+      )
+    }
     return { ...result, skipped: 'no_clone_directory' }
   }
 

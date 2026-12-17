@@ -1,5 +1,6 @@
 'use client'
 
+import { formatDisplayName } from '@/app/components/ranking/utils'
 import { memo, useMemo } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -16,6 +17,10 @@ import { isFloatingActionRoute } from '@/lib/features'
  * Floating comparison bar that shows selected traders for comparison
  * Renders at the bottom-right of the screen when traders are selected
  */
+/** The name the rankings show for this account (#1520). */
+const traderName = (trader: { id: string; handle: string; source: string }) =>
+  formatDisplayName(trader.handle || trader.id, trader.source, trader.id)
+
 function CompareFloatingBar() {
   const { t } = useLanguage()
   const pathname = usePathname()
@@ -179,7 +184,7 @@ function CompareFloatingBar() {
                       flexShrink: 0,
                     }}
                   >
-                    {trader.handle?.[0]?.toUpperCase() || 'T'}
+                    {traderName(trader)[0]?.toUpperCase() || 'T'}
                   </div>
 
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -193,7 +198,7 @@ function CompareFloatingBar() {
                         textOverflow: 'ellipsis',
                       }}
                     >
-                      {trader.handle}
+                      {traderName(trader)}
                     </div>
                     <div
                       style={{
@@ -211,8 +216,8 @@ function CompareFloatingBar() {
                     e.stopPropagation()
                     removeTrader(trader)
                   }}
-                  aria-label={`${t('removeFromCompare')}: ${trader.handle}`}
-                  title={`${t('removeFromCompare')}: ${trader.handle}`}
+                  aria-label={`${t('removeFromCompare')}: ${traderName(trader)}`}
+                  title={`${t('removeFromCompare')}: ${traderName(trader)}`}
                   className="btn-press"
                   style={{
                     width: 36,

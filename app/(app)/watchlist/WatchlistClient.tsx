@@ -2,19 +2,18 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
-import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import FloatingActionButton from '@/app/components/layout/FloatingActionButton'
 import EmptyState from '@/app/components/ui/EmptyState'
 import ErrorState from '@/app/components/ui/ErrorState'
 import PageHeader from '@/app/components/ui/PageHeader'
 import { tokens, alpha } from '@/lib/design-tokens'
-import { supabase } from '@/lib/supabase/client'
 import { formatPnL, formatROI } from '@/lib/utils/format'
 import LoadingSkeleton from '@/app/components/ui/LoadingSkeleton'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import RankingVisibilityNote from '@/app/components/trader/RankingVisibilityNote'
-import { getCsrfHeaders } from '@/lib/api/client'
+import { useWatchlist, type WatchlistItem } from '@/lib/hooks/useWatchlist'
+import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { useToast } from '@/app/components/ui/Toast'
 import {
   compareAcrossRankBoards,
@@ -23,23 +22,6 @@ import {
   rankBoardOfRow,
 } from '@/lib/rankings/rank-board'
 import { traderProfilePath } from '@/lib/seo/trader-url'
-
-interface WatchlistItem {
-  source: string
-  source_trader_id: string
-  handle: string | null
-  created_at: string
-  roi?: number | null
-  pnl?: number | null
-  rank?: number | null
-  arena_score?: number | null
-  /** Rank board of rank / arena_score / pnl (#728); null = not split. */
-  rank_board?: string | null
-  win_rate?: number | null
-  avatar_url?: string | null
-  /** Why rank-derived fields are empty; null when the account is ranked. */
-  ranking_visibility_reason?: string | null
-}
 
 const PLATFORM_LABELS: Record<string, string> = {
   binance: 'Binance',
@@ -75,12 +57,11 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
   const { t } = useLanguage()
   const { showToast } = useToast()
   const router = useRouter()
-  const queryClient = useQueryClient()
-  const [, setEmail] = useState<string | null>(null)
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null)
-  const [watchlist, setWatchlist] = useState<WatchlistItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const auth = useAuthSession()
+  // Same list, cache and write path as every star button (S14).
+  const { watchlist, removeFromWatchlist, isLoading, error, refetch } = useWatchlist()
+  const isAuthenticated = auth.authChecked ? auth.isLoggedIn : null
+  const loading = !auth.authChecked || isLoading
   const [removing, setRemoving] = useState<string | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
   const [sortBy, setSortBy] = useState<SortKey>('added')
@@ -98,90 +79,11 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
     return () => mq.removeEventListener('change', sync)
   }, [])
 
-  // Retryable loader — distinguishes a real fetch/auth failure (ERROR) from a
-  // genuinely empty watchlist (EMPTY). Previously a fetch error was swallowed
-  // into console.error and looked identical to an empty list.
-  const loadWatchlist = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const {
-        data: { user },
-        error: userErr,
-      } = await supabase.auth.getUser()
-      if (userErr) throw new Error(userErr.message)
-      if (!user) {
-        setIsAuthenticated(false)
-        setLoading(false)
-        return
-      }
-      setIsAuthenticated(true)
-      setEmail(user.email ?? null)
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
-      if (!session) {
-        // Authenticated but no usable session token → treat as a real error, not empty.
-        throw new Error('Session expired — please sign in again')
-      }
-      const res = await fetch('/api/watchlist', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      })
-      if (!res.ok) {
-        throw new Error(`Watchlist request failed (${res.status})`)
-      }
-      const json = await res.json()
-      setWatchlist(json.watchlist || [])
-    } catch (err) {
-      // Logged out: supabase.auth.getUser() THROWS AuthSessionMissingError
-      // (it does not resolve to {user:null}). That's not a failure — render the
-      // sign-in gate instead of logging an error + leaving the tab blank (the
-      // login-gate and error branches are both gated on isAuthenticated, so a
-      // null state renders nothing). Fixes /saved?tab=traders + /watchlist when
-      // signed out.
-      const msg = err instanceof Error ? err.message : ''
-      if (/Auth session missing/i.test(msg)) {
-        setIsAuthenticated(false)
-        setLoading(false)
-        return
-      }
-      console.error('[watchlist] fetch failed:', err)
-      setError(err instanceof Error ? err.message : 'Failed to load watchlist')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    loadWatchlist()
-  }, [loadWatchlist])
-
   const handleRemove = useCallback(
     async (source: string, id: string) => {
       setRemoving(`${source}:${id}`)
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession()
-        if (!session) throw new Error('Watchlist session is unavailable')
-
-        const res = await fetch('/api/watchlist', {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-            ...getCsrfHeaders(),
-          },
-          body: JSON.stringify({ source, source_trader_id: id }),
-        })
-        if (!res.ok) throw new Error(`Watchlist remove failed (${res.status})`)
-
-        setWatchlist((prev) =>
-          prev.filter((w) => !(w.source === source && w.source_trader_id === id))
-        )
-        // The star buttons read a separate ['watchlist', viewer, generation]
-        // query; without this they keep showing the removed trader as saved.
-        void queryClient.invalidateQueries({ queryKey: ['watchlist'] })
+        await removeFromWatchlist(source, id)
       } catch (err) {
         console.error('[watchlist] remove failed:', err)
         showToast(t('watchlistError'), 'error')
@@ -189,7 +91,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
         setRemoving(null)
       }
     },
-    [queryClient, showToast, t]
+    [removeFromWatchlist, showToast, t]
   )
 
   const platforms = useMemo(
@@ -385,7 +287,11 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
         )}
         {loading && isAuthenticated !== false && <LoadingSkeleton variant="list" count={5} />}
         {!loading && isAuthenticated && error && (
-          <ErrorState title={t('failedToLoad')} description={t('tryAgain')} retry={loadWatchlist} />
+          <ErrorState
+            title={t('failedToLoad')}
+            description={t('tryAgain')}
+            retry={() => void refetch()}
+          />
         )}
         {!loading && isAuthenticated && !error && watchlist.length === 0 && (
           <EmptyState

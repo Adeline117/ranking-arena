@@ -44,8 +44,8 @@ import { DELETE, GET, POST } from '../route'
 
 const USER = { id: 'user-1' }
 
-/** In-memory `trader_watchlist`; the published ranking view answers empty. */
-function database(rows: Row[]) {
+/** In-memory `trader_watchlist`; the published ranking view answers `ranked`. */
+function database(rows: Row[], ranked: Array<Record<string, unknown>> = []) {
   const table = () => {
     let mode: 'select' | 'delete' = 'select'
     const filters: Array<(row: Row) => boolean> = []
@@ -89,14 +89,14 @@ function database(rows: Row[]) {
     }
     return chain
   }
-  const emptyView = () => {
+  const rankingView = () => {
     const chain: Record<string, unknown> = {}
     for (const method of ['select', 'eq', 'in', 'not', 'limit']) chain[method] = () => chain
-    chain.then = (resolve: (value: unknown) => void) => resolve({ data: [], error: null })
+    chain.then = (resolve: (value: unknown) => void) => resolve({ data: ranked, error: null })
     return chain
   }
   return {
-    from: (name: string) => (name === 'trader_watchlist' ? table() : emptyView()),
+    from: (name: string) => (name === 'trader_watchlist' ? table() : rankingView()),
   }
 }
 
@@ -158,5 +158,48 @@ describe('watchlist source names', () => {
     expect(rows).toEqual([
       { user_id: 'user-1', source: 'gateio', source_trader_id: 't9', handle: null },
     ])
+  })
+
+  it('returns published ranking fields from writes too, as GET does', async () => {
+    // The client caches a write's response as the whole list; without these
+    // fields the watchlist page's rank / ROI columns go blank after a change.
+    const ranked = [
+      {
+        source: 'bybit',
+        source_trader_id: 't2',
+        roi: 10,
+        pnl: 100,
+        rank: 1,
+        arena_score: 80,
+        win_rate: 60,
+        avatar_url: null,
+        max_drawdown: 5,
+        score_completeness: 'full',
+        metrics_estimated: false,
+        is_outlier: false,
+        computed_at: new Date().toISOString(),
+        season_id: '90D',
+      },
+    ]
+    const rows: Row[] = [
+      { user_id: 'user-1', source: 'bybit', source_trader_id: 't1', handle: null },
+      { user_id: 'user-1', source: 'bybit', source_trader_id: 't2', handle: null },
+    ]
+    const supabase = database(rows, ranked)
+
+    const listed = await watchlistOf(
+      await (GET as (ctx: unknown) => Promise<unknown>)({ user: USER, supabase })
+    )
+    const afterDelete = await watchlistOf(
+      await (DELETE as (ctx: unknown) => Promise<unknown>)({
+        user: USER,
+        supabase,
+        request: request({ source: 'bybit', source_trader_id: 't1' }),
+      })
+    )
+
+    const t2Listed = listed.find((item) => item.source_trader_id === 't2')
+    expect(t2Listed).toEqual(expect.objectContaining({ rank: 1, roi: 10 }))
+    expect(afterDelete).toEqual([t2Listed])
   })
 })

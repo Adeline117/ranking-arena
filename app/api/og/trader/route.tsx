@@ -299,7 +299,13 @@ async function fetchTrader(handle: string, sourceHint: string | null) {
   // An identity may remain visible even if its source is not rankable, but no
   // source label or metric is inferred from the raw serving relation.
   if (!isPublicRankingSourceAllowed(identity.source)) {
-    return { handle: identity.handle, avatar_url: identity.avatarUrl, platform: '', season: '90D' }
+    return {
+      handle: identity.handle,
+      source_trader_id: identity.sourceTraderId,
+      avatar_url: identity.avatarUrl,
+      platform: '',
+      season: '90D',
+    }
   }
 
   const enc = encodeURIComponent
@@ -312,6 +318,7 @@ async function fetchTrader(handle: string, sourceHint: string | null) {
     if (published) {
       return {
         handle: identity.handle,
+        source_trader_id: identity.sourceTraderId,
         avatar_url: identity.avatarUrl,
         platform: identity.source,
         season,
@@ -330,6 +337,7 @@ async function fetchTrader(handle: string, sourceHint: string | null) {
   // card until a view row carries a current publication proof.
   return {
     handle: identity.handle,
+    source_trader_id: identity.sourceTraderId,
     avatar_url: identity.avatarUrl,
     platform: identity.source,
     season: '90D',
@@ -368,7 +376,7 @@ export async function GET(request: NextRequest) {
       typeof v === 'number' && Number.isFinite(v) ? v : null
     const str = (v: unknown): string | null => (typeof v === 'string' ? v : null)
 
-    const displayName = str(trader?.display_name) || str(trader?.handle) || handle
+    const rawName = str(trader?.display_name) || str(trader?.handle) || handle
     // An idle-window account: no score, no return, no rank — just the note.
     const idle = trader?.idle_window === true
     const roi = idle ? null : num(trader?.roi)
@@ -389,6 +397,16 @@ export async function GET(request: NextRequest) {
     const roiStr = roiValid ? formatROI(roi) : '--'
     const platformLabel = PLATFORM_NAMES[platform] || platform.replace(/_/g, ' ').toUpperCase()
     const platformColor = PLATFORM_COLORS[platform] || C.purpleLight
+    // #1515: an exchange-masked e-mail or UID ("ama***@gmail.com", "85*****1")
+    // reads "<Exchange> #<id tail>", as the profile header shows it. Inline, not
+    // formatDisplayName: that module pulls the i18n dictionaries into this edge
+    // bundle.
+    const traderId = str(trader?.source_trader_id)?.trim() || ''
+    const displayName = rawName.includes('*')
+      ? [platformLabel, traderId && !traderId.includes('*') ? `#${traderId.slice(-6)}` : 'Trader']
+          .filter(Boolean)
+          .join(' ')
+      : rawName
 
     // Only show stat cards that have real data
     const showWinRate = winRate != null

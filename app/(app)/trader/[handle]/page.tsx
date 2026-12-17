@@ -1,4 +1,5 @@
 import { formatScoreWhole } from '@/lib/utils/format'
+import { publicTraderName } from './public-trader-name'
 import type { Metadata } from 'next'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
@@ -24,6 +25,7 @@ import { headlineWindowFor } from '@/lib/data/serving/headline-window'
 import { fetchSimilarTraders } from '@/lib/data/trader/similar'
 import { getSourceCapabilities } from '@/lib/data/serving/capabilities'
 import { getTraderAvatarSrc } from '@/lib/utils/avatar'
+import { raceWithFallback } from '@/lib/utils/race-with-fallback'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import TraderServerSummary, { type TraderSummarySimilar } from './TraderServerSummary'
 import { getServerTranslation } from '@/lib/i18n/server'
@@ -276,7 +278,7 @@ function toSummarySimilar(traders: unknown): TraderSummarySimilar[] {
     const handle = text(trader.handle)
     return [
       {
-        name: handle ?? id,
+        name: publicTraderName(handle ?? id, source, id),
         href: traderCanonicalPath({ sourceTraderId: id, source }),
         roi: num(trader.roi_90d),
         arenaScore: num(trader.arena_score),
@@ -306,12 +308,16 @@ const getCurrentPublicFirstScreen = async (
   publicSource: string
 ): Promise<TraderFirstScreen | null | 'failed'> => {
   try {
-    return await Promise.race([
+    return await raceWithFallback<TraderFirstScreen | null | 'failed'>(
       getPublicFirstScreen(getReadReplica(), source, traderId, publicSource),
-      new Promise<'failed'>((resolve) =>
-        setTimeout(() => resolve('failed'), SSR_DETAIL_TIMEOUT_MS)
-      ),
-    ])
+      SSR_DETAIL_TIMEOUT_MS,
+      'failed',
+      () =>
+        logger.warn('[trader/page] first screen timed out', {
+          source,
+          timeoutMs: SSR_DETAIL_TIMEOUT_MS,
+        })
+    )
   } catch (err) {
     logger.error(
       '[trader/page] getCurrentPublicFirstScreen failed:',
@@ -327,13 +333,20 @@ const cachedCapabilitiesISR = unstable_cache(
   ['arena-source-capabilities'],
   { revalidate: 3600 }
 )
-const cachedCapabilities = async () => {
+const cachedCapabilities = async (): Promise<
+  Awaited<ReturnType<typeof cachedCapabilitiesISR>> | Record<string, never>
+> => {
   try {
-    return await Promise.race([
-      cachedCapabilitiesISR(),
-      new Promise<Record<string, never>>((resolve) => setTimeout(() => resolve({}), 2_000)),
-    ])
-  } catch {
+    // The client refills a missing matrix (useSourceCapabilities).
+    return await raceWithFallback<
+      Awaited<ReturnType<typeof cachedCapabilitiesISR>> | Record<string, never>
+    >(cachedCapabilitiesISR(), 2_000, {}, () =>
+      logger.warn('[trader/page] source capabilities timed out after 2s')
+    )
+  } catch (err) {
+    logger.error('[trader/page] source capabilities read failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
     return {}
   }
 }
@@ -514,7 +527,7 @@ export async function generateMetadata({
       ? { handle: legacy.handle, platform: legacy.platform, traderKey: legacy.traderKey }
       : null
 
-  const name = account?.handle || decoded
+  const name = publicTraderName(account?.handle || decoded, account?.platform, account?.traderKey)
   const exchange = account ? EXCHANGE_DISPLAY[account.platform] || account.platform : 'Crypto'
 
   // ---------- fetch leaderboard stats (best-effort, never fails metadata) ----------
@@ -694,7 +707,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
         cachedCapabilities(),
         findUserHandleByTraderFresh(servingResolved.source, servingResolved.exchangeTraderId),
         getVerifiedTraderKeys(getReadReplica()),
-        Promise.race([
+        raceWithFallback(
           getCurrentPublicServingScores(publicSource, servingResolved.exchangeTraderId).catch(
             (e) => {
               logger.warn('[trader/page] getCurrentPublicServingScores failed', {
@@ -704,8 +717,14 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
               return []
             }
           ),
-          new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 2_000)),
-        ]),
+          2_000,
+          [],
+          // Sub-scores and trading style are left out; nothing refills them.
+          () =>
+            logger.warn('[trader/page] serving scores timed out after 2s', {
+              source: servingResolved.source,
+            })
+        ),
       ])
 
     // ROOT-CAUSE FIX (2026-06-11): a serving-only trader (exists only in arena.*,
@@ -824,7 +843,11 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
     })}`
     const servingJsonLd = generateTraderProfilePageSchema({
       url: servingCanonicalUrl,
-      handle: servingTraderData.handle,
+      handle: publicTraderName(
+        servingTraderData.handle,
+        publicSource,
+        servingResolved.exchangeTraderId
+      ),
       id: servingResolved.exchangeTraderId,
       bio: undefined,
       avatarUrl: servingTraderData.avatar_url ?? undefined,
@@ -836,7 +859,14 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
       { name: 'Arena', url: BASE_URL },
       // 榜单在首页；/rankings 是 308 重定向。
       { name: 'Rankings', url: `${BASE_URL}/` },
-      { name: servingTraderData.handle, url: servingCanonicalUrl },
+      {
+        name: publicTraderName(
+          servingTraderData.handle,
+          publicSource,
+          servingResolved.exchangeTraderId
+        ),
+        url: servingCanonicalUrl,
+      },
     ])
 
     // Server-rendered summary: the numbers already resolved above, as real HTML
@@ -848,7 +878,11 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
     const summaryRow = servingScores.find((row) => row.season_id === summarySeason)
     const servingSummary = (
       <TraderServerSummary
-        name={servingTraderData.handle}
+        name={publicTraderName(
+          servingTraderData.handle,
+          publicSource,
+          servingResolved.exchangeTraderId
+        )}
         exchange={EXCHANGE_DISPLAY[publicSource] || publicSource}
         windowLabel={t(SUMMARY_WINDOW_KEY[summaryWindow])}
         metrics={{
@@ -988,7 +1022,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
   })}`
   const traderSchemaInput: TraderSchemaInput = {
     url: legacyCanonicalUrl,
-    handle: traderData.handle,
+    handle: publicTraderName(traderData.handle, resolved.platform, resolved.traderKey),
     id: traderData.source_trader_id ?? decodedHandle,
     bio: undefined,
     avatarUrl: traderData.avatar_url ?? undefined,
@@ -1001,7 +1035,10 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
   const breadcrumbJsonLd = generateBreadcrumbSchema([
     { name: 'Arena', url: BASE_URL },
     { name: 'Rankings', url: `${BASE_URL}/` },
-    { name: traderData.handle, url: legacyCanonicalUrl },
+    {
+      name: publicTraderName(traderData.handle, resolved.platform, resolved.traderKey),
+      url: legacyCanonicalUrl,
+    },
   ])
 
   // Legacy header values are 90D-only (see traderData above). In an idle 90D
@@ -1034,7 +1071,7 @@ export default async function TraderPage({ params, searchParams }: TraderPagePro
   const { t, lang } = await getServerTranslation()
   const legacySummary = (
     <TraderServerSummary
-      name={traderData.handle}
+      name={publicTraderName(traderData.handle, resolved.platform, resolved.traderKey)}
       exchange={EXCHANGE_DISPLAY[resolved.platform] || resolved.platform}
       windowLabel={t(SUMMARY_WINDOW_KEY['90d'])}
       metrics={{
