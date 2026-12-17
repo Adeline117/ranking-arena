@@ -194,6 +194,18 @@ async function presentWatchlistRows(
   return presented
 }
 
+/**
+ * GET, POST and DELETE all return the same shape. The client caches the
+ * write response as the list, so a write that returned rows without ranking
+ * fields would blank the watchlist page's rank/ROI columns until a refetch.
+ */
+async function watchlistResponseRows(
+  supabase: TypedSupabaseClient,
+  rows: unknown[]
+): Promise<Record<string, unknown>[]> {
+  return enrichWatchlistWithPublicRankings(supabase, await presentWatchlistRows(supabase, rows))
+}
+
 export const GET = withAuth(
   async ({ user, supabase }) => {
     const { data, error } = await supabase
@@ -212,10 +224,7 @@ export const GET = withAuth(
       return serverError('Internal server error')
     }
 
-    const watchlist = await enrichWatchlistWithPublicRankings(
-      supabase,
-      await presentWatchlistRows(supabase, data ?? [])
-    )
+    const watchlist = await watchlistResponseRows(supabase, data ?? [])
 
     // Return raw NextResponse to maintain backward-compatible shape { watchlist: [...] }
     // (frontend useWatchlist reads data.watchlist directly)
@@ -307,7 +316,7 @@ export const POST = withAuth(
     }
 
     // Return raw NextResponse to maintain backward-compatible shape { watchlist: [...] }
-    return NextResponse.json({ watchlist: await presentWatchlistRows(supabase, updated ?? []) })
+    return NextResponse.json({ watchlist: await watchlistResponseRows(supabase, updated ?? []) })
   },
   { name: 'watchlist-add', rateLimit: 'write' }
 )
@@ -359,7 +368,7 @@ export const DELETE = withAuth(
     }
 
     // Return raw NextResponse to maintain backward-compatible shape { watchlist: [...] }
-    return NextResponse.json({ watchlist: await presentWatchlistRows(supabase, updated ?? []) })
+    return NextResponse.json({ watchlist: await watchlistResponseRows(supabase, updated ?? []) })
   },
   { name: 'watchlist-remove', rateLimit: 'write' }
 )

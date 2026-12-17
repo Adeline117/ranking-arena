@@ -1,22 +1,26 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const mockPush = jest.fn()
 const mockShowToast = jest.fn()
-const mockGetUser = jest.fn()
-const mockGetSession = jest.fn()
+const mockRemove = jest.fn()
+const mockWatchlist = jest.fn()
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }))
 
-jest.mock('@/lib/supabase/client', () => ({
-  supabase: {
-    auth: {
-      getUser: (...args: unknown[]) => mockGetUser(...args),
-      getSession: (...args: unknown[]) => mockGetSession(...args),
-    },
-  },
+jest.mock('@/lib/hooks/useAuthSession', () => ({
+  useAuthSession: () => ({ authChecked: true, isLoggedIn: true }),
+}))
+
+jest.mock('@/lib/hooks/useWatchlist', () => ({
+  useWatchlist: () => ({
+    watchlist: mockWatchlist(),
+    removeFromWatchlist: mockRemove,
+    isLoading: false,
+    error: null,
+    refetch: jest.fn(),
+  }),
 }))
 
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
@@ -67,28 +71,24 @@ jest.mock('@/app/components/ui/ErrorState', () => ({
 
 import WatchlistClient from '../WatchlistClient'
 
-const originalFetch = global.fetch
 const originalMatchMedia = window.matchMedia
 
-function renderWatchlist(queryClient = new QueryClient()) {
-  render(
-    <QueryClientProvider client={queryClient}>
-      <WatchlistClient />
-    </QueryClientProvider>
-  )
-  return queryClient
+function renderWatchlist() {
+  render(<WatchlistClient />)
 }
 
-describe('WatchlistClient remove failure', () => {
+const ALICE = {
+  source: 'binance',
+  source_trader_id: 'alice-id',
+  handle: 'Alice, (shared)',
+  created_at: '2026-07-17T00:00:00.000Z',
+  roi: 12,
+}
+
+describe('WatchlistClient remove', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: 'viewer-1', email: 'viewer@example.com' } },
-      error: null,
-    })
-    mockGetSession.mockResolvedValue({
-      data: { session: { access_token: 'access-token' } },
-    })
+    mockWatchlist.mockReturnValue([ALICE])
     window.matchMedia = jest.fn().mockReturnValue({
       matches: false,
       addEventListener: jest.fn(),
@@ -97,78 +97,38 @@ describe('WatchlistClient remove failure', () => {
   })
 
   afterEach(() => {
-    global.fetch = originalFetch
     window.matchMedia = originalMatchMedia
     jest.restoreAllMocks()
   })
 
-  it('keeps the trader and shows feedback when DELETE returns non-2xx', async () => {
+  it('keeps the trader and shows feedback when the removal fails', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
-    global.fetch = jest.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.method === 'DELETE') {
-        return { ok: false, status: 503, json: async () => ({}) }
-      }
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({
-          watchlist: [
-            {
-              source: 'binance',
-              source_trader_id: 'alice-id',
-              handle: 'Alice',
-              created_at: '2026-07-17T00:00:00.000Z',
-              roi: 12,
-            },
-          ],
-        }),
-      }
-    }) as unknown as typeof fetch
+    mockRemove.mockRejectedValue(Object.assign(new Error('watchlist remove: 503'), { status: 503 }))
 
     renderWatchlist()
 
-    expect(await screen.findByText('Alice')).toBeInTheDocument()
+    expect(screen.getByText('Alice, (shared)')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
 
     await waitFor(() =>
       expect(mockShowToast).toHaveBeenCalledWith('Watchlist update failed', 'error')
     )
-    expect(screen.getByText('Alice')).toBeInTheDocument()
+    expect(screen.getByText('Alice, (shared)')).toBeInTheDocument()
   })
 
-  it('links by account id and resyncs the star-button cache after a removal', async () => {
-    global.fetch = jest.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.method === 'DELETE') {
-        return { ok: true, status: 200, json: async () => ({ watchlist: [] }) }
-      }
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({
-          watchlist: [
-            {
-              source: 'binance',
-              source_trader_id: 'alice-id',
-              handle: 'Alice, (shared)',
-              created_at: '2026-07-17T00:00:00.000Z',
-              roi: 12,
-            },
-          ],
-        }),
-      }
-    }) as unknown as typeof fetch
-    const queryClient = new QueryClient()
-    const invalidate = jest.spyOn(queryClient, 'invalidateQueries')
+  it('links by account id and removes through the shared watchlist hook', async () => {
+    mockRemove.mockResolvedValue(undefined)
 
-    renderWatchlist(queryClient)
+    renderWatchlist()
 
-    const link = (await screen.findByText('Alice, (shared)')).closest('a')
+    const link = screen.getByText('Alice, (shared)').closest('a')
     expect(link).toHaveAttribute('href', '/trader/alice-id?platform=binance')
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
 
-    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['watchlist'] }))
+    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('binance', 'alice-id'))
+    expect(mockShowToast).not.toHaveBeenCalled()
   })
 })

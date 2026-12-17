@@ -109,7 +109,7 @@ describe('watchlist writes fail closed on read errors', () => {
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
-      watchlist: rows.map((row) => ({ ...row, source_names: ['bybit'] })),
+      watchlist: rows.map((row) => expect.objectContaining({ ...row, source_names: ['bybit'] })),
     })
   })
 })

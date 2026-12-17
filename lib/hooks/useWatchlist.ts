@@ -8,7 +8,7 @@ import { STALE_STANDARD } from '@/lib/hooks/cache-presets'
 import { authedFetch } from '@/lib/api/client'
 import { isViewerScopeCurrent, type ViewerScope } from '@/lib/auth/viewer-scope'
 
-interface WatchlistItem {
+export interface WatchlistItem {
   /** Public source name. */
   source: string
   /** Every spelling of the board (public name + registry slugs). */
@@ -16,6 +16,17 @@ interface WatchlistItem {
   source_trader_id: string
   handle: string | null
   created_at: string
+  /** Published ranking fields; absent when the account is not on the board. */
+  roi?: number | null
+  pnl?: number | null
+  rank?: number | null
+  arena_score?: number | null
+  /** Rank board of rank / arena_score / pnl (#728); null = not split. */
+  rank_board?: string | null
+  win_rate?: number | null
+  avatar_url?: string | null
+  /** Why rank-derived fields are empty; null when the account is ranked. */
+  ranking_visibility_reason?: string | null
 }
 
 type WatchlistPayload = { watchlist?: unknown }
