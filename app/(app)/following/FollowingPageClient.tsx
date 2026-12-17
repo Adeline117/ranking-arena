@@ -24,6 +24,7 @@ import { features } from '@/lib/features'
 import { traderCountLabel } from '@/lib/utils/trader-count'
 import {
   followItemHref,
+  followItemMatches,
   followItemName,
   followItemIdentity,
   removeFollowItemByIdentity,
@@ -385,8 +386,7 @@ export default function FollowingPageClient({ embedded = false }: { embedded?: b
     let filtered = [...visibleItems]
     // 搜索筛选
     if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase()
-      filtered = filtered.filter((i) => (i.handle || '').toLowerCase().includes(q))
+      filtered = filtered.filter((i) => followItemMatches(i, searchQuery))
     }
     // 平台筛选 (ignore 'user' filter when social is off)
     if (platformFilter !== 'all' && !(platformFilter === 'user' && !features.social)) {

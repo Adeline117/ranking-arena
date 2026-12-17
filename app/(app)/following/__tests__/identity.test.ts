@@ -1,5 +1,6 @@
 import {
   followItemHref,
+  followItemMatches,
   followItemName,
   followItemIdentity,
   removeFollowItemByIdentity,
@@ -90,5 +91,34 @@ describe('followItemName (#1520)', () => {
 
   it('keeps an Arena user handle as written', () => {
     expect(followItemName({ id: 'u1', type: 'user', handle: 'ama_trader' })).toBe('ama_trader')
+  })
+})
+
+describe('followItemMatches (#1552)', () => {
+  const masked = {
+    id: '123451',
+    type: 'trader' as const,
+    source: 'mexc',
+    handle: 'ama***@gmail.com',
+  }
+
+  it('finds a trader by the name the row shows', () => {
+    expect(followItemMatches(masked, 'mexc #1234')).toBe(true)
+  })
+
+  it('does not match the hidden masked name', () => {
+    expect(followItemMatches(masked, '@gmail')).toBe(false)
+  })
+
+  it('finds a trader by id', () => {
+    expect(followItemMatches(masked, '23451')).toBe(true)
+  })
+
+  it('still matches a real nickname and an Arena user handle', () => {
+    expect(
+      followItemMatches({ id: 'w1', type: 'trader', source: 'bybit', handle: 'WhaleKing' }, 'whale')
+    ).toBe(true)
+    expect(followItemMatches({ id: 'u1', type: 'user', handle: 'ama_trader' }, 'AMA')).toBe(true)
+    expect(followItemMatches({ id: 'u1', type: 'user', handle: 'ama_trader' }, 'zzz')).toBe(false)
   })
 })
