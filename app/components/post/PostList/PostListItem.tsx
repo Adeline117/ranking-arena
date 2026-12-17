@@ -255,7 +255,7 @@ export const PostListItem = memo(
                   >
                     <Image
                       src={imgUrl}
-                      alt="Post image"
+                      alt={t('image')}
                       fill
                       sizes="(max-width: 768px) 100vw, 200px"
                       loading="lazy"

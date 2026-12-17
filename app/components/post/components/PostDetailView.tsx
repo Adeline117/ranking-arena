@@ -292,7 +292,7 @@ export default function PostDetailView({
                 >
                   <Image
                     src={imgUrl}
-                    alt="Post image"
+                    alt={t('image')}
                     width={80}
                     height={80}
                     loading="lazy"

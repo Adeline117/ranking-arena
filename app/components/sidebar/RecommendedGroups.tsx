@@ -203,7 +203,7 @@ export default function RecommendedGroups() {
         <div style={{ padding: `${tokens.spacing[6]} ${tokens.spacing[3]}`, textAlign: 'center' }}>
           <Image
             src="/stickers/confused.webp"
-            alt="No groups found"
+            alt=""
             width={48}
             height={48}
             style={{ margin: `0 auto ${tokens.spacing[2]}`, display: 'block', opacity: 0.7 }}

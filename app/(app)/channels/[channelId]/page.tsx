@@ -838,7 +838,7 @@ export default function ChannelPage({ params }: { params: Promise<{ channelId: s
                     {msg.media_url && msg.media_type === 'image' && (
                       <Image
                         src={msg.media_url}
-                        alt="Shared image"
+                        alt={t('image')}
                         width={300}
                         height={200}
                         sizes="(max-width: 768px) 100vw, 300px"

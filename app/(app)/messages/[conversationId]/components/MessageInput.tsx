@@ -276,7 +276,7 @@ export default function MessageInput({
           {pendingAttachment.type === 'image' ? (
             <Image
               src={pendingAttachment.url}
-              alt="Attachment preview"
+              alt={t('image')}
               width={60}
               height={60}
               style={{

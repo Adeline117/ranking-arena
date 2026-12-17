@@ -66,7 +66,7 @@ export default function MasonryPostCard({
           >
             <img
               src={post.images[0]}
-              alt="Post image"
+              alt={t('image')}
               width={400}
               height={300}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}

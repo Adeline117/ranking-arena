@@ -235,7 +235,7 @@ export function PostContent({
           >
             <img
               src={p.images![0]}
-              alt="Post image"
+              alt={t('image')}
               loading="lazy"
               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               onError={(e) => {

@@ -252,7 +252,7 @@ export default function MessageBubble({
           {msg.media_url && msg.media_type === 'image' && (
             <Image
               src={msg.media_url}
-              alt="Shared image"
+              alt={t('image')}
               width={400}
               height={300}
               onClick={() => onPreviewOpen({ type: 'image', url: msg.media_url! })}
