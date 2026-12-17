@@ -18,12 +18,12 @@ type UserResult = {
   avatar_url: string | null
 }
 
-type CreateGroupModalProps = {
+type CreateGroupChatModalProps = {
   isOpen: boolean
   onClose: () => void
 }
 
-export default function CreateGroupModal({ isOpen, onClose }: CreateGroupModalProps) {
+export default function CreateGroupChatModal({ isOpen, onClose }: CreateGroupChatModalProps) {
   const router = useRouter()
   const { showToast } = useToast()
   const { t } = useLanguage()
