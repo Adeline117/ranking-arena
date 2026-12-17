@@ -258,20 +258,6 @@ export async function bindApiKey(
   }
 }
 
-/**
- * Revoke an API key binding.
- */
-export async function revokeApiKey(
-  supabase: SupabaseClient,
-  userId: string,
-  authorizationId: string
-): Promise<{ success: boolean; error?: string; errorCode?: 'not_found' | 'storage_failed' }> {
-  return revokeAccountConnection(supabase, userId, {
-    authorizationId,
-    exchange: null,
-  })
-}
-
 /** Disconnect by canonical exchange while closing every credential projection. */
 export async function disconnectApiKey(
   supabase: SupabaseClient,
