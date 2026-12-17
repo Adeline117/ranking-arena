@@ -433,6 +433,10 @@
     z-index: 100;
     align-items: center;
     gap: 10px;
+    /* Cover the whole sticky top nav underneath (56px), or its bottom edge
+       shows through below this bar. */
+    box-sizing: border-box;
+    min-height: var(--nav-height, 56px);
     padding: 8px 16px;
     background: var(--color-bg-primary);
     border-bottom: 1px solid var(--color-border-primary);
