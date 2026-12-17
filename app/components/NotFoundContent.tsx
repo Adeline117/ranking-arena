@@ -182,7 +182,7 @@ export default function NotFoundContent({ inAppShell = true }: { inAppShell?: bo
           404
         </h1>
         <p style={{ fontSize: 18, marginBottom: 24, color: tokens.colors.text.secondary }}>
-          Page not found
+          {t('notFoundTitle')}
         </p>
         <a
           href="/"

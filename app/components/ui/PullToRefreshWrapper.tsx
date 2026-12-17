@@ -3,6 +3,7 @@
 import { ReactNode } from 'react'
 import { usePullToRefresh, PullToRefreshState } from '@/lib/hooks/useMobileGestures'
 import { tokens } from '@/lib/design-tokens'
+import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
 interface PullToRefreshWrapperProps {
   onRefresh: () => Promise<void>
@@ -10,7 +11,14 @@ interface PullToRefreshWrapperProps {
   disabled?: boolean
 }
 
-function PullIndicator({ state, pullDistance }: { state: PullToRefreshState; pullDistance: number }) {
+function PullIndicator({
+  state,
+  pullDistance,
+}: {
+  state: PullToRefreshState
+  pullDistance: number
+}) {
+  const { t } = useLanguage()
   if (state === 'idle') return null
 
   return (
@@ -36,8 +44,10 @@ function PullIndicator({ state, pullDistance }: { state: PullToRefreshState; pul
           }}
         />
       ) : state === 'ready' ? (
-        <span style={{ fontSize: tokens.typography.fontSize.sm, color: tokens.colors.text.secondary }}>
-          Release to refresh
+        <span
+          style={{ fontSize: tokens.typography.fontSize.sm, color: tokens.colors.text.secondary }}
+        >
+          {t('releaseToRefreshText')}
         </span>
       ) : (
         <svg
@@ -59,7 +69,11 @@ function PullIndicator({ state, pullDistance }: { state: PullToRefreshState; pul
   )
 }
 
-export default function PullToRefreshWrapper({ onRefresh, children, disabled = false }: PullToRefreshWrapperProps) {
+export default function PullToRefreshWrapper({
+  onRefresh,
+  children,
+  disabled = false,
+}: PullToRefreshWrapperProps) {
   const { containerRef, state, pullDistance } = usePullToRefresh({
     onRefresh,
     disabled,
