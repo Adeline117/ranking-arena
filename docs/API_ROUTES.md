@@ -340,7 +340,6 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 | `/api/cron/fetch-funding-rates`           | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/fetch-market-data`             | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/fetch-open-interest`           | GET/POST | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
-| `/api/cron/qualify-referrals`             | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/smoke-test`                    | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/aggregate-daily-snapshots`     | GET/POST | 未调度 auth-first tombstone；401/410/no-store；等待 provenance-bound 原子 publisher                                                                                                                 | Cron Token |
 | `/api/cron/cleanup-violations`            | GET/POST | 未调度 auth-first tombstone；401/410/no-store；无自动修复 replacement                                                                                                                               | Cron Token |
@@ -383,7 +382,6 @@ direct service-auth cron ingress handler 纳入本节边界；它不因此概括
 - `GET` / `POST /api/cron/fetch-funding-rates`
 - `GET` / `POST /api/cron/fetch-market-data`
 - `GET` / `POST /api/cron/fetch-open-interest`
-- `GET /api/cron/qualify-referrals`
 - `GET /api/cron/smoke-test`
 
 每个入口均 auth-first：缺失或无效 service authentication 返回 `401`；有效 service secret 固定返回

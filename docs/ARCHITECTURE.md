@@ -165,7 +165,7 @@ direct service-auth cron ingress handler：`GET /api/cron/batch-5min`、`GET
 /api/cron/check-data-freshness`、`GET /api/cron/cleanup-data`、`GET
 /api/cron/cleanup-stuck-logs`、`GET /api/cron/detect-contracts`、`GET`/`POST
 /api/cron/fetch-funding-rates`、`GET`/`POST /api/cron/fetch-market-data`、`GET`/`POST
-/api/cron/fetch-open-interest`、`GET /api/cron/qualify-referrals` 与 `GET
+/api/cron/fetch-open-interest` 与 `GET
 /api/cron/smoke-test`。每一入口均 auth-first：缺失或无效 service authentication 返回 `401`；
 valid service secret 固定返回 `410 CRON_EXECUTION_NOT_PUBLISHED`。两条路径均带
 `Cache-Control`、`CDN-Cache-Control`、`Vercel-CDN-Cache-Control` 三层 `no-store`，且在

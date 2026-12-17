@@ -34,8 +34,8 @@ environment toggle or a claim about a deployed process:
 /api/cron/batch-5min`, `GET /api/cron/check-data-freshness`, `GET
 /api/cron/cleanup-data`, `GET /api/cron/cleanup-stuck-logs`, `GET
 /api/cron/detect-contracts`, `GET`/`POST /api/cron/fetch-funding-rates`, `GET`/`POST
-/api/cron/fetch-market-data`, `GET`/`POST /api/cron/fetch-open-interest`, `GET
-/api/cron/qualify-referrals`, and `GET /api/cron/smoke-test`. Each authenticates
+/api/cron/fetch-market-data`, `GET`/`POST /api/cron/fetch-open-interest`, and `GET
+/api/cron/smoke-test`. Each authenticates
   first: missing or invalid service authentication returns `401`; a valid service
   secret returns `410 CRON_EXECUTION_NOT_PUBLISHED`. Both paths carry
   `Cache-Control`, `CDN-Cache-Control`, and `Vercel-CDN-Cache-Control` `no-store`
@@ -147,7 +147,7 @@ API-key issuance and live API documentation access are owner-controlled during V
 ## Data Pipeline
 
 The checked-in V1 source configuration contains **0 Vercel schedules**. The
-repository's 53 cron/worker route implementations are not operational authority,
+repository's 52 cron/worker route implementations are not operational authority,
 evidence of deployment, or permission to invoke a route. This source-only
 containment deliberately makes no claim about any deployed control plane or host.
 
