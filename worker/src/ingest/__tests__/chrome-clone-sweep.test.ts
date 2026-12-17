@@ -5,6 +5,8 @@ import {
   CHROME_CLONE_MIN_AGE_MS,
   chromeCodeSignCloneRoot,
   darwinUserTempDir,
+  listOpenPaths,
+  lsofCommand,
   sweepChromeCodeSignClones,
 } from '../chrome-clone-sweep'
 
@@ -61,6 +63,25 @@ describe('chrome code_sign_clone sweep (#1201)', () => {
     } finally {
       Object.defineProperty(process, 'platform', platform)
     }
+  })
+
+  it('calls lsof by absolute path on macOS, where PM2 PATH lacks /usr/sbin (#1522)', () => {
+    expect(lsofCommand('darwin', () => true)).toBe('/usr/sbin/lsof')
+    expect(lsofCommand('darwin', () => false)).toBe('lsof')
+    expect(lsofCommand('linux', () => true)).toBe('lsof')
+  })
+
+  it('treats an lsof complaint as unknown, never as "nothing open" (#1522)', async () => {
+    // No lsof (ENOENT) or lsof on stderr about the path: both must reject.
+    await expect(listOpenPaths([join(root, 'no-such-clone')])).rejects.toBeDefined()
+  })
+
+  it('asks lsof only about the old candidates', async () => {
+    await clone('code_sign_clone.Old111', 5)
+    await clone('code_sign_clone.New222', 0.5)
+    const openPaths = jest.fn(async () => '')
+    await sweep({ openPaths })
+    expect(openPaths).toHaveBeenCalledWith([join(root, 'code_sign_clone.Old111')])
   })
 
   it('removes an orphan older than two hours and keeps a recent one', async () => {

@@ -19,6 +19,7 @@
  */
 
 import { execFile, execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { lstat, readdir, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -56,23 +57,64 @@ export function chromeCodeSignCloneRoot(
 let reportedMissingRoot = false
 
 /**
- * Every path any process has open, one `n<path>` line each (`lsof -nP -Fn`).
- * lsof exits non-zero when it could not inspect some process and still prints
- * the rest; that output is used only when it is non-empty. No output at all
- * rejects, so the caller removes nothing.
+ * macOS ships lsof in /usr/sbin, which the PM2-managed worker's PATH lacks:
+ * a bare `lsof` there fails with ENOENT and the sweep never runs (#1522).
  */
-export function listOpenPaths(): Promise<string> {
-  return new Promise((resolvePaths, reject) => {
-    execFile(
-      'lsof',
-      ['-nP', '-Fn'],
-      { maxBuffer: 512 * 1024 * 1024, timeout: 60_000 },
-      (error, stdout) => {
-        if (typeof stdout === 'string' && stdout.length > 0) resolvePaths(stdout)
-        else reject(error ?? new Error('lsof printed nothing'))
-      }
-    )
-  })
+export function lsofCommand(
+  platform: NodeJS.Platform = process.platform,
+  exists: (path: string) => boolean = existsSync
+): string {
+  return platform === 'darwin' && exists('/usr/sbin/lsof') ? '/usr/sbin/lsof' : 'lsof'
+}
+
+/**
+ * Open files under each candidate, one `n<path>` line each
+ * (`lsof -nP -Fn +D <candidate>`), concatenated.
+ *
+ * Scoped per candidate on purpose. A whole-system `lsof -Fn` on this host
+ * returned different, incomplete lists from run to run, and the old code used
+ * any non-empty partial output as if complete: a dry run on 2026-12-17 would
+ * have removed clones held by the owner's Chrome and by worker Chromes.
+ * `lsof +D` exits 1 both when nothing is open and when it printed holders, so
+ * the exit code is not the signal: anything on stderr, a signal, a timeout or
+ * a spawn error rejects, and the caller then removes nothing.
+ */
+export function listOpenPaths(candidates: readonly string[]): Promise<string> {
+  const command = lsofCommand()
+  return candidates.reduce<Promise<string>>(
+    (previous, candidate) =>
+      previous.then(
+        (collected) =>
+          new Promise((resolvePaths, reject) => {
+            execFile(
+              command,
+              ['-nP', '-Fn', '+D', candidate],
+              { maxBuffer: 64 * 1024 * 1024, timeout: 60_000 },
+              (error, stdout, stderr) => {
+                const exitCode =
+                  error && typeof (error as NodeJS.ErrnoException).code === 'number'
+                    ? ((error as unknown as { code: number }).code as number)
+                    : error
+                      ? null
+                      : 0
+                const killed = Boolean(error && (error as { killed?: boolean }).killed)
+                if (
+                  killed ||
+                  (exitCode !== 0 && exitCode !== 1) ||
+                  (typeof stderr === 'string' && stderr.trim().length > 0)
+                ) {
+                  reject(
+                    error ?? new Error(`lsof +D ${candidate} wrote to stderr: ${String(stderr)}`)
+                  )
+                  return
+                }
+                resolvePaths(collected + (typeof stdout === 'string' ? stdout : ''))
+              }
+            )
+          })
+      ),
+    Promise.resolve('')
+  )
 }
 
 export interface ChromeCloneSweepOptions {
@@ -80,7 +122,7 @@ export interface ChromeCloneSweepOptions {
   now?: number
   minAgeMs?: number
   uid?: number
-  openPaths?: () => Promise<string>
+  openPaths?: (candidates: readonly string[]) => Promise<string>
   remove?: (path: string) => Promise<void>
   log?: (message: string) => void
 }
@@ -144,7 +186,7 @@ export async function sweepChromeCodeSignClones(
 
   let open: string
   try {
-    open = await (options.openPaths ?? listOpenPaths)()
+    open = await (options.openPaths ?? listOpenPaths)(candidates)
   } catch (error) {
     log(
       `[host-disk] chrome clone sweep skipped: open-file list unavailable ` +
