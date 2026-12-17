@@ -28,7 +28,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/database.types'
-import { LOCAL_PRO_GRANT_PLAN } from '@/lib/referral/grant-identity'
+import { LOCAL_PRO_GRANT_PLAN } from '@/lib/premium/grant-identity'
 
 export interface GrantExpiryLog {
   info(message: string, ...data: unknown[]): void
