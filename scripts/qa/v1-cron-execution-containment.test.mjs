@@ -16,10 +16,7 @@ const adminMonitoring = source('app/api/admin/monitoring/arena-pipeline/route.ts
 const metaMonitor = source('app/api/cron/meta-monitor/route.ts')
 const pipelineLogger = source('lib/services/pipeline-logger.ts')
 
-const directCronIngresses = [
-  { path: 'app/api/cron/compute-leaderboard/route.ts', methods: ['GET'] },
-  { path: 'app/api/cron/cleanup-data/route.ts', methods: ['GET'] },
-]
+const directCronIngresses = [{ path: 'app/api/cron/cleanup-data/route.ts', methods: ['GET'] }]
 
 const postDeployHook = source('app/api/hooks/post-deploy/route.ts')
 
