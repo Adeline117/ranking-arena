@@ -11,6 +11,7 @@ import {
   parsePhemexLeaderboardPage,
   parsePhemexPositions,
   parsePhemexProfile,
+  phemexAvatarUrl,
 } from '../parsers'
 import type { ParseCtx } from '../../../core/types'
 import { getRegisteredMetricSourceContract } from '@/lib/metric-trust'
@@ -26,6 +27,38 @@ const ctx: ParseCtx = {
   scrapedAt: '2026-06-11T00:00:00.000Z',
   meta: {},
 }
+
+describe('phemexAvatarUrl (#1551)', () => {
+  it('prefixes a custom prod/avatar/ path with the static CDN base', () => {
+    expect(phemexAvatarUrl('prod/avatar/u-7102890/690de4e3-82fb-4fa8-ac64-d92377b7558f.jpg')).toBe(
+      'https://static.phemex.com/pubimg/prod/avatar/u-7102890/690de4e3-82fb-4fa8-ac64-d92377b7558f.jpg'
+    )
+  })
+
+  it('strips a leading slash before prefixing', () => {
+    expect(phemexAvatarUrl('/prod/avatar/u-1/a.png')).toBe(
+      'https://static.phemex.com/pubimg/prod/avatar/u-1/a.png'
+    )
+  })
+
+  it.each([
+    '459778c605cd2df011d2aae4c316edfe8ae9c447106739647ec0d398bea20b43.png',
+    '4e143279cd36e0dd.png',
+    '',
+    '   ',
+    null,
+    undefined,
+    42,
+  ])('returns null for default portraits and empty values (%p)', (avatar) => {
+    expect(phemexAvatarUrl(avatar)).toBeNull()
+  })
+
+  it('keeps absolute http(s) URLs unchanged', () => {
+    const url = 'https://static.phemex.com/pubimg/prod/avatar/u-2/b.png'
+    expect(phemexAvatarUrl(url)).toBe(url)
+    expect(phemexAvatarUrl('http://example.test/a.png')).toBe('http://example.test/a.png')
+  })
+})
 
 describe('parsePhemexLeaderboardPage', () => {
   it('parses a 30d composite board page (fraction → percent + total)', () => {
@@ -44,7 +77,7 @@ describe('parsePhemexLeaderboardPage', () => {
       headlineRoi: 43.03, // pnlRate30d "0.4303"
       headlinePnl: 50182.4014,
       headlineWinRate: 78.13, // tradeWinRate30d
-      avatarUrlOrigin: null, // relative CDN path — raw only
+      avatarUrlOrigin: null, // bare hash filename = exchange default portrait
     })
     // mdd / aum / copier slots / both TF variants preserved verbatim
     const raw = page.rows[0].raw as Record<string, unknown>
@@ -78,6 +111,8 @@ describe('parsePhemexLeaderboardPage', () => {
       botStrategy: 'ai',
       traderMeta: { ai_trader: true },
       headlineRoi: 86.03, // pnlRate30d "0.8603"
+      avatarUrlOrigin:
+        'https://static.phemex.com/pubimg/prod/avatar/u-9175175/1ebd366c-4fbc-4af6-9f3a-e034d55674a6.png',
     })
     expect((page.rows[0].raw as Record<string, unknown>).aiDescription).toBeDefined()
   })
@@ -150,6 +185,18 @@ describe('parsePhemexProfile', () => {
     pnlChart: fixture('pnl-rate-chart-30.json'), // same shape (value = PNL)
     symbolMetric: fixture('symbol-metric.json'),
     timeframe: tf,
+  })
+
+  it('resolves the profile avatar: default hash → null, custom path → CDN URL (#1551)', () => {
+    expect(parsePhemexProfile(bundle(30), ctx).avatarUrlOrigin).toBeNull()
+    const user = fixture('user-detail.json') as { data: Record<string, unknown> }
+    const custom = {
+      ...bundle(30),
+      user: { ...user, data: { ...user.data, avatar: 'prod/avatar/u-2874961/c.jpg' } },
+    }
+    expect(parsePhemexProfile(custom, ctx).avatarUrlOrigin).toBe(
+      'https://static.phemex.com/pubimg/prod/avatar/u-2874961/c.jpg'
+    )
   })
 
   it('parses genuinely TF-scoped stats from the 30d field variants', () => {
