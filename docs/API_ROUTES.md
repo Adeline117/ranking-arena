@@ -181,7 +181,6 @@ API 和展示/新链接传播：`GET`/`POST /api/referral` 与 `POST /api/referr
 | `/api/posts/[id]/edit`          | PUT                 | 编辑帖子                                                                                                   | 是       |
 | `/api/posts/[id]/delete`        | DELETE              | 删除帖子                                                                                                   | 是       |
 | `/api/posts/[id]/like`          | POST                | 点赞帖子                                                                                                   | 是       |
-| `/api/posts/[id]/vote`          | POST                | 投票（赞/踩）                                                                                              | 是       |
 | `/api/posts/[id]/poll-vote`     | GET/POST            | 查询或提交帖子投票                                                                                         | POST: 是 |
 | `/api/posts/[id]/bookmark`      | GET/POST            | 查询或修改收藏状态                                                                                         | 是       |
 | `/api/posts/[id]/repost`        | POST                | 转发帖子                                                                                                   | 是       |
