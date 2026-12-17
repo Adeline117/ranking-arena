@@ -80,15 +80,9 @@ allowed raw-avatar URLs may still render, while other avatar-related API paths/h
 adapters, and unlisted writers remain outside. This source-only boundary cannot clear
 old CDN cache, stop older deployed code, or prove external state.
 
-The canonical `GET /api/cron/backfill-avatars` route and its
-`/api/v1/cron/backfill-avatars` rewrite alias resolve to the same source-only tombstone
-handler, not permission to invoke a cron. It authenticates first: missing or invalid
-service authentication returns `401`; valid authentication returns `410
-CRON_EXECUTION_NOT_PUBLISHED`. Both paths have three `no-store` headers and return
-before parameters, database access, logging, or upstream fetch. This cannot stop,
-inspect, or prove a deployed host, external scheduler, or healthcheck. It does not
-cover the separate avatar-proxy route, other avatar-related API paths/helpers, UI/read
-RPCs, adapters, or unlisted writers.
+The former `/api/cron/backfill-avatars` tombstone (and its `/api/v1/cron/backfill-avatars`
+rewrite alias) was deleted (D-12 #1494); avatar mirroring is the worker's
+`maint:avatar-mirror` job.
 
 The checked-in `avatar-mirror` worker job is a bounded mirror again (#951), no longer a
 no-op. An hourly, local-only schedule behind a global lease copies exchange avatars of

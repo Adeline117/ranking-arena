@@ -113,18 +113,15 @@ export class PipelineLogger {
     'link-entities',
 
     // Market data
-    'flash-news-fetch',
 
     // Monitoring & health
     'verify-fetchers',
-    'cleanup-deleted-accounts',
     'meta-monitor',
 
     // Snapshots & ranks
     'snapshot-positions',
 
     // Search & cache
-    'sync-meilisearch',
 
     // Social & notifications
     'daily-digest',

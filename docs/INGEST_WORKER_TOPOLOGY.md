@@ -31,9 +31,9 @@ admits or exposes a job. Legacy
 proxy/import paths remain outside that refresh-job containment unit.
 
 The same fixed, non-environment `V1_CRON_EXECUTION_PUBLISHED=false` source gate
-separately holds two direct service-auth cron ingress handlers: `GET
-/api/cron/check-data-freshness` and `GET /api/cron/cleanup-data` (the other eight once
-listed here were deleted, D-12 #1489). Missing or invalid
+separately holds one direct service-auth cron ingress handler: `GET
+/api/cron/cleanup-data` (the other nine once listed here were deleted, D-12 #1489,
+#1494). Missing or invalid
 service authentication returns `401`; a valid service secret returns `410
 CRON_EXECUTION_NOT_PUBLISHED`. Both responses carry `Cache-Control`,
 `CDN-Cache-Control`, and `Vercel-CDN-Cache-Control` `no-store` headers and return
@@ -71,16 +71,9 @@ while other avatar-related API paths/helpers, adapters, and unlisted writers rem
 outside. This source-only change cannot clear old CDN cache, stop older deployed code,
 or prove external state.
 
-The canonical `GET /api/cron/backfill-avatars` route and its
-`/api/v1/cron/backfill-avatars` rewrite alias resolve to the same source-only
-tombstone handler. It authenticates first: missing or invalid service authentication
-returns `401`; valid authentication returns `410 CRON_EXECUTION_NOT_PUBLISHED`. Both
-responses carry three `no-store` headers and return before parameter parsing, database,
-logging, or upstream fetch. This is not evidence that a host, external scheduler, or
-healthcheck is deployed, stopped, or healthy. The separate avatar-proxy route, other
-avatar-related API paths/helpers, UI/read RPCs, adapters, and unlisted writers remain
-outside this handler's bounded review; the separate `avatar-mirror` worker boundary
-does not change that route scope.
+The former `/api/cron/backfill-avatars` tombstone and its `/api/v1/cron/backfill-avatars`
+rewrite alias were deleted (D-12 #1494); avatar mirroring is the worker's
+`maint:avatar-mirror` job.
 
 The checked-in `avatar-mirror` worker job is a bounded mirror again (#951), no longer a
 no-op. An hourly, local-only schedule behind a global lease copies exchange avatars of

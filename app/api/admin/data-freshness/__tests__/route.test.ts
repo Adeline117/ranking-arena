@@ -6,7 +6,6 @@ import type { FreshnessReport } from '@/lib/rankings/freshness-report'
 
 const mockVerifyAdminAuth = jest.fn()
 const mockBuildFreshnessReport = jest.fn()
-const mockCronGet = jest.fn()
 const mockSendRateLimitedAlert = jest.fn()
 const mockLogError = jest.fn()
 
@@ -16,10 +15,6 @@ jest.mock('@/lib/auth/verify-service-auth', () => ({
 
 jest.mock('@/lib/rankings/build-freshness-report', () => ({
   buildFreshnessReport: (...args: unknown[]) => mockBuildFreshnessReport(...args),
-}))
-
-jest.mock('@/app/api/cron/check-data-freshness/route', () => ({
-  GET: (...args: unknown[]) => mockCronGet(...args),
 }))
 
 jest.mock('@/lib/alerts/send-alert', () => ({
@@ -90,7 +85,6 @@ describe('GET /api/admin/data-freshness', () => {
     await expect(response.json()).resolves.toEqual({ error: 'unauthorized' })
     expect(mockVerifyAdminAuth).toHaveBeenCalledWith(expect.any(Request))
     expect(mockBuildFreshnessReport).not.toHaveBeenCalled()
-    expect(mockCronGet).not.toHaveBeenCalled()
     expect(mockSendRateLimitedAlert).not.toHaveBeenCalled()
   })
 
@@ -103,7 +97,6 @@ describe('GET /api/admin/data-freshness', () => {
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual(REPORT)
     expect(mockBuildFreshnessReport).toHaveBeenCalledTimes(1)
-    expect(mockCronGet).not.toHaveBeenCalled()
     expect(mockSendRateLimitedAlert).not.toHaveBeenCalled()
   })
 
@@ -123,7 +116,6 @@ describe('GET /api/admin/data-freshness', () => {
     })
     expect(JSON.stringify(body)).not.toContain('super-secret')
     expect(mockLogError).toHaveBeenCalledWith('postgres://service-role:super-secret@private-host')
-    expect(mockCronGet).not.toHaveBeenCalled()
     expect(mockSendRateLimitedAlert).not.toHaveBeenCalled()
   })
 })
