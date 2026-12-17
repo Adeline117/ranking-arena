@@ -6,16 +6,15 @@ import { tokens, alpha } from '@/lib/design-tokens'
 import { DynamicFollowListModal as FollowListModal } from '@/app/components/ui/Dynamic'
 
 import { features } from '@/lib/features'
-import type { ServerProfile, ProfileTabKey } from './components/types'
+import type { ServerProfile } from './components/types'
 import { userProfileStyles } from './components/profileStyles'
 import ProfileNotFound from './components/ProfileNotFound'
 import UserProfileHeader from './components/UserProfileHeader'
-import UserProfileTabs from './components/UserProfileTabs'
 import UserProfileContent from './components/UserProfileContent'
 import { useUserProfile } from './hooks/useUserProfile'
 
 // Re-export types for backward compatibility
-export type { ServerProfile, ProfileTabKey }
+export type { ServerProfile }
 
 interface UserProfileClientProps {
   handle: string
@@ -36,9 +35,6 @@ export default function UserProfileClient({ handle, serverProfile }: UserProfile
     followersCount,
     setFollowersCount,
     followingCount,
-
-    activeProfileTab,
-    handleProfileTabChange,
 
     isBlocked,
   } = useUserProfile({ handle, serverProfile })
@@ -102,22 +98,7 @@ export default function UserProfileClient({ handle, serverProfile }: UserProfile
           }}
         />
 
-        {/* Tabs */}
-        <UserProfileTabs activeTab={activeProfileTab} onTabChange={handleProfileTabChange} />
-
-        {/* Tab Content — tabpanel for the UserProfileTabs tablist (B2 a11y) */}
-        <div
-          id="uprofile-panel"
-          role="tabpanel"
-          aria-labelledby={`uprofile-tab-${activeProfileTab}`}
-        >
-          <UserProfileContent
-            profile={profile}
-            handle={handle}
-            isOwnProfile={isOwnProfile}
-            activeTab={activeProfileTab}
-          />
-        </div>
+        <UserProfileContent profile={profile} handle={handle} isOwnProfile={isOwnProfile} />
 
         {/* Follow-list modal — hidden when social is off or no list is selected */}
         {features.social && profile.isRegistered && modalType && (

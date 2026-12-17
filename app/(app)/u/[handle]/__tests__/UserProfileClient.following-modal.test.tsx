@@ -35,10 +35,6 @@ jest.mock('../components/UserProfileHeader', () => ({
     </button>
   ),
 }))
-jest.mock('../components/UserProfileTabs', () => ({
-  __esModule: true,
-  default: () => null,
-}))
 jest.mock('../components/UserProfileContent', () => ({
   __esModule: true,
   default: () => null,
@@ -79,8 +75,6 @@ function useProfileFixture() {
     followersCount,
     setFollowersCount,
     followingCount: mockProfile.following,
-    activeProfileTab: 'overview' as const,
-    handleProfileTabChange: jest.fn(),
     isBlocked: false,
   }
 }
@@ -90,6 +84,13 @@ describe('UserProfileClient following modal privacy', () => {
     mockProfile = profile(true)
     mockIsOwnProfile = false
     mockUseUserProfile.mockImplementation(useProfileFixture)
+  })
+
+  it('renders the profile without a one-tab tab bar (#1536)', () => {
+    render(<UserProfileClient handle="alice" serverProfile={mockProfile} />)
+
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.queryByRole('tab')).toBeNull()
   })
 
   it('wires another user public following entry to the following modal', () => {
