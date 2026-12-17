@@ -10,7 +10,13 @@ interface PullToRefreshWrapperProps {
   disabled?: boolean
 }
 
-function PullIndicator({ state, pullDistance }: { state: PullToRefreshState; pullDistance: number }) {
+function PullIndicator({
+  state,
+  pullDistance,
+}: {
+  state: PullToRefreshState
+  pullDistance: number
+}) {
   if (state === 'idle') return null
 
   return (
@@ -36,7 +42,9 @@ function PullIndicator({ state, pullDistance }: { state: PullToRefreshState; pul
           }}
         />
       ) : state === 'ready' ? (
-        <span style={{ fontSize: tokens.typography.fontSize.sm, color: tokens.colors.text.secondary }}>
+        <span
+          style={{ fontSize: tokens.typography.fontSize.sm, color: tokens.colors.text.secondary }}
+        >
           Release to refresh
         </span>
       ) : (
@@ -59,7 +67,11 @@ function PullIndicator({ state, pullDistance }: { state: PullToRefreshState; pul
   )
 }
 
-export default function PullToRefreshWrapper({ onRefresh, children, disabled = false }: PullToRefreshWrapperProps) {
+export default function PullToRefreshWrapper({
+  onRefresh,
+  children,
+  disabled = false,
+}: PullToRefreshWrapperProps) {
   const { containerRef, state, pullDistance } = usePullToRefresh({
     onRefresh,
     disabled,
