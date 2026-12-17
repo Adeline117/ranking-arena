@@ -72,7 +72,7 @@ export default function MediaPreview({ preview, onClose, t }: MediaPreviewProps)
       {preview.type === 'image' ? (
         <Image
           src={preview.url}
-          alt="Media preview"
+          alt={t('mediaPreview')}
           width={1200}
           height={900}
           onClick={(e) => e.stopPropagation()}

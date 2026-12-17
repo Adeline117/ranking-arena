@@ -411,7 +411,7 @@ export default function ReportModal({
                 >
                   <Image
                     src={image.previewUrl}
-                    alt="Report evidence"
+                    alt={t('image')}
                     fill
                     sizes="80px"
                     loading="lazy"

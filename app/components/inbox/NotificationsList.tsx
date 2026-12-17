@@ -607,7 +607,7 @@ export default function NotificationsList({
             <div style={{ padding: '24px 12px', textAlign: 'center' }}>
               <Image
                 src="/stickers/gn.webp"
-                alt="No notifications"
+                alt=""
                 width={48}
                 height={48}
                 unoptimized
