@@ -118,7 +118,7 @@ export function formatDisplayName(name: string, platform?: string, traderId?: st
     formatted = `${label} #${name.slice(-6)}`
   }
   // Masked emails like "ma***6@gmail.com" or "*******277"
-  else if (/^\*+\d+$/.test(name) || /\*{3,}.*@/.test(name)) {
+  else if (/^\d*\*{3,}\d*$/.test(name) || /^\*+\d+$/.test(name) || /\*{3,}.*@/.test(name)) {
     formatted = anonymousLabel(platform, traderId)
   }
   // Pure numeric IDs

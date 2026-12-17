@@ -139,3 +139,10 @@ describe('formatDisplayName with a trader id (#1423)', () => {
     expect(formatDisplayName('Kieffy', 'binance_futures', '1020034')).toBe('Kieffy')
   })
 })
+
+describe('formatDisplayName masked UIDs (#1506)', () => {
+  it('treats a digits-asterisks-digits UID as masked', () => {
+    expect(formatDisplayName('85*****1', 'mexc', '85123451')).toBe('MEXC #123451')
+    expect(formatDisplayName('85*****1', 'mexc')).toBe('MEXC Trader')
+  })
+})
