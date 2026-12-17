@@ -25,7 +25,6 @@ import { fetcher } from '@/lib/hooks/fetchers'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import type { ApiSuccessResponse } from '@/lib/types/index'
 import { tokens, alpha as colorAlpha } from '@/lib/design-tokens'
-import { HOLDER_CHIP_STYLE } from '@/app/components/ranking/TraderRowStyles'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useSubscription } from '@/app/components/home/hooks/useSubscription'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
@@ -116,34 +115,6 @@ const LinkedAccountTabs = dynamic(() => import('@/app/components/trader/LinkedAc
   ssr: false,
   loading: () => <div style={{ minHeight: 48 }} />,
 })
-// P4 §2.3 lead-meta strip: the three-tab Overview surfaces copier-cap /
-// margin-balance / last-trade etc.
-const TraderMetaStrip = dynamic(() => import('@/app/components/trader/serving/TraderMetaStrip'), {
-  ssr: false,
-})
-// P4 §2.5d on-chain insights (token PnL distribution / top tokens / PnL calendar)
-const OnchainInsights = dynamic(() => import('@/app/components/trader/serving/OnchainInsights'), {
-  ssr: false,
-})
-// M1: rich serving modules on the three-tab path. All NULL-collapse,
-// fed by servingTab.metaExtras (90d extras: risk_rating / style / liquidation /
-// ability_scores / hold_histogram).
-const SignalChips = dynamic(() => import('@/app/components/trader/serving/SignalChips'), {
-  ssr: false,
-})
-const AbilityRadar = dynamic(() => import('@/app/components/trader/serving/AbilityRadar'), {
-  ssr: false,
-})
-const HoldingDistribution = dynamic(
-  () => import('@/app/components/trader/serving/HoldingDistribution'),
-  { ssr: false }
-)
-// Registry-driven superset metric grid (sharpe/sortino/mdd/risk ratios — incl.
-// DEX Tier-0 derived). Was escape-hatch only; promoted to the default Stats tab
-// so the captured risk metrics are actually visible. NULL-collapses.
-const MetricGrid = dynamic(() => import('@/app/components/trader/serving/MetricGrid'), {
-  ssr: false,
-})
 // M1: records section (positions/position-history/orders/transfers/copiers with
 // keyset pagination) — the doc's required record surfaces. Was escape-hatch-only;
 // promoted to the DEFAULT Stats tab so captured orders/transfers/copiers are
@@ -152,16 +123,6 @@ const ServingRecordsSection = dynamic(
   () => import('@/app/components/trader/serving/ServingRecordsSection'),
   { ssr: false }
 )
-// M2-2a: eToro "Copiers Card" — copy-trading commercials (copiers/principal/
-// min-copy/profit-share/growth) on the Overview decision zone. NULL-collapses.
-const CopyTradingCard = dynamic(() => import('@/app/components/trader/serving/CopyTradingCard'), {
-  ssr: false,
-})
-// M2-2d: asset-preference weights (eToro Trading-Card top instruments) — was
-// escape-hatch-only, so normal users never saw it. NULL-collapses.
-const AssetPreference = dynamic(() => import('@/app/components/trader/serving/AssetPreference'), {
-  ssr: false,
-})
 // ExchangeLinksBar — static import (no client-only deps). Previously dynamic
 // with ssr:false, which caused a 30-80px CLS pop-in above the fold on every
 // trader page load. Static import eliminates the flash + reduces chunk count.
@@ -1767,29 +1728,6 @@ export default function TraderProfileClient({
                     <RankedPortfolioNote extras={rankedPeriodEntry?.extras} />
                   </Box>
                 )}
-                {/* §2.3 lead-meta strip — serving only; NULL-collapses to
-                      null when no meta fields resolve (legacy renders nothing). */}
-                {visibleIsServing && !suppressAccountContent && (
-                  <Box style={{ marginBottom: tokens.spacing[3] }}>
-                    <TraderMetaStrip
-                      extras={servingTab.metaExtras}
-                      currency={servingTab.currency}
-                    />
-                    {/* M1: risk rating / style tags / last-liquidation chips +
-                          MEXC ability radar — surfaced on the default path. Both
-                          NULL-collapse when the source lacks the extras. */}
-                    <SignalChips source={visibleData.source} extras={servingTab.metaExtras} />
-                    {/* M2-2a: eToro Copiers-Card — the "should I copy" commercial
-                          facts, grouped instead of dumped into the metric grid. */}
-                    <Box style={{ marginTop: tokens.spacing[3] }}>
-                      <CopyTradingCard
-                        extras={servingTab.metaExtras}
-                        currency={servingTab.currency}
-                      />
-                    </Box>
-                    <AbilityRadar extras={servingTab.metaExtras} />
-                  </Box>
-                )}
                 <OverviewTab
                   data={visibleData}
                   traderProfile={effProfile}
@@ -1851,43 +1789,6 @@ export default function TraderProfileClient({
               >
                 {!suppressAccountContent && visitedTabs.has('stats') ? (
                   <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[4] }}>
-                    {/* §2.5d on-chain insights — serving only; NULL-collapses
-                          when the source has no token/calendar extras. */}
-                    {visibleIsServing && (
-                      <OnchainInsights
-                        extras={servingTab.metaExtras}
-                        currency={servingTab.currency}
-                      />
-                    )}
-                    {/* M1: holding-duration histogram (MEXC etc.) on default
-                          Stats tab. NULL-collapses when no hold_histogram. */}
-                    {visibleIsServing && <HoldingDistribution extras={servingTab.metaExtras} />}
-                    {/* M2-2d: asset-preference weights (top traded instruments). */}
-                    {visibleIsServing && <AssetPreference extras={servingTab.metaExtras} />}
-                    {/* Holder tag: win% NULL-collapses in the grid for a
-                          confirmed zero-close-trade wallet (win_rate null +
-                          total_positions 0), so the grid gives no signal there.
-                          Surface the same "Holder" chip as the rankings so the
-                          detail page reads intentional, not "missing win%". */}
-                    {visibleIsServing &&
-                      servingTab.gridStats.win_rate == null &&
-                      servingTab.gridStats.total_positions === 0 && (
-                        <div style={{ margin: `${tokens.spacing[2]} 0` }}>
-                          <span title={t('holderTooltip')} style={HOLDER_CHIP_STYLE}>
-                            {t('holderBadge')}
-                          </span>
-                        </div>
-                      )}
-                    {/* M1/M2: registry superset metric grid (sharpe/sortino/mdd/
-                          risk ratios — incl. DEX Tier-0 derived). Was escape-hatch
-                          only; NULL-collapses per source capability. */}
-                    {visibleIsServing && (
-                      <MetricGrid
-                        stats={servingTab.gridStats}
-                        capabilityMetrics={servingTab.gridCapabilityMetrics}
-                        currency={servingTab.currency}
-                      />
-                    )}
                     {/* M1: doc-required record surfaces (positions/history/
                           orders/transfers/copiers) on the Stats tab. NULL-collapses. */}
                     {visibleIsServing && (

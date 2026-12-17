@@ -89,7 +89,6 @@ describe('useServingTabData history completeness', () => {
         )
       )
       expect(view.result.current.loading).toBe(false)
-      expect(view.result.current.gridStats).toEqual(expect.any(Object))
       expect(fetchSpy).not.toHaveBeenCalled()
     } finally {
       global.fetch = originalFetch

@@ -322,11 +322,7 @@ const eslintConfig = defineConfig([
   {
     files: [
       'app/components/trader/serving/CopierAggregatePanel.tsx',
-      'app/components/trader/serving/CopyTradingCard.tsx',
-      'app/components/trader/serving/MetricGrid.tsx',
-      'app/components/trader/serving/OnchainInsights.tsx',
       'app/components/trader/serving/RecordsTable.tsx',
-      'app/components/trader/serving/TraderMetaStrip.tsx',
       'lib/data/serving/first-screen.ts',
       'lib/data/serving/records.ts',
     ],

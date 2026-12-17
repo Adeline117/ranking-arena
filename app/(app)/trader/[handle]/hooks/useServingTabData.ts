@@ -32,12 +32,10 @@ import {
   type EquityCurveByTf,
   type AssetBreakdownByTf,
 } from '@/lib/data/serving/legacy-adapter'
-import { promoteExtrasMetrics, EXTRAS_PROMOTABLE_KEYS } from '@/lib/constants/metric-registry'
 import type {
   HistoryCompleteness,
   TraderFirstScreen,
   SourceCapability,
-  ServingCurrency,
 } from '@/lib/data/serving/types'
 import type { PortfolioItem, TraderProfile, TraderStats } from '@/lib/data/trader-types'
 import type { PositionHistoryEntry } from '@/app/(app)/u/[handle]/components/types'
@@ -57,14 +55,6 @@ export interface ServingTabData {
   traderPositionHistory: PositionHistoryEntry[]
   /** Fail-closed evidence state for the exact serving history rows. */
   historyCompleteness: HistoryCompleteness | null
-  /** 90d core extras + currency for the §2.3 lead-meta strip (TraderMetaStrip):
-   *  last-trade / copier-cap / margin-balance etc. NULL-collapses when absent. */
-  metaExtras: Record<string, unknown>
-  currency: ServingCurrency
-  /** 90d registry-driven superset metric grid (sharpe/sortino/mdd/risk ratios,
-   *  incl. DEX Tier-0 derived). NULL-collapses. */
-  gridStats: Record<string, number | string | null>
-  gridCapabilityMetrics: string[]
   loading: boolean
 }
 
@@ -122,33 +112,6 @@ export function useServingTabData(
   const { nickname, avatarSrc, entries, scores } = input
 
   return useMemo(() => {
-    // M2-2e: extras fallback-merge across TFs. 90d wins; keys captured only on
-    // shorter TFs (some sources emit per-TF extras) fill in WITHOUT clobbering —
-    // otherwise those fields never display (the grid/card/strip read one blob).
-    const mergedExtras: Record<string, unknown> = {
-      ...(m7?.extras ?? {}),
-      ...(m30?.extras ?? {}),
-      ...(m90?.extras ?? {}),
-    }
-    // M2-2e extended (2026-07-03 display audit): same cross-TF fill for TYPED
-    // stat columns. Risk metrics (mdd/sharpe/win_positions) are often computed
-    // only on shorter TFs, so a 90d-primary grid dashed them even though the
-    // trader HAS them at 30d/7d (audit saw MDD/Sharpe "--" in the grid but
-    // present in the Stats section + drawdown chart). 90d wins; a null 90d
-    // column borrows the first non-null shorter-TF value — mirrors mergedExtras.
-    const mergedGridStats: Record<string, number | string | null> = { ...(m90?.stats ?? {}) }
-    for (const src of [m30?.stats, m7?.stats]) {
-      if (!src) continue
-      for (const [k, v] of Object.entries(src)) {
-        if (
-          (mergedGridStats[k] === null || mergedGridStats[k] === undefined) &&
-          v !== null &&
-          v !== undefined
-        ) {
-          mergedGridStats[k] = v
-        }
-      }
-    }
     const best = entries?.find((e) => e.timeframe === 90) ?? entries?.[0]
     const copierExtra = best?.extras?.copier_count ?? best?.extras?.copiers
 
@@ -235,15 +198,6 @@ export function useServingTabData(
       traderPortfolio: positionsToPortfolio(posRows ?? []),
       traderPositionHistory: historyToPositionHistory(histRows ?? []),
       historyCompleteness,
-      metaExtras: mergedExtras,
-      currency: m90?.currency ?? 'USD',
-      gridStats: promoteExtrasMetrics(mergedGridStats, mergedExtras),
-      gridCapabilityMetrics: [
-        ...(capability?.metrics ?? Object.keys(m90?.stats ?? {})),
-        // Extras-sourced metrics (sortino, volatility…) aren't in the capability
-        // RPC's trader_stats column scan — allow them when present.
-        ...EXTRAS_PROMOTABLE_KEYS,
-      ],
       // Core modules are local (no network) — nothing to wait for.
       loading: false,
     }
@@ -260,6 +214,5 @@ export function useServingTabData(
     posRows,
     histRows,
     historyCompleteness,
-    capability,
   ])
 }
