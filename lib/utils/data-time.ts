@@ -65,6 +65,24 @@ export function describeDataTime(
  * known for this row" — callers fall back to the source watermark, never to
  * Arena's own score time.
  */
+/** Gap past which an older value is worth a word: profile captures run daily. */
+const EARLIER_VALUES_THRESHOLD_MS = 60 * 60 * 1000
+
+/**
+ * #1460: the oldest value's capture time when it is more than an hour before
+ * the row time `asOf`, else null (both must be usable timestamps).
+ */
+export function earlierValuesAsOf(
+  asOf: string | null | undefined,
+  oldestValueAsOf: string | null | undefined,
+  nowMs: number = Date.now()
+): string | null {
+  const row = describeDataTime(asOf, nowMs).iso
+  const oldest = describeDataTime(oldestValueAsOf, nowMs).iso
+  if (!row || !oldest) return null
+  return Date.parse(row) - Date.parse(oldest) > EARLIER_VALUES_THRESHOLD_MS ? oldest : null
+}
+
 export function rowDataAsOfIso(value: unknown, nowMs: number = Date.now()): string | null {
   if (typeof value !== 'string') return null
   return describeDataTime(value, nowMs).iso

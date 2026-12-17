@@ -171,9 +171,10 @@ export function overlayPublicFirstScreenRanking(
       // native board a profile-captured risk metric drags it behind the board
       // capture that dated ROI/PnL, so only a derived period uses it.
       // NULL/unusable keeps the board observation's capture time.
-      const rowDataAsOf = derivedTimeframes.has(entry.timeframe)
-        ? rowDataAsOfIso(row.data_as_of)
-        : null
+      const isDerived = derivedTimeframes.has(entry.timeframe)
+      const rowDataAsOf = isDerived ? rowDataAsOfIso(row.data_as_of) : null
+      // #1460: on a native period it rides along without replacing the time.
+      const oldestValueAsOf = isDerived ? null : rowDataAsOfIso(row.data_as_of)
 
       return {
         ...withPublishedRiskMetrics(entry, {
@@ -188,7 +189,11 @@ export function overlayPublicFirstScreenRanking(
         rankingVisibility: 'verified',
         rankingVisibilityReason: null,
         provenance:
-          rowDataAsOf !== null ? { ...entry.provenance, asOf: rowDataAsOf } : entry.provenance,
+          rowDataAsOf !== null
+            ? { ...entry.provenance, asOf: rowDataAsOf }
+            : oldestValueAsOf !== null
+              ? { ...entry.provenance, oldestValueAsOf }
+              : entry.provenance,
         headlineRoi: roi,
         // #802: the published PnL only with the settlement currency the scoring
         // worker verified for it (public_ranked_leaderboard.pnl_currency).

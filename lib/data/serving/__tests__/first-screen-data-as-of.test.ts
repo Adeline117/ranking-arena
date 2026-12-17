@@ -78,7 +78,12 @@ describe('first-screen overlay: row data time (#1199)', () => {
         derived
       ).entries[1]
       expect(d90.rankingVisibility).toBe('verified')
-      expect(d90.provenance).toEqual({ source: 'mexc', asOf: BOARD_AS_OF })
+      // The row time stays the board's; the oldest value rides along (#1460).
+      expect(d90.provenance).toEqual({
+        source: 'mexc',
+        asOf: BOARD_AS_OF,
+        oldestValueAsOf: '2026-12-14T02:30:00.000Z',
+      })
     }
   })
 
