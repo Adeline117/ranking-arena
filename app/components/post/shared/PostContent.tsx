@@ -159,7 +159,7 @@ export function PostContent({
               style={{
                 fontSize: 10,
                 fontWeight: 700,
-                color: ARENA_PURPLE,
+                color: 'var(--color-brand-text)',
                 background: 'var(--color-accent-primary-10)',
                 padding: '1px 6px',
                 borderRadius: tokens.radius.sm,
@@ -187,7 +187,7 @@ export function PostContent({
             <span
               style={{
                 fontSize: 11,
-                color: ARENA_PURPLE,
+                color: 'var(--color-brand-text)',
                 fontWeight: 700,
                 border: `1px solid ${tokens.colors.border.primary}`,
                 padding: '2px 8px',
