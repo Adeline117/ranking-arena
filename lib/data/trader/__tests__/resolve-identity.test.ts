@@ -97,6 +97,69 @@ describe('resolveTraderIdentity', () => {
     expect(result).toMatchObject({ status: 'found', identity: { platform: 'blofin' } })
   })
 
+  describe('a resolver that does not report publicSource', () => {
+    // bybit_copytrade is published as `bybit`; the resolver accepts either name.
+    function aliasHarness() {
+      const h = harness({
+        publicRows: {
+          data: [publishedRow({ source: 'bybit', source_trader_id: 'alias-id', handle: 'Alias' })],
+        },
+      })
+      h.rpc.mockImplementation(async (_name: string, args: { p_source: string | null }) => ({
+        data:
+          args.p_source === null || args.p_source === 'bybit' || args.p_source === 'bybit_copytrade'
+            ? servingRow({
+                source: 'bybit_copytrade',
+                publicSource: undefined,
+                exchangeTraderId: 'alias-id',
+                nickname: 'Alias',
+              })
+            : null,
+        error: null,
+      }))
+      return h
+    }
+
+    it('names the account by its public alias when requested by the slug', async () => {
+      const { supabase } = aliasHarness()
+      await expect(
+        resolveTraderIdentity(supabase, { handle: 'alias-id', platform: 'bybit_copytrade' })
+      ).resolves.toMatchObject({
+        status: 'found',
+        identity: { platform: 'bybit', traderKey: 'alias-id' },
+      })
+    })
+
+    it('does not mistake its own published row for another identity', async () => {
+      const { supabase } = aliasHarness()
+      await expect(resolveTraderIdentity(supabase, { handle: 'Alias' })).resolves.toMatchObject({
+        status: 'found',
+        identity: { platform: 'bybit', traderKey: 'alias-id' },
+      })
+    })
+
+    it('keeps the slug when no published source is confirmed as an alias', async () => {
+      const { supabase, rpc } = aliasHarness()
+      rpc.mockImplementation(async (_name: string, args: { p_source: string | null }) => ({
+        data:
+          args.p_source === 'bybit'
+            ? null
+            : servingRow({
+                source: 'bybit_copytrade',
+                publicSource: undefined,
+                exchangeTraderId: 'alias-id',
+              }),
+        error: null,
+      }))
+      await expect(
+        resolveTraderIdentity(supabase, { handle: 'alias-id', platform: 'bybit_copytrade' })
+      ).resolves.toMatchObject({
+        status: 'found',
+        identity: { platform: 'bybit_copytrade', traderKey: 'alias-id' },
+      })
+    })
+  })
+
   it('agrees when the serving trader is also the published identity', async () => {
     const { supabase } = harness({
       serving: {

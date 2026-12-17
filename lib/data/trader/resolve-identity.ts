@@ -123,6 +123,55 @@ function publicIdentities(
   return identities
 }
 
+/**
+ * The public-ranking name of a serving source when it differs from the slug,
+ * for resolvers that do not report it. A published row for the same trader id
+ * under another source is that alias only if the serving resolver, asked with
+ * that name, returns this same account (the mapping lives in
+ * arena.sources.meta.legacy_platform; no table is kept here).
+ */
+async function publicAliasOf(
+  supabase: SupabaseClient<Database>,
+  slug: string,
+  traderKey: string
+): Promise<string | null | 'error'> {
+  const { data, error } = await publicLookupRows(
+    supabase
+      .from('public_ranked_leaderboard')
+      .select(PUBLIC_PROFILE_RANKING_COLUMNS)
+      .eq(LR.source_trader_id, traderKey)
+      .in(LR.season_id, PUBLIC_PROFILE_RANKING_PERIODS)
+  ).limit(MAX_RESOLVE_IDENTITY_CANDIDATES + 1)
+  if (error) {
+    logger.error('[resolveTraderIdentity] public alias lookup failed', {
+      slug,
+      traderKey,
+      error: error.message,
+    })
+    return 'error'
+  }
+  const rows: readonly unknown[] = data ?? []
+  if (rows.length > MAX_RESOLVE_IDENTITY_CANDIDATES) return null
+  const candidates = new Set<string>()
+  for (const identity of publicIdentities(rows, traderKey, undefined).values()) {
+    if (identity.traderKey === traderKey && identity.platform !== slug) {
+      candidates.add(identity.platform)
+    }
+  }
+  const confirmed: string[] = []
+  for (const candidate of candidates) {
+    const outcome = await resolveServingTraderOutcome(supabase, {
+      handle: traderKey,
+      source: candidate,
+    })
+    if (outcome === SERVING_RESOLVE_ERRORED) return 'error'
+    if (outcome && outcome.source === slug && outcome.exchangeTraderId === traderKey) {
+      confirmed.push(candidate)
+    }
+  }
+  return confirmed.length === 1 ? (confirmed[0] ?? null) : null
+}
+
 export async function resolveTraderIdentity(
   supabase: SupabaseClient<Database>,
   params: { handle: string; platform?: string }
@@ -170,8 +219,15 @@ export async function resolveTraderIdentity(
   if (serving) {
     // The public name of the source: the resolver reports it; an explicit
     // platform the resolver accepted is the alias otherwise.
-    const publicName =
-      serving.publicSource ?? (platform && platform !== serving.source ? platform : serving.source)
+    let publicName =
+      serving.publicSource ?? (platform && platform !== serving.source ? platform : null)
+    if (publicName === null) {
+      // A resolver that predates `publicSource` and was matched by the slug
+      // itself: ask whether the public ranking names this account by an alias.
+      const alias = await publicAliasOf(supabase, serving.source, serving.exchangeTraderId)
+      if (alias === 'error') return { status: 'error' }
+      publicName = alias ?? serving.source
+    }
     if (!isRetiredSource(publicName) && !isRetiredSource(serving.source)) {
       servingIdentity = {
         platform: publicName,
