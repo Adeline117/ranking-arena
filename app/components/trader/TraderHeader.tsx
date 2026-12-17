@@ -177,9 +177,13 @@ export default function TraderHeader({
   const lastUpdatedIsStale =
     Number.isFinite(lastUpdatedMs) && Date.now() - lastUpdatedMs > RANKING_SOURCE_STALE_MS
 
+  // #1541: an exchange-masked name ("ama***@gmail.com") is no use on the
+  // clipboard — copy the trader id it stands for instead.
+  const copyText = handle.includes('*') && traderId && !traderId.includes('*') ? traderId : handle
+
   const copyHandle = useCallback(() => {
     navigator.clipboard
-      .writeText(handle)
+      .writeText(copyText)
       .then(() => {
         setHandleCopied(true)
         setTimeout(() => setHandleCopied(false), 2000)
@@ -188,7 +192,7 @@ export default function TraderHeader({
       .catch(() => {
         _showToast(t('copyFailed'), 'error', 2000)
       })
-  }, [handle, _showToast, t])
+  }, [copyText, _showToast, t])
 
   useEffect(() => {
     setMounted(true)
@@ -321,8 +325,10 @@ export default function TraderHeader({
             {!isAggregateView && (
               <button
                 onClick={copyHandle}
-                title={handleCopied ? t('copiedToClipboard') : `${t('copyHandle')}: ${handle}`}
-                aria-label={handleCopied ? t('copiedToClipboard') : `${t('copyHandle')}: ${handle}`}
+                title={handleCopied ? t('copiedToClipboard') : `${t('copyHandle')}: ${copyText}`}
+                aria-label={
+                  handleCopied ? t('copiedToClipboard') : `${t('copyHandle')}: ${copyText}`
+                }
                 style={{
                   background: 'none',
                   border: 'none',
