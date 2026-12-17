@@ -176,8 +176,7 @@ query/body 解析、lock、`PipelineLogger`、database、cache、provider 或 ne
 `withCron`（`lib/api/with-cron.ts`）的第一条语句，因此 25 个 `withCron` 路由在有效密钥下同样
 固定 `410`；直接调用 gate 的路由共 19 个（含上述十个、ranking-command chain 四个、
 `batch-discover`、`backfill-avatars`、`/api/hooks/post-deploy`、`/api/health/heartbeat`、
-`/api/health/evaluate-report`）。另有若干自定义 `401`/`410` 墓碑（如 `compute-derived-metrics`、
-`retry-dead-letters`、`ensure-partitions`）。`vercel.json` 没有 `crons`，所以即使把该常量改为
+`/api/health/evaluate-report`）。只剩 410 的墓碑路由已按台账 D-12 删除（#1486）。`vercel.json` 没有 `crons`，所以即使把该常量改为
 true，这些路由也没有任何调度者；恢复计划必须同时定义调度来源。唯一独立于该 gate 运行的监控是
 `.github/workflows/public-freshness-probe.yml`（只读公开 `/api/health`）。
 
