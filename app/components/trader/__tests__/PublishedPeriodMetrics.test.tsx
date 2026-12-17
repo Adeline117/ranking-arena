@@ -219,3 +219,33 @@ describe('PublishedPeriodMetrics (#954)', () => {
     })
   })
 })
+
+describe('PublishedPeriodMetrics earlier-values note (#1460)', () => {
+  it('adds the oldest earlier capture to the footnote, and nothing without one', () => {
+    const asOf = new Date(Date.now() - 1 * 3_600_000).toISOString()
+    const oldest = new Date(Date.now() - 6 * 3_600_000).toISOString()
+    const view = render(
+      <PublishedPeriodMetrics
+        t={t}
+        language="en"
+        entries={[
+          entry(30, { provenance: { source: 'binance_futures', asOf } }),
+          entry(90, { provenance: { source: 'binance_futures', asOf, oldestValueAsOf: oldest } }),
+        ]}
+      />
+    )
+    expect(view.container).toHaveTextContent(
+      /Some metrics were captured earlier, oldest 6 hours? ago/
+    )
+    view.unmount()
+
+    const none = render(
+      <PublishedPeriodMetrics
+        t={t}
+        language="en"
+        entries={[entry(90, { provenance: { source: 'binance_futures', asOf } })]}
+      />
+    )
+    expect(none.container).not.toHaveTextContent('captured earlier')
+  })
+})

@@ -3233,6 +3233,7 @@ const ja = {
     '取引所にはこの期間のランキングがありません。数値は各アカウントの取引所詳細ページのデータを集計したもので、表示時刻より古い場合があります。',
   traderDataSourceBoardTime: 'ランキング時刻',
   traderDataSourceTime: '取引所データの時刻',
+  traderDataSourceEarlierValues: '一部の指標はより早い時点で取得（最も古いものは{time}）',
   traderDataSourceTimeUnknown: 'データ時刻不明',
   traderDataSourceOriginal: '{exchange} で元のページを見る',
   provenanceVerified: '認証済み',

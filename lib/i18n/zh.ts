@@ -3333,6 +3333,7 @@ const zh = {
     '交易所没有这个周期的榜单。这些数值由各账户在交易所的详情页数据汇总而来，可能比这里显示的时间更早。',
   traderDataSourceBoardTime: '榜单时间',
   traderDataSourceTime: '交易所数据时间',
+  traderDataSourceEarlierValues: '部分指标取得时间更早，最早为 {time}',
   traderDataSourceTimeUnknown: '数据时间未知',
   traderDataSourceOriginal: '在 {exchange} 查看原页面',
   provenanceVerified: '已验证',

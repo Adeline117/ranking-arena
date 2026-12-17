@@ -1735,6 +1735,7 @@ export default function TraderProfileClient({
                       traderKey={visibleTraderKey}
                       handle={visibleData.handle}
                       asOf={headerAccountMetrics.lastUpdated}
+                      oldestValueAsOf={rankedPeriodEntry?.provenance?.oldestValueAsOf}
                       derivedPeriod={isDerivedPeriod(
                         servingViewCapability,
                         headerAccountMetrics.headlineWindow

@@ -3382,6 +3382,7 @@ const ko = {
     '거래소에 이 기간의 리더보드가 없습니다. 수치는 각 계정의 거래소 상세 페이지 데이터를 집계한 것으로, 표시된 시각보다 오래되었을 수 있습니다.',
   traderDataSourceBoardTime: '리더보드 시각',
   traderDataSourceTime: '거래소 데이터 시각',
+  traderDataSourceEarlierValues: '일부 지표는 더 이른 시점에 수집됨(가장 오래된 값은 {time})',
   traderDataSourceTimeUnknown: '데이터 시각 알 수 없음',
   traderDataSourceOriginal: '{exchange}에서 원본 페이지 보기',
   provenanceVerified: '인증됨',

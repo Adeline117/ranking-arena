@@ -3418,6 +3418,7 @@ const en = {
     'The exchange has no leaderboard for this period. These figures are assembled from each account’s own detail page on the exchange, so they can be older than the time shown.',
   traderDataSourceBoardTime: 'leaderboard time',
   traderDataSourceTime: 'exchange data as of',
+  traderDataSourceEarlierValues: 'Some metrics were captured earlier, oldest {time}',
   traderDataSourceTimeUnknown: 'data time unknown',
   traderDataSourceOriginal: 'View on {exchange}',
   provenanceVerified: 'Verified',
