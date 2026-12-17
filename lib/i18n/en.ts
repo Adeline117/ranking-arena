@@ -1658,6 +1658,7 @@ const en = {
   pollOptionsLabel: 'Poll options (min 2, max 6)',
   pollOptionPlaceholder: 'Option',
   addPollOption: 'Add option',
+  pollPresetSentiment: 'Use Bullish / Bearish / Wait',
   pollTypeLabel: 'Poll type',
   singleChoice: 'Single',
   multipleChoice: 'Multiple',
