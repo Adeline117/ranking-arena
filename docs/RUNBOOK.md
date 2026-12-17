@@ -167,9 +167,8 @@ UI/read RPCs, adapters, and unlisted writers remain outside this runbook's concl
 ### V1 direct service-auth cron ingress source boundary
 
 Do not invoke the separately bounded direct service-auth cron ingress handlers as an
-incident workaround: `GET /api/cron/check-data-freshness` and `GET
-/api/cron/cleanup-data`. The other eight handlers once held here were deleted
-(D-12 #1489).
+incident workaround: `GET /api/cron/cleanup-data`. The other nine handlers once
+held here were deleted (D-12 #1489, #1494).
 
 The same fixed, non-environment `V1_CRON_EXECUTION_PUBLISHED=false` source gate is
 auth-first for exactly those ten handlers: missing or invalid service authentication
@@ -214,7 +213,7 @@ Do not use the standalone Flash News CLIs as an incident workaround. The checked
 `scripts/purge-flash-news-noncrypto.mjs`, and `scripts/dedup-hot-posts.mjs`. With any arguments, each retained
 path reports fixed `RETIRED` and exits `2`; it does not fetch or mutate a database or file.
 
-This bounded source conclusion does not touch `app/api/cron/flash-news-fetch`, `/api/flash-news`, or the Flash News
+This bounded source conclusion does not touch the worker's `maint:flash-news` job, `/api/flash-news`, or the Flash News
 UI, and does not change shared classifier/translator runtime behavior; each remains subject to separate review. It is not an instruction to
 stop, inspect, or prove any external or already deployed script or scheduler.
 
@@ -373,16 +372,9 @@ external state.
 
 ### V1 avatar-backfill source boundary
 
-The canonical `GET /api/cron/backfill-avatars` route and its
-`/api/v1/cron/backfill-avatars` rewrite alias resolve to the same source-only tombstone
-handler, not a backfill procedure. It authenticates first: missing or invalid service
-authentication returns `401`; valid authentication returns `410
-CRON_EXECUTION_NOT_PUBLISHED`. Both paths carry the three `no-store` headers and return
-before parameter parsing, database access, logging, or upstream fetch. This checked-in
-contract does not stop, inspect, restart, or prove a deployed host, external scheduler,
-or healthcheck. The separate avatar-proxy route, other avatar-related API paths/helpers,
-UI/read RPCs, adapters, and unlisted writers remain outside this handler's bounded
-conclusion; the separate `avatar-mirror` worker boundary does not expand it.
+The former `/api/cron/backfill-avatars` tombstone and its `/api/v1/cron/backfill-avatars`
+rewrite alias were deleted (D-12 #1494); avatar mirroring is the worker's
+`maint:avatar-mirror` job.
 
 ### Avatar-mirror worker boundary
 
@@ -533,9 +525,7 @@ considered.
 The retired `compute-leaderboard` design was a serving-row writer. For the documented
 ranking-command chain, the fixed, non-environment
 `V1_CRON_EXECUTION_PUBLISHED=false` source gate guards these endpoints:
-`GET /api/cron/compute-leaderboard`, `GET /api/cron/precompute-composite`,
-`GET /api/cron/sync-meilisearch`, `GET /api/cron/pipeline-evaluate`, and
-`GET`/`POST /api/hooks/post-deploy`. Each is auth-first: invalid or missing service
+`GET /api/cron/compute-leaderboard` and `GET`/`POST /api/hooks/post-deploy`. Each is auth-first: invalid or missing service
 authentication receives `401`; valid authentication receives `410`
 `CRON_EXECUTION_NOT_PUBLISHED`; both paths carry three `no-store` headers and end
 before parameters, locks, pipeline logs, stores, cache, or provider work. This

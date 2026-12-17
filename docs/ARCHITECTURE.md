@@ -18,9 +18,7 @@
 > checked-in native ingest command path; it is neither a live-host assertion nor a
 > blanket classification of legacy queue, proxy, or import paths. The separate legacy
 > proxy/import hold, avatar-proxy route (`GET /api/avatar` plus its `/api/v1/avatar`
-> rewrite alias), and avatar-backfill handler (canonical `GET
-/api/cron/backfill-avatars` plus its `/api/v1/cron/backfill-avatars` rewrite alias),
-> each apply only to their explicitly listed handler/entrypoints; none claims every
+> rewrite alias) each apply only to their explicitly listed handler/entrypoints; none claims every
 > source writer or helper is disabled. The `avatar-mirror` worker is no longer one of
 > these holds: it is a bounded, opt-in mirror job (#951, see below).
 > The referral program was removed (#1457); existing referral history is not a
@@ -151,7 +149,7 @@ schedules；这只是源码候选，不证明或改变任何已部署 provider�
 或 rollback 作为替代路径。
 
 在已记录的 ranking-command chain 中，`V1_CRON_EXECUTION_PUBLISHED=false` 让
-`/api/cron/compute-leaderboard`、`/api/cron/sync-meilisearch` 和
+`/api/cron/compute-leaderboard` 和
 `/api/hooks/post-deploy` 在 auth-first 之后固定返回 401/410 与三层 `no-store`，且不进入
 参数、锁、pipeline log、cache、data 或 provider 工作。本段不概括其他 cron。独立的
 `V1_RANKING_COMMAND_CHAIN_PUBLISHED` 为 `false` 时让源码中的 legacy downstream
@@ -159,9 +157,8 @@ worker/scheduler/caller chain 在 dotenv、DB、Redis、BullMQ 或 HTTP 工作�
 该常量已于 2026-11-16 上线窗口改为 `true`（放行评分 worker，compute-leaderboard 路由仍是墓碑）。
 两者都不能停止已运行的 process 或 checkout 外已有的 schedule。
 
-同一个固定、非环境的 `V1_CRON_EXECUTION_PUBLISHED=false` source gate 还单独封存两个
-direct service-auth cron ingress handler：`GET /api/cron/check-data-freshness` 与 `GET
-/api/cron/cleanup-data`（原列表中的其余八个已由 D-12 #1489 删除）。每一入口均 auth-first：缺失或无效 service authentication 返回 `401`；
+同一个固定、非环境的 `V1_CRON_EXECUTION_PUBLISHED=false` source gate 还单独封存一个
+direct service-auth cron ingress handler：`GET /api/cron/cleanup-data`（原列表中的其余九个已由 D-12 #1489、#1494 删除）。每一入口均 auth-first：缺失或无效 service authentication 返回 `401`；
 valid service secret 固定返回 `410 CRON_EXECUTION_NOT_PUBLISHED`。两条路径均带
 `Cache-Control`、`CDN-Cache-Control`、`Vercel-CDN-Cache-Control` 三层 `no-store`，且在
 query/body 解析、lock、`PipelineLogger`、database、cache、provider 或 network 工作前结束。
@@ -170,7 +167,7 @@ query/body 解析、lock、`PipelineLogger`、database、cache、provider 或 ne
 **2026-11 纠偏（数量）**：上文"十个入口""不概括其他 cron"不完整。同一 gate 还是
 `withCron`（`lib/api/with-cron.ts`）的第一条语句，因此 25 个 `withCron` 路由在有效密钥下同样
 固定 `410`；直接调用 gate 的路由共 19 个（含上述十个、ranking-command chain 四个、
-`batch-discover`、`backfill-avatars`、`/api/hooks/post-deploy`、`/api/health/heartbeat`、
+`batch-discover`、`backfill-avatars`（这两个已删除）、`/api/hooks/post-deploy`、`/api/health/heartbeat`、
 `/api/health/evaluate-report`）。只剩 410 的墓碑路由已按台账 D-12 删除（#1486）。`vercel.json` 没有 `crons`，所以即使把该常量改为
 true，这些路由也没有任何调度者；恢复计划必须同时定义调度来源。唯一独立于该 gate 运行的监控是
 `.github/workflows/public-freshness-probe.yml`（只读公开 `/api/health`）。
@@ -216,13 +213,7 @@ raw-avatar URL 仍可能 render，其他 avatar-related API path/helper、adapte
 boundary 内。该 source-only change 不能清除旧 CDN cache、停止 older deployed code，或证明
 external state。
 
-独立的 canonical `GET /api/cron/backfill-avatars` 及其
-`/api/v1/cron/backfill-avatars` rewrite alias 解析到同一 source-only tombstone handler：先校验
-service authentication，缺失或无效认证返回 `401`；有效认证返回 `410
-CRON_EXECUTION_NOT_PUBLISHED`。两条路径均有三层 `no-store`，并在参数解析、数据库、logging 或
-upstream fetch 前结束。该源码契约同样不停止、不检查也不证明已部署 host、external scheduler 或
-healthcheck；该 handler 不涵盖单独的 avatar-proxy route、其他 avatar-related API path/helper、
-UI/read RPC、adapter 或未列 writer，且单独的 worker `avatar-mirror` boundary 不扩大其范围。
+原 `/api/cron/backfill-avatars` 墓碑及其 `/api/v1/cron/backfill-avatars` rewrite alias 已删除（D-12 #1494）；头像镜像由 worker 的 `maint:avatar-mirror` 任务负责。
 
 独立的 checked-in `avatar-mirror` worker job 已恢复为有界镜像任务（#951），不再是 no-op：每小时
 一次、仅主节点、由全局租约保证单实例；它只读取公开榜单视图 `public.public_ranked_leaderboard` 的

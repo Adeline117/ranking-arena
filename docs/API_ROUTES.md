@@ -117,14 +117,7 @@ external state。
 
 ### V1 avatar-backfill source boundary
 
-canonical `GET /api/cron/backfill-avatars` 路由及其
-`/api/v1/cron/backfill-avatars` rewrite alias 解析到同一 source-only tombstone handler：
-先校验 service authentication，缺失或无效认证固定返回 `401`；有效认证固定返回 `410
-CRON_EXECUTION_NOT_PUBLISHED`。两条路径均带 `Cache-Control`、`CDN-Cache-Control`、
-`Vercel-CDN-Cache-Control` 三层 `no-store`，并在参数解析、数据库、logging 或 upstream fetch 前
-结束。该源码契约不停止、不检查也不证明已部署 host、external scheduler 或 healthcheck。
-此 handler 不涵盖单独的 avatar-proxy route、其他 avatar-related API path/helper、UI/read RPC、
-adapter 或未列 writer；单独的 worker `avatar-mirror` boundary 不扩大该 handler 的结论。
+原 `/api/cron/backfill-avatars` 墓碑及其 `/api/v1/cron/backfill-avatars` rewrite alias 已删除（D-12 #1494）；头像镜像由 worker 的 `maint:avatar-mirror` 任务负责。
 
 ### Avatar-mirror worker boundary
 
@@ -323,9 +316,6 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 | `/api/cron/broadcast-trader-events`   | GET      | V1 auth-first tombstone；401/410/no-store；不读取交易员事件、不写通知或发推送                                                                                                                       | Cron Token |
 | `/api/cron/weekly-digest`             | GET      | V1 auth-first tombstone；401/410/no-store；不读取订阅者数据、不发送个性化邮件                                                                                                                       | Cron Token |
 | `/api/cron/compute-leaderboard`       | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或发布排名                                                        | Cron Token |
-| `/api/cron/sync-meilisearch`          | GET      | V1 ranking command auth-first hold；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读参数/锁/数据或调用搜索提供方                                                  | Cron Token |
-| `/api/cron/backfill-avatars`          | GET      | V1 avatar-backfill auth-first tombstone；无效认证 401，认证后固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不解析参数、不访问数据库、logging 或 upstream fetch                          | Cron Token |
-| `/api/cron/check-data-freshness`      | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/cleanup-data`              | GET      | V1 direct service-auth ingress auth-first hold；无效认证 401，有效 secret 固定 410 `CRON_EXECUTION_NOT_PUBLISHED`；三层 `no-store`，不读 query/body/lock/`PipelineLogger`/DB/cache/provider/network | Cron Token |
 | `/api/cron/aggregate-daily-snapshots` | GET/POST | 未调度 auth-first tombstone；401/410/no-store；等待 provenance-bound 原子 publisher                                                                                                                 | Cron Token |
 
@@ -336,7 +326,6 @@ V1 的公开 API-key 绑定选择器只展示 Binance、Bybit、Bitget，即当�
 `/api/cron/*` 路由：
 
 - `GET /api/cron/compute-leaderboard`
-- `GET /api/cron/sync-meilisearch`
 - `GET` / `POST /api/hooks/post-deploy`
 
 上述入口均先验证服务认证；缺失或无效认证返回 `401`，认证有效时固定返回 `410`
@@ -351,10 +340,9 @@ BullMQ 或 HTTP 初始化前退出，scheduler/caller 会在 BullMQ、Redis 或 
 
 ### V1 direct service-auth cron ingress source boundary
 
-同一个固定、非环境的 `V1_CRON_EXECUTION_PUBLISHED=false` source gate 只将下列两个
-direct service-auth cron ingress handler 纳入本节边界（原列表中的其余八个已由 D-12 #1489 删除）；它不因此概括其他 `/api/cron/*` 路由：
+同一个固定、非环境的 `V1_CRON_EXECUTION_PUBLISHED=false` source gate 只将下列一个
+direct service-auth cron ingress handler 纳入本节边界（原列表中的其余九个已由 D-12 #1489、#1494 删除）；它不因此概括其他 `/api/cron/*` 路由：
 
-- `GET /api/cron/check-data-freshness`
 - `GET /api/cron/cleanup-data`
 
 每个入口均 auth-first：缺失或无效 service authentication 返回 `401`；有效 service secret 固定返回
