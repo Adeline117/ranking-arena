@@ -148,7 +148,8 @@ function sortValue(row: RankedWeeklyLeaderRow, key: SortKey): number | string | 
     case 'rank':
       return row.pooledRank
     case 'trader':
-      return (row.nickname ?? row.exchangeTraderId).toLowerCase()
+      // Sort by the name the row shows, not the masked original (#1506).
+      return weeklyTraderName(row).toLowerCase()
     case 'exchange':
       return row.exchangeName.toLowerCase()
     case 'roi':

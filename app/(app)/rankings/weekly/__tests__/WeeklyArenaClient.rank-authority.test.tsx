@@ -521,4 +521,27 @@ describe('WeeklyArenaClient trader names (#1506)', () => {
     expect(container.textContent).not.toContain('85*****1')
     expect(container.textContent).not.toContain('ama***@gmail.com')
   })
+
+  it('sorts the trader column by the name each row shows', () => {
+    const rows = [
+      weeklyRow('podium', 'p1', 'Podium p1', { roi: 500 }),
+      weeklyRow('podium', 'p2', 'Podium p2', { roi: 400 }),
+      weeklyRow('podium', 'p3', 'Podium p3', { roi: 300 }),
+      weeklyRow('mexc', '85123451', '85*****1', { roi: 30, exchangeName: 'MEXC' }),
+      weeklyRow('kucoin', '1020034', 'ama***@gmail.com', { roi: 20, exchangeName: 'KuCoin' }),
+      weeklyRow('lbank', 'l-id', 'Vip Whale', { roi: 10, exchangeName: 'LBank' }),
+    ]
+    const { container } = render(<WeeklyArenaClient data={weeklyData(rows)} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by Trader' }))
+
+    const names = [...container.querySelectorAll('[data-trader-name]')].map((el) =>
+      el.getAttribute('data-trader-name')
+    )
+    expect(names.filter((n) => !n?.startsWith('Podium'))).toEqual([
+      'KuCoin #020034',
+      'MEXC #123451',
+      'Vip Whale',
+    ])
+  })
 })
