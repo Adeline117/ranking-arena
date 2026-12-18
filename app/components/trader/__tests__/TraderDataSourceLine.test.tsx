@@ -55,8 +55,15 @@ describe('TraderDataSourceLine (#954)', () => {
     expect(line.querySelector('time')).toBeNull()
   })
 
-  it('offers no "original page" link when the exchange URL does not name the trader', () => {
-    render(<TraderDataSourceLine source="btcc" traderKey="4321" asOf={null} />)
+  it('offers no "original page" link for a source without a per-trader page', () => {
+    render(
+      <TraderDataSourceLine
+        source="mexc_futures"
+        sourceAliases={['mexc']}
+        traderKey="4321"
+        asOf={null}
+      />
+    )
 
     expect(screen.getByTestId('trader-data-source')).toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
@@ -107,15 +114,17 @@ describe('traderOriginalPageUrl', () => {
     expect(traderOriginalPageUrl('hyperliquid', '0xabc')).toContain('0xabc')
   })
 
-  it('returns null for a listing or home page URL, and for an unknown source', () => {
-    expect(traderOriginalPageUrl('bitunix', '4321')).toBeNull()
+  it('returns null for a source without a per-trader page, and for an unknown source', () => {
+    expect(traderOriginalPageUrl('toobit_futures', '4321')).toBeNull()
+    expect(traderOriginalPageUrl('bitfinex', '4321')).toBeNull()
     expect(traderOriginalPageUrl('not_a_source', '4321')).toBeNull()
     expect(traderOriginalPageUrl('binance_futures', '')).toBeNull()
   })
 
-  it('does not take a listing URL for the trader page because a handle matches its text', () => {
-    // "copy" occurs in BTCC's fixed ".../copy-trading" listing address.
-    expect(traderOriginalPageUrl('btcc', '4321', 'copy')).toBeNull()
+  it('links a registry slug to the trader page without needing its public alias', () => {
+    expect(traderOriginalPageUrl('btcc_futures', '4321')).toBe(
+      'https://www.btcc.com/en-US/copy-trading/4321'
+    )
   })
 
   it('uses the handle where the exchange addresses traders by handle', () => {
