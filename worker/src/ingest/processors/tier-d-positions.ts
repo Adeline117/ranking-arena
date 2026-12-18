@@ -13,6 +13,7 @@ import { getAdapter } from '@/lib/ingest/core/adapter'
 import { supportsSourceSurface } from '@/lib/ingest/core/surface-capabilities'
 import type { ParseCtx } from '@/lib/ingest/core/types'
 import { getCircuit, openSession } from '@/lib/ingest/fetch/fetcher'
+import { isSourceDeclined } from '@/lib/ingest/fetch/source-declined'
 import { writeRawObject } from '@/lib/ingest/raw'
 import { publishPositions } from '@/lib/ingest/serving/publish'
 import { parsePositionSnapshot } from '@/lib/ingest/core/position-snapshot'
@@ -76,6 +77,8 @@ export interface TierDResult {
   errors: number
   /** Traders deferred to a continuation job by the wall-clock deadline. */
   remaining?: number
+  /** Traders whose positions the source declined as not public (#843). */
+  declined?: number
 }
 
 /** Bound on continuation hops per pass (mirrors Tier-B's MAX_CONT_DEPTH). */
@@ -178,6 +181,13 @@ export async function processTierD(
         result.tradersCrawled += 1
         result.positionsWritten += positions.length
       } catch (err) {
+        if (isSourceDeclined(err)) {
+          // A definite "not public" answer, not a failure: no error count (the
+          // fetch layer already counted the request as answered). The stored
+          // snapshot is left untouched — hiding it is a serving decision.
+          result.declined = (result.declined ?? 0) + 1
+          continue
+        }
         result.errors += 1
         console.warn(
           `[tier-d] ${src.slug} trader ${trader.exchange_trader_id} failed:`,
@@ -229,6 +239,7 @@ export async function processTierD(
   console.log(
     `[tier-d] ${src.slug}: ${result.tradersCrawled}/${targets.length} traders, ` +
       `${result.positionsWritten} open positions, ${result.errors} errors` +
+      (result.declined ? `, ${result.declined} declined (not public)` : '') +
       (remainingIds.length > 0 ? `, ${remainingIds.length} deferred` : '')
   )
   return result
