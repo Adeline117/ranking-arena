@@ -93,8 +93,12 @@ jest.mock('../../queues', () => ({
   INGEST_JOB: { TIER_B: 'tier-b', DERIVE_BOARDS: 'derive:boards' },
 }))
 
-import { processTierB as processTierBInRegion } from '../tier-b-profiles'
+import {
+  positionHistoryCapBackoffActive,
+  processTierB as processTierBInRegion,
+} from '../tier-b-profiles'
 import { UpstreamGoneError } from '@/lib/ingest/fetch/capture'
+import { SourceDeclinedError } from '@/lib/ingest/fetch/source-declined'
 import {
   CopierPageCapReachedError,
   HistoryPageCapReachedError,
@@ -998,6 +1002,59 @@ describe('Tier-B profile coverage accounting', () => {
     })
     expect(mockPublishCopierSnapshot).toHaveBeenCalledTimes(1)
     expect(tierBProfileMarkerCalls()).toHaveLength(1)
+    const capMarker = mockDbQuery.mock.calls.find(
+      ([sql, params]) =>
+        String(sql).includes('UPDATE arena.traders') &&
+        Array.isArray(params) &&
+        params[1] === 'position_history_capped'
+    )
+    expect(capMarker?.[1]).toEqual([42, 'position_history_capped', 25, 'default'])
+  })
+
+  it('skips a recently capped position-history genesis but still crawls later surfaces (#1598)', async () => {
+    mockProfileTimeframes.mockReturnValue([30])
+    mockParseProfile.mockReturnValue(profile(30, true))
+    mockGetLatestPassedNativeCohort.mockResolvedValue({
+      traders: [
+        {
+          id: 42,
+          exchange_trader_id: exchangeTraderId,
+          meta: {
+            position_history_capped: {
+              detected_at: new Date(Date.now() - 3_600_000).toISOString(),
+              page_cap: 25,
+              cap_setting: 'default',
+            },
+          },
+          headline_rois: {},
+        },
+      ],
+      nativeTimeframes: [7, 30],
+      foundTimeframes: [7, 30],
+      missingTimeframes: [],
+    })
+    mockGetHistory.mockImplementation(() => positionHistoryStream())
+    mockParseHistory.mockReturnValue([copierRow])
+    mockGetAdapter.mockReturnValue({
+      capabilities: {
+        profile: true,
+        positionHistory: true,
+        orders: false,
+        transfers: false,
+        copiers: true,
+      },
+      getProfile: mockGetProfile,
+      getHistory: mockGetHistory,
+      parseProfile: mockParseProfile,
+      parseHistory: mockParseHistory,
+      validateProfile: mockValidateProfile,
+    })
+
+    await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 1, errors: 0 })
+
+    expect(mockGetHistory.mock.calls.map((call) => call[3])).toEqual(['copiers'])
+    expect(mockWritePositionHistoryRawArtifact).not.toHaveBeenCalled()
+    expect(mockPublishCopierSnapshot).toHaveBeenCalledTimes(1)
   })
 
   it('keeps terminal-verified position history RAW-only until parser evidence is receipt-bound', async () => {
@@ -1950,6 +2007,101 @@ describe('Tier-B profile coverage accounting', () => {
     })
   })
 
+  describe('a source that declines a history surface as not public (#843)', () => {
+    const failedAttemptCalls = () =>
+      mockDbQuery.mock.calls.filter(
+        ([sql, params]) =>
+          String(sql).includes('RETURNING') && params?.[1] === 'tierb_failed_attempts'
+      )
+    function configureHistories(): void {
+      mockProfileTimeframes.mockReturnValue([30])
+      mockParseProfile.mockReturnValue(profile(30, true))
+      mockParseHistory.mockReturnValue([copierRow])
+      mockGetAdapter.mockReturnValue({
+        capabilities: {
+          profile: true,
+          positionHistory: true,
+          orders: false,
+          transfers: false,
+          copiers: true,
+        },
+        getProfile: mockGetProfile,
+        getHistory: mockGetHistory,
+        parseProfile: mockParseProfile,
+        parseHistory: mockParseHistory,
+        validateProfile: mockValidateProfile,
+      })
+    }
+    function historyThrowing(errorFor: (kind: string) => Error | null) {
+      mockGetHistory.mockImplementation((_session, _src, _trader, kind: string) => {
+        const err = errorFor(kind)
+        if (err === null) return positionHistoryStream()
+        return (async function* () {
+          throw err
+        })()
+      })
+    }
+
+    it('skips a private trader without an error, a back-off or a RAW write', async () => {
+      configureHistories()
+      historyThrowing(
+        () => new SourceDeclinedError('[toobit] private trader (code 120065)', 120065)
+      )
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+      await expect(processTierB(job)).resolves.toMatchObject({
+        tradersCrawled: 1,
+        historyRowsWritten: 0,
+        errors: 0,
+      })
+
+      expect(mockGetHistory).toHaveBeenCalledTimes(2)
+      expect(failedAttemptCalls()).toHaveLength(0)
+      // Still attempted: the trader is marked and waits for the next window.
+      expect(tierBProfileMarkerCalls()).toHaveLength(1)
+      expect(mockWritePositionHistoryRawArtifact).not.toHaveBeenCalled()
+      expect(
+        mockWriteRawObject.mock.calls.filter(([input]) =>
+          String(input.jobType).startsWith('history:')
+        )
+      ).toHaveLength(0)
+      expect(mockPublishCopierSnapshot).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining('histories failed'),
+        expect.anything()
+      )
+      warn.mockRestore()
+    })
+
+    it('still publishes the surfaces the source does make public', async () => {
+      configureHistories()
+      historyThrowing((kind) =>
+        kind === 'position_history'
+          ? new SourceDeclinedError('[toobit] private trader (code 120065)', 120065)
+          : null
+      )
+
+      await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 1, errors: 0 })
+      expect(mockPublishCopierSnapshot).toHaveBeenCalledTimes(1)
+      expect(failedAttemptCalls()).toHaveLength(0)
+    })
+
+    it('keeps a generic upstream 500 a counted failure that backs off', async () => {
+      configureHistories()
+      historyThrowing(() => new Error('[toobit] HTTP 500 from https://bapi.toobit.test'))
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+      await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 0, errors: 1 })
+      expect(failedAttemptCalls()).toHaveLength(1)
+      expect(tierBProfileMarkerCalls()).toHaveLength(0)
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('histories failed'),
+        expect.stringContaining('HTTP 500')
+      )
+      warn.mockRestore()
+    })
+  })
+
   it('counts an HTTP-200 business error (parse throw) toward the cycle failure rate', async () => {
     mockParseProfile.mockImplementation(() => {
       throw new Error('[src] profile returned a non-success API envelope (code=40001)')
@@ -2037,5 +2189,47 @@ describe('Tier-B profile coverage accounting', () => {
         jobId: 'tierb-cont-gtrade-2',
       })
     )
+  })
+})
+
+describe('position-history cap backoff (#1598)', () => {
+  const now = Date.parse('2026-12-18T00:00:00.000Z')
+  const marker = (hoursAgo: number, capSetting = 'default') => ({
+    position_history_capped: {
+      detected_at: new Date(now - hoursAgo * 3_600_000).toISOString(),
+      page_cap: 25,
+      cap_setting: capSetting,
+    },
+  })
+
+  it('is active inside the default 7-day window and lapses after it', () => {
+    expect(positionHistoryCapBackoffActive(src, marker(1), now)).toBe(true)
+    expect(positionHistoryCapBackoffActive(src, marker(167), now)).toBe(true)
+    expect(positionHistoryCapBackoffActive(src, marker(169), now)).toBe(false)
+  })
+
+  it('rescans at once when the configured depth changes', () => {
+    const deeper = { ...src, meta: { ...src.meta, history_max_pages: 60 } } as SourceRow
+    expect(positionHistoryCapBackoffActive(deeper, marker(1), now)).toBe(false)
+    expect(positionHistoryCapBackoffActive(deeper, marker(1, '60'), now)).toBe(true)
+  })
+
+  it('honours a per-source backoff and ignores malformed markers', () => {
+    const short = {
+      ...src,
+      meta: { ...src.meta, position_history_cap_backoff_hours: 2 },
+    } as SourceRow
+    expect(positionHistoryCapBackoffActive(short, marker(3), now)).toBe(false)
+    expect(positionHistoryCapBackoffActive(src, null, now)).toBe(false)
+    expect(positionHistoryCapBackoffActive(src, { position_history_capped: 'yes' }, now)).toBe(
+      false
+    )
+    expect(
+      positionHistoryCapBackoffActive(
+        src,
+        { position_history_capped: { detected_at: 'not-a-date', cap_setting: 'default' } },
+        now
+      )
+    ).toBe(false)
   })
 })

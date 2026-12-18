@@ -70,6 +70,20 @@ function iso(msEpoch: unknown): string | null {
   return n === null || n <= 0 ? null : new Date(n).toISOString()
 }
 
+/**
+ * #1611: HTX measures drawdown in ROI percentage points (ROI 2000% → 1800% is
+ * a 200% drawdown), so its `mdd` fraction can exceed 1. Staging boundPct nulls
+ * any mdd outside [0, 100] and that rule stays; the exchange's own value is
+ * kept apart under this key, in percent with pct()'s rounding (1.57 → 157),
+ * only when it is above 100%. Null when the value is missing or ≤ 100%.
+ */
+export const EXCHANGE_MDD_ROI_POINTS_KEY = 'exchange_mdd_roi_points'
+
+function exchangeMddRoiPoints(v: unknown): number | null {
+  const n = num(v)
+  return n !== null && n > 1 ? pct(n) : null
+}
+
 function data(payload: unknown): Dict | null {
   const d = (payload as Dict)?.data
   return d && typeof d === 'object' ? (d as Dict) : null
@@ -91,6 +105,7 @@ export function parseHtxLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLea
     if (item.uid === null || item.uid === undefined) continue
     const headlineRoi = pct(item.profitRate90)
     const headlinePnl = num(item.profit90)
+    const mddRoiPoints = exchangeMddRoiPoints(item.mdd)
     rows.push({
       exchangeTraderId: String(item.uid),
       rank: i + 1, // positional; re-anchored across pages by the processor
@@ -108,10 +123,14 @@ export function parseHtxLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLea
       },
       // Board carries per-trader mdd (a fraction, per header doc + profile parser's
       // pct(perf.mdd)) and aum (absolute). Extract them — were raw-only, so HTX
-      // captured MDD/AUM only for top-N profiles (~40-64%). Garbage >100% MDD
-      // (fraction >1) is correctly nulled downstream by boundPct.
+      // captured MDD/AUM only for top-N profiles (~40-64%). A fraction >1 is
+      // not garbage: HTX counts drawdown in ROI percentage points (#1611).
+      // boundPct still nulls it downstream; headlineExtras keeps the value.
       headlineMdd: pct(item.mdd),
       headlineAum: num(item.aum),
+      // #1611: the >100% value boundPct drops, kept under its own key.
+      headlineExtras:
+        mddRoiPoints === null ? null : { [EXCHANGE_MDD_ROI_POINTS_KEY]: mddRoiPoints },
       // copyUserNum is the number of copiers right now, on every row of the
       // futures and the spot board. The row names the cap separately
       // (fullUserNum, with the `full` flag), and the profile uses the same
@@ -208,6 +227,10 @@ export function parseHtxProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
       extras.style_tags = (base.tagMappings as string).split(',')
     }
     if (base?.fullUserNum !== undefined) extras.max_copier_slots = int(base.fullUserNum)
+    // #1611: mdd above 100% (ROI percentage points) survives here; `mdd` below
+    // is still nulled by boundPct.
+    const mddRoiPoints = exchangeMddRoiPoints(perf.mdd)
+    if (mddRoiPoints !== null) extras[EXCHANGE_MDD_ROI_POINTS_KEY] = mddRoiPoints
 
     const winNum = int(perf.winNum)
     const lossNum = int(perf.lossNum)

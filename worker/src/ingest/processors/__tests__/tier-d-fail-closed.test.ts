@@ -3,6 +3,7 @@ import type { Job } from 'bullmq'
 import type { SourceRow } from '@/lib/ingest/core/types'
 import type { TierJobData } from '../../queues'
 import { parseBitgetPositions } from '@/lib/ingest/adapters/bitget/parsers'
+import { SourceDeclinedError } from '@/lib/ingest/fetch/source-declined'
 
 const mockGetSourceBySlug = jest.fn()
 const mockGetAdapter = jest.fn()
@@ -105,7 +106,7 @@ describe('Tier-D fails closed on unusable position captures', () => {
     expect(mockRecordParseFailure).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps the stored book and counts a hidden trader without a failure (#1616)', async () => {
+  it('keeps the stored book and counts a hidden trader as declined without a failure (#1616)', async () => {
     mockGetAdapter.mockReturnValue({
       ...adapterReturning({ code: 0 }),
       parsePositions: () => {
@@ -116,7 +117,7 @@ describe('Tier-D fails closed on unusable position captures', () => {
       tradersCrawled: 0,
       positionsWritten: 0,
       errors: 0,
-      hidden: 1,
+      declined: 1,
     })
     expect(mockPublishPositions).not.toHaveBeenCalled()
     expect(mockRecordParseFailure).not.toHaveBeenCalled()
@@ -139,6 +140,40 @@ describe('Tier-D fails closed on unusable position captures', () => {
     })
     expect(mockPublishPositions).toHaveBeenCalledWith(bitgetSource, 7, [], expect.any(String))
     expect(mockRecordParseFailure).not.toHaveBeenCalled()
+  })
+
+  it('a private trader is not an error and keeps the stored positions (#843)', async () => {
+    mockGetAdapter.mockReturnValue({
+      ...adapterReturning(null),
+      getPositions: jest.fn(async () => {
+        throw new SourceDeclinedError('[toobit] private trader (code 120065)', 120065)
+      }),
+    })
+    const warn = jest.spyOn(console, 'warn')
+    await expect(processTierD(job)).resolves.toEqual({
+      tradersCrawled: 0,
+      positionsWritten: 0,
+      errors: 0,
+      declined: 1,
+    })
+    expect(mockPublishPositions).not.toHaveBeenCalled()
+    expect(mockRecordParseFailure).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('still counts a generic upstream 500 as an error', async () => {
+    mockGetAdapter.mockReturnValue({
+      ...adapterReturning(null),
+      getPositions: jest.fn(async () => {
+        throw new Error('[toobit] HTTP 500 from https://bapi.toobit.test')
+      }),
+    })
+    await expect(processTierD(job)).resolves.toEqual({
+      tradersCrawled: 0,
+      positionsWritten: 0,
+      errors: 1,
+    })
+    expect(mockPublishPositions).not.toHaveBeenCalled()
   })
 
   it('selects targets only from fresh, native, deterministically ordered PASSED snapshots', async () => {

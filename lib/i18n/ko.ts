@@ -3985,6 +3985,11 @@ const ko = {
   publishedPeriodMetricsNote:
     '거래소 리더보드 순위와 함께 공개된 수치입니다. “—”는 해당 기간 순위에 없거나 그 기간에 해당 항목이 공개되지 않았다는 뜻입니다.',
   publishedPeriodIdle: '거래 없음',
+  // #1611: HTX's own drawdown above 100% on the trader page.
+  exchangeMddRoiPointsShort: 'HTX 기준',
+  exchangeMddRoiPointsLabel: '최대 낙폭(HTX 기준)',
+  exchangeMddRoiPointsNote:
+    'HTX는 낙폭을 수익률 퍼센트포인트로 계산하므로 100%를 넘을 수 있습니다.',
   historyVerificationTitle: '과거 데이터는 아직 공개되지 않았습니다. 현재 확인 중입니다.',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',

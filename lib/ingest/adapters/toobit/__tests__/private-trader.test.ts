@@ -1,7 +1,10 @@
 /**
  * @jest-environment node
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { SourceRow } from '../../../core/types'
+import { SourceDeclinedError } from '../../../fetch/source-declined'
 import type { FetchSession } from '../../../fetch/types'
 import { TOOBIT_PRIVATE_TRADER_CODE, ToobitPrivateTraderError, toobitAdapter } from '../index'
 
@@ -39,11 +42,14 @@ describe('toobit private trader answer (#843)', () => {
     global.fetch = realFetch
   })
 
-  // Recorded 2026-12-02 from history-lead-orders?leaderUserId=604424186.
-  const privateBody = {
-    code: TOOBIT_PRIVATE_TRADER_CODE,
-    msg: "You've failed to copy Private Trader; you may continue the copy trading on web or update the app immediately.",
-  }
+  // HTTP 400 body recorded 2026-12-02 from history-lead-orders?leaderUserId=604424186.
+  const privateBody = JSON.parse(
+    readFileSync(join(__dirname, 'fixtures', 'private-trader-120065.json'), 'utf8')
+  ) as { code: number; msg: string }
+
+  it('uses the recorded private-trader code', () => {
+    expect(privateBody.code).toBe(TOOBIT_PRIVATE_TRADER_CODE)
+  })
 
   it('raises a typed error for positions without counting an upstream failure', async () => {
     respond(400, privateBody)
@@ -51,6 +57,25 @@ describe('toobit private trader answer (#843)', () => {
     await expect(toobitAdapter.getPositions!(session, src, '604424186')).rejects.toBeInstanceOf(
       ToobitPrivateTraderError
     )
+    expect(outcomes).toEqual(['success'])
+  })
+
+  it('is the generic "source declined: not public" signal processors understand', async () => {
+    respond(400, privateBody)
+    const { session } = sessionRecorder()
+    const err = await toobitAdapter.getPositions!(session, src, '604424186').catch((e) => e)
+    expect(err).toBeInstanceOf(SourceDeclinedError)
+    expect(err).toMatchObject({
+      code: 'SOURCE_DECLINED_NOT_PUBLIC',
+      upstreamCode: TOOBIT_PRIVATE_TRADER_CODE,
+    })
+  })
+
+  it('raises the same typed error for copiers', async () => {
+    respond(400, privateBody)
+    const { session, outcomes } = sessionRecorder()
+    const pages = toobitAdapter.getHistory!(session, src, '604424186', 'copiers', null)
+    await expect(pages[Symbol.asyncIterator]().next()).rejects.toBeInstanceOf(SourceDeclinedError)
     expect(outcomes).toEqual(['success'])
   })
 

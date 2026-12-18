@@ -3843,6 +3843,11 @@ const ja = {
   publishedPeriodMetricsNote:
     '取引所ランキングで公開されている数値です。「—」は、その期間のランキングに入っていないか、その期間にその項目が公開されていないことを示します。',
   publishedPeriodIdle: '取引なし',
+  // #1611: HTX's own drawdown above 100% on the trader page.
+  exchangeMddRoiPointsShort: 'HTX基準',
+  exchangeMddRoiPointsLabel: '最大ドローダウン（HTX基準）',
+  exchangeMddRoiPointsNote:
+    'HTXはドローダウンを収益率のパーセントポイントで計算するため、100%を超えることがあります。',
   historyVerificationTitle: '履歴データはまだ公開されていません。現在確認中です。',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',

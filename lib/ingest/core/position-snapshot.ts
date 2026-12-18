@@ -13,6 +13,7 @@
 
 import type { ParseCtx, ParsedPosition, RawPage } from './types'
 import { parsedPositionSchema } from './schemas'
+import { SourceDeclinedError } from '../fetch/source-declined'
 
 export function parsePositionSnapshot(
   parse: (raw: unknown, ctx: ParseCtx) => ParsedPosition[],
@@ -45,7 +46,7 @@ type Dict = Record<string, unknown>
  * caller keeps the previous snapshot and counts the trader as hidden rather
  * than as a fetch or parse failure.
  */
-export class PositionsHiddenError extends Error {
+export class PositionsHiddenError extends SourceDeclinedError {
   constructor(
     readonly sourceSlug: string,
     readonly reason: string

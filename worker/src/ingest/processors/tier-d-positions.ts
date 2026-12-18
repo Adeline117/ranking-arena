@@ -13,9 +13,10 @@ import { getAdapter } from '@/lib/ingest/core/adapter'
 import { supportsSourceSurface } from '@/lib/ingest/core/surface-capabilities'
 import type { ParseCtx } from '@/lib/ingest/core/types'
 import { getCircuit, openSession } from '@/lib/ingest/fetch/fetcher'
+import { isSourceDeclined } from '@/lib/ingest/fetch/source-declined'
 import { writeRawObject } from '@/lib/ingest/raw'
 import { publishPositions } from '@/lib/ingest/serving/publish'
-import { parsePositionSnapshot, PositionsHiddenError } from '@/lib/ingest/core/position-snapshot'
+import { parsePositionSnapshot } from '@/lib/ingest/core/position-snapshot'
 import { NATIVE_COHORT_MAX_SNAPSHOT_AGE_SECONDS } from '@/lib/ingest/native-cohort'
 import { getRegionQueue, INGEST_JOB, type TierJobData } from '../queues'
 import { enqueueContinuation } from '../continuation-enqueue'
@@ -74,13 +75,10 @@ export interface TierDResult {
   tradersCrawled: number
   positionsWritten: number
   errors: number
-  /**
-   * Traders whose position display is switched off upstream. Their previous
-   * snapshot is kept; they are neither fetch nor parse failures.
-   */
-  hidden?: number
   /** Traders deferred to a continuation job by the wall-clock deadline. */
   remaining?: number
+  /** Traders whose positions the source declined as not public (#843). */
+  declined?: number
 }
 
 /** Bound on continuation hops per pass (mirrors Tier-B's MAX_CONT_DEPTH). */
@@ -173,7 +171,7 @@ export async function processTierD(
           // The fetch counted these pages as successes; an HTTP-200 business
           // error must still count toward the cycle failure rate. A trader who
           // hid their positions is a valid answer, not a parse failure.
-          if (bundle.pages.length > 0 && !(parseErr instanceof PositionsHiddenError)) {
+          if (bundle.pages.length > 0 && !isSourceDeclined(parseErr)) {
             getCircuit(src.slug).recordParseFailure()
           }
           throw parseErr
@@ -186,8 +184,11 @@ export async function processTierD(
         result.tradersCrawled += 1
         result.positionsWritten += positions.length
       } catch (err) {
-        if (err instanceof PositionsHiddenError) {
-          result.hidden = (result.hidden ?? 0) + 1
+        if (isSourceDeclined(err)) {
+          // A definite "not public" answer, not a failure: no error count (the
+          // fetch layer already counted the request as answered). The stored
+          // snapshot is left untouched — hiding it is a serving decision.
+          result.declined = (result.declined ?? 0) + 1
           continue
         }
         result.errors += 1
@@ -241,7 +242,7 @@ export async function processTierD(
   console.log(
     `[tier-d] ${src.slug}: ${result.tradersCrawled}/${targets.length} traders, ` +
       `${result.positionsWritten} open positions, ${result.errors} errors` +
-      (result.hidden ? `, ${result.hidden} hidden by trader` : '') +
+      (result.declined ? `, ${result.declined} declined (not public)` : '') +
       (remainingIds.length > 0 ? `, ${remainingIds.length} deferred` : '')
   )
   return result

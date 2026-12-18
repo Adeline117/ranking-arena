@@ -16,7 +16,8 @@ jest.mock('@/lib/ingest/db', () => ({
   getIngestPool: jest.fn(() => ({ query: (...args: unknown[]) => mockDbQuery(...args) })),
 }))
 
-import { openSession } from '../fetcher'
+import { getCircuit, openSession } from '../fetcher'
+import { SourceDeclinedError } from '../source-declined'
 import { acquireProfileLane } from '../profile-lanes'
 
 function deferred<T>(): {
@@ -511,6 +512,28 @@ describe('persistent Chromium profile lanes', () => {
     const captureClose = captureSession.close()
     await expect(capture).rejects.toThrow('is closing')
     await captureClose
+  })
+
+  it('counts a "not public" answer as answered, and any other error as a failure (#843)', async () => {
+    const src = source('toobit_paced_declined')
+    const session = await openSession(src)
+    getCircuit(src.slug).endCycle()
+
+    const declined = new SourceDeclinedError('private trader', 120065)
+    await expect(
+      session.paced(async () => {
+        throw declined
+      })
+    ).rejects.toBe(declined)
+    expect(getCircuit(src.slug).endCycle()).toMatchObject({ samples: 1, failures: 0 })
+
+    await expect(
+      session.paced(async () => {
+        throw new Error('[toobit] HTTP 500')
+      })
+    ).rejects.toThrow('HTTP 500')
+    expect(getCircuit(src.slug).endCycle()).toMatchObject({ samples: 1, failures: 1 })
+    await session.close()
   })
 
   it('does not invoke a paced callback after close while the gate is waiting', async () => {
