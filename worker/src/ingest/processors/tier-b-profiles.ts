@@ -329,18 +329,19 @@ async function persistPositionHistory(
   return 0
 }
 
-/**
- * History pass for one trader within the same session. Position history is
- * acquisition-evidence only until a versioned parser projection and receipt
- * exist. Copier tables use an immutable full-snapshot receipt; only orders and
- * transfers retain their legacy cursor/upsert path.
- */
+/** A definite "private" answer for one surface (#843): logged, never an error. */
 function logPrivateSurface(src: SourceRow, trader: NativeCohortTrader, kind: string): void {
   logger.info(
     `[tier-b] ${src.slug} trader ${trader.exchange_trader_id} ${kind}: private (skipped, not an error)`
   )
 }
 
+/**
+ * History pass for one trader within the same session. Position history is
+ * acquisition-evidence only until a versioned parser projection and receipt
+ * exist. Copier tables use an immutable full-snapshot receipt; only orders and
+ * transfers retain their legacy cursor/upsert path.
+ */
 async function crawlTraderHistories(
   session: FetchSession,
   adapter: SourceAdapter,
