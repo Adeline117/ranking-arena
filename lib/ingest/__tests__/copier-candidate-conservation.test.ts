@@ -446,6 +446,32 @@ describe('copier candidate closed registry', () => {
     }
   })
 
+  it('redacts identity-like key names in drift diagnostics (#1606)', () => {
+    let message = ''
+    try {
+      extractCopierCandidateRecords({
+        src: source('kucoin'),
+        exchangeTraderId,
+        pageIndex: 1,
+        payload: {
+          code: '200',
+          success: true,
+          data: {
+            items: { '5839201': {}, deadbeefcafe0123: {}, 'nick name': {}, totalNum: 3 },
+          },
+        },
+      })
+    } catch (error) {
+      message = String(error)
+    }
+    expect(message).toContain(
+      'kucoin.data.items must be an array (got object{totalNum,<redacted 3>})'
+    )
+    expect(message).not.toContain('5839201')
+    expect(message).not.toContain('deadbeefcafe0123')
+    expect(message).not.toContain('nick name')
+  })
+
   it('rejects unknown adapters, missing paths, error envelopes, and non-object candidates', () => {
     expect(() =>
       extractCopierCandidateRecords({
