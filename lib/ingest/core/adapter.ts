@@ -73,19 +73,22 @@ export interface SourceAdapter {
    */
   supportsSurface?(src: SourceRow, surface: keyof SurfaceCapabilities): boolean
   /**
-   * Optional per-trader refinement of the source's profile capture contract
-   * (#1408). The contract declares one set of required endpoints; an adapter
-   * whose source has accounts read through other endpoints returns false for
-   * them, and Tier-B then opens no attempt for that profile: it is published
-   * without evidence, exactly as before the contract existed, instead of
-   * recording an attempt that can only end processing_failed. Absent = the
-   * contract applies to every trader of the source.
+   * Optional per-trader choice of the profile capture contract (#1408, #1584).
+   * A contract declares one set of required endpoints; a source whose
+   * accounts are read through different endpoint families declares one
+   * contract per family (lib/ingest/profile-capture/contract.ts), and the
+   * adapter returns the name of the contract this trader's profile request
+   * follows, routed by the window's board row like getProfile. null = no
+   * contract covers this trader: Tier-B opens no attempt and the profile is
+   * published without evidence, exactly as before a contract existed, instead
+   * of recording an attempt that can only end processing_failed. Absent = the
+   * source's primary contract applies to every trader.
    */
-  profileCaptureApplies?(
+  profileCaptureContractFor?(
     src: SourceRow,
     traderMeta: Record<string, unknown> | null | undefined,
     boardRow: Record<string, unknown> | null | undefined
-  ): boolean
+  ): string | null
   /** Declarative "should-have" metric contract (see ExpectedMetrics in
    *  types.ts): metrics the exchange provides and our parsers must emit.
    *  Locked by the expected-metrics-parity test + the fill-rate sentinel.

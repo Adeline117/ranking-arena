@@ -12,9 +12,9 @@
  *   - type 2, a UTA portfolio, keyed by portfolioId:
  *     POST /v1/trigger/public/uta/{details,performance,cycleChartData}.
  * A contract names one set of required endpoints, so it covers one family.
- * This one covers type 1, the family with per-window evidence (the
- * 2026-07-16 field coverage ledger: of the profiled 90D rows about three in
- * four carry the type 1 fields and one in four the type 2 marker).
+ * This one covers type 1; type 2 has its own contract
+ * (./futures-uta-profile-capture-contract.ts, #1584), and the adapter picks
+ * one per trader (bitgetAdapter.profileCaptureContractFor).
  *
  * Evidence: the recorded live responses of one type 1 trader
  * (__tests__/fixtures/profile-cycle-{7,30,90}.json and profile-detail-v2.json,
@@ -38,11 +38,8 @@
  *     difference in any of them void the whole capture, trade count included;
  *   - copier count (totalFollowers changes with the window: 2 / 4 / 18, it is
  *     not the current count the page shows) and Sharpe (not in the response);
- *   - the type 2 family: one recorded response (uta-performance-30.json, a
- *     portfolio 7 days old, so its 30-day block is its lifetime) cannot show
- *     that its totalTrades follows cycleTime. A type 2 capture under this
- *     contract ends processing_failed / undeclared_endpoint and its profile is
- *     published unattested, as before.
+ *   - the type 2 family: judged under this contract its page is an
+ *     undeclared endpoint; it is attested under its own contract instead.
  *
  * The endpoint URL lives here (not in index.ts) so the contract and the
  * request builder cannot drift apart; this module imports types only, so the

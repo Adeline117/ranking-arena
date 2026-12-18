@@ -61,7 +61,15 @@ import {
   bitgetPositionHistoryTerminalVerifier,
 } from './history-terminal'
 import { BITGET_CFD_PROFILE_URLS } from './profile-capture-contract'
-import { BITGET_FUTURES_CYCLE_DATA_URL } from './futures-profile-capture-contract'
+import {
+  BITGET_FUTURES_CYCLE_DATA_URL,
+  BITGET_FUTURES_PROFILE_CAPTURE,
+} from './futures-profile-capture-contract'
+import {
+  BITGET_FUTURES_UTA_PERFORMANCE_URL,
+  BITGET_FUTURES_UTA_PROFILE_CAPTURE,
+} from './futures-uta-profile-capture-contract'
+import { getProfileCaptureContract } from '../../profile-capture/contract'
 
 const BASE = 'https://www.bitget.com/v1/trigger/trace/public'
 const TRACE_BASE = 'https://www.bitget.com/v1/trigger/trace'
@@ -569,15 +577,19 @@ const bitgetAdapter: SourceAdapter = {
   },
 
   /**
-   * bitget_futures-profile-capture@1 declares the trace family's endpoints
-   * (type 1 accounts). A type 2 UTA portfolio reads uta/performance, which the
-   * contract does not declare: no attempt is opened for it (#1408), and its
-   * profile is published without evidence as before. Other bitget sources
-   * keep their own contracts unchanged.
+   * bitget_futures has one contract per account kind, routed like getProfile
+   * by the window's board row: bitget_futures-profile-capture@1 for a type 1
+   * account (trace cycleData, #1408), bitget_futures_uta-profile-capture@1
+   * for a type 2 UTA portfolio (uta/performance, #1584). Other bitget sources
+   * keep their own (primary) contracts unchanged.
    */
-  profileCaptureApplies(src, traderMeta, boardRow) {
-    if (src.slug !== 'bitget_futures') return true
+  profileCaptureContractFor(src, traderMeta, boardRow) {
+    if (src.slug !== 'bitget_futures') {
+      return getProfileCaptureContract(src.slug)?.captureContract ?? null
+    }
     return futuresProfilePortfolioId(traderMeta, boardRow) === null
+      ? BITGET_FUTURES_PROFILE_CAPTURE.captureContract
+      : BITGET_FUTURES_UTA_PROFILE_CAPTURE.captureContract
   },
 
   historyTerminalVerifier(src, kind) {
@@ -673,16 +685,38 @@ const bitgetAdapter: SourceAdapter = {
     // portfolioId — the trace family rejects their traderUid with 30081.
     const portfolioId = futuresProfilePortfolioId(traderMeta, options?.boardRow)
     if (portfolioId !== null) {
-      const utaDetails = await cachedDetailV2(session, `uta:${portfolioId}`, () =>
-        replayJson(session, fetcher, {
-          url: endpoint(src, 'utaDetails', `${UTA_BASE}/details`),
-          method: 'POST',
-          headers: UTA_HEADERS,
-          body: { portfolioId },
-        })
+      const detailsUrl = endpoint(src, 'utaDetails', `${UTA_BASE}/details`)
+      const utaDetails = await cachedDetailV2(
+        session,
+        `uta:${portfolioId}:${exchangeTraderId}`,
+        async () => {
+          const envelope = await replayJson(session, fetcher, {
+            url: detailsUrl,
+            method: 'POST',
+            headers: UTA_HEADERS,
+            body: { portfolioId },
+          })
+          // The request is keyed by the portfolio, the profile (and its
+          // evidence attempt) by the trader: refuse a portfolio whose details
+          // name another trader. A non-success envelope carries no owner and
+          // is parsed as before (no details block).
+          if (
+            isRecord(envelope) &&
+            envelope.code === '200' &&
+            isRecord(envelope.data) &&
+            envelope.data.traderAccountId !== exchangeTraderId
+          ) {
+            throw new Error(
+              `[bitget] UTA portfolio ${portfolioId} belongs to ` +
+                `${String(envelope.data.traderAccountId)}, not ${exchangeTraderId}`
+            )
+          }
+          return envelope
+        }
       )
+      const performanceUrl = endpoint(src, 'utaPerformance', BITGET_FUTURES_UTA_PERFORMANCE_URL)
       const utaPerformance = await replayJson(session, fetcher, {
-        url: endpoint(src, 'utaPerformance', `${UTA_BASE}/performance`),
+        url: performanceUrl,
         method: 'POST',
         headers: UTA_HEADERS,
         body: { portfolioId, cycleTime: tf },
@@ -693,13 +727,19 @@ const bitgetAdapter: SourceAdapter = {
         headers: UTA_HEADERS,
         body: { portfolioId, cycleTime: tf },
       })
+      // The page url is the performance request with the POST body's identity
+      // as the query, so the profile capture manifest binds the portfolio and
+      // the window it was fetched for (./futures-uta-profile-capture-contract.ts).
+      const performancePageUrl = new URL(performanceUrl)
+      performancePageUrl.searchParams.set('portfolioId', portfolioId)
+      performancePageUrl.searchParams.set('cycleTime', String(tf))
       const fetchedAt = new Date().toISOString()
       return {
         pages: [
           {
             pageIndex: 1,
             payload: { utaDetails, utaPerformance, utaChart, timeframe: tf },
-            url: `${UTA_BASE}/performance`,
+            url: performancePageUrl.toString(),
             fetchedAt,
           },
         ],
