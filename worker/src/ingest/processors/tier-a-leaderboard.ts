@@ -93,6 +93,7 @@ import {
 import type { TierJobData } from '../queues'
 import { observationCycleId } from '../observation-cycle'
 import { noteTierAPublished } from '../progress'
+import { noteExpectedCountRange } from '../expected-count-range-alert'
 import {
   assertSourceMatchesConsumedRegion,
   type AuthorizedConsumedRegionContext,
@@ -1381,6 +1382,15 @@ export async function processTierA(
         `(${rejects.length} rejected, baseline=${result.verdict.baselineUsed}, ` +
         `deviation=${result.verdict.deviationPct?.toFixed(1) ?? '–'}%) → ${status}`
     )
+    // Alert-only comparison with the manually registered expected range
+    // (#1632). Fire-and-forget: it reads nothing from and writes nothing to
+    // the publication result, whether the window published or was gated.
+    noteExpectedCountRange({
+      sourceSlug: src.slug,
+      phase: src.phase,
+      timeframe,
+      actualCount: valid.length,
+    })
     if (result.published) {
       // Output watermark next to the heartbeat (audit P2-8): proves this
       // node is publishing, not just alive. Best-effort, never throws.

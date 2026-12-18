@@ -212,6 +212,10 @@ const mockNoteTierAPublished = jest.fn()
 jest.mock('@/worker/src/ingest/progress', () => ({
   noteTierAPublished: () => mockNoteTierAPublished(),
 }))
+const mockNoteExpectedCountRange = jest.fn()
+jest.mock('@/worker/src/ingest/expected-count-range-alert', () => ({
+  noteExpectedCountRange: (...args: unknown[]) => mockNoteExpectedCountRange(...args),
+}))
 jest.mock('@/worker/src/ingest/source-job-execution-authority', () => ({
   claimSourceJobExecutionAuthority: (...args: unknown[]) =>
     mockClaimSourceJobExecutionAuthority(...args),
@@ -976,6 +980,15 @@ describe('Tier-A board-series publication guard', () => {
     expect(mockSessionClose).toHaveBeenCalledTimes(1)
     // A PASSED publication records the node's Tier-A output watermark.
     expect(mockNoteTierAPublished).toHaveBeenCalled()
+    // The captured count is handed to the alert-only expected-range check.
+    expect(mockNoteExpectedCountRange).toHaveBeenCalledTimes(1)
+    expect(mockNoteExpectedCountRange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourceSlug: 'xt_futures',
+        timeframe: expect.any(Number),
+        actualCount: expect.any(Number),
+      })
+    )
   })
 
   it('swallows only an inventory query failure after reasserting execution authority', async () => {
@@ -1131,6 +1144,11 @@ describe('Tier-A board-series publication guard', () => {
     expect(mockRecordExecutionWindowReceipt).not.toHaveBeenCalled()
     expect(mockJobUpdateData).not.toHaveBeenCalled()
     expect(mockExecutionClose).toHaveBeenCalledWith('failed')
+    // A gated window is still compared with its registered range; the check
+    // runs after the publication result and does not change the gated failure.
+    expect(mockNoteExpectedCountRange).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceSlug: bitgetBotsSrc.slug, timeframe: 30 })
+    )
   })
 
   it('terminally records a v4/identity capture mismatch without publishing or downgrading', async () => {
