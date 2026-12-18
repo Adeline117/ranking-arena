@@ -3134,14 +3134,180 @@ describe('Tier-A board-series publication guard', () => {
       expect.objectContaining({
         kind: 'processing_failed',
         captureCompletedAt: null,
-        diagnosticRawObjectId: null,
+        diagnosticRawObjectId: 9001,
         failureStage: 'session_open',
         reasonCode: 'upstream_unavailable',
+      })
+    )
+    expect(mockWriteRawObject).toHaveBeenCalledTimes(1)
+    expect(mockWriteRawObject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        jobType: 'tier_a_failure',
+        meta: expect.objectContaining({
+          failure_diagnosis: expect.objectContaining({
+            failure_class: 'unknown',
+            failure_stage: 'session_open',
+            reason_code: 'upstream_unavailable',
+            error_text: 'browser unavailable',
+          }),
+        }),
       })
     )
     expect(mockSessionClose).not.toHaveBeenCalled()
     expect(mockWriteAttemptBoundLeaderboardRawArtifactSet).not.toHaveBeenCalled()
     expect(mockPublishTrustedLeaderboardSnapshot).not.toHaveBeenCalled()
+  })
+
+  describe('failure diagnosis recorded with a failed attempt (#1643)', () => {
+    // Exact Chromium line from the 2026-12-16 incident.
+    const chromium1216 =
+      'browserType.launch: Target page, context or browser has been closed\n' +
+      'Browser logs:\n' +
+      '[pid=24334][err] [1216/100542.838121:FATAL:base/apple/mach_port_rendezvous_mac.cc:159] ' +
+      'Check failed: kr == KERN_SUCCESS. bootstrap_check_in ' +
+      'org.chromium.Chromium.MachPortRendezvousServer.24334: unknown error code (141)'
+
+    async function failCapture(error: unknown): Promise<void> {
+      configureAttemptBoundSource(
+        [30],
+        jest.fn(async () => {
+          throw error
+        })
+      )
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await expect(processTierA(job)).rejects.toBeDefined()
+      } finally {
+        errorSpy.mockRestore()
+      }
+    }
+
+    function writtenDiagnostic(): {
+      sourceId: number
+      jobType: string
+      timeframe: number
+      payload: { failure_diagnosis: Record<string, unknown> }
+      meta: {
+        observation_cycle_id?: string
+        acquisition_attempt: Record<string, unknown>
+        failure_diagnosis: Record<string, unknown>
+      }
+    } {
+      expect(mockWriteRawObject).toHaveBeenCalledTimes(1)
+      return mockWriteRawObject.mock.calls[0][0]
+    }
+
+    it('records the 12-16 Chromium launch failure as browser_launch_failed', async () => {
+      await failCapture(new Error(chromium1216))
+
+      const written = writtenDiagnostic()
+      const attempt: LeaderboardAcquisitionAttempt =
+        mockFinishLeaderboardAcquisitionAttempt.mock.calls[0][0].attempt
+      expect(written.jobType).toBe('tier_a_failure')
+      expect(written.sourceId).toBe(attempt.sourceId)
+      expect(written.timeframe).toBe(30)
+      expect(written.meta.failure_diagnosis).toEqual({
+        version: 1,
+        failure_class: 'browser_launch_failed',
+        error_name: 'Error',
+        error_text: expect.stringContaining('unknown error code (141)'),
+        http_status: null,
+        failure_stage: 'upstream_fetch',
+        reason_code: 'unknown_failure',
+      })
+      expect(written.payload).toEqual({ failure_diagnosis: written.meta.failure_diagnosis })
+      // The finish function matches these against the attempt row.
+      expect(written.meta.acquisition_attempt).toEqual(
+        expect.objectContaining({
+          binding_contract: attempt.attemptBindingContract,
+          attempt_id: attempt.attemptId,
+          attempt_seq: attempt.attemptSeq,
+        })
+      )
+      expect(written.meta.observation_cycle_id).toBe(attempt.observationCycleId)
+      expect(mockRawPointerTransaction).toHaveBeenCalledWith('raw', expect.anything())
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledTimes(1)
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'processing_failed',
+          captureCompletedAt: null,
+          diagnosticRawObjectId: 9001,
+          failureStage: 'upstream_fetch',
+          reasonCode: 'unknown_failure',
+        })
+      )
+    })
+
+    it('maps a blocked request onto the existing upstream_blocked code and scrubs the URL', async () => {
+      await failCapture(
+        Object.assign(
+          new Error(
+            '[ingest] blocked upstream (403): https://api.example.com/board?token=s3cr3t&page=1'
+          ),
+          { name: 'BlockedUpstreamError', status: 403 }
+        )
+      )
+
+      const diagnosis = writtenDiagnostic().meta.failure_diagnosis
+      expect(diagnosis.failure_class).toBe('blocked_403')
+      expect(diagnosis.http_status).toBe(403)
+      expect(diagnosis.reason_code).toBe('upstream_blocked')
+      expect(diagnosis.error_text).toBe(
+        '[ingest] blocked upstream (403): https://api.example.com/board?[redacted]'
+      )
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'processing_failed',
+          diagnosticRawObjectId: 9001,
+          failureStage: 'upstream_fetch',
+          reasonCode: 'upstream_blocked',
+        })
+      )
+    })
+
+    it.each([
+      ['a timeout', new Error('page.goto: Timeout 30000ms exceeded.'), 'upstream_unavailable'],
+      [
+        'an upstream 5xx',
+        new Error('leaderboard replay 502 for https://x.test/b'),
+        'upstream_http_error',
+      ],
+      ['an unrecognised error', new Error('nobody anticipated this'), 'unknown_failure'],
+    ])('finalises %s with a reason code the ledger CHECK accepts', async (_label, error, code) => {
+      await failCapture(error)
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'processing_failed', reasonCode: code })
+      )
+    })
+
+    it('still finalises the attempt when the diagnosis cannot be stored', async () => {
+      mockWriteRawObject.mockRejectedValue(new Error('Storage unavailable'))
+      configureAttemptBoundSource(
+        [30],
+        jest.fn(async () => {
+          throw new Error(chromium1216)
+        })
+      )
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await expect(processTierA(job)).rejects.toThrow('native windows failed')
+        expect(errorSpy).toHaveBeenCalledWith(
+          expect.stringContaining('failure diagnosis was not recorded: Storage unavailable')
+        )
+      } finally {
+        errorSpy.mockRestore()
+      }
+
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledTimes(1)
+      expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'processing_failed',
+          diagnosticRawObjectId: null,
+          failureStage: 'upstream_fetch',
+          reasonCode: 'unknown_failure',
+        })
+      )
+    })
   })
 
   it('records RAW persistence failure once and stops before later windows', async () => {
@@ -3166,10 +3332,13 @@ describe('Tier-A board-series publication guard', () => {
     expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: 'processing_failed',
+        diagnosticRawObjectId: null,
         failureStage: 'raw_persistence',
         reasonCode: 'raw_persistence_failed',
       })
     )
+    // Storage just failed: no second upload is attempted for a diagnosis.
+    expect(mockWriteRawObject).not.toHaveBeenCalled()
     expect(mockPublishTrustedLeaderboardSnapshot).not.toHaveBeenCalled()
     expect(mockJobUpdateData).not.toHaveBeenCalled()
   })
