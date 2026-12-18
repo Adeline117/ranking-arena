@@ -7,8 +7,9 @@ import { features } from '@/lib/features'
  * streams (app/(app)/loading.tsx), so by the time a layout decides, the
  * response has already gone out as 200 with a not-found view inside. The proxy
  * runs before any of that, so it is the one place that can answer with a real
- * redirect. A closed route goes to the home page with a temporary redirect, so
- * nothing is cached once the feature is switched back on.
+ * status. A closed social route goes to the home page with a temporary
+ * redirect, so nothing is cached once the feature is switched back on; a
+ * closed claim route answers 404.
  */
 const SOCIAL_PAGE_PREFIXES = [
   '/hot',
@@ -27,9 +28,27 @@ function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
 }
 
+/**
+ * Path that matches no route. Rewriting a request to it makes Next answer with
+ * its not-found page and a real 404 status, decided at routing time rather
+ * than after the shell has started streaming.
+ */
+export const LAUNCH_SCOPE_NOT_FOUND_PATH = '/__launch-scope-closed'
+
+export type LaunchScopeClosedAction = 'redirect-home' | 'not-found'
+
+/**
+ * What the proxy does with the page at `pathname`, or null when the page is
+ * open. Social pages go to the home page (temporary redirect); claim pages
+ * answer 404.
+ */
+export function launchScopeClosedAction(pathname: string): LaunchScopeClosedAction | null {
+  if (!features.social && matchesPrefix(pathname, SOCIAL_PAGE_PREFIXES)) return 'redirect-home'
+  if (!features.claim && matchesPrefix(pathname, CLAIM_PAGE_PREFIXES)) return 'not-found'
+  return null
+}
+
 /** True when the page at `pathname` belongs to a feature that is switched off. */
 export function isLaunchScopeClosedPage(pathname: string): boolean {
-  if (!features.social && matchesPrefix(pathname, SOCIAL_PAGE_PREFIXES)) return true
-  if (!features.claim && matchesPrefix(pathname, CLAIM_PAGE_PREFIXES)) return true
-  return false
+  return launchScopeClosedAction(pathname) !== null
 }

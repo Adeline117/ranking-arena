@@ -19,7 +19,7 @@ import {
   type ProxyStrictRateLimitTier,
 } from '@/lib/security/proxy-rate-limit'
 import { shouldFreezeTipCheckout } from '@/lib/security/tip-checkout-cutover'
-import { isLaunchScopeClosedPage } from '@/lib/launch-scope-routes'
+import { LAUNCH_SCOPE_NOT_FOUND_PATH, launchScopeClosedAction } from '@/lib/launch-scope-routes'
 
 // Page routes requiring Supabase auth redirect
 const _AUTH_PROTECTED_PAGES = ['/settings', '/favorites', '/inbox', '/my-posts']
@@ -658,13 +658,21 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308)
   }
 
-  // Launch scope (phase 4A): pages of a switched-off feature go to the home
-  // page. Temporary redirect on purpose; see lib/launch-scope-routes.ts.
-  if (isLaunchScopeClosedPage(pathname)) {
+  // Launch scope (phase 4A): pages of a switched-off feature never render.
+  // Social pages go to the home page, claim pages answer 404; see
+  // lib/launch-scope-routes.ts.
+  const closedAction = launchScopeClosedAction(pathname)
+  if (closedAction === 'redirect-home') {
     const url = request.nextUrl.clone()
     url.pathname = '/'
     url.search = ''
     return NextResponse.redirect(url, 307)
+  }
+  if (closedAction === 'not-found') {
+    const url = request.nextUrl.clone()
+    url.pathname = LAUNCH_SCOPE_NOT_FOUND_PATH
+    url.search = ''
+    return NextResponse.rewrite(url)
   }
 
   // NOTE: no server-side "logged-in → away from /login" redirect. The client

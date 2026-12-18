@@ -5,7 +5,7 @@ jest.mock('@/lib/features', () => ({
   },
 }))
 
-import { isLaunchScopeClosedPage } from '../launch-scope-routes'
+import { isLaunchScopeClosedPage, launchScopeClosedAction } from '../launch-scope-routes'
 
 describe('isLaunchScopeClosedPage', () => {
   beforeEach(() => {
@@ -64,5 +64,13 @@ describe('isLaunchScopeClosedPage', () => {
     expect(isLaunchScopeClosedPage('/claim')).toBe(false)
     expect(isLaunchScopeClosedPage('/settings/linked-accounts')).toBe(false)
     expect(isLaunchScopeClosedPage('/hot')).toBe(true)
+  })
+
+  it('sends social pages home and answers 404 for claim pages', () => {
+    expect(launchScopeClosedAction('/hot')).toBe('redirect-home')
+    expect(launchScopeClosedAction('/groups/abc')).toBe('redirect-home')
+    expect(launchScopeClosedAction('/claim')).toBe('not-found')
+    expect(launchScopeClosedAction('/settings/linked-accounts')).toBe('not-found')
+    expect(launchScopeClosedAction('/')).toBeNull()
   })
 })
