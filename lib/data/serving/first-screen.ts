@@ -9,7 +9,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { logRpcError } from './log-rpc-error'
 import { getTraderAvatarSrc } from '@/lib/utils/avatar'
-import { projectBoardExtras } from './board-extras'
+import { EXCHANGE_MDD_ROI_POINTS_KEY, projectBoardExtras } from './board-extras'
 import {
   fetchPublicProfileRankingRows,
   PUBLIC_PROFILE_RANKING_PERIODS,
@@ -98,6 +98,8 @@ function withPublishedRiskMetrics(
     // #1033: the observation's own ROI labels describe an unpublished value.
     roi_basis: _rawRoiBasis,
     roi_source: _rawRoiSource,
+    // #1611: HTX's own >100% drawdown only stands in for a missing published one.
+    [EXCHANGE_MDD_ROI_POINTS_KEY]: exchangeMddRoiPoints,
     ...extras
   } = entry.extras
   const winRateBasis =
@@ -113,6 +115,9 @@ function withPublishedRiskMetrics(
       ...(winRateBasis !== null ? { win_rate_basis: winRateBasis } : {}),
       ...(typeof published.roiBasis === 'string' ? { roi_basis: published.roiBasis } : {}),
       ...(published.maxDrawdown !== null ? { mdd: published.maxDrawdown } : {}),
+      ...(published.maxDrawdown === null && exchangeMddRoiPoints !== undefined
+        ? { [EXCHANGE_MDD_ROI_POINTS_KEY]: exchangeMddRoiPoints }
+        : {}),
     },
   }
 }

@@ -52,6 +52,21 @@ describe('projectBoardExtras', () => {
     ).toEqual({ win_rate: 61.2, mdd: 9.1, copier_count: 14 })
   })
 
+  it('carries HTX’s own drawdown above 100% apart (#1611)', () => {
+    expect(projectBoardExtras('htx_futures', { mdd: '1.570000', winRate: '0.5' })).toEqual({
+      win_rate: 0.5,
+      mdd: 1.57,
+      exchange_mdd_roi_points: 157,
+    })
+    expect(projectBoardExtras('htx_spot', { mdd: '1.2532' })).toMatchObject({
+      exchange_mdd_roi_points: 125.32,
+    })
+    expect(projectBoardExtras('htx_futures', { mdd: '0.3' })).toEqual({ mdd: 0.3 })
+    expect(projectBoardExtras('htx_futures', { mdd: null })).toEqual({})
+    // Other sources never get the key, whatever their raw mdd.
+    expect(projectBoardExtras('gate_futures', { mdd: '1.57' })).toEqual({ mdd: 1.57 })
+  })
+
   it('returns {} for junk input', () => {
     expect(projectBoardExtras('bitget_futures', null)).toEqual({})
     expect(projectBoardExtras('bitget_futures', undefined)).toEqual({})

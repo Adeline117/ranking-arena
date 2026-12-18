@@ -156,6 +156,32 @@ describe.each([
   })
 })
 
+describe('HTX drawdown above 100% (#1611)', () => {
+  const raw = firstBoardRow('htx/__tests__/fixtures/rank-futures-p1.json')
+
+  it('the fixture row really is above 100% (mdd "1.253200")', () => {
+    expect(projectBoardExtras('htx_futures', raw).exchange_mdd_roi_points).toBe(125.32)
+  })
+
+  it('keeps the exchange value when the ranking publishes no drawdown', () => {
+    const entry = overlayPublicFirstScreenRanking(
+      firstScreen('htx_futures', raw),
+      published('htx_futures', { win_rate: 100, max_drawdown: null })
+    ).entries[0]
+    expect('mdd' in entry.extras).toBe(false)
+    expect(entry.extras.exchange_mdd_roi_points).toBe(125.32)
+  })
+
+  it('drops it when the ranking publishes a drawdown', () => {
+    const entry = overlayPublicFirstScreenRanking(
+      firstScreen('htx_futures', raw),
+      published('htx_futures', { win_rate: 100, max_drawdown: 40 })
+    ).entries[0]
+    expect(entry.extras.mdd).toBe(40)
+    expect('exchange_mdd_roi_points' in entry.extras).toBe(false)
+  })
+})
+
 it('keeps the copier count, which is not a percentage and is not replaced', () => {
   const entry = overlayPublicFirstScreenRanking(
     firstScreen('some_exchange', { copiers: 14, winRate: 0.5 }),
