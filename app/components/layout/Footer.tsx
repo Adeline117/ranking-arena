@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '../Providers/LanguageProvider'
+import { features } from '@/lib/features'
 
 interface FooterColumn {
   title: string
@@ -18,18 +19,23 @@ export default function Footer() {
       links: [
         { href: '/', label: t('footerRankings') },
         { href: '/market', label: t('footerMarket') },
-        { href: '/claim', label: t('claimTrader') },
+        ...(features.claim ? [{ href: '/claim', label: t('claimTrader') }] : []),
         { href: '/pricing', label: t('footerPricing') },
         { href: '/api-docs', label: t('footerApi') },
       ],
     },
-    {
-      title: t('footerCommunity'),
-      links: [
-        { href: '/hot', label: t('hot') },
-        { href: '/groups', label: t('footerGroups') },
-      ],
-    },
+    // Community column (Hot, Groups) exists only while social is on.
+    ...(features.social
+      ? [
+          {
+            title: t('footerCommunity'),
+            links: [
+              { href: '/hot', label: t('hot') },
+              { href: '/groups', label: t('footerGroups') },
+            ],
+          },
+        ]
+      : []),
     {
       title: t('footerLegal'),
       links: [

@@ -37,7 +37,7 @@ jest.mock('@/lib/constants/platform-labels', () => ({
 }))
 
 jest.mock('@/lib/utils/logger', () => ({
-  createLogger: () => ({ warn: jest.fn() }),
+  createLogger: () => ({ warn: jest.fn(), error: jest.fn() }),
 }))
 
 import { notFound, redirect } from 'next/navigation'
@@ -109,7 +109,7 @@ describe('/share/rank/[trader_key] public rank authority', () => {
     expect(from).toHaveBeenCalledWith('public_ranked_leaderboard')
     expect(from).not.toHaveBeenCalledWith('leaderboard_ranks')
     expect(query.select).toHaveBeenCalledWith(
-      'rank,rank_change,roi,pnl,win_rate,arena_score,max_drawdown,source,source_trader_id,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,idle_window,rank_board'
+      'rank,rank_change,roi,pnl,pnl_currency,win_rate,arena_score,max_drawdown,source,source_trader_id,score_completeness,metrics_estimated,is_outlier,computed_at,season_id,idle_window,rank_board'
     )
     expect(query.eq).toHaveBeenCalledWith('source', 'bybit')
     expect(query.eq).toHaveBeenCalledWith('source_trader_id', 'share-rank-authority-id')
@@ -117,6 +117,28 @@ describe('/share/rank/[trader_key] public rank authority', () => {
     expect(metadata.description).toContain('Ranked 11')
     expect(metadata.description).not.toContain('Top ')
     expect(JSON.stringify(metadata)).not.toContain('total=')
+  })
+
+  it('hands the image route only the trader, source and window', async () => {
+    const query = publicRankedQuery({ data: publicRankedRow(), error: null })
+    mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => query) })
+    mockResolveTrader.mockResolvedValueOnce({
+      platform: 'bybit',
+      traderKey: 'share-rank-authority-id',
+      handle: 'Verified Trader',
+      avatarUrl: null,
+    })
+
+    const metadata = await generateMetadata(shareProps('share-rank-authority'))
+    const images = metadata.openGraph?.images as Array<{ url: string }>
+    const image = new URL(images[0].url)
+
+    expect(image.pathname).toBe('/api/og/rank')
+    expect([...image.searchParams.keys()].sort()).toEqual(['handle', 'platform', 'window'])
+    expect(image.searchParams.get('handle')).toBe('share-rank-authority-id')
+    expect(image.searchParams.get('platform')).toBe('bybit')
+    expect(image.searchParams.get('window')).toBe('7D')
+    expect(metadata.twitter?.images).toEqual([images[0].url])
   })
 
   it('reads the site-wide 90D period when the link names no window (R-13)', async () => {
@@ -137,7 +159,7 @@ describe('/share/rank/[trader_key] public rank authority', () => {
     expect(query.eq).toHaveBeenCalledWith('season_id', '90D')
   })
 
-  it('says an idle account had no trading and passes no rank, return or score to the image', async () => {
+  it('says an idle account had no trading and passes no figure or idle flag to the image', async () => {
     const query = publicRankedQuery({
       data: publicRankedRow({ idle_window: true, arena_score: 0.01, roi: 0, pnl: 0 }),
       error: null,
@@ -159,31 +181,93 @@ describe('/share/rank/[trader_key] public rank authority', () => {
 
     expect(metadata.description).toContain('had no trading in this ranking period')
     expect(metadata.description).not.toContain('Ranked')
-    expect(serialized).toContain('idle=1')
-    expect(serialized).not.toMatch(/[?&](rank|roi|score)=/)
+    expect(serialized).not.toMatch(/[?&](rank|roi|score|idle|name)=/)
   })
 
-  it('suppresses rank and metrics when the public row is non-finite or incomplete', async () => {
+  it('publishes no card metadata and 404s when the row fails the publication check', async () => {
     const query = publicRankedQuery({
       data: publicRankedRow({ max_drawdown: Number.NaN }),
       error: null,
     })
-    const from = jest.fn((relation: string) => {
-      if (relation === 'public_ranked_leaderboard') return query
-      throw new Error(`unexpected relation: ${relation}`)
-    })
-    mockGetSupabaseAdmin.mockReturnValue({ from })
-    mockResolveTrader.mockResolvedValueOnce({
+    mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => query) })
+    mockResolveTrader.mockResolvedValue({
       platform: 'bybit',
       traderKey: 'share-rank-authority-id',
       handle: 'Nonfinite Trader',
       avatarUrl: null,
     })
+    ;(notFound as unknown as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('NEXT_NOT_FOUND')
+    })
 
     const metadata = await generateMetadata(shareProps('share-nonfinite-rank-authority'))
 
-    expect(metadata.description).not.toContain('Ranked')
-    expect(JSON.stringify(metadata)).not.toMatch(/NaN|Infinity|total=/)
+    expect(metadata).toEqual({ title: 'Not Found' })
+    await expect(ShareRankPage(shareProps('share-nonfinite-rank-authority'))).rejects.toThrow(
+      'NEXT_NOT_FOUND'
+    )
+    expect(redirect).not.toHaveBeenCalled()
+    mockResolveTrader.mockReset()
+  })
+
+  it('404s a real trader that is not on the board in this window, with no card metadata', async () => {
+    const query = publicRankedQuery({ data: null, error: null })
+    mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => query) })
+    mockResolveTrader.mockResolvedValue({
+      platform: 'bybit',
+      traderKey: 'share-rank-authority-id',
+      handle: 'Unranked Trader',
+      avatarUrl: null,
+    })
+    ;(notFound as unknown as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('NEXT_NOT_FOUND')
+    })
+
+    const metadata = await generateMetadata(shareProps('share-rank-authority-id'))
+
+    expect(metadata).toEqual({ title: 'Not Found' })
+    expect(JSON.stringify(metadata)).not.toContain('/api/og/rank')
+    await expect(ShareRankPage(shareProps('share-rank-authority-id'))).rejects.toThrow(
+      'NEXT_NOT_FOUND'
+    )
+    expect(redirect).not.toHaveBeenCalled()
+    mockResolveTrader.mockReset()
+  })
+
+  it('builds no image URL from an unknown key: the audit request has no card', async () => {
+    mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn() })
+    mockResolveTrader.mockResolvedValueOnce(null)
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ trader_key: 'Fake' }),
+      searchParams: Promise.resolve({
+        platform: 'bybit',
+        window: '90d',
+        rank: '1',
+        roi: '99999',
+        score: '100',
+      } as { platform?: string; window?: string }),
+    })
+
+    expect(metadata).toEqual({ title: 'Not Found' })
+    expect(JSON.stringify(metadata)).not.toMatch(/Fake|99999|og\/rank/)
+  })
+
+  it('fails as an error, not a 404, when the ranking read errors', async () => {
+    const query = publicRankedQuery({ data: null, error: { message: 'statement timeout' } })
+    mockGetSupabaseAdmin.mockReturnValue({ from: jest.fn(() => query) })
+    mockResolveTrader.mockResolvedValueOnce({
+      platform: 'bybit',
+      traderKey: 'share-rank-authority-id',
+      handle: 'Verified Trader',
+      avatarUrl: null,
+    })
+
+    await expect(ShareRankPage(shareProps('share-rank-authority-id'))).rejects.toThrow(
+      /unavailable/
+    )
+    expect(notFound).not.toHaveBeenCalled()
+    expect(redirect).not.toHaveBeenCalled()
   })
 
   it('redirects a resolved share link to the trader detail page and sets it as canonical', async () => {

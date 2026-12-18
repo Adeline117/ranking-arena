@@ -1,6 +1,7 @@
 import { BASE_URL } from '@/lib/constants/urls'
 import type { Metadata } from 'next'
 import { tokens, alpha } from '@/lib/design-tokens'
+import { features } from '@/lib/features'
 import { ApiPricingSection } from './ApiPricingSection'
 import { isStripePaymentRuntimeReady, STRIPE_API_PRICE_IDS } from '@/lib/stripe'
 import { getServerTranslation } from '@/lib/i18n/server'
@@ -303,8 +304,9 @@ const copyBtn = {
 export default async function ApiDocsPage() {
   const productFacts = buildProductFactsSnapshot(await getHeroStats())
   const { t } = await getServerTranslation()
+  // Launch scope (#1594): no paid API tier is offered while checkout is off.
   const starterCheckoutReady =
-    isStripePaymentRuntimeReady() && Boolean(STRIPE_API_PRICE_IDS.starter)
+    features.checkout && isStripePaymentRuntimeReady() && Boolean(STRIPE_API_PRICE_IDS.starter)
 
   return (
     <div

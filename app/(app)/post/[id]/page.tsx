@@ -34,6 +34,8 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
+  // Social off: the route is a 404, so no post/group data goes into its metadata.
+  if (!features.social) return { robots: { index: false, follow: false } }
   const { id } = await params
 
   try {
@@ -48,7 +50,8 @@ export async function generateMetadata({
     const title = `${headline} - @${data.author_handle}`
     const description = data.content?.slice(0, 160) || headline
 
-    const ogImage = `${APP_URL}/api/og?title=${encodeURIComponent(headline.slice(0, 60))}&author=${encodeURIComponent(data.author_handle || '')}`
+    // The OG route draws no text from a URL; a post unfurls the site card.
+    const ogImage = `${APP_URL}/api/og`
 
     return {
       title,

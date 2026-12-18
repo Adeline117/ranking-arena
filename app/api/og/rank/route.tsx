@@ -1,9 +1,14 @@
 /**
  * Spotify Wrapped-style rank card OG image
- * GET /api/og/rank?name=xxx&handle=xxx&rank=N&roi=X&winRate=Y&score=Z&platform=xxx&window=7d&total=T
+ * GET /api/og/rank?handle=<trader id or nickname>&platform=<source>&window=7d|30d|90d
  *
- * All data is passed via query params -- no DB access.
- * Edge runtime compatible (pure ImageResponse).
+ * The request names a trader and a window; nothing else in the URL is read.
+ * Name, rank, ROI, PnL, win rate and score are the trader's published row in
+ * `public_ranked_leaderboard` for that window (lib/data/trader/share-rank.ts,
+ * the reader the /share/rank page uses). A trader that does not exist or is
+ * not on that board gets a 404 and no image; a failed lookup gets a 503.
+ *
+ * Edge runtime (Supabase client over fetch).
  * Dimensions: 1200 x 630 (Twitter/X recommended).
  */
 
@@ -11,7 +16,6 @@ import { NULL_DISPLAY, formatROI, formatScoreWhole } from '@/lib/utils/format'
 import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
-import { safeParseInt } from '@/lib/utils/safe-parse'
 import { verifyOgVerificationProof } from '@/lib/utils/og-verification-proof'
 import { isPublicRankingSourceAllowed } from '@/lib/rankings/publication-policy'
 import {
@@ -19,6 +23,8 @@ import {
   publicRankingResponseRejectionHeaders,
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
+import { getSupabaseAdmin } from '@/lib/supabase/server'
+import { parseShareRankWindow, readPublishedShareRank } from '@/lib/data/trader/share-rank'
 
 export const runtime = 'edge'
 
@@ -65,33 +71,6 @@ const PLATFORM_COLORS: Record<string, string> = {
   coinex: '#3FB68B',
 }
 
-function getTopPercent(rank: number, total: number): string {
-  // rank > total means the total is unreliable (stale/estimated) — never
-  // render an absurd "Top 266%" badge. Beyond 25% show nothing, matching
-  // the share page's generateMetadata gate.
-  if (!total || !rank || rank <= 0 || rank > total) return ''
-  const pct = rank / total
-  if (pct <= 0.001) return 'Top 0.1%'
-  if (pct <= 0.01) return 'Top 1%'
-  if (pct <= 0.03) return 'Top 3%'
-  if (pct <= 0.05) return 'Top 5%'
-  if (pct <= 0.1) return 'Top 10%'
-  if (pct <= 0.25) return 'Top 25%'
-  return ''
-}
-
-function formatWindow(w: string): string {
-  const map: Record<string, string> = {
-    '7d': '7D',
-    '30d': '30D',
-    '90d': '90D',
-    '7D': '7D',
-    '30D': '30D',
-    '90D': '90D',
-  }
-  return map[w] ?? w.toUpperCase()
-}
-
 function formatPlatform(p: string): string {
   const map: Record<string, string> = {
     binance_futures: 'Binance',
@@ -122,69 +101,98 @@ function formatPlatform(p: string): string {
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
 
+  // The request says WHOSE card and WHICH window. `name`, `rank`, `roi`,
+  // `score`, `pnl`, `winRate`, `total`, `rankChange`, `board` and `idle` from
+  // older links are not read at all.
+  const handle = (searchParams.get('handle') || '').slice(0, 300)
+  const platform = searchParams.get('platform') || ''
+  if (!handle || (platform && !isPublicRankingSourceAllowed(platform))) {
+    return new Response('No published rank card for this request', {
+      status: 404,
+      headers: publicRankingResponseRejectionHeaders(),
+    })
+  }
+  const seasonId = parseShareRankWindow(searchParams.get('window'))
+  if (seasonId === null) {
+    return new Response('Invalid window: expected 7d, 30d or 90d', {
+      status: 400,
+      headers: publicRankingResponseRejectionHeaders(),
+    })
+  }
+
+  const epochRedirect = redirectToPublicRankingResponseCacheEpoch(request)
+  if (epochRedirect) return epochRedirect
+
+  const result = await readPublishedShareRank(getSupabaseAdmin(), {
+    traderKey: handle,
+    platform: platform || undefined,
+    window: seasonId,
+  })
+  if (result.status === 'unavailable') {
+    // No answer is not "no such trader": never draw from the URL instead, and
+    // do not let a 404 be cached for it. The reader has logged the failure.
+    return new Response('Rank card lookup unavailable', {
+      status: 503,
+      headers: publicRankingResponseRejectionHeaders(),
+    })
+  }
+  if (result.status !== 'found') {
+    return new Response('No published rank card for this trader and window', {
+      status: 404,
+      headers: publicRankingResponseRejectionHeaders(),
+    })
+  }
+  const card = result.card
+  const name = card.name
+  const source = card.source
+
   try {
-    const name = searchParams.get('name') || searchParams.get('handle') || 'Trader'
-    const platform = searchParams.get('platform') || ''
-    if (!isPublicRankingSourceAllowed(platform)) {
-      return new Response('Unknown or unavailable ranking source', {
-        status: 404,
-        headers: publicRankingResponseRejectionHeaders(),
-      })
-    }
-
-    const epochRedirect = redirectToPublicRankingResponseCacheEpoch(request)
-    if (epochRedirect) return epochRedirect
-
-    const rank = safeParseInt(searchParams.get('rank'), 0)
+    // Ranked in this window but no trading (idle window): the card says so and
+    // draws no score, return or rank.
+    const idle = card.idle
+    const rank = card.rank ?? 0
     // Rank board (#728): a USDx-board rank restarts at 1, so the card names it.
-    const usdxBoard = searchParams.get('board') === 'usdx'
+    const usdxBoard = card.rankBoard === 'usdx'
     // Positive = climbed (same convention as leaderboard_ranks.rank_change).
-    const rankChange = safeParseInt(searchParams.get('rankChange'), 0)
+    const rankChange = card.rankChange ?? 0
     // Verified is a trust claim, not a cosmetic URL option. The server page
     // provides a short-lived proof only after checking an active read-only
     // authorization; unsigned `verified=1` style parameters never render it.
+    // The proof must be for the account on this card, as read from the
+    // database: a proof minted for another account does not verify.
     const verified = await verifyOgVerificationProof(
-      searchParams.get('verificationSource') || '',
-      searchParams.get('verificationTrader') || '',
+      source,
+      card.sourceTraderId,
       searchParams.get('verification')
     )
-    const total = safeParseInt(searchParams.get('total'), 0)
-    const roi = parseFloat(searchParams.get('roi') || 'NaN')
-    const winRate = parseFloat(searchParams.get('winRate') || 'NaN')
-    const score = parseFloat(searchParams.get('score') || 'NaN')
-    const pnl = parseFloat(searchParams.get('pnl') || 'NaN')
-    const windowParam = searchParams.get('window') || '7d'
-    // Ranked in this window but no trading (idle window): the card says so and
-    // draws no score, return or rank. The sharing page sets this; it passes no
-    // rank, roi or score for such an account.
-    const idle = searchParams.get('idle') === '1'
+    // No same-seal count of the board is available on this path, so the card
+    // shows no "/ N traders" and no "Top X%".
+    const roi = card.roi ?? NaN
+    const winRate = card.winRate ?? NaN
+    const score = card.score ?? NaN
+    const pnl = card.pnl ?? NaN
 
     const roiValid = !isNaN(roi)
     const winRateValid = !isNaN(winRate)
     const scoreValid = !isNaN(score)
     // #802: a PnL is drawn only with a recognised settlement currency
     // ("+82.2K USDT"); without one the tile is omitted, never labelled "$".
-    const pnlStr = formatVerifiedPnl(pnl, searchParams.get('pnlCurrency'))
+    const pnlStr = formatVerifiedPnl(pnl, card.pnlCurrency)
     const pnlValid = pnlStr !== NULL_DISPLAY
     const rankValid = !idle && rank > 0
-    const rankChangeValid = rankChange !== 0
+    const rankChangeValid = !idle && rankChange !== 0
     const rankChangeUp = rankChange > 0
     const roiColor = roiValid && roi >= 0 ? C.success : C.error
     const roiStr = roiValid ? formatROI(roi) : '--'
-    const topPct = rankValid && total > 0 ? getTopPercent(rank, total) : ''
-    const platformLabel = platform ? formatPlatform(platform) : ''
-    const windowLabel = formatWindow(windowParam)
-    const platformColor = PLATFORM_COLORS[platform] || C.purpleLight
+    const platformLabel = formatPlatform(source)
+    const windowLabel = card.window
+    const platformColor = PLATFORM_COLORS[source] || C.purpleLight
 
     const rankDisplay = rankValid
       ? rank <= 9999
         ? String(rank)
         : (rank / 1000).toFixed(0) + 'K'
       : '--'
-    // Hide "/ N+ traders" when total contradicts rank (total < rank) — a
-    // "RANKED 1970 / 743+ traders" line is worse than no total at all.
-    const totalDisplay: string | null =
-      total > 0 ? (rankValid && total < rank ? null : total.toLocaleString('en-US') + '+') : null
 
     return new ImageResponse(
       <div
@@ -559,9 +567,6 @@ export async function GET(request: NextRequest) {
                 >
                   {rankDisplay}
                 </span>
-                {totalDisplay && (
-                  <span style={{ fontSize: 14, color: C.dim }}>/ {totalDisplay} traders</span>
-                )}
               </div>
               {rankChangeValid && (
                 <div
@@ -607,29 +612,6 @@ export async function GET(request: NextRequest) {
                   </span>
                 </div>
               )}
-              {/* Top % badge */}
-              {topPct && (
-                <div
-                  style={{
-                    display: 'flex',
-                    padding: '4px 14px',
-                    borderRadius: 999,
-                    background: C.goldDim,
-                    border: '1px solid ' + C.borderGold,
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 13,
-                      fontWeight: 800,
-                      color: C.goldLight,
-                      letterSpacing: '0.5px',
-                    }}
-                  >
-                    {topPct}
-                  </span>
-                </div>
-              )}
             </div>
             <span style={{ fontSize: 14, fontWeight: 600, color: C.dim }}>
               Check your rank at arenafi.org
@@ -645,13 +627,12 @@ export async function GET(request: NextRequest) {
         ),
       }
     )
-  } catch {
+  } catch (error) {
     // A render throw would otherwise return a raw 500 = broken social preview.
-    // Return a minimal fallback card instead (mirrors og/trader).
-    const fallbackName = (searchParams.get('name') || searchParams.get('handle') || 'Trader').slice(
-      0,
-      24
-    )
+    // Return a minimal fallback card instead (mirrors og/trader). The name is
+    // the published one read above, never a URL parameter.
+    console.error('[OG Rank] Error:', error) // edge runtime — console, not node logger
+    const fallbackName = name.slice(0, 24)
     try {
       return new ImageResponse(
         <div

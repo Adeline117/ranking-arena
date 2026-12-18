@@ -19,19 +19,9 @@ import { features } from '@/lib/features'
 import { getOrSet, delByPattern } from '@/lib/cache'
 import { NOTIFICATION_READER_CACHE_EPOCH } from '@/lib/notifications/ranking-change-fence'
 import { createLogger } from '@/lib/utils/logger'
+import { SOCIAL_NOTIFICATION_TYPES } from '@/lib/notifications/social-notification-types'
 
 const logger = createLogger('api:notifications')
-
-const SOCIAL_NOTIFICATION_TYPES = [
-  'post_reply',
-  'new_follower',
-  'group_update',
-  'like',
-  'reaction',
-  'comment',
-  'follow',
-  'mention',
-]
 
 export const GET = withAuth(
   async ({ user, supabase, request }) => {
@@ -55,7 +45,8 @@ export const GET = withAuth(
       // When social features are off, filter out social notification types
       if (!features.social) {
         notifications = notifications.filter(
-          (n: { type?: string }) => !SOCIAL_NOTIFICATION_TYPES.includes(n.type || '')
+          (n: { type?: string }) =>
+            !(SOCIAL_NOTIFICATION_TYPES as readonly string[]).includes(n.type || '')
         )
       }
 

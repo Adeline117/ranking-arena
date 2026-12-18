@@ -11,6 +11,7 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { logger } from '@/lib/logger'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { SUPPORT_EMAIL } from '@/lib/constants/urls'
+import { features } from '@/lib/features'
 
 const SUPPORT_HANDLE = 'Adeline'
 
@@ -129,6 +130,11 @@ export default function ContactSupportButton({
 
   const sizeStyles = BUTTON_SIZE_STYLES
 
+  // Support chat is a direct message, which is social. With the flag off the
+  // card falls back to the support mailbox below; the plain button and link
+  // variants (which can only open a DM) are not rendered.
+  if (!features.social && variant !== 'card') return null
+
   if (variant === 'link') {
     return (
       <button
@@ -227,7 +233,7 @@ export default function ContactSupportButton({
 
     // The DM needs an account. A signed-out visitor gets the support mailbox,
     // which works without one, instead of a card that only bounces to login.
-    if (!currentUserId) {
+    if (!currentUserId || !features.social) {
       return (
         <a
           href={`mailto:${SUPPORT_EMAIL}`}

@@ -47,6 +47,7 @@ const ja = {
   multiChain: 'マルチチェーン',
   notifications: '通知',
   searchPlaceholder: 'トレーダー、取引所、ユーザー、投稿、グループを検索...',
+  searchPlaceholderTradersOnly: 'トレーダー、取引所を検索...',
   searchPagePlaceholder: 'トレーダー・投稿・グループを検索',
   rank: '順位',
   rankWithinExchange: '取引所内順位',

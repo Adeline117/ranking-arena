@@ -12,6 +12,9 @@ import { dismissOverlays, getVisibleSearchInput } from './helpers'
  * If ANY of these fail, something critical is broken.
  */
 
+// Must match the NEXT_PUBLIC_FEATURE_SOCIAL value of the build under test (lib/features.ts).
+const SOCIAL_ENABLED = process.env.NEXT_PUBLIC_FEATURE_SOCIAL === 'true'
+
 test.describe('Critical Path Smoke Tests', () => {
   test('1. Homepage loads and shows ranked traders', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -37,7 +40,17 @@ test.describe('Critical Path Smoke Tests', () => {
     const left = layout.locator(':scope > .three-col-left')
     const center = layout.locator(':scope > .three-col-center')
     const right = layout.locator(':scope > .three-col-right')
-    await expect(left).toBeVisible()
+    // Launch scope (#1594, owner-approved): the left column holds only Hot
+    // Discussions, a social block. While NEXT_PUBLIC_FEATURE_SOCIAL is not
+    // 'true' that block and Trending Topics are not rendered, so the layout is
+    // rankings + right column. Run this spec with the same value the site
+    // under test was built with; each state has its own exact contract below.
+    if (SOCIAL_ENABLED) {
+      await expect(left).toBeVisible()
+    } else {
+      await expect(left).toHaveCount(0)
+      await expect(layout).toHaveClass(/three-col-no-left/)
+    }
     await expect(center).toBeVisible()
     await expect(right).toBeVisible()
 
@@ -61,20 +74,33 @@ test.describe('Critical Path Smoke Tests', () => {
         viewport: { width: window.innerWidth, height: window.innerHeight },
         columns: style.gridTemplateColumns.replace(/\s+/g, ' ').trim(),
         columnGap: style.columnGap,
-        left: rectFor('.three-col-left'),
+        left: element.querySelector(':scope > .three-col-left') ? rectFor('.three-col-left') : null,
         center: rectFor('.three-col-center'),
         right: rectFor('.three-col-right'),
       }
     })
 
-    expect(desktopGeometry).toEqual({
-      viewport: { width: 1440, height: 900 },
-      columns: '240px 796px 260px',
-      columnGap: '20px',
-      left: { x: 52, width: 240 },
-      center: { x: 312, width: 796 },
-      right: { x: 1128, width: 260 },
-    })
+    expect(desktopGeometry).toEqual(
+      SOCIAL_ENABLED
+        ? {
+            viewport: { width: 1440, height: 900 },
+            columns: '240px 796px 260px',
+            columnGap: '20px',
+            left: { x: 52, width: 240 },
+            center: { x: 312, width: 796 },
+            right: { x: 1128, width: 260 },
+          }
+        : {
+            // Same 1336px grid without the left track: 1056 + 20 + 260. The
+            // right column keeps its x and width; rankings take the freed space.
+            viewport: { width: 1440, height: 900 },
+            columns: '1056px 260px',
+            columnGap: '20px',
+            left: null,
+            center: { x: 52, width: 1056 },
+            right: { x: 1128, width: 260 },
+          }
+    )
   })
 
   test('2. Click a trader → detail page loads with stats', async ({ page }) => {

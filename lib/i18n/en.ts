@@ -47,6 +47,7 @@ const en = {
   multiChain: 'Multi-Chain',
   notifications: 'Notifications',
   searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
+  searchPlaceholderTradersOnly: 'Search traders and exchanges...',
   searchPagePlaceholder: 'Search traders, posts, groups',
   rank: 'Rank',
   rankWithinExchange: 'Rank on exchange',

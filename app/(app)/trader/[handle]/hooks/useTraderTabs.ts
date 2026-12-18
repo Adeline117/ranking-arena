@@ -17,6 +17,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { replaceUrlShallow } from './replaceUrlShallow'
+import { features } from '@/lib/features'
 
 export type TraderTabKey = 'overview' | 'stats' | 'portfolio' | 'posts'
 
@@ -42,7 +43,8 @@ export function useTraderTabs(claimedUser: unknown): UseTraderTabsResult {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const searchParamsString = searchParams.toString()
-  const canViewPosts = Boolean(claimedUser)
+  // The Posts tab is social: never offered while the social flag is off.
+  const canViewPosts = features.social && Boolean(claimedUser)
 
   const tabKeys = useMemo<TraderTabKey[]>(() => {
     const keys: TraderTabKey[] = ['overview', 'stats', 'portfolio']

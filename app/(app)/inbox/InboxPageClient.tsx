@@ -1,7 +1,7 @@
 'use client'
 
 import { features } from '@/lib/features'
-import { redirect, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { tokens } from '@/lib/design-tokens'
 // MobileBottomNav is rendered by root layout — do not duplicate here
@@ -14,14 +14,17 @@ import { NotificationsPageSkeleton } from '@/app/components/ui/PageSkeleton'
 type TabKey = 'notifications' | 'messages'
 
 export default function InboxPageClient() {
-  if (!features.social) redirect('/')
+  // Notifications are not a social feature: /inbox stays reachable with the
+  // social flag off. Only the messages tab (direct + group chat) is social.
+  const messagesEnabled = features.social
 
   // U10-7: unify the login-wall param on the shared useRequireAuth (returnUrl=)
   // instead of a hand-written /login?redirect= — the rest of the app uses returnUrl.
   const { isLoggedIn, isLoading } = useRequireAuth()
   const { t } = useLanguage()
   const searchParams = useSearchParams()
-  const requestedTab: TabKey = searchParams.get('tab') === 'messages' ? 'messages' : 'notifications'
+  const requestedTab: TabKey =
+    messagesEnabled && searchParams.get('tab') === 'messages' ? 'messages' : 'notifications'
   const requestedChat =
     searchParams.get('chat') === 'group'
       ? 'group'
@@ -42,7 +45,7 @@ export default function InboxPageClient() {
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: 'notifications', label: t('tabNotifications') },
-    { key: 'messages', label: t('tabMessages') },
+    ...(messagesEnabled ? [{ key: 'messages' as const, label: t('tabMessages') }] : []),
   ]
 
   if (isLoading || !isLoggedIn) {
@@ -116,7 +119,9 @@ export default function InboxPageClient() {
 
         {/* Tab content */}
         {activeTab === 'notifications' && <NotificationsList variant="page" />}
-        {activeTab === 'messages' && <ConversationsList initialFilter={requestedChat} />}
+        {messagesEnabled && activeTab === 'messages' && (
+          <ConversationsList initialFilter={requestedChat} />
+        )}
       </div>
     </div>
   )

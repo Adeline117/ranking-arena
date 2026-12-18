@@ -5,6 +5,7 @@
  * DELETE: Dissolve channel (owner only)
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser, getSupabaseAdmin } from '@/lib/supabase/server'
 import type { Json } from '@/lib/supabase/database.types'
@@ -71,6 +72,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ channelId: string }> }
 ) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   try {
     const user = await getAuthUser(request)
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -215,6 +219,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ channelId: string }> }
 ) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResp = await checkRateLimit(request, RateLimitPresets.write)
   if (rateLimitResp) return rateLimitResp
 
@@ -268,6 +275,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ channelId: string }> }
 ) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResp = await checkRateLimit(request, RateLimitPresets.write)
   if (rateLimitResp) return rateLimitResp
 

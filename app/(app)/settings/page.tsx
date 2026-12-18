@@ -55,6 +55,7 @@ import {
 import { ApiKeysSection } from './components/ApiKeysSection'
 import TraderAlertsManager from '@/app/components/alerts/TraderAlertsManager'
 import { logger } from '@/lib/logger'
+import { features } from '@/lib/features'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { captureSettingsViewer, isSettingsViewerCurrent } from './hooks/settings-viewer-scope'
 import { useBottomOverlayReservation } from '@/lib/hooks/useBottomOverlayReservation'
@@ -511,22 +512,24 @@ export function SettingsContent() {
           </SectionCard>
 
           {/* Claimed trader accounts (public leaderboard profiles) */}
-          <SectionCard
-            id="linked-accounts"
-            title={t('linkedAccounts')}
-            description={t('myTraderAccountsDesc')}
-          >
-            <Link
-              href="/settings/linked-accounts"
-              style={{
-                color: tokens.colors.accent.primary,
-                fontWeight: 600,
-                fontSize: tokens.typography.fontSize.sm,
-              }}
+          {features.claim && (
+            <SectionCard
+              id="linked-accounts"
+              title={t('linkedAccounts')}
+              description={t('myTraderAccountsDesc')}
             >
-              {t('manageLinkedAccounts')}
-            </Link>
-          </SectionCard>
+              <Link
+                href="/settings/linked-accounts"
+                style={{
+                  color: tokens.colors.accent.primary,
+                  fontWeight: 600,
+                  fontSize: tokens.typography.fontSize.sm,
+                }}
+              >
+                {t('manageLinkedAccounts')}
+              </Link>
+            </SectionCard>
+          )}
 
           {/* Exchange Connections */}
           <Box
@@ -544,13 +547,15 @@ export function SettingsContent() {
           </Box>
 
           {/* Trader Links */}
-          <SectionCard
-            id="trader-links"
-            title={t('myTraderAccounts')}
-            description={t('myTraderAccountsDesc')}
-          >
-            {h.userId && <TraderLinksSection userId={h.userId} />}
-          </SectionCard>
+          {features.claim && (
+            <SectionCard
+              id="trader-links"
+              title={t('myTraderAccounts')}
+              description={t('myTraderAccountsDesc')}
+            >
+              {h.userId && <TraderLinksSection userId={h.userId} />}
+            </SectionCard>
+          )}
 
           {/* API Keys */}
           <ApiKeysSection />

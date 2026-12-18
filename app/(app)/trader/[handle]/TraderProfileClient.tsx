@@ -190,6 +190,9 @@ import {
 import { scoreDisplayState, withoutScores } from './idle-window'
 import { useTraderActiveAccount } from './hooks/useTraderActiveAccount'
 import { useTraderTabs } from './hooks/useTraderTabs'
+import { STATS_TAB_EXCLUDED_RECORD_KINDS } from './stats-tab-visibility'
+import { useStatsTabVisibility } from './hooks/useStatsTabAvailability'
+import { features } from '@/lib/features'
 import { useServingTabData } from './hooks/useServingTabData'
 import { TraderProfileError } from './components/TraderProfileError'
 import { TraderStaleBanner, TraderPlatformDeadBanner } from './components/TraderStatusBanners'
@@ -918,9 +921,12 @@ export default function TraderProfileClient({
               validatedActiveAccount.platform,
           }
         : null
-  const claimUrl = claimSubject
-    ? `/api/traders/claim/status?trader_id=${encodeURIComponent(claimSubject.traderId)}&source=${encodeURIComponent(claimSubject.source)}`
-    : null
+  // Launch scope (#1594): the status route answers 404 while claim is off, so
+  // the probe is not sent at all.
+  const claimUrl =
+    features.claim && claimSubject
+      ? `/api/traders/claim/status?trader_id=${encodeURIComponent(claimSubject.traderId)}&source=${encodeURIComponent(claimSubject.source)}`
+      : null
   const {
     data: claimResponse,
     error: claimDataError,
@@ -1212,6 +1218,21 @@ export default function TraderProfileClient({
   const effHistoryCompleteness = visibleIsServing
     ? servingTab.historyCompleteness
     : LEGACY_HISTORY_COMPLETENESS_UNKNOWN
+  // The Stats tab is left out for a serving trader who has nothing in it: no
+  // orders, transfers, copiers or published position history (see
+  // stats-tab-visibility.ts). The hook reads the same queries the tab content
+  // uses, hides the tab button and swipe pane, and moves an active Stats tab
+  // back to Overview once "nothing" is confirmed (never while loading or
+  // after a failed request).
+  const { statsTabHidden, swipeTabKeys } = useStatsTabVisibility({
+    source: visibleData.source,
+    exchangeTraderId: visibleData.source_trader_id,
+    capability: servingViewCapability ?? null,
+    enabled: visibleIsServing && !suppressAccountContent,
+    tabKeys,
+    activeTab,
+    handleTabChange,
+  })
   // U2-12: serving sources have no similarTraders in traderData (the /core path
   // omits them) → OverviewTab's `traderSimilar.length > 0` guard hid the module.
   // Under three-tab (serving default) use the server-computed list; legacy keeps
@@ -1580,8 +1601,10 @@ export default function TraderProfileClient({
             trackEvent('paywall_blocked', { source: 'trader_detail_tab' })
             setProUpsellOpen(true)
           }}
-          extraTabs={visibleClaimedUser ? ['posts'] : undefined}
-          hideTabs={suppressAccountContent ? ['stats', 'portfolio'] : undefined}
+          extraTabs={features.social && visibleClaimedUser ? ['posts'] : undefined}
+          hideTabs={
+            suppressAccountContent ? ['stats', 'portfolio'] : statsTabHidden ? ['stats'] : undefined
+          }
         />
         <ProUpsellModal
           open={proUpsellOpen}
@@ -1599,9 +1622,12 @@ export default function TraderProfileClient({
         >
           <div id="trader-tab-content">
             <SwipeableView
-              activeIndex={tabKeys.indexOf(activeTab)}
+              // Panes and indexes follow swipeTabKeys: a hidden Stats tab has
+              // no pane, so Overview and Portfolio are neighbours.
+              activeIndex={Math.max(0, swipeTabKeys.indexOf(activeTab))}
               onIndexChange={(i) => {
-                const nextTab = tabKeys[i]
+                const nextTab = swipeTabKeys[i]
+                if (!nextTab) return
                 if (suppressAccountContent && (nextTab === 'stats' || nextTab === 'portfolio')) {
                   return
                 }
@@ -1694,39 +1720,44 @@ export default function TraderProfileClient({
                 />
               </Box>
 
-              {/* Stats Tab — not mounted until first visit (prevents skeleton flash in SwipeableView) */}
-              <Box
-                id="panel-stats"
-                role="tabpanel"
-                aria-labelledby="tab-stats"
-                style={{ minHeight: 200 }}
-                className="tab-pane-enter"
-              >
-                {!suppressAccountContent && visitedTabs.has('stats') ? (
-                  <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[4] }}>
-                    {/* M1: doc-required record surfaces (positions/history/
-                          orders/transfers/copiers) on the Stats tab. NULL-collapses. */}
-                    {visibleIsServing && (
-                      <ServingRecordsSection
-                        source={visibleData.source}
-                        exchangeTraderId={visibleData.source_trader_id}
-                        capability={servingViewCapability ?? null}
-                        tf={90}
-                        exchangeName={servingViewCapability?.exchangeName}
-                        excludeKinds={['positions', 'position_history']}
+              {/* Stats Tab — not mounted until first visit (prevents skeleton flash in SwipeableView).
+                  No pane at all while the tab is hidden. */}
+              {!statsTabHidden && (
+                <Box
+                  id="panel-stats"
+                  role="tabpanel"
+                  aria-labelledby="tab-stats"
+                  style={{ minHeight: 200 }}
+                  className="tab-pane-enter"
+                >
+                  {!suppressAccountContent && visitedTabs.has('stats') ? (
+                    <Box
+                      style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[4] }}
+                    >
+                      {/* M1: doc-required record surfaces (positions/history/
+                            orders/transfers/copiers) on the Stats tab. NULL-collapses. */}
+                      {visibleIsServing && (
+                        <ServingRecordsSection
+                          source={visibleData.source}
+                          exchangeTraderId={visibleData.source_trader_id}
+                          capability={servingViewCapability ?? null}
+                          tf={90}
+                          exchangeName={servingViewCapability?.exchangeName}
+                          excludeKinds={STATS_TAB_EXCLUDED_RECORD_KINDS}
+                        />
+                      )}
+                      <StatsTab
+                        visited
+                        positionHistory={effPositionHistory}
+                        historyCompleteness={effHistoryCompleteness}
+                        isPro={isPro}
+                        onUnlock={handlePricingRedirect}
+                        historyUnderVerification={historyUnderVerification}
                       />
-                    )}
-                    <StatsTab
-                      visited
-                      positionHistory={effPositionHistory}
-                      historyCompleteness={effHistoryCompleteness}
-                      isPro={isPro}
-                      onUnlock={handlePricingRedirect}
-                      historyUnderVerification={historyUnderVerification}
-                    />
-                  </Box>
-                ) : null}
-              </Box>
+                    </Box>
+                  ) : null}
+                </Box>
+              )}
 
               {/* Portfolio Tab — not mounted until first visit (prevents skeleton flash in SwipeableView) */}
               <Box
@@ -1752,7 +1783,7 @@ export default function TraderProfileClient({
               </Box>
 
               {/* Posts Tab (only for claimed traders) — lazy mount on first visit */}
-              {visibleClaimedUser && (
+              {features.social && visibleClaimedUser && (
                 <Box
                   id="panel-posts"
                   role="tabpanel"

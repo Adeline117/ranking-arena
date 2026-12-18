@@ -47,6 +47,7 @@ const zh = {
   multiChain: '多链资产',
   notifications: '通知',
   searchPlaceholder: '搜索交易员、交易所、用户、帖子和小组...',
+  searchPlaceholderTradersOnly: '搜索交易员、交易所...',
   searchPagePlaceholder: '搜索交易员、帖子、小组',
   rank: '排名',
   rankWithinExchange: '所内名次',

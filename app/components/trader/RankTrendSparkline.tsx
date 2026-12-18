@@ -3,8 +3,7 @@
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
-
-const RANK_HISTORY_PUBLICATION_AVAILABLE = false
+import { RANK_HISTORY_PUBLICATION_AVAILABLE } from './rank-history-publication'
 
 interface HistoryDataPoint {
   date: string

@@ -23,6 +23,14 @@ interface StoredPost {
 }
 
 test.describe('creating a post', () => {
+  // Social features are outside the first public launch (lib/features.ts):
+  // the composer route and POST /api/posts are closed unless the build under
+  // test was made with NEXT_PUBLIC_FEATURE_SOCIAL=true (a build-time variable).
+  test.skip(
+    process.env.NEXT_PUBLIC_FEATURE_SOCIAL !== 'true',
+    'social features are switched off in this build'
+  )
+
   test('the profile composer publishes through POST /api/posts', async ({ page, request }) => {
     // Unique per project (desktop, mobile) and per run: the fake keeps rows.
     const title = `E2E post ${test.info().project.name} ${Date.now()}`

@@ -20,6 +20,7 @@ import type { TraderProfile, TraderPerformance } from '@/lib/data/trader'
 import type { UnregisteredTraderData } from '@/app/(app)/trader/[handle]/TraderProfileClient'
 import { buildTraderClaimLoginHref } from '@/lib/auth/trader-claim-login'
 import { claimMethodForSource } from '@/lib/constants/trader-claim-platforms'
+import { features } from '@/lib/features'
 import type { VerifiedTraderProfileData } from '@/app/components/trader/VerifiedTraderEditor'
 import HistoryVerificationNotice from '@/app/components/trader/HistoryVerificationNotice'
 import PublishedPeriodMetrics from '@/app/components/trader/PublishedPeriodMetrics'
@@ -348,6 +349,8 @@ export const OverviewTab = React.memo(function OverviewTab({
                 onSaved={() => window.location.reload()}
               />
             ) : (
+              // Launch scope (#1594): no claim prompt while claim is off.
+              features.claim &&
               !isVerifiedTrader &&
               !claimedUser &&
               // #847: no claim prompt for a source Arena cannot verify — it only

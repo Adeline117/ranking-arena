@@ -7,6 +7,7 @@
  * Only conversation members can access/modify settings.
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser, getSupabaseAdmin } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
@@ -22,7 +23,11 @@ type SettingsBody = {
   cleared_before?: string | null // ISO timestamp
 }
 
-async function verifyMembership(supabase: ReturnType<typeof getSupabaseAdmin>, conversationId: string, userId: string) {
+async function verifyMembership(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  conversationId: string,
+  userId: string
+) {
   const { data: conversation, error } = await supabase
     .from('conversations')
     .select('id, user1_id, user2_id')
@@ -44,6 +49,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ conversationId: string }> }
 ) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   try {
     const user = await getAuthUser(request)
     if (!user) {
@@ -56,10 +64,7 @@ export async function GET(
 
     const membership = await verifyMembership(supabase, conversationId, user.id)
     if (!membership.valid) {
-      return NextResponse.json(
-        { error: membership.message },
-        { status: membership.status }
-      )
+      return NextResponse.json({ error: membership.message }, { status: membership.status })
     }
 
     // Get or create member settings
@@ -78,7 +83,7 @@ export async function GET(
         is_blocked: false,
         cleared_before: null,
         updated_at: null,
-      }
+      },
     })
   } catch (error: unknown) {
     logger.apiError('/api/chat/[conversationId]/settings', error, { method: 'GET' })
@@ -90,6 +95,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ conversationId: string }> }
 ) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResp = await checkRateLimit(request, RateLimitPresets.write)
   if (rateLimitResp) return rateLimitResp
 
@@ -105,10 +113,7 @@ export async function PATCH(
 
     const membership = await verifyMembership(supabase, conversationId, user.id)
     if (!membership.valid) {
-      return NextResponse.json(
-        { error: membership.message },
-        { status: membership.status }
-      )
+      return NextResponse.json({ error: membership.message }, { status: membership.status })
     }
 
     const body: SettingsBody = await request.json()

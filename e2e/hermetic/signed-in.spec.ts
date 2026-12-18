@@ -61,7 +61,9 @@ test.describe('signed-in path', () => {
     const section = page.locator('#notifications')
     await expect(section).toBeVisible()
     await expect(section.getByText('Notify me when I have new followers')).toBeVisible()
-    await expect(section.getByText('Email Digest', { exact: true })).toBeVisible()
+    // The only digest is the weekly one and it is not being sent while trader
+    // alerts are unpublished, so the Email Digest block is left out (phase 4A).
+    await expect(section.getByText('Email Digest', { exact: true })).toHaveCount(0)
     await expect(section.getByText('Haptic Feedback').first()).toBeVisible()
     await expect(section).not.toContainText(/push notification/i)
   })

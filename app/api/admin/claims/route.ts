@@ -3,7 +3,8 @@
  * GET /api/admin/claims - List all trader claims with user info
  */
 
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
+import { claimFeatureGuard } from '@/lib/features'
 import { withAdminAuth } from '@/lib/api/with-admin-auth'
 import { ApiError } from '@/lib/api/errors'
 import { parseLimit, parseOffset } from '@/lib/utils/safe-parse'
@@ -29,7 +30,7 @@ function parseStatusFilter(value: string | null): ClaimStatusFilter {
   throw ApiError.validation('Invalid claim status filter')
 }
 
-export const GET = withAdminAuth(
+const listClaims = withAdminAuth(
   async ({ supabase, request }) => {
     const { searchParams } = new URL(request.url)
     const status = parseStatusFilter(searchParams.get('status'))
@@ -101,3 +102,10 @@ export const GET = withAdminAuth(
   },
   { name: 'admin-claims' }
 )
+
+export async function GET(request: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
+  return listClaims(request)
+}

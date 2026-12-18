@@ -24,6 +24,8 @@ import { useDirectCheckout } from '@/lib/hooks/useDirectCheckout'
 import { useToast } from '@/app/components/ui/Toast'
 import { useProductFacts } from '@/lib/hooks/useProductFacts'
 import { buildPricingLoginHref, parsePricingBilling } from '@/lib/premium/pricing-login-intent'
+// Aliased: this component has a local `features` list of plan features.
+import { features as siteFeatures } from '@/lib/features'
 
 const CheckIcon = ({ size = 16, color }: { size?: number; color?: string }) => (
   <svg
@@ -466,9 +468,14 @@ function persistBilling(billing: BillingPeriod): void {
 
 export default function PricingPageClient({
   lifetimeCount = 0,
-  paymentsReady,
-  lifetimeCheckoutReady,
+  paymentsReady: paymentsRuntimeReady,
+  lifetimeCheckoutReady: lifetimeRuntimeReady,
 }: PricingPageClientProps) {
+  // Launch scope (#1594): while checkout is off every purchase and trial CTA
+  // takes the existing "payments not open" branch, so no control on this page
+  // can start a checkout or carry a purchase intent through login.
+  const paymentsReady = siteFeatures.checkout && paymentsRuntimeReady
+  const lifetimeCheckoutReady = siteFeatures.checkout && lifetimeRuntimeReady
   const { email, userId, getAuthHeadersAsync } = useAuthSession()
   const viewerPlan = useViewerPlan(email, userId, getAuthHeadersAsync)
   const viewerIsFree = viewerPlan.state === 'ready' && viewerPlan.tier === 'free'
@@ -509,8 +516,13 @@ export default function PricingPageClient({
 
   const freeFeatures = [
     resolved(t('freeFeatureRankings'), 'freeFeatureRankings', 'Basic Rankings'),
-    resolved(t('freeFeaturePosts'), 'freeFeaturePosts', 'Community Posts'),
-    resolved(t('freeFeatureGroups'), 'freeFeatureGroups', 'Public Groups'),
+    // Posts and groups are social: not advertised while the social flag is off.
+    ...(siteFeatures.social
+      ? [
+          resolved(t('freeFeaturePosts'), 'freeFeaturePosts', 'Community Posts'),
+          resolved(t('freeFeatureGroups'), 'freeFeatureGroups', 'Public Groups'),
+        ]
+      : []),
     resolved(t('freeFeatureMarket'), 'freeFeatureMarket', 'Market Overview'),
   ]
 

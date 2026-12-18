@@ -30,8 +30,8 @@ export async function generateMetadata({
   const description = pickLocalized(article.excerpt, lang)
   const canonicalUrl = `${BASE_URL}/learn/${slug}`
   const ogTitle = `${title} | Arena Learn`
-  // Dynamic per-article card via the generic OG route (title + Arena Learn subtitle).
-  const ogImageUrl = `${BASE_URL}/api/og?title=${encodeURIComponent(title)}&subtitle=${encodeURIComponent('Arena Learn')}`
+  // Per-article card: the OG route takes the slug and reads the title itself.
+  const ogImageUrl = `${BASE_URL}/api/og?type=learn&slug=${encodeURIComponent(slug)}`
   return {
     // `absolute` opts out of the root layout template ('%s | Arena'); this page
     // uses its own 'Arena Learn' branding suffix and must not have ' | Arena'

@@ -10,6 +10,7 @@ import NotificationsList from './NotificationsList'
 import ConversationsList from './ConversationsList'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { captureInboxViewer } from '@/lib/inbox/viewer-scope'
+import { features } from '@/lib/features'
 
 // Self-contained providers (2026-07-04 修 U10-1,二次修):首页 TopNav 刻意在
 // Providers 外渲染保 LCP;点铃铛打开本面板时其子组件(NotificationsList/
@@ -134,8 +135,8 @@ function InboxPanelInner(): React.ReactElement | null {
       {/* Notifications section */}
       <NotificationsList />
 
-      {/* Conversations section */}
-      <ConversationsList />
+      {/* Conversations section — direct/group chat is social; notifications stay */}
+      {features.social && <ConversationsList />}
 
       {/* Inline animation style */}
       <style jsx global>{`

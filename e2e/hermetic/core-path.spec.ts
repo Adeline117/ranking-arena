@@ -96,7 +96,11 @@ test.describe('account path', () => {
     const response = await request.post('/api/stripe/create-checkout', {
       data: { plan: 'monthly' },
     })
-    expect(response.status()).toBe(503)
+    // Paid checkout is outside the first public launch (lib/features.ts): the
+    // route answers 404 before it looks at Stripe unless the build was made
+    // with NEXT_PUBLIC_FEATURE_CHECKOUT=true, in which case the missing Stripe
+    // configuration is what refuses it (503). Either way no session starts.
+    expect(response.status()).toBe(process.env.NEXT_PUBLIC_FEATURE_CHECKOUT === 'true' ? 503 : 404)
     expect(JSON.stringify(await response.json())).not.toContain('checkout.stripe.com')
   })
 })

@@ -7,6 +7,7 @@
  */
 
 import { NextRequest } from 'next/server'
+import { claimFeatureGuard } from '@/lib/features'
 import {
   checkRateLimit,
   getSupabaseAdmin,
@@ -25,6 +26,9 @@ import { createWalletClaimChallenge } from '@/lib/services/wallet-verification'
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.sensitive)
   if (rateLimitResponse) return rateLimitResponse
 

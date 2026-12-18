@@ -21,6 +21,8 @@ import {
   subscribeOwnedRealtimeChannel,
 } from '@/lib/realtime/owned-channel'
 import { SUPPRESSED_NOTIFICATION_TYPE } from '@/lib/notifications/ranking-change-fence'
+import { SOCIAL_NOTIFICATION_TYPES_IN_FILTER } from '@/lib/notifications/social-notification-types'
+import { features } from '@/lib/features'
 
 // Lazy-load Supabase to keep it out of the initial client bundle (~50KB savings)
 const getSupabase = () => import('@/lib/supabase/client').then((m) => m.supabase)
@@ -29,6 +31,9 @@ const getSupabase = () => import('@/lib/supabase/client').then((m) => m.supabase
 // same rule as the conversation list (lib/inbox/unread-messages.ts). Returns
 // null when the read failed or went stale; the badge then keeps its last value.
 async function readUnreadMessageCount(viewer: InboxViewerSnapshot): Promise<number | null> {
+  // Direct messages are social: with the flag off the endpoint answers 404,
+  // so the badge counts notifications only and no request is made.
+  if (!features.social) return null
   const { authedFetch } = await import('@/lib/api/client')
   const result = await authedFetch<{ unread_messages?: unknown }>(
     '/api/messages/unread-count',
@@ -198,12 +203,16 @@ export function useTopNavState() {
       // query is filtered to the captured principal.
       consumeInitialWork(async () => {
         if (!operationIsCurrent()) return
-        const notificationsResult = await supabase
+        const unreadQuery = supabase
           .from('notifications')
           .select('*', { count: 'exact', head: true })
           .eq('user_id', viewer.userId)
           .eq('read', false)
           .neq('type', SUPPRESSED_NOTIFICATION_TYPE)
+        // With social off the list hides social notifications; count the same rows.
+        const notificationsResult = await (features.social
+          ? unreadQuery
+          : unreadQuery.not('type', 'in', SOCIAL_NOTIFICATION_TYPES_IN_FILTER))
         if (!operationIsCurrent()) return
         if (!notificationsResult.error && typeof notificationsResult.count === 'number') {
           setUnreadNotifications(viewer, notificationsResult.count)
@@ -263,12 +272,15 @@ export function useTopNavState() {
 
       const fetchUnreadCount = async () => {
         if (!operationIsCurrent()) return
-        const { count, error } = await supabase
+        const unreadQuery = supabase
           .from('notifications')
           .select('*', { count: 'exact', head: true })
           .eq('user_id', viewer.userId)
           .eq('read', false)
           .neq('type', SUPPRESSED_NOTIFICATION_TYPE)
+        const { count, error } = await (features.social
+          ? unreadQuery
+          : unreadQuery.not('type', 'in', SOCIAL_NOTIFICATION_TYPES_IN_FILTER))
         if (operationIsCurrent() && !error && typeof count === 'number') {
           setUnreadNotifications(viewer, count)
         }
@@ -301,6 +313,7 @@ export function useTopNavState() {
       })
       if (nextNotifChannel) notifChannel = nextNotifChannel
 
+      if (!features.social) return
       const nextMsgChannel = subscribeOwnedRealtimeChannel({
         client: supabase,
         context: 'top-nav-messages',

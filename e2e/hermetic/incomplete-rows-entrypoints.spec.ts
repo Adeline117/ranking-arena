@@ -110,11 +110,16 @@ test.describe('server-rendered entry points with incomplete rows on the page', (
       expect(response.status(), `og/trader ${trader.id}`).toBe(200)
       expect(response.headers()['content-type']).toContain('image/')
     }
-    // The rank card takes its numbers from the URL; a missing win rate is omitted.
+    // The rank card reads the published row itself; a missing win rate is omitted.
     const rank = await request.get(
-      '/api/og/rank?name=E2E&handle=e2e-partial&rank=34&roi=-12.5&window=90d&total=36&platform=binance_futures'
+      '/api/og/rank?handle=e2e-partial&window=90d&platform=binance_futures'
     )
     expect(rank.status()).toBe(200)
+    // Figures written into the URL are not a card: no such trader, no image.
+    const forged = await request.get(
+      '/api/og/rank?name=Fake&rank=1&roi=99999&score=100&platform=binance_futures'
+    )
+    expect(forged.status()).toBe(404)
     const exchange = await request.get('/api/og/exchange?exchange=binance_futures')
     expect(exchange.status()).toBe(200)
   })

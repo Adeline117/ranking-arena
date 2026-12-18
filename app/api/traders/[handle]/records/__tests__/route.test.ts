@@ -437,3 +437,73 @@ describe('records route copier cold start', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, no-store, max-age=0')
   })
 })
+
+describe('records route stored-only probe (stored=1)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockResolveServingTrader.mockResolvedValue(resolvedTrader)
+    mockGetRecordsPage.mockResolvedValue(null)
+    mockGetCopierAggregate.mockResolvedValue(null)
+    mockRequestTierC.mockResolvedValue(null)
+    mockRecordsPageFromTierC.mockReturnValue(null)
+    mockAfter.mockImplementation((callback: () => unknown) => callback())
+  })
+
+  function storedRequest(kind: 'position_history' | 'orders' | 'transfers' | 'copiers') {
+    const req = request(kind)
+    req.nextUrl.searchParams.set('stored', '1')
+    return GET(req, { params: Promise.resolve({ handle: 'Trader%20One' }) })
+  }
+
+  it('answers absent for copiers with nothing published and queues no fetch', async () => {
+    const response = await storedRequest('copiers')
+    const body = await response.json()
+
+    expect(body.data).toEqual({ cacheState: 'absent' })
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(mockGetCopierAggregate).toHaveBeenCalledTimes(1)
+    expect(mockRequestTierC).not.toHaveBeenCalled()
+  })
+
+  it('serves a stale published copier aggregate without a background refresh', async () => {
+    const stale = copierAggregate({ provenance: provenance('2020-01-01T00:00:00.000Z') })
+    mockGetCopierAggregate.mockResolvedValue(stale)
+
+    const response = await storedRequest('copiers')
+    const body = await response.json()
+
+    expect(body.data).toEqual(stale)
+    expect(mockRequestTierC).not.toHaveBeenCalled()
+  })
+
+  it('answers an empty transfers page with nothing published and queues no fetch', async () => {
+    const response = await storedRequest('transfers')
+    const body = await response.json()
+
+    expect(body.data.rows).toEqual([])
+    expect(body.data.cacheState).toBe('warm')
+    expect(mockRequestTierC).not.toHaveBeenCalled()
+  })
+
+  it('still answers not-public for a stored-only transfers request (#843)', async () => {
+    const notPublic: RecordsPage = {
+      rows: [],
+      nextCursor: null,
+      provenance: provenance(),
+      cacheState: 'warm',
+      availability: { state: 'hidden', reason: 'not_public' },
+    }
+    mockGetRecordsPage.mockResolvedValue(notPublic)
+
+    const response = await storedRequest('transfers')
+    const body = await response.json()
+
+    expect(body.data).toEqual(notPublic)
+    expect(mockRequestTierC).not.toHaveBeenCalled()
+  })
+
+  it('ignores stored=1 for kinds outside transfers and copiers', async () => {
+    await storedRequest('orders')
+    expect(mockRequestTierC).toHaveBeenCalledTimes(1)
+  })
+})

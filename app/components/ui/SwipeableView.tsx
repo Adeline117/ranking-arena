@@ -3,7 +3,8 @@
 import { useRef, useState, useCallback, useEffect, type ReactNode } from 'react'
 
 interface SwipeableViewProps {
-  /** Array of tab content */
+  /** Array of tab content. A `false`/`null`/`undefined` entry is not a pane:
+   *  it takes no slide, so `activeIndex` counts the rendered panes only. */
   children: ReactNode[]
   /** Currently active index */
   activeIndex: number
@@ -20,12 +21,17 @@ interface SwipeableViewProps {
  * Used for tab content in trader detail, sub-navigation, etc.
  */
 export default function SwipeableView({
-  children,
+  children: allChildren,
   activeIndex,
   onIndexChange,
   threshold = 50,
   disabled = false,
 }: SwipeableViewProps) {
+  // Each pane keeps the key of its slot in the original list, so a pane that
+  // appears or goes away does not remount the panes after it.
+  const children = allChildren
+    .map((child, slot) => ({ child, slot }))
+    .filter(({ child }) => child !== false && child !== null && child !== undefined)
   const [offsetX, setOffsetX] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -55,6 +61,17 @@ export default function SwipeableView({
   const VELOCITY_THRESHOLD = 0.5
 
   const count = children.length
+
+  // When a pane is added or removed, the active pane's index can change
+  // without the user changing tabs. Apply that new offset at once: animating
+  // it would slide a neighbouring pane across the screen. The height effect
+  // above reads layout in the same commit, which settles the un-animated
+  // offset before the transition is restored here.
+  const [settledCount, setSettledCount] = useState(count)
+  useEffect(() => {
+    setSettledCount(count)
+  }, [count])
+  const paneCountChanged = settledCount !== count
 
   const handleTouchStart = useCallback(
     (e: React.TouchEvent) => {
@@ -144,13 +161,16 @@ export default function SwipeableView({
           // active pane's own height drives the clamped container height above.
           alignItems: 'flex-start',
           transform: `translateX(calc(-${activeIndex * 100}% + ${offsetX}px))`,
-          transition: isDragging ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
+          transition:
+            isDragging || paneCountChanged
+              ? 'none'
+              : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
           willChange: isDragging ? 'transform' : 'auto',
         }}
       >
-        {children.map((child, i) => (
+        {children.map(({ child, slot }, i) => (
           <div
-            key={i}
+            key={slot}
             ref={(el) => {
               paneRefs.current[i] = el
             }}

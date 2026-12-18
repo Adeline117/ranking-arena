@@ -10,7 +10,7 @@ export const revalidate = 3600
 
 const LEARN_DESCRIPTION =
   'Learn how Arena scores traders, how rankings work, and how to read risk metrics like drawdown, Sharpe ratio, and win rate.'
-const LEARN_OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Learn')}&subtitle=${encodeURIComponent('Arena Learn')}`
+const LEARN_OG_IMAGE = `${BASE_URL}/api/og?type=learn`
 
 export const metadata: Metadata = {
   title: 'Learn',

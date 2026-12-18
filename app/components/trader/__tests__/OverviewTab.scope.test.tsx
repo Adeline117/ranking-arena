@@ -2,6 +2,13 @@ import React from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { OverviewTabProps } from '../tabs/OverviewTab'
 
+// These cases cover the verification marker itself, which is switched off for
+// the first public launch (history-verification-publication.ts). They run with
+// it on; the off state has its own test file.
+jest.mock('@/app/components/trader/history-verification-publication', () => ({
+  HISTORY_VERIFICATION_NOTICE_PUBLISHED: true,
+}))
+
 jest.mock('next/dynamic', () => ({
   __esModule: true,
   default: () =>
@@ -19,7 +26,14 @@ jest.mock('next/link', () => ({
   __esModule: true,
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
-jest.mock('@/lib/features', () => ({ features: { social: false } }))
+// Claim is on by default here so the #847 prompt cases keep their meaning; the
+// launch-scope case below turns it off.
+const mockFeatures = { social: false, claim: true }
+jest.mock('@/lib/features', () => ({
+  get features() {
+    return mockFeatures
+  },
+}))
 jest.mock('@/app/components/utils/ErrorBoundary', () => ({
   SectionErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
@@ -234,6 +248,25 @@ describe('OverviewTab account scope', () => {
 
       expect(screen.getByText('claimYourProfileShort')).toBeInTheDocument()
       expect(screen.getByText('loginToClaim')).toBeInTheDocument()
+    })
+
+    it('is hidden for a claimable wallet source while the claim flag is off (#1594)', () => {
+      mockFeatures.claim = false
+      try {
+        render(
+          <OverviewTab
+            {...accountProps}
+            activeAccount="hyperliquid:0xabc"
+            data={{ ...baseProps.data, source: 'hyperliquid', source_trader_id: '0xabc' }}
+            traderProfile={{ id: '0xabc', handle: '0xabc', source: 'hyperliquid' }}
+          />
+        )
+
+        expect(screen.queryByText('claimYourProfileShort')).not.toBeInTheDocument()
+        expect(screen.queryByText('loginToClaim')).not.toBeInTheDocument()
+      } finally {
+        mockFeatures.claim = true
+      }
     })
   })
 })

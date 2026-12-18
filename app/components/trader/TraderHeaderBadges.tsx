@@ -21,6 +21,7 @@ import ExchangeLogo from '../ui/ExchangeLogo'
 import { Badge, getSourceCategory } from './TraderHeaderHelpers'
 import { getScoreColor } from '@/lib/utils/score-colors'
 import { isValidScore } from './performance/ScoreBar'
+import { RANK_HISTORY_PUBLICATION_AVAILABLE } from './rank-history-publication'
 
 const Web3VerifiedBadge = dynamic(
   () => import('./Web3VerifiedBadge').then((m) => ({ default: m.Web3VerifiedBadge })),
@@ -380,7 +381,7 @@ export function TraderHeaderBadges({
       {getSourceCategory(source) === 'web3' && <Web3VerifiedBadge key="web3" size="sm" />}
 
       {/* Arena Score 30D trend sparkline */}
-      {platform && traderKey && (
+      {RANK_HISTORY_PUBLICATION_AVAILABLE && platform && traderKey && (
         <RankTrendSparkline platform={platform} traderKey={traderKey} width={100} height={28} />
       )}
 

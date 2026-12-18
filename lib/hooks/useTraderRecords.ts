@@ -30,6 +30,12 @@ export interface UseTraderRecordsOptions {
   tf?: ServingTimeframe
   /** Wire to visitedTabs.has(tab) — no fetch until the tab is opened. */
   enabled?: boolean
+  /**
+   * Transfers only: read what is already published and never start an
+   * on-demand upstream fetch. Cached apart from the normal request, which the
+   * tab content still makes when it is opened.
+   */
+  storedOnly?: boolean
 }
 
 function recordsUrl(
@@ -37,10 +43,12 @@ function recordsUrl(
   source: string,
   kind: RecordKind,
   tf: ServingTimeframe,
-  cursor?: string
+  cursor?: string,
+  storedOnly = false
 ): string {
   const params = new URLSearchParams({ kind, source, tf: String(tf) })
   if (cursor) params.set('cursor', cursor)
+  if (storedOnly) params.set('stored', '1')
   return `/api/traders/${encodeURIComponent(exchangeTraderId)}/records?${params.toString()}`
 }
 
@@ -109,12 +117,15 @@ export function useTraderRecords({
   kind,
   tf = 90,
   enabled = false,
+  storedOnly = false,
 }: UseTraderRecordsOptions) {
   const query = useInfiniteQuery<RecordsPage>({
-    queryKey: ['trader-records', source, exchangeTraderId, kind, tf],
+    queryKey: storedOnly
+      ? ['trader-records', source, exchangeTraderId, kind, tf, 'stored']
+      : ['trader-records', source, exchangeTraderId, kind, tf],
     queryFn: async ({ pageParam }) => {
       const res = await fetcher<ApiSuccessResponse<RecordsPage>>(
-        recordsUrl(exchangeTraderId, source, kind, tf, pageParam as string | undefined)
+        recordsUrl(exchangeTraderId, source, kind, tf, pageParam as string | undefined, storedOnly)
       )
       return res.data
     },
@@ -137,6 +148,8 @@ export function useTraderRecords({
     rows,
     provenance,
     completeness,
+    /** The first page has answered (with or without rows). */
+    hasFirstPage: pages.length > 0,
     /** Set when the source declined this surface as not public (#843). */
     availability,
     /** First page is still cold-fetching upstream (Tier-C pending). */
@@ -161,14 +174,18 @@ export function useCopierAggregate(opts: {
   source: string
   exchangeTraderId: string
   enabled?: boolean
+  /** Read the published aggregate only; never start an on-demand fetch. */
+  storedOnly?: boolean
 }) {
-  const { source, exchangeTraderId, enabled = false } = opts
-  const query = useQuery<CopierAggregate | { cacheState: 'pending' }>({
-    queryKey: ['trader-copiers', source, exchangeTraderId],
+  const { source, exchangeTraderId, enabled = false, storedOnly = false } = opts
+  const query = useQuery<CopierAggregate | { cacheState: 'pending' | 'absent' }>({
+    queryKey: storedOnly
+      ? ['trader-copiers', source, exchangeTraderId, 'stored']
+      : ['trader-copiers', source, exchangeTraderId],
     queryFn: async () => {
-      const res = await fetcher<ApiSuccessResponse<CopierAggregate | { cacheState: 'pending' }>>(
-        recordsUrl(exchangeTraderId, source, 'copiers', 90)
-      )
+      const res = await fetcher<
+        ApiSuccessResponse<CopierAggregate | { cacheState: 'pending' | 'absent' }>
+      >(recordsUrl(exchangeTraderId, source, 'copiers', 90, undefined, storedOnly))
       return res.data
     },
     enabled: enabled && Boolean(source) && Boolean(exchangeTraderId),
@@ -189,7 +206,9 @@ export function useCopierAggregate(opts: {
 
   return {
     aggregate,
-    isPendingUpstream: Boolean(data && !('copierCount' in data)),
+    isPendingUpstream: Boolean(data && !('copierCount' in data) && data.cacheState === 'pending'),
+    /** A stored-only request answered: nothing is published for this trader. */
+    isAbsent: Boolean(data && !('copierCount' in data) && data.cacheState === 'absent'),
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,

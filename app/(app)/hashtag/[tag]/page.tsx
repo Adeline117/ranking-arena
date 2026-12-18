@@ -4,6 +4,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { getPostsByHashtag } from '@/lib/data/hashtags'
 import HashtagClient from './HashtagClient'
+import { features } from '@/lib/features'
 
 // Whether a topic has any publicly readable post can change at any time
 // (new posts, audience changes); never cache the existence decision.
@@ -26,6 +27,8 @@ function safeDecode(value: string): string {
 }
 
 export async function generateMetadata({ params }: HashtagPageProps): Promise<Metadata> {
+  // Social off: the route is a 404, so no post/group data goes into its metadata.
+  if (!features.social) return { robots: { index: false, follow: false } }
   const { tag } = await params
   const decodedTag = safeDecode(tag)
   const title = `#${decodedTag} - Arena`
@@ -59,6 +62,9 @@ export async function generateMetadata({ params }: HashtagPageProps): Promise<Me
 }
 
 export default async function HashtagPage({ params }: HashtagPageProps) {
+  // Hashtag pages list posts: 404 while social is outside the launch scope.
+  if (!features.social) notFound()
+
   const { tag } = await params
   const decodedTag = safeDecode(tag)
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { tokens } from '@/lib/design-tokens'
+import { features } from '@/lib/features'
 import { Box, Text, Button } from '@/app/components/base'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 
@@ -204,7 +205,10 @@ export default function AdminPage() {
         </>
       ),
     },
-    { id: 'traderClaims', label: t('traderClaims'), ariaLabel: t('traderClaims') },
+    // Claim review exists only while claim is on (#1594); its APIs answer 404 otherwise.
+    ...(features.claim
+      ? [{ id: 'traderClaims' as const, label: t('traderClaims'), ariaLabel: t('traderClaims') }]
+      : []),
     { id: 'alertConfig', label: t('alertConfig'), ariaLabel: t('alertConfig') },
     { id: 'moderationQueue', label: t('moderationQueue'), ariaLabel: t('moderationQueue') },
     { id: 'auditLog', label: t('auditLog'), ariaLabel: t('auditLog') },
@@ -267,7 +271,9 @@ export default function AdminPage() {
 
           {activeTab === 'editApplications' && <GroupEditTab accessToken={accessToken} />}
 
-          {activeTab === 'traderClaims' && <TraderClaimsTab accessToken={accessToken} />}
+          {features.claim && activeTab === 'traderClaims' && (
+            <TraderClaimsTab accessToken={accessToken} />
+          )}
 
           {activeTab === 'alertConfig' && <AlertConfigTab accessToken={accessToken} />}
 

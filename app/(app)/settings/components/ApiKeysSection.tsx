@@ -5,6 +5,7 @@ import { tokens, alpha } from '@/lib/design-tokens'
 import { Box, Text, Button } from '@/app/components/base'
 import { useToast } from '@/app/components/ui/Toast'
 import { useApiCheckout } from '@/lib/hooks/useApiCheckout'
+import { features } from '@/lib/features'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
 import { authedFetch } from '@/lib/api/client'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
@@ -712,7 +713,8 @@ function ApiTierBanner({
           </Text>
         )}
       </div>
-      {currentTier !== 'pro' && (
+      {/* Launch scope (#1594): no upgrade buttons while checkout is off. */}
+      {features.checkout && currentTier !== 'pro' && (
         <div className="api-tier-banner-actions">
           {currentTier === 'free' && (
             <Button

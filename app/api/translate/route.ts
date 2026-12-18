@@ -5,6 +5,7 @@
  * 每个帖子/评论只消耗一次 GPT 翻译容量，结果会缓存到数据库
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'crypto'
 import { getSupabaseAdmin, checkRateLimit, RateLimitPresets, requireAuth } from '@/lib/api'
@@ -204,6 +205,9 @@ function detectSourceLang(text: string): 'zh' | 'en' {
 }
 
 export async function GET() {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   return NextResponse.json(
     {
       error:
@@ -214,6 +218,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   // 认证：必须登录才能使用翻译（防止匿名消耗 OpenAI credits）
   try {
     await requireAuth(request)

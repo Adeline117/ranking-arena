@@ -3,12 +3,16 @@
  * GET /api/bookmark-folders/subscribed - 获取用户订阅的收藏夹列表
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { withAuth } from '@/lib/api/middleware'
 import { success, handleError } from '@/lib/api/response'
 import { validateNumber } from '@/lib/api/validation'
 
 export const GET = withAuth(
   async ({ user, supabase, request }) => {
+    const guard = socialFeatureGuard()
+    if (guard) return guard
+
     try {
       const { searchParams } = new URL(request.url)
 

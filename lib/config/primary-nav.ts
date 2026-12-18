@@ -12,6 +12,8 @@
  * "Home". This reconciles the previous "/" = "Rankings" vs "Home" split.
  */
 
+import { features } from '@/lib/features'
+
 export type PrimaryNavIconKind = 'rankings' | 'market' | 'groups' | 'hot'
 
 export interface PrimaryNavItem {
@@ -21,9 +23,18 @@ export interface PrimaryNavItem {
   icon: PrimaryNavIconKind
 }
 
-export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
+const CORE_NAV_ITEMS: readonly PrimaryNavItem[] = [
   { href: '/', labelKey: 'rankings', icon: 'rankings' },
   { href: '/market', labelKey: 'market', icon: 'market' },
+]
+
+// Groups and Hot are social destinations: listed only while the social flag
+// is on (lib/features.ts). Off, their pages answer 404, so no link may remain.
+const SOCIAL_NAV_ITEMS: readonly PrimaryNavItem[] = [
   { href: '/groups', labelKey: 'groups', icon: 'groups' },
   { href: '/hot', labelKey: 'hot', icon: 'hot' },
-] as const
+]
+
+export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = features.social
+  ? [...CORE_NAV_ITEMS, ...SOCIAL_NAV_ITEMS]
+  : CORE_NAV_ITEMS

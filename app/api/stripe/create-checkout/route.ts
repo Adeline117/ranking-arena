@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { checkoutFeatureGuard } from '@/lib/features'
 import type Stripe from 'stripe'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import {
@@ -347,6 +348,9 @@ async function listCompleteCustomerProSubscriptions(params: {
 }
 
 export async function POST(request: NextRequest) {
+  const guard = checkoutFeatureGuard()
+  if (guard) return guard
+
   // 敏感操作限流
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.sensitive)
   if (rateLimitResponse) {

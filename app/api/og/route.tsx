@@ -1,36 +1,65 @@
+/**
+ * Generic site card.
+ * GET /api/og                         site card
+ * GET /api/og?type=site               site card
+ * GET /api/og?type=learn              Arena Learn index card
+ * GET /api/og?type=learn&slug=<slug>  one Learn article (title from the article list)
+ * GET /api/og?type=claim              claim page card (404 while claim is off)
+ *
+ * Every word on the image is written here or read from the repository's own
+ * article list: a request picks a card from this closed set and nothing else
+ * in the URL is drawn. `title`, `subtitle`, `s1l`/`s1v`…, `avatar` and
+ * `author` from older links are not read at all. A `type` outside the set, or
+ * a `slug` that is not an article, is a 404 with no image.
+ */
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 import { checkRateLimit, RateLimitPresets } from '@/lib/api'
+import { getArticleBySlug } from '@/app/(app)/learn/articles'
+import { features } from '@/lib/features'
 
 export const runtime = 'edge'
+
+interface SiteCardText {
+  title: string
+  subtitle: string
+}
+
+const SITE_CARD: SiteCardText = { title: 'Arena', subtitle: 'Crypto Trader Leaderboard' }
+const LEARN_CARD: SiteCardText = { title: 'Learn', subtitle: 'Arena Learn' }
+const CLAIM_CARD: SiteCardText = {
+  title: 'Claim Your Trader Profile',
+  subtitle: 'Verify ownership and take control',
+}
+
+/** The card a request selects, or null when it selects nothing in the set. */
+function selectCard(searchParams: URLSearchParams): SiteCardText | null {
+  const type = searchParams.get('type')
+  if (type === null || type === 'site') return SITE_CARD
+  // The claim card belongs to the claim page; with claim off that page is a 404.
+  if (type === 'claim') return features.claim ? CLAIM_CARD : null
+  if (type === 'learn') {
+    const slug = searchParams.get('slug')
+    if (slug === null) return LEARN_CARD
+    const article = getArticleBySlug(slug)
+    // The image URL carries no language, so the card uses the English title.
+    return article ? { title: article.title.en, subtitle: LEARN_CARD.subtitle } : null
+  }
+  return null
+}
 
 export async function GET(request: NextRequest) {
   const rateLimitResp = await checkRateLimit(request, RateLimitPresets.public)
   if (rateLimitResp) return rateLimitResp
 
-  const { searchParams } = request.nextUrl
-  const type = (searchParams.get('type') || 'default').slice(0, 20)
-  const title = (searchParams.get('title') || 'Arena').slice(0, 100)
-  const subtitle = (searchParams.get('subtitle') || '').slice(0, 200)
-  const stat1Label = (searchParams.get('s1l') || '').slice(0, 50)
-  const stat1Value = (searchParams.get('s1v') || '').slice(0, 50)
-  const stat2Label = (searchParams.get('s2l') || '').slice(0, 50)
-  const stat2Value = (searchParams.get('s2v') || '').slice(0, 50)
-  const stat3Label = (searchParams.get('s3l') || '').slice(0, 50)
-  const stat3Value = (searchParams.get('s3v') || '').slice(0, 50)
-  const avatarUrlParam = (searchParams.get('avatar') || '').slice(0, 2000)
-
-  const stats = [
-    stat1Label && { label: stat1Label, value: stat1Value },
-    stat2Label && { label: stat2Label, value: stat2Value },
-    stat3Label && { label: stat3Label, value: stat3Value },
-  ].filter(Boolean) as Array<{ label: string; value: string }>
-
-  // V1 never asks an OG worker to acquire an avatar. Only an inline raster
-  // data URI can render (no outbound request); every other value is omitted.
-  const avatarUrl = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(avatarUrlParam)
-    ? avatarUrlParam
-    : ''
+  const card = selectCard(request.nextUrl.searchParams)
+  if (!card) {
+    return new Response('No such card', {
+      status: 404,
+      headers: { 'Cache-Control': 'private, no-store, max-age=0' },
+    })
+  }
+  const { title, subtitle } = card
 
   return new ImageResponse(
     <div
@@ -65,19 +94,10 @@ export async function GET(request: NextRequest) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 16 }}>
-          {avatarUrl && (
-            <img
-              src={avatarUrl}
-              alt=""
-              width={80}
-              height={80}
-              style={{ borderRadius: '50%', border: '3px solid rgba(139,111,168,0.5)' }}
-            />
-          )}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div
               style={{
-                fontSize: type === 'trader' ? 44 : 40,
+                fontSize: 40,
                 fontWeight: 800,
                 lineHeight: 1.15,
                 letterSpacing: '-0.02em',
@@ -85,48 +105,17 @@ export async function GET(request: NextRequest) {
             >
               {title}
             </div>
-            {subtitle && (
-              <div
-                style={{
-                  fontSize: 22,
-                  color: 'rgba(255,255,255,0.65)',
-                  marginTop: 4,
-                }}
-              >
-                {subtitle}
-              </div>
-            )}
+            <div
+              style={{
+                fontSize: 22,
+                color: 'rgba(255,255,255,0.65)',
+                marginTop: 4,
+              }}
+            >
+              {subtitle}
+            </div>
           </div>
         </div>
-
-        {/* Stats row */}
-        {stats.length > 0 && (
-          <div
-            style={{
-              display: 'flex',
-              gap: 40,
-              marginTop: 24,
-              padding: '20px 0',
-              borderTop: '1px solid rgba(255,255,255,0.1)',
-            }}
-          >
-            {stats.map((s, i) => (
-              <div key={i} style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: 36, fontWeight: 700 }}>{s.value}</div>
-                <div
-                  style={{
-                    fontSize: 16,
-                    color: 'rgba(255,255,255,0.5)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  {s.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Footer */}

@@ -18,6 +18,7 @@ import type { CompareAccountRef } from '@/lib/compare/identity'
 import { useToast } from '@/app/components/ui/Toast'
 import { TRADER_ALERTS_PUBLISHED } from '@/lib/alerts/trader-alert-publication'
 import { traderProfilePath } from '@/lib/seo/trader-url'
+import { features } from '@/lib/features'
 
 interface TraderHeaderActionsProps {
   traderId: string
@@ -156,6 +157,9 @@ export function TraderHeaderActions({
   const moreButtonRef = useRef<HTMLButtonElement>(null)
   const secondaryActionsId = useId()
   const loginReturnPath = traderProfilePath(routeKey || handle, source)
+  // Following or messaging the claiming *user* is social. With the flag off a
+  // claimed trader keeps the ordinary trader-follow button instead.
+  const socialRegistered = features.social && isRegistered
 
   useEffect(() => {
     if (!moreOpen) return
@@ -220,7 +224,7 @@ export function TraderHeaderActions({
           registered profile must also carry its canonical user UUID; never
           fall back to the exchange account ID for user follow. */}
       {!isOwnProfile &&
-        (isRegistered ? (
+        (socialRegistered ? (
           registeredUserId ? (
             <UserFollowButton
               targetUserId={registeredUserId}
@@ -272,7 +276,7 @@ export function TraderHeaderActions({
         {/* Message stays directly visible on desktop. On narrow screens the
             existing responsive secondary group moves it behind More, keeping
             one mounted instance so a login intent can only be consumed once. */}
-        {!isOwnProfile && isRegistered && registeredUserId && (
+        {!isOwnProfile && socialRegistered && registeredUserId && (
           <MessageButton
             targetUserId={registeredUserId}
             currentUserId={userId}

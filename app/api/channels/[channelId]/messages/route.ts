@@ -3,6 +3,7 @@
  * POST: Send a message to a channel
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser, getSupabaseAdmin, getUserHandle } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/database.types'
@@ -18,6 +19,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ channelId: string }> }
 ) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResp = await checkRateLimit(request, RateLimitPresets.write)
   if (rateLimitResp) return rateLimitResp
 

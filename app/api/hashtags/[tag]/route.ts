@@ -5,6 +5,7 @@
 
 export const runtime = 'edge'
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest } from 'next/server'
 import {
   getSupabaseAdmin,
@@ -18,6 +19,9 @@ import {
 import { getPostsByHashtag } from '@/lib/data/hashtags'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ tag: string }> }) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.public)
   if (rateLimitResponse) return rateLimitResponse
 

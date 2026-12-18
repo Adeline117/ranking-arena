@@ -5,6 +5,7 @@
  * DELETE /api/bookmark-folders/[id] - 删除收藏夹
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest } from 'next/server'
 import { withAuth, withPublic } from '@/lib/api/middleware'
 import { success, badRequest, handleError } from '@/lib/api/response'
@@ -15,6 +16,9 @@ type RouteContext = { params: Promise<{ id: string }> }
 
 // 获取收藏夹详情和帖子列表
 export async function GET(request: NextRequest, context: RouteContext) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const { id } = await context.params
 
   const handler = withPublic(
@@ -175,6 +179,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
 // 更新收藏夹信息
 export async function PATCH(request: NextRequest, context: RouteContext) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const { id } = await context.params
 
   const handler = withAuth(
@@ -263,6 +270,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
 // 删除收藏夹
 export async function DELETE(request: NextRequest, context: RouteContext) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const { id } = await context.params
 
   const handler = withAuth(

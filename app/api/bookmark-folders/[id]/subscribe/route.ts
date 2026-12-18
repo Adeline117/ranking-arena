@@ -5,6 +5,7 @@
  * GET /api/bookmark-folders/[id]/subscribe - 检查订阅状态
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest } from 'next/server'
 import { withAuth, withPublic } from '@/lib/api/middleware'
 import { success, handleError } from '@/lib/api/response'
@@ -13,6 +14,9 @@ type RouteContext = { params: Promise<{ id: string }> }
 
 // 检查订阅状态（支持已登录和未登录用户）
 export async function GET(request: NextRequest, context: RouteContext) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const { id: folderId } = await context.params
 
   const handler = withPublic(
@@ -53,6 +57,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
 // 订阅收藏夹
 export async function POST(request: NextRequest, context: RouteContext) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const { id: folderId } = await context.params
 
   const handler = withAuth(
@@ -92,12 +99,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
         }
 
         // 创建订阅
-        const { error: insertError } = await supabase
-          .from('folder_subscriptions')
-          .insert({
-            user_id: user.id,
-            folder_id: folderId,
-          })
+        const { error: insertError } = await supabase.from('folder_subscriptions').insert({
+          user_id: user.id,
+          folder_id: folderId,
+        })
 
         if (insertError) {
           throw insertError
@@ -117,11 +122,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
           // subscriber_count 列可能不存在，忽略错误
         }
 
-        return success({
-          message: 'Subscribed successfully',
-          is_subscribed: true,
-          subscriber_count: subscriberCount,
-        }, 201)
+        return success(
+          {
+            message: 'Subscribed successfully',
+            is_subscribed: true,
+            subscriber_count: subscriberCount,
+          },
+          201
+        )
       } catch (error: unknown) {
         return handleError(error, 'bookmark-folders/[id]/subscribe POST')
       }
@@ -134,6 +142,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
 // 取消订阅
 export async function DELETE(request: NextRequest, context: RouteContext) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const { id: folderId } = await context.params
 
   const handler = withAuth(

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { features } from '@/lib/features'
 import { createClient } from '@supabase/supabase-js'
 import { BASE_URL } from '@/lib/constants/urls'
 
@@ -10,6 +11,8 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
+  // Social off: the route is a 404, so no post/group data goes into its metadata.
+  if (!features.social) return { robots: { index: false, follow: false } }
   const { id } = await params
 
   let groupName = 'Group'
@@ -38,7 +41,8 @@ export async function generateMetadata({
   }
 
   const title = `${groupName} · Arena`
-  const ogImage = `${BASE_URL}/api/og?title=${encodeURIComponent(groupName)}&subtitle=${encodeURIComponent(`${memberCount} members`)}`
+  // The OG route draws no text from a URL; a group unfurls the site card.
+  const ogImage = `${BASE_URL}/api/og`
 
   return {
     title,

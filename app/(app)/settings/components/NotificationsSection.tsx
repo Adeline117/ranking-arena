@@ -188,45 +188,51 @@ export const NotificationsSection = React.memo(function NotificationsSection(
         </Box>
       )}
 
-      {/* Email Digest */}
-      <Box
-        style={{
-          marginTop: tokens.spacing[5],
-          paddingTop: tokens.spacing[5],
-          borderTop: `1px solid ${tokens.colors.border.primary}`,
-        }}
-      >
-        <Text size="sm" weight="bold" style={{ marginBottom: tokens.spacing[2] }}>
-          {t('emailDigest')}
-        </Text>
-        <Text size="xs" color="tertiary" style={{ marginBottom: tokens.spacing[3] }}>
-          {t('emailDigestDesc')}
-        </Text>
-        <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[2] }}>
-          <RadioOption
-            name="emailDigest"
-            value="none"
-            currentValue={props.emailDigest}
-            label={t('digestNone')}
-            description=""
-            onChange={props.onEmailDigestChange}
-          />
-          {TRADER_ALERTS_PUBLISHED ? (
+      {/* Email Digest. The only digest that exists is the weekly one, and it is
+          not being sent while trader alerts are unpublished, so the whole
+          block is left out instead of showing a lone "None" choice next to
+          an "unavailable" note (phase 4A, #1594). It returns when
+          TRADER_ALERTS_PUBLISHED is true. */}
+      {TRADER_ALERTS_PUBLISHED && (
+        <Box
+          style={{
+            marginTop: tokens.spacing[5],
+            paddingTop: tokens.spacing[5],
+            borderTop: `1px solid ${tokens.colors.border.primary}`,
+          }}
+        >
+          <Text size="sm" weight="bold" style={{ marginBottom: tokens.spacing[2] }}>
+            {t('emailDigest')}
+          </Text>
+          <Text size="xs" color="tertiary" style={{ marginBottom: tokens.spacing[3] }}>
+            {t('emailDigestDesc')}
+          </Text>
+          <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[2] }}>
             <RadioOption
               name="emailDigest"
-              value="weekly"
+              value="none"
               currentValue={props.emailDigest}
-              label={t('digestWeekly')}
+              label={t('digestNone')}
               description=""
               onChange={props.onEmailDigestChange}
             />
-          ) : (
-            <Text size="xs" color="tertiary">
-              {t('weeklyDigestUnavailable')}
-            </Text>
-          )}
+            {TRADER_ALERTS_PUBLISHED ? (
+              <RadioOption
+                name="emailDigest"
+                value="weekly"
+                currentValue={props.emailDigest}
+                label={t('digestWeekly')}
+                description=""
+                onChange={props.onEmailDigestChange}
+              />
+            ) : (
+              <Text size="xs" color="tertiary">
+                {t('weeklyDigestUnavailable')}
+              </Text>
+            )}
+          </Box>
         </Box>
-      </Box>
+      )}
     </SectionCard>
   )
 })
