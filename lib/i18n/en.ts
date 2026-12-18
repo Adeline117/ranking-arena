@@ -4028,6 +4028,18 @@ const en = {
   exchangeMddRoiPointsLabel: 'Max drawdown (HTX basis)',
   exchangeMddRoiPointsNote:
     'HTX measures drawdown in return percentage points, so it can exceed 100%.',
+  // #1621 (option B): Arena's unified trading-style categories on the trader page.
+  styleCategoryTitle: 'Trading style',
+  styleCategoryBasis: "Grouped from the exchange's tags: {labels}",
+  styleCategoryScoreNote: 'Does not affect the Arena Score.',
+  styleCategoryIntraday: 'Intraday',
+  styleCategoryShortTerm: 'Short-term',
+  styleCategorySwing: 'Swing',
+  styleCategoryHighFrequency: 'High-frequency',
+  styleCategoryHighLeverage: 'High leverage',
+  styleCategoryLowLeverage: 'Low leverage',
+  styleCategoryConservative: 'Conservative',
+  styleCategoryAggressive: 'Aggressive',
   historyVerificationTitle: 'Historical data is not published yet. It is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',

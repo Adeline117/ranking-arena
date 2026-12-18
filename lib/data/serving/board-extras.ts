@@ -9,8 +9,9 @@
  * registry-driven formatting as the core modules.
  *
  * Only keys that something renders are projected: `copier_count` (the profile's
- * copier figure), `win_rate` / `mdd`, and for HTX `exchange_mdd_roi_points`
- * (#1611, below). The latter two are the exchange's raw,
+ * copier figure), `win_rate` / `mdd`, for HTX `exchange_mdd_roi_points`
+ * (#1611, below), and for MEXC / Gate / XT `exchange_style_labels` (#1621,
+ * below). `win_rate` / `mdd` are the exchange's raw,
  * unit-inconsistent values and are REPLACED by the published ranking values in
  * overlayPublicFirstScreenRanking before any page sees them. `sparkline`,
  * `copier_pnl` and `aum` used to be projected too; nothing read them.
@@ -80,6 +81,83 @@ function htxProjection(raw: Dict): Dict {
   }
 }
 
+/** first-screen entries[].extras key: the exchange's own style labels (#1621). */
+export const EXCHANGE_STYLE_LABELS_KEY = 'exchange_style_labels'
+
+/**
+ * At most this many labels are carried; the rest of the row's labels are
+ * dropped. MEXC rows carry up to 12 tags and the trade-frequency tag comes
+ * near the end, so the cap sits above that (#1621 option B categorizes them).
+ */
+export const MAX_EXCHANGE_STYLE_LABELS = 16
+
+/**
+ * A value that is a code rather than display text: digits only (MEXC `1002`),
+ * UPPER_SNAKE or all caps (`HIGH_PRESSURE`, `GOLD`), or an untranslated
+ * camelCase key (Gate `HighLeverageName`). Text with a space, lower-case words
+ * and CJK text are kept.
+ */
+function looksLikeCode(text: string): boolean {
+  if (/\s/.test(text)) return false
+  return /^\d+$/.test(text) || /_/.test(text) || /^[A-Z0-9]+$/.test(text) || /[a-z][A-Z]/.test(text)
+}
+
+/**
+ * The exchange's own labels as it wrote them (#1621): trimmed, empty and
+ * code-only values dropped, duplicates collapsed, at most
+ * MAX_EXCHANGE_STYLE_LABELS. Kept raw here; the trader page maps them onto
+ * Arena's unified categories (lib/rankings/trading-style-categories.ts, owner
+ * option B on #953) and cites them in the tooltip. Not an input to scoring.
+ * Null when nothing is left.
+ */
+function styleLabels(values: unknown[]): string[] | null {
+  const out: string[] = []
+  for (const value of values) {
+    if (typeof value !== 'string') continue
+    const text = value.trim()
+    if (text.length === 0 || looksLikeCode(text) || out.includes(text)) continue
+    out.push(text)
+    if (out.length === MAX_EXCHANGE_STYLE_LABELS) break
+  }
+  return out.length > 0 ? out : null
+}
+
+function dicts(v: unknown): Dict[] {
+  return Array.isArray(v) ? v.filter((d): d is Dict => typeof d === 'object' && d !== null) : []
+}
+
+/** MEXC: `tags[]` of `{code, content, desc}`; only `content` is display text. */
+function mexcProjection(raw: Dict): Dict {
+  return {
+    ...genericProjection(raw),
+    [EXCHANGE_STYLE_LABELS_KEY]: styleLabels(dicts(raw.tags).map((tag) => tag.content)),
+  }
+}
+
+/**
+ * Gate: `label_info.text[].label_name` (短线, 高频, 保守, ...) and
+ * `style_label[].label_title` (重仓博弈, ...). `label_info.badge` holds
+ * images, not text.
+ */
+function gateProjection(raw: Dict): Dict {
+  const info = (raw.label_info ?? null) as Dict | null
+  return {
+    ...genericProjection(raw),
+    [EXCHANGE_STYLE_LABELS_KEY]: styleLabels([
+      ...dicts(info?.text).map((label) => label.label_name),
+      ...dicts(raw.style_label).map((label) => label.label_title),
+    ]),
+  }
+}
+
+/** XT: `label` is a plain string array (" Long term" arrives with a leading space). */
+function xtProjection(raw: Dict): Dict {
+  return {
+    ...genericProjection(raw),
+    [EXCHANGE_STYLE_LABELS_KEY]: Array.isArray(raw.label) ? styleLabels(raw.label) : null,
+  }
+}
+
 const PROJECTIONS: Record<string, (raw: Dict) => Dict> = {
   bitget_futures: bitgetProjection,
   bitget_spot: bitgetProjection,
@@ -87,6 +165,13 @@ const PROJECTIONS: Record<string, (raw: Dict) => Dict> = {
   bitget_bots: bitgetProjection,
   htx_futures: htxProjection,
   htx_spot: htxProjection,
+  // #1621: the board rows of these sources carry the exchange's style labels.
+  // Bitget (labelVos) and HTX (tagMappings) send them only on the profile.
+  mexc_futures: mexcProjection,
+  gate_futures: gateProjection,
+  gate_cfd: gateProjection,
+  xt_futures: xtProjection,
+  xt_spot: xtProjection,
 }
 
 /**
