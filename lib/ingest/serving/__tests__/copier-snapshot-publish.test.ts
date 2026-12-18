@@ -132,6 +132,28 @@ describe('copier snapshot transaction publisher', () => {
     ).resolves.toMatchObject({ publicationId: 9001, replayed: true })
   })
 
+  it('collapses a copier repeated across a page boundary and keeps ordinals contiguous', async () => {
+    const second = { ...copierRow, copierLabel: 'second', dedupeHash: 'copier-2' }
+    const { query, transaction } = executor({ parsed_row_count: 2 })
+    await expect(
+      publishCopierSnapshotInTransaction(transaction, {
+        artifact,
+        rawReceipt,
+        rows: [copierRow, { ...copierRow, raw: { privateId: 'page-2-copy' } }, second],
+      })
+    ).resolves.toMatchObject({ parsedRowCount: 2 })
+    const sent = JSON.parse(String(query.mock.calls[0][1][10]))
+    expect(
+      sent.map((row: { row_ordinal: number; dedupe_hash: string }) => [
+        row.row_ordinal,
+        row.dedupe_hash,
+      ])
+    ).toEqual([
+      [0, 'copier-1'],
+      [1, 'copier-2'],
+    ])
+  })
+
   it.each([
     [
       'mixed row kind',
@@ -146,7 +168,11 @@ describe('copier snapshot transaction publisher', () => {
       },
       'row kind does not match copiers',
     ],
-    ['duplicate dedupe', copierRow, 'duplicate copier dedupe hash'],
+    [
+      'conflicting dedupe',
+      { ...copierRow, copierPnl: copierRow.copierPnl! + 1 },
+      'conflicting copier dedupe hash at row 1',
+    ],
     ['blank label', { ...copierRow, copierLabel: ' ' }, 'copier label is not canonical'],
     ['negative invested', { ...copierRow, copierInvested: -1 }, 'must be nonnegative'],
     ['NaN PnL', { ...copierRow, copierPnl: Number.NaN }, 'finite canonical number'],
@@ -154,7 +180,7 @@ describe('copier snapshot transaction publisher', () => {
     ['fractional duration', { ...copierRow, copyDurationDays: 1.5 }, 'nonnegative integer'],
   ])('rejects %s before any query', async (_label, row, message) => {
     const { query, transaction } = executor()
-    const rows = _label === 'duplicate dedupe' ? [copierRow, row] : [row]
+    const rows = _label === 'conflicting dedupe' ? [copierRow, row] : [row]
     await expect(
       publishCopierSnapshotInTransaction(transaction, {
         artifact,
