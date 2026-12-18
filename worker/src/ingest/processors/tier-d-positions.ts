@@ -15,7 +15,7 @@ import type { ParseCtx } from '@/lib/ingest/core/types'
 import { getCircuit, openSession } from '@/lib/ingest/fetch/fetcher'
 import { writeRawObject } from '@/lib/ingest/raw'
 import { publishPositions } from '@/lib/ingest/serving/publish'
-import { parsePositionSnapshot } from '@/lib/ingest/core/position-snapshot'
+import { parsePositionSnapshot, PositionsHiddenError } from '@/lib/ingest/core/position-snapshot'
 import { NATIVE_COHORT_MAX_SNAPSHOT_AGE_SECONDS } from '@/lib/ingest/native-cohort'
 import { getRegionQueue, INGEST_JOB, type TierJobData } from '../queues'
 import { enqueueContinuation } from '../continuation-enqueue'
@@ -74,6 +74,11 @@ export interface TierDResult {
   tradersCrawled: number
   positionsWritten: number
   errors: number
+  /**
+   * Traders whose position display is switched off upstream. Their previous
+   * snapshot is kept; they are neither fetch nor parse failures.
+   */
+  hidden?: number
   /** Traders deferred to a continuation job by the wall-clock deadline. */
   remaining?: number
 }
@@ -166,8 +171,11 @@ export async function processTierD(
           )
         } catch (parseErr) {
           // The fetch counted these pages as successes; an HTTP-200 business
-          // error must still count toward the cycle failure rate.
-          if (bundle.pages.length > 0) getCircuit(src.slug).recordParseFailure()
+          // error must still count toward the cycle failure rate. A trader who
+          // hid their positions is a valid answer, not a parse failure.
+          if (bundle.pages.length > 0 && !(parseErr instanceof PositionsHiddenError)) {
+            getCircuit(src.slug).recordParseFailure()
+          }
           throw parseErr
         }
 
@@ -178,6 +186,10 @@ export async function processTierD(
         result.tradersCrawled += 1
         result.positionsWritten += positions.length
       } catch (err) {
+        if (err instanceof PositionsHiddenError) {
+          result.hidden = (result.hidden ?? 0) + 1
+          continue
+        }
         result.errors += 1
         console.warn(
           `[tier-d] ${src.slug} trader ${trader.exchange_trader_id} failed:`,

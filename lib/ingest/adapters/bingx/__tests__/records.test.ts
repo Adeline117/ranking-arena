@@ -5,6 +5,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { parseBingxPositions, parseBingxHistory } from '../parsers'
+import { PositionsHiddenError } from '../../../core/position-snapshot'
 import type { ParseCtx } from '../../../core/types'
 
 function fx(name: string): unknown {
@@ -35,6 +36,23 @@ describe('parseBingxPositions', () => {
 
   it('returns [] for an empty positions payload', () => {
     expect(parseBingxPositions({ code: 0, data: { result: [], total: 0 } }, ctx)).toEqual([])
+  })
+
+  it('treats the exact searchResult-only envelope as hidden, not empty (#1616)', () => {
+    expect(() =>
+      parseBingxPositions({ code: 0, timestamp: 1, data: { searchResult: true } }, ctx)
+    ).toThrow(PositionsHiddenError)
+    // A flat book that also reports searchResult is still a genuine empty book.
+    expect(
+      parseBingxPositions(
+        { code: 0, data: { result: [], total: 0, pageId: 0, searchResult: true } },
+        ctx
+      )
+    ).toEqual([])
+    // Any other drift stays a malformed capture.
+    for (const data of [{ searchResult: false }, { searchResult: true, total: 0 }, {}]) {
+      expect(() => parseBingxPositions({ code: 0, data }, ctx)).toThrow('malformed envelope')
+    }
   })
 })
 
