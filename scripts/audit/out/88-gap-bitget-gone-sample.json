@@ -1,0 +1,200 @@
+{
+  "raw_keys": [
+    "bv",
+    "type",
+    "headPic",
+    "canTrace",
+    "labelVos",
+    "userName",
+    "actModule",
+    "insightVo",
+    "newLabels",
+    "showEquit",
+    "traderUid",
+    "isMyTrader",
+    "itemVoList",
+    "statistics",
+    "topSymbols",
+    "viewDataVO",
+    "displayName",
+    "followCount",
+    "portfolioId",
+    "totalEquity",
+    "traderGrade",
+    "portfolioType",
+    "traderMedalVO",
+    "whitelistFlag",
+    "maxFollowCount",
+    "traderNickName",
+    "bgbFollowSwitch",
+    "certificationType",
+    "isExclusiveTrader",
+    "openFollowSymbols",
+    "openFollowProducts"
+  ],
+  "gone_sample": [
+    {
+      "rank": 9,
+      "traderUid": "b0b246758aba3b5fa09d",
+      "portfolioId": "1484667298150641664",
+      "type": 2,
+      "portfolioType": 2
+    },
+    {
+      "rank": 10,
+      "traderUid": "beb5497587b5315fad95",
+      "portfolioId": "1484333233925025793",
+      "type": 2,
+      "portfolioType": 2
+    },
+    {
+      "rank": 11,
+      "traderUid": "beb54c7486b73b55a09c",
+      "portfolioId": "1484331912085925888",
+      "type": 2,
+      "portfolioType": 2
+    },
+    {
+      "rank": 12,
+      "traderUid": "b1b24c7288b53c5ea297",
+      "portfolioId": "1484689445535379456",
+      "type": 2,
+      "portfolioType": 2
+    },
+    {
+      "rank": 13,
+      "traderUid": "babc46758ab43d55a394",
+      "portfolioId": "1484031344633212929",
+      "type": 2,
+      "portfolioType": 2
+    },
+    {
+      "rank": 14,
+      "traderUid": "bdb347738ab23950a69c",
+      "portfolioId": "1484320649943478272",
+      "type": 2,
+      "portfolioType": 2
+    }
+  ],
+  "stay_sample": [
+    {
+      "rank": 7,
+      "traderUid": "babc4f748cba3c5fa293",
+      "portfolioId": "1469668282201407488",
+      "type": 2,
+      "portfolioType": 2
+    },
+    {
+      "rank": 24,
+      "traderUid": "bcb349758fb53c54ac92",
+      "portfolioId": "1499216969460117504",
+      "type": 2,
+      "portfolioType": 2
+    },
+    {
+      "rank": 29,
+      "traderUid": "bab04a7589b23c51a194",
+      "portfolioId": "1498539819349790720",
+      "type": 2,
+      "portfolioType": 2
+    }
+  ],
+  "gone_first_raw": {
+    "bv": false,
+    "type": 2,
+    "headPic": "",
+    "canTrace": true,
+    "labelVos": [],
+    "userName": "BGUSER-N828ERHA",
+    "actModule": null,
+    "insightVo": null,
+    "newLabels": [],
+    "showEquit": false,
+    "traderUid": "b0b246758aba3b5fa09d",
+    "isMyTrader": false,
+    "itemVoList": [
+      {
+        "colorColumn": true,
+        "comparedValue": "778.02",
+        "percentColumn": true,
+        "showColumnCode": "profit_rate",
+        "showColumnDesc": "收益率",
+        "showColumnIllustrate": ""
+      },
+      {
+        "colorColumn": false,
+        "comparedValue": "1678.58",
+        "percentColumn": false,
+        "showColumnCode": "total_income",
+        "showColumnDesc": "90日收益",
+        "quoteCoinSymbol": "$",
+        "showColumnIllustrate": ""
+      },
+      {
+        "colorColumn": false,
+        "comparedValue": "0",
+        "percentColumn": false,
+        "showColumnCode": "total_follow_profit",
+        "showColumnDesc": "跟单者收益",
+        "quoteCoinSymbol": "$",
+        "showColumnIllustrate": ""
+      },
+      {
+        "colorColumn": false,
+        "comparedValue": "0",
+        "percentColumn": false,
+        "showColumnCode": "total_follow_trade_amount",
+        "showColumnDesc": "资产管理规模",
+        "quoteCoinSymbol": "$",
+        "showColumnIllustrate": ""
+      },
+      {
+        "colorColumn": false,
+        "comparedValue": "0",
+        "percentColumn": true,
+        "showColumnCode": "max_retracement",
+        "showColumnDesc": "最大回撤",
+        "showColumnIllustrate": ""
+      },
+      {
+        "colorColumn": false,
+        "comparedValue": "0",
+        "percentColumn": true,
+        "showColumnCode": "winning_rate",
+        "showColumnDesc": "胜率",
+        "showColumnIllustrate": ""
+      },
+      {
+        "colorColumn": false,
+        "comparedValue": "0",
+        "percentColumn": false,
+        "showColumnCode": "score",
+        "showColumnDesc": "专家评分",
+        "showColumnIllustrate": ""
+      }
+    ],
+    "statistics": null,
+    "topSymbols": [],
+    "viewDataVO": {
+      "profitRate": "778.03",
+      "profitRatio": "0",
+      "totalProfit": "1678.59",
+      "tradeFrequency": "0"
+    },
+    "displayName": "BGUSER-N828ERHA",
+    "followCount": 0,
+    "portfolioId": "1484667298150641664",
+    "totalEquity": "****",
+    "traderGrade": null,
+    "portfolioType": 2,
+    "traderMedalVO": null,
+    "whitelistFlag": false,
+    "maxFollowCount": 1000,
+    "traderNickName": "BGUSER-N828ERHA",
+    "bgbFollowSwitch": false,
+    "certificationType": 0,
+    "isExclusiveTrader": false,
+    "openFollowSymbols": [],
+    "openFollowProducts": []
+  }
+}

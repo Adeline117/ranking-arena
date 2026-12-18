@@ -1,0 +1,202 @@
+{
+  "gone": 260,
+  "stay": 1180,
+  "keys": [
+    "bv",
+    "type",
+    "headPic",
+    "canTrace",
+    "labelVos",
+    "userName",
+    "actModule",
+    "insightVo",
+    "newLabels",
+    "showEquit",
+    "traderUid",
+    "isMyTrader",
+    "itemVoList",
+    "statistics",
+    "topSymbols",
+    "viewDataVO",
+    "displayName",
+    "followCount",
+    "portfolioId",
+    "totalEquity",
+    "traderGrade",
+    "portfolioType",
+    "traderMedalVO",
+    "whitelistFlag",
+    "maxFollowCount",
+    "traderNickName",
+    "bgbFollowSwitch",
+    "certificationType",
+    "isExclusiveTrader",
+    "openFollowSymbols",
+    "openFollowProducts"
+  ],
+  "low_cardinality_keys": {
+    "bv": {
+      "gone": {
+        "false": 260
+      },
+      "stay": {
+        "false": 1178,
+        "true": 2
+      }
+    },
+    "type": {
+      "gone": {
+        "1": 4,
+        "2": 256
+      },
+      "stay": {
+        "1": 270,
+        "2": 910
+      }
+    },
+    "canTrace": {
+      "gone": {
+        "true": 260
+      },
+      "stay": {
+        "true": 1177,
+        "false": 3
+      }
+    },
+    "actModule": {
+      "gone": {
+        "null": 260
+      },
+      "stay": {
+        "null": 1180
+      }
+    },
+    "insightVo": {
+      "gone": {
+        "null": 260
+      },
+      "stay": {
+        "null": 1180
+      }
+    },
+    "showEquit": {
+      "gone": {
+        "false": 260
+      },
+      "stay": {
+        "false": 1180
+      }
+    },
+    "isMyTrader": {
+      "gone": {
+        "false": 260
+      },
+      "stay": {
+        "false": 1180
+      }
+    },
+    "statistics": {
+      "gone": {
+        "null": 260
+      },
+      "stay": {
+        "null": 1180
+      }
+    },
+    "totalEquity": {
+      "gone": {
+        "****": 260
+      },
+      "stay": {
+        "****": 1180
+      }
+    },
+    "traderGrade": {
+      "gone": {
+        "null": 256
+      },
+      "stay": {
+        "null": 910
+      }
+    },
+    "portfolioType": {
+      "gone": {
+        "1": 55,
+        "2": 201
+      },
+      "stay": {
+        "1": 619,
+        "2": 291
+      }
+    },
+    "traderMedalVO": {
+      "gone": {
+        "null": 256
+      },
+      "stay": {
+        "null": 922
+      }
+    },
+    "whitelistFlag": {
+      "gone": {
+        "false": 259,
+        "true": 1
+      },
+      "stay": {
+        "false": 1148,
+        "true": 32
+      }
+    },
+    "bgbFollowSwitch": {
+      "gone": {
+        "false": 256,
+        "true": 4
+      },
+      "stay": {
+        "false": 910,
+        "true": 270
+      }
+    },
+    "certificationType": {
+      "gone": {
+        "0": 260
+      },
+      "stay": {
+        "0": 1176,
+        "1": 4
+      }
+    },
+    "isExclusiveTrader": {
+      "gone": {
+        "false": 260
+      },
+      "stay": {
+        "false": 1179,
+        "true": 1
+      }
+    },
+    "bgbMaxUserCounts": {
+      "gone": {
+        "10": 3,
+        "50": 1
+      },
+      "stay": {
+        "10": 121,
+        "30": 92,
+        "32": 1,
+        "50": 53,
+        "55": 1,
+        "80": 1,
+        "300": 1
+      }
+    },
+    "bgbCurrentTraceNum": {
+      "gone": {
+        "0": 4
+      },
+      "stay": {
+        "0": 270
+      }
+    }
+  }
+}

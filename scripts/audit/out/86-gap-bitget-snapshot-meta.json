@@ -1,0 +1,595 @@
+{
+  "columns": [
+    "id",
+    "source_id",
+    "timeframe",
+    "scraped_at",
+    "expected_count",
+    "actual_count",
+    "baseline_used",
+    "count_check_passed",
+    "is_derived",
+    "raw_object_id",
+    "meta"
+  ],
+  "snapshots": [
+    {
+      "id": "42078",
+      "scraped_at": "2026-12-12T04:10:24.521Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1399,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "8af18892e81dbd0a7bb86f0c36050979186efef104587f4a74edb14e551ba077",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797047592601:1797044961710",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7675576,
+        "source_payload_raw_object_id": 7675575
+      }
+    },
+    {
+      "id": "42151",
+      "scraped_at": "2026-12-12T09:09:00.522Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1398,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "ed6d2404f0d9766b58585c1f0422fe0a301fd59eb66b3d700bdf68635556e447",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797065592601:1797062961828",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7692849,
+        "source_payload_raw_object_id": 7692848
+      }
+    },
+    {
+      "id": "42233",
+      "scraped_at": "2026-12-12T14:09:15.373Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1414,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "cb5757da76ed78b8bcd8622caa27f8e4ab02808e085d2ea51d65144c26db2fc1",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797083592601:1797080961944",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7717372,
+        "source_payload_raw_object_id": 7717371
+      }
+    },
+    {
+      "id": "42313",
+      "scraped_at": "2026-12-12T19:09:20.182Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1420,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "e5788b32888349c1c1a5a73e41a5ca67a9f224e8fc9dd65d795c4278cdebf8ef",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797101592601:1797100091567",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7737088,
+        "source_payload_raw_object_id": 7737087
+      }
+    },
+    {
+      "id": "42390",
+      "scraped_at": "2026-12-13T00:09:17.136Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1422,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "fc6ffbde6e3273c75752831ff916ea702aa908eee7e1c0d719527f72de344489",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797119592601:1797118091786",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7757510,
+        "source_payload_raw_object_id": 7757509
+      }
+    },
+    {
+      "id": "42470",
+      "scraped_at": "2026-12-13T05:09:29.791Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1425,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "655073f2be5cd654a81a75ce6d3107491068fdfcd6ff7b81f91af6ea253651e1",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797137592601:1797136091849",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7776396,
+        "source_payload_raw_object_id": 7776395
+      }
+    },
+    {
+      "id": "42547",
+      "scraped_at": "2026-12-13T10:08:08.676Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1438,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "03761732a75d011271a007ecf8a97d401959d85f448d1d7d870e9975cb2b0085",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797155592601:1797154091907",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7799131,
+        "source_payload_raw_object_id": 7799130
+      }
+    },
+    {
+      "id": "42626",
+      "scraped_at": "2026-12-13T15:09:25.425Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1440,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "5a5170a1bcef5d5d519bbad8aa19d50ba090a437dfa724b62074b1cd6e616c73",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797173592601:1797172092024",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7820065,
+        "source_payload_raw_object_id": 7820064
+      }
+    },
+    {
+      "id": "42704",
+      "scraped_at": "2026-12-13T20:09:15.525Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1254,
+      "count_check_passed": false,
+      "meta": {
+        "source_run_id": "91d692931945edad6761bc7300661c42ccd5ed5f22ba4f744b8cc9b700942b1e",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797191592601:1797190092132",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7839427,
+        "source_payload_raw_object_id": 7839426
+      }
+    },
+    {
+      "id": "42713",
+      "scraped_at": "2026-12-13T20:13:27.014Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1254,
+      "count_check_passed": false,
+      "meta": {
+        "source_run_id": "abca18beb452e8e6831a43a8071d560128deb1d295f51fbe91cc8631b9033f74",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797191592601:1797190092132",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7839524,
+        "source_payload_raw_object_id": 7839523
+      }
+    },
+    {
+      "id": "42718",
+      "scraped_at": "2026-12-13T20:17:07.254Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1254,
+      "count_check_passed": false,
+      "meta": {
+        "source_run_id": "58a9a621e343ad5051027e6bf55bc5344f46e8602c7b68c039fd66c73b161737",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797191592601:1797190092132",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7839585,
+        "source_payload_raw_object_id": 7839584
+      }
+    },
+    {
+      "id": "42784",
+      "scraped_at": "2026-12-14T01:09:14.273Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1256,
+      "count_check_passed": false,
+      "meta": {
+        "source_run_id": "beccf6d74bc7c9681b4fec96b13b8aab0e61ec974027a93315afaada6e603627",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797209592601:1797208092264",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7860788,
+        "source_payload_raw_object_id": 7860787
+      }
+    },
+    {
+      "id": "42865",
+      "scraped_at": "2026-12-14T06:09:47.430Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1256,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "f75fcb448823d023e314f2a09c97a773204724b5a8ceecf6e1302ffba5287f92",
+        "count_shift_adopted": 1256,
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797227592601:1797226092376",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7883386,
+        "count_shift_proven_exhausted": true,
+        "source_payload_raw_object_id": 7883385
+      }
+    },
+    {
+      "id": "42939",
+      "scraped_at": "2026-12-14T11:06:59.108Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1266,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "cb73b8c64ffb27515b229a9580a60d04291e8002123c5f861405a3aef3f70e3e",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797245592601:1797242876351",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7905114,
+        "source_payload_raw_object_id": 7905113
+      }
+    },
+    {
+      "id": "43010",
+      "scraped_at": "2026-12-14T16:06:46.516Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1260,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "d00a569e944c23637e10c9d0c55bd219b549ca92cc2a600748a58859155b96b3",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797263592601:1797260876455",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7924583,
+        "source_payload_raw_object_id": 7924582
+      }
+    },
+    {
+      "id": "43090",
+      "scraped_at": "2026-12-14T21:06:26.144Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1218,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "488986b9ff676d39836367aa6be6b7db7f4c44d2d96e2b03f6380991f14a60b3",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797281592601:1797278876570",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7948439,
+        "source_payload_raw_object_id": 7948438
+      }
+    },
+    {
+      "id": "43175",
+      "scraped_at": "2026-12-15T02:06:23.626Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1212,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "52c25bc9a63af1a27c81b4304bfd223d3c9b84618415b7831e575b0b69e8b5a7",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797299592601:1797296876694",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7970887,
+        "source_payload_raw_object_id": 7970886
+      }
+    },
+    {
+      "id": "43251",
+      "scraped_at": "2026-12-15T07:06:22.562Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1196,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "3175ab18137673569bb72dbbbfa4cb9b4bc61d51ed3e8b2ed5384d1ddae298d7",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797317592601:1797317239914",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 7989301,
+        "source_payload_raw_object_id": 7989300
+      }
+    },
+    {
+      "id": "43336",
+      "scraped_at": "2026-12-15T12:06:21.155Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1190,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "2a9ba2a5b17029ae39cf6908b91643c4e8838879a20ddfc5ddcbf0702bb7011c",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797335592601:1797335089339",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8009535,
+        "source_payload_raw_object_id": 8009534
+      }
+    },
+    {
+      "id": "43408",
+      "scraped_at": "2026-12-15T17:06:51.851Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1183,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "3dada63ad78d49f9f7bef7b1992c2857f76b78aae86f6d13448b2e449bd6772a",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797353592601:1797353089447",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8031785,
+        "source_payload_raw_object_id": 8031784
+      }
+    },
+    {
+      "id": "43490",
+      "scraped_at": "2026-12-15T22:12:56.147Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1182,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "5b141f6f05d0a79258fa05dba53b52ddc966aec04321e5010146b6d80ddd5b13",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797371592601:1797371007794",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8052880,
+        "source_payload_raw_object_id": 8052879
+      }
+    },
+    {
+      "id": "43591",
+      "scraped_at": "2026-12-16T03:02:37.444Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1184,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "9b4c11670ec65d335d3c5e1db3d9fa758d427c4673c8b339c0145081bf4e211b",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797389592601:1797388490119",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8070133,
+        "source_payload_raw_object_id": 8070132
+      }
+    },
+    {
+      "id": "43726",
+      "scraped_at": "2026-12-16T08:01:48.772Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1174,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "910b013fc76b1596e1088ba57bed3b6e6c90bf211a85b88c967e4b8fe2540082",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797407592601:1797405017088",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8092910,
+        "source_payload_raw_object_id": 8092909
+      }
+    },
+    {
+      "id": "43826",
+      "scraped_at": "2026-12-16T13:01:28.798Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1164,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "9721823d594fc8d95dc2a0bc0a04eda383532b82320fc4d90ca86b3acfa81aa3",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797425592601:1797423017160",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8114288,
+        "source_payload_raw_object_id": 8114287
+      }
+    },
+    {
+      "id": "43951",
+      "scraped_at": "2026-12-16T18:01:13.736Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1146,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "690177e5505440be2e4c8ec16b9cb6350fc7f1c18d1696ad2ed003ab4381bc00",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797443592601:1797441017249",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8135414,
+        "source_payload_raw_object_id": 8135413
+      }
+    },
+    {
+      "id": "44014",
+      "scraped_at": "2026-12-16T23:01:35.467Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1163,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "4f81e6ffd9877df988aebef6c50d443b5c043024eb6167617f96f2a5886da26a",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797461592601:1797459153276",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8146731,
+        "source_payload_raw_object_id": 8146730
+      }
+    },
+    {
+      "id": "44143",
+      "scraped_at": "2026-12-17T04:02:00.147Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1174,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "1da2678f72afc61ce1f4d6b757a623033a50dbc18f9cf384856e3a4fb94c87a4",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797479592601:1797478129478",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8170905,
+        "source_payload_raw_object_id": 8170904
+      }
+    },
+    {
+      "id": "44293",
+      "scraped_at": "2026-12-17T09:46:48.069Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1177,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "b848e6599e23e9de598c0cf8f91d1b6986a399cf20ee58c1f903f75a9640b975",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:tiera-retry-bitget_futures-1:1797498618470",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8194834,
+        "source_payload_raw_object_id": 8194833
+      }
+    },
+    {
+      "id": "44370",
+      "scraped_at": "2026-12-17T14:01:46.196Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1181,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "9d721b9bde1ed2e1d7d28c7b84d1779929b13ca4edaedc51b0934d3aa94a4b23",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797515592601:1797514398332",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8211997,
+        "source_payload_raw_object_id": 8211996
+      }
+    },
+    {
+      "id": "44470",
+      "scraped_at": "2026-12-17T19:02:43.975Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1185,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "7ba3318a180810b6cf72379653da25ed8c95376e384782582180ee615ea375e1",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797533592601:1797530806054",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8232481,
+        "source_payload_raw_object_id": 8232480
+      }
+    },
+    {
+      "id": "44595",
+      "scraped_at": "2026-12-18T00:01:41.756Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1186,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "fa482269cd01af7eb9ab957d5b70c1e300b206c701ea0138ba2200b43bd2d2ad",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797551592601:1797549210489",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8254828,
+        "source_payload_raw_object_id": 8254827
+      }
+    },
+    {
+      "id": "44698",
+      "scraped_at": "2026-12-18T05:01:41.512Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1188,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "a0a60f087abd95124d381ef7062fec13826171c5c8bbd054b872e19b087700d3",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797569592601:1797567442661",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8274271,
+        "source_payload_raw_object_id": 8274270
+      }
+    },
+    {
+      "id": "44818",
+      "scraped_at": "2026-12-18T10:01:03.466Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1175,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "f684551da9164c08c14fced8bb7ae26279a60bdb0aeec46dd9998ee5c990e8f1",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797587592601:1797587200859",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8295628,
+        "source_payload_raw_object_id": 8295626
+      }
+    },
+    {
+      "id": "44849",
+      "scraped_at": "2026-12-18T10:46:15.233Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1173,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "4de4b32fe9b4122d9d5dda003827fe4c959f9d0fa6e0edab273776cc7b8aeda6",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:tiera-retry-bitget_futures-1:1797588587343",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8297191,
+        "source_payload_raw_object_id": 8297190
+      }
+    },
+    {
+      "id": "44925",
+      "scraped_at": "2026-12-18T15:01:52.316Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1172,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "0581ec3f67f0861e18f4498f22519b0c7b0e3c169fdc1de7819bbdcc0102a0d5",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797605592601:1797605200894",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8316199,
+        "source_payload_raw_object_id": 8316198
+      }
+    },
+    {
+      "id": "45047",
+      "scraped_at": "2026-12-18T20:01:46.136Z",
+      "timeframe": 90,
+      "expected_count": 1860,
+      "actual_count": 1188,
+      "count_check_passed": true,
+      "meta": {
+        "source_run_id": "c5782a199e86e98acab5cf71a24bfcf5849ba9ece07c88f0815fbe5117902305",
+        "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@4",
+        "observation_cycle_id": "tier-a:bitget_futures:repeat:tiera:bitget_futures:1797623592601:1797623201002",
+        "count_population_proof": "exhausted",
+        "manifest_raw_object_id": 8338712,
+        "source_payload_raw_object_id": 8338711
+      }
+    }
+  ]
+}

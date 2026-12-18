@@ -1,0 +1,108 @@
+{
+  "7": {
+    "before": {
+      "id": "42614",
+      "at": "2026-12-13T15:04:15.947Z",
+      "rows": 933,
+      "by_type": {
+        "type=2,portfolioType=1": 546,
+        "type=1,portfolioType=null": 267,
+        "type=2,portfolioType=2": 120
+      }
+    },
+    "after": {
+      "id": "42857",
+      "at": "2026-12-14T06:05:01.667Z",
+      "rows": 921,
+      "by_type": {
+        "type=2,portfolioType=1": 540,
+        "type=1,portfolioType=null": 265,
+        "type=2,portfolioType=2": 116
+      }
+    },
+    "gone": 30,
+    "gone_by_type": {
+      "type=2,portfolioType=1": 22,
+      "type=1,portfolioType=null": 3,
+      "type=2,portfolioType=2": 5
+    },
+    "added": 18,
+    "added_by_type": {
+      "type=2,portfolioType=2": 1,
+      "type=2,portfolioType=1": 16,
+      "type=1,portfolioType=null": 1
+    },
+    "gone90_present_before": 11,
+    "gone90_present_after": 0
+  },
+  "30": {
+    "before": {
+      "id": "42620",
+      "at": "2026-12-13T15:06:29.332Z",
+      "rows": 1056,
+      "by_type": {
+        "type=2,portfolioType=1": 612,
+        "type=1,portfolioType=null": 271,
+        "type=2,portfolioType=2": 173
+      }
+    },
+    "after": {
+      "id": "42860",
+      "at": "2026-12-14T06:07:13.861Z",
+      "rows": 1059,
+      "by_type": {
+        "type=2,portfolioType=1": 618,
+        "type=1,portfolioType=null": 271,
+        "type=2,portfolioType=2": 170
+      }
+    },
+    "gone": 15,
+    "gone_by_type": {
+      "type=2,portfolioType=1": 11,
+      "type=1,portfolioType=null": 1,
+      "type=2,portfolioType=2": 3
+    },
+    "added": 18,
+    "added_by_type": {
+      "type=2,portfolioType=1": 17,
+      "type=1,portfolioType=null": 1
+    },
+    "gone90_present_before": 11,
+    "gone90_present_after": 0
+  },
+  "90": {
+    "before": {
+      "id": "42626",
+      "at": "2026-12-13T15:09:25.425Z",
+      "rows": 1440,
+      "by_type": {
+        "type=2,portfolioType=1": 674,
+        "type=1,portfolioType=null": 274,
+        "type=2,portfolioType=2": 492
+      }
+    },
+    "after": {
+      "id": "42865",
+      "at": "2026-12-14T06:09:47.430Z",
+      "rows": 1256,
+      "by_type": {
+        "type=2,portfolioType=1": 680,
+        "type=1,portfolioType=null": 272,
+        "type=2,portfolioType=2": 304
+      }
+    },
+    "gone": 201,
+    "gone_by_type": {
+      "type=2,portfolioType=1": 10,
+      "type=2,portfolioType=2": 188,
+      "type=1,portfolioType=null": 3
+    },
+    "added": 17,
+    "added_by_type": {
+      "type=2,portfolioType=1": 16,
+      "type=1,portfolioType=null": 1
+    },
+    "gone90_present_before": 201,
+    "gone90_present_after": 0
+  }
+}
