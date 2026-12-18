@@ -99,6 +99,12 @@ import {
   type AuthorizedConsumedRegionContext,
 } from '../consumed-region-context'
 import {
+  type CaptureFailureDiagnosis,
+  diagnoseCaptureFailure,
+  ledgerReasonCodeForCaptureFailure,
+  scrubFailureText,
+} from '@/lib/ingest/capture-failure-diagnosis'
+import {
   publishClaimedAttemptBoundLeaderboardSnapshot,
   publishClaimedBoardSeries,
   publishClaimedTrustedLeaderboardSnapshot,
@@ -1187,6 +1193,11 @@ async function persistUnprocessedCaptureRaw(input: {
             capture_completed_at: input.completedAt,
           },
           capture_evidence: captureEvidence,
+          failure_diagnosis: diagnoseCaptureFailure(
+            input.priorFailures.length === 1
+              ? input.priorFailures[0]
+              : new AggregateError(input.priorFailures, '')
+          ),
         },
       },
       input.runTransaction
@@ -1198,6 +1209,112 @@ async function persistUnprocessedCaptureRaw(input: {
       input.priorFailures,
       persistenceCause
     )
+  }
+}
+
+export const CAPTURE_FAILURE_DIAGNOSIS_WRITE_DEADLINE_MS = 10_000
+
+/**
+ * A capture that failed before any upstream response was in hand (browser
+ * would not start, request blocked, timeout) has no payload to keep, so the
+ * attempt used to end with only two enums. Record why it failed as the
+ * attempt's diagnostic RAW object: `arena.raw_objects.meta.failure_diagnosis`
+ * is then readable from the database through
+ * `leaderboard_acquisition_outcomes.diagnostic_raw_object_id` (#1643).
+ *
+ * Best effort by contract: the original failure and its terminal outcome
+ * matter more than the description of it, so a write failure is logged and
+ * the attempt is finalised without a diagnostic object, exactly as before.
+ */
+async function persistCaptureFailureDiagnosisBestEffort(input: {
+  src: SourceRow
+  timeframe: RankingTimeframe
+  attempt: ClaimedLeaderboardAcquisitionAttempt
+  failureStage: LeaderboardAcquisitionFailureStage
+  reasonCode: ProcessingFailureReason
+  diagnosis: CaptureFailureDiagnosis
+  runTransaction: IngestTransactionRunner
+}): Promise<number | null> {
+  const failureDiagnosis = {
+    ...input.diagnosis,
+    failure_stage: input.failureStage,
+    reason_code: input.reasonCode,
+  }
+  // Storage uploads retry without a per-request time limit. A diagnosis must
+  // never hold the attempt open, so only the upload is put on a deadline:
+  // once the deadline passes the pointer transaction is refused, and a
+  // pointer transaction that already began is awaited (it has its own write
+  // budget) so it can never overlap the finalising transaction.
+  let expired = false
+  let pointerWriteStarted = false
+  const runBeforeDeadline: IngestTransactionRunner = (operation) => {
+    if (expired) {
+      return Promise.reject(new Error('[tier-a] failure diagnosis deadline passed'))
+    }
+    pointerWriteStarted = true
+    return input.runTransaction(operation)
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const write = writeRawObject(
+      {
+        sourceId: input.src.id,
+        sourceSlug: input.src.slug,
+        jobType: 'tier_a_failure',
+        timeframe: input.timeframe,
+        payload: { failure_diagnosis: failureDiagnosis },
+        serialization: STRICT_CANONICAL_JSON_CONTRACT,
+        meta: {
+          pageCount: 0,
+          // The finish function compares this with the attempt's own value.
+          ...(input.attempt.observationCycleId
+            ? { observation_cycle_id: input.attempt.observationCycleId }
+            : {}),
+          acquisition_attempt: {
+            binding_contract: input.attempt.attemptBindingContract,
+            attempt_id: input.attempt.attemptId,
+            attempt_seq: input.attempt.attemptSeq,
+            capture_contract: input.attempt.captureContract,
+            runner_git_sha: input.attempt.runnerGitSha,
+            capture_started_at: input.attempt.recordedStartedAt,
+            capture_completed_at: null,
+          },
+          trust_evidence: {
+            state: 'unknown',
+            rank_eligible: false,
+            failure_stage: input.failureStage,
+          },
+          failure_diagnosis: failureDiagnosis,
+        },
+      },
+      runBeforeDeadline
+    )
+    // The race below may stop listening; a late rejection is already handled.
+    write.catch(() => undefined)
+    const deadline = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        expired = true
+        resolve(null)
+      }, CAPTURE_FAILURE_DIAGNOSIS_WRITE_DEADLINE_MS)
+    })
+    const receipt =
+      (await Promise.race([write, deadline])) ?? (pointerWriteStarted ? await write : null)
+    if (receipt === null) {
+      console.error(
+        `[tier-a] ${input.src.slug} ${input.timeframe}d failure diagnosis was not recorded: ` +
+          `no Storage answer within ${CAPTURE_FAILURE_DIAGNOSIS_WRITE_DEADLINE_MS}ms`
+      )
+      return null
+    }
+    return receipt.id
+  } catch (persistenceCause) {
+    console.error(
+      `[tier-a] ${input.src.slug} ${input.timeframe}d failure diagnosis was not recorded: ` +
+        scrubFailureText(asError(persistenceCause).message)
+    )
+    return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -2427,6 +2544,26 @@ export async function processTierA(
         }
         if (attemptLifecycle === 'open') {
           throwIfTierACancelled(executionSignal)
+          const diagnosis = diagnoseCaptureFailure(cause)
+          failureReason = ledgerReasonCodeForCaptureFailure(
+            failureReason,
+            failureStage,
+            diagnosis.failure_class
+          )
+          // RAW persistence already failed in the raw_persistence stage: do
+          // not spend its retry budget a second time on the same Storage.
+          if (diagnosticRawObjectId === null && failureStage !== 'raw_persistence') {
+            diagnosticRawObjectId = await persistCaptureFailureDiagnosisBestEffort({
+              src,
+              timeframe,
+              attempt: acquisitionAttempt,
+              failureStage,
+              reasonCode: failureReason,
+              diagnosis,
+              runTransaction: runClaimedTransaction,
+            })
+            throwIfTierACancelled(executionSignal)
+          }
           attemptLifecycle = 'finalizing'
           try {
             await execution.withClaimedWrite((transaction) =>

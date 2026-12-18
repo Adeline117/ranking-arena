@@ -1752,4 +1752,102 @@ END
 $test$;
 SQL
 
+# #1643: a capture that fails before any upstream response is in hand records
+# its classified reason and scrubbed error text as the attempt's diagnostic RAW
+# object. This is the exact shape the worker writes; no schema change is needed
+# for the unchanged finish function to accept it and for it to be read back.
+psql_cmd -q <<'SQL'
+SELECT attempt_seq FROM arena.start_leaderboard_acquisition_attempt(
+  '00000000-0000-0000-0000-000000001643', 1, 30,
+  'tier-a:binance_futures:job-1643:1643000', 'job-1643', 0,
+  'arena.ingest.leaderboard-acquisition-manifest@2', repeat('1', 40), 'vps_sg'
+);
+
+INSERT INTO arena.raw_objects (
+  source_id, job_type, trader_id, timeframe, fetched_at, storage_path,
+  bytes, content_hash, quarantined, meta
+)
+SELECT
+  1, 'tier_a_failure', NULL, 30, pg_catalog.clock_timestamp(),
+  'binance_futures/tier_a_failure/2026/12/16/1643_failure.json.gz',
+  100, repeat('e', 64), false,
+  pg_catalog.jsonb_build_object(
+    'pageCount', 0,
+    'observation_cycle_id', attempt.observation_cycle_id,
+    'acquisition_attempt', pg_catalog.jsonb_build_object(
+      'binding_contract', attempt.attempt_binding_contract,
+      'attempt_id', attempt.attempt_id,
+      'attempt_seq', attempt.attempt_seq,
+      'capture_contract', attempt.capture_contract,
+      'runner_git_sha', attempt.runner_git_sha,
+      'capture_started_at', attempt.recorded_started_at,
+      'capture_completed_at', NULL
+    ),
+    'trust_evidence', pg_catalog.jsonb_build_object(
+      'state', 'unknown', 'rank_eligible', false, 'failure_stage', 'upstream_fetch'
+    ),
+    'failure_diagnosis', pg_catalog.jsonb_build_object(
+      'version', 1,
+      'failure_class', 'browser_launch_failed',
+      'error_name', 'Error',
+      'error_text', 'bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer.24334: unknown error code (141)',
+      'http_status', NULL,
+      'failure_stage', 'upstream_fetch',
+      'reason_code', 'unknown_failure'
+    ),
+    'raw_integrity', pg_catalog.jsonb_build_object(
+      'version', 1, 'hash_algorithm', 'sha256', 'hash_scope', 'json_utf8'
+    )
+  )
+FROM arena.leaderboard_acquisition_attempts AS attempt
+WHERE attempt.attempt_id = '00000000-0000-0000-0000-000000001643';
+
+SELECT attempt_seq FROM arena.finish_leaderboard_acquisition_attempt(
+  '00000000-0000-0000-0000-000000001643',
+  'processing_failed', 'unknown', 'unknown', 'unassessed', NULL, NULL, NULL,
+  NULL, NULL, NULL,
+  (SELECT id FROM arena.raw_objects
+    WHERE storage_path = 'binance_futures/tier_a_failure/2026/12/16/1643_failure.json.gz'),
+  NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, false,
+  'upstream_fetch', 'unknown_failure'
+);
+
+DO $test$
+DECLARE
+  v_row record;
+BEGIN
+  -- The operator query: failure reason straight from the database.
+  SELECT outcome.failure_stage,
+         outcome.reason_code,
+         diagnostic.meta->'failure_diagnosis'->>'failure_class' AS failure_class,
+         diagnostic.meta->'failure_diagnosis'->>'error_text' AS error_text
+    INTO STRICT v_row
+    FROM arena.leaderboard_acquisition_attempts AS attempt
+    JOIN arena.leaderboard_acquisition_outcomes AS outcome USING (attempt_seq)
+    JOIN arena.raw_objects AS diagnostic
+      ON diagnostic.id = outcome.diagnostic_raw_object_id
+   WHERE attempt.attempt_id = '00000000-0000-0000-0000-000000001643';
+  IF v_row.failure_stage IS DISTINCT FROM 'upstream_fetch'
+     OR v_row.reason_code IS DISTINCT FROM 'unknown_failure'
+     OR v_row.failure_class IS DISTINCT FROM 'browser_launch_failed'
+     OR v_row.error_text NOT LIKE '%error code (141)%' THEN
+    RAISE EXCEPTION 'failure diagnosis read-back proof failed: %', v_row;
+  END IF;
+END
+$test$;
+
+SELECT attempt_seq FROM arena.start_leaderboard_acquisition_attempt(
+  '00000000-0000-0000-0000-000000001644', 1, 30,
+  'tier-a:binance_futures:job-1644:1644000', 'job-1644', 0,
+  'arena.ingest.leaderboard-acquisition-manifest@2', repeat('1', 40), 'vps_sg'
+);
+SQL
+
+# The fine-grained class is not a ledger reason_code: the CHECK rejects it, so
+# the worker must map it onto an existing value (here upstream_blocked).
+expect_failure "fine failure class as ledger reason_code" \
+  "SELECT arena.finish_leaderboard_acquisition_attempt('00000000-0000-0000-0000-000000001644', 'processing_failed', 'unknown', 'unknown', 'unassessed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, false, 'upstream_fetch', 'browser_launch_failed')" \
+  "check constraint"
+psql_cmd -q -c "SELECT attempt_seq FROM arena.finish_leaderboard_acquisition_attempt('00000000-0000-0000-0000-000000001644', 'processing_failed', 'unknown', 'unknown', 'unassessed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, false, 'upstream_fetch', 'upstream_blocked')" >/dev/null
+
 echo "durable leaderboard acquisition attempt ledger PG17 proof passed"
