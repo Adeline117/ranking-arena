@@ -16,6 +16,7 @@ import {
   type PublicProfileRankingResult,
 } from '@/lib/data/trader/public-profile-ranking'
 import { fetchRankedPortfolioCounts, RANKED_PORTFOLIO_COUNT_KEY } from './ranked-portfolio'
+import { fetchProfileStyleLabels } from './profile-style-labels'
 import type { Money, SourceCapability, TraderFirstScreen } from './types'
 import type { ServingResolved } from './resolve'
 import { getCachedSourceCapabilitiesWithin } from './cached-capabilities'
@@ -304,25 +305,34 @@ export async function getPublicFirstScreen(
    */
   publicSource: string = source
 ): Promise<TraderFirstScreen | null> {
-  const [firstScreen, cohort, portfolioCounts, capabilities] = await Promise.all([
-    getArenaFirstScreen(supabase, source, exchangeTraderId),
-    fetchPublicProfileRankingRows(supabase, {
-      source: publicSource,
-      sourceTraderId: exchangeTraderId,
-      periods: PUBLIC_PROFILE_RANKING_PERIODS,
-    }),
-    // Best effort: the disclosure note must never cost the first screen.
-    fetchRankedPortfolioCounts(supabase, source, exchangeTraderId).catch((err: unknown) => {
-      logger.warn(
-        '[first-screen] ranked portfolio count read failed:',
-        err instanceof Error ? err.message : String(err)
-      )
-      return new Map<7 | 30 | 90, number>()
-    }),
-    // Best effort (#1373): unknown capabilities date every period by its board
-    // capture, the conservative choice.
-    getCachedSourceCapabilitiesWithin(1_000),
-  ])
+  const [firstScreen, cohort, portfolioCounts, profileStyleLabels, capabilities] =
+    await Promise.all([
+      getArenaFirstScreen(supabase, source, exchangeTraderId),
+      fetchPublicProfileRankingRows(supabase, {
+        source: publicSource,
+        sourceTraderId: exchangeTraderId,
+        periods: PUBLIC_PROFILE_RANKING_PERIODS,
+      }),
+      // Best effort: the disclosure note must never cost the first screen.
+      fetchRankedPortfolioCounts(supabase, source, exchangeTraderId).catch((err: unknown) => {
+        logger.warn(
+          '[first-screen] ranked portfolio count read failed:',
+          err instanceof Error ? err.message : String(err)
+        )
+        return new Map<7 | 30 | 90, number>()
+      }),
+      // Best effort (#1621): Bitget/HTX style labels live on the profile row.
+      fetchProfileStyleLabels(supabase, source, exchangeTraderId).catch((err: unknown) => {
+        logger.warn(
+          '[first-screen] profile style labels read failed:',
+          err instanceof Error ? err.message : String(err)
+        )
+        return [] as string[]
+      }),
+      // Best effort (#1373): unknown capabilities date every period by its board
+      // capture, the conservative choice.
+      getCachedSourceCapabilitiesWithin(1_000),
+    ])
 
   if (!firstScreen) return null
 
@@ -337,10 +347,11 @@ export async function getPublicFirstScreen(
     })
   }
 
-  return withRankedPortfolioCounts(
+  const ranked = withRankedPortfolioCounts(
     overlayPublicFirstScreenRanking(firstScreen, cohort, derivedTimeframesOf(capabilities[source])),
     portfolioCounts
   )
+  return profileStyleLabels.length > 0 ? { ...ranked, profileStyleLabels } : ranked
 }
 
 /**
