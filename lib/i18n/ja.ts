@@ -2171,10 +2171,6 @@ const ja = {
   marketCapShort: '時価総額',
   platform: 'プラットフォーム',
 
-  copyLink: 'リンクをコピー',
-  shareToTwitter: 'Twitter/Xで共有',
-  shareToTelegram: 'Telegramで共有',
-  shareToWhatsApp: 'WhatsAppで共有',
   scrollToTop: 'トップに戻る',
   skipToContent: 'メインコンテンツにスキップ',
   goToPage: '{page}ページへ',
@@ -2411,7 +2407,6 @@ const ja = {
 
   invalidResponse: '無効なレスポンス',
   loadConnectionsFailed: '接続の読み込みに失敗しました',
-  popupBlocked: 'ポップアップがブラウザにブロックされました',
   serviceTemporarilyUnavailable: 'サービスが一時的に利用できません',
   clickToPreview: 'クリックしてプレビュー',
   previewNotSupported: 'プレビューは対応していません',
@@ -2550,9 +2545,6 @@ const ja = {
   hotPageTagNew: 'NEW',
 
   foundingMemberFirst200: '先着200名限定',
-
-  shareTraderText: 'Arenaでトップトレーダー{name}を発見、{period} ROI {roi}% {url}',
-  sharePostText: '{title} - Arena コミュニティより {url}',
 
   botsBot: 'ボット',
 

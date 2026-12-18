@@ -2289,10 +2289,6 @@ const zh = {
   platform: '平台',
 
   // Social sharing
-  copyLink: '复制链接',
-  shareToTwitter: '分享到 Twitter/X',
-  shareToTelegram: '分享到 Telegram',
-  shareToWhatsApp: '分享到 WhatsApp',
   scrollToTop: '返回顶部',
   skipToContent: '跳转到主要内容',
   goToPage: '跳转到第 {page} 页',
@@ -2561,7 +2557,6 @@ const zh = {
   // 错误提示
   invalidResponse: '无效响应',
   loadConnectionsFailed: '加载连接失败',
-  popupBlocked: '弹窗被浏览器拦截',
   serviceTemporarilyUnavailable: '服务暂时不可用',
   clickToPreview: '点击预览',
   previewNotSupported: '暂不支持预览',
@@ -2760,8 +2755,6 @@ const zh = {
   foundingMemberFirst200: '前 200 名专属',
 
   // Share text templates (分享文案模板)
-  shareTraderText: '在Arena发现了一位表现优异的交易员 {name}，{period} ROI {roi}% {url}',
-  sharePostText: '{title} - 来自Arena社区 {url}',
 
   botsBot: '机器人',
 

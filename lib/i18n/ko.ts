@@ -2289,10 +2289,6 @@ const ko = {
   platform: '플랫폼',
 
   // Social sharing
-  copyLink: '링크 복사',
-  shareToTwitter: 'Twitter/X에 공유',
-  shareToTelegram: 'Telegram에 공유',
-  shareToWhatsApp: 'WhatsApp에 공유',
   scrollToTop: '맨 위로',
   skipToContent: '본문으로 건너뛰기',
   goToPage: '{page} 페이지로 이동',
@@ -2547,7 +2543,6 @@ const ko = {
   // Errors
   invalidResponse: '잘못된 응답',
   loadConnectionsFailed: '연결 정보 로딩 실패',
-  popupBlocked: '브라우저에서 팝업이 차단되었습니다',
   serviceTemporarilyUnavailable: '서비스를 일시적으로 사용할 수 없습니다',
   clickToPreview: '클릭하여 미리보기',
   previewNotSupported: '미리보기가 지원되지 않습니다',
@@ -2747,8 +2742,6 @@ const ko = {
   foundingMemberFirst200: '선착순 200명',
 
   // Share text templates
-  shareTraderText: 'Arena에서 탑 트레이더 {name}을(를) 발견했습니다, {period} ROI {roi}% {url}',
-  sharePostText: '{title} - Arena 커뮤니티에서 {url}',
 
   botsBot: '봇',
 

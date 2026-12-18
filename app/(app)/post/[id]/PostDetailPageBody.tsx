@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { tokens } from '@/lib/design-tokens'
 import Breadcrumb from '@/app/components/ui/Breadcrumb'
 import { resolvePostDisplayTitle } from '@/lib/utils/post-display'
-import ShareButton from '@/app/components/common/ShareButton'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { useToast } from '@/app/components/ui/Toast'
 import { useDialog } from '@/app/components/ui/Dialog'
@@ -276,15 +275,7 @@ export default function PostDetailPageBody({ post: initialPost }: { post: PostWi
       }}
     >
       <div style={{ maxWidth: 800, margin: '0 auto', padding: tokens.spacing[6] }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: tokens.spacing[3],
-            marginBottom: tokens.spacing[4],
-          }}
-        >
+        <div style={{ marginBottom: tokens.spacing[4] }}>
           {/* The breadcrumb is the one way back to /hot (a separate "← back"
               link used to sit right under it). A post without a title shows a
               body excerpt as the last crumb instead of "...". */}
@@ -300,13 +291,6 @@ export default function PostDetailPageBody({ post: initialPost }: { post: PostWi
                   ) || t('noTitle'),
               },
             ]}
-          />
-          <ShareButton
-            data={{
-              type: 'post',
-              url: typeof window !== 'undefined' ? window.location.href : '',
-              title: post.title,
-            }}
           />
         </div>
 
