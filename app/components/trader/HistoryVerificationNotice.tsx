@@ -14,9 +14,12 @@
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { Box, Text } from '@/app/components/base'
+import { HISTORY_VERIFICATION_NOTICE_PUBLISHED } from './history-verification-publication'
 
 export default function HistoryVerificationNotice() {
   const { t } = useLanguage()
+
+  if (!HISTORY_VERIFICATION_NOTICE_PUBLISHED) return null
 
   return (
     <Box

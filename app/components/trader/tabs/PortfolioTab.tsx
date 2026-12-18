@@ -16,6 +16,7 @@ import { RankingSkeleton } from '@/app/components/ui/Skeleton'
 import type { PortfolioItem, PositionHistoryItem } from '@/lib/data/trader-types'
 import type { HistoryCompleteness } from '@/lib/data/serving/types'
 import HistoryVerificationNotice from '@/app/components/trader/HistoryVerificationNotice'
+import { HISTORY_VERIFICATION_NOTICE_PUBLISHED } from '@/app/components/trader/history-verification-publication'
 
 const PortfolioTable = dynamic(() => import('@/app/components/trader/PortfolioTable'), {
   loading: () => <RankingSkeleton />,
@@ -53,7 +54,12 @@ const PortfolioTab = React.memo(function PortfolioTab({
   const hasHistoryLimitation =
     historyCompleteness !== null && historyCompleteness.state !== 'complete'
 
-  if (historyUnderVerification && portfolio.length === 0 && positionHistory.length === 0) {
+  if (
+    HISTORY_VERIFICATION_NOTICE_PUBLISHED &&
+    historyUnderVerification &&
+    portfolio.length === 0 &&
+    positionHistory.length === 0
+  ) {
     return <HistoryVerificationNotice />
   }
 

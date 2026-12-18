@@ -5,6 +5,13 @@ const mockPortfolioTable = jest.fn((_props: Record<string, unknown>) => (
   <div data-testid="portfolio-table" />
 ))
 
+// These cases cover the verification marker itself, which is switched off for
+// the first public launch (history-verification-publication.ts). They run with
+// it on; the off state has its own test file.
+jest.mock('@/app/components/trader/history-verification-publication', () => ({
+  HISTORY_VERIFICATION_NOTICE_PUBLISHED: true,
+}))
+
 jest.mock('next/dynamic', () => () => (props: Record<string, unknown>) => mockPortfolioTable(props))
 jest.mock('@/app/components/Providers/LanguageProvider', () => ({
   useLanguage: () => ({ t: (key: string) => key, language: 'en' }),
