@@ -1,6 +1,6 @@
 /**
- * #1621 (owner option A on #953): the exchange's own style labels, carried
- * as-is from the stored raw board row. Every case below reads the repo's real
+ * #1621: the exchange's own style labels, carried as-is from the stored raw
+ * board row (the trader page categorizes them, owner option B on #953). Every case below reads the repo's real
  * recorded board fixtures.
  */
 import { readFileSync } from 'node:fs'

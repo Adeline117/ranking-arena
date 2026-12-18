@@ -103,10 +103,12 @@ function looksLikeCode(text: string): boolean {
 }
 
 /**
- * The exchange's own labels as it wrote them (#1621, owner option A on #953):
- * trimmed, empty and code-only values dropped, duplicates collapsed, at most
- * MAX_EXCHANGE_STYLE_LABELS. Never translated or mapped to an Arena enum, and
- * not an input to scoring. Null when nothing is left.
+ * The exchange's own labels as it wrote them (#1621): trimmed, empty and
+ * code-only values dropped, duplicates collapsed, at most
+ * MAX_EXCHANGE_STYLE_LABELS. Kept raw here; the trader page maps them onto
+ * Arena's unified categories (lib/rankings/trading-style-categories.ts, owner
+ * option B on #953) and cites them in the tooltip. Not an input to scoring.
+ * Null when nothing is left.
  */
 function styleLabels(values: unknown[]): string[] | null {
   const out: string[] = []
