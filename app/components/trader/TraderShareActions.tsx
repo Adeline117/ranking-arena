@@ -5,7 +5,8 @@
  * trader profile pages.
  *
  * Replicates the gold-standard quiz result ShareActions pattern:
- *   - live OG rank-card preview (via /api/og/rank)
+ *   - live OG rank-card preview (via /api/og/rank; figures come from the
+ *     published ranking, not from this component)
  *   - one-tap X / Telegram / WhatsApp / native-share
  *   - downloadable rank card
  *   - localized brag caption
@@ -144,6 +145,9 @@ export default function TraderShareActions({
   const [downloading, setDownloading] = useState(false)
   const [canNativeShare, setCanNativeShare] = useState(false)
   const [ogLoaded, setOgLoaded] = useState(false)
+  // No published row in this window = the image route answers 404: hide the
+  // preview frame instead of leaving its loading placeholder up for good.
+  const [ogFailed, setOgFailed] = useState(false)
 
   useEffect(() => {
     setCanNativeShare(typeof navigator !== 'undefined' && 'share' in navigator)
@@ -161,18 +165,16 @@ export default function TraderShareActions({
     return `${base}/share/rank/${encodeURIComponent(routeKey || handle)}?${params}`
   }, [handle, platform, routeKey, windowParam])
 
-  // OG rank-card preview / download source (query params only, no DB).
+  // OG rank-card preview / download source. The image route reads the figures
+  // from the published ranking itself; the URL only says whose card and which
+  // window. A trader with no published row in this window has no card (404).
   const buildOgUrl = useCallback(() => {
     const params = new URLSearchParams()
-    params.set('name', name)
-    params.set('handle', handle)
+    params.set('handle', routeKey || handle)
     if (platform) params.set('platform', platform)
     params.set('window', windowParam)
-    if (rank != null && rank > 0) params.set('rank', String(rank))
-    if (roi != null) params.set('roi', String(roi))
-    if (arenaScore != null) params.set('score', String(arenaScore))
     return `/api/og/rank?${params}`
-  }, [name, handle, platform, windowParam, rank, roi, arenaScore])
+  }, [routeKey, handle, platform, windowParam])
 
   // Localized brag caption built from factual parts (adapts to available data).
   const buildCaption = useCallback(() => {
@@ -364,6 +366,7 @@ export default function TraderShareActions({
               width: '100%',
               background: 'var(--color-bg-tertiary)',
               position: 'relative',
+              display: ogFailed ? 'none' : 'block',
             }}
           >
             {!ogLoaded && (
@@ -383,6 +386,7 @@ export default function TraderShareActions({
               alt={`${name} Arena rank card preview`}
               loading="lazy"
               onLoad={() => setOgLoaded(true)}
+              onError={() => setOgFailed(true)}
               style={{
                 width: '100%',
                 height: '100%',

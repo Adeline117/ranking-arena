@@ -106,6 +106,10 @@ describe('TraderShareActions rank-card download', () => {
     fireEvent.click(download)
 
     await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1))
+    // The card URL names the trader and the window; it carries no figures.
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/og/rank?handle=trader-1&platform=binance&window=90d'
+    )
     expect(mockCreateObjectUrl).toHaveBeenCalledWith(imageBlob)
     expect(mockRevokeObjectUrl).toHaveBeenCalledWith('blob:rank-card')
     expect(mockShowToast).not.toHaveBeenCalled()
