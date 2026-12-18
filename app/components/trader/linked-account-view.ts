@@ -1,5 +1,6 @@
 import type { PublicLinkedAccount } from '@/lib/data/linked-trader-public'
 import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
+import { knownExchangeName } from './exchange-display-name'
 import type {
   Money,
   Provenance,
@@ -47,7 +48,11 @@ export function linkedAccountDisplayLabel(
   account: LinkedAccountIdentityLabel,
   accounts: LinkedAccountIdentityLabel[]
 ): string {
-  const exchange = EXCHANGE_NAMES[account.platform.toLowerCase()] || account.platform
+  // A registry slug (`btcc_futures`) reads as its exchange, never the slug.
+  const exchange =
+    EXCHANGE_NAMES[account.platform.toLowerCase()] ||
+    knownExchangeName(account.platform) ||
+    account.platform
   const samePlatformCount = accounts.filter((item) => item.platform === account.platform).length
   if (samePlatformCount < 2) return exchange
   const handle = account.handle?.trim()

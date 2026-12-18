@@ -7,6 +7,7 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { getCopyTradeUrl, getDexUrl } from '@/lib/utils/copy-trade'
 import { getAffiliateReferral } from '@/lib/config/affiliate'
 import { sendTrackingEvent } from '@/lib/tracking'
+import { knownExchangeKey } from './exchange-display-name'
 import { linkedAccountDisplayLabel } from './linked-account-view'
 
 export interface ExchangeLink {
@@ -135,7 +136,8 @@ export default function ExchangeLinksBar({
                 e.currentTarget.style.background = activeBg
               }}
             >
-              <ExchangeLogo exchange={acc.platform} size={18} />
+              {/* A registry slug (`btcc_futures`) has its logo under the exchange key. */}
+              <ExchangeLogo exchange={knownExchangeKey(acc.platform) ?? acc.platform} size={18} />
               <Text
                 size="sm"
                 weight="bold"
