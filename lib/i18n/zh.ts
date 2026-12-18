@@ -3915,6 +3915,10 @@ const zh = {
   publishedPeriodMetricsNote:
     '这些是随交易所榜单排名公开发布的数值；横线表示这位交易员没有进入该周期的榜单，或该周期没有公布这一项。',
   publishedPeriodIdle: '无交易',
+  // #1611: HTX's own drawdown above 100% on the trader page.
+  exchangeMddRoiPointsShort: 'HTX 口径',
+  exchangeMddRoiPointsLabel: '最大回撤（HTX 口径）',
+  exchangeMddRoiPointsNote: 'HTX 按收益率百分点计算回撤，可以超过 100%。',
   historyVerificationTitle: '历史数据暂未公开，这部分还在核对中。',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',
