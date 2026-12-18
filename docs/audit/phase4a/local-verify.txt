@@ -1,0 +1,56 @@
+## 页面（GET）
+/                                                                              200
+/hot                                                                           307
+/groups                                                                        307
+/groups/apply                                                                  307
+/post/00000000-0000-0000-0000-000000000000                                     307
+/hashtag/btc                                                                   307
+/channels                                                                      307
+/favorites                                                                     307
+/messages                                                                      307
+/my-posts                                                                      307
+/claim                                                                         307
+/trader/authorize                                                              307
+/settings/linked-accounts                                                      307
+/inbox                                                                         200
+/pricing                                                                       200
+/methodology                                                                   200
+/market                                                                        200
+/search?q=btc                                                                  200
+/rankings/exchanges                                                            200
+
+## 接口
+GET  /api/posts?limit=3                                                        404
+GET  /api/groups                                                               404
+GET  /api/channels                                                             401
+GET  /api/hashtags/trending                                                    404
+GET  /api/conversations                                                        401
+GET  /api/bookmark-folders                                                     401
+GET  /api/messages/unread-count                                                401
+GET  /api/notifications（未登录，预期 401 而不是 404）              401
+GET  /api/traders/claim/status?trader_id=x&source=gmx                          404
+POST /api/traders/claim                                                        403
+POST /api/traders/claim/wallet-challenge                                       403
+GET  /api/admin/claims                                                         404
+POST /api/stripe/create-checkout                                               404
+POST /api/stripe/create-api-checkout                                           404
+POST /api/tip/checkout                                                         503
+POST /api/stripe/portal（未登录，预期 401 而不是 404）              503
+GET  /api/subscription（未登录，预期 401 而不是 404）               401
+GET  /api/traders?timeRange=90D&limit=3                                        200
+GET  /api/search?q=btc                                                         200
+     search 返回的分组: {'total': 5}
+
+## 排名卡片
+审计假请求 /api/og/rank?name=Fake&rank=1&roi=99999&score=100              404 ASCII text, with no line terminators
+假请求带不存在的交易员 handle=Fake&platform=binance_futures&rank=1&roi=99999 404 ASCII text, with no line terminators
+真实交易员 + 伪造数字 handle=5204689871982847232&platform=binance_futures&window=90d&rank=1&roi=99999 200 PNG image data, 1200 x 630, 8-bit/color 
+非法窗口 window=1y                                                         400
+/share/rank/Fake?platform=binance_futures&rank=1&roi=99999                     200
+/share/rank/5204689871982847232?platform=binance_futures&window=90d（预期跳转到详情页） 200
+
+## sitemap
+分片 0 状态 200
+  /hot=0 /groups=0 /post/=0 /claim=0 /trader/=0 总 url=28
+分片 999 状态 200
+  /hot=0 /groups=0 /post/=0 /claim=0 /trader/=0 总 url=29
