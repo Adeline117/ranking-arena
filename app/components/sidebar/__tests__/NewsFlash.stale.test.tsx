@@ -82,3 +82,22 @@ describe('NewsFlash freshness', () => {
     expect(hasFreshNews([{ published_at: 'not-a-date' }], NOW)).toBe(false)
   })
 })
+
+// #1654: category chips must clear AA on their own tint in both themes.
+describe('NewsFlash category chip', () => {
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(NOW)
+    useQuery.mockReset()
+  })
+  afterEach(() => jest.useRealTimers())
+
+  it('mixes body colour into the category colour', () => {
+    loaded([{ ...item('alt', 60 * 60 * 1000), category: 'altcoin' }])
+    render(<NewsFlash />)
+
+    const chip = screen.getByText('newsFlash_cat_altcoin')
+    expect(chip.style.color).toContain('color-mix')
+    expect(chip.style.color).toContain('var(--color-chart-blue)')
+    expect(chip.style.color).toContain('var(--color-text-primary)')
+  })
+})

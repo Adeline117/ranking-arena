@@ -210,7 +210,10 @@ export default function NewsFlash() {
                       style={{
                         fontSize: tokens.typography.fontSize.xs,
                         fontWeight: tokens.typography.fontWeight.semibold,
-                        color: catConfig.color,
+                        // #1654: the bare category colour on its own 8% tint is
+                        // 3.39:1 for chart-blue in the light theme; mixing in
+                        // body colour clears AA for every category in both themes.
+                        color: `color-mix(in srgb, ${catConfig.color} 70%, ${tokens.colors.text.primary})`,
                         background: `${alpha(catConfig.color, 8)}`,
                         padding: `1px ${tokens.spacing[1.5]}`,
                         borderRadius: tokens.radius.sm,
