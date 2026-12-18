@@ -247,7 +247,9 @@ describe('OverviewTab account scope', () => {
       )
 
       expect(screen.getByText('claimYourProfileShort')).toBeInTheDocument()
-      expect(screen.getByText('loginToClaim')).toBeInTheDocument()
+      const claim = screen.getByText('loginToClaim')
+      // #1652: white text on the deep brand shade clears AA in both themes.
+      expect(claim.style.background).toBe('var(--color-brand-deep)')
     })
 
     it('is hidden for a claimable wallet source while the claim flag is off (#1594)', () => {
