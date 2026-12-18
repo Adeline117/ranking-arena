@@ -37,6 +37,7 @@ import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-c
 import { DISCOVERABLE_GROUP_VISIBILITIES } from '@/lib/groups/discoverable'
 import { publicCountCohort } from '@/lib/rankings/public-cohort'
 import { isBanned } from '@/lib/moderation/ban-state'
+import { features } from '@/lib/features'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -164,9 +165,10 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
     const exchangeSlugs = await listedExchangeSlugs()
     const urls = [
       { url: '/', priority: 1, freq: 'hourly' },
-      { url: '/hot', priority: 0.9, freq: 'hourly' },
+      // /hot and /groups answer 404 while social is off, so they are not listed.
+      ...(features.social ? [{ url: '/hot', priority: 0.9, freq: 'hourly' }] : []),
       { url: '/market', priority: 0.8, freq: 'hourly' },
-      { url: '/groups', priority: 0.8, freq: 'daily' },
+      ...(features.social ? [{ url: '/groups', priority: 0.8, freq: 'daily' }] : []),
       { url: '/pricing', priority: 0.7, freq: 'monthly' },
       { url: '/methodology', priority: 0.7, freq: 'monthly' },
       { url: '/learn', priority: 0.75, freq: 'weekly' },
@@ -210,29 +212,36 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
   // Shard 999: posts, groups, user profiles
   if (shardId === 999) {
     const supabase = getSupabase()
+    // Social off: post and group pages answer 404, so neither table is read
+    // and no /post/ or /groups/ URL is emitted. User profiles stay listed.
+    const socialOff = { data: null, error: null }
     const [postCandidates, groups, userCandidates] = await Promise.all([
-      supabase
-        .from('posts')
-        .select('id, updated_at, author_id')
-        .eq('status', 'active')
-        .eq('visibility', 'public')
-        .is('deleted_at', null)
-        .is('group_id', null)
-        .is('original_post_id', null)
-        // This route uses service credentials, so it must not rely on RLS to
-        // keep unreleased legacy bot URLs out of a public sitemap.
-        .neq('author_id', ARENA_BOT_AUTHOR_ID)
-        // Live counter, then recency. The `hot_score` column is no longer written.
-        .order('like_count', { ascending: false, nullsFirst: false })
-        .order('created_at', { ascending: false })
-        .limit(1000),
-      supabase
-        .from('groups')
-        .select('id, created_at')
-        .is('dissolved_at', null)
-        .in('visibility', [...DISCOVERABLE_GROUP_VISIBILITIES])
-        .order('member_count', { ascending: false })
-        .limit(500),
+      !features.social
+        ? socialOff
+        : supabase
+            .from('posts')
+            .select('id, updated_at, author_id')
+            .eq('status', 'active')
+            .eq('visibility', 'public')
+            .is('deleted_at', null)
+            .is('group_id', null)
+            .is('original_post_id', null)
+            // This route uses service credentials, so it must not rely on RLS to
+            // keep unreleased legacy bot URLs out of a public sitemap.
+            .neq('author_id', ARENA_BOT_AUTHOR_ID)
+            // Live counter, then recency. The `hot_score` column is no longer written.
+            .order('like_count', { ascending: false, nullsFirst: false })
+            .order('created_at', { ascending: false })
+            .limit(1000),
+      !features.social
+        ? socialOff
+        : supabase
+            .from('groups')
+            .select('id, created_at')
+            .is('dissolved_at', null)
+            .in('visibility', [...DISCOVERABLE_GROUP_VISIBILITIES])
+            .order('member_count', { ascending: false })
+            .limit(500),
       fetchUserProfileCandidates(supabase),
     ])
     // A failed candidate query only drops that resource type from this shard,

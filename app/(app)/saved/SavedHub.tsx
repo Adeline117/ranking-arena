@@ -32,12 +32,15 @@ import { TRADER_ALERTS_PUBLISHED } from '@/lib/alerts/trader-alert-publication'
 import WatchlistClient from '../watchlist/WatchlistClient'
 import FavoritesPageClient from '../favorites/FavoritesPageClient'
 import FollowingPageClient from '../following/FollowingPageClient'
+import { features } from '@/lib/features'
 
 type SavedTab = 'traders' | 'following' | 'posts' | 'alerts'
 
 const SAVED_TABS: readonly SavedTab[] = ['traders', 'following', 'posts', 'alerts']
 
 function parseSavedTab(value: string | null): SavedTab {
+  // Saved posts are social: with the flag off ?tab=posts opens the default tab.
+  if (value === 'posts' && !features.social) return 'traders'
   return SAVED_TABS.find((tab) => tab === value) ?? 'traders'
 }
 
@@ -66,7 +69,8 @@ export default function SavedHub() {
   const TABS: Array<{ id: SavedTab; label: string }> = [
     { id: 'traders', label: t('savedTabTraders') },
     { id: 'following', label: t('following') },
-    { id: 'posts', label: t('savedTabPosts') },
+    // Saved posts (bookmark folders) are social: hidden while the flag is off.
+    ...(features.social ? [{ id: 'posts' as const, label: t('savedTabPosts') }] : []),
     ...(showAlertsTab ? [{ id: 'alerts' as const, label: t('savedTabAlerts') }] : []),
   ]
 

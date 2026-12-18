@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { tokens } from '@/lib/design-tokens'
+import { features } from '@/lib/features'
 import { Search, Flame, Users, BarChart3, LogIn } from 'lucide-react'
 
 // Shared 404 content, rendered by BOTH:
@@ -407,8 +408,12 @@ export default function NotFoundContent({ inAppShell = true }: { inAppShell?: bo
             >
               {[
                 { href: '/search', label: t('search'), Icon: Search },
-                { href: '/hot', label: t('hot'), Icon: Flame },
-                { href: '/groups', label: t('groups'), Icon: Users },
+                ...(features.social
+                  ? [
+                      { href: '/hot', label: t('hot'), Icon: Flame },
+                      { href: '/groups', label: t('groups'), Icon: Users },
+                    ]
+                  : []),
                 { href: '/market', label: t('market'), Icon: BarChart3 },
                 { href: '/login', label: t('login'), Icon: LogIn },
               ].map((item) => (

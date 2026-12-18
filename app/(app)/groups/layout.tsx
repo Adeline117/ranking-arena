@@ -1,9 +1,12 @@
+import { notFound } from 'next/navigation'
+import { features } from '@/lib/features'
 import type { Metadata } from 'next'
 import { BASE_URL } from '@/lib/constants/urls'
 
 export const metadata: Metadata = {
   title: 'Groups',
-  description: 'Join trading discussion groups on Arena. Share strategies, market analysis, and connect with fellow traders.',
+  description:
+    'Join trading discussion groups on Arena. Share strategies, market analysis, and connect with fellow traders.',
   alternates: {
     canonical: `${BASE_URL}/groups`,
   },
@@ -24,4 +27,8 @@ export const metadata: Metadata = {
   },
 }
 
-export default function Layout({ children }: { children: React.ReactNode }) { return children }
+export default function Layout({ children }: { children: React.ReactNode }) {
+  // Social is outside the launch scope: the whole subtree answers 404 while the flag is off.
+  if (!features.social) notFound()
+  return children
+}

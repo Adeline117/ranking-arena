@@ -188,6 +188,7 @@ import {
 import { scoreDisplayState, withoutScores } from './idle-window'
 import { useTraderActiveAccount } from './hooks/useTraderActiveAccount'
 import { useTraderTabs } from './hooks/useTraderTabs'
+import { features } from '@/lib/features'
 import { useServingTabData } from './hooks/useServingTabData'
 import { TraderProfileError } from './components/TraderProfileError'
 import { TraderStaleBanner, TraderPlatformDeadBanner } from './components/TraderStatusBanners'
@@ -1564,7 +1565,7 @@ export default function TraderProfileClient({
             trackEvent('paywall_blocked', { source: 'trader_detail_tab' })
             setProUpsellOpen(true)
           }}
-          extraTabs={visibleClaimedUser ? ['posts'] : undefined}
+          extraTabs={features.social && visibleClaimedUser ? ['posts'] : undefined}
           hideTabs={suppressAccountContent ? ['stats', 'portfolio'] : undefined}
         />
         <ProUpsellModal
@@ -1735,7 +1736,7 @@ export default function TraderProfileClient({
               </Box>
 
               {/* Posts Tab (only for claimed traders) — lazy mount on first visit */}
-              {visibleClaimedUser && (
+              {features.social && visibleClaimedUser && (
                 <Box
                   id="panel-posts"
                   role="tabpanel"

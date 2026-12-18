@@ -34,6 +34,8 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
+  // Social off: the route is a 404, so no post/group data goes into its metadata.
+  if (!features.social) return { robots: { index: false, follow: false } }
   const { id } = await params
 
   try {

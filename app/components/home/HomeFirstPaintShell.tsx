@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { PRO_FREE_PROMO } from '@/lib/types/premium'
+import { features } from '@/lib/features'
 import { FOUNDING_MEMBER_BANNER_HEIGHT } from './founding-member-layout'
 
 function SkeletonLines({ count, height }: { count: number; height: number }) {
@@ -88,15 +89,23 @@ export default function HomeFirstPaintShell({ children }: { children: ReactNode 
         </div>
       </div>
 
-      <div id="ssr-ranking-table" className="three-col-layout">
-        <aside
-          data-testid="first-paint-left"
-          className="three-col-left hide-tablet"
-          aria-hidden="true"
-          style={{ contain: 'layout style' }}
-        >
-          <SidebarSkeleton rows={5} rowHeight={46} />
-        </aside>
+      {/* The left column only holds Hot Discussions (social). With social off
+          the interactive layout has no left column (ThreeColumnLayout adds
+          three-col-no-left), so the first paint reserves the same two columns. */}
+      <div
+        id="ssr-ranking-table"
+        className={features.social ? 'three-col-layout' : 'three-col-layout three-col-no-left'}
+      >
+        {features.social && (
+          <aside
+            data-testid="first-paint-left"
+            className="three-col-left hide-tablet"
+            aria-hidden="true"
+            style={{ contain: 'layout style' }}
+          >
+            <SidebarSkeleton rows={5} rowHeight={46} />
+          </aside>
+        )}
 
         <div data-testid="first-paint-center" className="three-col-center">
           {children}

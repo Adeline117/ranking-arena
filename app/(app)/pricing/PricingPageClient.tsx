@@ -24,6 +24,8 @@ import { useDirectCheckout } from '@/lib/hooks/useDirectCheckout'
 import { useToast } from '@/app/components/ui/Toast'
 import { useProductFacts } from '@/lib/hooks/useProductFacts'
 import { buildPricingLoginHref, parsePricingBilling } from '@/lib/premium/pricing-login-intent'
+// Aliased: this component has a local `features` list of plan features.
+import { features as siteFeatures } from '@/lib/features'
 
 const CheckIcon = ({ size = 16, color }: { size?: number; color?: string }) => (
   <svg
@@ -509,8 +511,13 @@ export default function PricingPageClient({
 
   const freeFeatures = [
     resolved(t('freeFeatureRankings'), 'freeFeatureRankings', 'Basic Rankings'),
-    resolved(t('freeFeaturePosts'), 'freeFeaturePosts', 'Community Posts'),
-    resolved(t('freeFeatureGroups'), 'freeFeatureGroups', 'Public Groups'),
+    // Posts and groups are social: not advertised while the social flag is off.
+    ...(siteFeatures.social
+      ? [
+          resolved(t('freeFeaturePosts'), 'freeFeaturePosts', 'Community Posts'),
+          resolved(t('freeFeatureGroups'), 'freeFeatureGroups', 'Public Groups'),
+        ]
+      : []),
     resolved(t('freeFeatureMarket'), 'freeFeatureMarket', 'Market Overview'),
   ]
 
