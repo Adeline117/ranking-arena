@@ -34,6 +34,18 @@ describe('isLaunchScopeClosedPage', () => {
     }
   )
 
+  it.each(['/cl%61im', '/%68ot', '/groups%2Fabc', '/trader/%61uthorize'])(
+    'closes the percent-encoded spelling %s',
+    (path) => {
+      expect(isLaunchScopeClosedPage(path)).toBe(true)
+    }
+  )
+
+  it('matches a path that does not decode as written', () => {
+    expect(isLaunchScopeClosedPage('/claim/%E0%A4%A')).toBe(true)
+    expect(isLaunchScopeClosedPage('/%E0%A4%A')).toBe(false)
+  })
+
   it.each([
     '/',
     '/inbox',

@@ -24,8 +24,21 @@ const SOCIAL_PAGE_PREFIXES = [
 
 const CLAIM_PAGE_PREFIXES = ['/claim', '/trader/authorize', '/settings/linked-accounts'] as const
 
+/**
+ * The proxy sees the path as the client wrote it, so `/cl%61im` has to be
+ * read as `/claim`. A path that does not decode is matched as written.
+ */
+function decodedPath(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname)
+  } catch {
+    return pathname
+  }
+}
+
 function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {
-  return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  const path = decodedPath(pathname)
+  return prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 }
 
 /**
