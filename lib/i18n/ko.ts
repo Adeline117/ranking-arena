@@ -3868,6 +3868,8 @@ const ko = {
     '부호가 거래소와 반대이고 거래소 자체의 최근 변동으로도 설명되지 않은 트레이더: {signTraders}명.\n엄격 일치(차이 약 2% 이내): ROI {roiMatch}%, 손익 {pnlMatch}%. 이 수치는 기준 없이 공개합니다. 주로 랭킹 데이터가 거래소보다 얼마나 늦는지를 나타냅니다.\n불일치로 판정(차이가 크고 거래소 자체의 최근 변동으로도 설명되지 않음): ROI {roiMismatch}%, 손익 {pnlMismatch}%. 상한은 {maxMismatch}%이며 단위 오류와 부호 반전은 허용하지 않습니다. {gate}\n표본 행은 거래소 조회 시점보다 {ageMin}~{ageMax}시간 오래된 것이었습니다(중앙값 {ageMedian}시간).\n거래소 자체의 최근 변동 범위 안의 차이를 포함하면 ROI {roiNotMismatch}%, 손익 {pnlNotMismatch}%는 불일치로 판정되지 않았습니다.',
   methodologyAccuracyVerified: '대조를 마친 거래소({count}): {list}',
   methodologyAccuracyPartial: '일부만 대조({count}): {list}',
+  methodologyAccuracyBoardVerified:
+    '전체 순위표로 대조한 거래소({count}): {list}. 거래소의 공개 순위표 전체와 저희 순위표를 트레이더별로 하나씩 맞춰 보았습니다. 읽기 오류나 단위 오류는 없었고, 차이는 데이터를 가져온 시각 차이로 설명되는 범위였습니다. Bybit는 저희가 수집할 때 저장한 거래소 원본 데이터와 대조했습니다.',
   methodologyAccuracyUnverified:
     '대조하지 못한 거래소({count}): {list}. 대조하지 못했다는 것이 통과를 뜻하지는 않습니다.',
   methodologyAccuracyScope:
