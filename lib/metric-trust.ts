@@ -782,6 +782,11 @@ export function getRegisteredMetricSourceContract(sourceId: string): MetricSourc
   return contract ? metricSourceContractSchema.parse(contract) : null
 }
 
+/** Registry slugs of every source with a metric contract, in registry order. */
+export function listRegisteredSourceContractIds(): string[] {
+  return Object.keys(SOURCE_CONTRACT_REGISTRY)
+}
+
 const METHOD_CONTRACT_REGISTRY: Readonly<Record<string, RankingMethodContract>> = Object.freeze({
   [ARENA_CORE_7D_USDT_METHOD_ID]: registeredMethodContract({
     id: 'arena-core-roi-pnl-7d-usdt',

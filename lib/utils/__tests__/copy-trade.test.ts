@@ -1,4 +1,5 @@
 import { ALL_SOURCES } from '@/lib/constants/exchanges'
+import { listRegisteredSourceContractIds } from '@/lib/metric-trust'
 import {
   getCopyTradeUrl,
   getDexUrl,
@@ -7,60 +8,59 @@ import {
 } from '../copy-trade'
 
 /**
- * arena.sources as read on 2026-12-17 (read-only): registry slug and, where
- * it differs, the public name rankings are published under
- * (meta.legacy_platform). The trader page passes the registry slug; list
- * pages and stored follows pass the public name. Add a row here when a source
- * is added to the registry.
+ * Registry slugs come from the code-owned source contract registry
+ * (lib/metric-trust.ts), so a source added there is checked here without
+ * anyone remembering this file.
+ *
+ * Kept by hand, because that registry has no row for them: sources in
+ * arena.sources with no metric contract (bots are quarantined from ranking,
+ * the two spot boards are not captured). Read from arena.sources 2026-12-17.
  */
-const REGISTRY_SOURCES: ReadonlyArray<readonly [slug: string, publicName: string | null]> = [
-  ['binance_futures', null],
-  ['binance_spot', null],
-  ['binance_web3_bsc', 'binance_web3'],
-  ['bingx_futures', 'bingx'],
-  ['bingx_spot', null],
-  ['bitfinex', null],
-  ['bitget_bots_futures', null],
-  ['bitget_bots_spot', null],
-  ['bitget_cfd', null],
-  ['bitget_futures', null],
-  ['bitget_spot', null],
-  ['bitmart_futures', null],
-  ['bitunix_futures', 'bitunix'],
-  ['blofin_futures', 'blofin'],
-  ['blofin_spot', null],
-  ['btcc_futures', 'btcc'],
-  ['bybit_copytrade', 'bybit'],
-  ['bybit_mt5', null],
-  ['coinex_futures', 'coinex'],
-  ['gate_cfd', null],
-  ['gate_futures', 'gateio'],
-  ['gmx', null],
-  ['gtrade', null],
-  ['htx_futures', null],
-  ['htx_spot', null],
-  ['hyperliquid', null],
-  ['kucoin_futures', 'kucoin'],
-  ['lbank_futures', 'lbank'],
-  ['mexc_futures', 'mexc'],
-  ['okx_futures', null],
-  ['okx_spot', null],
-  ['okx_web3_solana', null],
-  ['phemex_futures', 'phemex'],
-  ['toobit_futures', null],
-  ['xt_futures', 'xt'],
-  ['xt_spot', null],
+const REGISTRY_SLUGS_WITHOUT_CONTRACT = [
+  'bingx_spot',
+  'bitget_bots_futures',
+  'bitget_bots_spot',
+  'xt_spot',
+] as const
+
+/**
+ * Public name of a registry slug where the two differ
+ * (arena.sources.meta.legacy_platform, read 2026-12-17). The trader page
+ * passes the registry slug; list pages and stored follows pass this name.
+ * No code-owned list of these exists: it is data.
+ */
+const PUBLIC_NAME_OF: Readonly<Record<string, string>> = {
+  binance_web3_bsc: 'binance_web3',
+  bingx_futures: 'bingx',
+  bitunix_futures: 'bitunix',
+  blofin_futures: 'blofin',
+  btcc_futures: 'btcc',
+  bybit_copytrade: 'bybit',
+  coinex_futures: 'coinex',
+  gate_futures: 'gateio',
+  kucoin_futures: 'kucoin',
+  lbank_futures: 'lbank',
+  mexc_futures: 'mexc',
+  phemex_futures: 'phemex',
+  xt_futures: 'xt',
+}
+
+const REGISTRY_SLUGS = [
+  ...new Set([...listRegisteredSourceContractIds(), ...REGISTRY_SLUGS_WITHOUT_CONTRACT]),
 ]
 
 const url = (source: string, id: string, handle?: string) =>
   getCopyTradeUrl(source, id, handle) ?? getDexUrl(source, id)
 
 describe('every source either links to the trader page or says why not (#1635)', () => {
-  const names = new Set<string>(ALL_SOURCES)
-  for (const [slug, publicName] of REGISTRY_SOURCES) {
-    names.add(slug)
-    if (publicName) names.add(publicName)
-  }
+  // Retired names that still have, or once had, a template.
+  const names = new Set<string>([...ALL_SOURCES, ...REGISTRY_SLUGS, 'gains'])
+  for (const publicName of Object.values(PUBLIC_NAME_OF)) names.add(publicName)
+
+  it('reads the registry slugs from the source contract registry', () => {
+    expect(listRegisteredSourceContractIds().length).toBeGreaterThanOrEqual(32)
+    for (const slug of Object.keys(PUBLIC_NAME_OF)) expect(REGISTRY_SLUGS).toContain(slug)
+  })
 
   it.each([...names].sort())('%s has a template or a recorded reason, not both', (name) => {
     const hasTemplate = hasProfileUrlTemplate(name)
@@ -76,12 +76,12 @@ describe('every source either links to the trader page or says why not (#1635)',
     }
   })
 
-  it.each(REGISTRY_SOURCES.filter(([, publicName]) => publicName !== null))(
+  it.each(Object.entries(PUBLIC_NAME_OF))(
     '%s and its public name %s build the same address',
     (slug, publicName) => {
       // bingx needs an account id; every other source takes any id.
       const id = slug.startsWith('bingx') ? '111_222' : '4321'
-      expect(url(slug, id)).toBe(url(publicName as string, id))
+      expect(url(slug, id)).toBe(url(publicName, id))
     }
   )
 
