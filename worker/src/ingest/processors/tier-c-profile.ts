@@ -32,6 +32,7 @@ import type { ProfileQualityReject } from '@/lib/ingest/core/profile-quality'
 import type { Currency, ParseCtx, ParsedHistoryRow, ParsedPosition } from '@/lib/ingest/core/types'
 import type { HistoryCompleteness } from '@/lib/data/serving/types'
 import { openSession } from '@/lib/ingest/fetch/fetcher'
+import { isSourceDeclined } from '@/lib/ingest/fetch/source-declined'
 import { captureHistoryAcquisition } from '@/lib/ingest/history-acquisition'
 import {
   writeCopierSnapshotRawArtifact,
@@ -44,6 +45,7 @@ import { publishCopierSnapshotInTransaction } from '@/lib/ingest/serving/copier-
 import { recordStagingRejects } from '@/lib/ingest/staging/rejects'
 import {
   getHistoryCursor,
+  markPositionsDeclined,
   publishHistoryRows,
   publishPositions,
   publishProfile,
@@ -421,6 +423,8 @@ async function processHeavySurface(
         const rawInput = { artifact: acquisition.artifact, sourceRunId: acquisition.sourceRunId }
 
         if (acquisition.error !== null) {
+          // A "not public" answer carries no history to audit (as in Tier-B).
+          if (isSourceDeclined(acquisition.error)) throw acquisition.error
           await writePositionHistoryRawArtifact(rawInput, runHistoryTransaction)
           throw acquisition.error
         }
@@ -504,6 +508,9 @@ async function processHeavySurface(
           if (cut && pages.length > 0) callerLimited = true
           else fetchError = error
         }
+        // A definite "not public" answer: nothing to audit or publish, and not
+        // a failure; pages read before it are not a complete capture (#843).
+        if (isSourceDeclined(fetchError)) throw fetchError
         rawPayload = pages
         observedAt = pages.at(-1)?.fetchedAt ?? null
 
@@ -618,7 +625,44 @@ async function processHeavySurface(
     )
 
     return { traderId, surface, rows: rows.length }
+  } catch (err) {
+    if (!isSourceDeclined(err)) throw err
+    return finishDeclinedSurface(job, traderId, redis, resultKey)
   } finally {
     await session.close()
   }
+}
+
+/**
+ * The source answered that this trader keeps the surface private (#843). It is
+ * an answer, not a failure: the job completes instead of failing. Current
+ * positions get the durable not-public marker, so the serving reader hides the
+ * stored snapshot (kept, not deleted) until a later publish clears it. Row
+ * surfaces render an empty page that says why; copiers write no marker (the
+ * route re-reads the aggregate RPC after the bridge returns).
+ */
+async function finishDeclinedSurface(
+  job: Job<TierCJobData>,
+  traderId: number,
+  redis: ReturnType<typeof getConnection>,
+  resultKey: string
+): Promise<unknown> {
+  const { surface } = job.data
+  if (surface === 'positions') await markPositionsDeclined(traderId)
+  if (surface !== 'copiers') {
+    const notPublic = {
+      rows: [],
+      nextCursor: null,
+      sourceAsOf: null,
+      observedAt: null,
+      publishedAt: null,
+      availability: { state: 'hidden', reason: 'not_public' },
+    }
+    await redis.set(resultKey, JSON.stringify(notPublic), 'EX', RESULT_TTL_SECONDS)
+  }
+  console.info(
+    `[tier-c] ${job.data.sourceSlug} trader ${job.data.exchangeTraderId}: source declined ` +
+      `${surface} (not public), not counted as a failure`
+  )
+  return { traderId, surface, declined: true }
 }
