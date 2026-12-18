@@ -13,6 +13,7 @@ import { getAdapter } from '@/lib/ingest/core/adapter'
 import { supportsSourceSurface } from '@/lib/ingest/core/surface-capabilities'
 import type { ParseCtx } from '@/lib/ingest/core/types'
 import { getCircuit, openSession } from '@/lib/ingest/fetch/fetcher'
+import { CircuitOpenError } from '@/lib/ingest/fetch/circuit'
 import { isSourceDeclined } from '@/lib/ingest/fetch/source-declined'
 import { writeRawObject } from '@/lib/ingest/raw'
 import { markPositionsDeclined, publishPositions } from '@/lib/ingest/serving/publish'
@@ -79,6 +80,12 @@ export interface TierDResult {
   remaining?: number
   /** Traders whose positions the source declined as not public (#843). */
   declined?: number
+  /**
+   * Traders left uncrawled because the source's circuit breaker opened during
+   * the pass. Each would fail instantly without a request, so the pass stops
+   * and the next scheduled cycle crawls them (#1630).
+   */
+  circuitSkipped?: number
 }
 
 /** Bound on continuation hops per pass (mirrors Tier-B's MAX_CONT_DEPTH). */
@@ -202,6 +209,15 @@ export async function processTierD(
           }
           continue
         }
+        if (err instanceof CircuitOpenError) {
+          // No request was sent; every later trader would throw the same way
+          // until the cooldown ends. Stop instead of logging one failure per
+          // trader, and do not enqueue a continuation that would spin on the
+          // open breaker. Stored snapshots are untouched.
+          result.circuitSkipped = targets.length - index
+          console.warn(`[tier-d] ${src.slug}: ${err.message}; stopping this pass`)
+          break
+        }
         result.errors += 1
         console.warn(
           `[tier-d] ${src.slug} trader ${trader.exchange_trader_id} failed:`,
@@ -254,6 +270,7 @@ export async function processTierD(
     `[tier-d] ${src.slug}: ${result.tradersCrawled}/${targets.length} traders, ` +
       `${result.positionsWritten} open positions, ${result.errors} errors` +
       (result.declined ? `, ${result.declined} declined (not public)` : '') +
+      (result.circuitSkipped ? `, ${result.circuitSkipped} skipped (circuit open)` : '') +
       (remainingIds.length > 0 ? `, ${remainingIds.length} deferred` : '')
   )
   return result
