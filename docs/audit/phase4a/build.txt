@@ -1,0 +1,11 @@
+⚠ Compiled with warnings in 33.0s
+⚠ Compiled with warnings in 28.9s
+✓ Compiled successfully in 66s
+├ ƒ /api/og
+├ ƒ /api/og/compare
+├ ƒ /api/og/exchange
+├ ƒ /api/og/homepage
+├ ƒ /api/og/rank
+├ ƒ /api/og/trader
+BigInt build-output check passed (803 chunks)
+build exit=0

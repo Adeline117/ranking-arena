@@ -1,0 +1,24 @@
+  -    7 [desktop] › e2e/hermetic/claim-wallet.spec.ts:65:7 › wallet claim › the wallet owner signs the challenge and the claim goes to review
+  -    8 [desktop] › e2e/hermetic/claim-wallet.spec.ts:86:7 › wallet claim › a different wallet is refused before anything is signed or submitted
+  -   20 [desktop] › e2e/hermetic/create-post.spec.ts:34:7 › creating a post › the profile composer publishes through POST /api/posts
+  -   63 [mobile] › e2e/hermetic/claim-wallet.spec.ts:65:7 › wallet claim › the wallet owner signs the challenge and the claim goes to review
+  -   64 [mobile] › e2e/hermetic/claim-wallet.spec.ts:86:7 › wallet claim › a different wallet is refused before anything is signed or submitted
+  -   76 [mobile] › e2e/hermetic/create-post.spec.ts:34:7 › creating a post › the profile composer publishes through POST /api/posts
+  -   77 [mobile] › e2e/hermetic/data-marking.spec.ts:31:7 › rows with missing metrics and idle-window rows › the list API keeps missing metrics empty and hides idle rows unless asked
+  -   78 [mobile] › e2e/hermetic/data-marking.spec.ts:64:7 › rows with missing metrics and idle-window rows › an idle account is not in the sitemap and its profile is not indexable
+  -   92 [mobile] › e2e/hermetic/degraded.spec.ts:159:7 › degraded data › with the cache unavailable, a trader page and the sitemap still serve
+  -   93 [mobile] › e2e/hermetic/incomplete-rows-entrypoints.spec.ts:46:9 › server-rendered entry points with incomplete rows on the page › homepage first paint, 90D: the whole page renders and missing metrics are "—"
+  -   94 [mobile] › e2e/hermetic/incomplete-rows-entrypoints.spec.ts:46:9 › server-rendered entry points with incomplete rows on the page › homepage first paint, 30D: the whole page renders and missing metrics are "—"
+  -   95 [mobile] › e2e/hermetic/incomplete-rows-entrypoints.spec.ts:46:9 › server-rendered entry points with incomplete rows on the page › homepage first paint, 7D: the whole page renders and missing metrics are "—"
+  -   96 [mobile] › e2e/hermetic/incomplete-rows-entrypoints.spec.ts:73:7 › server-rendered entry points with incomplete rows on the page › filtered, exchange-scoped and legacy ranking URLs still answer
+  -   97 [mobile] › e2e/hermetic/incomplete-rows-entrypoints.spec.ts:86:7 › server-rendered entry points with incomplete rows on the page › the exchange page renders its board
+  -   98 [mobile] › e2e/hermetic/incomplete-rows-entrypoints.spec.ts:92:7 › server-rendered entry points with incomplete rows on the page › each incomplete or idle trader has a profile that renders without a zero metric
+  -   99 [mobile] › e2e/hermetic/incomplete-rows-entrypoints.spec.ts:105:7 › server-rendered entry points with incomplete rows on the page › share images render for incomplete and idle traders
+  -  100 [mobile] › e2e/hermetic/incomplete-rows-entrypoints.spec.ts:127:7 › server-rendered entry points with incomplete rows on the page › list APIs return the incomplete rows with empty metrics
+  -  101 [mobile] › e2e/hermetic/incomplete-rows-entrypoints.spec.ts:146:7 › server-rendered entry points with incomplete rows on the page › the sitemap lists incomplete traders and leaves the idle one out
+  -  106 [mobile] › e2e/hermetic/trader-summary.spec.ts:19:7 › trader profile server summary › the raw HTML a crawler receives carries the numbers and trader links
+  -  110 [mobile] › e2e/hermetic/trader-summary.spec.ts:97:9 › trader profile server summary › an alias-source trader requested as bybit is ranked and canonical
+  -  111 [mobile] › e2e/hermetic/trader-summary.spec.ts:97:9 › trader profile server summary › an alias-source trader requested as bybit_copytrade is ranked and canonical
+  -  112 [mobile] › e2e/hermetic/trader-summary.spec.ts:127:7 › trader profile server summary › the sitemap lists the alias-source trader under its public name
+  22 skipped
+  90 passed (1.1m)
