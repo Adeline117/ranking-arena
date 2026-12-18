@@ -89,7 +89,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: `${BASE_URL}/api/og?title=Arena&subtitle=Crypto+Trader+Leaderboard`,
+        url: `${BASE_URL}/api/og`,
         width: 1200,
         height: 630,
         alt: 'Arena - Crypto Trader Leaderboard',
@@ -100,7 +100,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Arena - Crypto Trader Leaderboard',
     description: `Crypto trader leaderboard. Arena tracks top traders across ${sourceCoverage} — ranked by ROI, Arena Score, and PnL.`,
-    images: [`${BASE_URL}/api/og?title=Arena&subtitle=Crypto+Trader+Leaderboard`],
+    images: [`${BASE_URL}/api/og`],
     creator: '@arenafi',
     site: '@arenafi',
   },

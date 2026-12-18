@@ -50,7 +50,8 @@ export async function generateMetadata({
     const title = `${headline} - @${data.author_handle}`
     const description = data.content?.slice(0, 160) || headline
 
-    const ogImage = `${APP_URL}/api/og?title=${encodeURIComponent(headline.slice(0, 60))}&author=${encodeURIComponent(data.author_handle || '')}`
+    // The OG route draws no text from a URL; a post unfurls the site card.
+    const ogImage = `${APP_URL}/api/og`
 
     return {
       title,

@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: '/api/og?type=claim&title=Claim+Your+Trader+Profile&subtitle=Verify+ownership+and+take+control',
+        url: '/api/og?type=claim',
         width: 1200,
         height: 630,
         alt: 'Claim Your Trader Profile on Arena',

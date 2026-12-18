@@ -15,11 +15,6 @@ const PUBLIC_COMPARE_RANKING_COLUMNS =
   'handle,source,source_trader_id,season_id,rank,roi,arena_score,pnl,win_rate,max_drawdown,score_completeness,metrics_estimated,is_outlier,computed_at,rank_board'
 
 type VerifiedCompareRanking = {
-  handle: string
-  source: string
-  roi: number
-  arenaScore: number
-  pnl: number
   /** Rank board of the score / PnL (#728). */
   rankBoard: RankBoard
 }
@@ -64,31 +59,16 @@ function verifyCompareRanking(
     return null
   }
 
-  const handle =
-    typeof row.handle === 'string' && row.handle.trim().length > 0
-      ? row.handle.trim()
-      : sourceTraderId
-  return {
-    // The OG route uses comma-separated transport. Preserve the identity but
-    // prevent an exchange handle containing a comma from changing card count.
-    handle: handle.replaceAll(',', ' '),
-    source,
-    roi: row.roi,
-    arenaScore: row.arena_score,
-    pnl: row.pnl,
-    rankBoard: rankBoardOfRow(row),
-  }
+  return { rankBoard: rankBoardOfRow(row) }
 }
 
 /**
- * The og/compare route renders from name/roi/score query params (edge, no DB).
- * Previously this layout passed only `ids`, which og/compare ignores → every
- * shared /compare link unfurled a FAKE "Trader A · SCORE -- · ROI +0.0%" card.
- * We resolve the ids here (server, service-role) into real names/rois/scores and
- * pass those only after the sealed public ranking cohort and a local proof
- * sanitizer agree. On any failure we fall back to the static site image rather
- * than a fabricated card. (`/api/compare` can't be used — it's auth-gated,
- * crawlers 401.)
+ * The og/compare route takes only the accounts and the window, and reads every
+ * name and figure it draws from the sealed public ranking itself; this layout
+ * sends it no name, return or score. The rows are still checked here so that a
+ * comparison the route would refuse (an account that is not on the board, or
+ * accounts of different rank boards) unfurls the static site image instead of
+ * a broken one. (`/api/compare` can't be used — it's auth-gated, crawlers 401.)
  */
 async function buildCompareOgUrl(accounts: CompareAccountRef[]): Promise<string> {
   const staticFallback = `${BASE_URL}/og-image.png`
@@ -126,23 +106,8 @@ async function buildCompareOgUrl(accounts: CompareAccountRef[]): Promise<string>
     // PnL is in different units (#728): a card that sets them side by side
     // would compare what cannot be compared. Publish no metric then.
     if (new Set(verifiedRows.map((row) => row.rankBoard)).size > 1) return staticFallback
-    const names = verifiedRows.map((row) => row.handle).join(',')
-    const platforms = verifiedRows.map((row) => row.source).join(',')
-    const rois = verifiedRows.map((row) => Math.round(row.roi * 10) / 10).join(',')
-    // A small positive score must not round to 0 in the URL: the image reads 0
-    // as "no score" and prints "--" for a trader that is ranked.
-    const scores = verifiedRows
-      .map((row) =>
-        row.arenaScore > 0 && row.arenaScore < 0.5
-          ? row.arenaScore.toFixed(2)
-          : Math.round(row.arenaScore)
-      )
-      .join(',')
-    const pnls = verifiedRows.map((row) => Math.round(row.pnl)).join(',')
-    return (
-      `${BASE_URL}/api/og/compare?names=${encodeURIComponent(names)}` +
-      `&platforms=${encodeURIComponent(platforms)}&rois=${rois}&scores=${scores}&pnls=${pnls}`
-    )
+    const query = buildCompareUrl(accounts).slice('/compare'.length)
+    return `${BASE_URL}/api/og/compare${query}&window=90d`
   } catch {
     return staticFallback
   }

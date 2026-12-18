@@ -41,7 +41,8 @@ export async function generateMetadata({
   }
 
   const title = `${groupName} · Arena`
-  const ogImage = `${BASE_URL}/api/og?title=${encodeURIComponent(groupName)}&subtitle=${encodeURIComponent(`${memberCount} members`)}`
+  // The OG route draws no text from a URL; a group unfurls the site card.
+  const ogImage = `${BASE_URL}/api/og`
 
   return {
     title,

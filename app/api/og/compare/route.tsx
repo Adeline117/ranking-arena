@@ -1,10 +1,15 @@
 /**
  * Compare traders OG image
- * GET /api/og/compare?ids=id1,id2,id3
+ * GET /api/og/compare?ids=<id>,<id>&platforms=<source>,<source>&window=7d|30d|90d
  *
- * Generates a 1200x630 comparison card showing 2-3 traders side by side.
- * Fetches data from DB since compare needs multiple traders.
- * Edge runtime compatible.
+ * The request names WHICH accounts (the same paired `ids`/`platforms` the
+ * /compare page uses) and WHICH window; nothing else in the URL is read. Name,
+ * score and ROI of every card are that trader's published row in
+ * `public_ranked_leaderboard` for the window (lib/data/trader/share-rank.ts,
+ * the reader behind the rank card). If any requested trader does not exist or
+ * is not on that board there is a 404 and no image; a failed lookup is a 503.
+ *
+ * Edge runtime (Supabase client over fetch). 1200x630, 1-3 traders.
  */
 
 import { ImageResponse } from 'next/og'
@@ -16,6 +21,13 @@ import {
   publicRankingResponseRejectionHeaders,
   redirectToPublicRankingResponseCacheEpoch,
 } from '@/lib/rankings/public-response-cache'
+import { getSupabaseAdmin } from '@/lib/supabase/server'
+import { parseCompareAccounts } from '@/lib/compare/identity'
+import {
+  parseShareRankWindow,
+  readPublishedShareRank,
+  type PublishedShareRank,
+} from '@/lib/data/trader/share-rank'
 
 export const runtime = 'edge'
 
@@ -38,48 +50,69 @@ const C = {
   borderGold: 'rgba(212,175,55,0.35)',
 }
 
-interface TraderData {
-  name: string
-  platform: string
-  roi: number
-  score: number
-  pnl: number
+/** The card has room for three traders; the /compare page sends at most three. */
+const MAX_TRADERS_ON_CARD = 3
+
+function reject(message: string, status: 400 | 404 | 503): Response {
+  return new Response(message, { status, headers: publicRankingResponseRejectionHeaders() })
 }
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
 
-  // Accept pre-encoded data via query params for Edge compatibility
-  // Format: names=A,B,C&platforms=binance,bybit&rois=10.5,-3.2&scores=85,72&pnls=1000,-500
-  const names = (searchParams.get('names') || '').split(',').filter(Boolean)
-  const platforms = (searchParams.get('platforms') || '').split(',').filter(Boolean)
-  const rois = (searchParams.get('rois') || '').split(',').map(Number)
-  const scores = (searchParams.get('scores') || '').split(',').map(Number)
-  const pnls = (searchParams.get('pnls') || '').split(',').map(Number)
-
-  if (
-    names.length === 0 ||
-    platforms.length < names.length ||
-    platforms
-      .slice(0, Math.min(names.length, 3))
-      .some((platform) => !isPublicRankingSourceAllowed(platform))
-  ) {
-    return new Response('Unknown or unavailable ranking source', {
-      status: 404,
-      headers: publicRankingResponseRejectionHeaders(),
-    })
+  // `names`, `rois`, `scores` and `pnls` from older links are not read at all.
+  const idsParam = searchParams.get('ids')
+  const platformsParam = searchParams.get('platforms')
+  if (!idsParam || !platformsParam) {
+    return reject('No published comparison card for this request', 404)
+  }
+  const parsed = parseCompareAccounts(idsParam.slice(0, 1000), platformsParam.slice(0, 300))
+  if (!parsed.ok) {
+    return reject('Invalid comparison: expected paired ids and platforms', 400)
+  }
+  const accounts = parsed.accounts
+  if (accounts.length > MAX_TRADERS_ON_CARD) {
+    return reject(`Invalid comparison: at most ${MAX_TRADERS_ON_CARD} traders`, 400)
+  }
+  if (accounts.some((account) => !isPublicRankingSourceAllowed(account.source))) {
+    return reject('Unknown or unavailable ranking source', 404)
+  }
+  const seasonId = parseShareRankWindow(searchParams.get('window'))
+  if (seasonId === null) {
+    return reject('Invalid window: expected 7d, 30d or 90d', 400)
   }
 
   const epochRedirect = redirectToPublicRankingResponseCacheEpoch(request)
   if (epochRedirect) return epochRedirect
 
-  const traders: TraderData[] = names.slice(0, 3).map((name, i) => ({
-    name,
-    platform: platforms[i] || '',
-    roi: rois[i] || 0,
-    score: scores[i] || 0,
-    pnl: pnls[i] || 0,
-  }))
+  const supabase = getSupabaseAdmin()
+  const results = await Promise.all(
+    accounts.map((account) =>
+      readPublishedShareRank(supabase, {
+        traderKey: account.id,
+        platform: account.source,
+        window: seasonId,
+      })
+    )
+  )
+  // No answer is not "no such trader": never draw from the URL instead, and do
+  // not let a 404 be cached for it. The reader has logged the failure.
+  if (results.some((result) => result.status === 'unavailable')) {
+    return reject('Comparison card lookup unavailable', 503)
+  }
+  // A partial card would silently change the comparison the URL names.
+  const traders: PublishedShareRank[] = []
+  for (const result of results) {
+    if (result.status !== 'found') {
+      return reject('No published comparison card for these traders and window', 404)
+    }
+    traders.push(result.card)
+  }
+  // Scores of two rank boards are percentiles of different cohorts (#728): a
+  // card that sets them side by side would compare what cannot be compared.
+  if (new Set(traders.map((trader) => trader.rankBoard)).size > 1) {
+    return reject('No published comparison card for traders of different rank boards', 404)
+  }
 
   const cardWidth = traders.length === 1 ? 900 : traders.length === 2 ? 440 : 280
 
@@ -169,6 +202,9 @@ export async function GET(request: NextRequest) {
             <span style={{ fontSize: 14, fontWeight: 700, color: C.purpleLight, marginLeft: 8 }}>
               TRADER COMPARISON
             </span>
+            <span style={{ fontSize: 14, fontWeight: 700, color: C.dim, marginLeft: 8 }}>
+              {seasonId}
+            </span>
           </div>
           <span style={{ fontSize: 13, color: C.dimmer }}>arenafi.org</span>
         </div>
@@ -184,7 +220,11 @@ export async function GET(request: NextRequest) {
           }}
         >
           {traders.map((trader, i) => {
-            const roiColor = trader.roi >= 0 ? C.success : C.error
+            // Ranked in this window but no trading (idle window): the card says
+            // so and draws no score or return, as the rank card does.
+            const roi = trader.idle ? null : trader.roi
+            const score = trader.idle ? null : trader.score
+            const roiColor = roi === null ? C.dim : roi >= 0 ? C.success : C.error
             return (
               <div
                 key={i}
@@ -214,68 +254,81 @@ export async function GET(request: NextRequest) {
                   >
                     {trader.name.length > 16 ? trader.name.slice(0, 16) + '...' : trader.name}
                   </span>
-                  {trader.platform && (
-                    <span style={{ fontSize: 12, fontWeight: 600, color: C.dim }}>
-                      {trader.platform}
-                    </span>
-                  )}
+                  <span style={{ fontSize: 12, fontWeight: 600, color: C.dim }}>
+                    {trader.source}
+                  </span>
                 </div>
+
+                {trader.idle && (
+                  <span
+                    style={{
+                      fontSize: traders.length <= 2 ? 24 : 18,
+                      fontWeight: 800,
+                      color: C.dimmer,
+                      display: 'flex',
+                    }}
+                  >
+                    No trading this period
+                  </span>
+                )}
 
                 {/* Score */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      color: C.goldLight,
-                      letterSpacing: '2px',
-                      display: 'flex',
-                    }}
-                  >
-                    SCORE
-                  </span>
-                  <span
-                    style={{
-                      fontSize: traders.length <= 2 ? 40 : 32,
-                      fontWeight: 900,
-                      color: C.goldLight,
-                      letterSpacing: '-1px',
-                      lineHeight: 1,
-                      display: 'flex',
-                    }}
-                  >
-                    {!isNaN(trader.score) && trader.score > 0
-                      ? formatScoreWhole(trader.score)
-                      : '--'}
-                  </span>
-                </div>
+                {!trader.idle && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        color: C.goldLight,
+                        letterSpacing: '2px',
+                        display: 'flex',
+                      }}
+                    >
+                      SCORE
+                    </span>
+                    <span
+                      style={{
+                        fontSize: traders.length <= 2 ? 40 : 32,
+                        fontWeight: 900,
+                        color: C.goldLight,
+                        letterSpacing: '-1px',
+                        lineHeight: 1,
+                        display: 'flex',
+                      }}
+                    >
+                      {score !== null && score > 0 ? formatScoreWhole(score) : '--'}
+                    </span>
+                  </div>
+                )}
 
                 {/* ROI */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      color: C.dimmer,
-                      letterSpacing: '2px',
-                      display: 'flex',
-                    }}
-                  >
-                    ROI
-                  </span>
-                  <span
-                    style={{
-                      fontSize: traders.length <= 2 ? 36 : 28,
-                      fontWeight: 900,
-                      color: roiColor,
-                      letterSpacing: '-1px',
-                      lineHeight: 1,
-                      display: 'flex',
-                    }}
-                  >
-                    {formatROI(trader.roi)}
-                  </span>
-                </div>
+                {!trader.idle && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        color: C.dimmer,
+                        letterSpacing: '2px',
+                        display: 'flex',
+                      }}
+                    >
+                      ROI
+                    </span>
+                    <span
+                      style={{
+                        fontSize: traders.length <= 2 ? 36 : 28,
+                        fontWeight: 900,
+                        color: roiColor,
+                        letterSpacing: '-1px',
+                        lineHeight: 1,
+                        display: 'flex',
+                      }}
+                    >
+                      {roi === null ? '--' : formatROI(roi)}
+                    </span>
+                  </div>
+                )}
               </div>
             )
           })}

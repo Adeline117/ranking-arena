@@ -100,7 +100,10 @@ describe('compare metadata composite identity', () => {
     expect(openGraph.url).toBe(
       'https://arena.test/compare?ids=shared%2Cshared&platforms=bybit%2Cbinance_futures'
     )
-    expect(openGraph.images[0].url).toContain('platforms=bybit%2Cbinance_futures')
+    // The image URL names the accounts and the window, and carries no name or figure.
+    expect(openGraph.images[0].url).toBe(
+      'https://arena.test/api/og/compare?ids=shared%2Cshared&platforms=bybit%2Cbinance_futures&window=90d'
+    )
     expect(mockFrom).toHaveBeenCalledWith('public_ranked_leaderboard')
     expect(mockFrom).not.toHaveBeenCalledWith('leaderboard_ranks')
   })
