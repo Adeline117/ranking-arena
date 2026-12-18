@@ -55,6 +55,7 @@ import {
   type HistoryTerminalClaim,
   type HistoryTerminalClaimReason,
 } from '../../history-acquisition'
+import { PositionHistoryPageCapReachedError } from '../../core/history-page-cap'
 import {
   BITGET_HISTORY_PAGE_ENVELOPE_CONTRACT,
   BITGET_POSITION_HISTORY_URL,
@@ -861,6 +862,8 @@ const bitgetAdapter: SourceAdapter = {
         }
       }
     }
+    if (kind === 'position_history')
+      throw new PositionHistoryPageCapReachedError(src.slug, maxPages)
     throw new Error(`[bitget] ${kind} reached page cap ${maxPages} without terminal proof`)
   },
 

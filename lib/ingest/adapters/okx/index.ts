@@ -67,6 +67,7 @@ import {
   HISTORY_TERMINAL_CLAIM_CONTRACT,
   type HistoryTerminalClaim,
 } from '../../history-acquisition'
+import { PositionHistoryPageCapReachedError } from '../../core/history-page-cap'
 import { okxPositionHistoryTerminalVerifier } from './history-terminal'
 
 const API_BASE = 'https://www.okx.com/api/v5/copytrading'
@@ -421,9 +422,7 @@ const okxAdapter: SourceAdapter = {
       }
       after = lastId
     }
-    throw new Error(
-      `[okx] position history reached page cap ${maxPages} without exhaustion or cursor overlap`
-    )
+    throw new PositionHistoryPageCapReachedError(src.slug, maxPages)
   },
 
   parseLeaderboard: parseOkxLeaderboardPage,

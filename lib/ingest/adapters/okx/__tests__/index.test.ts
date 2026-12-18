@@ -380,7 +380,8 @@ describe('OKX product-specific record contracts', () => {
     expect(captured).toHaveLength(1)
     expect(failure).toEqual(
       expect.objectContaining({
-        message: '[okx] position history reached page cap 1 without exhaustion or cursor overlap',
+        name: 'PositionHistoryPageCapReachedError',
+        message: '[okx_futures] position_history reached page cap 1 without terminal proof',
       })
     )
   })
