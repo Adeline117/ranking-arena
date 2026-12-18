@@ -311,14 +311,15 @@ describe('futuresProfilePortfolioId', () => {
   })
 })
 
-describe('profileCaptureContractFor (#1408)', () => {
+describe('profileCaptureContractFor (#1408, #1584)', () => {
   const contractFor = bitgetAdapter.profileCaptureContractFor!
-  it('opens attempts only for bitget_futures type 1 accounts', () => {
+  it("routes bitget_futures by the window's account kind", () => {
     const v1 = 'bitget_futures-profile-capture@1'
+    const uta = 'bitget_futures_uta-profile-capture@1'
     expect(contractFor(src, { bitget_trader_type: 1 }, { type: 1, traderUid: 't' })).toBe(v1)
     expect(contractFor(src, { bitget_trader_type: 1 }, null)).toBe(v1)
-    expect(contractFor(src, null, { type: 2, portfolioId: 'p' })).toBeNull()
-    expect(contractFor(src, { bitget_trader_type: 2, portfolio_id: 'm' }, null)).toBeNull()
+    expect(contractFor(src, null, { type: 2, portfolioId: 'p' })).toBe(uta)
+    expect(contractFor(src, { bitget_trader_type: 2, portfolio_id: 'm' }, null)).toBe(uta)
   })
   it('leaves the other bitget sources to their own contracts', () => {
     const cfd = { ...src, slug: 'bitget_cfd' }
