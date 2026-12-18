@@ -121,10 +121,12 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks())
 
 describe('board candidate SQL', () => {
-  it('reads only the public ranked view, each season with a hard LIMIT', () => {
+  it('reads only the public ranked view, each season down to a rank with a hard row cap (#1641)', () => {
     const sql = AVATAR_MIRROR_CANDIDATES_SQL
     expect(sql.match(/FROM public\.public_ranked_leaderboard/g)).toHaveLength(3)
-    expect(sql.match(/ORDER BY rank LIMIT \$1/g)).toHaveLength(3)
+    // Depth is a rank, not a row count: the view has several rows per rank.
+    expect(sql.match(/rank IS NOT NULL AND rank <= \$1::int/g)).toHaveLength(3)
+    expect(sql.match(/ORDER BY rank LIMIT \$1::int \* 4\)/g)).toHaveLength(3)
     for (const season of ["'7D'", "'30D'", "'90D'"]) expect(sql).toContain(season)
     expect(sql).not.toMatch(/leaderboard_ranks\b/)
   })
