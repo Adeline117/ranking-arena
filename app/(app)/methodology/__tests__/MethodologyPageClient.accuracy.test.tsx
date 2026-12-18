@@ -62,6 +62,7 @@ describe('methodology page: accuracy spot check (#954)', () => {
     for (const name of ['HTX (Futures)', 'Bitget CFD', 'Phemex', 'LBank', 'Bybit']) {
       expect(board).toHaveTextContent(name)
     }
+    expect(board).toHaveTextContent('Phemex, LBank, Bybit')
   })
 
   it('shows no unchecked line while that list is empty, in en and zh', () => {
@@ -96,6 +97,9 @@ describe('methodology page: accuracy spot check (#954)', () => {
     expect(text).not.toMatch(/[a-z]+_(futures|spot|cfd|web3)/)
     expect(text).toContain('完成核对的来源（13 个）')
     expect(text).toContain('整榜比对核对的来源（8 个）')
+    // #1604: Chinese lists use 、, never an English comma between sources.
+    expect(text).toContain('、')
+    expect(text).not.toMatch(/[\u4e00-\u9fff）A-Za-z], [A-Z\u4e00-\u9fff]/)
   })
 
   it('links the section from the table of contents', () => {
