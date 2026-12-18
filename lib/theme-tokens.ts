@@ -64,13 +64,6 @@ export const lightTokens = {
       bronzeEnd: '#A0522D',
     },
 
-    // Interactive state colors
-    interactive: {
-      inactive: '#767676', // Inactive icons/text (4.54:1 WCAG AA on white)
-      hover: '#BDBDBD', // Hover on inactive elements
-      favorite: '#F44336', // Favorited/liked state
-    },
-
     // Star/rating colors
     rating: {
       filled: '#946800', // Active star (WCAG AA 5.0:1 on white)
@@ -149,13 +142,6 @@ export const darkTokens = {
       silverEnd: '#A0A0A0',
       bronze: '#CD7F32',
       bronzeEnd: '#A0522D',
-    },
-
-    // Interactive state colors
-    interactive: {
-      inactive: '#9A9A9A', // Inactive icons/text
-      hover: '#D6D6D6', // Hover on inactive elements
-      favorite: '#ff7c7c', // Favorited/liked state
     },
 
     // Star/rating colors

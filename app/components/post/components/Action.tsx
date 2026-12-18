@@ -43,7 +43,7 @@ export function Action({
       style={{
         border: 'none',
         background: active ? 'var(--color-accent-primary-15)' : 'transparent',
-        color: active ? tokens.colors.accent.brand : tokens.colors.interactive.inactive,
+        color: active ? tokens.colors.accent.brand : tokens.colors.text.tertiary,
         cursor: 'pointer',
         padding: '6px 12px',
         fontSize: 13,
@@ -59,14 +59,14 @@ export function Action({
       onMouseEnter={(e) => {
         if (!active) {
           e.currentTarget.style.background = 'var(--overlay-hover)'
-          e.currentTarget.style.color = tokens.colors.interactive.hover
+          e.currentTarget.style.color = tokens.colors.text.primary
         }
       }}
       onMouseLeave={(e) => {
         setIsPressed(false)
         if (!active) {
           e.currentTarget.style.background = 'transparent'
-          e.currentTarget.style.color = tokens.colors.interactive.inactive
+          e.currentTarget.style.color = tokens.colors.text.tertiary
         }
       }}
     >
