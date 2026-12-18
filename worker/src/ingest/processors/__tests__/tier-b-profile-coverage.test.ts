@@ -93,7 +93,10 @@ jest.mock('../../queues', () => ({
   INGEST_JOB: { TIER_B: 'tier-b', DERIVE_BOARDS: 'derive:boards' },
 }))
 
-import { processTierB as processTierBInRegion } from '../tier-b-profiles'
+import {
+  positionHistoryCapBackoffActive,
+  processTierB as processTierBInRegion,
+} from '../tier-b-profiles'
 import { UpstreamGoneError } from '@/lib/ingest/fetch/capture'
 import { SourceDeclinedError } from '@/lib/ingest/fetch/source-declined'
 import {
@@ -999,6 +1002,59 @@ describe('Tier-B profile coverage accounting', () => {
     })
     expect(mockPublishCopierSnapshot).toHaveBeenCalledTimes(1)
     expect(tierBProfileMarkerCalls()).toHaveLength(1)
+    const capMarker = mockDbQuery.mock.calls.find(
+      ([sql, params]) =>
+        String(sql).includes('UPDATE arena.traders') &&
+        Array.isArray(params) &&
+        params[1] === 'position_history_capped'
+    )
+    expect(capMarker?.[1]).toEqual([42, 'position_history_capped', 25, 'default'])
+  })
+
+  it('skips a recently capped position-history genesis but still crawls later surfaces (#1598)', async () => {
+    mockProfileTimeframes.mockReturnValue([30])
+    mockParseProfile.mockReturnValue(profile(30, true))
+    mockGetLatestPassedNativeCohort.mockResolvedValue({
+      traders: [
+        {
+          id: 42,
+          exchange_trader_id: exchangeTraderId,
+          meta: {
+            position_history_capped: {
+              detected_at: new Date(Date.now() - 3_600_000).toISOString(),
+              page_cap: 25,
+              cap_setting: 'default',
+            },
+          },
+          headline_rois: {},
+        },
+      ],
+      nativeTimeframes: [7, 30],
+      foundTimeframes: [7, 30],
+      missingTimeframes: [],
+    })
+    mockGetHistory.mockImplementation(() => positionHistoryStream())
+    mockParseHistory.mockReturnValue([copierRow])
+    mockGetAdapter.mockReturnValue({
+      capabilities: {
+        profile: true,
+        positionHistory: true,
+        orders: false,
+        transfers: false,
+        copiers: true,
+      },
+      getProfile: mockGetProfile,
+      getHistory: mockGetHistory,
+      parseProfile: mockParseProfile,
+      parseHistory: mockParseHistory,
+      validateProfile: mockValidateProfile,
+    })
+
+    await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 1, errors: 0 })
+
+    expect(mockGetHistory.mock.calls.map((call) => call[3])).toEqual(['copiers'])
+    expect(mockWritePositionHistoryRawArtifact).not.toHaveBeenCalled()
+    expect(mockPublishCopierSnapshot).toHaveBeenCalledTimes(1)
   })
 
   it('keeps terminal-verified position history RAW-only until parser evidence is receipt-bound', async () => {
@@ -2133,5 +2189,47 @@ describe('Tier-B profile coverage accounting', () => {
         jobId: 'tierb-cont-gtrade-2',
       })
     )
+  })
+})
+
+describe('position-history cap backoff (#1598)', () => {
+  const now = Date.parse('2026-12-18T00:00:00.000Z')
+  const marker = (hoursAgo: number, capSetting = 'default') => ({
+    position_history_capped: {
+      detected_at: new Date(now - hoursAgo * 3_600_000).toISOString(),
+      page_cap: 25,
+      cap_setting: capSetting,
+    },
+  })
+
+  it('is active inside the default 7-day window and lapses after it', () => {
+    expect(positionHistoryCapBackoffActive(src, marker(1), now)).toBe(true)
+    expect(positionHistoryCapBackoffActive(src, marker(167), now)).toBe(true)
+    expect(positionHistoryCapBackoffActive(src, marker(169), now)).toBe(false)
+  })
+
+  it('rescans at once when the configured depth changes', () => {
+    const deeper = { ...src, meta: { ...src.meta, history_max_pages: 60 } } as SourceRow
+    expect(positionHistoryCapBackoffActive(deeper, marker(1), now)).toBe(false)
+    expect(positionHistoryCapBackoffActive(deeper, marker(1, '60'), now)).toBe(true)
+  })
+
+  it('honours a per-source backoff and ignores malformed markers', () => {
+    const short = {
+      ...src,
+      meta: { ...src.meta, position_history_cap_backoff_hours: 2 },
+    } as SourceRow
+    expect(positionHistoryCapBackoffActive(short, marker(3), now)).toBe(false)
+    expect(positionHistoryCapBackoffActive(src, null, now)).toBe(false)
+    expect(positionHistoryCapBackoffActive(src, { position_history_capped: 'yes' }, now)).toBe(
+      false
+    )
+    expect(
+      positionHistoryCapBackoffActive(
+        src,
+        { position_history_capped: { detected_at: 'not-a-date', cap_setting: 'default' } },
+        now
+      )
+    ).toBe(false)
   })
 })
