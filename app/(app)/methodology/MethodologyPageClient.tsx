@@ -350,21 +350,25 @@ export default function MethodologyPageClient() {
               ),
             })}`
           )}
-          {/* Three separate lists: never one merged "sources checked" total. */}
+          {/* Separate lists: never one merged "sources checked" total. An empty
+              list gets no line, so "could not be checked (0)" never shows. */}
           {(
             [
               ['methodologyAccuracyVerified', ACCURACY_SPOT_CHECK.verified],
               ['methodologyAccuracyPartial', ACCURACY_SPOT_CHECK.partial],
+              ['methodologyAccuracyBoardVerified', ACCURACY_SPOT_CHECK.boardVerified],
               ['methodologyAccuracyUnverified', ACCURACY_SPOT_CHECK.unverified],
             ] as const
-          ).map(([key, platforms]) => (
-            <p key={key} data-accuracy-group={key} style={{ marginTop: tokens.spacing[3] }}>
-              {fill(t(key), {
-                count: platforms.length,
-                list: platforms.map((platform) => spotCheckSourceLabel(platform, t)).join(', '),
-              })}
-            </p>
-          ))}
+          )
+            .filter(([, platforms]) => platforms.length > 0)
+            .map(([key, platforms]) => (
+              <p key={key} data-accuracy-group={key} style={{ marginTop: tokens.spacing[3] }}>
+                {fill(t(key), {
+                  count: platforms.length,
+                  list: platforms.map((platform) => spotCheckSourceLabel(platform, t)).join(', '),
+                })}
+              </p>
+            ))}
           <p style={{ marginTop: tokens.spacing[3] }}>{t('methodologyAccuracyScope')}</p>
         </div>
       </section>
