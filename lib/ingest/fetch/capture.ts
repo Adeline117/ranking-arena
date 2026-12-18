@@ -99,6 +99,19 @@ export class UpstreamGoneError extends Error {
   }
 }
 
+/**
+ * The upstream definitely answered that this trader keeps the requested
+ * surface private (e.g. toobit code 120065). An answer, not a failure: callers
+ * skip the surface for this trader without counting an error or backing off,
+ * and never publish a substitute (an empty table would claim "nothing open").
+ */
+export class PrivateSurfaceError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'PrivateSurfaceError'
+  }
+}
+
 /** One paced replay request; throws BlockedUpstreamError on 401/403/429. */
 export async function replayJson(
   session: FetchSession,

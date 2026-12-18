@@ -45,7 +45,7 @@ import type {
 import { registerAdapter, type SourceAdapter } from '../../core/adapter'
 import type { FetchSession } from '../../fetch/types'
 import { BlockedUpstreamError, isBlockedStatus } from '../../fetch/rate-limiter'
-import type { JsonFetcher } from '../../fetch/capture'
+import { PrivateSurfaceError, type JsonFetcher } from '../../fetch/capture'
 import {
   captureReplayLeaderboard,
   collectionMeta,
@@ -107,7 +107,7 @@ export const TOOBIT_PRIVATE_TRADER_CODE = 120065
  * upstream failure. Raised after the paced call returns, so the source
  * circuit and cycle failure rate count the request as answered (#843).
  */
-export class ToobitPrivateTraderError extends Error {
+export class ToobitPrivateTraderError extends PrivateSurfaceError {
   constructor(url: string) {
     super(`[toobit] private trader (code ${TOOBIT_PRIVATE_TRADER_CODE}) from ${url}`)
     this.name = 'ToobitPrivateTraderError'

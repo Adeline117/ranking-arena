@@ -94,7 +94,7 @@ jest.mock('../../queues', () => ({
 }))
 
 import { processTierB as processTierBInRegion } from '../tier-b-profiles'
-import { UpstreamGoneError } from '@/lib/ingest/fetch/capture'
+import { PrivateSurfaceError, UpstreamGoneError } from '@/lib/ingest/fetch/capture'
 import {
   CopierPageCapReachedError,
   HistoryPageCapReachedError,
@@ -997,6 +997,67 @@ describe('Tier-B profile coverage accounting', () => {
       },
     })
     expect(mockPublishCopierSnapshot).toHaveBeenCalledTimes(1)
+    expect(tierBProfileMarkerCalls()).toHaveLength(1)
+  })
+
+  it('skips a private position-history surface without an error and still crawls later surfaces (#843)', async () => {
+    mockProfileTimeframes.mockReturnValue([30])
+    mockParseProfile.mockReturnValue(profile(30, true))
+    mockGetHistory.mockImplementation(async function* (_s, _src, _id, kind) {
+      if (kind === 'position_history') {
+        throw new PrivateSurfaceError('[toobit] private trader (code 120065) from https://x')
+      }
+      yield* positionHistoryStream()
+    })
+    mockParseHistory.mockReturnValue([copierRow])
+    mockGetAdapter.mockReturnValue({
+      capabilities: {
+        profile: true,
+        positionHistory: true,
+        orders: false,
+        transfers: false,
+        copiers: true,
+      },
+      getProfile: mockGetProfile,
+      getHistory: mockGetHistory,
+      parseProfile: mockParseProfile,
+      parseHistory: mockParseHistory,
+      validateProfile: mockValidateProfile,
+    })
+
+    await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 1, errors: 0 })
+
+    expect(mockPublishCopierSnapshot).toHaveBeenCalledTimes(1)
+    expect(tierBProfileMarkerCalls()).toHaveLength(1)
+  })
+
+  it('skips a private copier surface without an error or a publication (#843)', async () => {
+    mockProfileTimeframes.mockReturnValue([30])
+    mockParseProfile.mockReturnValue(profile(30, true))
+    mockGetHistory.mockImplementation(async function* (_s, _src, _id, kind) {
+      if (kind === 'copiers') {
+        throw new PrivateSurfaceError('[x] private copiers')
+      }
+      yield* positionHistoryStream()
+    })
+    mockGetAdapter.mockReturnValue({
+      capabilities: {
+        profile: true,
+        positionHistory: false,
+        orders: false,
+        transfers: false,
+        copiers: true,
+      },
+      getProfile: mockGetProfile,
+      getHistory: mockGetHistory,
+      parseProfile: mockParseProfile,
+      parseHistory: mockParseHistory,
+      validateProfile: mockValidateProfile,
+    })
+
+    await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 1, errors: 0 })
+
+    expect(mockPublishCopierSnapshot).not.toHaveBeenCalled()
     expect(tierBProfileMarkerCalls()).toHaveLength(1)
   })
 

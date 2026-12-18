@@ -30,7 +30,7 @@ import type {
 } from '@/lib/ingest/core/types'
 import type { FetchSession } from '@/lib/ingest/fetch/types'
 import { getCircuit, openSession } from '@/lib/ingest/fetch/fetcher'
-import { UpstreamGoneError } from '@/lib/ingest/fetch/capture'
+import { PrivateSurfaceError, UpstreamGoneError } from '@/lib/ingest/fetch/capture'
 import {
   CopierPageCapReachedError,
   HistoryPageCapReachedError,
@@ -275,6 +275,12 @@ async function persistPositionHistory(
       )
       return 0
     }
+    if (acquisition.error instanceof PrivateSurfaceError) {
+      // A definite "this trader keeps it private" answer (#843): RAW is kept,
+      // nothing is published, later surfaces still run, no backoff.
+      logPrivateSurface(src, trader, 'position_history')
+      return 0
+    }
     throw acquisition.error
   }
 
@@ -329,6 +335,12 @@ async function persistPositionHistory(
  * exist. Copier tables use an immutable full-snapshot receipt; only orders and
  * transfers retain their legacy cursor/upsert path.
  */
+function logPrivateSurface(src: SourceRow, trader: NativeCohortTrader, kind: string): void {
+  logger.info(
+    `[tier-b] ${src.slug} trader ${trader.exchange_trader_id} ${kind}: private (skipped, not an error)`
+  )
+}
+
 async function crawlTraderHistories(
   session: FetchSession,
   adapter: SourceAdapter,
@@ -417,6 +429,10 @@ async function crawlTraderHistories(
             capture_rejected: rawPages.length === 0 ? 'no_evidence_page' : null,
           },
         })
+        if (fetchError instanceof PrivateSurfaceError) {
+          logPrivateSurface(src, trader, kind)
+          continue
+        }
         if (fetchError !== null) throw fetchError
         throw new Error(`[tier-b] ${src.slug} copiers returned no upstream response page`)
       }
@@ -466,6 +482,10 @@ async function crawlTraderHistories(
           ...(pageCapCut !== null ? { page_cap: pageCapCut.pageCap } : {}),
         },
       })
+    }
+    if (fetchError instanceof PrivateSurfaceError) {
+      logPrivateSurface(src, trader, kind)
+      continue
     }
     if (fetchError !== null && pageCapCut === null) throw fetchError
     if (rawPages.length === 0) {
