@@ -2345,10 +2345,6 @@ const en = {
   platform: 'Platform',
 
   // Social sharing
-  copyLink: 'Copy Link',
-  shareToTwitter: 'Share to Twitter/X',
-  shareToTelegram: 'Share to Telegram',
-  shareToWhatsApp: 'Share to WhatsApp',
   scrollToTop: 'Back to top',
   skipToContent: 'Skip to main content',
   goToPage: 'Go to page {page}',
@@ -2622,7 +2618,6 @@ const en = {
   // Errors
   invalidResponse: 'Invalid response',
   loadConnectionsFailed: 'Failed to load connections',
-  popupBlocked: 'Popup blocked by browser',
   serviceTemporarilyUnavailable: 'Service temporarily unavailable',
   clickToPreview: 'Click to preview',
   previewNotSupported: 'Preview not supported',
@@ -2822,8 +2817,6 @@ const en = {
   foundingMemberFirst200: 'First 200 only',
 
   // Share text templates
-  shareTraderText: 'Found a top trader {name} on Arena, {period} ROI {roi}% {url}',
-  sharePostText: '{title} - from Arena Community {url}',
 
   botsBot: 'Bot',
 
