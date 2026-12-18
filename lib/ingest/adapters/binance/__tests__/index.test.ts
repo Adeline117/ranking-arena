@@ -11,6 +11,7 @@ import { CopierPageCapReachedError } from '../../../core/history-page-cap'
 import { captureHistoryAcquisition } from '../../../history-acquisition'
 import { assessLeaderboardNativeWindowRequest } from '../../../leaderboard-request-evidence'
 import {
+  BINANCE_FUTURES_COPIER_PAGE_SIZE,
   BINANCE_FUTURES_LEADERBOARD_EXHAUSTION,
   binanceAdapter,
   projectBinanceLeaderboardRequest,
@@ -515,7 +516,9 @@ describe('Binance evidence-preserving leaderboard capture', () => {
   })
 
   it('raises the typed copier cap error when the copier table exceeds its page budget', async () => {
-    const rows = Array.from({ length: 50 }, (_, index) => ({ id: `copier-${index}` }))
+    const rows = Array.from({ length: BINANCE_FUTURES_COPIER_PAGE_SIZE }, (_, index) => ({
+      id: `copier-${index}`,
+    }))
     const { session: fetchSession } = session(async () => ({
       status: 200,
       json: historyEnvelope(rows, 100),
@@ -538,6 +541,78 @@ describe('Binance evidence-preserving leaderboard capture', () => {
 
     expect(failure).toBeInstanceOf(CopierPageCapReachedError)
     expect(failure).toMatchObject({ pageCap: 1 })
+  })
+
+  it('pages futures copiers 30 at a time until the reported total (#1650)', async () => {
+    const all = Array.from({ length: 49 }, (_, index) => ({ id: `copier-${index}` }))
+    const requests: Array<Record<string, unknown>> = []
+    const { session: fetchSession } = session(async (request) => {
+      const body = request.body as Record<string, unknown>
+      requests.push(body)
+      const size = Number(body.pageSize)
+      const start = (Number(body.pageNumber) - 1) * size
+      return { status: 200, json: historyEnvelope(all.slice(start, start + size), all.length) }
+    })
+
+    const pages = []
+    const terminal = await (async () => {
+      const it = binanceAdapter.getHistory(fetchSession, source(), 'portfolio-1', 'copiers', null)
+      for (;;) {
+        const next = await it.next()
+        if (next.done) return next.value
+        pages.push(next.value)
+      }
+    })()
+
+    expect(requests.map((body) => [body.pageNumber, body.pageSize])).toEqual([
+      [1, 30],
+      [2, 30],
+    ])
+    expect(pages).toHaveLength(2)
+    expect(JSON.stringify(terminal)).toContain('reported_end')
+  })
+
+  it('keeps 50-row pages for spot copiers', async () => {
+    const requests: Array<Record<string, unknown>> = []
+    const { session: fetchSession } = session(async (request) => {
+      requests.push(request.body as Record<string, unknown>)
+      return { status: 200, json: historyEnvelope([{ id: 'copier-0' }], 1) }
+    })
+    for await (const _page of binanceAdapter.getHistory(
+      fetchSession,
+      source({ boardKey: 'spot' }),
+      'portfolio-1',
+      'copiers',
+      null
+    )) {
+      // drain
+    }
+    expect(requests[0]).toMatchObject({ pageNumber: 1, pageSize: 50 })
+  })
+
+  it('names a server page cap instead of failing later on an empty page (#1650)', async () => {
+    // The 2026-12-18 shape: 50 requested, 30 returned, total 49.
+    const { session: fetchSession } = session(async () => ({
+      status: 200,
+      json: historyEnvelope(
+        Array.from({ length: 30 }, (_, index) => ({ id: `copier-${index}` })),
+        49
+      ),
+    }))
+    const drain = async () => {
+      for await (const _page of binanceAdapter.getHistory(
+        fetchSession,
+        source({ boardKey: 'spot' }),
+        'portfolio-1',
+        'copiers',
+        null
+      )) {
+        // drain
+      }
+    }
+    await expect(drain()).rejects.toThrow(
+      '[binance] copiers default page capped at 30 rows (requested 50) before its reported total'
+    )
   })
 
   it('selects terminal verification only for the reviewed futures endpoint', () => {

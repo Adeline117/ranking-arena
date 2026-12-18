@@ -84,6 +84,12 @@ const FUT_PUB = `${BAPI}/public/future/copy-trade`
 const SPOT = `${BAPI}/friendly/future/spot-copy-trade`
 const SPOT_PUB = `${BAPI}/public/future/spot-copy-trade`
 
+/**
+ * Rows the futures copy-traders endpoint returns per page (observed 2026-12-18:
+ * pageSize 50 yields 30 rows a page, offset still by 50). #1650.
+ */
+export const BINANCE_FUTURES_COPIER_PAGE_SIZE = 30
+
 /** Per-board endpoint families (verified by live capture 2026-06-11). */
 const ENDPOINTS: Record<string, Record<string, string>> = {
   futures: {
@@ -466,7 +472,8 @@ const binanceAdapter: SourceAdapter = {
    *     rejected on external construction — verified); window = cursor (or
    *     meta.orders_backfill_days, default 90) → now.
    *   copiers: snapshot table, always crawled in full up to
-   *     meta.copier_max_pages (default 10 → 500 copiers at 50/page).
+   *     meta.copier_max_pages (futures default 17 → 510 copiers at 30/page,
+   *     the endpoint's page cap; spot default 10 → 500 at 50/page).
    */
   async *getHistory(
     session: FetchSession,
@@ -595,6 +602,22 @@ const binanceAdapter: SourceAdapter = {
             reason: 'reported_end',
             page_ordinal: captureOrdinal,
           }
+        }
+        // Copiers: the endpoint offsets each page by the requested size, so a
+        // short non-empty page before the reported total means the server
+        // capped the page and the next request would skip rows (#1650). Other
+        // kinds keep tolerating short pages (their offsets follow the rows
+        // actually served).
+        if (
+          kind === 'copiers' &&
+          reportedTotal !== null &&
+          rows.length > 0 &&
+          rows.length < opts.pageSize
+        ) {
+          throw new Error(
+            `[binance] ${kind} ${opts.segmentId} page capped at ${rows.length} rows ` +
+              `(requested ${opts.pageSize}) before its reported total`
+          )
         }
         if (rows.length === 0) {
           if (reportedTotal !== null) {
@@ -751,14 +774,20 @@ const binanceAdapter: SourceAdapter = {
       return terminalClaim([terminal])
     }
 
-    // copiers: live snapshot, no cursor — full crawl, page budget capped
-    const copierPages = Number(src.meta.copier_max_pages ?? 10) || 10
+    // copiers: live snapshot, no cursor — full crawl, page budget capped.
+    // The futures copy-traders endpoint returns at most 30 rows per page but
+    // still positions each page at (pageNumber - 1) * pageSize, so asking for
+    // 50 silently drops 20 copiers a page (#1650). Spot returns 50 per page.
+    const copierPageSize = board === 'spot' ? 50 : BINANCE_FUTURES_COPIER_PAGE_SIZE
+    const defaultCopierPages = board === 'spot' ? 10 : 17
+    const copierPages =
+      Number(src.meta.copier_max_pages ?? defaultCopierPages) || defaultCopierPages
     const terminal = yield* paged(
       endpoint(src, 'copiers'),
-      (pageNo) => ({ pageNumber: pageNo, pageSize: 50, portfolioId: exchangeTraderId }),
+      (pageNo) => ({ pageNumber: pageNo, pageSize: copierPageSize, portfolioId: exchangeTraderId }),
       {
         segmentId: 'default',
-        pageSize: 50,
+        pageSize: copierPageSize,
         pages: copierPages,
         allowShortPage: true,
       }
