@@ -17,6 +17,7 @@ import {
 import type { RankPublicationSqlExecutor } from '../pg-rpc-client'
 import { resolveSourcePublicationRankLimits } from '../publication-limits'
 import type { ScoredTrader } from '../score-traders'
+import type { PublicationExclusionGeneration } from '../publication-exclusion-details'
 
 function scored(overrides: Partial<ScoredTrader> = {}): ScoredTrader {
   return {
@@ -560,7 +561,8 @@ describe('publishLeaderboardSeason gate', () => {
     expect(statements.some((text) => /claim_leaderboard_rank_generation/.test(text))).toBe(false)
   })
 
-  it('counts rows whose required metric lacks board evidence instead of scoring them', async () => {
+  /** binance_futures with three score rows; 'unbound-win-rate' lacks ROI/PnL-grade evidence. */
+  function unevidencedFixture() {
     const boardAsOf = iso(new Date(now.getTime() - 60 * 60 * 1000))
     const scoreRow = (traderKey: string, rank: number, overrides: Record<string, unknown>) => ({
       platform: 'binance_futures',
@@ -619,6 +621,11 @@ describe('publishLeaderboardSeason gate', () => {
           },
         })
       )
+    return { database }
+  }
+
+  it('counts rows whose required metric lacks board evidence instead of scoring them', async () => {
+    const { database } = unevidencedFixture()
     const scoreCohort = jest.fn(async () => [])
 
     const error = await publish('90D', { database, scoreCohort }).catch((caught: unknown) => caught)
@@ -636,6 +643,88 @@ describe('publishLeaderboardSeason gate', () => {
       bySource: {
         binance_futures: { score_input_evidence_missing: 1, filtered_by_scorer: 2 },
       },
+    })
+  })
+
+  describe('exclusion details (#1638)', () => {
+    // 'bound' comes back as an outlier, 'unbound-sharpe' is not returned,
+    // 'unbound-win-rate' never reaches the scorer: nothing is publishable.
+    const scoreCohort = async () => [
+      scored({ source_trader_id: 'bound', is_outlier: true, roi: 9000, pnl: 12 }),
+    ]
+
+    it('hands every excluded row, with its reason and values, to the sink after the refusal', async () => {
+      const { database } = unevidencedFixture()
+      const generations: PublicationExclusionGeneration[] = []
+      const alerts: string[] = []
+
+      await expect(
+        publish('90D', {
+          database,
+          scoreCohort,
+          newScoreCohortId: () => '11111111-1111-4111-8111-111111111111',
+          alert: (alert) => void alerts.push(alert.code),
+          exclusionDetails: async (generation) => {
+            // The refusal is paged before the diagnostic record is written.
+            expect(alerts).toEqual(['season_publication_refused'])
+            generations.push(generation)
+          },
+        })
+      ).rejects.toMatchObject({ code: 'no_publishable_rows' })
+
+      expect(generations).toHaveLength(1)
+      const [generation] = generations
+      expect(generation).toMatchObject({
+        season: '90D',
+        scoreCohortId: '11111111-1111-4111-8111-111111111111',
+        generationSeq: null,
+        published: false,
+        total: 3,
+      })
+      expect(
+        generation.details.map((detail) => [detail.sourceTraderId, detail.reason, detail.rankBoard])
+      ).toEqual([
+        ['unbound-win-rate', 'score_input_evidence_missing', 'usd'],
+        ['bound', 'outlier', 'usd'],
+        ['unbound-sharpe', 'filtered_by_scorer', 'usd'],
+      ])
+      expect(generation.details[1]).toMatchObject({
+        source: 'binance_futures',
+        roi: 9000,
+        pnl: 12,
+        values: { stage: 'scored', is_outlier: true, score_completeness: 'full' },
+      })
+      expect(generation.details[2]).toMatchObject({
+        roi: 40,
+        pnl: 900,
+        values: { stage: 'score_input', win_rate: 55, max_drawdown: 12 },
+      })
+    })
+
+    it('keeps the original outcome when the sink itself fails', async () => {
+      const { database } = unevidencedFixture()
+      const logs: string[] = []
+      await expect(
+        publish('90D', {
+          database,
+          scoreCohort,
+          log: (line) => logs.push(line),
+          exclusionDetails: async () => {
+            throw new Error('sink down')
+          },
+        })
+      ).rejects.toMatchObject({ code: 'no_publishable_rows' })
+      expect(logs.some((line) => line.includes('EXCLUSION DETAILS NOT RECORDED'))).toBe(true)
+      expect(logs.some((line) => line.includes('sink down'))).toBe(true)
+    })
+
+    it('does not call the sink for a refusal the excluded rows do not explain', async () => {
+      const { database } = harness([passedBoard('binance_futures', 1), missingBoard('bybit')])
+      const exclusionDetails = jest.fn(async () => undefined)
+      await expect(
+        publish('90D', { database, scoreCohort: jest.fn(), exclusionDetails })
+      ).rejects.toMatchObject({ code: 'expected_source_not_fresh' })
+      expect(exclusionDetails).not.toHaveBeenCalled()
     })
   })
 
