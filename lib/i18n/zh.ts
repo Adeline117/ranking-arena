@@ -426,7 +426,7 @@ const zh = {
   deleteAccountTitle: '确认注销账号',
   deleteAccountDesc: '账号将在 30 天后被永久删除。在此之前，你可以在恢复页面完整恢复账号数据。',
   deleteAccountWarning:
-    '注意：注销后你的帖子和评论将显示为"已注销用户"，关注者将无法看到你的动态。',
+    '注意：注销后你的帖子和评论将显示为“已注销用户”，关注者将无法看到你的动态。',
   enterPasswordToConfirm: '输入密码确认',
   typeDeleteToConfirm: '键入 DELETE 以确认',
   enterCurrentPassword: '请输入当前密码',
@@ -1559,10 +1559,10 @@ const zh = {
     'Arena 分数是一个综合评分（0-100），从多个维度评估交易员：收益率、胜率、风险调整收益（夏普比率）、回撤控制和稳定性。分数越高，整体表现越好。',
   helpFollowTraderQ: '如何关注交易员？',
   helpFollowTraderA:
-    '在交易员主页或排行榜中点击"关注"按钮。关注的交易员会出现在首页的"关注"信息流中，方便你追踪他们的最新动态。',
+    '在交易员主页或排行榜中点击“关注”按钮。关注的交易员会出现在首页的“关注”信息流中，方便你追踪他们的最新动态。',
   helpJoinGroupQ: '如何加入小组？',
   helpJoinGroupA:
-    '在小组页面或新手引导中浏览小组，点击"加入"即可成为成员。小组可以让你与志同道合的交易者讨论策略、分享见解。',
+    '在小组页面或新手引导中浏览小组，点击“加入”即可成为成员。小组可以让你与志同道合的交易者讨论策略、分享见解。',
   helpFeedbackQ: '如何反馈产品建议？',
   helpFeedbackA: '我们非常欢迎你的建议！可以在社区发帖或通过站内私信告诉我们。',
 
@@ -2386,7 +2386,7 @@ const zh = {
   dmcaContactTitle: '4. 联系方式 (Contact)',
   dmcaContactDesc: '版权相关事宜请联系：',
   dmcaContactEmail:
-    '请发送邮件至 adelinewen1107@outlook.com，在主题中注明"版权通知"或"DMCA Notice"。我们将在收到有效通知后尽快处理（通常在5个工作日内）。',
+    '请发送邮件至 adelinewen1107@outlook.com，在主题中注明“版权通知”或“DMCA Notice”。我们将在收到有效通知后尽快处理（通常在5个工作日内）。',
 
   // 市场面板
   fundamentalData: '基本面数据',
@@ -2603,7 +2603,7 @@ const zh = {
   searchClearHistory: '清除',
   searchPopularSearches: '热门搜索',
   searchNoResultsTitle: '未找到结果',
-  searchNoResultsFor: '未找到与"{query}"相关的内容',
+  searchNoResultsFor: '未找到与“{query}”相关的内容',
   searchSuggestions: '建议',
   searchCheckTypos: '检查是否有拼写错误',
   searchTryShorterKeywords: '尝试使用更短或更通用的关键词',
@@ -3688,7 +3688,7 @@ const zh = {
   legalOnThisPage: '本页目录',
   legalBackHome: '返回首页',
   termsKeyPoint1: 'Arena 基于公开数据对交易者进行排名 —— 这不构成投资或财务建议。',
-  termsKeyPoint2: '所有数据均按"原样"提供。过往表现不保证未来收益。',
+  termsKeyPoint2: '所有数据均按“原样”提供。过往表现不保证未来收益。',
   termsKeyPoint3: '请勿爬取数据、操纵排名，或滥用平台及其社区功能。',
   termsKeyPoint4: '您可随时删除账户，我们的责任在法律允许的范围内受到限制。',
   termsSec1Title: '1. 服务说明',
@@ -3698,7 +3698,7 @@ const zh = {
     '重要提示：Arena 不是投资咨询服务。本平台上提供的排名和数据不构成财务建议、交易推荐或交易招揽。在做出任何投资决定之前，请始终进行自己的研究。',
   termsSec2Title: '2. 免责声明',
   termsSec2List:
-    'Arena 不对基于本平台信息的任何交易损失或结果负责\n所有数据均按"原样"提供，不对准确性、完整性或时效性作任何保证\n交易所数据可能存在延迟、不完整或超出我们控制范围的错误\n过往表现不保证未来收益。排名仅反映历史数据\n加密货币交易涉及重大亏损风险，不适合所有投资者',
+    'Arena 不对基于本平台信息的任何交易损失或结果负责\n所有数据均按“原样”提供，不对准确性、完整性或时效性作任何保证\n交易所数据可能存在延迟、不完整或超出我们控制范围的错误\n过往表现不保证未来收益。排名仅反映历史数据\n加密货币交易涉及重大亏损风险，不适合所有投资者',
   termsSec3Title: '3. 用户责任',
   termsSec3Intro: '使用 Arena 即表示您同意：',
   termsSec3List:
@@ -3733,7 +3733,7 @@ const zh = {
   privacyKeyPoint4: '我们遵守 GDPR 和 CCPA，并在 30 天内回复数据请求。',
   privacySec1Title: '1. 概述',
   privacySec1Body:
-    'Arena（以下简称"我们"）运营网站 arenafi.org 及相关服务。本隐私政策说明我们收集哪些个人信息、如何使用这些信息，以及您对这些信息享有的权利。',
+    'Arena（以下简称“我们”）运营网站 arenafi.org 及相关服务。本隐私政策说明我们收集哪些个人信息、如何使用这些信息，以及您对这些信息享有的权利。',
   privacySec2Title: '2. 我们收集的信息',
   privacySec2ProvidedLabel: '您主动提供的信息：',
   privacySec2ProvidedList:
