@@ -34,24 +34,16 @@ const IMPORTANCE_CONFIG: Record<string, { color: string; label: string; label_en
   important: { color: 'var(--color-score-below)', label: '重要', label_en: 'Important' },
 }
 
-const CATEGORY_CONFIG: Record<string, { color: string; label: string; label_en: string }> = {
-  btc_eth: { color: 'var(--color-score-average)', label: 'BTC/ETH', label_en: 'BTC/ETH' },
-  altcoin: { color: 'var(--color-chart-blue)', label: '山寨币', label_en: 'Altcoins' },
-  defi: { color: 'var(--color-score-great)', label: 'DeFi', label_en: 'DeFi' },
-  macro: {
-    color: 'var(--color-score-profitability)',
-    label: '宏观/监管',
-    label_en: 'Macro/Regulation',
-  },
-  exchange: { color: 'var(--color-score-legendary)', label: '交易所', label_en: 'Exchanges' },
+const CATEGORY_CONFIG: Record<string, { color: string }> = {
+  btc_eth: { color: 'var(--color-score-average)' },
+  altcoin: { color: 'var(--color-chart-blue)' },
+  defi: { color: 'var(--color-score-great)' },
+  macro: { color: 'var(--color-score-profitability)' },
+  exchange: { color: 'var(--color-score-legendary)' },
   // Legacy mappings for old data
-  crypto: { color: 'var(--color-score-average)', label: 'BTC/ETH', label_en: 'BTC/ETH' },
-  regulation: {
-    color: 'var(--color-score-profitability)',
-    label: '宏观/监管',
-    label_en: 'Macro/Regulation',
-  },
-  market: { color: 'var(--color-chart-blue)', label: '山寨币', label_en: 'Altcoins' },
+  crypto: { color: 'var(--color-score-average)' },
+  regulation: { color: 'var(--color-score-profitability)' },
+  market: { color: 'var(--color-chart-blue)' },
 }
 
 /**
@@ -210,7 +202,10 @@ export default function NewsFlash() {
                       style={{
                         fontSize: tokens.typography.fontSize.xs,
                         fontWeight: tokens.typography.fontWeight.semibold,
-                        color: catConfig.color,
+                        // #1654: the bare category colour on its own 8% tint is
+                        // 3.39:1 for chart-blue in the light theme; mixing in
+                        // body colour clears AA for every category in both themes.
+                        color: `color-mix(in srgb, ${catConfig.color} 70%, ${tokens.colors.text.primary})`,
                         background: `${alpha(catConfig.color, 8)}`,
                         padding: `1px ${tokens.spacing[1.5]}`,
                         borderRadius: tokens.radius.sm,
