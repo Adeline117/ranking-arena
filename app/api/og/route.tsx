@@ -4,7 +4,7 @@
  * GET /api/og?type=site               site card
  * GET /api/og?type=learn              Arena Learn index card
  * GET /api/og?type=learn&slug=<slug>  one Learn article (title from the article list)
- * GET /api/og?type=claim              claim page card
+ * GET /api/og?type=claim              claim page card (404 while claim is off)
  *
  * Every word on the image is written here or read from the repository's own
  * article list: a request picks a card from this closed set and nothing else
@@ -16,6 +16,7 @@ import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 import { checkRateLimit, RateLimitPresets } from '@/lib/api'
 import { getArticleBySlug } from '@/app/(app)/learn/articles'
+import { features } from '@/lib/features'
 
 export const runtime = 'edge'
 
@@ -35,7 +36,8 @@ const CLAIM_CARD: SiteCardText = {
 function selectCard(searchParams: URLSearchParams): SiteCardText | null {
   const type = searchParams.get('type')
   if (type === null || type === 'site') return SITE_CARD
-  if (type === 'claim') return CLAIM_CARD
+  // The claim card belongs to the claim page; with claim off that page is a 404.
+  if (type === 'claim') return features.claim ? CLAIM_CARD : null
   if (type === 'learn') {
     const slug = searchParams.get('slug')
     if (slug === null) return LEARN_CARD

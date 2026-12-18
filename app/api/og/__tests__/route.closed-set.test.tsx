@@ -18,6 +18,13 @@ jest.mock('next/og', () => ({
   }),
 }))
 
+const mockFeatures = { social: true, claim: true, checkout: true }
+jest.mock('@/lib/features', () => ({
+  get features() {
+    return mockFeatures
+  },
+}))
+
 jest.mock('@/lib/api', () => ({
   checkRateLimit: jest.fn(async () => null),
   RateLimitPresets: { public: {} },
@@ -127,6 +134,17 @@ describe('/api/og draws a card from the closed set, not the URL', () => {
     await get(`type=learn&${FORGED}`)
 
     expect(collectText(mockImageTree)).toEqual(['Learn', 'Arena Learn', 'Arena', 'arenafi.org'])
+  })
+
+  it('type=claim is a 404 with no image while claim is off', async () => {
+    mockFeatures.claim = false
+    try {
+      const response = await get('type=claim')
+      expect(response.status).toBe(404)
+      expect(ImageResponse).not.toHaveBeenCalled()
+    } finally {
+      mockFeatures.claim = true
+    }
   })
 
   it('type=claim draws the claim card written in the route', async () => {
