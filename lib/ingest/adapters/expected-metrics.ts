@@ -63,6 +63,29 @@ export const EXPECTED_METRICS_BY_SOURCE: Record<string, ExpectedMetrics> = {
     'aum',
     'profit_share_rate',
   ],
+  // Board-only (#1637): the adapter-level `bitget` list is the futures
+  // variant. The spot board row carries roi, pnl, win rate and the current
+  // copier count; every other metric in the futures list reached bitget_spot
+  // only through the futures profile endpoints, which answer a spot trader
+  // with that person's futures account, so that capture is off
+  // (bitget/index.ts supportsSurface). Recorded in
+  // docs/UNREACHABLE_FIELDS_LEDGER.md under "撤回认证".
+  bitget_spot: ['roi', 'pnl', 'win_rate', 'copier_count'],
+  // The CFD board plus its own mt5 profile (parseBitgetCfdProfile) give every
+  // metric of the futures list except the average holding time, which the
+  // mt5 performance block does not carry (the parser always emits null).
+  bitget_cfd: [
+    'roi',
+    'pnl',
+    'mdd',
+    'win_rate',
+    'win_positions',
+    'total_positions',
+    'copier_pnl',
+    'copier_count',
+    'aum',
+    'profit_share_rate',
+  ],
   // spot board-only in practice: no profile crawl upstream → profile-only
   // metrics (win/total positions, copier_pnl, aum, holding) never fill
   xt_spot: ['roi', 'pnl', 'mdd', 'win_rate', 'copier_count'],
