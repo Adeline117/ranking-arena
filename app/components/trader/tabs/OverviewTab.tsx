@@ -389,7 +389,9 @@ export const OverviewTab = React.memo(function OverviewTab({
                       style={{
                         padding: '6px 16px',
                         borderRadius: 6,
-                        background: 'var(--color-brand)',
+                        // White on --color-brand is 3.91:1 in the dark theme;
+                        // the deep shade clears AA in both themes.
+                        background: 'var(--color-brand-deep)',
                         color: 'white',
                         fontWeight: 600,
                         fontSize: 12,
