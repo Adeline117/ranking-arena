@@ -58,6 +58,27 @@ describe('useStatsTabAvailability', () => {
     expect(mockFetcher.mock.calls[0][0]).toContain('/api/traders/t1/records?')
   })
 
+  it('asks transfers and copiers stored-only, so a page view queues no upstream fetch for them', async () => {
+    mockFetcher.mockImplementation((url: string) =>
+      Promise.resolve(kindOf(url) === 'copiers' ? copierAggregate(0) : recordsPage([]))
+    )
+    const view = renderAvailability(ALL)
+    await waitFor(() => expect(view.result.current).toBe('empty'))
+
+    const storedByKind = Object.fromEntries(
+      mockFetcher.mock.calls.map(([url]) => [
+        kindOf(url as string),
+        new URL(url as string, 'https://arena.test').searchParams.get('stored'),
+      ])
+    )
+    expect(storedByKind).toEqual({
+      position_history: null,
+      orders: null,
+      transfers: '1',
+      copiers: '1',
+    })
+  })
+
   it('has data as soon as one kind returns rows, without waiting for the rest', async () => {
     mockFetcher.mockImplementation((url: string) =>
       kindOf(url) === 'transfers'

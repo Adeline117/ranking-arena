@@ -485,6 +485,23 @@ describe('records route stored-only probe (stored=1)', () => {
     expect(mockRequestTierC).not.toHaveBeenCalled()
   })
 
+  it('still answers not-public for a stored-only transfers request (#843)', async () => {
+    const notPublic: RecordsPage = {
+      rows: [],
+      nextCursor: null,
+      provenance: provenance(),
+      cacheState: 'warm',
+      availability: { state: 'hidden', reason: 'not_public' },
+    }
+    mockGetRecordsPage.mockResolvedValue(notPublic)
+
+    const response = await storedRequest('transfers')
+    const body = await response.json()
+
+    expect(body.data).toEqual(notPublic)
+    expect(mockRequestTierC).not.toHaveBeenCalled()
+  })
+
   it('ignores stored=1 for kinds outside transfers and copiers', async () => {
     await storedRequest('orders')
     expect(mockRequestTierC).toHaveBeenCalledTimes(1)
