@@ -43,7 +43,6 @@ jest.mock('@/app/components/post/components', () => ({
 jest.mock('@/app/components/ui/Breadcrumb', () => ({ items }: { items: { label: string }[] }) => (
   <nav aria-label="Breadcrumb">{items.map((item) => item.label).join(' / ')}</nav>
 ))
-jest.mock('@/app/components/common/ShareButton', () => () => null)
 jest.mock('@/app/components/post/Modals', () => ({ RepostModal: () => null }))
 jest.mock('@/app/components/ui/Dynamic', () => ({ DynamicBookmarkModal: () => null }))
 jest.mock('@/lib/tracking', () => ({ trackInteraction: jest.fn() }))
