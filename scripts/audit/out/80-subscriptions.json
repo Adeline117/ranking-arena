@@ -1,0 +1,113 @@
+{
+  "now": "2026-12-18T00:54:27.058Z",
+  "subscriptions": [
+    {
+      "id": "aa75b7f8…",
+      "user_id": "ebe2c2fb…",
+      "stripe_customer_id": "cus_Tp7w…",
+      "stripe_subscription_id": "sub_1Sti…",
+      "stripe_id_prefix": "sub",
+      "tier": "pro",
+      "plan": null,
+      "status": "active",
+      "current_period_start": "2026-01-26T05:21:52.000Z",
+      "current_period_end": "2027-01-26T05:21:52.000Z",
+      "cancel_at_period_end": false,
+      "canceled_at": null,
+      "entitlement_payment_id": null,
+      "entitlement_trial_id": null,
+      "created_at": "2026-01-18T10:44:32.141Z",
+      "updated_at": "2026-01-26T05:22:25.224Z"
+    },
+    {
+      "id": "63649513…",
+      "user_id": "ae6b996d…",
+      "stripe_customer_id": "cus_TqaX…",
+      "stripe_subscription_id": "sub_1Suj…",
+      "stripe_id_prefix": "sub",
+      "tier": "pro",
+      "plan": null,
+      "status": "active",
+      "current_period_start": "2026-01-29T01:02:23.000Z",
+      "current_period_end": "2027-01-29T01:02:23.000Z",
+      "cancel_at_period_end": false,
+      "canceled_at": null,
+      "entitlement_payment_id": null,
+      "entitlement_trial_id": null,
+      "created_at": "2026-01-18T10:44:32.141Z",
+      "updated_at": "2026-01-29T01:02:40.862Z"
+    }
+  ],
+  "user_subscription_status": [
+    {
+      "user_id": "ebe2c2fb…",
+      "tier": "pro",
+      "status": "active",
+      "current_period_end": "2027-01-26T05:21:52.000Z",
+      "is_premium": true,
+      "is_expired": false
+    },
+    {
+      "user_id": "ae6b996d…",
+      "tier": "pro",
+      "status": "active",
+      "current_period_end": "2027-01-29T01:02:23.000Z",
+      "is_premium": true,
+      "is_expired": false
+    }
+  ],
+  "payment_history": [
+    {
+      "id": "1…",
+      "user_id": "1c533890…",
+      "is_one_of_the_two_subscribers": false,
+      "stripe_invoice_id": null,
+      "stripe_payment_intent_id": null,
+      "amount": 9999,
+      "currency": "usd",
+      "status": "abandoned",
+      "created_at": "2026-07-16T02:25:38.648Z"
+    }
+  ],
+  "stripe_manual_reviews": [
+    {
+      "object_type": "subscription",
+      "action": "reconcile",
+      "reason_key": "unsupported_legacy_stripe_projection",
+      "reason": "An active legacy Stripe projection lacks a supported commercial identity.",
+      "state": "open",
+      "user_id": "ebe2c2fb…",
+      "created_at": "2026-07-18T20:32:22.036Z",
+      "resolved_at": null,
+      "is_one_of_the_two_subscribers": true
+    },
+    {
+      "object_type": "subscription",
+      "action": "reconcile",
+      "reason_key": "unsupported_legacy_stripe_projection",
+      "reason": "An active legacy Stripe projection lacks a supported commercial identity.",
+      "state": "open",
+      "user_id": "ae6b996d…",
+      "created_at": "2026-07-18T20:32:22.036Z",
+      "resolved_at": null,
+      "is_one_of_the_two_subscribers": true
+    }
+  ],
+  "counts": {
+    "stripe_entitlement_payments": 0,
+    "stripe_events": 0,
+    "stripe_subscription_state_events": 0,
+    "stripe_trial_entitlements": 0,
+    "stripe_payment_ownerships": 0
+  },
+  "subscribers_profile": [
+    {
+      "id": "ebe2c2fb…",
+      "created_at": "2026-01-07T04:48:02.333Z"
+    },
+    {
+      "id": "ae6b996d…",
+      "created_at": "2026-01-07T04:48:36.247Z"
+    }
+  ]
+}
