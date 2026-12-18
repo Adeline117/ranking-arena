@@ -107,11 +107,10 @@ test('avatar helpers and direct consumers do not generate retired endpoint URLs'
 })
 
 test('OG routes accept only already-inline avatars and do not create avatar fetches', () => {
-  // Stricter than a bare data: prefix: only inline raster base64 images render.
-  assert.match(
-    ogRoute,
-    /\/\^data:image\\\/\(png\|jpeg\|webp\|gif\);base64,\[A-Za-z0-9\+\/=\]\+\$\/\.test\(avatarUrlParam\)/
-  )
+  // The generic card draws a closed set of server-written cards: it reads no
+  // avatar parameter at all, so there is nothing to fetch or inline.
+  assert.doesNotMatch(ogRoute, /searchParams\.get\(\s*['"]avatar['"]\s*\)|avatarUrlParam/)
+  assert.doesNotMatch(ogRoute, /<img\b/)
   assert.doesNotMatch(ogRoute, /\/api\/avatar|fetch\(/)
   assert.match(ogTrader, /avatarUrl\?\.startsWith\('data:'\) \? avatarUrl : null/)
   assert.match(
