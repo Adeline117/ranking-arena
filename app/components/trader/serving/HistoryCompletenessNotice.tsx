@@ -44,7 +44,15 @@ export default function HistoryCompletenessNotice({
         gap: tokens.spacing[2],
       }}
     >
-      <Text size="xs" weight="semibold" style={{ color: tokens.colors.accent.warning }}>
+      {/* #1647: pure amber on its own amber tint is 4.29:1 in the light theme;
+          a little body colour keeps it amber and clears AA in both themes. */}
+      <Text
+        size="xs"
+        weight="semibold"
+        style={{
+          color: `color-mix(in srgb, ${tokens.colors.accent.warning} 85%, ${tokens.colors.text.primary})`,
+        }}
+      >
         {title}
       </Text>
       <Text size="xs" color="tertiary">
