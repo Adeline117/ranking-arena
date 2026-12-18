@@ -59,6 +59,19 @@ function assertNullableFiniteNumber(
 }
 
 /**
+ * Upstream nicknames are display text passed through append-only parsers and
+ * can arrive blank or padded. Trim them before the canonical-label check, and
+ * store a blank nickname as an unlabelled copier rather than rejecting the
+ * whole snapshot. Overlong labels still fail closed below.
+ */
+function normalizeCopierLabel(row: ParsedCopierRow): ParsedCopierRow {
+  if (typeof row.copierLabel !== 'string') return row
+  const trimmed = row.copierLabel.trim()
+  const copierLabel = trimmed.length === 0 ? null : trimmed
+  return copierLabel === row.copierLabel ? row : { ...row, copierLabel }
+}
+
+/**
  * Paged follower lists can repeat a copier across a page boundary when the
  * upstream ordering shifts or ties between requests. Such a repeat is the same
  * observation twice, and arena.copier_snapshot_rows forbids a dedupe hash twice
@@ -93,7 +106,8 @@ function prepareCopierRows(rows: readonly ParsedHistoryRow[]): PreparedCopierRow
     throw publicationError('row kind does not match copiers')
   }
 
-  return collapseExactDuplicateRows(rows as readonly ParsedCopierRow[]).map((row, rowOrdinal) => {
+  const normalized = (rows as readonly ParsedCopierRow[]).map(normalizeCopierLabel)
+  return collapseExactDuplicateRows(normalized).map((row, rowOrdinal) => {
     if (
       row.copierLabel !== null &&
       (row.copierLabel !== row.copierLabel.trim() ||

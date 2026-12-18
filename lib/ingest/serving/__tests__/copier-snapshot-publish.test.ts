@@ -132,6 +132,25 @@ describe('copier snapshot transaction publisher', () => {
     ).resolves.toMatchObject({ publicationId: 9001, replayed: true })
   })
 
+  it('trims padded nicknames and stores blank ones as unlabelled copiers', async () => {
+    const { query, transaction } = executor({ parsed_row_count: 3 })
+    await publishCopierSnapshotInTransaction(transaction, {
+      artifact,
+      rawReceipt,
+      rows: [
+        { ...copierRow, copierLabel: '  padded\t', dedupeHash: 'copier-1' },
+        { ...copierRow, copierLabel: '', dedupeHash: 'copier-2' },
+        { ...copierRow, copierLabel: '   ', dedupeHash: 'copier-3' },
+      ],
+    })
+    const sent = JSON.parse(String(query.mock.calls[0][1][10]))
+    expect(sent.map((row: { copier_label: string | null }) => row.copier_label)).toEqual([
+      'padded',
+      null,
+      null,
+    ])
+  })
+
   it('collapses a copier repeated across a page boundary and keeps ordinals contiguous', async () => {
     const second = { ...copierRow, copierLabel: 'second', dedupeHash: 'copier-2' }
     const { query, transaction } = executor({ parsed_row_count: 2 })
@@ -173,7 +192,11 @@ describe('copier snapshot transaction publisher', () => {
       { ...copierRow, copierPnl: copierRow.copierPnl! + 1 },
       'conflicting copier dedupe hash at row 1',
     ],
-    ['blank label', { ...copierRow, copierLabel: ' ' }, 'copier label is not canonical'],
+    [
+      'overlong label',
+      { ...copierRow, copierLabel: 'x'.repeat(513) },
+      'copier label is not canonical',
+    ],
     ['negative invested', { ...copierRow, copierInvested: -1 }, 'must be nonnegative'],
     ['NaN PnL', { ...copierRow, copierPnl: Number.NaN }, 'finite canonical number'],
     ['negative zero PnL', { ...copierRow, copierPnl: -0 }, 'finite canonical number'],
