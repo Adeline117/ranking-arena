@@ -24,7 +24,19 @@
  * TF's figures from the same payload. The 7D and 90D boards are therefore the
  * 30-day board's members in its order, not separately ranked boards.
  *
- * The spot board is another endpoint and has no attempt-bound capture (#864).
+ * The spot board has no attempt-bound capture, on purpose (#864). Public-page
+ * probe 2026-12-18 (not signed in): POST .../copy-trade-facade/v2/spot/trader/
+ * search?pageId&pageSize, body {}, same signed headers. Three passes read 69
+ * rows in 6 pages (12 x 5 + 9) with total 69 on every page, 69 distinct uids,
+ * the same order each time; pageId 6 answers total 0. But it has NO 7/30/90-day
+ * window: no window parameter (filterDays / sort in the query change nothing,
+ * the body is signed), and its only figures, rankStat.accEarningRatio and
+ * rankStat.totalEarnings, are since-inception: they equal the trader detail
+ * page's all-time ROI / Cumulative PnL, and rankStat.chart starts at 0 and has
+ * about daysSinceBecameTrader points ending at accEarningRatio. Rankings never
+ * use inception (types.ts, spec §1.1-B), so no window can be declared without
+ * inventing it. Also, trader.uid is a bare 19-digit JSON number (> 2^53) with
+ * no string copy on the row, so JSON.parse rounds the row key.
  *
  * WORKER-ONLY MODULE (imported via adapters/register in the worker).
  */
@@ -139,7 +151,8 @@ async function harvestSignedSearch(
 /**
  * The harvested request must be the futures board's own unfiltered search:
  * the body is signed and replayed as is, so a filter in it would silently
- * narrow the board. The spot board is another endpoint (#864).
+ * narrow the board. The spot board is another endpoint and is not captured
+ * (see the header, #864).
  */
 function assertFuturesSearchTemplate(template: ReplayRequestTemplate): void {
   const url = new URL(template.url)
@@ -335,7 +348,10 @@ const bingxAdapter: SourceAdapter = {
    */
   async captureLeaderboard(session, src, _timeframe, options) {
     if (boardKey(src) !== 'futures') {
-      throw new Error('[bingx] only the futures board has an attempt-bound capture (#864)')
+      throw new Error(
+        '[bingx] only the futures board has an attempt-bound capture: the spot board ' +
+          'reports since-inception figures only, no 7/30/90-day window (#864)'
+      )
     }
     const pageSize = src.page_size
     if (pageSize !== BINGX_LEADERBOARD_PAGE_SIZE) {
