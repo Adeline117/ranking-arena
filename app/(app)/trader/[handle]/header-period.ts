@@ -19,6 +19,7 @@ import {
   type ServingScoreRowLike,
 } from '@/lib/data/serving/legacy-adapter'
 import { resolveHeaderDataTime } from '@/app/components/trader/header-data-time'
+import { exchangeMddRoiPointsFromExtras } from '@/app/components/ui/ExchangeMddQualifier'
 
 export type HeaderPeriod = '7D' | '30D' | '90D'
 
@@ -316,4 +317,35 @@ export function headerRoiBasis(
   const timeframe = season === '7D' ? 7 : season === '30D' ? 30 : 90
   const entry = input.entries?.find((candidate) => candidate.timeframe === timeframe)
   return entry ? publishedRoiBasis(entry.headlineRoi, entry.extras.roi_basis) : null
+}
+
+/**
+ * #1624: HTX's own drawdown above 100% (`exchange_mdd_roi_points`) for the
+ * drawdown card, from the first-screen entry of the window that card's
+ * drawdown is taken from (the headline window under 90D, otherwise the
+ * selected period; see `headerSupportingMetrics`). first-screen.ts keeps the
+ * value only on an entry without a published drawdown. Null otherwise and
+ * before the account detail is ready.
+ */
+export function headerExchangeMddRoiPoints(
+  period: HeaderPeriod,
+  input: {
+    headlineWindow: HeadlineWindow | undefined
+    entries: TraderFirstScreen['entries'] | null | undefined
+    accountDetailReady: boolean
+  }
+): number | null {
+  if (!input.accountDetailReady) return null
+  const timeframe =
+    period === '7D'
+      ? 7
+      : period === '30D'
+        ? 30
+        : input.headlineWindow === '7d'
+          ? 7
+          : input.headlineWindow === '30d'
+            ? 30
+            : 90
+  const entry = input.entries?.find((candidate) => candidate.timeframe === timeframe)
+  return exchangeMddRoiPointsFromExtras(entry?.extras)
 }

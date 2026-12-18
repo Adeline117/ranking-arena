@@ -1,5 +1,6 @@
 import {
   applyHeaderPeriod,
+  headerExchangeMddRoiPoints,
   headerLegacyPnl,
   headerPublishedPnl,
   headerSupportingMetrics,
@@ -540,5 +541,48 @@ describe('headerWinRateBasis (#825)', () => {
     expect(headerWinRateBasis('30D', input)).toBeNull()
     expect(headerWinRateBasis('7D', { ...input, accountDetailReady: false })).toBeNull()
     expect(headerWinRateBasis('7D', input)).toBe('profitable_days')
+  })
+})
+
+describe('headerExchangeMddRoiPoints (#1624)', () => {
+  const entry = (timeframe: number, extras: Record<string, unknown>) =>
+    ({ timeframe, extras }) as unknown as TraderFirstScreen['entries'][number]
+  const entries = [
+    entry(90, { exchange_mdd_roi_points: 208.94 }),
+    entry(30, { exchange_mdd_roi_points: 150 }),
+    entry(7, {}),
+  ]
+
+  it('reads the entry of the window the drawdown card shows', () => {
+    const input = { headlineWindow: undefined, entries, accountDetailReady: true }
+    expect(headerExchangeMddRoiPoints('90D', input)).toBe(208.94)
+    expect(headerExchangeMddRoiPoints('30D', input)).toBe(150)
+    expect(headerExchangeMddRoiPoints('7D', input)).toBeNull()
+    // Under 90D a 30D headline keeps its own window.
+    expect(headerExchangeMddRoiPoints('90D', { ...input, headlineWindow: '30d' })).toBe(150)
+  })
+
+  it('is null with a published drawdown, without entries and before the detail is ready', () => {
+    expect(
+      headerExchangeMddRoiPoints('90D', {
+        headlineWindow: undefined,
+        entries: [entry(90, { mdd: 42, exchange_mdd_roi_points: 208.94 })],
+        accountDetailReady: true,
+      })
+    ).toBeNull()
+    expect(
+      headerExchangeMddRoiPoints('90D', {
+        headlineWindow: undefined,
+        entries: undefined,
+        accountDetailReady: true,
+      })
+    ).toBeNull()
+    expect(
+      headerExchangeMddRoiPoints('90D', {
+        headlineWindow: undefined,
+        entries,
+        accountDetailReady: false,
+      })
+    ).toBeNull()
   })
 })

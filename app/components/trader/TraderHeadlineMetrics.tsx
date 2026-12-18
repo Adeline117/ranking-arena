@@ -26,6 +26,10 @@ import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 import type { WinRateBasis } from '@/lib/utils/win-rate-basis'
 import RoiBasisQualifier from '@/app/components/ui/RoiBasisQualifier'
 import type { RoiBasis } from '@/lib/utils/roi-basis'
+import ExchangeMddQualifier, {
+  exchangeMddCopy as resolveExchangeMddCopy,
+  formatExchangeMdd,
+} from '@/app/components/ui/ExchangeMddQualifier'
 import {
   SOURCE_FIELD_GAP_NOTE_KEYS,
   sourceFieldGapNote,
@@ -61,6 +65,13 @@ export interface TraderHeadlineMetricsProps {
   /** #1033: set when the ROI was computed by Arena (gtrade). */
   roiBasis?: RoiBasis | null
   maxDrawdown: number | null
+  /**
+   * #1624: HTX's own drawdown in ROI percentage points
+   * (`exchange_mdd_roi_points`) of the window the card shows. Used only while
+   * `maxDrawdown` is missing; then the card shows it with the 「HTX 口径」
+   * marker, the same as the period table (#1615).
+   */
+  exchangeMddRoiPoints?: number | null
   /**
    * Why a missing PnL is withheld (#799), e.g. the public cohort has no
    * currency-attested PnL for serving accounts. Only used while no PnL is
@@ -135,6 +146,7 @@ function TraderHeadlineMetrics({
   winRateBasis = null,
   roiBasis = null,
   maxDrawdown,
+  exchangeMddRoiPoints = null,
   pnlNote,
   loading = false,
   t,
@@ -149,6 +161,16 @@ function TraderHeadlineMetrics({
   // #988: both shown values are the exchange's own; say so instead of leaving
   // a reader to suspect a mistake.
   const signMismatch = pnlShown && isContradictoryRoiPnl(roi, pnl)
+  // #1624: with no published drawdown, HTX's own (>100%) one, labelled. The
+  // value waits for the marker copy, as in the period table.
+  const exchangeMddCopy = resolveExchangeMddCopy(t)
+  const exchangeMdd =
+    exchangeMddCopy !== null &&
+    !finite(maxDrawdown) &&
+    finite(exchangeMddRoiPoints) &&
+    exchangeMddRoiPoints > 100
+      ? exchangeMddRoiPoints
+      : null
   const cards: Array<{
     key: string
     label: string
@@ -164,6 +186,8 @@ function TraderHeadlineMetrics({
     gap?: SourceFieldGapNote | null
     /** PnL card only: ROI and PnL have opposite signs at the exchange. */
     signMismatch?: boolean
+    /** Drawdown card only: the value is HTX's own drawdown above 100%. */
+    exchangeMdd?: boolean
   }> = [
     { key: 'exchange', label: t('exchange'), value: exchange || NULL_DISPLAY },
     { key: 'score', label: t('arenaScore'), value: formatScoreWhole(arenaScore) },
@@ -193,9 +217,18 @@ function TraderHeadlineMetrics({
     {
       key: 'mdd',
       label: t('maxDrawdown'),
-      value: drawdownContradictory ? NULL_DISPLAY : formatDrawdown(maxDrawdown),
+      value:
+        exchangeMdd !== null
+          ? formatExchangeMdd(exchangeMdd)
+          : drawdownContradictory
+            ? NULL_DISPLAY
+            : formatDrawdown(maxDrawdown),
       note: drawdownContradictory ? t('drawdownContradictionRejected') : undefined,
-      gap: finite(maxDrawdown) ? null : sourceFieldGapNote(platform, 'max_drawdown'),
+      gap:
+        finite(maxDrawdown) || exchangeMdd !== null
+          ? null
+          : sourceFieldGapNote(platform, 'max_drawdown'),
+      exchangeMdd: exchangeMdd !== null,
     },
   ]
 
@@ -238,6 +271,9 @@ function TraderHeadlineMetrics({
                 </span>
               ) : (
                 card.value
+              )}
+              {card.exchangeMdd && exchangeMddCopy && (
+                <ExchangeMddQualifier copy={exchangeMddCopy} />
               )}
               {card.signMismatch && (
                 <span
