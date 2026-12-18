@@ -4,6 +4,7 @@
  */
 
 import { type NextRequest, NextResponse } from 'next/server'
+import { checkoutFeatureGuard } from '@/lib/features'
 import type Stripe from 'stripe'
 import { withAuth } from '@/lib/api/middleware'
 import { badRequest, notFound } from '@/lib/api/response'
@@ -525,6 +526,11 @@ const authenticatedPost = withAuth(
 )
 
 export async function POST(request: NextRequest) {
+  // Launch scope (#1594): paid checkout is off; this sits in front of the
+  // tip cutover gate below.
+  const checkoutGuard = checkoutFeatureGuard()
+  if (checkoutGuard) return checkoutGuard
+
   // Fail closed before authentication, database access, or Stripe work during
   // the atomic Tip checkout cutover. Every runtime requires both the exact
   // server-side flag and live Stripe keys; deployment metadata is not authority.

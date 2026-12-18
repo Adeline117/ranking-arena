@@ -468,9 +468,14 @@ function persistBilling(billing: BillingPeriod): void {
 
 export default function PricingPageClient({
   lifetimeCount = 0,
-  paymentsReady,
-  lifetimeCheckoutReady,
+  paymentsReady: paymentsRuntimeReady,
+  lifetimeCheckoutReady: lifetimeRuntimeReady,
 }: PricingPageClientProps) {
+  // Launch scope (#1594): while checkout is off every purchase and trial CTA
+  // takes the existing "payments not open" branch, so no control on this page
+  // can start a checkout or carry a purchase intent through login.
+  const paymentsReady = siteFeatures.checkout && paymentsRuntimeReady
+  const lifetimeCheckoutReady = siteFeatures.checkout && lifetimeRuntimeReady
   const { email, userId, getAuthHeadersAsync } = useAuthSession()
   const viewerPlan = useViewerPlan(email, userId, getAuthHeadersAsync)
   const viewerIsFree = viewerPlan.state === 'ready' && viewerPlan.tier === 'free'

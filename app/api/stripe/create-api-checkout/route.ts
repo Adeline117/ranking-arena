@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { checkoutFeatureGuard } from '@/lib/features'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 import {
   STRIPE_API_PRICE_IDS,
@@ -17,6 +18,9 @@ const logger = createLogger('stripe-create-api-checkout')
 type ApiPlan = 'starter' | 'pro'
 
 export async function POST(request: NextRequest) {
+  const guard = checkoutFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.sensitive)
   if (rateLimitResponse) return rateLimitResponse
 
