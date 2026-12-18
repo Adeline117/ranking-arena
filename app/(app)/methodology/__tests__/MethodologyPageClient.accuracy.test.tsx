@@ -25,14 +25,14 @@ describe('methodology page: accuracy spot check (#954)', () => {
     render(<MethodologyPageClient />)
     const section = screen.getByTestId('methodology-accuracy')
 
-    expect(section).toHaveTextContent('Checked on 2026-12-15 (UTC)')
-    expect(section).toHaveTextContent('159 trader-and-period pairs sampled, 145 compared')
-    expect(section).toHaveTextContent('ROI 73%, PnL 68%')
+    expect(section).toHaveTextContent('Checked on 2026-12-18 (UTC)')
+    expect(section).toHaveTextContent('160 trader-and-period pairs sampled, 151 compared')
+    expect(section).toHaveTextContent('ROI 83%, PnL 79%')
     expect(section).toHaveTextContent(
-      'ROI 2.1%, PnL 3.4%. Our limit is 2%, with no value 100 times off and no opposite sign allowed. This check did not meet that standard.'
+      'ROI 0.7%, PnL 0.7%. Our limit is 2%, with no value 100 times off and no opposite sign allowed. This check met that standard.'
     )
-    expect(section).toHaveTextContent('2.1–23.3 hours older')
-    expect(section).toHaveTextContent('ROI 98% and PnL 97% were not judged a mismatch')
+    expect(section).toHaveTextContent('1.9–26.7 hours older')
+    expect(section).toHaveTextContent('ROI 99% and PnL 99% were not judged a mismatch')
   })
 
   it('lists checked, partly checked and board-checked sources separately (#1601)', () => {
@@ -44,7 +44,7 @@ describe('methodology page: accuracy spot check (#954)', () => {
     expect(group('methodologyAccuracyVerified')).toHaveTextContent('Fully checked (13)')
     expect(group('methodologyAccuracyVerified')).toHaveTextContent('Binance (Futures)')
     expect(group('methodologyAccuracyVerified')).not.toHaveTextContent('Bybit')
-    expect(group('methodologyAccuracyPartial')).toHaveTextContent('Partly checked (2)')
+    expect(group('methodologyAccuracyPartial')).toHaveTextContent('Partly checked (1)')
     expect(group('methodologyAccuracyPartial')).toHaveTextContent('Bitget (Futures)')
 
     const board = group('methodologyAccuracyBoardVerified')
