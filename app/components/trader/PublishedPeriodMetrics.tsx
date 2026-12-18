@@ -62,7 +62,9 @@ const toneColor = (value: number | null | undefined): string | undefined =>
 
 const GRID_STYLE: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: 'minmax(72px, 1.2fr) repeat(3, minmax(0, 1fr))',
+  // #1628: at 320px the value columns need the extra width to keep
+  // "+688.4%" on one line.
+  gridTemplateColumns: 'minmax(56px, 1fr) repeat(3, minmax(0, 1fr))',
   columnGap: tokens.spacing[2],
 }
 
@@ -276,6 +278,9 @@ export default function PublishedPeriodMetrics({
                   data-period={period.timeframe}
                   style={{
                     ...CELL_STYLE,
+                    // #1628: break between a figure and its marker, never
+                    // inside the figure.
+                    overflowWrap: 'normal',
                     fontWeight: tokens.typography.fontWeight.semibold,
                     color: value.color ?? tokens.colors.text.primary,
                   }}

@@ -266,6 +266,21 @@ describe('PublishedPeriodMetrics HTX drawdown above 100% (#1611)', () => {
     )
   })
 
+  it('wraps before the marker on a narrow phone, never inside the figure (#1628)', () => {
+    render(<PublishedPeriodMetrics t={t} entries={[htx({ exchange_mdd_roi_points: 208.9 })]} />)
+
+    const value = cell('mdd', 90) as HTMLElement
+    expect(value.style.overflowWrap).toBe('normal')
+    expect(
+      (value.querySelector('[data-exchange-mdd-basis="htx"]') as HTMLElement).style.display
+    ).toBe('inline-block')
+    // Row labels may still break anywhere to fit the first column.
+    const label = screen
+      .getByTestId('published-period-metrics')
+      .querySelector('[data-metric="mdd"] [role="rowheader"]') as HTMLElement
+    expect(label.style.overflowWrap).toBe('anywhere')
+  })
+
   it('is unchanged without the value, and a published drawdown always wins', () => {
     const { container, unmount } = render(
       <PublishedPeriodMetrics t={t} entries={[htx({ mdd: 40, exchange_mdd_roi_points: 157 })]} />
