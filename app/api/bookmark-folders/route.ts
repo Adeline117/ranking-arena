@@ -4,12 +4,16 @@
  * POST /api/bookmark-folders - 创建新收藏夹
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { withAuth } from '@/lib/api/middleware'
 import { badRequest, success, handleError } from '@/lib/api/response'
 import { validateString, validateBoolean } from '@/lib/api/validation'
 
 export const GET = withAuth(
   async ({ user, supabase }) => {
+    const guard = socialFeatureGuard()
+    if (guard) return guard
+
     try {
       // 尝试确保用户有默认收藏夹（如果表存在）
       try {
@@ -64,6 +68,9 @@ export const GET = withAuth(
 
 export const POST = withAuth(
   async ({ user, supabase, request }) => {
+    const guard = socialFeatureGuard()
+    if (guard) return guard
+
     try {
       let body: Record<string, unknown>
       try {

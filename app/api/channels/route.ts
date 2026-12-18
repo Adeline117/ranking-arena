@@ -4,6 +4,7 @@
  * POST: Create a new group channel
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { getAuthUser, getSupabaseAdmin } from '@/lib/supabase/server'
@@ -164,6 +165,9 @@ function readCreateGroupChannelAcknowledgement(
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   try {
     const user = await getAuthUser(request)
     if (!user) {
@@ -237,6 +241,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResp = await checkRateLimit(request, RateLimitPresets.write)
   if (rateLimitResp) return rateLimitResp
 

@@ -7,6 +7,7 @@
 export const runtime = 'nodejs'
 export const maxDuration = 10
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest } from 'next/server'
 import { getSupabaseAdmin, success, handleError, checkRateLimit, RateLimitPresets } from '@/lib/api'
 import { getTrendingHashtags } from '@/lib/data/hashtags'
@@ -15,6 +16,9 @@ import { getServerCache, setServerCache } from '@/lib/utils/server-cache'
 const CACHE_KEY = 'hashtags:trending'
 
 export async function GET(request: NextRequest) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.public)
   if (rateLimitResponse) return rateLimitResponse
 

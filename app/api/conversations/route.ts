@@ -6,6 +6,7 @@
  * preventing users from accessing other users' conversation lists.
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextResponse } from 'next/server'
 import { withAuth } from '@/lib/api/middleware'
 import { afterClearPredicate, countUnreadByConversation } from '@/lib/inbox/unread-messages'
@@ -14,6 +15,9 @@ export const dynamic = 'force-dynamic'
 
 export const GET = withAuth(
   async ({ user, supabase }) => {
+    const guard = socialFeatureGuard()
+    if (guard) return guard
+
     const userId = user.id
 
     // 获取用户的所有会话

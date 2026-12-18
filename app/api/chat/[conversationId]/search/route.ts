@@ -6,6 +6,7 @@
  * Only conversation members can search.
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest, NextResponse } from 'next/server'
 import { withAuth } from '@/lib/api/middleware'
 import { badRequest, notFound, forbidden, serverError } from '@/lib/api/response'
@@ -23,6 +24,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ conversationId: string }> }
 ) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const resolvedParams = params instanceof Promise ? await params : params
   const conversationId = resolvedParams.conversationId
 

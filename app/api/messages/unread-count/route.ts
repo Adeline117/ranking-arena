@@ -7,6 +7,7 @@
  * (see lib/inbox/unread-messages.ts).
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextResponse } from 'next/server'
 import { withAuth } from '@/lib/api/middleware'
 import { ApiError } from '@/lib/api/errors'
@@ -22,6 +23,9 @@ const MAX_CLEARED_CONVERSATION_ROWS = 1000
 
 export const GET = withAuth(
   async ({ user, supabase }) => {
+    const guard = socialFeatureGuard()
+    if (guard) return guard
+
     // A failed read must not look like "no unread messages".
     const fail = (stage: string, message: string): never => {
       logger.error('Unread message count failed', { stage, error: message })

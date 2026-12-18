@@ -11,6 +11,7 @@
  * fanned out to all members.
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser, getSupabaseAdmin, getUserHandle } from '@/lib/supabase/server'
 import { checkRateLimit, RateLimitPresets } from '@/lib/utils/rate-limit'
@@ -41,6 +42,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ channelId: string; messageId: string }> }
 ) {
+  const guard = socialFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResp = await checkRateLimit(request, RateLimitPresets.write)
   if (rateLimitResp) return rateLimitResp
 

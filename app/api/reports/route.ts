@@ -3,6 +3,7 @@
  * POST /api/reports - 提交举报
  */
 
+import { socialFeatureGuard } from '@/lib/features'
 import { withAuth } from '@/lib/api/middleware'
 import { createLogger } from '@/lib/utils/logger'
 import { ApiError, ErrorCode } from '@/lib/api/errors'
@@ -73,6 +74,9 @@ function noStore<T extends NextResponse>(response: T): T {
 
 export const POST = withAuth(
   async ({ user, supabase, request }) => {
+    const guard = socialFeatureGuard()
+    if (guard) return guard
+
     try {
       let body: Record<string, unknown>
       try {
