@@ -19,6 +19,7 @@ import { BASE_URL } from '@/lib/constants/urls'
 import { readPublishedActiveRankCounts } from '@/lib/rankings/published-source-counts'
 import { JsonLd } from '@/app/components/Providers/JsonLd'
 import PageHeader from '@/app/components/ui/PageHeader'
+import Breadcrumb from '@/app/components/ui/Breadcrumb'
 import { formatDisplayName } from '@/app/components/ranking/utils'
 import { getServerTranslation } from '@/lib/i18n/server'
 import {
@@ -432,6 +433,12 @@ export default async function ExchangeLandingPage({
       {collectionPageJsonLd ? <JsonLd data={collectionPageJsonLd} /> : null}
       <JsonLd data={breadcrumbJsonLd} />
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '32px 16px' }}>
+        {/* Same trail as breadcrumbJsonLd above. */}
+        <div style={{ marginBottom: tokens.spacing[4] }}>
+          <Breadcrumb
+            items={[{ label: t('leaderboardBreadcrumb'), href: '/' }, { label: data.displayName }]}
+          />
+        </div>
         {/* Header */}
         <PageHeader
           title={t('exchangePageTitle').replace('{name}', data.displayName)}
