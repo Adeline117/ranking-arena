@@ -198,6 +198,59 @@ async function recordCopierTruncation(
 }
 
 /**
+ * A cursorless position-history genesis that filled its page budget cannot be
+ * proven exhaustive at that depth, and the next scan reads the same newest
+ * pages again (#1598). Remember the cap on the trader and skip the surface
+ * until the backoff elapses or the source's configured depth changes.
+ */
+const POSITION_HISTORY_CAPPED_META_KEY = 'position_history_capped'
+const DEFAULT_POSITION_HISTORY_CAP_BACKOFF_HOURS = 168
+
+function positionHistoryCapSetting(src: SourceRow): string {
+  const configured = src.meta?.history_max_pages
+  return configured === undefined || configured === null ? 'default' : String(configured)
+}
+
+function positionHistoryCapBackoffMs(src: SourceRow): number {
+  const hours = Number(
+    src.meta?.position_history_cap_backoff_hours ?? DEFAULT_POSITION_HISTORY_CAP_BACKOFF_HOURS
+  )
+  return (
+    Math.max(1, Number.isFinite(hours) ? hours : DEFAULT_POSITION_HISTORY_CAP_BACKOFF_HOURS) *
+    3_600_000
+  )
+}
+
+export function positionHistoryCapBackoffActive(
+  src: SourceRow,
+  traderMeta: Record<string, unknown> | null,
+  nowMs: number = Date.now()
+): boolean {
+  const marker = traderMeta?.[POSITION_HISTORY_CAPPED_META_KEY]
+  if (marker === null || typeof marker !== 'object' || Array.isArray(marker)) return false
+  const { detected_at: detectedAt, cap_setting: capSetting } = marker as Record<string, unknown>
+  if (typeof detectedAt !== 'string' || capSetting !== positionHistoryCapSetting(src)) return false
+  const detectedMs = Date.parse(detectedAt)
+  return Number.isFinite(detectedMs) && nowMs - detectedMs < positionHistoryCapBackoffMs(src)
+}
+
+async function recordPositionHistoryCap(
+  src: SourceRow,
+  traderId: number,
+  pageCap: number
+): Promise<void> {
+  await getIngestPool().query(
+    `UPDATE arena.traders
+        SET meta = meta || jsonb_build_object(
+          $2::text,
+          jsonb_build_object('detected_at', now(), 'page_cap', $3::int, 'cap_setting', $4::text)
+        )
+      WHERE id = $1`,
+    [traderId, POSITION_HISTORY_CAPPED_META_KEY, pageCap, positionHistoryCapSetting(src)]
+  )
+}
+
+/**
  * Max continuation hops per chain: bounds a pathological slow-failing source
  * (nothing gets marked profiled → every continuation re-attempts the same
  * traders) to ~depth × deadline of wasted crawl per cadence instead of a
@@ -244,6 +297,7 @@ async function persistPositionHistory(
   // parser/source-fact conservation was never proved. It cannot seed the @2
   // evidence chain: the first trusted acquisition must be cursorless and
   // exhaustive so facts omitted by the old parser remain recoverable.
+  if (positionHistoryCapBackoffActive(src, trader.meta)) return 0
   const cursor = null
   const acquisition = await captureHistoryAcquisition({
     source: src,
@@ -267,6 +321,7 @@ async function persistPositionHistory(
   if (acquisition.error !== null) {
     await persistPositionHistoryRawOnly(rawInput)
     if (acquisition.error instanceof PositionHistoryPageCapReachedError) {
+      await recordPositionHistoryCap(src, trader.id, acquisition.error.pageCap)
       // The capped scan is kept as RAW audit evidence but can never prove
       // exhaustion at this depth. Throwing here would skip the trader's later
       // history surfaces and re-run the identical capped scan every window.
