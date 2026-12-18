@@ -135,6 +135,57 @@ describe('TradingStyleCategories (#1621 option B)', () => {
     ).toEqual(['aggressive'])
   })
 
+  it('renders Bitget/HTX profile labels when the board rows carry none', () => {
+    render(
+      <TradingStyleCategories
+        t={t}
+        entries={[entry(90, {}, '2026-12-17T00:00:00Z', 'htx_futures')]}
+        profileStyleLabels={{
+          source: 'htx_futures',
+          labels: ['Short-term', 'Momentum', 'Prudent'],
+        }}
+      />
+    )
+
+    const items = within(screen.getByTestId('trading-style-categories')).getAllByRole('listitem')
+    // Momentum is a strategy, not one of our dimensions.
+    expect(items.map((li) => li.textContent)).toEqual(['Short-term', 'Conservative'])
+    expect(items[1]).toHaveAttribute(
+      'title',
+      "Grouped from the exchange's tags: Prudent\nDoes not affect the Arena Score."
+    )
+  })
+
+  it('categorizes profile labels with their source and prefers board labels', () => {
+    expect(
+      tradingStyleCategoriesOf([], { source: 'bitget_cfd', labels: ['超短线', '多元专家'] }).map(
+        (c) => c.category
+      )
+    ).toEqual(['short_term'])
+    // The same text under a board-label source's vocabulary is not guessed at.
+    expect(tradingStyleCategoriesOf([], { source: 'gate_futures', labels: ['超短线'] })).toEqual([])
+    expect(
+      tradingStyleCategoriesOf(
+        [entry(90, { exchange_style_labels: ['保守'] }, '2026-12-17T00:00:00Z')],
+        {
+          source: 'htx_futures',
+          labels: ['Short-term'],
+        }
+      ).map((c) => c.category)
+    ).toEqual(['conservative'])
+  })
+
+  it('renders nothing for profile labels without a category', () => {
+    const { container } = render(
+      <TradingStyleCategories
+        t={t}
+        entries={[]}
+        profileStyleLabels={{ source: 'bitget_futures', labels: ['多元专家'] }}
+      />
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it.each(['zh', 'ja', 'ko', 'en'] as const)('has the copy in %s', async (locale) => {
     const dict = (await import(`@/lib/i18n/${locale}`)).default as Record<string, string>
     for (const key of CATEGORY_KEYS) {

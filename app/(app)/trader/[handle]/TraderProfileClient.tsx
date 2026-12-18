@@ -1519,7 +1519,18 @@ export default function TraderProfileClient({
             unified categories; each chip cites the labels it came from.
             Nothing renders without a category. */}
         {!suppressAccountMetrics && (
-          <TradingStyleCategories entries={headerFirstScreen?.entries} t={t} />
+          <TradingStyleCategories
+            entries={headerFirstScreen?.entries}
+            profileStyleLabels={
+              headerFirstScreen?.profileStyleLabels
+                ? {
+                    source: headerFirstScreen.source,
+                    labels: headerFirstScreen.profileStyleLabels,
+                  }
+                : null
+            }
+            t={t}
+          />
         )}
 
         {/* Core metrics directly under the header (#694); they used to be
