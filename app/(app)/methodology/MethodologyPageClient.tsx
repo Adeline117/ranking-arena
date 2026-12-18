@@ -365,7 +365,9 @@ export default function MethodologyPageClient() {
               <p key={key} data-accuracy-group={key} style={{ marginTop: tokens.spacing[3] }}>
                 {fill(t(key), {
                   count: platforms.length,
-                  list: platforms.map((platform) => spotCheckSourceLabel(platform, t)).join(', '),
+                  list: platforms
+                    .map((platform) => spotCheckSourceLabel(platform, t))
+                    .join(t('methodologyAccuracyListSeparator')),
                 })}
               </p>
             ))}

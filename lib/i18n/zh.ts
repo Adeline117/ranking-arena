@@ -3801,6 +3801,7 @@ const zh = {
     '正负号与交易所相反、且交易所自身近期波动解释不了的交易员：{signTraders} 名。\n严格一致（差异约在 2% 以内）：收益率 {roiMatch}%，盈亏 {pnlMatch}%。这一项只公布、不设门槛，它主要反映榜单数据比交易所晚多久。\n被判为不一致的（差距大，且交易所自身近期波动解释不了）：收益率 {roiMismatch}%，盈亏 {pnlMismatch}%。我们的上限是 {maxMismatch}%，并且不允许出现相差 100 倍的数值或符号相反。{gate}\n被抽到的榜单数据比交易所读数早 {ageMin}–{ageMax} 小时（中位 {ageMedian} 小时）。\n算上差异在交易所自身近期波动范围内的，收益率 {roiNotMismatch}%、盈亏 {pnlNotMismatch}% 没有被判为不一致。',
   methodologyAccuracyVerified: '完成核对的来源（{count} 个）：{list}',
   methodologyAccuracyPartial: '只核对了一部分（{count} 个）：{list}',
+  methodologyAccuracyListSeparator: '、',
   methodologyAccuracyBoardVerified:
     '整榜比对核对的来源（{count} 个）：{list}。做法是把交易所整张公开榜和我们的榜按交易员逐个对齐；没有发现解析或单位错误，差异都在取数时间差范围内。Bybit 比对的是我们抓取时存下的交易所原始数据。',
   methodologyAccuracyUnverified: '未能核对（{count} 个）：{list}。未能核对不代表通过。',

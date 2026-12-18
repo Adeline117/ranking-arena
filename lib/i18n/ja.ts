@@ -3726,6 +3726,7 @@ const ja = {
     '符号が取引所と逆で、取引所自身の直近の変動でも説明できなかったトレーダー：{signTraders} 名。\n厳密な一致（差およそ 2% 以内）：ROI {roiMatch}%、損益 {pnlMatch}%。この数値は基準を設けずに公表しています。主にランキングのデータが取引所よりどれだけ遅れているかを表します。\n不一致と判定（差が大きく、取引所自身の直近の変動でも説明できない）：ROI {roiMismatch}%、損益 {pnlMismatch}%。上限は {maxMismatch}% で、単位の誤りと符号の逆転は認めません。{gate}\n抽出した行は取引所の読み取りより {ageMin}〜{ageMax} 時間古いものでした（中央値 {ageMedian} 時間）。\n取引所自身の直近の変動範囲内の差を含めると、ROI {roiNotMismatch}%、損益 {pnlNotMismatch}% は不一致と判定されませんでした。',
   methodologyAccuracyVerified: '照合が完了した取引所（{count}）：{list}',
   methodologyAccuracyPartial: '一部のみ照合（{count}）：{list}',
+  methodologyAccuracyListSeparator: '、',
   methodologyAccuracyBoardVerified:
     'ランキング全体で照合した取引所（{count}）：{list}。取引所の公開ランキング全体と当サイトのランキングをトレーダーごとに突き合わせました。読み取りや単位の誤りは見つからず、差はデータ取得時刻のずれで説明できる範囲でした。Bybit は、当サイトが取得時に保存した取引所の元データと照合しています。',
   methodologyAccuracyUnverified:
