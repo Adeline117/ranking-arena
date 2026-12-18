@@ -1157,6 +1157,18 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # and the serving readers do not read this registry, so every season keeps
 # serving (PG17 proof). It inserts one row and touches no table 192134 guards,
 # so 192134 stays last. lock_timeout 3 s.
+# 20261217222839 hides the stored current positions of a trader whose source
+# answered "not public" (#843): one guard at the top of the positions branch
+# of public.arena_records_page returns no rows and availability not_public
+# while arena.traders.meta.positions_declined_at is set. Its preflight pins the
+# body production runs (md5 092394a5..., installed by 20260803090000 /
+# 20261111134937; read-only check 2026-12-17) and takes the slot of
+# 20261217211808, which pinned the 20260804042000 body production does not have
+# and is now SUPERSEDED. The deploy owner compares md5(prosrc) first. Either
+# order with the worker is safe: without the worker no trader has the marker
+# and the output is unchanged; the marker alone is a meta key nothing else
+# reads. Same OID, signature, owner and ACL; no table 192134 guards, so 192134
+# stays last. lock_timeout 3 s.
 # 20261212203206 registers bitunix_futures as a live board
 # (reported_total_drift, 0.25% of the board, at most 20 rows) in the
 # append-only exhaustion registry (#1060). It needs the declaration 114230
@@ -1425,6 +1437,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261216131438_register_xt_futures_profile_capture_contract.sql
   20261216145654_register_phemex_profile_capture_contract.sql
   20261217162346_register_bitget_futures_uta_profile_capture_contract.sql
+  20261217222839_hide_declined_positions_on_prod_records_page.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261130114329_usdx_rank_board_columns.sql
   20261130142226_rank_board_hero_counts.sql
@@ -1625,6 +1638,11 @@ readonly -a RECOVERY_MIGRATIONS
 #   for all 180,875 in-scope trader_stats rows (~6 min on production against
 #   its own 5-minute statement_timeout). 20261115142045 is the same body with
 #   the probe scoped to the 8,883 rows that can use it and takes the slot.
+# - 20261217211808 pins the 20260804042000 records-page body (md5 331976fb...),
+#   which production does not run (read-only check 2026-12-17: md5 092394a5...,
+#   the 20261111134937 body). 20261217222839 is the same positions guard on the
+#   production body and takes the slot. 211808 must never be applied: its
+#   preflight refuses both the production body and the 222839 body.
 # - 20261113104533, 20261113151848 and 20261113151849 were applied to production
 #   on 2026-11-13 through the ADR-023 MCP single-file channel, which records the
 #   apply time as the ledger version (233535 / 233625 / 233643). Replaying
@@ -1655,6 +1673,7 @@ SUPERSEDED_MIGRATIONS=(
   20261115170535_activate_local_public_sources.sql
   20261113151848_sync_user_profile_email_from_auth.sql
   20261113151849_auth_user_has_password_rpc.sql
+  20261217211808_hide_declined_positions_in_records_page.sql
 )
 readonly -a SUPERSEDED_MIGRATIONS
 
@@ -1684,6 +1703,7 @@ superseder_version() {
     20261115170535_activate_local_public_sources.sql) printf '%s' 20261116204359 ;;
     20261113151848_sync_user_profile_email_from_auth.sql) printf '%s' 20261113233625 ;;
     20261113151849_auth_user_has_password_rpc.sql) printf '%s' 20261113233643 ;;
+    20261217211808_hide_declined_positions_in_records_page.sql) printf '%s' 20261217222839 ;;
     *)
       echo "superseded migration has no superseder: $1" >&2
       exit 1

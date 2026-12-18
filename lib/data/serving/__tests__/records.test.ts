@@ -700,3 +700,74 @@ describe('recordsPageFromTierC', () => {
     ])
   })
 })
+
+describe('positions the source declined as not public (#843)', () => {
+  const NOT_PUBLIC = { state: 'hidden', reason: 'not_public' }
+
+  it('getRecordsPage carries the RPC availability and never any rows with it', async () => {
+    const page = await getRecordsPage(
+      rpcClient({
+        rows: [{ symbol: 'BTCUSDT', side: 'long' }],
+        nextCursor: 'should-not-page',
+        asOf: null,
+        sourceAsOf: null,
+        observedAt: null,
+        publishedAt: null,
+        currency: 'USDT',
+        availability: NOT_PUBLIC,
+      }),
+      'toobit_futures',
+      'private-trader',
+      'positions',
+      null
+    )
+
+    expect(page).toEqual({
+      rows: [],
+      nextCursor: null,
+      provenance: {
+        source: 'toobit_futures',
+        sourceAsOf: null,
+        observedAt: null,
+        publishedAt: null,
+      },
+      cacheState: 'warm',
+      availability: NOT_PUBLIC,
+    })
+  })
+
+  it.each([
+    ['another state', { state: 'unknown', reason: 'not_public' }],
+    ['another reason', { state: 'hidden', reason: 'empty' }],
+    ['a string', 'not_public'],
+  ])('drops an availability with %s and keeps the rows', async (_label, availability) => {
+    const page = await getRecordsPage(
+      rpcClient({ rows: [{ symbol: 'BTCUSDT' }], availability }),
+      'toobit_futures',
+      'public-trader',
+      'positions',
+      null
+    )
+
+    expect(page!.rows).toHaveLength(1)
+    expect(page!.availability).toBeUndefined()
+  })
+
+  it('recordsPageFromTierC carries the worker availability with no rows and no cursor', () => {
+    const page = recordsPageFromTierC('toobit_futures', 'positions', {
+      rows: [{ symbol: 'BTCUSDT' }],
+      nextCursor: 'should-not-page',
+      sourceAsOf: null,
+      observedAt: null,
+      publishedAt: null,
+      availability: NOT_PUBLIC,
+    })
+
+    expect(page).toMatchObject({
+      rows: [],
+      nextCursor: null,
+      cacheState: 'cold-fetched',
+      availability: NOT_PUBLIC,
+    })
+  })
+})

@@ -298,6 +298,7 @@ const ko = {
   sortBy: '정렬 기준',
   noCurrentPositions: '현재 포지션이 없습니다',
   noCurrentPositionsDesc: '트레이더에게 열린 포지션이 없을 수 있습니다',
+  positionsNotPublic: '이 트레이더는 포지션을 비공개로 설정했습니다.',
   noPositionHistory: '포지션 히스토리가 없습니다',
   noPositionHistoryDesc: '이 트레이더의 청산된 포지션 기록이 아직 없습니다',
   tradingPair: '거래 쌍',

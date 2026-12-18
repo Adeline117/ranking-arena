@@ -365,3 +365,72 @@ describe('TraderHeadlineMetrics (#694)', () => {
     expect(screen.queryByTestId('metric-sign-note-pnl')).toBeNull()
   })
 })
+
+describe('HTX drawdown above 100% on the drawdown card (#1624)', () => {
+  // The marker copy is the period table's (#1615); a bare key means "not loaded".
+  const withCopy = (key: string) =>
+    (
+      ({
+        exchangeMddRoiPointsShort: 'HTX basis',
+        exchangeMddRoiPointsLabel: 'Max drawdown (HTX basis)',
+        exchangeMddRoiPointsNote:
+          'HTX measures drawdown in ROI percentage points; it can exceed 100%.',
+      }) as Record<string, string>
+    )[key] ?? key
+  const base = {
+    exchange: 'HTX',
+    platform: 'htx_futures',
+    windowLabel: '90D',
+    arenaScore: 70,
+    roi: 120,
+    pnl: 5_000,
+    pnlCurrency: 'USDT',
+    winRate: 55,
+    t: withCopy,
+  } as const
+
+  it('shows the exchange value with the HTX marker when no drawdown is published', () => {
+    render(<TraderHeadlineMetrics {...base} maxDrawdown={null} exchangeMddRoiPoints={208.94} />)
+    const card = screen
+      .getByTestId('trader-headline-metrics')
+      .querySelector<HTMLElement>('[data-metric="mdd"] dd')
+    expect(card).toHaveTextContent('-208.9%')
+    const marker = card?.querySelector('[data-exchange-mdd-basis="htx"]')
+    expect(marker).toHaveTextContent('HTX basis')
+    expect(marker).toHaveAttribute('aria-label', 'Max drawdown (HTX basis)')
+    expect(marker).toHaveAttribute(
+      'title',
+      'Max drawdown (HTX basis): HTX measures drawdown in ROI percentage points; it can exceed 100%.'
+    )
+    // A shown value is not also called a field the exchange does not provide.
+    expect(screen.queryByTestId('metric-gap-mdd')).not.toBeInTheDocument()
+  })
+
+  it('keeps a published drawdown unchanged', () => {
+    render(<TraderHeadlineMetrics {...base} maxDrawdown={42.5} exchangeMddRoiPoints={208.94} />)
+    expect(valueOf('mdd')).toBe('-42.5%')
+    expect(document.querySelector('[data-exchange-mdd-basis]')).toBeNull()
+  })
+
+  it('keeps "—" without the exchange value', () => {
+    render(<TraderHeadlineMetrics {...base} maxDrawdown={null} />)
+    expect(valueOf('mdd')).toBe('—')
+    expect(document.querySelector('[data-exchange-mdd-basis]')).toBeNull()
+  })
+
+  it('ignores a value at or below 100 (the published drawdown covers those)', () => {
+    render(<TraderHeadlineMetrics {...base} maxDrawdown={null} exchangeMddRoiPoints={100} />)
+    expect(valueOf('mdd')).toBe('—')
+    expect(document.querySelector('[data-exchange-mdd-basis]')).toBeNull()
+  })
+
+  it('waits for the copy rather than print a bare value or key', () => {
+    render(
+      <TraderHeadlineMetrics {...base} t={t} maxDrawdown={null} exchangeMddRoiPoints={208.94} />
+    )
+    expect(valueOf('mdd')).toBe('—')
+    expect(screen.getByTestId('trader-headline-metrics')).not.toHaveTextContent(
+      'exchangeMddRoiPoints'
+    )
+  })
+})

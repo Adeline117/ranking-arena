@@ -295,6 +295,7 @@ const zh = {
   sortBy: '排序',
   noCurrentPositions: '当前持仓数据暂不可用',
   noCurrentPositionsDesc: '交易员目前可能没有公开持仓',
+  positionsNotPublic: '该交易员已将持仓设为不公开。',
   noPositionHistory: '历史仓位数据暂不可用',
   noPositionHistoryDesc: '该交易员暂无已平仓记录',
   tradingPair: '交易对',

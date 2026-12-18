@@ -300,6 +300,7 @@ const en = {
   sortBy: 'Sort by',
   noCurrentPositions: 'No current positions available',
   noCurrentPositionsDesc: 'Trader may not have any open positions',
+  positionsNotPublic: 'This trader has made their positions private.',
   noPositionHistory: 'No position history available',
   noPositionHistoryDesc: 'No closed positions recorded for this trader yet',
   tradingPair: 'Trading Pair',
