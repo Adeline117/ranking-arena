@@ -6,6 +6,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { EXCHANGE_STYLE_LABELS_KEY, projectBoardExtras } from '@/lib/data/serving/board-extras'
+import { parseBitgetProfile } from '@/lib/ingest/adapters/bitget/parsers'
+import { parseHtxProfile } from '@/lib/ingest/adapters/htx/parsers'
+import type { ParseCtx } from '@/lib/ingest/core/types'
 import {
   STYLE_CATEGORIES,
   STYLE_VOCABULARIES,
@@ -35,6 +38,12 @@ function fixtureLabels(family: StyleVocabularyFamily): Set<string> {
       dicts(node.style_label).forEach((l) => add(l.label_title))
     }
     if (family === 'xt' && Array.isArray(node.label)) node.label.forEach(add)
+    // Profile labels (not on the board row): trace labelVos, CFD publicDetail.labels.
+    if (family === 'bitget')
+      [...dicts(node.labelVos), ...dicts(node.labels)].forEach((l) => add(l.name))
+    if (family === 'htx' && typeof node.tagMappings === 'string') {
+      node.tagMappings.split(',').forEach(add)
+    }
     Object.values(node).forEach(walk)
   }
   const dir = join(ADAPTERS, family, '__tests__/fixtures')
@@ -59,7 +68,7 @@ function categoriesOfRow(source: string, row: Dict) {
 }
 
 describe('trading-style vocabulary (#1621)', () => {
-  it.each(['mexc', 'gate', 'xt'] as const)(
+  it.each(['mexc', 'gate', 'xt', 'bitget', 'htx'] as const)(
     'gives every %s fixture label a place: mapped or deliberately unmapped',
     (family) => {
       const labels = fixtureLabels(family)
@@ -73,7 +82,7 @@ describe('trading-style vocabulary (#1621)', () => {
     }
   )
 
-  it.each(['mexc', 'gate', 'xt'] as const)(
+  it.each(['mexc', 'gate', 'xt', 'bitget', 'htx'] as const)(
     'keeps %s keys normalized, unique across lists, with a reason each',
     (family) => {
       const { mapped, unmapped } = STYLE_VOCABULARIES[family]
@@ -89,6 +98,19 @@ describe('trading-style vocabulary (#1621)', () => {
       }
     }
   )
+
+  it('covers the Bitget and HTX samples named in the #953 decision comment', () => {
+    for (const [family, labels] of [
+      ['bitget', ['超短线', '高频', '多元专家']],
+      ['htx', ['Short-term', 'Momentum', 'Prudent']],
+    ] as const) {
+      const { mapped, unmapped } = STYLE_VOCABULARIES[family]
+      for (const label of labels) {
+        const key = normalizeStyleLabel(label)
+        expect(key in mapped || key in unmapped).toBe(true)
+      }
+    }
+  })
 
   it('covers the labels named in the #953 decision comment (MEXC codes)', () => {
     const { mapped, unmapped } = STYLE_VOCABULARIES.mexc
@@ -119,8 +141,9 @@ describe('trading-style vocabulary (#1621)', () => {
 describe('categorize (#1621)', () => {
   it('drops unknown labels and unknown sources, never guessing', () => {
     expect(categorize('xt_futures', ['Scalper', 'Swing trader', 42])).toEqual([])
-    expect(categorize('bitget_futures', ['超短线', '高频'])).toEqual([])
+    expect(categorize('bitget_spot', ['超短线', '高频'])).toEqual([])
     expect(categorize('gate_futures', ['Short term'])).toEqual([])
+    expect(categorize('htx_futures', ['短线'])).toEqual([])
   })
 
   it('normalizes text: trim and case-fold', () => {
@@ -193,6 +216,68 @@ describe('categorize (#1621)', () => {
       const rows = boardRows('xt/__tests__/fixtures/leaderboard-fut-30.json', ['result', 'items'])
       expect(categoriesOfRow('xt_futures', rows[0])).toEqual([])
       expect(categoriesOfRow('xt_futures', rows[1])).toEqual([['conservative', ['conservative']]])
+    })
+    // Bitget and HTX labels are on the profile, stored by the parser as
+    // trader_stats.extras style_labels / style_tags; categorize what it stores.
+    const profileCtx = (sourceSlug: string): ParseCtx => ({
+      sourceSlug,
+      currency: 'USDT',
+      tfLabelMap: {},
+      scrapedAt: '2026-12-18T00:00:00.000Z',
+      meta: {},
+    })
+    const fixtureJson = (path: string): Dict =>
+      JSON.parse(readFileSync(join(ADAPTERS, path), 'utf8')) as Dict
+    const categoriesOf = (source: string, labels: unknown) =>
+      categorize(source, Array.isArray(labels) ? labels : []).map(({ category, sourceLabels }) => [
+        category,
+        sourceLabels,
+      ])
+
+    it('bitget_futures (trace profile labelVos)', () => {
+      const profile = parseBitgetProfile(
+        {
+          detailV2: fixtureJson('bitget/__tests__/fixtures/profile-detail-v2.json'),
+          cycleData: fixtureJson('bitget/__tests__/fixtures/profile-cycle-30.json'),
+          timeframe: 30,
+        },
+        profileCtx('bitget_futures')
+      )
+      // 多元专家 (coin breadth) has no category.
+      expect(categoriesOf('bitget_futures', profile.stats[0].extras.style_labels)).toEqual([
+        ['high_frequency', ['高频']],
+      ])
+    })
+
+    it('bitget_cfd (CFD profile publicDetail.labels)', () => {
+      const capture = fixtureJson('bitget/__tests__/fixtures/cfd-profile-capture-90.json')
+      const profile = parseBitgetProfile(
+        {
+          cfdDetails: capture.details as Dict,
+          cfdPerformance: capture.performance as Dict,
+          timeframe: 90,
+        },
+        profileCtx('bitget_cfd')
+      )
+      expect(categoriesOf('bitget_cfd', profile.stats[0].extras.style_labels)).toEqual([
+        ['short_term', ['超短线']],
+      ])
+    })
+
+    it('htx_futures (profile tagMappings)', () => {
+      const profile = parseHtxProfile(
+        {
+          baseInfo: fixtureJson('htx/__tests__/fixtures/base-info.json'),
+          performance: fixtureJson('htx/__tests__/fixtures/performance.json'),
+          timeframe: 90,
+        },
+        profileCtx('htx_futures')
+      )
+      // Momentum (a strategy) has no category.
+      expect(categoriesOf('htx_futures', profile.stats[0].extras.style_tags)).toEqual([
+        ['short_term', ['Short-term']],
+        ['conservative', ['Prudent']],
+      ])
     })
   })
 })

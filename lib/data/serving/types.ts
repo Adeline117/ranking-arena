@@ -59,6 +59,13 @@ export interface TraderFirstScreen {
   botStrategy: 'martingale' | 'grid' | 'ai' | null
   /** Set only on a synthesized first screen whose read errored or timed out. */
   readFailed?: true
+  /**
+   * Bitget/HTX only (#1621): the exchange's style labels from the trader's
+   * fresh 90D profile stats row (lib/data/serving/profile-style-labels.ts).
+   * Absent when there are none. Other sources carry theirs on the board row,
+   * in entries[].extras.exchange_style_labels.
+   */
+  profileStyleLabels?: string[]
   entries: Array<{
     timeframe: 7 | 30 | 90
     /**

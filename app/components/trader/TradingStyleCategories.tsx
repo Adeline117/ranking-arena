@@ -3,8 +3,10 @@
  * option B on #953), as small chips under the trader header.
  *
  * The exchange's own labels ride on the stored board row
- * (lib/data/serving/board-extras.ts, `exchange_style_labels`); they are
- * categorized here with lib/rankings/trading-style-categories.ts. Each chip's
+ * (lib/data/serving/board-extras.ts, `exchange_style_labels`) for MEXC, Gate
+ * and XT, and on the first screen's `profileStyleLabels` for Bitget and HTX,
+ * whose labels are only on the profile (lib/data/serving/profile-style-labels.ts).
+ * They are categorized here with lib/rankings/trading-style-categories.ts. Each chip's
  * tooltip names the exchange labels it came from and says the categories do
  * not affect the score. Nothing renders without a category.
  */
@@ -31,13 +33,21 @@ const CATEGORY_KEYS: Record<StyleCategory, string> = {
   aggressive: 'styleCategoryAggressive',
 }
 
+/** Bitget/HTX profile labels and the source they belong to. */
+export interface ProfileStyleLabels {
+  source: string
+  labels: readonly string[]
+}
+
 /**
  * The categories of the most recently captured period that carries labels.
  * Each period is its own board row; the exchange usually sends the same labels
- * on all of them, and the latest capture is the one to show.
+ * on all of them, and the latest capture is the one to show. Without board
+ * labels, the profile labels (Bitget/HTX) are used.
  */
 export function tradingStyleCategoriesOf(
-  entries: Entry[] | null | undefined
+  entries: Entry[] | null | undefined,
+  profile?: ProfileStyleLabels | null
 ): TradingStyleCategory[] {
   let best: { source: string; labels: string[]; asOf: string } | null = null
   for (const entry of entries ?? []) {
@@ -48,7 +58,8 @@ export function tradingStyleCategoriesOf(
     const asOf = entry.provenance?.asOf ?? ''
     if (!best || asOf > best.asOf) best = { source: entry.provenance?.source ?? '', labels, asOf }
   }
-  return best ? categorize(best.source, best.labels) : []
+  if (best) return categorize(best.source, best.labels)
+  return profile && profile.labels.length > 0 ? categorize(profile.source, profile.labels) : []
 }
 
 const ROW_STYLE: CSSProperties = {
@@ -87,12 +98,15 @@ const CHIP_STYLE: CSSProperties = {
 
 export default function TradingStyleCategories({
   entries,
+  profileStyleLabels,
   t,
 }: {
   entries: Entry[] | null | undefined
+  /** Bitget/HTX: the first screen's `profileStyleLabels` with its `source`. */
+  profileStyleLabels?: ProfileStyleLabels | null
   t: (key: string) => string
 }) {
-  const categories = tradingStyleCategoriesOf(entries)
+  const categories = tradingStyleCategoriesOf(entries, profileStyleLabels)
   if (categories.length === 0) return null
   const title = t('styleCategoryTitle')
   // The full dictionary loads after mount; never print a bare key meanwhile.

@@ -137,21 +137,63 @@ const XT_VOCABULARY: Vocabulary = {
 
 const XT_UNMAPPED: Unmapped = {}
 
+/**
+ * Bitget profile labels (Chinese): `labelVos[].name` on the trace profile
+ * (traderDetailPageV2) and `publicDetail.labels[].name` on the CFD profile,
+ * stored as trader_stats.extras `style_labels`. Not on the board row. Bitget's
+ * label ids (`id` / `labelId`) are sequence numbers, not codes; the meaning
+ * comes from Bitget's own `describe` text, quoted in each reason.
+ */
+const BITGET_VOCABULARY: Vocabulary = {
+  // Bitget does not give a holding bound, so "under a day" (intraday) is not
+  // asserted; "shorter than swing" is.
+  超短线: cat('short_term', '"持仓时间极短" ultra-short holding; no stated bound, so not intraday'),
+  高频: cat('high_frequency', '"交易频率更高的交易专家" higher trading frequency'),
+}
+
+const BITGET_UNMAPPED: Unmapped = {
+  多元专家: '"达到5种带单币种" trades five or more coins; asset breadth, no category',
+}
+
+/**
+ * HTX profile tags (English): `baseInfo.tagMappings`, a comma-separated
+ * string split into trader_stats.extras `style_tags`. Not on the board row.
+ */
+const HTX_VOCABULARY: Vocabulary = {
+  'short-term': cat('short_term', 'short-term holding'),
+  prudent: cat('conservative', 'prudent, a conservative risk style'),
+}
+
+const HTX_UNMAPPED: Unmapped = {
+  momentum: 'trading strategy (trend following), not one of our dimensions',
+}
+
 /** Per source family: what is mapped, and what is deliberately not. */
 export const STYLE_VOCABULARIES = {
   mexc: { mapped: MEXC_VOCABULARY, unmapped: MEXC_UNMAPPED },
   gate: { mapped: GATE_VOCABULARY, unmapped: GATE_UNMAPPED },
   xt: { mapped: XT_VOCABULARY, unmapped: XT_UNMAPPED },
+  bitget: { mapped: BITGET_VOCABULARY, unmapped: BITGET_UNMAPPED },
+  htx: { mapped: HTX_VOCABULARY, unmapped: HTX_UNMAPPED },
 } as const
 export type StyleVocabularyFamily = keyof typeof STYLE_VOCABULARIES
 
-/** Serving source → vocabulary. Bitget and HTX carry labels only on the profile (out of scope). */
+/**
+ * Serving source → vocabulary. MEXC, Gate and XT labels ride on the board row;
+ * Bitget and HTX labels only on the profile stats row
+ * (lib/data/serving/profile-style-labels.ts). bitget_spot has none: its
+ * profile writes no stats row, and so no labels.
+ */
 const SOURCE_FAMILY: Readonly<Record<string, StyleVocabularyFamily>> = {
   mexc_futures: 'mexc',
   gate_futures: 'gate',
   gate_cfd: 'gate',
   xt_futures: 'xt',
   xt_spot: 'xt',
+  bitget_futures: 'bitget',
+  bitget_cfd: 'bitget',
+  htx_futures: 'htx',
+  htx_spot: 'htx',
 }
 
 export function styleVocabularyFamilyOf(source: string): StyleVocabularyFamily | null {
