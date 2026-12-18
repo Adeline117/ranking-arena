@@ -3990,6 +3990,10 @@ const ko = {
   exchangeMddRoiPointsLabel: '최대 낙폭(HTX 기준)',
   exchangeMddRoiPointsNote:
     'HTX는 낙폭을 수익률 퍼센트포인트로 계산하므로 100%를 넘을 수 있습니다.',
+  // #1621: the exchange's own style labels on the trader page.
+  exchangeStyleLabelsTitle: '거래소 태그',
+  exchangeStyleLabelsNote:
+    '이 태그는 거래소가 붙인 것으로 그대로 표시합니다. Arena의 평가가 아니며 Arena 점수에도 반영되지 않습니다.',
   historyVerificationTitle: '과거 데이터는 아직 공개되지 않았습니다. 현재 확인 중입니다.',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',

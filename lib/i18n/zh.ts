@@ -3919,6 +3919,10 @@ const zh = {
   exchangeMddRoiPointsShort: 'HTX 口径',
   exchangeMddRoiPointsLabel: '最大回撤（HTX 口径）',
   exchangeMddRoiPointsNote: 'HTX 按收益率百分点计算回撤，可以超过 100%。',
+  // #1621: the exchange's own style labels on the trader page.
+  exchangeStyleLabelsTitle: '交易所标签',
+  exchangeStyleLabelsNote:
+    '这些标签由交易所给出，原样显示，不是 Arena 的评价，也不计入 Arena 评分。',
   historyVerificationTitle: '历史数据暂未公开，这部分还在核对中。',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',

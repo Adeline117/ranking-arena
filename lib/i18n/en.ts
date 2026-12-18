@@ -4027,6 +4027,10 @@ const en = {
   exchangeMddRoiPointsLabel: 'Max drawdown (HTX basis)',
   exchangeMddRoiPointsNote:
     'HTX measures drawdown in return percentage points, so it can exceed 100%.',
+  // #1621: the exchange's own style labels on the trader page.
+  exchangeStyleLabelsTitle: 'Exchange tags',
+  exchangeStyleLabelsNote:
+    "These tags come from the exchange and are shown as it wrote them. They are not Arena's assessment and do not affect the Arena Score.",
   historyVerificationTitle: 'Historical data is not published yet. It is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',
