@@ -42,6 +42,7 @@ import { Box, Text } from '@/app/components/base'
 // (was pulled into this client bundle unnecessarily before).
 import Breadcrumb from '@/app/components/ui/Breadcrumb'
 import TraderHeader from '@/app/components/trader/TraderHeader'
+import ExchangeStyleLabels from '@/app/components/trader/ExchangeStyleLabels'
 import TraderHeadlineMetrics from '@/app/components/trader/TraderHeadlineMetrics'
 import { exchangeDisplayName } from '@/app/components/trader/exchange-display-name'
 import LinkedAccountStatus from '@/app/components/trader/LinkedAccountStatus'
@@ -1484,6 +1485,12 @@ export default function TraderProfileClient({
           >
             {t('rankingVisibilityReadFailed')}
           </p>
+        )}
+
+        {/* #1621: the exchange's own style labels, shown as-is and marked as
+            the exchange's (not Arena's) text. Nothing renders without them. */}
+        {!suppressAccountMetrics && (
+          <ExchangeStyleLabels entries={headerFirstScreen?.entries} t={t} />
         )}
 
         {/* Core metrics directly under the header (#694); they used to be
