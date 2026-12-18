@@ -84,8 +84,12 @@ function htxProjection(raw: Dict): Dict {
 /** first-screen entries[].extras key: the exchange's own style labels (#1621). */
 export const EXCHANGE_STYLE_LABELS_KEY = 'exchange_style_labels'
 
-/** At most this many labels are carried; the rest of the row's labels are dropped. */
-export const MAX_EXCHANGE_STYLE_LABELS = 8
+/**
+ * At most this many labels are carried; the rest of the row's labels are
+ * dropped. MEXC rows carry up to 12 tags and the trade-frequency tag comes
+ * near the end, so the cap sits above that (#1621 option B categorizes them).
+ */
+export const MAX_EXCHANGE_STYLE_LABELS = 16
 
 /**
  * A value that is a code rather than display text: digits only (MEXC `1002`),

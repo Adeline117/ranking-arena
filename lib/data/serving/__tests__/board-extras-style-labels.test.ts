@@ -29,8 +29,7 @@ describe('exchange_style_labels from the board row (#1621)', () => {
   describe('mexc_futures', () => {
     const rows = boardRows('mexc/__tests__/fixtures/traders-v2-p1.json', ['data', 'content'])
 
-    it('carries the tag text, never the code, capped at the maximum', () => {
-      // The row has nine tags; the ninth ("High ROI") is past the cap.
+    it('carries the tag text, never the code', () => {
       expect(labels('mexc_futures', rows[0])).toEqual([
         'High Stress Tolerance',
         'High-Risk High-Return',
@@ -40,6 +39,7 @@ describe('exchange_style_labels from the board row (#1621)', () => {
         'Altcoins',
         'Low Frequency',
         'High PNL',
+        'High ROI',
       ])
     })
 
@@ -56,10 +56,16 @@ describe('exchange_style_labels from the board row (#1621)', () => {
       ).toBeUndefined()
     })
 
-    it('stays within the maximum on every recorded row', () => {
+    it('keeps every text tag of every recorded row, frequency tags included', () => {
+      // The trade-frequency tags (1001/1002) come near the end of a row; a
+      // lower cap used to cut them before they could be categorized.
       for (const row of rows) {
-        const value = labels('mexc_futures', row) as string[] | undefined
-        expect((value ?? []).length).toBeLessThanOrEqual(MAX_EXCHANGE_STYLE_LABELS)
+        const value = (labels('mexc_futures', row) as string[] | undefined) ?? []
+        expect(value.length).toBeLessThanOrEqual(MAX_EXCHANGE_STYLE_LABELS)
+        const texts = (row.tags as Dict[])
+          .map((tag) => tag.content)
+          .filter((c) => c !== 'GOLD' && c !== 'SILVER')
+        expect(value).toEqual(texts)
       }
     })
   })
@@ -98,7 +104,7 @@ describe('exchange_style_labels from the board row (#1621)', () => {
   })
 
   it('caps, trims, de-duplicates and never invents text', () => {
-    const many = Array.from({ length: 12 }, (_, i) => `  Label ${i}  `)
+    const many = Array.from({ length: MAX_EXCHANGE_STYLE_LABELS + 4 }, (_, i) => `  Label ${i}  `)
     expect(labels('xt_futures', { label: [...many, 'Label 0'] })).toEqual(
       many.slice(0, MAX_EXCHANGE_STYLE_LABELS).map((l) => l.trim())
     )
