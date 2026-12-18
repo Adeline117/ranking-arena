@@ -23,10 +23,13 @@
  *
  * Not yet enabled: arena.sources.timeframes_native is {30} and only the 30D
  * metric contract is registered, so Tier-A asks for 30D only. This adapter
- * calls rn/leaderboard/query (sort ranking_score), whose recorded response
- * (2026-06-11) has only the thirtyDay* pair; whether it now carries the
- * 7d/90d pairs is unverified. A 7D/90D parse of a response without them
- * fails the page (no rows). Per-TF profile depth exists independently via
+ * calls rn/leaderboard/query (sort ranking_score). Its recorded response
+ * (2026-06-11) has only the thirtyDay* pair; on 2026-12-18 the same path,
+ * requested from the page, returned the 7d/90d pairs too and the same
+ * totalNum (144) as leaderboard/query (#1634). A 7D/90D parse of a response
+ * without them fails the page (no rows). Note the row order of this path is
+ * KuCoin's ranking_score, not the window's PnL, so a 7D/90D board must not
+ * take its rank from the row position. Per-TF profile depth exists via
  * pnl/history period=7d/30d/90d.
  *
  * TradePilot badge rows (exchange ≠ 'KU') → trader_kind='bot', strategy
