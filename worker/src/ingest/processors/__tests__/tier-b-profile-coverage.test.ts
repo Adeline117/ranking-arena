@@ -98,6 +98,7 @@ import { UpstreamGoneError } from '@/lib/ingest/fetch/capture'
 import {
   CopierPageCapReachedError,
   HistoryPageCapReachedError,
+  PositionHistoryPageCapReachedError,
 } from '@/lib/ingest/core/history-page-cap'
 import { createConsumedRegionContext } from '../../consumed-region-context'
 
@@ -958,6 +959,45 @@ describe('Tier-B profile coverage accounting', () => {
     expect(mockGetHistoryCursor).not.toHaveBeenCalled()
     expect(mockNextHistoryCursor).not.toHaveBeenCalled()
     expect(tierBProfileMarkerCalls()).toHaveLength(0)
+  })
+
+  it('records a page-capped position-history genesis once and still crawls later surfaces (#1593)', async () => {
+    mockProfileTimeframes.mockReturnValue([30])
+    mockParseProfile.mockReturnValue(profile(30, true))
+    mockGetHistory.mockImplementation(async function* (_s, _src, _id, kind) {
+      if (kind === 'position_history') {
+        yield* positionHistoryStream()
+        throw new PositionHistoryPageCapReachedError('gtrade', 25)
+      }
+      yield* positionHistoryStream()
+    })
+    mockParseHistory.mockReturnValue([copierRow])
+    mockGetAdapter.mockReturnValue({
+      capabilities: {
+        profile: true,
+        positionHistory: true,
+        orders: false,
+        transfers: false,
+        copiers: true,
+      },
+      getProfile: mockGetProfile,
+      getHistory: mockGetHistory,
+      parseProfile: mockParseProfile,
+      parseHistory: mockParseHistory,
+      validateProfile: mockValidateProfile,
+    })
+
+    await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 1, errors: 0 })
+
+    expect(mockWritePositionHistoryRawArtifact).toHaveBeenCalledTimes(1)
+    expect(mockWritePositionHistoryRawArtifact.mock.calls[0][0]).toMatchObject({
+      artifact: {
+        history_kind: 'position_history',
+        termination: { evidence_state: 'upstream_error' },
+      },
+    })
+    expect(mockPublishCopierSnapshot).toHaveBeenCalledTimes(1)
+    expect(tierBProfileMarkerCalls()).toHaveLength(1)
   })
 
   it('keeps terminal-verified position history RAW-only until parser evidence is receipt-bound', async () => {

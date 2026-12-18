@@ -112,7 +112,8 @@ describe('Bitget history termination', () => {
     expect(captured).toHaveLength(1)
     expect(failure).toEqual(
       expect.objectContaining({
-        message: '[bitget] position_history reached page cap 1 without terminal proof',
+        name: 'PositionHistoryPageCapReachedError',
+        message: '[bitget_futures] position_history reached page cap 1 without terminal proof',
       })
     )
   })

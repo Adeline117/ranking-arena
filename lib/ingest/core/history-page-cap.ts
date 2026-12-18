@@ -46,3 +46,21 @@ export class CopierPageCapReachedError extends Error {
     this.name = 'CopierPageCapReachedError'
   }
 }
+
+/**
+ * Raised by a position_history getHistory when a cursorless scan fills its
+ * page budget before any terminal proof. The pages are kept as RAW audit
+ * evidence, but the scan can never verify exhaustion at this depth, so the
+ * caller records it and moves on instead of re-running the same capped scan
+ * every window. Deliberately distinct from HistoryPageCapReachedError, whose
+ * catch sites drive orders/transfers backward continuation.
+ */
+export class PositionHistoryPageCapReachedError extends Error {
+  constructor(
+    readonly sourceSlug: string,
+    readonly pageCap: number
+  ) {
+    super(`[${sourceSlug}] position_history reached page cap ${pageCap} without terminal proof`)
+    this.name = 'PositionHistoryPageCapReachedError'
+  }
+}

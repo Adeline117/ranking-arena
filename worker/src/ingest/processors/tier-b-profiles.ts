@@ -34,6 +34,7 @@ import { UpstreamGoneError } from '@/lib/ingest/fetch/capture'
 import {
   CopierPageCapReachedError,
   HistoryPageCapReachedError,
+  PositionHistoryPageCapReachedError,
 } from '@/lib/ingest/core/history-page-cap'
 import { captureHistoryAcquisition } from '@/lib/ingest/history-acquisition'
 import { buildPositionHistoryAcquisitionArtifactV2 } from '@/lib/ingest/position-history-acquisition-v2'
@@ -265,6 +266,15 @@ async function persistPositionHistory(
 
   if (acquisition.error !== null) {
     await persistPositionHistoryRawOnly(rawInput)
+    if (acquisition.error instanceof PositionHistoryPageCapReachedError) {
+      // The capped scan is kept as RAW audit evidence but can never prove
+      // exhaustion at this depth. Throwing here would skip the trader's later
+      // history surfaces and re-run the identical capped scan every window.
+      console.warn(
+        `[tier-b] ${src.slug} trader ${trader.exchange_trader_id} ${acquisition.error.message}`
+      )
+      return 0
+    }
     throw acquisition.error
   }
 
