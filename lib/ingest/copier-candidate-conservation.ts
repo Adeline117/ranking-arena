@@ -314,13 +314,41 @@ function exactKeys(value: Dict, expected: readonly string[]): boolean {
   )
 }
 
+const SAFE_SHAPE_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,40}$/
+const HEX_LIKE_KEY = /^(?:0x)?[0-9a-fA-F]{8,}$/
+
+/**
+ * Shape-only description for contract failures: the JSON type plus, for
+ * objects, up to 12 sorted key names. Never includes values. Upstreams can key
+ * dictionaries by user id or nickname, so only identifier-like field names are
+ * shown; numeric, hex-like or free-form keys are counted as redacted.
+ */
+function describeShape(value: unknown): string {
+  if (value === null) return 'null'
+  if (Array.isArray(value)) return `array(length ${value.length})`
+  if (isPlainRecord(value)) {
+    const keys = Object.keys(value).sort()
+    const safe = keys.filter((key) => SAFE_SHAPE_KEY.test(key) && !HEX_LIKE_KEY.test(key))
+    const redacted = keys.length - safe.length
+    const parts = safe.slice(0, 12)
+    if (safe.length > 12) parts.push('…')
+    if (redacted > 0) parts.push(`<redacted ${redacted}>`)
+    return `object{${parts.join(',')}}`
+  }
+  return typeof value
+}
+
 function recordAt(value: unknown, label: string): Dict {
-  if (!isPlainRecord(value)) throw conservationError(`${label} must be an object`)
+  if (!isPlainRecord(value)) {
+    throw conservationError(`${label} must be an object (got ${describeShape(value)})`)
+  }
   return value
 }
 
 function arrayAt(value: unknown, label: string): unknown[] {
-  if (!Array.isArray(value)) throw conservationError(`${label} must be an array`)
+  if (!Array.isArray(value)) {
+    throw conservationError(`${label} must be an array (got ${describeShape(value)})`)
+  }
   return value
 }
 
