@@ -231,7 +231,7 @@ const eslintConfig = defineConfig([
       'app/components/home/ExchangeScopeNotice.tsx',
       'app/components/home/SearchElsewhereMatches.tsx',
       'app/components/ranking/AllTime90dBadge.tsx',
-      'app/components/trader/ExchangeStyleLabels.tsx',
+      'app/components/trader/TradingStyleCategories.tsx',
     ],
     rules: {
       'no-restricted-syntax': ['error', ...baseRestrictedSyntax, ...appRestrictedSyntax],

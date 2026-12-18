@@ -3849,10 +3849,18 @@ const ja = {
   exchangeMddRoiPointsLabel: '最大ドローダウン（HTX基準）',
   exchangeMddRoiPointsNote:
     'HTXはドローダウンを収益率のパーセントポイントで計算するため、100%を超えることがあります。',
-  // #1621: the exchange's own style labels on the trader page.
-  exchangeStyleLabelsTitle: '取引所タグ',
-  exchangeStyleLabelsNote:
-    'これらのタグは取引所が付けたもので、そのまま表示しています。Arenaの評価ではなく、Arenaスコアにも反映されません。',
+  // #1621 (option B): Arena's unified trading-style categories on the trader page.
+  styleCategoryTitle: '取引スタイル',
+  styleCategoryBasis: '取引所のタグから分類：{labels}',
+  styleCategoryScoreNote: 'Arenaスコアには反映されません。',
+  styleCategoryIntraday: 'デイトレード',
+  styleCategoryShortTerm: '短期',
+  styleCategorySwing: 'スイング',
+  styleCategoryHighFrequency: '高頻度',
+  styleCategoryHighLeverage: '高レバレッジ',
+  styleCategoryLowLeverage: '低レバレッジ',
+  styleCategoryConservative: '堅実',
+  styleCategoryAggressive: '積極的',
   historyVerificationTitle: '履歴データはまだ公開されていません。現在確認中です。',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',
