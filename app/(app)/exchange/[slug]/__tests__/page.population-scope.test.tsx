@@ -34,6 +34,11 @@ jest.mock('@/app/components/ui/PageHeader', () => ({
   default: 'page-header',
 }))
 
+jest.mock('@/app/components/ui/Breadcrumb', () => ({
+  __esModule: true,
+  default: 'breadcrumb-trail',
+}))
+
 function makeQuery(result: { data?: unknown[] | null; error: unknown; count?: number | null }) {
   const proxy: Record<string, unknown> = new Proxy(
     {},
@@ -67,6 +72,19 @@ function rankedRow(source: string) {
     computed_at: new Date().toISOString(),
     season_id: '90D',
   }
+}
+
+function findByType(node: React.ReactNode, type: string): React.ReactElement | null {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findByType(child, type)
+      if (found) return found
+    }
+    return null
+  }
+  if (!React.isValidElement(node)) return null
+  if (node.type === type) return node
+  return findByType((node.props as { children?: React.ReactNode }).children, type)
 }
 
 function findByTestId(node: React.ReactNode, testId: string): React.ReactElement | null {
@@ -121,5 +139,19 @@ describe('exchange page population scope', () => {
     const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
 
     expect(findByTestId(page, 'exchange-population-scope')).toBeNull()
+  })
+
+  it('shows a breadcrumb back to the leaderboard ending on the exchange (#1585)', async () => {
+    mockFrom
+      .mockReturnValueOnce(makeQuery({ data: [rankedRow('binance_futures')], error: null }))
+      .mockReturnValueOnce(makeQuery({ count: 42, error: null }))
+
+    const page = await ExchangeLandingPage({ params: Promise.resolve({ slug: 'binance' }) })
+    const trail = findByType(page, 'breadcrumb-trail')
+
+    expect(trail).not.toBeNull()
+    const items = (trail!.props as { items: { label: string; href?: string }[] }).items
+    expect(items[0]).toEqual({ label: 'leaderboardBreadcrumb', href: '/' })
+    expect(items.at(-1)?.label).toMatch(/Binance/)
   })
 })
