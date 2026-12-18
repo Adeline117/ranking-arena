@@ -107,7 +107,11 @@ function boundedInt(raw: string | undefined, fallback: number, max: number): num
  * Traders on the public boards that have an origin avatar and no mirror.
  * `public.public_ranked_leaderboard` is the same view the website reads, so
  * "published" means exactly what visitors can see. Each season is read
- * through its (season_id, rank) index with a hard LIMIT.
+ * down to rank $1 (production EXPLAIN 12-18: the view expands per source via
+ * its (season_id, source, source_trader_id) keys, about 230 ms per run). The depth is a rank,
+ * not a row count: the view carries more than one row per rank (the USD and
+ * USDx boards rank separately), so a row LIMIT of $1 stopped at about rank
+ * $1/2 (#1641). LIMIT $1 * 4 stays as a hard cap on rows.
  *
  * The board's `source` is the public name, which for many sources is
  * arena.sources.meta.legacy_platform rather than the slug (gate_futures is
@@ -118,18 +122,18 @@ export const AVATAR_MIRROR_CANDIDATES_SQL = `
 WITH board AS (
   (SELECT source, source_trader_id, rank
      FROM public.public_ranked_leaderboard
-    WHERE season_id = '7D' AND rank IS NOT NULL
-    ORDER BY rank LIMIT $1)
+    WHERE season_id = '7D' AND rank IS NOT NULL AND rank <= $1::int
+    ORDER BY rank LIMIT $1::int * 4)
   UNION ALL
   (SELECT source, source_trader_id, rank
      FROM public.public_ranked_leaderboard
-    WHERE season_id = '30D' AND rank IS NOT NULL
-    ORDER BY rank LIMIT $1)
+    WHERE season_id = '30D' AND rank IS NOT NULL AND rank <= $1::int
+    ORDER BY rank LIMIT $1::int * 4)
   UNION ALL
   (SELECT source, source_trader_id, rank
      FROM public.public_ranked_leaderboard
-    WHERE season_id = '90D' AND rank IS NOT NULL
-    ORDER BY rank LIMIT $1)
+    WHERE season_id = '90D' AND rank IS NOT NULL AND rank <= $1::int
+    ORDER BY rank LIMIT $1::int * 4)
 ),
 best AS (
   SELECT source, source_trader_id, MIN(rank) AS best_rank
