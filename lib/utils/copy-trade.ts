@@ -140,7 +140,6 @@ const DEX_URLS: Record<string, UrlBuilder> = {
   dydx: (id) => `https://dydx.trade/portfolio/${enc(id)}`,
   jupiter_perps: (id) => `https://www.jup.ag/perps/${enc(id)}`,
   aevo: (id) => `https://app.aevo.xyz/portfolio/${enc(id)}`,
-  gains: (id) => `https://gains.trade/trading?account=${enc(id)}`,
   vertex: (id) => `https://app.vertexprotocol.com/portfolio/${enc(id)}`,
 }
 
@@ -173,6 +172,7 @@ export const SOURCES_WITHOUT_PROFILE_PAGE: Readonly<Record<string, string>> = Ob
   bitfinex: 'Bitfinex has no public per-username page; only the leaderboard.',
   gtrade:
     'No per-trader page is recorded; gains.trade/trading is the visitor’s own trading screen, whatever the query.',
+  gains: 'Retired name of gtrade; the same screen, no per-trader page.',
   coinex_futures:
     'The exchange took its copy-trading board offline; the recorded profile URL redirects to the home page (2026-12-17).',
   coinex: 'Public name of coinex_futures.',
