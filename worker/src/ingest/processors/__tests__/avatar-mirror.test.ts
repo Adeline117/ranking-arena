@@ -329,6 +329,15 @@ describe('downloadAvatar', () => {
     expect(fetchMock.mock.calls[0][1]?.redirect).toBe('manual')
   })
 
+  it('mirrors a PNG served as application/octet-stream, typed from the bytes (#951)', async () => {
+    fetchMock.mockResolvedValueOnce(image(PNG, 'application/octet-stream'))
+    await expect(downloadAvatar(origin)).resolves.toMatchObject({
+      ok: true,
+      mime: 'image/png',
+      extension: 'png',
+    })
+  })
+
   it('rejects a non-image content type without storing anything', async () => {
     fetchMock.mockResolvedValueOnce(image(PNG, 'text/html'))
     await expect(downloadAvatar(origin)).resolves.toEqual({

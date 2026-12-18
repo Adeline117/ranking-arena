@@ -301,6 +301,7 @@ const en = {
   sortBy: 'Sort by',
   noCurrentPositions: 'No current positions available',
   noCurrentPositionsDesc: 'Trader may not have any open positions',
+  positionsNotPublic: 'This trader has made their positions private.',
   noPositionHistory: 'No position history available',
   noPositionHistoryDesc: 'No closed positions recorded for this trader yet',
   tradingPair: 'Trading Pair',
@@ -3905,6 +3906,9 @@ const en = {
     'Traders whose sign was opposite to the exchange’s and not explained by the exchange’s own recent range: {signTraders}.\nStrict agreement (within about 2%): ROI {roiMatch}%, PnL {pnlMatch}%. This figure is published without a threshold; it mostly reflects how far the ranking data lags the exchange.\nJudged a mismatch (a large gap the exchange’s own recent range does not explain): ROI {roiMismatch}%, PnL {pnlMismatch}%. Our limit is {maxMismatch}%, with no value 100 times off and no opposite sign allowed. {gate}\nThe sampled rows were {ageMin}–{ageMax} hours older than the exchange reading (median {ageMedian} hours).\nCounting differences inside the exchange’s own recent range, ROI {roiNotMismatch}% and PnL {pnlNotMismatch}% were not judged a mismatch.',
   methodologyAccuracyVerified: 'Fully checked ({count}): {list}',
   methodologyAccuracyPartial: 'Partly checked ({count}): {list}',
+  methodologyAccuracyListSeparator: ', ',
+  methodologyAccuracyBoardVerified:
+    'Checked against the exchange’s whole board ({count}): {list}. We lined up every trader on the exchange’s public leaderboard with ours, one by one. No reading or unit errors were found, and the differences were within what the time gap between the two readings explains. For Bybit we compared against the exchange data we stored when collecting it.',
   methodologyAccuracyUnverified:
     'Could not be checked ({count}): {list}. Not checked does not mean passed.',
   methodologyAccuracyScope:
@@ -4020,6 +4024,11 @@ const en = {
   publishedPeriodMetricsNote:
     'These are the figures published on the exchange leaderboard rankings. A “—” means this trader is not on that period’s ranking, or no value was published for that item in that period.',
   publishedPeriodIdle: 'No trades',
+  // #1611: HTX's own drawdown above 100% on the trader page.
+  exchangeMddRoiPointsShort: 'HTX basis',
+  exchangeMddRoiPointsLabel: 'Max drawdown (HTX basis)',
+  exchangeMddRoiPointsNote:
+    'HTX measures drawdown in return percentage points, so it can exceed 100%.',
   historyVerificationTitle: 'Historical data is not published yet. It is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',

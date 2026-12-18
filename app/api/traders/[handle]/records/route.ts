@@ -125,6 +125,15 @@ export async function GET(
         kind,
         cursor
       )
+      // The source declined this surface as not public (#843): the stored rows
+      // are hidden by the RPC. That is the answer; do not bridge to Tier-C.
+      if (page?.availability) {
+        return withCache(apiSuccess<RecordsPage>(page), {
+          maxAge: 30,
+          staleWhileRevalidate: 120,
+        })
+      }
+
       // Cursor pages and non-empty first pages are warm truth for surfaces with
       // an active publication contract. position_history is intentionally
       // excluded until arena_records_page is receipt-bound; its current rows

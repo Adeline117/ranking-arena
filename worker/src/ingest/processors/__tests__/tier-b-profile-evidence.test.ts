@@ -4,6 +4,10 @@ import {
   PROFILE_CAPTURE_CONTRACT_DOCUMENT,
   type ProfileCaptureContract,
 } from '@/lib/ingest/profile-capture/contract'
+
+const actualContractModule = jest.requireActual<
+  typeof import('@/lib/ingest/profile-capture/contract')
+>('@/lib/ingest/profile-capture/contract')
 import type { TierJobData } from '../../queues'
 
 const mockGetSourceBySlug = jest.fn()
@@ -17,6 +21,7 @@ const mockWriteRawObject = jest.fn()
 const mockPublishProfile = jest.fn()
 const mockDbQuery = jest.fn()
 const mockContract = jest.fn()
+const mockContractByName = jest.fn()
 
 jest.mock('@/lib/ingest/db', () => ({
   getIngestPool: jest.fn(() => ({ query: (...args: unknown[]) => mockDbQuery(...args) })),
@@ -56,6 +61,7 @@ jest.mock('@/lib/ingest/field-inventory', () => ({
 jest.mock('@/lib/ingest/profile-capture/contract', () => ({
   ...jest.requireActual('@/lib/ingest/profile-capture/contract'),
   getProfileCaptureContract: (...args: unknown[]) => mockContract(...args),
+  getProfileCaptureContractByName: (...args: unknown[]) => mockContractByName(...args),
 }))
 jest.mock('../../queues', () => ({
   getRegionQueue: jest.fn(() => ({ add: jest.fn() })),
@@ -106,6 +112,16 @@ const CONTRACT: ProfileCaptureContract = {
   },
 }
 
+/** A second kind of alpha_futures account, read through another endpoint. */
+const KIND_CONTRACT: ProfileCaptureContract = {
+  ...CONTRACT,
+  captureContract: 'alpha_futures_kind-profile-capture@1',
+  endpoints: [{ ...CONTRACT.endpoints[0], id: 'kind_detail', pathname: '/v1/kind/detail' }],
+  metrics: {
+    mdd: { endpoint: 'kind_detail', path: ['data', 'mdd'], transform: 'abs_fraction_to_percent' },
+  },
+}
+
 function block(timeframe: 7 | 90, mdd: number | null): ParsedStats {
   return {
     timeframe,
@@ -144,6 +160,13 @@ describe('Tier-B attempt-bound profile evidence', () => {
     mockGetSourceBySlug.mockResolvedValue(src)
     mockProfileTimeframes.mockReturnValue([90])
     mockContract.mockReturnValue(CONTRACT)
+    mockContractByName.mockImplementation((slug: string, name: string) =>
+      actualContractModule.getProfileCaptureContractByName(
+        slug,
+        name,
+        new Map([CONTRACT, KIND_CONTRACT].map((contract) => [contract.captureContract, contract]))
+      )
+    )
     mockGetAdapter.mockReturnValue({
       capabilities: {
         profile: true,
@@ -363,8 +386,8 @@ describe('Tier-B attempt-bound profile evidence', () => {
     expect(mockPublishProfile.mock.calls[0][3]).toEqual({ fullSeries: true, evidence: null })
   })
 
-  it('opens no attempt for a trader the adapter excludes from the contract (#1408)', async () => {
-    const applies = jest.fn(() => false)
+  it('opens no attempt for a trader the adapter excludes from every contract (#1408)', async () => {
+    const applies = jest.fn(() => null)
     mockGetAdapter.mockReturnValue({
       capabilities: {
         profile: true,
@@ -376,7 +399,7 @@ describe('Tier-B attempt-bound profile evidence', () => {
       getProfile: mockGetProfile,
       getHistory: jest.fn(),
       parseProfile: mockParseProfile,
-      profileCaptureApplies: applies,
+      profileCaptureContractFor: applies,
     })
     mockGetLatestPassedNativeCohort.mockResolvedValueOnce({
       traders: [
@@ -409,6 +432,87 @@ describe('Tier-B attempt-bound profile evidence', () => {
       intent: 'scheduled_full',
       boardRow: { type: 2, portfolioId: 'P-90' },
     })
+  })
+
+  it("follows the contract the adapter names for the trader's account kind (#1584)", async () => {
+    const contractFor = jest.fn(() => KIND_CONTRACT.captureContract)
+    mockGetAdapter.mockReturnValue({
+      capabilities: {
+        profile: true,
+        positionHistory: false,
+        orders: false,
+        transfers: false,
+        copiers: false,
+      },
+      getProfile: mockGetProfile,
+      getHistory: jest.fn(),
+      parseProfile: mockParseProfile,
+      profileCaptureContractFor: contractFor,
+    })
+    mockGetProfile.mockImplementationOnce(async () => ({
+      pages: [
+        {
+          pageIndex: 0,
+          payload: { code: 0, data: { mdd: -0.2, win: 55 } },
+          url: 'https://api.alpha.example/v1/kind/detail?uid=T1&range=90',
+          fetchedAt: '2026-07-15T12:00:00.000Z',
+        },
+      ],
+      fetchedAt: '2026-07-15T12:00:00.000Z',
+    }))
+    await processTierB(job)
+
+    expect(mockContractByName).toHaveBeenCalledWith('alpha_futures', KIND_CONTRACT.captureContract)
+    const [start] = startCalls()
+    expect((start[1] as unknown[]).slice(1, 5)).toEqual([7, 42, 90, KIND_CONTRACT.captureContract])
+    const [finish] = finishCalls()
+    const [, , state, , , , manifest] = finish[1] as unknown[]
+    expect(state).toBe('complete')
+    expect(JSON.parse(String(manifest)).capture_contract).toBe(KIND_CONTRACT.captureContract)
+    expect(JSON.parse(String(manifest)).metrics).toEqual({
+      mdd: { endpoint: 'kind_detail', path: ['data', 'mdd'], raw_value: -0.2, value: 20 },
+    })
+    expect(mockPublishProfile.mock.calls[0][3]).toEqual({
+      fullSeries: true,
+      evidence: { attemptSeq: 77, timeframe: 90, metrics: ['mdd'] },
+    })
+  })
+
+  it('the primary contract named by the adapter is the source contract', async () => {
+    mockGetAdapter.mockReturnValue({
+      capabilities: {
+        profile: true,
+        positionHistory: false,
+        orders: false,
+        transfers: false,
+        copiers: false,
+      },
+      getProfile: mockGetProfile,
+      getHistory: jest.fn(),
+      parseProfile: mockParseProfile,
+      profileCaptureContractFor: () => CONTRACT.captureContract,
+    })
+    await processTierB(job)
+    expect(mockContractByName).not.toHaveBeenCalled()
+    expect((startCalls()[0][1] as unknown[])[4]).toBe(CONTRACT.captureContract)
+  })
+
+  it('refuses a contract name the registry does not hold for the source', async () => {
+    mockGetAdapter.mockReturnValue({
+      capabilities: {
+        profile: true,
+        positionHistory: false,
+        orders: false,
+        transfers: false,
+        copiers: false,
+      },
+      getProfile: mockGetProfile,
+      getHistory: jest.fn(),
+      parseProfile: mockParseProfile,
+      profileCaptureContractFor: () => 'beta_futures-profile-capture@1',
+    })
+    await expect(processTierB(job)).rejects.toThrow('is not a declared contract')
+    expect(startCalls()).toHaveLength(0)
   })
 
   it('never opens an attempt for a source without a contract or an uncovered timeframe', async () => {

@@ -13,6 +13,7 @@
 
 import type { ParseCtx, ParsedPosition, RawPage } from './types'
 import { parsedPositionSchema } from './schemas'
+import { SourceDeclinedError } from '../fetch/source-declined'
 
 export function parsePositionSnapshot(
   parse: (raw: unknown, ctx: ParseCtx) => ParsedPosition[],
@@ -37,6 +38,23 @@ export function parsePositionSnapshot(
 }
 
 type Dict = Record<string, unknown>
+
+/**
+ * The source answered successfully but the trader has switched off public
+ * position display. Not an empty book (publishing [] would erase the stored
+ * snapshot as if the trader were flat) and not a malformed capture: the
+ * caller keeps the previous snapshot and counts the trader as hidden rather
+ * than as a fetch or parse failure.
+ */
+export class PositionsHiddenError extends SourceDeclinedError {
+  constructor(
+    readonly sourceSlug: string,
+    readonly reason: string
+  ) {
+    super(`[${sourceSlug}] positions are hidden by the trader (${reason}), not an empty book`)
+    this.name = 'PositionsHiddenError'
+  }
+}
 
 /**
  * The row array of a position response, or a throw. `isSuccess` is the

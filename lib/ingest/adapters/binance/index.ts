@@ -34,7 +34,11 @@ import type {
   SourceRow,
   Timeframe,
 } from '../../core/types'
-import { CopierPageCapReachedError, HistoryPageCapReachedError } from '../../core/history-page-cap'
+import {
+  CopierPageCapReachedError,
+  HistoryPageCapReachedError,
+  PositionHistoryPageCapReachedError,
+} from '../../core/history-page-cap'
 import {
   HISTORY_CONTINUATION_NOT_WIRED,
   type ContinuableHistoryKind,
@@ -630,6 +634,9 @@ const binanceAdapter: SourceAdapter = {
         // Typed so Tier-B keeps the last complete snapshot and records
         // copiers_truncated, like every other copier source.
         throw new CopierPageCapReachedError(src.slug, opts.pages)
+      }
+      if (kind === 'position_history') {
+        throw new PositionHistoryPageCapReachedError(src.slug, opts.pages)
       }
       throw new Error(
         `[binance] ${kind} ${opts.sort ?? 'default'} reached page cap ${opts.pages} without terminal proof`

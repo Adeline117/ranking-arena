@@ -13,8 +13,9 @@ import { getAdapter } from '@/lib/ingest/core/adapter'
 import { supportsSourceSurface } from '@/lib/ingest/core/surface-capabilities'
 import type { ParseCtx } from '@/lib/ingest/core/types'
 import { getCircuit, openSession } from '@/lib/ingest/fetch/fetcher'
+import { isSourceDeclined } from '@/lib/ingest/fetch/source-declined'
 import { writeRawObject } from '@/lib/ingest/raw'
-import { publishPositions } from '@/lib/ingest/serving/publish'
+import { markPositionsDeclined, publishPositions } from '@/lib/ingest/serving/publish'
 import { parsePositionSnapshot } from '@/lib/ingest/core/position-snapshot'
 import { NATIVE_COHORT_MAX_SNAPSHOT_AGE_SECONDS } from '@/lib/ingest/native-cohort'
 import { getRegionQueue, INGEST_JOB, type TierJobData } from '../queues'
@@ -76,6 +77,8 @@ export interface TierDResult {
   errors: number
   /** Traders deferred to a continuation job by the wall-clock deadline. */
   remaining?: number
+  /** Traders whose positions the source declined as not public (#843). */
+  declined?: number
 }
 
 /** Bound on continuation hops per pass (mirrors Tier-B's MAX_CONT_DEPTH). */
@@ -166,8 +169,11 @@ export async function processTierD(
           )
         } catch (parseErr) {
           // The fetch counted these pages as successes; an HTTP-200 business
-          // error must still count toward the cycle failure rate.
-          if (bundle.pages.length > 0) getCircuit(src.slug).recordParseFailure()
+          // error must still count toward the cycle failure rate. A trader who
+          // hid their positions is a valid answer, not a parse failure.
+          if (bundle.pages.length > 0 && !isSourceDeclined(parseErr)) {
+            getCircuit(src.slug).recordParseFailure()
+          }
           throw parseErr
         }
 
@@ -178,6 +184,24 @@ export async function processTierD(
         result.tradersCrawled += 1
         result.positionsWritten += positions.length
       } catch (err) {
+        if (isSourceDeclined(err)) {
+          // A definite "not public" answer, not a failure: no error count (the
+          // fetch layer already counted the request as answered). The stored
+          // snapshot is kept, not deleted; the durable marker makes the
+          // serving reader hide it until a later publish clears it (#843).
+          try {
+            await markPositionsDeclined(trader.id)
+            result.declined = (result.declined ?? 0) + 1
+          } catch (markErr) {
+            result.errors += 1
+            console.warn(
+              `[tier-d] ${src.slug} trader ${trader.exchange_trader_id}: ` +
+                'recording the not-public marker failed:',
+              markErr instanceof Error ? markErr.message : markErr
+            )
+          }
+          continue
+        }
         result.errors += 1
         console.warn(
           `[tier-d] ${src.slug} trader ${trader.exchange_trader_id} failed:`,
@@ -229,6 +253,7 @@ export async function processTierD(
   console.log(
     `[tier-d] ${src.slug}: ${result.tradersCrawled}/${targets.length} traders, ` +
       `${result.positionsWritten} open positions, ${result.errors} errors` +
+      (result.declined ? `, ${result.declined} declined (not public)` : '') +
       (remainingIds.length > 0 ? `, ${remainingIds.length} deferred` : '')
   )
   return result

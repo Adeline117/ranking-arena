@@ -222,6 +222,24 @@ describe('records route provenance and completeness', () => {
     )
   })
 
+  it('serves a not-public positions page as the answer without bridging to Tier-C (#843)', async () => {
+    const notPublic: RecordsPage = {
+      rows: [],
+      nextCursor: null,
+      provenance: provenance(),
+      cacheState: 'warm',
+      availability: { state: 'hidden', reason: 'not_public' },
+    }
+    mockGetRecordsPage.mockResolvedValue(notPublic)
+
+    const response = await callRoute('positions')
+    const body = await response.json()
+
+    expect(body.data).toEqual(notPublic)
+    expect(mockRequestTierC).not.toHaveBeenCalled()
+    expect(response.headers.get('Cache-Control')).toContain('max-age=30')
+  })
+
   it('preserves a warm empty page observation while Tier-C is pending', async () => {
     const emptyWarm: RecordsPage = {
       rows: [],

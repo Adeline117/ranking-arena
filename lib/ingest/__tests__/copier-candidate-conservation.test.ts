@@ -154,6 +154,7 @@ const shapes: readonly Shape[] = [
   {
     adapter: 'kucoin',
     payload: (candidates) => ({ code: '200', success: true, data: { items: candidates } }),
+    locator: 'arena.ingest.copier-candidate-locator.kucoin@2',
   },
   { adapter: 'lbank', payload: (candidates) => ({ code: 200, data: { records: candidates } }) },
   {
@@ -422,6 +423,101 @@ describe('copier candidate closed registry', () => {
         payload: { code: 0, data: { list: [] } },
       })
     ).toThrow('gate source variant must be explicit')
+  })
+
+  it('names the observed JSON shape, never values, when a success envelope drifts (#1606)', () => {
+    const extract = (data: unknown) => () =>
+      extractCopierCandidateRecords({
+        src: source('kucoin'),
+        exchangeTraderId,
+        pageIndex: 1,
+        payload: { code: '200', success: true, data },
+      })
+    expect(extract('null-string')).toThrow('kucoin.items must be an object (got string)')
+    expect(extract([{ secret: 'copier-a' }])).toThrow(
+      'kucoin.items must be an object (got array(length 1))'
+    )
+    expect(extract({ list: [], totalNum: 3 })).toThrow(
+      'kucoin.data.items must be an array (got undefined)'
+    )
+    try {
+      extract([{ secret: 'copier-a' }])()
+    } catch (error) {
+      expect(String(error)).not.toContain('copier-a')
+    }
+  })
+
+  it('kucoin@2 reads a success envelope with data:null as zero copiers; @1 replay is unchanged (#1606)', () => {
+    const nullPage = { code: '200', success: true, data: null }
+    const binding = deriveCopierCandidateReplayBinding(source('kucoin'))
+    expect(binding.candidate_locator_contract).toBe(
+      'arena.ingest.copier-candidate-locator.kucoin@2'
+    )
+    const live = extractCopierCandidateRecords({
+      src: source('kucoin'),
+      exchangeTraderId,
+      pageIndex: 1,
+      payload: nullPage,
+    })
+    expect(live.candidates).toEqual([])
+    expect(live.locatorContract).toBe('arena.ingest.copier-candidate-locator.kucoin@2')
+
+    // Only the exact null is zero: error envelopes and other drift still reject.
+    for (const payload of [
+      { code: '500', success: false, data: null },
+      { code: '200', success: false, data: null },
+      { code: '200', success: true },
+      { code: '200', success: true, data: [] },
+      { code: '200', success: true, data: { totalNum: 0 } },
+    ]) {
+      expect(() =>
+        extractCopierCandidateRecords({
+          src: source('kucoin'),
+          exchangeTraderId,
+          pageIndex: 1,
+          payload,
+        })
+      ).toThrow('copier candidate conservation failed')
+    }
+
+    // Historical @1 bindings keep their original, stricter meaning.
+    expect(() =>
+      extractCopierCandidateRecordsFromReplayBinding({
+        binding: {
+          ...binding,
+          candidate_locator_contract: 'arena.ingest.copier-candidate-locator.kucoin@1',
+        },
+        exchangeTraderId,
+        pageIndex: 1,
+        payload: nullPage,
+      })
+    ).toThrow('kucoin.items must be an object (got null)')
+  })
+
+  it('redacts identity-like key names in drift diagnostics (#1606)', () => {
+    let message = ''
+    try {
+      extractCopierCandidateRecords({
+        src: source('kucoin'),
+        exchangeTraderId,
+        pageIndex: 1,
+        payload: {
+          code: '200',
+          success: true,
+          data: {
+            items: { '5839201': {}, deadbeefcafe0123: {}, 'nick name': {}, totalNum: 3 },
+          },
+        },
+      })
+    } catch (error) {
+      message = String(error)
+    }
+    expect(message).toContain(
+      'kucoin.data.items must be an array (got object{totalNum,<redacted 3>})'
+    )
+    expect(message).not.toContain('5839201')
+    expect(message).not.toContain('deadbeefcafe0123')
+    expect(message).not.toContain('nick name')
   })
 
   it('rejects unknown adapters, missing paths, error envelopes, and non-object candidates', () => {

@@ -314,13 +314,41 @@ function exactKeys(value: Dict, expected: readonly string[]): boolean {
   )
 }
 
+const SAFE_SHAPE_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,40}$/
+const HEX_LIKE_KEY = /^(?:0x)?[0-9a-fA-F]{8,}$/
+
+/**
+ * Shape-only description for contract failures: the JSON type plus, for
+ * objects, up to 12 sorted key names. Never includes values. Upstreams can key
+ * dictionaries by user id or nickname, so only identifier-like field names are
+ * shown; numeric, hex-like or free-form keys are counted as redacted.
+ */
+function describeShape(value: unknown): string {
+  if (value === null) return 'null'
+  if (Array.isArray(value)) return `array(length ${value.length})`
+  if (isPlainRecord(value)) {
+    const keys = Object.keys(value).sort()
+    const safe = keys.filter((key) => SAFE_SHAPE_KEY.test(key) && !HEX_LIKE_KEY.test(key))
+    const redacted = keys.length - safe.length
+    const parts = safe.slice(0, 12)
+    if (safe.length > 12) parts.push('…')
+    if (redacted > 0) parts.push(`<redacted ${redacted}>`)
+    return `object{${parts.join(',')}}`
+  }
+  return typeof value
+}
+
 function recordAt(value: unknown, label: string): Dict {
-  if (!isPlainRecord(value)) throw conservationError(`${label} must be an object`)
+  if (!isPlainRecord(value)) {
+    throw conservationError(`${label} must be an object (got ${describeShape(value)})`)
+  }
   return value
 }
 
 function arrayAt(value: unknown, label: string): unknown[] {
-  if (!Array.isArray(value)) throw conservationError(`${label} must be an array`)
+  if (!Array.isArray(value)) {
+    throw conservationError(`${label} must be an array (got ${describeShape(value)})`)
+  }
   return value
 }
 
@@ -336,11 +364,12 @@ function pathArray(root: Dict, path: readonly string[], label: string): unknown[
 
 function locator(
   adapter: CopierCandidateAdapterSlug,
-  extract: CandidateLocator['extract']
+  extract: CandidateLocator['extract'],
+  version = 1
 ): CandidateLocator {
   return Object.freeze({
     adapterSlug: adapter,
-    contract: `arena.ingest.copier-candidate-locator.${adapter}@1`,
+    contract: `arena.ingest.copier-candidate-locator.${adapter}@${version}`,
     extract,
   })
 }
@@ -470,9 +499,25 @@ const v1Locators: Readonly<Record<CopierCandidateAdapterSlug, CandidateLocator>>
   }),
 })
 
+/**
+ * kucoin@2 (#1606): since 2026-12-17 23:12Z KuCoin answers a trader with zero
+ * copiers with a success envelope whose `data` is null instead of
+ * `{ items: [], totalNum: 0 }`. Only that exact null is read as zero
+ * candidates; every other shape is located exactly as kucoin@1.
+ */
+const kucoinLocatorV2 = locator(
+  'kucoin',
+  ({ payload }) => {
+    assertSuccess(payload.code === '200' && payload.success === true, 'kucoin')
+    if (payload.data === null) return []
+    return pathArray(payload, ['data', 'items'], 'kucoin')
+  },
+  2
+)
+
 /** Active locators are used only when constructing a new replay binding. */
 const activeLocators: Readonly<Record<CopierCandidateAdapterSlug, CandidateLocator>> =
-  Object.freeze({ ...v1Locators })
+  Object.freeze({ ...v1Locators, kucoin: kucoinLocatorV2 })
 
 const GATE_FUTURES_LOCATOR_V1 = 'arena.ingest.copier-candidate-locator.gate.futures@1' as const
 const GATE_CFD_LOCATOR_V1 = 'arena.ingest.copier-candidate-locator.gate.cfd@1' as const
@@ -491,6 +536,7 @@ const locatorCatalog: Readonly<Record<string, CandidateLocator>> = Object.freeze
   [GATE_FUTURES_LOCATOR_V1]: v1Locators.gate,
   [GATE_CFD_LOCATOR_V1]: v1Locators.gate,
   [v1Locators.kucoin.contract]: v1Locators.kucoin,
+  [kucoinLocatorV2.contract]: kucoinLocatorV2,
   [v1Locators.lbank.contract]: v1Locators.lbank,
   [v1Locators.mexc.contract]: v1Locators.mexc,
   [v1Locators.okx.contract]: v1Locators.okx,

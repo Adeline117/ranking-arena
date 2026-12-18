@@ -177,6 +177,7 @@ import { useTraderPeriodSync } from './hooks/useTraderPeriodSync'
 import {
   applyHeaderPeriod,
   headerSupportingMetrics,
+  headerExchangeMddRoiPoints,
   headerLegacyPnl,
   headerPublishedPnl,
   headerRoiBasis,
@@ -1109,6 +1110,12 @@ export default function TraderProfileClient({
     entries: headerFirstScreen?.entries,
     accountDetailReady,
   })
+  // #1624: HTX's own >100% drawdown for the drawdown card, as in the period table.
+  const headerExchangeMddValue = headerExchangeMddRoiPoints(selectedPeriod, {
+    headlineWindow,
+    entries: headerFirstScreen?.entries,
+    accountDetailReady,
+  })
   // #1033: an ROI Arena computed (gtrade) is labelled on the ROI card.
   const headerRoiBasisValue = headerRoiBasis(selectedPeriod, {
     headlineWindow,
@@ -1531,6 +1538,7 @@ export default function TraderProfileClient({
             winRateBasis={headerWinRateBasisValue}
             roiBasis={headerRoiBasisValue}
             maxDrawdown={headerSupporting.maxDrawdown}
+            exchangeMddRoiPoints={headerExchangeMddValue}
             pnlNote={visibleIsServing && !headerIdleWindow ? t('pnlCurrencyUnverified') : undefined}
             loading={headerMetricsLoading}
             t={t}
@@ -1757,6 +1765,7 @@ export default function TraderProfileClient({
                     portfolio={effPortfolio}
                     positionHistory={effPositionHistory}
                     historyCompleteness={effHistoryCompleteness}
+                    positionsNotPublic={visibleIsServing && servingTab.positionsNotPublic}
                     source={visibleData.source}
                     isPro={isPro}
                     onUnlock={handlePricingRedirect}

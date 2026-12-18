@@ -75,7 +75,6 @@ function getCssVarColors() {
       extremeGreed: 'var(--color-gauge-extreme-greed, #16c784)',
     },
     medal: fallback.medal,
-    interactive: fallback.interactive,
     rating: fallback.rating,
     verified: {
       onchain: 'var(--color-verified-onchain)',

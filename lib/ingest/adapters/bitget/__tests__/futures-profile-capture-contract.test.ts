@@ -209,13 +209,17 @@ describe('bitget_futures profile capture contract', () => {
     expect(result.attestedMetrics).toEqual([])
   })
 
-  it('a UTA portfolio (type 2) is not covered: its capture attests nothing', async () => {
+  it('a UTA portfolio (type 2) is not covered by @1: its capture attests nothing', async () => {
+    // Type 2 follows its own contract (futures-uta-profile-capture-contract.ts);
+    // judged under @1 its page is an undeclared endpoint.
+    const utaTrader = 'beb24d718eb23b54ac91' // uta-details.json traderAccountId
     const { pages, requests } = await capture(30, {
+      trader: utaTrader,
       meta: null,
-      boardRow: { type: 2, portfolioId: '1446487090121363456', traderUid: TRADER },
+      boardRow: { type: 2, portfolioId: '1446487090121363456', traderUid: utaTrader },
     })
     expect(requests.some((request) => request.url === UTA_PERFORMANCE_URL)).toBe(true)
-    const result = run(pages, 30)
+    const result = run(pages, 30, utaTrader)
     expect(result.terminalState).toBe('processing_failed')
     expect(result.reasonCode).toBe('undeclared_endpoint')
     expect(result.attestedMetrics).toEqual([])

@@ -39,6 +39,7 @@ import type {
   Timeframe,
 } from '../../core/types'
 import { parseBybitCopytradeCopiersV1 } from './copier-parser-v1'
+import { PositionsHiddenError } from '../../core/position-snapshot'
 
 type Dict = Record<string, unknown>
 
@@ -415,7 +416,7 @@ export function parseBybitCopytradePositions(raw: unknown, _ctx: ParseCtx): Pars
     protection === '1' ||
     (typeof protection === 'number' && protection !== 0)
   if (protectedBook) {
-    throw new Error('[bybit_copytrade] positions are hidden by 未结仓位保护 (not an empty book)')
+    throw new PositionsHiddenError('bybit_copytrade', '未结仓位保护')
   }
   const list = res.data
   if (!Array.isArray(list)) {

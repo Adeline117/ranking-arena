@@ -23,6 +23,7 @@ const mockNextHistoryCursor = jest.fn()
 const mockPublishHistoryRows = jest.fn()
 const mockPublishCopierSnapshot = jest.fn()
 const mockDbQuery = jest.fn()
+const mockMarkPositionsDeclined = jest.fn()
 const mockIngestClientQuery = jest.fn()
 const mockIngestClientRelease = jest.fn()
 
@@ -57,6 +58,7 @@ jest.mock('@/lib/ingest/staging/rejects', () => ({
 jest.mock('@/lib/ingest/serving/publish', () => ({
   getHistoryCursor: (...args: unknown[]) => mockGetHistoryCursor(...args),
   publishHistoryRows: (...args: unknown[]) => mockPublishHistoryRows(...args),
+  markPositionsDeclined: (...args: unknown[]) => mockMarkPositionsDeclined(...args),
   publishPositions: jest.fn(),
   publishProfile: (...args: unknown[]) => mockPublishProfile(...args),
 }))
@@ -74,6 +76,7 @@ import {
   CopierPageCapReachedError,
   HistoryPageCapReachedError,
 } from '@/lib/ingest/core/history-page-cap'
+import { SourceDeclinedError } from '@/lib/ingest/fetch/source-declined'
 
 const src = {
   id: 34,
@@ -245,6 +248,13 @@ function positionHistoryStream(
     } finally {
       if (options.state) options.state.closed = true
     }
+  })()
+}
+
+function declinedStream() {
+  return (async function* () {
+    yield* []
+    throw new SourceDeclinedError('[toobit] private trader (code 120065)', 120065)
   })()
 }
 
@@ -1214,4 +1224,97 @@ describe('Tier-C incomplete profile window gate', () => {
       expect(mockDbQuery).not.toHaveBeenCalled()
     }
   )
+
+  describe('a "not public" answer from the source (#843)', () => {
+    const declined = () => new SourceDeclinedError('[toobit] private trader (code 120065)', 120065)
+    const profileCacheWritten = () =>
+      mockDbQuery.mock.calls.some(([sql]) => String(sql).includes('arena.profile_cache'))
+
+    it('positions: completes, records the marker and renders an empty not-public page', async () => {
+      const adapter = positionsAdapter()
+      mockGetAdapter.mockReturnValue(adapter)
+      mockGetPositions.mockRejectedValue(declined())
+
+      await expect(
+        processTierC({ data: { ...job.data, surface: 'positions' } } as Job<TierCJobData>, 'local')
+      ).resolves.toEqual({ traderId: 42, surface: 'positions', declined: true })
+
+      expect(mockMarkPositionsDeclined).toHaveBeenCalledWith(42)
+      expect(mockRedisSet).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(String(mockRedisSet.mock.calls[0][1]))).toEqual({
+        rows: [],
+        nextCursor: null,
+        sourceAsOf: null,
+        observedAt: null,
+        publishedAt: null,
+        availability: { state: 'hidden', reason: 'not_public' },
+      })
+      expect(adapter.parsePositions).not.toHaveBeenCalled()
+      expect(mockWriteRawObject).not.toHaveBeenCalled()
+      expect(profileCacheWritten()).toBe(false)
+      expect(mockSessionClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('positions: a marker write failure still fails the job', async () => {
+      mockGetAdapter.mockReturnValue(positionsAdapter())
+      mockGetPositions.mockRejectedValue(declined())
+      mockMarkPositionsDeclined.mockRejectedValueOnce(new Error('db down'))
+
+      await expect(
+        processTierC({ data: { ...job.data, surface: 'positions' } } as Job<TierCJobData>, 'local')
+      ).rejects.toThrow('db down')
+      expect(mockRedisSet).not.toHaveBeenCalled()
+    })
+
+    it('position history: no RAW, no rows, not a failure', async () => {
+      mockGetAdapter.mockReturnValue(positionHistoryAdapter())
+      mockGetHistory.mockImplementation(() => declinedStream())
+
+      await expect(processTierC(positionHistoryJob, 'local')).resolves.toEqual({
+        traderId: 42,
+        surface: 'position_history',
+        declined: true,
+      })
+      expect(mockWritePositionHistoryRawArtifact).not.toHaveBeenCalled()
+      expect(mockParseHistory).not.toHaveBeenCalled()
+      expect(mockMarkPositionsDeclined).not.toHaveBeenCalled()
+      expect(JSON.parse(String(mockRedisSet.mock.calls[0][1]))).toMatchObject({
+        rows: [],
+        availability: { state: 'hidden', reason: 'not_public' },
+      })
+    })
+
+    it('orders: no RAW, nothing published, not a failure', async () => {
+      mockGetAdapter.mockReturnValue(ordersAdapter())
+      mockGetHistory.mockImplementation(() => declinedStream())
+
+      await expect(processTierC(ordersJob, 'local')).resolves.toMatchObject({ declined: true })
+      expect(mockWriteRawObject).not.toHaveBeenCalled()
+      expect(mockPublishHistoryRows).not.toHaveBeenCalled()
+      expect(mockMarkPositionsDeclined).not.toHaveBeenCalled()
+      expect(profileCacheWritten()).toBe(false)
+    })
+
+    it('copiers: no RAW, no snapshot and no ready marker', async () => {
+      mockGetAdapter.mockReturnValue(copiersAdapter())
+      mockGetHistory.mockImplementation(() => declinedStream())
+
+      await expect(processTierC(copiersJob, 'local')).resolves.toMatchObject({ declined: true })
+      expect(mockWriteRawObject).not.toHaveBeenCalled()
+      expect(mockWriteCopierSnapshotRawArtifact).not.toHaveBeenCalled()
+      expect(mockPublishCopierSnapshot).not.toHaveBeenCalled()
+      expect(mockRedisSet).not.toHaveBeenCalled()
+    })
+
+    it('an ordinary upstream error still fails the positions job', async () => {
+      mockGetAdapter.mockReturnValue(positionsAdapter())
+      mockGetPositions.mockRejectedValue(new Error('[toobit] HTTP 500'))
+
+      await expect(
+        processTierC({ data: { ...job.data, surface: 'positions' } } as Job<TierCJobData>, 'local')
+      ).rejects.toThrow('HTTP 500')
+      expect(mockMarkPositionsDeclined).not.toHaveBeenCalled()
+      expect(mockRedisSet).not.toHaveBeenCalled()
+    })
+  })
 })

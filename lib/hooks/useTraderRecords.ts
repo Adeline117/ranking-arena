@@ -15,6 +15,7 @@ import { STALE_STANDARD } from '@/lib/hooks/cache-presets'
 import type {
   CopierAggregate,
   HistoryCompleteness,
+  RecordAvailability,
   RecordKind,
   RecordProvenance,
   RecordsPage,
@@ -129,6 +130,8 @@ export function useTraderRecords({
   const rows = pages.flatMap((p) => p.rows)
   const completeness = combinedHistoryCompleteness(kind, pages)
   const provenance = combinedRecordProvenance(source, pages)
+  // The first page decides: a not-public answer has no further pages (#843).
+  const availability: RecordAvailability | null = pages[0]?.availability ?? null
 
   return {
     rows,
@@ -136,6 +139,8 @@ export function useTraderRecords({
     completeness,
     /** The first page has answered (with or without rows). */
     hasFirstPage: pages.length > 0,
+    /** Set when the source declined this surface as not public (#843). */
+    availability,
     /** First page is still cold-fetching upstream (Tier-C pending). */
     isPendingUpstream: pages.length === 1 && pages[0].cacheState === 'pending',
     isLoading: query.isLoading,

@@ -36,6 +36,8 @@ export interface ServingTabData {
   traderPositionHistory: PositionHistoryEntry[]
   /** Fail-closed evidence state for the exact serving history rows. */
   historyCompleteness: HistoryCompleteness | null
+  /** The source declined current positions as not public; stored ones are hidden (#843). */
+  positionsNotPublic: boolean
 }
 
 /** Minimal identity the hook needs (subset of TraderFirstScreen) — lets the
@@ -78,6 +80,7 @@ export function useServingTabData(
   const posRows = positions.rows
   const histRows = posHistory.rows
   const historyCompleteness = posHistory.completeness
+  const positionsNotPublic = positions.availability?.reason === 'not_public'
 
   const { nickname, avatarSrc, entries, scores } = input
 
@@ -103,6 +106,7 @@ export function useServingTabData(
       traderPortfolio: positionsToPortfolio(posRows ?? []),
       traderPositionHistory: historyToPositionHistory(histRows ?? []),
       historyCompleteness,
+      positionsNotPublic,
     }
   }, [
     exchangeTraderId,
@@ -114,5 +118,6 @@ export function useServingTabData(
     posRows,
     histRows,
     historyCompleteness,
+    positionsNotPublic,
   ])
 }

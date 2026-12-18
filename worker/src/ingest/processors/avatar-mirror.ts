@@ -37,6 +37,7 @@ import {
   AVATAR_MIRROR_MAX_BYTES,
   isAllowedAvatarMirrorUrl,
   selectAvatarMirrorBatch,
+  isAcceptableAvatarContentType,
   validateAvatarContent,
   type AvatarMirrorCandidate,
 } from '@/lib/ingest/avatar-mirror-policy'
@@ -316,7 +317,7 @@ export async function downloadAvatar(url: URL): Promise<AvatarDownload> {
     return { ok: false, reason: `http_${response.status}` }
   }
   const contentType = response.headers.get('content-type')
-  if (!(contentType ?? '').trim().toLowerCase().startsWith('image/')) {
+  if (!isAcceptableAvatarContentType(contentType)) {
     await response.body?.cancel().catch(() => undefined)
     return { ok: false, reason: 'not_image_content_type' }
   }

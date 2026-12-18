@@ -140,12 +140,29 @@ export type AvatarContentVerdict =
  * format. The stored type and extension come from the bytes, never from the
  * origin's header or URL.
  */
+/**
+ * Generic binary types some image CDNs send for every file (static.phemex.com
+ * serves PNG avatars as application/octet-stream, #951). They say nothing
+ * either way, so the magic bytes decide; the stored type always comes from the
+ * bytes. Any other non-image declaration (text/html, empty, ...) is refused.
+ */
+const GENERIC_BINARY_CONTENT_TYPES = new Set(['application/octet-stream', 'binary/octet-stream'])
+
+/** true when the declared type may carry an avatar; the bytes are checked separately. */
+export function isAcceptableAvatarContentType(
+  declaredContentType: string | null | undefined
+): boolean {
+  const declared = (declaredContentType ?? '').split(';')[0].trim().toLowerCase()
+  return declared.startsWith('image/') || GENERIC_BINARY_CONTENT_TYPES.has(declared)
+}
+
 export function validateAvatarContent(
   declaredContentType: string | null | undefined,
   bytes: Uint8Array
 ): AvatarContentVerdict {
-  const declared = (declaredContentType ?? '').split(';')[0].trim().toLowerCase()
-  if (!declared.startsWith('image/')) return { ok: false, reason: 'not_image_content_type' }
+  if (!isAcceptableAvatarContentType(declaredContentType)) {
+    return { ok: false, reason: 'not_image_content_type' }
+  }
   if (bytes.byteLength === 0) return { ok: false, reason: 'empty' }
   if (bytes.byteLength > AVATAR_MIRROR_MAX_BYTES) return { ok: false, reason: 'too_large' }
   const sniffed = sniffImage(bytes)

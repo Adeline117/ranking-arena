@@ -1,0 +1,68 @@
+{
+  "details": {
+    "code": "200",
+    "data": {
+      "bv": false,
+      "detail": {
+        "aum": "21068.59",
+        "curFollowCount": 11,
+        "followProfit30d": "876.35",
+        "isFollow": false,
+        "maxFollowCount": 500,
+        "portfolioId": "1500000000000000201",
+        "portfolioType": 1,
+        "profitSharingCycle": 1,
+        "sharingRatio": "10",
+        "showBalance": true,
+        "tradingDays": 40
+      },
+      "displayName": "Fixture UTA",
+      "focusRelation": false,
+      "headPic": "https://img.bgstatic.com/otc/images/fixture-uta.png",
+      "introduction": {
+        "remarkModifyStatus": true
+      },
+      "newLabels": [
+        {
+          "describe": "该交易专家加密货币合约交易量超过总交易量的30%",
+          "labelId": "21",
+          "name": "加密货币",
+          "sort": 1
+        }
+      ],
+      "publicDetail": {
+        "aum": "21068.59",
+        "curFollowCount": 11,
+        "followProfit30d": "876.35",
+        "isFollow": false,
+        "maxFollowCount": 500,
+        "portfolioId": "1500000000000000201",
+        "portfolioType": 1,
+        "profitSharingCycle": 1,
+        "sharingRatio": "10",
+        "showBalance": true,
+        "tradingDays": 40
+      },
+      "traderAccountId": "b0f00000000000000201"
+    },
+    "params": []
+  },
+  "performance": {
+    "code": "200",
+    "data": {
+      "avgLoss": "-2606.66",
+      "avgProfit": "1590.30",
+      "followProfit": "950.76",
+      "lastOrderTime": 1797523202224,
+      "lossTrades": 1,
+      "maxDrawDown": "0.6273798962719219",
+      "profit": "10204.50",
+      "profitTrades": 8,
+      "roi": "1573.95",
+      "totalEquity": "18917.76",
+      "totalTrades": 9,
+      "winRate": "0.8888"
+    },
+    "params": []
+  }
+}

@@ -31,9 +31,11 @@ import type {
 import type { FetchSession } from '@/lib/ingest/fetch/types'
 import { getCircuit, openSession } from '@/lib/ingest/fetch/fetcher'
 import { UpstreamGoneError } from '@/lib/ingest/fetch/capture'
+import { isSourceDeclined } from '@/lib/ingest/fetch/source-declined'
 import {
   CopierPageCapReachedError,
   HistoryPageCapReachedError,
+  PositionHistoryPageCapReachedError,
 } from '@/lib/ingest/core/history-page-cap'
 import { captureHistoryAcquisition } from '@/lib/ingest/history-acquisition'
 import { buildPositionHistoryAcquisitionArtifactV2 } from '@/lib/ingest/position-history-acquisition-v2'
@@ -62,6 +64,7 @@ import {
 } from '@/lib/ingest/profile-capture/capture'
 import {
   getProfileCaptureContract,
+  getProfileCaptureContractByName,
   type ProfileCaptureContract,
 } from '@/lib/ingest/profile-capture/contract'
 import {
@@ -196,6 +199,59 @@ async function recordCopierTruncation(
 }
 
 /**
+ * A cursorless position-history genesis that filled its page budget cannot be
+ * proven exhaustive at that depth, and the next scan reads the same newest
+ * pages again (#1598). Remember the cap on the trader and skip the surface
+ * until the backoff elapses or the source's configured depth changes.
+ */
+const POSITION_HISTORY_CAPPED_META_KEY = 'position_history_capped'
+const DEFAULT_POSITION_HISTORY_CAP_BACKOFF_HOURS = 168
+
+function positionHistoryCapSetting(src: SourceRow): string {
+  const configured = src.meta?.history_max_pages
+  return configured === undefined || configured === null ? 'default' : String(configured)
+}
+
+function positionHistoryCapBackoffMs(src: SourceRow): number {
+  const hours = Number(
+    src.meta?.position_history_cap_backoff_hours ?? DEFAULT_POSITION_HISTORY_CAP_BACKOFF_HOURS
+  )
+  return (
+    Math.max(1, Number.isFinite(hours) ? hours : DEFAULT_POSITION_HISTORY_CAP_BACKOFF_HOURS) *
+    3_600_000
+  )
+}
+
+export function positionHistoryCapBackoffActive(
+  src: SourceRow,
+  traderMeta: Record<string, unknown> | null,
+  nowMs: number = Date.now()
+): boolean {
+  const marker = traderMeta?.[POSITION_HISTORY_CAPPED_META_KEY]
+  if (marker === null || typeof marker !== 'object' || Array.isArray(marker)) return false
+  const { detected_at: detectedAt, cap_setting: capSetting } = marker as Record<string, unknown>
+  if (typeof detectedAt !== 'string' || capSetting !== positionHistoryCapSetting(src)) return false
+  const detectedMs = Date.parse(detectedAt)
+  return Number.isFinite(detectedMs) && nowMs - detectedMs < positionHistoryCapBackoffMs(src)
+}
+
+async function recordPositionHistoryCap(
+  src: SourceRow,
+  traderId: number,
+  pageCap: number
+): Promise<void> {
+  await getIngestPool().query(
+    `UPDATE arena.traders
+        SET meta = meta || jsonb_build_object(
+          $2::text,
+          jsonb_build_object('detected_at', now(), 'page_cap', $3::int, 'cap_setting', $4::text)
+        )
+      WHERE id = $1`,
+    [traderId, POSITION_HISTORY_CAPPED_META_KEY, pageCap, positionHistoryCapSetting(src)]
+  )
+}
+
+/**
  * Max continuation hops per chain: bounds a pathological slow-failing source
  * (nothing gets marked profiled → every continuation re-attempts the same
  * traders) to ~depth × deadline of wasted crawl per cadence instead of a
@@ -231,17 +287,24 @@ function historyKinds(adapter: SourceAdapter, src: SourceRow): HistoryKind[] {
   return kinds
 }
 
+/**
+ * The source answered that this trader keeps the surface private (#843): the
+ * surface is skipped for this trader — no RAW, no error, no back-off.
+ */
+const SURFACE_DECLINED = Symbol('surface-declined')
+
 async function persistPositionHistory(
   session: FetchSession,
   adapter: SourceAdapter,
   src: SourceRow,
   trader: NativeCohortTrader,
   requireResponsePage: boolean
-): Promise<number> {
+): Promise<number | typeof SURFACE_DECLINED> {
   // The retained @1 publication checkpoint was derived from typed rows whose
   // parser/source-fact conservation was never proved. It cannot seed the @2
   // evidence chain: the first trusted acquisition must be cursorless and
   // exhaustive so facts omitted by the old parser remain recoverable.
+  if (positionHistoryCapBackoffActive(src, trader.meta)) return 0
   const cursor = null
   const acquisition = await captureHistoryAcquisition({
     source: src,
@@ -263,7 +326,20 @@ async function persistPositionHistory(
   const rawInput = { artifact: acquisition.artifact, sourceRunId: acquisition.sourceRunId }
 
   if (acquisition.error !== null) {
+    // A "not public" answer carries no history to audit, and its RAW artifact
+    // would record an upstream error that did not happen.
+    if (isSourceDeclined(acquisition.error)) return SURFACE_DECLINED
     await persistPositionHistoryRawOnly(rawInput)
+    if (acquisition.error instanceof PositionHistoryPageCapReachedError) {
+      await recordPositionHistoryCap(src, trader.id, acquisition.error.pageCap)
+      // The capped scan is kept as RAW audit evidence but can never prove
+      // exhaustion at this depth. Throwing here would skip the trader's later
+      // history surfaces and re-run the identical capped scan every window.
+      console.warn(
+        `[tier-b] ${src.slug} trader ${trader.exchange_trader_id} ${acquisition.error.message}`
+      )
+      return 0
+    }
     throw acquisition.error
   }
 
@@ -327,15 +403,18 @@ async function crawlTraderHistories(
   requireResponseForEveryKind: boolean
 ): Promise<number> {
   let written = 0
+  const declined: HistoryKind[] = []
   for (const kind of historyKinds(adapter, src)) {
     if (kind === 'position_history') {
-      written += await persistPositionHistory(
+      const persisted = await persistPositionHistory(
         session,
         adapter,
         src,
         trader,
         requireResponseForEveryKind
       )
+      if (persisted === SURFACE_DECLINED) declined.push(kind)
+      else written += persisted
       continue
     }
     // Copier tables are complete point-in-time snapshots. Reusing an event
@@ -357,6 +436,13 @@ async function crawlTraderHistories(
       }
     } catch (error) {
       fetchError = error
+    }
+
+    if (isSourceDeclined(fetchError)) {
+      // A definite "not public" answer: nothing to publish or audit, and not
+      // a failure. Any pages read before it are not a complete capture.
+      declined.push(kind)
+      continue
     }
 
     if (kind === 'copiers') {
@@ -498,6 +584,12 @@ async function crawlTraderHistories(
         .rowsWritten
     }
   }
+  if (declined.length > 0) {
+    logger.info(
+      `[tier-b] ${src.slug} trader ${trader.exchange_trader_id}: source declined ` +
+        `${declined.join(', ')} (not public) — skipped, not counted as a failure`
+    )
+  }
   return written
 }
 
@@ -520,6 +612,27 @@ function contractTimeframe(
 ): RankingTimeframe | null {
   if (contract === null || timeframe === 0) return null
   return contract.timeframes.includes(timeframe) ? timeframe : null
+}
+
+/**
+ * The contract one trader's profile attempt follows: the adapter's per-trader
+ * choice (profileCaptureContractFor, by name) or, without that hook, the
+ * source's primary contract. null = no attempt (published unattested). Only
+ * for a source that declares a primary contract: a source without one has no
+ * evidence path at all.
+ */
+function profileContractFor(
+  src: SourceRow,
+  adapter: SourceAdapter,
+  sourceContract: ProfileCaptureContract | null,
+  traderMeta: Record<string, unknown> | null | undefined,
+  boardRow: Record<string, unknown> | null | undefined
+): ProfileCaptureContract | null {
+  if (sourceContract === null || !adapter.profileCaptureContractFor) return sourceContract
+  const name = adapter.profileCaptureContractFor(src, traderMeta, boardRow)
+  if (name === null) return null
+  if (name === sourceContract.captureContract) return sourceContract
+  return getProfileCaptureContractByName(src.slug, name)
 }
 
 async function beginProfileEvidence(
@@ -798,12 +911,18 @@ export async function processTierB(
       let traderOnlyGoneErrors = true
       for (const timeframe of timeframes) {
         const boardRow = trader.board_rows?.[String(timeframe)] ?? null
-        const contractApplies = adapter.profileCaptureApplies?.(src, trader.meta, boardRow) ?? true
+        const attemptContract = profileContractFor(
+          src,
+          adapter,
+          profileContract,
+          trader.meta,
+          boardRow
+        )
         const evidenceAttempt = await beginProfileEvidence(
           src,
           trader.id,
           timeframe,
-          contractApplies ? profileContract : null
+          attemptContract
         )
         let stage: 'fetch' | 'raw' | 'parse' | 'publish' = 'fetch'
         let rawObjectId: number | null = null
@@ -948,7 +1067,7 @@ export async function processTierB(
               trader,
               rawObjectId,
               nulledMetrics,
-              profileContract
+              attemptContract
             )
 
             // Cross-check (spec §5.3): board headline ROI must match the

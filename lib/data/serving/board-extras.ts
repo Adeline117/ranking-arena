@@ -9,7 +9,8 @@
  * registry-driven formatting as the core modules.
  *
  * Only keys that something renders are projected: `copier_count` (the profile's
- * copier figure) and `win_rate` / `mdd`. The latter two are the exchange's raw,
+ * copier figure), `win_rate` / `mdd`, and for HTX `exchange_mdd_roi_points`
+ * (#1611, below). The latter two are the exchange's raw,
  * unit-inconsistent values and are REPLACED by the published ranking values in
  * overlayPublicFirstScreenRanking before any page sees them. `sparkline`,
  * `copier_pnl` and `aum` used to be projected too; nothing read them.
@@ -61,11 +62,31 @@ function genericProjection(raw: Dict): Dict {
   }
 }
 
+/** first-screen entries[].extras key: HTX's own drawdown above 100% (#1611). */
+export const EXCHANGE_MDD_ROI_POINTS_KEY = 'exchange_mdd_roi_points'
+
+/**
+ * HTX (#1611): the board's `mdd` is a fraction measured in ROI percentage
+ * points (ROI 2000% → 1800% is a 200% drawdown), so it can exceed 1. The
+ * published max drawdown stays within [0, 100] and is empty for such a row;
+ * the exchange's own value is carried apart, in percent with the HTX parser's
+ * rounding (lib/ingest/adapters/htx/parsers.ts, 1.57 → 157), only above 100%.
+ */
+function htxProjection(raw: Dict): Dict {
+  const mdd = num(raw.mdd)
+  return {
+    ...genericProjection(raw),
+    [EXCHANGE_MDD_ROI_POINTS_KEY]: mdd !== null && mdd > 1 ? Math.round(mdd * 1e6) / 1e4 : null,
+  }
+}
+
 const PROJECTIONS: Record<string, (raw: Dict) => Dict> = {
   bitget_futures: bitgetProjection,
   bitget_spot: bitgetProjection,
   bitget_cfd: bitgetProjection,
   bitget_bots: bitgetProjection,
+  htx_futures: htxProjection,
+  htx_spot: htxProjection,
 }
 
 /**

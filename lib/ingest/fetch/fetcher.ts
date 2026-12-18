@@ -33,6 +33,7 @@ import type {
   ReplayRequestTemplate,
 } from './types'
 import { BlockedUpstreamError, PacedGate } from './rate-limiter'
+import { isSourceDeclined } from './source-declined'
 import { Circuit } from './circuit'
 import { getIngestPool } from '../db'
 import {
@@ -652,6 +653,12 @@ class PlaywrightFetchSession implements FetchSession {
       // A lifecycle rejection is not an upstream failure and must not pollute
       // source circuit/failure-rate accounting.
       if (this.state !== 'open' || err === this.terminalError) throw err
+      // "Not public" is a definite upstream answer (#843): the request was
+      // served, so it counts as answered, never toward the circuit.
+      if (isSourceDeclined(err)) {
+        this.circuit.recordSuccess()
+        throw err
+      }
       this.circuit.recordFailure(err instanceof BlockedUpstreamError)
       throw err
     }

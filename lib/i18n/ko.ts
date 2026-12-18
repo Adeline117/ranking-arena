@@ -299,6 +299,7 @@ const ko = {
   sortBy: '정렬 기준',
   noCurrentPositions: '현재 포지션이 없습니다',
   noCurrentPositionsDesc: '트레이더에게 열린 포지션이 없을 수 있습니다',
+  positionsNotPublic: '이 트레이더는 포지션을 비공개로 설정했습니다.',
   noPositionHistory: '포지션 히스토리가 없습니다',
   noPositionHistoryDesc: '이 트레이더의 청산된 포지션 기록이 아직 없습니다',
   tradingPair: '거래 쌍',
@@ -3869,6 +3870,9 @@ const ko = {
     '부호가 거래소와 반대이고 거래소 자체의 최근 변동으로도 설명되지 않은 트레이더: {signTraders}명.\n엄격 일치(차이 약 2% 이내): ROI {roiMatch}%, 손익 {pnlMatch}%. 이 수치는 기준 없이 공개합니다. 주로 랭킹 데이터가 거래소보다 얼마나 늦는지를 나타냅니다.\n불일치로 판정(차이가 크고 거래소 자체의 최근 변동으로도 설명되지 않음): ROI {roiMismatch}%, 손익 {pnlMismatch}%. 상한은 {maxMismatch}%이며 단위 오류와 부호 반전은 허용하지 않습니다. {gate}\n표본 행은 거래소 조회 시점보다 {ageMin}~{ageMax}시간 오래된 것이었습니다(중앙값 {ageMedian}시간).\n거래소 자체의 최근 변동 범위 안의 차이를 포함하면 ROI {roiNotMismatch}%, 손익 {pnlNotMismatch}%는 불일치로 판정되지 않았습니다.',
   methodologyAccuracyVerified: '대조를 마친 거래소({count}): {list}',
   methodologyAccuracyPartial: '일부만 대조({count}): {list}',
+  methodologyAccuracyListSeparator: ', ',
+  methodologyAccuracyBoardVerified:
+    '전체 순위표로 대조한 거래소({count}): {list}. 거래소의 공개 순위표 전체와 저희 순위표를 트레이더별로 하나씩 맞춰 보았습니다. 읽기 오류나 단위 오류는 없었고, 차이는 데이터를 가져온 시각 차이로 설명되는 범위였습니다. Bybit는 저희가 수집할 때 저장한 거래소 원본 데이터와 대조했습니다.',
   methodologyAccuracyUnverified:
     '대조하지 못한 거래소({count}): {list}. 대조하지 못했다는 것이 통과를 뜻하지는 않습니다.',
   methodologyAccuracyScope:
@@ -3983,6 +3987,11 @@ const ko = {
   publishedPeriodMetricsNote:
     '거래소 리더보드 순위와 함께 공개된 수치입니다. “—”는 해당 기간 순위에 없거나 그 기간에 해당 항목이 공개되지 않았다는 뜻입니다.',
   publishedPeriodIdle: '거래 없음',
+  // #1611: HTX's own drawdown above 100% on the trader page.
+  exchangeMddRoiPointsShort: 'HTX 기준',
+  exchangeMddRoiPointsLabel: '최대 낙폭(HTX 기준)',
+  exchangeMddRoiPointsNote:
+    'HTX는 낙폭을 수익률 퍼센트포인트로 계산하므로 100%를 넘을 수 있습니다.',
   historyVerificationTitle: '과거 데이터는 아직 공개되지 않았습니다. 현재 확인 중입니다.',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',

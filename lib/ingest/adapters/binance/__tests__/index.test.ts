@@ -508,7 +508,8 @@ describe('Binance evidence-preserving leaderboard capture', () => {
     })
     expect(failure).toEqual(
       expect.objectContaining({
-        message: '[binance] position_history CLOSING reached page cap 1 without terminal proof',
+        name: 'PositionHistoryPageCapReachedError',
+        message: '[binance_futures] position_history reached page cap 1 without terminal proof',
       })
     )
   })

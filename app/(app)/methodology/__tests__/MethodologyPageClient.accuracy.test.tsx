@@ -35,7 +35,7 @@ describe('methodology page: accuracy spot check (#954)', () => {
     expect(section).toHaveTextContent('ROI 98% and PnL 97% were not judged a mismatch')
   })
 
-  it('lists checked, partly checked and unchecked sources separately', () => {
+  it('lists checked, partly checked and board-checked sources separately (#1601)', () => {
     render(<MethodologyPageClient />)
     const section = screen.getByTestId('methodology-accuracy')
     const group = (key: string) =>
@@ -46,11 +46,37 @@ describe('methodology page: accuracy spot check (#954)', () => {
     expect(group('methodologyAccuracyVerified')).not.toHaveTextContent('Bybit')
     expect(group('methodologyAccuracyPartial')).toHaveTextContent('Partly checked (2)')
     expect(group('methodologyAccuracyPartial')).toHaveTextContent('Bitget (Futures)')
-    expect(group('methodologyAccuracyUnverified')).toHaveTextContent('Could not be checked (8)')
-    expect(group('methodologyAccuracyUnverified')).toHaveTextContent('Bybit')
-    expect(group('methodologyAccuracyUnverified')).toHaveTextContent(
-      'Not checked does not mean passed'
-    )
+
+    const board = group('methodologyAccuracyBoardVerified')
+    expect(board).toHaveTextContent('Checked against the exchange’s whole board (8)')
+    expect(ACCURACY_SPOT_CHECK.boardVerified).toEqual([
+      'htx_futures',
+      'htx_spot',
+      'binance_web3',
+      'bitget_spot',
+      'bitget_cfd',
+      'phemex',
+      'lbank',
+      'bybit',
+    ])
+    for (const name of ['HTX (Futures)', 'Bitget CFD', 'Phemex', 'LBank', 'Bybit']) {
+      expect(board).toHaveTextContent(name)
+    }
+    expect(board).toHaveTextContent('Phemex, LBank, Bybit')
+  })
+
+  it('shows no unchecked line while that list is empty, in en and zh', () => {
+    expect(ACCURACY_SPOT_CHECK.unverified).toHaveLength(0)
+    for (const dict of [en, zh] as unknown as Record<string, string>[]) {
+      dictionary = dict
+      const { unmount } = render(<MethodologyPageClient />)
+      const section = screen.getByTestId('methodology-accuracy')
+      expect(
+        section.querySelector('[data-accuracy-group="methodologyAccuracyUnverified"]')
+      ).toBeNull()
+      expect(section).not.toHaveTextContent(/Could not be checked|未能核对/)
+      unmount()
+    }
   })
 
   it('does not repeat a board type the source name already carries (#1038)', () => {
@@ -70,6 +96,10 @@ describe('methodology page: accuracy spot check (#954)', () => {
     expect(text).not.toMatch(/\{\w+\}/)
     expect(text).not.toMatch(/[a-z]+_(futures|spot|cfd|web3)/)
     expect(text).toContain('完成核对的来源（13 个）')
+    expect(text).toContain('整榜比对核对的来源（8 个）')
+    // #1604: Chinese lists use 、, never an English comma between sources.
+    expect(text).toContain('、')
+    expect(text).not.toMatch(/[\u4e00-\u9fff）A-Za-z], [A-Z\u4e00-\u9fff]/)
   })
 
   it('links the section from the table of contents', () => {
@@ -81,10 +111,11 @@ describe('methodology page: accuracy spot check (#954)', () => {
 })
 
 describe('accuracy spot check summary', () => {
-  it('keeps a source in exactly one of the three lists', () => {
+  it('keeps a source in exactly one of the lists', () => {
     const all = [
       ...ACCURACY_SPOT_CHECK.verified,
       ...ACCURACY_SPOT_CHECK.partial,
+      ...ACCURACY_SPOT_CHECK.boardVerified,
       ...ACCURACY_SPOT_CHECK.unverified,
     ]
     expect(new Set(all).size).toBe(all.length)

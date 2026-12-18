@@ -296,6 +296,7 @@ const zh = {
   sortBy: '排序',
   noCurrentPositions: '当前持仓数据暂不可用',
   noCurrentPositionsDesc: '交易员目前可能没有公开持仓',
+  positionsNotPublic: '该交易员已将持仓设为不公开。',
   noPositionHistory: '历史仓位数据暂不可用',
   noPositionHistoryDesc: '该交易员暂无已平仓记录',
   tradingPair: '交易对',
@@ -427,7 +428,7 @@ const zh = {
   deleteAccountTitle: '确认注销账号',
   deleteAccountDesc: '账号将在 30 天后被永久删除。在此之前，你可以在恢复页面完整恢复账号数据。',
   deleteAccountWarning:
-    '注意：注销后你的帖子和评论将显示为"已注销用户"，关注者将无法看到你的动态。',
+    '注意：注销后你的帖子和评论将显示为“已注销用户”，关注者将无法看到你的动态。',
   enterPasswordToConfirm: '输入密码确认',
   typeDeleteToConfirm: '键入 DELETE 以确认',
   enterCurrentPassword: '请输入当前密码',
@@ -1560,10 +1561,10 @@ const zh = {
     'Arena 分数是一个综合评分（0-100），从多个维度评估交易员：收益率、胜率、风险调整收益（夏普比率）、回撤控制和稳定性。分数越高，整体表现越好。',
   helpFollowTraderQ: '如何关注交易员？',
   helpFollowTraderA:
-    '在交易员主页或排行榜中点击"关注"按钮。关注的交易员会出现在首页的"关注"信息流中，方便你追踪他们的最新动态。',
+    '在交易员主页或排行榜中点击“关注”按钮。关注的交易员会出现在首页的“关注”信息流中，方便你追踪他们的最新动态。',
   helpJoinGroupQ: '如何加入小组？',
   helpJoinGroupA:
-    '在小组页面或新手引导中浏览小组，点击"加入"即可成为成员。小组可以让你与志同道合的交易者讨论策略、分享见解。',
+    '在小组页面或新手引导中浏览小组，点击“加入”即可成为成员。小组可以让你与志同道合的交易者讨论策略、分享见解。',
   helpFeedbackQ: '如何反馈产品建议？',
   helpFeedbackA: '我们非常欢迎你的建议！可以在社区发帖或通过站内私信告诉我们。',
 
@@ -2387,7 +2388,7 @@ const zh = {
   dmcaContactTitle: '4. 联系方式 (Contact)',
   dmcaContactDesc: '版权相关事宜请联系：',
   dmcaContactEmail:
-    '请发送邮件至 adelinewen1107@outlook.com，在主题中注明"版权通知"或"DMCA Notice"。我们将在收到有效通知后尽快处理（通常在5个工作日内）。',
+    '请发送邮件至 adelinewen1107@outlook.com，在主题中注明“版权通知”或“DMCA Notice”。我们将在收到有效通知后尽快处理（通常在5个工作日内）。',
 
   // 市场面板
   fundamentalData: '基本面数据',
@@ -2604,7 +2605,7 @@ const zh = {
   searchClearHistory: '清除',
   searchPopularSearches: '热门搜索',
   searchNoResultsTitle: '未找到结果',
-  searchNoResultsFor: '未找到与"{query}"相关的内容',
+  searchNoResultsFor: '未找到与“{query}”相关的内容',
   searchSuggestions: '建议',
   searchCheckTypos: '检查是否有拼写错误',
   searchTryShorterKeywords: '尝试使用更短或更通用的关键词',
@@ -3689,7 +3690,7 @@ const zh = {
   legalOnThisPage: '本页目录',
   legalBackHome: '返回首页',
   termsKeyPoint1: 'Arena 基于公开数据对交易者进行排名 —— 这不构成投资或财务建议。',
-  termsKeyPoint2: '所有数据均按"原样"提供。过往表现不保证未来收益。',
+  termsKeyPoint2: '所有数据均按“原样”提供。过往表现不保证未来收益。',
   termsKeyPoint3: '请勿爬取数据、操纵排名，或滥用平台及其社区功能。',
   termsKeyPoint4: '您可随时删除账户，我们的责任在法律允许的范围内受到限制。',
   termsSec1Title: '1. 服务说明',
@@ -3699,7 +3700,7 @@ const zh = {
     '重要提示：Arena 不是投资咨询服务。本平台上提供的排名和数据不构成财务建议、交易推荐或交易招揽。在做出任何投资决定之前，请始终进行自己的研究。',
   termsSec2Title: '2. 免责声明',
   termsSec2List:
-    'Arena 不对基于本平台信息的任何交易损失或结果负责\n所有数据均按"原样"提供，不对准确性、完整性或时效性作任何保证\n交易所数据可能存在延迟、不完整或超出我们控制范围的错误\n过往表现不保证未来收益。排名仅反映历史数据\n加密货币交易涉及重大亏损风险，不适合所有投资者',
+    'Arena 不对基于本平台信息的任何交易损失或结果负责\n所有数据均按“原样”提供，不对准确性、完整性或时效性作任何保证\n交易所数据可能存在延迟、不完整或超出我们控制范围的错误\n过往表现不保证未来收益。排名仅反映历史数据\n加密货币交易涉及重大亏损风险，不适合所有投资者',
   termsSec3Title: '3. 用户责任',
   termsSec3Intro: '使用 Arena 即表示您同意：',
   termsSec3List:
@@ -3734,7 +3735,7 @@ const zh = {
   privacyKeyPoint4: '我们遵守 GDPR 和 CCPA，并在 30 天内回复数据请求。',
   privacySec1Title: '1. 概述',
   privacySec1Body:
-    'Arena（以下简称"我们"）运营网站 arenafi.org 及相关服务。本隐私政策说明我们收集哪些个人信息、如何使用这些信息，以及您对这些信息享有的权利。',
+    'Arena（以下简称“我们”）运营网站 arenafi.org 及相关服务。本隐私政策说明我们收集哪些个人信息、如何使用这些信息，以及您对这些信息享有的权利。',
   privacySec2Title: '2. 我们收集的信息',
   privacySec2ProvidedLabel: '您主动提供的信息：',
   privacySec2ProvidedList:
@@ -3802,6 +3803,9 @@ const zh = {
     '正负号与交易所相反、且交易所自身近期波动解释不了的交易员：{signTraders} 名。\n严格一致（差异约在 2% 以内）：收益率 {roiMatch}%，盈亏 {pnlMatch}%。这一项只公布、不设门槛，它主要反映榜单数据比交易所晚多久。\n被判为不一致的（差距大，且交易所自身近期波动解释不了）：收益率 {roiMismatch}%，盈亏 {pnlMismatch}%。我们的上限是 {maxMismatch}%，并且不允许出现相差 100 倍的数值或符号相反。{gate}\n被抽到的榜单数据比交易所读数早 {ageMin}–{ageMax} 小时（中位 {ageMedian} 小时）。\n算上差异在交易所自身近期波动范围内的，收益率 {roiNotMismatch}%、盈亏 {pnlNotMismatch}% 没有被判为不一致。',
   methodologyAccuracyVerified: '完成核对的来源（{count} 个）：{list}',
   methodologyAccuracyPartial: '只核对了一部分（{count} 个）：{list}',
+  methodologyAccuracyListSeparator: '、',
+  methodologyAccuracyBoardVerified:
+    '整榜比对核对的来源（{count} 个）：{list}。做法是把交易所整张公开榜和我们的榜按交易员逐个对齐；没有发现解析或单位错误，差异都在取数时间差范围内。Bybit 比对的是我们抓取时存下的交易所原始数据。',
   methodologyAccuracyUnverified: '未能核对（{count} 个）：{list}。未能核对不代表通过。',
   methodologyAccuracyScope:
     '这项抽查说明的是数字从交易所到榜单的过程中没有被弄错，不代表每个指标的计算口径都和你理解的一样。例如 OKX 的胜率是盈利天数占比，而不是按单笔交易计算。',
@@ -3913,6 +3917,10 @@ const zh = {
   publishedPeriodMetricsNote:
     '这些是随交易所榜单排名公开发布的数值；横线表示这位交易员没有进入该周期的榜单，或该周期没有公布这一项。',
   publishedPeriodIdle: '无交易',
+  // #1611: HTX's own drawdown above 100% on the trader page.
+  exchangeMddRoiPointsShort: 'HTX 口径',
+  exchangeMddRoiPointsLabel: '最大回撤（HTX 口径）',
+  exchangeMddRoiPointsNote: 'HTX 按收益率百分点计算回撤，可以超过 100%。',
   historyVerificationTitle: '历史数据暂未公开，这部分还在核对中。',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',

@@ -112,7 +112,8 @@ describe('Bitget history termination', () => {
     expect(captured).toHaveLength(1)
     expect(failure).toEqual(
       expect.objectContaining({
-        message: '[bitget] position_history reached page cap 1 without terminal proof',
+        name: 'PositionHistoryPageCapReachedError',
+        message: '[bitget_futures] position_history reached page cap 1 without terminal proof',
       })
     )
   })
@@ -311,17 +312,21 @@ describe('futuresProfilePortfolioId', () => {
   })
 })
 
-describe('profileCaptureApplies (#1408)', () => {
-  const applies = bitgetAdapter.profileCaptureApplies!
-  it('opens attempts only for bitget_futures type 1 accounts', () => {
-    expect(applies(src, { bitget_trader_type: 1 }, { type: 1, traderUid: 't' })).toBe(true)
-    expect(applies(src, { bitget_trader_type: 1 }, null)).toBe(true)
-    expect(applies(src, null, { type: 2, portfolioId: 'p' })).toBe(false)
-    expect(applies(src, { bitget_trader_type: 2, portfolio_id: 'm' }, null)).toBe(false)
+describe('profileCaptureContractFor (#1408, #1584)', () => {
+  const contractFor = bitgetAdapter.profileCaptureContractFor!
+  it("routes bitget_futures by the window's account kind", () => {
+    const v1 = 'bitget_futures-profile-capture@1'
+    const uta = 'bitget_futures_uta-profile-capture@1'
+    expect(contractFor(src, { bitget_trader_type: 1 }, { type: 1, traderUid: 't' })).toBe(v1)
+    expect(contractFor(src, { bitget_trader_type: 1 }, null)).toBe(v1)
+    expect(contractFor(src, null, { type: 2, portfolioId: 'p' })).toBe(uta)
+    expect(contractFor(src, { bitget_trader_type: 2, portfolio_id: 'm' }, null)).toBe(uta)
   })
   it('leaves the other bitget sources to their own contracts', () => {
     const cfd = { ...src, slug: 'bitget_cfd' }
-    expect(applies(cfd, null, { type: 2, portfolioId: 'p' })).toBe(true)
-    expect(applies({ ...src, slug: 'bitget_spot' }, null, null)).toBe(true)
+    expect(contractFor(cfd, null, { type: 2, portfolioId: 'p' })).toBe(
+      'bitget_cfd-profile-capture@1'
+    )
+    expect(contractFor({ ...src, slug: 'bitget_spot' }, null, null)).toBeNull()
   })
 })

@@ -58,14 +58,56 @@ function assertNullableFiniteNumber(
   }
 }
 
+/**
+ * Upstream nicknames are display text passed through append-only parsers and
+ * can arrive blank or padded. Trim them before the canonical-label check, and
+ * store a blank nickname as an unlabelled copier rather than rejecting the
+ * whole snapshot. Overlong labels still fail closed below.
+ */
+function normalizeCopierLabel(row: ParsedCopierRow): ParsedCopierRow {
+  if (typeof row.copierLabel !== 'string') return row
+  const trimmed = row.copierLabel.trim()
+  const copierLabel = trimmed.length === 0 ? null : trimmed
+  return copierLabel === row.copierLabel ? row : { ...row, copierLabel }
+}
+
+/**
+ * Paged follower lists can repeat a copier across a page boundary when the
+ * upstream ordering shifts or ties between requests. Such a repeat is the same
+ * observation twice, and arena.copier_snapshot_rows forbids a dedupe hash twice
+ * in one publication, so keep the first occurrence. A repeated hash whose
+ * projected values differ is a real conflict and still fails closed.
+ */
+function collapseExactDuplicateRows(rows: readonly ParsedCopierRow[]): ParsedCopierRow[] {
+  const firstByHash = new Map<string, ParsedCopierRow>()
+  const out: ParsedCopierRow[] = []
+  rows.forEach((row, inputOrdinal) => {
+    const first = typeof row.dedupeHash === 'string' ? firstByHash.get(row.dedupeHash) : undefined
+    if (first === undefined) {
+      if (typeof row.dedupeHash === 'string') firstByHash.set(row.dedupeHash, row)
+      out.push(row)
+      return
+    }
+    if (
+      !Object.is(first.copierLabel, row.copierLabel) ||
+      !Object.is(first.copierPnl, row.copierPnl) ||
+      !Object.is(first.copierInvested, row.copierInvested) ||
+      !Object.is(first.copyDurationDays, row.copyDurationDays)
+    ) {
+      throw publicationError(`conflicting copier dedupe hash at row ${inputOrdinal}`)
+    }
+  })
+  return out
+}
+
 function prepareCopierRows(rows: readonly ParsedHistoryRow[]): PreparedCopierRow[] {
   if (rows.length > 10000000) throw publicationError('row count exceeds the contract limit')
   if (rows.some((row) => row.kind !== 'copiers')) {
     throw publicationError('row kind does not match copiers')
   }
 
-  const seenDedupeHashes = new Set<string>()
-  return (rows as readonly ParsedCopierRow[]).map((row, rowOrdinal) => {
+  const normalized = (rows as readonly ParsedCopierRow[]).map(normalizeCopierLabel)
+  return collapseExactDuplicateRows(normalized).map((row, rowOrdinal) => {
     if (
       row.copierLabel !== null &&
       (row.copierLabel !== row.copierLabel.trim() ||
@@ -82,11 +124,6 @@ function prepareCopierRows(rows: readonly ParsedHistoryRow[]): PreparedCopierRow
     ) {
       throw publicationError(`row ${rowOrdinal} dedupe hash is not canonical`)
     }
-    if (seenDedupeHashes.has(row.dedupeHash)) {
-      throw publicationError(`duplicate copier dedupe hash at row ${rowOrdinal}`)
-    }
-    seenDedupeHashes.add(row.dedupeHash)
-
     assertNullableFiniteNumber(row.copierPnl, `row ${rowOrdinal} copier PnL`)
     assertNullableFiniteNumber(row.copierInvested, `row ${rowOrdinal} copier invested`, {
       nonnegative: true,

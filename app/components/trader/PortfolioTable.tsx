@@ -21,6 +21,8 @@ interface PortfolioTableProps {
   items: PortfolioItem[]
   history?: (PositionHistoryItem | ExtendedPositionHistoryItem)[]
   historyCompleteness?: HistoryCompleteness | null
+  /** The source declined current positions as not public (#843). */
+  positionsNotPublic?: boolean
   isPro?: boolean
   onUnlock?: () => void
 }
@@ -35,6 +37,7 @@ export default function PortfolioTable({
   items,
   history = [],
   historyCompleteness = null,
+  positionsNotPublic = false,
   isPro = true,
   onUnlock: _onUnlock,
 }: PortfolioTableProps) {
@@ -113,7 +116,7 @@ export default function PortfolioTable({
           <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
         </svg>
         <Text size="sm" weight="bold" color="secondary">
-          {t('noOpenPositions')}
+          {t(positionsNotPublic ? 'positionsNotPublic' : 'noOpenPositions')}
         </Text>
         <Text size="xs" color="tertiary">
           {t('noPositionHistoryDesc')}
@@ -128,6 +131,7 @@ export default function PortfolioTable({
     viewMode === 'current' ? (
       <PortfolioCurrentView
         items={items}
+        positionsNotPublic={positionsNotPublic}
         hoveredRow={hoveredRow}
         selectedMarket={selectedMarket}
         onHoverRow={setHoveredRow}

@@ -249,3 +249,57 @@ describe('PublishedPeriodMetrics earlier-values note (#1460)', () => {
     expect(none.container).not.toHaveTextContent('captured earlier')
   })
 })
+
+describe('PublishedPeriodMetrics HTX drawdown above 100% (#1611)', () => {
+  const htx = (extras: Record<string, unknown>) =>
+    entry(90, { extras, provenance: { source: 'htx_futures', asOf: '2026-12-17T00:00:00.000Z' } })
+
+  it('shows the exchange value, labelled with its basis, when no drawdown is published', () => {
+    render(<PublishedPeriodMetrics t={t} entries={[htx({ exchange_mdd_roi_points: 157 })]} />)
+
+    expect(cell('mdd', 90)).toHaveTextContent('-157.0%')
+    const qualifier = cell('mdd', 90)?.querySelector('[data-exchange-mdd-basis="htx"]')
+    expect(qualifier).toHaveTextContent('HTX basis')
+    expect(qualifier).toHaveAttribute('aria-label', 'Max drawdown (HTX basis)')
+    expect(screen.getByTestId('published-period-metrics')).toHaveTextContent(
+      'HTX measures drawdown in return percentage points, so it can exceed 100%.'
+    )
+  })
+
+  it('is unchanged without the value, and a published drawdown always wins', () => {
+    const { container, unmount } = render(
+      <PublishedPeriodMetrics t={t} entries={[htx({ mdd: 40, exchange_mdd_roi_points: 157 })]} />
+    )
+    expect(cell('mdd', 90)).toHaveTextContent('-40.0%')
+    expect(container.querySelector('[data-exchange-mdd-basis]')).toBeNull()
+    expect(container.querySelector('[data-exchange-mdd-note]')).toBeNull()
+    unmount()
+
+    const none = render(<PublishedPeriodMetrics t={t} entries={[htx({})]} />)
+    expect(cell('mdd', 90)).toHaveTextContent('—')
+    expect(none.container.querySelector('[data-exchange-mdd-basis]')).toBeNull()
+    expect(none.container).not.toHaveTextContent('percentage points')
+  })
+
+  it('waits for the copy rather than print a bare value or key', () => {
+    const bare = (key: string) => (key.startsWith('exchangeMddRoiPoints') ? key : t(key))
+    render(<PublishedPeriodMetrics t={bare} entries={[htx({ exchange_mdd_roi_points: 157 })]} />)
+    expect(cell('mdd', 90)).toHaveTextContent('—')
+    expect(screen.getByTestId('published-period-metrics')).not.toHaveTextContent(
+      'exchangeMddRoiPoints'
+    )
+  })
+
+  it.each(['zh', 'ja', 'ko', 'en'] as const)('has the copy in %s', async (locale) => {
+    const dict = (await import(`@/lib/i18n/${locale}`)).default as Record<string, string>
+    for (const key of [
+      'exchangeMddRoiPointsShort',
+      'exchangeMddRoiPointsLabel',
+      'exchangeMddRoiPointsNote',
+    ]) {
+      expect(typeof dict[key]).toBe('string')
+      expect(dict[key]).toContain('HTX')
+    }
+    expect(dict.exchangeMddRoiPointsNote).toContain('100%')
+  })
+})
