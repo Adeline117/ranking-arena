@@ -262,6 +262,61 @@ describe('createPublicationExclusionDetailRecorder', () => {
     expect(logs[0]).toContain('write passed 100ms')
   })
 
+  it('returns at the overall deadline, skips what is left with one log line, then stays silent', async () => {
+    const fake = fakeDatabase()
+    let release: () => void = () => undefined
+    const stuck = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let finished: () => void = () => undefined
+    const settled = new Promise<void>((resolve) => {
+      finished = resolve
+    })
+    const database = {
+      transaction: <T>(work: (tx: RankPublicationSqlExecutor) => Promise<T>) =>
+        fake.database
+          .transaction((tx) =>
+            work({
+              query: async (text, values) => {
+                if (text.startsWith('INSERT INTO')) await stuck
+                return tx.query(text, values)
+              },
+            })
+          )
+          .finally(finished),
+    }
+    const logs: string[] = []
+    const record = createPublicationExclusionDetailRecorder(database, (l) => logs.push(l), {
+      insertBatch: 1,
+      overallDeadlineMs: 20,
+    })
+    const startedAt = Date.now()
+    await expect(record(generation([detail(0), detail(1)]))).resolves.toBeUndefined()
+    expect(Date.now() - startedAt).toBeLessThan(1000)
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toContain('gave up after 20ms')
+
+    // The abandoned write stops at its next step, rolls back and logs nothing;
+    // retention never runs.
+    release()
+    await settled
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(fake.rollbacks()).toBe(1)
+    expect(fake.inserts()).toHaveLength(1)
+    expect(fake.count('DELETE FROM')).toBe(0)
+    expect(logs).toHaveLength(1)
+  })
+
+  it('logs to the per-call log when one is passed', async () => {
+    const fake = fakeDatabase()
+    const defaults: string[] = []
+    const perCall: string[] = []
+    const record = createPublicationExclusionDetailRecorder(fake.database, (l) => defaults.push(l))
+    await record(generation([detail(0)]), (l) => perCall.push(l))
+    expect(defaults).toEqual([])
+    expect(perCall).toHaveLength(1)
+  })
+
   it('skips while the table is not installed, logs it once, and resumes once it exists', async () => {
     const options: Parameters<typeof fakeDatabase>[0] = { installed: false }
     const fake = fakeDatabase(options)

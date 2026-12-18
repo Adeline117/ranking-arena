@@ -38,6 +38,13 @@ export const PUBLICATION_EXCLUSION_STATEMENT_TIMEOUT = '10s'
 export const PUBLICATION_EXCLUSION_LOCK_TIMEOUT = '2s'
 /** The inserts of one attempt stop (and roll back) past this wall time. */
 export const PUBLICATION_EXCLUSION_WRITE_DEADLINE_MS = 30_000
+/**
+ * Wall time of one whole sink call (details, marker, retention). Past it the
+ * call returns, whatever is still running is abandoned (an open write rolls
+ * back at its next step, within one statement timeout) and the remaining
+ * steps are skipped: the job's result and heartbeat never wait longer.
+ */
+export const PUBLICATION_EXCLUSION_OVERALL_DEADLINE_MS = 45_000
 /** reason of the single marker row of an attempt whose details were capped. */
 export const PUBLICATION_EXCLUSION_TRUNCATED_REASON = 'details_truncated'
 
@@ -114,8 +121,18 @@ export interface PublicationExclusionRecorderOptions {
   retentionDays?: number
   retentionDeleteLimit?: number
   writeDeadlineMs?: number
+  overallDeadlineMs?: number
   now?: () => number
 }
+
+/**
+ * The sink, plus an optional per-call log (the worker passes the current
+ * job's log; "not installed" is still reported once per recorder).
+ */
+export type PublicationExclusionDetailRecorder = (
+  generation: PublicationExclusionGeneration,
+  log?: (message: string) => void
+) => Promise<void>
 
 const INSERT_SQL = `INSERT INTO arena.rank_publication_exclusions (
      season_id, score_cohort_id, generation_seq, published,
@@ -219,9 +236,9 @@ export function publicationExclusionInsertRow(detail: PublicationExclusionDetail
  */
 export function createPublicationExclusionDetailRecorder(
   database: PublicationExclusionDatabase,
-  log: (message: string) => void,
+  defaultLog: (message: string) => void,
   options: PublicationExclusionRecorderOptions = {}
-): PublicationExclusionDetailSink {
+): PublicationExclusionDetailRecorder {
   const maxRows = options.maxRowsPerGeneration ?? PUBLICATION_EXCLUSION_MAX_ROWS_PER_GENERATION
   const insertBatch = options.insertBatch ?? PUBLICATION_EXCLUSION_INSERT_BATCH
   const dailyBudget = options.seasonDailyRowBudget ?? PUBLICATION_EXCLUSION_SEASON_DAILY_ROW_BUDGET
@@ -229,10 +246,11 @@ export function createPublicationExclusionDetailRecorder(
   const retentionLimit =
     options.retentionDeleteLimit ?? PUBLICATION_EXCLUSION_RETENTION_DELETE_LIMIT
   const writeDeadlineMs = options.writeDeadlineMs ?? PUBLICATION_EXCLUSION_WRITE_DEADLINE_MS
+  const overallDeadlineMs = options.overallDeadlineMs ?? PUBLICATION_EXCLUSION_OVERALL_DEADLINE_MS
   const now = options.now ?? Date.now
   let missingLogged = false
 
-  const logMissingOnce = (season: string) => {
+  const logMissingOnce = (season: string, log: (message: string) => void) => {
     if (missingLogged) return
     missingLogged = true
     log(
@@ -252,7 +270,12 @@ export function createPublicationExclusionDetailRecorder(
     return probe.rows[0]?.available === true
   }
 
-  return async (generation) => {
+  /** One call's work; `call.abandoned` is set when the overall deadline fired. */
+  const run = async (
+    generation: PublicationExclusionGeneration,
+    log: (message: string) => void,
+    call: { abandoned: boolean }
+  ): Promise<void> => {
     const { season } = generation
     let installed = true
 
@@ -282,6 +305,7 @@ export function createPublicationExclusionDetailRecorder(
         let written = 0
         const startedAt = now()
         for (let offset = 0; offset < kept.length; offset += insertBatch) {
+          if (call.abandoned) throw new Error('abandoned at the overall deadline')
           if (now() - startedAt > writeDeadlineMs) {
             throw new Error(
               `write passed ${writeDeadlineMs}ms after ${written} of ${kept.length} row(s); rolled back`
@@ -291,6 +315,7 @@ export function createPublicationExclusionDetailRecorder(
           const result = await tx.query(INSERT_SQL, [JSON.stringify(batch), ...header])
           written += result.rowCount ?? 0
         }
+        if (call.abandoned) throw new Error('abandoned at the overall deadline')
         const truncated = generation.total > kept.length
         if (truncated) {
           const marker: InsertRow = {
@@ -322,9 +347,10 @@ export function createPublicationExclusionDetailRecorder(
       }
     }
     if (!installed) {
-      logMissingOnce(season)
+      logMissingOnce(season, log)
       return
     }
+    if (call.abandoned) return
 
     // 2. Retention, bounded, on its own transaction so a slow delete never
     // undoes the details above.
@@ -340,12 +366,47 @@ export function createPublicationExclusionDetailRecorder(
       }
     } catch (error) {
       if (isMissingRelation(error)) {
-        logMissingOnce(season)
+        logMissingOnce(season, log)
         return
       }
       log(
         `[${season}] exclusion details retention failed (publication unaffected): ${describe(error)}`
       )
+    }
+  }
+
+  return async (generation, callLog) => {
+    const call = { abandoned: false }
+    const say = callLog ?? defaultLog
+    // After the deadline the abandoned work must not write into a later job's log.
+    const log = (message: string) => {
+      if (!call.abandoned) say(message)
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const deadline = new Promise<'deadline'>((resolve) => {
+      timer = setTimeout(() => resolve('deadline'), overallDeadlineMs)
+    })
+    try {
+      const outcome = await Promise.race([
+        run(generation, log, call).then(
+          () => 'done' as const,
+          (error: unknown) => {
+            log(
+              `[${generation.season}] EXCLUSION DETAILS NOT RECORDED (publication unaffected): ${describe(error)}`
+            )
+            return 'done' as const
+          }
+        ),
+        deadline,
+      ])
+      if (outcome === 'deadline') {
+        call.abandoned = true
+        say(
+          `[${generation.season}] EXCLUSION DETAILS: gave up after ${overallDeadlineMs}ms; remaining steps (unfinished writes, retention) skipped for cohort ${generation.scoreCohortId} (publication unaffected)`
+        )
+      }
+    } finally {
+      if (timer) clearTimeout(timer)
     }
   }
 }
