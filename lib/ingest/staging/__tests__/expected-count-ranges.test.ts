@@ -43,7 +43,7 @@ describe('EXPECTED_COUNT_RANGES', () => {
     expect(EXPECTED_COUNT_RANGES.htx_futures).toEqual({ 90: { min: 500, max: 600 } })
     expect(EXPECTED_COUNT_RANGES.gmx[90]).toEqual({ min: 4500, max: 5500 })
     for (const window of [7, 30, 90] as const) {
-      expect(EXPECTED_COUNT_RANGES.gtrade[window]).toEqual({ min: 25, max: 25 })
+      expect(EXPECTED_COUNT_RANGES.gtrade[window]).toEqual({ min: 24, max: 25 })
     }
   })
 

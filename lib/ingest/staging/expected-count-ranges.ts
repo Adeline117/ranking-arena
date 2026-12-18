@@ -93,8 +93,9 @@ export const EXPECTED_COUNT_RANGES: Readonly<Record<string, SourceExpectedCountR
       90: range(4_500, 5_500),
     }),
     // Canonical list decided 2026-12-18: the upstream returns exactly the top
-    // 25 wallets per window, with no paging.
-    gtrade: sameForWindows(ALL, range(25, 25)),
+    // 25 wallets per window, with no paging. The compared count is the rows
+    // left after validation, so one rejected row (24) is still in range.
+    gtrade: sameForWindows(ALL, range(24, 25)),
     lbank_futures: sameForWindows([7, 30], range(165, 200)),
 
     // ── Within 10% of the spec: ±10% around the §2.1 measurement ─────────
