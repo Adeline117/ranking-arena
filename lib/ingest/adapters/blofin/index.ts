@@ -46,6 +46,8 @@
  *     POST /uapi/v1/copy/trader/order/history {uid} → closed position history
  *     POST /uapi/v1/copy/trader/copiers       {uid} → copiers (nick_name masked)
  *   Same lightweight replayJson POST as getProfile — no browser needed.
+ *   FUTURES board only: these are the futures copy account's records, and they
+ *   answer a spot uid with that futures account (see supportsSurface).
  *
  * GAPS (documented):
  *  - Orders/transfers surfaces: blofin has no distinct order-event or transfer
@@ -69,6 +71,7 @@ import type {
   Timeframe,
 } from '../../core/types'
 import { registerAdapter, type SourceAdapter } from '../../core/adapter'
+import { assertSourceSurfaceSupported } from '../../core/surface-capabilities'
 import type { FetchSession } from '../../fetch/types'
 import { apiFetcher, replayJson } from '../../fetch/capture'
 import {
@@ -139,6 +142,20 @@ const blofinAdapter: SourceAdapter = {
     orders: false,
     transfers: false,
     copiers: true,
+  },
+
+  /**
+   * The three record endpoints are /uapi/v1/copy/* — the FUTURES copy account.
+   * Like the futures profile route (see getProfile), they answer a spot uid
+   * with the trader's futures account: blofin_spot history rows stored in
+   * production carried leverage, SELL-to-open orders and position_side
+   * LONG/SHORT (#1637, read 2026-12-18). The spot board therefore exposes no
+   * record surface until the spot_copy record endpoints are wired. Its
+   * profile reads the spot route and stays on.
+   */
+  supportsSurface(src, surface) {
+    if (boardKey(src) !== 'spot') return true
+    return surface !== 'positions' && surface !== 'positionHistory' && surface !== 'copiers'
   },
 
   async captureLeaderboard(session, src, timeframe, options) {
@@ -269,9 +286,10 @@ const blofinAdapter: SourceAdapter = {
    *  (close_time==null rows; the parser drops closed ones). */
   async getPositions(
     session: FetchSession,
-    _src: SourceRow,
+    src: SourceRow,
     exchangeTraderId: string
   ): Promise<RawBundle> {
+    assertSourceSurfaceSupported(blofinAdapter, src, 'positions')
     const fetcher = apiFetcher(await session.api())
     const fetchedAt = new Date().toISOString()
     const url = `${ORIGIN}/uapi/v1/copy/trader/order/list`
@@ -289,7 +307,7 @@ const blofinAdapter: SourceAdapter = {
    *  page suffices for the on-demand view (arena.* serves deeper pagination). */
   async *getHistory(
     session: FetchSession,
-    _src: SourceRow,
+    src: SourceRow,
     exchangeTraderId: string,
     kind: HistoryKind
   ): AsyncIterable<RawPage> {
@@ -297,6 +315,11 @@ const blofinAdapter: SourceAdapter = {
     if (kind === 'position_history') path = 'trader/order/history'
     else if (kind === 'copiers') path = 'trader/copiers'
     else return // orders / transfers not exposed
+    assertSourceSurfaceSupported(
+      blofinAdapter,
+      src,
+      kind === 'position_history' ? 'positionHistory' : 'copiers'
+    )
     const fetcher = apiFetcher(await session.api())
     const url = `${ORIGIN}/uapi/v1/copy/${path}`
     const payload = await replayJson(session, fetcher, {
