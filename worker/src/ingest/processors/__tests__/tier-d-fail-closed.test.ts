@@ -10,6 +10,7 @@ const mockGetAdapter = jest.fn()
 const mockOpenSession = jest.fn()
 const mockDbQuery = jest.fn()
 const mockPublishPositions = jest.fn()
+const mockMarkPositionsDeclined = jest.fn()
 
 jest.mock('@/lib/ingest/sources', () => ({
   getSourceBySlug: (...args: unknown[]) => mockGetSourceBySlug(...args),
@@ -38,6 +39,7 @@ jest.mock('../../queues', () => ({
 }))
 jest.mock('@/lib/ingest/serving/publish', () => ({
   publishPositions: (...args: unknown[]) => mockPublishPositions(...args),
+  markPositionsDeclined: (...args: unknown[]) => mockMarkPositionsDeclined(...args),
 }))
 
 import { processTierD as processTierDInRegion } from '../tier-d-positions'
@@ -140,6 +142,7 @@ describe('Tier-D fails closed on unusable position captures', () => {
     })
     expect(mockPublishPositions).toHaveBeenCalledWith(bitgetSource, 7, [], expect.any(String))
     expect(mockRecordParseFailure).not.toHaveBeenCalled()
+    expect(mockMarkPositionsDeclined).not.toHaveBeenCalled()
   })
 
   it('a private trader is not an error and keeps the stored positions (#843)', async () => {
@@ -159,6 +162,24 @@ describe('Tier-D fails closed on unusable position captures', () => {
     expect(mockPublishPositions).not.toHaveBeenCalled()
     expect(mockRecordParseFailure).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()
+    // The stored snapshot is hidden, not deleted: only the marker is written.
+    expect(mockMarkPositionsDeclined).toHaveBeenCalledWith(7)
+  })
+
+  it('counts an error when the not-public marker cannot be recorded (#843)', async () => {
+    mockGetAdapter.mockReturnValue({
+      ...adapterReturning(null),
+      getPositions: jest.fn(async () => {
+        throw new SourceDeclinedError('[toobit] private trader (code 120065)', 120065)
+      }),
+    })
+    mockMarkPositionsDeclined.mockRejectedValueOnce(new Error('db down'))
+    await expect(processTierD(job)).resolves.toEqual({
+      tradersCrawled: 0,
+      positionsWritten: 0,
+      errors: 1,
+    })
+    expect(mockPublishPositions).not.toHaveBeenCalled()
   })
 
   it('still counts a generic upstream 500 as an error', async () => {
@@ -174,6 +195,7 @@ describe('Tier-D fails closed on unusable position captures', () => {
       errors: 1,
     })
     expect(mockPublishPositions).not.toHaveBeenCalled()
+    expect(mockMarkPositionsDeclined).not.toHaveBeenCalled()
   })
 
   it('selects targets only from fresh, native, deterministically ordered PASSED snapshots', async () => {

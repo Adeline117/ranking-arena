@@ -10,6 +10,8 @@ import type { PortfolioItem } from '@/lib/data/trader'
 
 interface PortfolioCurrentViewProps {
   items: PortfolioItem[]
+  /** The source declined current positions as not public (#843). */
+  positionsNotPublic?: boolean
   hoveredRow: number | null
   selectedMarket: string | null
   onHoverRow: (idx: number | null) => void
@@ -18,12 +20,17 @@ interface PortfolioCurrentViewProps {
 
 export default function PortfolioCurrentView({
   items,
+  positionsNotPublic = false,
   hoveredRow,
   selectedMarket,
   onHoverRow,
   onSelectMarket,
 }: PortfolioCurrentViewProps) {
   const { t } = useLanguage()
+
+  if (items.length === 0 && positionsNotPublic) {
+    return <EmptyState title={t('positionsNotPublic')} variant="compact" />
+  }
 
   if (items.length === 0) {
     return (

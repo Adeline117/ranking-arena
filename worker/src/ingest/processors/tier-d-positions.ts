@@ -15,7 +15,7 @@ import type { ParseCtx } from '@/lib/ingest/core/types'
 import { getCircuit, openSession } from '@/lib/ingest/fetch/fetcher'
 import { isSourceDeclined } from '@/lib/ingest/fetch/source-declined'
 import { writeRawObject } from '@/lib/ingest/raw'
-import { publishPositions } from '@/lib/ingest/serving/publish'
+import { markPositionsDeclined, publishPositions } from '@/lib/ingest/serving/publish'
 import { parsePositionSnapshot } from '@/lib/ingest/core/position-snapshot'
 import { NATIVE_COHORT_MAX_SNAPSHOT_AGE_SECONDS } from '@/lib/ingest/native-cohort'
 import { getRegionQueue, INGEST_JOB, type TierJobData } from '../queues'
@@ -187,8 +187,19 @@ export async function processTierD(
         if (isSourceDeclined(err)) {
           // A definite "not public" answer, not a failure: no error count (the
           // fetch layer already counted the request as answered). The stored
-          // snapshot is left untouched — hiding it is a serving decision.
-          result.declined = (result.declined ?? 0) + 1
+          // snapshot is kept, not deleted; the durable marker makes the
+          // serving reader hide it until a later publish clears it (#843).
+          try {
+            await markPositionsDeclined(trader.id)
+            result.declined = (result.declined ?? 0) + 1
+          } catch (markErr) {
+            result.errors += 1
+            console.warn(
+              `[tier-d] ${src.slug} trader ${trader.exchange_trader_id}: ` +
+                'recording the not-public marker failed:',
+              markErr instanceof Error ? markErr.message : markErr
+            )
+          }
           continue
         }
         result.errors += 1

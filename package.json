@@ -187,6 +187,7 @@
     "qa:gate-futures-profile-capture-contract-pg17": "bash supabase/migrations/__tests__/register-gate-futures-profile-capture-contract.pg17.sh",
     "qa:bitget-futures-profile-capture-contract-pg17": "bash supabase/migrations/__tests__/register-bitget-futures-profile-capture-contract.pg17.sh",
     "qa:bitget-futures-uta-profile-capture-contract-pg17": "bash supabase/migrations/__tests__/register-bitget-futures-uta-profile-capture-contract.pg17.sh",
+    "qa:hide-declined-positions-pg17": "bash supabase/migrations/__tests__/hide-declined-positions-in-records-page.pg17.sh",
     "qa:xt-futures-profile-capture-contract-pg17": "bash supabase/migrations/__tests__/register-xt-futures-profile-capture-contract.pg17.sh",
     "qa:phemex-futures-profile-capture-contract-pg17": "bash supabase/migrations/__tests__/register-phemex-futures-profile-capture-contract.pg17.sh",
     "qa:derived-leaderboard-evidence-pg17": "bash supabase/migrations/__tests__/derived-leaderboard-evidence.pg17.sh",

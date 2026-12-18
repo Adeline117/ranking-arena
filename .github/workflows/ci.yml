@@ -841,6 +841,10 @@ jobs:
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin
         run: npm run qa:bitget-futures-uta-profile-capture-contract-pg17
+      - name: Prove the records page hides a trader's stored positions while the source declines them as not public, and its rollback
+        env:
+          PG17_BIN: /usr/lib/postgresql/17/bin
+        run: npm run qa:hide-declined-positions-pg17
       - name: Prove the xt_futures profile contract (per-window trade count) registration keeps public serving, the recorded captures and rollback
         env:
           PG17_BIN: /usr/lib/postgresql/17/bin

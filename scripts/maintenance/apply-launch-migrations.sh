@@ -1157,6 +1157,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # and the serving readers do not read this registry, so every season keeps
 # serving (PG17 proof). It inserts one row and touches no table 192134 guards,
 # so 192134 stays last. lock_timeout 3 s.
+# 20261217211808 hides the stored current positions of a trader whose source
+# answered "not public" (#843): one guard at the top of the positions branch
+# of public.arena_records_page returns no rows and availability not_public
+# while arena.traders.meta.positions_declined_at is set. Its preflight pins the
+# body the single-file 20260804042000 installs (ccac4055, after
+# 20261111134937), so both must already be in place; the deploy owner compares
+# md5(prosrc) first. Either order with the worker is safe: without the worker
+# no trader has the marker and the output is unchanged; the marker alone is a
+# meta key nothing else reads. Same OID, signature, owner and ACL; no table
+# 192134 guards, so 192134 stays last. lock_timeout 3 s.
 # 20261212203206 registers bitunix_futures as a live board
 # (reported_total_drift, 0.25% of the board, at most 20 rows) in the
 # append-only exhaustion registry (#1060). It needs the declaration 114230
@@ -1425,6 +1435,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261216131438_register_xt_futures_profile_capture_contract.sql
   20261216145654_register_phemex_profile_capture_contract.sql
   20261217162346_register_bitget_futures_uta_profile_capture_contract.sql
+  20261217211808_hide_declined_positions_in_records_page.sql
   20261130182537_wallet_claim_challenges_table.sql
   20261130114329_usdx_rank_board_columns.sql
   20261130142226_rank_board_hero_counts.sql

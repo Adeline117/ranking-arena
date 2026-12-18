@@ -17,6 +17,7 @@ import type {
   HistoryCompletenessReason,
   HistoryEvidenceState,
   HistoryScanTerminalState,
+  RecordAvailability,
   RecordKind,
   RecordProvenance,
   RecordsPage,
@@ -255,6 +256,17 @@ function sanitizeCopierPnlDistribution(
   })
 }
 
+/**
+ * Exact decoder for the not-public marker (#843). Only the one known shape is
+ * accepted; anything else is dropped so a drifted payload cannot hide rows.
+ */
+export function parseRecordAvailability(value: unknown): RecordAvailability | null {
+  if (!isPlainRecord(value)) return null
+  return value.state === 'hidden' && value.reason === 'not_public'
+    ? { state: 'hidden', reason: 'not_public' }
+    : null
+}
+
 function unknownHistoryCompleteness(): HistoryCompleteness {
   return { state: 'unknown', reason: 'history_evidence_not_bound' }
 }
@@ -364,12 +376,15 @@ export async function getRecordsPage(
   // `position_history` returned above before PostgREST. Remaining kinds retain
   // latest-main kind-aware sanitation and completeness behavior.
   const isHistory = isAppendOnlyHistory(kind)
+  const availability = parseRecordAvailability(d.availability)
   return {
-    rows: sanitizeRecordRows(kind, d.rows),
-    nextCursor: typeof d.nextCursor === 'string' ? d.nextCursor : null,
+    // A not-public page carries no rows, whatever the payload says.
+    rows: availability ? [] : sanitizeRecordRows(kind, d.rows),
+    nextCursor: !availability && typeof d.nextCursor === 'string' ? d.nextCursor : null,
     provenance: recordProvenance(source, d),
     cacheState: 'warm',
     ...(isHistory ? { completeness: unknownHistoryCompleteness() } : {}),
+    ...(availability ? { availability } : {}),
   }
 }
 
@@ -430,7 +445,8 @@ export function recordsPageFromTierC(
   payload: unknown
 ): RecordsPage | null {
   if (!isPlainRecord(payload) || !Array.isArray(payload.rows)) return null
-  const rows = sanitizeRecordRows(kind, payload.rows)
+  const availability = parseRecordAvailability(payload.availability)
+  const rows = availability ? [] : sanitizeRecordRows(kind, payload.rows)
   const parsedCompleteness = parseHistoryCompleteness(payload.completeness)
   const isHistory = isAppendOnlyHistory(kind)
   const previewCompleteness: HistoryCompleteness | undefined = isHistory
@@ -453,13 +469,15 @@ export function recordsPageFromTierC(
     rows,
     // Tier-C append-only history is a bounded preview and may never advertise
     // pagination, even if an old or malformed worker payload supplies a cursor.
-    nextCursor: isHistory
-      ? null
-      : typeof payload.nextCursor === 'string'
-        ? payload.nextCursor
-        : null,
+    nextCursor:
+      isHistory || availability
+        ? null
+        : typeof payload.nextCursor === 'string'
+          ? payload.nextCursor
+          : null,
     provenance: recordProvenance(source, payload),
     cacheState: 'cold-fetched',
     ...(previewCompleteness ? { completeness: previewCompleteness } : {}),
+    ...(availability ? { availability } : {}),
   }
 }

@@ -1726,6 +1726,7 @@ export default function TraderProfileClient({
                     portfolio={effPortfolio}
                     positionHistory={effPositionHistory}
                     historyCompleteness={effHistoryCompleteness}
+                    positionsNotPublic={visibleIsServing && servingTab.positionsNotPublic}
                     source={visibleData.source}
                     isPro={isPro}
                     onUnlock={handlePricingRedirect}

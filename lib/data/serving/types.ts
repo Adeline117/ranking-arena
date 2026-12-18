@@ -178,6 +178,17 @@ export interface RecordsPage<T = Record<string, unknown>> {
   cacheState: CoreCacheState
   /** Present for position_history/orders/transfers; omitted for current positions. */
   completeness?: HistoryCompleteness
+  /**
+   * Present only when the source answered that this trader does not make the
+   * surface public (#843). Rows are then empty by design, not missing.
+   */
+  availability?: RecordAvailability
+}
+
+/** The source declined the surface as not public; stored rows are hidden (#843). */
+export interface RecordAvailability {
+  state: 'hidden'
+  reason: 'not_public'
 }
 
 /** Copier data is AGGREGATE-ONLY — no row-level identifiers, ever (spec §6). */
