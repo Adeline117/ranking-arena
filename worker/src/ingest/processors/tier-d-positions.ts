@@ -241,6 +241,7 @@ export async function processTierD(
   console.log(
     `[tier-d] ${src.slug}: ${result.tradersCrawled}/${targets.length} traders, ` +
       `${result.positionsWritten} open positions, ${result.errors} errors` +
+      (result.hidden ? `, ${result.hidden} hidden by trader` : '') +
       (remainingIds.length > 0 ? `, ${remainingIds.length} deferred` : '')
   )
   return result
