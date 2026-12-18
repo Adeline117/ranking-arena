@@ -254,7 +254,14 @@ export function profileEndpointPathname(
 
 export interface ProfileCaptureContract {
   readonly document: typeof PROFILE_CAPTURE_CONTRACT_DOCUMENT
-  /** `<source_slug>-profile-capture@<version>`; bump the version on any change. */
+  /**
+   * `<source_slug>-profile-capture@<version>`; bump the version on any change.
+   * A source whose accounts come in kinds read through different endpoints
+   * (bitget_futures: type 1 trace family, type 2 UTA portfolio) declares one
+   * contract per kind; an additional kind's contract is named
+   * `<source_slug>_<kind>-profile-capture@<version>` and the adapter picks the
+   * contract per trader (SourceAdapter.profileCaptureContractFor).
+   */
   readonly captureContract: string
   readonly sourceSlug: string
   readonly timeframes: readonly RankingTimeframe[]
@@ -263,6 +270,15 @@ export interface ProfileCaptureContract {
 }
 
 const CONTRACT_NAME = /^([a-z0-9_]+)-profile-capture@[1-9][0-9]*$/
+const CONTRACT_KIND = /^[a-z0-9]+$/
+
+/** The name's prefix is the source slug, or the slug + `_<kind>`. */
+function contractNameNamesSource(prefix: string, sourceSlug: string): boolean {
+  if (prefix === sourceSlug) return true
+  return (
+    prefix.startsWith(`${sourceSlug}_`) && CONTRACT_KIND.test(prefix.slice(sourceSlug.length + 1))
+  )
+}
 const ENDPOINT_ID = /^[a-z][a-z0-9_]{0,63}$/
 
 function fail(contract: { captureContract?: unknown }, reason: string): never {
@@ -277,7 +293,9 @@ export function assertProfileCaptureContract(
   if (contract.document !== PROFILE_CAPTURE_CONTRACT_DOCUMENT) fail(contract, 'unknown document')
   const name = CONTRACT_NAME.exec(contract.captureContract)
   if (!name) fail(contract, 'contract name must be <source_slug>-profile-capture@<n>')
-  if (name[1] !== contract.sourceSlug) fail(contract, 'contract name must start with its source')
+  if (!contractNameNamesSource(name[1], contract.sourceSlug)) {
+    fail(contract, 'contract name must start with its source')
+  }
   if (
     contract.timeframes.length === 0 ||
     new Set(contract.timeframes).size !== contract.timeframes.length ||
@@ -442,11 +460,13 @@ export function parsedStatsMetricValue(
 }
 
 /**
- * Declared contracts, keyed by source slug. Declaring a source is a reviewed
- * change that adds its contract here AND a migration that registers
- * profileCaptureContractSha256(contract) for it (see
- * docs/PROFILE_CAPTURE_EVIDENCE.md); until that row exists, start refuses the
- * attempt and the source publishes unattested exactly as before.
+ * Declared contracts, keyed by source slug: the source's primary contract,
+ * the one Tier-B uses for a trader unless the adapter names another
+ * (profileCaptureContractFor) and the one derive-boards and the ROI basis
+ * read. Declaring a source is a reviewed change that adds its contract here
+ * AND a migration that registers profileCaptureContractSha256(contract) for
+ * it (see docs/PROFILE_CAPTURE_EVIDENCE.md); until that row exists, start
+ * refuses the attempt and the source publishes unattested exactly as before.
  */
 export const PROFILE_CAPTURE_CONTRACTS: ReadonlyMap<string, ProfileCaptureContract> = new Map(
   [
@@ -470,6 +490,55 @@ export const PROFILE_CAPTURE_CONTRACTS: ReadonlyMap<string, ProfileCaptureContra
     PHEMEX_FUTURES_PROFILE_CAPTURE,
   ].map((contract) => [contract.sourceSlug, contract])
 )
+
+/**
+ * Additional per-kind contracts (see ProfileCaptureContract.captureContract):
+ * reachable only by name, for a trader the adapter routes to them. Each is
+ * registered by its own migration next to the source's primary row
+ * (arena.profile_capture_contracts is keyed by source and contract name).
+ */
+export const ADDITIONAL_PROFILE_CAPTURE_CONTRACTS: readonly ProfileCaptureContract[] = []
+
+/** Every declared contract (primary and additional), keyed by contract name. */
+export const PROFILE_CAPTURE_CONTRACTS_BY_NAME: ReadonlyMap<string, ProfileCaptureContract> =
+  contractsByName([...PROFILE_CAPTURE_CONTRACTS.values(), ...ADDITIONAL_PROFILE_CAPTURE_CONTRACTS])
+
+function contractsByName(
+  contracts: readonly ProfileCaptureContract[]
+): ReadonlyMap<string, ProfileCaptureContract> {
+  const byName = new Map<string, ProfileCaptureContract>()
+  for (const contract of contracts) {
+    if (byName.has(contract.captureContract)) {
+      throw new TypeError(`[profile-capture] ${contract.captureContract} is declared twice`)
+    }
+    byName.set(contract.captureContract, contract)
+  }
+  return byName
+}
+
+/**
+ * The declared contract `captureContract` of `sourceSlug`. Throws when no
+ * such contract is declared or it belongs to another source: an adapter that
+ * names a contract the registry does not hold is a code defect, not a trader
+ * to publish unattested.
+ */
+export function getProfileCaptureContractByName(
+  sourceSlug: string,
+  captureContract: string,
+  registry: ReadonlyMap<string, ProfileCaptureContract> = PROFILE_CAPTURE_CONTRACTS_BY_NAME
+): ProfileCaptureContract {
+  const contract = registry.get(captureContract) ?? null
+  if (contract === null) {
+    throw new TypeError(`[profile-capture] ${captureContract} is not a declared contract`)
+  }
+  assertProfileCaptureContract(contract)
+  if (contract.sourceSlug !== sourceSlug || contract.captureContract !== captureContract) {
+    throw new TypeError(
+      `[profile-capture] ${captureContract} is not a contract of source ${sourceSlug}`
+    )
+  }
+  return contract
+}
 
 export function getProfileCaptureContract(
   sourceSlug: string,

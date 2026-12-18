@@ -62,6 +62,7 @@ import {
 } from '@/lib/ingest/profile-capture/capture'
 import {
   getProfileCaptureContract,
+  getProfileCaptureContractByName,
   type ProfileCaptureContract,
 } from '@/lib/ingest/profile-capture/contract'
 import {
@@ -522,6 +523,27 @@ function contractTimeframe(
   return contract.timeframes.includes(timeframe) ? timeframe : null
 }
 
+/**
+ * The contract one trader's profile attempt follows: the adapter's per-trader
+ * choice (profileCaptureContractFor, by name) or, without that hook, the
+ * source's primary contract. null = no attempt (published unattested). Only
+ * for a source that declares a primary contract: a source without one has no
+ * evidence path at all.
+ */
+function profileContractFor(
+  src: SourceRow,
+  adapter: SourceAdapter,
+  sourceContract: ProfileCaptureContract | null,
+  traderMeta: Record<string, unknown> | null | undefined,
+  boardRow: Record<string, unknown> | null | undefined
+): ProfileCaptureContract | null {
+  if (sourceContract === null || !adapter.profileCaptureContractFor) return sourceContract
+  const name = adapter.profileCaptureContractFor(src, traderMeta, boardRow)
+  if (name === null) return null
+  if (name === sourceContract.captureContract) return sourceContract
+  return getProfileCaptureContractByName(src.slug, name)
+}
+
 async function beginProfileEvidence(
   src: SourceRow,
   traderId: number,
@@ -798,12 +820,18 @@ export async function processTierB(
       let traderOnlyGoneErrors = true
       for (const timeframe of timeframes) {
         const boardRow = trader.board_rows?.[String(timeframe)] ?? null
-        const contractApplies = adapter.profileCaptureApplies?.(src, trader.meta, boardRow) ?? true
+        const attemptContract = profileContractFor(
+          src,
+          adapter,
+          profileContract,
+          trader.meta,
+          boardRow
+        )
         const evidenceAttempt = await beginProfileEvidence(
           src,
           trader.id,
           timeframe,
-          contractApplies ? profileContract : null
+          attemptContract
         )
         let stage: 'fetch' | 'raw' | 'parse' | 'publish' = 'fetch'
         let rawObjectId: number | null = null
@@ -948,7 +976,7 @@ export async function processTierB(
               trader,
               rawObjectId,
               nulledMetrics,
-              profileContract
+              attemptContract
             )
 
             // Cross-check (spec §5.3): board headline ROI must match the

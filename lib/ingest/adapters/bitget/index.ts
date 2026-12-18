@@ -61,7 +61,11 @@ import {
   bitgetPositionHistoryTerminalVerifier,
 } from './history-terminal'
 import { BITGET_CFD_PROFILE_URLS } from './profile-capture-contract'
-import { BITGET_FUTURES_CYCLE_DATA_URL } from './futures-profile-capture-contract'
+import {
+  BITGET_FUTURES_CYCLE_DATA_URL,
+  BITGET_FUTURES_PROFILE_CAPTURE,
+} from './futures-profile-capture-contract'
+import { getProfileCaptureContract } from '../../profile-capture/contract'
 
 const BASE = 'https://www.bitget.com/v1/trigger/trace/public'
 const TRACE_BASE = 'https://www.bitget.com/v1/trigger/trace'
@@ -573,11 +577,13 @@ const bitgetAdapter: SourceAdapter = {
    * (type 1 accounts). A type 2 UTA portfolio reads uta/performance, which the
    * contract does not declare: no attempt is opened for it (#1408), and its
    * profile is published without evidence as before. Other bitget sources
-   * keep their own contracts unchanged.
+   * keep their own (primary) contracts unchanged.
    */
-  profileCaptureApplies(src, traderMeta, boardRow) {
-    if (src.slug !== 'bitget_futures') return true
-    return futuresProfilePortfolioId(traderMeta, boardRow) === null
+  profileCaptureContractFor(src, traderMeta, boardRow) {
+    const primary = BITGET_FUTURES_PROFILE_CAPTURE.captureContract
+    if (src.slug !== 'bitget_futures')
+      return getProfileCaptureContract(src.slug)?.captureContract ?? null
+    return futuresProfilePortfolioId(traderMeta, boardRow) === null ? primary : null
   },
 
   historyTerminalVerifier(src, kind) {

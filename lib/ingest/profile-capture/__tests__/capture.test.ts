@@ -7,6 +7,9 @@ import {
 import {
   assertProfileCaptureContract,
   getProfileCaptureContract,
+  getProfileCaptureContractByName,
+  PROFILE_CAPTURE_CONTRACTS,
+  PROFILE_CAPTURE_CONTRACTS_BY_NAME,
   profileCaptureContractSha256,
   PROFILE_CAPTURE_CONTRACT_DOCUMENT,
   type ProfileCaptureContract,
@@ -123,6 +126,9 @@ describe('profile capture contract', () => {
 
   it.each([
     ['a name of another source', { captureContract: 'beta_futures-profile-capture@1' }],
+    ['a kind name of another source', { captureContract: 'alpha_spot_kind-profile-capture@1' }],
+    ['a kind with an underscore', { captureContract: 'alpha_futures_a_b-profile-capture@1' }],
+    ['an empty kind', { captureContract: 'alpha_futures_-profile-capture@1' }],
     [
       'an undeclared timeframe',
       { timeframes: [7, 14] as unknown as ProfileCaptureContract['timeframes'] },
@@ -229,6 +235,41 @@ describe('profile capture contract', () => {
     expect(() =>
       assertProfileCaptureContract({ ...CONTRACT, ...change } as ProfileCaptureContract)
     ).toThrow(TypeError)
+  })
+
+  it('accepts a per-kind contract name of its source', () => {
+    expect(() =>
+      assertProfileCaptureContract({
+        ...CONTRACT,
+        captureContract: 'alpha_futures_uta-profile-capture@1',
+      })
+    ).not.toThrow()
+  })
+
+  it('finds a declared contract by name only for its own source', () => {
+    const kind = { ...CONTRACT, captureContract: 'alpha_futures_uta-profile-capture@1' }
+    const registry = new Map(
+      [CONTRACT, kind].map((contract) => [contract.captureContract, contract])
+    )
+    expect(getProfileCaptureContractByName('alpha_futures', kind.captureContract, registry)).toBe(
+      kind
+    )
+    expect(() =>
+      getProfileCaptureContractByName('beta_futures', kind.captureContract, registry)
+    ).toThrow('is not a contract of source beta_futures')
+    expect(() =>
+      getProfileCaptureContractByName('alpha_futures', 'alpha_futures-profile-capture@9', registry)
+    ).toThrow('is not a declared contract')
+  })
+
+  it('the by-name registry holds every primary contract under its own name', () => {
+    for (const contract of PROFILE_CAPTURE_CONTRACTS.values()) {
+      expect(PROFILE_CAPTURE_CONTRACTS_BY_NAME.get(contract.captureContract)).toBe(contract)
+    }
+    for (const [name, contract] of PROFILE_CAPTURE_CONTRACTS_BY_NAME) {
+      expect(contract.captureContract).toBe(name)
+      expect(getProfileCaptureContractByName(contract.sourceSlug, name)).toBe(contract)
+    }
   })
 
   it('declares only sources with a reviewed contract', () => {
