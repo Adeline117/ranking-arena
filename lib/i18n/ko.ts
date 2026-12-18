@@ -47,6 +47,7 @@ const ko = {
   multiChain: '멀티체인',
   notifications: '알림',
   searchPlaceholder: '트레이더, 거래소, 사용자, 게시물, 그룹 검색...',
+  searchPlaceholderTradersOnly: '트레이더, 거래소 검색...',
   searchPagePlaceholder: '트레이더, 게시물, 그룹 검색',
   rank: '순위',
   rankWithinExchange: '거래소 내 순위',

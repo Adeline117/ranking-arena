@@ -202,6 +202,7 @@ const enCore = {
   copyTrading: 'Copy Trading',
   autoRefresh: 'Auto-refresh every 30s',
   searchPlaceholder: 'Search traders, exchanges, people, posts, and groups...',
+  searchPlaceholderTradersOnly: 'Search traders and exchanges...',
   searchPagePlaceholder: 'Search traders, posts, groups',
   noTraderData: 'No trader data yet, try refreshing',
   // Token ranking publication states are server-rendered before the full route

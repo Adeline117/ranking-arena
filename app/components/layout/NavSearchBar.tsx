@@ -7,6 +7,7 @@ import { tokens } from '@/lib/design-tokens'
 import { Box } from '../base'
 import { SearchIcon } from '../ui/icons'
 import { useLanguage } from '../Providers/LanguageProvider'
+import { features } from '@/lib/features'
 
 const SearchDropdown = dynamic(() => import('../search/SearchDropdown'), { ssr: false })
 
@@ -28,6 +29,10 @@ export default function NavSearchBar({
   onSearch,
 }: NavSearchBarProps) {
   const { t } = useLanguage()
+  // With social off, search covers traders and exchanges only (phase 4A).
+  const searchPlaceholderKey = features.social
+    ? 'searchPlaceholder'
+    : 'searchPlaceholderTradersOnly'
   // Tracks the highlighted dropdown option's id so screen readers announce
   // arrow-key movement through results (reported by SearchDropdown).
   const [activeOptionId, setActiveOptionId] = useState<string | null>(null)
@@ -63,11 +68,11 @@ export default function NavSearchBar({
           type="search"
           className="top-nav-search-input"
           maxLength={200}
-          placeholder={`${t('searchPlaceholder')} ⌘K`}
+          placeholder={`${t(searchPlaceholderKey)} ⌘K`}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           enterKeyHint="search"
-          aria-label={t('searchTraders')}
+          aria-label={features.social ? t('searchTraders') : t('searchPlaceholderTradersOnly')}
           aria-expanded={showSearchDropdown}
           aria-haspopup="listbox"
           aria-controls="search-dropdown-listbox"

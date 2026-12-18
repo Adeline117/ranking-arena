@@ -10,6 +10,7 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { addToHistory } from '@/lib/services/search-history'
 import { useModalA11y } from '@/lib/hooks/useModalA11y'
 import { useAuthSession } from '@/lib/hooks/useAuthSession'
+import { features } from '@/lib/features'
 
 interface MobileSearchOverlayProps {
   open: boolean
@@ -23,6 +24,10 @@ interface MobileSearchOverlayProps {
  */
 export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverlayProps) {
   const { t, language: _language } = useLanguage()
+  // With social off, search covers traders and exchanges only (phase 4A).
+  const searchPlaceholderKey = features.social
+    ? 'searchPlaceholder'
+    : 'searchPlaceholderTradersOnly'
   const { userId } = useAuthSession()
   const router = useRouter()
   const [query, setQuery] = useState('')
@@ -107,8 +112,8 @@ export default function MobileSearchOverlay({ open, onClose }: MobileSearchOverl
               }
             }}
             enterKeyHint="search"
-            placeholder={t('searchPlaceholder')}
-            aria-label={t('searchPlaceholder')}
+            placeholder={t(searchPlaceholderKey)}
+            aria-label={t(searchPlaceholderKey)}
             style={{
               width: '100%',
               padding: `${tokens.spacing[3]} ${tokens.spacing[4]}`,
