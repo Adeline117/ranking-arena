@@ -1,0 +1,48 @@
+{
+  "now": "2026-12-18T00:28:47.726Z",
+  "ledger": [
+    {
+      "version": "20261216221541",
+      "name": "drop_dead_market_tables_and_functions"
+    },
+    {
+      "version": "20261216222443",
+      "name": "feed_rpcs_live_engagement_drop_posts_hot_score"
+    }
+  ],
+  "ledger_latest": [
+    {
+      "version": "20261216222443",
+      "name": "feed_rpcs_live_engagement_drop_posts_hot_score"
+    },
+    {
+      "version": "20261216221541",
+      "name": "drop_dead_market_tables_and_functions"
+    },
+    {
+      "version": "20261216145654",
+      "name": "register_phemex_profile_capture_contract"
+    },
+    {
+      "version": "20261216131438",
+      "name": "register_xt_futures_profile_capture_contract"
+    },
+    {
+      "version": "20261216123944",
+      "name": "register_bitget_futures_profile_capture_contract"
+    }
+  ],
+  "tables_still_exist": [],
+  "functions_still_exist": [],
+  "posts_hot_score_column": [],
+  "feed_rpcs_reference_hot_score_column": [
+    {
+      "proname": "get_following_posts_page",
+      "still_reads_column": false
+    },
+    {
+      "proname": "get_personalized_feed",
+      "still_reads_column": false
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "来源": "bitget_spot",
+    "双零行": 983,
+    "原始 ROI 字段=0": 983,
+    "原始 PnL 字段=0": 983,
+    "原始 ROI 为空": 0,
+    "原始 PnL 为空": 0,
+    "活动指标": "aum>0: 10；followCount>0: 54；total_follow_profit≠0: 0"
+  },
+  {
+    "来源": "htx_spot",
+    "双零行": 974,
+    "原始 ROI 字段=0": 974,
+    "原始 PnL 字段=0": 974,
+    "原始 ROI 为空": 0,
+    "原始 PnL 为空": 0,
+    "活动指标": "aum>0: 9；copyUserNum>0: 6；copyProfit≠0: 1；mdd>0: 11"
+  },
+  {
+    "来源": "htx_futures",
+    "双零行": 253,
+    "原始 ROI 字段=0": 253,
+    "原始 PnL 字段=0": 253,
+    "原始 ROI 为空": 0,
+    "原始 PnL 为空": 0,
+    "活动指标": "aum>0: 253；copyUserNum>0: 178；copyProfit≠0: 179；mdd>0: 229"
+  },
+  {
+    "来源": "xt_futures",
+    "双零行": 958,
+    "原始 ROI 字段=0": 958,
+    "原始 PnL 字段=0": 958,
+    "原始 ROI 为空": 0,
+    "原始 PnL 为空": 0,
+    "活动指标": "followerCount>0: 389；followerMargin>0: 791；followerProfit≠0: 0；maxRetraction>0: 0；chart有非0点: 0"
+  },
+  {
+    "来源": "toobit_futures",
+    "双零行": 830,
+    "原始 ROI 字段=0": 830,
+    "原始 PnL 字段=0": 830,
+    "原始 ROI 为空": 0,
+    "原始 PnL 为空": 0,
+    "活动指标": "leaderOrderCount>0: 0；currentFollowerCount>0: 134；totalLeadAmount>0: 157；followTotalProfit≠0: 2；日序列有非0点: 0"
+  },
+  {
+    "来源": "bitunix_futures",
+    "双零行": 704,
+    "原始 ROI 字段=0": 704,
+    "原始 PnL 字段=0": 704,
+    "原始 ROI 为空": 0,
+    "原始 PnL 为空": 0,
+    "活动指标": "winCount>0: 0；aum>0: 548；currentFollow>0: 77；mdd>0: 0；日序列有非0点: 0"
+  },
+  {
+    "来源": "bybit_mt5",
+    "双零行": 322,
+    "原始 ROI 字段=0": 322,
+    "原始 PnL 字段=0": 322,
+    "原始 ROI 为空": 0,
+    "原始 PnL 为空": 0,
+    "活动指标": "tradingDays>0: 0；aumE8>0: 0；maxDrawDownE4>0: 0；followersPnlE8≠0: 0"
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "now": {
+    "now": "2026-12-18T00:28:08.521Z",
+    "version": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+    "started": "2026-12-16T03:07:44.501Z"
+  },
+  "archive_mode": "on",
+  "archive_command": "/usr/bin/admin-mgr wal-push %p >> /var/log/wal-g/wal-push.log 2>&1",
+  "archive_timeout": "2min",
+  "wal_level": "logical",
+  "max_wal_senders": "10",
+  "pg_stat_archiver": {
+    "archived_count": "3532",
+    "last_archived_wal": "00000001000009EA000000F5",
+    "last_archived_time": "2026-12-18T00:27:52.365Z",
+    "failed_count": "0",
+    "last_failed_wal": null,
+    "last_failed_time": null,
+    "stats_reset": "2026-12-16T03:07:44.667Z"
+  },
+  "replication_slots": [],
+  "db_size": "181 GB"
+}

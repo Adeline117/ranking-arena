@@ -1,0 +1,31 @@
+## last -6（登录会话）
+adelinewen ttys025                         Wed Dec 16 12:34   still logged in
+adelinewen console                         Wed Dec 16 10:02   still logged in
+adelinewen console                         Thu Dec  3 21:57 - 10:02 (12+12:04)
+reboot time                                Thu Dec  3 21:57
+adelinewen console                         Thu Dec  3 21:56 - crash  (00:00)
+reboot time                                Thu Dec  3 21:56
+
+## PM2 守护进程启动时间
+Wed Dec 16 12:34:22 2026    
+
+## 抓取 worker 错误日志里 mach_port_rendezvous 的条数与首末时间
+ingest-error__2026-12-15_00-00-00.log  条数=0  首=  末=
+ingest-error__2026-12-16_00-00-00.log  条数=0  首=  末=
+ingest-error__2026-12-16_10-26-05.log  条数=13452  首=2026-12-16 10:05:42  末=2026-12-16 10:25:54
+ingest-error__2026-12-16_11-26-05.log  条数=13861  首=2026-12-16 10:35:37  末=2026-12-16 11:25:43
+ingest-error__2026-12-17_00-00-00.log  条数=12747  首=2026-12-16 11:35:31  末=2026-12-16 12:26:28
+ingest-error.log  条数=0  首=  末=
+
+## 原文一条
+2026-12-16 10:05:42: [pid=24334][err] [1216/100542.838121:FATAL:base/apple/mach_port_rendezvous_mac.cc:159] Check failed: kr == KERN_SUCCESS. bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer.24334: unknown error code (141)
+
+## 10:10:42（UTC 18:10:42）前后的一次启动失败
+2026-12-16 10:10:42: [tier-b] xt_futures trader 4612345041556476070 7d failed: browserType.launchPersistentContext: Target page, context or browser has been closed
+2026-12-16 10:10:42: Browser logs:
+2026-12-16 10:10:42: 
+2026-12-16 10:10:42: <launching> /Users/adelinewen/ranking-arena-releases/213ef4926d6b-563348e3e461-20261216T013115Z/.playwright-browsers/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell --disable-field-trial-config --disable-
+
+## 非浏览器类失败（fetch failed / ENOTFOUND / getaddrinfo）在同一日志里的条数
+ingest-error__2026-12-16_10-26-05.log fetch_failed=1 dns=0
+ingest-error__2026-12-16_11-26-05.log fetch_failed=0 dns=0

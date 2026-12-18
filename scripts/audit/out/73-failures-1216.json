@@ -1,0 +1,636 @@
+{
+  "byState": [
+    {
+      "terminal_state": "complete",
+      "failure_stage": null,
+      "reason_code": null,
+      "termination_reason": "reported_population_reached",
+      "n": 202,
+      "来源数": 13,
+      "最早": "2026-12-16T01:10:06.336Z",
+      "最晚": "2026-12-16T23:15:18.427Z"
+    },
+    {
+      "terminal_state": "unknown",
+      "failure_stage": null,
+      "reason_code": "population_unknown",
+      "termination_reason": "short_page",
+      "n": 183,
+      "来源数": 12,
+      "最早": "2026-12-16T01:10:06.361Z",
+      "最晚": "2026-12-16T23:43:53.727Z"
+    },
+    {
+      "terminal_state": "processing_failed",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "n": 122,
+      "来源数": 17,
+      "最早": "2026-12-16T18:05:42.949Z",
+      "最晚": "2026-12-16T19:11:46.420Z"
+    },
+    {
+      "terminal_state": "unknown",
+      "failure_stage": null,
+      "reason_code": "population_unknown",
+      "termination_reason": "reported_page_count_reached",
+      "n": 39,
+      "来源数": 3,
+      "最早": "2026-12-16T01:13:16.773Z",
+      "最晚": "2026-12-16T23:14:41.941Z"
+    },
+    {
+      "terminal_state": "unknown",
+      "failure_stage": null,
+      "reason_code": "population_unknown",
+      "termination_reason": "empty_page",
+      "n": 27,
+      "来源数": 3,
+      "最早": "2026-12-16T00:26:04.003Z",
+      "最晚": "2026-12-16T23:47:47.371Z"
+    },
+    {
+      "terminal_state": "(无终态记录)",
+      "failure_stage": null,
+      "reason_code": null,
+      "termination_reason": null,
+      "n": 16,
+      "来源数": 9,
+      "最早": "2026-12-16T02:53:41.624Z",
+      "最晚": "2026-12-16T18:02:34.813Z"
+    },
+    {
+      "terminal_state": "unknown",
+      "failure_stage": null,
+      "reason_code": "population_unknown",
+      "termination_reason": "cursor_exhausted",
+      "n": 15,
+      "来源数": 1,
+      "最早": "2026-12-16T02:55:26.989Z",
+      "最晚": "2026-12-16T22:59:12.232Z"
+    },
+    {
+      "terminal_state": "unknown",
+      "failure_stage": null,
+      "reason_code": "upstream_http_error",
+      "termination_reason": "upstream_error",
+      "n": 10,
+      "来源数": 3,
+      "最早": "2026-12-16T01:15:29.146Z",
+      "最晚": "2026-12-16T23:26:35.511Z"
+    },
+    {
+      "terminal_state": "unknown",
+      "failure_stage": null,
+      "reason_code": "pagination_unknown",
+      "termination_reason": "unknown",
+      "n": 6,
+      "来源数": 1,
+      "最早": "2026-12-16T03:06:51.361Z",
+      "最晚": "2026-12-16T23:07:46.744Z"
+    },
+    {
+      "terminal_state": "unknown",
+      "failure_stage": null,
+      "reason_code": "pagination_unknown",
+      "termination_reason": "reported_page_count_reached",
+      "n": 5,
+      "来源数": 3,
+      "最早": "2026-12-16T03:18:38.363Z",
+      "最晚": "2026-12-16T21:17:02.206Z"
+    },
+    {
+      "terminal_state": "partial",
+      "failure_stage": null,
+      "reason_code": "population_partial",
+      "termination_reason": "reported_population_reached",
+      "n": 1,
+      "来源数": 1,
+      "最早": "2026-12-16T03:17:36.567Z",
+      "最晚": "2026-12-16T03:17:36.567Z"
+    }
+  ],
+  "byHour": [
+    {
+      "小时": "00:00",
+      "尝试": 1,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "01:00",
+      "尝试": 21,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "02:00",
+      "尝试": 27,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 2
+    },
+    {
+      "小时": "03:00",
+      "尝试": 57,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 5
+    },
+    {
+      "小时": "04:00",
+      "尝试": 2,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "05:00",
+      "尝试": 20,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "07:00",
+      "尝试": 47,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "08:00",
+      "尝试": 27,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "09:00",
+      "尝试": 24,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "11:00",
+      "尝试": 20,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "12:00",
+      "尝试": 25,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "13:00",
+      "尝试": 46,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "14:00",
+      "尝试": 1,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "15:00",
+      "尝试": 20,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "17:00",
+      "尝试": 45,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 2
+    },
+    {
+      "小时": "18:00",
+      "尝试": 83,
+      "processing_failed": 68,
+      "失败来源数": 9,
+      "无终态": 7
+    },
+    {
+      "小时": "19:00",
+      "尝试": 56,
+      "processing_failed": 54,
+      "失败来源数": 8,
+      "无终态": 0
+    },
+    {
+      "小时": "21:00",
+      "尝试": 24,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "22:00",
+      "尝试": 29,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    },
+    {
+      "小时": "23:00",
+      "尝试": 51,
+      "processing_failed": 0,
+      "失败来源数": 0,
+      "无终态": 0
+    }
+  ],
+  "bySource": [
+    {
+      "source_slug": "binance_futures",
+      "processing_failed": 9,
+      "最早": "2026-12-16T18:10:42.370Z",
+      "最晚": "2026-12-16T18:12:15.570Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "binance_spot",
+      "processing_failed": 9,
+      "最早": "2026-12-16T18:10:42.463Z",
+      "最晚": "2026-12-16T18:12:15.694Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "bitget_cfd",
+      "processing_failed": 9,
+      "最早": "2026-12-16T19:10:06.554Z",
+      "最晚": "2026-12-16T19:11:42.363Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "bitget_spot",
+      "processing_failed": 9,
+      "最早": "2026-12-16T18:10:42.427Z",
+      "最晚": "2026-12-16T18:12:15.455Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "bitunix_futures",
+      "processing_failed": 9,
+      "最早": "2026-12-16T18:10:42.437Z",
+      "最晚": "2026-12-16T18:12:15.750Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "blofin_futures",
+      "processing_failed": 9,
+      "最早": "2026-12-16T19:10:06.553Z",
+      "最晚": "2026-12-16T19:11:39.968Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "blofin_spot",
+      "processing_failed": 9,
+      "最早": "2026-12-16T19:10:06.554Z",
+      "最晚": "2026-12-16T19:11:41.182Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "bybit_copytrade",
+      "processing_failed": 9,
+      "最早": "2026-12-16T18:10:42.408Z",
+      "最晚": "2026-12-16T18:12:15.746Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "bybit_mt5",
+      "processing_failed": 9,
+      "最早": "2026-12-16T18:10:42.474Z",
+      "最晚": "2026-12-16T18:12:15.746Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "gate_cfd",
+      "processing_failed": 9,
+      "最早": "2026-12-16T19:10:07.658Z",
+      "最晚": "2026-12-16T19:11:44.915Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "bingx_futures",
+      "processing_failed": 6,
+      "最早": "2026-12-16T18:10:42.447Z",
+      "最晚": "2026-12-16T18:12:14.926Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "gate_futures",
+      "processing_failed": 6,
+      "最早": "2026-12-16T18:10:42.391Z",
+      "最晚": "2026-12-16T18:12:14.884Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "lbank_futures",
+      "processing_failed": 6,
+      "最早": "2026-12-16T19:10:08.201Z",
+      "最晚": "2026-12-16T19:11:45.532Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "phemex_futures",
+      "processing_failed": 6,
+      "最早": "2026-12-16T19:10:08.909Z",
+      "最晚": "2026-12-16T19:11:46.420Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "htx_futures",
+      "processing_failed": 3,
+      "最早": "2026-12-16T19:10:07.633Z",
+      "最晚": "2026-12-16T19:11:42.375Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "kucoin_futures",
+      "processing_failed": 3,
+      "最早": "2026-12-16T19:10:07.635Z",
+      "最晚": "2026-12-16T19:11:42.961Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    },
+    {
+      "source_slug": "btcc_futures",
+      "processing_failed": 2,
+      "最早": "2026-12-16T18:05:42.949Z",
+      "最晚": "2026-12-16T18:06:43.623Z",
+      "阶段和原因": "upstream_fetch / unknown_failure",
+      "节点": "local",
+      "运行版本": "213ef4926"
+    }
+  ],
+  "snapFail": [
+    {
+      "slug": "bitget_bots_spot",
+      "timeframe": 30,
+      "未过核对快照": 3,
+      "最早": "2026-12-16T03:03:40.705Z",
+      "最晚": "2026-12-16T18:02:11.382Z",
+      "最少人数": 77,
+      "预期人数": 184
+    }
+  ],
+  "around": [
+    {
+      "日期": "2026-12-13T08:00:00.000Z",
+      "尝试": 348,
+      "processing_failed": 1,
+      "失败来源数": 1
+    },
+    {
+      "日期": "2026-12-14T08:00:00.000Z",
+      "尝试": 403,
+      "processing_failed": 0,
+      "失败来源数": 0
+    },
+    {
+      "日期": "2026-12-15T08:00:00.000Z",
+      "尝试": 420,
+      "processing_failed": 0,
+      "失败来源数": 0
+    },
+    {
+      "日期": "2026-12-16T08:00:00.000Z",
+      "尝试": 626,
+      "processing_failed": 122,
+      "失败来源数": 17
+    },
+    {
+      "日期": "2026-12-17T08:00:00.000Z",
+      "尝试": 536,
+      "processing_failed": 1,
+      "失败来源数": 1
+    }
+  ],
+  "diag": [
+    {
+      "attempt_seq": "12434",
+      "source_slug": "btcc_futures",
+      "timeframe": 30,
+      "recorded_started_at": "2026-12-16T18:05:42.949Z",
+      "recorded_completed_at": "2026-12-16T18:05:43.083Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12437",
+      "source_slug": "btcc_futures",
+      "timeframe": 30,
+      "recorded_started_at": "2026-12-16T18:06:43.623Z",
+      "recorded_completed_at": "2026-12-16T18:06:43.783Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12439",
+      "source_slug": "binance_futures",
+      "timeframe": 7,
+      "recorded_started_at": "2026-12-16T18:10:42.370Z",
+      "recorded_completed_at": "2026-12-16T18:10:42.500Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12440",
+      "source_slug": "gate_futures",
+      "timeframe": 30,
+      "recorded_started_at": "2026-12-16T18:10:42.391Z",
+      "recorded_completed_at": "2026-12-16T18:10:42.504Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12441",
+      "source_slug": "bybit_copytrade",
+      "timeframe": 7,
+      "recorded_started_at": "2026-12-16T18:10:42.408Z",
+      "recorded_completed_at": "2026-12-16T18:10:42.564Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12442",
+      "source_slug": "bitget_spot",
+      "timeframe": 7,
+      "recorded_started_at": "2026-12-16T18:10:42.427Z",
+      "recorded_completed_at": "2026-12-16T18:10:42.564Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12443",
+      "source_slug": "bitunix_futures",
+      "timeframe": 7,
+      "recorded_started_at": "2026-12-16T18:10:42.437Z",
+      "recorded_completed_at": "2026-12-16T18:10:42.575Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12444",
+      "source_slug": "bingx_futures",
+      "timeframe": 7,
+      "recorded_started_at": "2026-12-16T18:10:42.447Z",
+      "recorded_completed_at": "2026-12-16T18:10:42.593Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12445",
+      "source_slug": "binance_spot",
+      "timeframe": 7,
+      "recorded_started_at": "2026-12-16T18:10:42.463Z",
+      "recorded_completed_at": "2026-12-16T18:10:42.612Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12446",
+      "source_slug": "bybit_mt5",
+      "timeframe": 7,
+      "recorded_started_at": "2026-12-16T18:10:42.474Z",
+      "recorded_completed_at": "2026-12-16T18:10:42.596Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12447",
+      "source_slug": "binance_futures",
+      "timeframe": 30,
+      "recorded_started_at": "2026-12-16T18:10:42.598Z",
+      "recorded_completed_at": "2026-12-16T18:10:42.698Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    },
+    {
+      "attempt_seq": "12448",
+      "source_slug": "gate_futures",
+      "timeframe": 90,
+      "recorded_started_at": "2026-12-16T18:10:42.599Z",
+      "recorded_completed_at": "2026-12-16T18:10:42.690Z",
+      "failure_stage": "upstream_fetch",
+      "reason_code": "unknown_failure",
+      "termination_reason": null,
+      "acquisition_state": "unknown",
+      "population_state": "unknown",
+      "capture_evidence_state": "unassessed",
+      "observed_population": null,
+      "diagnostic_storage_path": null
+    }
+  ]
+}
