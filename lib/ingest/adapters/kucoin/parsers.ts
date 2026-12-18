@@ -13,8 +13,18 @@
  *                  {criteria:[], sort:{field:'ranking_score',direction:'DESC'},
  *                   hideFull:false, currentPage, pageSize≤100}
  *                → { data: { totalNum, totalPage, items: [card...] } }
- *                Board metrics are 30d-anchored (thirtyDayPnl/Ratio); the
- *                board has NO timeframe param → timeframes_native={30}.
+ *                The request has NO timeframe param. The page's 7d/30d/90d
+ *                dropdown is client-side: it re-reads the same rows, each of
+ *                which carries its own sevenDay* / thirtyDay* / ninetyDay*
+ *                Pnl + PnlRatio (observed 2026-12-18 on leaderboard/query,
+ *                the path the page calls). The parser therefore picks the
+ *                window's fields by ctx.timeframe. The recorded rn/ fixture
+ *                (2026-06-11) has only the thirtyDay* pair, so a 7D/90D parse
+ *                of such a response fails the page instead of emitting rows.
+ *                totalPnl / totalPnlRatio are lifetime figures and are never
+ *                a window's headline. totalPnlDate is, despite its name, the
+ *                30-point daily series; sevenDayPnlDate / ninetyDayPnlDate
+ *                are the 7- and 90-point ones (kept verbatim in raw).
  *   profile bundle (composite, built by the adapter, replayable from RAW):
  *     { summary, overview, pnlHistory, currencyPreference, timeframe }
  *     - leadShow/summary?leadConfigId=        identity + uid + lead days
@@ -44,6 +54,7 @@ import type {
   ParsedPosition,
   ParsedProfile,
   ParsedStats,
+  RankingTimeframe,
   Timeframe,
 } from '../../core/types'
 import { validateRequiredSeriesTails, type ProfileQualityReject } from '../../core/profile-quality'
@@ -82,7 +93,8 @@ function pct(v: unknown): number | null {
 }
 
 /**
- * KuCoin's thirtyDayPnlRatio is the exchange's own 30d ROI and is authoritative
+ * KuCoin's window PnlRatio (thirtyDayPnlRatio; likewise the 7d/90d ones) is
+ * the exchange's own window ROI and is authoritative
  * for normal traders (it's principal/time-adjusted, so it legitimately differs
  * from naive pnl/current-principal by a few x). But it is occasionally broken —
  * e.g. 2.19e9 % for a trader with $20.83 PnL on $120.83 principal (~17%). Only
@@ -148,19 +160,51 @@ function kucoinBoardExtras(item: Dict): Record<string, unknown> | null {
   return Object.keys(ext).length > 0 ? ext : null
 }
 
-export function parseKucoinLeaderboardPage(raw: unknown, _ctx: ParseCtx): ParsedLeaderboardPage {
+/** The row fields that hold each ranking window's PnL and ROI. */
+const KUCOIN_BOARD_WINDOW_FIELDS = {
+  7: { pnl: 'sevenDayPnl', ratio: 'sevenDayPnlRatio' },
+  30: { pnl: 'thirtyDayPnl', ratio: 'thirtyDayPnlRatio' },
+  90: { pnl: 'ninetyDayPnl', ratio: 'ninetyDayPnlRatio' },
+} as const satisfies Record<RankingTimeframe, { pnl: string; ratio: string }>
+
+/**
+ * The window a board parse reads. Tier-A sets ctx.timeframe on every parse;
+ * a caller that sets none reads the 30d pair, which is what every RAW stored
+ * before the 7D/90D windows holds.
+ */
+function boardWindow(value: unknown): RankingTimeframe {
+  if (value === undefined) return 30
+  if (value !== 7 && value !== 30 && value !== 90) {
+    throw new Error(`[kucoin] leaderboard parse needs the 7d, 30d or 90d window`)
+  }
+  return value
+}
+
+/**
+ * One board response serves all three windows: the row carries the 7d, 30d
+ * and 90d PnL + PnlRatio and the window is ctx.timeframe. The 7D and 90D
+ * boards are the same members in the same order with that window's figures.
+ *
+ * Fail-closed for 7D/90D: a row that does not carry the window's two fields
+ * (an endpoint variant without them) fails the whole page, so such a response
+ * can never be stored as a 7D/90D board with empty or borrowed figures.
+ */
+export function parseKucoinLeaderboardPage(raw: unknown, ctx: ParseCtx): ParsedLeaderboardPage {
   const { items, total } = pagedItems(raw)
+  const tf = boardWindow(ctx.timeframe)
+  const fields = KUCOIN_BOARD_WINDOW_FIELDS[tf]
   const rows: ParsedLeaderboardRow[] = []
   for (let i = 0; i < items.length; i++) {
     const item = items[i]
     if (item.leadConfigId === null || item.leadConfigId === undefined) continue
+    if (tf !== 30 && !(fields.pnl in item && fields.ratio in item)) {
+      throw new Error(
+        `[kucoin] leaderboard row ${String(item.leadConfigId)} has no ${fields.pnl}/${fields.ratio}: this response does not carry the ${tf}d window`
+      )
+    }
     const pilot = isTradePilot(item)
-    const headlineRoi = kucoinHeadlineRoi(
-      item.thirtyDayPnlRatio,
-      item.thirtyDayPnl,
-      item.leadPrincipal
-    )
-    const headlinePnl = num(item.thirtyDayPnl)
+    const headlineRoi = kucoinHeadlineRoi(item[fields.ratio], item[fields.pnl], item.leadPrincipal)
+    const headlinePnl = num(item[fields.pnl])
     rows.push({
       // leadConfigId is the only id the board exposes AND the routing key of
       // every profile endpoint (profile URL: /copytrading/trader-profile/{id}).
@@ -172,17 +216,17 @@ export function parseKucoinLeaderboardPage(raw: unknown, _ctx: ParseCtx): Parsed
       walletAddress: null,
       traderKind: pilot ? 'bot' : 'human',
       botStrategy: pilot ? 'ai' : null,
-      // thirtyDayPnlRatio is the exchange's ROI (authoritative); fall back to
-      // pnl/principal only when it's absurd (broken field). See kucoinHeadlineRoi.
+      // The window's PnlRatio is the exchange's ROI (authoritative); fall back
+      // to pnl/principal only when it's absurd (broken field). See kucoinHeadlineRoi.
       headlineRoi,
       headlinePnl,
       headlineWinRate: null, // not exposed on the board
       // A pnl/principal fallback ROI is derived, so it claims no field lineage.
       headlineMetricSources: {
-        ...(headlineRoi === null || headlineRoi !== pct(item.thirtyDayPnlRatio)
+        ...(headlineRoi === null || headlineRoi !== pct(item[fields.ratio])
           ? {}
-          : { roi: { fieldPath: 'data.items[].thirtyDayPnlRatio' } }),
-        ...(headlinePnl === null ? {} : { pnl: { fieldPath: 'data.items[].thirtyDayPnl' } }),
+          : { roi: { fieldPath: `data.items[].${fields.ratio}` } }),
+        ...(headlinePnl === null ? {} : { pnl: { fieldPath: `data.items[].${fields.pnl}` } }),
       },
       // leadAmount = Lead Size / AUM (absolute USD; identical to profile overview.aum)
       // — was raw-only, so board-tier traders had no AUM. (KuCoin exposes no MDD.)
@@ -192,7 +236,8 @@ export function parseKucoinLeaderboardPage(raw: unknown, _ctx: ParseCtx): Parsed
       // slots / follower PnL / min-copy — promote so board-tier traders show them.
       headlineExtras: kucoinBoardExtras(item),
       traderMeta: pilot ? { tradepilot: true, venue: item.exchange } : null,
-      // 30-point PnL sparkline verbatim
+      // The row verbatim, with its daily PnL series (totalPnlDate = 30 points;
+      // sevenDayPnlDate / ninetyDayPnlDate where the response carries them).
       raw: item,
     })
   }

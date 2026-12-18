@@ -12,10 +12,25 @@
  *   copiers:   GET leadShow/copyTraders?leadConfigId&pageNum&pageSize
  *   positions / position-history: NOT public (visibility-gated, data:null).
  *
- * The board is 30d-anchored with NO timeframe param → timeframes_native={30}
- * (the seeded {7,30,90} came from the survey's filter-modal misread — that
- * filter is "Days as Lead", not a TF picker). Per-TF profile depth still
- * exists via pnl/history period=7d/30d/90d.
+ * Windows: the list request has NO timeframe param. The page has two separate
+ * controls: the "Filter" dialog (Days as Lead ≥7d/≥30d/≥90d/≥180d, principal,
+ * lead size, PnL ranges — not a window picker) and a 7d/30d/90d dropdown at
+ * the top-left of the list. The dropdown sends no request: every row of the
+ * one response carries sevenDay* / thirtyDay* / ninetyDay* Pnl + PnlRatio
+ * (observed 2026-12-18 on the page's own call, leaderboard/query sorted by
+ * total_pnl). So all three windows are native to one response and the parser
+ * selects the window's fields by ctx.timeframe.
+ *
+ * Not yet enabled: arena.sources.timeframes_native is {30} and only the 30D
+ * metric contract is registered, so Tier-A asks for 30D only. This adapter
+ * calls rn/leaderboard/query (sort ranking_score). Its recorded response
+ * (2026-06-11) has only the thirtyDay* pair; on 2026-12-18 the same path,
+ * requested from the page, returned the 7d/90d pairs too and the same
+ * totalNum (144) as leaderboard/query (#1634). A 7D/90D parse of a response
+ * without them fails the page (no rows). Note the row order of this path is
+ * KuCoin's ranking_score, not the window's PnL, so a 7D/90D board must not
+ * take its rank from the row position. Per-TF profile depth exists via
+ * pnl/history period=7d/30d/90d.
  *
  * TradePilot badge rows (exchange ≠ 'KU') → trader_kind='bot', strategy
  * 'ai' (spec §11.17).
@@ -104,9 +119,10 @@ const kucoinAdapter: SourceAdapter = {
     copiers: true, // GET leadShow/copyTraders
   },
 
-  /** Board is 30d-anchored; the timeframe argument only labels the snapshot
-   *  (timeframes_native={30} — the query has no TF param). */
-  async captureLeaderboard(session, src, timeframe, options) {
+  /** One request serves every window (the query has no TF param): the same
+   *  pages are captured for whichever window is asked and the parser reads
+   *  that window's row fields. Only 30D is registered today. */
+  async captureLeaderboard(session, src, _timeframe, options) {
     options?.signal?.throwIfAborted()
     await warmSession(session, src)
     const fetcher = pageFetcher(session)

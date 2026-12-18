@@ -138,6 +138,116 @@ describe('parseKucoinLeaderboardPage', () => {
   })
 })
 
+/**
+ * leaderboard-windows-p1.json: the row shape the page's own list call returns
+ * (observed 2026-12-18; made-up values, anonymised names). One response serves
+ * the 7d/30d/90d dropdown, so one row yields all three windows.
+ */
+describe('parseKucoinLeaderboardPage: 7d/30d/90d from one response', () => {
+  const windowsPage = () =>
+    fixture('leaderboard-windows-p1.json') as { data: { items: Array<Record<string, unknown>> } }
+  const at = (timeframe: 7 | 30 | 90): ParseCtx => ({ ...ctx, timeframe })
+
+  it.each([
+    [7, 'sevenDayPnl', 'sevenDayPnlRatio', -12.5, -3.12],
+    [30, 'thirtyDayPnl', 'thirtyDayPnlRatio', 150.25, 71.14],
+    [90, 'ninetyDayPnl', 'ninetyDayPnlRatio', 420.75, 120.45],
+  ] as const)('reads the %id window from %s / %s', (timeframe, pnlField, ratioField, pnl, roi) => {
+    const page = parseKucoinLeaderboardPage(windowsPage(), at(timeframe))
+    expect(page.reportedTotal).toBe(144)
+    expect(page.rows).toHaveLength(2)
+    for (const row of page.rows) {
+      expect(row.headlinePnl).toBe(pnl)
+      expect(row.headlineRoi).toBe(roi)
+      expect(row.headlineMetricSources).toEqual({
+        roi: { fieldPath: `data.items[].${ratioField}` },
+        pnl: { fieldPath: `data.items[].${pnlField}` },
+      })
+    }
+    // Same members, same order, same identity in every window.
+    expect(page.rows.map((row) => [row.exchangeTraderId, row.rank, row.traderKind])).toEqual([
+      ['9000001', 1, 'human'],
+      ['9000002', 2, 'bot'],
+    ])
+  })
+
+  it('never reads the lifetime totalPnl / totalPnlRatio as a window headline', () => {
+    for (const timeframe of [7, 30, 90] as const) {
+      const [row] = parseKucoinLeaderboardPage(windowsPage(), at(timeframe)).rows
+      expect(row.headlinePnl).not.toBe(999.99)
+      expect(row.headlineRoi).not.toBe(987.65)
+      // The lifetime pair stays where it was: in the extras.
+      expect(row.headlineExtras).toMatchObject({ total_pnl: 999.99, total_roi: 987.65 })
+    }
+  })
+
+  it('reads the 30d pair when the caller sets no window (RAW stored before 7D/90D)', () => {
+    const page = parseKucoinLeaderboardPage(windowsPage(), ctx)
+    expect(page.rows.map((row) => row.headlinePnl)).toEqual([150.25, 150.25])
+  })
+
+  it('keeps the daily series verbatim in raw (totalPnlDate is the 30-point one)', () => {
+    const raw = parseKucoinLeaderboardPage(windowsPage(), at(7)).rows[0].raw as Record<
+      string,
+      unknown[]
+    >
+    expect(raw.totalPnlDate).toHaveLength(30)
+    expect(raw.sevenDayPnlDate).toHaveLength(7)
+    expect(raw.ninetyDayPnlDate).toHaveLength(90)
+  })
+
+  it.each([7, 90] as const)(
+    'fails the %id page when a row lacks that window, and still parses it for 30d',
+    (timeframe) => {
+      const payload = windowsPage()
+      const stripped = { ...payload.data.items[1] }
+      for (const key of ['sevenDayPnl', 'sevenDayPnlRatio', 'ninetyDayPnl', 'ninetyDayPnlRatio']) {
+        delete stripped[key]
+      }
+      payload.data.items[1] = stripped
+      expect(() => parseKucoinLeaderboardPage(payload, at(timeframe))).toThrow(
+        /9000002 has no .*DayPnl\/.*DayPnlRatio: this response does not carry the (7|90)d window/
+      )
+      expect(parseKucoinLeaderboardPage(payload, at(30)).rows).toHaveLength(2)
+    }
+  )
+
+  it('fails a 7d/90d parse of the recorded rn/ response, which has only the 30d pair', () => {
+    expect(() => parseKucoinLeaderboardPage(fixture('leaderboard-p1.json'), at(7))).toThrow(
+      /does not carry the 7d window/
+    )
+    expect(() => parseKucoinLeaderboardPage(fixture('leaderboard-p1.json'), at(90))).toThrow(
+      /does not carry the 90d window/
+    )
+    expect(parseKucoinLeaderboardPage(fixture('leaderboard-p1.json'), at(30)).rows).toHaveLength(3)
+  })
+
+  it('a present but null window value is a null headline with no lineage claim', () => {
+    const payload = windowsPage()
+    payload.data.items[0] = { ...payload.data.items[0], sevenDayPnl: null, sevenDayPnlRatio: null }
+    const [row] = parseKucoinLeaderboardPage(payload, at(7)).rows
+    expect(row.headlinePnl).toBeNull()
+    expect(row.headlineRoi).toBeNull()
+    expect(row.headlineMetricSources).toEqual({})
+  })
+
+  it('refuses a window that is not 7, 30 or 90', () => {
+    expect(() =>
+      parseKucoinLeaderboardPage(windowsPage(), { ...ctx, timeframe: 0 as unknown as 7 })
+    ).toThrow(/needs the 7d, 30d or 90d window/)
+  })
+
+  it('7d/90d lineage has no registered contract yet: only the 30d fields resolve', () => {
+    const thirty = parseKucoinLeaderboardPage(windowsPage(), at(30)).rows
+    expect(resolveHeadlineLineage(thirty, 'kucoin_futures')).toEqual({
+      resolved: 4,
+      unresolved: [],
+    })
+    const seven = parseKucoinLeaderboardPage(windowsPage(), at(7)).rows
+    expect(resolveHeadlineLineage(seven, 'kucoin_futures').resolved).toBe(0)
+  })
+})
+
 describe('parseKucoinProfile', () => {
   it('parses the 30d bundle: chart-derived roi/pnl + overview enrichments', () => {
     const raw = profileBundle(30)
