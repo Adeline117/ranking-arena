@@ -2002,7 +2002,30 @@ export function netPositions(positions: ParsedPosition[]): ParsedPosition[] {
   }))
 }
 
-/** Tier-D: fully replace a trader's open-positions snapshot (spec §2.3). */
+/**
+ * arena.traders.meta key set while the source answers that this trader's open
+ * positions are not public (#843). public.arena_records_page hides the stored
+ * snapshot (no rows, availability reason `not_public`) while it is present; the
+ * snapshot itself is kept, not deleted (owner decision). The next successful
+ * publishPositions clears it in the same transaction as the new snapshot.
+ */
+export const POSITIONS_DECLINED_META_KEY = 'positions_declined_at'
+
+/** Records that the source declined this trader's positions as not public (#843). */
+export async function markPositionsDeclined(traderId: number): Promise<void> {
+  await getIngestPool().query(
+    `UPDATE arena.traders
+        SET meta = meta || jsonb_build_object($2::text, now())
+      WHERE id = $1`,
+    [traderId, POSITIONS_DECLINED_META_KEY]
+  )
+}
+
+/**
+ * Tier-D: fully replace a trader's open-positions snapshot (spec §2.3). A
+ * successful publish also clears the not-public marker (#843): the source
+ * answered with positions again, so they are shown again.
+ */
 export async function publishPositions(
   src: SourceRow,
   traderId: number,
@@ -2014,6 +2037,10 @@ export async function publishPositions(
   try {
     await client.query('BEGIN')
     await client.query(`DELETE FROM arena.positions_current WHERE trader_id = $1`, [traderId])
+    await client.query(
+      `UPDATE arena.traders SET meta = meta - $2::text WHERE id = $1 AND meta ? $2::text`,
+      [traderId, POSITIONS_DECLINED_META_KEY]
+    )
     if (positions.length > 0) {
       await client.query(
         `INSERT INTO arena.positions_current
