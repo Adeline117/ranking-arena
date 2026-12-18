@@ -98,18 +98,12 @@ async function main() {
   const rankPublicationDatabase = pgRankPublicationDatabase(connectPublicationClient)
   const scoreCohort = createDefaultCohortScorer()
   // One recorder per process so "table not installed" is logged once, not per
-  // job; the log sink is the current job's.
-  let exclusionDetailLog: (message: string) => void = () => undefined
+  // job. Each call gets its own job's log, so nothing here depends on
+  // PIPELINE_WORKER_CONCURRENCY being 1.
   const recordExclusionDetails = createPublicationExclusionDetailRecorder(
     rankPublicationDatabase,
-    (message) => exclusionDetailLog(message)
+    (message) => console.log(message)
   )
-  const exclusionDetailRecorder =
-    (log: (message: string) => void): typeof recordExclusionDetails =>
-    (generation) => {
-      exclusionDetailLog = log
-      return recordExclusionDetails(generation)
-    }
   // Publication alerts go through the shared ingest alert interface. Routing
   // (lib/rankings/publication/alert-routing) gives every isolated source its
   // own season×source page-cooldown key and a refusal its own key; exclusion
@@ -151,9 +145,11 @@ async function main() {
             alert: rankPublicationAlert,
             // Who was excluded and why (#1638). Skips while 20261217235440 is
             // not installed; a failure is logged and never fails the job.
-            exclusionDetails: exclusionDetailRecorder(
-              rankPublicationLogSink((message) => job.log(message))
-            ),
+            exclusionDetails: (generation) =>
+              recordExclusionDetails(
+                generation,
+                rankPublicationLogSink((message) => job.log(message))
+              ),
           })
           job.log(
             `published ${season}: cohort=${published.scoreCohortId} rows=${published.publishedRankCount} sources=${published.sources.length} unsupported=[${published.unsupportedSources.join(',')}]`
