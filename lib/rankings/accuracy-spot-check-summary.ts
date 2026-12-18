@@ -2,7 +2,7 @@
  * Headline figures of the latest accuracy spot check, for the methodology
  * page (#954). Source of truth: docs/ACCURACY_SPOT_CHECK.md (#952) — copy the
  * numbers from its "结论" and "逐来源结果" sections when a new run lands, and
- * never round a rate up or merge the three source lists into one total.
+ * never round a rate up or merge the source lists into one total.
  *
  * Keys are public platform names, as in /api/rankings.
  */
@@ -48,17 +48,24 @@ export const ACCURACY_SPOT_CHECK = Object.freeze({
   ],
   /** Compared for only part of the sample; its rate is not the source's rate. */
   partial: ['bitget_futures', 'btcc'],
-  /** On the board but not one row could be compared. Not a pass. */
-  unverified: [
-    'bybit',
-    'lbank',
-    'phemex',
+  /** Checked by whole-board comparison instead of the per-trader sample
+   *  (#989): every trader on the exchange's public board lined up against
+   *  ours. Kept apart from `verified` because the test is different; the
+   *  per-trader figures above stay from `date`. htx, binance_web3 and
+   *  bitget spot/CFD on 2026-12-16; phemex 2026-12-17; lbank and bybit
+   *  2026-12-18 (bybit against the exchange's raw data we stored). */
+  boardVerified: [
     'htx_futures',
     'htx_spot',
     'binance_web3',
     'bitget_spot',
     'bitget_cfd',
+    'phemex',
+    'lbank',
+    'bybit',
   ],
+  /** On the board but not one row could be compared. Not a pass. */
+  unverified: [] as readonly string[],
 } as const)
 
 /** Whole-percent share, rounded to nearest (106 / 145 → 73). */
