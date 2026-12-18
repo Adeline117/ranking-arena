@@ -1,3 +1,4 @@
+import { CircuitOpenError } from '@/lib/ingest/fetch/circuit'
 import { PositionsHiddenError } from '@/lib/ingest/core/position-snapshot'
 import type { Job } from 'bullmq'
 import type { SourceRow } from '@/lib/ingest/core/types'
@@ -123,6 +124,25 @@ describe('Tier-D fails closed on unusable position captures', () => {
     })
     expect(mockPublishPositions).not.toHaveBeenCalled()
     expect(mockRecordParseFailure).not.toHaveBeenCalled()
+  })
+
+  it('stops the pass once the circuit opens instead of failing every trader (#1630)', async () => {
+    mockDbQuery.mockResolvedValue({
+      rows: [
+        { id: 7, exchange_trader_id: 'u-1', meta: null },
+        { id: 8, exchange_trader_id: 'u-2', meta: null },
+        { id: 9, exchange_trader_id: 'u-3', meta: null },
+      ],
+    })
+    const getPositions = jest.fn(async () => {
+      throw new CircuitOpenError('bitget_futures', Date.parse('2026-11-12T00:10:00.000Z'))
+    })
+    mockGetAdapter.mockReturnValue({ ...adapterReturning({}), getPositions })
+    const result = await processTierD(job)
+    expect(result).toMatchObject({ tradersCrawled: 0, errors: 0, circuitSkipped: 3 })
+    expect(result.remaining).toBeUndefined()
+    expect(getPositions).toHaveBeenCalledTimes(1)
+    expect(mockPublishPositions).not.toHaveBeenCalled()
   })
 
   it('does not replace positions when the capture has no pages', async () => {
