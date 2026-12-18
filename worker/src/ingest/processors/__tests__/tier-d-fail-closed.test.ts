@@ -1,3 +1,4 @@
+import { PositionsHiddenError } from '@/lib/ingest/core/position-snapshot'
 import type { Job } from 'bullmq'
 import type { SourceRow } from '@/lib/ingest/core/types'
 import type { TierJobData } from '../../queues'
@@ -103,6 +104,23 @@ describe('Tier-D fails closed on unusable position captures', () => {
     expect(mockPublishPositions).not.toHaveBeenCalled()
     // An HTTP-200 business error counts toward the cycle failure rate.
     expect(mockRecordParseFailure).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the stored book and counts a hidden trader as declined without a failure (#1616)', async () => {
+    mockGetAdapter.mockReturnValue({
+      ...adapterReturning({ code: 0 }),
+      parsePositions: () => {
+        throw new PositionsHiddenError('bitget_futures', 'test')
+      },
+    })
+    await expect(processTierD(job)).resolves.toEqual({
+      tradersCrawled: 0,
+      positionsWritten: 0,
+      errors: 0,
+      declined: 1,
+    })
+    expect(mockPublishPositions).not.toHaveBeenCalled()
+    expect(mockRecordParseFailure).not.toHaveBeenCalled()
   })
 
   it('does not replace positions when the capture has no pages', async () => {

@@ -169,8 +169,11 @@ export async function processTierD(
           )
         } catch (parseErr) {
           // The fetch counted these pages as successes; an HTTP-200 business
-          // error must still count toward the cycle failure rate.
-          if (bundle.pages.length > 0) getCircuit(src.slug).recordParseFailure()
+          // error must still count toward the cycle failure rate. A trader who
+          // hid their positions is a valid answer, not a parse failure.
+          if (bundle.pages.length > 0 && !isSourceDeclined(parseErr)) {
+            getCircuit(src.slug).recordParseFailure()
+          }
           throw parseErr
         }
 

@@ -27,7 +27,7 @@ import type {
   ParsedPosition,
   RankingTimeframe,
 } from '../../core/types'
-import { positionEnvelopeRows } from '../../core/position-snapshot'
+import { PositionsHiddenError, positionEnvelopeRows } from '../../core/position-snapshot'
 import { parseBingxCopiersV1 } from './copier-parser-v1'
 
 type Dict = Record<string, unknown>
@@ -375,8 +375,24 @@ export function bingxPerTfExtras(rankStat: Dict, tf: RankingTimeframe): Record<s
 // 100005), so pages can't be replayed — the adapter captures the browser's own
 // signed response per surface. Parsers stay pure over the stored RAW.
 
+/**
+ * A trader with position display switched off answers `code: 0` with
+ * `data: { searchResult: true }` and nothing else; a flat book is
+ * `data: { result: [], total: 0, pageId, searchResult }` (production RAW,
+ * 2026-12-18, #1616). Only that exact shape counts as hidden.
+ */
+function bingxPositionsHidden(raw: unknown): boolean {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false
+  const envelope = raw as Dict
+  const data = envelope.data
+  if (envelope.code !== 0 || !data || typeof data !== 'object' || Array.isArray(data)) return false
+  const keys = Object.keys(data)
+  return keys.length === 1 && keys[0] === 'searchResult' && (data as Dict).searchResult === true
+}
+
 /** Current open positions → ParsedPosition[] (data.result[]). */
 export function parseBingxPositions(raw: unknown, _ctx: ParseCtx): ParsedPosition[] {
+  if (bingxPositionsHidden(raw)) throw new PositionsHiddenError('bingx', 'searchResult only')
   const list = positionEnvelopeRows(
     'bingx',
     raw,
