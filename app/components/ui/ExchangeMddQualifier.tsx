@@ -18,6 +18,8 @@ const QUALIFIER_STYLE: CSSProperties = {
   fontWeight: tokens.typography.fontWeight.normal,
   color: tokens.colors.text.tertiary,
   whiteSpace: 'nowrap',
+  // #1628: an atomic box gives the line a break point before the marker.
+  display: 'inline-block',
   cursor: 'help',
 }
 
