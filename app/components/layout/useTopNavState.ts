@@ -21,6 +21,7 @@ import {
   subscribeOwnedRealtimeChannel,
 } from '@/lib/realtime/owned-channel'
 import { SUPPRESSED_NOTIFICATION_TYPE } from '@/lib/notifications/ranking-change-fence'
+import { features } from '@/lib/features'
 
 // Lazy-load Supabase to keep it out of the initial client bundle (~50KB savings)
 const getSupabase = () => import('@/lib/supabase/client').then((m) => m.supabase)
@@ -29,6 +30,9 @@ const getSupabase = () => import('@/lib/supabase/client').then((m) => m.supabase
 // same rule as the conversation list (lib/inbox/unread-messages.ts). Returns
 // null when the read failed or went stale; the badge then keeps its last value.
 async function readUnreadMessageCount(viewer: InboxViewerSnapshot): Promise<number | null> {
+  // Direct messages are social: with the flag off the endpoint answers 404,
+  // so the badge counts notifications only and no request is made.
+  if (!features.social) return null
   const { authedFetch } = await import('@/lib/api/client')
   const result = await authedFetch<{ unread_messages?: unknown }>(
     '/api/messages/unread-count',
@@ -301,6 +305,7 @@ export function useTopNavState() {
       })
       if (nextNotifChannel) notifChannel = nextNotifChannel
 
+      if (!features.social) return
       const nextMsgChannel = subscribeOwnedRealtimeChannel({
         client: supabase,
         context: 'top-nav-messages',
