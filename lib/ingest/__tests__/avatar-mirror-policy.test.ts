@@ -95,7 +95,23 @@ describe('avatar content validation', () => {
     })
   })
 
-  it.each(['text/html', 'application/octet-stream', '', null, undefined])(
+  it.each(['application/octet-stream', 'Binary/Octet-Stream; charset=binary'])(
+    'lets the bytes decide for the generic binary type %p (#951)',
+    (type) => {
+      expect(validateAvatarContent(type, PNG)).toEqual({
+        ok: true,
+        mime: 'image/png',
+        extension: 'png',
+      })
+      const html = new TextEncoder().encode('<!DOCTYPE html><html></html>')
+      expect(validateAvatarContent(type, html)).toEqual({
+        ok: false,
+        reason: 'not_a_raster_image',
+      })
+    }
+  )
+
+  it.each(['text/html', 'application/json', 'text/plain', '', null, undefined])(
     'rejects declared content type %p even when the bytes are an image',
     (type) =>
       expect(validateAvatarContent(type, PNG)).toEqual({
