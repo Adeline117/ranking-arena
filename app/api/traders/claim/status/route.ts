@@ -6,6 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { claimFeatureGuard } from '@/lib/features'
 import { getSupabaseAdmin, success, handleError, checkRateLimit, RateLimitPresets } from '@/lib/api'
 import { resolveSourceNameForms } from '@/lib/sources/public-source-name'
 import { isDexWalletPlatform } from '@/lib/constants/wallet-platforms'
@@ -20,6 +21,9 @@ function noStore(response: NextResponse): NextResponse {
 }
 
 export async function GET(request: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.read)
   if (rateLimitResponse) return noStore(rateLimitResponse)
 

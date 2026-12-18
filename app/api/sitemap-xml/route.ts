@@ -173,7 +173,8 @@ ${shards.map((id) => `  <sitemap><loc>${BASE_URL}/api/sitemap-xml?shard=${id}</l
       { url: '/methodology', priority: 0.7, freq: 'monthly' },
       { url: '/learn', priority: 0.75, freq: 'weekly' },
       { url: '/compare', priority: 0.6, freq: 'weekly' },
-      { url: '/claim', priority: 0.6, freq: 'monthly' },
+      // /claim answers 404 while claim is off, so it is not listed.
+      ...(features.claim ? [{ url: '/claim', priority: 0.6, freq: 'monthly' }] : []),
       { url: '/about', priority: 0.4, freq: 'monthly' },
       { url: '/help', priority: 0.5, freq: 'monthly' },
       { url: '/privacy', priority: 0.2, freq: 'yearly' },

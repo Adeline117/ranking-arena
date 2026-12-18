@@ -6,6 +6,7 @@
  */
 
 import { NextRequest } from 'next/server'
+import { claimFeatureGuard } from '@/lib/features'
 import {
   getSupabaseAdmin,
   requireAuth,
@@ -77,6 +78,9 @@ function throwRpcError(error: { code?: string; message?: string }): never {
  * Callers receive `stats: null` until a request-bound serving projection exists.
  */
 export async function GET(request: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.read)
   if (rateLimitResponse) return withPrivateNoStore(rateLimitResponse)
 
@@ -129,6 +133,9 @@ export async function GET(request: NextRequest) {
  * Body: { id: string, label?: string, display_order?: number, is_primary?: boolean }
  */
 export async function PATCH(request: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.write)
   if (rateLimitResponse) return withPrivateNoStore(rateLimitResponse)
 
@@ -217,6 +224,9 @@ export async function PATCH(request: NextRequest) {
  * Body: { id: string }
  */
 export async function DELETE(request: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.sensitive)
   if (rateLimitResponse) return withPrivateNoStore(rateLimitResponse)
 

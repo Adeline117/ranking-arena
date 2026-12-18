@@ -53,6 +53,15 @@ function claimUrl() {
 }
 
 test.describe('wallet claim', () => {
+  // Trader claim is outside the first public launch (lib/features.ts): the
+  // build under test serves /claim and the claim APIs as 404 unless it was
+  // built with NEXT_PUBLIC_FEATURE_CLAIM=true. The variable is read at build
+  // time, so it has to match between the build step and this run.
+  test.skip(
+    process.env.NEXT_PUBLIC_FEATURE_CLAIM !== 'true',
+    'trader claim is switched off in this build'
+  )
+
   test('the wallet owner signs the challenge and the claim goes to review', async ({ page }) => {
     await injectWallet(page, OWNER_KEY)
     await signIn(page)

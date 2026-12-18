@@ -8,6 +8,7 @@
  */
 
 import { NextRequest } from 'next/server'
+import { claimFeatureGuard } from '@/lib/features'
 import {
   getSupabaseAdmin,
   requireAuth,
@@ -66,6 +67,9 @@ function requireProofString(value: unknown, field: string, maxLength: number): s
  * Get user's claim status, including all linked traders
  */
 export async function GET(request: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.read)
   if (rateLimitResponse) return withPrivateNoStore(rateLimitResponse)
 
@@ -142,6 +146,9 @@ export async function GET(request: NextRequest) {
  * }
  */
 export async function POST(request: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.sensitive)
   if (rateLimitResponse) return withPrivateNoStore(rateLimitResponse)
 

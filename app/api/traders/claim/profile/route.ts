@@ -7,6 +7,7 @@
  */
 
 import { NextRequest } from 'next/server'
+import { claimFeatureGuard } from '@/lib/features'
 import {
   getSupabaseAdmin,
   requireAuth,
@@ -39,6 +40,9 @@ function withPrivateNoStore<T extends Response>(response: T): T {
 }
 
 export async function PUT(request: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
   const rateLimitResponse = await checkRateLimit(request, RateLimitPresets.write)
   if (rateLimitResponse) return withPrivateNoStore(rateLimitResponse)
 

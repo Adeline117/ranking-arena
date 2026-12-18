@@ -3,6 +3,7 @@
 import React from 'react'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { Box, Text } from '@/app/components/base'
+import { features } from '@/lib/features'
 
 export function ToggleSwitch({
   checked,
@@ -368,7 +369,7 @@ export const SECTION_KEYS: Record<SectionId, string> = {
   account: 'accountSection',
 }
 
-export const SECTION_IDS: SectionId[] = [
+const ALL_SECTION_IDS: SectionId[] = [
   'profile',
   'security',
   'wallet',
@@ -380,3 +381,8 @@ export const SECTION_IDS: SectionId[] = [
   'privacy',
   'account',
 ]
+
+// The claimed-trader section exists only while claim is on (#1594).
+export const SECTION_IDS: SectionId[] = ALL_SECTION_IDS.filter(
+  (sectionId) => sectionId !== 'trader-links' || features.claim
+)

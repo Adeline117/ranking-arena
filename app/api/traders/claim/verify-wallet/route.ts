@@ -8,6 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { claimFeatureGuard } from '@/lib/features'
 import { getAuthUser } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -15,6 +16,9 @@ export const dynamic = 'force-dynamic'
 const NO_STORE_HEADERS = { 'Cache-Control': 'private, no-store' }
 
 export async function POST(request: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
   const user = await getAuthUser(request)
   if (!user) {
     return NextResponse.json(

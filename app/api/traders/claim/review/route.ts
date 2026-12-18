@@ -5,6 +5,7 @@
  */
 
 import { NextRequest } from 'next/server'
+import { claimFeatureGuard } from '@/lib/features'
 import { withAdminAuth } from '@/lib/api/with-admin-auth'
 import { success as apiSuccess } from '@/lib/api/response'
 import { ApiError } from '@/lib/api/errors'
@@ -14,6 +15,9 @@ import { reviewClaim } from '@/lib/data/trader-claims'
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: NextRequest) {
+  const guard = claimFeatureGuard()
+  if (guard) return guard
+
   const handler = withAdminAuth(
     async ({ admin, supabase }) => {
       let body: { claimId?: unknown; approved?: unknown; rejectReason?: unknown }

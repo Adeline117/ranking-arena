@@ -19,7 +19,7 @@ export default function Footer() {
       links: [
         { href: '/', label: t('footerRankings') },
         { href: '/market', label: t('footerMarket') },
-        { href: '/claim', label: t('claimTrader') },
+        ...(features.claim ? [{ href: '/claim', label: t('claimTrader') }] : []),
         { href: '/pricing', label: t('footerPricing') },
         { href: '/api-docs', label: t('footerApi') },
       ],

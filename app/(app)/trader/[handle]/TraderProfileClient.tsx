@@ -188,6 +188,7 @@ import {
 import { scoreDisplayState, withoutScores } from './idle-window'
 import { useTraderActiveAccount } from './hooks/useTraderActiveAccount'
 import { useTraderTabs } from './hooks/useTraderTabs'
+import { isStatsTabEmptyForSource, STATS_TAB_EXCLUDED_RECORD_KINDS } from './stats-tab-visibility'
 import { features } from '@/lib/features'
 import { useServingTabData } from './hooks/useServingTabData'
 import { TraderProfileError } from './components/TraderProfileError'
@@ -917,9 +918,12 @@ export default function TraderProfileClient({
               validatedActiveAccount.platform,
           }
         : null
-  const claimUrl = claimSubject
-    ? `/api/traders/claim/status?trader_id=${encodeURIComponent(claimSubject.traderId)}&source=${encodeURIComponent(claimSubject.source)}`
-    : null
+  // Launch scope (#1594): the status route answers 404 while claim is off, so
+  // the probe is not sent at all.
+  const claimUrl =
+    features.claim && claimSubject
+      ? `/api/traders/claim/status?trader_id=${encodeURIComponent(claimSubject.traderId)}&source=${encodeURIComponent(claimSubject.source)}`
+      : null
   const {
     data: claimResponse,
     error: claimDataError,
@@ -1205,6 +1209,17 @@ export default function TraderProfileClient({
   const effHistoryCompleteness = visibleIsServing
     ? servingTab.historyCompleteness
     : LEGACY_HISTORY_COMPLETENESS_UNKNOWN
+  // A source with no record surface for this tab and no position history has
+  // an empty Stats tab for every trader: leave the tab out (see
+  // stats-tab-visibility.ts). Same three steps as suppressAccountContent: hide
+  // the tab button, leave the tab if it is active, and skip it on swipe.
+  const statsTabEmpty =
+    visibleIsServing &&
+    !suppressAccountContent &&
+    isStatsTabEmptyForSource(servingViewCapability, effPositionHistory.length)
+  useEffect(() => {
+    if (statsTabEmpty && activeTab === 'stats') handleTabChange('overview')
+  }, [activeTab, handleTabChange, statsTabEmpty])
   // U2-12: serving sources have no similarTraders in traderData (the /core path
   // omits them) → OverviewTab's `traderSimilar.length > 0` guard hid the module.
   // Under three-tab (serving default) use the server-computed list; legacy keeps
@@ -1566,7 +1581,9 @@ export default function TraderProfileClient({
             setProUpsellOpen(true)
           }}
           extraTabs={features.social && visibleClaimedUser ? ['posts'] : undefined}
-          hideTabs={suppressAccountContent ? ['stats', 'portfolio'] : undefined}
+          hideTabs={
+            suppressAccountContent ? ['stats', 'portfolio'] : statsTabEmpty ? ['stats'] : undefined
+          }
         />
         <ProUpsellModal
           open={proUpsellOpen}
@@ -1587,7 +1604,10 @@ export default function TraderProfileClient({
               activeIndex={tabKeys.indexOf(activeTab)}
               onIndexChange={(i) => {
                 const nextTab = tabKeys[i]
-                if (suppressAccountContent && (nextTab === 'stats' || nextTab === 'portfolio')) {
+                if (
+                  (suppressAccountContent && (nextTab === 'stats' || nextTab === 'portfolio')) ||
+                  (statsTabEmpty && nextTab === 'stats')
+                ) {
                   return
                 }
                 handleTabChange(nextTab)
@@ -1698,7 +1718,7 @@ export default function TraderProfileClient({
                         capability={servingViewCapability ?? null}
                         tf={90}
                         exchangeName={servingViewCapability?.exchangeName}
-                        excludeKinds={['positions', 'position_history']}
+                        excludeKinds={STATS_TAB_EXCLUDED_RECORD_KINDS}
                       />
                     )}
                     <StatsTab

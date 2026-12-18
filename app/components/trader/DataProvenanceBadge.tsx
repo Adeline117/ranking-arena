@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
+import { features } from '@/lib/features'
 
 /**
  * Data-authenticity provenance chip for the trader PROFILE (A1, Myfxbook model).
@@ -19,7 +20,7 @@ import { useLanguage } from '@/app/components/Providers/LanguageProvider'
  */
 export default function DataProvenanceBadge({
   verified,
-  claimHref,
+  claimHref: claimHrefProp,
 }: {
   verified?: boolean
   /**
@@ -32,6 +33,9 @@ export default function DataProvenanceBadge({
 }) {
   const { t } = useLanguage()
   const isVerified = !!verified
+  // Launch scope (#1594): while claim is off the chip stays a plain label and
+  // links nowhere.
+  const claimHref = features.claim ? claimHrefProp : undefined
 
   const chip = (
     <span
