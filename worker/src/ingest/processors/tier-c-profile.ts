@@ -660,7 +660,7 @@ async function finishDeclinedSurface(
     }
     await redis.set(resultKey, JSON.stringify(notPublic), 'EX', RESULT_TTL_SECONDS)
   }
-  console.info(
+  console.log(
     `[tier-c] ${job.data.sourceSlug} trader ${job.data.exchangeTraderId}: source declined ` +
       `${surface} (not public), not counted as a failure`
   )
