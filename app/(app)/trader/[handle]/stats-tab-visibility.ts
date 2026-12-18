@@ -1,34 +1,34 @@
 import type { RecordKind, SourceCapability } from '@/lib/data/serving/types'
 
 /**
- * Record kinds the Stats tab does not show: current positions and position
- * history belong to the Portfolio tab (TraderProfileClient passes the same
- * list to ServingRecordsSection as `excludeKinds`).
+ * Record kinds the Stats tab does not list as record sub-tabs: current
+ * positions and position history belong to the Portfolio tab
+ * (TraderProfileClient passes this list to ServingRecordsSection as
+ * `excludeKinds`).
  */
 export const STATS_TAB_EXCLUDED_RECORD_KINDS: RecordKind[] = ['positions', 'position_history']
 
 /**
- * Whether the Stats tab of a serving trader would have nothing to show.
+ * Whether the Stats tab of a serving trader has nothing to show for any
+ * trader of the source.
  *
  * The tab holds two things: the record sub-tabs the source supports (orders,
- * transfers, copiers, ...) and the published position history. The historical
- * stat blocks were removed in #1532. When the source supports none of those
- * record kinds and there is no position history, the tab is empty for every
- * trader of that source, so it is left out of the tab bar (phase 4A, #1594).
+ * transfers, copiers) and the stats built from published position history.
+ * The historical stat blocks were removed in #1532. When the source supports
+ * none of orders, transfers, copiers or position history, the tab is empty by
+ * construction, so it is left out (phase 4A, #1594).
  *
- * A capability that has not loaded yet is not treated as empty: the tab stays
- * until the answer is known. A source that supports a record kind keeps the
- * tab even when one trader has no rows of that kind; that is only known after
- * the request.
+ * The answer comes from the source capability alone, never from whether rows
+ * have arrived: the position-history request is asynchronous, and treating
+ * "not loaded yet" as "empty" would bounce a `?tab=stats` deep link back to
+ * Overview and make the tab button flicker. For the same reason an unknown
+ * capability is not treated as empty, and a source that supports a kind keeps
+ * the tab even when one trader has no rows of it.
  */
 export function isStatsTabEmptyForSource(
-  capability: Pick<SourceCapability, 'surfaces'> | null | undefined,
-  positionHistoryLength: number
+  capability: Pick<SourceCapability, 'surfaces'> | null | undefined
 ): boolean {
   if (!capability) return false
-  if (positionHistoryLength > 0) return false
-  const excluded = new Set<string>(STATS_TAB_EXCLUDED_RECORD_KINDS)
-  return !Object.entries(capability.surfaces).some(
-    ([kind, supported]) => supported && !excluded.has(kind)
-  )
+  const { surfaces } = capability
+  return !(surfaces.orders || surfaces.transfers || surfaces.copiers || surfaces.position_history)
 }

@@ -1209,14 +1209,13 @@ export default function TraderProfileClient({
   const effHistoryCompleteness = visibleIsServing
     ? servingTab.historyCompleteness
     : LEGACY_HISTORY_COMPLETENESS_UNKNOWN
-  // A source with no record surface for this tab and no position history has
-  // an empty Stats tab for every trader: leave the tab out (see
-  // stats-tab-visibility.ts). Same three steps as suppressAccountContent: hide
-  // the tab button, leave the tab if it is active, and skip it on swipe.
+  // A source that supports nothing the Stats tab shows has an empty Stats tab
+  // for every trader: leave the tab out (see stats-tab-visibility.ts). The
+  // answer comes from the source capability only, so it does not change while
+  // records load. Hide the tab button, leave the tab if it is active, and step
+  // over its (unmounted) slide on swipe.
   const statsTabEmpty =
-    visibleIsServing &&
-    !suppressAccountContent &&
-    isStatsTabEmptyForSource(servingViewCapability, effPositionHistory.length)
+    visibleIsServing && !suppressAccountContent && isStatsTabEmptyForSource(servingViewCapability)
   useEffect(() => {
     if (statsTabEmpty && activeTab === 'stats') handleTabChange('overview')
   }, [activeTab, handleTabChange, statsTabEmpty])
@@ -1603,12 +1602,16 @@ export default function TraderProfileClient({
             <SwipeableView
               activeIndex={tabKeys.indexOf(activeTab)}
               onIndexChange={(i) => {
-                const nextTab = tabKeys[i]
-                if (
-                  (suppressAccountContent && (nextTab === 'stats' || nextTab === 'portfolio')) ||
-                  (statsTabEmpty && nextTab === 'stats')
-                ) {
+                let nextTab = tabKeys[i]
+                if (suppressAccountContent && (nextTab === 'stats' || nextTab === 'portfolio')) {
                   return
+                }
+                if (statsTabEmpty && nextTab === 'stats') {
+                  // Swipes move one slide at a time; carry on past the hidden
+                  // Stats slide in the same direction.
+                  const step = i > tabKeys.indexOf(activeTab) ? 1 : -1
+                  nextTab = tabKeys[i + step]
+                  if (!nextTab) return
                 }
                 handleTabChange(nextTab)
               }}
@@ -1704,6 +1707,7 @@ export default function TraderProfileClient({
                 id="panel-stats"
                 role="tabpanel"
                 aria-labelledby="tab-stats"
+                aria-hidden={statsTabEmpty || undefined}
                 style={{ minHeight: 200 }}
                 className="tab-pane-enter"
               >

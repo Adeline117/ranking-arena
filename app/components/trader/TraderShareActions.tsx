@@ -176,6 +176,14 @@ export default function TraderShareActions({
     return `/api/og/rank?${params}`
   }, [routeKey, handle, platform, windowParam])
 
+  // The preview belongs to one card URL. A trader who is off the board in one
+  // window gets a 404 image there (preview hidden) and may be on the board in
+  // the next, so both flags start over whenever the URL changes.
+  useEffect(() => {
+    setOgLoaded(false)
+    setOgFailed(false)
+  }, [buildOgUrl])
+
   // Localized brag caption built from factual parts (adapts to available data).
   const buildCaption = useCallback(() => {
     const url = buildShareUrl()

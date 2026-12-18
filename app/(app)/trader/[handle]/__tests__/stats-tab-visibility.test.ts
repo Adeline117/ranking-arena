@@ -12,27 +12,23 @@ const surfaces = (on: string[]) =>
   }) as Parameters<typeof isStatsTabEmptyForSource>[0]
 
 describe('isStatsTabEmptyForSource', () => {
-  it('is empty when the source supports no record kind shown on the Stats tab', () => {
-    expect(isStatsTabEmptyForSource(surfaces([]), 0)).toBe(true)
+  it('is empty when the source supports nothing the Stats tab shows', () => {
+    expect(isStatsTabEmptyForSource(surfaces([]))).toBe(true)
   })
 
-  it('does not count positions and position history, which live on the Portfolio tab', () => {
-    expect(isStatsTabEmptyForSource(surfaces(['positions', 'position_history']), 0)).toBe(true)
+  it('does not count current positions, which live on the Portfolio tab', () => {
+    expect(isStatsTabEmptyForSource(surfaces(['positions']))).toBe(true)
   })
 
-  it.each(['orders', 'transfers', 'copiers'])(
-    'keeps the tab when the source supports %s',
+  it.each(['orders', 'transfers', 'copiers', 'position_history'])(
+    'keeps the tab when the source supports %s, whether or not rows have loaded',
     (kind) => {
-      expect(isStatsTabEmptyForSource(surfaces([kind]), 0)).toBe(false)
+      expect(isStatsTabEmptyForSource(surfaces([kind]))).toBe(false)
     }
   )
 
-  it('keeps the tab when there is published position history', () => {
-    expect(isStatsTabEmptyForSource(surfaces([]), 3)).toBe(false)
-  })
-
   it('keeps the tab while the capability is not known yet', () => {
-    expect(isStatsTabEmptyForSource(null, 0)).toBe(false)
-    expect(isStatsTabEmptyForSource(undefined, 0)).toBe(false)
+    expect(isStatsTabEmptyForSource(null)).toBe(false)
+    expect(isStatsTabEmptyForSource(undefined)).toBe(false)
   })
 })
