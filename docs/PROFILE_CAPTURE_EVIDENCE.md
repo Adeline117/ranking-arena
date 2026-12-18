@@ -20,6 +20,7 @@ PR #489 规定：`arena.trader_stats` 里的值只有被 attempt-bound 证据认
 | 契约注册   | 迁移 `20261216123944`（postdeploy）                                        | `bitget_futures`：type 1 账户的周期交易次数，周期 7 / 30 / 90               |
 | 契约注册   | 迁移 `20261216131438`（postdeploy）                                        | `xt_futures`：周期交易笔数，周期 7 / 30 / 90                                |
 | 契约注册   | 迁移 `20261216145654`（postdeploy）                                        | `phemex_futures`：周期交易笔数，周期 30 / 90                                |
+| 契约注册   | 迁移 `20261217162346`（postdeploy）                                        | `bitget_futures`：type 2（UTA）账户的周期交易次数，周期 7 / 30 / 90         |
 | 测试工具   | `lib/ingest/profile-capture/test-helper.ts`                                | 用录制的页面和真实解析器跑一遍 worker 的同一流程                            |
 
 ## 契约格式
@@ -431,12 +432,26 @@ portfolioId）读 `uta/{details,performance,cycleChartData}`。一份契约只�
 `traders.meta`，所以认证的次数属于上榜的那个账户。
 
 不认证：ROI / PnL / 胜率 / 回撤（榜单已有证据，列进来会让舍入差异作废整次采集）；跟单人数（`totalFollowers` 2 / 4 / 18 随周期变化，不是页面显示的
-当前人数）；type 2 的 `performance.data.totalTrades`：只有一个 30D 样本（`uta-performance-30.json`，组合仅 7 天，30 天块就是终身值），证明不了
-随 `cycleTime` 变化，需要补同一组合多个周期的录制样本后再出 `@2`。type 2 的采集在这份契约下以 `processing_failed / undeclared_endpoint` 结束，
-照旧不带证据发布。登记只写 `arena.profile_capture_contracts`，expected 集合、serving 读侧和发布打分读取函数体都不读它，登记前后各周期公开行数不变。
+当前人数）。type 2 账户由另一份契约覆盖（见下一段）。登记只写 `arena.profile_capture_contracts`，expected 集合、serving 读侧和发布打分读取函数体都不读它，登记前后各周期公开行数不变。
 worker 与迁移先后都可以。回滚
 `scripts/maintenance/rollbacks/20261216123944_register_bitget_futures_profile_capture_contract.rollback.sql`（已有 attempt 引用时拒绝）。
 PG17 证明：`npm run qa:bitget-futures-profile-capture-contract-pg17`。
+
+bitget*futures type 2（`bitget_futures_uta-profile-capture@1`，`20261217162346` 注册，登记 7D / 30D / 90D，只认证 `total_positions`，sha256
+`01e57ac431c66473bf7fd9522f2086e4ac02a1ffc6a750aaa378fc52d266327b`，#1584）：同一来源的第二份契约。契约名可以是
+`<来源>*<账户种类>-profile-capture@n`，代码注册表把它放在 `ADDITIONAL_PROFILE_CAPTURE_CONTRACTS`，按名查找；适配器钩子
+`profileCaptureContractFor(src, meta, boardRow)`按本窗口榜单行给每个交易员选契约（type 1 →`bitget_futures-profile-capture@1`，
+type 2 → 这一份），返回 null 时不开 attempt。按来源取的主契约仍是 type 1 那份，派生榜和 ROI 口径只读主契约。2026-12-17 90D 前 500 名里
+441 人是 type 2。证据：2026-12-17 在 bitget 页面内请求（页面外请求只返回空壳），30D traderView 榜前 12 个 type 2 账户，每个
+`uta/details` 一次、`POST /v1/trigger/public/uta/performance {portfolioId, cycleTime}` 7 / 30 / 90 各一次
+（`uta-performance-windows-20261217.json` 是 12 个组合的周期数值，组合 id 换成序号；`uta-profile-capture-{7,30,90}.json` 是其中样本 5
+的原始响应，身份字段替换、指标值原样）。`data.totalTrades`是本周期的笔数：7 → 30 → 90 不减（9 / 56 / 67、0 / 2 / 30、6 / 61 / 98），
+36 个响应都等于本块`profitTrades + lossTrades`，30 天以内的组合 30D 与 90D 完全相同；响应不回显周期，但 30D 响应的 `roi`与 30D 榜单行`profit_rate`12/12 相等。页 url 是带`portfolioId`、`cycleTime` 的 performance 请求，请求投影绑定组合和周期；`uta/details`成功响应的`traderAccountId`（12/12 等于榜单行 `traderUid`）不是本交易员时 getProfile 拒绝（与 bitget_cfd 相同）。不认证的指标与 type 1 相同。
+同一来源两行契约：注册表主键是 (source_id, capture_contract)，所有读取都按契约名精确查找（start / finish、derive-boards、晋升迁移的预检），
+没有按来源只取一行的读取；expected 集合、serving 读侧和发布打分读取函数体都不读它。迁移要求该来源恰好已有已评审的 type 1 一行，否则拒绝。
+worker 与迁移先后都可以：迁移先到时旧 worker 不开 type 2 attempt；worker 先到时 type 2 的 start 被拒、照旧不带证据发布，type 1 不受影响。回滚
+`scripts/maintenance/rollbacks/20261217162346_register_bitget_futures_uta_profile_capture_contract.rollback.sql`（已有 attempt 引用时拒绝；
+要先于 `20261216123944` 的回滚执行）。PG17 证明：`npm run qa:bitget-futures-uta-profile-capture-contract-pg17`。
 
 bitget_spot 没有契约：现货详情页的"表现"区不显示最大回撤，`POST /v1/trace/spot/public/uta/performance`
 在 7/30/90 任一周期都没有回撤字段（2026-11-20 实测，样例 `spot-profile-capture-30.json`），板行也没有。
