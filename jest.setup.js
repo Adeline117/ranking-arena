@@ -1,5 +1,13 @@
 // Jest setup file
 
+// Launch-scope flags (lib/features.ts) are off unless set to 'true'. The unit
+// suites for social, claim and checkout code exercise the enabled behaviour, so
+// the test environment turns them on; a suite that tests the disabled state
+// mocks '@/lib/features' or sets the variable before loading the module.
+process.env.NEXT_PUBLIC_FEATURE_SOCIAL ??= 'true'
+process.env.NEXT_PUBLIC_FEATURE_CLAIM ??= 'true'
+process.env.NEXT_PUBLIC_FEATURE_CHECKOUT ??= 'true'
+
 // Polyfill for Web APIs (needed for Next.js API routes)
 import { TextEncoder, TextDecoder } from 'util'
 global.TextEncoder = TextEncoder
@@ -166,20 +174,23 @@ jest.mock('@/lib/logger', () => {
 // resolves via .then() so `await` works.  Tests override specific methods.
 // ---------------------------------------------------------------------------
 function _createSupabaseChain(defaultResult = { data: null, error: null }) {
-  const chain = new Proxy({}, {
-    get(target, prop) {
-      if (prop === 'then') {
-        return (resolve) => Promise.resolve(defaultResult).then(resolve)
-      }
-      if (prop === Symbol.iterator || prop === Symbol.toPrimitive) return undefined
-      // Return a jest.fn that returns the chain itself (for chaining), but is
-      // also thenable so `await chain.method()` works.
-      if (!target[prop]) {
-        target[prop] = jest.fn((..._args) => chain)
-      }
-      return target[prop]
-    },
-  })
+  const chain = new Proxy(
+    {},
+    {
+      get(target, prop) {
+        if (prop === 'then') {
+          return (resolve) => Promise.resolve(defaultResult).then(resolve)
+        }
+        if (prop === Symbol.iterator || prop === Symbol.toPrimitive) return undefined
+        // Return a jest.fn that returns the chain itself (for chaining), but is
+        // also thenable so `await chain.method()` works.
+        if (!target[prop]) {
+          target[prop] = jest.fn((..._args) => chain)
+        }
+        return target[prop]
+      },
+    }
+  )
   return chain
 }
 

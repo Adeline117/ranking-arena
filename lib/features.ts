@@ -14,9 +14,19 @@
 import { NextResponse } from 'next/server'
 
 // Build-time flags (available in client + server)
+//
+// Launch scope (phase 4A, #1594): social, trader claim and paid checkout are
+// outside the first public launch, so each is OFF unless its variable is set
+// to the literal string 'true'. To bring one back, set the variable in the
+// deployment environment and redeploy; no code change is needed. The full
+// list of entries each flag hides is in docs/audit/Arena_phase4A_report_v1.md.
 export const features = {
   /** Social features: groups, posts, comments, feed, messaging, user follows */
-  social: process.env.NEXT_PUBLIC_FEATURE_SOCIAL !== 'false',
+  social: process.env.NEXT_PUBLIC_FEATURE_SOCIAL === 'true',
+  /** Trader claim: /claim, claim entry points on profiles and menus, claim APIs */
+  claim: process.env.NEXT_PUBLIC_FEATURE_CLAIM === 'true',
+  /** Paid checkout: purchase buttons on /pricing and the Stripe checkout APIs */
+  checkout: process.env.NEXT_PUBLIC_FEATURE_CHECKOUT === 'true',
 }
 
 /**
@@ -93,6 +103,28 @@ export function socialFeatureGuard() {
   return null
 }
 
+/**
+ * Guard for trader-claim API routes. Returns a 404 response while claiming is
+ * outside the launch scope.
+ */
+export function claimFeatureGuard() {
+  if (!features.claim) {
+    return NextResponse.json({ error: 'Feature not available' }, { status: 404 })
+  }
+  return null
+}
+
+/**
+ * Guard for the routes that start a paid checkout. Returns a 404 response
+ * while purchases are outside the launch scope.
+ */
+export function checkoutFeatureGuard() {
+  if (!features.checkout) {
+    return NextResponse.json({ error: 'Feature not available' }, { status: 404 })
+  }
+  return null
+}
+
 // ============================================
 // Percentage-based rollout (server-side only)
 // ============================================
@@ -117,6 +149,8 @@ interface FeatureFlagConfig {
  */
 const FEATURE_FLAGS: Record<string, FeatureFlagConfig> = {
   social: { enabled: features.social, rolloutPct: 100 },
+  claim: { enabled: features.claim, rolloutPct: 100 },
+  checkout: { enabled: features.checkout, rolloutPct: 100 },
   // Add new flags here:
   // new_ranking_ui: { enabled: true, rolloutPct: 10 },
 }
