@@ -134,6 +134,8 @@ export function useTraderRecords({
     rows,
     provenance,
     completeness,
+    /** The first page has answered (with or without rows). */
+    hasFirstPage: pages.length > 0,
     /** First page is still cold-fetching upstream (Tier-C pending). */
     isPendingUpstream: pages.length === 1 && pages[0].cacheState === 'pending',
     isLoading: query.isLoading,
