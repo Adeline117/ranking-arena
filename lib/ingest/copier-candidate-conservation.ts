@@ -314,13 +314,33 @@ function exactKeys(value: Dict, expected: readonly string[]): boolean {
   )
 }
 
+/**
+ * Shape-only description for contract failures: the JSON type plus, for
+ * objects, up to 12 sorted key names. Never includes values, so copier
+ * identities and amounts stay out of logs.
+ */
+function describeShape(value: unknown): string {
+  if (value === null) return 'null'
+  if (Array.isArray(value)) return `array(length ${value.length})`
+  if (isPlainRecord(value)) {
+    const keys = Object.keys(value).sort()
+    const shown = keys.slice(0, 12).join(',')
+    return `object{${shown}${keys.length > 12 ? ',…' : ''}}`
+  }
+  return typeof value
+}
+
 function recordAt(value: unknown, label: string): Dict {
-  if (!isPlainRecord(value)) throw conservationError(`${label} must be an object`)
+  if (!isPlainRecord(value)) {
+    throw conservationError(`${label} must be an object (got ${describeShape(value)})`)
+  }
   return value
 }
 
 function arrayAt(value: unknown, label: string): unknown[] {
-  if (!Array.isArray(value)) throw conservationError(`${label} must be an array`)
+  if (!Array.isArray(value)) {
+    throw conservationError(`${label} must be an array (got ${describeShape(value)})`)
+  }
   return value
 }
 

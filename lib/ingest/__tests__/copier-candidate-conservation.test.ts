@@ -424,6 +424,28 @@ describe('copier candidate closed registry', () => {
     ).toThrow('gate source variant must be explicit')
   })
 
+  it('names the observed JSON shape, never values, when a success envelope drifts (#1606)', () => {
+    const extract = (data: unknown) => () =>
+      extractCopierCandidateRecords({
+        src: source('kucoin'),
+        exchangeTraderId,
+        pageIndex: 1,
+        payload: { code: '200', success: true, data },
+      })
+    expect(extract(null)).toThrow('kucoin.items must be an object (got null)')
+    expect(extract([{ secret: 'copier-a' }])).toThrow(
+      'kucoin.items must be an object (got array(length 1))'
+    )
+    expect(extract({ list: [], totalNum: 3 })).toThrow(
+      'kucoin.data.items must be an array (got undefined)'
+    )
+    try {
+      extract([{ secret: 'copier-a' }])()
+    } catch (error) {
+      expect(String(error)).not.toContain('copier-a')
+    }
+  })
+
   it('rejects unknown adapters, missing paths, error envelopes, and non-object candidates', () => {
     expect(() =>
       extractCopierCandidateRecords({
