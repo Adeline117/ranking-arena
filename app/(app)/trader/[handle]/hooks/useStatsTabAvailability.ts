@@ -4,10 +4,13 @@
  * Whether one serving trader has anything for the Stats tab, and whether the
  * tab is shown (phase 4A, #1594).
  *
- * The answer comes from the same React Query entries the tab's own content
- * reads (`useTraderRecords` for position history / orders / transfers,
- * `useCopierAggregate` for copiers, same keys), so opening the tab afterwards
- * does not request anything again. Only kinds the source supports are asked.
+ * Position history and orders are the requests the page already makes on
+ * first paint (same React Query entries as the tab content). Transfers and
+ * copiers are asked "stored only": the answer is what is already published,
+ * and no on-demand upstream fetch is queued just because a page was viewed.
+ * A trader whose only Stats data would come from an on-demand transfers or
+ * copiers fetch therefore has no Stats tab. Only kinds the source supports
+ * are asked.
  */
 
 import { useEffect, useState } from 'react'
@@ -60,8 +63,14 @@ export function useStatsTabAvailability({
     kind: 'transfers',
     tf: 90,
     enabled: supports('transfers'),
+    storedOnly: true,
   })
-  const copiers = useCopierAggregate({ source, exchangeTraderId, enabled: supports('copiers') })
+  const copiers = useCopierAggregate({
+    source,
+    exchangeTraderId,
+    enabled: supports('copiers'),
+    storedOnly: true,
+  })
 
   if (!enabled) return 'unknown'
 

@@ -99,6 +99,8 @@ describe('copierKindState', () => {
 
   it('is unavailable when pending upstream or failed', () => {
     expect(copierKindState({ ...base, isPendingUpstream: true })).toBe('unavailable')
+    // A stored-only request that found nothing published is an answer.
+    expect(copierKindState({ ...base, isAbsent: true })).toBe('none')
     expect(copierKindState({ ...base, error: new Error('boom') })).toBe('unavailable')
   })
 })

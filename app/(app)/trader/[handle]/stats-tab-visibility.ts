@@ -74,6 +74,8 @@ export function recordsKindState(
 export interface CopierProbe {
   aggregate: Pick<CopierAggregate, 'copierCount' | 'totalCopierPnl' | 'pnlDistribution'> | null
   isPendingUpstream: boolean
+  /** A stored-only request answered that nothing is published. */
+  isAbsent?: boolean
   error: unknown
 }
 
@@ -86,6 +88,7 @@ export function copierKindState(probe: CopierProbe): StatsTabKindState {
       aggregate.pnlDistribution.length > 0
     return hasData ? 'rows' : 'none'
   }
+  if (probe.isAbsent) return 'none'
   if (probe.isPendingUpstream) return 'unavailable'
   if (probe.error) return 'unavailable'
   return 'loading'

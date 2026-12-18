@@ -63,6 +63,13 @@ export async function GET(
       const cursor = parsedCursor.data ?? null
 
       const source = req.nextUrl.searchParams.get('source') || undefined
+      // stored=1 (transfers and copiers only): answer from what is already
+      // published and never queue an on-demand fetch. The trader page uses it
+      // to decide whether the Stats tab has anything to show, so a page view
+      // alone does not start upstream work for these two kinds.
+      const storedOnly =
+        req.nextUrl.searchParams.get('stored') === '1' &&
+        (kind === 'transfers' || kind === 'copiers')
       const resolved = await resolveServingTrader(supabase, { handle: decodedHandle, source })
       if (!resolved) throw ApiError.notFound('Trader not found')
 
@@ -75,7 +82,11 @@ export async function GET(
         )
         if (aggregate) {
           const authorityAsOf = aggregate.provenance.sourceAsOf ?? aggregate.provenance.observedAt
-          if (aggregate.depth !== 'none' && !isFresh(authorityAsOf, COPIER_FRESH_TTL_SECONDS)) {
+          if (
+            !storedOnly &&
+            aggregate.depth !== 'none' &&
+            !isFresh(authorityAsOf, COPIER_FRESH_TTL_SECONDS)
+          ) {
             after(() =>
               requestTierC(
                 {
@@ -90,6 +101,10 @@ export async function GET(
             )
           }
           return apiSuccess(aggregate, 200, METRIC_AUTHORITY_NO_STORE_HEADERS)
+        }
+
+        if (storedOnly) {
+          return apiSuccess({ cacheState: 'absent' as const }, 200, { 'Cache-Control': 'no-store' })
         }
 
         // Copier data is a window-independent snapshot. Canonical timeframe=0
@@ -143,6 +158,22 @@ export async function GET(
           maxAge: 30,
           staleWhileRevalidate: 120,
         })
+      }
+
+      if (storedOnly) {
+        const stored: RecordsPage = page ?? {
+          rows: [],
+          nextCursor: null,
+          provenance: {
+            source: resolved.source,
+            sourceAsOf: null,
+            observedAt: null,
+            publishedAt: null,
+          },
+          cacheState: 'warm',
+          completeness: { state: 'unknown', reason: 'history_evidence_not_bound' },
+        }
+        return apiSuccess<RecordsPage>(stored, 200, { 'Cache-Control': 'no-store' })
       }
 
       // Tier-C append-only history is a bounded, non-pageable preview. A stale
