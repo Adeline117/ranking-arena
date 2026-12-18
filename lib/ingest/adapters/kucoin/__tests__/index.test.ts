@@ -150,6 +150,17 @@ describe('KuCoin copier pagination', () => {
     expect((await copiers(fetchSession)).map((page) => page.pageIndex)).toEqual([1])
   })
 
+  it('yields a success envelope with data:null as zero copiers and parses 0 rows (#1606)', async () => {
+    const nullPage = { success: true, code: '200', msg: 'success', retry: false, data: null }
+    const { fetchSession, requests } = session([nullPage])
+
+    const pages = await copiers(fetchSession)
+
+    expect(pages.map((page) => page.pageIndex)).toEqual([1])
+    expect(requests).toHaveBeenCalledTimes(1)
+    expect(parseKucoinHistory(pages[0].payload, 'copiers', ctx)).toEqual([])
+  })
+
   it('rejects an empty first page that still reports copiers', async () => {
     const { fetchSession } = session([withTotalNum(payload(0, 1), 20)])
 

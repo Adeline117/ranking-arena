@@ -364,11 +364,12 @@ function pathArray(root: Dict, path: readonly string[], label: string): unknown[
 
 function locator(
   adapter: CopierCandidateAdapterSlug,
-  extract: CandidateLocator['extract']
+  extract: CandidateLocator['extract'],
+  version = 1
 ): CandidateLocator {
   return Object.freeze({
     adapterSlug: adapter,
-    contract: `arena.ingest.copier-candidate-locator.${adapter}@1`,
+    contract: `arena.ingest.copier-candidate-locator.${adapter}@${version}`,
     extract,
   })
 }
@@ -498,9 +499,25 @@ const v1Locators: Readonly<Record<CopierCandidateAdapterSlug, CandidateLocator>>
   }),
 })
 
+/**
+ * kucoin@2 (#1606): since 2026-12-17 23:12Z KuCoin answers a trader with zero
+ * copiers with a success envelope whose `data` is null instead of
+ * `{ items: [], totalNum: 0 }`. Only that exact null is read as zero
+ * candidates; every other shape is located exactly as kucoin@1.
+ */
+const kucoinLocatorV2 = locator(
+  'kucoin',
+  ({ payload }) => {
+    assertSuccess(payload.code === '200' && payload.success === true, 'kucoin')
+    if (payload.data === null) return []
+    return pathArray(payload, ['data', 'items'], 'kucoin')
+  },
+  2
+)
+
 /** Active locators are used only when constructing a new replay binding. */
 const activeLocators: Readonly<Record<CopierCandidateAdapterSlug, CandidateLocator>> =
-  Object.freeze({ ...v1Locators })
+  Object.freeze({ ...v1Locators, kucoin: kucoinLocatorV2 })
 
 const GATE_FUTURES_LOCATOR_V1 = 'arena.ingest.copier-candidate-locator.gate.futures@1' as const
 const GATE_CFD_LOCATOR_V1 = 'arena.ingest.copier-candidate-locator.gate.cfd@1' as const
@@ -519,6 +536,7 @@ const locatorCatalog: Readonly<Record<string, CandidateLocator>> = Object.freeze
   [GATE_FUTURES_LOCATOR_V1]: v1Locators.gate,
   [GATE_CFD_LOCATOR_V1]: v1Locators.gate,
   [v1Locators.kucoin.contract]: v1Locators.kucoin,
+  [kucoinLocatorV2.contract]: kucoinLocatorV2,
   [v1Locators.lbank.contract]: v1Locators.lbank,
   [v1Locators.mexc.contract]: v1Locators.mexc,
   [v1Locators.okx.contract]: v1Locators.okx,
