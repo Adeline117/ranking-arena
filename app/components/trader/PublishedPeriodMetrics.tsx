@@ -26,6 +26,7 @@ import { formatVerifiedPnl } from '@/lib/utils/pnl-currency'
 import { earlierValuesAsOf } from '@/lib/utils/data-time'
 import { formatTimeAgo, type Locale } from '@/lib/utils/date'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
+import { EXCHANGE_MDD_ROI_POINTS_KEY } from '@/lib/data/serving/board-extras'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 import RoiBasisQualifier from '@/app/components/ui/RoiBasisQualifier'
 import { publishedRoiBasis, type RoiBasis } from '@/lib/utils/roi-basis'
@@ -76,6 +77,25 @@ const HEAD_STYLE: CSSProperties = {
   fontSize: tokens.typography.fontSize.xs,
   color: tokens.colors.text.tertiary,
   textAlign: 'right',
+}
+
+const QUALIFIER_STYLE: CSSProperties = {
+  marginLeft: tokens.spacing[1],
+  fontSize: tokens.typography.fontSize.xs,
+  fontWeight: tokens.typography.fontWeight.normal,
+  color: tokens.colors.text.tertiary,
+  whiteSpace: 'nowrap',
+  cursor: 'help',
+}
+
+/**
+ * #1611: HTX's own drawdown, in ROI percentage points, when the ranking
+ * publishes none because it is above 100%. Carried only for HTX
+ * (lib/data/serving/board-extras.ts) and only without a published drawdown.
+ */
+const exchangeMddRoiPoints = (entry: Entry): number | null => {
+  const value = entry.extras[EXCHANGE_MDD_ROI_POINTS_KEY]
+  return !finite(entry.extras.mdd) && finite(value) && value > 100 ? value : null
 }
 
 const GAP_LABEL_STYLE: CSSProperties = {
@@ -129,6 +149,19 @@ export default function PublishedPeriodMetrics({
   // The full dictionary loads after mount; never print a bare key meanwhile.
   if (title === 'publishedPeriodMetricsTitle') return null
 
+  // The full dictionary loads after mount; without the copy the value waits.
+  const exchangeMddCopy =
+    t('exchangeMddRoiPointsShort') !== 'exchangeMddRoiPointsShort'
+      ? {
+          short: t('exchangeMddRoiPointsShort'),
+          label: t('exchangeMddRoiPointsLabel'),
+          note: t('exchangeMddRoiPointsNote'),
+        }
+      : null
+  const showsExchangeMdd =
+    exchangeMddCopy !== null &&
+    byPeriod.some((period) => period.entry && exchangeMddRoiPoints(period.entry) !== null)
+
   const rows: Array<{
     key: string
     label: string
@@ -138,6 +171,8 @@ export default function PublishedPeriodMetrics({
       basis?: WinRateBasis | null
       roiBasis?: RoiBasis | null
       gap?: SourceFieldGapNote | null
+      /** The value is HTX's own drawdown above 100% (#1611). */
+      exchangeMdd?: boolean
     }
   }> = [
     {
@@ -184,10 +219,17 @@ export default function PublishedPeriodMetrics({
     {
       key: 'mdd',
       label: t('maxDrawdown'),
-      cell: (entry) => ({
-        text: finite(entry.extras.mdd) ? formatDrawdown(entry.extras.mdd) : NULL_DISPLAY,
-        gap: finite(entry.extras.mdd) ? null : gapFor(entry, 'max_drawdown'),
-      }),
+      cell: (entry) => {
+        const exchangeMdd = exchangeMddCopy ? exchangeMddRoiPoints(entry) : null
+        if (exchangeMdd !== null) {
+          // formatDrawdown stops at 100%; the sign convention is the same.
+          return { text: `-${formatPercentOneDecimal(exchangeMdd)}`, exchangeMdd: true }
+        }
+        return {
+          text: finite(entry.extras.mdd) ? formatDrawdown(entry.extras.mdd) : NULL_DISPLAY,
+          gap: finite(entry.extras.mdd) ? null : gapFor(entry, 'max_drawdown'),
+        }
+      },
     },
   ]
 
@@ -268,6 +310,16 @@ export default function PublishedPeriodMetrics({
                   ) : (
                     value.text
                   )}
+                  {value.exchangeMdd && exchangeMddCopy && (
+                    <span
+                      data-exchange-mdd-basis="htx"
+                      title={`${exchangeMddCopy.label}: ${exchangeMddCopy.note}`}
+                      aria-label={exchangeMddCopy.label}
+                      style={QUALIFIER_STYLE}
+                    >
+                      {exchangeMddCopy.short}
+                    </span>
+                  )}
                   <WinRateBasisQualifier basis={value.basis} t={t} short />
                   <RoiBasisQualifier basis={value.roiBasis} t={t} short />
                 </span>
@@ -285,6 +337,9 @@ export default function PublishedPeriodMetrics({
         }}
       >
         {t('publishedPeriodMetricsNote')}
+        {showsExchangeMdd && exchangeMddCopy && (
+          <span data-exchange-mdd-note> {exchangeMddCopy.note}</span>
+        )}
         {earliest && earlierTemplate !== 'traderDataSourceEarlierValues' && (
           // #1460: some value in a period was captured before that period's time.
           <span data-earlier-values suppressHydrationWarning>

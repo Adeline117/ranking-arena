@@ -4022,6 +4022,11 @@ const en = {
   publishedPeriodMetricsNote:
     'These are the figures published on the exchange leaderboard rankings. A “—” means this trader is not on that period’s ranking, or no value was published for that item in that period.',
   publishedPeriodIdle: 'No trades',
+  // #1611: HTX's own drawdown above 100% on the trader page.
+  exchangeMddRoiPointsShort: 'HTX basis',
+  exchangeMddRoiPointsLabel: 'Max drawdown (HTX basis)',
+  exchangeMddRoiPointsNote:
+    'HTX measures drawdown in return percentage points, so it can exceed 100%.',
   historyVerificationTitle: 'Historical data is not published yet. It is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',

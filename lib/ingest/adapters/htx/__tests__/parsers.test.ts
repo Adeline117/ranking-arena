@@ -233,3 +233,59 @@ describe('parseHtxHistory', () => {
     expect(() => parseHtxHistory({}, 'orders', ctx)).toThrow('not supported')
   })
 })
+
+describe('exchange_mdd_roi_points (#1611)', () => {
+  function board(mdd: unknown) {
+    const payload = fixture('rank-futures-p1.json') as {
+      data: { itemList: Array<Record<string, unknown>> }
+    }
+    payload.data.itemList[0].mdd = mdd
+    return parseHtxLeaderboardPage(payload, ctx).rows[0]
+  }
+
+  function profile(mdd: unknown) {
+    const performance = fixture('performance.json') as { data: Record<string, unknown> }
+    performance.data.mdd = mdd
+    return parseHtxProfile({ baseInfo: fixture('base-info.json'), performance, timeframe: 90 }, ctx)
+      .stats[0]
+  }
+
+  it('keeps a board mdd above 100% apart, leaving headlineMdd out of range for boundPct', () => {
+    const row = board('1.57')
+    expect(row.headlineExtras).toEqual({ exchange_mdd_roi_points: 157 })
+    expect(row.headlineMdd).toBe(157)
+  })
+
+  it('writes no key for a board mdd within 100% or a missing one', () => {
+    expect(board('0.3').headlineExtras).toBeNull()
+    expect(board('0.3').headlineMdd).toBe(30)
+    expect(board(null).headlineExtras).toBeNull()
+    expect(board(null).headlineMdd).toBeNull()
+  })
+
+  it('keeps a profile mdd above 100% in extras, leaving mdd out of range for boundPct', () => {
+    const stats = profile('1.57')
+    expect(stats.extras.exchange_mdd_roi_points).toBe(157)
+    expect(stats.mdd).toBe(157)
+  })
+
+  it('writes no profile key for an mdd within 100% or a missing one', () => {
+    expect(profile('0.3').extras).not.toHaveProperty('exchange_mdd_roi_points')
+    expect(profile(null).extras).not.toHaveProperty('exchange_mdd_roi_points')
+    expect(profile(null).mdd).toBeNull()
+  })
+
+  it('the real fixtures carry the >100% values (board 1.2532, profile 1.3338)', () => {
+    const rows = parseHtxLeaderboardPage(fixture('rank-futures-p1.json'), ctx).rows
+    expect(rows[0].headlineExtras).toEqual({ exchange_mdd_roi_points: 125.32 })
+    const stats = parseHtxProfile(
+      {
+        baseInfo: fixture('base-info.json'),
+        performance: fixture('performance.json'),
+        timeframe: 90,
+      },
+      ctx
+    ).stats[0]
+    expect(stats.extras.exchange_mdd_roi_points).toBe(133.38)
+  })
+})
