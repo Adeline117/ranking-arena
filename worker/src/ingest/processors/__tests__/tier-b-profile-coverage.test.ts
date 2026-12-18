@@ -95,6 +95,7 @@ jest.mock('../../queues', () => ({
 
 import { processTierB as processTierBInRegion } from '../tier-b-profiles'
 import { UpstreamGoneError } from '@/lib/ingest/fetch/capture'
+import { SourceDeclinedError } from '@/lib/ingest/fetch/source-declined'
 import {
   CopierPageCapReachedError,
   HistoryPageCapReachedError,
@@ -1947,6 +1948,101 @@ describe('Tier-B profile coverage accounting', () => {
 
       await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 0, errors: 1 })
       expect(tierBProfileMarkerCalls()).toHaveLength(1)
+    })
+  })
+
+  describe('a source that declines a history surface as not public (#843)', () => {
+    const failedAttemptCalls = () =>
+      mockDbQuery.mock.calls.filter(
+        ([sql, params]) =>
+          String(sql).includes('RETURNING') && params?.[1] === 'tierb_failed_attempts'
+      )
+    function configureHistories(): void {
+      mockProfileTimeframes.mockReturnValue([30])
+      mockParseProfile.mockReturnValue(profile(30, true))
+      mockParseHistory.mockReturnValue([copierRow])
+      mockGetAdapter.mockReturnValue({
+        capabilities: {
+          profile: true,
+          positionHistory: true,
+          orders: false,
+          transfers: false,
+          copiers: true,
+        },
+        getProfile: mockGetProfile,
+        getHistory: mockGetHistory,
+        parseProfile: mockParseProfile,
+        parseHistory: mockParseHistory,
+        validateProfile: mockValidateProfile,
+      })
+    }
+    function historyThrowing(errorFor: (kind: string) => Error | null) {
+      mockGetHistory.mockImplementation((_session, _src, _trader, kind: string) => {
+        const err = errorFor(kind)
+        if (err === null) return positionHistoryStream()
+        return (async function* () {
+          throw err
+        })()
+      })
+    }
+
+    it('skips a private trader without an error, a back-off or a RAW write', async () => {
+      configureHistories()
+      historyThrowing(
+        () => new SourceDeclinedError('[toobit] private trader (code 120065)', 120065)
+      )
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+      await expect(processTierB(job)).resolves.toMatchObject({
+        tradersCrawled: 1,
+        historyRowsWritten: 0,
+        errors: 0,
+      })
+
+      expect(mockGetHistory).toHaveBeenCalledTimes(2)
+      expect(failedAttemptCalls()).toHaveLength(0)
+      // Still attempted: the trader is marked and waits for the next window.
+      expect(tierBProfileMarkerCalls()).toHaveLength(1)
+      expect(mockWritePositionHistoryRawArtifact).not.toHaveBeenCalled()
+      expect(
+        mockWriteRawObject.mock.calls.filter(([input]) =>
+          String(input.jobType).startsWith('history:')
+        )
+      ).toHaveLength(0)
+      expect(mockPublishCopierSnapshot).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining('histories failed'),
+        expect.anything()
+      )
+      warn.mockRestore()
+    })
+
+    it('still publishes the surfaces the source does make public', async () => {
+      configureHistories()
+      historyThrowing((kind) =>
+        kind === 'position_history'
+          ? new SourceDeclinedError('[toobit] private trader (code 120065)', 120065)
+          : null
+      )
+
+      await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 1, errors: 0 })
+      expect(mockPublishCopierSnapshot).toHaveBeenCalledTimes(1)
+      expect(failedAttemptCalls()).toHaveLength(0)
+    })
+
+    it('keeps a generic upstream 500 a counted failure that backs off', async () => {
+      configureHistories()
+      historyThrowing(() => new Error('[toobit] HTTP 500 from https://bapi.toobit.test'))
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+      await expect(processTierB(job)).resolves.toMatchObject({ tradersCrawled: 0, errors: 1 })
+      expect(failedAttemptCalls()).toHaveLength(1)
+      expect(tierBProfileMarkerCalls()).toHaveLength(0)
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('histories failed'),
+        expect.stringContaining('HTTP 500')
+      )
+      warn.mockRestore()
     })
   })
 

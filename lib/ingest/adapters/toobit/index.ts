@@ -45,6 +45,7 @@ import type {
 import { registerAdapter, type SourceAdapter } from '../../core/adapter'
 import type { FetchSession } from '../../fetch/types'
 import { BlockedUpstreamError, isBlockedStatus } from '../../fetch/rate-limiter'
+import { SourceDeclinedError } from '../../fetch/source-declined'
 import type { JsonFetcher } from '../../fetch/capture'
 import {
   captureReplayLeaderboard,
@@ -105,11 +106,15 @@ export const TOOBIT_PRIVATE_TRADER_CODE = 120065
 /**
  * The leader keeps this surface private: a definite upstream answer, not an
  * upstream failure. Raised after the paced call returns, so the source
- * circuit and cycle failure rate count the request as answered (#843).
+ * circuit and cycle failure rate count the request as answered; processors
+ * see the generic SourceDeclinedError and skip the surface (#843).
  */
-export class ToobitPrivateTraderError extends Error {
+export class ToobitPrivateTraderError extends SourceDeclinedError {
   constructor(url: string) {
-    super(`[toobit] private trader (code ${TOOBIT_PRIVATE_TRADER_CODE}) from ${url}`)
+    super(
+      `[toobit] private trader (code ${TOOBIT_PRIVATE_TRADER_CODE}) from ${url}`,
+      TOOBIT_PRIVATE_TRADER_CODE
+    )
     this.name = 'ToobitPrivateTraderError'
   }
 }

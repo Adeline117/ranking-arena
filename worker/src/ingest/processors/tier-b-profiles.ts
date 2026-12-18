@@ -31,6 +31,7 @@ import type {
 import type { FetchSession } from '@/lib/ingest/fetch/types'
 import { getCircuit, openSession } from '@/lib/ingest/fetch/fetcher'
 import { UpstreamGoneError } from '@/lib/ingest/fetch/capture'
+import { isSourceDeclined } from '@/lib/ingest/fetch/source-declined'
 import {
   CopierPageCapReachedError,
   HistoryPageCapReachedError,
@@ -233,13 +234,19 @@ function historyKinds(adapter: SourceAdapter, src: SourceRow): HistoryKind[] {
   return kinds
 }
 
+/**
+ * The source answered that this trader keeps the surface private (#843): the
+ * surface is skipped for this trader — no RAW, no error, no back-off.
+ */
+const SURFACE_DECLINED = Symbol('surface-declined')
+
 async function persistPositionHistory(
   session: FetchSession,
   adapter: SourceAdapter,
   src: SourceRow,
   trader: NativeCohortTrader,
   requireResponsePage: boolean
-): Promise<number> {
+): Promise<number | typeof SURFACE_DECLINED> {
   // The retained @1 publication checkpoint was derived from typed rows whose
   // parser/source-fact conservation was never proved. It cannot seed the @2
   // evidence chain: the first trusted acquisition must be cursorless and
@@ -265,6 +272,9 @@ async function persistPositionHistory(
   const rawInput = { artifact: acquisition.artifact, sourceRunId: acquisition.sourceRunId }
 
   if (acquisition.error !== null) {
+    // A "not public" answer carries no history to audit, and its RAW artifact
+    // would record an upstream error that did not happen.
+    if (isSourceDeclined(acquisition.error)) return SURFACE_DECLINED
     await persistPositionHistoryRawOnly(rawInput)
     if (acquisition.error instanceof PositionHistoryPageCapReachedError) {
       // The capped scan is kept as RAW audit evidence but can never prove
@@ -338,15 +348,18 @@ async function crawlTraderHistories(
   requireResponseForEveryKind: boolean
 ): Promise<number> {
   let written = 0
+  const declined: HistoryKind[] = []
   for (const kind of historyKinds(adapter, src)) {
     if (kind === 'position_history') {
-      written += await persistPositionHistory(
+      const persisted = await persistPositionHistory(
         session,
         adapter,
         src,
         trader,
         requireResponseForEveryKind
       )
+      if (persisted === SURFACE_DECLINED) declined.push(kind)
+      else written += persisted
       continue
     }
     // Copier tables are complete point-in-time snapshots. Reusing an event
@@ -368,6 +381,13 @@ async function crawlTraderHistories(
       }
     } catch (error) {
       fetchError = error
+    }
+
+    if (isSourceDeclined(fetchError)) {
+      // A definite "not public" answer: nothing to publish or audit, and not
+      // a failure. Any pages read before it are not a complete capture.
+      declined.push(kind)
+      continue
     }
 
     if (kind === 'copiers') {
@@ -508,6 +528,12 @@ async function crawlTraderHistories(
       written += (await continueTruncatedHistory(session, adapter, src, trader, kind, ctx))
         .rowsWritten
     }
+  }
+  if (declined.length > 0) {
+    logger.info(
+      `[tier-b] ${src.slug} trader ${trader.exchange_trader_id}: source declined ` +
+        `${declined.join(', ')} (not public) — skipped, not counted as a failure`
+    )
   }
   return written
 }
