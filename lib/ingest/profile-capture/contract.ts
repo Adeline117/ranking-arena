@@ -34,6 +34,7 @@ import {
 } from '../adapters/blofin/profile-capture-contract'
 import { BITGET_CFD_PROFILE_CAPTURE } from '../adapters/bitget/profile-capture-contract'
 import { BITGET_FUTURES_PROFILE_CAPTURE } from '../adapters/bitget/futures-profile-capture-contract'
+import { BITGET_FUTURES_UTA_PROFILE_CAPTURE } from '../adapters/bitget/futures-uta-profile-capture-contract'
 import {
   BITGET_BOTS_FUTURES_PROFILE_CAPTURE,
   BITGET_BOTS_SPOT_PROFILE_CAPTURE,
@@ -497,7 +498,9 @@ export const PROFILE_CAPTURE_CONTRACTS: ReadonlyMap<string, ProfileCaptureContra
  * registered by its own migration next to the source's primary row
  * (arena.profile_capture_contracts is keyed by source and contract name).
  */
-export const ADDITIONAL_PROFILE_CAPTURE_CONTRACTS: readonly ProfileCaptureContract[] = []
+export const ADDITIONAL_PROFILE_CAPTURE_CONTRACTS: readonly ProfileCaptureContract[] = [
+  BITGET_FUTURES_UTA_PROFILE_CAPTURE,
+]
 
 /** Every declared contract (primary and additional), keyed by contract name. */
 export const PROFILE_CAPTURE_CONTRACTS_BY_NAME: ReadonlyMap<string, ProfileCaptureContract> =

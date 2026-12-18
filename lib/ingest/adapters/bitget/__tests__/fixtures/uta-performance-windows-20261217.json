@@ -1,0 +1,306 @@
+{
+  "recorded": "2026-12-18T00:10:19.671Z",
+  "note": "In-page POST /v1/trigger/public/uta/performance {portfolioId, cycleTime} of the first 12 type 2 rows of the 30D traderView board (3 pages); portfolio ids replaced by sample numbers, values verbatim.",
+  "samples": [
+    {
+      "sample": 1,
+      "tradingDays": 81,
+      "board30dProfitRate": "17364.3",
+      "performance": {
+        "7": {
+          "totalTrades": 2,
+          "profitTrades": 2,
+          "lossTrades": 0,
+          "roi": "6627.95"
+        },
+        "30": {
+          "totalTrades": 3,
+          "profitTrades": 3,
+          "lossTrades": 0,
+          "roi": "17364.30"
+        },
+        "90": {
+          "totalTrades": 10,
+          "profitTrades": 7,
+          "lossTrades": 3,
+          "roi": "17691.80"
+        }
+      }
+    },
+    {
+      "sample": 2,
+      "tradingDays": 81,
+      "board30dProfitRate": "14147.94",
+      "performance": {
+        "7": {
+          "totalTrades": 0,
+          "profitTrades": 0,
+          "lossTrades": 0,
+          "roi": "0.00"
+        },
+        "30": {
+          "totalTrades": 2,
+          "profitTrades": 1,
+          "lossTrades": 1,
+          "roi": "14147.94"
+        },
+        "90": {
+          "totalTrades": 30,
+          "profitTrades": 24,
+          "lossTrades": 6,
+          "roi": "30777.13"
+        }
+      }
+    },
+    {
+      "sample": 3,
+      "tradingDays": 60,
+      "board30dProfitRate": "12999.26",
+      "performance": {
+        "7": {
+          "totalTrades": 2,
+          "profitTrades": 2,
+          "lossTrades": 0,
+          "roi": "1070.54"
+        },
+        "30": {
+          "totalTrades": 13,
+          "profitTrades": 13,
+          "lossTrades": 0,
+          "roi": "12999.26"
+        },
+        "90": {
+          "totalTrades": 28,
+          "profitTrades": 27,
+          "lossTrades": 1,
+          "roi": "19289.04"
+        }
+      }
+    },
+    {
+      "sample": 4,
+      "tradingDays": 26,
+      "board30dProfitRate": "4392.26",
+      "performance": {
+        "7": {
+          "totalTrades": 1,
+          "profitTrades": 1,
+          "lossTrades": 0,
+          "roi": "4054.90"
+        },
+        "30": {
+          "totalTrades": 4,
+          "profitTrades": 3,
+          "lossTrades": 1,
+          "roi": "4392.26"
+        },
+        "90": {
+          "totalTrades": 4,
+          "profitTrades": 3,
+          "lossTrades": 1,
+          "roi": "4392.26"
+        }
+      }
+    },
+    {
+      "sample": 5,
+      "tradingDays": 40,
+      "board30dProfitRate": "2794.47",
+      "performance": {
+        "7": {
+          "totalTrades": 9,
+          "profitTrades": 8,
+          "lossTrades": 1,
+          "roi": "1573.95"
+        },
+        "30": {
+          "totalTrades": 56,
+          "profitTrades": 27,
+          "lossTrades": 29,
+          "roi": "2794.47"
+        },
+        "90": {
+          "totalTrades": 67,
+          "profitTrades": 32,
+          "lossTrades": 35,
+          "roi": "2994.53"
+        }
+      }
+    },
+    {
+      "sample": 6,
+      "tradingDays": 30,
+      "board30dProfitRate": "1976.03",
+      "performance": {
+        "7": {
+          "totalTrades": 0,
+          "profitTrades": 0,
+          "lossTrades": 0,
+          "roi": "1789.32"
+        },
+        "30": {
+          "totalTrades": 3,
+          "profitTrades": 2,
+          "lossTrades": 1,
+          "roi": "1976.03"
+        },
+        "90": {
+          "totalTrades": 3,
+          "profitTrades": 2,
+          "lossTrades": 1,
+          "roi": "1976.03"
+        }
+      }
+    },
+    {
+      "sample": 7,
+      "tradingDays": 44,
+      "board30dProfitRate": "650.01",
+      "performance": {
+        "7": {
+          "totalTrades": 6,
+          "profitTrades": 4,
+          "lossTrades": 2,
+          "roi": "94.54"
+        },
+        "30": {
+          "totalTrades": 61,
+          "profitTrades": 29,
+          "lossTrades": 32,
+          "roi": "650.01"
+        },
+        "90": {
+          "totalTrades": 98,
+          "profitTrades": 48,
+          "lossTrades": 50,
+          "roi": "560.28"
+        }
+      }
+    },
+    {
+      "sample": 8,
+      "tradingDays": 29,
+      "board30dProfitRate": "642.03",
+      "performance": {
+        "7": {
+          "totalTrades": 21,
+          "profitTrades": 10,
+          "lossTrades": 11,
+          "roi": "166.73"
+        },
+        "30": {
+          "totalTrades": 86,
+          "profitTrades": 30,
+          "lossTrades": 56,
+          "roi": "642.03"
+        },
+        "90": {
+          "totalTrades": 86,
+          "profitTrades": 30,
+          "lossTrades": 56,
+          "roi": "642.03"
+        }
+      }
+    },
+    {
+      "sample": 9,
+      "tradingDays": 29,
+      "board30dProfitRate": "575.91",
+      "performance": {
+        "7": {
+          "totalTrades": 99,
+          "profitTrades": 72,
+          "lossTrades": 27,
+          "roi": "150.13"
+        },
+        "30": {
+          "totalTrades": 262,
+          "profitTrades": 180,
+          "lossTrades": 82,
+          "roi": "575.91"
+        },
+        "90": {
+          "totalTrades": 262,
+          "profitTrades": 180,
+          "lossTrades": 82,
+          "roi": "575.91"
+        }
+      }
+    },
+    {
+      "sample": 10,
+      "tradingDays": 19,
+      "board30dProfitRate": "376.75",
+      "performance": {
+        "7": {
+          "totalTrades": 0,
+          "profitTrades": 0,
+          "lossTrades": 0,
+          "roi": "0.00"
+        },
+        "30": {
+          "totalTrades": 4,
+          "profitTrades": 3,
+          "lossTrades": 1,
+          "roi": "376.75"
+        },
+        "90": {
+          "totalTrades": 4,
+          "profitTrades": 3,
+          "lossTrades": 1,
+          "roi": "376.75"
+        }
+      }
+    },
+    {
+      "sample": 11,
+      "tradingDays": 16,
+      "board30dProfitRate": "371.34",
+      "performance": {
+        "7": {
+          "totalTrades": 6,
+          "profitTrades": 6,
+          "lossTrades": 0,
+          "roi": "199.34"
+        },
+        "30": {
+          "totalTrades": 31,
+          "profitTrades": 26,
+          "lossTrades": 5,
+          "roi": "371.34"
+        },
+        "90": {
+          "totalTrades": 31,
+          "profitTrades": 26,
+          "lossTrades": 5,
+          "roi": "371.34"
+        }
+      }
+    },
+    {
+      "sample": 12,
+      "tradingDays": 9,
+      "board30dProfitRate": "348.1",
+      "performance": {
+        "7": {
+          "totalTrades": 5,
+          "profitTrades": 3,
+          "lossTrades": 2,
+          "roi": "209.55"
+        },
+        "30": {
+          "totalTrades": 7,
+          "profitTrades": 5,
+          "lossTrades": 2,
+          "roi": "348.10"
+        },
+        "90": {
+          "totalTrades": 7,
+          "profitTrades": 5,
+          "lossTrades": 2,
+          "roi": "348.10"
+        }
+      }
+    }
+  ]
+}
