@@ -16,6 +16,7 @@ import { RankingSkeleton } from '@/app/components/ui/Skeleton'
 import type { PortfolioItem, PositionHistoryItem } from '@/lib/data/trader-types'
 import type { HistoryCompleteness } from '@/lib/data/serving/types'
 import HistoryVerificationNotice from '@/app/components/trader/HistoryVerificationNotice'
+import EmptyState from '@/app/components/ui/EmptyState'
 
 const PortfolioTable = dynamic(() => import('@/app/components/trader/PortfolioTable'), {
   loading: () => <RankingSkeleton />,
@@ -26,6 +27,8 @@ export interface PortfolioTabProps {
   portfolio: PortfolioItem[]
   positionHistory: PositionHistoryItem[]
   historyCompleteness: HistoryCompleteness | null
+  /** The source declined current positions as not public (#843). */
+  positionsNotPublic?: boolean
   source: string
   isPro: boolean
   onUnlock: () => void
@@ -39,6 +42,7 @@ const PortfolioTab = React.memo(function PortfolioTab({
   portfolio,
   positionHistory,
   historyCompleteness,
+  positionsNotPublic = false,
   source,
   isPro,
   onUnlock,
@@ -52,6 +56,12 @@ const PortfolioTab = React.memo(function PortfolioTab({
 
   const hasHistoryLimitation =
     historyCompleteness !== null && historyCompleteness.state !== 'complete'
+
+  // Nothing else to show: say why there are no positions instead of the
+  // generic empty state (#843).
+  if (positionsNotPublic && portfolio.length === 0 && positionHistory.length === 0) {
+    return <EmptyState title={t('positionsNotPublic')} variant="compact" />
+  }
 
   if (historyUnderVerification && portfolio.length === 0 && positionHistory.length === 0) {
     return <HistoryVerificationNotice />
@@ -116,6 +126,7 @@ const PortfolioTab = React.memo(function PortfolioTab({
       items={portfolio}
       history={positionHistory}
       historyCompleteness={historyCompleteness}
+      positionsNotPublic={positionsNotPublic}
       isPro={isPro}
       onUnlock={onUnlock}
     />

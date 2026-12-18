@@ -284,6 +284,7 @@ const ja = {
   sortBy: 'ソート',
   noCurrentPositions: '現在のポジションはありません',
   noCurrentPositionsDesc: 'トレーダーにオープンポジションがない可能性があります',
+  positionsNotPublic: 'このトレーダーはポジションを非公開に設定しています。',
   noPositionHistory: 'ポジション履歴はありません',
   noPositionHistoryDesc: 'このトレーダーの決済済みポジションはまだありません',
   tradingPair: '取引ペア',
