@@ -20,8 +20,10 @@ export const CAPTURE_FAILURE_TEXT_MAX_LENGTH = 500
 const CAPTURE_FAILURE_NAME_MAX_LENGTH = 80
 const MAX_CHAIN_NODES = 24
 const MAX_CHAIN_DEPTH = 6
-// Regexes below run on worker-controlled error text; cap the input first so a
-// pathological multi-megabyte browser log cannot stall the failure path.
+// Every regex below — classification and scrubbing alike — runs on error text
+// of unbounded size (a browser log can be megabytes). Each message is cut to
+// this length when it is read off the error, before any pattern sees it, so
+// the failure path cannot stall the worker's event loop.
 const MAX_SCRUB_INPUT_LENGTH = 8_000
 
 export type CaptureFailureClass =
@@ -79,11 +81,15 @@ function readField(value: object, key: string): unknown {
   }
 }
 
+function boundedText(value: string): string {
+  return value.length > MAX_SCRUB_INPUT_LENGTH ? value.slice(0, MAX_SCRUB_INPUT_LENGTH) : value
+}
+
 function toErrorLike(value: unknown): ErrorLike {
   if (typeof value !== 'object' || value === null) {
     return {
       name: typeof value,
-      message: value === undefined ? '' : String(value),
+      message: value === undefined ? '' : boundedText(String(value)),
       status: null,
       code: null,
       cause: undefined,
@@ -96,8 +102,8 @@ function toErrorLike(value: unknown): ErrorLike {
   const code = readField(value, 'code')
   const errors = readField(value, 'errors')
   return {
-    name: typeof name === 'string' && name.length > 0 ? name : 'Error',
-    message: typeof message === 'string' ? message : '',
+    name: typeof name === 'string' && name.length > 0 ? boundedText(name) : 'Error',
+    message: typeof message === 'string' ? boundedText(message) : '',
     status:
       typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599
         ? status
@@ -136,9 +142,17 @@ const BROWSER_LAUNCH_PATTERN =
 const CAPTCHA_PATTERN =
   /captcha|cf[-_]chl|turnstile|geetest|just a moment|verify (?:that )?you are (?:a )?human|human verification|人机验证|安全验证/i
 const COUNT_GATE_PATTERN = /count check FAILED/
-const STATUS_CONTEXT = String.raw`(?:HTTP|status(?: code)?|replay|upstream|blocked upstream)\s*[:=(]?\s*`
-const STATUS_5XX_PATTERN = new RegExp(`${STATUS_CONTEXT}5\\d\\d\\b`, 'i')
-const STATUS_BLOCKED_PATTERN = new RegExp(`${STATUS_CONTEXT}(?:401|403)\\b`, 'i')
+// Linear by construction: each quantified run is followed by a token the run
+// itself cannot match, so there is nothing to backtrack over.
+const STATUS_CONTEXT = String.raw`(?:HTTP|status(?:[ _-]?code)?|replay|upstream|blocked upstream|got|returned|responded(?: with)?|response)\s*(?:[:=(]\s*)?`
+const STATUS_5XX_PATTERN = new RegExp(
+  `${STATUS_CONTEXT}5\\d\\d\\b|\\b5\\d\\d (?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out)`,
+  'i'
+)
+const STATUS_BLOCKED_PATTERN = new RegExp(
+  `${STATUS_CONTEXT}(?:401|403)\\b|\\b403 Forbidden|\\b401 Unauthorized`,
+  'i'
+)
 const STATUS_RATE_LIMIT_PATTERN = new RegExp(`${STATUS_CONTEXT}429\\b|too many requests`, 'i')
 const TIMEOUT_PATTERN = /time(?:d)? ?out|ETIMEDOUT|ESOCKETTIMEDOUT|deadline exceeded/i
 const NETWORK_CODES: ReadonlySet<string> = new Set([
@@ -156,6 +170,13 @@ const NETWORK_PATTERN =
   /ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EPIPE|EHOSTUNREACH|ENETUNREACH|socket hang up|fetch failed|net::ERR_|getaddrinfo/i
 const PARSE_PATTERN =
   /Unexpected token|Unexpected end of JSON|is not valid JSON|JSON\.parse|failed to parse/i
+
+/** Classes that describe only the transport, not what the upstream or host did. */
+const GENERIC_FAILURE_CLASSES: ReadonlySet<CaptureFailureClass> = new Set<CaptureFailureClass>([
+  'timeout',
+  'network_error',
+  'parse_error',
+])
 
 function classifyByStatus(status: number): CaptureFailureClass | null {
   if (status === 401 || status === 403) return 'blocked_403'
@@ -198,7 +219,7 @@ function classifyOne(error: ErrorLike): CaptureFailureClass {
 const ANSI_PATTERN = /\u001b\[[0-9;?]*[ -/]*[@-~]/g
 const LONE_SURROGATE_PATTERN =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
-const SENSITIVE_HEADER_NAMES = String.raw`(?:set-cookie|cookie|proxy-authorization|authorization|x-[\w-]*(?:token|key|secret|sign|signature|auth)[\w-]*)`
+const SENSITIVE_HEADER_NAMES = String.raw`(?:set-cookie|cookie|proxy-authorization|authorization|x-[\w-]*(?:token|key|secret|sign|signature|auth)[\w-]*|[\w-]*(?:access|api)-(?:key|sign|signature|passphrase|token)[\w-]*)`
 /** `"cookie": "a=b; c=d"` — a quoted header value. */
 const QUOTED_HEADER_PATTERN = new RegExp(
   `(["']?)\\b(${SENSITIVE_HEADER_NAMES})\\1\\s*[:=]\\s*(?:"[^"\\n]*"|'[^'\\n]*')`,
@@ -210,7 +231,7 @@ const URL_PATTERN = /\b([a-z][a-z0-9+.-]{1,15}):\/\/[^\s"'<>`)\]]+/gi
 const AUTH_SCHEME_PATTERN = /\b(Bearer|Basic|Digest)\s+[A-Za-z0-9._~+/=-]{4,}/gi
 const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}(?:\.[A-Za-z0-9_-]*)?/g
 const SECRET_ASSIGNMENT_PATTERN =
-  /\b((?:[\w-]*(?:api[_-]?key|token|secret|password|passwd|passphrase|signature|session[_-]?id|credential)[\w-]*)|pwd|sid|sign|auth|cf_clearance)(["']?\s*[=:]\s*)(?!\[redacted)(?:"[^"\n]*"|'[^'\n]*'|[^\s&;,"')\]}]+)/gi
+  /\b((?:[\w-]*(?:api[_-]?key|access[_-]?key|token|secret|password|passwd|passphrase|signature|session[_-]?id|credential)[\w-]*)|key|pwd|sid|sign|auth|cf_clearance)(["']?\s*[=:]\s*)(?!\[redacted)(?:"[^"\n]*"|'[^'\n]*'|[^\s&;,"')\]}]+)/gi
 const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g
 const HOME_PATH_PATTERN = /(\/(?:Users|home)\/)[^/\s"'`:]+/g
 const WINDOWS_HOME_PATTERN = /([A-Za-z]:\\Users\\)[^\\\s"'`:]+/g
@@ -298,15 +319,23 @@ function chainText(chain: readonly ErrorLike[]): string {
 }
 
 /**
- * Diagnose one failure. The outermost error decides the class when it can;
- * otherwise the first classifiable cause / aggregated error does.
+ * Diagnose one failure from the whole error chain (causes and aggregated
+ * errors), outermost first.
  */
 export function diagnoseCaptureFailure(cause: unknown): CaptureFailureDiagnosis {
   const chain = flattenErrorChain(cause)
+  // A generic transport wrapper ("fetch failed", a timeout) must not hide a
+  // cause that names what happened: the first specific class anywhere in the
+  // chain wins, then the first generic one.
   let failureClass: CaptureFailureClass = 'unknown'
   for (const node of chain) {
-    failureClass = classifyOne(node)
-    if (failureClass !== 'unknown') break
+    const nodeClass = classifyOne(node)
+    if (nodeClass === 'unknown') continue
+    if (!GENERIC_FAILURE_CLASSES.has(nodeClass)) {
+      failureClass = nodeClass
+      break
+    }
+    if (failureClass === 'unknown') failureClass = nodeClass
   }
   const outermost = chain[0]
   return {

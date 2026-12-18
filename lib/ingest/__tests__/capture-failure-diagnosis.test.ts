@@ -134,6 +134,79 @@ describe('diagnoseCaptureFailure', () => {
     expect(diagnoseCaptureFailure(hostile).failure_class).toBe('unknown')
   })
 
+  it('classifies pathological whitespace runs in well under 100 ms', () => {
+    for (const prefix of ['HTTP', 'status code', 'blocked upstream', 'got', 'time']) {
+      const error = new Error(prefix + ' '.repeat(200_000))
+      const startedAt = performance.now()
+      const diagnosis = diagnoseCaptureFailure(error)
+      expect(performance.now() - startedAt).toBeLessThan(100)
+      expect(diagnosis.failure_class).toBe('unknown')
+    }
+    const nested = new Error('wrapper', {
+      cause: new AggregateError(
+        Array.from({ length: 40 }, () => new Error('status' + '\t'.repeat(200_000))),
+        'HTTP' + ' '.repeat(200_000)
+      ),
+    })
+    const startedAt = performance.now()
+    diagnoseCaptureFailure(nested)
+    expect(performance.now() - startedAt).toBeLessThan(100)
+  })
+
+  it.each([
+    ['blocked_403', 'request failed: got 403 Forbidden'],
+    ['blocked_403', 'server returned 401'],
+    ['blocked_403', 'HTTP/1.1 403 Forbidden'],
+    ['rate_limited', 'statusCode: 429'],
+    ['rate_limited', 'status_code=429'],
+    ['upstream_5xx', 'responded with 503'],
+    ['upstream_5xx', 'origin said 502 Bad Gateway'],
+    ['upstream_5xx', '504 Gateway Timeout'],
+  ] as const)('reads %s from the free-text form %p', (expected, message) => {
+    expect(diagnoseCaptureFailure(new Error(message)).failure_class).toBe(expected)
+  })
+
+  it('does not read a status out of unrelated numbers', () => {
+    expect(diagnoseCaptureFailure(new Error('parsed 403 rows, expected 500')).failure_class).toBe(
+      'unknown'
+    )
+  })
+
+  it('prefers a specific cause over a generic outer transport error', () => {
+    const status = (code: number) => Object.assign(new Error('upstream said no'), { status: code })
+    expect(
+      diagnoseCaptureFailure(new TypeError('fetch failed', { cause: status(403) })).failure_class
+    ).toBe('blocked_403')
+    expect(
+      diagnoseCaptureFailure(new TypeError('fetch failed', { cause: status(429) })).failure_class
+    ).toBe('rate_limited')
+    expect(
+      diagnoseCaptureFailure(new Error('The operation timed out', { cause: status(502) }))
+        .failure_class
+    ).toBe('upstream_5xx')
+    expect(
+      diagnoseCaptureFailure(
+        new TypeError('fetch failed', {
+          cause: new CircuitOpenError('btcc', Date.UTC(2026, 11, 16, 20, 0, 0)),
+        })
+      ).failure_class
+    ).toBe('circuit_open')
+    expect(
+      diagnoseCaptureFailure(
+        new AggregateError(
+          [new Error('socket hang up'), new BlockedUpstreamError(403, 'https://x.test/b')],
+          'fetch failed'
+        )
+      ).failure_class
+    ).toBe('blocked_403')
+    // Nothing more specific below: the generic outer class stands.
+    expect(
+      diagnoseCaptureFailure(
+        new TypeError('fetch failed', { cause: new Error('The operation timed out') })
+      ).failure_class
+    ).toBe('network_error')
+  })
+
   it('produces a plain JSON-serialisable, bounded record', () => {
     const diagnosis = diagnoseCaptureFailure(new Error('x'.repeat(5_000)))
     expect(JSON.parse(JSON.stringify(diagnosis))).toEqual(diagnosis)
@@ -184,6 +257,28 @@ describe('scrubFailureText', () => {
     expect(text).not.toContain('p w')
     expect(text).not.toContain('K9')
     expect(text).toContain('access_token=[redacted]')
+  })
+
+  it('redacts exchange API-key headers and key assignments, including UUID values', () => {
+    const uuid = '550e8400-e29b-41d4-a716-446655440000'
+    expect(
+      scrubFailureText(
+        `headers:\nACCESS-KEY: ${uuid}\nOK-ACCESS-KEY: ${uuid}\nOK-ACCESS-SIGN: abc=\nACCESS-PASSPHRASE: pp\nAccept: */*`
+      )
+    ).toBe(
+      'headers: ACCESS-KEY: [redacted] OK-ACCESS-KEY: [redacted] OK-ACCESS-SIGN: [redacted] ' +
+        'ACCESS-PASSPHRASE: [redacted] Accept: */*'
+    )
+    expect(scrubFailureText(`{"OK-ACCESS-KEY":"${uuid}","key":"${uuid}","n":1}`)).toBe(
+      '{"OK-ACCESS-KEY": [redacted],"key":[redacted],"n":1}'
+    )
+    const assignments = scrubFailureText(
+      `accessKey=${uuid} then key=${uuid}, access_key: ${uuid}; monkey=banana`
+    )
+    expect(assignments).not.toContain(uuid)
+    expect(assignments).toBe(
+      'accessKey=[redacted] then key=[redacted], access_key: [redacted]; monkey=banana'
+    )
   })
 
   it('redacts e-mail addresses and home directory user names', () => {
