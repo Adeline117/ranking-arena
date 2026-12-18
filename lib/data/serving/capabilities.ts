@@ -9,6 +9,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import type { RecordKind, ServingCurrency, SourceCapability, TfAvailability } from './types'
+import { isSourceSurfaceQuarantined } from './surface-quarantine'
 
 const CURRENCIES: ReadonlySet<string> = new Set(['USDT', 'USDx', 'USDC', 'USD'])
 const DEPTHS: ReadonlySet<string> = new Set(['full', 'top10', 'top3_preview', 'none'])
@@ -56,7 +57,11 @@ export async function getSourceCapabilities(
     const derived = intArray(c.timeframesDerived)
     const rawSurfaces = (c.surfaces as Record<string, unknown>) ?? {}
     const surfaces = {} as Record<RecordKind, boolean>
-    for (const kind of KINDS) surfaces[kind] = rawSurfaces[kind] === true
+    // The matrix reports a surface when any row is stored; a quarantined
+    // surface stays off even then (./surface-quarantine.ts).
+    for (const kind of KINDS) {
+      surfaces[kind] = rawSurfaces[kind] === true && !isSourceSurfaceQuarantined(slug, kind)
+    }
 
     out[slug] = {
       timeframes: {
