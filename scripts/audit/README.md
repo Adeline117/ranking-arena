@@ -49,3 +49,38 @@ node scripts/audit/90-build-report.mjs   # 重新拼出 docs/audit/Arena_audit_d
 - 失败 = 未过数量校验的快照 + 终态为 `processing_failed` 的抓取尝试。
 - 公开榜单展示的交易员 = 视图 `public.public_ranked_leaderboard` 的行。
 - 日期按 UTC 切分。
+
+## 阶段 3：查原因（issue #1590）
+
+同样只读，同样用 `_db.mjs` 的只读连接。交付物是 `docs/audit/Arena_audit_diagnosis_v1.md`。
+
+| 脚本                          | 做什么                                                                                                            | 输出                                     |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `70-diag-samples.mjs`         | 三类可疑行每来源抽 5 人，取公开榜单行、最近一次抓取行和交易所原始返回、主页指标；另算双零行在榜单里的位置         | `out/70-diag-samples.{json,md}`          |
+| `71-diag-bitget-entries.mjs`  | bitget_futures 抽样行和抽查名单 #5、#6 在 7/30/90 天三次抓取里的原始字段（要先跑 70）                             | `out/71-diag-bitget-entries.json`        |
+| `72-score-missing-inputs.mjs` | 有无回撤、Sharpe、胜率、笔数的人的分数分布和前 100/500/1000 占比；评分标记计数；90D 各来源缺项                    | `out/72-score-missing-inputs.{json,md}`  |
+| `73-failures-1216.mjs`        | 某一天抓取尝试的终态、按小时、按来源分布（默认 2026-12-16，可用 `AUDIT_DAY` 改）                                  | `out/73-failures-1216.{json,md}`         |
+| `74-1216-logs.sh`             | 本机登录会话记录、PM2 守护进程启动时间、抓取日志里 Chromium 启动失败的条数（只在跑抓取 worker 的那台 Mac 上有效） | `out/74-1216-logs.txt`                   |
+| `75-backup-evidence.mjs`      | 数据库的 WAL 归档设置和归档统计                                                                                   | `out/75-backup-evidence.json`            |
+| `76-migration-ledger.mjs`     | 两个迁移在生产台账里的记录，以及它们删除的表、列、函数是否已不存在                                                | `out/76-migration-ledger.json`           |
+| `77-diag-full-match.mjs`      | 90D 全部可疑行与最近一次抓取值逐行比对                                                                            | `out/77-diag-full-match.{json,md}`       |
+| `78-diag-zero-raw.mjs`        | 90D 全部双零行在原始返回里的 ROI、PnL 字段和活动指标                                                              | `out/78-diag-zero-raw.{json,md}`         |
+| `79-diag-pnl-window.mjs`      | 同一个人 7/30/90 天三个窗口的 PnL 是否完全相同                                                                    | `out/79-diag-pnl-window.{json,md}`       |
+| `91-build-diagnosis.mjs`      | 不连数据库。把 `text-diagnosis.md` 模板里的占位符换成上面输出生成的表，写出诊断报告                               | `docs/audit/Arena_audit_diagnosis_v1.md` |
+
+重跑：
+
+```bash
+AUDIT_EXTRA='[{"n":5,"source":"bitget_futures","id":"bdb048738bba3b52ac97"},{"n":6,"source":"bitget_futures","id":"b0b24f7188b7395fad90"}]' \
+  node scripts/audit/70-diag-samples.mjs
+for n in 71-diag-bitget-entries 72-score-missing-inputs 73-failures-1216 75-backup-evidence \
+         76-migration-ledger 77-diag-full-match 78-diag-zero-raw 79-diag-pnl-window; do
+  node scripts/audit/$n.mjs
+done
+bash scripts/audit/74-1216-logs.sh > scripts/audit/out/74-1216-logs.txt
+node scripts/audit/91-build-diagnosis.mjs
+```
+
+榜单每 2 小时更新，抽样名单按固定种子从当时的可疑行里取，所以重跑后名单和计数会变。报告正文 `text-diagnosis.md` 里引用的具体数字是 2026-12-18 00:25–00:35 UTC 那一次的，重跑后要对照新表核对。
+
+本轮没有做成脚本的取证：`/api/health` 的一次 GET（线上版本）、`gh workflow list --all`、`crontab -l`、`launchctl list`、评分 worker 的 `.env` 和日志里的一行、`git` 提交比较。命令和输出写在报告对应的小节里。

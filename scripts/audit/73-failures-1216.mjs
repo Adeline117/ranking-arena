@@ -60,7 +60,7 @@ await withReadOnly(async (q) => {
 
   // 对比：前后各两天每天 processing_failed 数
   const around = await q(
-    `SELECT a.recorded_started_at::date AS 日期, count(*)::int AS 尝试,
+    `SELECT to_char(a.recorded_started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS 日期, count(*)::int AS 尝试,
             count(*) FILTER (WHERE o.terminal_state = 'processing_failed')::int AS processing_failed,
             count(DISTINCT a.source_slug) FILTER (WHERE o.terminal_state = 'processing_failed')::int AS 失败来源数
        FROM arena.leaderboard_acquisition_attempts a
