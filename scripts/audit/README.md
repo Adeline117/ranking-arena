@@ -84,3 +84,17 @@ node scripts/audit/91-build-diagnosis.mjs
 榜单每 2 小时更新，抽样名单按固定种子从当时的可疑行里取，所以重跑后名单和计数会变。报告正文 `text-diagnosis.md` 里引用的具体数字是 2026-12-18 00:25–00:35 UTC 那一次的，重跑后要对照新表核对。
 
 本轮没有做成脚本的取证：`/api/health` 的一次 GET（线上版本）、`gh workflow list --all`、`crontab -l`、`launchctl list`、评分 worker 的 `.env` 和日志里的一行、`git` 提交比较。命令和输出写在报告对应的小节里。
+
+## 数据规格差距分析（issue #1619）
+
+同样只读。交付物是 `docs/audit/Arena_data_gap_analysis_v1.md`，四份逐来源和数据库对照的附录在 `docs/audit/gap/`。
+
+| 脚本                        | 做什么                                                                                                              | 输出                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `80-subscriptions.mjs`      | 阶段 4A：两条订阅记录的状态（ID 只取前 8 位）                                                                       | `out/80-subscriptions.json`                |
+| `81-gap-measure.mjs`        | 来源登记；各来源各窗口最近一次通过核对的抓取人数和翻页情况；主页指标各字段的非空人数；明细表规模；近 7 天抓取尝试数 | `out/81-gap-measure.{json,md}`             |
+| `82-gap-bitget-decline.mjs` | 一个来源近 30 天每天的榜单人数和页数（默认 bitget_futures，可用 `AUDIT_SLUG` 改）                                   | `out/82-gap-decline-<来源>.{json,md}`      |
+| `83-gap-tables.mjs`         | 不连数据库。从 81 的输出生成人数对账表和抓取量估算表。规格的预计人数和每人请求数的假设写在脚本顶部                  | `out/83-gap-tables.{json,md}`              |
+| `93-build-gap-analysis.mjs` | 不连数据库。把 `text-gap-analysis.md` 和 83 的表汇编成报告                                                          | `docs/audit/Arena_data_gap_analysis_v1.md` |
+
+重跑：`node scripts/audit/81-gap-measure.mjs && node scripts/audit/82-gap-bitget-decline.mjs && node scripts/audit/83-gap-tables.mjs && node scripts/audit/93-build-gap-analysis.mjs`。81 里统计原始对象数量的那一步在 25 秒内跑不完，会记为失败并继续，报告没有用到它。
