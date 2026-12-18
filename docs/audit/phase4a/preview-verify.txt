@@ -1,0 +1,35 @@
+## 预览 ranking-arena-fk5x35ltt-adelines-projects-497caf2a.vercel.app（2026-12-18T04:08:08Z）
+/                                                                                            200  
+/hot                                                                                         307 https://ranking-arena-fk5x35ltt-adelines-projects-497caf2a.vercel.app/ 
+/groups                                                                                      307 https://ranking-arena-fk5x35ltt-adelines-projects-497caf2a.vercel.app/ 
+/hashtag/btc                                                                                 307 https://ranking-arena-fk5x35ltt-adelines-projects-497caf2a.vercel.app/ 
+/channels                                                                                    307 https://ranking-arena-fk5x35ltt-adelines-projects-497caf2a.vercel.app/ 
+/favorites                                                                                   307 https://ranking-arena-fk5x35ltt-adelines-projects-497caf2a.vercel.app/ 
+/messages                                                                                    307 https://ranking-arena-fk5x35ltt-adelines-projects-497caf2a.vercel.app/ 
+/my-posts                                                                                    307 https://ranking-arena-fk5x35ltt-adelines-projects-497caf2a.vercel.app/ 
+/claim                                                                                       404  
+/trader/authorize                                                                            404  
+/settings/linked-accounts                                                                    404  
+/pricing                                                                                     200  
+/inbox                                                                                       200  
+/login                                                                                       200  
+/methodology                                                                                 200  
+/trader/5204689871982847232?platform=binance_futures                                         200  
+GET /api/traders?timeRange=90D&limit=3                                                       200  行数 3
+GET /api/sources/visible?timeRange=7D                                                        200  来源 25 停更来源出现 [] 最少人数 22
+GET /api/sources/visible?timeRange=30D                                                       200  来源 27 停更来源出现 [] 最少人数 25
+GET /api/sources/visible?timeRange=90D                                                       200  来源 25 停更来源出现 [] 最少人数 25
+GET /api/posts?limit=3                                                                       404  
+GET /api/groups                                                                              404  
+GET /api/notifications（未登录）                                                                  401  
+GET /api/traders/claim/status?trader_id=x&source=gmx                                         404  
+POST /api/stripe/create-checkout                                                             404  
+og/rank 审计假请求 name=Fake&rank=1&roi=99999&score=100                                           404  ASCII text, with no line termi
+og/rank 真实交易员+伪造数字（跟随跳转）                                                                     200  PNG image data, 1200 x 630, 8-bit/color 
+og/compare 伪造请求                                                                              404  ASCII text, with no line termi
+og/compare 两个真实交易员+伪造（跟随跳转）                                                                  200  PNG image data, 1200 x 630, 8-bit/color 
+og 通用卡伪造请求 title=Fake Trader #1…                                                             200  PNG image data, 1200 x 630, 8-bit/color 
+og?type=trader&title=Fake                                                                    404  
+og?type=learn&slug=understanding-trader-rankings                                             200  PNG image data, 1200 x 630, 8-bit/color 
+sitemap 分片 0                                                                                 200  /hot=0 /groups=0 /post/=0 /claim=0 链接数=28
+sitemap 分片 999                                                                               200  /hot=0 /groups=0 /post/=0 /claim=0 链接数=29

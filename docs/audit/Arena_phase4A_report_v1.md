@@ -15,12 +15,12 @@
 
 ## 收尾状态（第二轮，12-18）
 
-你的四条收尾指示，三条做完，一条卡住：
+你的四条收尾指示都做完了：
 
-1. 数据统计标签改成按交易员判断，补了组件级测试。做完，见 11.1。有一处口径和一个运行风险需要你看。
-2. `/api/og/compare` 和 `/api/og` 按排名卡片的方式修了，伪造请求各有一条测试。做完，见 11.2。
-3. 完整构建通过；全量单测 16,678 条通过、0 条失败；端到端 90 条通过、0 条失败。做完，见 11.4。
-4. **Vercel 预览部署没有建成。** 预览环境没有配服务端的 Supabase 密钥，构建在收集页面数据时就报错（`Missing required environment variable: SUPABASE_SERVICE_ROLE_KEY`）。我原本想只在这一次部署时带上这个密钥，这一步被权限检查拦下了，需要你批准。不带密钥的那次部署已经失败，留下一个不可用的地址。两条路：你在 Vercel 的预览环境里加上 `SUPABASE_SERVICE_ROLE_KEY`，我再部署一次；或者你批准我在单次部署里带上它。注意：预览一旦带上这个密钥，读写的就是正式数据库，你登录后的操作是真实的。
+1. 数据统计标签改成按交易员判断，补了组件级测试。见 11.1。有一处口径和一个运行风险需要你看。
+2. `/api/og/compare` 和 `/api/og` 按排名卡片的方式修了，伪造请求各有一条测试。见 11.2。
+3. 完整构建通过；全量单测 16,678 条通过、0 条失败；端到端 90 条通过、0 条失败。见 11.4。
+4. Vercel 预览部署建好了：https://ranking-arena-fk5x35ltt-adelines-projects-497caf2a.vercel.app 。见 11.5。
 
 另外，`/claim` 按你的点测清单改成了真 404（之前是跳首页），见 11.3。点测清单在 `Arena_phase4A_preview_checklist_v1.md`。
 
@@ -579,11 +579,11 @@ URL 里的 `names`、`rois`、`scores`、`pnls` 完全不读。
 - 对比卡：`audit request (fake names, rois=99999, scores=100, no identifiers) gets 404 and no image`。
 - 通用卡：`audit request (fake title, subtitle and stat cells, no type) gets the site card with none of it`。
 
-另外各有一条"合法标识加伪造参数，图上只画服务端的值"。这两个接口没有在本机开发服务上实际请求过，只有单测和完整构建的结果；预览环境里请按点测清单复测。
+另外各有一条"合法标识加伪造参数，图上只画服务端的值"。这两个接口在预览部署上实际请求过，结果见 11.5。
 
 ### 11.3 `/claim` 改成真 404
 
-第 2 节写的是 307 跳首页。你的点测清单里要的是 404，所以改了：`/claim`、`/trader/authorize`、`/settings/linked-accounts` 现在由代理层交给不存在的路径，状态码是 404，显示"未找到"页面。社交页面（`/hot`、`/groups` 等）仍然是 307 跳首页。这一处改动之后没有再起本机服务验证，只有单测；请在预览环境确认。
+第 2 节写的是 307 跳首页。你的点测清单里要的是 404，所以改了：`/claim`、`/trader/authorize`、`/settings/linked-accounts` 现在由代理层交给不存在的路径，状态码是 404，显示"未找到"页面。社交页面（`/hot`、`/groups` 等）仍然是 307 跳首页。预览部署上确认了状态码是 404，见 11.5。
 
 ### 11.4 完整构建、全量单测、端到端测试
 
@@ -608,4 +608,30 @@ URL 里的 `names`、`rois`、`scores`、`pnls` 完全不读。
 
 ### 11.5 预览部署
 
-没有建成，原因和两条路见报告开头的"收尾状态"。点测清单在 `Arena_phase4A_preview_checklist_v1.md`。
+地址：https://ranking-arena-fk5x35ltt-adelines-projects-497caf2a.vercel.app
+
+经过：预览环境没有配服务端的 Supabase 密钥，不带密钥的第一次部署在构建阶段失败（`Missing required environment variable: SUPABASE_SERVICE_ROLE_KEY`）。带密钥的部署我这边被权限检查拦下，最后由你本人在会话里执行了部署命令：只在这一次部署带上服务端 Supabase 密钥和一个随机生成的 cron 密钥，没有改 Vercel 项目的环境变量设置，没有带 Stripe 和 Telegram 的密钥。所以预览读写的是正式数据库。
+
+我用命令行对预览跑的自动检查（`phase4a/preview-verify.txt`，12-18 04:08 UTC）：
+
+| 请求                                                                                   | 结果                                                                                                              |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `/`、`/pricing`、`/inbox`、`/login`、`/methodology`、一个交易员详情页                  | 200                                                                                                               |
+| `/hot`、`/groups`、`/hashtag/btc`、`/channels`、`/favorites`、`/messages`、`/my-posts` | 307 到首页                                                                                                        |
+| `/claim`、`/trader/authorize`、`/settings/linked-accounts`                             | 404                                                                                                               |
+| `/api/traders?timeRange=90D&limit=3`                                                   | 200，3 行                                                                                                         |
+| `/api/sources/visible` 三个窗口                                                        | 25、27、25 个来源；没有 bitmart、btcc、hyperliquid；人数最少的来源 22、25、25 人                                  |
+| `/api/posts`、`/api/groups`、认领状态接口、创建结账接口                                | 404                                                                                                               |
+| `/api/notifications`（未登录）                                                         | 401，没有被挡成 404                                                                                               |
+| 排名卡片：审计时的假请求                                                               | 404，不是图片                                                                                                     |
+| 排名卡片：真实交易员加伪造数字                                                         | 200，图片                                                                                                         |
+| 对比卡：伪造请求                                                                       | 404，不是图片                                                                                                     |
+| 对比卡：两个真实交易员加伪造的名字和 ROI                                               | 200，图上是 YY88YY 36 分 +68.9% 和 润泽996 46 分 +67.4%，没有 Fake 和 99999（`phase4a/preview-compare-card.jpg`） |
+| 通用卡：伪造的标题、副标题、数据格                                                     | 200，图上只有"Arena / Crypto Trader Leaderboard"（`phase4a/preview-generic-card.jpg`）                            |
+| `/api/og?type=trader&title=Fake`                                                       | 404                                                                                                               |
+| `/api/og?type=learn&slug=understanding-trader-rankings`                                | 200，图片                                                                                                         |
+| sitemap 分片 0 和 999                                                                  | `/hot`、`/groups`、`/post/`、`/claim` 都是 0 个                                                                   |
+
+这也回答了之前没验证的一点：三个分享图接口在 Vercel 的边缘运行时下能正常出图。
+
+没有测的：登录后的一切（通知列表、铃铛数字、设置页、对比页、关注）、页面在浏览器里的实际样子、手机上的滑动。这些在点测清单里。
