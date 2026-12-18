@@ -56,6 +56,7 @@ async function main() {
     { startIngestCoverageWatch },
     { rankPublicationLogSink },
     { startDatabaseLivenessWatch },
+    { createPublicationExclusionDetailRecorder },
   ] = await Promise.all([
     import('bullmq'),
     import('./connection'),
@@ -76,6 +77,7 @@ async function main() {
     import('./ingest-coverage-watch'),
     import('./publication-log'),
     import('./ingest/database-liveness'),
+    import('../../lib/rankings/publication/publication-exclusion-details'),
   ])
   // An assertion function must carry an explicit type to be callable (TS2775).
   const assertSuccessfulMeilisearchSyncResponse: typeof import('./pipeline-response').assertSuccessfulMeilisearchSyncResponse =
@@ -95,6 +97,13 @@ async function main() {
   }
   const rankPublicationDatabase = pgRankPublicationDatabase(connectPublicationClient)
   const scoreCohort = createDefaultCohortScorer()
+  // One recorder per process so "table not installed" is logged once, not per
+  // job. Each call gets its own job's log, so nothing here depends on
+  // PIPELINE_WORKER_CONCURRENCY being 1.
+  const recordExclusionDetails = createPublicationExclusionDetailRecorder(
+    rankPublicationDatabase,
+    (message) => console.log(message)
+  )
   // Publication alerts go through the shared ingest alert interface. Routing
   // (lib/rankings/publication/alert-routing) gives every isolated source its
   // own season×source page-cooldown key and a refusal its own key; exclusion
@@ -134,6 +143,13 @@ async function main() {
             scoreCohort,
             log: rankPublicationLogSink((message) => job.log(message)),
             alert: rankPublicationAlert,
+            // Who was excluded and why (#1638). Skips while 20261217235440 is
+            // not installed; a failure is logged and never fails the job.
+            exclusionDetails: (generation) =>
+              recordExclusionDetails(
+                generation,
+                rankPublicationLogSink((message) => job.log(message))
+              ),
           })
           job.log(
             `published ${season}: cohort=${published.scoreCohortId} rows=${published.publishedRankCount} sources=${published.sources.length} unsupported=[${published.unsupportedSources.join(',')}]`

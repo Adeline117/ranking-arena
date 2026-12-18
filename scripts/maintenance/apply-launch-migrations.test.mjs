@@ -328,6 +328,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261215193535_bot_header_accept_derived_7d_window.sql',
     '20261216221541_drop_dead_market_tables_and_functions.sql',
     '20261216222443_feed_rpcs_live_engagement_drop_posts_hot_score.sql',
+    '20261217235440_publication_exclusion_details.sql',
     '20261130131613_drop_zero_reference_legacy_tables.sql',
     '20261122204058_resolve_trader_public_source.sql',
     '20261124225312_hero_stats_exclude_idle_window.sql',
@@ -394,7 +395,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261113151849_auth_user_has_password_rpc.sql',
     '20261217211808_hide_declined_positions_in_records_page.sql',
   ])
-  assert.equal(new Set(all).size, 334)
+  assert.equal(new Set(all).size, 335)
   assert.equal(predeploy[0], '20260716111600_atomic_group_application_review.sql')
   assert.deepEqual(predeploy.slice(-120), [
     '20260718120000_leaderboard_source_freshness.sql',

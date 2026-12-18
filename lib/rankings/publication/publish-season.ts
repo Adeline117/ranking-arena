@@ -97,6 +97,10 @@ import {
 import type { TraderRow } from './trader-row'
 import { type PnlSettlementCurrency, verifiedPnlCurrency } from './pnl-settlement-currency'
 import { publishedRoiBasis, roiBasisBySource } from './roi-basis'
+import {
+  PublicationExclusionCollector,
+  type PublicationExclusionDetailSink,
+} from './publication-exclusion-details'
 
 /**
  * Claim lease (15s database minimum). Once the season is sealed and served,
@@ -286,6 +290,13 @@ export interface PublishLeaderboardSeasonDependencies {
   log?: (message: string) => void
   /** Operator alert channel (worker: lib/ingest/alerting). Optional. */
   alert?: RankPublicationAlertSink
+  /**
+   * Where the excluded rows of this attempt (who, why, which values) are kept
+   * (publication-exclusion-details.ts, #1638). Called after the publishing
+   * transaction ended: once for a published cohort, and once for an attempt
+   * refused with 'no_publishable_rows'. Omitted: only the counts are logged.
+   */
+  exclusionDetails?: PublicationExclusionDetailSink
   /** Override RANK_PUBLICATION_CORE_SOURCES (tests). */
   coreSources?: readonly string[]
   /** Override RANK_PUBLICATION_MIN_EXPECTED_SOURCES (tests). */
@@ -892,9 +903,12 @@ export async function publishLeaderboardSeason(
 ): Promise<PublishLeaderboardSeasonResult> {
   const log = deps.log ?? (() => undefined)
   const scoreCohortId = (deps.newScoreCohortId ?? randomUUID)().toLowerCase()
+  const excludedRows = deps.exclusionDetails ? new PublicationExclusionCollector() : null
 
   try {
-    return await publishInTransaction(season, deps, log, scoreCohortId)
+    const published = await publishInTransaction(season, deps, log, scoreCohortId, excludedRows)
+    await recordExclusionDetails(deps, log, season, scoreCohortId, excludedRows, true)
+    return published
   } catch (error) {
     // Any failure means the season was not (re)published; the previous
     // serving head keeps serving until it expires. Never silent.
@@ -909,7 +923,69 @@ export async function publishLeaderboardSeason(
         ...(error instanceof RankPublicationError ? error.details : {}),
       },
     })
+    // The one refusal the excluded rows themselves explain (after the page).
+    if (error instanceof RankPublicationError && error.code === 'no_publishable_rows') {
+      await recordExclusionDetails(deps, log, season, scoreCohortId, excludedRows, false)
+    }
     throw error
+  }
+}
+
+/**
+ * Hand the attempt's excluded rows to the detail sink, after the publishing
+ * transaction ended. Never throws: the record is diagnostic and must not turn
+ * a published season into a failed job (or hide the original refusal).
+ */
+async function recordExclusionDetails(
+  deps: PublishLeaderboardSeasonDependencies,
+  log: (message: string) => void,
+  season: PublicationWindow,
+  scoreCohortId: string,
+  excludedRows: PublicationExclusionCollector | null,
+  published: boolean
+): Promise<void> {
+  if (!deps.exclusionDetails || !excludedRows) return
+  try {
+    await deps.exclusionDetails({
+      season,
+      scoreCohortId,
+      generationSeq: excludedRows.generationSeq,
+      published,
+      total: excludedRows.total,
+      details: excludedRows.details,
+    })
+  } catch (error) {
+    log(
+      `[${season}] EXCLUSION DETAILS NOT RECORDED (publication unaffected): ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    )
+  }
+}
+
+/** The input values of a row the scorer never saw or did not return. */
+function scoreInputExclusionValues(row: TraderRow): Record<string, unknown> {
+  return {
+    stage: 'score_input',
+    win_rate: row.win_rate,
+    max_drawdown: row.max_drawdown,
+    trades_count: row.trades_count,
+    score_completeness: row.score_completeness,
+    metrics_estimated: row.metrics_estimated,
+    captured_at: row.captured_at,
+  }
+}
+
+/** The scored values classifyPublishableRow read. */
+function scoredExclusionValues(trader: ScoredTrader): Record<string, unknown> {
+  return {
+    stage: 'scored',
+    arena_score: trader.arena_score,
+    win_rate: trader.win_rate,
+    max_drawdown: trader.max_drawdown,
+    score_completeness: trader.score_completeness,
+    metrics_estimated: trader.metrics_estimated,
+    is_outlier: trader.is_outlier === true,
   }
 }
 
@@ -1125,7 +1201,8 @@ async function publishInTransaction(
   season: PublicationWindow,
   deps: PublishLeaderboardSeasonDependencies,
   log: (message: string) => void,
-  scoreCohortId: string
+  scoreCohortId: string,
+  excludedRows: PublicationExclusionCollector | null = null
 ): Promise<PublishLeaderboardSeasonResult> {
   // Resolved once per publication so every step applies the same rule.
   const resolvedEligibility = deps.rowEligibility
@@ -1519,21 +1596,54 @@ async function publishInTransaction(
       bump(exclusions.byReason, 'score_input_evidence_missing')
       exclusions.bySource[row.source] ??= {}
       bump(exclusions.bySource[row.source], 'score_input_evidence_missing')
+      excludedRows?.add({
+        source: row.source,
+        sourceTraderId: row.source_trader_id,
+        reason: 'score_input_evidence_missing',
+        rankBoard: rankBoardOf(rankBoardState, row.source),
+        roi: row.roi,
+        pnl: row.pnl,
+        values: scoreInputExclusionValues(row),
+      })
     }
     const returnedBySource = new Map<string, number>()
+    // Per identity, how many rows the scorer returned (filtered_by_scorer below).
+    const returnedByIdentity = new Map<string, number>()
     for (const trader of scored) {
       if (!expected.has(trader.source)) {
         exclusions.excluded += 1
         bump(exclusions.byReason, 'source_not_expected')
+        excludedRows?.add({
+          source: trader.source,
+          sourceTraderId: trader.source_trader_id,
+          reason: 'source_not_expected',
+          rankBoard: null,
+          roi: trader.roi,
+          pnl: trader.pnl,
+          values: scoredExclusionValues(trader),
+        })
         continue
       }
       returnedBySource.set(trader.source, (returnedBySource.get(trader.source) ?? 0) + 1)
+      if (excludedRows) {
+        const identity = `${trader.source}\u0000${trader.source_trader_id}`
+        returnedByIdentity.set(identity, (returnedByIdentity.get(identity) ?? 0) + 1)
+      }
       const verdict = classifyPublishableRow(trader, rowEligibility)
       if ('reason' in verdict) {
         exclusions.excluded += 1
         bump(exclusions.byReason, verdict.reason)
         exclusions.bySource[trader.source] ??= {}
         bump(exclusions.bySource[trader.source], verdict.reason)
+        excludedRows?.add({
+          source: trader.source,
+          sourceTraderId: trader.source_trader_id,
+          reason: verdict.reason,
+          rankBoard: rankBoardOf(rankBoardState, trader.source),
+          roi: trader.roi,
+          pnl: trader.pnl,
+          values: scoredExclusionValues(trader),
+        })
         continue
       }
       const row: PublishableRow = {
@@ -1569,6 +1679,27 @@ async function publishInTransaction(
         (exclusions.byReason.filtered_by_scorer ?? 0) + dropped
       exclusions.bySource[source] ??= {}
       exclusions.bySource[source].filtered_by_scorer = dropped
+    }
+    if (excludedRows) {
+      // The scorer reports no reason for a row it does not return; the input
+      // row (its ROI, PnL and completeness) is what there is to look at.
+      for (const row of scorerRows) {
+        const identity = `${row.source}\u0000${row.source_trader_id}`
+        const returned = returnedByIdentity.get(identity) ?? 0
+        if (returned > 0) {
+          returnedByIdentity.set(identity, returned - 1)
+          continue
+        }
+        excludedRows.add({
+          source: row.source,
+          sourceTraderId: row.source_trader_id,
+          reason: 'filtered_by_scorer',
+          rankBoard: rankBoardOf(rankBoardState, row.source),
+          roi: row.roi,
+          pnl: row.pnl,
+          values: scoreInputExclusionValues(row),
+        })
+      }
     }
     if (rows.length === 0) {
       throw new RankPublicationError(
@@ -1623,6 +1754,7 @@ async function publishInTransaction(
       { timeoutMs: RANK_PUBLICATION_CLAIM_TIMEOUT_MS }
     )
     await tx.query(`SET LOCAL statement_timeout = '${RANK_PUBLICATION_STEP_STATEMENT_TIMEOUT}'`)
+    if (excludedRows) excludedRows.generationSeq = claim.generation_seq
 
     // 5. Write every row with the cohort token.
     let written = 0
