@@ -76,6 +76,7 @@ jest.mock('@/lib/data/serving/records', () => ({
   getRecordsPage: (...args: unknown[]) => mockGetRecordsPage(...args),
   getCopierAggregate: (...args: unknown[]) => mockGetCopierAggregate(...args),
   recordsPageFromTierC: (...args: unknown[]) => mockRecordsPageFromTierC(...args),
+  quarantinedRecordsPage: jest.requireActual('@/lib/data/serving/records').quarantinedRecordsPage,
 }))
 jest.mock('@/lib/data/serving/tier-c', () => ({
   requestTierC: (...args: unknown[]) => mockRequestTierC(...args),
@@ -239,6 +240,29 @@ describe('records route provenance and completeness', () => {
     expect(mockRequestTierC).not.toHaveBeenCalled()
     expect(response.headers.get('Cache-Control')).toContain('max-age=30')
   })
+
+  it.each(['positions', 'position_history'] as const)(
+    'answers a quarantined %s surface empty without reading rows or bridging to Tier-C (#1637)',
+    async (kind) => {
+      mockResolveServingTrader.mockResolvedValue({ ...resolvedTrader, source: 'bitget_spot' })
+
+      const response = await callRoute(kind)
+      const body = await response.json()
+
+      expect(body.data.rows).toEqual([])
+      expect(body.data.nextCursor).toBeNull()
+      expect(body.data.cacheState).toBe('warm')
+      expect(body.data.provenance).toEqual({
+        source: 'bitget_spot',
+        sourceAsOf: null,
+        observedAt: null,
+        publishedAt: null,
+      })
+      expect(mockGetRecordsPage).not.toHaveBeenCalled()
+      expect(mockRequestTierC).not.toHaveBeenCalled()
+      expect(response.headers.get('Cache-Control')).toBe('no-store')
+    }
+  )
 
   it('preserves a warm empty page observation while Tier-C is pending', async () => {
     const emptyWarm: RecordsPage = {

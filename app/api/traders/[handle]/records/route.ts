@@ -22,8 +22,10 @@ import { isFresh, tfToInt } from '@/lib/data/serving/core'
 import {
   getRecordsPage,
   getCopierAggregate,
+  quarantinedRecordsPage,
   recordsPageFromTierC,
 } from '@/lib/data/serving/records'
+import { isSourceSurfaceQuarantined } from '@/lib/data/serving/surface-quarantine'
 import { requestTierC } from '@/lib/data/serving/tier-c'
 import { METRIC_AUTHORITY_NO_STORE_HEADERS } from '@/lib/data/serving/cache-policy'
 import type { RecordsPage, ServingTimeframe } from '@/lib/data/serving/types'
@@ -128,6 +130,16 @@ export async function GET(
           return apiSuccess(refreshedAggregate, 200, METRIC_AUTHORITY_NO_STORE_HEADERS)
         }
         return apiSuccess({ cacheState: 'pending' as const }, 200, { 'Cache-Control': 'no-store' })
+      }
+
+      // A quarantined surface's rows, stored or fetched on demand, belong to
+      // another account (#1637). Answer empty; never read them or bridge to
+      // Tier-C. (The copier branch above gets the same answer from
+      // getCopierAggregate, whose depth 'none' also skips its refresh.)
+      if (isSourceSurfaceQuarantined(resolved.source, kind)) {
+        return apiSuccess<RecordsPage>(quarantinedRecordsPage(resolved.source, kind), 200, {
+          'Cache-Control': 'no-store',
+        })
       }
 
       const isAppendOnlyHistory = kind !== 'positions'

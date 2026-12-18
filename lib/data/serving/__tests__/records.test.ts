@@ -771,3 +771,51 @@ describe('positions the source declined as not public (#843)', () => {
     })
   })
 })
+
+describe('quarantined record surfaces (#1637)', () => {
+  it.each([
+    ['bitget_spot', 'positions'],
+    ['bitget_cfd', 'position_history'],
+    ['blofin_spot', 'positions'],
+  ] as const)('%s %s answers empty without calling the RPC', async (source, kind) => {
+    const supabase = rpcClient({ rows: [{ symbol: 'BTCUSDT', leverage: 50 }], currency: 'USDT' })
+
+    const page = await getRecordsPage(supabase, source, 'trader-1', kind, null)
+
+    expect(page).toMatchObject({ rows: [], nextCursor: null, cacheState: 'warm' })
+    expect(page?.provenance).toEqual({
+      source,
+      sourceAsOf: null,
+      observedAt: null,
+      publishedAt: null,
+    })
+    expect(page?.availability).toBeUndefined()
+    expect(supabase.rpc).not.toHaveBeenCalled()
+  })
+
+  it.each(['bitget_spot', 'bitget_cfd', 'blofin_spot'])(
+    '%s copiers answer an explicit no-data aggregate without calling the RPC',
+    async (source) => {
+      const supabase = rpcClient({ copierCount: 10, totalCopierPnl: -10716.18, currency: 'USDT' })
+
+      const aggregate = await getCopierAggregate(supabase, source, 'trader-1')
+
+      expect(aggregate).toMatchObject({
+        copierCount: null,
+        copierCountMax: null,
+        totalCopierPnl: null,
+        pnlDistribution: [],
+        depth: 'none',
+      })
+      expect(supabase.rpc).not.toHaveBeenCalled()
+    }
+  )
+
+  it('leaves the futures sources of the same exchanges on the RPC', async () => {
+    for (const source of ['bitget_futures', 'blofin_futures']) {
+      const supabase = rpcClient({ rows: [], currency: 'USDT' })
+      await getRecordsPage(supabase, source, 'trader-1', 'positions', null)
+      expect(supabase.rpc).toHaveBeenCalledTimes(1)
+    }
+  })
+})

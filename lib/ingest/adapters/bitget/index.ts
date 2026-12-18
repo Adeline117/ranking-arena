@@ -23,6 +23,7 @@ import type {
   Timeframe,
 } from '../../core/types'
 import { registerAdapter, type ProfileFetchOptions, type SourceAdapter } from '../../core/adapter'
+import { assertSourceSurfaceSupported } from '../../core/surface-capabilities'
 import type { FetchSession } from '../../fetch/types'
 import {
   capturePartitionedNumericLeaderboard,
@@ -578,6 +579,30 @@ const bitgetAdapter: SourceAdapter = {
   },
 
   /**
+   * The record endpoints above (traderPosition, order/historyList,
+   * trader/followerList) and the trace profile family (traderDetailPageV2,
+   * cycleData) are the FUTURES copy-trading family. Asked for a spot or CFD
+   * board trader they do not refuse: when the person also leads a futures
+   * account they answer with that account (#1637, production rows read
+   * 2026-12-18: bitget_spot open positions were `*_UMCBL` contracts with
+   * leverage whose traderUserId was the same person's bitget_futures id, and
+   * the spot trader's stored drawdown / trade counts / copier PnL equalled
+   * that futures trader's). Such rows must never be stored or shown under the
+   * spot or CFD source, so those boards expose none of these surfaces until
+   * their own endpoints are wired. The CFD profile has its own mt5 endpoints
+   * (getCfdProfile) and stays on.
+   */
+  supportsSurface(src, surface) {
+    const board = src.meta.boardKey
+    if (board !== 'spot' && board !== 'cfd') return true
+    if (surface === 'positions' || surface === 'positionHistory' || surface === 'copiers') {
+      return false
+    }
+    if (surface === 'profile') return board === 'cfd'
+    return true
+  },
+
+  /**
    * bitget_futures has one contract per account kind, routed like getProfile
    * by the window's board row: bitget_futures-profile-capture@1 for a type 1
    * account (trace cycleData, #1408), bitget_futures_uta-profile-capture@1
@@ -674,6 +699,7 @@ const bitgetAdapter: SourceAdapter = {
     traderMeta?: Record<string, unknown> | null,
     options?: ProfileFetchOptions
   ): Promise<RawBundle> {
+    assertSourceSurfaceSupported(bitgetAdapter, src, 'profile')
     await warmSession(session, src)
     const fetcher = pageFetcher(session)
     const tf = (timeframe === 0 ? 90 : timeframe) as RankingTimeframe
@@ -801,6 +827,7 @@ const bitgetAdapter: SourceAdapter = {
     src: SourceRow,
     exchangeTraderId: string
   ): Promise<RawBundle> {
+    assertSourceSurfaceSupported(bitgetAdapter, src, 'positions')
     await warmSession(session, src)
     const fetcher = pageFetcher(session)
     const url = endpoint(src, 'positions', `${BASE}/traderPosition`)
@@ -832,6 +859,11 @@ const bitgetAdapter: SourceAdapter = {
     if (kind !== 'position_history' && kind !== 'copiers') {
       throw new Error(`[bitget] history surface ${kind} not supported`)
     }
+    assertSourceSurfaceSupported(
+      bitgetAdapter,
+      src,
+      kind === 'position_history' ? 'positionHistory' : 'copiers'
+    )
     await warmSession(session, src)
     const fetcher = pageFetcher(session)
     const url =

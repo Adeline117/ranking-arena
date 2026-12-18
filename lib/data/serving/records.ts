@@ -10,6 +10,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { money } from '@/lib/utils/money'
 import { logRpcError } from './log-rpc-error'
+import { isSourceSurfaceQuarantined } from './surface-quarantine'
 import type {
   CopierAggregate,
   HistoryCompleteness,
@@ -341,6 +342,36 @@ function parseHistoryCompleteness(value: unknown): HistoryCompleteness | null {
   }
 }
 
+/**
+ * The answer for a quarantined record surface: no rows, no clocks, no cursor.
+ * `warm` because it is final — there is nothing to fetch or wait for.
+ */
+export function quarantinedRecordsPage(
+  source: string,
+  kind: Exclude<RecordKind, 'copiers'>
+): RecordsPage {
+  return {
+    rows: [],
+    nextCursor: null,
+    provenance: recordProvenance(source, {}),
+    cacheState: 'warm',
+    ...(isAppendOnlyHistory(kind) ? { completeness: unknownHistoryCompleteness() } : {}),
+  }
+}
+
+/** The answer for a quarantined copier surface: an explicit "no copier data". */
+export function quarantinedCopierAggregate(source: string): CopierAggregate {
+  return {
+    copierCount: null,
+    copierCountMax: null,
+    totalCopierPnl: null,
+    pnlDistribution: [],
+    depth: 'none',
+    provenance: recordProvenance(source, {}),
+    completeness: unknownHistoryCompleteness(),
+  }
+}
+
 export async function getRecordsPage(
   supabase: SupabaseClient,
   source: string,
@@ -349,6 +380,10 @@ export async function getRecordsPage(
   cursor: string | null,
   limit = 50
 ): Promise<RecordsPage | null> {
+  // Stored rows of a quarantined surface belong to another account
+  // (./surface-quarantine.ts): answer empty without reading them.
+  if (isSourceSurfaceQuarantined(source, kind)) return quarantinedRecordsPage(source, kind)
+
   // The legacy RPC projects position-history rows that are not bound to the
   // parser-conservation receipt contract. Fail closed before parsing cursors
   // or touching PostgREST so a stale caller cannot read the legacy archive.
@@ -393,6 +428,8 @@ export async function getCopierAggregate(
   source: string,
   exchangeTraderId: string
 ): Promise<CopierAggregate | null> {
+  if (isSourceSurfaceQuarantined(source, 'copiers')) return quarantinedCopierAggregate(source)
+
   const { data, error } = await supabase.rpc('arena_copier_aggregate', {
     p_source: source,
     p_trader: exchangeTraderId,
