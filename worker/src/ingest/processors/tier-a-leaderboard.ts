@@ -1211,6 +1211,8 @@ async function persistUnprocessedCaptureRaw(input: {
   }
 }
 
+export const CAPTURE_FAILURE_DIAGNOSIS_WRITE_DEADLINE_MS = 10_000
+
 /**
  * A capture that failed before any upstream response was in hand (browser
  * would not start, request blocked, timeout) has no payload to keep, so the
@@ -1237,8 +1239,23 @@ async function persistCaptureFailureDiagnosisBestEffort(input: {
     failure_stage: input.failureStage,
     reason_code: input.reasonCode,
   }
+  // Storage uploads retry without a per-request time limit. A diagnosis must
+  // never hold the attempt open, so only the upload is put on a deadline:
+  // once the deadline passes the pointer transaction is refused, and a
+  // pointer transaction that already began is awaited (it has its own write
+  // budget) so it can never overlap the finalising transaction.
+  let expired = false
+  let pointerWriteStarted = false
+  const runBeforeDeadline: IngestTransactionRunner = (operation) => {
+    if (expired) {
+      return Promise.reject(new Error('[tier-a] failure diagnosis deadline passed'))
+    }
+    pointerWriteStarted = true
+    return input.runTransaction(operation)
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const receipt = await writeRawObject(
+    const write = writeRawObject(
       {
         sourceId: input.src.id,
         sourceSlug: input.src.slug,
@@ -1269,8 +1286,25 @@ async function persistCaptureFailureDiagnosisBestEffort(input: {
           failure_diagnosis: failureDiagnosis,
         },
       },
-      input.runTransaction
+      runBeforeDeadline
     )
+    // The race below may stop listening; a late rejection is already handled.
+    write.catch(() => undefined)
+    const deadline = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        expired = true
+        resolve(null)
+      }, CAPTURE_FAILURE_DIAGNOSIS_WRITE_DEADLINE_MS)
+    })
+    const receipt =
+      (await Promise.race([write, deadline])) ?? (pointerWriteStarted ? await write : null)
+    if (receipt === null) {
+      console.error(
+        `[tier-a] ${input.src.slug} ${input.timeframe}d failure diagnosis was not recorded: ` +
+          `no Storage answer within ${CAPTURE_FAILURE_DIAGNOSIS_WRITE_DEADLINE_MS}ms`
+      )
+      return null
+    }
     return receipt.id
   } catch (persistenceCause) {
     console.error(
@@ -1278,6 +1312,8 @@ async function persistCaptureFailureDiagnosisBestEffort(input: {
         scrubFailureText(asError(persistenceCause).message)
     )
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 

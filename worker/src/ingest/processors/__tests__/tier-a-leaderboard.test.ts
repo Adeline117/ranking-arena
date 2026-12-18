@@ -239,6 +239,7 @@ jest.mock('@/worker/src/ingest/tier-a-execution-window-receipt', () => {
 })
 
 import {
+  CAPTURE_FAILURE_DIAGNOSIS_WRITE_DEADLINE_MS,
   innerErrorDetail,
   processTierA as processTierAWithAuthority,
   TIER_A_INNER_ERROR_DETAIL_MAX_CHARS,
@@ -3278,6 +3279,60 @@ describe('Tier-A board-series publication guard', () => {
       expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
         expect.objectContaining({ kind: 'processing_failed', reasonCode: code })
       )
+    })
+
+    it('finalises without a diagnosis when Storage does not answer within the deadline', async () => {
+      jest.useFakeTimers()
+      const unhandled = jest.fn()
+      process.on('unhandledRejection', unhandled)
+      let resolveLateWrite!: (receipt: { id: number }) => void
+      mockWriteRawObject.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveLateWrite = resolve
+          })
+      )
+      configureAttemptBoundSource(
+        [30],
+        jest.fn(async () => {
+          throw new Error(chromium1216)
+        })
+      )
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        const pending = processTierA(job)
+        const settled = expect(pending).rejects.toThrow('native windows failed')
+        await jest.advanceTimersByTimeAsync(CAPTURE_FAILURE_DIAGNOSIS_WRITE_DEADLINE_MS - 1)
+        expect(mockFinishLeaderboardAcquisitionAttempt).not.toHaveBeenCalled()
+        await jest.advanceTimersByTimeAsync(1)
+        await settled
+        expect(errorSpy).toHaveBeenCalledWith(
+          expect.stringContaining('failure diagnosis was not recorded: no Storage answer within')
+        )
+        expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledTimes(1)
+        expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledWith(
+          expect.objectContaining({
+            kind: 'processing_failed',
+            diagnosticRawObjectId: null,
+            failureStage: 'upstream_fetch',
+            reasonCode: 'unknown_failure',
+          })
+        )
+        // The abandoned upload answers later: its pointer transaction is
+        // refused, and that refusal must not surface as an unhandled rejection.
+        resolveLateWrite({ id: 9002 })
+        await jest.advanceTimersByTimeAsync(0)
+        await new Promise<void>((resolve) =>
+          jest.requireActual('node:timers').setImmediate(resolve)
+        )
+        expect(unhandled).not.toHaveBeenCalled()
+        expect(mockRawPointerTransaction).not.toHaveBeenCalledWith('raw', expect.anything())
+        expect(mockFinishLeaderboardAcquisitionAttempt).toHaveBeenCalledTimes(1)
+      } finally {
+        process.off('unhandledRejection', unhandled)
+        errorSpy.mockRestore()
+        jest.useRealTimers()
+      }
     })
 
     it('still finalises the attempt when the diagnosis cannot be stored', async () => {
