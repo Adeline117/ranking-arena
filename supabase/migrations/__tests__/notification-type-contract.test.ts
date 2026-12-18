@@ -48,11 +48,21 @@ describe('notification type contract migration', () => {
   })
 
   it('keeps restored reaction events inside the social feature boundary', () => {
-    const socialTypes = notificationsRoute.slice(
-      notificationsRoute.indexOf('const SOCIAL_NOTIFICATION_TYPES'),
-      notificationsRoute.indexOf('export const GET')
+    // The list moved to a shared module so the unread badge filters the same
+    // types as the list (lib/notifications/social-notification-types.ts); the
+    // route still applies it.
+    const socialTypesModule = read('lib/notifications/social-notification-types.ts')
+    const socialTypes = socialTypesModule.slice(
+      socialTypesModule.indexOf('export const SOCIAL_NOTIFICATION_TYPES'),
+      socialTypesModule.indexOf('] as const')
     )
     expect(socialTypes).toContain("'reaction'")
+    expect(notificationsRoute).toContain(
+      "import { SOCIAL_NOTIFICATION_TYPES } from '@/lib/notifications/social-notification-types'"
+    )
+    expect(notificationsRoute).toContain(
+      'SOCIAL_NOTIFICATION_TYPES as readonly string[]).includes('
+    )
   })
 
   it('fails closed on schema drift or unclassified historical values', () => {
