@@ -5,7 +5,7 @@ import {
   type ExpectedCountRangeAlertDeps,
 } from '../expected-count-range-alert'
 
-/** Redis stand-in honouring SET … NX and DEL. */
+/** Redis stand-in honouring SET … NX. */
 function fakeRedis() {
   const store = new Map<string, string>()
   return {
@@ -15,7 +15,6 @@ function fakeRedis() {
       store.set(key, value)
       return 'OK'
     }),
-    del: jest.fn(async (key: string) => (store.delete(key) ? 1 : 0)),
   }
 }
 
@@ -68,7 +67,7 @@ describe('checkExpectedCountRange', () => {
     expect(h.sendAlert).not.toHaveBeenCalled()
   })
 
-  it('logs one structured line and sends one alert when the count is out of range', async () => {
+  it('logs one structured line and queues one digest-only alert when the count is out of range', async () => {
     const h = harness()
     await expect(checkExpectedCountRange(capture(603), h.deps)).resolves.toBe('alerted')
 
@@ -95,7 +94,7 @@ describe('checkExpectedCountRange', () => {
     expect(h.sendAlert.mock.calls[0][1]).toMatchObject({
       sourceSlug: 'gate_futures:expected-range:7',
       phase: 2,
-      tier: 'A',
+      tier: 'maint',
       message: expect.stringContaining('603 rows'),
     })
     expect(h.sendAlert.mock.calls[0][1].message).toContain('880–1070')
@@ -122,17 +121,24 @@ describe('checkExpectedCountRange', () => {
     ])
   })
 
-  it('releases the claim and never throws when the alert is not delivered', async () => {
-    const sendAlert = jest
-      .fn()
-      .mockRejectedValueOnce(new Error('telegram down'))
-      .mockResolvedValueOnce(undefined)
+  it('keeps the claim and never throws when the digest write fails', async () => {
+    const sendAlert = jest.fn().mockRejectedValue(new Error('redis write failed'))
     const h = harness({ sendAlert })
     await expect(checkExpectedCountRange(capture(603), h.deps)).resolves.toBe('alert_failed')
-    expect(h.redis.store.size).toBe(0)
-    // The next capture is free to alert again.
-    await expect(checkExpectedCountRange(capture(603), h.deps)).resolves.toBe('alerted')
-    expect(sendAlert).toHaveBeenCalledTimes(2)
+    expect(h.redis.store.size).toBe(1)
+    // No retry on the next capture: the window stays deduplicated.
+    await expect(checkExpectedCountRange(capture(603), h.deps)).resolves.toBe('deduplicated')
+    expect(sendAlert).toHaveBeenCalledTimes(1)
+  })
+
+  it('never rejects when the log sink itself throws', async () => {
+    const h = harness({
+      log: () => {
+        throw new Error('log sink broken')
+      },
+    })
+    await expect(checkExpectedCountRange(capture(603), h.deps)).resolves.toBe('alert_failed')
+    expect(h.sendAlert).not.toHaveBeenCalled()
   })
 
   it('never throws when Redis is unavailable', async () => {
@@ -144,5 +150,38 @@ describe('checkExpectedCountRange', () => {
     await expect(checkExpectedCountRange(capture(603), h.deps)).resolves.toBe('alert_failed')
     expect(h.sendAlert).not.toHaveBeenCalled()
     expect(h.log).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('digest-only routing', () => {
+  it('never pages through the real alert helper, even for a phase-0 source', async () => {
+    const originalFetch = globalThis.fetch
+    const fetchMock = jest.fn()
+    globalThis.fetch = fetchMock as never
+    const { alert } =
+      jest.requireActual<typeof import('@/lib/ingest/alerting')>('@/lib/ingest/alerting')
+    const redis = {
+      ...fakeRedis(),
+      rpush: jest.fn(async () => 1),
+      ltrim: jest.fn(async () => 'OK'),
+    }
+    try {
+      await expect(
+        checkExpectedCountRange(
+          { sourceSlug: 'gate_futures', phase: 0, timeframe: 7, actualCount: 603 },
+          {
+            redis: () => redis as never,
+            sendAlert: (r, a) => alert(r as never, a),
+            log: () => undefined,
+          }
+        )
+      ).resolves.toBe('alerted')
+      expect(redis.rpush).toHaveBeenCalledTimes(1)
+      // Only the dedupe claim was SET: no page-cooldown claim, no Telegram call.
+      expect(redis.set).toHaveBeenCalledTimes(1)
+      expect(fetchMock).not.toHaveBeenCalled()
+    } finally {
+      globalThis.fetch = originalFetch
+    }
   })
 })

@@ -5,10 +5,11 @@
  *
  * It runs after the publication result is known and can never change it: the
  * rolling-median count gate stays the only publication authority. An
- * out-of-range count produces one structured log line and one alert on the
- * same ingest alert path the count gate uses for a held level shift
- * (freshness-sentinel `…:count-shift:…`). A source×window alerts at most once
- * per 24 hours; the log line is written every time.
+ * out-of-range count produces one structured log line and one entry in the
+ * daily ingest digest, through the same `alert` helper the count gate uses
+ * for a held level shift (freshness-sentinel `…:count-shift:…`). It is an
+ * observation: it never pages in real time. A source×window is queued at most
+ * once per 24 hours; the log line is written every time.
  *
  * Best-effort: a Redis or delivery failure is logged and swallowed, and the
  * default dependencies are resolved lazily so the Tier-A processor gains no
@@ -32,7 +33,7 @@ export interface ExpectedCountRangeCapture {
   actualCount: number
 }
 
-type DedupeRedis = Pick<IORedis, 'set' | 'del'>
+type DedupeRedis = Pick<IORedis, 'set'>
 
 export interface ExpectedCountRangeAlertDeps {
   redis: () => DedupeRedis | Promise<DedupeRedis>
@@ -62,54 +63,58 @@ export async function checkExpectedCountRange(
   deps: ExpectedCountRangeAlertDeps = defaultDeps
 ): Promise<ExpectedCountRangeOutcome> {
   const { sourceSlug, timeframe, actualCount } = capture
-  const verdict = evaluateExpectedCountRange(sourceSlug, timeframe, actualCount)
-  if (!verdict) return 'no_range'
-  if (verdict.inRange) return 'in_range'
-
-  deps.log(
-    `[expected-count-range] ${JSON.stringify({
-      event: 'expected_count_out_of_range',
-      source: sourceSlug,
-      timeframe,
-      actual: actualCount,
-      expected_min: verdict.min,
-      expected_max: verdict.max,
-    })}`
-  )
-
-  const key = expectedRangeAlertDedupeKey(sourceSlug, timeframe)
   try {
+    const verdict = evaluateExpectedCountRange(sourceSlug, timeframe, actualCount)
+    if (!verdict) return 'no_range'
+    if (verdict.inRange) return 'in_range'
+
+    deps.log(
+      `[expected-count-range] ${JSON.stringify({
+        event: 'expected_count_out_of_range',
+        source: sourceSlug,
+        timeframe,
+        actual: actualCount,
+        expected_min: verdict.min,
+        expected_max: verdict.max,
+      })}`
+    )
+
     const redis = await deps.redis()
     // SET NX EX = the first out-of-range capture in the window alerts, on
-    // whichever node sees it; the rest only log.
+    // whichever node sees it; the rest only log. The claim is kept even when
+    // the digest write fails: this is an observation, not a page to retry.
+    const key = expectedRangeAlertDedupeKey(sourceSlug, timeframe)
     const claimed = await redis.set(key, '1', 'EX', EXPECTED_RANGE_ALERT_DEDUPE_SECONDS, 'NX')
     if (claimed !== 'OK') return 'deduplicated'
-    try {
-      await deps.sendAlert(redis, {
-        sourceSlug: `${sourceSlug}:expected-range:${timeframe}`,
-        phase: capture.phase,
-        tier: 'A',
-        message:
-          `${timeframe}d board captured ${actualCount} rows, outside the registered expected ` +
-          `range ${verdict.min}–${verdict.max}. Alert only: publication is unchanged. ` +
-          `If the board really changed size, update lib/ingest/staging/expected-count-ranges.ts`,
-      })
-      return 'alerted'
-    } catch (err) {
-      // Not delivered: release the claim so the next capture tries again.
-      await redis.del(key).catch(() => undefined)
-      throw err
-    }
+    await deps.sendAlert(redis, {
+      sourceSlug: `${sourceSlug}:expected-range:${timeframe}`,
+      phase: capture.phase,
+      // 'maint' without `page` is the alerting module's digest-only route: it
+      // never pages in real time, whatever the source's phase.
+      tier: 'maint',
+      message:
+        `${timeframe}d board captured ${actualCount} rows, outside the registered expected ` +
+        `range ${verdict.min}–${verdict.max}. Observation only: publication is unchanged. ` +
+        `If the board really changed size, update lib/ingest/staging/expected-count-ranges.ts`,
+    })
+    return 'alerted'
   } catch (err) {
-    console.error(
-      `[expected-count-range] alert not sent for ${sourceSlug} ${timeframe}d:`,
-      err instanceof Error ? err.message : err
-    )
+    try {
+      console.error(
+        `[expected-count-range] check failed for ${sourceSlug} ${timeframe}d:`,
+        err instanceof Error ? err.message : err
+      )
+    } catch {
+      // Nothing left to report with.
+    }
     return 'alert_failed'
   }
 }
 
-/** Fire-and-forget hook for the Tier-A processor. */
+/**
+ * Fire-and-forget hook for the Tier-A processor. The ingest worker treats any
+ * unhandled rejection as fatal, so the promise is terminated here as well.
+ */
 export function noteExpectedCountRange(capture: ExpectedCountRangeCapture): void {
-  void checkExpectedCountRange(capture)
+  checkExpectedCountRange(capture).catch(() => undefined)
 }
