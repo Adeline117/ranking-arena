@@ -8,27 +8,27 @@
  */
 export const ACCURACY_SPOT_CHECK = Object.freeze({
   /** UTC date of the run. */
-  date: '2026-12-15',
+  date: '2026-12-18',
   /** trader × window pairs drawn / actually compared against the exchange. */
-  sampled: 159,
-  compared: 145,
+  sampled: 160,
+  compared: 151,
   /** Strict agreement (within 2%), of `compared`. */
-  roiMatched: 106,
-  pnlMatched: 98,
+  roiMatched: 126,
+  pnlMatched: 119,
   /** Not judged a mismatch (match + drift), of `compared`. */
-  roiNotMismatched: 142,
-  pnlNotMismatched: 140,
+  roiNotMismatched: 150,
+  pnlNotMismatched: 150,
   /** Judged a mismatch, of `compared`. */
-  roiMismatched: 3,
-  pnlMismatched: 5,
+  roiMismatched: 1,
+  pnlMismatched: 1,
   /** The gate (#987): at most this share of mismatches, and no unit or sign
    *  mismatch. Strict agreement is published without a threshold. */
   maxMismatchPercent: 2,
   /** Age of the sampled public rows versus the exchange reading, in hours. */
-  ageHours: { min: 2.1, max: 23.3, median: 3.3 },
+  ageHours: { min: 1.9, max: 26.7, median: 2.7 },
   /** Traders judged a sign mismatch: opposite sign that the exchange's own
    *  recent series does not explain. */
-  oppositeSignTraders: 1,
+  oppositeSignTraders: 0 as number,
   /** A value 100x off on either side. */
   unitErrors: 0 as number,
   verified: [
@@ -47,7 +47,7 @@ export const ACCURACY_SPOT_CHECK = Object.freeze({
     'xt',
   ],
   /** Compared for only part of the sample; its rate is not the source's rate. */
-  partial: ['bitget_futures', 'btcc'],
+  partial: ['bitget_futures'],
   /** Checked by whole-board comparison instead of the per-trader sample
    *  (#989): every trader on the exchange's public board lined up against
    *  ours. Kept apart from `verified` because the test is different; the
@@ -68,7 +68,7 @@ export const ACCURACY_SPOT_CHECK = Object.freeze({
   unverified: [] as readonly string[],
 } as const)
 
-/** Whole-percent share, rounded to nearest (106 / 145 → 73). */
+/** Whole-percent share, rounded to nearest (126 / 151 → 83). */
 export function spotCheckPercent(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 100) : 0
 }
@@ -80,7 +80,7 @@ export function spotCheckUnitErrorKey(
   return unitErrors === 0 ? 'methodologyAccuracyUnitNone' : 'methodologyAccuracyUnitSome'
 }
 
-/** Share in percent with one decimal (3 / 145 → 2.1). */
+/** Share in percent with one decimal (1 / 151 → 0.7). */
 export function spotCheckPercentOneDecimal(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0
 }
