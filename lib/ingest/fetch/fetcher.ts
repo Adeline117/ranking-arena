@@ -32,7 +32,7 @@ import type {
   FetchSession,
   ReplayRequestTemplate,
 } from './types'
-import { BlockedUpstreamError, PacedGate } from './rate-limiter'
+import { BlockedUpstreamError, PacedGate, sharedPacedGate } from './rate-limiter'
 import { isSourceDeclined } from './source-declined'
 import { Circuit } from './circuit'
 import { getIngestPool } from '../db'
@@ -223,6 +223,29 @@ function toTemplate(req: Request): ReplayRequestTemplate {
   }
 }
 
+/**
+ * Sources that share one upstream rate limit declare the same
+ * sources.meta.rate_limit_group plus the lanes it covers
+ * (sources.meta.rate_limit_group_lanes, e.g. ["tier-d"]). Their sessions in a
+ * covered lane pace through one process-wide gate instead of each spending
+ * the full budget. Lanes not listed keep a private gate, so a background
+ * group never delays user-triggered work (tier-c) unless it says so.
+ */
+export function rateLimitGroupKey(src: SourceRow, laneKey: string): string | null {
+  const group = src.meta?.rate_limit_group
+  const lanes = src.meta?.rate_limit_group_lanes
+  if (typeof group !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(group)) return null
+  if (!Array.isArray(lanes) || !lanes.includes(laneKey)) return null
+  return `${group}:${laneKey}`
+}
+
+function sessionGate(src: SourceRow, laneKey: string): PacedGate {
+  const key = rateLimitGroupKey(src, laneKey)
+  return key
+    ? sharedPacedGate(key, src.rate_budget_ms)
+    : new PacedGate({ budgetMs: src.rate_budget_ms })
+}
+
 class PlaywrightFetchSession implements FetchSession {
   private context: BrowserContext | null = null
   private contextCreation: Promise<BrowserContext> | null = null
@@ -243,9 +266,10 @@ class PlaywrightFetchSession implements FetchSession {
     readonly sourceSlug: string,
     private readonly src: SourceRow,
     private readonly profileDirectory?: string,
-    private profileLaneLease?: ProfileLaneLease
+    private profileLaneLease?: ProfileLaneLease,
+    laneKey: string = 'tier-a'
   ) {
-    this.gate = new PacedGate({ budgetMs: src.rate_budget_ms })
+    this.gate = sessionGate(src, laneKey)
     this.circuit = getCircuit(src.slug)
   }
 
@@ -859,5 +883,5 @@ export async function openSession(
     lease = await acquireProfileLane(src.slug, config)
   }
 
-  return new PlaywrightFetchSession(src.slug, src, lease?.profileDirectory, lease)
+  return new PlaywrightFetchSession(src.slug, src, lease?.profileDirectory, lease, config.laneKey)
 }

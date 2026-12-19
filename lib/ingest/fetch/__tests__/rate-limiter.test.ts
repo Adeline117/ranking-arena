@@ -1,4 +1,10 @@
-import { BlockedUpstreamError, PacedGate, isBlockedStatus } from '../rate-limiter'
+import {
+  BlockedUpstreamError,
+  PacedGate,
+  isBlockedStatus,
+  resetSharedPacedGatesForTest,
+  sharedPacedGate,
+} from '../rate-limiter'
 
 describe('PacedGate', () => {
   it('enforces the budget gap between request starts', async () => {
@@ -52,5 +58,43 @@ describe('isBlockedStatus', () => {
     expect(isBlockedStatus(401)).toBe(true)
     expect(isBlockedStatus(500)).toBe(false)
     expect(isBlockedStatus(200)).toBe(false)
+  })
+})
+
+describe('shared PacedGate', () => {
+  afterEach(() => resetSharedPacedGatesForTest())
+
+  it('returns one gate per key and raises, never lowers, its budget', () => {
+    const a = sharedPacedGate('bitget:tier-d', 100)
+    const b = sharedPacedGate('bitget:tier-d', 50)
+    const c = sharedPacedGate('bitget:tier-a', 100)
+    expect(b).toBe(a)
+    expect(c).not.toBe(a)
+  })
+
+  it('queues concurrent callers behind each other instead of firing together', async () => {
+    const gate = new PacedGate({ budgetMs: 40, jitterMs: 1 })
+    const starts: number[] = []
+    const t0 = Date.now()
+    await Promise.all([0, 1, 2].map(() => gate.run(async () => void starts.push(Date.now() - t0))))
+    starts.sort((x, y) => x - y)
+    expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(35)
+    expect(starts[2] - starts[1]).toBeGreaterThanOrEqual(35)
+  })
+
+  it('holds callers already queued when another caller hits a block', async () => {
+    const gate = new PacedGate({ budgetMs: 5, jitterMs: 1, backoffBaseMs: 120 })
+    const t0 = Date.now()
+    const first = gate
+      .run(async () => {
+        throw new BlockedUpstreamError(429, 'http://x')
+      })
+      .catch(() => 'blocked')
+    let secondStart = -1
+    const second = gate.run(async () => {
+      secondStart = Date.now() - t0
+    })
+    await Promise.all([first, second])
+    expect(secondStart).toBeGreaterThanOrEqual(110)
   })
 })
