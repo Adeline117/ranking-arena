@@ -390,7 +390,13 @@ describe('HTX drawdown above 100% on the drawdown card (#1624)', () => {
   } as const
 
   it('shows the exchange value with the HTX marker when no drawdown is published', () => {
-    render(<TraderHeadlineMetrics {...base} maxDrawdown={null} exchangeMddRoiPoints={208.94} />)
+    render(
+      <TraderHeadlineMetrics
+        {...base}
+        maxDrawdown={null}
+        exchangeMdd={{ value: 208.94, basis: 'htx' }}
+      />
+    )
     const card = screen
       .getByTestId('trader-headline-metrics')
       .querySelector<HTMLElement>('[data-metric="mdd"] dd')
@@ -407,7 +413,13 @@ describe('HTX drawdown above 100% on the drawdown card (#1624)', () => {
   })
 
   it('keeps a published drawdown unchanged', () => {
-    render(<TraderHeadlineMetrics {...base} maxDrawdown={42.5} exchangeMddRoiPoints={208.94} />)
+    render(
+      <TraderHeadlineMetrics
+        {...base}
+        maxDrawdown={42.5}
+        exchangeMdd={{ value: 208.94, basis: 'htx' }}
+      />
+    )
     expect(valueOf('mdd')).toBe('-42.5%')
     expect(document.querySelector('[data-exchange-mdd-basis]')).toBeNull()
   })
@@ -419,18 +431,91 @@ describe('HTX drawdown above 100% on the drawdown card (#1624)', () => {
   })
 
   it('ignores a value at or below 100 (the published drawdown covers those)', () => {
-    render(<TraderHeadlineMetrics {...base} maxDrawdown={null} exchangeMddRoiPoints={100} />)
+    render(
+      <TraderHeadlineMetrics
+        {...base}
+        maxDrawdown={null}
+        exchangeMdd={{ value: 100, basis: 'htx' }}
+      />
+    )
     expect(valueOf('mdd')).toBe('—')
     expect(document.querySelector('[data-exchange-mdd-basis]')).toBeNull()
   })
 
   it('waits for the copy rather than print a bare value or key', () => {
     render(
-      <TraderHeadlineMetrics {...base} t={t} maxDrawdown={null} exchangeMddRoiPoints={208.94} />
+      <TraderHeadlineMetrics
+        {...base}
+        t={t}
+        maxDrawdown={null}
+        exchangeMdd={{ value: 208.94, basis: 'htx' }}
+      />
     )
     expect(valueOf('mdd')).toBe('—')
     expect(screen.getByTestId('trader-headline-metrics')).not.toHaveTextContent(
       'exchangeMddRoiPoints'
     )
+  })
+})
+
+describe('Phemex drawdown at its 100% cap on the drawdown card (#1658)', () => {
+  const withCopy = (key: string) =>
+    (
+      ({
+        exchangeMddRoiPointsShort: 'HTX basis',
+        exchangeMddCappedShort: 'As shown by exchange',
+        exchangeMddCappedLabel: 'Max drawdown (as shown by the exchange)',
+        exchangeMddCappedNote: 'The exchange reports this drawdown as 100%.',
+      }) as Record<string, string>
+    )[key] ?? key
+  const base = {
+    exchange: 'Phemex',
+    platform: 'phemex',
+    windowLabel: '30D',
+    arenaScore: 10,
+    roi: -455.08,
+    pnl: -1_000,
+    pnlCurrency: 'USDT',
+    winRate: 20,
+    t: withCopy,
+  } as const
+
+  it('shows -100.0% with the source-neutral marker, never the HTX one', () => {
+    render(
+      <TraderHeadlineMetrics
+        {...base}
+        maxDrawdown={null}
+        exchangeMdd={{ value: 100, basis: 'exchange_capped' }}
+      />
+    )
+    const card = screen
+      .getByTestId('trader-headline-metrics')
+      .querySelector<HTMLElement>('[data-metric="mdd"] dd')
+    expect(card).toHaveTextContent('-100.0%')
+    const marker = card?.querySelector('[data-exchange-mdd-basis="exchange_capped"]')
+    expect(marker).toHaveTextContent('As shown by exchange')
+    expect(marker).toHaveAttribute('aria-label', 'Max drawdown (as shown by the exchange)')
+    expect(card).not.toHaveTextContent('HTX')
+  })
+
+  it('never shows a capped value other than 100, nor one over a published drawdown', () => {
+    const { unmount } = render(
+      <TraderHeadlineMetrics
+        {...base}
+        maxDrawdown={null}
+        exchangeMdd={{ value: 157, basis: 'exchange_capped' }}
+      />
+    )
+    expect(valueOf('mdd')).toBe('—')
+    unmount()
+    render(
+      <TraderHeadlineMetrics
+        {...base}
+        maxDrawdown={42.5}
+        exchangeMdd={{ value: 100, basis: 'exchange_capped' }}
+      />
+    )
+    expect(valueOf('mdd')).toBe('-42.5%')
+    expect(document.querySelector('[data-exchange-mdd-basis]')).toBeNull()
   })
 })

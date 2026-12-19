@@ -1,5 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import en from '@/lib/i18n/en'
+import zh from '@/lib/i18n/zh'
+import ja from '@/lib/i18n/ja'
+import ko from '@/lib/i18n/ko'
 import PublishedPeriodMetrics from '../PublishedPeriodMetrics'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 
@@ -316,5 +319,54 @@ describe('PublishedPeriodMetrics HTX drawdown above 100% (#1611)', () => {
       expect(dict[key]).toContain('HTX')
     }
     expect(dict.exchangeMddRoiPointsNote).toContain('100%')
+  })
+})
+
+describe('PublishedPeriodMetrics Phemex drawdown at its 100% cap (#1658)', () => {
+  const dict = (locale: 'zh' | 'ja' | 'ko' | 'en') =>
+    ({ zh, ja, ko, en })[locale] as unknown as Record<string, string>
+  const phemex = (timeframe: 30 | 90, extras: Record<string, unknown>) =>
+    entry(timeframe, {
+      extras,
+      provenance: { source: 'phemex', asOf: '2026-12-18T00:00:00.000Z' },
+    })
+
+  it('shows -100.0% with the source-neutral marker and note, per window', () => {
+    render(
+      <PublishedPeriodMetrics
+        t={t}
+        entries={[phemex(30, { exchange_mdd_capped: 100 }), phemex(90, { mdd: 40 })]}
+      />
+    )
+    expect(cell('mdd', 30)).toHaveTextContent('-100.0%')
+    const qualifier = cell('mdd', 30)?.querySelector('[data-exchange-mdd-basis="exchange_capped"]')
+    expect(qualifier).toHaveTextContent(dict('en').exchangeMddCappedShort)
+    expect(qualifier).toHaveAttribute('aria-label', dict('en').exchangeMddCappedLabel)
+    expect(cell('mdd', 90)).toHaveTextContent('-40.0%')
+    const table = screen.getByTestId('published-period-metrics')
+    expect(table).toHaveTextContent(dict('en').exchangeMddCappedNote)
+    expect(table).not.toHaveTextContent('HTX')
+  })
+
+  it('a published drawdown wins and nothing is labelled', () => {
+    const { container } = render(
+      <PublishedPeriodMetrics t={t} entries={[phemex(30, { mdd: 40, exchange_mdd_capped: 100 })]} />
+    )
+    expect(cell('mdd', 30)).toHaveTextContent('-40.0%')
+    expect(container.querySelector('[data-exchange-mdd-basis]')).toBeNull()
+    expect(container.querySelector('[data-exchange-mdd-note]')).toBeNull()
+  })
+
+  it.each(['zh', 'ja', 'ko', 'en'] as const)('has source-neutral copy in %s', (locale) => {
+    const d = dict(locale)
+    for (const key of [
+      'exchangeMddCappedShort',
+      'exchangeMddCappedLabel',
+      'exchangeMddCappedNote',
+    ]) {
+      expect(typeof d[key]).toBe('string')
+      expect(d[key]).not.toMatch(/HTX|Phemex/i)
+    }
+    expect(d.exchangeMddCappedNote).toContain('100%')
   })
 })

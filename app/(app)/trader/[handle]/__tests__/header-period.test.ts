@@ -1,6 +1,6 @@
 import {
   applyHeaderPeriod,
-  headerExchangeMddRoiPoints,
+  headerExchangeMdd,
   headerLegacyPnl,
   headerPublishedPnl,
   headerSupportingMetrics,
@@ -544,7 +544,7 @@ describe('headerWinRateBasis (#825)', () => {
   })
 })
 
-describe('headerExchangeMddRoiPoints (#1624)', () => {
+describe('headerExchangeMdd (#1624, #1658)', () => {
   const entry = (timeframe: number, extras: Record<string, unknown>) =>
     ({ timeframe, extras }) as unknown as TraderFirstScreen['entries'][number]
   const entries = [
@@ -555,33 +555,52 @@ describe('headerExchangeMddRoiPoints (#1624)', () => {
 
   it('reads the entry of the window the drawdown card shows', () => {
     const input = { headlineWindow: undefined, entries, accountDetailReady: true }
-    expect(headerExchangeMddRoiPoints('90D', input)).toBe(208.94)
-    expect(headerExchangeMddRoiPoints('30D', input)).toBe(150)
-    expect(headerExchangeMddRoiPoints('7D', input)).toBeNull()
+    expect(headerExchangeMdd('90D', input)).toEqual({ value: 208.94, basis: 'htx' })
+    expect(headerExchangeMdd('30D', input)).toEqual({ value: 150, basis: 'htx' })
+    expect(headerExchangeMdd('7D', input)).toBeNull()
     // Under 90D a 30D headline keeps its own window.
-    expect(headerExchangeMddRoiPoints('90D', { ...input, headlineWindow: '30d' })).toBe(150)
+    expect(headerExchangeMdd('90D', { ...input, headlineWindow: '30d' })).toEqual({
+      value: 150,
+      basis: 'htx',
+    })
   })
 
   it('is null with a published drawdown, without entries and before the detail is ready', () => {
     expect(
-      headerExchangeMddRoiPoints('90D', {
+      headerExchangeMdd('90D', {
         headlineWindow: undefined,
         entries: [entry(90, { mdd: 42, exchange_mdd_roi_points: 208.94 })],
         accountDetailReady: true,
       })
     ).toBeNull()
     expect(
-      headerExchangeMddRoiPoints('90D', {
+      headerExchangeMdd('90D', {
         headlineWindow: undefined,
         entries: undefined,
         accountDetailReady: true,
       })
     ).toBeNull()
     expect(
-      headerExchangeMddRoiPoints('90D', {
+      headerExchangeMdd('90D', {
         headlineWindow: undefined,
         entries,
         accountDetailReady: false,
+      })
+    ).toBeNull()
+  })
+
+  it('reads Phemex’s capped value per window (#1658)', () => {
+    const input = {
+      headlineWindow: undefined,
+      entries: [entry(90, {}), entry(30, { exchange_mdd_capped: 100 })],
+      accountDetailReady: true,
+    }
+    expect(headerExchangeMdd('30D', input)).toEqual({ value: 100, basis: 'exchange_capped' })
+    expect(headerExchangeMdd('90D', input)).toBeNull()
+    expect(
+      headerExchangeMdd('30D', {
+        ...input,
+        entries: [entry(30, { mdd: 40, exchange_mdd_capped: 100 })],
       })
     ).toBeNull()
   })
