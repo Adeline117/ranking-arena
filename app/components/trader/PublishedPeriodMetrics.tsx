@@ -28,8 +28,9 @@ import { formatTimeAgo, type Locale } from '@/lib/utils/date'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import ExchangeMddQualifier, {
   exchangeMddCopy as resolveExchangeMddCopy,
-  exchangeMddRoiPointsFromExtras,
+  exchangeMddFromExtras,
   formatExchangeMdd,
+  type ExchangeMdd,
 } from '@/app/components/ui/ExchangeMddQualifier'
 import WinRateBasisQualifier from '@/app/components/ui/WinRateBasisQualifier'
 import RoiBasisQualifier from '@/app/components/ui/RoiBasisQualifier'
@@ -85,9 +86,8 @@ const HEAD_STYLE: CSSProperties = {
   textAlign: 'right',
 }
 
-/** #1611: HTX's own drawdown above 100% (see ExchangeMddQualifier). */
-const exchangeMddRoiPoints = (entry: Entry): number | null =>
-  exchangeMddRoiPointsFromExtras(entry.extras)
+/** #1611 / #1658: the exchange's own drawdown (see ExchangeMddQualifier). */
+const exchangeMddOf = (entry: Entry): ExchangeMdd | null => exchangeMddFromExtras(entry.extras)
 
 const GAP_LABEL_STYLE: CSSProperties = {
   fontSize: tokens.typography.fontSize.xs,
@@ -140,11 +140,14 @@ export default function PublishedPeriodMetrics({
   // The full dictionary loads after mount; never print a bare key meanwhile.
   if (title === 'publishedPeriodMetricsTitle') return null
 
+  // One profile is one source, so one basis; its copy is per source (#1658).
+  const exchangeMddBasis =
+    byPeriod.map((period) => period.entry && exchangeMddOf(period.entry)).find(Boolean)?.basis ??
+    null
   // The full dictionary loads after mount; without the copy the value waits.
-  const exchangeMddCopy = resolveExchangeMddCopy(t)
-  const showsExchangeMdd =
-    exchangeMddCopy !== null &&
-    byPeriod.some((period) => period.entry && exchangeMddRoiPoints(period.entry) !== null)
+  const exchangeMddCopy =
+    exchangeMddBasis !== null ? resolveExchangeMddCopy(t, exchangeMddBasis) : null
+  const showsExchangeMdd = exchangeMddCopy !== null
 
   const rows: Array<{
     key: string
@@ -155,7 +158,7 @@ export default function PublishedPeriodMetrics({
       basis?: WinRateBasis | null
       roiBasis?: RoiBasis | null
       gap?: SourceFieldGapNote | null
-      /** The value is HTX's own drawdown above 100% (#1611). */
+      /** The value is the exchange's own drawdown (#1611, #1658). */
       exchangeMdd?: boolean
     }
   }> = [
@@ -204,9 +207,9 @@ export default function PublishedPeriodMetrics({
       key: 'mdd',
       label: t('maxDrawdown'),
       cell: (entry) => {
-        const exchangeMdd = exchangeMddCopy ? exchangeMddRoiPoints(entry) : null
-        if (exchangeMdd !== null) {
-          return { text: formatExchangeMdd(exchangeMdd), exchangeMdd: true }
+        const exchangeMdd = exchangeMddCopy ? exchangeMddOf(entry) : null
+        if (exchangeMdd !== null && exchangeMdd.basis === exchangeMddBasis) {
+          return { text: formatExchangeMdd(exchangeMdd.value), exchangeMdd: true }
         }
         return {
           text: finite(entry.extras.mdd) ? formatDrawdown(entry.extras.mdd) : NULL_DISPLAY,
@@ -296,8 +299,8 @@ export default function PublishedPeriodMetrics({
                   ) : (
                     value.text
                   )}
-                  {value.exchangeMdd && exchangeMddCopy && (
-                    <ExchangeMddQualifier copy={exchangeMddCopy} />
+                  {value.exchangeMdd && exchangeMddCopy && exchangeMddBasis && (
+                    <ExchangeMddQualifier copy={exchangeMddCopy} basis={exchangeMddBasis} />
                   )}
                   <WinRateBasisQualifier basis={value.basis} t={t} short />
                   <RoiBasisQualifier basis={value.roiBasis} t={t} short />

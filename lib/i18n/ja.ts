@@ -3850,6 +3850,10 @@ const ja = {
   exchangeMddRoiPointsLabel: '最大ドローダウン（HTX基準）',
   exchangeMddRoiPointsNote:
     'HTXはドローダウンを収益率のパーセントポイントで計算するため、100%を超えることがあります。',
+  // #1658: an exchange's own drawdown at its 100% display cap (Phemex).
+  exchangeMddCappedShort: '取引所表示値',
+  exchangeMddCappedLabel: '最大ドローダウン（取引所表示値）',
+  exchangeMddCappedNote: '取引所はこのドローダウンを100%（表示の上限）と表示しています。',
   // #1621 (option B): Arena's unified trading-style categories on the trader page.
   styleCategoryTitle: '取引スタイル',
   styleCategoryBasis: '取引所のタグから分類：{labels}',

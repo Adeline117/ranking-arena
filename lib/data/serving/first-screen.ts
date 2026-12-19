@@ -9,7 +9,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { logRpcError } from './log-rpc-error'
 import { getTraderAvatarSrc } from '@/lib/utils/avatar'
-import { EXCHANGE_MDD_ROI_POINTS_KEY, projectBoardExtras } from './board-extras'
+import {
+  EXCHANGE_MDD_CAPPED_KEY,
+  EXCHANGE_MDD_ROI_POINTS_KEY,
+  projectBoardExtras,
+} from './board-extras'
 import {
   fetchPublicProfileRankingRows,
   PUBLIC_PROFILE_RANKING_PERIODS,
@@ -101,6 +105,8 @@ function withPublishedRiskMetrics(
     roi_source: _rawRoiSource,
     // #1611: HTX's own >100% drawdown only stands in for a missing published one.
     [EXCHANGE_MDD_ROI_POINTS_KEY]: exchangeMddRoiPoints,
+    // #1658: Phemex's own 100% (capped) drawdown, the same way.
+    [EXCHANGE_MDD_CAPPED_KEY]: exchangeMddCapped,
     ...extras
   } = entry.extras
   const winRateBasis =
@@ -118,6 +124,9 @@ function withPublishedRiskMetrics(
       ...(published.maxDrawdown !== null ? { mdd: published.maxDrawdown } : {}),
       ...(published.maxDrawdown === null && exchangeMddRoiPoints !== undefined
         ? { [EXCHANGE_MDD_ROI_POINTS_KEY]: exchangeMddRoiPoints }
+        : {}),
+      ...(published.maxDrawdown === null && exchangeMddCapped !== undefined
+        ? { [EXCHANGE_MDD_CAPPED_KEY]: exchangeMddCapped }
         : {}),
     },
   }
@@ -282,7 +291,7 @@ async function getArenaFirstScreen(
           headlineRoi: null,
           headlinePnl: null,
           headlineWinRate: numOrNull(e.headlineWinRate),
-          extras: projectBoardExtras(d.source as string, e.extras),
+          extras: projectBoardExtras(d.source as string, e.extras, e.timeframe),
           provenance: { source: d.source as string, asOf: e.asOf },
         }
       }),

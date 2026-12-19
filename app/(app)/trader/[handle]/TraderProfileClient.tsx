@@ -178,7 +178,7 @@ import { useTraderPeriodSync } from './hooks/useTraderPeriodSync'
 import {
   applyHeaderPeriod,
   headerSupportingMetrics,
-  headerExchangeMddRoiPoints,
+  headerExchangeMdd,
   headerLegacyPnl,
   headerPublishedPnl,
   headerRoiBasis,
@@ -1112,7 +1112,7 @@ export default function TraderProfileClient({
     accountDetailReady,
   })
   // #1624: HTX's own >100% drawdown for the drawdown card, as in the period table.
-  const headerExchangeMddValue = headerExchangeMddRoiPoints(selectedPeriod, {
+  const headerExchangeMddValue = headerExchangeMdd(selectedPeriod, {
     headlineWindow,
     entries: headerFirstScreen?.entries,
     accountDetailReady,
@@ -1557,7 +1557,7 @@ export default function TraderProfileClient({
             winRateBasis={headerWinRateBasisValue}
             roiBasis={headerRoiBasisValue}
             maxDrawdown={headerSupporting.maxDrawdown}
-            exchangeMddRoiPoints={headerExchangeMddValue}
+            exchangeMdd={headerExchangeMddValue}
             pnlNote={visibleIsServing && !headerIdleWindow ? t('pnlCurrencyUnverified') : undefined}
             loading={headerMetricsLoading}
             t={t}

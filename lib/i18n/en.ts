@@ -4029,6 +4029,10 @@ const en = {
   exchangeMddRoiPointsLabel: 'Max drawdown (HTX basis)',
   exchangeMddRoiPointsNote:
     'HTX measures drawdown in return percentage points, so it can exceed 100%.',
+  // #1658: an exchange's own drawdown at its 100% display cap (Phemex).
+  exchangeMddCappedShort: 'As shown by exchange',
+  exchangeMddCappedLabel: 'Max drawdown (as shown by the exchange)',
+  exchangeMddCappedNote: 'The exchange reports this drawdown as 100%, the highest value it shows.',
   // #1621 (option B): Arena's unified trading-style categories on the trader page.
   styleCategoryTitle: 'Trading style',
   styleCategoryBasis: "Grouped from the exchange's tags: {labels}",

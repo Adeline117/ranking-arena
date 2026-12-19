@@ -10,7 +10,7 @@
  *
  * Only keys that something renders are projected: `copier_count` (the profile's
  * copier figure), `win_rate` / `mdd`, for HTX `exchange_mdd_roi_points`
- * (#1611, below), and for MEXC / Gate / XT `exchange_style_labels` (#1621,
+ * (#1611, below), for Phemex `exchange_mdd_capped` (#1658, below), and for MEXC / Gate / XT `exchange_style_labels` (#1621,
  * below). `win_rate` / `mdd` are the exchange's raw,
  * unit-inconsistent values and are REPLACED by the published ranking values in
  * overlayPublicFirstScreenRanking before any page sees them. `sparkline`,
@@ -78,6 +78,24 @@ function htxProjection(raw: Dict): Dict {
   return {
     ...genericProjection(raw),
     [EXCHANGE_MDD_ROI_POINTS_KEY]: mdd !== null && mdd > 1 ? Math.round(mdd * 1e6) / 1e4 : null,
+  }
+}
+
+/** first-screen entries[].extras key: Phemex's own drawdown at its 100% cap (#1658). */
+export const EXCHANGE_MDD_CAPPED_KEY = 'exchange_mdd_capped'
+
+/**
+ * Phemex (#1658): one board row carries both windows (`mdd30d`, `mdd90d`, as
+ * fractions), so the entry's timeframe picks the field. The exchange page
+ * caps the drawdown it shows at 100.00%; the published max drawdown is empty
+ * at 100% or more. The exchange's figure is carried apart, as the 100 the
+ * exchange shows, only when its value is 1 (100%) or more; never above 100.
+ */
+function phemexProjection(raw: Dict, timeframe?: number): Dict {
+  const mdd = timeframe === 30 || timeframe === 90 ? num(raw[`mdd${timeframe}d`]) : null
+  return {
+    ...genericProjection(raw),
+    [EXCHANGE_MDD_CAPPED_KEY]: mdd !== null && mdd >= 1 ? 100 : null,
   }
 }
 
@@ -158,13 +176,14 @@ function xtProjection(raw: Dict): Dict {
   }
 }
 
-const PROJECTIONS: Record<string, (raw: Dict) => Dict> = {
+const PROJECTIONS: Record<string, (raw: Dict, timeframe?: number) => Dict> = {
   bitget_futures: bitgetProjection,
   bitget_spot: bitgetProjection,
   bitget_cfd: bitgetProjection,
   bitget_bots: bitgetProjection,
   htx_futures: htxProjection,
   htx_spot: htxProjection,
+  phemex_futures: phemexProjection,
   // #1621: the board rows of these sources carry the exchange's style labels.
   // Bitget (labelVos) and HTX (tagMappings) send them only on the profile.
   mexc_futures: mexcProjection,
@@ -177,15 +196,17 @@ const PROJECTIONS: Record<string, (raw: Dict) => Dict> = {
 /**
  * Project a raw board row into superset-keyed extras. NULL/undefined values
  * are dropped (spec §6 NULL-collapse: absent ≠ zero), so consumers can
- * render `key in extras` cells without dash placeholders.
+ * render `key in extras` cells without dash placeholders. `timeframe` is the
+ * entry's window, for a source whose one row carries several (Phemex).
  */
 export function projectBoardExtras(
   source: string,
-  raw: Record<string, unknown> | null | undefined
+  raw: Record<string, unknown> | null | undefined,
+  timeframe?: number
 ): Record<string, unknown> {
   if (!raw || typeof raw !== 'object') return {}
   const project = PROJECTIONS[source] ?? genericProjection
-  const projected = project(raw)
+  const projected = project(raw, timeframe)
   const out: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(projected)) {
     if (value !== null && value !== undefined) out[key] = value
