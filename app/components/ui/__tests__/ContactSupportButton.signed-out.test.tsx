@@ -162,4 +162,26 @@ describe('/about contact', () => {
     )
     expect(screen.getByRole('link', { name: /Send a message/ })).toBeInTheDocument()
   })
+
+  // #1659: the gradient-start purple measured 4.31:1 on the dark card; the
+  // brand text color clears AA in both themes.
+  it('colors both contact links with the brand text color', () => {
+    render(<AboutPageClient />)
+
+    expect(screen.getByRole('link', { name: SUPPORT_EMAIL }).style.color).toBe('var(--color-brand)')
+    expect(screen.getByRole('link', { name: /Send a message/ }).style.color).toBe(
+      'var(--color-brand)'
+    )
+  })
+})
+
+describe('support link variant', () => {
+  it('uses the brand text color', () => {
+    mockAuth = SIGNED_IN
+    render(<ContactSupportButton variant="link" />)
+
+    expect(screen.getByRole('button', { name: 'Contact support' }).style.color).toBe(
+      'var(--color-brand)'
+    )
+  })
 })

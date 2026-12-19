@@ -304,7 +304,7 @@ export default function AboutPageClient() {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  color: 'var(--color-pro-gradient-start)',
+                  color: tokens.colors.accent.brand,
                   fontWeight: 600,
                   textDecoration: 'none',
                 }}
@@ -316,7 +316,7 @@ export default function AboutPageClient() {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  color: 'var(--color-pro-gradient-start)',
+                  color: tokens.colors.accent.brand,
                   fontWeight: 600,
                   textDecoration: 'none',
                   overflowWrap: 'anywhere',
