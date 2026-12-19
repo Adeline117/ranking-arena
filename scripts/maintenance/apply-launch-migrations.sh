@@ -1177,6 +1177,12 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # guards; 192134 stays last. Either order with the worker is safe: the
 # publisher probes the table after its transaction ended and skips (one log
 # line) while it is missing, and no reader depends on it. lock_timeout 3 s.
+# 20261218215505 puts bitget_spot, bitget_cfd and bitget_futures Tier-D in one
+# shared rate-limit group (#1660): two keys in arena.sources.meta on three
+# rows, every other key kept; refuses a missing row or a different group. A
+# data change only, so nothing the worker startup gate pins changes and
+# 192134 stays last. Postdeploy because only the worker with #1665 reads the
+# keys (an older worker ignores them). lock_timeout 3 s.
 # 20261212203206 registers bitunix_futures as a live board
 # (reported_total_drift, 0.25% of the board, at most 20 rows) in the
 # append-only exhaustion registry (#1060). It needs the declaration 114230
@@ -1488,6 +1494,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261216221541_drop_dead_market_tables_and_functions.sql
   20261216222443_feed_rpcs_live_engagement_drop_posts_hot_score.sql
   20261217235440_publication_exclusion_details.sql
+  20261218215505_bitget_tier_d_shared_rate_group.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
