@@ -189,13 +189,15 @@ describe('Phemex drawdown at its 100% cap (#1658)', () => {
 
   it('the fixture row carries both windows as fractions', () => {
     expect(fixtureRow).toMatchObject({ mdd30d: '0.08', mdd90d: '0.189' })
-    expect(projectBoardExtras('phemex', fixtureRow, 30)).not.toHaveProperty('exchange_mdd_capped')
+    expect(projectBoardExtras('phemex_futures', fixtureRow, 30)).not.toHaveProperty(
+      'exchange_mdd_capped'
+    )
   })
 
   it('keeps the exchange value when the ranking publishes no drawdown', () => {
     const entry = overlayPublicFirstScreenRanking(
-      firstScreen('phemex', raw),
-      published('phemex', { win_rate: 50, max_drawdown: null })
+      firstScreen('phemex_futures', raw),
+      published('phemex_futures', { win_rate: 50, max_drawdown: null })
     ).entries[0]
     expect('mdd' in entry.extras).toBe(false)
     expect(entry.extras.exchange_mdd_capped).toBe(100)
@@ -204,8 +206,8 @@ describe('Phemex drawdown at its 100% cap (#1658)', () => {
 
   it('drops it when the ranking publishes a drawdown', () => {
     const entry = overlayPublicFirstScreenRanking(
-      firstScreen('phemex', raw),
-      published('phemex', { win_rate: 50, max_drawdown: 40 })
+      firstScreen('phemex_futures', raw),
+      published('phemex_futures', { win_rate: 50, max_drawdown: 40 })
     ).entries[0]
     expect(entry.extras.mdd).toBe(40)
     expect('exchange_mdd_capped' in entry.extras).toBe(false)

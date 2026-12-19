@@ -76,20 +76,20 @@ describe('projectBoardExtras', () => {
 
   it('carries Phemex’s own 100% drawdown for the entry’s window (#1658)', () => {
     const row = { userId: 4596371, mdd30d: '1', mdd90d: '0.4' }
-    expect(projectBoardExtras('phemex', row, 30)).toEqual({ exchange_mdd_capped: 100 })
-    expect(projectBoardExtras('phemex', row, 90)).toEqual({})
+    expect(projectBoardExtras('phemex_futures', row, 30)).toEqual({ exchange_mdd_capped: 100 })
+    expect(projectBoardExtras('phemex_futures', row, 90)).toEqual({})
     const other = { userId: 1495391, mdd30d: '0.2', mdd90d: '1.0000' }
-    expect(projectBoardExtras('phemex', other, 30)).toEqual({})
-    expect(projectBoardExtras('phemex', other, 90)).toEqual({ exchange_mdd_capped: 100 })
+    expect(projectBoardExtras('phemex_futures', other, 30)).toEqual({})
+    expect(projectBoardExtras('phemex_futures', other, 90)).toEqual({ exchange_mdd_capped: 100 })
     // Never more than the 100% the exchange shows.
-    expect(projectBoardExtras('phemex', { mdd30d: '3.2' }, 30)).toEqual({
+    expect(projectBoardExtras('phemex_futures', { mdd30d: '3.2' }, 30)).toEqual({
       exchange_mdd_capped: 100,
     })
     // No window (or one Phemex does not board) → nothing.
-    expect(projectBoardExtras('phemex', row)).toEqual({})
-    expect(projectBoardExtras('phemex', row, 7)).toEqual({})
-    expect(projectBoardExtras('phemex', { mdd30d: '0.9999' }, 30)).toEqual({})
-    expect(projectBoardExtras('phemex', { mdd30d: null }, 30)).toEqual({})
+    expect(projectBoardExtras('phemex_futures', row)).toEqual({})
+    expect(projectBoardExtras('phemex_futures', row, 7)).toEqual({})
+    expect(projectBoardExtras('phemex_futures', { mdd30d: '0.9999' }, 30)).toEqual({})
+    expect(projectBoardExtras('phemex_futures', { mdd30d: null }, 30)).toEqual({})
   })
 
   it('returns {} for junk input', () => {

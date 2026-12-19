@@ -183,7 +183,7 @@ const PROJECTIONS: Record<string, (raw: Dict, timeframe?: number) => Dict> = {
   bitget_bots: bitgetProjection,
   htx_futures: htxProjection,
   htx_spot: htxProjection,
-  phemex: phemexProjection,
+  phemex_futures: phemexProjection,
   // #1621: the board rows of these sources carry the exchange's style labels.
   // Bitget (labelVos) and HTX (tagMappings) send them only on the profile.
   mexc_futures: mexcProjection,
