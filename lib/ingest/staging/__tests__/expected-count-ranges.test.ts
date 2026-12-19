@@ -59,22 +59,29 @@ describe('EXPECTED_COUNT_RANGES', () => {
 
 describe('evaluateExpectedCountRange', () => {
   it('is in range at both inclusive bounds', () => {
-    expect(evaluateExpectedCountRange('gate_futures', 7, 880)).toEqual({
+    expect(evaluateExpectedCountRange('gate_futures', 30, 640)).toEqual({
       inRange: true,
-      min: 880,
-      max: 1070,
+      min: 640,
+      max: 780,
     })
-    expect(evaluateExpectedCountRange('gate_futures', 7, 1070)?.inRange).toBe(true)
+    expect(evaluateExpectedCountRange('gate_futures', 30, 780)?.inRange).toBe(true)
   })
 
   it('is out of range one row past either bound', () => {
-    expect(evaluateExpectedCountRange('gate_futures', 7, 879)?.inRange).toBe(false)
-    expect(evaluateExpectedCountRange('gate_futures', 7, 1071)?.inRange).toBe(false)
+    expect(evaluateExpectedCountRange('gate_futures', 30, 639)?.inRange).toBe(false)
+    expect(evaluateExpectedCountRange('gate_futures', 30, 781)?.inRange).toBe(false)
   })
 
   it('uses the range of the requested window', () => {
     expect(evaluateExpectedCountRange('gate_futures', 90, 603)?.inRange).toBe(true)
-    expect(evaluateExpectedCountRange('gate_futures', 7, 603)?.inRange).toBe(false)
+    expect(evaluateExpectedCountRange('gate_futures', 30, 603)?.inRange).toBe(false)
+  })
+
+  it('registers one measured range for every bitget_cfd window (#1667)', () => {
+    for (const window of [7, 30, 90] as const) {
+      expect(EXPECTED_COUNT_RANGES.bitget_cfd[window]).toEqual({ min: 150, max: 260 })
+    }
+    expect(evaluateExpectedCountRange('bitget_cfd', 7, 231)?.inRange).toBe(true)
   })
 
   it('returns null for a source or window without a registered range', () => {
@@ -83,6 +90,8 @@ describe('evaluateExpectedCountRange', () => {
     expect(evaluateExpectedCountRange('mexc_futures', 30, 6659)).toBeNull()
     expect(evaluateExpectedCountRange('bitget_futures', 7, 895)).toBeNull()
     expect(evaluateExpectedCountRange('gate_futures', 1, 900)).toBeNull()
+    // No stable size: the 7D board is deliberately not registered (#1667).
+    expect(evaluateExpectedCountRange('gate_futures', 7, 1226)).toBeNull()
     expect(evaluateExpectedCountRange('toString', 7, 1)).toBeNull()
   })
 })
