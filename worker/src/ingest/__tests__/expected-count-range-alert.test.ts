@@ -31,8 +31,8 @@ function harness(overrides: Partial<ExpectedCountRangeAlertDeps> = {}) {
   return { redis, sendAlert, log, deps }
 }
 
-// gate_futures 7D is registered as 880–1,070.
-const capture = (actualCount: number, timeframe = 7, sourceSlug = 'gate_futures') => ({
+// gate_futures 30D is registered as 640–780.
+const capture = (actualCount: number, timeframe = 30, sourceSlug = 'gate_futures') => ({
   sourceSlug,
   phase: 2,
   timeframe,
@@ -48,7 +48,7 @@ describe('checkExpectedCountRange', () => {
 
   it('does nothing when the count is inside the registered range', async () => {
     const h = harness()
-    await expect(checkExpectedCountRange(capture(976), h.deps)).resolves.toBe('in_range')
+    await expect(checkExpectedCountRange(capture(700), h.deps)).resolves.toBe('in_range')
     expect(h.log).not.toHaveBeenCalled()
     expect(h.redis.set).not.toHaveBeenCalled()
     expect(h.sendAlert).not.toHaveBeenCalled()
@@ -77,14 +77,14 @@ describe('checkExpectedCountRange', () => {
     expect(JSON.parse(line.slice('[expected-count-range] '.length))).toEqual({
       event: 'expected_count_out_of_range',
       source: 'gate_futures',
-      timeframe: 7,
+      timeframe: 30,
       actual: 603,
-      expected_min: 880,
-      expected_max: 1070,
+      expected_min: 640,
+      expected_max: 780,
     })
 
     expect(h.redis.set).toHaveBeenCalledWith(
-      expectedRangeAlertDedupeKey('gate_futures', 7),
+      expectedRangeAlertDedupeKey('gate_futures', 30),
       '1',
       'EX',
       EXPECTED_RANGE_ALERT_DEDUPE_SECONDS,
@@ -92,12 +92,12 @@ describe('checkExpectedCountRange', () => {
     )
     expect(h.sendAlert).toHaveBeenCalledTimes(1)
     expect(h.sendAlert.mock.calls[0][1]).toMatchObject({
-      sourceSlug: 'gate_futures:expected-range:7',
+      sourceSlug: 'gate_futures:expected-range:30',
       phase: 2,
       tier: 'maint',
       message: expect.stringContaining('603 rows'),
     })
-    expect(h.sendAlert.mock.calls[0][1].message).toContain('880–1070')
+    expect(h.sendAlert.mock.calls[0][1].message).toContain('640–780')
   })
 
   it('alerts once per source and window while the count stays out of range', async () => {
@@ -112,12 +112,12 @@ describe('checkExpectedCountRange', () => {
 
   it('deduplicates each window of a source separately', async () => {
     const h = harness()
-    await expect(checkExpectedCountRange(capture(1, 7), h.deps)).resolves.toBe('alerted')
     await expect(checkExpectedCountRange(capture(1, 30), h.deps)).resolves.toBe('alerted')
-    await expect(checkExpectedCountRange(capture(1, 7), h.deps)).resolves.toBe('deduplicated')
+    await expect(checkExpectedCountRange(capture(1, 90), h.deps)).resolves.toBe('alerted')
+    await expect(checkExpectedCountRange(capture(1, 30), h.deps)).resolves.toBe('deduplicated')
     expect(h.sendAlert.mock.calls.map((call) => call[1].sourceSlug)).toEqual([
-      'gate_futures:expected-range:7',
       'gate_futures:expected-range:30',
+      'gate_futures:expected-range:90',
     ])
   })
 
@@ -168,7 +168,7 @@ describe('digest-only routing', () => {
     try {
       await expect(
         checkExpectedCountRange(
-          { sourceSlug: 'gate_futures', phase: 0, timeframe: 7, actualCount: 603 },
+          { sourceSlug: 'gate_futures', phase: 0, timeframe: 30, actualCount: 603 },
           {
             redis: () => redis as never,
             sendAlert: (r, a) => alert(r as never, a),

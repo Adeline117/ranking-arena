@@ -69,9 +69,11 @@ export const EXPECTED_COUNT_RANGES: Readonly<Record<string, SourceExpectedCountR
     // Canonical list decided 2026-12-18: the full yield-sorted list
     // (exchange-reported total 543), not the curated default tab (about 60).
     htx_futures: Object.freeze({ 90: range(500, 600) }),
-    // The full ranking (full_ranking=1); the three windows differ in size.
+    // The full ranking (full_ranking=1); the windows differ in size. The 7D
+    // board has no stable size (daily min–max 570–1,300 between 12-05 and
+    // 12-19, moving between ~600, ~1,200, ~720 and ~1,226), so it is not
+    // registered (#1667); the rolling-median count gate still covers it.
     gate_futures: Object.freeze({
-      7: range(880, 1_070),
       30: range(640, 780),
       90: range(540, 660),
     }),
@@ -97,14 +99,13 @@ export const EXPECTED_COUNT_RANGES: Readonly<Record<string, SourceExpectedCountR
     // left after validation, so one rejected row (24) is still in range.
     gtrade: sameForWindows(ALL, range(24, 25)),
     lbank_futures: sameForWindows([7, 30], range(165, 200)),
+    // Measured 2026-12-05..12-19 (daily min–max): 7D 147–231, 30D 176–227,
+    // 90D 176–226, rising slowly. ±10% around the single 12-17 reading was
+    // one row too tight (231 against 188–230 on every capture, #1667).
+    bitget_cfd: sameForWindows(ALL, range(150, 260)),
 
     // ── Within 10% of the spec: ±10% around the §2.1 measurement ─────────
     binance_spot: sameForWindows(ALL, within10Percent(2_419)),
-    bitget_cfd: Object.freeze({
-      7: within10Percent(209),
-      30: within10Percent(210),
-      90: within10Percent(208),
-    }),
     bitget_spot: Object.freeze({
       7: within10Percent(5_404),
       30: within10Percent(5_405),
