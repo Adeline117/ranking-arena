@@ -58,7 +58,7 @@ function firstScreen(source: string, raw: Record<string, unknown>): TraderFirstS
         headlinePnl: null,
         // What a consumer falls back to when the board parser left it empty.
         headlineWinRate: null,
-        extras: projectBoardExtras(source, raw),
+        extras: projectBoardExtras(source, raw, 30),
         provenance: { source, asOf: '2026-11-25T00:00:00.000Z' },
       },
     ],
@@ -179,6 +179,36 @@ describe('HTX drawdown above 100% (#1611)', () => {
     ).entries[0]
     expect(entry.extras.mdd).toBe(40)
     expect('exchange_mdd_roi_points' in entry.extras).toBe(false)
+  })
+})
+
+describe('Phemex drawdown at its 100% cap (#1658)', () => {
+  const fixtureRow = firstBoardRow('phemex/__tests__/fixtures/recommend-p1.json')
+  // The fixture's real row, with the 30D drawdown the exchange page shows as 100.00%.
+  const raw = { ...fixtureRow, mdd30d: '1', mdd90d: '0.189' }
+
+  it('the fixture row carries both windows as fractions', () => {
+    expect(fixtureRow).toMatchObject({ mdd30d: '0.08', mdd90d: '0.189' })
+    expect(projectBoardExtras('phemex', fixtureRow, 30)).not.toHaveProperty('exchange_mdd_capped')
+  })
+
+  it('keeps the exchange value when the ranking publishes no drawdown', () => {
+    const entry = overlayPublicFirstScreenRanking(
+      firstScreen('phemex', raw),
+      published('phemex', { win_rate: 50, max_drawdown: null })
+    ).entries[0]
+    expect('mdd' in entry.extras).toBe(false)
+    expect(entry.extras.exchange_mdd_capped).toBe(100)
+    expect('exchange_mdd_roi_points' in entry.extras).toBe(false)
+  })
+
+  it('drops it when the ranking publishes a drawdown', () => {
+    const entry = overlayPublicFirstScreenRanking(
+      firstScreen('phemex', raw),
+      published('phemex', { win_rate: 50, max_drawdown: 40 })
+    ).entries[0]
+    expect(entry.extras.mdd).toBe(40)
+    expect('exchange_mdd_capped' in entry.extras).toBe(false)
   })
 })
 
