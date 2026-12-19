@@ -472,7 +472,8 @@ export async function processTierBSeries(
     `[tier-b-series] ${src.slug}: ${result.tradersCrawled}/${attempted} traders ` +
       `(band ${src.deep_profile_topn + 1}-${backfillTopN}, ${total} total, ` +
       `offset ${offset}→${nextOffset}), ${result.seriesWritten} series pts, ` +
-      `${result.rejects} rejects, ${result.errors} errors`
+      `${result.rejects} rejects, ${result.errors} errors` +
+      (result.circuitSkipped ? `, ${result.circuitSkipped} skipped (circuit open)` : '')
   )
   return result
 }
