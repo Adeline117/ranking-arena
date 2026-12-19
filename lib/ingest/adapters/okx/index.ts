@@ -52,6 +52,7 @@ import type {
 import { registerAdapter, type SourceAdapter } from '../../core/adapter'
 import type { FetchSession } from '../../fetch/types'
 import { BlockedUpstreamError, isBlockedStatus } from '../../fetch/rate-limiter'
+import { SourceDeclinedError } from '../../fetch/source-declined'
 import type { JsonFetcher, NumericLeaderboardPageMeta } from '../../fetch/capture'
 import { captureReplayLeaderboard, payloadPath } from '../../fetch/replay-capture'
 import type { LeaderboardExhaustionDeclaration } from '../../acquisition-exhaustion'
@@ -126,6 +127,26 @@ function supportsSwapRecords(src: SourceRow): boolean {
   return src.product_type === 'futures' && instType(src) === 'SWAP'
 }
 
+/** OKX business code: "This futures lead trader doesn't exist". */
+export const OKX_LEAD_TRADER_GONE_CODE = '59269'
+
+/**
+ * OKX answered that this uniqueCode is no longer a lead trader. That is a
+ * definite upstream answer about the trader, not an upstream failure: the
+ * fetch layer counts it as answered and processors skip the surface without
+ * an error (#843). Tier-D hides the stale stored positions via the declined
+ * marker until a later publish clears it.
+ */
+export class OkxLeadTraderGoneError extends SourceDeclinedError {
+  constructor(url: string) {
+    super(
+      `[okx] lead trader no longer exists (code ${OKX_LEAD_TRADER_GONE_CODE}) from ${url}`,
+      OKX_LEAD_TRADER_GONE_CODE
+    )
+    this.name = 'OkxLeadTraderGoneError'
+  }
+}
+
 /** Paced plain-HTTP GET; OKX envelopes everything as {code,data,msg}. */
 async function fetchData(session: FetchSession, url: string): Promise<Dict[]> {
   return session.paced(async () => {
@@ -133,6 +154,7 @@ async function fetchData(session: FetchSession, url: string): Promise<Dict[]> {
     if (isBlockedStatus(res.status)) throw new BlockedUpstreamError(res.status, url)
     if (!res.ok) throw new Error(`[okx] HTTP ${res.status} from ${url}`)
     const payload = (await res.json()) as { code?: unknown; data?: unknown; msg?: unknown }
+    if (payload.code === OKX_LEAD_TRADER_GONE_CODE) throw new OkxLeadTraderGoneError(url)
     if (payload.code !== '0') {
       throw new Error(`[okx] API code ${String(payload.code)} (${String(payload.msg)}) from ${url}`)
     }
