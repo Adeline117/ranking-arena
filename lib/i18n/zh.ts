@@ -3921,6 +3921,10 @@ const zh = {
   exchangeMddRoiPointsShort: 'HTX 口径',
   exchangeMddRoiPointsLabel: '最大回撤（HTX 口径）',
   exchangeMddRoiPointsNote: 'HTX 按收益率百分点计算回撤，可以超过 100%。',
+  // #1658: an exchange's own drawdown at its 100% display cap (Phemex).
+  exchangeMddCappedShort: '交易所显示值',
+  exchangeMddCappedLabel: '最大回撤（交易所显示值）',
+  exchangeMddCappedNote: '交易所把这一回撤显示为 100%，这是它显示的上限。',
   // #1621 (option B): Arena's unified trading-style categories on the trader page.
   styleCategoryTitle: '交易风格',
   styleCategoryBasis: '依据交易所标签归类：{labels}',

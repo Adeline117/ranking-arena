@@ -3992,6 +3992,10 @@ const ko = {
   exchangeMddRoiPointsLabel: '최대 낙폭(HTX 기준)',
   exchangeMddRoiPointsNote:
     'HTX는 낙폭을 수익률 퍼센트포인트로 계산하므로 100%를 넘을 수 있습니다.',
+  // #1658: an exchange's own drawdown at its 100% display cap (Phemex).
+  exchangeMddCappedShort: '거래소 표시값',
+  exchangeMddCappedLabel: '최대 낙폭(거래소 표시값)',
+  exchangeMddCappedNote: '거래소는 이 낙폭을 100%(표시 상한)로 표시합니다.',
   // #1621 (option B): Arena's unified trading-style categories on the trader page.
   styleCategoryTitle: '거래 스타일',
   styleCategoryBasis: '거래소 태그 기준 분류: {labels}',
