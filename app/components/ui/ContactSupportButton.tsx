@@ -144,7 +144,7 @@ export default function ContactSupportButton({
         style={{
           background: 'none',
           border: 'none',
-          color: 'var(--color-pro-gradient-start)',
+          color: tokens.colors.accent.brand,
           cursor: loading ? 'not-allowed' : 'pointer',
           textDecoration: 'underline',
           padding: 0,
