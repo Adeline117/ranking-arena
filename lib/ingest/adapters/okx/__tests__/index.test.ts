@@ -9,7 +9,8 @@ import {
   captureHistoryAcquisition,
   type HistoryTerminalClaim,
 } from '../../../history-acquisition'
-import { okxAdapter } from '../index'
+import { isSourceDeclined } from '../../../fetch/source-declined'
+import { OkxLeadTraderGoneError, okxAdapter } from '../index'
 
 const UNIQUE_CODE = 'F503A5D5F1F6989F'
 
@@ -147,6 +148,27 @@ describe('OKX product-specific record contracts', () => {
     expect(urls).toHaveLength(3)
     expect(urls.every((url) => url.includes('instType=SPOT'))).toBe(true)
     expect(urls.every((url) => url.includes(`uniqueCode=${UNIQUE_CODE}`))).toBe(true)
+  })
+
+  it('maps code 59269 (lead trader gone) to a source-declined answer, other codes to errors', async () => {
+    const futures = source('futures', 'SWAP')
+    const envelope = (code: string, msg: string): Response =>
+      ({ ok: true, status: 200, json: async () => ({ code, data: [], msg }) }) as Response
+
+    global.fetch = jest.fn(async () =>
+      envelope('59269', "This futures lead trader doesn't exist")
+    ) as unknown as typeof fetch
+    const gone = await okxAdapter.getPositions(session(), futures, UNIQUE_CODE).catch((e) => e)
+    expect(gone).toBeInstanceOf(OkxLeadTraderGoneError)
+    expect(isSourceDeclined(gone)).toBe(true)
+    expect(gone.upstreamCode).toBe('59269')
+
+    global.fetch = jest.fn(async () =>
+      envelope('50011', 'Too Many Requests')
+    ) as unknown as typeof fetch
+    const other = await okxAdapter.getPositions(session(), futures, UNIQUE_CODE).catch((e) => e)
+    expect(isSourceDeclined(other)).toBe(false)
+    expect(String(other.message)).toContain('API code 50011')
   })
 
   it('uses explicit SWAP on supported record requests', async () => {
