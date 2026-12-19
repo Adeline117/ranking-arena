@@ -140,7 +140,7 @@ function flattenErrorChain(root: unknown): ErrorLike[] {
 const BROWSER_LAUNCH_PATTERN =
   /mach_port_rendezvous|bootstrap_check_in|browserType\.launch|Failed to launch|Executable doesn't exist|ProcessSingleton|SingletonLock|browser (?:process )?(?:exited|crashed) (?:during|before) launch/i
 const CAPTCHA_PATTERN =
-  /captcha|cf[-_]chl|turnstile|geetest|just a moment|verify (?:that )?you are (?:a )?human|human verification|人机验证|安全验证/i
+  /captcha|cf[-_]chl|cf-mitigated|turnstile|geetest|just a moment|verify (?:that )?you are (?:a )?human|human verification|人机验证|安全验证/i
 const COUNT_GATE_PATTERN = /count check FAILED/
 // Linear by construction: each quantified run is followed by a token the run
 // itself cannot match, so there is nothing to backtrack over.

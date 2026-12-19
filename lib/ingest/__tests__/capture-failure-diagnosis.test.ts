@@ -52,6 +52,10 @@ describe('diagnoseCaptureFailure', () => {
     ['blocked_403', new BlockedUpstreamError(403, 'https://api.example.com/board?page=1')],
     ['blocked_403', new Error('[ingest] leaderboard replay 403 for https://api.example.com/b')],
     ['rate_limited', new BlockedUpstreamError(429, 'https://api.example.com/board')],
+    [
+      'captcha_challenge',
+      new BlockedUpstreamError(403, 'https://www.btcc.com/documentary/trader/page', 'challenge'),
+    ],
     ['captcha_challenge', new Error('page title "Just a moment..." — challenge not solved')],
     ['captcha_challenge', new Error('geetest captcha required before leaderboard XHR')],
     ['circuit_open', new CircuitOpenError('btcc', Date.UTC(2026, 11, 16, 20, 0, 0))],
