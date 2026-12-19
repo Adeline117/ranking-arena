@@ -30,9 +30,10 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 export class PacedGate {
   private nextAllowedAt = 0
+  private blockedUntil = 0
   private consecutiveBlocks = 0
-  private readonly budgetMs: number
-  private readonly jitterMs: number
+  private budgetMs: number
+  private jitterMs: number
   private readonly backoffBaseMs: number
   private readonly backoffMaxMs: number
 
@@ -41,6 +42,14 @@ export class PacedGate {
     this.jitterMs = opts.jitterMs ?? Math.round(opts.budgetMs / 2)
     this.backoffBaseMs = opts.backoffBaseMs ?? 5_000
     this.backoffMaxMs = opts.backoffMaxMs ?? 120_000
+  }
+
+  /** Raise (never lower) the request gap, e.g. when a shared gate gains a slower member. */
+  raiseBudget(budgetMs: number): void {
+    if (Number.isFinite(budgetMs) && budgetMs > this.budgetMs) {
+      this.budgetMs = budgetMs
+      this.jitterMs = Math.max(this.jitterMs, Math.round(budgetMs / 2))
+    }
   }
 
   /** Current consecutive-block count (feeds the circuit breaker). */
@@ -55,12 +64,17 @@ export class PacedGate {
    * the circuit breaker instead of spinning here.
    */
   async run<T>(fn: () => Promise<T>): Promise<T> {
+    // Reserve the start slot before sleeping, so concurrent callers sharing
+    // one gate (see sharedPacedGate) queue behind each other instead of all
+    // waking at the same nextAllowedAt.
     const now = Date.now()
-    const wait = Math.max(0, this.nextAllowedAt - now)
     const jitter = Math.floor(Math.random() * this.jitterMs)
-    if (wait + jitter > 0) await sleep(wait + jitter)
-
-    this.nextAllowedAt = Date.now() + this.budgetMs
+    const startAt = Math.max(now, this.nextAllowedAt) + jitter
+    this.nextAllowedAt = startAt + this.budgetMs
+    if (startAt > now) await sleep(startAt - now)
+    // A block seen by another caller while this one slept still applies.
+    const blockedWait = this.blockedUntil - Date.now()
+    if (blockedWait > 0) await sleep(blockedWait)
 
     try {
       const result = await fn()
@@ -73,11 +87,37 @@ export class PacedGate {
           this.backoffBaseMs * 2 ** (this.consecutiveBlocks - 1),
           this.backoffMaxMs
         )
-        this.nextAllowedAt = Date.now() + backoff
+        this.blockedUntil = Date.now() + backoff
+        this.nextAllowedAt = Math.max(this.nextAllowedAt, this.blockedUntil)
       }
       throw err
     }
   }
+}
+
+const sharedGates = new Map<string, PacedGate>()
+
+/**
+ * Process-wide gate for sessions that hit one upstream rate limit from
+ * several sources (e.g. bitget spot/futures/cfd on the same trace API).
+ * Sources opt in with sources.meta.rate_limit_group (+ rate_limit_group_lanes);
+ * the key is scoped per fetch lane so only the same kind of work queues together.
+ * The first caller's budget is kept, raised if a later caller asks for more.
+ */
+export function sharedPacedGate(key: string, budgetMs: number): PacedGate {
+  const existing = sharedGates.get(key)
+  if (existing) {
+    existing.raiseBudget(budgetMs)
+    return existing
+  }
+  const gate = new PacedGate({ budgetMs })
+  sharedGates.set(key, gate)
+  return gate
+}
+
+/** Test hook: forget every shared gate. */
+export function resetSharedPacedGatesForTest(): void {
+  sharedGates.clear()
 }
 
 /** Classify an HTTP status as a block signal (403/429/anti-bot challenge). */
