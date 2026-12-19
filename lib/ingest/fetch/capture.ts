@@ -50,6 +50,14 @@ import { CircuitOpenError } from './circuit'
 export interface JsonResponse {
   status: number
   json: unknown
+  /** `cf-mitigated` response header, when the fetcher can read headers. */
+  challenge?: string | null
+}
+
+/** Read the Cloudflare mitigation header (e.g. "challenge"), if present. */
+export function cloudflareMitigation(headers: Record<string, string>): string | null {
+  const value = headers['cf-mitigated']
+  return typeof value === 'string' && /^[a-z_-]{1,32}$/i.test(value) ? value : null
 }
 
 export type JsonFetcher = (template: ReplayRequestTemplate) => Promise<JsonResponse>
@@ -71,7 +79,10 @@ export function apiFetcher(api: APIRequestContext): JsonFetcher {
     } catch {
       // leave null — caller decides whether a non-JSON body is fatal
     }
-    return { status, json }
+    // Header evidence is diagnostic only: a response without readable headers
+    // (or a test double) must never turn a capture into a failure.
+    const headers = typeof response.headers === 'function' ? response.headers() : {}
+    return { status, json, challenge: cloudflareMitigation(headers) }
   }
 }
 
@@ -106,8 +117,10 @@ export async function replayJson(
   template: ReplayRequestTemplate
 ): Promise<unknown> {
   return session.paced(async () => {
-    const { status, json } = await fetcher(template)
-    if (isBlockedStatus(status)) throw new BlockedUpstreamError(status, template.url)
+    const { status, json, challenge } = await fetcher(template)
+    if (isBlockedStatus(status)) {
+      throw new BlockedUpstreamError(status, template.url, challenge ?? null)
+    }
     if (status === 404 || status === 410) throw new UpstreamGoneError(status, template.url)
     if (status < 200 || status >= 300) {
       throw new Error(`[ingest] replay ${status} for ${template.url}`)
@@ -145,7 +158,7 @@ export async function captureLeaderboardIdentityEvidence(opts: {
       headers: opts.headers ?? {},
     })
     if (isBlockedStatus(answered.status)) {
-      throw new BlockedUpstreamError(answered.status, publicUrl)
+      throw new BlockedUpstreamError(answered.status, publicUrl, answered.challenge ?? null)
     }
     if (answered.status < 200 || answered.status >= 300) {
       throw new Error(`[ingest] identity evidence ${answered.status} for ${publicUrl}`)
@@ -885,9 +898,10 @@ class CapturedBlockedHttpResponseError extends BlockedUpstreamError {
   constructor(
     status: number,
     public readonly responseJson: unknown,
-    url: string
+    url: string,
+    challenge: string | null = null
   ) {
-    super(status, url)
+    super(status, url, challenge)
     this.name = 'CapturedBlockedHttpResponseError'
   }
 }
@@ -1482,7 +1496,8 @@ export async function captureNumericLeaderboard(
             throw new CapturedBlockedHttpResponseError(
               fetched.status,
               responseJson,
-              publicRequest.url
+              publicRequest.url,
+              fetched.challenge ?? null
             )
           }
           if (fetched.status < 200 || fetched.status >= 300) {

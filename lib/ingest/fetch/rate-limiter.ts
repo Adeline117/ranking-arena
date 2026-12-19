@@ -19,9 +19,18 @@ export interface PacedGateOptions {
 export class BlockedUpstreamError extends Error {
   constructor(
     public readonly status: number,
-    url: string
+    url: string,
+    /**
+     * Value of a `cf-mitigated` response header, when the block is a
+     * Cloudflare challenge page rather than a plain refusal. Recorded so the
+     * failure diagnosis says "access verification"; never bypassed.
+     */
+    public readonly challenge: string | null = null
   ) {
-    super(`[ingest] blocked upstream (${status}): ${url}`)
+    super(
+      `[ingest] blocked upstream (${status}): ${url}` +
+        (challenge ? ` — Cloudflare challenge (cf-mitigated: ${challenge})` : '')
+    )
     this.name = 'BlockedUpstreamError'
   }
 }
