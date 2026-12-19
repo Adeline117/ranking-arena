@@ -35,6 +35,7 @@ import {
 } from '@/lib/ingest/core/profile-coverage'
 import type { ParseCtx } from '@/lib/ingest/core/types'
 import { openSession } from '@/lib/ingest/fetch/fetcher'
+import { CircuitOpenError } from '@/lib/ingest/fetch/circuit'
 import { writeRawObject } from '@/lib/ingest/raw'
 import { recordStagingRejects } from '@/lib/ingest/staging/rejects'
 import { validateStats } from '@/lib/ingest/staging/validate'
@@ -216,6 +217,8 @@ export interface TierBSeriesResult {
   cursorFrom: number
   cursorTo: number
   bandSize: number
+  /** Traders left unattempted because the source breaker was open (#1662). */
+  circuitSkipped?: number
 }
 
 export async function processTierBSeries(
@@ -305,7 +308,7 @@ export async function processTierBSeries(
   }
 
   try {
-    for (const { trader, fromCursor } of work) {
+    traders: for (const [index, { trader, fromCursor }] of work.entries()) {
       // Yield the slot once the budget is spent (but always make ≥1 trader of
       // progress so the cursor never stalls). The next iteration continues from
       // the advanced cursor.
@@ -415,6 +418,17 @@ export async function processTierBSeries(
           result.surfacesFetched += 1
           traderHadSuccess = true
         } catch (err) {
+          if (err instanceof CircuitOpenError) {
+            // No request was sent, and every later trader would throw the same
+            // way until the cooldown ends (#1662). Stop the pass with one log
+            // line and leave this trader unattempted so the cursor stays before
+            // it: counting it would advance the sweep past traders never asked.
+            attempted -= 1
+            if (fromCursor) cursorAttempted -= 1
+            result.circuitSkipped = work.length - index
+            console.warn(`[tier-b-series] ${src.slug}: ${err.message}; stopping this pass`)
+            break traders
+          }
           traderAllTimeframesOk = false
           result.errors += 1
           console.warn(

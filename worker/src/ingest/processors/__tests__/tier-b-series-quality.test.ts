@@ -46,6 +46,7 @@ jest.mock('@/lib/ingest/serving/publish', () => ({
 jest.mock('@/lib/logger', () => ({ logger: { info: jest.fn() } }))
 
 import { processTierBSeries as processTierBSeriesInRegion } from '../tier-b-series'
+import { CircuitOpenError } from '@/lib/ingest/fetch/circuit'
 import { createConsumedRegionContext } from '../../consumed-region-context'
 
 const processTierBSeries = (job: Parameters<typeof processTierBSeriesInRegion>[0]) =>
@@ -354,5 +355,82 @@ describe('Tier-B series quality scheduling', () => {
       cursorTo: 1,
     })
     expect(mockPublishProfile).not.toHaveBeenCalled()
+  })
+
+  describe('open source breaker (#1662)', () => {
+    function useTwoCursorTraders(): void {
+      mockGetSourceBySlug.mockResolvedValue({
+        ...src,
+        meta: { ...src.meta, series_backfill_batch: 2, series_backfill_newcomers: 0 },
+      })
+      mockDbQuery.mockImplementation(async (sql: string) => {
+        if (sql.includes('SELECT count(*)::int AS n')) return { rows: [{ n: 5 }], rowCount: 1 }
+        if (sql.includes('OFFSET $4 LIMIT $5')) {
+          return {
+            rows: [
+              { id: 42, exchange_trader_id: '1000569', meta: null, rank: 301 },
+              { id: 43, exchange_trader_id: '1000570', meta: null, rank: 302 },
+            ],
+            rowCount: 2,
+          }
+        }
+        return { rows: [], rowCount: 0 }
+      })
+    }
+    const cursorWrites = (): string[] =>
+      mockDbQuery.mock.calls
+        .filter(([sql]) => String(sql).includes('INSERT INTO arena.ingest_cursors'))
+        .map(([, params]) => String((params as unknown[])[2]))
+    const onePage = {
+      pages: [
+        {
+          pageIndex: 1,
+          payload: { part: 1 },
+          url: 'https://kucoin.test/profile',
+          fetchedAt: '2026-07-16T16:00:00.000Z',
+        },
+      ],
+      fetchedAt: '2026-07-16T16:00:00.000Z',
+    }
+
+    it('stops the pass and keeps the cursor before the trader the breaker refused', async () => {
+      useTwoCursorTraders()
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      mockGetProfile
+        .mockResolvedValueOnce(onePage)
+        .mockRejectedValueOnce(new CircuitOpenError(src.slug, Date.parse('2026-07-16T17:00:00Z')))
+
+      await expect(processTierBSeries(job)).resolves.toMatchObject({
+        tradersCrawled: 1,
+        errors: 0,
+        cursorFrom: 0,
+        cursorTo: 1,
+        circuitSkipped: 1,
+      })
+      expect(mockGetProfile).toHaveBeenCalledTimes(2)
+      expect(cursorWrites()).toEqual(['1', '1'])
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(String(warn.mock.calls[0][0])).toContain('stopping this pass')
+      expect(mockSessionClose).toHaveBeenCalledTimes(1)
+      warn.mockRestore()
+    })
+
+    it('does not move the cursor when the breaker refuses the first trader', async () => {
+      useTwoCursorTraders()
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      mockGetProfile.mockRejectedValue(
+        new CircuitOpenError(src.slug, Date.parse('2026-07-16T17:00:00Z'))
+      )
+
+      await expect(processTierBSeries(job)).resolves.toMatchObject({
+        tradersCrawled: 0,
+        errors: 0,
+        cursorTo: 0,
+        circuitSkipped: 2,
+      })
+      expect(mockGetProfile).toHaveBeenCalledTimes(1)
+      expect(cursorWrites()).toEqual(['0'])
+      warn.mockRestore()
+    })
   })
 })
