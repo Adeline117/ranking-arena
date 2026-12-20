@@ -157,10 +157,3 @@ export function getStyleInfo(style: TradingStyle | string): TradingStyleInfo {
     (style in STYLE_MAP ? (style as TradingStyle) : 'unknown')
   return { style: normalized, ...STYLE_MAP[normalized] }
 }
-
-/**
- * 获取所有可筛选的交易风格（不含unknown）
- */
-export function getFilterableStyles(): TradingStyleInfo[] {
-  return (['scalper', 'swing', 'trend', 'position'] as TradingStyle[]).map((s) => getStyleInfo(s))
-}

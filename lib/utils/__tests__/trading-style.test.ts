@@ -1,7 +1,6 @@
 import {
   classifyStyle,
   getStyleInfo,
-  getFilterableStyles,
   TRADING_STYLE_LEGACY_MAP,
   VALID_TRADING_STYLES,
 } from '../trading-style'
@@ -67,15 +66,6 @@ describe('getStyleInfo', () => {
       expect(info.label.length).toBeGreaterThan(0)
       expect(info.labelEn.length).toBeGreaterThan(0)
     })
-  })
-})
-
-describe('getFilterableStyles', () => {
-  it('返回 4 种可筛选风格，不含 unknown', () => {
-    const styles = getFilterableStyles()
-    expect(styles).toHaveLength(4)
-    expect(styles.map((s) => s.style)).toEqual(['scalper', 'swing', 'trend', 'position'])
-    expect(styles.map((s) => s.style)).not.toContain('unknown')
   })
 })
 
