@@ -105,8 +105,9 @@ SQL
 
 psql_cmd -q <<'SQL'
 CREATE SCHEMA arena;
-CREATE TABLE arena.sources (id integer PRIMARY KEY, slug text NOT NULL UNIQUE);
-CREATE TABLE arena.traders (id bigint PRIMARY KEY, source_id integer NOT NULL REFERENCES arena.sources (id));
+-- smallint as in production (20260610223356, 20260610223752).
+CREATE TABLE arena.sources (id smallint PRIMARY KEY, slug text NOT NULL UNIQUE);
+CREATE TABLE arena.traders (id bigint PRIMARY KEY, source_id smallint NOT NULL REFERENCES arena.sources (id));
 CREATE TABLE arena.positions_current (
   trader_id bigint NOT NULL, symbol text NOT NULL, side text NOT NULL,
   PRIMARY KEY (trader_id, symbol, side));
