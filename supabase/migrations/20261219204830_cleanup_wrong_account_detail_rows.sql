@@ -33,6 +33,7 @@
 BEGIN;
 
 SET LOCAL lock_timeout = '3s';
+-- One budget for the whole DO block (it is a single statement).
 SET LOCAL statement_timeout = '60s';
 SET LOCAL search_path = pg_catalog, pg_temp;
 
@@ -111,6 +112,7 @@ BEGIN
     FROM arena.traders AS trader_row
     WHERE trader_row.source_id = ANY (v_source_ids)
   );
+  GET DIAGNOSTICS v_positions = ROW_COUNT;
 
   DELETE FROM arena.position_history AS history_row
   WHERE history_row.trader_id IN (
@@ -118,6 +120,7 @@ BEGIN
     FROM arena.traders AS trader_row
     WHERE trader_row.source_id = ANY (v_source_ids)
   );
+  GET DIAGNOSTICS v_history = ROW_COUNT;
 
   DELETE FROM arena.copier_records AS copier_row
   WHERE copier_row.trader_id IN (
@@ -125,6 +128,16 @@ BEGIN
     FROM arena.traders AS trader_row
     WHERE trader_row.source_id = ANY (v_source_ids)
   );
+  GET DIAGNOSTICS v_copiers = ROW_COUNT;
+
+  -- The bound again, on what was actually deleted: a row written between the
+  -- count above and the delete is covered too. Raising here undoes the deletes.
+  IF v_positions + v_history + v_copiers > c_max_rows THEN
+    RAISE EXCEPTION
+      'wrong-account cleanup: % row(s) deleted, more than the % expected; refusing',
+      v_positions + v_history + v_copiers, c_max_rows
+      USING ERRCODE = '55000';
+  END IF;
 
   RAISE NOTICE
     'wrong-account cleanup: deleted positions_current=%, position_history=%, copier_records=%',
