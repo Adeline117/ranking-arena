@@ -103,6 +103,15 @@ export const EXPECTED_COUNT_RANGES: Readonly<Record<string, SourceExpectedCountR
     // 90D 176–226, rising slowly. ±10% around the single 12-17 reading was
     // one row too tight (231 against 188–230 on every capture, #1667).
     bitget_cfd: sameForWindows(ALL, range(150, 260)),
+    // Measured 2026-12-05..12-20 (daily min–max). 7D: 155–178 on the first
+    // two days, then 82–115. 30D fell from 224 to 124 and 90D from 360 to 211
+    // (about 7–10 a day), so ±10% around one reading does not hold (#1678).
+    // 90D leaving the range is a kept signal: the board has shrunk again.
+    binance_web3_bsc: Object.freeze({
+      7: range(75, 125),
+      30: range(100, 160),
+      90: range(170, 260),
+    }),
 
     // ── Within 10% of the spec: ±10% around the §2.1 measurement ─────────
     binance_spot: sameForWindows(ALL, within10Percent(2_419)),
@@ -110,11 +119,6 @@ export const EXPECTED_COUNT_RANGES: Readonly<Record<string, SourceExpectedCountR
       7: within10Percent(5_404),
       30: within10Percent(5_405),
       90: within10Percent(5_403),
-    }),
-    binance_web3_bsc: Object.freeze({
-      7: within10Percent(87),
-      30: within10Percent(125),
-      90: within10Percent(226),
     }),
     xt_futures: sameForWindows(ALL, within10Percent(1_978)),
     phemex_futures: sameForWindows([30, 90], within10Percent(223)),
