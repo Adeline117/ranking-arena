@@ -30,9 +30,11 @@ const QUALIFIER_STYLE: CSSProperties = {
   fontSize: tokens.typography.fontSize.xs,
   fontWeight: tokens.typography.fontWeight.normal,
   color: tokens.colors.text.tertiary,
-  whiteSpace: 'nowrap',
   // #1628: an atomic box gives the line a break point before the marker.
   display: 'inline-block',
+  // #1674: the marker itself may wrap ("As shown by exchange" is wider than a
+  // phone column) but never past its cell.
+  maxWidth: '100%',
   cursor: 'help',
 }
 

@@ -341,6 +341,9 @@ describe('PublishedPeriodMetrics Phemex drawdown at its 100% cap (#1658)', () =>
     expect(cell('mdd', 30)).toHaveTextContent('-100.0%')
     const qualifier = cell('mdd', 30)?.querySelector('[data-exchange-mdd-basis="exchange_capped"]')
     expect(qualifier).toHaveTextContent(dict('en').exchangeMddCappedShort)
+    // #1674: the long marker may wrap inside its cell instead of overlapping the next column.
+    expect((qualifier as HTMLElement).style.whiteSpace).not.toBe('nowrap')
+    expect((qualifier as HTMLElement).style.maxWidth).toBe('100%')
     expect(qualifier).toHaveAttribute('aria-label', dict('en').exchangeMddCappedLabel)
     expect(cell('mdd', 90)).toHaveTextContent('-40.0%')
     const table = screen.getByTestId('published-period-metrics')
