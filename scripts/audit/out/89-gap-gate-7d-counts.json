@@ -1,0 +1,1085 @@
+[
+  {
+    "id": "39349",
+    "scraped_at": "2026-12-05T02:45:17.901Z",
+    "expected_count": 1097,
+    "actual_count": 570,
+    "count_check_passed": false,
+    "meta": {
+      "source_run_id": "3cfe3fd5650fb6a3731d18d466989cbd45fce004c28759027118816656d3aa5b",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796435592599:1796437754064",
+      "count_population_proof": "reported_population_verified",
+      "manifest_raw_object_id": 6980521
+    }
+  },
+  {
+    "id": "39390",
+    "scraped_at": "2026-12-05T06:58:39.227Z",
+    "expected_count": 1097,
+    "actual_count": 595,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "bd1399e26f9d6d55838feb2c8566d2a4d4c67192d77c681fd8870a1dedd4dfb2",
+      "count_shift_adopted": 583,
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796453592599:1796453402882",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 6999125,
+      "count_shift_corroborated_quorum": true,
+      "count_reported_total_corroborated": true,
+      "count_shift_proven_reported_population": true
+    }
+  },
+  {
+    "id": "39468",
+    "scraped_at": "2026-12-05T11:58:34.857Z",
+    "expected_count": 1097,
+    "actual_count": 594,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "8c52dfd56383abc5f65880fb4b65b164721986cbf1388676a69afe7afd98f93b",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796471592599:1796469630651",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7019559,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "39546",
+    "scraped_at": "2026-12-05T16:58:41.668Z",
+    "expected_count": 1097,
+    "actual_count": 584,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "8374e2545c535d50a7fecf678444277af52d9965a29d6c8e223fa4251c3b4da4",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796489592599:1796487630744",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7039766,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "39629",
+    "scraped_at": "2026-12-05T22:00:33.291Z",
+    "expected_count": 1097,
+    "actual_count": 614,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "0c720ac6243fe15f7bc43de54da0499da8fae506dc492ed3df8a278e1aa2abf1",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796507592599:1796505929703",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7060920,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "39709",
+    "scraped_at": "2026-12-06T02:58:48.096Z",
+    "expected_count": 1097,
+    "actual_count": 620,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "dc48c9df86b3b2b2e7cb4cf3093876649138e76cbfe3c915ecf689c1d71d2c6b",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796525592599:1796523929808",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7079860,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "39784",
+    "scraped_at": "2026-12-06T07:58:48.342Z",
+    "expected_count": 1097,
+    "actual_count": 644,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "0af346a9d8a109d80f8c19e73d8b14da81309004d1e58a86d5109449c0188981",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796543592599:1796541929933",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7101099,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "39865",
+    "scraped_at": "2026-12-06T12:58:40.001Z",
+    "expected_count": 1097,
+    "actual_count": 655,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "f2d1c8533c12ef7912facfb5273e95c5e591f51e0242b36ba84b18a7ffc3dc6d",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796561592599:1796559930023",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7123401,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "39947",
+    "scraped_at": "2026-12-06T17:59:12.169Z",
+    "expected_count": 1097,
+    "actual_count": 690,
+    "count_check_passed": false,
+    "meta": {
+      "source_run_id": "f7705d49a31820fc7f4e3c1e93e0968625428013e652ddad83052c963509ff4a",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796579592599:1796577930126",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7144361,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40029",
+    "scraped_at": "2026-12-06T22:59:07.073Z",
+    "expected_count": 1097,
+    "actual_count": 701,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "1ac30988e0bdc0307de13d16b505180f659e90277e8cfd11284aa5337a65225e",
+      "count_shift_adopted": 696,
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796597592599:1796594929328",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7160884,
+      "count_shift_corroborated_quorum": true,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40166",
+    "scraped_at": "2026-12-07T04:17:18.642Z",
+    "expected_count": 1097,
+    "actual_count": 678,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "58b5c77762f8b91c5679fb40b85ba5b9d8fb8c275fee6e8cba9af45f8790b338",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796615592599:1796612929428",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7185025,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40210",
+    "scraped_at": "2026-12-07T08:58:53.916Z",
+    "expected_count": 1097,
+    "actual_count": 672,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "6fbcd66466d0248991b95133e77605b74e085e8939bec24746e70fd29bc9d43d",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796633592599:1796631096479",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7205843,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40300",
+    "scraped_at": "2026-12-07T13:59:09.169Z",
+    "expected_count": 1097,
+    "actual_count": 693,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "f4c4291d5d18d555724fb249533549146bb9c11f6e36a3b6c67d11ea9b519dc0",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796651592599:1796649096609",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7225665,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40366",
+    "scraped_at": "2026-12-07T18:59:15.644Z",
+    "expected_count": 1097,
+    "actual_count": 678,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "65713a8ca81093198b7c288a0e19939398959606b63998e7ff67c4142a33cfde",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796669592599:1796667096837",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7243540,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40446",
+    "scraped_at": "2026-12-07T23:59:17.999Z",
+    "expected_count": 1097,
+    "actual_count": 685,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "6384aa374d2a3af1dd46cdfd0e204807f36028996fc9588d48bc0c787dbbcfe9",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796687592599:1796685096862",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7267517,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40612",
+    "scraped_at": "2026-12-08T09:59:22.172Z",
+    "expected_count": 1097,
+    "actual_count": 699,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "8e8e3fdb8bf61992d07348a46156d5a6d5b5e0ca1a2e7cdb2b62d1e4fae643de",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796723592599:1796721097081",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7306418,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40679",
+    "scraped_at": "2026-12-08T14:59:18.697Z",
+    "expected_count": 1097,
+    "actual_count": 721,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "1d0bc02e647041ac1b818f994b7d7cb742d8d82a41884bbcb35032bea977c49c",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796741592599:1796739097189",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7326184,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40754",
+    "scraped_at": "2026-12-08T19:59:26.600Z",
+    "expected_count": 1097,
+    "actual_count": 716,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "2ec11479df7cd28dd83d5f74b49c0cc57e6803002b0500e4d40b0987d898609a",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796759592599:1796757097394",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7349797,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40836",
+    "scraped_at": "2026-12-09T00:59:26.287Z",
+    "expected_count": 1097,
+    "actual_count": 723,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "84f8c4a6f3ee3a3184d9567fdd102915b2d571c8f77566fd416076ae7e6eebdb",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796777592599:1796775097415",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7369311,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "40913",
+    "scraped_at": "2026-12-09T05:59:13.056Z",
+    "expected_count": 1097,
+    "actual_count": 701,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "39360987928eba06cbda422c530dc2030da99acdf053fc59ee48a218a7564cb9",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796795592599:1796793097562",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7387499,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41063",
+    "scraped_at": "2026-12-09T11:14:27.877Z",
+    "expected_count": 1097,
+    "actual_count": 704,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "8916ed1e2ce3888888c879866d0c8bae8856f85b0006085248c644728700d6ec",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796813592599:1796810960204",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7410004,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41104",
+    "scraped_at": "2026-12-09T15:59:33.796Z",
+    "expected_count": 1097,
+    "actual_count": 737,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "38bca97bc13a23ef6eaa12831b67ebaa3438e2e42796b9ae2b5d65c4cc791da0",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796831592599:1796828960338",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7431567,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41180",
+    "scraped_at": "2026-12-09T20:59:11.799Z",
+    "expected_count": 1097,
+    "actual_count": 737,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "d029f170ef7ceb515422c966d10beb3d9f55a75bab636d9b704f4054f7c6a9d1",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796849592599:1796846960442",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7450642,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41260",
+    "scraped_at": "2026-12-10T01:59:07.095Z",
+    "expected_count": 1097,
+    "actual_count": 750,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "2bf6c3dbab98cfd5d9d1c79dfbd61cd5773733a94ef7da696618da3adf0df4a8",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796867592599:1796864960662",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7468790,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41369",
+    "scraped_at": "2026-12-10T07:15:22.071Z",
+    "expected_count": 1097,
+    "actual_count": 765,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "c7607568679a66504ef98e5ef4fed909992cbc9e8d9862f98be9cbebcebff86f",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796885592599:1796882960689",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7491239,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41448",
+    "scraped_at": "2026-12-10T12:13:54.790Z",
+    "expected_count": 1097,
+    "actual_count": 765,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "f40609b75147a5b39e240b268e511298e783978f34f3e83857ffbc1f6385a42a",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796903592599:1796900960807",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7513376,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41494",
+    "scraped_at": "2026-12-10T16:59:45.937Z",
+    "expected_count": 1097,
+    "actual_count": 772,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "d7763c05b49820765829cce3cd5bc4a966da3d982b4abb54debce5d922630c2a",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796921592599:1796918960913",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7530230,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41573",
+    "scraped_at": "2026-12-10T21:59:22.846Z",
+    "expected_count": 1097,
+    "actual_count": 749,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "851fde06a9df4d0d8834447f3a5b9a4cdf09f8b0c63b542fe9eb07b7790a374a",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796939592599:1796936961017",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7550179,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41649",
+    "scraped_at": "2026-12-11T02:59:25.599Z",
+    "expected_count": 1097,
+    "actual_count": 781,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "fcbc48359118b3ced714852cb23a435fe7bb88c99de91fe0f175822d51c58ae5",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796957592599:1796954961151",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7572152,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41728",
+    "scraped_at": "2026-12-11T07:59:29.156Z",
+    "expected_count": 1097,
+    "actual_count": 757,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "cc1d8e13961f664f879a78868f0586c78ed4f4bcc079c2bce7be6f7a0032535c",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796975592599:1796972961257",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7594443,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41811",
+    "scraped_at": "2026-12-11T12:59:57.900Z",
+    "expected_count": 1097,
+    "actual_count": 783,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "1d8387a262fcf518ab9cce7c426f2f55925718d2a254a6aa990f5d7fa0a1dcd9",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1796993592599:1796990961362",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7610518,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41889",
+    "scraped_at": "2026-12-11T17:59:51.287Z",
+    "expected_count": 1097,
+    "actual_count": 803,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "415a3672d45826cf52b3b624d6b8bceec017572928cc1a077d3b46631909f4fe",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797011592599:1797008961487",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7633785,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "41968",
+    "scraped_at": "2026-12-11T22:59:41.293Z",
+    "expected_count": 1097,
+    "actual_count": 809,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "b70e02a43f791881b06b81376cef811b9e4d93beb9bfd2efa4511e9e8c333eae",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797029592599:1797026961606",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7654179,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42057",
+    "scraped_at": "2026-12-12T04:01:05.594Z",
+    "expected_count": 1097,
+    "actual_count": 1163,
+    "count_check_passed": false,
+    "meta": {
+      "source_run_id": "30c1b53191eada8a460c1938cb591e5ca7920db18da999711219bf0135e5dadf",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797047592599:1797044961720",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7675425,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42164",
+    "scraped_at": "2026-12-12T09:15:55.648Z",
+    "expected_count": 1097,
+    "actual_count": 1186,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "c2b4adcfdef9cd804f1fcaabcd56884dad0fea68ae07171aa914ae3de3ff0897",
+      "count_shift_adopted": 1175,
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797065592599:1797062961849",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7693176,
+      "count_shift_corroborated_quorum": true,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42206",
+    "scraped_at": "2026-12-12T14:01:32.602Z",
+    "expected_count": 1097,
+    "actual_count": 1184,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "8d5c1b73ef7ce60741c37a02bce0f081daf161d14dc54d705f2f716daa78f63a",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797083592599:1797080961962",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7717261,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42324",
+    "scraped_at": "2026-12-12T19:16:19.038Z",
+    "expected_count": 1097,
+    "actual_count": 1210,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "a373c3391e7102f592b47b4c33d17fa05ad58aeb61a5a2c02cf3ff9bd3e79874",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797101592599:1797100091580",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7737493,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42364",
+    "scraped_at": "2026-12-13T00:01:38.667Z",
+    "expected_count": 1097,
+    "actual_count": 1199,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "d0ca27ef49d1657d9de405521ca9b82af8cd056da8a6562e1510bce86749deda",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797119592599:1797118091802",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7757353,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42451",
+    "scraped_at": "2026-12-13T05:01:48.148Z",
+    "expected_count": 1097,
+    "actual_count": 1290,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "f2895b0785783b12ac628643f32f2295530eaf077a6e487d420d8da8b1b3ccc1",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797137592599:1797136091860",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7775982,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42558",
+    "scraped_at": "2026-12-13T10:15:15.959Z",
+    "expected_count": 1097,
+    "actual_count": 1300,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "413d6656c7b6009fa585cf9930bb43aff179b46dc0631c79fa92a54068245281",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797155592599:1797154091918",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7799328,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42638",
+    "scraped_at": "2026-12-13T15:17:02.539Z",
+    "expected_count": 1097,
+    "actual_count": 1298,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "fb3f27163c2738e06c523a71efd758ed1152a0b879af5950f8ef3371347aec1a",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797173592599:1797172092044",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7820510,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42676",
+    "scraped_at": "2026-12-13T20:02:05.169Z",
+    "expected_count": 1097,
+    "actual_count": 1291,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "02394abf720b81b100cb0d99049ba30327d68588198cb4a9e501f75cbf741f75",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797191592599:1797190092148",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7839304,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42755",
+    "scraped_at": "2026-12-14T01:01:40.448Z",
+    "expected_count": 1097,
+    "actual_count": 1287,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "555637bbbba1c2c48027557b9cb106ece79275e74aea41d236e7c4e230e12353",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797209592599:1797208092276",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7860575,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42846",
+    "scraped_at": "2026-12-14T06:01:26.138Z",
+    "expected_count": 1097,
+    "actual_count": 1187,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "782c8bd0c0470e36349b982d3a757f54ff37feb55c8007e1a664b427215ca83b",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797227592599:1797226092392",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7883198,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42950",
+    "scraped_at": "2026-12-14T11:14:22.260Z",
+    "expected_count": 1097,
+    "actual_count": 1167,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "aa84fca6171521b6c90c100bb208dbd338a2949bf8443563fe1366cd814f6fb9",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797245592599:1797242876364",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7905535,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "42992",
+    "scraped_at": "2026-12-14T16:01:19.334Z",
+    "expected_count": 1097,
+    "actual_count": 1159,
+    "count_check_passed": false,
+    "meta": {
+      "source_run_id": "5aec3859f7dc0fff9a280f4a5496ec13f1ffe4f218e15df40c302c92f291f506",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797263592599:1797260876470",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7924477,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "43106",
+    "scraped_at": "2026-12-14T21:14:40.979Z",
+    "expected_count": 1097,
+    "actual_count": 1093,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "25897cd4b519697c00f166e249f4f39d057f331e9bc7427b9499d2cd3a5faf46",
+      "count_shift_adopted": 1126,
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797281592599:1797278876582",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7948918,
+      "count_shift_proven_exhausted": true,
+      "count_shift_corroborated_quorum": true,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "43148",
+    "scraped_at": "2026-12-15T01:59:07.268Z",
+    "expected_count": 1097,
+    "actual_count": 720,
+    "count_check_passed": false,
+    "meta": {
+      "source_run_id": "0b2d38b7c7677f58ec7246a4b41d0dbd4b30ad74d506e2029b5290362697955e",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797299592599:1797296876731",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7970721,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "43229",
+    "scraped_at": "2026-12-15T06:59:35.909Z",
+    "expected_count": 1097,
+    "actual_count": 791,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "baa2c89c566eb370b3dc8264b55f19ea54be7763b1b49e56c8f451e66160733d",
+      "count_shift_adopted": 756,
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797317592599:1797317239931",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 7989105,
+      "count_shift_proven_exhausted": true,
+      "count_shift_corroborated_quorum": true,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "43314",
+    "scraped_at": "2026-12-15T11:59:56.373Z",
+    "expected_count": 1097,
+    "actual_count": 814,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "125777adc0fed743db6f1ca8957c0f9c67202e3ed2db3d8594b387a89ee007ff",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797335592599:1797335089355",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8009293,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "43422",
+    "scraped_at": "2026-12-15T17:13:17.322Z",
+    "expected_count": 1097,
+    "actual_count": 841,
+    "count_check_passed": false,
+    "meta": {
+      "source_run_id": "7c16db8ddc68b3918bdb5fdc08c4de82691fed709df90b10dc150bc294735823",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797353592599:1797353089459",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8032145,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "43467",
+    "scraped_at": "2026-12-15T21:59:52.790Z",
+    "expected_count": 1097,
+    "actual_count": 877,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "c88815589c466eca4f4c520e45012f794b12f3a55dc585d891cf6bb9abfcfc87",
+      "count_shift_adopted": 859,
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797371592599:1797371007808",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8052728,
+      "count_shift_corroborated_quorum": true,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "43582",
+    "scraped_at": "2026-12-16T02:58:48.142Z",
+    "expected_count": 1097,
+    "actual_count": 830,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "9ce287053319ba096dc0b4d1819353e43d05dcccc967a3ac64e494498a634879",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797389592599:1797388490132",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8070056,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "43719",
+    "scraped_at": "2026-12-16T07:58:57.316Z",
+    "expected_count": 1097,
+    "actual_count": 895,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "f5162ba42a45d34b348bf4a38534443eae0e5f084c61a00e42aa8d85896c46dd",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797407592599:1797405017107",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8092863,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "43823",
+    "scraped_at": "2026-12-16T12:58:47.493Z",
+    "expected_count": 1097,
+    "actual_count": 834,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "ce8f65bc06abee4d52ad2c96acba47ec751871a883b241d1c8e53f13e5b5644c",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797425592599:1797423017175",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8114190,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "43947",
+    "scraped_at": "2026-12-16T17:58:07.496Z",
+    "expected_count": 1097,
+    "actual_count": 792,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "869a4c045de4ed563bb1b2d3b05ade7fd8ddfbadddb5287d7020b266c7754e5b",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797443592599:1797441017262",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8135320,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "44009",
+    "scraped_at": "2026-12-16T22:58:39.672Z",
+    "expected_count": 1097,
+    "actual_count": 895,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "eed68bdbeba99d9cadf4eef8cbf22c56489bf8406e4f7e7d22c67965640f93c4",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797461592599:1797459153316",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8146658,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "44160",
+    "scraped_at": "2026-12-17T04:15:12.040Z",
+    "expected_count": 1097,
+    "actual_count": 908,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "65ac692ab7e0eab58e85cce4c3d45b22c0912d4db329c844adc5d1db3f9bc240",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797479592599:1797478129488",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8171234,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "44235",
+    "scraped_at": "2026-12-17T08:58:42.295Z",
+    "expected_count": 1097,
+    "actual_count": 922,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "41b7646bc8c490c4af75e647a5e2d1fa3ebf388b2c68d647986bdefec4926158",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797497592599:1797496398126",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8191558,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "44366",
+    "scraped_at": "2026-12-17T13:58:59.043Z",
+    "expected_count": 1097,
+    "actual_count": 937,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "fffdd20fa480b0d24d188821fd5139b730860858a086878448ff30357db9bfea",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797515592599:1797514398347",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8211951,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "44465",
+    "scraped_at": "2026-12-17T18:59:31.826Z",
+    "expected_count": 1097,
+    "actual_count": 979,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "613b1aeea07e216fbf596d79b930cf95f5f7e7ecd0abf5a83ca2fdaea8376bbf",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797533592599:1797530806067",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8232374,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "44614",
+    "scraped_at": "2026-12-18T00:31:08.083Z",
+    "expected_count": 1097,
+    "actual_count": 976,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "a835b4428afa4f13afe8c9baca0240784574085bc7f7dc63fbaccb9315eb782d",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797551592599:1797549210514",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8255966,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "44693",
+    "scraped_at": "2026-12-18T04:59:13.599Z",
+    "expected_count": 1097,
+    "actual_count": 1062,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "a313ea9ab20705959383669a300f30b8f0470f66c96eb646cdc54007779305fa",
+      "count_shift_adopted": 1019,
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797569592599:1797567442678",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8274184,
+      "count_shift_corroborated_quorum": true,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "44817",
+    "scraped_at": "2026-12-18T09:59:46.643Z",
+    "expected_count": 1097,
+    "actual_count": 1064,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "a577e3428c8ed3d826a4db4e9e4f8903b63a057b59fa536b975c25e4aab71119",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797587592599:1797587200906",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8295586,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "44921",
+    "scraped_at": "2026-12-18T14:59:41.534Z",
+    "expected_count": 1097,
+    "actual_count": 1027,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "6717fca1144c4a897154503341a7cbd1ef792f943944a71e9757a9156506d23e",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797605592599:1797605200907",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8316140,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "45066",
+    "scraped_at": "2026-12-18T20:12:06.756Z",
+    "expected_count": 1097,
+    "actual_count": 1236,
+    "count_check_passed": false,
+    "meta": {
+      "source_run_id": "96e6e7bf2b1288551b7c3b4cd45a5f32622f48a4e4bc46fc8a2f3dd93115f379",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797623592599:1797623201019",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8338945,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "45149",
+    "scraped_at": "2026-12-19T01:00:29.393Z",
+    "expected_count": 1097,
+    "actual_count": 1221,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "2a70b874e5dc07933974ea6736fe62a93f8ec7e12dfa5789ea605b4b8db07d43",
+      "count_shift_adopted": 1229,
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797641592599:1797639481818",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8358934,
+      "count_shift_corroborated_quorum": true,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "45275",
+    "scraped_at": "2026-12-19T06:00:22.518Z",
+    "expected_count": 1097,
+    "actual_count": 1226,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "dc87dba327d2c5984c4714e382078c5b749faf574e215026ca14ba854c55f550",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797659592599:1797657481932",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8379476,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "45377",
+    "scraped_at": "2026-12-19T11:00:30.391Z",
+    "expected_count": 1097,
+    "actual_count": 1243,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "f74dc8308c118c7486b3b5c8f6472f18cc662fbc97c46ed680658ce3a1185703",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797677592599:1797675482034",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8398855,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "45502",
+    "scraped_at": "2026-12-19T16:00:14.486Z",
+    "expected_count": 1097,
+    "actual_count": 1247,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "88b0f73fe328ab99c985c778de7c753656e5855841210da18c4d896bc5f5ec2b",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797695592599:1797693482133",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8422556,
+      "count_reported_total_corroborated": true
+    }
+  },
+  {
+    "id": "45607",
+    "scraped_at": "2026-12-19T21:00:43.982Z",
+    "expected_count": 1097,
+    "actual_count": 1248,
+    "count_check_passed": true,
+    "meta": {
+      "source_run_id": "4309822fad0cac10d4a6dd756915a5917f4e9bc0270a131fe84114e0206058a2",
+      "acquisition_contract": "arena.ingest.leaderboard-acquisition-manifest@3",
+      "observation_cycle_id": "tier-a:gate_futures:repeat:tiera:gate_futures:1797713592599:1797711482263",
+      "count_population_proof": "exhausted",
+      "manifest_raw_object_id": 8440483,
+      "count_reported_total_corroborated": true
+    }
+  }
+]

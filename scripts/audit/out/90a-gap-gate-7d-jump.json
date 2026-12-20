@@ -1,0 +1,2806 @@
+{
+  "up_12-12": {
+    "stats": {
+      "added": {
+        "n": 539,
+        "roiZero": 0,
+        "roiNeg": 0,
+        "tradeNumZero": 214,
+        "followers0": 433,
+        "lastTradeAgeDays": {
+          "p10": 0.040505185185185186,
+          "p50": 0.7680399074074075,
+          "p90": 11.275030648148148,
+          "max": 1568.3023223148148
+        },
+        "leadingDaysLe7": 12
+      },
+      "stayedAfter": {
+        "n": 647,
+        "roiZero": 0,
+        "roiNeg": 0,
+        "tradeNumZero": 59,
+        "followers0": 480,
+        "lastTradeAgeDays": {
+          "p10": 0.03343342592592593,
+          "p50": 0.5467088888888889,
+          "p90": 4.2589542592592595,
+          "max": 41.22639638888889
+        },
+        "leadingDaysLe7": 72
+      },
+      "gone": {
+        "n": 162,
+        "roiZero": 0,
+        "roiNeg": 0,
+        "tradeNumZero": 28,
+        "followers0": 117,
+        "lastTradeAgeDays": {
+          "p10": 0.11081357638888889,
+          "p50": 0.368961724537037,
+          "p90": 7.207896909722222,
+          "max": 566.6222834837963
+        },
+        "leadingDaysLe7": 11
+      },
+      "stayedBefore": {
+        "n": 647,
+        "roiZero": 0,
+        "roiNeg": 0,
+        "tradeNumZero": 54,
+        "followers0": 484,
+        "lastTradeAgeDays": {
+          "p10": 0.08307052083333333,
+          "p50": 0.32908903935185185,
+          "p90": 3.9504663541666667,
+          "max": 40.79845246527778
+        },
+        "leadingDaysLe7": 77
+      }
+    },
+    "before": 809,
+    "after": 1186,
+    "added": 539,
+    "gone": 162,
+    "addedSample": [
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "129.87",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 10,
+        "loss_num": 5,
+        "pl_ratio": "0.61",
+        "win_rate": "0.6666",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 28676,
+        "trade_num": 15,
+        "user_info": {
+          "nick": "赚不到钱死不瞑目",
+          "tier": 2,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/3c0d5f1beb9ddfa6991b630eff090606",
+          "nickname": "赚不到钱死不瞑目",
+          "anonymous": "Kirsten-Sorrel-Angeline",
+          "hide_name": "197***8@qq.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -3,
+              "label_desc": "过去 7 天存在严重的强制平仓情况",
+              "label_link": "",
+              "label_name": "强制平仓",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1778192211,
+        "profit_rate": "0.0671",
+        "sharp_ratio": "-4.3",
+        "style_label": null,
+        "leading_days": 218,
+        "max_drawdown": "0.2659",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "139411.28",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797056554,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "2.14"
+      },
+      {
+        "aum": "15.66",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "4695.72",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 52,
+        "loss_num": 31,
+        "pl_ratio": "1.55",
+        "win_rate": "0.6265",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 27531,
+        "trade_num": 83,
+        "user_info": {
+          "nick": "金世繁华",
+          "tier": 8,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/3376a63010b157fec3fbaa2132e6092f",
+          "nickname": "金世繁华",
+          "anonymous": "Harry-Griffin-Myles",
+          "hide_name": "188***2@163.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1776093291,
+        "profit_rate": "0.0661",
+        "sharp_ratio": "6.55",
+        "style_label": null,
+        "leading_days": 242,
+        "max_drawdown": "0.2524",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "20.82",
+        "lead_trade_acc": "2590019.55",
+        "max_follow_num": 50,
+        "curr_follow_num": 1,
+        "last_trade_time": 1796899592,
+        "follow_trade_acc": "8023.83",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "11.85"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "91.73",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 26,
+        "loss_num": 2,
+        "pl_ratio": "0.11",
+        "win_rate": "0.9285",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 25277,
+        "trade_num": 28,
+        "user_info": {
+          "nick": "ice rabbit",
+          "tier": 6,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-1722b2747b-8c44d7e656-c92a10-e45ee7",
+          "nickname": "ice rabbit",
+          "anonymous": "Tulip-Linus-Flora",
+          "hide_name": "sin***1@gmail.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1771374728,
+        "profit_rate": "0.1567",
+        "sharp_ratio": "4.39",
+        "style_label": null,
+        "leading_days": 297,
+        "max_drawdown": "0.1631",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "568625.51",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797008500,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "4"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "122.17",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 5,
+        "loss_num": 4,
+        "pl_ratio": "0.97",
+        "win_rate": "0.5555",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 9263,
+        "trade_num": 9,
+        "user_info": {
+          "nick": "比特追风",
+          "tier": 5,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/3c0d5f1beb9ddfa6991b630eff090606",
+          "nickname": "比特追风",
+          "anonymous": "Evita-Alfonso-Victor",
+          "hide_name": "155****7088"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1740195414,
+        "profit_rate": "0.0051",
+        "sharp_ratio": "2.96",
+        "style_label": null,
+        "leading_days": 658,
+        "max_drawdown": "0.0256",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "300821.72",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797037642,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "1.28"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "135.44",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 1,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "1",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 22591,
+        "trade_num": 1,
+        "user_info": {
+          "nick": "CoCo糖",
+          "tier": 1,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-c3ae888f93-9613787078-c92a10-96a3be",
+          "nickname": "CoCo糖",
+          "anonymous": "Alexander-Teagan-Reggie",
+          "hide_name": "174***8@qq.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1765498595,
+        "profit_rate": "0.1373",
+        "sharp_ratio": "3.02",
+        "style_label": [
+          {
+            "label_code": "heavy_hitter",
+            "label_desc": "",
+            "label_title": "重仓博弈"
+          }
+        ],
+        "leading_days": 365,
+        "max_drawdown": "0.3624",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "12025.43",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797064150,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0.14"
+      },
+      {
+        "aum": "8.4",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "256.24",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 0,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "0",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 29865,
+        "trade_num": 0,
+        "user_info": {
+          "nick": "Trader萍姐",
+          "tier": 7,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-7615648838-19e2e053fe-c92a10-d3d944.jpg",
+          "nickname": "Trader萍姐",
+          "anonymous": "Emil-Talitha-Huw",
+          "hide_name": "Per***4"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1780166177,
+        "profit_rate": "0.0323",
+        "sharp_ratio": "1.86",
+        "style_label": null,
+        "leading_days": 195,
+        "max_drawdown": "0.0501",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "0",
+        "max_follow_num": 50,
+        "curr_follow_num": 1,
+        "last_trade_time": 1796424433,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "108.66",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 69,
+        "loss_num": 25,
+        "pl_ratio": "0.33",
+        "win_rate": "0.734",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 15098,
+        "trade_num": 94,
+        "user_info": {
+          "nick": "Cryptokoban",
+          "tier": 1,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-69f1af5f38-1d7cc02dc5-07811d-e45ee7.jpeg",
+          "nickname": "Cryptokoban",
+          "anonymous": "Anson-Eli-Chesney",
+          "hide_name": "acc***s@passmail.net"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -1,
+              "label_desc": "最近 7 天仓位平均杠杆在 5 倍及以下",
+              "label_link": "",
+              "label_name": "低杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1753104776,
+        "profit_rate": "0.1154",
+        "sharp_ratio": "12.44",
+        "style_label": null,
+        "leading_days": 508,
+        "max_drawdown": "0.0541",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "15681.37",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797062769,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "13.42"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "29.63",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 4,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "1",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 8585,
+        "trade_num": 4,
+        "user_info": {
+          "nick": "九洲社区168",
+          "tier": 2,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-3dab3f9397-643bf6d0fc-07811d-c20ad4",
+          "nickname": "九洲社区168",
+          "anonymous": "Tahlia-Ashlyn-Jade",
+          "hide_name": "229***4@qq.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -2,
+              "label_desc": "最近 7 天仓位平均杠杆 20 倍及以上",
+              "label_link": "",
+              "label_name": "高杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1736961949,
+        "profit_rate": "0.0296",
+        "sharp_ratio": "-2.98",
+        "style_label": null,
+        "leading_days": 695,
+        "max_drawdown": "0.0299",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "9081",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1796944140,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0.57"
+      }
+    ],
+    "goneSample": [
+      {
+        "aum": "255.27",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "15.31",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 3,
+        "loss_num": 3,
+        "pl_ratio": "0.94",
+        "win_rate": "0.5",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 25010,
+        "trade_num": 6,
+        "user_info": {
+          "nick": "贫生过往",
+          "tier": 1,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/f4710db79362e8a4b6919f9dcc55a8f1",
+          "nickname": "贫生过往",
+          "anonymous": "Arun-Ruth-Gordon",
+          "hide_name": "370***8@qq.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1770588915,
+        "profit_rate": "0.0213",
+        "sharp_ratio": "1.46",
+        "style_label": null,
+        "leading_days": 306,
+        "max_drawdown": "0.2044",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "51.27",
+        "lead_trade_acc": "32435.5",
+        "max_follow_num": 50,
+        "curr_follow_num": 8,
+        "last_trade_time": 1797009339,
+        "follow_trade_acc": "11621.12",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0.85"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "76.88",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 12,
+        "loss_num": 17,
+        "pl_ratio": "7.57",
+        "win_rate": "0.4137",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 19844,
+        "trade_num": 29,
+        "user_info": {
+          "nick": "ZY Capital",
+          "tier": 0,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/f4710db79362e8a4b6919f9dcc55a8f1",
+          "nickname": "ZY Capital",
+          "anonymous": "Jeanne-Wendi-Blain",
+          "hide_name": "130****9095"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -2,
+              "label_desc": "最近 7 天仓位平均杠杆 20 倍及以上",
+              "label_link": "",
+              "label_name": "高杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1761040273,
+        "profit_rate": "0.0946",
+        "sharp_ratio": "4.14",
+        "style_label": null,
+        "leading_days": 416,
+        "max_drawdown": "0.1428",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "1628.44",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797012602,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "4.14"
+      },
+      {
+        "aum": "603.16",
+        "live": null,
+        "post": null,
+        "level": 4,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "0.92",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 0,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "0",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 934,
+        "trade_num": 0,
+        "user_info": {
+          "nick": "飞扬_",
+          "tier": 0,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-9dbb0be5b2-e905f35d57-07811d-a2ef40",
+          "nickname": "飞扬_",
+          "anonymous": "Luann-Marge-Cami",
+          "hide_name": "180****4431"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1667902580,
+        "profit_rate": "0.0186",
+        "sharp_ratio": "4.27",
+        "style_label": null,
+        "leading_days": 1494,
+        "max_drawdown": "0.0954",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "0",
+        "max_follow_num": 800,
+        "curr_follow_num": 31,
+        "last_trade_time": 1796828498,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 2,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "275.34",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 3,
+        "loss_num": 5,
+        "pl_ratio": "3.52",
+        "win_rate": "0.375",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 25177,
+        "trade_num": 8,
+        "user_info": {
+          "nick": "印鈔機開幹一暴利滾倉",
+          "tier": 10,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-6f442dce6d-ab298f66de-312351-c20ad4",
+          "nickname": "印鈔機開幹一暴利滾倉",
+          "anonymous": "Andie-Kaylin-Myles",
+          "hide_name": "***896172@gmail.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -3,
+              "label_desc": "过去 7 天存在严重的强制平仓情况",
+              "label_link": "",
+              "label_name": "强制平仓",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1770992005,
+        "profit_rate": "0.2202",
+        "sharp_ratio": "1.51",
+        "style_label": null,
+        "leading_days": 301,
+        "max_drawdown": "0.3793",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "80859.23",
+        "max_follow_num": 100,
+        "curr_follow_num": 1,
+        "last_trade_time": 1796939457,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "1.14"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "21.46",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 1,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "1",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 15753,
+        "trade_num": 1,
+        "user_info": {
+          "nick": "Vitalii Olkhov",
+          "tier": 0,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-f7917787b1-447c69d642-312351-751d31.jpeg",
+          "nickname": "Vitalii Olkhov",
+          "anonymous": "Curtis-Mehtab-Noe",
+          "hide_name": "olh***v@gmail.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -2,
+              "label_desc": "最近 7 天仓位平均杠杆 20 倍及以上",
+              "label_link": "",
+              "label_name": "高杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1754331088,
+        "profit_rate": "0.0281",
+        "sharp_ratio": "7.22",
+        "style_label": null,
+        "leading_days": 494,
+        "max_drawdown": "0.0273",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "1050.69",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1796830460,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0.14"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "83.05",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 2,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "1",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 29202,
+        "trade_num": 2,
+        "user_info": {
+          "nick": "何时功成与名就",
+          "tier": 0,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/73859bd72b92a86778483a0af0b6e44b",
+          "nickname": "何时功成与名就",
+          "anonymous": "Octavia-Joselyn-Lyla",
+          "hide_name": "134****5549"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1779115040,
+        "profit_rate": "0.1276",
+        "sharp_ratio": "-4.41",
+        "style_label": null,
+        "leading_days": 207,
+        "max_drawdown": "0.2493",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "8138.61",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1796946435,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0.28"
+      },
+      {
+        "aum": "14632.49",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "308.15",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 19,
+        "loss_num": 6,
+        "pl_ratio": "0.57",
+        "win_rate": "0.76",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 20035,
+        "trade_num": 25,
+        "user_info": {
+          "nick": "机器r",
+          "tier": 3,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-982dcc22e1-56965474e3-c92a10-faeac4",
+          "nickname": "机器r",
+          "anonymous": "Ryker-Isiah-Flora",
+          "hide_name": "130****4364"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -1,
+              "label_desc": "最近 7 天仓位平均杠杆在 5 倍及以下",
+              "label_link": "",
+              "label_name": "低杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1761332622,
+        "profit_rate": "0.1016",
+        "sharp_ratio": "2.62",
+        "style_label": [
+          {
+            "label_code": "heavy_hitter",
+            "label_desc": "",
+            "label_title": "重仓博弈"
+          }
+        ],
+        "leading_days": 413,
+        "max_drawdown": "0.1569",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "1622.52",
+        "lead_trade_acc": "103938.51",
+        "max_follow_num": 50,
+        "curr_follow_num": 9,
+        "last_trade_time": 1797000822,
+        "follow_trade_acc": "544832.87",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "3.57"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "1242.08",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 0,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "0",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 19676,
+        "trade_num": 0,
+        "user_info": {
+          "nick": "加密yyy",
+          "tier": 2,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-ed0a8a6850-93fc24c10a-312351-6512bd",
+          "nickname": "加密yyy",
+          "anonymous": "Euen-Esteban-Leena",
+          "hide_name": "y92***6@gmail.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1760631168,
+        "profit_rate": "0.1776",
+        "sharp_ratio": "5.3",
+        "style_label": null,
+        "leading_days": 421,
+        "max_drawdown": "0.167",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "0",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1795007516,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0"
+      }
+    ],
+    "addedRanks": [
+      11, 13, 14, 18, 27, 30, 35, 37, 40, 42, 44, 47, 55, 60, 66, 68, 74, 77, 88, 89, 97, 100, 102,
+      107, 109, 115, 117, 120, 122, 128, 131, 132, 135, 136, 138, 140, 141, 149, 150, 151, 153, 158,
+      164, 165, 166, 173, 174, 176, 177, 180, 182, 184, 186, 187, 188, 190, 191, 192, 193, 196, 199,
+      201, 206, 207, 214, 215, 216, 221, 222, 225, 227, 230, 232, 233, 234, 236, 239, 240, 250, 255,
+      257, 265, 266, 270, 271, 272, 273, 276, 283, 285, 286, 287, 291, 292, 294, 299, 300, 303, 305,
+      309, 314, 315, 319, 320, 327, 328, 330, 332, 333, 337, 339, 341, 342, 350, 357, 358, 361, 362,
+      363, 364, 369, 370, 373, 375, 378, 380, 385, 388, 392, 393, 395, 398, 399, 400, 401, 402, 406,
+      408, 410, 411, 413, 416, 417, 418, 422, 426, 434, 435, 437, 439, 442, 443, 444, 446, 448, 450,
+      452, 453, 454, 458, 459, 460, 462, 465, 468, 469, 472, 477, 481, 483, 484, 485, 488, 489, 492,
+      493, 495, 497, 498, 500, 501, 503, 505, 506, 507, 508, 511, 513, 514, 515, 522, 523, 524, 525,
+      526, 527, 532, 536, 537, 541, 545, 546, 547, 550, 553, 555, 560, 561, 562, 564, 565, 566, 567,
+      570, 572, 575, 576, 577, 578, 581, 582, 583, 584, 586, 589, 591, 595, 597, 600, 601, 602, 606,
+      608, 609, 610, 611, 612, 613, 614, 618, 619, 621, 623, 624, 626, 628, 629, 630, 631, 633, 634,
+      637, 641, 642, 643, 644, 646, 648, 650, 651, 653, 655, 656, 657, 658, 659, 660, 661, 665, 668,
+      670, 671, 675, 676, 677, 678, 679, 684, 685, 688, 689, 690, 692, 693, 695, 696, 697, 698, 700,
+      701, 703, 705, 706, 709, 711, 712, 713, 714, 715, 716, 717, 718, 720, 722, 723, 725, 727, 733,
+      735, 736, 737, 740, 741, 742, 743, 744, 747, 748, 751, 754, 755, 757, 759, 761, 763, 764, 765,
+      766, 770, 771, 772, 773, 775, 779, 781, 783, 784, 786, 796, 797, 798, 799, 800, 802, 803, 808,
+      810, 812, 815, 816, 817, 819, 823, 824, 826, 827, 829, 830, 833, 834, 836, 837, 838, 840, 841,
+      843, 844, 849, 851, 853, 856, 858, 861, 862, 864, 865, 866, 868, 869, 870, 872, 874, 875, 876,
+      877, 881, 884, 885, 887, 892, 894, 895, 897, 899, 900, 903, 905, 906, 908, 909, 911, 912, 913,
+      915, 923, 926, 928, 931, 932, 933, 936, 937, 938, 939, 941, 944, 946, 948, 951, 955, 956, 957,
+      959, 960, 961, 962, 966, 967, 968, 970, 973, 975, 978, 979, 980, 981, 986, 992, 994, 995, 998,
+      1005, 1008, 1010, 1013, 1017, 1019, 1020, 1022, 1023, 1026, 1031, 1034, 1037, 1038, 1039,
+      1040, 1041, 1042, 1043, 1044, 1046, 1047, 1049, 1052, 1053, 1055, 1056, 1059, 1060, 1061,
+      1062, 1063, 1064, 1065, 1066, 1070, 1073, 1074, 1076, 1079, 1080, 1081, 1084, 1087, 1088,
+      1093, 1103, 1104, 1106, 1107, 1108, 1111, 1112, 1113, 1114, 1116, 1117, 1120, 1121, 1122,
+      1125, 1127, 1129, 1131, 1133, 1134, 1136, 1138, 1139, 1140, 1141, 1142, 1143, 1145, 1149,
+      1151, 1152, 1153, 1154, 1155, 1156, 1157, 1159, 1165, 1166, 1167, 1168, 1170, 1173, 1174,
+      1176, 1177, 1178, 1179, 1183, 1184, 1185, 1186
+    ],
+    "goneRanks": [
+      16, 32, 34, 55, 77, 85, 87, 89, 97, 110, 118, 119, 130, 132, 145, 169, 174, 181, 182, 191,
+      201, 202, 210, 214, 221, 243, 245, 259, 267, 268, 269, 272, 273, 279, 280, 281, 289, 299, 311,
+      312, 316, 331, 332, 337, 341, 344, 357, 358, 359, 360, 367, 371, 373, 374, 379, 383, 389, 390,
+      391, 396, 402, 405, 407, 408, 415, 417, 423, 427, 434, 460, 461, 464, 465, 471, 476, 480, 483,
+      496, 502, 504, 505, 515, 516, 517, 518, 519, 524, 527, 532, 536, 538, 544, 545, 553, 554, 557,
+      559, 565, 570, 577, 591, 595, 597, 610, 622, 628, 632, 640, 643, 646, 653, 662, 663, 670, 674,
+      683, 685, 686, 688, 689, 693, 698, 699, 704, 705, 706, 714, 717, 721, 722, 724, 728, 730, 731,
+      737, 738, 743, 749, 750, 751, 757, 758, 759, 762, 763, 767, 771, 775, 777, 779, 780, 781, 783,
+      785, 791, 795, 797, 800, 803, 805, 808, 809
+    ]
+  },
+  "down_12-15": {
+    "stats": {
+      "added": {
+        "n": 161,
+        "roiZero": 0,
+        "roiNeg": 0,
+        "tradeNumZero": 35,
+        "followers0": 111,
+        "lastTradeAgeDays": {
+          "p10": 0.009698020833333333,
+          "p50": 0.2316308912037037,
+          "p90": 8.354165613425925,
+          "max": 569.9555545023148
+        },
+        "leadingDaysLe7": 14
+      },
+      "stayedAfter": {
+        "n": 630,
+        "roiZero": 0,
+        "roiNeg": 0,
+        "tradeNumZero": 63,
+        "followers0": 473,
+        "lastTradeAgeDays": {
+          "p10": 0.011341539351851853,
+          "p50": 0.27253366898148146,
+          "p90": 4.586862372685185,
+          "max": 44.13172348379629
+        },
+        "leadingDaysLe7": 52
+      },
+      "gone": {
+        "n": 463,
+        "roiZero": 0,
+        "roiNeg": 0,
+        "tradeNumZero": 181,
+        "followers0": 363,
+        "lastTradeAgeDays": {
+          "p10": 0.009548368055555555,
+          "p50": 0.4955090162037037,
+          "p90": 11.476689571759259,
+          "max": 192.59199049768517
+        },
+        "leadingDaysLe7": 27
+      },
+      "stayedBefore": {
+        "n": 630,
+        "roiZero": 0,
+        "roiNeg": 0,
+        "tradeNumZero": 62,
+        "followers0": 475,
+        "lastTradeAgeDays": {
+          "p10": 0.009235868055555556,
+          "p50": 0.2483678125,
+          "p90": 4.4129511458333335,
+          "max": 43.725532164351854
+        },
+        "leadingDaysLe7": 53
+      }
+    },
+    "before": 1093,
+    "after": 791,
+    "added": 161,
+    "gone": 463,
+    "addedSample": [
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "3509.14",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 2,
+        "loss_num": 4,
+        "pl_ratio": "1.34",
+        "win_rate": "0.3333",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 16495,
+        "trade_num": 6,
+        "user_info": {
+          "nick": "克己求财",
+          "tier": 6,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/f4710db79362e8a4b6919f9dcc55a8f1",
+          "nickname": "克己求财",
+          "anonymous": "Andres-Erik-Christabel",
+          "hide_name": "zyp***6@163.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -3,
+              "label_desc": "过去 7 天存在严重的强制平仓情况",
+              "label_link": "",
+              "label_name": "强制平仓",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1755939109,
+        "profit_rate": "2.3445",
+        "sharp_ratio": "7.77",
+        "style_label": null,
+        "leading_days": 478,
+        "max_drawdown": "0.6219",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "514441.98",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797317019,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0.85"
+      },
+      {
+        "aum": "717",
+        "live": null,
+        "post": null,
+        "level": 2,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "15155.29",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 7,
+        "loss_num": 4,
+        "pl_ratio": "1.16",
+        "win_rate": "0.6363",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 13788,
+        "trade_num": 11,
+        "user_info": {
+          "nick": "爱钢钢简直太好了",
+          "tier": 7,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-7be9267dc6-f344c8b823-312351-faeac4",
+          "nickname": "爱钢钢简直太好了",
+          "anonymous": "Myrna-Sanjay-Bertram",
+          "hide_name": "guo***0@163.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -2,
+              "label_desc": "最近 7 天仓位平均杠杆 20 倍及以上",
+              "label_link": "",
+              "label_name": "高杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1750723664,
+        "profit_rate": "0.1984",
+        "sharp_ratio": "6.62",
+        "style_label": null,
+        "leading_days": 539,
+        "max_drawdown": "0.122",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "347.63",
+        "lead_trade_acc": "5154690.25",
+        "max_follow_num": 100,
+        "curr_follow_num": 3,
+        "last_trade_time": 1797317360,
+        "follow_trade_acc": "164436.36",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "1.57"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 101,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "72.33",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 0,
+        "loss_num": 2,
+        "pl_ratio": "0",
+        "win_rate": "0",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 11287,
+        "trade_num": 2,
+        "user_info": {
+          "nick": "曳枫",
+          "tier": 0,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-8dd5dcfd6d-7dc52e3137-07811d-96a3be",
+          "nickname": "曳枫",
+          "anonymous": "Burton-Aubrey-Ewan",
+          "hide_name": "408***8@qq.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1746081409,
+        "profit_rate": "0.1362",
+        "sharp_ratio": "2.78",
+        "style_label": null,
+        "leading_days": 593,
+        "max_drawdown": "0.084",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "8468.14",
+        "max_follow_num": 1000,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797232006,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": true,
+        "trading_frequency": "0.28"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "397.29",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 5,
+        "loss_num": 3,
+        "pl_ratio": "2.25",
+        "win_rate": "0.625",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 11337,
+        "trade_num": 8,
+        "user_info": {
+          "nick": "小浪淘金",
+          "tier": 5,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-981f92ac11-820f218ec0-312351-7d0665",
+          "nickname": "小浪淘金",
+          "anonymous": "Claudette-Mohammad-Athena",
+          "hide_name": "173***3@qq.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -2,
+              "label_desc": "最近 7 天仓位平均杠杆 20 倍及以上",
+              "label_link": "",
+              "label_name": "高杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1746255816,
+        "profit_rate": "0.2544",
+        "sharp_ratio": "4",
+        "style_label": null,
+        "leading_days": 590,
+        "max_drawdown": "0.2653",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "328118.6",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797277198,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "1.14"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 101,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "1108.94",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 43,
+        "loss_num": 169,
+        "pl_ratio": "4.97",
+        "win_rate": "0.2028",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 23920,
+        "trade_num": 212,
+        "user_info": {
+          "nick": "炮灰小柒柒",
+          "tier": 10,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/3c0d5f1beb9ddfa6991b630eff090606",
+          "nickname": "炮灰小柒柒",
+          "anonymous": "Jaden-Blake-Marisol",
+          "hide_name": "155****9531"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -3,
+              "label_desc": "过去 7 天存在严重的强制平仓情况",
+              "label_link": "",
+              "label_name": "强制平仓",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1768223078,
+        "profit_rate": "0.2463",
+        "sharp_ratio": "7.47",
+        "style_label": null,
+        "leading_days": 336,
+        "max_drawdown": "0.5737",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "3250943.56",
+        "max_follow_num": 1000,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797317676,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": true,
+        "trading_frequency": "30.28"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "122.76",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 9,
+        "loss_num": 1,
+        "pl_ratio": "6.64",
+        "win_rate": "0.9",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 20086,
+        "trade_num": 10,
+        "user_info": {
+          "nick": "2025二千",
+          "tier": 3,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/64aa733205448a774cddf2fd0224d89f",
+          "nickname": "2025二千",
+          "anonymous": "Arun-Andrew-Marisol",
+          "hide_name": "150****0332"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1761533436,
+        "profit_rate": "0.0888",
+        "sharp_ratio": "5.92",
+        "style_label": null,
+        "leading_days": 414,
+        "max_drawdown": "0.0029",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "51604.15",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797294657,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "1.42"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "4.51",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 0,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "0",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 15583,
+        "trade_num": 0,
+        "user_info": {
+          "nick": "edyrehuel",
+          "tier": 0,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-d2d7b9a4b5-f08fd8205d-312351-6512bd.jpeg",
+          "nickname": "edyrehuel",
+          "anonymous": "Aspen-Brisa-Roberto",
+          "hide_name": "edy***l"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1753953353,
+        "profit_rate": "0.0061",
+        "sharp_ratio": "2.17",
+        "style_label": null,
+        "leading_days": 501,
+        "max_drawdown": "0.0111",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "0",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1796500871,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "185.35",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 18,
+        "loss_num": 6,
+        "pl_ratio": "0.21",
+        "win_rate": "0.75",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 10725,
+        "trade_num": 24,
+        "user_info": {
+          "nick": "侑侑",
+          "tier": 6,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-13f8135550-3f9458e3fc-c92a10-96a3be",
+          "nickname": "侑侑",
+          "anonymous": "Porter-Leora",
+          "hide_name": "Jol***s"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -2,
+              "label_desc": "最近 7 天仓位平均杠杆 20 倍及以上",
+              "label_link": "",
+              "label_name": "高杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1744622211,
+        "profit_rate": "0.0367",
+        "sharp_ratio": "0.41",
+        "style_label": null,
+        "leading_days": 609,
+        "max_drawdown": "0.5108",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "1004213.07",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797316916,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "3.42"
+      }
+    ],
+    "goneSample": [
+      {
+        "aum": "0.05",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "741.81",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 5,
+        "loss_num": 3,
+        "pl_ratio": "8.16",
+        "win_rate": "0.625",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 9949,
+        "trade_num": 8,
+        "user_info": {
+          "nick": "肆意狂花",
+          "tier": 2,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-87c22a3a0a-a853396af8-07811d-faeac4",
+          "nickname": "肆意狂花",
+          "anonymous": "Theodore-Alaska-Mariah",
+          "hide_name": "186***1@qq.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -2,
+              "label_desc": "最近 7 天仓位平均杠杆 20 倍及以上",
+              "label_link": "",
+              "label_name": "高杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1742347618,
+        "profit_rate": "0.1111",
+        "sharp_ratio": "7.22",
+        "style_label": null,
+        "leading_days": 635,
+        "max_drawdown": "0",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "413595.18",
+        "max_follow_num": 50,
+        "curr_follow_num": 1,
+        "last_trade_time": 1797282613,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "1.14"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 101,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "52.83",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 6,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "1",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 26959,
+        "trade_num": 6,
+        "user_info": {
+          "nick": "支昂张",
+          "tier": 5,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-13c91f80b0-759161d1da-c92a10-faeac4.jpg",
+          "nickname": "支昂张",
+          "anonymous": "Meera-Ethel-Gina",
+          "hide_name": "192***8"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -5,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "长线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -7,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "高频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -9,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "激进",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1774965592,
+        "profit_rate": "0.3196",
+        "sharp_ratio": "5.42",
+        "style_label": null,
+        "leading_days": 258,
+        "max_drawdown": "0.1669",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "43052.42",
+        "max_follow_num": 1000,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797204418,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": true,
+        "trading_frequency": "0.85"
+      },
+      {
+        "aum": "2.66",
+        "live": null,
+        "post": null,
+        "level": 4,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "39.99",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 8,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "1",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 3355,
+        "trade_num": 8,
+        "user_info": {
+          "nick": "南火逐风",
+          "tier": 2,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/2eb319002253696049291d83b503d559",
+          "nickname": "南火逐风",
+          "anonymous": "Catherine-Deandra-Anabelle",
+          "hide_name": "sin***c@outlook.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -2,
+              "label_desc": "最近 7 天仓位平均杠杆 20 倍及以上",
+              "label_link": "",
+              "label_name": "高杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1695118411,
+        "profit_rate": "0.181",
+        "sharp_ratio": "5.22",
+        "style_label": null,
+        "leading_days": 1182,
+        "max_drawdown": "0.1919",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "9483.42",
+        "max_follow_num": 800,
+        "curr_follow_num": 7,
+        "last_trade_time": 1797260686,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "1.14"
+      },
+      {
+        "aum": "0.22",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "4.4",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 0,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "0",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 22501,
+        "trade_num": 0,
+        "user_info": {
+          "nick": "纳尼小 e",
+          "tier": 0,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-b1798e112b-7a79994f5a-312351-c20ad4",
+          "nickname": "纳尼小 e",
+          "anonymous": "Fay-Dena",
+          "hide_name": "***222"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1765342486,
+        "profit_rate": "0.0097",
+        "sharp_ratio": "-7.22",
+        "style_label": null,
+        "leading_days": 369,
+        "max_drawdown": "0",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "376.28",
+        "max_follow_num": 50,
+        "curr_follow_num": 1,
+        "last_trade_time": 1797269243,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0"
+      },
+      {
+        "aum": "20.94",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "176.05",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 17,
+        "loss_num": 2,
+        "pl_ratio": "1.09",
+        "win_rate": "0.8947",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 6321,
+        "trade_num": 19,
+        "user_info": {
+          "nick": "吹牛老爷",
+          "tier": 2,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-9ee6fecda0-1d31c7bd13-07811d-d3d944.jpeg",
+          "nickname": "吹牛老爷",
+          "anonymous": "Valentine-Melanie-Lacie",
+          "hide_name": "niu***6@gmail.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1726077975,
+        "profit_rate": "0.0503",
+        "sharp_ratio": "1.87",
+        "style_label": [
+          {
+            "label_code": "heavy_hitter",
+            "label_desc": "",
+            "label_title": "重仓博弈"
+          }
+        ],
+        "leading_days": 824,
+        "max_drawdown": "0.1299",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0.94",
+        "lead_trade_acc": "21033",
+        "max_follow_num": 50,
+        "curr_follow_num": 1,
+        "last_trade_time": 1797236052,
+        "follow_trade_acc": "117.58",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "2.71"
+      },
+      {
+        "aum": "8.38",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "61.72",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 0,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "0",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 29865,
+        "trade_num": 0,
+        "user_info": {
+          "nick": "Trader萍姐",
+          "tier": 7,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-7615648838-19e2e053fe-c92a10-d3d944.jpg",
+          "nickname": "Trader萍姐",
+          "anonymous": "Emil-Talitha-Huw",
+          "hide_name": "Per***4"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1780166177,
+        "profit_rate": "0.0073",
+        "sharp_ratio": "2.08",
+        "style_label": null,
+        "leading_days": 198,
+        "max_drawdown": "0.0476",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "375.64",
+        "max_follow_num": 50,
+        "curr_follow_num": 1,
+        "last_trade_time": 1797282083,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "52.3",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 5,
+        "loss_num": 0,
+        "pl_ratio": "0",
+        "win_rate": "1",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 8585,
+        "trade_num": 5,
+        "user_info": {
+          "nick": "九洲社区168",
+          "tier": 2,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar-3dab3f9397-643bf6d0fc-07811d-c20ad4",
+          "nickname": "九洲社区168",
+          "anonymous": "Tahlia-Ashlyn-Jade",
+          "hide_name": "229***4@qq.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -2,
+              "label_desc": "最近 7 天仓位平均杠杆 20 倍及以上",
+              "label_link": "",
+              "label_name": "高杠杆",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1736961949,
+        "profit_rate": "0.0515",
+        "sharp_ratio": "9.07",
+        "style_label": null,
+        "leading_days": 698,
+        "max_drawdown": "0.0295",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "17446.88",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797258893,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0.71"
+      },
+      {
+        "aum": "0",
+        "live": null,
+        "post": null,
+        "level": 1,
+        "coupon": {
+          "coupon_tags": null,
+          "coupon_bonus": null
+        },
+        "profit": "727.79",
+        "is_full": false,
+        "is_self": false,
+        "win_num": 2,
+        "loss_num": 1,
+        "pl_ratio": "0.24",
+        "win_rate": "0.6666",
+        "follow_id": 0,
+        "is_follow": false,
+        "leader_id": 24731,
+        "trade_num": 3,
+        "user_info": {
+          "nick": "东望东望",
+          "tier": 6,
+          "avatar": "https://gavatar.staticimgs.com/groupchat/avatar_default/64aa733205448a774cddf2fd0224d89f",
+          "nickname": "东望东望",
+          "anonymous": "Harry-Brisa-Lacie",
+          "hide_name": "w37***0@163.com"
+        },
+        "is_binance": false,
+        "is_curated": false,
+        "label_info": {
+          "text": [
+            {
+              "label_id": -6,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "短线",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -8,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "低频",
+              "label_pic_url": ""
+            },
+            {
+              "label_id": -10,
+              "label_desc": "",
+              "label_link": "",
+              "label_name": "保守",
+              "label_pic_url": ""
+            }
+          ],
+          "badge": []
+        },
+        "create_time": 1770029179,
+        "profit_rate": "0.0362",
+        "sharp_ratio": "3.25",
+        "style_label": null,
+        "leading_days": 315,
+        "max_drawdown": "0.1457",
+        "private_info": {
+          "follower_black_status": false
+        },
+        "user_profile": null,
+        "follow_profit": "0",
+        "lead_trade_acc": "84525.69",
+        "max_follow_num": 50,
+        "curr_follow_num": 0,
+        "last_trade_time": 1797138090,
+        "follow_trade_acc": "0",
+        "is_private_audit": false,
+        "total_follow_num": 0,
+        "is_private_leader": false,
+        "trading_frequency": "0.42"
+      }
+    ],
+    "addedRanks": [
+      2, 6, 8, 9, 13, 28, 31, 43, 45, 57, 73, 74, 83, 98, 104, 107, 112, 138, 140, 141, 147, 154,
+      161, 166, 171, 181, 182, 187, 188, 199, 205, 223, 225, 228, 229, 238, 240, 242, 248, 256, 257,
+      270, 271, 279, 286, 298, 299, 304, 305, 307, 313, 315, 334, 336, 337, 340, 341, 346, 348, 349,
+      358, 359, 360, 362, 369, 370, 375, 390, 399, 404, 405, 408, 414, 415, 416, 420, 432, 437, 439,
+      447, 448, 450, 457, 462, 465, 470, 479, 484, 485, 489, 491, 493, 494, 499, 505, 511, 525, 529,
+      535, 536, 549, 550, 560, 563, 571, 573, 579, 601, 605, 607, 613, 622, 625, 629, 633, 636, 648,
+      650, 661, 669, 675, 678, 681, 688, 692, 693, 694, 696, 698, 700, 701, 706, 709, 710, 716, 719,
+      722, 723, 724, 728, 732, 735, 736, 737, 740, 745, 750, 752, 756, 760, 762, 763, 765, 767, 769,
+      770, 780, 782, 783, 786, 789
+    ],
+    "goneRanks": [
+      3, 4, 5, 8, 19, 20, 44, 45, 60, 65, 67, 85, 92, 107, 120, 122, 123, 125, 127, 132, 134, 146,
+      151, 154, 161, 165, 169, 170, 171, 172, 175, 180, 185, 186, 197, 198, 200, 207, 212, 214, 215,
+      217, 228, 229, 234, 239, 245, 250, 256, 258, 262, 263, 267, 270, 271, 283, 292, 293, 302, 304,
+      307, 316, 320, 322, 327, 328, 332, 334, 335, 341, 342, 344, 345, 347, 348, 352, 354, 356, 357,
+      365, 371, 375, 382, 384, 388, 389, 397, 412, 413, 414, 415, 416, 418, 419, 420, 421, 424, 426,
+      429, 430, 431, 432, 440, 441, 442, 443, 445, 448, 451, 458, 461, 468, 476, 480, 482, 485, 489,
+      491, 494, 495, 497, 498, 499, 501, 505, 506, 508, 512, 513, 514, 516, 517, 520, 521, 524, 525,
+      526, 528, 531, 533, 535, 536, 538, 539, 540, 541, 543, 544, 545, 546, 548, 549, 550, 552, 553,
+      555, 556, 557, 559, 560, 561, 562, 565, 567, 570, 571, 575, 576, 578, 580, 584, 585, 586, 589,
+      590, 592, 593, 594, 596, 597, 598, 600, 601, 603, 604, 608, 609, 611, 612, 614, 615, 618, 620,
+      621, 625, 627, 630, 631, 633, 635, 640, 641, 642, 643, 644, 645, 647, 648, 652, 653, 656, 657,
+      658, 661, 662, 665, 666, 668, 671, 673, 674, 679, 680, 682, 683, 686, 690, 693, 695, 698, 699,
+      700, 702, 705, 706, 707, 708, 710, 711, 712, 716, 717, 719, 721, 722, 724, 726, 727, 729, 730,
+      731, 732, 734, 735, 737, 740, 742, 744, 745, 747, 748, 749, 750, 751, 753, 754, 755, 756, 757,
+      760, 761, 762, 763, 765, 766, 767, 769, 772, 773, 774, 775, 777, 779, 781, 782, 783, 784, 785,
+      786, 790, 792, 793, 794, 796, 797, 799, 800, 803, 807, 808, 809, 815, 817, 820, 821, 826, 827,
+      828, 830, 832, 833, 834, 835, 836, 837, 838, 839, 840, 841, 842, 843, 844, 847, 849, 851, 852,
+      853, 854, 856, 858, 861, 862, 864, 865, 866, 868, 869, 870, 871, 874, 876, 877, 878, 879, 880,
+      881, 882, 888, 889, 890, 891, 892, 894, 895, 896, 897, 900, 901, 904, 905, 906, 909, 910, 911,
+      912, 913, 915, 919, 920, 922, 923, 924, 926, 928, 929, 932, 934, 937, 939, 940, 942, 943, 946,
+      947, 950, 952, 953, 957, 959, 960, 961, 963, 965, 966, 967, 968, 969, 971, 972, 976, 980, 982,
+      983, 985, 986, 988, 990, 993, 994, 995, 1000, 1002, 1003, 1005, 1006, 1007, 1009, 1010, 1011,
+      1012, 1016, 1017, 1019, 1020, 1021, 1023, 1024, 1025, 1026, 1027, 1028, 1030, 1033, 1036,
+      1038, 1041, 1042, 1044, 1048, 1049, 1050, 1051, 1052, 1058, 1059, 1061, 1062, 1063, 1064,
+      1066, 1067, 1068, 1070, 1071, 1073, 1078, 1079, 1083, 1088, 1089, 1091, 1092, 1093
+    ]
+  }
+}
