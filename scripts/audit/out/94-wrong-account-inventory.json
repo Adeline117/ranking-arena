@@ -1,0 +1,188 @@
+{
+  "sources": [
+    {
+      "id": 2,
+      "slug": "bitget_spot"
+    },
+    {
+      "id": 3,
+      "slug": "bitget_cfd"
+    },
+    {
+      "id": 22,
+      "slug": "blofin_spot"
+    }
+  ],
+  "triggers": [
+    {
+      "relname": "copier_snapshot_publications",
+      "tgname": "copier_snapshot_publication_reject_truncate",
+      "proname": "reject_copier_snapshot_publication_mutation"
+    },
+    {
+      "relname": "copier_snapshot_publications",
+      "tgname": "copier_snapshot_publication_reject_update_delete",
+      "proname": "reject_copier_snapshot_publication_mutation"
+    },
+    {
+      "relname": "copier_snapshot_rows",
+      "tgname": "copier_snapshot_row_reject_truncate",
+      "proname": "reject_copier_snapshot_row_mutation"
+    },
+    {
+      "relname": "copier_snapshot_rows",
+      "tgname": "copier_snapshot_row_reject_update_delete",
+      "proname": "reject_copier_snapshot_row_mutation"
+    },
+    {
+      "relname": "position_history",
+      "tgname": "protect_verified_position_history_before_truncate",
+      "proname": "protect_verified_position_history_row"
+    },
+    {
+      "relname": "position_history",
+      "tgname": "protect_verified_position_history_before_write",
+      "proname": "protect_verified_position_history_row"
+    },
+    {
+      "relname": "trader_stats",
+      "tgname": "trader_stats_profile_evidence",
+      "proname": "trader_stats_profile_evidence"
+    },
+    {
+      "relname": "trader_stats",
+      "tgname": "trader_stats_score_input_evidence",
+      "proname": "trader_stats_score_input_evidence"
+    }
+  ],
+  "fks": [
+    {
+      "child": "arena.copier_snapshot_rows",
+      "parent": "arena.copier_snapshot_publications",
+      "conname": "copier_snapshot_rows_publication_id_fkey",
+      "confdeltype": "r"
+    },
+    {
+      "child": "arena.copier_snapshot_publications",
+      "parent": "arena.sources",
+      "conname": "copier_snapshot_publications_source_id_fkey",
+      "confdeltype": "r"
+    },
+    {
+      "child": "arena.copier_snapshot_publications",
+      "parent": "arena.traders",
+      "conname": "copier_snapshot_publications_trader_id_fkey",
+      "confdeltype": "r"
+    },
+    {
+      "child": "arena.copier_snapshot_publications",
+      "parent": "arena.raw_objects",
+      "conname": "copier_snapshot_publications_live_raw_object_id_fkey",
+      "confdeltype": "n"
+    },
+    {
+      "child": "arena.copier_snapshot_publications",
+      "parent": "arena.copier_snapshot_publications",
+      "conname": "copier_snapshot_publications_previous_publication_id_fkey",
+      "confdeltype": "r"
+    }
+  ],
+  "copier_snapshot_publications_cols": [
+    "publication_id",
+    "source_id",
+    "trader_id",
+    "lane",
+    "source_run_id",
+    "live_raw_object_id",
+    "raw_object_id_at_publication",
+    "raw_storage_path",
+    "raw_content_hash",
+    "raw_fetched_at",
+    "observed_at",
+    "published_at",
+    "previous_publication_id",
+    "scan_terminal_state",
+    "caller_limited",
+    "page_count",
+    "parsed_row_count",
+    "source_reported_row_count",
+    "source_depth",
+    "currency",
+    "row_set_sha256",
+    "evidence_contract",
+    "privacy_contract",
+    "data_contract",
+    "parser_contract",
+    "row_hash_contract",
+    "publisher_contract",
+    "histogram_min_cohort",
+    "histogram_min_bucket"
+  ],
+  "copier_snapshot_rows_cols": [
+    "publication_id",
+    "row_ordinal",
+    "source_event_at",
+    "copier_label",
+    "copier_pnl",
+    "copier_invested",
+    "copy_duration_days",
+    "dedupe_hash",
+    "row_sha256"
+  ],
+  "counts": {
+    "bitget_spot": {
+      "positions_current": {
+        "n": 6,
+        "traders": 1
+      },
+      "position_history": {
+        "n": 7272,
+        "traders": 88,
+        "min_closed": "2026-03-14T12:06:46.816Z",
+        "max_closed": "2026-08-16T15:16:05.687Z"
+      },
+      "copier_records": {
+        "n": 6202,
+        "traders": 32,
+        "min_ts": "2026-06-12T09:38:29.799Z",
+        "max_ts": "2026-08-16T17:53:52.554Z"
+      }
+    },
+    "bitget_cfd": {
+      "positions_current": {
+        "n": 0,
+        "traders": 0
+      },
+      "position_history": {
+        "n": 1883,
+        "traders": 27,
+        "min_closed": "2026-03-14T09:15:56.582Z",
+        "max_closed": "2026-08-11T07:17:52.617Z"
+      },
+      "copier_records": {
+        "n": 335,
+        "traders": 9,
+        "min_ts": "2026-06-12T03:56:52.957Z",
+        "max_ts": "2026-08-13T03:24:41.802Z"
+      }
+    },
+    "blofin_spot": {
+      "positions_current": {
+        "n": 0,
+        "traders": 0
+      },
+      "position_history": {
+        "n": 424,
+        "traders": 15,
+        "min_closed": "2024-06-18T00:02:30.196Z",
+        "max_closed": "2026-08-14T16:20:07.608Z"
+      },
+      "copier_records": {
+        "n": 2995,
+        "traders": 15,
+        "min_ts": "2026-07-03T09:07:03.343Z",
+        "max_ts": "2026-08-16T05:44:38.220Z"
+      }
+    }
+  }
+}
