@@ -17,7 +17,7 @@ export function deriveBoardStatsSql(sortColumn: DeriveBoardSortColumn): string {
   // sortColumn is registry-constrained (checked above) — safe to inline.
   return `SELECT t.id AS trader_id, t.exchange_trader_id, t.nickname, t.avatar_url_origin,
               t.wallet_address, t.trader_kind, t.bot_strategy,
-              s.roi::text, s.pnl::text, s.win_rate::text, s.as_of::text AS as_of,
+              s.roi::text, s.pnl::text, s.win_rate::text, s.mdd::text, s.as_of::text AS as_of,
               s.profile_evidence_attempt_seq AS evidence_attempt_seq,
               s.profile_evidence_metrics AS evidence_metrics,
               COALESCE(

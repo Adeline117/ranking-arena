@@ -106,6 +106,8 @@ interface StatsRow {
   roi: string | null
   pnl: string | null
   win_rate: string | null
+  /** arena.trader_stats.mdd, in percent (staging clears values above 100). */
+  mdd: string | null
   as_of: string
   /** Attempt whose capture proves `evidence_metrics` (NULL = unproven). */
   evidence_attempt_seq: number | null
@@ -139,6 +141,29 @@ function num(v: string | null): number | null {
   if (v === null) return null
   const n = Number(v)
   return Number.isFinite(n) ? n : null
+}
+
+/**
+ * #1671: sources whose synthesized rows carry the exchange's own drawdown at
+ * its 100% display cap, read by that source's board-extras projection
+ * (lib/data/serving/board-extras.ts MEXC_DERIVED_EXCHANGE_MDD_RAW_KEY). Only
+ * MEXC: the Bitget bot entry guard (20261212213409) refuses a derived row
+ * whose raw has any key beyond the four it names.
+ */
+const EXCHANGE_MDD_RAW_SOURCES: ReadonlySet<string> = new Set(['mexc_futures'])
+
+/** Raw key, never `mdd` (the generic projection reads that as a board value). */
+export const DERIVED_EXCHANGE_MDD_RAW_KEY = 'exchange_mdd_pct'
+
+/**
+ * The stats drawdown, only when it is at or above 100% (the exchange page
+ * shows 100%, the published drawdown is empty). Not a headline, not ranked,
+ * not an evidence metric; display only.
+ */
+function exchangeMddRaw(sourceSlug: string, row: StatsRow): Record<string, number> {
+  if (!EXCHANGE_MDD_RAW_SOURCES.has(sourceSlug)) return {}
+  const mdd = num(row.mdd)
+  return mdd !== null && mdd >= 100 ? { [DERIVED_EXCHANGE_MDD_RAW_KEY]: mdd } : {}
 }
 
 function coveragePct(freshCount: number, eligibleCount: number): number {
@@ -347,7 +372,12 @@ export async function processDeriveBoards(
           headlineRoi: num(row.roi),
           headlinePnl: num(row.pnl),
           headlineWinRate: num(row.win_rate),
-          raw: { derived: true, derived_sort: sortColumn, stats_as_of: row.as_of },
+          raw: {
+            derived: true,
+            derived_sort: sortColumn,
+            stats_as_of: row.as_of,
+            ...exchangeMddRaw(src.slug, row),
+          },
         }
       }
       const proven = provenMetrics(row)
@@ -361,6 +391,7 @@ export async function processDeriveBoards(
           derived_sort: sortColumn,
           stats_as_of: row.as_of,
           profile_attempt_seq: Number(row.evidence_attempt_seq),
+          ...exchangeMddRaw(src.slug, row),
         },
       }
       const metrics: DerivedEvidenceMetric[] = []

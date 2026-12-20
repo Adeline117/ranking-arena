@@ -44,6 +44,7 @@ jest.mock('@/lib/ingest/serving/publish', () => {
 
 import {
   DERIVED_COUNT_BASELINE_GENERATION,
+  DERIVED_EXCHANGE_MDD_RAW_KEY,
   DERIVED_MIN_FRESH_COVERAGE_PCT,
   processDeriveBoards as processDeriveBoardsInRegion,
 } from '../derive-boards'
@@ -87,6 +88,7 @@ interface StatsOverrides {
   roi?: string | null
   pnl?: string | null
   win_rate?: string | null
+  mdd?: string | null
   evidence_attempt_seq?: number | null
   evidence_metrics?: string[] | null
   evidence_fresh?: boolean
@@ -104,6 +106,7 @@ function statsRow(index: number, overrides: StatsOverrides = {}) {
     roi: String(1_000 - index),
     pnl: String(10_000 - index),
     win_rate: '55',
+    mdd: null as string | null,
     as_of: '2026-11-28T11:00:00.000Z',
     evidence_attempt_seq: 5_000 + index,
     evidence_metrics: ['pnl', 'roi'],
@@ -210,6 +213,7 @@ describe('derived-board deterministic eligibility, evidence and coverage gate', 
     expect(String(statsSql)).toContain('t.id = ANY($2::bigint[])')
     expect(String(statsSql)).toContain('s.profile_evidence_attempt_seq AS evidence_attempt_seq')
     expect(String(statsSql)).toContain('s.profile_evidence_metrics AS evidence_metrics')
+    expect(String(statsSql)).toContain('s.mdd::text')
     // The RPC's freshness rule, against the same board time used as scraped_at.
     expect(String(statsSql)).toContain(
       "a.recorded_started_at > $4::timestamptz - $5::numeric * interval '1 hour'"
@@ -621,5 +625,91 @@ describe('derived-board deterministic eligibility, evidence and coverage gate', 
         'missing latest PASSED native board(s) [30d]; required=[7d,30d]; keeping last good'
       )
     )
+  })
+
+  describe('MEXC exchange drawdown at its 100% cap (#1671)', () => {
+    const mexc = {
+      ...src,
+      id: 7,
+      slug: 'mexc_futures',
+      adapter_slug: 'mexc',
+      timeframes_native: [7],
+      timeframes_derived: [30, 90],
+    } as SourceRow
+    // Trader 1 at the exchange's 100%, trader 2 just below, the rest without one.
+    const mdds = (index: number): StatsOverrides => ({
+      mdd: index === 0 ? '100' : index === 1 ? '99.99' : null,
+    })
+
+    it('writes the key only at 100% or more, in both windows (evidence mode)', async () => {
+      mockGetSourceBySlug.mockResolvedValue(mexc)
+      arrange(300, statsRows(300, mdds), { registeredTimeframes: [30, 90] })
+
+      const results = await processDeriveBoards({ ...job, data: { sourceSlug: mexc.slug } })
+      expect(results.map((result) => [result.timeframe, result.evidence])).toEqual([
+        [30, 'recorded'],
+        [90, 'recorded'],
+      ])
+      expect(mockPublishDerivedLeaderboardSnapshot).toHaveBeenCalledTimes(2)
+      for (const [input] of mockPublishDerivedLeaderboardSnapshot.mock.calls) {
+        expect(input.rows[0].raw).toEqual({
+          derived: true,
+          derived_sort: 'roi',
+          stats_as_of: '2026-11-28T11:00:00.000Z',
+          profile_attempt_seq: 5_000,
+          [DERIVED_EXCHANGE_MDD_RAW_KEY]: 100,
+        })
+        expect(input.rows[1].raw).not.toHaveProperty(DERIVED_EXCHANGE_MDD_RAW_KEY)
+        expect(input.rows[2].raw).not.toHaveProperty(DERIVED_EXCHANGE_MDD_RAW_KEY)
+        expect(input.rows[0].raw).not.toHaveProperty('mdd')
+        // Display only: the evidence entry and the headlines are unchanged.
+        expect(input.evidence.entries.get('okx-1')).toEqual({
+          traderId: 1,
+          profileAttemptSeq: 5_000,
+          metrics: ['pnl', 'roi'],
+        })
+        expect(input.rows[0]).not.toHaveProperty('headlineMdd')
+      }
+      expect(DERIVED_EXCHANGE_MDD_RAW_KEY).toBe('exchange_mdd_pct')
+    })
+
+    it('writes it on the legacy board too (RPC not deployed)', async () => {
+      mockGetSourceBySlug.mockResolvedValue(mexc)
+      mockRpcAvailable.mockResolvedValue(false)
+      arrange(300, statsRows(300, mdds), { registeredTimeframes: [30, 90] })
+
+      await processDeriveBoards({ ...job, data: { sourceSlug: mexc.slug } })
+      const input = publishInput()
+      expect(input.evidence).toBeNull()
+      expect(input.rows[0].raw).toEqual({
+        derived: true,
+        derived_sort: 'roi',
+        stats_as_of: '2026-11-28T11:00:00.000Z',
+        [DERIVED_EXCHANGE_MDD_RAW_KEY]: 100,
+      })
+      expect(input.rows[1].raw).not.toHaveProperty(DERIVED_EXCHANGE_MDD_RAW_KEY)
+    })
+
+    it('never writes it for another source (okx, bitget bots keep their exact raw)', async () => {
+      for (const slug of ['okx_futures', 'bitget_bots']) {
+        jest.clearAllMocks()
+        mockRpcAvailable.mockResolvedValue(true)
+        mockPublishDerivedLeaderboardSnapshot.mockResolvedValue({
+          snapshotId: 44,
+          published: true,
+          verdict: { passed: true, baselineUsed: 300, deviationPct: 10 },
+        })
+        mockGetSourceBySlug.mockResolvedValue({ ...src, slug } as SourceRow)
+        arrange(
+          300,
+          statsRows(300, () => ({ mdd: '100' }))
+        )
+
+        await processDeriveBoards({ ...job, data: { sourceSlug: slug } })
+        for (const row of publishInput().rows) {
+          expect(row.raw).not.toHaveProperty(DERIVED_EXCHANGE_MDD_RAW_KEY)
+        }
+      }
+    })
   })
 })

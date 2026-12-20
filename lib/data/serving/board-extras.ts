@@ -10,7 +10,7 @@
  *
  * Only keys that something renders are projected: `copier_count` (the profile's
  * copier figure), `win_rate` / `mdd`, for HTX `exchange_mdd_roi_points`
- * (#1611, below), for Phemex `exchange_mdd_capped` (#1658, below), and for MEXC / Gate / XT `exchange_style_labels` (#1621,
+ * (#1611, below), for Phemex and MEXC `exchange_mdd_capped` (#1658, #1671, below), and for MEXC / Gate / XT `exchange_style_labels` (#1621,
  * below). `win_rate` / `mdd` are the exchange's raw,
  * unit-inconsistent values and are REPLACED by the published ranking values in
  * overlayPublicFirstScreenRanking before any page sees them. `sparkline`,
@@ -81,7 +81,7 @@ function htxProjection(raw: Dict): Dict {
   }
 }
 
-/** first-screen entries[].extras key: Phemex's own drawdown at its 100% cap (#1658). */
+/** first-screen entries[].extras key: Phemex's / MEXC's own drawdown at its 100% cap (#1658, #1671). */
 export const EXCHANGE_MDD_CAPPED_KEY = 'exchange_mdd_capped'
 
 /**
@@ -144,11 +144,37 @@ function dicts(v: unknown): Dict[] {
   return Array.isArray(v) ? v.filter((d): d is Dict => typeof d === 'object' && d !== null) : []
 }
 
+/**
+ * Raw key of a MEXC row synthesized by derive-boards (30D / 90D, #1671): the
+ * profile's max drawdown in percent, written only when it is 100 or more.
+ * Not `mdd`, which the generic projection would read as a board value.
+ */
+export const MEXC_DERIVED_EXCHANGE_MDD_RAW_KEY = 'exchange_mdd_pct'
+
+/**
+ * MEXC's own drawdown at its 100% display cap (#1671, as Phemex #1658): the
+ * native 7D board row carries `maxDrawdown7` as a fraction (1 = 100%); the
+ * 30D / 90D rows are synthesized by derive-boards and carry the profile's
+ * value in percent under MEXC_DERIVED_EXCHANGE_MDD_RAW_KEY. Never above 100.
+ */
+function mexcExchangeMddCapped(raw: Dict, timeframe?: number): number | null {
+  if (timeframe === 7) {
+    const fraction = num(raw.maxDrawdown7)
+    return fraction !== null && fraction >= 1 ? 100 : null
+  }
+  if (timeframe === 30 || timeframe === 90) {
+    const percent = num(raw[MEXC_DERIVED_EXCHANGE_MDD_RAW_KEY])
+    return percent !== null && percent >= 100 ? 100 : null
+  }
+  return null
+}
+
 /** MEXC: `tags[]` of `{code, content, desc}`; only `content` is display text. */
-function mexcProjection(raw: Dict): Dict {
+function mexcProjection(raw: Dict, timeframe?: number): Dict {
   return {
     ...genericProjection(raw),
     [EXCHANGE_STYLE_LABELS_KEY]: styleLabels(dicts(raw.tags).map((tag) => tag.content)),
+    [EXCHANGE_MDD_CAPPED_KEY]: mexcExchangeMddCapped(raw, timeframe),
   }
 }
 
@@ -197,7 +223,8 @@ const PROJECTIONS: Record<string, (raw: Dict, timeframe?: number) => Dict> = {
  * Project a raw board row into superset-keyed extras. NULL/undefined values
  * are dropped (spec §6 NULL-collapse: absent ≠ zero), so consumers can
  * render `key in extras` cells without dash placeholders. `timeframe` is the
- * entry's window, for a source whose one row carries several (Phemex).
+ * entry's window, for a source whose one row carries several (Phemex) or
+ * whose rows differ by window (MEXC).
  */
 export function projectBoardExtras(
   source: string,
