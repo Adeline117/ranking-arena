@@ -20,6 +20,7 @@ import { canonicalizeLocalExchangeLogoPath } from '@/lib/utils/exchange-logo-pat
 import { detectTraderType } from './helpers'
 import { markOutliers, applyArenaFollowers, type ArenaFollowersClient } from './scoring-helpers'
 import type { TraderRow } from './trader-row'
+import type { StyleCategoriesByDimension } from '@/lib/rankings/trading-style-categories'
 import { createLogger } from '@/lib/utils/logger'
 import {
   hasConcretePublicRankingMetrics,
@@ -79,6 +80,8 @@ export interface ScoredTrader {
   trader_type: string | null
   metrics_estimated: boolean
   is_outlier?: boolean
+  /** #1621: carried into score_factors.style_categories; never a score input. */
+  style_categories?: StyleCategoriesByDimension | null
 }
 
 /**
@@ -113,6 +116,9 @@ export const MIN_ACTIVE_ARENA_SCORE = 0.02
  * `data_as_of` (#1199) is the row's own data time as an ISO timestamp: the
  * oldest observation its published values rest on (see ScoredTrader). The
  * board watermark stays in source_as_of; this never replaces it.
+ * `style_categories` (#1621) is the trader's unified trading-style categories,
+ * one key per dimension, as the score row carried them; absent when there are
+ * none. A display and filter aid: no score, rank or eligibility reads it.
  */
 /**
  * The row's data time (#1199): the older of its own capture time and its board
@@ -142,6 +148,15 @@ export type RankScoreFactors = ArenaScoreV4Result['factors'] & {
   roi_mdd_implausible?: true
   small_capital?: true
   data_as_of?: string
+  style_categories?: StyleCategoriesByDimension
+}
+
+/** The score_factors entry for a row's style categories: none when empty. */
+export function styleCategoriesFactor(row: {
+  style_categories?: StyleCategoriesByDimension | null
+}): { style_categories?: StyleCategoriesByDimension } {
+  const categories = row.style_categories
+  return categories && Object.keys(categories).length > 0 ? { style_categories: categories } : {}
 }
 
 /**
@@ -453,6 +468,7 @@ export async function scoreTraders(
         contractAddresses.has(t.source_trader_id) || undefined
       ),
       metrics_estimated: t.metrics_estimated || false,
+      style_categories: t.style_categories ?? null,
     }
   })
 
@@ -584,6 +600,7 @@ export async function scoreTraders(
           ...(implausibleRoiDrawdownRows.has(t) ? { roi_mdd_implausible: true as const } : {}),
           ...(smallCapitalRows.has(t) ? { small_capital: true as const } : {}),
           ...(t.data_as_of ? { data_as_of: t.data_as_of } : {}),
+          ...styleCategoriesFactor(t),
         }
       : null
     // Repopulate the 3 existing breakdown sub-scores from v4 factors so the
@@ -606,6 +623,7 @@ export async function scoreTraders(
     t.score_factors = {
       ...IDLE_WINDOW_SCORE_FACTORS,
       ...(t.data_as_of ? { data_as_of: t.data_as_of } : {}),
+      ...styleCategoriesFactor(t),
     }
     t.profitability_score = 0
     t.risk_control_score = 0

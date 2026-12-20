@@ -200,6 +200,13 @@ export function styleVocabularyFamilyOf(source: string): StyleVocabularyFamily |
   return SOURCE_FAMILY[source] ?? null
 }
 
+/**
+ * A trader's categories keyed by dimension, at most one per dimension: the
+ * shape stored on the trader by the ingest worker and carried through the
+ * publication score rows into score_factors.style_categories.
+ */
+export type StyleCategoriesByDimension = Partial<Record<StyleDimension, StyleCategory>>
+
 export interface TradingStyleCategory {
   dimension: StyleDimension
   category: StyleCategory

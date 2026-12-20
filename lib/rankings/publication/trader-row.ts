@@ -1,3 +1,5 @@
+import type { StyleCategoriesByDimension } from '@/lib/rankings/trading-style-categories'
+
 /**
  * The score-input row shape the publication scorer reads
  * (read-source-publication-bundle → score-traders). Metric refusals live in
@@ -32,4 +34,6 @@ export interface TraderRow {
   calmar_ratio: number | null
   trader_type: string | null
   metrics_estimated: boolean
+  /** #1621: the trader's unified style categories (score rows, style-categories@1). Never scored. */
+  style_categories?: StyleCategoriesByDimension | null
 }
