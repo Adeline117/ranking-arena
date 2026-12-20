@@ -12,7 +12,11 @@ import { type CategoryType } from './CategoryRankingTabs'
 import { FilterIcon, CompareIcon, SettingsIcon, LockIconSmall } from './Icons'
 import type { ColumnKey, RankingDensity } from './RankingTable'
 import { scoreGradeOf } from './RankingTableTypes'
-import { getFilterableStyles, classifyStyle, type TradingStyle } from '@/lib/utils/trading-style'
+import {
+  STYLE_CATEGORY_IDS,
+  STYLE_CATEGORY_LABEL_KEYS,
+  type StyleCategory,
+} from '@/lib/rankings/trading-style-categories'
 
 const ALL_TOGGLEABLE_COLUMNS: ColumnKey[] = [
   'score',
@@ -65,9 +69,7 @@ interface ExportRankingButtonProps {
     win_rate?: number | null
     max_drawdown?: number | null
     followers: number
-    // Optional facet fields (present on full Trader objects) — used for per-chip match counts (3.2)
-    trading_style?: string | null
-    avg_holding_hours?: number | null
+    // Optional facet fields (present on full Trader objects)
     trades_count?: number | null
     is_bot?: boolean
     trader_type?: 'human' | 'bot' | 'suspected_bot' | null
@@ -257,10 +259,10 @@ interface RankingFiltersProps {
   onShowColumnSettings: (show: boolean) => void
   onToggleColumn: (col: ColumnKey) => void
   onResetColumns: () => void
-  // Trading style filter
-  styleFilter: TradingStyle | 'all'
-  onStyleFilterChange: (style: TradingStyle | 'all') => void
-  hasStyleData: boolean
+  // Unified trading-style category (#1621): a server filter owned by the
+  // parent (URL key `style`). Free for everyone. Omit the handler to hide it.
+  styleCategory?: StyleCategory | null
+  onStyleCategoryChange?: (style: StyleCategory | null) => void
   // Score grade filter
   scoreGradeFilter: 'all' | 'S' | 'A' | 'B' | 'C' | 'D'
   onScoreGradeFilterChange: (grade: 'all' | 'S' | 'A' | 'B' | 'C' | 'D') => void
@@ -351,9 +353,8 @@ export function RankingFilters({
   onShowColumnSettings,
   onToggleColumn,
   onResetColumns,
-  styleFilter,
-  onStyleFilterChange,
-  hasStyleData,
+  styleCategory = null,
+  onStyleCategoryChange,
   scoreGradeFilter,
   onScoreGradeFilterChange,
   traderTypeFilter = 'all',
@@ -409,22 +410,6 @@ export function RankingFilters({
 
   // 3.2 — per-facet match counts over the loaded trader list. Memoized so this
   // O(n) pass only re-runs when the trader data changes (not on every render).
-  const styleCounts = useMemo(() => {
-    const m: Record<string, number> = {}
-    for (const tr of traders) {
-      const style =
-        tr.trading_style && tr.trading_style !== 'unknown'
-          ? tr.trading_style
-          : classifyStyle({
-              avg_holding_hours: tr.avg_holding_hours,
-              trades_count: tr.trades_count,
-              win_rate: tr.win_rate,
-            })
-      m[style] = (m[style] || 0) + 1
-    }
-    return m
-  }, [traders])
-
   const scoreCounts = useMemo(() => {
     const c: Record<'S' | 'A' | 'B' | 'C' | 'D', number> = { S: 0, A: 0, B: 0, C: 0, D: 0 }
     for (const tr of traders) {
@@ -434,7 +419,7 @@ export function RankingFilters({
     return c
   }, [traders])
 
-  // 3.3 — persist style / score-grade / trader-type filters in the URL so a
+  // 3.3 — persist score-grade / trader-type filters in the URL so a
   // filtered leaderboard is shareable, bookmarkable and back-safe. Mirrors the
   // window.history pattern in useRankingFilters (avoids forcing a Suspense
   // boundary via useSearchParams). Only non-default values are written; selecting
@@ -452,12 +437,13 @@ export function RankingFilters({
     )
   }, [])
 
+  // The style category is a server filter: the parent fetches the filtered
+  // cohort and writes `style` to the URL once that page has landed.
   const handleStyleChange = useCallback(
-    (s: TradingStyle | 'all') => {
-      onStyleFilterChange(s)
-      writeFilterParam('style', s)
+    (s: StyleCategory | null) => {
+      onStyleCategoryChange?.(s)
     },
-    [onStyleFilterChange, writeFilterParam]
+    [onStyleCategoryChange]
   )
   const handleScoreChange = useCallback(
     (g: 'all' | 'S' | 'A' | 'B' | 'C' | 'D') => {
@@ -480,16 +466,8 @@ export function RankingFilters({
     if (hydratedRef.current || typeof window === 'undefined') return
     hydratedRef.current = true
     const params = new URLSearchParams(window.location.search)
-    const urlStyle = params.get('style')
     const urlGrade = params.get('grade')
     const urlType = params.get('ttype')
-    if (
-      urlStyle &&
-      urlStyle !== styleFilter &&
-      getFilterableStyles().some((s) => s.style === urlStyle)
-    ) {
-      onStyleFilterChange(urlStyle as TradingStyle)
-    }
     if (urlGrade && urlGrade !== scoreGradeFilter && ['S', 'A', 'B', 'C', 'D'].includes(urlGrade)) {
       onScoreGradeFilterChange(urlGrade as 'S' | 'A' | 'B' | 'C' | 'D')
     }
@@ -505,7 +483,7 @@ export function RankingFilters({
   }, [])
 
   const activeFilterCount =
-    (styleFilter !== 'all' ? 1 : 0) +
+    (styleCategory !== null ? 1 : 0) +
     (scoreGradeFilter !== 'all' ? 1 : 0) +
     (traderTypeFilter !== 'all' ? 1 : 0)
 
@@ -816,9 +794,10 @@ export function RankingFilters({
             gap: tokens.spacing[3],
           }}
         >
-          {/* Style filter */}
-          {hasStyleData && (
-            <div>
+          {/* Trading-style category filter (#1621): exchange labels mapped to
+              Arena's unified categories, applied in SQL. Free for everyone. */}
+          {onStyleCategoryChange && (
+            <div data-testid="style-category-filter">
               <Text
                 size="xs"
                 weight="bold"
@@ -829,27 +808,22 @@ export function RankingFilters({
               </Text>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 <FilterChip
-                  active={styleFilter === 'all'}
+                  active={styleCategory === null}
                   label={t('rankingStyleAll')}
-                  count={traders.length}
-                  onClick={() => handleStyleChange('all')}
+                  onClick={() => handleStyleChange(null)}
                 />
-                {getFilterableStyles().map((s) => {
-                  const n = styleCounts[s.style] || 0
-                  return (
-                    <FilterChip
-                      key={s.style}
-                      active={styleFilter === s.style}
-                      label={t(
-                        `tradingStyle${s.style.charAt(0).toUpperCase()}${s.style.slice(1)}` as TranslationKey
-                      )}
-                      count={n}
-                      disabled={n === 0 && styleFilter !== s.style}
-                      onClick={() => handleStyleChange(s.style)}
-                    />
-                  )
-                })}
+                {STYLE_CATEGORY_IDS.map((id) => (
+                  <FilterChip
+                    key={id}
+                    active={styleCategory === id}
+                    label={t(STYLE_CATEGORY_LABEL_KEYS[id] as TranslationKey)}
+                    onClick={() => handleStyleChange(id)}
+                  />
+                ))}
               </div>
+              <Text size="xs" color="tertiary" style={{ marginTop: 6 }}>
+                {t('styleCategoryFilterNote')}
+              </Text>
             </div>
           )}
 
@@ -888,10 +862,10 @@ export function RankingFilters({
           </div>
 
           {/* Clear all */}
-          {(styleFilter !== 'all' || scoreGradeFilter !== 'all') && (
+          {(styleCategory !== null || scoreGradeFilter !== 'all') && (
             <button
               onClick={() => {
-                handleStyleChange('all')
+                if (styleCategory !== null) handleStyleChange(null)
                 handleScoreChange('all')
               }}
               style={{
