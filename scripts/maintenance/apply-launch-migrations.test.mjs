@@ -192,6 +192,12 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
       postdeploy.indexOf('20261204221302_leaderboard_ranks_roi_basis.sql'),
     'data_as_of must follow roi_basis'
   )
+  // 20261219210636 (style_categories) accepts only the 42-column view data_as_of leaves.
+  assert.ok(
+    postdeploy.indexOf('20261219210636_public_ranked_leaderboard_style_categories.sql') >
+      postdeploy.indexOf('20261215015225_public_ranked_leaderboard_data_as_of.sql'),
+    'style_categories must follow data_as_of'
+  )
   // 040440's forward replacement freezes legacy position history only after the
   // RAW-only release is deployed and legacy callers are drained (V1 contract).
   assert.deepEqual(postdeploy, [
@@ -330,6 +336,8 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261216222443_feed_rpcs_live_engagement_drop_posts_hot_score.sql',
     '20261217235440_publication_exclusion_details.sql',
     '20261218215505_bitget_tier_d_shared_rate_group.sql',
+    '20261219204830_cleanup_wrong_account_detail_rows.sql',
+    '20261219210636_public_ranked_leaderboard_style_categories.sql',
     '20261219211736_publication_score_rows_style_categories.sql',
     '20261130131613_drop_zero_reference_legacy_tables.sql',
     '20261122204058_resolve_trader_public_source.sql',
@@ -397,7 +405,7 @@ test('predeploy, postdeploy and recovery phases are exact, unique and ordered', 
     '20261113151849_auth_user_has_password_rpc.sql',
     '20261217211808_hide_declined_positions_in_records_page.sql',
   ])
-  assert.equal(new Set(all).size, 337)
+  assert.equal(new Set(all).size, 339)
   assert.equal(predeploy[0], '20260716111600_atomic_group_application_review.sql')
   assert.deepEqual(predeploy.slice(-120), [
     '20260718120000_leaderboard_source_freshness.sql',

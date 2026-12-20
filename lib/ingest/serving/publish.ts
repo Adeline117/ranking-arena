@@ -58,6 +58,7 @@ import {
   type CountVerdict,
 } from '../staging/count-check'
 import { ledgerOutcomeStatesForManifest } from '../acquisition-attempts'
+import { withBoardStyleCategories } from './board-style-categories'
 import {
   fenceAttemptBoundLeaderboardPublicationCommit,
   prepareLeaderboardMetricTrust,
@@ -691,7 +692,14 @@ async function publishLeaderboardSnapshotTransactionInternal(
 
   let traderIds = new Map<string, number>()
   if (verdict.passed && rows.length > 0) {
-    traderIds = await upsertTraders(client, src.id, rows)
+    // #1621: a native board of MEXC / Gate / XT stores each trader's unified
+    // style categories on the trader (board-style-categories.ts). A derived
+    // board's rows carry no labels and must not erase them.
+    traderIds = await upsertTraders(
+      client,
+      src.id,
+      input.isDerived ? rows : withBoardStyleCategories(src.slug, timeframe, scrapedAt, rows)
+    )
     if (traderIds.size !== rows.length) {
       throw new Error(
         `[publish] trader upsert count mismatch: expected=${rows.length}, actual=${traderIds.size}`
