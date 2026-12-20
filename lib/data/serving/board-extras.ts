@@ -240,3 +240,18 @@ export function projectBoardExtras(
   }
   return out
 }
+
+/**
+ * The exchange's own style labels on one raw board row (#1621), read by the
+ * same projection the first screen uses, so the labels the trader page cites
+ * and the labels the ingest worker categorizes are the same list. Null for a
+ * source whose board rows carry no labels, or when the row has none.
+ */
+export function boardStyleLabels(
+  source: string,
+  raw: Record<string, unknown> | null | undefined,
+  timeframe?: number
+): string[] | null {
+  const labels = projectBoardExtras(source, raw, timeframe)[EXCHANGE_STYLE_LABELS_KEY]
+  return Array.isArray(labels) ? (labels as string[]) : null
+}
