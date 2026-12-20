@@ -5,6 +5,8 @@
 //
 // Read-only: the session sets default_transaction_read_only, so a write is
 // refused by PostgreSQL. One connection, one source and one table at a time.
+// Use the direct connection (port 5432): a transaction-mode pooler does not
+// keep the session setting. The statements are SELECT-only either way.
 //
 // Usage: DATABASE_URL=... node scripts/maintenance/export-wrong-account-detail-rows.mjs <output-dir>
 // Writes <output-dir>/<table>.<source>.jsonl (mode 600) and manifest.json with
@@ -36,15 +38,18 @@ try {
     for (const table of TABLES) {
       // The table name comes from the fixed list above, never from input.
       const { rows } = await client.query(
-        `SELECT pg_catalog.to_jsonb(r) AS row
+        // ::text, written unparsed: parsing into JavaScript numbers would round
+        // long numerics. Ordered by the text so two exports of the same rows
+        // have the same sha256.
+        `SELECT pg_catalog.to_jsonb(r)::text AS row
            FROM arena.traders AS t
            JOIN arena.sources AS s ON s.id = t.source_id
            JOIN arena.${table} AS r ON r.trader_id = t.id
           WHERE s.slug = $1
-          ORDER BY r.trader_id`,
+          ORDER BY r.trader_id, 1`,
         [slug]
       )
-      const body = rows.map((r) => JSON.stringify(r.row)).join('\n') + (rows.length ? '\n' : '')
+      const body = rows.map((r) => r.row).join('\n') + (rows.length ? '\n' : '')
       const name = `${table}.${slug}.jsonl`
       writeFileSync(resolve(dir, name), body, { mode: 0o600 })
       const sha256 = createHash('sha256').update(body).digest('hex')
