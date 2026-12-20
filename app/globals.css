@@ -4722,9 +4722,6 @@ td[data-numeric],
   .ranking-table-container[data-hide-alpha] .col-alpha {
     display: none !important;
   }
-  .ranking-table-container[data-hide-style] .col-style {
-    display: none !important;
-  }
   .ranking-table-container[data-hide-followers] .col-followers {
     display: none !important;
   }

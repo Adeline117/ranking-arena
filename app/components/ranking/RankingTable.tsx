@@ -358,7 +358,6 @@ function RankingTableInner(props: {
     if (shownColumns.includes('mdd')) template += ' 64px'
     if (shownColumns.includes('sharpe')) template += ' 64px'
     if (shownColumns.includes('sortino')) template += ' 70px'
-    if (shownColumns.includes('style')) template += ' 80px'
     if (shownColumns.includes('followers')) template += ' 70px'
     if (shownColumns.includes('trades')) template += ' 70px'
     return template
@@ -380,7 +379,6 @@ function RankingTableInner(props: {
     if (shownColumns.includes('mdd')) widths.push(64)
     if (shownColumns.includes('sharpe')) widths.push(64)
     if (shownColumns.includes('sortino')) widths.push(70)
-    if (shownColumns.includes('style')) widths.push(80)
     if (shownColumns.includes('followers')) widths.push(70)
     if (shownColumns.includes('trades')) widths.push(70)
     const cols = widths.reduce((a, b) => a + b, 0)
@@ -403,7 +401,6 @@ function RankingTableInner(props: {
       'pnl',
       'sharpe',
       'sortino',
-      'style',
       'followers',
       'trades',
     ] as const
@@ -1030,22 +1027,6 @@ function RankingTableInner(props: {
                 {t('sortinoRatio')}
                 <InfoTooltip text={t('sortinoTooltip')} passive />
                 <SortIndicator active={sortColumn === 'sortino'} dir={sortDir} />
-              </Box>
-            )}
-            {visibleColumns.includes('style') && (
-              <Box className="col-style" style={{ textAlign: 'center' }}>
-                <Text
-                  size="sm"
-                  weight="bold"
-                  color="tertiary"
-                  style={{
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    fontSize: tokens.typography.fontSize.sm,
-                  }}
-                >
-                  {t('tradingStyle')}
-                </Text>
               </Box>
             )}
             {visibleColumns.includes('followers') && (

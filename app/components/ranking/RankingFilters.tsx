@@ -40,7 +40,6 @@ const COLUMN_LITERALS: Partial<Record<ColumnKey, string>> = {
 const COLUMN_LABEL_KEYS: Partial<Record<ColumnKey, TranslationKey>> = {
   winrate: 'winRate',
   mdd: 'maxDrawdown',
-  style: 'tradingStyleLabel',
   followers: 'followers',
   trades: 'trades',
 }

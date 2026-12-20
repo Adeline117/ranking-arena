@@ -11,7 +11,6 @@ export type ColumnKey =
   | 'mdd'
   | 'sharpe'
   | 'sortino'
-  | 'style'
   | 'followers'
   | 'trades'
 
