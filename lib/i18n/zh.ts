@@ -3937,6 +3937,7 @@ const zh = {
   styleCategoryLowLeverage: '低杠杆',
   styleCategoryConservative: '稳健',
   styleCategoryAggressive: '激进',
+  styleCategoryFilterNote: '风格分类依据交易所标签归类，目前覆盖 MEXC、Gate、XT。',
   historyVerificationTitle: '历史数据暂未公开，这部分还在核对中。',
   rankingFilteredByExchange: '已按 {exchange} 筛选',
   rankingClearExchangeFilter: '清除交易所筛选',

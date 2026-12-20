@@ -4045,6 +4045,8 @@ const en = {
   styleCategoryLowLeverage: 'Low leverage',
   styleCategoryConservative: 'Conservative',
   styleCategoryAggressive: 'Aggressive',
+  styleCategoryFilterNote:
+    'Style categories come from exchange tags and currently cover MEXC, Gate and XT.',
   historyVerificationTitle: 'Historical data is not published yet. It is still being checked.',
   rankingFilteredByExchange: 'Filtered by {exchange}',
   rankingClearExchangeFilter: 'Clear exchange filter',

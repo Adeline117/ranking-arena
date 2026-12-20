@@ -3866,6 +3866,7 @@ const ja = {
   styleCategoryLowLeverage: '低レバレッジ',
   styleCategoryConservative: '堅実',
   styleCategoryAggressive: '積極的',
+  styleCategoryFilterNote: 'スタイル分類は取引所のタグに基づき、現在は MEXC・Gate・XT が対象です。',
   historyVerificationTitle: '履歴データはまだ公開されていません。現在確認中です。',
   rankingFilteredByExchange: '{exchange} で絞り込み中',
   rankingClearExchangeFilter: '取引所の絞り込みを解除',

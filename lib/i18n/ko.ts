@@ -4008,6 +4008,8 @@ const ko = {
   styleCategoryLowLeverage: '저레버리지',
   styleCategoryConservative: '안정형',
   styleCategoryAggressive: '공격형',
+  styleCategoryFilterNote:
+    '스타일 분류는 거래소 태그를 기준으로 하며, 현재 MEXC, Gate, XT를 지원합니다.',
   historyVerificationTitle: '과거 데이터는 아직 공개되지 않았습니다. 현재 확인 중입니다.',
   rankingFilteredByExchange: '{exchange}(으)로 필터링됨',
   rankingClearExchangeFilter: '거래소 필터 해제',
