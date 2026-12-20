@@ -49,11 +49,16 @@ describe('EXPECTED_COUNT_RANGES', () => {
 
   it('derives ±10% around the measurement for within-10% sources', () => {
     expect(EXPECTED_COUNT_RANGES.binance_spot[30]).toEqual({ min: 2177, max: 2661 })
+    expect(EXPECTED_COUNT_RANGES.xt_futures[7]).toEqual({ min: 1780, max: 2176 })
+  })
+
+  it('registers binance_web3_bsc from the two-week measurement, not one reading (#1678)', () => {
     expect(EXPECTED_COUNT_RANGES.binance_web3_bsc).toEqual({
-      7: { min: 78, max: 96 },
-      30: { min: 112, max: 138 },
-      90: { min: 203, max: 249 },
+      7: { min: 75, max: 125 },
+      30: { min: 100, max: 160 },
+      90: { min: 170, max: 260 },
     })
+    expect(evaluateExpectedCountRange('binance_web3_bsc', 7, 102)?.inRange).toBe(true)
   })
 })
 
