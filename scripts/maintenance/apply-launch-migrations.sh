@@ -1183,6 +1183,15 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # data change only, so nothing the worker startup gate pins changes and
 # 192134 stays last. Postdeploy because only the worker with #1665 reads the
 # keys (an older worker ignores them). lock_timeout 3 s.
+# 20261219211736 adds 'style_categories' to every publication score row
+# (#1621 PR-B2): the trader's unified style categories from
+# arena.traders.meta, only while fresh (72 h), NULL otherwise. One body
+# restated over the reviewed 20261214205040 one (prosrc sha256 pinned), so it
+# follows that file; output otherwise identical, no table, grant or anything
+# the worker startup gate pins, and 192134 stays last. Postdeploy, and only
+# after the scoring-worker release that contains the PR-B2 publisher change:
+# an older publisher's strict score-row parse rejects the new key and every
+# publication would fail. lock_timeout 3 s.
 # 20261212203206 registers bitunix_futures as a live board
 # (reported_total_drift, 0.25% of the board, at most 20 rows) in the
 # append-only exhaustion registry (#1060). It needs the declaration 114230
@@ -1495,6 +1504,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261216222443_feed_rpcs_live_engagement_drop_posts_hot_score.sql
   20261217235440_publication_exclusion_details.sql
   20261218215505_bitget_tier_d_shared_rate_group.sql
+  20261219211736_publication_score_rows_style_categories.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
