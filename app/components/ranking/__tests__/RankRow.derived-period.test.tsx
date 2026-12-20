@@ -45,7 +45,6 @@ function renderDesktop(overrides: Partial<Trader>) {
       sourceInfo={{ exchange: 'BTCC', type: 'Futures', typeColor: '#888' } as never}
       searchQuery=""
       language="en"
-      tradingStyleInfo={null}
     />
   ).container
 }
