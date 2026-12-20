@@ -214,6 +214,40 @@ describe('Phemex drawdown at its 100% cap (#1658)', () => {
   })
 })
 
+describe('MEXC derived 30D drawdown at its 100% cap (#1671)', () => {
+  // A row derive-boards synthesizes for 30D, with the profile's 100% drawdown.
+  const raw = {
+    derived: true,
+    derived_sort: 'roi',
+    stats_as_of: '2026-12-19T00:00:00.000Z',
+    profile_attempt_seq: 42,
+    exchange_mdd_pct: 100,
+  }
+
+  it('keeps the exchange value when the ranking publishes no drawdown', () => {
+    const entry = overlayPublicFirstScreenRanking(
+      firstScreen('mexc_futures', raw),
+      published('mexc_futures', { win_rate: 50, max_drawdown: null })
+    ).entries[0]
+    expect('mdd' in entry.extras).toBe(false)
+    expect(entry.extras.exchange_mdd_capped).toBe(100)
+  })
+
+  it('drops it when the ranking publishes a drawdown', () => {
+    const entry = overlayPublicFirstScreenRanking(
+      firstScreen('mexc_futures', raw),
+      published('mexc_futures', { win_rate: 50, max_drawdown: 40 })
+    ).entries[0]
+    expect(entry.extras.mdd).toBe(40)
+    expect('exchange_mdd_capped' in entry.extras).toBe(false)
+  })
+
+  it('carries nothing for a derived row without the key', () => {
+    const { exchange_mdd_pct: _omitted, ...withoutKey } = raw
+    expect(projectBoardExtras('mexc_futures', withoutKey, 30)).toEqual({})
+  })
+})
+
 it('keeps the copier count, which is not a percentage and is not replaced', () => {
   const entry = overlayPublicFirstScreenRanking(
     firstScreen('some_exchange', { copiers: 14, winRate: 0.5 }),

@@ -92,6 +92,57 @@ describe('projectBoardExtras', () => {
     expect(projectBoardExtras('phemex_futures', { mdd30d: null }, 30)).toEqual({})
   })
 
+  it('carries MEXC’s own 100% drawdown on the native 7D and derived 30D/90D rows (#1671)', () => {
+    // Native 7D board row: maxDrawdown7 as a fraction.
+    expect(projectBoardExtras('mexc_futures', { uid: 95360196, maxDrawdown7: 1 }, 7)).toEqual({
+      exchange_mdd_capped: 100,
+    })
+    expect(projectBoardExtras('mexc_futures', { maxDrawdown7: '4.313' }, 7)).toEqual({
+      exchange_mdd_capped: 100,
+    })
+    expect(projectBoardExtras('mexc_futures', { maxDrawdown7: 0.9999 }, 7)).toEqual({})
+    expect(projectBoardExtras('mexc_futures', { maxDrawdown7: null }, 7)).toEqual({})
+    // derive-boards rows: the profile's drawdown in percent.
+    const derived = { derived: true, derived_sort: 'roi', stats_as_of: '2026-12-19T00:00:00Z' }
+    for (const timeframe of [30, 90]) {
+      expect(
+        projectBoardExtras('mexc_futures', { ...derived, exchange_mdd_pct: 100 }, timeframe)
+      ).toEqual({ exchange_mdd_capped: 100 })
+      expect(projectBoardExtras('mexc_futures', derived, timeframe)).toEqual({})
+      expect(
+        projectBoardExtras('mexc_futures', { ...derived, exchange_mdd_pct: 99.99 }, timeframe)
+      ).toEqual({})
+    }
+    // Never above the 100 the exchange shows.
+    expect(projectBoardExtras('mexc_futures', { exchange_mdd_pct: '431.3' }, 90)).toEqual({
+      exchange_mdd_capped: 100,
+    })
+    // Each window reads only its own field.
+    expect(projectBoardExtras('mexc_futures', { maxDrawdown7: 1 }, 30)).toEqual({})
+    expect(projectBoardExtras('mexc_futures', { exchange_mdd_pct: 100 }, 7)).toEqual({})
+    expect(projectBoardExtras('mexc_futures', { maxDrawdown7: 1 })).toEqual({})
+    // The style labels are unchanged alongside it.
+    expect(
+      projectBoardExtras(
+        'mexc_futures',
+        { maxDrawdown7: 1, tags: [{ code: 1, content: '稳健' }] },
+        7
+      )
+    ).toEqual({ exchange_mdd_capped: 100, exchange_style_labels: ['稳健'] })
+  })
+
+  it('leaves HTX and Phemex as they were (#1671)', () => {
+    expect(projectBoardExtras('htx_futures', { mdd: '1.57', exchange_mdd_pct: 100 }, 30)).toEqual({
+      mdd: 1.57,
+      exchange_mdd_roi_points: 157,
+    })
+    expect(projectBoardExtras('phemex_futures', { mdd30d: '1', maxDrawdown7: 1 }, 7)).toEqual({})
+    expect(
+      projectBoardExtras('phemex_futures', { mdd30d: '0.2', exchange_mdd_pct: 100 }, 30)
+    ).toEqual({})
+    expect(projectBoardExtras('gate_futures', { exchange_mdd_pct: 100 }, 30)).toEqual({})
+  })
+
   it('returns {} for junk input', () => {
     expect(projectBoardExtras('bitget_futures', null)).toEqual({})
     expect(projectBoardExtras('bitget_futures', undefined)).toEqual({})
