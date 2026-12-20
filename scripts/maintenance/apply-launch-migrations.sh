@@ -1191,6 +1191,16 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # otherwise the rows are written again. No SQL rollback: export the rows first
 # (scripts/maintenance/export-wrong-account-detail-rows.mjs). 192134 stays
 # last. lock_timeout 3 s.
+# 20261219210636 appends style_categories (jsonb) to
+# public.public_ranked_leaderboard as column 43 (#1621 PR-C): the unified
+# trading-style categories the publisher (PR-B) stores in the existing
+# leaderboard_ranks.score_factors, passed through as score_factors ->
+# 'style_categories' (NULL until PR-B writes the key; -> never raises). No
+# table column, no row written. It accepts only the 42-column 20261215015225
+# view (or its own, or the one its rollback leaves), so it follows 015225.
+# CREATE OR REPLACE VIEW only: public.search_published_identities (214314)
+# depends on the view and is kept. Apply BEFORE the website release that
+# selects or filters on the column (PR-D). lock_timeout 3 s.
 # 20261212203206 registers bitunix_futures as a live board
 # (reported_total_drift, 0.25% of the board, at most 20 rows) in the
 # append-only exhaustion registry (#1060). It needs the declaration 114230
@@ -1504,6 +1514,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261217235440_publication_exclusion_details.sql
   20261218215505_bitget_tier_d_shared_rate_group.sql
   20261219204830_cleanup_wrong_account_detail_rows.sql
+  20261219210636_public_ranked_leaderboard_style_categories.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
   20261122204058_resolve_trader_public_source.sql
   20261124225312_hero_stats_exclude_idle_window.sql
