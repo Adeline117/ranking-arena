@@ -19,6 +19,9 @@
  * - sort_by: one of the published view metrics below (default arena_score)
  * - sort_dir: asc | desc (default desc)
  * - min_pnl, min_trades, trader_type: optional SQL filters
+ * - style: optional unified trading-style category id (#1621, e.g. short_term),
+ *   jsonb containment on the view's `style_categories` column (migration
+ *   20261219210636). Rows without that category never match.
  *
  * `cursor` was never implemented by this legacy endpoint. Reject it rather
  * than silently returning page one under a false continuation contract.
@@ -56,6 +59,12 @@ import {
   type RankBoard,
   applyRankBoardFilter,
 } from '@/lib/rankings/rank-board'
+import {
+  STYLE_CATEGORY_IDS,
+  isStyleCategory,
+  styleCategoryContainment,
+  type StyleCategory,
+} from '@/lib/rankings/trading-style-categories'
 
 const logger = createLogger('rankings-api')
 const PUBLIC_RANKING_RESPONSE_CACHE_CONTROL = 'private, no-store, max-age=0, must-revalidate'
@@ -88,6 +97,7 @@ const ALLOWED_QUERY_PARAMS = new Set([
   'min_trades',
   'trader_type',
   'board',
+  'style',
 ])
 
 type PublicRankingWindow = (typeof VALID_WINDOWS)[number]
@@ -322,6 +332,11 @@ export const GET = withPublic(
     if (traderType && !VALID_TRADER_TYPES.includes(traderType)) {
       throw ApiError.validation('Invalid trader_type. Must be one of: human, bot')
     }
+    const rawStyle = singleQueryParam(searchParams, 'style')
+    if (rawStyle !== null && !isStyleCategory(rawStyle)) {
+      throw ApiError.validation(`Invalid style. Must be one of: ${STYLE_CATEGORY_IDS.join(', ')}`)
+    }
+    const style: StyleCategory | null = rawStyle
 
     if (normalizedWindow === 'composite') {
       if (sortBy !== 'arena_score' || sortDir !== 'desc') {
@@ -410,6 +425,7 @@ export const GET = withPublic(
       } else if (traderType === 'human') {
         query = query.neq('source', 'web3_bot').or('trader_type.is.null,trader_type.eq.human')
       }
+      if (style) query = query.contains('style_categories', styleCategoryContainment(style))
       const sortColumn = SORT_COLUMN[sortBy]
       query = query.order(sortColumn, { ascending: sortDir === 'asc', nullsFirst: false })
       if (sortColumn !== 'rank') {

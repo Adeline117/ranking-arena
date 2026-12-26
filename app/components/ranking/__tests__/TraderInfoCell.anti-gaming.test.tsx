@@ -32,7 +32,6 @@ function renderCell(overrides: Partial<Trader> = {}) {
       sourceInfo={sourceInfo}
       searchQuery=""
       language="en"
-      tradingStyleInfo={null}
     />
   )
 }

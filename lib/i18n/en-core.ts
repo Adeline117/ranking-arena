@@ -439,7 +439,6 @@ const enCore = {
   traderRankingsAria: 'Trader rankings',
   platformTypeAria: 'Platform type: {type}',
   suspectedBotAria: 'Suspected bot',
-  tradingStyleAria: 'Trading style: {style}',
   noRankHistoryAria: 'No rank history',
   rankTrendAria: 'Rank trend: {from} → {to}',
   botLabel: 'Bot',

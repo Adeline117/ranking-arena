@@ -245,6 +245,23 @@ describe('GET /api/traders server-side filters', () => {
     expect(mockGetOrSetWithLock).not.toHaveBeenCalled()
   })
 
+  it('style filters by jsonb containment before ordering and paging, uncached (#1621)', async () => {
+    const { rankingQuery } = mockPublicView([publicRankedRow({ rank: 3 })])
+    const response = await GET(
+      new NextRequest('http://localhost/api/traders?timeRange=30D&limit=1&page=2&style=short_term')
+    )
+    expect(response.status).toBe(200)
+    expect(rankingQuery.contains).toHaveBeenCalledTimes(1)
+    expect(rankingQuery.contains).toHaveBeenCalledWith('style_categories', {
+      holding: 'short_term',
+    })
+    const containsCall = rankingQuery.contains.mock.invocationCallOrder[0]
+    expect(containsCall).toBeLessThan(rankingQuery.order.mock.invocationCallOrder[0])
+    expect(containsCall).toBeLessThan(rankingQuery.range.mock.invocationCallOrder[0])
+    expect(rankingQuery.range).toHaveBeenCalledWith(2, 3)
+    expect(mockGetOrSetWithLock).not.toHaveBeenCalled()
+  })
+
   it('keeps the canonical unfiltered page on the Redis cohort cache', async () => {
     const { rankingQuery } = mockPublicView([publicRankedRow()])
     const response = await GET(new NextRequest('http://localhost/api/traders?timeRange=90D'))
@@ -343,6 +360,9 @@ describe('GET /api/traders server-side filters', () => {
     'fex=not_a_source',
     'fex=bybit,',
     'fcat=options',
+    'style=scalper',
+    'style=',
+    'style=holding',
   ])('rejects malformed filter %s before database access', async (query) => {
     mockPublicView([])
     const response = await GET(new NextRequest(`http://localhost/api/traders?${query}`))

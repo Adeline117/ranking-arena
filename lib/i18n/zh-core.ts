@@ -377,7 +377,6 @@ const zhCore = {
   traderRankingsAria: '交易员排行榜',
   platformTypeAria: '平台类型：{type}',
   suspectedBotAria: '疑似机器人',
-  tradingStyleAria: '交易风格：{style}',
   noRankHistoryAria: '暂无排名历史',
   rankTrendAria: '排名走势：{from} → {to}',
   botLabel: '机器人',

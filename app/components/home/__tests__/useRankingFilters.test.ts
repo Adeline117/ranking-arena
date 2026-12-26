@@ -439,6 +439,130 @@ describe('server-side filters (audit P2-5)', () => {
     })
   })
 
+  describe('trading-style category (#1621)', () => {
+    it('a chip fetches page one of the style cohort, then commits the chip, page and URL', async () => {
+      const { result } = setup(FIXTURES, { fetchPage: mockFetchPage })
+      await act(async () => {
+        result.current.handlePageChange(3)
+        await Promise.resolve()
+      })
+      mockFetchPage.mockClear()
+      await act(async () => {
+        result.current.handleStyleCategoryChange('short_term')
+        await Promise.resolve()
+      })
+      expect(mockFetchPage).toHaveBeenLastCalledWith(0, {
+        category: undefined,
+        sortBy: 'arena_score',
+        sortDir: 'desc',
+        filters: 'style=short_term',
+      })
+      expect(result.current.styleCategory).toBe('short_term')
+      expect(result.current.currentPage).toBe(1)
+      expect(result.current.hasCohortFilters).toBe(true)
+      act(() => {
+        jest.advanceTimersByTime(300)
+      })
+      expect(new URLSearchParams(window.location.search).get('style')).toBe('short_term')
+      expect(new URLSearchParams(window.location.search).get('page')).toBeNull()
+
+      // Later pages keep the style filter.
+      mockFetchPage.mockClear()
+      await act(async () => {
+        result.current.handlePageChange(2)
+        await Promise.resolve()
+      })
+      expect(mockFetchPage).toHaveBeenLastCalledWith(
+        1,
+        expect.objectContaining({ filters: 'style=short_term' })
+      )
+
+      // "All" clears it from the request and the URL.
+      mockFetchPage.mockClear()
+      await act(async () => {
+        result.current.handleStyleCategoryChange(null)
+        await Promise.resolve()
+      })
+      expect(mockFetchPage).toHaveBeenLastCalledWith(0, expect.objectContaining({ filters: null }))
+      expect(result.current.styleCategory).toBeNull()
+      act(() => {
+        jest.advanceTimersByTime(300)
+      })
+      expect(new URLSearchParams(window.location.search).get('style')).toBeNull()
+    })
+
+    it('keeps the old chip and URL when the style request fails', async () => {
+      const { result } = setup(FIXTURES, { fetchPage: mockFetchPage })
+      mockFetchPage.mockResolvedValueOnce(false)
+      await act(async () => {
+        result.current.handleStyleCategoryChange('swing')
+        await Promise.resolve()
+      })
+      expect(result.current.styleCategory).toBeNull()
+      act(() => {
+        jest.advanceTimersByTime(300)
+      })
+      expect(new URLSearchParams(window.location.search).get('style')).toBeNull()
+    })
+
+    it('combines with advanced filters in one canonical query', async () => {
+      const { result } = setup(FIXTURES, { fetchPage: mockFetchPage })
+      await act(async () => {
+        result.current.handleFilterChange({ min_score: 50 })
+        jest.advanceTimersByTime(400)
+        await Promise.resolve()
+      })
+      await act(async () => {
+        result.current.handleStyleCategoryChange('aggressive')
+        await Promise.resolve()
+      })
+      expect(mockFetchPage).toHaveBeenLastCalledWith(
+        0,
+        expect.objectContaining({ filters: 'min_score=50&style=aggressive' })
+      )
+    })
+
+    it('?style= restores a category and requests that cohort', async () => {
+      window.history.replaceState(null, '', '/?style=high_leverage')
+      const { result } = setup(FIXTURES, { fetchPage: mockFetchPage })
+      await act(async () => {
+        await Promise.resolve()
+      })
+      expect(result.current.styleCategory).toBe('high_leverage')
+      expect(mockFetchPage).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({ filters: 'style=high_leverage' })
+      )
+    })
+
+    it('drops a retired heuristic style from the URL without filtering or fetching', () => {
+      window.history.replaceState(null, '', '/?style=scalper&sort=roi')
+      const { result } = setup(FIXTURES)
+      expect(result.current.styleCategory).toBeNull()
+      const params = new URLSearchParams(window.location.search)
+      expect(params.get('style')).toBeNull()
+      expect(params.get('sort')).toBe('roi')
+    })
+
+    it('reset clears the style category with the other filters', async () => {
+      const { result } = setup(FIXTURES, { fetchPage: mockFetchPage })
+      await act(async () => {
+        result.current.handleStyleCategoryChange('intraday')
+        await Promise.resolve()
+      })
+      await act(async () => {
+        result.current.handleResetFilters()
+        await Promise.resolve()
+      })
+      expect(mockFetchPage).toHaveBeenLastCalledWith(0, expect.objectContaining({ filters: null }))
+      expect(result.current.styleCategory).toBeNull()
+      act(() => {
+        jest.advanceTimersByTime(300)
+      })
+      expect(new URLSearchParams(window.location.search).get('style')).toBeNull()
+    })
+  })
+
   describe('idle-window tail', () => {
     it('expands in place: same page, now with idle rows requested, and collapses back to it', async () => {
       const { result } = setup(FIXTURES, { fetchPage: mockFetchPage })

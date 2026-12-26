@@ -1,4 +1,5 @@
 import {
+  applyLeaderboardFilters,
   hasLeaderboardFilters,
   leaderboardFilterQuery,
   listsIdleRows,
@@ -113,5 +114,35 @@ describe('category spelling (API `onchain` vs stored `web3`)', () => {
     expect(toLeaderboardSourceType('futures')).toBe('futures')
     expect(toLeaderboardSourceType('all')).toBeNull()
     expect(toLeaderboardSourceType('')).toBeNull()
+  })
+})
+
+describe('trading-style category filter (#1621)', () => {
+  it('writes a known category as `style` and drops unknown ids', () => {
+    expect(leaderboardFilterQuery({ style: 'short_term' }, null)).toBe('style=short_term')
+    expect(leaderboardFilterQuery({ style: 'scalper' }, null)).toBeNull()
+    expect(leaderboardFilterQuery({ style: null }, null)).toBeNull()
+    expect(leaderboardFilterQuery({ style: 'aggressive', min_score: 50 }, null)).toBe(
+      'min_score=50&style=aggressive'
+    )
+  })
+
+  it('is a narrowing filter, so idle rows are not listed with it', () => {
+    expect(hasLeaderboardFilters({ style: 'swing' })).toBe(true)
+    expect(listsIdleRows({ includeIdle: true, style: 'swing' }, 'arena_score', 'desc')).toBe(false)
+  })
+
+  it('applies jsonb containment on style_categories under the category dimension', () => {
+    const calls: Array<[string, unknown[]]> = []
+    const q = new Proxy({} as Record<string, unknown>, {
+      get:
+        (_t, prop: string) =>
+        (...args: unknown[]) => {
+          calls.push([prop, args])
+          return q
+        },
+    })
+    applyLeaderboardFilters(q as never, { style: 'high_leverage' })
+    expect(calls).toEqual([['contains', ['style_categories', { leverage: 'high_leverage' }]]])
   })
 })

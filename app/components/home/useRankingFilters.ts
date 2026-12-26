@@ -24,6 +24,7 @@ import { trackEvent } from '@/lib/analytics/track'
 import type { SortColumn, SortDir } from '../ranking/RankingTableTypes'
 import { leaderboardFilterQuery, toApiCategory } from '@/lib/rankings/leaderboard-filters'
 import { DEFAULT_RANK_BOARD, parseRankBoard, type RankBoard } from '@/lib/rankings/rank-board'
+import { isStyleCategory, type StyleCategory } from '@/lib/rankings/trading-style-categories'
 
 // localStorage keys for user preferences
 const LS_KEY_SORT_COLUMN = 'ranking-sort-column'
@@ -46,9 +47,18 @@ function publicExchangeSource(slug: string): string | null {
     : null
 }
 
-/** Canonical `/api/traders` filter params for this filter state (null = none). */
-function serverFilterQuery(config: FilterConfig, preset: PresetId | null): string | null {
-  return leaderboardFilterQuery(config, preset, publicExchangeSource)
+/**
+ * Canonical `/api/traders` filter params for this filter state (null = none).
+ * The trading-style category (#1621) is free for everyone and lives outside
+ * the advanced FilterConfig, but it narrows the cohort in SQL like any other
+ * filter, so it travels in the same canonical query.
+ */
+function serverFilterQuery(
+  config: FilterConfig,
+  preset: PresetId | null,
+  style: StyleCategory | null = null
+): string | null {
+  return leaderboardFilterQuery({ ...config, style }, preset, publicExchangeSource)
 }
 
 /**
@@ -301,6 +311,8 @@ export function useRankingFilters({
   const [filterConfig, setFilterConfig] = useState<FilterConfig>({})
   const [showIdle, setShowIdle] = useState(false)
   const [rankBoard, setRankBoard] = useState<RankBoard>(DEFAULT_RANK_BOARD)
+  // Unified trading-style category (#1621): a server filter, URL key `style`.
+  const [styleCategory, setStyleCategory] = useState<StyleCategory | null>(null)
   // Saved filters belong to one viewer. The list carries its owner so that a
   // sign-out or account switch on the same page can never show (or apply) the
   // previous account's filters, even before the next read completes.
@@ -456,6 +468,22 @@ export function useRankingFilters({
     if (urlShowIdle) setShowIdle(true)
     const urlRankBoard = parseRankBoard(searchParams.get('board'))
     if (urlRankBoard !== DEFAULT_RANK_BOARD) setRankBoard(urlRankBoard)
+    // `style` once held the retired client-side heuristic styles (scalper,
+    // …). Only a unified category id filters; anything else is dropped from
+    // the URL instead of filtering the board invisibly or failing it.
+    const urlStyleRaw = searchParams.get('style')
+    const urlStyle = isStyleCategory(urlStyleRaw) ? urlStyleRaw : null
+    if (urlStyle) setStyleCategory(urlStyle)
+    else if (urlStyleRaw !== null) {
+      const cleaned = new URLSearchParams(window.location.search)
+      cleaned.delete('style')
+      const query = cleaned.toString()
+      window.history.replaceState(
+        null,
+        '',
+        query ? `${window.location.pathname}?${query}` : window.location.pathname
+      )
+    }
     const urlCategory = categoryFromUrl(searchParams.get('category'))
     const legacyExchange = searchParams.get('exchange')
     const requestedSort = urlSortColumn(urlSortRaw)
@@ -551,7 +579,7 @@ export function useRankingFilters({
     const restoredPreset = urlPreset && isValidPresetId(urlPreset) ? urlPreset : null
     if (restoredPreset) setActivePreset(restoredPreset)
     const initialFilters = withRankBoard(
-      withIdleRows(serverFilterQuery(restoredConfig, restoredPreset), urlShowIdle),
+      withIdleRows(serverFilterQuery(restoredConfig, restoredPreset, urlStyle), urlShowIdle),
       urlRankBoard
     )
     try {
@@ -615,6 +643,7 @@ export function useRankingFilters({
     selectedExchange,
     showIdle,
     rankBoard,
+    styleCategory,
   })
   useEffect(() => {
     stateRef.current = {
@@ -628,6 +657,7 @@ export function useRankingFilters({
       selectedExchange,
       showIdle,
       rankBoard,
+      styleCategory,
     }
   })
 
@@ -645,6 +675,7 @@ export function useRankingFilters({
         ex?: string | null
         idle?: boolean
         board?: RankBoard
+        style?: StyleCategory | null
       } = {}
     ) => {
       if (syncTimeoutRef.current) {
@@ -674,6 +705,7 @@ export function useRankingFilters({
           'preset',
           'ex',
           'idle',
+          'style',
         ].forEach((k) => params.delete(k))
 
         if (config.roi_min != null) params.set('roi_min', String(config.roi_min))
@@ -711,6 +743,8 @@ export function useRankingFilters({
         if (overrides.idle ?? s.showIdle) params.set('idle', '1')
         const board = overrides.board ?? s.rankBoard
         if (board !== DEFAULT_RANK_BOARD) params.set('board', board)
+        const style = overrides.style !== undefined ? overrides.style : s.styleCategory
+        if (style) params.set('style', style)
 
         const qs = params.toString()
         const newUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname
@@ -730,7 +764,7 @@ export function useRankingFilters({
   // currently on screen (a sort change commits its state only after the fetch).
   const currentFilterQuery = useCallback((next?: { sortColumn: SortColumn; sortDir: SortDir }) => {
     const state = stateRef.current
-    const filters = serverFilterQuery(state.filterConfig, state.activePreset)
+    const filters = serverFilterQuery(state.filterConfig, state.activePreset, state.styleCategory)
     const sortColumn = next?.sortColumn ?? state.sortColumn
     const sortDir = next?.sortDir ?? state.sortDir
     const plainBoard =
@@ -811,6 +845,47 @@ export function useRankingFilters({
       })
     },
     [category, currentFilterQuery, fetchPage, sortColumn, sortDir, syncStateToUrl]
+  )
+
+  // Trading-style category chip (#1621). Free for everyone. The category is a
+  // SQL filter, so the request asks the server for page one of the filtered
+  // cohort and the chip, page and URL change only once that page has landed.
+  const handleStyleCategoryChange = useCallback(
+    (next: StyleCategory | null) => {
+      if (next === stateRef.current.styleCategory) return
+      trackEvent('ranking_filter', { kind: 'style', value: next ?? 'all' })
+      const commit = () => {
+        setStyleCategory(next)
+        stateRef.current = { ...stateRef.current, styleCategory: next }
+        setCurrentPage(1)
+        syncStateToUrl({ style: next, page: 1 })
+      }
+      if (!fetchPage) {
+        commit()
+        return
+      }
+      const state = stateRef.current
+      const filters = serverFilterQuery(state.filterConfig, state.activePreset, next)
+      void fetchPage(0, {
+        category: apiCategoryFor(category),
+        sortBy: SORT_BY[sortColumn],
+        sortDir: sortDir,
+        filters: withRankBoard(
+          withIdleRows(
+            filters,
+            state.showIdle &&
+              filters === null &&
+              sortColumn === 'score' &&
+              sortDir === 'desc' &&
+              !state.searchQuery
+          ),
+          state.rankBoard
+        ),
+      }).then((succeeded) => {
+        if (succeeded) commit()
+      })
+    },
+    [category, fetchPage, sortColumn, sortDir, syncStateToUrl]
   )
 
   const filterFetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -1020,7 +1095,8 @@ export function useRankingFilters({
 
   // Advanced filters or a URL preset narrow the cohort. With server paging the
   // API applies them to the whole board; drives the filtered empty state.
-  const hasCohortFilters = hasActiveFilters || (!!activePreset && activePreset !== 'all')
+  const hasCohortFilters =
+    hasActiveFilters || (!!activePreset && activePreset !== 'all') || styleCategory !== null
 
   const source = useMemo(() => (traders.length > 0 ? traders[0].source : 'all'), [traders])
 
@@ -1210,6 +1286,8 @@ export function useRankingFilters({
       setSortDir('desc')
       setSelectedExchange(null)
       setActivePreset(null)
+      setStyleCategory(null)
+      stateRef.current = { ...stateRef.current, styleCategory: null }
       setCategoryRaw('all')
       setCurrentPage(1)
       try {
@@ -1226,6 +1304,7 @@ export function useRankingFilters({
         page: 1,
         preset: null,
         ex: null,
+        style: null,
       })
     }
 
@@ -1270,6 +1349,8 @@ export function useRankingFilters({
     handleShowIdle,
     rankBoard,
     handleRankBoardChange,
+    styleCategory,
+    handleStyleCategoryChange,
     savedFilters,
     hasActiveFilters,
     hasCohortFilters,

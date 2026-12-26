@@ -166,6 +166,24 @@ paths:
           in: query
           schema:
             type: integer
+        - name: style
+          in: query
+          description: >
+            Unified trading-style category, from exchange labels (currently
+            MEXC, Gate and XT). Traders without that category are excluded.
+          schema:
+            type: string
+            enum:
+              [
+                intraday,
+                short_term,
+                swing,
+                high_frequency,
+                high_leverage,
+                low_leverage,
+                conservative,
+                aggressive,
+              ]
       responses:
         '200':
           description: Ranked traders

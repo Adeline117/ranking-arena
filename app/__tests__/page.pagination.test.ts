@@ -82,7 +82,17 @@ describe('homepage ranking URL boundary', () => {
   })
 
   it('still defers to the client for every real cohort param, even next to attribution', () => {
-    for (const key of ['sort', 'order', 'category', 'ex', 'exchange', 'q', 'preset', 'min_score']) {
+    for (const key of [
+      'sort',
+      'order',
+      'category',
+      'ex',
+      'exchange',
+      'q',
+      'preset',
+      'min_score',
+      'style',
+    ]) {
       expect(parseHomeRankingQuery({ ref: 'ABC', [key]: 'x' }).requiresClientCohortFetch).toBe(true)
     }
   })
