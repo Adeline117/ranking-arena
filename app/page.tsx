@@ -103,6 +103,9 @@ const COHORT_QUERY_KEYS: ReadonlySet<string> = new Set([
   'idle',
   // The USDx rank board (#728): the SSR snapshot is the dollar board.
   'board',
+  // Unified trading-style category (#1621): a SQL filter the SSR reader
+  // does not apply.
+  'style',
 ])
 
 function isCohortQueryKey(key: string): boolean {

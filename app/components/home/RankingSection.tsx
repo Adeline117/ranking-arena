@@ -126,6 +126,8 @@ export default function RankingSection({
     handleShowIdle,
     rankBoard,
     handleRankBoardChange,
+    styleCategory,
+    handleStyleCategoryChange,
     handleSortChange,
     handlePageChange,
     handleSearchChange,
@@ -286,6 +288,8 @@ export default function RankingSection({
           onProRequired={onProRequired}
           onFilterToggle={handleFilterToggle}
           hasActiveFilters={hasCohortFilters}
+          styleCategory={styleCategory}
+          onStyleCategoryChange={handleStyleCategoryChange}
           error={error}
           onRetry={onRetry}
           controlledSortColumn={sortColumn}

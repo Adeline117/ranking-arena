@@ -38,6 +38,37 @@ export const STYLE_CATEGORIES = {
 } as const satisfies Record<string, StyleDimension>
 export type StyleCategory = keyof typeof STYLE_CATEGORIES
 
+/** Every category id, in display order (holding, frequency, leverage, risk). */
+export const STYLE_CATEGORY_IDS = Object.keys(STYLE_CATEGORIES) as readonly StyleCategory[]
+
+export function isStyleCategory(value: unknown): value is StyleCategory {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(STYLE_CATEGORIES, value)
+}
+
+/**
+ * i18n key of each category's label. The trader page chips and the
+ * leaderboard style filter both read these, so a category has one name.
+ */
+export const STYLE_CATEGORY_LABEL_KEYS = {
+  intraday: 'styleCategoryIntraday',
+  short_term: 'styleCategoryShortTerm',
+  swing: 'styleCategorySwing',
+  high_frequency: 'styleCategoryHighFrequency',
+  high_leverage: 'styleCategoryHighLeverage',
+  low_leverage: 'styleCategoryLowLeverage',
+  conservative: 'styleCategoryConservative',
+  aggressive: 'styleCategoryAggressive',
+} as const satisfies Record<StyleCategory, string>
+
+/**
+ * The jsonb containment value that selects one category in the published
+ * `style_categories` object (`{"holding":"short_term",...}`): PostgREST
+ * `cs` / SQL `@>` with `{ [dimension]: category }`.
+ */
+export function styleCategoryContainment(category: StyleCategory): Record<string, string> {
+  return { [STYLE_CATEGORIES[category]]: category }
+}
+
 /**
  * A label's place: a shown category, or a dimension with no shown category
  * (`category: null`), which only takes part in the conflict check.

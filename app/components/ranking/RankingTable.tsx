@@ -32,7 +32,7 @@ import { MobileRankHeader, TraderMobileRow } from './MobileRankRows'
 import { AvatarPreload } from '../ui/AvatarPreload'
 import { SortIndicator } from './Icons'
 import { getPnLTooltip, parseSourceInfo as parseSourceInfoUtil, getMedalGlowClass } from './utils'
-import { classifyStyle, type TradingStyle } from '@/lib/utils/trading-style'
+import type { StyleCategory } from '@/lib/rankings/trading-style-categories'
 import { SectionErrorBoundary } from '../utils/ErrorBoundary'
 import { RankingPeriodContext } from './RankingPeriodContext'
 
@@ -152,6 +152,13 @@ function RankingTableInner(props: {
   emptyExchangeLabel?: string | null
   /** Clears the exchange filter (paired with emptyExchangeLabel). */
   onClearExchange?: () => void
+  /**
+   * Unified trading-style category (#1621). A server filter: the parent asks
+   * the API for the filtered cohort, so every page describes it. The style
+   * chips render only when this handler is given.
+   */
+  styleCategory?: StyleCategory | null
+  onStyleCategoryChange?: (style: StyleCategory | null) => void
 }) {
   const {
     traders: tradersRaw,
@@ -184,6 +191,8 @@ function RankingTableInner(props: {
     exchangeRankOffset,
     emptyExchangeLabel = null,
     onClearExchange,
+    styleCategory = null,
+    onStyleCategoryChange,
   } = props
   const { t, language } = useLanguage()
 
@@ -270,8 +279,6 @@ function RankingTableInner(props: {
     }
   }, [])
 
-  // Trading style filter
-  const [styleFilter, setStyleFilter] = useState<TradingStyle | 'all'>('all')
   // Score grade filter
   const [scoreGradeFilter, setScoreGradeFilter] = useState<'all' | 'S' | 'A' | 'B' | 'C' | 'D'>(
     'all'
@@ -351,7 +358,6 @@ function RankingTableInner(props: {
     if (shownColumns.includes('mdd')) template += ' 64px'
     if (shownColumns.includes('sharpe')) template += ' 64px'
     if (shownColumns.includes('sortino')) template += ' 70px'
-    if (shownColumns.includes('style')) template += ' 80px'
     if (shownColumns.includes('followers')) template += ' 70px'
     if (shownColumns.includes('trades')) template += ' 70px'
     return template
@@ -373,7 +379,6 @@ function RankingTableInner(props: {
     if (shownColumns.includes('mdd')) widths.push(64)
     if (shownColumns.includes('sharpe')) widths.push(64)
     if (shownColumns.includes('sortino')) widths.push(70)
-    if (shownColumns.includes('style')) widths.push(80)
     if (shownColumns.includes('followers')) widths.push(70)
     if (shownColumns.includes('trades')) widths.push(70)
     const cols = widths.reduce((a, b) => a + b, 0)
@@ -396,7 +401,6 @@ function RankingTableInner(props: {
       'pnl',
       'sharpe',
       'sortino',
-      'style',
       'followers',
       'trades',
     ] as const
@@ -427,11 +431,6 @@ function RankingTableInner(props: {
     setCardVisibleCount(50)
   }
 
-  const hasStyleData = React.useMemo(
-    () => traders.some((t) => t.trading_style && t.trading_style !== 'unknown'),
-    [traders]
-  )
-
   // Fingerprint of traders[] content — used to short-circuit sortedTraders
   // useMemo when autorefresh creates a new array reference with identical
   // content. Without this, every 5-min polling refresh triggers a full sort
@@ -454,7 +453,7 @@ function RankingTableInner(props: {
     // last computation AND content fingerprint unchanged, reuse the cached
     // reference (identity stable → downstream components can bail out of
     // re-render via React.memo / reference equality).
-    const key = `${sortColumn}|${sortDir}|${debouncedSearch}|${styleFilter}|${scoreGradeFilter}|${traderTypeFilter}`
+    const key = `${sortColumn}|${sortDir}|${debouncedSearch}|${scoreGradeFilter}|${traderTypeFilter}`
     if (
       prevSortedRef.current &&
       prevSortedRef.current.fp === tradersFingerprint &&
@@ -480,19 +479,6 @@ function RankingTableInner(props: {
           t.trader_type === 'suspected_bot' ||
           t.source === 'web3_bot'
         return traderTypeFilter === 'bot' ? isBot : !isBot
-      })
-    }
-    // Apply style filter
-    if (styleFilter !== 'all') {
-      data = data.filter((t) => {
-        const style =
-          t.trading_style ||
-          classifyStyle({
-            avg_holding_hours: t.avg_holding_hours,
-            trades_count: t.trades_count,
-            win_rate: t.win_rate,
-          })
-        return style === styleFilter
       })
     }
     // Apply score grade filter
@@ -556,7 +542,6 @@ function RankingTableInner(props: {
     sortColumn,
     sortDir,
     debouncedSearch,
-    styleFilter,
     scoreGradeFilter,
     traderTypeFilter,
     tradersFingerprint,
@@ -610,13 +595,13 @@ function RankingTableInner(props: {
   const headerRef = useRef<HTMLDivElement>(null)
   const resetKey = useMemo(
     () =>
-      `${currentPage}-${sortColumn}-${sortDir}-${debouncedSearch}-${styleFilter}-${scoreGradeFilter}-${traderTypeFilter}`,
+      `${currentPage}-${sortColumn}-${sortDir}-${debouncedSearch}-${styleCategory ?? 'all'}-${scoreGradeFilter}-${traderTypeFilter}`,
     [
       currentPage,
       sortColumn,
       sortDir,
       debouncedSearch,
-      styleFilter,
+      styleCategory,
       scoreGradeFilter,
       traderTypeFilter,
     ]
@@ -717,13 +702,14 @@ function RankingTableInner(props: {
   )
 
   // Stable callbacks for filter changes (avoids inline arrows that defeat React.memo)
-  const handleStyleFilterChange = useCallback(
-    (s: TradingStyle | 'all') => {
-      setStyleFilter(s)
-      setCurrentPage(1)
+  const handleStyleCategoryChange = useCallback(
+    (s: StyleCategory | null) => {
+      if (!onStyleCategoryChange) return
+      // The parent fetches page one of the filtered cohort and resets the page.
+      onStyleCategoryChange(s)
       setCardVisibleCount(50)
     },
-    [setCurrentPage]
+    [onStyleCategoryChange]
   )
 
   const handleTraderTypeFilterChange = useCallback(
@@ -749,7 +735,7 @@ function RankingTableInner(props: {
   }, [])
 
   const hasActiveFiltersComputed =
-    styleFilter !== 'all' || scoreGradeFilter !== 'all' || traderTypeFilter !== 'all'
+    styleCategory !== null || scoreGradeFilter !== 'all' || traderTypeFilter !== 'all'
 
   // Keyboard navigation for table rows (Arrow Up/Down, Enter, Home/End, Escape)
   const getRowHref = useCallback(
@@ -817,9 +803,8 @@ function RankingTableInner(props: {
             onShowColumnSettings={setShowColumnSettings}
             onToggleColumn={toggleColumn}
             onResetColumns={resetColumns}
-            styleFilter={styleFilter}
-            onStyleFilterChange={handleStyleFilterChange}
-            hasStyleData={hasStyleData}
+            styleCategory={styleCategory}
+            onStyleCategoryChange={onStyleCategoryChange ? handleStyleCategoryChange : undefined}
             scoreGradeFilter={scoreGradeFilter}
             onScoreGradeFilterChange={handleScoreGradeFilterChange}
             traderTypeFilter={traderTypeFilter}
@@ -1042,22 +1027,6 @@ function RankingTableInner(props: {
                 {t('sortinoRatio')}
                 <InfoTooltip text={t('sortinoTooltip')} passive />
                 <SortIndicator active={sortColumn === 'sortino'} dir={sortDir} />
-              </Box>
-            )}
-            {visibleColumns.includes('style') && (
-              <Box className="col-style" style={{ textAlign: 'center' }}>
-                <Text
-                  size="sm"
-                  weight="bold"
-                  color="tertiary"
-                  style={{
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    fontSize: tokens.typography.fontSize.sm,
-                  }}
-                >
-                  {t('tradingStyle')}
-                </Text>
               </Box>
             )}
             {visibleColumns.includes('followers') && (

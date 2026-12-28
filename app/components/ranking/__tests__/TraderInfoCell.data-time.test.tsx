@@ -36,7 +36,6 @@ function rowTime(overrides: Partial<Trader>) {
       sourceInfo={sourceInfo}
       searchQuery=""
       language="en"
-      tradingStyleInfo={null}
     />
   )
   return container.querySelector('time')

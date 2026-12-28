@@ -7,7 +7,9 @@
  * - Sort: ?sortBy=arena_score|roi|pnl|win_rate|max_drawdown|sortino_ratio&order=desc|asc
  * - Time range: ?timeRange=7D|30D|90D
  * - Cohort filters (SQL, see lib/rankings/leaderboard-filters.ts):
- *   ?roi_min&roi_max&dd_min&dd_max&min_pnl&min_score&min_wr&grade&fex&fcat&preset
+ *   ?roi_min&roi_max&dd_min&dd_max&min_pnl&min_score&min_wr&grade&fex&fcat&preset&style
+ *   (`style` = unified trading-style category id, jsonb containment on the
+ *   view's `style_categories`; needs migration 20261219210636)
  * - Legacy page-based pagination still works: ?page=0&limit=500
  *
  * Performance: one bounded public cohort query + Redis cache of raw view rows.
@@ -42,6 +44,7 @@ import {
   type LeaderboardSourceType,
   listsIdleRows,
 } from '@/lib/rankings/leaderboard-filters'
+import { STYLE_CATEGORY_IDS, type StyleCategory } from '@/lib/rankings/trading-style-categories'
 import { validateTradersResponse } from '@/lib/api/traders-response-schema'
 import { attachAvatarMirrors } from '@/lib/data/avatar-mirrors'
 import { claimedTraderBadgeKey, getClaimedTraderBadgeKeys } from '@/lib/data/claimed-trader-badges'
@@ -154,6 +157,8 @@ const tradersQuerySchema = z.object({
   fex: z.string().max(2_000).optional(),
   fcat: z.string().max(64).optional(),
   preset: z.enum(LEADERBOARD_PRESET_IDS).optional(),
+  // Unified trading-style category (#1621). Unknown ids are a 400.
+  style: z.enum(STYLE_CATEGORY_IDS as [StyleCategory, ...StyleCategory[]]).optional(),
   // `idle=1` also lists idle-window rows (hidden by default). Part of the
   // cohort, so it travels with the filters and is never cached.
   idle: z.enum(['1']).optional(),
@@ -176,6 +181,7 @@ function leaderboardFiltersFromQuery(query: ParsedTradersQuery): LeaderboardFilt
   if (query.min_wr !== undefined) filters.minWinRate = query.min_wr
   if (query.grade !== undefined) filters.grade = query.grade
   if (query.preset !== undefined) filters.preset = query.preset
+  if (query.style !== undefined) filters.style = query.style
   if (query.idle === '1') filters.includeIdle = true
   if (query.fex !== undefined) {
     const sources = [...new Set(query.fex.split(','))]

@@ -1,7 +1,7 @@
 'use client'
 
 import { formatROI, formatScoreWhole } from '@/lib/utils/format'
-import React, { memo, useCallback, useRef, useState, useEffect, useMemo } from 'react'
+import React, { memo, useCallback, useRef, useState, useEffect } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { Box } from '../base'
@@ -14,7 +14,6 @@ import { RankDisplay, ArenaScoreCircle, areTraderPropsEqual } from './shared/Tra
 import ScoreMiniBar from './ScoreMiniBar'
 import { useComparisonStore } from '@/lib/stores/comparisonStore'
 import type { CompareAccountRef } from '@/lib/compare/identity'
-import { classifyStyle, getStyleInfo, type TradingStyle } from '@/lib/utils/trading-style'
 
 // Sub-components
 import { TraderInfoCell } from './TraderInfoCell'
@@ -152,19 +151,6 @@ export const TraderRow = memo(
     // 桌面对比可发现性(2026-07-04 #5):桌面行此前只有移动 swipe 才能加对比,
     // 桌面用户发现不了。canAddMore 用于满 10 个时禁用未选中项。
     const canAddMore = useComparisonStore(useCallback((s) => s.canAddMore(), []))
-
-    // Memoize trading style classification
-    const tradingStyleInfo = useMemo(() => {
-      if (trader.trading_style && trader.trading_style !== 'unknown') {
-        return getStyleInfo(trader.trading_style as TradingStyle)
-      }
-      const computed = classifyStyle({
-        avg_holding_hours: trader.avg_holding_hours,
-        trades_count: trader.trades_count,
-        win_rate: trader.win_rate,
-      })
-      return computed !== 'unknown' ? getStyleInfo(computed) : null
-    }, [trader.trading_style, trader.avg_holding_hours, trader.trades_count, trader.win_rate])
 
     // NOTE: the old hover-prefetch was removed intentionally. It requested
     // `/api/traders/${trader.handle}` where handle is a *truncated display
@@ -340,7 +326,6 @@ export const TraderRow = memo(
                 sourceInfo={sourceInfo}
                 searchQuery={searchQuery}
                 language={language}
-                tradingStyleInfo={tradingStyleInfo}
               />
 
               {/* Arena Score — circle (number) + graded mini-bar (audit §4) */}

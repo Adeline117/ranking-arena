@@ -196,6 +196,10 @@ describe('GET /api/rankings public-ranked cohort', () => {
       'http://localhost/api/rankings?window=90d&limit=2&limit=3',
       'http://localhost/api/rankings?window=90d&board=eur',
       'http://localhost/api/rankings?window=90d&board=usd&board=usdx',
+      'http://localhost/api/rankings?window=90d&style=scalper',
+      'http://localhost/api/rankings?window=90d&style=',
+      'http://localhost/api/rankings?window=90d&style=holding',
+      'http://localhost/api/rankings?window=90d&style=swing&style=intraday',
     ]
 
     for (const url of urls) {
@@ -276,6 +280,33 @@ describe('GET /api/rankings public-ranked cohort', () => {
     expect(rankingQuery.select).toHaveBeenCalledWith(expect.stringContaining('data_as_of'))
     // Passed through exactly; the watermark is not substituted for it.
     expect(firstRow.data_as_of).toBe(rows[0].data_as_of)
+  })
+
+  it('filters by a style category with jsonb containment before ordering and range (#1621)', async () => {
+    const { rankingQuery } = mockPublicView([publicRankedRow({ rank: 1 })])
+    const response = await GET(
+      new NextRequest(
+        'http://localhost/api/rankings?window=30d&limit=10&offset=20&style=aggressive'
+      )
+    )
+    expect(response.status).toBe(200)
+    expect(rankingQuery.contains).toHaveBeenCalledTimes(1)
+    expect(rankingQuery.contains).toHaveBeenCalledWith('style_categories', { risk: 'aggressive' })
+    const containsCall = rankingQuery.contains.mock.invocationCallOrder[0]
+    expect(containsCall).toBeLessThan(rankingQuery.order.mock.invocationCallOrder[0])
+    expect(containsCall).toBeLessThan(rankingQuery.range.mock.invocationCallOrder[0])
+    expect(rankingQuery.range).toHaveBeenCalledWith(20, 30)
+    // The column is only filtered on, never selected.
+    expect(rankingQuery.select).not.toHaveBeenCalledWith(
+      expect.stringContaining('style_categories')
+    )
+  })
+
+  it('does not filter on style_categories without a style param', async () => {
+    const { rankingQuery } = mockPublicView([publicRankedRow({ rank: 1 })])
+    const response = await GET(new NextRequest('http://localhost/api/rankings?window=90d'))
+    expect(response.status).toBe(200)
+    expect(rankingQuery.contains).not.toHaveBeenCalled()
   })
 
   it('outputs the published Sortino ratio, keeps a missing one null, and never sorts by it (#953)', async () => {

@@ -189,15 +189,6 @@ export const BOT_BADGE_STYLE: React.CSSProperties = {
 }
 export const BOT_EMOJI_STYLE: React.CSSProperties = { fontSize: 10 }
 
-// Trading style chip base (colors merged at render time)
-export const TRADING_STYLE_BASE_STYLE: React.CSSProperties = {
-  padding: `1px ${tokens.spacing[1.5]}`,
-  borderRadius: tokens.radius.md,
-  fontSize: tokens.typography.fontSize.xs,
-  fontWeight: 600,
-  lineHeight: 1.4,
-}
-
 // "also on" text style
 export const ALSO_ON_STYLE: React.CSSProperties = {
   fontSize: tokens.typography.fontSize.xs,

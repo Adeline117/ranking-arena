@@ -8,9 +8,10 @@
  * cursor describe the filtered cohort.
  *
  * Every predicate uses a column of `public_ranked_leaderboard` (roi, pnl,
- * win_rate, max_drawdown, arena_score, source, source_type). A filter on a
- * metric excludes rows whose value is unknown: an unknown drawdown is not
- * evidence that the drawdown is under the bound.
+ * win_rate, max_drawdown, arena_score, source, source_type, style_categories).
+ * A filter on a metric excludes rows whose value is unknown: an unknown
+ * drawdown is not evidence that the drawdown is under the bound, and a row
+ * without style categories does not match a style.
  *
  * The same names are the homepage URL keys (`roi_min`, `dd_max`, `fex`, …),
  * so `leaderboardFilterQuery` is also the canonical form a client sends.
@@ -18,6 +19,11 @@
 
 import type { TradingCategory } from '@/lib/types/leaderboard'
 import { PUBLIC_COHORT_MAX_ABS_ROI } from './public-cohort'
+import {
+  isStyleCategory,
+  styleCategoryContainment,
+  type StyleCategory,
+} from './trading-style-categories'
 
 export const LEADERBOARD_PRESET_IDS = [
   'cex_futures',
@@ -59,6 +65,12 @@ export interface LeaderboardFilters {
   /** View `source_type` values (`onchain` is stored as `web3`). */
   sourceTypes?: LeaderboardSourceType[]
   preset?: LeaderboardPresetId
+  /**
+   * Unified trading-style category (#1621): jsonb containment on the view's
+   * `style_categories` column (migration 20261219210636), e.g.
+   * `style_categories @> '{"holding":"short_term"}'`.
+   */
+  style?: StyleCategory
   /**
    * Also list idle-window rows (no ROI and no PnL in the period), which lists
    * hide by default. Not a narrowing predicate — the reader applies it through
@@ -134,6 +146,7 @@ export interface LeaderboardFilterable<Q> {
   lt(column: string, value: number): Q
   in(column: string, values: readonly string[]): Q
   or(filters: string): Q
+  contains(column: string, value: Record<string, unknown>): Q
 }
 
 function applyOne<Q extends LeaderboardFilterable<Q>>(
@@ -161,6 +174,9 @@ function applyOne<Q extends LeaderboardFilterable<Q>>(
   }
   if (filters.sources?.length) q = q.in('source', filters.sources)
   if (filters.sourceTypes?.length) q = q.in('source_type', filters.sourceTypes)
+  if (filters.style !== undefined) {
+    q = q.contains('style_categories', styleCategoryContainment(filters.style))
+  }
   return q
 }
 
@@ -188,6 +204,8 @@ export interface LeaderboardFilterInput {
   category?: string[]
   /** Show the idle-window rows the list hides by default. */
   show_idle?: boolean
+  /** Unified trading-style category id (#1621); unknown ids are dropped. */
+  style?: string | null
 }
 
 /** Inclusive bounds `/api/traders` accepts for each numeric filter param. */
@@ -252,6 +270,7 @@ export function leaderboardFilterQuery(
     ),
   ].sort()
   if (categories.length) entries.push(['fcat', categories.join(',')])
+  if (isStyleCategory(config.style)) entries.push(['style', config.style])
   if (config.show_idle === true) entries.push(['idle', '1'])
   if (isLeaderboardPresetId(preset)) entries.push(['preset', preset])
   if (entries.length === 0) return null

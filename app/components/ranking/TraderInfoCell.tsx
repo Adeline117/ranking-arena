@@ -5,7 +5,7 @@ import React, { memo } from 'react'
 import { tokens, alpha } from '@/lib/design-tokens'
 import { Box, Text } from '../base'
 import { EXCHANGE_NAMES } from '@/lib/constants/exchanges'
-import { t as i18nT, type TranslationKey } from '@/lib/i18n'
+import { t as i18nT } from '@/lib/i18n'
 import { TraderAvatar } from './shared/TraderDisplay'
 import { HighlightedName } from './HighlightedName'
 import { CopyButton } from './HeroSection'
@@ -13,7 +13,6 @@ import { getScoreColor } from '@/lib/utils/score-colors'
 import type { Trader } from './RankingTable'
 import type { SourceInfo } from './utils'
 import { describeRowProvenance } from './row-provenance'
-import { getStyleInfo } from '@/lib/utils/trading-style'
 import AntiGamingBadge from './AntiGamingBadge'
 import VerifiedDataBadge from './VerifiedDataBadge'
 import {
@@ -26,18 +25,8 @@ import {
   VERIFIED_BADGE_STYLE,
   BOT_BADGE_STYLE,
   BOT_EMOJI_STYLE,
-  TRADING_STYLE_BASE_STYLE,
   ALSO_ON_STYLE,
 } from './TraderRowStyles'
-
-// snake_case → PascalCase(day_trader → DayTrader):旧写法只大写
-// 首字母,产出 tradingStyleDay_trader 这类不存在的 key 直出原文。
-function tradingStyleKey(style: string): TranslationKey {
-  return `tradingStyle${style
-    .split('_')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join('')}` as TranslationKey
-}
 
 const ROW_DATA_NOTE_STYLE: React.CSSProperties = {
   fontSize: tokens.typography.fontSize.xs,
@@ -54,11 +43,10 @@ export interface TraderInfoCellProps {
   sourceInfo: SourceInfo
   searchQuery: string
   language: string
-  tradingStyleInfo: ReturnType<typeof getStyleInfo> | null
 }
 
 /**
- * Trader identity cell: avatar, name, badges (verified/bot/style), source tag, "also on" links.
+ * Trader identity cell: avatar, name, badges (verified/bot), source tag, "also on" links.
  */
 export const TraderInfoCell = memo(function TraderInfoCell({
   trader,
@@ -69,7 +57,6 @@ export const TraderInfoCell = memo(function TraderInfoCell({
   sourceInfo,
   searchQuery,
   language,
-  tradingStyleInfo,
 }: TraderInfoCellProps) {
   const provenance = describeRowProvenance(
     {
@@ -257,24 +244,6 @@ export const TraderInfoCell = memo(function TraderInfoCell({
             tradesCount={trader.trades_count}
             compact
           />
-          {/* Trading Style Chip */}
-          {tradingStyleInfo && (
-            <span
-              role="img"
-              aria-label={i18nT('tradingStyleAria').replace(
-                '{style}',
-                i18nT(tradingStyleKey(tradingStyleInfo.style))
-              )}
-              style={{
-                ...TRADING_STYLE_BASE_STYLE,
-                color: tradingStyleInfo.color,
-                background: tradingStyleInfo.bgColor,
-                border: `1px solid ${tradingStyleInfo.borderColor}`,
-              }}
-            >
-              {i18nT(tradingStyleKey(tradingStyleInfo.style))}
-            </span>
-          )}
           {trader.also_on && trader.also_on.length > 0 && (
             <Text size="xs" style={ALSO_ON_STYLE}>
               also on:{' '}

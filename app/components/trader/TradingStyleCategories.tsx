@@ -16,22 +16,14 @@ import { EXCHANGE_STYLE_LABELS_KEY } from '@/lib/data/serving/board-extras'
 import type { TraderFirstScreen } from '@/lib/data/serving/types'
 import {
   categorize,
+  STYLE_CATEGORY_LABEL_KEYS,
   type StyleCategory,
   type TradingStyleCategory,
 } from '@/lib/rankings/trading-style-categories'
 
 type Entry = TraderFirstScreen['entries'][number]
 
-const CATEGORY_KEYS: Record<StyleCategory, string> = {
-  intraday: 'styleCategoryIntraday',
-  short_term: 'styleCategoryShortTerm',
-  swing: 'styleCategorySwing',
-  high_frequency: 'styleCategoryHighFrequency',
-  high_leverage: 'styleCategoryHighLeverage',
-  low_leverage: 'styleCategoryLowLeverage',
-  conservative: 'styleCategoryConservative',
-  aggressive: 'styleCategoryAggressive',
-}
+const CATEGORY_KEYS: Record<StyleCategory, string> = STYLE_CATEGORY_LABEL_KEYS
 
 /** Bitget/HTX profile labels and the source they belong to. */
 export interface ProfileStyleLabels {

@@ -30,8 +30,6 @@
 export * from './post'
 export * from './comment'
 export * from './notification'
-export type { TradingStyle, FilterableTradingStyle } from '@/lib/utils/trading-style'
-export { VALID_TRADING_STYLES, TRADING_STYLE_LEGACY_MAP } from '@/lib/utils/trading-style'
 export type { SubscriptionTier, ActiveSubscriptionTier } from './premium'
 export { normalizeSubscriptionTier } from './premium'
 
