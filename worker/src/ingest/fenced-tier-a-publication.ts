@@ -30,6 +30,7 @@ import {
   type SourceJobExecutionAuthority,
   type TierAExecutionClaimedWrite,
 } from './source-job-execution-authority'
+import { heavyPublicationGate } from './heavy-publication-gate'
 
 export type TierAPublicationFenceErrorCode =
   | 'authority_identity_mismatch'
@@ -619,9 +620,13 @@ async function withClaimedTierAPublication<T>(
     execution.assertActive()
     return result
   }
-  return tierAPublicationNeedsFullWriteBudget(publicationRowCount)
-    ? execution.withClaimedWrite(publishClaimed, { fullWriteBudget: true })
-    : execution.withClaimedWrite(publishClaimed)
+  // Large publications queue for the process gate before BEGIN (#1698):
+  // concurrent large transactions OOM-restarted the 2 GB production database.
+  return heavyPublicationGate().run(publicationRowCount, [signal, execution.signal], () =>
+    tierAPublicationNeedsFullWriteBudget(publicationRowCount)
+      ? execution.withClaimedWrite(publishClaimed, { fullWriteBudget: true })
+      : execution.withClaimedWrite(publishClaimed)
+  )
 }
 
 function reportCommittedBaselineShift(
