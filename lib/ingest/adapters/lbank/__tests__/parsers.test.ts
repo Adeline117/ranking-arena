@@ -151,6 +151,33 @@ describe('parseLbankPositions', () => {
   })
 })
 
+describe('parseLbankPositions one-way (net) mode', () => {
+  it('reads posiDirection "2" direction from the sign of position (RAW #1687)', () => {
+    const raw = {
+      code: 200,
+      data: [
+        {
+          instrumentID: 'ETHUSDT',
+          posiDirection: '2',
+          position: '-1',
+          costPrice: '1547.64',
+          leverage: '41',
+        },
+        {
+          instrumentID: 'DOGEUSDT',
+          posiDirection: '2',
+          position: '8330',
+          costPrice: '0.0485',
+          leverage: '10',
+        },
+      ],
+    }
+    const [eth, doge] = parseLbankPositions(raw, ctx)
+    expect(eth).toMatchObject({ symbol: 'ETHUSDT', side: 'SHORT', size: 1, leverage: 41 })
+    expect(doge).toMatchObject({ symbol: 'DOGEUSDT', side: 'LONG', size: 8330, leverage: 10 })
+  })
+})
+
 describe('parseLbankPositions fail-closed envelopes', () => {
   it('throws on business errors / malformed envelopes instead of reporting a flat book', () => {
     expect(() => parseLbankPositions(null, ctx)).toThrow(/non-success/)
@@ -162,9 +189,13 @@ describe('parseLbankPositions fail-closed envelopes', () => {
 
   it('fails the book closed, naming the values, when a position direction is unrecognised', () => {
     const ok = { instrumentID: 'BTCUSDT', posiDirection: '1', position: '1', costPrice: '1' }
-    const odd = { instrumentID: 'ETHUSDT', posiDirection: '2', position: '1', costPrice: '1' }
+    const odd = { instrumentID: 'ETHUSDT', posiDirection: '7', position: '1', costPrice: '1' }
     expect(() => parseLbankPositions({ code: 200, data: [ok, odd] }, ctx)).toThrow(
-      /ETHUSDT has an unrecognised direction \(posiDirection="2", direction=missing\)/
+      /ETHUSDT has an unrecognised direction \(posiDirection="7", direction=missing\)/
+    )
+    const flatNet = { instrumentID: 'XRPUSDT', posiDirection: '2', position: '0' }
+    expect(() => parseLbankPositions({ code: 200, data: [flatNet] }, ctx)).toThrow(
+      /XRPUSDT has an unrecognised direction \(posiDirection="2"/
     )
     const none = { instrumentID: 'SOLUSDT', position: '1' }
     expect(() => parseLbankPositions({ code: 200, data: [none] }, ctx)).toThrow(

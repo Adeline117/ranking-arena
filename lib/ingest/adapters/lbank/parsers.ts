@@ -256,6 +256,20 @@ export function parseLbankProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
   }
 }
 
+/**
+ * posiDirection "2" = one-way (net) position: the direction is carried by the
+ * sign of `position` (RAW 2026-12-27/28, #1687: ETHUSDT position "-1" and
+ * DOGE/XRP positive sizes in the same mode, with no `direction` field). A zero
+ * or unreadable size has no direction and returns a null side, so the caller
+ * fails the book closed. Size is reported unsigned, like the hedge-mode rows.
+ */
+function lbankNetPosition(item: Dict): { side: string | null; size: number | null } | null {
+  if (item.posiDirection !== '2' && item.posiDirection !== 2) return null
+  const qty = num(item.position)
+  if (qty === null || qty === 0) return { side: null, size: null }
+  return { side: qty > 0 ? 'LONG' : 'SHORT', size: Math.abs(qty) }
+}
+
 /** Bounded, log-safe rendering of an upstream enum value for diagnostics. */
 function enumForLog(v: unknown): string {
   if (v === undefined) return 'missing'
@@ -283,7 +297,8 @@ export function parseLbankPositions(raw: unknown, _ctx: ParseCtx): ParsedPositio
   const out: ParsedPosition[] = []
   for (const item of list as Dict[]) {
     if (!item.instrumentID) continue
-    const side = lbankSide(item) // posiDirection 0=LONG/1=SHORT (verified via P&L math)
+    const net = lbankNetPosition(item)
+    const side = net ? net.side : lbankSide(item) // posiDirection 0=LONG/1=SHORT (verified via P&L math)
     if (side === null) {
       throw new Error(
         `[lbank] position ${String(item.instrumentID).slice(0, 32)} has an unrecognised direction ` +
@@ -294,7 +309,7 @@ export function parseLbankPositions(raw: unknown, _ctx: ParseCtx): ParsedPositio
       symbol: String(item.instrumentID),
       side,
       leverage: num(item.leverage),
-      size: num(item.position),
+      size: net ? net.size : num(item.position),
       entryPrice: num(item.costPrice) ?? num(item.openPrice),
       markPrice: null,
       unrealizedPnl: null, // not exposed on this endpoint
