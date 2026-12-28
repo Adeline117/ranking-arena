@@ -6,7 +6,7 @@
  * Extracted from TraderHeader.tsx (2026-04-09) to cut the god component down
  * from 731 lines. This file owns the inline badge row that sits next to the
  * trader name: verified / exchange / arena-score / confidence / rank
- * percentile / trading style / bot / data-source / web3 / rank-trend sparkline
+ * percentile / bot / data-source / web3 / rank-trend sparkline
  * / linked-exchange cluster.
  *
  * Pure presentation — zero state. All behavior is prop-driven.
@@ -53,7 +53,6 @@ export interface TraderHeaderBadgesProps {
   rankBoard?: string | null
   /** Board window of `rank`; undefined = 90D. */
   headlineWindow?: string
-  tradingStyle?: string | null
   isAuthorized?: boolean
   dataSource?: 'authorized' | 'public_api' | 'enrichment' | 'historical' | null
   authorizedSince?: string | null
@@ -61,18 +60,6 @@ export interface TraderHeaderBadgesProps {
   traderKey?: string
   linkedPlatforms?: string[]
   t: (key: string) => string
-}
-
-// Text-only category chips (no emoji-as-icon — that reads as templated/unfinished
-// on the trader-detail header, the first thing a visitor evaluating a trader sees;
-// the label already names the style). Colors are mid-saturation and legible in
-// both themes; they intentionally sit outside the token scale as category hues.
-const TRADING_STYLE_CONFIG: Record<string, { label: string; color: string }> = {
-  day_trader: { label: 'Day Trader', color: '#60a5fa' },
-  swing_trader: { label: 'Swing Trader', color: '#34d399' },
-  scalper: { label: 'Scalper', color: '#f472b6' },
-  position_trader: { label: 'Position Trader', color: '#a78bfa' },
-  high_frequency: { label: 'High Frequency', color: '#fb923c' },
 }
 
 export function TraderHeaderBadges({
@@ -87,7 +74,6 @@ export function TraderHeaderBadges({
   rank,
   rankBoard = null,
   headlineWindow,
-  tradingStyle,
   isAuthorized = false,
   dataSource,
   authorizedSince,
@@ -96,8 +82,6 @@ export function TraderHeaderBadges({
   linkedPlatforms,
   t,
 }: TraderHeaderBadgesProps): React.ReactElement {
-  const tradingStyleCfg =
-    tradingStyle && tradingStyle !== 'unknown' ? TRADING_STYLE_CONFIG[tradingStyle] : undefined
   const hasArenaScore = isValidScore(arenaScore, 100)
   const exchangeName = knownExchangeName(source)
   const confidenceState =
@@ -286,27 +270,6 @@ export function TraderHeaderBadges({
         <Badge key="rank-board" color={tokens.colors.text.secondary}>
           <Text size="xs" weight="semibold" style={{ color: tokens.colors.text.secondary }}>
             {t('rankBoardUsdx')}
-          </Text>
-        </Badge>
-      )}
-
-      {/* Trading Style Tag */}
-      {tradingStyleCfg && (
-        <Badge
-          key="trading-style"
-          color={tradingStyleCfg.color}
-          style={{
-            padding: '2px 8px',
-            flexShrink: 0,
-          }}
-          title={tradingStyleCfg.label}
-        >
-          <Text
-            size="xs"
-            weight="bold"
-            style={{ color: tradingStyleCfg.color, fontSize: 11, letterSpacing: '0.3px' }}
-          >
-            {tradingStyleCfg.label}
           </Text>
         </Badge>
       )}
