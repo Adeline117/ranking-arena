@@ -599,7 +599,6 @@ const ja = {
   newMessageNotify: 'メッセージを受信したら通知',
   traderEventsNotify: '現在トレーダーイベント通知を利用できません',
   showFollowerList: 'フォロワーリストを表示',
-  dmPermissions: 'ダイレクトメッセージの権限',
   blockedUsers: 'ブロック中のユーザー',
   noBlockedUsers: 'ブロック中のユーザーはいません',
   unblock: 'ブロック解除',

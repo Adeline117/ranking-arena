@@ -663,7 +663,6 @@ const zh = {
   traderEventsNotify: '目前交易员事件提醒暂不可用',
   // 隐私设置
   showFollowerList: '显示关注者列表',
-  dmPermissions: '私信权限',
   blockedUsers: '已屏蔽用户',
   noBlockedUsers: '没有被屏蔽的用户',
   unblock: '解除屏蔽',
