@@ -6,6 +6,7 @@ export {
   SECTION_IDS,
   SECTION_ICONS,
   SECTION_KEYS,
+  SECTION_SCROLL_MARGIN,
 } from './shared'
 export type { SectionId } from './shared'
 export { ProfileSection } from './ProfileSection'

@@ -59,6 +59,9 @@ export function ToggleSwitch({
   )
 }
 
+// Clears the sticky top nav when a section is scrolled into view (#1696).
+export const SECTION_SCROLL_MARGIN = tokens.spacing[20]
+
 export function SectionCard({
   id,
   title,
@@ -76,6 +79,7 @@ export function SectionCard({
     <Box
       id={id}
       style={{
+        scrollMarginTop: SECTION_SCROLL_MARGIN,
         marginBottom: tokens.spacing[6],
         padding: tokens.spacing[6],
         borderRadius: tokens.radius['2xl'],

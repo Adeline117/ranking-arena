@@ -2,6 +2,11 @@ import { useState, useEffect, useCallback } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { SECTION_IDS, type SectionId } from '../components/shared'
 
+// Sections reachable by link but not listed in the side nav.
+const DEEP_LINK_ONLY_IDS = ['subscription']
+const DEEP_LINK_POLL_MS = 100
+const DEEP_LINK_MAX_TRIES = 100
+
 /**
  * Hook to manage active section state for settings page.
  * Handles URL param sync and scroll-based detection.
@@ -12,16 +17,23 @@ export function useActiveSection() {
   const searchParams = useSearchParams()
   const [activeSection, setActiveSection] = useState<SectionId>('profile')
 
-  // Sync from URL param
+  // Sync from URL param. Sections render only after the profile loads, so keep
+  // looking for the target instead of trying once (#1696: deep links stayed at
+  // the top of the page).
   useEffect(() => {
-    const section = searchParams.get('section') as SectionId | null
-    if (section && SECTION_IDS.includes(section)) {
-      setActiveSection(section)
-      const timer = window.setTimeout(() => {
-        document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 100)
-      return () => window.clearTimeout(timer)
-    }
+    const section = searchParams.get('section')
+    if (!section) return
+    const isNavSection = (SECTION_IDS as string[]).includes(section)
+    if (!isNavSection && !DEEP_LINK_ONLY_IDS.includes(section)) return
+    if (isNavSection) setActiveSection(section as SectionId)
+    let tries = 0
+    const timer = window.setInterval(() => {
+      tries += 1
+      const target = document.getElementById(section)
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      if (target || tries >= DEEP_LINK_MAX_TRIES) window.clearInterval(timer)
+    }, DEEP_LINK_POLL_MS)
+    return () => window.clearInterval(timer)
   }, [searchParams])
 
   // Scroll-based active section detection
