@@ -78,6 +78,24 @@ function pct(v: unknown): number | null {
   return n === null ? null : n * 100
 }
 
+/** Largest percentage strictly below 100 at the two decimals we publish. */
+const MDD_BELOW_FULL_MAX = 99.99
+
+/**
+ * Drawdown as a percentage. Blofin sends it as a decimal string; one strictly
+ * below 1 can still parse to exactly 1.0 ("0.999999999999999994", #1690), and
+ * one like "0.99995" rounds to 100.00 at two decimals. Either would publish as
+ * a 100% (out-of-range, emptied) drawdown, while Blofin itself shows 99.99%.
+ * A decimal text below 1 therefore never exceeds 99.99. "1" and above are
+ * unchanged.
+ */
+function mddPct(v: unknown): number | null {
+  const p = pct(v)
+  if (p === null || p <= MDD_BELOW_FULL_MAX) return p
+  const belowOne = typeof v === 'string' && /^\s*\+?0?\.\d+\s*$/.test(v)
+  return belowOne ? MDD_BELOW_FULL_MAX : p
+}
+
 /**
  * A window in which nothing moved: zero ROI, zero PnL and a cumulative-ROI
  * chart whose every point is zero. Blofin still returns a non-zero `mdd` for
@@ -128,7 +146,7 @@ export function parseBlofinLeaderboardPage(payload: unknown, ctx: ParseCtx): Par
       ctx.sourceSlug !== 'blofin_futures' || boardWinRate === null || boardWinRate === 0
         ? null
         : boardWinRate
-    const boardMdd = pct(item.mdd)
+    const boardMdd = mddPct(item.mdd)
     // A flat window's mdd is carried over, not this period's (isFlatWindow):
     // keep it out of the metric and on record under extras.
     const carriedMdd = boardMdd !== null && boardMdd !== 0 && isFlatWindow(item)
@@ -215,7 +233,7 @@ export function parseBlofinProfile(rawPayload: unknown, ctx: ParseCtx): ParsedPr
     // With zero trades in the period the reported max_drawdown is the last
     // active window's value carried over (same sweep as isFlatWindow: 287/515
     // zero-trade 7D rows carry a non-zero one). Not a period metric.
-    const periodMdd = pct(ind.max_drawdown)
+    const periodMdd = mddPct(ind.max_drawdown)
     const mddIsCarried = int(ind.trades) === 0 && periodMdd !== null && periodMdd !== 0
     if (mddIsCarried) put('carried_mdd', periodMdd)
 
