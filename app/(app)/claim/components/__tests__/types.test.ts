@@ -1,4 +1,4 @@
-import { DEX_PLATFORMS, isDex, walletMatchesTrader } from '../types'
+import { DEX_PLATFORMS, isDex, sourceDisplayName, walletMatchesTrader } from '../types'
 
 describe('claim wallet identity feedback', () => {
   const checksumEvm = '0xAbCdEf0123456789aBCdEf0123456789AbCdEf01'
@@ -16,5 +16,13 @@ describe('claim wallet identity feedback', () => {
     expect(isDex('kwenta')).toBe(false)
     expect(isDex('vertex')).toBe(false)
     expect(isDex('drift')).toBe(false)
+  })
+})
+
+describe('sourceDisplayName (#1712)', () => {
+  it('shows exchange names instead of raw source keys', () => {
+    expect(sourceDisplayName('binance_futures')).toBe('Binance')
+    expect(sourceDisplayName('okx_web3_solana')).toBe('OKX Wallet')
+    expect(sourceDisplayName('not_a_source')).toBe('not_a_source')
   })
 })

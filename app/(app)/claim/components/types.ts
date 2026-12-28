@@ -1,6 +1,7 @@
 import { WALLET_CLAIM_PLATFORMS } from '@/lib/constants/wallet-platforms'
 import { claimMethodForSource } from '@/lib/constants/trader-claim-platforms'
 import { walletIdentitiesMatch } from '@/lib/validators/wallet-identity'
+import { EXCHANGE_CONFIG } from '@/lib/constants/exchanges'
 
 export interface SearchResult {
   handle: string
@@ -42,4 +43,9 @@ export function walletMatchesTrader(
   source: string
 ): boolean {
   return walletIdentitiesMatch(walletAddress, traderId, source)
+}
+
+/** Exchange name for a source key, e.g. binance_futures → Binance (#1712). */
+export function sourceDisplayName(source: string): string {
+  return EXCHANGE_CONFIG[source as keyof typeof EXCHANGE_CONFIG]?.name ?? source
 }
