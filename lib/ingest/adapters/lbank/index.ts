@@ -331,7 +331,23 @@ const lbankAdapter: SourceAdapter = {
         throw new Error('[lbank] copier candidates exceed the reported total')
       }
 
+      const reportedPages = nonNegativeSafeInteger(
+        ((payload as { data?: { pages?: unknown } })?.data ?? {}).pages
+      )
       const metadataClaimsMore = reportedTotal !== null && candidatesSeen < reportedTotal
+      // The last reported page ends the list. Past it the API repeats the
+      // final page, so requesting on would count those rows again (#1718).
+      // A list that ends short of its reported total is not complete.
+      if (candidateCount > 0 && reportedPages !== null && pageIndex >= reportedPages) {
+        if (metadataClaimsMore) {
+          throw new Error(
+            `[lbank] copier list ended at reported page ${reportedPages} with ` +
+              `${candidatesSeen} rows, short of the reported total ${reportedTotal}`
+          )
+        }
+        yield { pageIndex, payload, url, fetchedAt: new Date().toISOString() }
+        return
+      }
       if (candidateCount === 0) {
         if (metadataClaimsMore) {
           throw new Error('[lbank] copier empty page still claims continuation')
