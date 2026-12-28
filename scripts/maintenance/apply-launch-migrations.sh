@@ -1183,9 +1183,11 @@ TIP_CHECKOUT_CUTOVER_ATTESTATION='TIP_CHECKOUT_FROZEN_PENDING_ZERO'
 # data change only, so nothing the worker startup gate pins changes and
 # 192134 stays last. Postdeploy because only the worker with #1665 reads the
 # keys (an older worker ignores them). lock_timeout 3 s.
-# 20261219204830 deletes the stored positions, position history and copier
+# 20261227202100 deletes the stored positions, position history and copier
 # records of bitget_spot, bitget_cfd and blofin_spot (#1676): the rows were
 # captured from the futures endpoints and describe another account (#1637).
+# It takes the slot of 20261219204830 (same deletes, one trader at a time;
+# see SUPERSEDED_MIGRATIONS, #1691).
 # Data only; refuses on a verified position-history row or on more than
 # 25,000 rows. Postdeploy because the ingest worker must already carry #1644,
 # otherwise the rows are written again. No SQL rollback: export the rows first
@@ -1522,7 +1524,7 @@ POSTDEPLOY_MIGRATIONS=(
   20261216222443_feed_rpcs_live_engagement_drop_posts_hot_score.sql
   20261217235440_publication_exclusion_details.sql
   20261218215505_bitget_tier_d_shared_rate_group.sql
-  20261219204830_cleanup_wrong_account_detail_rows.sql
+  20261227202100_cleanup_wrong_account_detail_rows_per_trader.sql
   20261219210636_public_ranked_leaderboard_style_categories.sql
   20261219211736_publication_score_rows_style_categories.sql
   20261130131613_drop_zero_reference_legacy_tables.sql
@@ -1689,6 +1691,11 @@ readonly -a RECOVERY_MIGRATIONS
 #   the 20261111134937 body). 20261217222839 is the same positions guard on the
 #   production body and takes the slot. 211808 must never be applied: its
 #   preflight refuses both the production body and the 222839 body.
+# - 20261219204830 selects its traders with IN (subquery); production planned
+#   the position_history delete as a sequential scan of all 13 partitions and
+#   the file hit its own 60 s statement_timeout on 2026-12-28 (rolled back,
+#   never recorded). 20261227202100 does the same deletes one trader at a
+#   time through the trader_id indexes and takes the slot (#1691).
 # - 20261113104533, 20261113151848 and 20261113151849 were applied to production
 #   on 2026-11-13 through the ADR-023 MCP single-file channel, which records the
 #   apply time as the ledger version (233535 / 233625 / 233643). Replaying
@@ -1720,6 +1727,7 @@ SUPERSEDED_MIGRATIONS=(
   20261113151848_sync_user_profile_email_from_auth.sql
   20261113151849_auth_user_has_password_rpc.sql
   20261217211808_hide_declined_positions_in_records_page.sql
+  20261219204830_cleanup_wrong_account_detail_rows.sql
 )
 readonly -a SUPERSEDED_MIGRATIONS
 
@@ -1750,6 +1758,7 @@ superseder_version() {
     20261113151848_sync_user_profile_email_from_auth.sql) printf '%s' 20261113233625 ;;
     20261113151849_auth_user_has_password_rpc.sql) printf '%s' 20261113233643 ;;
     20261217211808_hide_declined_positions_in_records_page.sql) printf '%s' 20261217222839 ;;
+    20261219204830_cleanup_wrong_account_detail_rows.sql) printf '%s' 20261227202100 ;;
     *)
       echo "superseded migration has no superseder: $1" >&2
       exit 1
