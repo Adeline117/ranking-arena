@@ -98,7 +98,15 @@ export const EXPECTED_COUNT_RANGES: Readonly<Record<string, SourceExpectedCountR
     // 25 wallets per window, with no paging. The compared count is the rows
     // left after validation, so one rejected row (24) is still in range.
     gtrade: sameForWindows(ALL, range(24, 25)),
-    lbank_futures: sameForWindows([7, 30], range(165, 200)),
+    // Re-measured 2026-12-28 (#1716). From 12-24 03:16 PST the exchange's own
+    // reported total fell from about 185 to 107–113 (all 6 pages crawled,
+    // reported_population_verified), and the count gate adopted that level.
+    // Daily min–max since then: 7D 105–123, 30D 101–110. The old 165–200
+    // fired on every capture. A further drop below the floor still alerts.
+    lbank_futures: Object.freeze({
+      7: range(95, 135),
+      30: range(90, 125),
+    }),
     // Measured 2026-12-05..12-19 (daily min–max): 7D 147–231, 30D 176–227,
     // 90D 176–226, rising slowly. ±10% around the single 12-17 reading was
     // one row too tight (231 against 188–230 on every capture, #1667).
