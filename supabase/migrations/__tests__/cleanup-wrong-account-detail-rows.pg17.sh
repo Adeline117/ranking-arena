@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# PostgreSQL 17 proof for 20261219204830_cleanup_wrong_account_detail_rows
+# PostgreSQL 17 proof for 20261227202100_cleanup_wrong_account_detail_rows_per_trader
 # (#1676), on a minimal fixture of the five relations it reads or writes.
 #   delete   - positions, position history and copier records of bitget_spot,
 #              bitget_cfd and blofin_spot are deleted; rows of other sources,
@@ -17,7 +17,7 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-MIGRATION="$ROOT_DIR/supabase/migrations/20261219204830_cleanup_wrong_account_detail_rows.sql"
+MIGRATION="$ROOT_DIR/supabase/migrations/20261227202100_cleanup_wrong_account_detail_rows_per_trader.sql"
 PG_BIN="${PG17_BIN:-/opt/homebrew/opt/postgresql@17/bin}"
 
 for executable in initdb pg_ctl psql; do
