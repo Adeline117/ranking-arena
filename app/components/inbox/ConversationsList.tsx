@@ -34,6 +34,7 @@ const CreateGroupChatModal = dynamic(
 )
 import { Skeleton, SkeletonAvatar } from '@/app/components/ui/Skeleton'
 import ErrorMessage from '@/app/components/ui/ErrorMessage'
+import { formatStickerPreview } from '@/lib/stickers'
 
 type GroupChannel = {
   id: string
@@ -812,7 +813,9 @@ export default function ConversationsList({
                         display: 'block',
                       }}
                     >
-                      {ch.last_message_preview || t('groupChat')}
+                      {(ch.last_message_preview &&
+                        formatStickerPreview(ch.last_message_preview, language)) ||
+                        t('groupChat')}
                     </span>
                   </div>
                 </div>
@@ -905,7 +908,9 @@ export default function ConversationsList({
                             flex: 1,
                           }}
                         >
-                          {conv.last_message_preview || t('startChat')}
+                          {(conv.last_message_preview &&
+                            formatStickerPreview(conv.last_message_preview, language)) ||
+                            t('startChat')}
                         </span>
                         <UnreadBadge count={conv.unread_count} />
                       </div>
