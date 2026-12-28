@@ -43,6 +43,6 @@ describe('WalletSection connect button', () => {
     render(<WalletSection onToast={jest.fn()} onConfirm={jest.fn()} />)
 
     const button = screen.getByRole('button', { name: 'walletConnectButton' })
-    expect(button.style.color).toBe('var(--color-brand)')
+    expect(button.style.color).toBe('var(--color-brand-text)')
   })
 })

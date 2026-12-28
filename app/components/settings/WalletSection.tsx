@@ -274,8 +274,9 @@ export function WalletSection({ onToast, onConfirm }: WalletSectionProps) {
                     borderRadius: tokens.radius.md,
                     border: `1px solid var(--color-accent-primary-30)`,
                     background: 'var(--color-accent-primary-08)',
-                    // #1699: brandLight read as a disabled button on the light theme.
-                    color: tokens.colors.accent.brand,
+                    // #1699: brandLight read as a disabled button on the light theme; brand-text
+                    // is the per-theme text shade (#604184 light, #c2acd6 dark).
+                    color: 'var(--color-brand-text)',
                     fontWeight: tokens.typography.fontWeight.bold,
                     fontSize: tokens.typography.fontSize.sm,
                     cursor: 'pointer',
