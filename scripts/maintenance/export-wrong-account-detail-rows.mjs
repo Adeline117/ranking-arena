@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Export the rows that 20261227202100_cleanup_wrong_account_detail_rows_per_trader.sql
+// Export the rows that 20261227222106_cleanup_wrong_account_detail_rows_with_rows.sql
 // deletes (#1676), before it is applied. The migration has no SQL rollback;
 // this export is the only copy.
 //
@@ -30,7 +30,7 @@ mkdirSync(dir, { recursive: true, mode: 0o700 })
 
 const client = new pg.Client({ connectionString: url, application_name: 'wrong-account-export' })
 await client.connect()
-const manifest = { migration: '20261227202100', exported_at: new Date().toISOString(), files: [] }
+const manifest = { migration: '20261227222106', exported_at: new Date().toISOString(), files: [] }
 try {
   await client.query('SET default_transaction_read_only = on')
   await client.query("SET statement_timeout = '60s'")
