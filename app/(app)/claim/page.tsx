@@ -20,7 +20,7 @@ import { supabase } from '@/lib/supabase/client'
 import { Box, Text } from '@/app/components/base'
 import { useToast } from '@/app/components/ui/Toast'
 
-import { SearchResult, LinkedTrader } from './components/types'
+import { SearchResult, LinkedTrader, sourceDisplayName } from './components/types'
 import { HeroSection } from './components/HeroSection'
 import { BenefitsSection } from './components/BenefitsSection'
 import { SearchSection } from './components/SearchSection'
@@ -247,7 +247,7 @@ export default function ClaimPage() {
                     color: tokens.colors.text.tertiary,
                   }}
                 >
-                  {selectedTrader.source}
+                  {sourceDisplayName(selectedTrader.source)}
                 </Text>
               </Box>
               <button

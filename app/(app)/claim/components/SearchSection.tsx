@@ -5,7 +5,7 @@ import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { Box, Text } from '@/app/components/base'
 import ErrorMessage from '@/app/components/ui/ErrorMessage'
-import { SearchResult } from './types'
+import { SearchResult, sourceDisplayName } from './types'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 
 export function SearchSection({ onSelect }: { onSelect: (result: SearchResult) => void }) {
@@ -158,7 +158,7 @@ export function SearchSection({ onSelect }: { onSelect: (result: SearchResult) =
                     color: tokens.colors.text.tertiary,
                   }}
                 >
-                  {r.source}
+                  {sourceDisplayName(r.source)}
                   {r.arena_score ? ` | ${t('scoreLabel')}: ${r.arena_score.toFixed(1)}` : ''}
                 </Text>
               </Box>

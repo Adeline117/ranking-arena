@@ -85,7 +85,11 @@ describe('SearchSection', () => {
     fireEvent.change(screen.getByPlaceholderText('Search traders'), {
       target: { value: 'colon' },
     })
-    fireEvent.click(await screen.findByRole('button', { name: /Colon Trader/ }))
+    const row = await screen.findByRole('button', { name: /Colon Trader/ })
+    // #1712: the exchange name, not the raw source key.
+    expect(row).toHaveTextContent('Binance')
+    expect(row).not.toHaveTextContent('binance_futures')
+    fireEvent.click(row)
 
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({

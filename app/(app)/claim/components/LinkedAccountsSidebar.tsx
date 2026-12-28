@@ -3,7 +3,7 @@
 import { tokens } from '@/lib/design-tokens'
 import { useLanguage } from '@/app/components/Providers/LanguageProvider'
 import { Box, Text } from '@/app/components/base'
-import { LinkedTrader } from './types'
+import { LinkedTrader, sourceDisplayName } from './types'
 import { avatarSrc } from '@/lib/utils/avatar-proxy'
 
 export function LinkedAccountsSidebar({ linkedTraders }: { linkedTraders: LinkedTrader[] }) {
@@ -73,7 +73,7 @@ export function LinkedAccountsSidebar({ linkedTraders }: { linkedTraders: Linked
                 color: tokens.colors.text.tertiary,
               }}
             >
-              {lt.source}
+              {sourceDisplayName(lt.source)}
               {lt.label ? ` - ${lt.label}` : ''}
               {lt.stats?.arena_score ? ` | Score: ${lt.stats.arena_score.toFixed(1)}` : ''}
             </Text>
