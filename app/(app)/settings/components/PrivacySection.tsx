@@ -34,7 +34,7 @@ export const PrivacySection = React.memo(function PrivacySection(props: PrivacyS
   const { t, language } = useLanguage()
 
   return (
-    <SectionCard id="privacy" title={t('privacySection')} description={t('dmPermissions')}>
+    <SectionCard id="privacy" title={t('privacySection')}>
       {/* Follow lists visibility */}
       <Box style={{ marginBottom: tokens.spacing[5] }}>
         <Text size="sm" weight="bold" style={{ marginBottom: tokens.spacing[2] }}>

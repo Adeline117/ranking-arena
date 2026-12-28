@@ -672,7 +672,6 @@ const en = {
   traderEventsNotify: 'Trader-event notifications are temporarily unavailable',
   // Privacy settings
   showFollowerList: 'Show followers list',
-  dmPermissions: 'Direct Message Permissions',
   blockedUsers: 'Blocked Users',
   noBlockedUsers: 'No blocked users',
   unblock: 'Unblock',

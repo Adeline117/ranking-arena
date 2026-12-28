@@ -89,11 +89,7 @@ export const NotificationsSection = React.memo(function NotificationsSection(
   ]
 
   return (
-    <SectionCard
-      id="notifications"
-      title={t('notificationsSection')}
-      description={t('notifications')}
-    >
+    <SectionCard id="notifications" title={t('notificationsSection')}>
       <Box style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacing[1] }}>
         {items.map((item) => (
           <Box

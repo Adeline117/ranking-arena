@@ -636,7 +636,6 @@ const ko = {
   traderEventsNotify: '현재 트레이더 이벤트 알림을 사용할 수 없습니다',
   // Privacy settings
   showFollowerList: '팔로워 목록 표시',
-  dmPermissions: '다이렉트 메시지 권한',
   blockedUsers: '차단된 사용자',
   noBlockedUsers: '차단된 사용자 없음',
   unblock: '차단 해제',
