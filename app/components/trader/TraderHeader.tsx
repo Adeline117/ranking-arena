@@ -85,7 +85,6 @@ interface TraderHeaderProps {
   /** When the authorization was last verified */
   authorizedSince?: string | null
   /** Trading style classification (day_trader, swing_trader, scalper, etc.) */
-  tradingStyle?: string | null
 }
 
 // Helpers extracted to ./TraderHeaderHelpers.tsx
@@ -130,7 +129,6 @@ export default function TraderHeader({
   dataSource,
   isAuthorized = false,
   authorizedSince,
-  tradingStyle,
 }: TraderHeaderProps): React.ReactElement {
   const [userId, setUserId] = useState<string | null>(externalUserId ?? null)
   const [mounted, setMounted] = useState(false)
@@ -394,7 +392,6 @@ export default function TraderHeader({
               rank={rank}
               rankBoard={rankBoard}
               headlineWindow={headlineWindow}
-              tradingStyle={tradingStyle}
               isAuthorized={isAuthorized}
               dataSource={dataSource}
               authorizedSince={authorizedSince}

@@ -18,7 +18,8 @@ export type ArenaScoreRowForTrader = Pick<
   | 'trader_kind'
   | 'as_of'
   | 'board_as_of'
->
+> &
+  Partial<Pick<SourcePublicationScoreRow, 'style_categories'>>
 
 /**
  * Project one already-normalized arena score row into the canonical compute
@@ -55,5 +56,6 @@ export function mapArenaScoreRowToTraderRow(row: ArenaScoreRowForTrader): Trader
     calmar_ratio: row.calmar_ratio,
     trader_type: row.trader_kind === 'bot' ? 'bot' : null,
     metrics_estimated: false,
+    style_categories: row.style_categories ?? null,
   }
 }

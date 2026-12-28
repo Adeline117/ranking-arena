@@ -9282,6 +9282,7 @@ export type Database = {
           source: string | null
           source_trader_id: string | null
           source_type: string | null
+          style_categories: Json | null
           style_confidence: number | null
           trader_type: string | null
           trades_count: number | null

@@ -126,8 +126,10 @@ latest_definition_of() {
     public.arena_first_screen)
       found="$MIGRATIONS/20261114101605_first_screen_core_modules_sealed_only.sql" ;;
     *)
+      # Only migrations before the target: a later one that redefines the
+      # function (e.g. 20261219211736) is not what the target replaced.
       found="$(grep -l "^CREATE OR REPLACE FUNCTION $1(" "$MIGRATIONS"/*.sql \
-        | grep -v "/$TARGET_NAME.sql$" | sort | tail -1)" ;;
+        | awk -F/ -v target="$TARGET_NAME.sql" '$NF < target' | sort | tail -1)" ;;
   esac
   if [[ -z "$found" || ! -f "$found" ]]; then
     echo "no migration defines $1" >&2

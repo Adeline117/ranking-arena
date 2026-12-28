@@ -4,6 +4,11 @@ import {
   publicRankingRowEligibility,
   type PublicRankingRowEligibility,
 } from '@/lib/rankings/publication-policy'
+import {
+  STYLE_CATEGORIES,
+  type StyleCategory,
+  type StyleDimension,
+} from '@/lib/rankings/trading-style-categories'
 
 export const SOURCE_PUBLICATION_FUTURE_TOLERANCE_MS = 5 * 60 * 1000
 /**
@@ -80,6 +85,29 @@ export const RANK_REQUIRED_SCORE_INPUT_METRICS_BY_ELIGIBILITY: Readonly<
 export const RANK_REQUIRED_SCORE_INPUT_METRICS: readonly ScoreInputMetric[] =
   RANK_REQUIRED_SCORE_INPUT_METRICS_BY_ELIGIBILITY.four_metrics
 
+/** The categories of one dimension, from STYLE_CATEGORIES. */
+function dimensionCategories(dimension: StyleDimension): [StyleCategory, ...StyleCategory[]] {
+  const categories = (Object.keys(STYLE_CATEGORIES) as StyleCategory[]).filter(
+    (category) => STYLE_CATEGORIES[category] === dimension
+  )
+  if (categories.length === 0) throw new Error(`no style category for ${dimension}`)
+  return categories as [StyleCategory, ...StyleCategory[]]
+}
+
+/**
+ * A trader's unified style categories (#1621, style-categories@1,
+ * 20261219211736): one known category per dimension, NULL when stale or
+ * absent. A display and filter aid, never a score input.
+ */
+const styleCategoriesSchema = z
+  .object({
+    holding: z.enum(dimensionCategories('holding')).optional(),
+    frequency: z.enum(dimensionCategories('frequency')).optional(),
+    leverage: z.enum(dimensionCategories('leverage')).optional(),
+    risk: z.enum(dimensionCategories('risk')).optional(),
+  })
+  .strict()
+
 const scoreRowSchema = z
   .object({
     platform: identifierSchema,
@@ -103,6 +131,8 @@ const scoreRowSchema = z
     trader_kind: z.string().nullable(),
     handle: z.string().nullable(),
     avatar_url: z.string().nullable(),
+    // Absent from bundles older than 20261219211736 (style-categories@1).
+    style_categories: styleCategoriesSchema.nullable().optional(),
     currency: identifierSchema,
     as_of: identifierSchema,
     board_as_of: identifierSchema,

@@ -1495,7 +1495,6 @@ export default function TraderProfileClient({
             }
             platform={headerAccountMetrics.platform}
             traderKey={headerAccountMetrics.traderKey}
-            tradingStyle={headerAccountMetrics.tradingStyle}
             isAggregateView={suppressAccountContent}
           />
         </div>

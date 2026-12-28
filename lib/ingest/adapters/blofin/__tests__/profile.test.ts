@@ -50,6 +50,26 @@ describe('parseBlofinProfile', () => {
     expect(s.pnl).toBeGreaterThan(100000) // real_pnl money, not scaled
   })
 
+  it('keeps a drawdown below 1 below 100%, as Blofin shows it (#1690)', () => {
+    const base = payload as { indicators: { data: Record<string, unknown> } }
+    const mddOf = (max_drawdown: unknown) =>
+      parseBlofinProfile(
+        {
+          ...base,
+          indicators: { ...base.indicators, data: { ...base.indicators.data, max_drawdown } },
+        },
+        ctx
+      ).stats[0].mdd
+    expect(mddOf('0.999999999999999994')).toBe(99.99) // parses to exactly 1.0
+    expect(mddOf('0.99995')).toBe(99.99) // would round to 100.00
+    expect(mddOf('.9999999')).toBe(99.99)
+    expect(mddOf('0.690759781235903362')).toBeCloseTo(69.08, 1)
+    expect(mddOf('0.9999')).toBeCloseTo(99.99, 9)
+    expect(mddOf('1')).toBe(100) // a full drawdown stays 100
+    expect(mddOf('1.25')).toBe(125)
+    expect(mddOf(0.5)).toBe(50)
+  })
+
   it("does not take a zero-trade period's carried-over drawdown as the period drawdown", () => {
     const withIndicators = (over: Record<string, unknown>) => {
       const base = payload as { indicators: { data: Record<string, unknown> } }
