@@ -256,9 +256,18 @@ export function parseLbankProfile(raw: unknown, ctx: ParseCtx): ParsedProfile {
   }
 }
 
+/** Bounded, log-safe rendering of an upstream enum value for diagnostics. */
+function enumForLog(v: unknown): string {
+  if (v === undefined) return 'missing'
+  return JSON.stringify(v)?.slice(0, 24) ?? String(v)
+}
+
 /**
  * Current lead positions (GET trade/v1/positions/{openId}, plain array).
- * posiDirection enum unverified → side null (raw preserved).
+ * Side comes from posiDirection/direction (verified 0/1 mapping). A position
+ * whose direction cannot be read fails the whole book closed with the actual
+ * values named — never a guessed side, never a silently shortened book, and
+ * never left for the positions_current NOT NULL constraint to reject (#1687).
  */
 export function parseLbankPositions(raw: unknown, _ctx: ParseCtx): ParsedPosition[] {
   // Fail closed: Tier-D replaces the whole book. Success = code 200 (all
@@ -274,9 +283,16 @@ export function parseLbankPositions(raw: unknown, _ctx: ParseCtx): ParsedPositio
   const out: ParsedPosition[] = []
   for (const item of list as Dict[]) {
     if (!item.instrumentID) continue
+    const side = lbankSide(item) // posiDirection 0=LONG/1=SHORT (verified via P&L math)
+    if (side === null) {
+      throw new Error(
+        `[lbank] position ${String(item.instrumentID).slice(0, 32)} has an unrecognised direction ` +
+          `(posiDirection=${enumForLog(item.posiDirection)}, direction=${enumForLog(item.direction)})`
+      )
+    }
     out.push({
       symbol: String(item.instrumentID),
-      side: lbankSide(item), // posiDirection 0=LONG/1=SHORT (verified via P&L math)
+      side,
       leverage: num(item.leverage),
       size: num(item.position),
       entryPrice: num(item.costPrice) ?? num(item.openPrice),

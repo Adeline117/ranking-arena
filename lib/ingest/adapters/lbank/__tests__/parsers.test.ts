@@ -160,6 +160,19 @@ describe('parseLbankPositions fail-closed envelopes', () => {
     ).toThrow(/malformed/)
   })
 
+  it('fails the book closed, naming the values, when a position direction is unrecognised', () => {
+    const ok = { instrumentID: 'BTCUSDT', posiDirection: '1', position: '1', costPrice: '1' }
+    const odd = { instrumentID: 'ETHUSDT', posiDirection: '2', position: '1', costPrice: '1' }
+    expect(() => parseLbankPositions({ code: 200, data: [ok, odd] }, ctx)).toThrow(
+      /ETHUSDT has an unrecognised direction \(posiDirection="2", direction=missing\)/
+    )
+    const none = { instrumentID: 'SOLUSDT', position: '1' }
+    expect(() => parseLbankPositions({ code: 200, data: [none] }, ctx)).toThrow(
+      /posiDirection=missing, direction=missing/
+    )
+    expect(parseLbankPositions({ code: 200, data: [ok] }, ctx)[0].side).toBe('SHORT')
+  })
+
   it('accepts a genuine empty book from a success envelope', () => {
     expect(parseLbankPositions({ code: 200, message: '成功!', data: [] }, ctx)).toEqual([])
   })
