@@ -45,6 +45,55 @@ describe('useActiveSection', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
   })
 
+  it('waits for a deep-linked section that renders after the page finishes loading', () => {
+    mockSearchParams = new URLSearchParams('section=notifications')
+    let rendered = false
+    jest
+      .spyOn(document, 'getElementById')
+      .mockImplementation(() =>
+        rendered ? ({ offsetTop: 0, scrollIntoView } as unknown as HTMLElement) : null
+      )
+
+    renderHook(() => useActiveSection())
+    act(() => {
+      jest.advanceTimersByTime(1000)
+    })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+
+    rendered = true
+    act(() => {
+      jest.advanceTimersByTime(100)
+    })
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+
+    act(() => {
+      jest.advanceTimersByTime(1000)
+    })
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+  })
+
+  it('scrolls to the subscription section even though it is not in the side nav', () => {
+    mockSearchParams = new URLSearchParams('section=subscription')
+    const { result } = renderHook(() => useActiveSection())
+
+    act(() => {
+      jest.advanceTimersByTime(100)
+    })
+    expect(document.getElementById).toHaveBeenCalledWith('subscription')
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+    expect(result.current.activeSection).toBe('profile')
+  })
+
+  it('ignores an unknown section parameter', () => {
+    mockSearchParams = new URLSearchParams('section=nope')
+    renderHook(() => useActiveSection())
+
+    act(() => {
+      jest.advanceTimersByTime(1000)
+    })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
   it('updates the canonical URL when a navigation control selects a section', () => {
     mockSearchParams = new URLSearchParams('source=profile')
     const { result } = renderHook(() => useActiveSection())
