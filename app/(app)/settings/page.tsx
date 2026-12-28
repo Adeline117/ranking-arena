@@ -42,6 +42,7 @@ import {
   SECTION_ICONS,
   SECTION_KEYS,
   SectionCard,
+  SECTION_SCROLL_MARGIN,
   ProfileSection,
   SecuritySection,
   NotificationsSection,
@@ -535,6 +536,7 @@ export function SettingsContent() {
           <Box
             id="exchanges"
             style={{
+              scrollMarginTop: SECTION_SCROLL_MARGIN,
               marginBottom: tokens.spacing[6],
               padding: tokens.spacing[6],
               borderRadius: tokens.radius['2xl'],
