@@ -82,6 +82,60 @@ async function getVisibleUnreadNotificationCount(
 /**
  * 获取用户通知列表 + 未读数（单次 RPC 调用，含 actor JOIN）
  */
+// Postgres: "structure of query does not match function result type".
+const RESULT_TYPE_DRIFT = '42804'
+
+async function readNotificationsFromTable(
+  supabase: SupabaseClient,
+  userId: string,
+  { limit, offset, unread_only }: Required<NotificationListOptions>
+): Promise<{ notifications: Notification[]; unreadCount: number }> {
+  let query = supabase
+    .from('notifications')
+    .select('id, user_id, type, title, message, link, read, actor_id, reference_id, created_at')
+    .eq('user_id', userId)
+    .neq('type', SUPPRESSED_NOTIFICATION_TYPE)
+  if (unread_only) query = query.eq('read', false)
+  const { data, error } = await query
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1)
+  if (error) throw error
+
+  const rows = ((data ?? []) as _NotificationRow[]).filter((row) =>
+    isVisibleNotificationType(row.type)
+  )
+  const actorIds = [...new Set(rows.map((row) => row.actor_id).filter(Boolean))] as string[]
+  const actors = new Map<string, { handle: string | null; avatar_url: string | null }>()
+  if (actorIds.length > 0) {
+    const { data: profiles, error: profileError } = await supabase
+      .from('user_profiles')
+      .select('id, handle, avatar_url')
+      .in('id', actorIds)
+    if (profileError) {
+      logger.error('[notifications] actor profile lookup failed', {
+        userId,
+        error: profileError.message,
+      })
+    }
+    for (const profile of (profiles ?? []) as Array<{
+      id: string
+      handle: string | null
+      avatar_url: string | null
+    }>) {
+      actors.set(profile.id, profile)
+    }
+  }
+
+  return {
+    notifications: rows.map((row) => ({
+      ...row,
+      actor_handle: (row.actor_id && actors.get(row.actor_id)?.handle) || undefined,
+      actor_avatar_url: (row.actor_id && actors.get(row.actor_id)?.avatar_url) || undefined,
+    })),
+    unreadCount: await getVisibleUnreadNotificationCount(supabase, userId),
+  }
+}
+
 export async function getUserNotificationsWithCount(
   supabase: SupabaseClient,
   userId: string,
@@ -97,7 +151,16 @@ export async function getUserNotificationsWithCount(
   })
 
   if (error) {
-    throw error
+    if ((error as { code?: string }).code !== RESULT_TYPE_DRIFT) throw error
+    // #1708: production's reader returns a column type its RETURNS TABLE does
+    // not declare, so every inbox load failed. Read the table directly with the
+    // same fence until the function is rebuilt.
+    logger.error('[notifications] get_user_notifications result type drift, reading table', {
+      userId,
+      code: RESULT_TYPE_DRIFT,
+      error: error.message,
+    })
+    return readNotificationsFromTable(supabase, userId, { limit, offset, unread_only })
   }
 
   if (!data || data.length === 0) {
