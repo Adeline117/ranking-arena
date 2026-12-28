@@ -108,7 +108,7 @@ describe('WatchlistClient remove', () => {
     renderWatchlist()
 
     expect(screen.getByText('Alice, (shared)')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Alice, (shared)' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
 
     await waitFor(() =>
@@ -125,10 +125,20 @@ describe('WatchlistClient remove', () => {
     const link = screen.getByText('Alice, (shared)').closest('a')
     expect(link).toHaveAttribute('href', '/trader/alice-id?platform=binance')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Alice, (shared)' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
 
     await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('binance', 'alice-id'))
     expect(mockShowToast).not.toHaveBeenCalled()
+  })
+
+  it('names the trader and moves focus to the safe choice when confirming (#1714)', () => {
+    renderWatchlist()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Alice, (shared)' }))
+
+    expect(screen.getByRole('group', { name: 'Remove Alice, (shared)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'No' })).toHaveFocus()
+    expect(mockRemove).not.toHaveBeenCalled()
   })
 })
