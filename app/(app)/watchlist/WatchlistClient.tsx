@@ -64,6 +64,14 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
   const loading = !auth.authChecked || isLoading
   const [removing, setRemoving] = useState<string | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
+  // Desktop table and phone cards both render; focus whichever is visible.
+  useEffect(() => {
+    if (!confirmRemove) return
+    const buttons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-watchlist-confirm-no]')
+    )
+    ;(buttons.find((el) => el.offsetParent !== null) ?? buttons[0])?.focus()
+  }, [confirmRemove])
   const [sortBy, setSortBy] = useState<SortKey>('added')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [platformFilter, setPlatformFilter] = useState<string>('all')
@@ -150,9 +158,12 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
       e.stopPropagation()
       e.preventDefault()
     }
+    // #1714: say which trader is being removed, and keep keyboard focus on the
+    // safe choice when the button is swapped for the confirm pair.
+    const removeLabel = `${t('watchlistRemove')} ${item.handle || item.source_trader_id}`
     if (confirmRemove === key) {
       return (
-        <span style={{ display: 'inline-flex', gap: 4 }}>
+        <span role="group" aria-label={removeLabel} style={{ display: 'inline-flex', gap: 4 }}>
           <button
             onClick={(e) => {
               stop(e)
@@ -174,6 +185,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
             {t('watchlistConfirmYes')}
           </button>
           <button
+            data-watchlist-confirm-no=""
             onClick={(e) => {
               stop(e)
               setConfirmRemove(null)
@@ -201,6 +213,7 @@ export default function WatchlistClient({ embedded = false }: { embedded?: boole
           setConfirmRemove(key)
         }}
         disabled={isRemoving}
+        aria-label={removeLabel}
         style={{
           padding: '4px 12px',
           borderRadius: tokens.radius.sm,
