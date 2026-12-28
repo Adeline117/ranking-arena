@@ -496,7 +496,8 @@ export default function UserProfileHeader({
               fontSize: tokens.typography.fontSize.sm,
               padding: `${tokens.spacing[2]} ${tokens.spacing[3]}`,
               borderRadius: tokens.radius.lg,
-              background: `${alpha(tokens.colors.accent.primary, 8)}`,
+              // #1705: a solid fill keeps the label readable over a dark cover image.
+              background: tokens.colors.bg.secondary,
               border: `1px solid ${alpha(tokens.colors.accent.primary, 25)}`,
               cursor: 'pointer',
               display: 'flex',
